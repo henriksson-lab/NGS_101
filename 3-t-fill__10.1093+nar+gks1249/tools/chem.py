@@ -331,15 +331,20 @@ def protocol_graph():
     primed = g.product('fill_primed', 'Cluster preparation with sequencing primer aligned '
                        'upstream of the poly(A) tract', K.MOLECULAR,
                        state=conditional_fill_contact(), inferred=True)
-    g.react('fill_anneal', 'INFERRED — show the compatible primer register during cBot priming',
+    priming_conditions = g.input('fill_priming_incubation',
+                                 'Single cBot priming and dT-fill incubation at 60 °C for 5 min',
+                                 K.CONDITION, source=fill_source)
+    g.react('fill_anneal', 'INFERRED — align the compatible primer during the cBot incubation',
             S.HYBRIDIZATION, ((primer_environment, R.TEMPLATE), (sequencing_primer, R.STRUCTURAL),
-                              (fill_buffer, R.CONDITION)), (primed,), source=fill_source)
+                              (fill_buffer, R.CONDITION), (priming_conditions, R.CONDITION)),
+            (primed,), source=fill_source)
     lib = g.product('library', 'Surface-bound clusters after local poly(A)-directed dT fill-in',
                     K.LIBRARY, state=conditional_fill_contact(filled=True), inferred=True)
     g.react('t_fill', 'INFERRED — show unlabeled extension through the poly(A) tract',
             S.EXTENSION, ((primed, R.TEMPLATE), (dttp, R.STRUCTURAL),
                           (phusion_fill, R.CATALYST), (taq_fill, R.CATALYST),
-                          (fill_buffer, R.CONDITION)), (lib,), source=fill_source)
+                          (fill_buffer, R.CONDITION), (priming_conditions, R.CONDITION)),
+            (lib,), source=fill_source)
     g.declare_reviewed_scope(("rt_dntps", "rt_preanneal_conditions", "rt_preanneal", "rt_conditions"), rt_source)
     g.declare_reviewed_scope(
         ('fill_solution', 'fill_components', 'exchange_fill_buffer', 'fill_anneal', 't_fill'),

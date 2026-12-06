@@ -211,8 +211,27 @@ def protocol_graph():
                 (copied,),geometry=copy,source=primer_source)
         g.declare_reviewed_scope((stock.id,step),primer_source)
         template = copied
-    g.mark_terminal(Terminal(template.id, Disposition.UNRESOLVED,
-                             "Conditional B1 primer-derived copy. Finishing and read geometry remain open."))
+    gel_source = "Cahová et al. Nature 2015, Extended Data Figure 2b caption, JM109 B1"
+    amplified = g.product("b1_amplified", "B1 PCR-amplified cDNA", MaterialKind.MOLECULAR,
+                          source=gel_source)
+    g.react("b1_amplification", "Continue to the study B1 PCR-amplified cDNA",
+            StepKind.GENERIC, ((template, InputRole.TEMPLATE),), (amplified,),
+            source=gel_source,
+            reason="The drawn daughter is a conditional contact reference. The study's complete PCR product geometry remains unresolved.")
+    interval = g.input("b1_gel_window", "120–160 bp window on the amplified cDNA",
+                       MaterialKind.SELECTION, source=gel_source)
+    retained = g.product("b1_gel_retained", "Size-selected B1 cDNA for library preparation",
+                         MaterialKind.MOLECULAR, source=gel_source)
+    excluded = g.product("b1_gel_excluded", "Off-window B1 DNA",
+                         MaterialKind.MOLECULAR, source=gel_source)
+    g.react("b1_gel_select", "Select the B1 cDNA band from the agarose gel",
+            StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE), (interval, InputRole.SELECTION)),
+            (retained, excluded), source=gel_source, changes_molecule=False)
+    g.declare_reviewed_scope(("b1_amplification", interval.id, "b1_gel_select"), gel_source)
+    g.mark_terminal(Terminal(retained.id, Disposition.UNRESOLVED,
+                             "Final adapter assembly and sequencing geometry remain open."))
+    g.mark_terminal(Terminal(excluded.id, Disposition.UNRESOLVED,
+                             "This fraction does not enter the B1 library; subsequent handling is unreported in the caption."))
     g.declare_reviewed_scope((anchor.id,ligase.id,"attach_cdna_anchor"),anchor_source)
     g.declare_reviewed_scope(("captured", "adaptor", "ligase", "attach_adaptor", "rt_primer",
                               "rt_enzyme", "reverse_transcribe"), FIGURE + " " + OLIGO_TABLE)
@@ -232,7 +251,7 @@ def render_page():
              "orientation with the AdaptorA and RTprimerA orders in Supplementary Table 1. "
               "The conditional cDNA recovery and tailing use the later procedural reference. "
              "The 2015 tail chemistry, exact anchor ligation and later library steps remain open."),
-        workflow_panel(workflow_from_protocol_graph(graph, "b1_reverse_copy")),
+        workflow_panel(workflow_from_protocol_graph(graph, "b1_gel_retained")),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<p><a href="01_nad-captureseq.html">Research notes</a></p></main>',
     ))

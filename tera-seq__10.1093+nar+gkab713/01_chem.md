@@ -189,3 +189,7 @@ In the defining capped-RNA route, oligo(dT) beads receive three Washing Buffer B
 ### Checkpoint 3840 source follow-up
 
 Supplementary Table S1 and the defining TERA3 Methods identify the custom RTA bottom strand. The graph now carries its actual ordered sequence as the co-present RT primer in the same ligation mixture. Its 3′ arm is the contact already computed on the mixed RNA/DNA adapter. The RNA001/RNA002 kit priming strand and motor junction remain open. [Published Methods and Supplementary Table S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC8599856/)
+
+### Checkpoint 3860 source follow-up
+
+The original 5P route elutes RNA from oligo(dT) beads, binds the eluate to fresh RNAClean XP and collects a separate water elution before RTA ligation. The graph now separates those material states and keeps the explicitly reported 1.8× rebinding and 9.5 µL recovery scoped to the 5P path. Historical motor-adapter assignment remains open. [Published 5TERA Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8599856/)

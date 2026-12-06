@@ -411,7 +411,7 @@ def protocol_graph():
     indexed_reference = Scene.duplex(
         [replace(part, inferred=True) for part in second.product()],
         label='INFERRED — representative daughter duplex after successive copies')
-    library = g.product('library', 'Amplified hiCLIP library population', K.LIBRARY,
+    library = g.product('library', 'Amplified hiCLIP library population', K.MOLECULAR,
                         state=indexed_reference, inferred=True)
     g.react('library_pcr', 'INFERRED — amplify the hiCLIP library for 24 cycles', S.PCR,
             ((allocation, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
@@ -432,7 +432,27 @@ def protocol_graph():
         'Both sources specify the two barcode sequences, but disagree on their condition labels.',
         'Native assignment of the condition to the deposited read bins remains unresolved.',
     ))
-    g.sequence(library, SequencingPlan(
+    recovery_source = 'Sugimoto et al. 2017, nprot.2016.188 accepted version, steps 111–113'
+    check = g.product('reference_pcr_qc', 'Reference post-PCR analytical gel aliquot', K.QC,
+                       inferred=True)
+    stock = g.product('reference_pcr_stock', 'PCR stock retained for reference AMPure cleanup',
+                      K.MOLECULAR, state=library.state, inferred=True)
+    g.react('allocate_post_pcr_qc', 'INFERRED — reserve a separate post-PCR gel aliquot',
+            S.SPLIT, ((library, R.TEMPLATE),), (stock, check), changes_molecule=False,
+            source=recovery_source)
+    g.mark_terminal(Terminal(check.id, Disposition.QC, 'Later-protocol analytical gel allocation.'))
+    beads = g.input('reference_post_pcr_beads', 'AMPure XP for the reference PCR recovery',
+                    K.SELECTION, source=recovery_source)
+    recovered = g.product('reference_recovered_library', 'Reference recovered hiCLIP library',
+                          K.LIBRARY, state=stock.state, inferred=True)
+    rejected = g.product('reference_post_pcr_excluded', 'Material outside the recovered fraction', K.WASTE)
+    g.react('reference_post_pcr_cleanup', 'INFERRED — recover the retained PCR stock by AMPure cleanup',
+            S.CLEANUP, ((stock, R.TEMPLATE), (beads, R.SELECTION)), (recovered, rejected),
+            source=recovery_source)
+    g.discard(rejected, 'Excluded by the later-protocol cleanup.')
+    g.declare_reviewed_scope(('allocate_post_pcr_qc', beads.id, 'reference_post_pcr_cleanup',
+                              recovered.id), recovery_source)
+    g.sequence(recovered, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 196},
         limitation='The ArrayExpress sample table links the deposited HEK293 hiCLIP library '
                    'hiCLIP_STAU1_LUs27 to ERX562029/ERR605257 and records a single-read layout. '
@@ -490,7 +510,7 @@ def render_page():
              'The two conditional PCR views check successive P5Solexa and P3Solexa contacts. '
              'The study product population and exact read mask remain open.'),
         render_annotations(graph, AnnotationSlot.INTRO),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'reference_recovered_library')),
         info('The manuscript reports 196 cycles on MiSeq. The E-MTAB-2937 study metadata '
              'lists HiSeq 2500 and repeats both PCR primer orders. The submitted sample table '
              'identifies ERR605257 as the single-read hiCLIP deposit. The instrument '

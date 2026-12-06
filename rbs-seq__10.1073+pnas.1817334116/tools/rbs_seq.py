@@ -301,12 +301,18 @@ def graph_for_sample(fraction='polyA',bs=True):
             ((a5, R.TEMPLATE), (a5_heat, R.CONDITION)), (a5_ready,))
     lig1 = g.input('ligase1', 'T4 RNA ligase', K.CATALYST)
     ligation_atp = g.input('ligase1_atp', 'ATP for the 5′ adapter ligation', K.MOLECULAR)
+    acceptor = Scene()
+    acceptor_interval = Segment('Selected 5′-phosphorylated RNA', 'X' * 24, placeholder=True,
+                                inferred=True)
+    acceptor.strand('eligible RNA', [acceptor_interval], mod5='P')
+    acceptor.ligation_end('eligible RNA', acceptor_interval.name, kind='single-strand',
+                          owner='substrate', polarity='5-prime')
     linked5 = g.product('linked5', 'Doubly ligated RNA and residual substrates', K.MOLECULAR,
                         state=selected_ligated_rna())
     g.react('ligate5', 'INFERRED — ligate the separately heated 5′ adapter at 20 °C', S.LIGATION,
             ((linked3, R.TEMPLATE), (a5_ready, R.STRUCTURAL), (lig1, R.CATALYST),
              (ligation_atp, R.STRUCTURAL)), (linked5,), geometry=AdapterLigationGeometry.known(
-                 'single-strand', adapter5_state,
+                 'single-strand', adapter5_state, acceptor,
                  statement='The selected RNA 5′ end ligates to the 3′ hydroxyl of the '
                            'candidate Illumina 5′ RNA adapter.'))
     scope += ['adapter3', 'adapter3_heat', 'heat_adapter3', 'adapter3_carried', 'ligase2', 'ligase2_mg',

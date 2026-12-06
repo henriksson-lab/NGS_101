@@ -103,7 +103,16 @@ def protocol_graph():
                 (recovered, waste), source=ARTICLE)
     graph.discard(waste, "Source physical cleanup. Exact molecule classes and recovery remain open.")
     master = graph.input("pcr_master", "Ultra II Q5 Master Mix specified by the named kit",
-                         MaterialKind.CATALYST, source=KIT, inferred=True)
+                         MaterialKind.MOLECULAR, source=KIT, inferred=True)
+    enzyme = graph.product("pcr_polymerase", "Polymerase contribution in Ultra II Q5 Master Mix",
+                           MaterialKind.CATALYST)
+    bases = graph.product("pcr_nucleotides", "Nucleotides from the same PCR master mix",
+                          MaterialKind.MOLECULAR)
+    buffer = graph.product("pcr_buffer", "Buffer from the same PCR master mix",
+                           MaterialKind.CONDITION)
+    graph.react("pcr_mix_roles", "Identify contributions within the Ultra II Q5 Master Mix",
+                StepKind.GENERIC, ((master, InputRole.TEMPLATE),), (enzyme, bases, buffer),
+                changes_molecule=False, source=KIT)
     forward = graph.input("forward", "PCR forward primer contribution; stock unassigned",
                           MaterialKind.OLIGO)
     reverse = graph.input("reverse", "PCR reverse primer contribution; stock unassigned",
@@ -112,7 +121,8 @@ def protocol_graph():
                               MaterialKind.MOLECULAR)
     graph.react("pcr", "Amplify the recovered adapter-ligated DNA (eight cycles)", StepKind.PCR,
                 ((recovered, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (master, InputRole.CATALYST)),
+                 (reverse, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST),
+                 (bases, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION)),
                 (amplified,), source=ARTICLE,
                 geometry=PCRGeometry.unavailable(
                     recovered.state, reason="The recovered ligation is the study PCR template. "

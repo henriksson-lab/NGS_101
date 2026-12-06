@@ -292,10 +292,19 @@ def protocol_graph():
                              source=finishing_source)
     rt_buffer = g.input("finishing_rt_buffer", "SuperScript RT buffer and DTT", K.CONDITION,
                         source=finishing_source)
+    no_rt = g.product("finishing_no_rt_control", "Frozen 3 µL no-RT control",
+                      K.MOLECULAR, state=contact)
+    prepared = g.product("finishing_rt_prepared", "Production RNA, primer and nucleotide mixture",
+                         K.MOLECULAR, state=contact)
+    g.react("finishing_rt_allocate", "Prepare the RT mixture and reserve the no-RT control",
+            S.SPLIT, ((x, R.TEMPLATE), (primer, R.STRUCTURAL),
+                      (rt_nucleotides, R.STRUCTURAL), (rt_buffer, R.CONDITION)),
+            (prepared, no_rt), source=finishing_source)
+    g.mark_terminal(Terminal(no_rt.id, Disposition.STORED,
+                             "Reserved before SuperScript addition for a separate control PCR."))
     g.react("finishing_rt", "Reverse-transcribe the adapter-flanked RNA", S.REVERSE_TRANSCRIPTION,
-            ((x, R.TEMPLATE), (primer, R.STRUCTURAL), (polymerase, R.CATALYST),
-             (rt_nucleotides, R.STRUCTURAL), (rt_buffer, R.CONDITION)), (output,),
-            source=finishing_source)
+            ((prepared, R.TEMPLATE), (prepared, R.SELF_PRIMER), (polymerase, R.CATALYST)),
+            (output,), source=finishing_source)
     x = output
     x = op(g, "finishing_hydrolysis", x, "INFERRED — hydrolyze the RNA template",
            S.CHEMICAL_CONVERSION, reagent="Cited alkaline hydrolysis",

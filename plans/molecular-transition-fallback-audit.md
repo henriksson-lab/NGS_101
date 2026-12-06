@@ -2495,3 +2495,11 @@ or an exact vendor component number. Carry verified primer and adapter
 intervals into their reaction views while retaining the source scope
 of each comparison. Where a study identifies a kit family, distinguish
 its actual stock boundaries from reagent-role bookkeeping.
+
+### Checkpoint 3880 source priorities
+
+Prioritize source-defined analytical contacts and physical handoffs that
+remain implicit in the reaction graph. Where a primer or adapter family
+is shared between versions, compare the exact order and occupied interval
+before inheriting it. Prefer opening a fresh protocol when a repeatedly
+reviewed publication gap still depends on the same inaccessible original.

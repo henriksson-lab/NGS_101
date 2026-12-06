@@ -1,5 +1,5 @@
 """Protocol-owned source-qualified partial chemistry. No public schematic endpoint."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
@@ -389,13 +389,36 @@ def protocol_graph():
         Segment('mp1PE1 fork arm', 'AGATCGGAAGAGCGGTTCAGCAGGAATGCCGAG'),
     ], to='mp1PE2', pair=('mp1PE1 pairing region', 'mp1PE2 pairing region'),
         unpaired=('mp1PE1 fork arm',), mod5='phosphate')
+    fork.ligation_end('mp1PE2', '3′ dT', kind='cohesive', owner='adapter', polarity='3-prime')
     forked_adapter = g.input(
         'nebnext_adapter', 'Barcoded forked adapters, with the published mp1 example shown',
         K.ADAPTER, state=fork)
-    x = op(g, 'nebnext', x, 'Ligate the barcoded forked adapters to captured DNA', S.LIGATION,
-           reagent='Historical NEBNext ligation contribution', structural=(forked_adapter,),
-           product='Bead-associated adapted DNA and reaction companions',
-           state=scene('Adapted DNA', '[bead-associated adapted DNA; junctions unresolved]'))
+    ligase = g.input('nebnext_reagent', 'Historical NEBNext ligation contribution', K.CATALYST)
+    left_arm, left_pair, left_t = fork.strands['mp1PE2'].segs
+    right_pair, right_arm = fork.strands['mp1PE1'].segs
+    left_pair = replace(left_pair, inferred=True)
+    right_pair = replace(right_pair, inferred=True)
+    left_t = replace(left_t, inferred=True)
+    insert_a = Segment('Insert right 3′ dA', 'A', inferred=True)
+    core = [left_pair, left_t, *insert, insert_a, right_pair]
+    product = Scene()
+    product.strand('top', [left_arm, *core, right_arm],
+                   label='INFERRED — selected TIF-seq reference ligation product')
+    paired = complement_segments(core)
+    product.anneal('bottom', [left_arm, *paired, right_arm], to='top',
+                   pair=(paired[-1].name, core[0].name),
+                   unpaired=(left_arm.name, right_arm.name))
+    product.junction('top', left_t.name, insert.segments[0].name, 'Reference 3′ adapter T to DNA 5′ end')
+    product.junction('top', insert_a.name, right_pair.name, 'Reference 3′ insert A to adapter 5′ end')
+    adapted = g.product('nebnext_product', 'Reference bead-associated ligation product',
+                        K.MOLECULAR, state=product, inferred=True)
+    g.react('nebnext', 'INFERRED — ligate the reference forked adapters to captured DNA', S.LIGATION,
+            ((x, R.TEMPLATE), (forked_adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (adapted,),
+            geometry=AdapterLigationGeometry.known('cohesive', fork, tail_geometry,
+                statement='The selected Table 2 adapter has a 3′ T complementary to the dA-tailed '
+                          'DNA in the later workflow. The study native fragment and sealing remain open.'),
+            source=tail_source)
+    x = adapted
     x = clean(g, 'adapted_bead_cleanup', x,
               'Use magnetic separation of the captured DNA instead of AMPure cleanup')
     x = op(g,'final_pcr',x,'Source Phusion20-cycle library enrichment',S.PCR,reagent='HistoricalPhusion/Illuminalibraryprimers')

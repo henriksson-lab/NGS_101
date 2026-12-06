@@ -10,11 +10,11 @@ from chemdraw import (
     Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel,
 )
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_PCR_ARM, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 from protocol_graph import (
     Disposition, InputRole as R, MaterialKind as M, ProtocolGraph, SequencingPlan,
-    SourceClaim, SourceDiscrepancy, SourceItem, StepKind as K, Terminal,
+    DetailView, SourceClaim, SourceDiscrepancy, SourceItem, StepKind as K, Terminal,
 )
 from protocol_model import role
 
@@ -166,6 +166,27 @@ def protocol_graph():
     i_lib = amplify(operation, reagent, 'i', i_copy, SMALL_RNA,
                     'RP1 and an RPI member amplify cDNA and add the index', 'RP1', 'RPI family',
                     forward_state=rp1, reverse_state=rpi)
+    reference = Construct(i_copy.state.strands['molecule'].segs,
+                          name='Representative TruSeq I-RNA first strand')
+    first = PrimerExtension(reference, Construct([Segment('RP1', RP1)]),
+                            len(RP1) - len(P5),
+                            'RP1 can bind the copied RA5 interval if reverse transcription reaches it.')
+    first_copy = first.product('Conditional I-RNA first PCR copy')
+    copied_end = first_copy.top()[-len(RTP):]
+    i7_contact = Segment('Indexed primer RA3-complementary arm', TRUSEQ_SMALL_RNA_PCR_ARM[-(len(RTP) - 1):])
+    copied_rt = Segment('Reciprocal copy of the RA3-complementary RTP portion',
+                        copied_end[:-1], inferred=True)
+    view = Scene()
+    view.strand('first copy end', [copied_rt, Segment('Copied RTP leader', copied_end[-1:],
+                                                    inferred=True)])
+    view.anneal('RPI contact', [i7_contact], to='first copy end',
+                pair=(i7_contact.name, copied_rt.name))
+    g.annotate(DetailView('i_pcr', 'INFERRED — RP1 contact on the copied RA5 interval',
+                          first.statement, state=first.rows()))
+    g.annotate(DetailView('i_pcr', 'INFERRED — RPI contact on the reciprocal copy',
+                          'The RPI 3′ arm can bind on the later copy of the RTP region. '
+                          'The selected index and original end distributions remain open.',
+                          state=view))
     i_lib = operation('i_selection', 'I-RNA library endpoint with disputed size-selection history',
                       K.MAGIC, i_lib, output_kind=M.LIBRARY, state=i_lib.state,
                       reason='Methods report an AMPure selection for inserts over 100 nt; Results report no size selection. The stage and actual recovery are unresolved.')

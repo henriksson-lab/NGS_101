@@ -326,7 +326,12 @@ def protocol_graph_for(mode='both'):
         else:
             x=clean(g,'five_wash',x,'ThreeWashingBufferBwashes; retainedpolyAbeadfraction')
             x = clean(g, 'five_release', x, 'Elute RNA from oligo-dT beads in water at 75 °C')
-            x = clean(g, 'five_rna_clean', x, 'Recover eluted RNA with RNAClean XP')
+            rebound_label = ('Capture the water eluate on 1.8× RNAClean XP' if mode == '5p'
+                             else 'Capture the water eluate on RNAClean XP')
+            x = affinity(g, 'five_rna_clean', x, rebound_label,
+                         retained='RNA retained on the cleanup beads before water elution')
+            volume = ' in 9.5 µL water' if mode == '5p' else ' in RNase-free water'
+            x = clean(g, 'five_rna_elute', x, 'Elute the bead-retained RNA' + volume)
     if mode in {'tera3','both'}:
         a=g.input('three_adapter','Published5primephosphate18RNA+2DNAadapter',K.ADAPTER,state=MixedAdapter().scene(),chemical_state=MixedAdapter())
         x=op(g,'three_ligation',x,'T4RNL1 37C3h'+('12.5percentPEGonbeads' if mode=='both' else '7.5percentPEGsolution'),S.LIGATION,reagent='T4RNAligase1/sourcePEGbuffer',structural=(a,),product='3′-adapted RNA classes plus unligated RNA, adapter and reagents',

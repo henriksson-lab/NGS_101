@@ -158,3 +158,7 @@ Step 5d in the recovered lab protocol separates HEPES neutralization, a 30 µL a
 ### Checkpoint 3840 source follow-up
 
 The recovered November 2010 protocol’s ordered Solexa primers permit computing a full conditional duplex after two successive extensions. The preview shows both primer-derived ends and a paired unspecified insert. The model accounts for the original finishing-primer orders in the PCR inputs. Its separate publication item for native occupied contacts and actual preparation remains open. [November 2010 protocol, pp. 2 and 8](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf#page=2)
+
+### Checkpoint 3860 source follow-up
+
+The November 2010 protocol reserves 3 µL of assembled RT mixture before adding SuperScript III and freezes it for no-RT control PCR. The graph now tracks the separate control and keeps the selected production mixture on the reverse-transcription route. Its known primer is already present in both allocated fractions. [November 2010 protocol, p. 8](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf#page=8)

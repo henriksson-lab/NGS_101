@@ -221,9 +221,25 @@ def protocol_graph():
     rna = g.input('rna', 'Sample RNA before addition of standards', K.MOLECULAR, primary=True)
     standards = [g.input(f'tail_standard_mix_{number}', f'Tail-length standard mix {number}',
                          K.MOLECULAR) for number in (1, 2)]
-    marker = g.input('trace_rna', 'RNA with an internal ³²P marker', K.MOLECULAR)
+    trace = Scene()
+    trace_parts = [
+        Segment('Trace RNA before the published internal label', 'UGAGGUAGUAGGUUGUAUAGU'),
+        Segment('Remaining trace RNA and its terminal tail', 'CAAUCCUAAUCAUUCCAAUCCUAAUCAUUCAAAAAAAAAA'),
+    ]
+    trace.strand('marker', trace_parts, label='Source trace marker RNA')
+    trace.junction('marker', trace_parts[0].name, trace_parts[1].name,
+                   'Internal ³²P position marked by the source asterisk')
+    marker = g.input('trace_rna', 'RNA with an internal ³²P marker', K.MOLECULAR,
+                     state=trace, source=SOURCE)
+    supplemented = Scene()
+    supplemented.strand('sample', [Segment('Sample RNA', '[sample RNA]', placeholder=True)])
+    supplemented.strand('standards', [Segment('Both tail-standard mixes', '[distinct calibration RNAs]',
+                                              placeholder=True)])
+    supplemented.strand('marker', trace_parts, label='Source trace marker RNA')
+    supplemented.junction('marker', trace_parts[0].name, trace_parts[1].name,
+                          'Internal ³²P position marked by the source asterisk')
     x = g.product('supplemented_rna', 'Sample RNA, two tail-length standard mixes and trace RNA',
-                  K.MOLECULAR)
+                  K.MOLECULAR, state=supplemented)
     g.react('add_standards', 'Add both tail-length standard mixes and the trace RNA',
             S.GENERIC, ((rna, R.TEMPLATE), *((stock, R.SPIKE_IN) for stock in (*standards, marker))),
             (x,), changes_molecule=False, source=SOURCE)

@@ -13,7 +13,7 @@ from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
     StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem,
-    AnnotationSlot, SourceClaim, SourceCoverage, SourceDiscrepancy)
+    AnnotationSlot, DetailView, SourceClaim, SourceCoverage, SourceDiscrepancy)
 
 PAGE_FILE = 'm6a-orl-seq.html'
 TITLE = 'm6A-ORL-seq'
@@ -311,6 +311,20 @@ def protocol_graph():
                     (qe, R.CATALYST), (qn, R.STRUCTURAL), (qd, R.STRUCTURAL), (qb, R.CONDITION)),
             (amplified_qc,), geometry=PCRGeometry.unavailable(
                 aliquot.state, reason='The assay uses adapter-ligated cDNA. Native primer occupancy remains open.'))
+    q_template = Construct(aliquot.state.strands['cDNA'].segs,
+                           name='Representative adapted qPCR template')
+    q_first = PrimerExtension(
+        q_template, Construct(qforward_scene().strands['FP'].segs),
+        len(DNA_ADAPTER_BODY), 'FP-Library-qPCR pairs across the printed DNA5 adapter body.',
+        template_mod3='SpC3')
+    q_second = PrimerExtension(
+        q_first.product('Representative analytical first copy'),
+        Construct(rt_primer_scene().strands['RT'].segs), len(RT_PRIMER),
+        'RP-Library-qPCR pairs with the copied RT arm on the successive analytical strand.')
+    for contact in (q_first, q_second):
+        g.annotate(DetailView('cycle_qc_measure', 'INFERRED — source analytical qPCR primer contact',
+                              contact.statement + ' Native occupancy remains open.',
+                              state=contact.rows()))
     assay = g.product('cycle_qc_assay', 'Measured qPCR result', K.QC)
     cycles = g.product('production_cycle_choice', 'Production cycle count informed by qPCR', K.CONDITION)
     g.react('cycle_qc_decision', 'Use the qPCR result to set production cycles',
@@ -421,6 +435,7 @@ def render_page():
         render_annotations(graph, AnnotationSlot.INTRO),
         '<h2>Reaction workflow</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<h2>RT primer binding</h2>',
         panel(rt_binding_scene().rows(),
               caption='INFERRED — the source-defined local linker–primer duplex, with the upstream RNA unassembled.'),

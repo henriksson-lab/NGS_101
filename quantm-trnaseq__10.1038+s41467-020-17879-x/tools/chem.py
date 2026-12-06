@@ -246,10 +246,28 @@ def protocol_graph():
     b.clean('final_extract', 'Recover DNA from excised gel slices with QIAquick at room temperature')
     b.clean('final_precipitation', 'Ethanol-precipitate the recovered library and resuspend in 10 µL water',
             inputs=(b.stock('glycoblue_final', 'Source GlycoBlue carrier'),))
-    b.aliquot('final_qc','ActualQubit/DNAHSBioanalyzer/qPCRanalyticalallocations, scheduleunassembled',qc=True)
+    qc_source = 'Published Methods, QuantM-tRNA-seq library preparation'
+    qc = g.product('final_qc_selected', 'Separate aliquot for library quantification and QC', K.QC)
+    routine_qc = g.product('routine_library_qc', 'Separate library material for Qubit and DNA HS Bioanalyzer',
+                           K.QC)
+    retained = g.product('final_qc_remainder', 'Measured library stock retained for pooling', K.MOLECULAR)
+    g.react('final_qc', 'Withdraw analytical material from the recovered library', S.SPLIT,
+            ((b.x, R.TEMPLATE),), (qc, routine_qc, retained), changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(routine_qc.id, Disposition.QC,
+                             'Qubit concentration and DNA HS Bioanalyzer quality assessments.'))
+    q_assay = g.input('quantification_assay', 'Library qPCR assay; oligos and aliquot unassigned',
+                      K.CONDITION, source=qc_source)
+    measured = g.product('measured_aliquot', 'Analytical material outside the pool', K.QC)
+    concentration = g.product('qpcr_pool_input', 'Library quantification used for multiplexing',
+                              K.CONDITION)
+    g.react('measure_for_pool', 'Measure library abundance for the multiplexed pool', S.GENERIC,
+            ((qc, R.TEMPLATE), (q_assay, R.CONDITION)), (measured, concentration),
+            changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Independently analyzed material.'))
+    b.x = retained
     b.aliquot('pool_aliquot','ActualqPCR-directedmultiplexingselectedcontribution, amountunassigned')
     other=g.input('other_library_aliquots','Actualotherqualifiedlibrarycontributions; stocks/normalizationvolumesunassembled',K.MOLECULAR)
-    pool=g.product('library_pool','Actualmultiplexedlibrarypool, proportionsunassigned',K.MOLECULAR);g.react('pool','SourceqPCR-directedmultiplexing, notassumed equimolar',S.POOL,((b.x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,));b.x=pool
+    pool=g.product('library_pool','Actualmultiplexedlibrarypool, proportionsunassigned',K.MOLECULAR);g.react('pool','SourceqPCR-directedmultiplexing, notassumed equimolar',S.POOL,((b.x,R.TEMPLATE),(other,R.TEMPLATE),(concentration,R.CONDITION)),(pool,));b.x=pool
     b.aliquot('loading','ActualNextSeqloadingallocation, amountunassigned')
     lib=g.product('library','SelectedQuantM sourcepoolNGSlibrary; wholemolecules/readlandingunassembled',K.LIBRARY);g.react('load','SourceNextSeq550v2.5 single-end110cycles',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'Read 1': 110}, acquired_roles=('Read 1',),limitation='SourceSE110; actualsampleindexvalues/lengthcycles/primerlandingunassembled. NoRNAphysical10ntselectioninferredfrommapping.'))
     return g

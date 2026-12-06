@@ -95,3 +95,8 @@ The Reverse crosslinking Methods add concentrated borate and nuclease-free water
 
 The later methods chapter prints the same dideoxy-blocked adapter body as the original and a barcoded RT oligo ending TACTGAACCGC. The reference detail verifies its 3′ nine-base contact to the adapter DNA and leaves the terminal dideoxycytidine outside the footprint. The original study’s ordered barcode, full RT primer and circular-library PCR geometry remain open.
 [Later methods chapter, library oligonucleotide table](https://pmc.ncbi.nlm.nih.gov/articles/PMC10994722/)
+
+## First cDNA copy from the later RT reference
+
+The later methods chapter's oligo table supplies the primer ending TACTGAACCGC and the same adapter body as the original. The private RT detail now shows the continuation from the nine-base primer footprint into the complement of the upstream adapter sequence and a symbolic RNA-derived interval. It does not assign that product to the original study populations, or resolve native barcode and PCR contacts.
+[Later methods chapter, library oligonucleotide table](https://pmc.ncbi.nlm.nih.gov/articles/PMC10994722/)

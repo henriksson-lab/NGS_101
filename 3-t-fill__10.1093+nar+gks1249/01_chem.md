@@ -121,3 +121,7 @@ NCBI RunInfo matches the Mpx 03-associated yeast sample GSM985061 to SRX176616/S
 ### Checkpoint 3840 source follow-up
 
 The published anchored RT primer ends in VN. On the representative opposite strand, the first template position beyond the copied tail is the complement of V, the B class. It excludes A, so it supplies no complementary next base for the dTTP-only extension. The panel places this class explicitly at the fill boundary. The exact ordered genomic sequencing V2 primer and native occupancy remain open. [Published Methods and Supplementary Table 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/)
+
+### Checkpoint 3860 source follow-up
+
+The defining 3′T-fill reaction assigns primer alignment and dT extension to the same five-minute cBot priming incubation. Both consecutive views now share its one condition. The historical Genomic DNA Sequencing primer V2 stock and native occupancy remain unassigned. [Published 3′T-fill reaction](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/)

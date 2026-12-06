@@ -227,12 +227,25 @@ def protocol_graph():
                     state=bio_ee_scene(extended=True));w=g.product('capture_unbound','Actualunboundphysicalfraction',K.WASTE)
     g.react('capture','DNA:RNAduplexcapture15min37C then magneticseparation',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,w));g.discard(w,'Physicalunboundfraction;not computationalfilter')
     x=clean(g,'capture_wash',bound,'Source55C dilutedSSIIIbuffer wash and37C ligasebufferwash')
-    pnk = g.input("pnk_reagent", "T4 PNK in ATP-containing T4 DNA Ligase buffer", K.CATALYST)
+    pnk_source = 'Published Supplemental Methods Step 3, 5′ phosphorylation'
+    pnk_stock = g.input('pnk_stock', 'Source PNK master mix in ATP-containing ligase buffer',
+                        K.MOLECULAR, source=pnk_source)
+    pnk = g.product('pnk_reagent', 'T4 PNK contribution in the master mix', K.CATALYST)
+    atp = g.product('pnk_atp', 'ATP contribution in the same ligase buffer', K.MOLECULAR)
+    conditions = g.product('pnk_buffer', 'Other conditions from the same buffer stock', K.CONDITION)
+    g.react('pnk_inventory', 'Identify the contributors in the single PNK master mix',
+            S.GENERIC, ((pnk_stock, R.TEMPLATE),), (pnk, atp, conditions),
+            changes_molecule=False, source=pnk_source)
     phosphorylated = g.product("pnk_product", "Bead-associated RNA fragments with ligatable 5′ phosphate",
                                K.MOLECULAR, state=phosphorylated_fragment())
-    g.react("pnk", "Phosphorylate the RNA 5′ ends (37 °C 30 min; 70 °C 10 min)",
-            S.PHOSPHORYLATION, ((x, R.TEMPLATE), (pnk, R.CATALYST)), (phosphorylated,))
-    x = clean(g, "pnk_wash", phosphorylated, "Wash beads after PNK",
+    g.react("pnk", "Phosphorylate the RNA 5′ ends at 37 °C",
+            S.PHOSPHORYLATION, ((x, R.TEMPLATE), (pnk, R.CATALYST),
+                                (atp, R.STRUCTURAL), (conditions, R.CONDITION)),
+            (phosphorylated,), source=pnk_source)
+    stopped = op(g, 'pnk_stop', phosphorylated, 'Heat-inactivate PNK before washing the beads',
+                 S.THERMAL_TREATMENT, reagent='Source 70 °C hold followed by slow cooling',
+                 state=phosphorylated.state)
+    x = clean(g, "pnk_wash", stopped, "Wash beads after PNK",
               recovered_state=phosphorylated.state)
     a = g.input("splint_a", "Published mixed DNA/RNA Splint A; source rT retained",
                 K.ADAPTER, state=splint_a())

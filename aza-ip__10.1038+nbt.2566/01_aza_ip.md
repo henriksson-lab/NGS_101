@@ -193,3 +193,8 @@ Llorens et al. print GX1 and GX2 under those names for their legacy miRNA-seq pr
 
 The two checked GX contacts from the Llorens study now yield a separate representative daughter duplex. Both primer-derived ends and the symbolic RNA-derived interval survive in the comparison. The Aza-IP graph leaves the native stock and product unassigned.
 [Llorens et al., Illumina miRNA sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC3680220/)
+
+## Reference GX part numbers
+
+The Illumina Small RNA v1.5 guide 15002615 Rev. E identifies GX1 as part 1000591 and GX2 as part 1000592. The contemporaneous directional guide names both in its PCR mixture, and the independent sequence-bearing miRNA study documents matching reagent names. The preview identifies the reference stock numbers. The 2013 Aza-IP kit revision and native order provenance remain open.
+[Illumina v1.5 guide, pp. 8–9](https://www.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_legacy/SmallRNAv1.5_SamplePrep_Guide_15002615_E.pdf#page=9)

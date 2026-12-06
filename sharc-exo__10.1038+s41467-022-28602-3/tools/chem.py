@@ -225,6 +225,19 @@ def graph_for_branch(branch='vivo',trim=True):
     dtt=g.input('rt_dtt','Actual2ul0.1MDTT contribution',K.MOLECULAR)
     inhibitor=g.input('rt_inhibitor','Actual1ulSuperaseIn contribution',K.MOLECULAR)
     g.react('rt','SourceSSIVreverse transcription AFTERchemicalreversal',S.REVERSE_TRANSCRIPTION,((primed,R.TEMPLATE),(rt,R.CATALYST),(buffer,R.CONDITION),(dtt,R.STRUCTURAL),(inhibitor,R.STRUCTURAL)),(y,))
+    copy_contact = Scene()
+    copy_contact.strand('ligated RNA', contact.strands['ligated RNA'].segs, mod3='ddC')
+    copied_adapter = Segment('Complement copied from the upstream adapter region',
+                             revcomp(ADAPTER_BODY[:-9]), inferred=True)
+    copied_rna = Segment('RNA-derived DNA', 'X' * 24, placeholder=True, inferred=True)
+    copy_contact.anneal('reference first strand', [upstream, Segment('Unpaired reference primer bases',
+                        'TA', inferred=True), rt_suffix, copied_adapter, copied_rna],
+                        to='ligated RNA', pair=(rt_suffix.name, adapter_suffix.name),
+                        unpaired=(upstream.name, 'Unpaired reference primer bases'))
+    g.annotate(DetailView('rt', 'INFERRED — first strand from the later primer contact',
+                          'The selected reference copy retains the primer and copies the upstream '
+                          'adapter DNA before the RNA-derived sequence. Historical primer and '
+                          'first-strand population remain open.', state=copy_contact))
     rnase_mix = g.input('rna_digest_rnase_at1', 'Source RNase A/T1 mix', K.CATALYST)
     x = op(g, 'rna_digest', y, 'Digest the RNA after reverse transcription at 37 °C for 30 min', S.DIGESTION,
            catalyst=True, reagent='Source RNase H',

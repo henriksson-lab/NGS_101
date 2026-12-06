@@ -110,3 +110,7 @@ The standard fetcher recovered the complete author-mirrored version of record. I
 ### Checkpoint 3840 source follow-up
 
 The recovered version of record prints separate RNA and DNA segments of the 5′ adapter. The preview now computes their successive complements on a conditional first strand that reaches the entire adapter. The template’s 5′ C3 blocker contributes no copied base. Actual full-copy recovery and occupied cluster contacts remain open. [Published PAL-seq Methods](https://bartellab.wi.mit.edu/publication_reprints/Subtelny_Nature2014.pdf)
+
+### Checkpoint 3860 source follow-up
+
+The recovered version of record prints the trace RNA and marks the position of its internal ³²P label with an asterisk. The source RNA is now shown as a distinct stock in the standard-addition step. It serves the reported preparation monitor independently of the two tail-length calibration mixes. Its actual recovery remains unquantified. [Published PAL-seq Methods](https://bartellab.wi.mit.edu/publication_reprints/Subtelny_Nature2014.pdf)

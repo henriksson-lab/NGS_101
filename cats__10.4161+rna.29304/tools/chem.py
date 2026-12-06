@@ -124,7 +124,7 @@ def finish(g,x,reference,limitation):
  g.declare_reviewed_scope(
      ('template', 'tail_stock', 'tail', 'rt_primer', 'primer_preheat', 'preincubate_primer',
       'smartscribe', 'rt_nucleotides', 'rt_mix_conditions', 'first_synthesis',
-      'tso', 'switch', 'rt_transfer', 'pcr_p0', 'pcr_p1',
+      'tso', 'switch', 'rt_stop_heat', 'rt_stop', 'rt_transfer', 'pcr_p0', 'pcr_p1',
       'pcr_first_copy', 'pcr_index_copy', 'pcr_duplex_copy', 'pcr'),
      'Published CATS Materials and Methods, optimized library preparation, Figure 2 and '
      'Supplementary Figure 4. Selected known control and conditional primer-derived copy classes.')
@@ -220,12 +220,20 @@ def graph_for_template(template,rt_aliquot=1):
  tso=g.input('tso','Source later1ul10uM5primeBiotinTSO8; three3primeRNAguanosines; no5primeblockedbiotintemplate added',K.OLIGO,state=blocked_tso())
  x=g.product('ts_product','Template-switched and unswitched first-copy DNA plus original templates, oligos, enzyme and other products',
              K.MOLECULAR,state=strand_scene(reference),chemical_state=reference)
- g.react('switch','Source addTSO AFTERfirst15min;another42C15min;70C10min inactivation',S.TEMPLATE_SWITCHING,((y,R.TEMPLATE),(tso,R.STRUCTURAL),(retained,R.CATALYST)),(x,))
+ g.react('switch', 'Add TSO and incubate for another 15 minutes at 42 °C',
+         S.TEMPLATE_SWITCHING, ((y,R.TEMPLATE),(tso,R.STRUCTURAL),(retained,R.CATALYST)), (x,))
+ rt_source = 'Published CATS Materials and Methods, optimized library preparation (PMC4179956 XML text line 162)'
+ stop_heat = g.input('rt_stop_heat', '70 °C for 10 minutes', K.CONDITION, source=rt_source)
+ stopped = g.product('stopped_rt', 'Heat-terminated first-strand synthesis mixture',
+                     K.MOLECULAR, state=x.state, chemical_state=x.chemical_state)
+ g.react('rt_stop', 'Heat-terminate the template-switch reaction', S.GENERIC,
+         ((x, R.TEMPLATE), (stop_heat, R.CONDITION)), (stopped,),
+         source=rt_source, changes_molecule=False)
  used = g.product('rt_transfer_0', f'Source {rt_aliquot} µl RT product to PCR',
                   K.MOLECULAR, state=strand_scene(reference), chemical_state=reference)
  rest = g.product('rt_transfer_1', 'Untransferred RT stock', K.MOLECULAR)
  g.react('rt_transfer', 'Transfer the source RT aliquot to PCR', S.SPLIT,
-         ((x, R.TEMPLATE),), (used, rest))
+         ((stopped, R.TEMPLATE),), (used, rest))
  g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
                           'Untransferred RT stock volume and fate are open.'))
  x=pcr(g, used, reference)

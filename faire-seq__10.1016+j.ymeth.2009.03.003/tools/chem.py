@@ -284,6 +284,19 @@ def protocol_graph():
     g.react('end_repair', 'Blunt the FAIRE DNA and phosphorylate its 5′ ends', S.END_REPAIR,
             ((library_dna, R.TEMPLATE), (repair, R.CATALYST), (repair_buffer, R.CONDITION),
              (repair_nts, R.STRUCTURAL), (repair_atp, R.STRUCTURAL)), (blunt,), source=repair_source)
+    cleanup_source = ("November 2007 UMass Solexa genomic DNA protocol, p. 2, Blunting the Fragments; "
+                      "actual FAIRE post-repair column workup unassigned")
+    column = g.input('reference_blunt_column', 'Reference QIAquick column and elution buffers',
+                     K.SELECTION, inferred=True, source=cleanup_source)
+    recovered = g.product('reference_blunt_recovered', 'Reference recovered blunt DNA',
+                          K.MOLECULAR, state=blunt.state, inferred=True, source=cleanup_source)
+    separated = g.product('reference_blunt_separated', 'Reference column wash and other separated material',
+                          K.WASTE, inferred=True, source=cleanup_source)
+    g.react('reference_blunt_cleanup', 'INFERRED — recover the blunt duplex before A tailing',
+            S.CLEANUP, ((blunt,R.TEMPLATE),(column,R.SELECTION)), (recovered,separated),
+            source=cleanup_source, changes_molecule=False)
+    g.discard(separated, 'The reference column method keeps its DNA eluates.')
+    g.declare_reviewed_scope((column.id, 'reference_blunt_cleanup'), cleanup_source)
     tail_source = 'Giresi and Lieb, High-throughput sequencing; 2007 UMass Solexa protocol, A tailing p. 2'
     tail = g.input('a_tail_reagent', 'Epicentre KL06041K exonuclease-minus Klenow', K.CATALYST)
     d_atp = g.input('a_tail_datp', 'Reference separately added dATP', K.MOLECULAR,
@@ -296,7 +309,7 @@ def protocol_graph():
                                 label='Representative FAIRE duplex with opposed 3′ dA tails')
     tailed = g.product('tailed', '3-prime A-tailed DNA', K.MOLECULAR, state=tail_view)
     g.react('a_tail', 'Add terminal A overhang', S.TAILING,
-            ((blunt,R.TEMPLATE),(tail,R.CATALYST),(d_atp,R.STRUCTURAL),(tail_buffer,R.CONDITION)),
+            ((recovered,R.TEMPLATE),(tail,R.CATALYST),(d_atp,R.STRUCTURAL),(tail_buffer,R.CONDITION)),
             (tailed,),source=tail_source)
     adapter_view = adapter_reference()
     geometry = AdapterLigationGeometry.known(

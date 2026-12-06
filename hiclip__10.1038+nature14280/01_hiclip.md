@@ -217,3 +217,8 @@ The 2017 protocol's accepted version explicitly names the original LUs27_196 FAS
 
 The publisher’s Extended Data Fig. 1 caption points to König et al. 2010 for the iCLIP-derived conversion and sequencing steps. That original’s Methods confirm the inverse-adapter arrangement, circularization, restriction-site oligo and BamHI reopening. They describe a different barcode structure and GA2 run, so they cannot settle the hiCLIP high/low assignment or native read start. The Nature PDF request still returned a publisher landing page without the online Methods. The original STAU1 author repository explains its demultiplexing scope, but the analysis source itself could not be inspected in this pass.
 [Publisher Extended Data Fig. 1](https://www.nature.com/articles/nature14280#Fig5) · [König et al. 2010 Methods](https://file.biolab.si/papers/2010-Konig-NatStuctMolBiol.pdf#page=8) · [Author repository](https://github.com/ulelab/STAU1_hiCLIP)
+
+## Later protocol endpoint after amplification
+
+The 2017 protocol accepted manuscript, steps 111–113, separates a post-PCR gel aliquot from the material retained for AMPure XP cleanup. The preview now represents this as a conditional library recovery, preserving the selected duplex through cleanup. The 2015 version-of-record procedure and exact native acquisition remain open.
+[Later protocol, steps 111–113](https://discovery.ucl.ac.uk/id/eprint/1543857/1/Ule_2017%20Sugimoto%20for%20UCL%20discovery.pdf#page=42)

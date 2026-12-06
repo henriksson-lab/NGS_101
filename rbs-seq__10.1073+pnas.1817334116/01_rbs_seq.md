@@ -156,3 +156,8 @@ The first trim string in the published SI Appendix's bioinformatics section begi
 
 The original SI second trimming string supports the sequence of the 5′ adapter interval in complementary orientation. The Illumina v1/v1.5 table prints a sequencing primer whose 25-base 3′ suffix exactly matches that interval. The detail checks this partial pairing, leaving the primer’s upstream region unpaired in the example and the original run’s physical read primers unassigned.
 [Published SI Appendix](https://www.pnas.org/doi/suppl/10.1073/pnas.1817334116/suppl_file/pnas.1817334116.sapp.pdf) · [Illumina v1/v1.5 oligos](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)
+
+## RNA end eligible for 5′ adapter ligation
+
+The SI Appendix places PNK with ATP upstream of the two adapter ligations. The second ligation geometry now shows a selected 5′-phosphorylated RNA as the partner of the candidate adapter's 3′ hydroxyl. The selected terminal chemistry leaves phosphorylation and ligation occupancy in the study population unassigned.
+[Published SI Appendix, Sequencing-library preparation](https://www.pnas.org/doi/suppl/10.1073/pnas.1817334116/suppl_file/pnas.1817334116.sapp.pdf)

@@ -2,9 +2,10 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
-from illumina import TRUSEQ_P5_FULL
+from illumina import TRUSEQ_P5_FULL, TRUSEQ_READ2
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
+from protocol_views import render_annotations
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 class B:
@@ -182,6 +183,18 @@ def protocol_graph():
          geometry=AdapterLigationGeometry.unavailable(
              'The sample records on-bead ligation of the annealed common adapter. Its exact duplex '
              'end and the sealed junction remain open.', unknown_scene()))
+    # The later author Table 1 orders are a comparison for the GEO stock names.
+    paired_body = Segment('Later P7MPX forward paired body', TRUSEQ_READ2[:-1])
+    terminal_t = Segment('Later phosphorothioate-linked dT', TRUSEQ_READ2[-1:])
+    reverse_body = Segment('Later reverse phosphorylated body', 'GATCGGAAGAGCACACGTCTGAACTCCAGTCAC')
+    view = Scene()
+    view.strand('P7MPX forward', [paired_body, terminal_t], label='Later author protocol, Table 1')
+    view.anneal('P7MPX reverse', [reverse_body], to='P7MPX forward',
+                pair=(reverse_body.name, paired_body.name), mod5='Phos', mod3='AmC7')
+    g.annotate(DetailView('library_ligation', 'Later author P7MPX adapter reference',
+                          'The two printed linker bodies pair and expose the forward 3′ dT. '
+                          'The GEO sample names this family; the native order and junction remain open.',
+                          state=view))
     b.clean('post_ligation', 'Wash beads after common adapter ligation')
     fwd = b.stock('library_pe1', 'PE1.0 amplification primer', K.OLIGO, R.STRUCTURAL)
     rev = b.stock('library_pe2', 'Indexed PE2_MTX amplification primer', K.OLIGO, R.STRUCTURAL)
@@ -212,7 +225,8 @@ def render_page():
         info('Private diagram of the source native 5′ phosphate route. The deposited '
              'rP5_RND order contains eight variable RNA bases. Exact finishing oligos '
              'and acquisition remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'native_library')), '</main>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'native_library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</main>',
     ))
 
 def selftest():

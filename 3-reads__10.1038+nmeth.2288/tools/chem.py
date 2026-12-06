@@ -212,14 +212,25 @@ def graph_for_direction(direction='reverse'):
     x=op(g,'fragment',x,'SourceAmbionRNAfragmentation70C5min',S.FRAGMENTATION,reagent='SourceRNAfragmentationbuffer',product='AllRNAfragments/shorttails/remnantsuntilsourcecaptureselection')
     oligo=CaptureOligo();a=g.input('capture_oligo','Source5biotin-DNA45T/RNA5Uchimera',K.OLIGO,state=oligo.scene(),chemical_state=oligo);beads=g.input('beads','SourceMyOnestreptavidinC1beads',K.SELECTION);coated=g.product('coated_beads','Sourcebiotin-oligoassociatedbeads;freeoligocarryoverunquantified',K.SELECTION)
     g.react('coat_beads','Sourcecaptureoligoboundthrough5biotin',S.BINDING,((a,R.TEMPLATE),(beads,R.SELECTION)),(coated,))
-    bound=g.product('bound','SourcepolyAtail/captureoligo/beadcomplexesplusnonidealcarryover',K.MOLECULAR,
-                    state=selected_tail_capture(oligo));unbound=g.product('capture_unbound','Sourcephysicallyseparatedunboundcapturefraction',K.WASTE);g.react('capture','INFERRED — selected poly(A) contact during capture',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(coated,R.SELECTION)),(bound,unbound));g.discard(unbound,'Sourcecapturedfractionselected,notperfectpolyAtailclassifier.')
-    wash = g.input('capture_wash_buffer', 'Low-salt Tris/EDTA buffer with 10% formamide', K.CONDITION)
+    capture_source = 'Published 3′READS Methods, Library preparation (PMC3560312 XML text line 131)'
+    binding_buffer = g.input('capture_binding_buffer',
+        '10 mM Tris-HCl pH 7.5, 150 mM NaCl and 1 mM EDTA', K.CONDITION, source=capture_source)
+    bound = g.product('bound', 'Poly(A)-tail complexes with CU5T45-coated beads',
+                      K.MOLECULAR, state=selected_tail_capture(oligo))
+    unbound = g.product('capture_unbound', 'Physically separated unbound fraction', K.WASTE)
+    g.react('capture', 'INFERRED — selected poly(A) contact during the 1-hour room-temperature capture',
+            S.AFFINITY_CAPTURE, ((x,R.TEMPLATE),(coated,R.SELECTION),(binding_buffer,R.CONDITION)),
+            (bound,unbound), source=capture_source)
+    g.discard(unbound, 'The bead-associated fraction is selected with possible carryover.')
+    wash = g.input('capture_wash_buffer',
+        '10 mM Tris-HCl pH 7.5, 1 mM NaCl, 1 mM EDTA and 10% formamide',
+        K.CONDITION, source=capture_source)
+    g.declare_reviewed_scope((binding_buffer.id,), capture_source)
     washed = g.product('washed_capture', 'Washed bead-bound RNA and capture oligo complexes',
                        K.MOLECULAR, state=bound.state)
     wash_waste = g.product('capture_wash_waste', 'Separated low-salt wash fraction', K.WASTE)
     g.react('capture_wash', 'Wash bound RNA before RNase H release', S.CLEANUP,
-            ((bound, R.TEMPLATE), (wash, R.CONDITION)), (washed, wash_waste))
+            ((bound, R.TEMPLATE), (wash, R.CONDITION)), (washed, wash_waste), source=capture_source)
     g.discard(wash_waste, 'The low-salt wash is physically separated from the beads.')
     x=op(g,'rnase_h',washed,'SourceRNaseH37C1htailcleavage/release',S.DIGESTION,reagent='SourceRNaseH5U',catalyst=True,product='ReleasedRNAwithselectedterminalAspluscleavedRNAresidues/beads/chimericcaptureoligos/reagents;exactcleavageboundarynotfixedtofiveAs')
     released=g.product('released','SourcecollectedelutedRNAfraction',K.MOLECULAR);remains=g.product('capture_remains','Remainingbead/captureoligo/tailfragmentcompanions;laterfateunassigned',K.MOLECULAR);g.react('collect','SourceelutedRNAphysicalrecovery',S.CLEANUP,((x,R.TEMPLATE),),(released,remains));g.mark_terminal(Terminal(remains.id,Disposition.UNRESOLVED,'Nofabricatedbead/remnantstorageordiscard.'))

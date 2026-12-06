@@ -100,3 +100,8 @@ The original Methods identify a 2% Invitrogen E-Gel SizeSelect cassette. The con
 
 The later TIF-seq protocol specifies bead-associated end repair, then Klenow exo− dA tailing and a separate magnetic wash and resuspension before ligating the same printed mp1 forked reference. The private workflow now carries a duplex with opposing 3′ dA overhangs through the wash. Its selected fragment sequence and the historical reaction conditions remain open.
 [Detailed protocol, steps 75–87 and Table 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC4111111/)
+
+## Reference forked adapter seal
+
+Published Supplementary Table 2 gives the mp1 duplex's 3′ terminal T and opposite 5′ phosphate. The later author protocol uses those same oligo orders after dA tailing. The two orientations of the reference adapter now join to an unknown-base junction duplex with explicit 3′ A/T contacts and unpaired outer arms. The subsequent bead cleanup retains that selected molecular class. Native sealing, stock assignment and primer contacts remain open.
+[Detailed protocol, Table 1 and steps 81–94](https://pmc.ncbi.nlm.nih.gov/articles/PMC4111111/)

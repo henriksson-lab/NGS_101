@@ -216,11 +216,12 @@ def protocol_graph():
             ((annealed, R.TEMPLATE), (carried_primer, R.STRUCTURAL), (rt, R.CATALYST)),
             (cdna,), source=rt_source)
 
-    pcr_stock_source = 'Illumina Directional mRNA-Seq guide 15018460 Rev. A, p. 23, PCR master mix'
+    pcr_stock_source = ('Illumina Directional mRNA-Seq 15018460 Rev. A, p. 23, and Small RNA v1.5 '
+                        'guide 15002615 Rev. E kit contents, p. 9; reference stock only')
     pcr_stock = g.input('directional_pcr_stock', 'Premixed GX1, GX2, Phusion, buffer and dNTPs',
                         K.MOLECULAR, inferred=True, source=pcr_stock_source)
-    forward = g.product('pcr_forward', 'Reference GX1 primer in the same mix', K.OLIGO, inferred=True)
-    reverse = g.product('pcr_reverse', 'Reference GX2 primer in the same mix', K.OLIGO, inferred=True)
+    forward = g.product('pcr_forward', 'Reference GX1 (Illumina 1000591) in the same mix', K.OLIGO, inferred=True)
+    reverse = g.product('pcr_reverse', 'Reference GX2 (Illumina 1000592) in the same mix', K.OLIGO, inferred=True)
     pcr_mix = g.product('pcr_mix', 'Reference Phusion polymerase in the same mix', K.CATALYST, inferred=True)
     pcr_nts = g.product('directional_pcr_nts', 'Reference nucleotide contribution in the same mix',
                        K.MOLECULAR, inferred=True)

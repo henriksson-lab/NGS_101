@@ -110,7 +110,21 @@ def protocol_graph():
                      K.CATALYST, source=KAPA_GUIDE)
     reviewed=['raw_beads','bead_buffer','wash_beads','arp','arp_condition','kapa','kapa_end_mix','kapa_ligase']
     for prefix,exposed in [('direct',False),('ogg',True)]:
-        dna=g.input(prefix+'_dna','independently prepared source genomicDNA for '+('OGG1-AP' if exposed else 'directAP'),K.MOLECULAR,state=DamageHistory('input'),primary=True)
+        extraction_source = 'Published Methods, AP-site colorimetry and AP-Seq, PMC6284305 JATS line 173'
+        sample = g.input(prefix + '_sample', 'Independent source sample for ' + ('OGG1-AP' if exposed else 'direct AP'),
+                         K.MOLECULAR, primary=True, source=extraction_source)
+        extraction = g.input(prefix + '_extraction_kit', 'Qiagen Blood and Tissue Kit 69506',
+                             K.SELECTION, source=extraction_source)
+        dna = g.product(prefix + '_dna', 'Recovered genomic DNA kept on ice', K.MOLECULAR,
+                        state=DamageHistory('input'), source=extraction_source)
+        remainder = g.product(prefix + '_extraction_remainder', 'Source extraction remainder',
+                              K.MOLECULAR, source=extraction_source)
+        g.react(prefix + '_extract', 'Recover genomic DNA before branch-specific treatment',
+                S.CLEANUP, ((sample,R.TEMPLATE),(extraction,R.SELECTION)), (dna,remainder),
+                source=extraction_source)
+        g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 'The study continues with recovered DNA. Remainder handling is unspecified.'))
+        g.declare_reviewed_scope((sample.id, extraction.id, prefix + '_extract'), extraction_source)
         current=dna
         if exposed:
             ogg_source = 'Published Methods, OGG1 enrichment, PMC6284305 JATS line 179'

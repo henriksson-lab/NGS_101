@@ -179,3 +179,7 @@ The published library preparation Methods specify a separate 25-bp ladder lane a
 ### Checkpoint 3840 source follow-up
 
 The detailed supplemental protocol specifies a Bio-EE preparation with dNTPs and a separate Klenow exo− addition. The graph now identifies the molecular nucleotide source separately from the catalyst and the buffer mixture at the RNA 3′-end extension. The output continues to show the covalently extended RNA and independent Bio-EE template. [Published Supplemental Methods, Step 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC4509939/)
+
+### Checkpoint 3860 source follow-up
+
+The detailed supplementary workflow supplies PNK in a single master mix containing ligase buffer with ATP. The graph exposes the ATP contribution as the phosphate donor, with a follow-on heat stop before the bead wash. The recovered selected RNA retains its new 5′ phosphate into the splinted ligation. [Published Supplemental Methods, Step 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC4509939/)
