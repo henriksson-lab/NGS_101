@@ -65,3 +65,12 @@ into the physical pool alongside other barcoded libraries. Exact
 barcoded adapter members and the historical workup implementation
 remain open.
 [Associated PacBio sequencing Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8148648/)
+
+The author laboratory's copy of the version of record confirms both
+PacBio PCR primers and the study's separate barcoded SMRTbell
+preparations. Initial equimolar pooling precedes a sequencing
+measurement of barcode counts. The retained barcoded stocks then
+supply the rebalanced pool. The article reports five SMRT Cells
+across the sequencing and leaves the individual cell allocation,
+adapter member and complete hairpin geometry open.
+[Published Direct cDNA PacBio sequencing Methods](https://yeolab.github.io/papers/2021/brannan_2021.pdf#page=15)

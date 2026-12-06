@@ -2376,3 +2376,13 @@ rendered tables or figures where the text extraction omits evidence.
 For a source held outside the current round cap, record the exact
 follow-up target. Re-run both graph and visible-sequence publication
 checks after a repair.
+
+### Checkpoint 3620 source priorities
+
+Prioritize available original documents that can settle a specific
+primer, adapter or inter-step transfer. Check each local manifest
+against the original locator and type before treating a cached entry
+as readable, especially when it is marked duplicate. Where an order
+and a candidate precursor disagree, show the computed contact and
+the unmatched positions, then keep the native operation open unless
+another checked source resolves it.

@@ -84,3 +84,11 @@ ran on one RS II SMRT Cell with C4 chemistry, P6 polymerase and a
 240-minute movie. CCS was computed from the resulting data. The exact
 loading preparation and sequencing primer contact remain open.
 [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC7496172/)
+
+The PacBio template-preparation training guide separates sequencing
+primer annealing from polymerase binding. The Jurkat private graph
+shows those guide-reference steps after closed-template recovery,
+using the P6 polymerase named in the published Methods. The exact
+5 kb checklist, primer order, occupied contact and loading parameters
+remain open.
+[PacBio template-preparation guide](https://www.pacb.com/wp-content/uploads/2014/04/TemplatePreparation.pdf)

@@ -101,3 +101,7 @@ the insert, followed on the far side by the adapter motif the published
 analysis trims at the 3′ end. The actual run oligo and native PCR
 product boundaries remain open.
 [Published Methods and Supplementary Table 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC6326810/)
+
+## Gel-purified sequencing stock
+
+The published Library preparation Methods, page 47, report final PCR gel purification before HiSeq 2500 single-end 50 bp acquisition. The graph now preserves the library type from the amplified preparation through gel recovery and the sequencing allocation. The retained library population can still contain off-products. The source does not establish exact final-gel boundaries or the occupied primer contacts. [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6326810/).

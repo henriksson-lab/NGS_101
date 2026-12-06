@@ -69,3 +69,5 @@ remain open.
 ### Sequencing read roles
 
 The published Sequencing and Read processing sections specify 150-base paired-end reads. Both mates contain a short diversity offset from the PCR primer that is trimmed during processing. Sample barcodes sort reads into libraries. The sequencing plan records these roles while leaving the exact index acquisition and native sequencing-primer coordinates open.
+
+🟢 The Bioanalyzer quantity guides the six-library pool. The Bioanalyzer and KAPA analytical materials remain separate from the representative amplicon that continues into the library and PhiX mixture.

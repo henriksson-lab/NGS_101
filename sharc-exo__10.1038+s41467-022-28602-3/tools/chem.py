@@ -69,11 +69,36 @@ def adapter():
 def unknown_ends():
     sc=Scene();sc.strand('unassembled',[Segment('ends','[exactRNAend/junctiongeometryunassembled]',placeholder=True)]);return sc
 
+def prepare_p4p6_rna(graph):
+    source = 'Published PMC8854666 Methods, In vitro SHARC-exo analysis of the P4–P6 RNA'
+    template = Scene.duplex([
+        Segment('Reported T7 promoter', 'TAATACGACTCACTATAG'),
+        Segment('P4–P6 template region', 'XXX...XXX', placeholder=True),
+    ], label='Purified P4–P6 transcription template with reported promoter')
+    dna = graph.input('p4p6_transcription_template', 'PCR- and gel-purified P4–P6 DNA',
+                      K.MOLECULAR, state=template, primary=True, source=source)
+    polymerase = graph.input('p4p6_t7', 'T7 RNA polymerase in MEGAscript AM1334',
+                             K.CATALYST, source=source)
+    rna = graph.product('p4p6_transcript', 'Transcribed P4–P6 RNA and reaction companions',
+                        K.MOLECULAR)
+    graph.react('transcribe_p4p6', 'Transcribe the purified P4–P6 template',
+                S.TRANSCRIPTION, ((dna, R.TEMPLATE), (polymerase, R.CATALYST)),
+                (rna,), source=source)
+    recovered = clean(graph, 'p4p6_rna', rna,
+                      'Recover transcribed P4–P6 RNA from denaturing PAGE')
+    graph.declare_reviewed_scope(('p4p6_transcription_template', 'p4p6_t7',
+                                  'transcribe_p4p6', 'p4p6_rna_condition', 'p4p6_rna'), source)
+    return recovered
+
+
 def graph_for_branch(branch='vivo',trim=True):
     if branch not in {'vivo','p4p6'} or type(trim)is not bool:raise ValueError('actualsourcevivoorP4P6branch andtrimmingcontrolrequired')
     g=ProtocolGraph('SHARC-exo — '+branch+('/exo' if trim else '/noexo'),authority=SOURCE,representation='published_instance')
-    x=g.input('sample','Source'+('HeLa/HEK293Tcellpopulation' if branch=='vivo' else 'P4P6T7transcribed/denaturingPAGEpurifiedRNA; exactsourcebody notassigned'),K.MOLECULAR,primary=True)
-    if branch=='p4p6':x=op(g,'refold',x,'SourceP4P6RNA90°C5min/ice/Mgaddition thenwarmingtoRT',S.THERMAL_TREATMENT,reagent='sourceP4P6refoldingbufferandMg2+')
+    if branch == 'p4p6':
+        x = prepare_p4p6_rna(g)
+        x=op(g,'refold',x,'SourceP4P6RNA90°C5min/ice/Mgaddition thenwarmingtoRT',S.THERMAL_TREATMENT,reagent='sourceP4P6refoldingbufferandMg2+')
+    else:
+        x = g.input('sample', 'Source HeLa or HEK293T cell population', K.MOLECULAR, primary=True)
     crosslink_environment=g.input('crosslink_environment','Actual source30minRT exposure; distinct concentration/control experiments, not one mixed dose',K.CONDITION)
     x=op(g,'crosslink',x,'SourceDPIcrosslink30minRT'+(';source0/5/12.5/25mMconditions' if branch=='vivo' else ';5µl50mMDPIinto45µlRNA;matchedDMSOcontrol'),S.CROSS_LINKING,reagent='Actual prepared CDI-activated dipicolinicacid(DPI)/DMSO molecular reagent; concentration/control choice unassigned in generic trace',molecular_reagent=True,additional=((crosslink_environment,R.CONDITION),),product='SelectedRNA2OHcrosslinkclasses plusmonoadducts/unmodifiedRNA/cellorbufferremnants; noexactdistance/site/yieldprediction')
     if branch=='vivo':
@@ -189,7 +214,16 @@ def graph_for_branch(branch='vivo',trim=True):
     g.react('pcr_boundary','Source library PCR on circularized cDNA',S.PCR,((stopped,R.TEMPLATE),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pe,R.CATALYST),(pn,R.STRUCTURAL),(pb,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(stopped.state, reason='PCR consumes the heat-stopped circularization mixture. The targeted PCR described at the cited reference does not resolve the circular-library primer geometry.'))
     x=library
     x=clean(g,'size',x,'Source6%nativeTBEgel175bpandaboveclass/crushextraction')
-    g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=('Publishedmain221P4P6MiSeqexplicitlyreported; sourcekit/cycles/readprimersunassembled.' if branch=='p4p6' else 'Publishedmainin-vivoNGSexplicit; MiSeqreportedforseparateP4P6branch,notassignedtothisbranch. Exactcycles/platform/readlayoutunassembled.')))
+    if branch == 'p4p6':
+        run = 'SRR15987999' if trim else 'SRR15987997'
+        mean = 55 if trim else 70
+        g.sequence(x, SequencingPlan(acquired_roles=('Read 1',),
+            limitation=f'Matched P4–P6 run {run} reports single-end MiSeq sequencing and a mean '
+                       f'of {mean} deposited bases per spot. Exact cycle mask and primer remain open.'))
+    else:
+        g.sequence(x, SequencingPlan(acquisition='unspecified',
+            limitation='GSE167812 identifies the deposited HeLa runs as single-end NovaSeq 6000. '
+                       'The graph covers additional in vivo material with unassigned run geometry.'))
     g.add_source_item(SourceItem('pending','Actualspecificextraction/ligation/librarypredecessors andbarcodedRTprimeroriginal','Published Methods lines 181 and 201 point to references 1 and 2, which resolve to broad '
                                  'reviews. These locators leave the specific delegated extraction and ligation '
                                  'procedures unidentified. The barcoded RT primer specification remains open; '
@@ -217,6 +251,8 @@ def render_page():
              'junction is shown for an eligible terminal hydroxyl. Complete barcoded RT, '
              'circular-library PCR and sequencing geometry remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'size_kept')),
+        '<h2>Independent P4–P6 RNA preparation</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph_for_branch('p4p6'), 'p4p6_rna_kept')),
         '</main>',
     ))
 

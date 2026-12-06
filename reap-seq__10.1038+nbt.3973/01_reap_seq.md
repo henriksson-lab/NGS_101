@@ -159,3 +159,5 @@ Methods recommend optional BluePippin selection if impurities are
 detected. The exact protein PCR primer polarity, 10x v1 RNA-library
 steps and complete library history remain open.
 [Published PDF, Online Methods p. 6](https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/nbt.3973_0.pdf#page=6)
+
+The historical CG000026 Rev B §4.3 places two successive incubations on the same cDNA preparation: end repair followed by A-tailing, with polymerase stock supplied once. The graph shows these as inferred v1 operations following the retained post-shearing fraction. Native study adapter ligation, oligo contacts and the rest of the RNA route remain open.

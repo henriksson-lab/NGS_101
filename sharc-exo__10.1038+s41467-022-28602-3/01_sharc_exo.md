@@ -60,3 +60,13 @@ the adapter sequence, marked phosphodiester junction and terminal ddC
 block. The joined class carries through free-adapter digestion and
 column recovery. Native insert sequence and occupancy, complete
 barcoded RT and PCR geometry, and the dependent source review remain open.
+
+The published in vitro Methods print the T7 promoter of the P4–P6
+transcription template. The private control panel shows the promoter
+on the purified duplex and follows transcription and denaturing PAGE
+recovery. The archive identifies the untreated and RNase R-treated
+control runs as single-end MiSeq, averaging 70 and 55 deposited bases
+per spot respectively. Exact library PCR and run cycles remain open.
+Run metadata was checked without sampling reads.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8854666/) ·
+[Study series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE167812)

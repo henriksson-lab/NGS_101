@@ -68,3 +68,5 @@ as a duplex with terminal blocks at both ends. The model now preserves that
 duplex geometry around the RNA-derived interval. The illustration supplies
 neither terminal length nor sequence, and the main Methods remain necessary
 to assign the adapters and the route into the duplex.
+
+Supplementary Figure 16 establishes a duplex-library endpoint after reverse transcription. The publisher page and ResearchGate record did not expose the defining library Methods. The Reporting Summary confirms index alternation across biological replicates and supplies no physical oligo or read-cycle assignments.

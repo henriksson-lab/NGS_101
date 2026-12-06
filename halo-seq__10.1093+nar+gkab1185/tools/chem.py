@@ -66,6 +66,7 @@ def protocol_graph():
     g.react('click','Actual source extracted-RNA CuAAC labeling',S.CHEMICAL_CONVERSION,((current,R.TEMPLATE),(biotin,R.STRUCTURAL),(ascorbate,R.STRUCTURAL),(thpta,R.STRUCTURAL),(copper,R.CATALYST),(tris,R.CONDITION),(environment,R.CONDITION)),(reacted,))
     current=reacted
     current=clean(g,'ethanol',current,'Source sodiumacetate/ethanolrecovery forlargescaleRNA; QuickRNAMinitestalternative notmerged',molecular_reagent=True)
+    current, before_blot = dot_blot_aliquot(g, "pre_capture", current)
     split_source = ('Published Results, Quantification of subcellular transcriptomes; '
                     'post-click split location inferred with Engel et al. 2022, '
                     'DOI10.1002/cpz1.424 Basic Protocol 4 step 8 and Basic Protocol 6 step 16')
@@ -130,11 +131,32 @@ def protocol_graph():
         'directzol_prewash_second_condition', 'directzol_wash', 'directzol_wash_condition',
     ), cleanup_reference)
     g.declare_reviewed_scope(('directzol',), 'Published Methods, Streptavidin purification of biotinylated RNA')
+    current, after_blot = dot_blot_aliquot(g, "post_capture", current)
+    blot_source = 'Published Methods, RNA dot blot, PMC8887463 PDF p. 3'
+    blot_assay = g.input('rna_blot_assay', 'Hybond-N+ RNA dot blot with total-RNA stain and streptavidin–HRP detection',
+                         K.CONDITION)
+    blot = g.product('rna_blot', 'Before- and after-pulldown samples on the analytical membrane', K.QC)
+    g.react('compare_rna_biotinylation', 'Compare RNA biotinylation before and after the pulldown',
+            S.GENERIC, ((before_blot, R.TEMPLATE), (after_blot, R.TEMPLATE), (blot_assay, R.CONDITION)),
+            (blot,), changes_molecule=False)
+    g.mark_terminal(Terminal(blot.id, Disposition.QC, 'RNA spotted for a membrane assay.'))
+    g.declare_reviewed_scope(('pre_capture_blot_allocation', 'post_capture_blot_allocation',
+                              'rna_blot_assay', 'compare_rna_biotinylation'), blot_source)
     add_library(g, current, prefix='', stock_description='from the 10 µL pulldown eluate')
     add_library(g, input_rna, prefix='input_', stock_description='from the pre-enrichment RNA stock')
     g.add_source_item(SourceItem('pending_originals', 'Named photochemistry predecessors and study-era vendor originals',
                                  'KAPA RNA HyperPrep identity, Direct-zol revision and DNase use, and clicked RNA adduct geometry remain open.'))
     return g
+
+
+def dot_blot_aliquot(graph, prefix, source_rna):
+    stock = graph.product(prefix + '_rna_stock', 'RNA stock continuing toward library preparation',
+                          K.MOLECULAR, state=source_rna.state)
+    assay = graph.product(prefix + '_blot_rna', 'RNA aliquot for the biotinylation dot blot',
+                          K.MOLECULAR, state=source_rna.state)
+    graph.react(prefix + '_blot_allocation', 'Separate the analytical RNA from the production stock',
+                S.SPLIT, ((source_rna, R.TEMPLATE),), (stock, assay))
+    return stock, assay
 
 
 def add_library(g, current, *, prefix, stock_description):
@@ -271,6 +293,8 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '<h2>Pre-enrichment input library</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'input_library')),
+        '<h2>RNA dot blot</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'rna_blot')),
         '</main>',
     ))
 

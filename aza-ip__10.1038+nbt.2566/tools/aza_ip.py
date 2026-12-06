@@ -237,7 +237,19 @@ def protocol_graph():
         g.discard(excluded, 'Reference cleanup removes these fractions.')
         g.declare_reviewed_scope((bead_id, step_id), cleanup_source)
         library = recovered
-    g.sequence(library, SequencingPlan(
+    validation_source = 'Illumina Directional mRNA-Seq guide 15018460 Rev. A, p. 27; study revision unassigned'
+    assay = g.product('bioanalyzer_check', 'Representative 1 µL DNA-chip validation aliquot',
+                      K.QC, inferred=True, source=validation_source)
+    retained = g.product('sequencing_stock', 'Directional library retained for sequencing',
+                         K.LIBRARY, state=library.state, inferred=True)
+    g.react('allocate_library_validation', 'INFERRED — allocate the guide Bioanalyzer validation aliquot',
+            S.SPLIT, ((library, R.TEMPLATE),), (assay, retained),
+            changes_molecule=False, source=validation_source)
+    g.mark_terminal(Terminal(assay.id, Disposition.QC,
+        'Rev. A recommends Agilent 2100 DNA-chip sizing, purity and concentration checks. '
+        'The study does not identify this exact QC allocation.'))
+    g.declare_reviewed_scope(('allocate_library_validation', retained.id), validation_source)
+    g.sequence(retained, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
         limitation='HiSeq 2000 single-end 50 cycles. NCBI RunInfo for the matching NSUN2 IP replicate '
                    'SRR727006 reports SINGLE and a 50-base mean. Primer landing and index acquisition remain open.'))
@@ -275,7 +287,7 @@ def render_page():
              'modifications and a conditional SRA RT contact. The study stock and PCR primer contacts remain open.'),
         info(f'The period <a href="{VENDOR_CARD}">Illumina directional library card</a> '
              'supports the order of the library stages. The study does not identify its exact kit revision.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_stock')),
         f'<p><a href="{VENDOR_GUIDE}">Illumina Directional mRNA-Seq 15018460 Rev. A, pp. 19–20</a></p>',
         '</main>',
     ))

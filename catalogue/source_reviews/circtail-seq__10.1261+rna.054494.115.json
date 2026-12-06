@@ -129,5 +129,10 @@
     "locations": "Published PMC4748824 JATS text twin lines 154–160, Sequencing and Read processing. Defining bundle scraper run.",
     "finding": "Source coverage now accounts for the two final analytical QC branches, pool contributions and sequencing input. Both mate read roles document the trimmed diversity offsets, distinct from sample-index sorting.",
     "gate": "25 problems remain, including the uncovered pending native geometry, optimization allocation, index acquisition and predecessor item, plus 24 source-inventory targets."
+  },
+  "checkpoint_3600": {
+    "source": "Published PMC4748824 Methods “Sequencing,” JATS text line 156.",
+    "finding": "Connected analytical Bioanalyzer quantity to physical pooling as a condition, and preserved representative molecule through library/PhiX pooling. Run membership and native occupied primer/index geometry remain open.",
+    "scope": "Private selected analytical workflow. No sequencing reads sampled."
   }
 }

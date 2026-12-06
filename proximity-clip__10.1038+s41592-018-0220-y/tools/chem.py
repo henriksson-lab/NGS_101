@@ -280,7 +280,10 @@ def protocol_graph():
         ('intact_ligation_cleanup_condition', 'intact_ligation_cleanup',
          'intact_index_forward', 'intact_index_reverse', 'intact_index_mix', 'intact_index_pcr',
          'intact_library_condition', 'intact_library'), finishing_reference)
-    g.sequence(lib,SequencingPlan(acquisition='unspecified',limitation='Source reports RNA sequencing; associatedAMHiSeq2500/3000, exact intact-library acquired roles/cycles/primer geometry unassembled.'))
+    g.sequence(lib, SequencingPlan(acquired_roles=('Read 1',),
+        limitation='The matched bound APEX2-NES RNA sample GSM2989387 has two single-end '
+                   'HiSeq 3000 runs, both averaging 50 deposited bases per spot. The archive '
+                   'is demultiplexed. Physical cycles, index read and primers remain open.'))
     x=clean(g,'foot_size',released['foot'],'Source denaturing gel footprint-size selection and salt/filter/ethanol extraction;20–40 or41–~80nt branches')
     for key,label,enzyme in (('ligate3','Source adenylated3adapter,90°C1min denature then Rnl2(1–249)K227Q overnight on ice','source truncated Rnl2'),('ligate5','Source5adapter/ATP,90°C1min then Rnl1 1h37°C','source Rnl1')):
         adapter_state = five_prime_adapter_scene() if key == 'ligate5' else None
@@ -391,7 +394,11 @@ def protocol_graph():
               '126 bp for linker-linker, 146–166 bp for the shorter footprint class, and '
               '166–196 bp for the longer footprint class.',
               kind=K.LIBRARY)
-    g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='Source footprintNGS; associatedAMHiSeq2500/3000, exact run/primer/index layout unassembled.'))
+    g.sequence(x, SequencingPlan(acquired_roles=('Read 1',),
+        limitation='The matched APEX2-NES footprint sample GSM2989391 has two single-end '
+                   'HiSeq 3000 runs averaging 26 and 40 deposited bases per spot. The '
+                   'archive is demultiplexed. These lengths leave physical cycles, '
+                   'index reads and primers unresolved.'))
     g.declare_reviewed_scope(('cells','bp_reagent','bp','uv_crosslink_reagent','uv_crosslink','harvest_condition','harvest','lysis_reagent','lysis','clarify_condition','clarify','beads','capture','bound_washes_condition','bound_washes','aliquot','rnase_t1_reagent','rnase_t1','t1_wash_condition','t1_wash','cip_reagent','cip','cip_wash_condition','cip_wash','pnk_enzyme','hot_atp','pnk_hot','cold_atp','pnk','pnk_wash_condition','pnk_wash','ligate3_adapter','ligate3_mix','ligate3_heat_condition','ligate3_heat','ligate3_enzyme','ligate3','ligate5_adapter','ligate5_mix','ligate5_heat_condition','ligate5_heat','ligate5_enzyme','ligate5','pcr_allocation','diagnostic_supplies','diagnostic_prepare','diagnostic_split','select_cycle_count','preparative_supplies','preparative_prepare','preparative_split','zymo_supplies','zymo','pippin_allocate','pippin_condition','pippin'),SOURCE)
     g.declare_reviewed_scope(('rt_primer', 'ssiii', 'rt_nt', 'rt', 'cdna',
                               'pcr_dilution_water', 'pcr_dilution'),

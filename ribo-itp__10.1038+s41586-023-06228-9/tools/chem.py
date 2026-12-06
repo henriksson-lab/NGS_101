@@ -258,7 +258,16 @@ def graph_for_mode(mode='single_cell_mnase'):
     elif mode=='mouse_mnase_udi':selection='SourceBluePippin3%dye-freeBDQ3010tight183–217bp window'
     else:selection='SourceBluePippinBDQ3010 sizeselection; single-cellhumanindexmodule/windowunassigned'
     x=clean(g,'size_select',x,selection,library=True)
-    g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='SourceNovaSeq6000; exactrun/readprimer/cyclesunreviewed. Processingextracts12ntUMIanddiscardsfollowing4RT-derivednt computationally; physicalUMI/RTjunctiongeometryunassembled. SourceRNAseqSmartseq3andconventionalSMARTersmRNAlibrariesnotinherited.'))
+    limitation = ('Published NovaSeq 6000. The analysis extracts 12 UMI bases and drops four '
+                  'RT-derived positions. Physical index, priming and junction geometry remain open.')
+    if mode == '100_cell_mnase':
+        g.sequence(x, SequencingPlan(
+            acquired_roles=('Read 1',),
+            limitation=limitation+' GEO GSM5622911 identifies the 100-cell K562 preparation. Its '
+                       'SRX12578706 runs SRR16299886 and SRR16299887 are listed as single-end '
+                       'with 100 mean bases per deposited spot. The instrument cycle mask remains open.'))
+    else:
+        g.sequence(x, SequencingPlan(acquisition='unspecified', limitation=limitation))
     g.add_source_item(SourceItem('pending','Remaining Supplementary Information and historical D-Plex kit revision','Study-specific kit primer sequences, complete end geometry, index assignments and read geometry remain open.'))
     return g
 

@@ -100,3 +100,5 @@ Section V.E specifies one supplied PCR2 primer pair for the retained
 indexed cDNA after scZapR treatment. Both primer functions now come from
 that stock. Exact PCR2 binding footprints remain open.
 [Historical Takara 634443 manual](https://device.report/m/dd156030f43a289de86f387200da7add354e1992a65db165383fe366f9a06a98.pdf)
+
+🟢 The published RNA-seq branch passes the library retained after Bioanalyzer and Qubit checks to the University of Trento sequencing facility for HiSeq 2500. The associated footprints workflow has its own library method and separate SE50 acquisition.

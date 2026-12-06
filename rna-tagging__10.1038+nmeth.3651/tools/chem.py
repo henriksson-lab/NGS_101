@@ -7,9 +7,9 @@ from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, fe
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition, DetailView
 from pcr import PCRGeometry, PrimerExtension
 
-def clean(g,key,x,label,*, drawing=None):
+def clean(g,key,x,label,*, drawing=None, retained_kind=K.MOLECULAR):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered preparation; exact carryover unquantified',K.MOLECULAR,state=drawing)
+    kept=g.product(key+'_kept','Source recovered preparation; exact carryover unquantified',retained_kind,state=drawing)
     rest=g.product(key+'_rest','Actual physically separated workup fractions; no perfect molecular partition inferred',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,rest));g.discard(rest,'Actual source workup separation.');return kept
 
@@ -220,7 +220,7 @@ def graph_for_reaction_count(reaction_count=9):
     amp=g.product('amp','Physically pooled independently amplified reactions and remnants; exact library geometry unassembled',K.MOLECULAR)
     g.react('pcr_pool','Source pools individual PCR reactions before cleanup',S.POOL,tuple((p,R.TEMPLATE)for p in products),(amp,))
     amp = clean(g, 'size_first', amp, 'First 0.8:1 RNA Clean XP size selection of pooled PCR products')
-    amp = clean(g, 'size', amp, 'Second 0.8:1 RNA Clean XP size selection and final elution in about 20 µL water')
+    amp = clean(g, 'size', amp, 'Second 0.8:1 RNA Clean XP size selection and final elution in about 20 µL water', retained_kind=K.LIBRARY)
     g.sequence(amp, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1':50, 'Read 2':50},
         read_uses={'Read 1':'Gene identification', 'Read 2':'Terminal U-tag analysis'},

@@ -299,5 +299,10 @@
     ],
     "finding": "The conditional guide route heats and cools the SRA 5′ adapter independently. The heated stock enters the existing ligation mixture with ATP and T4 RNA ligase. The native Aza-IP library stock and exact guide revision remain unassigned.",
     "remaining": "The 2014 procedural full text is behind the publisher subscription gate. Complete study-specific library geometry and ring-opening mechanism applicability remain under unreviewed_full_library."
+  },
+  "checkpoint_3600": {
+    "source": "Published/associated PMC3791587 Library preparation and high-throughput sequencing, XML lines 98–101; Illumina 15018460 Rev. A “Validate Library,” printed p. 27.",
+    "finding": "Extended the existing comparative post-PCR workup to its optional guide validation with separate retained library. Study-specific guide revision, oligos and ring-opening source applicability remain open.",
+    "scope": "Private selected analytical workflow. No sequencing reads sampled."
   }
 }

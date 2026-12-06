@@ -421,5 +421,10 @@
     "locator": "Takara SMART-Seq Stranded Kit 634443 User Manual (022819), \u00a7V.D step 17 and \u00a7V.E step 3, pp. 23\u201324",
     "finding": "The separated scZapR supernatant is incubated for cleavage and then heated before direct addition of PCR2 master mix. The intervening heat operation retains both intact and cleaved DNA views.",
     "remaining": "The study kit revision, actual oligos, primer occupancy, complete RNA-seq acquisition and open cited originals remain under pending."
+  },
+  "checkpoint_3600": {
+    "source": "Published eLife v2 XML text lines 407 and 465; separate RNA-seq and footprint acquisition methods.",
+    "finding": "Added explicit physical custody transfer for selected QC-passing RNA library. No imported footprint cycles, no new aliquot assumption, historical kit and geometry remain unresolved.",
+    "scope": "Private selected analytical workflow. No sequencing reads sampled."
   }
 }

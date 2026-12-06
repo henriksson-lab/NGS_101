@@ -29,11 +29,28 @@ def aliquot(g,key,x,label):
     return chosen
 
 def finish_sequencing(g, library):
-    g.sequence(library, SequencingPlan(
+    binding_reference = 'PacBio TemplatePreparation.pdf, SMRTbell Template Preparation and Binding Steps'
+    primer = g.input('rsii_sequencing_primer', 'Guide-reference PacBio sequencing primer',
+                     K.OLIGO, inferred=True, source=binding_reference)
+    primed = g.product('rsii_primed_template', 'Representative primer-associated SMRTbell template',
+                       K.LIBRARY, state=library.state, inferred=True)
+    g.react('rsii_anneal_primer', 'INFERRED — anneal sequencing primer to the SMRTbell template',
+            S.HYBRIDIZATION, ((library, R.TEMPLATE), (primer, R.STRUCTURAL)),
+            (primed,), source=binding_reference)
+    polymerase = g.input('rsii_p6_polymerase', 'Source-reported P6 sequencing polymerase',
+                         K.MOLECULAR, source=SOURCE)
+    complex_ = g.product('rsii_bound_template', 'Sequencing polymerase–template preparation',
+                         K.LIBRARY, state=primed.state, inferred=True)
+    g.react('rsii_bind_polymerase', 'INFERRED — bind P6 polymerase before acquisition',
+            S.BINDING, ((primed, R.TEMPLATE), (polymerase, R.STRUCTURAL)),
+            (complex_,), source=binding_reference)
+    g.sequence(complex_, SequencingPlan(
         acquired_roles=('Polymerase read',),
         read_uses={'Polymerase read': 'Generate CCS for downstream analysis'},
         limitation=ACQUISITION + ' The exact loading preparation and sequencing primer contact remain open.'))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
+    g.declare_reviewed_scope(('rsii_sequencing_primer', 'rsii_anneal_primer',
+                              'rsii_p6_polymerase', 'rsii_bind_polymerase'), binding_reference)
     g.add_source_item(SourceItem('unassembled_source','Remaining source library/input chemistry and full strand/read assembly',LIMIT))
     return g
 
@@ -82,7 +99,7 @@ TP53_DETECTOR_REFERENCE = (
     "AACAAAAGAAATGCAGGG"
 )
 TRANSCRIBED=('GGTGTGAT','GGGATGGATAAA','CCCTGCATTTCTT','TTGTTTG')
-ENDPOINTS=('smrtbell_cleanup_kept',)
+ENDPOINTS=('rsii_bound_template',)
 
 
 def detector_reference():

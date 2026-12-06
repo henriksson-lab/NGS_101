@@ -76,8 +76,12 @@ def bulk_rna_allocation(g, rna):
     g.mark_terminal(Terminal(stock.id, Disposition.UNRESOLVED, 'No source-supported amount or disposition assigned.'))
     return selected
 
+PACBIO_METHODS = ('Published Brannan et al. Direct cDNA PacBio sequencing, '
+                  'https://yeolab.github.io/papers/2021/brannan_2021.pdf#page=15')
+
+
 def smrtbell_ligation(graph, amplified):
-    guide_scope = 'PMC8148648 PacBio Methods and PN 101-763-800 v02, End Repair/A-Tailing and Ligation'
+    guide_scope = PACBIO_METHODS + '; PN 101-763-800 v02, End Repair/A-Tailing and Ligation'
     state = Scene()
     interior = Segment('cDNA duplex extent unassigned', 'N' * 24, placeholder=True)
     tail = Segment('Local terminal dA', 'A', inferred=True)
@@ -118,6 +122,36 @@ def smrtbell_ligation(graph, amplified):
                     state, adapter_state))
     return clean(graph, 'smrtbell_cleanup', result, 'INFERRED — recover the ligated SMRTbell preparation by bead cleanup',
                  kind=K.LIBRARY)
+
+
+def sequence_smrtbell_pool(graph, selected):
+    other = graph.input('other_smrtbell_libraries', 'Other independently barcoded STAMP libraries',
+                        K.LIBRARY, source=PACBIO_METHODS)
+    initial, retained = [], []
+    for stock in (selected, other):
+        trial = graph.product(stock.id + '_initial', 'Contribution to the initial equimolar pool', K.LIBRARY)
+        remaining = graph.product(stock.id + '_retained', 'Stock available for rebalanced pooling', K.LIBRARY)
+        graph.react(stock.id + '_pool_allocate', 'Allocate a contribution to the initial pool',
+                    S.SPLIT, ((stock, R.TEMPLATE),), (trial, remaining), source=PACBIO_METHODS)
+        initial.append((trial, R.TEMPLATE))
+        retained.append((remaining, R.TEMPLATE))
+    pooled = graph.product('pool_product', 'Initial equimolar SMRTbell pool', K.LIBRARY)
+    graph.react('pool', 'Pool the initially allocated barcoded libraries', S.POOL,
+                tuple(initial), (pooled,), changes_molecule=False, source=PACBIO_METHODS)
+    assayed = graph.product('initial_pool_assayed', 'SMRTbell material used for initial sequencing', K.QC)
+    counts = graph.product('initial_barcode_counts', 'Demultiplexed barcode counts from initial sequencing',
+                           K.CONDITION)
+    graph.react('measure_barcodes', 'Sequence the initial pool and count its barcodes',
+                S.GENERIC, ((pooled, R.TEMPLATE),), (assayed, counts),
+                changes_molecule=False, source=PACBIO_METHODS)
+    graph.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Initial sequencing material.'))
+    rebalanced = graph.product('rebalanced_pool', 'Rebalanced pool for further sequencing', K.LIBRARY)
+    graph.react('rebalance_pool', 'Rebalance retained barcoded stocks using the initial counts',
+                S.POOL, (*retained, (counts, R.CONDITION)), (rebalanced,),
+                changes_molecule=False, source=PACBIO_METHODS)
+    acquire(graph, rebalanced, 'Published Methods: PacBio Sequel II, SMRT Cell 8M, 2.0 chemistry '
+            'and 2.1 polymerase. The initial and further sequencing used five cells in total. '
+            'Circular consensus reads describe cDNA.')
 
 
 def graph_for_branch(branch='bulk_kapa'):
@@ -173,29 +207,25 @@ def graph_for_branch(branch='bulk_kapa'):
             x=op(g,'isoseq',x,'Source Iso-Seq Express first-strand cDNA preparation',
                  reagent='PacBio Iso-Seq Express RT and template-switch procedure',
                  state=precursor)
-            f=g.input('forward','Source IsoSeq forward primer',K.OLIGO,state=oligo_scene('forward',ISOSEQ_FORWARD))
-            r=g.input('reverse','Source IsoSeq reverse primer',K.OLIGO,state=oligo_scene('reverse',ISOSEQ_REVERSE))
+            f=g.input('forward','Source IsoSeq forward primer',K.OLIGO,state=oligo_scene('forward',ISOSEQ_FORWARD),
+                      source=PACBIO_METHODS)
+            r=g.input('reverse','Source IsoSeq reverse primer',K.OLIGO,state=oligo_scene('reverse',ISOSEQ_REVERSE),
+                      source=PACBIO_METHODS)
             cat=g.input('pcr_enzyme','Source IsoSeqExpress amplification reagent, edition-specific internal details unreviewed',K.CATALYST)
             geometry = isoseq_pcr_geometry(first_copy)
             amp=g.product('amplified','Source13–15cycle amplified dsDNA plus original cDNA/reagent remnants',
                           K.MOLECULAR,state=geometry.template)
             g.react('pcr','Source IsoSeq13–15cycle PCR',S.PCR,
                     ((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),
-                    (amp,),geometry=geometry)
+                    (amp,),geometry=geometry, source=PACBIO_METHODS)
             g.add_source_item(SourceItem(
                 'isoseq_guide', f'PacBio PN 101-763-800 v02, pp. 2, 4–5 and appendix 2: {ISOSEQ_GUIDE}',
-                'The associated manuscript specifies the 21-base study reverse primer. Appendix 2 gives '
+                'The published Methods specify the 21-base study reverse primer. Appendix 2 gives '
                 'a 22-base constant region ending in T in its barcoded reverse examples. The model '
                 'uses the study oligo and leaves adjacent template context unresolved.',
             ))
             x=smrtbell_ligation(g,amp)
-            other = g.input('other_smrtbell_libraries',
-                            'Other independently barcoded STAMP libraries', K.LIBRARY)
-            pooled = g.product('pool_product', 'Barcoded SMRTbell library pool', K.LIBRARY)
-            g.react('pool', 'Pool barcoded libraries for PacBio acquisition', S.POOL,
-                    ((x, R.TEMPLATE), (other, R.TEMPLATE)), (pooled,),
-                    changes_molecule=False, source='Associated manuscript Methods 190–192')
-            acquire(g,pooled,'AssociatedAMMethods188–192:SequelII, SMRTcell8M,2.0chemistry/2.1polymerase,2hpre-extension/30hmovie; circular consensus is DNA sequencing, not directRNA.')
+            sequence_smrtbell_pool(g, x)
     g.add_source_item(SourceItem('pending','Actual historical library originals and main final-VOR reconciliation','Named TruSeq,KAPARiboErase,Chromiumv3,SQK-DCS109 and SMRTbell2.0 vendor procedures unreviewed; Iso-Seq Express checked at the PCR boundary; eCLIP comparator not imported into STAMP.'))
     return g
 

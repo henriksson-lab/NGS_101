@@ -149,8 +149,33 @@ def protocol_graph():
     g.declare_reviewed_scope((
         'rna_shearing_conditions', 'rna_shearing', 'rna_upper_spri_beads', 'rna_upper_spri',
         'rna_lower_spri_beads', 'rna_lower_spri'), selection_guide)
-    g.mark_terminal(Terminal(selected.id, Disposition.UNRESOLVED,
-                             'End repair and subsequent 10x v1 RNA-library stages remain open.'))
+    end_guide = '10x Genomics CG000026 Rev B, §4.3; conditional v1 workflow comparator'
+    end_buffer = g.input('rna_end_buffer', '10x v1 End Repair and A-tailing Buffer',
+                         K.CONDITION, source=end_guide, inferred=True)
+    end_enzyme = g.input('rna_end_enzyme', '10x v1 End Repair and A-tailing Enzyme stock',
+                         K.CATALYST, source=end_guide, inferred=True)
+    repaired = g.product('rna_end_repaired', 'End-repaired RNA-derived DNA in the same reaction mixture',
+                         K.MOLECULAR, inferred=True)
+    g.react('rna_end_repair', 'INFERRED — end-repair size-selected RNA-derived cDNA',
+            S.END_REPAIR, ((selected, R.TEMPLATE), (end_buffer, R.CONDITION), (end_enzyme, R.CATALYST)),
+            (repaired,), source=end_guide)
+    tailed = g.product('rna_a_tailed', 'A-tailed cDNA in the same end-preparation mixture',
+                       K.MOLECULAR, inferred=True)
+    carried_enzyme = g.product('rna_carried_end_enzyme',
+                              'Catalytic contribution carried in the same reaction mixture',
+                              K.CATALYST, inferred=True)
+    g.react('rna_end_enzyme_carryover', 'Represent the end-preparation enzyme already in the tube',
+            S.GENERIC, ((repaired, R.TEMPLATE),), (carried_enzyme,), changes_molecule=False,
+            source=end_guide)
+    g.react('rna_a_tail', 'INFERRED — A-tail the same mixture at the second incubation',
+            S.TAILING, ((repaired, R.TEMPLATE), (carried_enzyme, R.CATALYST)), (tailed,),
+            source=end_guide)
+    g.declare_reviewed_scope(('rna_cdna_primer_mix', 'rna_cdna_mix_inventory', 'rna_cdna_master',
+                              'rna_cdna_additive', 'rna_cdna_amplification', 'rna_cdna_cleanup_beads',
+                              'rna_cdna_cleanup'), guide)
+    g.declare_reviewed_scope(('rna_end_buffer', 'rna_end_enzyme', 'rna_end_repair', 'rna_end_enzyme_carryover', 'rna_a_tail'), end_guide)
+    g.mark_terminal(Terminal(tailed.id, Disposition.UNRESOLVED,
+                             'Adapter ligation and later 10x v1 RNA-library stages remain open.'))
     exo = g.input('exonuclease','Exonuclease I',K.CATALYST)
     cleaned = g.product('exo_treated','dsDNA protein reporters after excess ssDNA digestion',K.MOLECULAR,state=protein.state)
     g.react('exo_digest','Digest free ssDNA to reduce barcode crosstalk',S.DIGESTION,
@@ -204,7 +229,7 @@ def render_page():
         '<p class="research-notes"><a href="01_reap_seq.html">Research notes</a></p>',
         info('INFERRED — Protein strand coordinates reconstructed from published Supplementary Table 7. The graph starts at the 0.6× SPRI selection of recovered DNA. The retained cDNA proceeds through amplification, Covaris shearing and two-sided SPRI size selection. RNA-library construction after size selection remains open. Exact PCR primer polarity and i5 instrument orientation require further source review.'),
         panel(Scene.duplex(list(lib)).rows(),cls='long',caption='INFERRED — protein-library strand reconstruction from Table 7; PCR polarity unresolved.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'rna_size_selected')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'rna_a_tailed')),
         workflow_panel(workflow_from_protocol_graph(graph, 'protein_library')),
         sp.section(lib,PRIMERS,read_lengths=LENGTHS,unplaced_reads=(I5,)),
         '</div>'])

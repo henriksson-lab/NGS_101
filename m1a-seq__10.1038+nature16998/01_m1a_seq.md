@@ -125,3 +125,7 @@ remain unassigned.
 [Associated m1A-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4842015/)
 
 🟢 The associated accepted manuscript specifies 10 pM template per sample for cluster generation with the TruSeq SR Cluster Kit v3, followed by HiSeq 2500 sequencing using TruSeq SBS v3-HS and the TruSeq Multiplex Sequencing Primer Kit. The private schematic places this loading preparation after the unresolved library finishing step. Applicability to the final published Methods and complete geometry remain open.
+
+## Study-specific kit and instrument records
+
+The submitter's HeLa mRNA IP and input replicate B GEO records explicitly name the NEBNext Ultra RNA kit, catalogue 7530, and list HiSeq 2000. The associated manuscript's m1A-seq Methods instead state HiSeq 2500 for the reported method. The available evidence does not establish a single instrument for every study sample or identify the original kit revision, installed sequencing primer, or read cycles for these archive records. No reads were sampled. [HeLa IP record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1782890). [HeLa input record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1782891). [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4842015/).

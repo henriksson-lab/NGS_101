@@ -98,3 +98,7 @@ and DNase use remain open.
 [Zymo MiniPrep v1.1.0, pp. 5–6](https://gannet.fish.washington.edu/seashell/bu-owl-halfshell/bu-git-repos/LabDocs/protocols/Commercial_Protocols/ZymoResearch_Directzol_RNA_MiniPrep.pdf#page=6)
 
 Both candidate KAPA guides support paired dA/dT ligation junctions and a supplied amplification primer mix. The schematic now carries local, guide-qualified junctions through cleanup and the selected PCR copies in both input and pulldown libraries. The guide excludes the dU-marked strand from amplification while its physical fate remains unassigned. The study’s ordered adapters, primer bodies, and occupied sites remain open. [KAPA RNA HyperPrep, pp. 2 and 8](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-RNA-HyperPrep-Kit-1.pdf).
+
+## Before- and after-pulldown RNA dot blot
+
+The defining Methods' RNA dot blot section describes separate pre-pulldown and post-pulldown RNA samples spotted on Hybond-N+. Methylene blue reports total RNA and streptavidin–HRP detects biotin. The model routes those analytical portions to the blot and keeps both library stocks separate. The exact archived kit revisions and occupied adapter and primer contacts remain open. [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8887463/).

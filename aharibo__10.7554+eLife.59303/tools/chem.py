@@ -170,6 +170,17 @@ def graph_for_scope(footprints=False,aha_present=True):
         x=selected
         x = stranded_library(g, x)
         x=allocate_library_qc(g,x)
+        sequencing_source = 'Published eLife v2 Methods, RNA sequencing and data analysis'
+        core = g.input('rna_sequencing_core', 'NGS Core Facility, University of Trento',
+                       K.CONDITION, source=sequencing_source)
+        submitted = g.product('rna_library_submitted', 'QC-checked library sent to the HiSeq 2500 facility',
+                              K.LIBRARY, state=x.state, inferred=True)
+        g.react('submit_rna_library', 'Send the retained RNA-seq library to the sequencing facility',
+                S.GENERIC, ((x, R.TEMPLATE), (core, R.CONDITION)), (submitted,),
+                changes_molecule=False, source=sequencing_source)
+        g.declare_reviewed_scope(('rna_sequencing_core', 'submit_rna_library', submitted.id),
+                                 sequencing_source)
+        x = submitted
         acquisition='SourceHiSeq2500; exactrunlength/primer/index/kitgeometryunreviewed.'
     if footprints:
         plan = SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
@@ -335,7 +346,7 @@ def render_page():
              'in Takara manual 022819 Figure 3. Exact ordered oligos, study indexes and primer '
              'occupancy remain open.'),
         '<h2>Associated RNA sequencing</h2>',
-        workflow_panel(workflow_from_protocol_graph(rna, 'library_qc_retained')),
+        workflow_panel(workflow_from_protocol_graph(rna, 'rna_library_submitted')),
         render_annotations(rna, AnnotationSlot.AFTER_WORKFLOW),
         info('The SMART-Seq Stranded 634443 guide describes Read 1 as antisense to the source RNA. '
              'For paired acquisition, Read 2 is sense and begins with three adapter-derived '

@@ -154,3 +154,5 @@ supplement scope. The supplementary figure and tables describe construct
 preparation and do not provide evidence for the selected RNA library.
 The full Methods and applicability to the original library remain open.
 [2014 publisher record](https://www.nature.com/articles/nprot.2014.014)
+
+🟡 Illumina Directional mRNA-Seq Rev. A recommends a 1 µL Bioanalyzer validation aliquot after its final cleanup. The private Aza-IP schematic shows this guide step conditionally. The study does not establish that it used the same QC allocation or guide revision.

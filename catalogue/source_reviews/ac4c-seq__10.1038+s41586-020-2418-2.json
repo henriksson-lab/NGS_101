@@ -350,5 +350,10 @@
     "verification": "7directfocusedPASS; noPAGE_FILE/build introduced; chemistry6steps6unresolved0contradictory; sourceguard0exactclaims0failed2unassembledexternaloligos. Fouractualgateissuesremain.",
     "source_items_still_uncovered": true,
     "missing_information_claims": []
+  },
+  "checkpoint_3600": {
+    "source": "Associated PMC8130014 Methods “Ac4C-seq library preparation” and “Samples used in ac4C-seq analysis”; official GSE135826, GSM4034818 fields and SRX6714147 relation.",
+    "finding": "Added matched human sample/platform corroboration with explicit scope for inconsistent sample metadata. ENA filereport route did not establish exact run cycles. Whole library and reaction workup remain required.",
+    "scope": "Private selected analytical workflow. No sequencing reads sampled."
   }
 }

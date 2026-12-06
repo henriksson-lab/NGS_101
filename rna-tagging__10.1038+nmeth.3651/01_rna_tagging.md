@@ -86,3 +86,5 @@ now carries that order through both PAP additions and recovery into U-select
 reverse transcription. The G/I tract is symbolic because the sequence and
 length of the selected tail are unassigned.
 [RNA Tagging, Fig. 1b and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4707952/)
+
+The associated manuscript’s “Polymerase chain reactions” section designates the 20 µL water eluate after the second RNA Clean XP purification as the recovered sequencing library. The graph types that material as the library entering HiSeq paired-end acquisition. The exact product arms and final-version applicability remain open.

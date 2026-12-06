@@ -115,3 +115,5 @@ an inferred recovery of the 3′-ligated first-strand cDNA before PCR.
 The ac4C-seq Methods specify the reaction order. Its native bead ratio,
 carryover, exact adapters and occupied primer contacts remain unassigned.
 [Shishkin et al., RNA sequencing library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC4712044/)
+
+🟢 GSE135826 and GSM4034818/SRX6714147 identify a wild-type HeLa total-RNA reduction replicate on NextSeq 500. The depositor treatment field also contains other cell-line details. The private readout uses this record for the platform corroboration only; exact cycles and matching workup remain open.

@@ -289,10 +289,16 @@ def protocol_graph_for(mode='nextseq'):
     lib=g.product('library','SourcephysicalPoly(A)-seqDNApreparation;kitends/readprimersunassembled',K.LIBRARY)
     g.react('identity','Physicalsequencinginterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     instrument, lengths = ACQUISITIONS[mode]
+    archive = (
+        ' GEO GSM2522818 identifies the matching HeLa NextSeq library as SRX2614223. '
+        'RunInfo lists SRR5314571 as single-end with a mean of 301 bases per spot. The Methods report '
+        '300 nt; the archive mean leaves the original cycle mask and per-sample gel window unassigned.'
+        if mode == 'nextseq' else ''
+    )
     g.sequence(lib, SequencingPlan(
         acquired_roles=tuple(lengths), read_lengths=lengths,
         limitation=f'Published {instrument} acquisition. Exact primers and acquired index roles remain open. '
-                   'Poly(A) calls come from reading the complementary DNA. Analysis filters occur after acquisition.'))
+                   'Poly(A) calls come from reading the complementary DNA. Analysis filters occur after acquisition.' + archive))
     g.add_source_item(SourceItem('pending','HistoricalGnomeGen/ScriptSeqv2/SMARTeroriginals;fulljunctions/spikepreparation/actualsamplewindow/readgeometry','Selectedpublishedsourceonly;notabsence.'));return g
 
 def protocol_graph():return protocol_graph_for()

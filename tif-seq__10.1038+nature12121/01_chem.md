@@ -71,3 +71,5 @@ The ligation panel shows the published mp1 example, including the 5′ phosphate
 on mp1PE1 and the terminal phosphorothioate-linked dT on mp1PE2. Their six-base
 pairing is computed from the orders. Sample-to-member assignments, captured
 DNA termini and the sealed junction remain open.
+
+The associated Methods distinguish AMPure XP recovery of the fragmented circles and elution in 20 µL EB from the subsequent biotin capture. The private graph follows the AMPure-bound fraction into elution, then transfers only the recovered fragment solution to M-280 capture. Exact bead recovery and full fragment sequence remain open.

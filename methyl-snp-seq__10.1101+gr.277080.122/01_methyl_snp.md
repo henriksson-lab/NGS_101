@@ -100,3 +100,7 @@ the matched 46-base interval. This evidence describes the analysis
 design. It leaves the extra base's molecular origin, observed
 occupancy and the native Y-adapter and primer junctions open.
 [Published supplemental materials and code](https://pmc.ncbi.nlm.nih.gov/articles/PMC9808626/)
+
+## Library sizing for the untargeted route
+
+Published Supplemental Figure 5A shows the 250 bp-sonication Methyl-SNP-seq library on Agilent High Sensitivity DNA ScreenTape. The model keeps its sizing aliquot separate from the retained amplified library used for acquisition. Figure 5B is the separate NEB Ultra II comparison preparation. The sizing trace does not assign an adapter sequence, sample index, or sequencing primer. [Published supplemental materials](https://pmc-oa-opendata.s3.amazonaws.com/PMC9808626.1/supp_gr.277080.122_Supplemental_Materials.pdf).

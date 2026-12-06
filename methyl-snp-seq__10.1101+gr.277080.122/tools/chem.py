@@ -335,6 +335,18 @@ def graph_for_scope(targeted=False):
              state=linked_library_state(amplified=True, duplex=False))
         x=op(g,'target_pcr',x,'SourceNEBNextQ5M0544+E7603 quantprimer mix enrichmentPCR',S.PCR,reagent='SourceQ5M0544; distinct from initialQ5U',output_kind=K.LIBRARY)
     if not targeted:
+        qc_stock = g.product('sized_library_stock', 'Amplified library stock available for sequencing',
+                             K.LIBRARY, state=x.state)
+        qc_aliquot = g.product('sizing_aliquot', 'Amplified library aliquot for High Sensitivity DNA ScreenTape',
+                               K.QC, state=x.state)
+        g.react('allocate_size_qc', 'Take an analytical aliquot for the reported library-size profile',
+                S.SPLIT, ((x, R.TEMPLATE),), (qc_stock, qc_aliquot))
+        g.mark_terminal(Terminal(qc_aliquot.id, Disposition.QC,
+                                 'Supplemental Figure 5A shows the analytical ScreenTape profile.'))
+        g.declare_reviewed_scope(('allocate_size_qc',),
+                                 'Published Supplemental Figure 5A, 250 bp sonication preparation')
+        x = qc_stock
+    if not targeted:
         # Supplemental code, Read_Processing/TrimRead.py, passes these two motifs to Trim Galore.
         read1_trim = "ATTATGATGATGATGATGAGTGTTAGGTTTGTTGTTGTTGTTGTGGT"
         read2_trim = "ACCACAACAACAACAACAAACCTAACACTCATCATCATCATCATAAT"

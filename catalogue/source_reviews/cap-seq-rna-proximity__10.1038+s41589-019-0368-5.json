@@ -172,5 +172,10 @@
       "oligo_scraper": "Mandatory existing bundle scan: /tmp/unlinked25-capseq-scraper.log; no exact new oligo ordering adopted.",
       "verification": "6 direct chem.py checks pass; both private endpoint renders/pairing pass; combined chemistry81 unresolved,0 contradictory; external source guard0 exact/0 failed/4 unknown input states. Required source items unchanged."
     }
-  ]
+  ],
+  "checkpoint_3600": {
+    "source": "Published MOESM15 Supplementary Fig. 16, text lines 1447–1449; MOESM16 Reporting Summary, randomization line 87; Nature DOI page and ResearchGate record 339400256 attempted.",
+    "finding": "Verified source availability blocker and actual limited figure/reporting-summary coverage. Main Methods and library/readout geometry gates retained; no graph change justified.",
+    "scope": "Private selected analytical workflow. No sequencing reads sampled."
+  }
 }

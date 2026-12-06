@@ -143,3 +143,10 @@ native final library remain unassigned. The printed Solexa reverse
 primer still does not establish a second PCR contact.
 [Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC3057491/) ·
 [Bartel Lab protocol](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf)
+
+On the conditional forward-primer daughter, the printed reverse
+primer matches through its first 19 bases. Its terminal GA differs
+from the AG that would pair at the corresponding daughter interval.
+The private view shows the two terminal mismatches and leaves
+productive reverse-primer occupancy open. The lab PDF still failed
+ordinary HTTPS certificate validation during this pass.

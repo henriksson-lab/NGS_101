@@ -216,10 +216,14 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
     g.react('allocate_for_clustering', 'Prepare 10 pM template per sample for cluster generation',
             S.GENERIC, ((library, R.TEMPLATE), (cluster_stock, R.CONDITION)),
             (loaded,), changes_molecule=False, source=loading_source)
-    g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',),
-        limitation='Associated accepted manuscript reports HiSeq 2500, TruSeq SBS v3-HS and the '
-                   'TruSeq Multiplex Sequencing Primer Kit. Cycles, complete primer/index geometry '
-                   'and final published Methods applicability remain unverified.'))
+    run_limit = ('Associated accepted manuscript reports HiSeq 2500, TruSeq SBS v3-HS and the '
+                 'TruSeq Multiplex Sequencing Primer Kit. Cycles, complete primer/index geometry '
+                 'and final published Methods applicability remain unverified.')
+    if elution_method == 'competitive':
+        run_limit += (' The deposited HeLa mRNA IP and input replicate B records list HiSeq 2000, '
+                      'and explicitly name kit 7530. The archive platform is kept scoped to those '
+                      'samples, with the historical kit revision and cycle layout unassigned.')
+    g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',), limitation=run_limit))
     g.declare_reviewed_scope(('cluster_loading', 'allocate_for_clustering', loaded.id), loading_source)
     g.declare_reviewed_scope(COMMON_SCOPE+LIBRARY_SCOPE+(REARRANGEMENT_SCOPE if rearranged else ()),SOURCE)
     g.add_source_item(SourceItem('pending_historical_kit','Historical NEBNext Ultra kit and complete adapter/read geometry','Associated AM Methods160; published SI Note2'))

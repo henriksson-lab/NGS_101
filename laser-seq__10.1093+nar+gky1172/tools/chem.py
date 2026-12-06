@@ -11,7 +11,7 @@ from seqprimers import TRUSEQ, locate
 
 def clean(g,key,x,label):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered preparation; exact carryover unquantified',K.MOLECULAR,state=x.state)
+    kept=g.product(key+'_kept','Source recovered preparation; exact carryover unquantified',x.kind,state=x.state)
     rest=g.product(key+'_rest','Actual physically separated workup fractions; no perfect molecular partition inferred',K.WASTE)
     ports=[(x,R.TEMPLATE),(condition,R.CONDITION)]
     if any(word in label.lower() for word in ('precip','ethanol','isopropanol')):
@@ -280,7 +280,7 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
     f_retained=g.product('pcr_forward','Same sourceforwardprimer inactualPCRpreparation',K.OLIGO,state=oligo_scene('forward',P5));r_retained=g.product('pcr_reverse','Same source reverse-primer family contribution',K.OLIGO,state=r.state)
     poly=g.product('pcr_enzyme','ActualPCRcatalyticfunction; identity/addedversuscarriedprovenanceunassembled',K.CATALYST);pcr_nt=g.product('pcr_nt','ActualPCRnucleotides; dose/sourceprovenanceunassembled',K.MOLECULAR)
     g.react('pcr_components','ActualsourcePCRpreparation inventory, notassertedcommercialpremixorfreshenzymedose',S.GENERIC,((out,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(supplies,R.STRUCTURAL)),(target,f_retained,r_retained,poly,pcr_nt),changes_molecule=False)
-    amp=g.product('amp','Source PCR product mixture plus spacer-bearing circular templates/remnants; no spacer-erased ordinary DNA circle substituted',K.MOLECULAR)
+    amp=g.product('amp','Source PCR product mixture plus spacer-bearing circular templates/remnants; no spacer-erased ordinary DNA circle substituted',K.LIBRARY)
     g.react('pcr','Source8–12cycle PCR',S.PCR,((target,R.TEMPLATE),(f_retained,R.STRUCTURAL),(r_retained,R.STRUCTURAL),(poly,R.CATALYST),(pcr_nt,R.STRUCTURAL)),(amp,),geometry=PCRGeometry.unavailable(target.state, reason='The incoming circle retains both C18 spacers. The reverse primer matches '
                   'a conditional forward copy. The actual first copies and occupied PCR '
                   'geometry remain unresolved.'))
@@ -314,9 +314,11 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
         read_contact.statement + ' The reported trimming motif is at the far side of the '
         'insert in this read orientation. The actual run primer remains open.',
         state=read_contact.rows()))
-    loaded=g.product('loading_selected','Actualsource selectedsequencinglibrary contribution; amountunassigned',K.MOLECULAR);remaining=g.product('loading_remainder','UntransferredfinalDNAstock; amount/fateunassigned',K.MOLECULAR)
+    loaded=g.product('loading_selected','Actualsource selectedsequencinglibrary contribution; amountunassigned',K.LIBRARY);remaining=g.product('loading_remainder','UntransferredfinalDNAstock; amount/fateunassigned',K.LIBRARY)
     g.react('loading','Source selectedlibrary contribution, noentirestockconsumptionassumption',S.SPLIT,((amp,R.TEMPLATE),),(loaded,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'UntransferredsourceDNAstock.'))
     g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 50}, limitation='Published mainMethods76 HiSeq2500 single-end50bp; exact sequencing-primer landing and circle-to-PCR topology remain unassembled.'))
+    g.declare_reviewed_scope(('final_gel_condition', 'final_gel', 'loading', loaded.id),
+                             'Published Methods, Library preparation, PMC6326810 PDF p. 47')
     g.add_source_item(SourceItem(
         'predecessors', 'Cited library precedents and outstanding synthesis review',
         'Methods reference 31 supports the circular cDNA design. References 22 and 23 use '

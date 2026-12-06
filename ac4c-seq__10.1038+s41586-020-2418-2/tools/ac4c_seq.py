@@ -167,9 +167,15 @@ def graph_for_control(control='reduced', *, spike_reference=False):
             geometry=PCRGeometry.unavailable(
                 precursor, reason='The manuscript gives the actual ss-cDNA precursor and PCR range; '
                 'primer identities and landing sites remain open.'))
+    archive = (
+        'GSE135826 and GSM4034818/SRX6714147 identify a wild-type HeLa total-RNA reduction replicate '
+        'on NextSeq 500. The sample title and characteristics identify HeLa, while the treatment '
+        'field also carries a different cell-line protocol. This metadata supports the platform only. '
+        if control == 'reduced' and not spike_reference else ''
+    )
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
-        limitation='Manuscript Methods report paired reads of 25–55 bases per end on NextSeq 500 '
+        limitation=archive + 'Manuscript Methods report paired reads of 25–55 bases per end on NextSeq 500 '
                    'or NovaSeq 6000. Exact library and read geometry remain open.'))
     scope += ['cdna_adapter', 'cdna_ligase', 'cdna_ligation',
               'pcr_forward', 'pcr_reverse', 'pcr_enzyme', 'library_pcr']

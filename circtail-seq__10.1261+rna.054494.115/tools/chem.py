@@ -49,9 +49,10 @@ def clean(g, key, x, label, *, source=None):
 
 def qc(g, key, x, label):
     kept = g.product(key + '_kept', 'Source retained preparation', K.MOLECULAR, state=x.state)
-    assay = g.product(key + '_aliquot', 'Separate analytical aliquot; no return to library assumed', K.QC)
-    g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (kept, assay))
-    g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Source analytical aliquot.')); return kept
+    assay = g.product(key + '_aliquot', 'Separate analytical aliquot', K.QC)
+    g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (kept, assay), changes_molecule=False)
+    return kept, assay
+
 
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 from chemdraw import feature
@@ -174,11 +175,22 @@ def protocol_graph_for(gene='co1',replicate='a'):
     g.react('resuspend_dna', 'Resuspend the DNA pellet for library QC', S.GENERIC,
             ((pellet, R.TEMPLATE), (water, R.CONDITION)), (x,),
             changes_molecule=False, source=gel_source)
-    x=qc(g,'bioanalyzer',x,'SeparateBioanalyzerquality/quantityassay')
-    x=qc(g,'kapaqc',x,'SeparateKapaQCtestofamplifiability')
+    x, bioanalyzer = qc(g, 'bioanalyzer', x, 'Allocate a Bioanalyzer quality and quantity aliquot')
+    measured = g.product('bioanalyzer_measured', 'Assayed amplicon material', K.QC)
+    amount = g.product('bioanalyzer_pool_amount', 'Bioanalyzer-derived quantity for pool allocation', K.CONDITION)
+    g.react('measure_bioanalyzer', 'Measure quality and quantity for pooling',
+            S.GENERIC, ((bioanalyzer, R.TEMPLATE),), (measured, amount),
+            changes_molecule=False, source='Published Methods, Sequencing')
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Independent analytical material.'))
+    x, kapa = qc(g, 'kapaqc', x, 'Allocate a KAPA amplifiability assay aliquot')
+    g.mark_terminal(Terminal(kapa.id, Disposition.QC, 'Independent analytical material.'))
     other=g.input('other_libraries','Otherfivelibrariesfortheactualsix-libraryrun;identities/amountsunassigned',K.LIBRARY,primary=True)
-    pool=g.product('pooled','Six-libraryapproximatelyequalBioanalyzerquantitypool',K.MOLECULAR);g.react('pool','Physicalsix-librarypool',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
-    phix=g.input('phix','IndependentdiversePhiXlibrary;sourcefractionunassigned',K.LIBRARY,primary=True);mixed=g.product('with_phix','PhysicalcircTAIL/PhiXloadingmixture',K.LIBRARY)
+    pool = g.product('pooled', 'Six-library pool guided by Bioanalyzer quantities',
+                     K.MOLECULAR, state=x.state)
+    g.react('pool', 'Combine six libraries using Bioanalyzer-determined amounts',
+            S.POOL, ((x,R.TEMPLATE),(other,R.TEMPLATE),(amount,R.CONDITION)), (pool,),
+            changes_molecule=False)
+    phix=g.input('phix','IndependentdiversePhiXlibrary;sourcefractionunassigned',K.LIBRARY,primary=True);mixed=g.product('with_phix','PhysicalcircTAIL/PhiXloadingmixture',K.LIBRARY,state=pool.state)
     g.react('spike','SourcePhiXadditiontounderclusteredrun',S.POOL,((pool,R.TEMPLATE),(phix,R.TEMPLATE)),(mixed,))
     g.sequence(mixed, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
@@ -190,7 +202,7 @@ def protocol_graph_for(gene='co1',replicate='a'):
                    'are clipped from both mates during processing. Exact index acquisition and native '
                    'sequencing-primer coordinates remain unassigned.'))
     sequencing_source = 'Gazestani et al., published Methods: Sequencing and Read processing'
-    g.declare_reviewed_scope(('bioanalyzer', 'kapaqc', 'other_libraries', 'pool',
+    g.declare_reviewed_scope(('bioanalyzer', 'measure_bioanalyzer', 'kapaqc', 'other_libraries', 'pool',
                               'phix', 'spike', 'with_phix'), sequencing_source)
     g.add_source_item(SourceItem(
         'pending', 'Native transcript/circle and primer occupancy, PCR optimization allocations, '
