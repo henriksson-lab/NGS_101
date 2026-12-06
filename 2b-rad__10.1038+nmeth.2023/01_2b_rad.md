@@ -62,3 +62,7 @@ template, including the genomic insert and opposite primer contact.
 ### Checkpoint 4360
 
 The supplemental procedure declares the transferred eluate ready for sequencing. The preview carries it into the documented Ler-1 SOLiD handoff while leaving the exact adapter and read geometry unresolved.
+
+## Differences between the two SOLiD PCR descriptions
+
+The published Online Methods place a 76-bp gel recovery between the first SOLiD PCR and the barcode PCR. The detailed SOLiD AlfI supplement instead describes a separate diagnostic cycle check, four-primer preparative PCR and recovery of a band near 130 bp. The graph follows the detailed AlfI preparation. The exact sample mapping between the two descriptions remains open. [Published Wang et al. Online Methods](https://webdoc.agsci.colostate.edu/mckaylab/publications/wang_etal_2012.pdf)

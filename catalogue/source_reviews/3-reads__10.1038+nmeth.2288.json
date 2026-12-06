@@ -77,6 +77,17 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Ambion AM1922 old manual fm_1922, sections II.E–F, printed pp. 8–10. Reference for wash and recovery order; precise study revision unverified."
+    },
+    {
+      "id": "polyapurist_1922m_revb",
+      "role": "vendor",
+      "locator": "https://tools.thermofisher.com/content/sfs/manuals/fm_1922.pdf",
+      "source_version": "Ambion Poly(A)Purist MAG 1922M Rev. B, August 2008",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Associated publication PMC3560312 Methods Library preparation l. 131 and AM1922 manual §§II.E–F.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -116,6 +127,20 @@
       ],
       "oligo_scraper": "Mandatoryfullbundle scraper;modifiedadoptedoligosverifiedinoriginaltextandpublishedTable1renderwhereapplicable.",
       "verification": "Term8/3P9/3READS12localchecks29totalpass;chemistry47steps49unresolved0contradictory. Sourceguard9checked0failed1independentlyapprovedcapturemacroexemption/5unassembled."
+    },
+    {
+      "round": "post-5040",
+      "reviewer": "checkpoint_5040_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Associated publication PMC3560312 Methods Library preparation l. 131 and AM1922 manual §§II.E–F.",
+      "findings": "The study names Poly(A)Purist MAG. The historical reference explicitly collects two warm eluates from the same bead preparation and combines them before precipitation. The private model now follows the sequential eluates and pooled RNA ahead of the independent CU5T45 capture.",
+      "deferred": [
+        "Version-of-record Methods beyond the publisher preview, exact study manual revision, and branch-specific RT and PCR occupancy."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "12 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "source_oligo_exemption_review": {

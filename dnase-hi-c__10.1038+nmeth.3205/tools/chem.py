@@ -397,7 +397,8 @@ def protocol_graph():
             changes_molecule=False, source=capture_source)
     forward=g.input('forward','Table23 universal PCR primer; full library landing geometry unassembled',K.OLIGO,state=Construct([Segment('Table 23 forward primer', LIBRARY_FORWARD)]))
     reverse=g.input('reverse','Table 23 reverse primer A1 (representative); actual sample member unassigned',K.OLIGO,state=Construct([Segment('A1 5′ block', LIBRARY_REVERSE_A1[:24]), Segment('A1 index', LIBRARY_REVERSE_A1[24:32], feature=INDEX), Segment('A1 3′ arm', LIBRARY_REVERSE_A1[32:])]))
-    kapa=g.input('kapa','KAPA HiFiHotStart;whole-genome9–11cycles',K.CATALYST)
+    kapa = g.input('kapa', 'KAPA HiFi HotStart DNA polymerase',
+                   K.CATALYST, source=SOURCE + " Whole-genome library amplification.")
     copies = library_copying_reference(adapter.state, forward.state, reverse.state)
     for extension in copies:
         g.annotate(DetailView(selected.id, "INFERRED — " + extension.primer.name,

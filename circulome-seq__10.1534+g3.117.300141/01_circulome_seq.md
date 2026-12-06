@@ -54,7 +54,11 @@ The Methods name Nextera XT. The private model shows one filled A/B duplex compa
 
 The representative Nextera XT-compatible PCR product extends the
 filled A/B duplex with flow-cell arms and unassigned sample index
-windows. It stays visible through gel assessment and loading.
+windows. The Methods choose the preparative cycle count by assessing
+PCR products amplified for different numbers of rounds on a gel. The
+model routes the gel measurement to that choice and carries the selected
+production library to loading. The paper leaves the physical relationship
+between the tested samples and the sequencing preparation unassigned.
 The original Figure 1 and read mapping Methods establish the
 paired reads. The exact study primers, index members and cycles
 remain open.

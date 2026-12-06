@@ -56,6 +56,20 @@
         "Separate custom total-RNA/mRNA routes and supplement"
       ],
       "verification": "Private graph construction and footprint checks, chemistry, notes, schema, diff."
+    },
+    {
+      "round": "post-5040",
+      "reviewer": "checkpoint_5040_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published NAR e126, Small RNA library preparation; NEB E7300/E7580/E7560/E7330 revision 9.0 previously checked; same manufacturer catalog family description.",
+      "findings": "The small-RNA branch uses its own pooled gel selection excluding above-250-bp material. The custom Phusion and 150–600-bp workup belong to the separate RNA library paragraph. Added an explicit source obligation to the partial human library graph.",
+      "deferred": [
+        "Complete human source route, exact study kit revision, PCR index orders and acquisition. Cache directory missing; source text checked in publisher-indexed full text and manufacturer catalog."
+      ],
+      "oligo_scraper": "Ran the bundle scraper; no local bundle directory was available. Opened published and manufacturer source text separately.",
+      "verification": "1 focused checks pass; publication graph blocked; no local renderer"
     }
   ]
 }

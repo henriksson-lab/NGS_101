@@ -17,6 +17,36 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Published SI Tables1–2, originalpp3–4: TD05 sequence and flanks, printed B followed by21A, aptamer-specific Nextera-tailed primers, smartPCR primer and mixed DNA/rGrGrG TSO. Rendered originalp3 confirms printedB and bold identity region."
+    },
+    {
+      "id": "macosko_2015",
+      "role": "linked_material",
+      "locator": "https://doi.org/10.1016/j.cell.2015.05.002",
+      "discovered_from": "published_main",
+      "source_version": "Cell published Supplemental Experimental Procedures",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "Preparation of Drop-Seq cDNA Library for Sequencing, text lines 2286–2304.",
+        "finding": "The original replaces the kit oligos with P5_TSO_Hybrid and the selected Nextera indexing oligo, then recovers PCR products with AMPure. Its instrument and run settings belong to Drop-seq."
+      }
+    },
+    {
+      "id": "dropseq_v31",
+      "role": "linked_material",
+      "locator": "https://mccarrolllab.org/wp-content/uploads/2015/05/Online-Dropseq-Protocol-v.-3.1-Dec-2015.pdf",
+      "discovered_from": "published_main",
+      "source_version": "Macosko and Goldman, v3.1, 28 December 2015",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "Published Apt-seq reference 70 matches the original lab protocol; pp. 18–19, tagmentation, neutralization, PCR and recovery.",
+        "finding": "New-P5-SMART and Nextera N70X are separate inputs alongside Nextera PCR mix. AMPure recovery follows PCR. Volumes, cycles and an exact index member remain unassigned to Apt-seq."
+      }
     }
   ],
   "bounded_checks": [
@@ -49,6 +79,20 @@
       ],
       "oligo_scraper": "Mandatory closedpass existing-bundle scan; no new source acquisition or absent-information inference. Apt actualTD05tableimage inspected; nano fullTableS4 notread.",
       "verification": "11focusedchecksPASS; private/publicbuildsPASS; combinedguard4exact0failed0exempt3externalunknown andproducedunassembledoligocomponentsoutsidedefaultguard; chemistry32unresolved0contradictory/pairing0. Molecularcompleteness notasserted."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-5020",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Apt-seq PMC5811598 Methods line 99 and reference 70 line 543; cited Drop-seq v3.1 pp. 18–19; Macosko 2015 published Supplemental Experimental Procedures extracted 2286–2304.",
+      "scope": "Delegated library indexing and cleanup",
+      "oligo_scraper": "Ran the study bundle scanner before checking the original source sections.",
+      "findings": "Replace the generic downstream placeholder with source-qualified indexing PCR and AMPure recovery of the joint library. P5-SMART, the Nextera N70X class and the amplification mix remain distinct supplies. The exact Drop-seq paper and laboratory protocol agree on both primer families and AMPure recovery, while their cycle counts differ across examples and are not assigned to Apt-seq.",
+      "deferred": [
+        "Complete native aptamer and transcript PCR precursors/products, selected index, and MiSeq read contacts and cycles."
+      ],
+      "verification": "11 native checks, private preview, visible sequence and pairing pass; zero chemistry contradictions; remains disabled."
     }
   ],
   "linked_information": {
@@ -57,8 +101,8 @@
   },
   "missing_claims": [],
   "pending_sources": [
-    "Direct cited Drop-seq defining original and online protocol ref70; full historical workflow and cleanup/index steps",
     "Complete bead, cDNA/aptamer product, end geometry and sequencing primer/run declarations",
-    "Remaining source-linked chemistry originals and independent review"
+    "Remaining source-linked chemistry originals and independent review",
+    "Exact source-linked manufacturer instructions and study-specific molecular assemblies beyond the scoped Drop-seq indexing and recovery pass."
   ]
 }

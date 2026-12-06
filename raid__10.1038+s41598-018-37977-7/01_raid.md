@@ -76,3 +76,7 @@ No reads were sampled.
 [Defining library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6365588/)
 
 The published supplement concludes library preparation with Qubit and Bioanalyzer assessments. The graph allocates analytical material separately for each instrument and keeps the production library on the sequencing branch. Assay volumes and full read-primer geometry remain open.
+
+## Selected ordered RT primer
+
+The published Supplementary Table 1 **Plate Specs** sheet identifies the Detailed Protocol p. 8 example as Plate 1 well A01, **CelSeq-dTV1**. The full vendor order matches the printed example, including the eight-base variable window and terminal V. The historical F5 filename and the selected cell-to-well mapping remain open. [Published Supplementary Table 1](https://pmc-oa-opendata.s3.amazonaws.com/PMC6365588.1/41598_2018_37977_MOESM4_ESM.xlsx)

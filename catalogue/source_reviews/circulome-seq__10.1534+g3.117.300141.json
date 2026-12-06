@@ -105,6 +105,20 @@
       ],
       "scope": "Private Nextera XT family compatibility",
       "verification": "14 protocol checks and source schema passed"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-5020",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Published Shoura et al. PMC5633380 Fig. 1 caption line 98 and Methods, Library preparation and low-input Nextera protocol, line 106.",
+      "scope": "Analytical PCR trial and preparative library routing",
+      "oligo_scraper": "Ran the study bundle scanner before checking the original source sections.",
+      "findings": "Make the gel assessment of varied PCR cycle counts an analytical input that informs production PCR. Do not model the assay as a split from the selected PCR output. The original does not assign physical genealogy between the gel trials and preparative library.",
+      "deferred": [
+        "Owning historical Nextera XT oligo and preparation original, native primer contacts, selected indexes and actual sequencing recipe."
+      ],
+      "verification": "14 focused script checks and zero chemistry contradictions; private graph only."
     }
   ]
 }

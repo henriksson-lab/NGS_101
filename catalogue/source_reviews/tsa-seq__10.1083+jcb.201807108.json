@@ -288,6 +288,20 @@
         "Study-specific adapter and primer orders remain unidentified"
       ],
       "verification": "6 checks, build and pairing; visible-sequence gate still fails"
+    },
+    {
+      "round": "2026-12-06-source-curation-5040",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Chen et al. published PMC6219710 JATS library Methods text 260 and data availability text 386; KAPA Hyper Prep KR0961 v2.15 kit contents, Adapter Design and Library Amplification.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Bounded native analytical publication-gate follow-up. No publication status change or confirmed absence.",
+      "findings": "Defining Methods specify external indexed adapters with six-base barcodes and KAPA HiFi PCR. The kit guide identifies a compatible terminal dTMP and separately supplied adapters. It does not establish a qualifying source-supported stretch of known bases in the native represented reactions.",
+      "deferred": [
+        "UIUC sequencing-core adapter/primer order or run worksheet for the actual selected samples. Visible-sequence gate remains blocked."
+      ],
+      "verification": "Compared current graph with the listed originals. Full review schema validated."
     }
   ]
 }

@@ -186,7 +186,7 @@ def graph_for_direction(direction='reverse'):
             ((x, R.TEMPLATE), (kit_beads, R.SELECTION)), (kit_bound, kit_unbound))
     g.mark_terminal(Terminal(kit_unbound.id, Disposition.UNRESOLVED,
                              'The manual holds it until recovery is verified. Study fate is unassigned.'))
-    kit_source = 'Ambion Poly(A)Purist MAG AM1922 manual fm_1922, §§II.E–F; study revision open'
+    kit_source = 'Ambion Poly(A)Purist MAG AM1922, manual 1922M Rev. B (2008), §§II.E–F; study revision open'
     retained = kit_bound
     for number, solution in enumerate((1, 1, 2, 2), 1):
         wash = g.input(f'poly_a_wash_{number}', f'Reference wash solution {solution}', K.CONDITION,
@@ -204,12 +204,24 @@ def graph_for_direction(direction='reverse'):
         retained = washed
     recovery = g.input('poly_a_recovery_condition', 'Reference warm THE RNA Storage Solution',
                        K.CONDITION, source=kit_source)
-    x = g.product('poly_a_eluate', 'Recovered RNA for fragmentation', K.MOLECULAR)
-    residual = g.product('poly_a_residual', 'Bead and workup remainder', K.MOLECULAR)
-    g.react('poly_a_recovery', 'INFERRED — recover enriched RNA before fragmentation', S.CLEANUP,
-            ((retained,R.TEMPLATE),(recovery,R.CONDITION)),(x,residual),source=kit_source)
-    g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,
+    eluates = []
+    for number in (1, 2):
+        eluate = g.product(f'poly_a_eluate_{number}', f'Warm RNA eluate {number}',
+                           K.MOLECULAR, inferred=True)
+        residual = g.product(f'poly_a_residual_{number}', f'Beads after elution {number}',
+                             K.MOLECULAR, inferred=True)
+        step = f'poly_a_recovery_{number}'
+        g.react(step, f'INFERRED — recover warm eluate {number}', S.CLEANUP,
+                ((retained,R.TEMPLATE),(recovery,R.CONDITION)), (eluate,residual),
+                source=kit_source)
+        g.declare_reviewed_scope((step,), kit_source)
+        eluates.append(eluate)
+        retained = residual
+    g.mark_terminal(Terminal(retained.id,Disposition.UNRESOLVED,
                              'Exact study workup and remainder fates remain open.'))
+    x = g.product('poly_a_eluate', 'Combined poly(A) RNA eluates for fragmentation', K.MOLECULAR)
+    g.react('poly_a_recovery', 'INFERRED — combine the two reference warm eluates', S.POOL,
+            tuple((eluate,R.TEMPLATE) for eluate in eluates), (x,),source=kit_source)
     precipitant = g.input('poly_a_precipitant', 'Reference ammonium acetate, glycogen and ethanol',
                            K.CONDITION, source=kit_source)
     precipitated = g.product('poly_a_precipitated', 'Recovered RNA pellet', K.MOLECULAR, inferred=True)

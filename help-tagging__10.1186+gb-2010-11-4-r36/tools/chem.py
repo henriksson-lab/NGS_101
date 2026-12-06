@@ -123,7 +123,19 @@ def graph_for_channel(channel='hpaii'):
     x=op(g,'a_tail',x,'Sourcesingle3dAtailing',S.TAILING,reagent='SourcedA-tailingcatalyticcomponentidentityunreviewed',catalyst=True,product='Selected3dA-endedDNAplusunprocessedDNA/remnants')
     a=adapter(g,'as');cat=g.input('quick_as','SourceQuickLigase2.5ul/2xQuickbuffer',K.CATALYST);y=g.product('as_ligated','AE-insert-AS andAS-insert-AS/otherDNAclasseswithactualsourcePSterminalT/phosphatesplusfreeadapters/reagents',K.MOLECULAR);g.react('as_ligate','SourceASQuickligation50ul',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=uncertain_ligation())
     x=cleanup(g,'minelute',y,'SourceMinElutePCRpurification')
-    x=op(g,'ivt',x,'SourceAmbionMEGAshortscriptT7IVT',S.TRANSCRIPTION,reagent='SourceMEGAshortscriptT7RNApolymerase/NTPmixture;start/terminationgeometryunassembled',catalyst=True,product='SelectedAE-promoter-derivedNEWRNAplusoriginalnative/copiedDNA,untranscribedAS-ASclasses/reagents;selectionnotphysicalinstantdiscard')
+    ivt_source = ('Published HELP-tagging Sample preparation; Ambion AM1354 protocol '
+                  '1354M Rev. E §§I.B and III.B as kit-family reference')
+    t7 = g.input('ivt_reagent', 'MEGAshortscript T7 enzyme mix', K.CATALYST, source=ivt_source)
+    ntp = g.input('ivt_nucleotides', 'Kit ATP, CTP, GTP and UTP contributions',
+                  K.MOLECULAR, source=ivt_source)
+    buffer = g.input('ivt_buffer', 'Separate kit transcription buffer', K.CONDITION, source=ivt_source)
+    transcribed = g.product('ivt_product',
+                            'AE-promoter-derived RNA with input DNA and reaction companions',
+                            K.MOLECULAR)
+    g.react('ivt', 'Transcribe the adapter-bearing DNA with MEGAshortscript T7',
+            S.TRANSCRIPTION, ((x, R.TEMPLATE), (t7, R.CATALYST), (ntp, R.STRUCTURAL),
+                              (buffer, R.CONDITION)), (transcribed,), source=ivt_source)
+    x = transcribed
     x=cleanup(g,'rneasy',x,'SourceRNeasyRNAcleanup;exactDNA/RNA/remnantpartitionunassembled')
     primer=g.input('rt_primer','SourceSuperScriptIIIRTprimer;exactassignmentunreviewed,TableS9doesnotbyitselfestablishlanding',K.OLIGO);cat=g.input('ssiii','SourceSuperScriptIIIkit',K.CATALYST);y=g.product('cdna','First-strand cDNA plus original IVT RNA and reaction companions',K.MOLECULAR,state=first_cdna_reference());g.react('rt','SourceSuperScriptIIIfirststrandRT',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(cat,R.CATALYST)),(y,))
     ps=g.input('primer_ps','SourceTableS9PSPCRprimer',K.OLIGO,state=source_oligo('ps').scene('ps'));pe=g.input('primer_pe','SourceTableS9PEPCRprimer',K.OLIGO,state=source_oligo('pe').scene('pe'));cat=g.input('pcr_enzyme','SourcePCRcatalyticcomponentidentityunreviewed',K.CATALYST);z=g.product('pcr_product','NewDNAcopiesplusoriginalcDNA/RNA/DNAcarryover/freeprimers and reactionremnants',K.MOLECULAR);g.react('pcr','Source96C2min,18cycles96C15s/72C15s,72C5min',S.PCR,((y,R.TEMPLATE),(ps,R.STRUCTURAL),(pe,R.STRUCTURAL),(cat,R.CATALYST)),(z,),geometry=PCRGeometry.unavailable(first_cdna_reference(show_pe=True), reason='The printed PE primer matches the copied AE interval of the representative cDNA. AS-side RT initiation, the opposite PCR contact, and complete amplicon remain open.'))

@@ -3082,3 +3082,13 @@ the recorded sources cover the affected step. Recheck the underlying
 originals before re-enabling a protocol. For published entries, prioritize
 source-backed corrections where physical production and analytical
 aliquots currently share a path in the graph.
+
+### Checkpoint 5060 source priorities
+
+Rank disabled entries by the concrete remaining publication blockers.
+Check both the graph and the rendered sequence requirement. For example,
+purified-DNA TruePrime has a passing graph and still fails the visible
+sequence requirement. A representative DNA sequence requires source
+evidence. Give priority to entries with a named source obligation that
+can be resolved, such as the study-era kit records for RNP-MaP, and log
+the scope covered by each original before reconsidering eligibility.

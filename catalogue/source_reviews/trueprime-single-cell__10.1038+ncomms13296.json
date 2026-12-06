@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original PMC5141293 JATS Methods lines 139–156 and reaction scheme around line 696",
         "finding": "TthPrimPol synthesizes primers de novo for phi29 displacement amplification; WGA uses 3-hour 30C incubation, single-cell variant 3/6 hours, and post-WGA Covaris fragmentation plus unspecified NEBNext sequencing-library prep."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5040",
+          "date": "2026-12-06",
+          "locations": "Published PMC5141293 JATS lines 148–156, Single-cell WGA and Sequencing",
+          "finding": "GATC performs Covaris fragmentation, generically named NEBNext library preparation and HiSeq 2500 v4 sequencing after ethanol precipitation. No NEBNext product is identified in these methods."
+        }
+      ]
     },
     {
       "id": "supp_figures",
@@ -76,7 +84,15 @@
         "date": "2026-10-16",
         "locations": "Original SYGNIS-authored TruePrime Single Cell WGA Kit v2 PDF pp. 10–12, browser lines 136–205, independently read after local TruePrime source-bundle oligo scraper",
         "finding": "The manual specifies 2.5 µl cell suspension plus 2.5 µl freshly mixed L2 (DTT and L1), 5 min room temperature plus 1 min at 95 °C, then 2.5 µl Buffer N. Its 42.5 µl TthPrimPol/phi29 mix runs 3 h at 30 °C with optional 6 h. Picher's 2016 paper instead describes 10 min on ice for lysis; this later kit revision does not establish the conditions actually used in the study."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5040",
+          "date": "2026-12-06",
+          "locations": "SYGNIS version 2.0 vendor PDF lines 548–567, Processing of samples for subsequent NGS",
+          "finding": "The historical manual identifies Covaris and ethanol precipitation as compatible and explicitly leaves construction kit choice open. It cannot determine the original GATC kit."
+        }
+      ]
     },
     {
       "id": "sygnis_v2_launch",
@@ -240,5 +256,6 @@
         "finding": "This review now owns the NEBNext kit-identity question. Line 78: four single HEK293 cells (3 or 6 h TruePrime) were sequenced in comparison with non-amplified bulk DNA; line 156: after ethanol precipitation, Covaris fragmentation, 'library preparation using NebNext (NEB)' and HiSeq 2500 v4 paired-end sequencing were done at GATC Biotech. No kit generation, catalogue number, index member or adapter sequence is printed. The purified-DNA review (trueprime) re-scoped this to the single-cell branch with two located scope readers (root; agent-K-second-reader). Until a specific kit is identified this row remains an open kit-identity question, not an identified inaccessible document; it supplies no reading pass and no evidence of absence."
       }
     }
-  ]
+  ],
+  "checkpoint_5040_scope": "Verified the exact named downstream vendor scope without importing library architecture from later NEBNext or TruePrime documents. Kit and publication sequence gate remain open."
 }

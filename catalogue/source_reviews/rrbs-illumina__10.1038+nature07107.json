@@ -205,6 +205,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "12 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5040",
+      "reviewer": "checkpoint_5040_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Meissner 2008 final Online Methods p. 6; Meissner 2005 original NAR 33:5868–5877 Methods and Fig. 1; Illumina Genome Analyzer December 2008 oligo letter p. 1.",
+      "findings": "The 2005 BglII clone workflow uses PCR primers chosen against bisulfite-converted adapter bodies. The 2008 MspI Illumina method substitutes methylated adapters and a different acquisition. The earlier PCR contacts cannot settle the occupied Illumina contacts. The customer oligo letter remains a named kit-family reference.",
+      "deferred": [
+        "Whole occupied converted precursor, both native analytical and preparative PCR contacts, and exact 2008 kit revision."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "12 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ]
 }

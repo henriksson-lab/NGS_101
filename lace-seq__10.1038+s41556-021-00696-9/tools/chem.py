@@ -5,15 +5,15 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
-from chemdraw import Construct, Scene, Segment, complement_segments, panel, workflow_from_protocol_graph, workflow_panel
-from illumina import P7, TRUSEQ_READ1
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, panel, workflow_from_protocol_graph, workflow_panel
+from illumina import P5, P7, TRUSEQ_READ1
 from pcr import PCRGeometry, PrimerExtension
 from page import head, info
-from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
+from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 from protocol_model import role
 
 PAGE_FILE = "lace-seq.html"
-SOURCE = "Su et al., directly cited Protocol Exchange v1, doi:10.21203/rs.3.pex-1499/v1, Oligos and low-input steps 24–45"
+SOURCE = "Su et al., directly cited Protocol Exchange v1, doi:10.21203/rs.3.pex-1499/v1, Oligos and low-input steps 24–55"
 T7_RT_PREFIX = "GATCACTAATACGACTCACTATAGGG"
 T7_RT_BODY = T7_RT_PREFIX + TRUSEQ_READ1
 
@@ -147,8 +147,68 @@ def protocol_graph():
     graph.react("allocate_ivt_qc", "Separate the RNA quantification aliquot from the next RT input",
                 StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (rt_input, qc))
     graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Analytical RNA quantification aliquot."))
-    graph.mark_terminal(Terminal(rt_input.id, Disposition.UNRESOLVED,
-                                 "Final reverse transcription and sequencing library assembly follow."))
+    p7 = Construct((Segment("Source P7 primer", P7),), name="Source P7 primer")
+    rt_primer = graph.input("final_rt_p7", p7.name, MaterialKind.OLIGO, state=p7)
+    rt_mix = graph.input("final_rt_mix", "Source SuperScript II reaction mixture", MaterialKind.CATALYST)
+    final_cdna = graph.product("final_cdna", "P7-primed cDNA in the final RT mixture",
+                               MaterialKind.MOLECULAR)
+    graph.react("final_rt", "Reverse-transcribe the purified IVT RNA with P7",
+                StepKind.REVERSE_TRANSCRIPTION, ((rt_input, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
+                              (rt_mix, InputRole.CATALYST)), (final_cdna,))
+
+    indexed = Construct((
+        Segment("P5 arm", P5),
+        Segment("Source five-base index", "NNNNN", placeholder=True,
+                feature=feature("lace_index", "sample_index", "unknown")),
+        Segment("Source primer foot", TRUSEQ_READ1),
+    ), name="Source P5 index primer")
+    p5_primer = graph.input("library_p5", indexed.name, MaterialKind.OLIGO, state=indexed)
+    p7_primer = graph.input("library_p7", "Additional source P7 PCR primer", MaterialKind.OLIGO,
+                            state=p7)
+    pfx = graph.input("library_pfx", "Source Pfx PCR mixture", MaterialKind.CATALYST)
+    final_pcr = graph.product("final_pcr_product", "Indexed PCR reaction products",
+                              MaterialKind.MOLECULAR)
+    graph.react("library_pcr", "Amplify with P7 and the P5 index primer", StepKind.PCR,
+                ((final_cdna, InputRole.TEMPLATE), (p7_primer, InputRole.STRUCTURAL),
+                 (p5_primer, InputRole.STRUCTURAL), (pfx, InputRole.CATALYST)),
+                (final_pcr,), geometry=PCRGeometry.unavailable(
+                    Construct((role("Unassembled final RT precursor"),)),
+                    reason="The original specifies the oligos and RT/PCR order. The actual "
+                           "IVT-template endpoints and resulting PCR precursor strands remain unresolved."))
+    gel = graph.input("size_selection_gel", "Source agarose gel for 130–300 bp recovery",
+                      MaterialKind.SELECTION)
+    gel_slice = graph.product("library_gel_slice", "130–300 bp DNA in the excised gel",
+                              MaterialKind.MOLECULAR)
+    gel_remainder = graph.product("remaining_gel", "Gel outside the excised interval",
+                                  MaterialKind.WASTE)
+    graph.react("select_gel_slice", "Excise the 130–300 bp DNA from the gel",
+                StepKind.SELECTION, ((final_pcr, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
+                (gel_slice, gel_remainder), changes_molecule=False)
+    graph.discard(gel_remainder, "Outside the transferred gel slice.")
+    gel_kit = graph.input("gel_extraction_kit", "Source Qiagen Gel Extraction Kit",
+                          MaterialKind.SELECTION)
+    library = graph.product("gel_extracted_library", "Library DNA recovered from the gel slice",
+                            MaterialKind.LIBRARY)
+    graph.react("extract_library", "Recover DNA from the excised gel",
+                StepKind.EXTRACTION, ((gel_slice, InputRole.TEMPLATE), (gel_kit, InputRole.SELECTION)),
+                (library,))
+    loading = graph.product("sequencing_stock", "Retained sequencing library", MaterialKind.LIBRARY)
+    library_qc = graph.product("library_qc", "Qubit dsDNA HS analytical sample", MaterialKind.QC)
+    graph.react("sample_final_qc", "Sample the recovered library for Qubit dsDNA HS",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (loading, library_qc),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(library_qc.id, Disposition.QC, "Source final DNA concentration assay."))
+    graph.sequence(loading, SequencingPlan(
+        acquired_roles=("Read 1",),
+        limitation="Protocol Exchange v1 specifies single-end HiSeq 2500 or NextSeq 500. "
+                   "The selected index member, acquired cycles and exact primer landing remain open.",
+    ))
+    graph.declare_reviewed_scope(
+        ("final_rt_p7", "final_rt_mix", "final_rt", "library_p5", "library_p7", "library_pfx",
+         "library_pcr", "size_selection_gel", "select_gel_slice", "gel_extraction_kit",
+         "extract_library", "sample_final_qc", "sequencing_stock"),
+        SOURCE,
+    )
     graph.declare_reviewed_scope(
         ("ip_template", "rnase_h", "release_cdna", "transfer", "streptavidin", "capture_cdna", "wash_buffer", "wash",
          "terminal_transferase", "tailing_datp", "tail", "second_primer", "primer_a",
@@ -167,8 +227,8 @@ def render_page():
     return "\n".join([
         head("LACE-seq"), '<main class="wrap"><h1>LACE-seq</h1>',
         '<p><a href="01_lace_seq.html">Research notes</a></p>', info(SOURCE),
-        info("Private preview of the low-input mouse RNA library precursor. The inferred transcript selects a promoter-complete product. Its exact start and insert remain open."),
-        workflow_panel(workflow_from_protocol_graph(graph, "rt_input")),
+        info("Private preview of the low-input mouse RNA library. The inferred transcript selects a promoter-complete product. Its exact endpoints and the final library geometry remain open."),
+        workflow_panel(workflow_from_protocol_graph(graph, "sequencing_stock")),
         *(panel(view.state, caption=view.title) for view in graph.annotations
           if isinstance(view, DetailView)),
         "</main>",

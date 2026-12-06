@@ -1,7 +1,7 @@
 """Bounded REAP-seq library model from the published supplement.
 
-This starts at the source's 0.6x SPRI split. It is deliberately not a complete
-cell-to-two-library graph. The 10x v1 RNA branch and native PCR details
+The graph follows the selected human-cell assay through the native SPRI split.
+The finishing operations of the 10x v1 RNA branch and native PCR geometry
 remain source-review obligations.
 """
 from pathlib import Path
@@ -85,18 +85,71 @@ I5 = sp.read_spec('Index 2 (i5)',8,'Sample index; standard primer and instrument
 LENGTHS = {'Read 1':26,'Index 1 (i7)':8,'Read 2':10}
 
 def protocol_graph():
-    g = ProtocolGraph('REAP-seq — partial protein-library branch', authority=SOURCE)
-    mixed = g.input('silane_eluate', 'Recovered DNA after silane cleanup of the broken droplets',
+    g = ProtocolGraph('REAP-seq — native labeling and partial library branches', authority=SOURCE)
+    assay_source = ('Peterson et al., published article and Online Methods, REAP-seq assay, '
+                    'UCSF version-of-record PDF pp. 1 and 5–6; 10x v1 kit named by the study')
+    cells = g.input('assay_cells', 'Human cells selected for antibody and RNA measurement',
                     K.BIOLOGICAL, primary=True)
-    spri = g.input('spri_beads', 'SPRI beads', K.SELECTION)
+    reporter_antibodies = g.input('reporter_antibodies', 'Study DNA-barcoded antibodies',
+                                  K.MOLECULAR, source=assay_source)
+    labeled = g.product('labeled_cells', 'Labeled cells and unbound antibody barcodes',
+                        K.BIOLOGICAL)
+    g.react('label_assay_cells', 'Label cells with DNA-barcoded antibodies',
+            S.BINDING, ((cells, R.TEMPLATE), (reporter_antibodies, R.STRUCTURAL)),
+            (labeled,), changes_molecule=False, source=assay_source)
+    wash = g.input('staining_wash_condition', 'Wash labeled cells to remove excess AbBs',
+                   K.CONDITION, source=assay_source)
+    washed = g.product('washed_assay_cells', 'Washed antibody-labeled cells', K.BIOLOGICAL)
+    unbound = g.product('unbound_antibody_barcodes', 'Wash fraction containing unbound AbBs', K.WASTE)
+    g.react('wash_assay_cells', 'Remove excess unbound antibody barcodes',
+            S.CLEANUP, ((labeled, R.TEMPLATE), (wash, R.CONDITION)),
+            (washed, unbound), source=assay_source)
+    g.discard(unbound, 'Physically removed during the study washes.')
+    chromium = g.input('chromium_v1_partition', 'Chromium and 10x Single Cell 3′ v1 reagent kit',
+                       K.CONDITION, source=assay_source)
+    gem = g.product('assay_gems', 'Partitioned cells and their bead-primer supply', K.MOLECULAR)
+    other_partitions = g.product('other_assay_partitions', 'Other partition contents', K.MOLECULAR)
+    g.react('partition_assay_cells', 'Load the labeled cells on the Chromium controller',
+            S.PARTITION, ((washed, R.TEMPLATE), (chromium, R.CONDITION)),
+            (gem, other_partitions), changes_molecule=False, source=assay_source)
+    g.mark_terminal(Terminal(other_partitions.id, Disposition.UNRESOLVED,
+                             'Individual partition occupancy outside the selected assay material is unassigned.'))
+    bead_oligo = g.input('gem_bead_oligo', 'v1 bead oligo with cell barcode and UMI',
+                        K.OLIGO, source=assay_source)
+    rt_reagents = g.input('gem_reverse_transcriptase', 'Source v1 GEM RT enzyme supply',
+                           K.CATALYST, source=assay_source)
+    copied = g.product('gem_barcoded_products', 'RNA-derived cDNA and short cell-barcoded AbB products',
+                       K.MOLECULAR)
+    g.react('gem_reverse_transcription', 'Perform v1 GEM barcoding and reverse transcription',
+            S.REVERSE_TRANSCRIPTION, ((gem, R.TEMPLATE), (bead_oligo, R.STRUCTURAL),
+                                      (rt_reagents, R.CATALYST)), (copied,),
+            reason='The study delegates GEM processing to the v1 kit. The two native product classes '
+                   'are carried forward together and their complete initial strand geometry remains open.',
+            source=assay_source)
+    silane = g.input('gem_silane_selection', '10x v1 post-GEM silane cleanup',
+                     K.SELECTION, source=assay_source)
+    mixed = g.product('silane_eluate', 'Recovered DNA after silane cleanup of broken droplets',
+                      K.MOLECULAR)
+    removed = g.product('silane_rejected', 'Physical cleanup fractions outside the eluate', K.WASTE)
+    g.react('gem_silane_cleanup', 'Recover barcoded DNA from the broken droplets',
+            S.CLEANUP, ((copied, R.TEMPLATE), (silane, R.SELECTION)), (mixed, removed),
+            source=assay_source)
+    g.discard(removed, 'Physically removed during cleanup.')
+    g.declare_reviewed_scope((
+        cells.id, reporter_antibodies.id, 'label_assay_cells', wash.id, 'wash_assay_cells',
+        chromium.id, 'partition_assay_cells', bead_oligo.id, rt_reagents.id,
+        'gem_reverse_transcription', silane.id, 'gem_silane_cleanup',
+    ), assay_source)
+    spri = g.input('spri_beads', 'SPRIselect for the initial 0.6× separation', K.SELECTION,
+                   source=assay_source)
     protein = g.product('protein_fraction',
                         'Short antibody-derived dsDNA in supernatant (~155 bp), with free ssDNA',
                         K.MOLECULAR, state=protein_reporter())
     cdna = g.product('rna_fraction', 'Bead-retained longer RNA-derived cDNA (typically >500 bp)',
                      K.MOLECULAR)
     g.react('spri_split', 'Separate the recovered DNA by 0.6× SPRI selection', S.SELECTION,
-            ((mixed, R.TEMPLATE), (spri, R.SELECTION)), (protein, cdna))
-    guide = '10x Genomics CG000026 Rev B, sections 3.3–3.4'
+            ((mixed, R.TEMPLATE), (spri, R.SELECTION)), (protein, cdna), source=assay_source)
+    guide = '10x Genomics CG00026 Rev B, sections 3.3–3.4'
     primers = g.input('rna_cdna_primer_mix', '10x v1 cDNA Primer Mix',
                       K.MOLECULAR, source=guide)
     forward = g.product('rna_cdna_forward', 'Forward priming role of the cDNA Primer Mix', K.OLIGO)
@@ -121,7 +174,7 @@ def protocol_graph():
             S.CLEANUP, ((amplified, R.TEMPLATE), (beads, R.SELECTION)), (recovered, rejected),
             source=guide)
     g.discard(rejected, 'Excluded by the documented post-amplification cleanup.')
-    selection_guide = SOURCE + '; Fig. 3; 10x Genomics CG000026 Rev B, sections 4.1–4.2'
+    selection_guide = SOURCE + '; Fig. 3; 10x Genomics CG00026 Rev B, sections 4.1–4.2'
     covaris = g.input('rna_shearing_conditions', 'Covaris acoustic shearing conditions',
                        K.CONDITION, source=selection_guide)
     sheared = g.product('rna_sheared', 'Sheared cDNA fragment distribution; exact fragment ends open',
@@ -150,7 +203,7 @@ def protocol_graph():
     g.declare_reviewed_scope((
         'rna_shearing_conditions', 'rna_shearing', 'rna_upper_spri_beads', 'rna_upper_spri',
         'rna_lower_spri_beads', 'rna_lower_spri'), selection_guide)
-    end_guide = '10x Genomics CG000026 Rev B, §4.3; conditional v1 workflow comparator'
+    end_guide = '10x Genomics CG00026 Rev B, §4.3; conditional v1 workflow comparator'
     end_buffer = g.input('rna_end_buffer', '10x v1 End Repair and A-tailing Buffer',
                          K.CONDITION, source=end_guide, inferred=True)
     end_enzyme = g.input('rna_end_enzyme', '10x v1 End Repair and A-tailing Enzyme stock',
@@ -175,7 +228,7 @@ def protocol_graph():
                               'rna_cdna_additive', 'rna_cdna_amplification', 'rna_cdna_cleanup_beads',
                               'rna_cdna_cleanup'), guide)
     g.declare_reviewed_scope(('rna_end_buffer', 'rna_end_enzyme', 'rna_end_repair', 'rna_end_enzyme_carryover', 'rna_a_tail'), end_guide)
-    ligation_guide = '10x Genomics CG000026 Rev B, §4.4 p. 33; conditional 2016 v1 comparator'
+    ligation_guide = '10x Genomics CG00026 Rev B, §4.4 p. 33; conditional 2016 v1 comparator'
     adapter_stock = g.input('rna_ligation_adaptor', 'Reference R1 Adaptor Mix', K.ADAPTER,
                             source=ligation_guide, inferred=True)
     ligase = g.input('rna_ligation_enzyme', 'Reference DNA ligase', K.CATALYST,
@@ -276,8 +329,10 @@ def protocol_graph():
         'silane_eluate','spri_beads','spri_split','protein_fraction','rna_fraction',
         'exonuclease','exo_treated','exo_digest','p5_index','p7',
         'polymerase','protein_library','protein_pcr'), SOURCE)
-    g.add_source_item(SourceItem('cell_to_libraries','Cell labeling, droplet synthesis and complete processing of the RNA branch',
-        SOURCE+'; Discussion and Figs. 1-3 identify these obligations outside the modeled steps'))
+    g.add_source_item(SourceItem(
+        'cell_to_libraries', 'Complete native GEM product geometry and RNA-library finishing',
+        SOURCE + '; the published assay and v1 guide establish labeling through the SPRI split. '
+        'The exact initial copying path and RNA-library indexing, cleanup and acquisition remain open.'))
     return g
 
 def render_page():
@@ -285,7 +340,7 @@ def render_page():
     graph = protocol_graph()
     return '\n'.join([head('REAP-seq — partial protein model'),'<div class="wrap"><h1>REAP-seq</h1>',
         '<p class="research-notes"><a href="01_reap_seq.html">Research notes</a></p>',
-        info('INFERRED — Protein strand coordinates reconstructed from published Supplementary Table 7. The graph starts at the 0.6× SPRI selection of recovered DNA. The retained cDNA proceeds through amplification, Covaris shearing and two-sided SPRI size selection. RNA-library construction through adapter ligation is conditional on the cited v1 reference. Exact PCR primer polarity and i5 instrument orientation require further source review.'),
+        info('INFERRED — Protein strand coordinates reconstructed from published Supplementary Table 7. The original assay orders antibody labeling and v1 droplet processing before the 0.6× SPRI split of recovered DNA. The retained cDNA proceeds through amplification, Covaris shearing and two-sided SPRI size selection. RNA-library construction through adapter ligation is conditional on the cited v1 reference. Exact PCR primer polarity and i5 instrument orientation require further source review.'),
         panel(Scene.duplex(list(lib)).rows(),cls='long',caption='INFERRED — protein-library strand reconstruction from Table 7; PCR polarity unresolved.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'rna_adapter_ligated')),
         workflow_panel(workflow_from_protocol_graph(graph, 'protein_library')),

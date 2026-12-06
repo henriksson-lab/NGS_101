@@ -114,6 +114,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "11 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "2026-12-06-source-curation-5040",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Peterson et al. published UCSF version-of-record PDF pp. 1 and 5–6, article and Online Methods REAP-seq assay; published MOESM5 Figs. 2–3 and Tables 6–7; published 10x CG00026 Rev B GEM processing and Post GEM-RT Cleanup text 2238–2499.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Bounded native analytical publication-gate follow-up. No publication status change or confirmed absence.",
+      "findings": "Added native antibody labeling, wash, Chromium partition, GEM reverse transcription and documented silane-to-SPRI transfer. Source short-antibody supernatant and retained RNA beads continue to their respective graph branches.",
+      "deferred": [
+        "Initial complete GEM strand copying, RNA-library finishing and acquisition, protein P7 polarity and index use. Existing full-publication gate remains active."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ],
   "linked_information": {
@@ -122,10 +136,10 @@
   },
   "missing_claims": [],
   "pending_sources": [
-    "Main published article Methods",
+    "Exact GEM strand geometries and study-specific RNA finishing details beyond the verified published Online Methods handoff",
     "Remainder MOESM5 including Table1 and Table8",
     "MOESM6 inspection",
-    "Zheng2017 defining original and revision-qualified 10x v1 documents"
+    "Exact study reagent revision beyond the checked published 10x v1 user guide comparator"
   ],
   "publication_review_2026_10_30": {
     "result": "blocked_required_coverage",

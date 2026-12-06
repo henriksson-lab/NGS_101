@@ -48,6 +48,17 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "NEB M0309 Standard Reaction Protocol, reagent list and Procedure, co-present repair input roles. Applicable as kit reference only; historical study formulation and product-class details remain open."
+    },
+    {
+      "id": "neb_precr_m0309_inventory",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/products/m0309-precr-repair-mix",
+      "source_version": "NEB M0309L manufacturer Kit Components and Product Notes, current catalog",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published PMC6284305 Methods ll. 181–183; NEB M0309L kit inventory and Product Notes; NEB abasic-site repair FAQ.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -91,6 +102,20 @@
       ],
       "oligo_scraper": "6hits in1representation, TableS1 actual original XML verified",
       "verification": "6 PASS via tools/protocol.py test; no wrapper selftest exists in closed preflight; actual normal source/terminal gate remains false. No complete chemical or absence audit."
+    },
+    {
+      "round": "post-5040",
+      "reviewer": "checkpoint_5040_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published PMC6284305 Methods ll. 181–183; NEB M0309L kit inventory and Product Notes; NEB abasic-site repair FAQ.",
+      "findings": "Distinct NAD⁺ and ThermoPol vials accompany the named kit; dNTPs are provided separately. The vendor describes untagged abasic-site repair by incision, replacement and sealing, which cannot determine the fate of an ARP-linked product. Preserved the native soluble/bead recombination boundary.",
+      "deferred": [
+        "Study-era repair stock revision, tagged lesion product state and KAPA KK8504 adapter lot, downstream amplification and read geometry."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "6 focused checks pass; private build passes; visible sequence blocked; publication graph blocked"
     }
   ],
   "checkpoint_3520": {

@@ -174,13 +174,13 @@ def protocol_graph():
                                  capture_source)
         precr = g.input(prefix + '_precr', 'Source PreCR M0309L repair enzyme mix',
                         K.CATALYST)
-        precr_source = ('NEB M0309 Standard Reaction Protocol, reagent list and Procedure; '
+        precr_source = ('NEB M0309 kit inventory and Standard Reaction Protocol; '
                         'study formulation unassigned')
-        nad = g.input(prefix + '_precr_nad', 'Reference PreCR NAD⁺ contribution',
+        nad = g.input(prefix + '_precr_nad', 'Reference NAD⁺ vial supplied with PreCR',
                       K.MOLECULAR, inferred=True, source=precr_source)
         nucleotides = g.input(prefix + '_precr_nts', 'Reference separately supplied dNTPs',
                               K.MOLECULAR, inferred=True, source=precr_source)
-        conditions = g.input(prefix + '_precr_buffer', 'Reference ThermoPol reaction buffer',
+        conditions = g.input(prefix + '_precr_buffer', 'Reference ThermoPol vial supplied with PreCR',
                              K.CONDITION, inferred=True, source=precr_source)
         precr_inputs = ((precr,R.CATALYST),(nad,R.STRUCTURAL),(nucleotides,R.STRUCTURAL),
                         (conditions,R.CONDITION))

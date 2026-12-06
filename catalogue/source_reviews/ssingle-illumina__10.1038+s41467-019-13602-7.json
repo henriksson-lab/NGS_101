@@ -13,6 +13,12 @@
         "date": "2026-10-29",
         "locations": "Principle77; ILM rationale93; common Methods203\u2013213; ILM219\u2013223; Illumina analysis229",
         "finding": "Published main: MNase3P vs native3OH, polyA/ddN, dT50-rT3/Taq linear amplification, polyC/ddC, source primers andPE150; SMS and optional validation separate."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5040",
+        "date": "2026-12-06",
+        "locations": "Published PMC6925131 JATS lines 223 and 225\u2013231, Library construction and read processing",
+        "finding": "Anchor primers and PE150 are explicit, as are computational filtering steps for selected read pairs. Helicos SMS processing is separately described and cannot resolve physical Illumina molecules."
       }
     },
     {
@@ -112,5 +118,6 @@
     "source": "Published PMC6925131, Library construction Methods XML line 223, final VAHTS/Qubit/Novogene paragraph; raw-read analysis line 229.",
     "finding": "Replaced an unsupported loading/remainder split with the source-confirmed outsourced provider handoff. Preserved distinct reported PE150 plan and deposited length evidence. Pending native primer, barcode/index and preparation continuity remain unresolved.",
     "scope": "Private selected analytical library acquisition handoff. No public sequencing reads sampled."
-  }
+  },
+  "checkpoint_5040_scope": "Verified declared PE library handoff and selected read-relative filters. Keep the two distinct sequencing platforms separated and retain the unresolved mixed-sugar copying and library geometry."
 }

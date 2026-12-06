@@ -60,13 +60,14 @@ constrained B before the aptamer tail and leaves the distribution of
 binding registers unresolved. Cell and molecule identities remain
 separate from the aptamer's own feature identity.
 
-Pages 18–19 specify the predecessor's Nextera neutralization and
-continuation with the P5-SMART hybrid primer, N70X indexing primer and
-AMPure cleanup. The local view adds the neutralization stage upstream of
-the remaining finishing boundary. Acquisition roles follow the defining
-article's paired-end MiSeq v3 statement. The study's cycle mask and
-selected N70X member, full mixed products and applicable original Cell
-paper scope remain open. No public sequencing reads were sampled.
-[Cited Drop-seq v3.1 protocol](https://mccarrolllab.org/wp-content/uploads/2015/05/Online-Dropseq-Protocol-v.-3.1-Dec-2015.pdf)
+Pages 18–19 specify the predecessor's Nextera neutralization, a PCR with
+separate New-P5-SMART and N70X primers, and AMPure cleanup. The original
+Drop-seq paper's Supplemental Experimental Procedures also use the hybrid P5
+primer and a Nextera index primer followed by AMPure recovery. The local
+schematic shows these inherited operations on the joint library. Apt-seq's
+paired-end MiSeq v3 acquisition is local to the defining paper. The chosen
+N70X member, occupied precursor and mixed product structures, and cycle
+mask remain open.
+[Cited Drop-seq v3.1 protocol](https://mccarrolllab.org/wp-content/uploads/2015/05/Online-Dropseq-Protocol-v.-3.1-Dec-2015.pdf) · [Original Drop-seq paper](https://doi.org/10.1016/j.cell.2015.05.002)
 
 The private preparation now shows the TC/TD/TE primer on the copied TD05 flank. Published Supplementary Tables 1 and 2 give the shared flank and the ordered primer. If Maxima copies the complete flank, the terminal PCR contact pairs and the Nextera tail remains unpaired. The opposite contact, actual occupied molecules and full mixed PCR products remain open. [Defining Methods and supplementary tables](https://pmc.ncbi.nlm.nih.gov/articles/PMC5811598/)

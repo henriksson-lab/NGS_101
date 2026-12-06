@@ -35,6 +35,28 @@
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "read_0"
+    },
+    {
+      "id": "final_nbt1533",
+      "role": "defining",
+      "locator": "https://arep.med.harvard.edu/pdf/Ball_09r.pdf",
+      "source_version": "Final Nature Biotechnology 27:361–368 reference PDF, DOI 10.1038/nbt.1533",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Final Nature Biotechnology p. 367, MSCC library creation and read placement; accepted manuscript lines 153–157; Bio-Rad iProof 10002300 Rev. B p. 1.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "biorad_iproof_10002300b",
+      "role": "vendor",
+      "locator": "https://www.bio-rad.com/webroot/web/pdf/lsr/literature/10002300B.pdf",
+      "source_version": "Bio-Rad 10002300 Rev. B iProof High-Fidelity PCR Kit instructions",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "P. 1 reagent inventory and PCR setup. The study names iProof enzyme and HF buffer with separate dNTP addition. The actual SKU remains unassigned.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -73,6 +95,20 @@
       ],
       "scope": "Private HpaII PCR input only",
       "verification": "10 protocol checks and source audit passed"
+    },
+    {
+      "round": "post-5040",
+      "reviewer": "checkpoint_5040_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Final Nature Biotechnology p. 367, MSCC library creation and read placement; accepted manuscript lines 153–157; Bio-Rad iProof 10002300 Rev. B p. 1.",
+      "findings": "The DOI-matched version of record confirms the Adapter B 3-prime NN description, separate iProof enzyme, HF buffer and added dNTPs in HpaII PCR, and no post-gel PCR in the MspI and inverse control routes. Replaced the manuscript authority boundary and corrected PCR input roles.",
+      "deferred": [
+        "Exact study oligo orders, occupied ligation and PCR geometry, and instrument cycle mask."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "10 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "independent_implementation_review": {

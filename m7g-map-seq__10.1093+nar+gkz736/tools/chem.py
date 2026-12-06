@@ -8,7 +8,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, revcomp
 from illumina import P5, TRUSEQ_READ2, TRUSEQ_SMALL_RNA_RA5
 from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import DetailView, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, StepKind as S
+from protocol_graph import DetailView, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem, StepKind as S
 from protocol_handoff import declare_input_origin
 from protocol_model import role
 
@@ -137,7 +137,7 @@ def protocol_graph():
                   K.SELECTION, source=ARTICLE)
     kept = g.product("gel_selected", "Selected human small-RNA pool", K.LIBRARY)
     removed = g.product("gel_removed", "Library material outside the recovered gel fraction", K.WASTE)
-    g.react("gel_select", "Select the reported small-RNA library size range", S.SELECTION,
+    g.react("gel_select", "Select the reported small-RNA library fraction, excluding material above 250 bp", S.SELECTION,
             ((pooled, R.TEMPLATE), (gel, R.SELECTION)), (kept, removed))
     g.discard(removed, "Physical band selection; class-specific exclusions not quantified")
     ethanol = g.input("ethanol", "Reported ethanol precipitation treatment", K.SELECTION, source=ARTICLE)
@@ -147,4 +147,9 @@ def protocol_graph():
             ((kept, R.TEMPLATE), (ethanol, R.SELECTION)), (recovered, wash))
     g.discard(wash, "Physical recovery; class-specific purity unquantified")
     g.sequence(recovered, SequencingPlan(limitation="Published Illumina NextSeq. Actual plate/index and read masks unassigned."))
+    g.add_source_item(SourceItem(
+        "human_small_rna_source_completion",
+        "Human small-RNA upstream preparation and historical library assembly",
+        "The selected library component starts from recovered human RNA. Historical kit revision, "
+        "sample index members and exact run geometry remain open."))
     return g

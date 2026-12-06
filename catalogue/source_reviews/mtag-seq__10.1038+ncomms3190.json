@@ -16,7 +16,12 @@
         "locations": "Published defining Nature article, exactDOI/title/fullmainMethods883–904, Results822–855/Fig1. CachedHTML contains actualmTAG-seq paragraph902–904, not subscriptionpreview.",
         "finding": "Positive source identity/order/chemistry scoped in note; no absence accepted."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5040",
+        "date": "2026-12-06",
+        "locations": "Published ncomms3190 publisher Methods lines 897–898, native human mTAG-seq",
+        "finding": "The observed enriched branch has 2-mercaptoethanol treatment before a single 14-cycle kit PCR and PE90 acquisition. The exact study index and full library state are unassigned."
+      }
     },
     {
       "id": "original_2",
@@ -40,7 +45,13 @@
       "locator": "https://www.illumina.com/content/dam/illumina-marketing/documents/products/guides/2009_product_guide_dna_sequencing.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Printed pp. 71–72. Exact historical kit name, catalog PE-400-1001, two universal PCR primers and single selected six-base index primer."
+      "inspection_scope": "Printed pp. 71–72. Exact historical kit name, catalog PE-400-1001, two universal PCR primers and single selected six-base index primer.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5040",
+        "date": "2026-12-06",
+        "locations": "Original 2009 Illumina product guide lines 1847–1878, PE-400-1001 contents",
+        "finding": "Kit identification is specific to the named historical product. Universal InPE 1.0/InPE 2.0 and distinct kit Index primers are shown as separate stocks. The guide does not establish which index was used for a study sample."
+      }
     },
     {
       "id": "cummings_multiplex_oligos",
@@ -48,7 +59,13 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3012606.1/PMC3012606.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Contemporaneous primary sequence cross-check: Adapter and Primer Sequences, published text lines 221–253. Illumina proprietary multiplex adapter and InPE primer orders only. No target-capture procedure imported."
+      "inspection_scope": "Contemporaneous primary sequence cross-check: Adapter and Primer Sequences, published text lines 221–253. Illumina proprietary multiplex adapter and InPE primer orders only. No target-capture procedure imported.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5040",
+        "date": "2026-12-06",
+        "locations": "Published original PMC3012606 JATS lines 159–163, historical kit adapter and index PCR",
+        "finding": "Same PE-400-1001 product documents PCR amplification and a third indexing oligo. This corroborates the local three-primer reference, without transferring Cummings conditions or selected substitutions."
+      }
     }
   ],
   "linked_information": {
@@ -106,5 +123,6 @@
       "oligo_scraper": "Ran complete source bundle and verified literal primary-source sequences.",
       "verification": "15 focused tests, source oligo guard 5 checked and 0 failed, and zero pairing lint errors."
     }
-  ]
+  ],
+  "checkpoint_5040_scope": "Checked parent kit and paper-specific conditions; current private proof of representative local contacts leaves selected index and construction/acquisition scope open."
 }

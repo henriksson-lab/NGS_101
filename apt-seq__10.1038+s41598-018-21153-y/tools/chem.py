@@ -3,6 +3,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, AnnotationSlot, DetailView, SourceItem, SequencingPlan
+from pcr import PCRGeometry
 from page import head,info
 from protocol_views import render_annotations
 PAGE_FILE='chem.html'
@@ -14,9 +15,9 @@ def operations(g):
             z=g.input(key+'_reagent',reagent,reagent_kind);inputs.append((z,reagent_role))
         y=g.product(key+'_product',label+'; preparation includes unremoved reaction components',K.MOLECULAR,state=state)
         g.react(key,label,kind,inputs,(y,),changes_molecule=changes_molecule);return y
-    def clean(key,x,label):
+    def clean(key,x,label,kind=K.MOLECULAR):
         z=g.input(key+'_selection',label,K.SELECTION)
-        y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR)
+        y=g.product(key+'_kept','Physically retained source fraction: '+label,kind)
         w=g.product(key+'_removed','Physically removed fractions: '+label,K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
     return op,clean
@@ -24,8 +25,10 @@ def operations(g):
 def end(g,x,label):g.sequence(x,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation=label))
 def incomplete(g):
     g.declare_reviewed_scope(REVIEWED_INPUT_STEPS,SOURCE)
-    g.declare_reviewed_scope(('neutralize_reagent', 'neutralize'), DROPSEQ_REFERENCE +
-                             '; pp. 18–19, post-tagmentation neutralization/continuation.')
+    g.declare_reviewed_scope(('neutralize_reagent', 'neutralize', 'index_p5', 'index_n70x',
+                              'index_mix', 'index_pcr', 'library_cleanup_selection',
+                              'library_cleanup', 'library_cleanup_kept'), DROPSEQ_REFERENCE +
+                             '; pp. 18–19, neutralization, PCR, and bead recovery.')
     g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
 
 from dataclasses import dataclass
@@ -135,7 +138,6 @@ def protocol_graph():
     polymerase=g.product('pcr_polymerase','Polymerase functional component ofsameactualPCRsupplies; identity unassembled',K.CATALYST)
     nucleotides=g.product('pcr_nucleotides','Nucleotide functional component ofsameactualPCRsupplies; dose/packaging unassembled',K.MOLECULAR)
     g.react('pcr_inventory','Functional components of aggregateactualPCRsupplies; no extra fresh doses',S.GENERIC,((supplies,R.TEMPLATE),),(polymerase,nucleotides),changes_molecule=False)
-    from pcr import PCRGeometry
     g.react('preamplify','13cycle jointPCR;aptamer-specificprimers1:20 relative tosmartPCRprimer',S.PCR,((copied,R.TEMPLATE),(primer,R.STRUCTURAL),(smart,R.STRUCTURAL),(polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL)),(product,),geometry=PCRGeometry.unavailable(copied.state,reason='Methods identify the two copied substrate classes and joint primer pool; full occupied products and primer sites remain open.'))
     g.annotate(DetailView(
         'preamplify', 'INFERRED — aptamer-specific primer on the copied flank',
@@ -149,9 +151,18 @@ def protocol_graph():
     g.react('nextera', 'Treat the co-amplified preparation with Nextera', S.TAGMENTATION,
             ((product,R.TEMPLATE), (adapter,R.STRUCTURAL), (transposase,R.CATALYST)), (x,))
     x = op('neutralize', x, 'INFERRED — neutralize tagmentation before downstream amplification',
-           'Drop-seq v3.1 Nextera neutralization reagent', kind=S.QUENCHING)
-    x=op('downstream',x,'Continue with the cited Drop-seq indexing and recovery route',
-         'Drop-seq v3.1 pp. 18–19: P5-SMART hybrid primer, N70X indexing primer and AMPure cleanup')
+           'Drop-seq v3.1 Nextera neutralization reagent', state=x.state, kind=S.QUENCHING,
+           changes_molecule=False)
+    p5 = g.input('index_p5', 'Cited Drop-seq New-P5-SMART PCR hybrid oligo', K.OLIGO)
+    n70x = g.input('index_n70x', 'Cited Drop-seq Nextera N70X index oligo; member unassigned', K.OLIGO)
+    index_mix = g.input('index_mix', 'Cited Drop-seq Nextera PCR mix', K.CATALYST)
+    indexed = g.product('indexed_mixture', 'Indexed aptamer and transcript library classes in a shared preparation', K.MOLECULAR)
+    g.react('index_pcr', 'Continue with the cited Drop-seq indexing PCR',
+            S.PCR, ((x,R.TEMPLATE), (p5,R.STRUCTURAL), (n70x,R.STRUCTURAL),
+                    (index_mix,R.CATALYST)), (indexed,),
+            geometry=PCRGeometry.unavailable(x.state, reason='The cited method establishes the primer families. The native post-tagmentation templates, their primer contacts and the selected index remain unassembled.'))
+    x = clean('library_cleanup', indexed, 'Recover indexed libraries with the cited AMPure XP cleanup',
+              kind=K.LIBRARY)
     end(g,x,'Published MiSeqReagentKitv3 paired-end;aptamersandtranscripts sequencedjointly,computationallyseparated. Exactindex/runlength/readprimerlandingsunassembled.')
     return incomplete(g)
 @dataclass(frozen=True)
@@ -167,7 +178,7 @@ def render_page():
     graph = protocol_graph()
     return (head(TITLE) + '<main class="wrap"><h1>' + TITLE + '</h1>' + info(LIMIT)
             + '<p><a href="01_apt.html">Research notes</a></p>'
-            + workflow_panel(workflow_from_protocol_graph(graph, 'downstream_product'))
+            + workflow_panel(workflow_from_protocol_graph(graph, 'library_cleanup_kept'))
             + render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW) + '</main>')
 def selftest():
     from checks import Check

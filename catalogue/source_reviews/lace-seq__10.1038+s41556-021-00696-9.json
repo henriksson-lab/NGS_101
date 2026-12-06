@@ -15,7 +15,12 @@
         "locations": "Accessible abstract/reference/availability and selectedextendedcaptions only; fullMethods inaccessible",
         "finding": "Positive inspected scope only; no complete chemistry or absence audit."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5040",
+        "date": "2026-12-06",
+        "locations": "Nature publisher page line 1369, versioned Protocol Exchange reference",
+        "finding": "The published reference identifies Protocol Exchange v1 as a direct protocol source. This publisher view does not expose complete defining Methods."
+      }
     },
     {
       "id": "tables",
@@ -45,7 +50,12 @@
         "locations": "Oligos p. 4\u20135 and low-input steps 24\u201332 pp. 8\u20139; raw text 112 and 207\u2013226.",
         "finding": "Biotinylated first-strand cDNA moves from RNase H treatment and the original bead supernatant to freshly supplied streptavidin beads. The washed retained fraction feeds tailing and pre-PCR."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5040",
+        "date": "2026-12-06",
+        "locations": "Exact printed DOI 10.21203/rs.3.pex-1499/v1, Oligos lines 117\u2013121; low-input steps 46\u201355 lines 254\u2013272",
+        "finding": "Read exact P7/P5-index primer orders, distinct RT and PCR contributions, 130\u2013300 bp gel recovery, Qubit and single-end sequencing. Molecular RT/PCR termini and read cycle choices remain unresolved."
+      },
       "source_version": "Exact cited Protocol Exchange revision 1, mirrored PDF title leaf verified"
     }
   ],
@@ -99,5 +109,6 @@
       "locator": "https://doi.org/10.1038/s41556-021-00696-9",
       "scope": "Full definitive Methods, selected specimen applicability and remaining downstream molecular library plan."
     }
-  ]
+  ],
+  "checkpoint_5040_scope": "Extended the private native low-input RNA library from purified IVT RNA through reported single-end acquisition. Original complete molecular geometry and publication scope remain open."
 }

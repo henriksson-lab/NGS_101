@@ -5,7 +5,9 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
+                            StepKind as S, SourceClaim, SourceDiscrepancy, SourceItem,
+                            SequencingPlan, Terminal, Disposition)
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
 
@@ -218,6 +220,15 @@ def protocol_graph():
                    'the Ler-1 AlfI SOLiD preparation as SRX098731 / SRR374361, single-end '
                    'on SOLiD System 3.0 with 50 mean deposited bases per spot. The discrepancy '
                    'leaves instrument cycles and processed tag width unassigned.'))
+    g.annotate(SourceDiscrepancy(
+        'prep_pcr', 'Two published SOLiD amplification descriptions',
+        (SourceClaim('Wang et al. version of record, Online Methods',
+                     'First PCR with sld-p1/p2, 76 bp gel recovery, then barcode PCR with sld-p3/p4.'),
+         SourceClaim('Published Supplementary File, detailed SOLiD AlfI preparation',
+                     'Diagnostic cycle-selection aliquot and separate preparative PCR use the four-primer scheme and recover a band near 130 bp.')),
+        'The graph follows the detailed SOLiD AlfI preparation for its selected route.',
+        'The supplement separately defines the AlfI adapters and identifies the downstream gel target for this route.',
+        'Exact sample mapping between the two descriptions remains open.'))
     g.add_source_item(SourceItem('pending','Historic SOLiD adapter, run priming and cap-bond geometry','The recovered version of record separates first PCR, gel recovery and barcoding PCR. The graph follows the differently organized detailed SOLiD AlfI supplement. Exact acquired cycles, cap geometry and primer contacts remain open.'))
     return g
 

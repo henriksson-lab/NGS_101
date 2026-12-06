@@ -48,10 +48,6 @@ def uncertain_ligation():return AdapterLigationGeometry('unavailable','unavailab
 
 
 
-def qc(g,key,x,label):
-    keep=g.product(key+'_retained','Sourceproductionremainder; analyticalaliquotamountnotinvented',K.MOLECULAR,state=x.state);test=g.product(key+'_assay','Separateanalyticalaliquotforthe sourceassay',K.QC)
-    g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(keep,test));g.mark_terminal(Terminal(test.id,Disposition.QC,'Analyticalmaterialdoesnotbecomethepreparativesequencingtemplate.'));return keep
-
 def unknown_pcr(g,key,x,label,reagent):
     f=g.input(key+'_f','Sourceforwardindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);r=g.input(key+'_r','Sourcereverseindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);cat=g.input(key+'_enzyme',reagent,K.CATALYST);y=g.product(key+'_product','SourcePCRcopiesplusoriginaltemplates/unextendedprimersandreactionremnants; exactbackbonesunassembled',K.MOLECULAR)
     g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(scene('Sourcefulladapter/primer/endgeometryunassembled'),reason='KnownPCRoperationdoesnotestablishcompletefirstcopyorfinalstrandgeometry.'));return y
@@ -102,14 +98,24 @@ def graph_for_enrichment(enrichment='exo',attenuated=True):
     filled=g.product('gapfill_product','DNAcontext aftersourcefirstPCRcyclegapfill; same-tube catalyst/unusedprimers/NTfunctions representedseparately; wholebackboneunassembled',K.MOLECULAR,state=filled_xt_reference())
     retained_pol=g.product('retained_pcr_polymerase','SamePCRenzyme carriedfromgapfillcycle, notfreshaddition',K.CATALYST);retained_nt=g.product('retained_pcr_nt','SamePCRunincorporatednucleotidefunctions, amountunassembled',K.MOLECULAR);retained_f=g.product('retained_pcr_f','Sameactualforwardprimer component',K.OLIGO);retained_r=g.product('retained_pcr_r','Sameactualreverseprimercomponent',K.OLIGO)
     g.react('gapfill','SourcefirstPCRcycle fillsTn5gaps; conditional9bpduplicationclass',S.EXTENSION,((y,R.TEMPLATE),(pol,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION)),(filled,retained_pol,retained_nt,retained_f,retained_r))
+    gel_source = 'Published Methods, Library preparation and low-input Nextera protocol, PMC5633380 line 106.'
+    trial_products = g.input('cycle_trial_products', 'PCR products at varied cycle counts; allocation of trials unassigned',
+                             K.MOLECULAR, source=gel_source)
+    gel = g.input('cycle_gel', 'Analytical gel electrophoresis', K.CONDITION, source=gel_source)
+    assayed = g.product('cycle_trial_gel', 'Amplification trial samples measured on the gel', K.QC)
+    cycle_choice = g.product('cycle_choice', 'Cycle count chosen from the amplification trial', K.CONDITION)
+    g.react('analytical_gel', 'Compare trial PCR products and choose a cycle count',
+            S.GENERIC, ((trial_products,R.TEMPLATE), (gel,R.CONDITION)), (assayed,cycle_choice),
+            changes_molecule=False, source=gel_source)
+    g.mark_terminal(Terminal(assayed.id,Disposition.QC,'Gel-tested material is an analytical contribution.'))
     amplified=g.product('library_pcr_product','SourceamplifiedDNA plusoriginaltemplates/reagents; nativecircle/gappedintermediate/linearcopiedlibrary aredistinct',K.MOLECULAR,state=indexed_xt_reference(filled.state),inferred=True)
-    g.react('library_pcr','SamePCRprogram continuation; sourcegelchoosescycles/10–12reportedsufficient, not10–12extracyclesaftergapfill',S.PCR,((filled,R.TEMPLATE),(retained_f,R.STRUCTURAL),(retained_r,R.STRUCTURAL),(retained_pol,R.CATALYST),(retained_nt,R.STRUCTURAL)),(amplified,),geometry=PCRGeometry.exact(
+    g.react('library_pcr','Continue the same PCR program at the gel-informed cycle count',S.PCR,((filled,R.TEMPLATE),(retained_f,R.STRUCTURAL),(retained_r,R.STRUCTURAL),(retained_pol,R.CATALYST),(retained_nt,R.STRUCTURAL),(cycle_choice,R.CONDITION)),(amplified,),geometry=PCRGeometry.exact(
         filled.state,
         PCRPrimer('Nextera XT-compatible S5 primer arm', nx.S5, len(nx.S5), inferred=True),
         PCRPrimer('Nextera XT-compatible S7 primer arm', nx.S7, len(nx.S7), inferred=True),
         statement='Conditional A/B duplex using the named Nextera XT family. The study stock and sample index assignments remain open.'));x=amplified
-    x=qc(g,'analytical_gel',x,'Sourcelibraryassessmentaliquotandretainedsequencingpreparation')
-    loaded=g.product('loading_selected','ActualselectedsourceDNA-librarysequencingcontribution; amountunassigned',K.MOLECULAR,state=x.state);rest=g.product('loading_remainder','UntransferredsourceDNAstock; fateunassigned',K.MOLECULAR)
+    g.declare_reviewed_scope(('cycle_trial_products','cycle_gel','analytical_gel'),gel_source)
+    loaded=g.product('loading_selected','ActualselectedsourceDNA-librarysequencingcontribution; amountunassigned',K.LIBRARY,state=x.state);rest=g.product('loading_remainder','UntransferredsourceDNAstock; fateunassigned',K.MOLECULAR)
     g.react('loading','ActualsourceDNA-libraryallocation afteranalyticalQA',S.SPLIT,((x,R.TEMPLATE),),(loaded,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actualuntransferredstock.'))
     g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation='Actualpaired-endreadmapping/9bpduplicationanalysisestablishedbyFig1andMethods; preciseplatform/run/adapter/readprimergeometryunreviewed. Computational9bp-circleevidenceisnotaperfectselectionorphysicaldiscardrule; sourceuntreatedgenomiccontrolsseparate.'))
     g.add_source_item(SourceItem('pending','HistoricalNexteraXToligo/primer/kitoriginalandexovcleanupgeometry','PublishedsourceS1/S2supplementcaptionsread; otherdataZIPinventoriesnotchemicaldisclosure. NoRCAorCircleSeq/CIDERfamilyrecipeimported.'))

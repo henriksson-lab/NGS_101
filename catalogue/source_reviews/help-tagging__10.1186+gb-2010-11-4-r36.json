@@ -23,6 +23,17 @@
       "source_version": "PublishedAdditionalfile1TableS9 source107474–107501,originalp218rendered forwholeoligos/case/PSbond/phosphates",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "ambion_shortscript_rev_e",
+      "role": "vendor",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/fm_1354.pdf",
+      "source_version": "Ambion MEGAshortscript AM1354 1354M Rev. E, September 2010",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published PMC2884539 Sample preparation l. 111 and Ambion MEGAshortscript 1354M Rev. E §§I.B and III.B.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -61,6 +72,20 @@
       ],
       "scope": "Private first-strand PCR contact for HpaII and MspI workflows",
       "verification": "12 protocol checks, 6 exact source oligos, scene rows and source schema passed"
+    },
+    {
+      "round": "post-5040",
+      "reviewer": "checkpoint_5040_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published PMC2884539 Sample preparation l. 111 and Ambion MEGAshortscript 1354M Rev. E §§I.B and III.B.",
+      "findings": "The named T7 reference has separate enzyme mix, transcription buffer and NTP contributions. The graph takes the post-ligation selected DNA into that operation and carries the reaction companions forward. Exact transcript initiation, local setup and downstream reverse priming remain unassigned.",
+      "deferred": [
+        "Exact study AM1354 revision, T7 start/stop and actual SuperScript III and PCR contacts."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "12 focused checks pass; publication graph blocked; no local renderer"
     }
   ],
   "independent_implementation_review": {

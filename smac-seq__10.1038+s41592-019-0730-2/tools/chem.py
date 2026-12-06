@@ -102,6 +102,17 @@ def protocol_graph_for(variant='yeast_combined'):
     g.discard(spent, 'Separated bead pellet outside the eluate.')
     g.declare_reviewed_scope(('kit_recovery_beads', 'kit_recovery_bind', 'kit_abb',
                               'kit_recovery_wash', 'kit_elb', 'kit_recovery_elute', 'library'), guide)
+    if variant == 'human_eco':
+        acquisition = "Published SMAC-seq Methods, GM12878 experiments and Nanopore sequencing"
+        flowcell = g.input('minion_flowcell', 'MinION R9.4 flowcell', K.CONDITION,
+                           source=acquisition)
+        loading = g.product('minion_library', 'Native human library submitted to MinION',
+                            K.LIBRARY, inferred=lib.inferred)
+        g.react('load_minion', 'Submit recovered native DNA to MinION acquisition', S.GENERIC,
+                ((lib, R.TEMPLATE), (flowcell, R.CONDITION)), (loading,),
+                changes_molecule=False, source=acquisition)
+        g.declare_reviewed_scope(('minion_flowcell', 'load_minion', 'minion_library'), acquisition)
+        lib = loading
     g.sequence(lib,SequencingPlan(limitation='Source R9.4 MinION up to48h; native DNA direct readout. No PCR/bisulfite conversion imposed on the ONT route. Tombo/Albacore processing is computational, not physical loss. Modified base identities are not ordinary base substitutions.'))
     g.add_source_item(SourceItem('pending','Historical MagAttract and exact genomic SQK-LSK108 guide; remaining publication supplements','Published Methods and same-kit ONT control end preparation checked; full source inventory and exact product geometry remain open.'))
     return g

@@ -104,12 +104,23 @@ def patent_pcr_contact(adapter):
 
 
 def unknown_pcr(g,key,x,label,reagent):
-    f=g.input(key+'_f','Sourceforwardindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);r=g.input(key+'_r','Sourcereverseindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);cat=g.input(key+'_enzyme',reagent,K.CATALYST);y=g.product(key+'_product','SourcePCRcopiesplusoriginaltemplates/unextendedprimersandreactionremnants; exactbackbonesunassembled',K.MOLECULAR)
-    g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state, reason='The article assigns the primers to adapters A and B. Patent example contacts are shown separately; the native register and terminal chemistry remain open.'));return y
+    f = g.input(key + '_f', 'Study primer matching adapter A', K.OLIGO)
+    r = g.input(key + '_r', 'Study primer matching adapter B', K.OLIGO)
+    cat = g.input(key + '_enzyme', reagent, K.CATALYST)
+    dntps = g.input(key + '_dntps', 'Separate study dNTP addition', K.MOLECULAR)
+    buffer = g.input(key + '_buffer', 'Separate study iProof HF buffer', K.CONDITION)
+    y = g.product(key + '_product', 'PCR products and reaction companions', K.MOLECULAR)
+    g.react(key, label, S.PCR, ((x, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
+                               (cat, R.CATALYST), (dntps, R.STRUCTURAL), (buffer, R.CONDITION)),
+            (y,), source=SOURCE, geometry=PCRGeometry.unavailable(
+                x.state, reason='The article assigns the primers to adapters A and B. '
+                'Native occupied contacts and primer orders remain open.'))
+    return y
 
 from chemdraw import revcomp
 from adapter_ligation import reported_adapter_end
-SOURCE='AssociatedAMNIHMS103254/PMC3566772 Methods151–167;publishedMOESM19TableS5–8;officialcorrigendumDOI10.1038/nbt0509-485bparagraph642(affiliationonly). Mainfinalversionapplicabilityunreviewed;noBSPPchemistryinherited.'
+SOURCE = ('Ball et al., Nature Biotechnology 27:361–368 (2009), doi:10.1038/nbt.1533, '
+          'final Methods p. 367, MSCC library creation and sequencing; published SI Tables S5–S8.')
 @dataclass(frozen=True)
 class NativeDNAEnd:
     sequence:str
@@ -160,10 +171,10 @@ def graph_for_channel(channel='hpaii'):
     x=cleanup(g,'page',y,'Source6%non-denaturingTBE-PAGE~140bpbandpurification')
     if channel=='hpaii':
         selected=g.product('pcr_input','Sourceapproximately80%gel-purifiedDNAforPCR',K.MOLECULAR,state=x.state);rest=g.product('gel_remainder','Sourceotherapproximately20%gel-purifiedDNA, laterfateunassigned',K.MOLECULAR,state=x.state);g.react('allocate_pcr','Source80%PCRallocationandindependentremainder',S.SPLIT,((x,R.TEMPLATE),),(selected,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Notinferredstoredordiscarded.'))
-        x=unknown_pcr(g,'pcr',selected,'SourceiProof8cycles98C10s/67C15s/72C15s;98C30sinitial/72C5minfinal','SourceiProof/HFbuffer/dNTP/customA/Bprimersunreviewed');x=cleanup(g,'qiaquick',x,'SourceQIAquickPCRcleanup')
+        x=unknown_pcr(g,'pcr',selected,'SourceiProof8cycles98C10s/67C15s/72C15s;98C30sinitial/72C5minfinal','Source iProof high-fidelity DNA polymerase');x=cleanup(g,'qiaquick',x,'SourceQIAquickPCRcleanup')
     lib=g.product('library','SourceMSCCphysicalsequencinglibrary;'+('PCR-amplified' if channel=='hpaii' else 'noPCRaftergelpurification')+';fulladapter/readgeometryunassembled',K.LIBRARY);g.react('library_identity','Sourcefinalpreparationidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='ActualIlluminaGenomeAnalyzerMSCC/HpaII,MspIcontrolandinverselibraries verifiedTableS7. 18–19bpgenomictagsnotrawreadcyclecount. Restriction-tagcounts/methylationestimationcomputational;nativeCnotphysicallyrewrittenasT,noperfectenzymespecificityorlinearcalibrationguaranteed.'))
-    g.add_source_item(SourceItem('pending','Finalpublishedmainapplicability/fullcustomadapter/primer/end/readgeometry','Threeoriginalcapclosed:AMmain,publishedSI,officialaffiliationcorrigendumread.61MBMSCCdatatablewasnotsequence-scanned;S6headeridentifieddatacolumns,nosequencedisclosureabsenceclaimed. BSPPmethodinsamepaperexcludedfromMSCCrecipe.'))
+    g.add_source_item(SourceItem('pending','Full custom adapter, primer, end and read geometry','Final Methods and selected supplement reviewed. 61MBMSCCdatatablewasnotsequence-scanned;S6headeridentifieddatacolumns,nosequencedisclosureabsenceclaimed. BSPPmethodinsamepaperexcludedfromMSCCrecipe.'))
     return g
 def protocol_graph():return graph_for_channel()
 def selftest():

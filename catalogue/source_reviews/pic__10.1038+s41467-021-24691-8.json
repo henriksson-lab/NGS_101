@@ -17,7 +17,13 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8292322.1/PMC8292322.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "selected publishedmain; Published mainPMC8292322.1 overview56–66/Methods136–176 plus actualMOESM1 SI p7 rendered whole oligo table. PubMed34285220 administrative identity also counts."
+      "inspection_scope": "selected publishedmain; Published mainPMC8292322.1 overview56–66/Methods136–176 plus actualMOESM1 SI p7 rendered whole oligo table. PubMed34285220 administrative identity also counts.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5040",
+        "date": "2026-12-06",
+        "locations": "Published PMC8292322 JATS lines 168–176, final RT, library preparation and Data analysis",
+        "finding": "The reported final size-selected product goes through separate sizing and concentration measurements and to HiSeq 1500. Read 1 supplies the six-base UMI and six-base sample barcode through UMI-tools; Read 2 supplies expression mapping."
+      }
     },
     {
       "id": "source3",
@@ -73,5 +79,6 @@
     "date": "2026-10-30",
     "scope": "Selected source/model review only, with explicit HyPRoriginal-access limit; not full source/linked-material absence audit.",
     "finding": "Coordinator independently read publishedmainMethods136–176 plusactualSIp7render (/tmp/pic24-table.png),twooriginals. Eight NPOM cages/redRTbarcode/6N UMI/randomhex/PCRbodies and physicalfouraliquot boundaries agree. Required T7IVT typing corrected from EXTENSION to TRANSCRIPTION with catalystrole. Six affectedchecks pass."
-  }
+  },
+  "checkpoint_5040_scope": "Declared the source-observed read uses separately from incomplete physical acquisition, exact fragment boundaries and primer landing. The private library stays disabled."
 }

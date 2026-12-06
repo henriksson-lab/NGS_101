@@ -200,8 +200,10 @@ def protocol_graph():
     dtt=g.input('dtt','Source DTT reverse-crosslinking additive;25°C45min then65°C5min',K.CONDITION)
     released=g.product('released','Released endogenousRNA and reporterRNA with reduced RNA-side linker; reduced protein/fixative material remains',K.MOLECULAR,chemical_state={'reporter':Reporter().pcp().tco().conjugate().reduce(),'RNA_classes':'endogenous and synthetic RNA remain physically distinct'})
     g.react('release','Reduce source crosslinks and SS-containing ARC connection',S.CHEMICAL_CONVERSION,((well,R.TEMPLATE),(dtt,R.CONDITION)),(released,))
-    primers=g.input('rt_primers','Printed example of the source cell-barcode RT primer family',
-                    K.OLIGO,state=Construct(example_cell_primer()))
+    primer_source = ("Published Detailed Protocol p. 8 and Supplementary Table 1, Plate Specs, "
+                     "Plate 1 A01 CelSeq-dTV1")
+    primers = g.input('rt_primers', 'Published Plate 1 A01 CelSeq-dTV1 RT oligo',
+                      K.OLIGO, state=Construct(example_cell_primer()), source=primer_source)
     rt=g.input('rt','MaximaHminus source reverse transcriptase',K.CATALYST)
     cdna=g.product('firststrand','Gene/ARC first strands; original RNA and reaction species still coexist',K.MOLECULAR)
     g.react('first_rt','Source first-strand synthesis links source cell identity without fusing RNA species',S.REVERSE_TRANSCRIPTION,((released,R.TEMPLATE),(primers,R.STRUCTURAL),(rt,R.CATALYST)),(cdna,))

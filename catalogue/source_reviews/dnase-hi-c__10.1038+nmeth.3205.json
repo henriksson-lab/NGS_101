@@ -115,6 +115,20 @@
       ],
       "oligo_scraper": "19hits in1workbook representation; short bridge orders below ordinary length threshold separately verified in original XML, as were full modified adapter strings after resolving rich-text runs",
       "verification": "7PASS via tools/protocol.py test; no wrapper selftest exists in closed preflight; actual normal source/terminal gate remains false. No complete chemical or absence audit."
+    },
+    {
+      "round": "2026-12-06-source-curation-5040",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Ma et al. published author-lab version-of-record PDF, Biotin pulldown and whole-genome library amplification text 1737–1750; published Supplementary Table 23 universal and indexed PCR entries.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Bounded native analytical publication-gate follow-up. No publication status change or confirmed absence.",
+      "findings": "The selected whole-genome route explicitly uses KAPA HiFi HotStart DNA polymerase with separately supplied indexed primer pair in the bead aliquots. The graph now preserves the exact catalyst wording with authority.",
+      "deferred": [
+        "Native post-ligation strand geometry, actual index member and full index acquisition. Targeted-capture PCR remains a separate branch."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ],
   "integration_verification": {

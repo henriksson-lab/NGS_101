@@ -10,7 +10,12 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "Associated manuscript Results58–68/Methods134–168",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5040",
+        "date": "2026-12-06",
+        "locations": "PMC7968351 manuscript JATS lines 160–170, GM12878 experiments and Nanopore sequencing",
+        "finding": "Human EcoGII exposure is a separate workflow. Native HMW DNA proceeds to the named SQK-LSK108 library kit and an R9.4 MinION flowcell. The exact genomic guide, adapter strands and junction remain unresolved."
+      },
       "pass_2": null
     },
     {
@@ -79,5 +84,6 @@
     "date": "2026-10-30",
     "scope": "AMMethods134–168 vsgraph;critical implementationreview,notabsenceaudit.",
     "finding": "Correct separateyeast/human marks/ordering/stop/nativekitreadout;explicit enzymecatalysttyping corrected after review;100U split remains unassigned."
-  }
+  },
+  "checkpoint_5040_scope": "Selected the native GM12878 pathway and made the reported flowcell an explicit acquisition condition. Source gate remains open for the exact genomic guide, complete native junction and visible reaction sequence."
 }

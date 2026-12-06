@@ -89,6 +89,20 @@
         "Native cap geometry, priming, and acquired tag width unresolved"
       ],
       "verification": "16 checks, build and pairing; visible-sequence gate passes"
+    },
+    {
+      "round": "2026-12-06-source-curation-5040",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Wang et al. published version-of-record Online Methods text 571–601 and published MOESM591 Detailed Protocol SOLiD section library amplification and gel recovery text 848–1029, Appendix orders 1031–1067.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Bounded native analytical publication-gate follow-up. No publication status change or confirmed absence.",
+      "findings": "The version of record has a first PCR, 76-bp gel selection and separate barcode PCR. The detailed SOLiD AlfI supplement has a diagnostic and separate preparative branch and near-130-bp gel selection. The preview records the conflict and preserves the detailed AlfI preparation as its selected route.",
+      "deferred": [
+        "Study sample mapping across the two accounts, closed adapter/polymer cap contacts, physical run priming and acquired base span."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ],
   "source_transcription_review": {
