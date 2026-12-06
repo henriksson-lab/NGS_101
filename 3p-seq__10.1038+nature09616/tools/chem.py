@@ -1,6 +1,5 @@
 """Protocol-owned selected chemical classes; incomplete source-qualified graph."""
 from dataclasses import dataclass
-from os.path import commonprefix
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -285,16 +284,7 @@ def protocol_graph():
                        label="INFERRED — representative cDNA copied across the adapter–RNA junction")
     output = g.product("finishing_rt_product", "cDNA plus original RNA and RT reaction material",
                        K.MOLECULAR, state=retained_rt)
-    from protocol_graph import DetailView, SourceClaim, SourceDiscrepancy
-    g.annotate(SourceDiscrepancy(
-        "splint_ligate",
-        "Published article and detailed protocol give different splint tails",
-        (SourceClaim("Journal article, 3P-Seq Libraries", "Nine terminal Ts"),
-         SourceClaim("November 2010 protocol, oligonucleotide list", "Ten terminal Ts")),
-        "The model uses the journal article’s sequence.",
-        "The journal reprint and detailed protocol identify DOI 10.1038/nature09616.",
-        "The actual splint order remains open.",
-    ))
+    from protocol_graph import DetailView
     g.annotate(DetailView(x.id, "INFERRED — Solexa RT primer on the 3′ adapter",
                           "The 18-base primer tract pairs to the matching 3′ adapter interval.",
                           state=contact.rows()))
@@ -331,32 +321,23 @@ def protocol_graph():
         "The first strand must reach the entire 5′ RNA adapter before the forward primer can extend.")
     forward_daughter = forward_extension.product("Conditional Solexa forward daughter")
     g.annotate(DetailView(x.id, "INFERRED — Solexa forward primer on a complete 5′ adapter copy",
-                          "Verified 21-base terminal contact. The listed reverse-primer contact remains unresolved.",
+                          "Verified 21-base terminal contact on the representative full first strand.",
                           state=forward_extension.rows()))
     forward = g.input("pcr_primer_f", "Solexa PCR forward primer", K.OLIGO,
                       state=forward_construct, source=finishing_source)
-    reverse_sequence = "AATGATACGGCGACCACCGGA"
+    reverse_sequence = "AATGATACGGCGACCACCGA"
+    reverse_construct = Construct([Segment("Solexa reverse", reverse_sequence)])
     reverse = g.input("pcr_primer_r", "Solexa PCR reverse primer", K.OLIGO,
-                      state=Construct([Segment("Solexa reverse", reverse_sequence)]),
-                      source=finishing_source)
-    template_window = revcomp(forward_daughter.top()[-len(reverse_sequence):])
-    paired_prefix = commonprefix((reverse_sequence, template_window))
-    divergent_tail = reverse_sequence[len(paired_prefix):]
-    comparison = Scene()
-    footprint = Segment('Complementary shared prefix', revcomp(paired_prefix), inferred=True)
-    opposite_tail = Segment('Divergent daughter bases',
-                            revcomp(template_window[len(paired_prefix):]), inferred=True)
-    compared_tail = Segment('Divergent 3′ primer tail', divergent_tail)
-    comparison.strand('daughter', [opposite_tail, footprint], label='Conditional forward-primer daughter')
-    comparison.anneal('reverse primer', [Segment('Shared primer prefix', paired_prefix), compared_tail],
-                      to='daughter', pair=('Shared primer prefix', footprint.name),
-                      unpaired=(compared_tail.name,), label='Printed reverse primer')
+                      state=reverse_construct, source=finishing_source)
+    reverse_extension = PrimerExtension(
+        forward_daughter, reverse_construct, len(reverse_sequence),
+        "The original reverse primer can extend on the conditional forward daughter.")
     g.annotate(DetailView(
-        x.id, 'INFERRED — compare the printed reverse primer with the conditional daughter',
-        f'The first {len(paired_prefix)} bases can pair. The terminal {divergent_tail} in '
-        f'the printed primer differs from {template_window[len(paired_prefix):]} expected '
-        'for this daughter. The view assigns no productive reverse contact.',
-        state=comparison.rows(),
+        x.id, 'INFERRED — Solexa reverse primer on the conditional forward daughter',
+        f'The original reverse primer pairs across all {len(reverse_sequence)} bases on the '
+        'forward daughter calculated from a complete first strand. The occupancy and '
+        'composition of the native PCR population remain open.',
+        state=reverse_extension.rows(),
     ))
     enzyme = g.input("pcr_reagent", "Phusion Hot Start DNA polymerase", K.CATALYST, source=finishing_source)
     nucleotides = g.input("pcr_dntps", "PCR dNTP stock", K.MOLECULAR, source=finishing_source)
@@ -368,7 +349,7 @@ def protocol_graph():
             (amplified,), source=finishing_source,
             geometry=PCRGeometry.unavailable(
                 x.state, reason="The recovered cDNA includes the RT primer. The extent of "
-                                "5′ adapter copying and actual PCR occupancy remain open. The reverse primer does not exactly match the expected RT-primer prefix."))
+                                "5′ adapter copying and actual PCR occupancy remain open. Both verified footprints are conditional."))
     x = amplified
     x = clean(g, "finishing_pcr_precipitation", x, "Precipitate amplified DNA with ethanol")
     gel = g.input("finishing_pcr_gel", "2% agarose gel with SYBR Gold visualization",
@@ -382,7 +363,7 @@ def protocol_graph():
     g.discard(excluded, "Outside the selected library interval.")
     x = clean(g, "finishing_gel", selected, "Recover selected DNA using the MinElute gel kit")
     g.add_source_item(SourceItem("finishing_sources", finishing_source,
-                                 "The original lab protocol resolves the finishing reagents; complete PCR and sequencing contact assembly remains open."))
+                                 "The recovered original verifies the finishing oligo orders and supports both conditional PCR contacts. Native occupancy remains open."))
     lib=g.product('library','Source3P-seqDNAsequencinglibrary;fullgeometryunassembled',K.LIBRARY);g.react('identity','Sourcefinallibraryidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     paired_seq = revcomp(TRUSEQ_READ1)
     daughter_sequence = forward_daughter.top()
@@ -414,7 +395,7 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         'pending', 'Remaining library PCR and sequencing contact geometry',
         'The final article, November 2010 lab protocol and selected run metadata are identified. '
-        'The reverse PCR contact, precise sequencing primer contact and modified adaptor '
+        'Actual PCR and sequencing occupancy and modified adaptor '
         'inventory remain open.',
     ))
     g.declare_reviewed_scope((

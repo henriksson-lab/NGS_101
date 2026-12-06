@@ -159,11 +159,31 @@ def graph_for_template(template,rt_aliquot=1):
  tailed.strand('control', (control, Segment('3′ poly(A) tail of variable length', '[poly(A)]',
                                           placeholder=True)),
                label=f'Tailed cel-miR-39 {template} control')
- x = op(g, 'tail', x,
-        ('Polyadenylate RNA with E. coli PAP and ATP' if template == 'RNA'
-         else 'Polyadenylate DNA with TdT and dATP'), S.TAILING,
-        ('E. coli PAP, ATP, PAP buffer and RNase inhibitor' if template == 'RNA'
-         else 'Terminal deoxynucleotidyl transferase, dATP and TdT buffer'), state=tailed)
+ tail_source = 'Published CATS Materials and Methods, optimized library preparation, JATS line 162'
+ enzyme = g.input('tail_stock', 'E. coli poly(A) polymerase' if template == 'RNA' else 'TdT',
+                  K.CATALYST, source=tail_source)
+ nucleotide = g.input('tail_nucleotide', 'ATP for the RNA tail' if template == 'RNA' else 'dATP for the DNA tail',
+                      K.MOLECULAR, source=tail_source)
+ condition = g.input('tail_buffer', 'PAP buffer' if template == 'RNA' else 'TdT buffer',
+                     K.CONDITION, source=tail_source)
+ inputs = [(x,R.TEMPLATE),(enzyme,R.CATALYST),(nucleotide,R.STRUCTURAL),(condition,R.CONDITION)]
+ if template == 'RNA':
+  inhibitor = g.input('tail_inhibitor','Recombinant RNase inhibitor in the RNA tailing reaction',
+                      K.MOLECULAR,source=tail_source)
+  inputs.append((inhibitor,R.STRUCTURAL))
+  g.declare_reviewed_scope((inhibitor.id,),tail_source)
+ tailed_product = g.product('tail_product','Polyadenylated template and co-present reaction material',
+                            K.MOLECULAR,state=tailed)
+ g.react('tail','Append a 3′ tail to the selected control template',S.TAILING,inputs,
+         (tailed_product,),source=tail_source)
+ heat = g.input('tail_heat_stop','65 °C for 20 min' if template == 'RNA' else '70 °C for 10 min',
+                K.CONDITION,source=tail_source)
+ x = g.product('tail_heat_stopped','Tailed control after polymerase heat inactivation',
+               K.MOLECULAR,state=tailed_product.state)
+ g.react('terminate_tailing','Heat-inactivate the tailing enzyme before RT priming',
+         S.THERMAL_TREATMENT,((tailed_product,R.TEMPLATE),(heat,R.CONDITION)),(x,),
+         changes_molecule=False,source=tail_source)
+ g.declare_reviewed_scope((nucleotide.id,condition.id,heat.id,'terminate_tailing'),tail_source)
  primer = g.input('rt_primer', 'Anchored poly(dT) primer for the selected 1 ng input',
                   K.OLIGO, state=dt_primer())
  preheat = g.input('primer_preheat', 'First-Strand RT buffer containing DMSO; 72 °C then 42 °C',

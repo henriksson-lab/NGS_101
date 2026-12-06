@@ -200,7 +200,13 @@ def protocol_graph():
         strand="top",
         statement="The published reverse primer has one 18-base 3′ contact across the "
                   "RT-side boundary of the representative semi-suppressive amplicon. "
-                  "The final forward register and the complete PCR product remain unresolved.",
+                  "A separately shown forward register competes with an opposite-strand site. The complete PCR product remains unresolved.",
+    )
+    forward_reference = PCRGeometry.single_contact(
+        production2.state, PCRPrimer("Table 8 final forward primer, 3′ footprint only", FINAL_FORWARD[-15:], 15),
+        strand="bottom", statement="One exact 15-base terminal register on the TSO-side of "
+        "the representative semi-suppressive amplicon. The whole primer also has a "
+        "16-base match on the opposite strand, so occupancy remains unresolved.",
     )
     _pcr(graph, "pilot_final", pilot2, forward, reverse, "SYBR Premix Ex Taq",
          "Pilot qPCR for adapter-replacement amplification", geometry=final_geometry,
@@ -209,6 +215,8 @@ def protocol_graph():
                    "Replace semi-suppressive ends by paired-end library PCR",
                    geometry=final_geometry, state=FINAL_LIBRARY,
                    program="Use the same program as the adapter-replacement pilot, as printed in the Methods")
+    graph.annotate(DetailView("adapter_pcr", "INFERRED — candidate forward-primer register",
+                              forward_reference.statement, state=forward_reference))
     cleaned = _cleanup(graph, "ampure_final", adapted, "Agencourt AMPure XP")
     final_sampling = graph.input("final_sampling_rule", "source 5-of-30-µL gel aliquot", MaterialKind.CONDITION)
     qc = graph.product("gel_qc", "5-µL library gel-check aliquot", MaterialKind.QC, state=FINAL_LIBRARY)
@@ -234,7 +242,7 @@ def protocol_graph():
     graph.annotate(Highlight("semi_pcr", "Preferential amplification is not physical artifact removal",
                             "The source describes shorter/homoadapter templates as less efficiently amplified. They are not declared a discarded physical fraction at PCR; cleanup fates are represented separately."))
     graph.annotate(Highlight("adjusted_library", "Published custom primers; unfinished molecular assembly",
-                            "Both sequencing primers and all RT/PCR oligos are source-positive. The RT and semi-reverse sequences differ upstream of a shorter exact 3′ match; this is retained without claiming a proven oligo typo. The first copy and later semi-suppressive primer sites are drawn for a representative class. Final PCR has a checked representative reverse contact; the forward register remains unresolved.", slot=AnnotationSlot.SEQUENCING))
+                            "Both sequencing primers and all RT/PCR oligos are source-positive. The RT and semi-reverse sequences differ upstream of a shorter exact 3′ match; this is retained without claiming a proven oligo typo. The first copy and later semi-suppressive primer sites are drawn for a representative class. Final PCR has a checked representative reverse contact; one compatible forward register is shown separately from the opposite-strand alternative.", slot=AnnotationSlot.SEQUENCING))
     targets = ["rna", "rt_primer", "rtase", "reverse_transcribe", "tso", "template_switch", "first_sampling_rule", "sample_first", "remainder1", "semi_forward", "semi_reverse", "second_sampling_rule", "sample_second", "semi_gel_rule", "sample_semi_gel", "semi_gel_qc", "forward", "reverse", "final_sampling_rule", "sample_final", "gel_qc", "library_concentration_rule", "adjust_library_concentration", "adjusted_library"]
     for prefix in ("rna_clean", "ampure_first", "ampure_final"):
         targets.extend((prefix, prefix + "_beads"))

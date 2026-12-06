@@ -17,6 +17,21 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "PublishedsupplementFile006 Method2lines215\u2013277,inspectedonlytodistinguishfragmentedalternative;notmixedintoMethod1."
+    },
+    {
+      "id": "gse73065_hela_method1_runinfo",
+      "role": "other",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA295991",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NCBI GSE73065 and PRJNA295991 RunInfo checked 2026-12-06",
+      "pass_1": {
+        "reviewer": "checkpoint_3800_source_reader",
+        "date": "2026-12-06",
+        "locations": "GSE73065 GSM1881613/14 sample titles; GSM1881614 extraction/data processing; PRJNA295991 RunInfo",
+        "finding": "The selected HeLa Method 1 high/low pair has four single-end NextSeq 500 deposits averaging 75 bases per spot. The submitted processing first trims five 5\u2032 bases and clips the Method 1 adapter."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [

@@ -310,8 +310,11 @@ def protocol_graph():
     denaturation = g.input('visium_cdna_release_conditions',
                            'Comparator denaturation and collection into neutralizing buffer',
                            K.CONDITION)
+    release_view = Scene()
+    release_view.strand('released cDNA', list(reference_cdna),
+                        label='INFERRED — representative strand after comparator release')
     released = g.product('released_cdna', 'Transferred cDNA from the slide',
-                         K.MOLECULAR)
+                         K.MOLECULAR, state=release_view, inferred=True)
     slide_residue = g.product('cdna_slide_remainder', 'Slide and untransferred material',
                               K.MOLECULAR)
     g.react('release_cdna', 'INFERRED — denature and transfer cDNA off the slide',
@@ -322,8 +325,10 @@ def protocol_graph():
     g.declare_reviewed_scope(('visium_second_strand_primer', 'visium_second_strand_enzyme',
                               'visium_second_strand_conditions', 'visium_cdna_release_conditions',
                               'release_cdna'), guide_scope)
-    q=g.product('qpcr_aliquot','Source qPCR aliquot;volume unassembled',K.MOLECULAR)
-    remaining=g.product('remaining_cdna','Remaining cDNA preparation for amplification',K.MOLECULAR)
+    q=g.product('qpcr_aliquot','Source qPCR aliquot; volume unassembled',K.MOLECULAR,
+                state=released.state, inferred=True)
+    remaining=g.product('remaining_cdna','Remaining cDNA preparation for amplification',K.MOLECULAR,
+                        state=released.state, inferred=True)
     g.react('qpcr_allocation','Allocate source qPCR material;not all cDNA consumed in cycle determination',S.SPLIT,((released,R.TEMPLATE),),(q,remaining))
     qpcr_source = 'Published SPOTS Supplementary Methods cDNA amplification; CG000239 Rev B §4.1 comparator'
     qpcr_mix = g.input('qpcr_reagent', 'KAPA SYBR FAST qPCR Master Mix reference',
@@ -335,8 +340,7 @@ def protocol_graph():
     g.react('qpcr_primer_roles', 'Identify the two roles in the analytical primer mix',
             S.GENERIC, ((qpcr_primers,R.TEMPLATE),), (qpcr_forward,qpcr_reverse),
             changes_molecule=False, source=qpcr_source)
-    qpcr_template = Scene()
-    qpcr_template.strand('analyzed cDNA', [Segment('Released cDNA', '[cDNA]', placeholder=True)])
+    qpcr_template = q.state
     analytical_products = g.product('qpcr_products', 'Cycle calibration PCR products', K.MOLECULAR)
     g.react('qpcr', 'INFERRED — amplify the analytical aliquot to calibrate cycles', S.PCR,
             ((q,R.TEMPLATE),(qpcr_forward,R.STRUCTURAL),(qpcr_reverse,R.STRUCTURAL),

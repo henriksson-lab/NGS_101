@@ -126,3 +126,7 @@ on the four reactions without routing pilot products into production.
 ## Final-library analytical checks
 
 The associated manuscript’s Supplementary Methods, final CAGEscan PCR paragraph (NIHMS207200 supplement text lines 108–115), report a 1% agarose gel check of 5 μL from 30 μL of cleaned library and an ND-1000 spectrophotometer measurement. The exact aliquot used for spectrophotometry is open. The same paragraph specifies adjustment of the library to 10 nM before Genome Analyzer II sequencing at 10 pM final concentration. The graph records the stock adjustment and acquisition concentration without assigning dilution volumes or denaturant.
+
+## Source follow-up
+
+The printed Table 8 final forward primer has a compatible 15-base terminal register on the bottom strand of the computed semi-suppressive amplicon at the TSO-side boundary. It also has a 16-base complementary match on the opposite strand of this representative duplex. The public workflow shows the shorter register as a conditional contact. Study occupancy and the final full primer-to-product relation remain open.

@@ -49,3 +49,7 @@ tail length and exact primer register stay open. The drawing follows
 the full-length control class and does not assign that sequence to the
 shorter RNA species described in the Results.
 [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC4179956/)
+
+## Source follow-up
+
+The published optimized-library Materials and Methods (PMC4179956 JATS line 162) distinguish PAP, ATP, PAP buffer and recombinant RNase inhibitor for the RNA control, and TdT, dATP and TdT buffer for the DNA control. The graph exposes those physical contributors and terminates the tailing enzyme with the branch-specific source heat treatment before RT priming. Native tail lengths and the MiSeq cycle split remain open.

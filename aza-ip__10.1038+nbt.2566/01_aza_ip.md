@@ -178,3 +178,8 @@ Illumina Directional mRNA-Seq guide 15018460 Rev. A, p. 27, traces the reserved 
 
 The directional guide 15018460 Rev. A lists the SRA 5′ Adapter, and the manufacturer’s obsolete v1/v1.5 table prints the RNA order. The selected reference substrate uses the adapter’s 3′ hydroxyl and an eligible RNA 5′ phosphate. The cut ends actually present in the study, kit revision and native ligated sequence remain open.
 [Directional guide](https://www.bu.edu/iscf/files/2010/08/Directional_mRNA-Seq_SamplePrep_Guide_15018460_A.pdf) · [Illumina v1/v1.5 orders](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)
+
+## Study-specific PCR order evidence
+
+Online Methods and Supplementary Methods describe directional Illumina ligation, reverse transcription, PCR and AMPure cleanup. The candidate directional guide 15018460 Rev. A lists GX1 and GX2 in its PCR master mix, while Illumina’s Small RNA v1/v1.5 oligo table labels its PCR orders Small RNA PCR Primer 1 and 2. These originals do not establish an identity map between the pairs. The exact matched sample/run remains GSM1083883/SRR727006. Its metadata give the layout and read length, with no GX order or evidence for an occupied junction. An applicable directional reagent list identifying the GX orders or the study's library record would be needed before assigning a native PCR product. No reads were sampled.
+[Study Online Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3791587/pdf/#page=9) · [Directional guide](https://www.bu.edu/iscf/files/2010/08/Directional_mRNA-Seq_SamplePrep_Guide_15018460_A.pdf) · [Vendor oligo orders](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)

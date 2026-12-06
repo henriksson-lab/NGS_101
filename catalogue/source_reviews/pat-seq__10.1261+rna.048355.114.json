@@ -141,6 +141,22 @@
         "finding": "The common order has two invariant arms and a six-base variable tract reverse complementary to the acquired index. No study-specific member is assigned."
       },
       "pass_2": null
+    },
+    {
+      "id": "scriptseq_epilit329_rev_c",
+      "role": "vendor",
+      "locator": "https://www.seqanswers.com/filedata/fetch?id=304724",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Epicentre EPILIT329 Rev. C, August 2014, manufacturer PDF",
+      "reason": "The source fetcher validated the mirrored PDF and extracted its text. This is a separate original from Lit. 312.",
+      "pass_1": {
+        "reviewer": "checkpoint_3800_source_reader",
+        "date": "2026-12-06",
+        "locations": "Cover and Appendix 2, PDF p. 11, extracted lines 1040–1049.",
+        "finding": "The indexed reverse-primer fixed arms independently match Lit. 312. The manual does not assign a PAT-seq sample index."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

@@ -135,3 +135,7 @@ in the PCR step. The native stock, occupied primer sites and run
 settings must still be verified before publication.
 
 🟢 The cited Solexa procedure captures the gel-recovered library on the flow cell for cluster generation. The private CAP schematic includes this transfer while leaving CAP-specific cluster geometry and acquisition details open.
+
+## Source follow-up
+
+The defining CAP-seq Methods delegate library construction to Skene et al. The latter’s “Library Preparation and Illumina Solexa Sequencing” section puts gel extraction after PCR cleanup and before flow-cell capture. DNA now leaves the selected gel as a recovered fraction. Spent gel and unrecovered material have a separate fate. The native CAP stock, polymer geometry and extraction details remain open.

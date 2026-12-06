@@ -76,3 +76,8 @@ The named KK8504 kit data sheet supports a local product with paired dA/dT adapt
 ## OGG1 reaction inputs
 
 The published OGG1-enrichment Methods (PMC6284305 JATS line 179) name recombinant OGG1, bovine serum albumin and NEB buffer 2. The graph records BSA as a physical component of the reaction and buffer 2 as a separate condition. The subsequent AMPure recovery precedes ARP tagging. The study-specific KAPA sequencing-library assembly remains open.
+
+## Acquisition modes and archive scope
+
+The published Methods report HiSeq 2000 acquisition first in rapid mode and then in high-output mode. The GEO sample GSM3428222/SRX4894884 matches an untreated control input and identifies HiSeq 2000. It does not say which mode acquired that sample or specify adapter or PCR stock. The GEO extraction field also mentions antibody ChIP, so the protocol's ARP input and capture chemistry are sourced to the article Methods rather than the mixed archive description.
+[Published Methods, p. 15](https://groups.oist.jp/sites/default/files/imce/u588/s13059-018-1582-2.pdf#page=15) · [GSM3428222](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3428222)

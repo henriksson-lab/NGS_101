@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp,workflow_from_protocol_graph,workflow_panel
 from illumina import P7, TRUSEQ_SMALL_RNA_RA5
 from page import head, info
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import SourceClaim, SourceDiscrepancy, AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from protocol_views import render_annotations
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -51,6 +51,7 @@ def render_page():
         'first trimming string begins TGGAATTCTCGGGTGCCAAGG. The two strings '
         'support different terminal regions, so the preview leaves the 3′ identity open.</p>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        render_annotations(graph, AnnotationSlot.INTRO),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
@@ -409,6 +410,16 @@ def graph_for_sample(fraction='polyA',bs=True):
             (final,), changes_molecule=False)
     scope += ['library_qc_allocate', 'bioanalyzer_dna_chip', 'library_qc_measure', 'naoh', 'lane_condition', 'flowcell_denature',
               'adjust_lane_input', 'library']
+    if fraction == 'polyA':
+        deposited = 'SRR5058078' if bs else 'SRR5058084'
+        g.annotate(SourceDiscrepancy(
+            'library', 'Library sequencing instrument for the poly(A) preparation',
+            (SourceClaim('Published SI Appendix, High-throughput sequencing', 'HiSeq 2000'),
+             SourceClaim('Archived run metadata as mirrored by Yeo Lab for ' + deposited, 'HiSeq 2500')),
+            'The readout keeps the published paired 101-cycle layout and records both platform claims.',
+            'The matched poly(A) archive reports two reads and averages 202 deposited bases per spot.',
+            'The original instrument assignment and index acquisition remain open.',
+        ))
     g.sequence(final, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                                     read_lengths={'Read 1': 101, 'Read 2': 101},
                                     limitation='Published HiSeq 2000 PE101 with one lane per preparation. Historical library and index primer geometry remains unresolved.'))

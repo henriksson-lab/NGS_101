@@ -127,3 +127,8 @@ The published Reporting Summary identifies the NextSeq and NovaSeq platform fami
 Published Supplementary Table 6 (MOESM9) reports cryo-EM acquisition, processing and refinement for its structural specimens. It does not govern the selected HeLa sequencing workflow. The original methods and cited protocols remain the relevant evidence for the RT and adapter contacts.
 
 The later protocol’s selected second-adapter ligation drawing now appears beside the original workflow’s corresponding reaction. The two versions retain their distinct evidence scopes. [Later protocol, steps 45–47](https://pmc.ncbi.nlm.nih.gov/articles/PMC9103714/)
+
+## Applicability of the original chemical workup
+
+The associated manuscript describes neutralization, ethanol precipitation and desalting in its *Reverse transcription and misincorporation analysis of RNAs by Sanger sequencing* subsection. Its *Ac4C-seq library preparation* subsection starts at FastAP. The adjacent Sanger workup cannot establish the native HeLa sequencing handoff on its own. The authors’ later ac4C-seq protocol describes neutralization followed by ethanol precipitation and pellet recovery for the sequencing preparation. The preview shows those operations as a conditional reference, preserving the selected RNA residue through both handoffs. The original HeLa experiment’s exact workup remains unassigned.
+[Associated manuscript, Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8130014/) · [Later protocol, steps 13–16 and 20–21](https://pmc.ncbi.nlm.nih.gov/articles/PMC9103714/)

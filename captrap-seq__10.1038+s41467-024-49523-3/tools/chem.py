@@ -10,7 +10,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
-                            SequencingPlan, StepKind)
+                            SequencingPlan, StepKind, Terminal, Disposition)
 
 TITLE = "CapTrap-seq — cap- and poly(A)-selected full-length cDNA"
 NOTES = "01_captrap-seq.html"
@@ -226,12 +226,45 @@ def protocol_graph():
             StepKind.AFFINITY_CAPTURE, ((trimmed, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
             (captured, unbound))
     g.discard(unbound, "removed with the supernatant and three CapTrap washes")
-    release = g.input("release_digest", "two 95 °C releases in RNase ONE buffer; RNase H + RNase ONE 30 min 37 °C",
-                      MaterialKind.CATALYST)
-    single = g.product("released_cdna", "single-strand cap-selected cDNA (AMPure 1.8x, dried)",
-                       MaterialKind.MOLECULAR)
-    g.react("release", "Heat-release cDNA and digest the RNA", StepKind.DIGESTION,
-            ((captured, InputRole.TEMPLATE), (release, InputRole.CATALYST)), (single,))
+    release_source = "Carbonell-Sala and Guigó, Protocol Exchange 10.21203/rs.3.pex-2646/v1, D.5"
+    releases = []
+    remaining_beads = captured
+    for number in (1, 2):
+        heat = g.input(f"release_heat_{number}", "Heat-release conditions in the cited protocol",
+                       MaterialKind.CONDITION, source=release_source)
+        recovered = g.product(f"released_supernatant_{number}", "cDNA-containing release supernatant",
+                              MaterialKind.MOLECULAR)
+        bead_fraction = g.product(f"release_beads_{number}", "Remaining bead fraction", MaterialKind.MOLECULAR)
+        step = f"heat_release_{number}"
+        g.react(step, f"Heat-release cDNA and transfer supernatant {number}", StepKind.EXTRACTION,
+                ((remaining_beads, InputRole.TEMPLATE),(heat,InputRole.CONDITION)),
+                (recovered,bead_fraction),source=release_source)
+        g.declare_reviewed_scope((heat.id,step),release_source)
+        releases.append(recovered)
+        remaining_beads = bead_fraction
+    g.mark_terminal(Terminal(remaining_beads.id, Disposition.UNRESOLVED,
+                             "Beads after both transfers; residual cDNA and exact fate remain open."))
+    released = g.product("pooled_releases", "Combined first- and second-release eluates",
+                         MaterialKind.MOLECULAR)
+    g.react("pool_releases", "Combine both cDNA release supernatants", StepKind.POOL,
+            tuple((fraction,InputRole.TEMPLATE) for fraction in releases),(released,),
+            changes_molecule=False,source=release_source)
+    release = g.input("release_digest", "RNase H and RNase ONE", MaterialKind.CATALYST,
+                      source=release_source)
+    treated = g.product("release_rnase_product", "Released cDNA and RNA digestion products",
+                        MaterialKind.MOLECULAR)
+    g.react("release", "Digest RNA after pooling the two releases", StepKind.DIGESTION,
+            ((released,InputRole.TEMPLATE),(release,InputRole.CATALYST)),(treated,),
+            source=release_source)
+    cleanup = g.input("release_beads", "AMPure DNA XP for post-RNase recovery", MaterialKind.SELECTION,
+                      source=release_source)
+    single = g.product("released_cdna", "Recovered cap-selected single-strand cDNA", MaterialKind.MOLECULAR)
+    depleted = g.product("release_waste", "Removed post-RNase cleanup fractions", MaterialKind.WASTE)
+    g.react("release_cleanup", "Recover the first-strand cDNA after RNase digestion",
+            StepKind.CLEANUP, ((treated,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),
+            (single,depleted),source=release_source)
+    g.discard(depleted, "Material physically removed during the bead workup.")
+    g.declare_reviewed_scope(("pool_releases",cleanup.id,"release_cleanup"),release_source)
     linker5 = g.input("linker5", "5′ linker duplex (denatured 5 min 55 °C)", MaterialKind.ADAPTER,
                       state=(LINKER5_UPPER, LINKER5_LOWER))
     ligase = g.input("ligase", "Mighty Mix DNA ligase (4 h 30 °C or 16 h 16 °C)", MaterialKind.CATALYST)

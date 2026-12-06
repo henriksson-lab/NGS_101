@@ -57,9 +57,11 @@ def finish(g, x):
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
         read_lengths={'Read 1': 100},
-        read_uses={'Read 1': 'Transcript 5′ end identified from the most 5′ mappable coordinate'},
+        read_uses={'Read 1': 'After 3′ adapter clipping, the most 5′ mappable coordinate identifies the transcript 5′ end.'},
         limitation='Published E. coli MG1655 MiSeq v3 single-end acquisition. '
-                   'Historical primer sites and index acquisition remain unassigned.',
+                   'Published E. coli processing names a Cutadapt 3′ search string whose first 21 bases '
+                   'match the conditional NEBNext SR adapter shown here. Historical occupied primer sites '
+                   'and index acquisition remain unassigned.',
     ))
     g.add_source_item(SourceItem('pending','Complete oligos, endpoints and linked chemistry originals remain unreviewed','Positive selected preparation only; not an absence audit.'));return g
 

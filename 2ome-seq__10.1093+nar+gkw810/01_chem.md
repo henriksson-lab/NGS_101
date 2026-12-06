@@ -88,3 +88,7 @@ uses the corresponding reverse-RA5 ligation and standard TruSeq PCR.
 It installs its opposite adapter by a separate ligation. Method 1
 already carries the opposite handle from its RT primer.
 [CIRS-seq Additional file 1, pp. 3–4 of the PDF](https://media.springernature.com/original/springer-static/esm/art%3A10.1186%2Fs13059-014-0491-2/MediaObjects/13059_2014_491_MOESM1_ESM.pdf)
+
+### Checkpoint 3800 source follow-up
+
+The GSE73065 study record identifies GSM1881613 and GSM1881614 as the HeLa Method 1 high- and low-dNTP libraries. Their four linked runs report single-end NextSeq 500 sequencing with 75 mean deposited bases per spot. GEO describes trimming five bases from the 5′ end before clipping the Method 1 adapter. The graph declares the deposited R1 role. Exact instrument cycles, index settings and primer contacts remain open. [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA295991) [GEO sample processing](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1881614)

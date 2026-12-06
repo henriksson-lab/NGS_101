@@ -141,3 +141,8 @@ The Supplementary Information Appendix, Sequencing-library preparation, names RN
 
 Illumina's obsolete Small RNA v1/v1.5 oligonucleotide table gives a 20-base RT primer that pairs to the suffix of its printed v1.5 adapter body. The RT detail shows this contact and the remaining terminal dideoxycytidine. The RBS-seq SI instead identifies the native reagent as a barcoded Illumina RT primer. The vendor view leaves the study stock, barcode and occupied contact unassigned.
 [Illumina v1/v1.5 orders](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)
+
+## Poly(A) acquisition records and unresolved RT order
+
+GSE90963 identifies the poly(A) pair GSM2418443/GSM2418444. Their archive runs SRR5058078/SRR5058084 each have a mean 202 bases per paired spot and are listed as HiSeq 2500, while the published SI specifies HiSeq 2000 paired 101-cycle sequencing. The graph preserves the paired read lengths and records the model conflict. The authors’ linked RBSSeqTools repository inventory could be reached but its utility source listing could not be inspected in this pass. It has not been used to assign a trim interval, barcoded RT order or physical junction. No reads were sampled.
+[GEO series and samples](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE90963) · [Run metadata mirror](https://kb.yeolab.com/dataset/1480/) · [Author repository](https://github.com/HuntsmanCancerInstitute/RBSSeqTools)

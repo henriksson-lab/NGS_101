@@ -1,8 +1,9 @@
 """Published YAMAT native chemistry; unknown kit members remain local roles."""
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from illumina import TRUSEQ_SMALL_RNA_RA3
 from pcr import PCRGeometry
-from protocol_graph import Disposition, InputRole as R, MaterialKind as M, ProtocolGraph, SequencingPlan, StepKind as K, Terminal
+from protocol_graph import Disposition, InputRole as R, MaterialKind as M, ProtocolGraph, SequencingPlan, StepKind as K, Terminal, DetailView
 from protocol_model import molecule, role
 import seqprimers as sp
 
@@ -28,6 +29,9 @@ READ_SPECS=(sp.read_spec('Read 1',100,'Source 100-nt single-read acquisition','i
 ACQUIRED_ROLES=('Read 1',)
 READ_LENGTHS={'Read 1':100}
 Y3_SEQUENCE='GTATCCAGTTGGAATTCTCGGGTGCCAAGG'
+RTP_REFERENCE = 'G' + revcomp(TRUSEQ_SMALL_RNA_RA3)
+RTP_SOURCE = ('Illumina Adapter Sequences #1000000002694 v22, TruSeq Small RNA RTP; '
+              'conditional contact on the Y-3′-AD Methods order')
 Y5_DNA='GTTCAGAGTTCTACAGTCCGACGATCACTGGATACTG'
 Y3=Segment('Y-3-prime-AD',Y3_SEQUENCE,note='DNA; source ordered 5P')
 DDC=Segment('terminal ddC','C',note='physical additional 3′ dideoxycytidine from /3ddC/')
@@ -94,6 +98,19 @@ def ligated_scene():
     return sc
 
 
+def rtp_contact_scene():
+    contact = Segment('Y3 RA3-derived tract and ordered ddC', TRUSEQ_SMALL_RNA_RA3 + DDC.top)
+    if not Y3_SEQUENCE.endswith(TRUSEQ_SMALL_RNA_RA3):
+        raise ValueError('The Y3 oligo must supply the vendor RA3 interval')
+    sc = Scene()
+    sc.strand('ligated Y3 end', [Segment('Y3 stem-proximal sequence', Y3_SEQUENCE[:-len(TRUSEQ_SMALL_RNA_RA3)]),
+                                contact], mod3='/3ddC/')
+    sc.anneal('RTP reference', [Segment('Vendor RTP', RTP_REFERENCE, inferred=True)],
+              to='ligated Y3 end', pair=('Vendor RTP', contact.name),
+              label='INFERRED — vendor RTP reference on the Methods ddC order')
+    return sc
+
+
 def cdna_scene():
     sc=Scene()
     sc.strand('cdna',[role('kit RTP-derived DNA, extent unassigned',inferred=True),
@@ -145,7 +162,8 @@ def protocol_graph():
              ((sealed,R.TEMPLATE),),(rt_aliquot,ligation_remainder),changes_molecule=False)
     g.mark_terminal(Terminal(ligation_remainder.id,Disposition.UNRESOLVED,
                              'Subsequent use of the untransferred mixture is unassigned.'))
-    rtp=g.input('rtp','TruSeq Small RNA kit RTP; native boundary unassigned',M.OLIGO,state=molecule('RTP',(role('native RTP primer'),)))
+    rtp=g.input('rtp','TruSeq Small RNA kit RTP; study revision unassigned',M.OLIGO,
+                state=molecule('RTP',(role('native RTP primer'),)))
     anneal_rtp=g.input('rtp_annealing_condition','70 °C for 2 minutes, then cool on ice',M.CONDITION)
     primed=g.product('rtp_primed_rna','Ligated tRNA and annealed RTP in the RT preparation',
                      M.MOLECULAR,state=sealed.state)
@@ -154,6 +172,9 @@ def protocol_graph():
     g.react('anneal_rtp','Anneal RTP to ligated tRNA before adding the RT mix',K.HYBRIDIZATION,
              ((rt_aliquot,R.TEMPLATE),(rtp,R.STRUCTURAL),(anneal_rtp,R.CONDITION)),
              (primed,carried_rtp))
+    g.annotate(DetailView('anneal_rtp', 'INFERRED — RTP contact on the ordered Y3 adapter',
+                          RTP_SOURCE + '. The study kit revision and occupied primer remain open.',
+                          state=rtp_contact_scene()))
     rt=g.input('ssiii','SuperScript III in the added reverse-transcription mix',M.CATALYST)
     dntps=g.input('rt_dntps','dNTP component of the same reverse-transcription mix',M.MOLECULAR)
     first=g.product('first_strand','INFERRED — cDNA with retained RNA template',M.MOLECULAR,state=cdna_scene(),inferred=True)

@@ -146,7 +146,17 @@ def graph_for_branch(branch='vivo',trim=True):
     clarified = clean(g, 'prox_lig_clarify', stopped,
                       'Centrifuge and retain the RNA-containing supernatant')
     x = clean(g, 'lig_recover', clarified, 'Precipitate and recover RNA with ethanol')
-    x=op(g,'decrosslink',x,'Source1xboratedecrosslinkbufferpH11,45°C2h',S.CHEMICAL_CONVERSION,reagent='sourceborate/heat',product='Selectedreversed2OHbridges retainnewRNAphosphodiesterjunctions; reagenthydrolysisproducts/remnantsremainuntilrecovery; quantitativecompletenessnotassumed')
+    borate = g.input('decrosslink_borate', 'Published 5× borate decrosslinking buffer, pH 11',
+                     K.CONDITION)
+    diluted = op(g, 'decrosslink_dilute', x, 'Prepare the ligated RNA in 1× borate',
+                 S.GENERIC, reagent='Nuclease-free water used to make the working buffer',
+                 additional=((borate, R.CONDITION),),
+                 product='Ligated RNA with crosslinks retained in the diluted reaction mixture')
+    x = op(g, 'decrosslink', diluted, 'Reverse the RNA crosslinks at 45 °C for 2 h',
+           S.CHEMICAL_CONVERSION, reagent='Heat treatment of the prepared borate mixture',
+           product='RNA with new ligation junctions, released crosslink material and reaction companions')
+    g.declare_reviewed_scope(('decrosslink_borate', 'decrosslink_dilute', 'decrosslink'),
+                             'Published SHARC-exo Methods, Reverse crosslinking.')
     x=clean(g,'debridge_recover',x,'Sourceethanol/GlycoBluerecovery')
     x = op(g, 'adapter_heat', x, 'Heat the recovered RNA and snap-cool before adding the adapter',
            S.THERMAL_TREATMENT, reagent='80 °C for 90 s, then ice',

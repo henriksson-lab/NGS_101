@@ -70,14 +70,19 @@
     {
       "id": "source_6",
       "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/3p-seq__10.1038+nature09616/(manual) source_pdf_2ec4d404230727ff132a.pdf",
+      "locator": "/husky/henriksson/NGS101_papers/sources/3p-seq__10.1038+nature09616/source_pdf_2ec4d404230727ff132a.pdf.txt",
       "original": "https://bartellab.wi.mit.edu/publication_reprints/Jan_Nature_2011.pdf",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_3800_source_reader",
+        "date": "2026-12-06",
+        "locations": "Final journal article, printed title/DOI and Methods, 3P-Seq Libraries",
+        "finding": "Verified original publication identity, native 3P input scope and nine terminal splint Ts."
+      },
       "pass_2": null,
       "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "Published3P-seq original in author first-party repository; why: Verify printed final title/DOI before selected applicability comparison; no recipe merge across versions.; curl error 60"
+      "reason": "Official author-mirrored VOR retrieved with validated HTTPS."
     },
     {
       "id": "source_7",
@@ -338,12 +343,12 @@
       "relevance": "relevant",
       "source_version": "Bartel Lab November 2010 original, linked by the defining article",
       "pass_1": {
-        "reviewer": "checkpoint_2680_source_reader",
-        "date": "2026-12-05",
-        "locations": "Original PDF pp. 2, 8 and 9, Oligonucleotides, Step 5d and Sequencing",
-        "finding": "The printed Solexa RT and both PCR primers match the private graph. Step 5d assigns these stocks to the finishing reactions. The reverse primer does not exactly match the expected RT-primer prefix and the exact Illumina genomic DNA sequencing primer sequence remains open."
+        "reviewer": "checkpoint_3800_source_reader",
+        "date": "2026-12-06",
+        "locations": "Original p. 2 oligonucleotide orders and pp. 8\u20139 Step 5d/Sequencing",
+        "finding": "Corrected the extra G in the repository transcription of the reverse PCR primer. The original order matches the conditional forward daughter in full. Both originals print nine terminal Ts for the splint."
       },
-      "reason": "The browser-accessible original was checked; local fetch manifest still reports a TLS certificate failure, so this source does not yet satisfy the offline transcription guard. Checkpoint 3520 rechecked the indexed rendering of original PDF p. 2, which exposes the full three finishing orders and identifies the original by date, authors and DOI. The local PDF fixture is still unavailable."
+      "reason": "Official PDF recovered with validated HTTPS by supplying the verified server intermediate. The standard fetcher saved the original and the local guard has its extracted text."
     }
   ],
   "linked_information": {

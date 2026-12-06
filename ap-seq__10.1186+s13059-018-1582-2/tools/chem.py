@@ -229,7 +229,7 @@ def protocol_graph():
             g.react(prefix+suffix+'_kit','Remaining KAPA library preparation boundary',S.MAGIC,((recovered,R.TEMPLATE),(kit,R.CONDITION)),(library,),reason='The kit reference supports a post-ligation cleanup. Study-specific settings, indexing and whether the optional amplification was used remain unresolved.')
             g.sequence(library, SequencingPlan(
                 acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 125, 'Read 2': 125},
-                limitation='Source HiSeq 2000 paired-end 125 bp. Exact KAPA library assembly, '
+                limitation='Published Methods state paired 125-base sequencing on HiSeq 2000, first in rapid mode and then in high-output mode. The paper does not map individual library branches to those runs. Exact KAPA library assembly, '
                            'sequencing primer contacts and physical index acquisition remain open.'))
         reviewed.extend(prefix+suffix for suffix in ('_dna','_tag','_tag_clean_condition','_tag_clean_step','_covaris','_shear','_allocation','_split','_capture_condition','_capture','_precr','_repair','_separate_repair','_soluble_clean_condition','_soluble_clean_step','_recombine','_repair_input','_input_clean_condition','_input_clean_step','_kit','_input_kit'))
     g.declare_reviewed_scope(('bead_binding_buffer', 'resuspend_capture_beads', 'capture_recovery_te'),

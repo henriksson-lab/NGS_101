@@ -86,3 +86,7 @@ The defining Reverse transcription Methods add RNase H and a distinct RNase A/T1
 ### Checkpoint 3780 source follow-up
 
 The Zymo DNA Clean & Concentrator-5 v1.2.1 manual describes column binding, washing and elution and explicitly includes post-RT cDNA recovery. The graph shows these as conditional product-family operations across the selected cDNA recovery boundary. The study’s exact lot, revision and cleanup conditions remain open. [Zymo instruction manual](https://files.zymoresearch.com/protocols/_D4003T_D4003_D4004_D4013_D4014_DNA_Clean_Concentrator_-5_ver_1_2_1_LKN-SW__1.pdf)
+
+### Checkpoint 3800 source follow-up
+
+The Reverse crosslinking Methods add concentrated borate and nuclease-free water to the ligated RNA before incubation. The graph separates preparation of the working mixture from the subsequent chemical reaction. Native RT and circular PCR oligo orders remain open. [Published Reverse crosslinking Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8854666/)

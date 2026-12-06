@@ -61,3 +61,12 @@ RTP to ligated RNA at 70 °C before an ice hold and the addition of the
 SuperScript III reaction mix. The schematic carries the primed RNA
 preparation into extension with its annealed primer. The RTP sequence,
 occupied binding interval and complete native kit PCR remain unassigned.
+
+## Conditional RTP alignment
+
+The vendor RTP aligns across the RA3-derived sequence and the terminal ddC
+in the Methods ordering specification. The 5′ end of the primer pairs to
+that ddC under this interpretation. The Results description gives a
+different terminal chemistry, and the historical kit revision and native
+occupancy remain unassigned.
+[Illumina TruSeq Small RNA oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)

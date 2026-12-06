@@ -61,6 +61,14 @@
       "relevance": "relevant",
       "reason": "Named by preprint lines 1118-1142; original vendor guides unavailable locally.",
       "discovered_from": "preprint"
+    },
+    {
+      "id": "captrap_protocol_exchange_v1",
+      "role": "detailed_protocol",
+      "locator": "https://assets-eu.researchsquare.com/files/pex-2646/v1/73978343-d014-4b7d-8fc3-17c4f3556296.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "DOI 10.21203/rs.3.pex-2646/v1, posted 24 May 2024, title page and D.5 release, purification and concentration pp. 14–15. Cited directly by defining main. Two releases and their pooling before RNase and cleanup."
     }
   ],
   "linked_information": {

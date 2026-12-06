@@ -271,7 +271,18 @@ def protocol_graph_for(mode='nextseq'):
                             "The study's RT primer was complementary to its GnomeGen adapter. "
                             "The study PCR primer identities and occupied contacts remain unresolved.")))
         x = amplified
-        x=clean(g,'size',x,'Source250–350bpor300–500bpPCRproductpurification;per-samplewindowassignmentunresolved')
+        window = g.input('size_condition', 'Reported PCR-product selection windows: 250–350 bp or 300–500 bp',
+                         K.SELECTION)
+        selected = g.product('size_kept', 'Recovered PCR library for the selected sample',
+                             K.MOLECULAR)
+        excluded = g.product('size_waste', 'Material outside the applied size window', K.WASTE)
+        g.react('size', 'Recover a PCR fraction using the reported size windows', S.SELECTION,
+                ((x, R.TEMPLATE), (window, R.SELECTION)), (selected, excluded),
+                changes_molecule=False,
+                reason='The published windows overlap. The applied window for an individual sample '
+                       'and the isolation method remain unassigned.')
+        g.discard(excluded, 'Outside the window used for the selected preparation.')
+        x = selected
         x=qc(g,'quantify',x,'purified library quantity',
              'Library quantitation; assay and aliquot volume unassigned')
     else:

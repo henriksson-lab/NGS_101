@@ -301,7 +301,12 @@ def protocol_graph_for(mode='both'):
         x = capture_polya(g, x)
     if mode=='cap':
         x=op(g,'cip',x,'OnbeadQuickCIPdephosphorylation',S.DEPHOSPHORYLATION,reagent='QuickCIP/historicalconditionsunreviewed',product='Noncappedaccessible5Pclassesdephosphorylated; cappedRNAandotherclassesretained')
-        x=clean(g,'cip_wash',x,'ThreeWashingBufferB/oneThermopolwash')
+        x = clean(g, 'cip_wash', x, 'Wash the retained oligo(dT) beads three times with Washing Buffer B')
+        x = clean(g, 'cip_thermopol_exchange', x,
+                  'Exchange the retained beads into 1× ThermoPol before RppH treatment')
+        g.declare_reviewed_scope(('cip_wash_condition', 'cip_wash',
+                                  'cip_thermopol_exchange_condition', 'cip_thermopol_exchange'),
+                                 'Published capped-RNA TERA protocol, JATS line 67.')
     if mode in {'cap','cap_5p','both'}:
         x=op(g,'decap',x,'RppH37C70min200ul' if mode!='both' else 'RppH37C75min350ul',S.END_REPAIR,reagent='RppH/Thermopolbuffer;20ulstockfor5TERAor35ulforboth',product='DecappedRNAclasses pluspreexistingendclasses/cleavageproducts/reagents; perfectselectionnotpredicted')
         x=op(g,'edta',x,'Source1ul500mMEDTAquench',S.QUENCHING,reagent='SourceEDTA')
@@ -482,7 +487,9 @@ def selftest():
     c=Check();g=protocol_graph();a=protocol_graph_for('5p');b=protocol_graph_for('cap');h=protocol_graph_for('5oh')
     c('Bothendcaptureonlyafter5adapterligation',g.steps['five_capture'].inputs[0].material,'five_ligation_product')
     c('5TERAdoesnotinventstreptavidin5adapterenrichment','five_capture'in a.steps,False)
-    c('CaprouteCIPprecedesdecapping',b.steps['decap'].inputs[0].material,'cip_wash_kept')
+    c('Capped route exchanges washed beads into ThermoPol before decapping',
+      (b.steps['cip_thermopol_exchange'].inputs[0].material, b.steps['decap'].inputs[0].material),
+      ('cip_wash_kept', 'cip_thermopol_exchange_kept'))
     c('BothroutehasnoinventedCIP','cip'in g.steps,False)
     c('5OHroutehasnoinventeddecapping','decap'in h.steps,False)
     c('RNAretainedafterRT',g.steps['rt_clean'].inputs[0].material,'rt_product')

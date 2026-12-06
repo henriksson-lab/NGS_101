@@ -45,9 +45,7 @@ ligated to the RNA 3′ end. The lab protocol also names separate Solexa
 PCR primers and describes the final gel cleanup. Complete PCR and
 sequencing contacts remain open.
 
-The earlier splint step retains the article’s printed run of nine terminal
-Ts, whereas the detailed lab protocol’s oligo list prints ten. The page
-follows the journal article for that step. Step 6 identifies the Illumina
+Both the journal reprint and detailed lab protocol show nine terminal Ts in this splint. Step 6 identifies the Illumina
 gDNA sequencing primer by role and the final article names deposit
 GSE24924. Exact run geometry and primer landing remain unassigned. No read
 sequences were sampled.
@@ -59,11 +57,7 @@ The private page follows splint-mediated capture, dTTP-only tail copying,
 RNase H release, adapter attachment and the historical Solexa finishing
 workflow. On a first strand that copied through the 5′ RNA adapter, the
 printed forward PCR primer has a 21-base complementary 3′ arm. The
-published detailed protocol's reverse PCR primer differs from the
-corresponding 21-base RT-primer prefix at its final two positions (GA
-in the reverse primer and AG in the RT-primer prefix). The model leaves
-that exact second contact, whole PCR geometry and acquired run schedule
-open. It retains both source-written orders.
+published detailed protocol’s reverse primer pairs over its full length to the calculated forward daughter. Both contacts remain conditional on a complete first strand.
 [November 2010 protocol, pp. 2 and 8–9](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf#page=2)
 
 ## Original L2 sequencing acquisition
@@ -71,8 +65,7 @@ open. It retains both source-written orders.
 The published MOESM37 supplement checks biological and computational
 results. In this pass its sequencing-related passages did not resolve
 the ordered reverse oligo or the original instrument schedule. The
-November 2010 3P-seq protocol's oligo list prints the reverse PCR
-primer as already modeled. The separate August 2010 Guo protocol,
+November 2010 3P-seq protocol's oligo list gives the reverse PCR order verified in checkpoint 3800. The separate August 2010 Guo protocol,
 §§4.6–4.7 and the oligo list, establishes its own sequencing primer
 and construct with a different end architecture. That primer does
 not supply the missing exact contact for 3P-seq.
@@ -139,17 +132,8 @@ model now computes that primer's daughter through both adapter
 boundaries. On this conditional daughter, the Illumina gDNA primer
 pairs immediately beside the RNA-derived nucleotide corresponding
 to the retained terminal adenylate. The loaded primer and the
-native final library remain unassigned. The printed Solexa reverse
-primer still does not establish a second PCR contact.
-[Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC3057491/) ·
+native final library remain unassigned. [Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC3057491/) ·
 [Bartel Lab protocol](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf)
-
-On the conditional forward-primer daughter, the printed reverse
-primer matches through its first 19 bases. Its terminal GA differs
-from the AG that would pair at the corresponding daughter interval.
-The private view shows the two terminal mismatches and leaves
-productive reverse-primer occupancy open. The lab PDF still failed
-ordinary HTTPS certificate validation during this pass.
 
 The Springer MOESM40 archive contains the original nature09616-s4.html member. Its JavaScript builds annotated small-RNA locus and alignment summaries. The prior plain-text extractor masked most of that content. Direct inspection permits classifying the archive and HTML member as downstream results, leaving the reverse PCR and sequencing contacts open.
 
@@ -162,3 +146,7 @@ Published Figure 1a shows a 5′ hydroxyl on the selected RNA recovered from the
 ### Checkpoint 3780 source follow-up
 
 Bartel Lab’s November 2010 protocol, Step 5d on p. 8, separates post-PCR ethanol precipitation, selection of 150–375 bp DNA on agarose, and MinElute recovery. These workups now have separate graph transitions. The exact final-library contacts remain open, and the original PDF is still unavailable to the local source-oligo guard. [November 2010 protocol, p. 8](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf#page=8)
+
+### Checkpoint 3800 source follow-up
+
+The standard fetcher recovered the November 2010 protocol and publisher reprint after the missing public TLS intermediate was verified against the system trust store. The lab PDF gives AATGATACGGCGACCACCGA for the reverse PCR primer. The extra G in the earlier repository transcription had produced an artificial mismatch. The corrected primer pairs over its full 20-base length on the conditional forward daughter. Actual template copying, occupied sites in the native PCR pool, and final acquisition remain open. Both original documents print nine terminal Ts on the splint. [Lab protocol, p. 2](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf#page=2) [Author-mirrored journal reprint](https://bartellab.wi.mit.edu/publication_reprints/Jan_Nature_2011.pdf)

@@ -75,3 +75,7 @@ CU5T45 capture. The available manufacturer guide, 1922M Rev. D, dates to
 2018 and lists Rev. C from August 2013. The study appeared online in
 December 2012, so the exact historical handling remains open.
 [Manufacturer revision history](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/1922M_Poly%28A%29PuristMAG_UG.pdf#page=2)
+
+## Source follow-up
+
+Ambion’s historical AM1922 manual fm_1922, §§II.E–F, documents separate wash solutions followed by warm THE RNA Storage Solution for recovery from the initial oligo(dT) beads. The graph follows the two wash stages before elution. The original paper delegates the starting poly(A) selection to this kit. Its precise lot/revision and recovered-RNA workup remain open, as do the RT-primer and PCR contacts. [Historical manual](https://tools.thermofisher.com/content/sfs/manuals/fm_1922.pdf).

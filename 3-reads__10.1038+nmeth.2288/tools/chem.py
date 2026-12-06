@@ -185,14 +185,30 @@ def graph_for_direction(direction='reverse'):
     g.react('poly_a', 'Select poly(A) RNA on the kit oligo(dT) beads', S.AFFINITY_CAPTURE,
             ((x, R.TEMPLATE), (kit_beads, R.SELECTION)), (kit_bound, kit_unbound))
     g.discard(kit_unbound, 'Excluded by the initial poly(A) selection.')
-    recovery = g.input('poly_a_recovery_condition', 'Manufacturer-protocol recovery',
-                       K.CONDITION)
+    kit_source = 'Ambion Poly(A)Purist MAG AM1922 manual fm_1922, §§II.E–F; study revision open'
+    retained = kit_bound
+    for number in (1, 2):
+        wash = g.input(f'poly_a_wash_{number}', f'Reference wash solution {number}', K.CONDITION,
+                       source=kit_source)
+        washed = g.product(f'poly_a_washed_{number}', 'Washed bead-associated poly(A) RNA',
+                           K.MOLECULAR, inferred=True)
+        washes = g.product(f'poly_a_waste_{number}', 'Separated MAG wash fractions', K.WASTE,
+                           inferred=True)
+        step = f'wash_poly_a_{number}'
+        g.react(step, f'INFERRED — wash retained beads with solution {number}',
+                S.CLEANUP, ((retained,R.TEMPLATE),(wash,R.CONDITION)), (washed,washes),
+                source=kit_source)
+        g.discard(washes, 'Removed in the historical manufacturer reference.')
+        g.declare_reviewed_scope((wash.id,step),kit_source)
+        retained = washed
+    recovery = g.input('poly_a_recovery_condition', 'Reference warm THE RNA Storage Solution',
+                       K.CONDITION, source=kit_source)
     x = g.product('poly_a_eluate', 'Recovered RNA for fragmentation', K.MOLECULAR)
     residual = g.product('poly_a_residual', 'Bead and workup remainder', K.MOLECULAR)
-    g.react('poly_a_recovery', 'Recover enriched RNA before fragmentation', S.CLEANUP,
-            ((kit_bound, R.TEMPLATE), (recovery, R.CONDITION)), (x, residual))
-    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
-                             'Historical kit workup and remainder fates remain open.'))
+    g.react('poly_a_recovery', 'INFERRED — recover enriched RNA before fragmentation', S.CLEANUP,
+            ((retained,R.TEMPLATE),(recovery,R.CONDITION)),(x,residual),source=kit_source)
+    g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,
+                             'Exact study workup and remainder fates remain open.'))
     x=op(g,'fragment',x,'SourceAmbionRNAfragmentation70C5min',S.FRAGMENTATION,reagent='SourceRNAfragmentationbuffer',product='AllRNAfragments/shorttails/remnantsuntilsourcecaptureselection')
     oligo=CaptureOligo();a=g.input('capture_oligo','Source5biotin-DNA45T/RNA5Uchimera',K.OLIGO,state=oligo.scene(),chemical_state=oligo);beads=g.input('beads','SourceMyOnestreptavidinC1beads',K.SELECTION);coated=g.product('coated_beads','Sourcebiotin-oligoassociatedbeads;freeoligocarryoverunquantified',K.SELECTION)
     g.react('coat_beads','Sourcecaptureoligoboundthrough5biotin',S.BINDING,((a,R.TEMPLATE),(beads,R.SELECTION)),(coated,))

@@ -110,3 +110,8 @@ Figure 3 of Takara's 022819 guide places three bases derived from the SMART adap
 ### Final PCR master mix
 
 Section V.E, steps 2–3 of the 022819 guide makes one PCR2 mixture containing the two universal primer roles, SeqAmp DNA polymerase, SeqAmp CB buffer and water. The schematic now accounts for the complete mixture added to the retained post-depletion cDNA. Native primer sequences, occupancies and study cycle assignments remain open. [Takara SMART-Seq Stranded manual, section V.E](https://www.demlab.es/pub/media/wysiwyg/catalogos-pdf/NGSSC_SMART-Seq_Stranded_Kit_634442-634444.pdf#page=23).
+
+## Scope of the two published sequence accessions
+
+The published data table describes GSE167865 as ribosome profiling and PRJNA692822 as processed NGS BAMs. The available experiment cross-reference assigns SRX10184341/SRX10184342 to the AHARIBO footprint libraries. These runs cannot establish the intact RNA-seq layout or the SMART-Seq Stranded primer contacts. Check the processed BAM inventory for RNA-seq sample identity and trimming provenance before considering any analysis for that branch.
+[Published data table](https://pmc.ncbi.nlm.nih.gov/articles/PMC7932693/pdf/#page=21) · [Footprint experiment cross-reference](https://sysbio.gzzoc.com/rpfdb/sample.html)

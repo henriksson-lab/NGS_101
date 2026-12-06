@@ -5,7 +5,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 import seqprimers as sp
 from illumina import P7, TRUSEQ_READ2
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
+from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition, DetailView, AnnotationSlot
+from protocol_views import render_annotations
 from pcr import PCRGeometry, PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
 
@@ -326,6 +327,12 @@ def protocol_graph():
                        "can bind a later complementary copy. The universal primer contact is "
                        "conditional on RT reaching the Splint A DNA arm. Actual cDNA extent "
                        "and the selected index remain unresolved."))
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — successive PAT-seq PCR contacts',
+        'The universal primer can bind the copied Splint A DNA arm. The ScriptSeq '
+        'primer can bind a later copy of the Bio-EE interval. The study first-strand '
+        'extent and selected index remain unassigned.',
+        state=conditional_pcr_contacts()))
     aliquot = g.product('agarose_aliquot', '10% of amplified product for the agarose assay', K.QC)
     retained = g.product('agarose_kept', 'Production stock after removing the agarose aliquot', K.MOLECULAR, state=amplicon, inferred=True)
     g.react('agarose', 'Withdraw the analytical agarose aliquot',
@@ -405,11 +412,7 @@ def render_page():
              'from the printed oligos if the indicated copy reaches the contact. The actual '
              'first-strand endpoint, mixed rT chemistry and selected ScriptSeq index remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        '<h2>Conditional PCR contacts</h2>',
-        panel(conditional_pcr_contacts().rows(), caption=(
-            'INFERRED — the universal primer can bind the copied Splint A DNA arm. '
-            'The indexed primer can bind a later copy of the Bio-EE interval. '
-            'The two targets are different successive strands.')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         panel(conditional_indexed_product().rows(), caption=(
             'INFERRED — a representative fully copied amplicon with both primer-derived ends. '
             'The product is conditional on the two contacts shown above. The selected index '

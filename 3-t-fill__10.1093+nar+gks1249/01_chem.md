@@ -105,3 +105,11 @@ linearization and blocking upstream of primer hybridization for its standard
 runs. Its standard recipe does not identify this study’s run chemistry.
 
 🟢 The published T-fill reaction describes sequencing the cBot-prepared clusters on HiSeq 2000 after primer annealing and unlabeled dT fill. The schematic uses those surface-bound clusters directly as the acquisition material. The historical V2 primer identity and complete native read geometry remain open.
+
+## Reverse-side barcode in the YPGal replicate
+
+The reverse-side barcode reported for GSM985061 matches the Mpx 03 order
+in Supplementary Table 3. The private page shows that adapter separately
+from the Mpx 01 example used in the workflow. The sample record does not
+identify the Genomic DNA Sequencing primer V2 sequence or its occupied site.
+[GSM985061 sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM985061)

@@ -121,3 +121,7 @@ It is a comparator for the delegated SMRTbell Express Template Prep 2.0
 procedure. The exact study revision, adapter strands, joined ends and
 sequencing-primer site remain open. The study reports no size selection
 before loading. [PacBio 101-791-800 v02, Figure 2](https://www.pacb.com/wp-content/uploads/Procedure-Checklist-Preparing-SMRTbell-Libraries-using-PacBio-Barcoded-Universal-Primers-for-Multiplexing-Amplicons.pdf#page=2)
+
+## Source follow-up
+
+The cited contemporaneous Protocol Exchange v1, section D.5, directs two cDNA release transfers from the M-270 beads and combines the recovered supernatants before RNase H/RNase ONE treatment. The graph now tracks the transfers, pooled release, and post-digest AMPure recovery. The residual bead material and actual ONT adapter ends remain open. [Protocol Exchange v1](https://doi.org/10.21203/rs.3.pex-2646/v1).

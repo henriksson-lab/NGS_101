@@ -163,3 +163,11 @@ Epicentre Lit. 312 §3.B specifies that the six variable bases in the PCR oligo 
 ### Conditional index sequencing contact
 
 Epicentre's ScriptSeq Index PCR Primers guide, Lit. 312 §3.C, names the Illumina Multiplexing Index Sequencing Primer as compatible with ScriptSeq indexed libraries. On the selected conditional PAT-seq duplex, the full standard primer pairs next to the six-base index. The displayed index bases, actual primer loading and index acquisition cycles remain open. [Epicentre Lit. 312](https://doczz.net/doc/8023920/protocol-for-scriptseq%E2%84%A2-index-pcr-primers). [Illumina Adapter Sequences v16, pp. 72–73](https://www.aphl.org/programs/global_health/Documents/illumina-adapter-sequences.pdf).
+
+## ScriptSeq indexed primer reference
+
+Epicentre's EPILIT329 Rev. C Appendix 2 independently prints the fixed
+indexed reverse-primer arms used in the conditional PCR view. Its
+barcode interval is user-defined. The study's barcode assignment and
+actual first-strand copying extent remain open.
+[Manufacturer protocol, Appendix 2](https://www.seqanswers.com/filedata/fetch?id=304724#page=11)

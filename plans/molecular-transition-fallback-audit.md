@@ -2470,3 +2470,11 @@ names parallel size classes or aliquots and carry each selected fraction
 into its actual recovery. Distinguish analytical assay reagents and
 readouts from production reagents. Keep comparator-only stock
 identifications qualified at the reaction that uses them.
+
+### Checkpoint 3820 source priorities
+
+Prioritize source guards still failing on a named original. Check
+alternate authenticated copies of the cited revision and distinguish a
+retrieval failure from an actual transcription error. Match any
+sample-specific index to the defining oligo orders before drawing it,
+and keep unresolved instrument primer contacts open.

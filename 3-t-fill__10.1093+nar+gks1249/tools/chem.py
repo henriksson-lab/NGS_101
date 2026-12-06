@@ -19,16 +19,17 @@ def scene(name, text):
 # Supplementary Table 3, 3′T-fill rows. The Mpx_01 3′ dT has a preceding
 # phosphorothioate bond, and the reverse strand carries a 5′ phosphate.
 MPX_01 = "CGTGAT"
+MPX_03 = "GCCTAA"
 # The literal Table 3 sequence has 15 added Ts after the 58-base P5 arm.
 RT_TAIL = "T" * 15 + "VN"
 MPX_FEATURE = feature("three_t_fill_mpx", "sample_index", "fixed")
 
 
-def p7_ligation():
+def p7_ligation(index=MPX_01, member="01"):
     backbone = Segment("P7 PE arm", il.PE_PCR_PRIMER_2)
-    barcode = Segment("Mpx 01", MPX_01, feature=MPX_FEATURE)
+    barcode = Segment(f"Mpx {member}", index, feature=MPX_FEATURE)
     tip = Segment("adapter dT", "T", note="Preceding phosphorothioate bond")
-    barcode_rc = Segment("opposite Mpx 01", revcomp(barcode.top), feature=MPX_FEATURE)
+    barcode_rc = Segment(f"opposite Mpx {member}", revcomp(barcode.top), feature=MPX_FEATURE)
     backbone_rc = Segment("opposite P7 PE arm", revcomp(backbone.top))
     adapter_bottom = [barcode_rc, backbone_rc]
     insert = Segment("cDNA insert flank", "[cDNA]", placeholder=True)
@@ -36,10 +37,10 @@ def p7_ligation():
 
     def paired_adapter():
         sc = Scene()
-        sc.strand("P7 top", [backbone, barcode, tip], label="P7_T1_for_Mpx_01")
+        sc.strand("P7 top", [backbone, barcode, tip], label=f"P7_T1_for_Mpx_{member}")
         sc.anneal("P7 bottom", adapter_bottom, to="P7 top",
                   pair=(backbone_rc.name, backbone.name),
-                  label="P7_T1_rev_Mpx_01", mod5="5′ phosphate")
+                  label=f"P7_T1_rev_Mpx_{member}", mod5="5′ phosphate")
         return sc
 
     stock = paired_adapter()
@@ -59,7 +60,7 @@ def p7_ligation():
     geometry = AdapterLigationGeometry.known(
         "cohesive", ready,
         statement="Published Main Methods and Supplementary Table 3 establish "
-                  "the dA preparation and P7_T1_Mpx_01 3′ dT adapter end."
+                  f"the dA preparation and P7_T1_Mpx_{member} 3′ dT adapter end."
     )
     return stock, geometry, sealed
 
@@ -336,6 +337,12 @@ def protocol_graph():
     g.declare_reviewed_scope(
         ('fill_solution', 'fill_components', 'exchange_fill_buffer', 'fill_anneal', 't_fill'),
         fill_source + '; compatible legacy primer reference from Illumina document 1000000002694 v01 p. 33')
+    mpx03, _, _ = p7_ligation(MPX_03, "03")
+    g.annotate(DetailView('ligate', 'GSM985061 reverse-side barcode',
+                          'The GEO sample reports GCCTAA(T), matching the Mpx 03 '
+                          'adapter order in Supplementary Table 3. The displayed route uses '
+                          'the separate Mpx 01 example. Native occupied read sites remain open.',
+                          state=mpx03))
     g.sequence(lib, SequencingPlan(acquired_roles=tuple(read.read for read in READS),
                                   limitation='The cBot-prepared, T-filled clusters proceed to HiSeq 2000. Exact '
                                              'native primer landing and cycle counts remain open.'))

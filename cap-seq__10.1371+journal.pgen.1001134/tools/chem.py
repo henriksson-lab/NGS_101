@@ -258,9 +258,11 @@ def protocol_graph():
                       M.CONDITION, source=gel_source)
  lib = g.product("library", "Size-selected CAP Solexa library", M.LIBRARY,
                  state=selected.state, source=gel_source)
- g.react("recover_library", "Recover library DNA from the selected slice", K.EXTRACTION,
-         ((selected, I.TEMPLATE), (extraction, I.CONDITION)), (lib,),
+ spent = g.product("spent_library_gel", "Gel matrix and nonrecovered material", M.WASTE)
+ g.react("recover_library", "Recover library DNA from the selected slice", K.CLEANUP,
+         ((selected, I.TEMPLATE), (extraction, I.CONDITION)), (lib,spent),
          changes_molecule=False, source=gel_source)
+ g.discard(spent, "Material outside the recovered gel eluate; exact residual DNA is open.")
  g.declare_reviewed_scope(("gel_extraction", "recover_library"), gel_source)
  cluster_loading = g.input("solexa_flowcell", "Illumina flow cell for the cited Solexa preparation",
                            M.SELECTION, source=gel_source)

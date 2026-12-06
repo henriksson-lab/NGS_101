@@ -74,9 +74,25 @@ def graph_for_control(control='reduced', *, spike_reference=False):
     changed=g.product('treated','Selected RNA residue '+site.residue+'; free reagents/other products retained, rates unassigned',K.MOLECULAR,chemical_state=site,
                       state=spike1_window(site.residue) if spike_reference else None)
     g.react('treat','Source reduction/mock chemistry; validation timing not substituted for NGS branch',S.CHEMICAL_CONVERSION,((prior,R.TEMPLATE),(condition,R.CONDITION))+(((reduction_reagent,R.STRUCTURAL),) if reduction_reagent is not None else ()),(changed,));scope+=['reduction_condition','treat']
-    ready=g.product('ready','Source-treated RNA entering library preparation; actual chemical workup unassembled',K.MOLECULAR,chemical_state=site,
-                    state=changed.state)
-    g.react('unreviewed_workup','Unreviewed source chemical cleanup/handoff',S.MAGIC,((changed,R.TEMPLATE),),(ready,),reason='Do not infer an uninspected quench/purification or disappear reaction products.')
+    workup_source = 'Sas-Chen et al., later ac4C-seq protocol PMC9103714, steps 13–16 and 20–21'
+    neutralizer = g.input('reference_neutralizer', 'Tris buffer in the later ac4C-seq procedure',
+                          K.CONDITION, inferred=True, source=workup_source)
+    stopped = g.product('reference_stopped', 'Treated RNA mixture after the reference neutralization',
+                        K.MOLECULAR, state=changed.state, chemical_state=site, inferred=True)
+    g.react('reference_stop', 'INFERRED — quench the chemical treatment by neutralization', S.QUENCHING,
+            ((changed, R.TEMPLATE), (neutralizer, R.CONDITION)), (stopped,), source=workup_source)
+    precipitation = g.input('reference_recovery_conditions', 'Ethanol precipitation, wash and resuspension '
+                            'in the later ac4C-seq procedure', K.CONDITION, inferred=True, source=workup_source)
+    ready = g.product('ready', 'Recovered RNA in the later protocol reference', K.MOLECULAR,
+                      state=stopped.state, chemical_state=site, inferred=True)
+    removed = g.product('reference_workup_removed', 'Nonretained precipitation and wash fractions',
+                        K.WASTE, inferred=True)
+    g.react('reference_chemical_workup', 'INFERRED — recover the treated RNA by ethanol precipitation',
+            S.CLEANUP, ((stopped, R.TEMPLATE), (precipitation, R.CONDITION)), (ready, removed),
+            source=workup_source)
+    g.discard(removed, 'Separated in the later protocol reference only; study workup unresolved.')
+    g.declare_reviewed_scope((neutralizer.id, 'reference_stop', precipitation.id,
+                              'reference_chemical_workup'), workup_source)
     ap = g.input('fastap', 'FastAP thermosensitive alkaline phosphatase', K.CATALYST,
                  source=FASTAP_SOURCE)
     acceptor = Scene()

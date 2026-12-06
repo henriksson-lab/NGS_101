@@ -71,3 +71,7 @@ index feature into the daughter while leaving its value unassigned.
 These are representative copies within the study's 15-cycle PCR.
 The exact original kit, selected index, and native PCR and sequencing
 contacts remain open.
+
+### Checkpoint 3800 source follow-up
+
+The defining E. coli data-processing Methods give the Cutadapt 3′ search string. Its first 21 bases match the conditional small-RNA 3′ adapter shown in the graph. The selected Read 1 annotation now places this clipping before inference from the mapped RNA end. The trailing bases of the search string do not establish the full historical library oligo or occupied primer. The scope is the MG1655 analytical readout. [Published E. coli data-processing Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4782308/)

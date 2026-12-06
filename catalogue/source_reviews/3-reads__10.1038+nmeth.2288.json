@@ -69,6 +69,14 @@
       "pass_2": null,
       "source_version": "PMC author-manuscript-associated supplement NIHMS423049",
       "reason": "supplementary file (PMC Cloud)"
+    },
+    {
+      "id": "polyapurist_mag_fm_1922",
+      "role": "vendor",
+      "locator": "https://tools.thermofisher.com/content/sfs/manuals/fm_1922.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Ambion AM1922 old manual fm_1922, sections II.E–F, printed pp. 8–10. Reference for wash and recovery order; precise study revision unverified."
     }
   ],
   "linked_information": {

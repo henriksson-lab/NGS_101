@@ -181,7 +181,9 @@ def graph_for_scope(footprints=False,aha_present=True):
         g.declare_reviewed_scope(('rna_sequencing_core', 'submit_rna_library', submitted.id),
                                  sequencing_source)
         x = submitted
-        acquisition='SourceHiSeq2500; exactrunlength/primer/index/kitgeometryunreviewed.'
+        acquisition=('Published RNA-seq Methods name HiSeq 2500. The archived GSE167865 samples '
+                     'belong to the separate ribosome-footprinting arm. The RNA-seq sample-level '
+                     'mate layout, cycles, and kit-specific primer contacts remain open.')
     if footprints:
         plan = SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
                               limitation=acquisition)
