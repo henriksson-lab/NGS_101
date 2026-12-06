@@ -157,8 +157,16 @@
       "id": "final_figures",
       "role": "supplement",
       "locator": "gr.245126.118_Supplemental_Figs_S1-S5.pdf",
-      "availability": "available",
-      "relevance": "relevant"
+      "availability": "read",
+      "relevance": "not_relevant",
+      "inspection_scope": "Published Supplemental Figs S1–S5 PDF, visually inspected all five figure plates and captions",
+      "reason": "The plates report false-positive overlap and distribution, barcode-sharing maps, structural variant detection at downsampled coverage, and computational phasing. They do not establish physical transfer, circle production or acquisition cycles. Downsampled coverage describes analysis.",
+      "pass_1": {
+        "reviewer": "checkpoint_7820_sources",
+        "date": "2026-12-06",
+        "locations": "Published Supplemental Figs S1–S5 PDF, visually inspected all five figure plates and captions",
+        "finding": "The plates report false-positive overlap and distribution, barcode-sharing maps, structural variant detection at downsampled coverage, and computational phasing. They do not establish physical transfer, circle production or acquisition cycles. Downsampled coverage describes analysis."
+      }
     },
     {
       "id": "final_tables",

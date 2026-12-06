@@ -185,35 +185,44 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/human-net-seq__10.1016+j.cell.2015.03.010/nature09652_41586_2011_BFnature09652_MOESM282_ESM.ppt",
       "availability": "read",
       "relevance": "relevant",
-      "reason": "Yeast predecessor read orientation comparator only.",
+      "reason": "Panel a supplies the general 3′-end orientation of the yeast predecessor; identified human-methods modifications restrict transfer. Remaining panels are result comparisons.",
       "pass_1": {
-        "reviewer": "audit_7780_linked_originals",
+        "reviewer": "checkpoint_7820_source_reader",
         "date": "2026-12-06",
-        "locations": "Original MOESM282 publisher PowerPoint embedded Figure 1a–c",
-        "finding": "Figure 1a places sequencing primer at the RNA 3′ linker-derived side pointing into the insert. No 2015 human linker or register is inherited."
-      }
+        "locations": "MOESM282 rendered printed Fig. 1 panels a–c",
+        "finding": "Panel a supplies the general 3′-end orientation of the yeast predecessor; identified human-methods modifications restrict transfer. Remaining panels are result comparisons."
+      },
+      "inspection_scope": "MOESM282 rendered printed Fig. 1 panels a–c"
     },
     {
       "id": "churchman2011_moesm283",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/human-net-seq__10.1016+j.cell.2015.03.010/nature09652_41586_2011_BFnature09652_MOESM283_ESM.ppt",
       "availability": "read",
-      "relevance": "relevant",
-      "reason": "Background yeast promoter strand analysis. Retained in the checklist pending independent review.",
+      "relevance": "not_relevant",
+      "reason": "Divergent transcription results by yeast locus and metagene, without library components for the human route.",
       "pass_1": {
-        "reviewer": "audit_7780_linked_originals",
+        "reviewer": "checkpoint_7820_source_reader",
         "date": "2026-12-06",
-        "locations": "Original MOESM283 publisher PowerPoint embedded Figure 2",
-        "finding": "The yeast promoter sense/antisense strand analyses do not specify a library reagent or operation."
-      }
+        "locations": "MOESM283 rendered printed Fig. 2 panels a–d",
+        "finding": "Divergent transcription results by yeast locus and metagene, without library components for the human route."
+      },
+      "inspection_scope": "MOESM283 rendered printed Fig. 2 panels a–d"
     },
     {
       "id": "churchman2011_moesm284",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/human-net-seq__10.1016+j.cell.2015.03.010/nature09652_41586_2011_BFnature09652_MOESM284_ESM.ppt",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Validated original recovered; text extraction insufficient for complete figure inspection, rendered original reading pending."
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Transcription comparison at divergent promoters; no human analytical input or primer specification established.",
+      "inspection_scope": "MOESM284 rendered printed Fig. 3 panels a–c",
+      "pass_1": {
+        "reviewer": "checkpoint_7820_source_reader",
+        "date": "2026-12-06",
+        "locations": "MOESM284 rendered printed Fig. 3 panels a–c",
+        "finding": "Transcription comparison at divergent promoters; no human analytical input or primer specification established."
+      }
     },
     {
       "id": "churchman2011_moesm285",
@@ -411,6 +420,20 @@
     "finding": "Verified correct successor DOI .047; numerical 2015 cDNA bounds unassigned. Source oLSC007 retains ATC before revcomp(oNTI231), consistent across circle closure. N6, variable biological interval, selected SE75 and alternative SE50 remain source-scoped. Possible primer-carryover role and post-PCR PAGE do not assert exact 2015 structure, universal successor 120-nt size or complete removal."
   },
   "bounded_checks": [
+    {
+      "round": "post-7820",
+      "reviewer": "checkpoint_7820_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Cited 2011 yeast NET-seq original figures versus human implementation",
+      "locations": "Churchman and Weissman 2011 publisher MOESM282–284, original PPT figure rasters; human Cell source already identifies local modifiers",
+      "findings": "Separated 2011 Fig. 1 generic 3′-end orientation from Figs. 2–3 mapping outcomes; precursor and results do not set human load oligos or read mask",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Human-specific library identity obligations and unrelated yeast figures outside cap"
+      ],
+      "verification": "Cached and empty selftests, source schema"
+    },
     {
       "round": "2026-10-17-breadth-first-11",
       "reviewer": "root",

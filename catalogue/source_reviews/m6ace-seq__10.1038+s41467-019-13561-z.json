@@ -76,33 +76,51 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6ace-seq__10.1038+s41467-019-13561-z/s41467-019-13561-z_supp_41467_2019_13561_MOESM10_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6904561.1/41467_2019_13561_MOESM10_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "The worksheet tabulates derived site-level relative methylation and statistical estimates. It does not identify a reaction, oligo, or selected native library stock.",
+      "pass_1": {
+        "reviewer": "checkpoint_7820_sources",
+        "date": "2026-12-06",
+        "locations": "Published MOESM10 workbook, Sheet1 locus and comparison headers",
+        "finding": "The worksheet tabulates derived site-level relative methylation and statistical estimates. It does not identify a reaction, oligo, or selected native library stock."
+      },
+      "pass_2": null,
+      "inspection_scope": "Published MOESM10 workbook, Sheet1 locus and comparison headers"
     },
     {
       "id": "deferred_original_3",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6ace-seq__10.1038+s41467-019-13561-z/s41467-019-13561-z_supp_41467_2019_13561_MOESM11_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6904561.1/41467_2019_13561_MOESM11_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "The worksheet tabulates derived site-level relative methylation and statistical estimates. It does not identify a reaction, oligo, or selected native library stock.",
+      "pass_1": {
+        "reviewer": "checkpoint_7820_sources",
+        "date": "2026-12-06",
+        "locations": "Published MOESM11 workbook, Sheet1 locus and comparison headers",
+        "finding": "The worksheet tabulates derived site-level relative methylation and statistical estimates. It does not identify a reaction, oligo, or selected native library stock."
+      },
+      "pass_2": null,
+      "inspection_scope": "Published MOESM11 workbook, Sheet1 locus and comparison headers"
     },
     {
       "id": "deferred_original_4",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6ace-seq__10.1038+s41467-019-13561-z/s41467-019-13561-z_supp_41467_2019_13561_MOESM12_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6904561.1/41467_2019_13561_MOESM12_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "The worksheet tabulates derived site-level relative methylation and statistical estimates. It does not identify a reaction, oligo, or selected native library stock.",
+      "pass_1": {
+        "reviewer": "checkpoint_7820_sources",
+        "date": "2026-12-06",
+        "locations": "Published MOESM12 workbook, Sheet1 locus and comparison headers",
+        "finding": "The worksheet tabulates derived site-level relative methylation and statistical estimates. It does not identify a reaction, oligo, or selected native library stock."
+      },
+      "pass_2": null,
+      "inspection_scope": "Published MOESM12 workbook, Sheet1 locus and comparison headers"
     },
     {
       "id": "deferred_original_5",

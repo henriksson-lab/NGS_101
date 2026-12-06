@@ -169,11 +169,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6a-sac-seq__10.1038+s41587-022-01243-z/s41587-022-01243-z_41587_2022_1243_MOESM10_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-022-01243-z/MediaObjects/41587_2022_1243_MOESM10_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Cached original; chemistry/content not systematically inspected within this cap. Filename/extraction is not a source conclusion.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Source data list alternative-splicing event IDs, gene IDs, effect sizes and statistical values. They are derived analysis outside the physical native RNA library.",
+      "pass_1": {
+        "reviewer": "checkpoint_7820_sources",
+        "date": "2026-12-06",
+        "locations": "Published MOESM10 workbook, splice-analysis header",
+        "finding": "Source data list alternative-splicing event IDs, gene IDs, effect sizes and statistical values. They are derived analysis outside the physical native RNA library."
+      },
+      "pass_2": null,
+      "inspection_scope": "Published MOESM10 workbook, splice-analysis header"
     },
     {
       "id": "available_original_14",
@@ -191,22 +197,34 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6a-sac-seq__10.1038+s41587-022-01243-z/s41587-022-01243-z_41587_2022_1243_MOESM12_ESM.pdf",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-022-01243-z/MediaObjects/41587_2022_1243_MOESM12_ESM.pdf",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Cached original; chemistry/content not systematically inspected within this cap. Filename/extraction is not a source conclusion.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Lanes compare validation samples at several loci. The figure contains gel outputs and does not specify stocks or adapter/primer structures for the selected native library.",
+      "pass_1": {
+        "reviewer": "checkpoint_7820_sources",
+        "date": "2026-12-06",
+        "locations": "Published MOESM12 PDF, original rendered gel plate",
+        "finding": "Lanes compare validation samples at several loci. The figure contains gel outputs and does not specify stocks or adapter/primer structures for the selected native library."
+      },
+      "pass_2": null,
+      "inspection_scope": "Published MOESM12 PDF, original rendered gel plate"
     },
     {
       "id": "available_original_16",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6a-sac-seq__10.1038+s41587-022-01243-z/s41587-022-01243-z_41587_2022_1243_MOESM13_ESM.pdf",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-022-01243-z/MediaObjects/41587_2022_1243_MOESM13_ESM.pdf",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Cached original; chemistry/content not systematically inspected within this cap. Filename/extraction is not a source conclusion.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Panels show protein validation readouts from a distinct comparison arm. They do not specify physical library intermediates for the selected native RNA preparation.",
+      "pass_1": {
+        "reviewer": "checkpoint_7820_sources",
+        "date": "2026-12-06",
+        "locations": "Published MOESM13 PDF, original rendered immunoblot plate",
+        "finding": "Panels show protein validation readouts from a distinct comparison arm. They do not specify physical library intermediates for the selected native RNA preparation."
+      },
+      "pass_2": null,
+      "inspection_scope": "Published MOESM13 PDF, original rendered immunoblot plate"
     },
     {
       "id": "available_original_18",

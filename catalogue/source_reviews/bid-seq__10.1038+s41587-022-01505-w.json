@@ -175,15 +175,15 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10017504.1/41587_2022_1505_MOESM20_ESM.pdf",
       "availability": "read",
       "relevance": "not_relevant",
-      "reason": "Original blot image displays NDUFS2 and GAPDH controls from the functional follow-up, outside the selected native library preparation.",
+      "reason": "Orthogonal protein result for Fig. 6c, outside the selected native sequencing molecule.",
       "pass_1": {
-        "reviewer": "checkpoint_7780_sources",
+        "reviewer": "checkpoint_7820_source_reader",
         "date": "2026-12-06",
-        "locations": "Publisher MOESM20 PDF, rendered p. 1, Figure 6c",
-        "finding": "Original blot image displays NDUFS2 and GAPDH controls from the functional follow-up, outside the selected native library preparation."
+        "locations": "MOESM20, single page of Fig. 6c blot",
+        "finding": "Orthogonal protein result for Fig. 6c, outside the selected native sequencing molecule."
       },
       "pass_2": null,
-      "inspection_scope": "Publisher MOESM20 PDF, rendered p. 1, Figure 6c"
+      "inspection_scope": "MOESM20, single page of Fig. 6c blot"
     },
     {
       "id": "deferred_original_13",
@@ -227,15 +227,15 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10017504.1/41587_2022_1505_MOESM4_ESM.pdf",
       "availability": "read",
       "relevance": "not_relevant",
-      "reason": "Original CMC plus/minus gels compare validation amplicons, including 18S controls. Their observed electrophoresis bands do not specify production-library inputs or retention cutoffs.",
+      "reason": "CMC-dependent gel bands compare separate site-validation samples. They do not specify sequencing library construction.",
       "pass_1": {
-        "reviewer": "checkpoint_7780_sources",
+        "reviewer": "checkpoint_7820_source_reader",
         "date": "2026-12-06",
-        "locations": "Publisher MOESM4 PDF, rendered p. 1, Supplementary Figure 7h",
-        "finding": "Original CMC plus/minus gels compare validation amplicons, including 18S controls. Their observed electrophoresis bands do not specify production-library inputs or retention cutoffs."
+        "locations": "MOESM4, single page of Supplementary Fig. 7h gels",
+        "finding": "CMC-dependent gel bands compare separate site-validation samples. They do not specify sequencing library construction."
       },
       "pass_2": null,
-      "inspection_scope": "Publisher MOESM4 PDF, rendered p. 1, Supplementary Figure 7h"
+      "inspection_scope": "MOESM4, single page of Supplementary Fig. 7h gels"
     },
     {
       "id": "deferred_original_16",
@@ -244,15 +244,15 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10017504.1/41587_2022_1505_MOESM5_ESM.pdf",
       "availability": "read",
       "relevance": "not_relevant",
-      "reason": "Original antibody blot panels are functional validation outputs, outside the selected native library preparation.",
+      "reason": "Blots show separate protein measurements and do not assign any physical sequencing component.",
       "pass_1": {
-        "reviewer": "checkpoint_7780_sources",
+        "reviewer": "checkpoint_7820_source_reader",
         "date": "2026-12-06",
-        "locations": "Publisher MOESM5 PDF, rendered p. 1, Supplementary Figures 8d and 8e",
-        "finding": "Original antibody blot panels are functional validation outputs, outside the selected native library preparation."
+        "locations": "MOESM5, single page of Supplementary Fig. 8d/8e blots",
+        "finding": "Blots show separate protein measurements and do not assign any physical sequencing component."
       },
       "pass_2": null,
-      "inspection_scope": "Publisher MOESM5 PDF, rendered p. 1, Supplementary Figures 8d and 8e"
+      "inspection_scope": "MOESM5, single page of Supplementary Fig. 8d/8e blots"
     },
     {
       "id": "deferred_original_17",
@@ -326,6 +326,20 @@
   "source_version_limit": "Explicit source versions recorded per original. Manuscript/VOR equivalence is not assumed.",
   "conclusion": "One capped source-reading/model pass. Notes status; graph partial; no confirmed missing-information claim, second pass or completed read plan.",
   "bounded_checks": [
+    {
+      "round": "post-7820",
+      "reviewer": "checkpoint_7820_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Native RNA site confirmation versus sequencing library",
+      "locations": "Published MOESM4, MOESM5 and MOESM20, rendered full-page gel/blot source panels",
+      "findings": "Resolved the deferred image-only parts as read within their figure scopes; CMC detection gels and protein blots are separate result channels without a library handoff",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Other source-data documents and study-specific library details remain open"
+      ],
+      "verification": "Cached and empty selftests, source schema"
+    },
     {
       "round": "post-6380",
       "reviewer": "checkpoint_6380_source_reader",

@@ -602,6 +602,8 @@ def protocol_graph():
         "The table sequence is drawn; '*' is shown as printed before the terminal H.",
         "The table is the only base-level source; the same table writes the P5 Universal primer with a final '*'.",
         "The table does not define '*' or the 'S' in the Methods name; a phosphorothioate reading is an inference, not a source statement."))
+    g.annotate(Highlight("reverse_transcribe", "Paired-seq RT predecessor",
+        "Zhu et al. 2019 used matching first-round labels for RNA and chromatin. Paired-Tag Methods specify the local primer populations and reverse-transcription stock."))
     g.annotate(Highlight("reverse_transcribe","RNA-template fate unassigned","RT creates single-strandcDNA; subsequent RNArecovery/degradation is not physicaldiscard in thismodel."))
     g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)
     return g.require_publishable()

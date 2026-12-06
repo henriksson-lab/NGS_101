@@ -3,6 +3,22 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "historical_result_workbook_moesm374",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/ribose-seq__10.1038+nmeth.3259/nmeth.3259_41592_2015_BFnmeth3259_MOESM374_ESM.xls",
+      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3259/MediaObjects/41592_2015_BFnmeth3259_MOESM374_ESM.xls",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "The original workbook lists called genomic intervals and enrichment statistics. It is not an oligo source or evidence that the earlier directionality remains valid after correction.",
+      "inspection_scope": "Original workbook 18 named W/C sheets; enrichment coordinate headers",
+      "pass_1": {
+        "reviewer": "checkpoint_7820_source_reader",
+        "date": "2026-12-06",
+        "locations": "Original workbook 18 named W/C sheets; enrichment coordinate headers",
+        "finding": "The original workbook lists called genomic intervals and enrichment statistics. It is not an oligo source or evidence that the earlier directionality remains valid after correction."
+      }
+    },
+    {
       "id": "accepted_article",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/ribose-seq__10.1038+nmeth.3259/nmeth.3259_PMC4686381.xml.txt",
@@ -91,6 +107,20 @@
   "missing_claims": [],
   "conclusion": "Eligible for source-qualified public preparation page; representation published_instance is scoped to the declared preparation and role-level classes. Whole-library architecture and the explicitly named source/model questions remain unresolved. No complete chemistry claim or accepted absence conclusion.",
   "bounded_checks": [
+    {
+      "round": "post-7820",
+      "reviewer": "checkpoint_7820_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native DNA historical workbook versus corrected library authority",
+      "locations": "Published original MOESM374 legacy XLS, 18 W/C result tabs and table headers inspected via xls2csv and text twin",
+      "findings": "Registered unlisted original source-data workbook and separated enrichment coordinates from reagent orders and corrected directional interpretation",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Published final Methods beyond retrieved preview and remaining originals still open"
+      ],
+      "verification": "Cached and empty selftests, source schema"
+    },
     {
       "round": "post-7780",
       "reviewer": "checkpoint_7780_source_reader",

@@ -3,6 +3,22 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "fig4_workbook_moesm109",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/emriboseq__10.1038+nature14183/nature14183_41586_2015_BFnature14183_MOESM109_ESM.xlsx",
+      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14183/MediaObjects/41586_2015_BFnature14183_MOESM109_ESM.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Quantified Figure 4 gel results. This source does not establish a particular library gel-selection interval or reagent order.",
+      "inspection_scope": "Original workbook Fig4b–d: sheet identities, raw and normalized result tables",
+      "pass_1": {
+        "reviewer": "checkpoint_7820_source_reader",
+        "date": "2026-12-06",
+        "locations": "Original workbook Fig4b–d: sheet identities, raw and normalized result tables",
+        "finding": "Quantified Figure 4 gel results. This source does not establish a particular library gel-selection interval or reagent order."
+      }
+    },
+    {
       "id": "accepted_article",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/emriboseq__10.1038+nature14183/nature14183_PMC4374164.xml.txt",
@@ -107,6 +123,20 @@
   "missing_claims": [],
   "conclusion": "Cappedsource-qualifiedmodelpass,notcompleteindependentreviewormissing-informationacceptance.",
   "bounded_checks": [
+    {
+      "round": "post-7820",
+      "reviewer": "checkpoint_7820_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native DNA sequencing source versus gel figure result workbook",
+      "locations": "Published MOESM109 workbook Fig4b, Fig4c and Fig4d sheet structures and raw/normalized output headers",
+      "findings": "Registered exact publisher source-data workbook as downstream results; no genome-engineering or sampling procedure adopted",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Full original MOESM105 slide visual remains unverified from cached file, and final applicable Methods remain open"
+      ],
+      "verification": "Cached and empty selftests, source schema"
+    },
     {
       "round": "2026-10-28-expansion-round04",
       "reviewer": "expansion_dna_round04",

@@ -66,11 +66,16 @@
       "id": "paired_seq",
       "role": "predecessor",
       "locator": "Zhu et al 2019 Paired-seq doi:10.1038/s41594-019-0323-x",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "audit_7820_linked_originals",
+        "date": "2026-12-06",
+        "locations": "Published PMC7231560 Paired-seq Methods lines 127–130 and PMC7954905 Paired-Tag Methods line 136",
+        "finding": "Verified predecessor use of RT primers carrying matching first-round sample labels. Paired-Tag independently specifies its oligo(dT) plus random-hexamer primer populations and local Maxima RT stock."
+      },
       "pass_2": null,
-      "reason": "Original cites this predecessor for RT; its molecular details not yet independently read.",
+      "reason": "The existing Methods versus Supplementary Table 1 dT-length discrepancy remains visible. Predecessor primers do not assign Paired-Tag oligos.",
       "discovered_from": "paper"
     }
   ],
@@ -189,6 +194,18 @@
       "findings": "Removed the modeled physical split of PA-F and traced both copying steps to the components of one preamplification mix. The Anchor-extension strand still supplies the first template. RNA-derived precursor heterogeneity and downstream indexing occupancy remain unresolved.",
       "deferred": [
         "RNA-derived precursor heterogeneity and downstream indexing occupancy remain unresolved."
+      ]
+    },
+    {
+      "round": "7820",
+      "reviewer": "audit_7820_linked_originals",
+      "date": "2026-12-06",
+      "scope": "Native analytical directly cited library predecessors and historical guide applicability",
+      "documents": 2,
+      "locations": "Published PMC7231560 Paired-seq Methods lines 127–130 and PMC7954905 Paired-Tag Methods line 136",
+      "findings": "Verified predecessor use of RT primers carrying matching first-round sample labels. Paired-Tag independently specifies its oligo(dT) plus random-hexamer primer populations and local Maxima RT stock.",
+      "deferred": [
+        "The existing Methods versus Supplementary Table 1 dT-length discrepancy remains visible. Predecessor primers do not assign Paired-Tag oligos."
       ]
     }
   ]

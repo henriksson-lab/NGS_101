@@ -46,3 +46,7 @@ the listed A/B sequences to one orientation, with B transferred at the cDNA
 5′ end and the complement of A at its 3′ end. This is a representative class.
 The mixture composition and the exact TD202 primer members and footprints
 remain open.
+
+## Cited predecessor scope
+
+The cited Smart-seq2 original (Picelli et al., 2014, “Reverse transcription”, steps 8–10) uses a template-switching first-strand procedure. The SHERRY supplement (“mRNA/DNA hybrid formation”) specifies local changes including removal of the ISPCR tract from the RT primer. The displayed SHERRY handoff is an RNA/DNA hybrid.

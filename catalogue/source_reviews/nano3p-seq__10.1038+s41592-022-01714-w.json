@@ -53,7 +53,8 @@
       "locator": "ONT Direct cDNA Sequencing protocol DCB_9091_v109_revC_04Feb2019, explicitly cited at original Methods line 262",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Historical original ONT protocol revision not in bundle and not independently read."
+      "reason": "Historical original ONT protocol revision not in bundle and not independently read.",
+      "inspection_scope": "Begik et al. published PMC9834059 Methods line 243 and ONT SQK-DCS109 release announcement dated 4 February 2019. Defining Methods identify the exact Rev C barcoding guide and local template-switch modification. ONT release announcement confirms the kit launch date and kit family."
     },
     {
       "id": "ont_sqk_dcs109",
@@ -225,6 +226,18 @@
       ],
       "oligo_scraper": "/tmp/nano3p-checkpoint-oligos.txt found 65 candidate sequences in seven files, five large data workbooks excluded by default. Published custom oligos checked; no proprietary order assigned.",
       "verification": "Six focused checks, build, pairing lint and source schema passed."
+    },
+    {
+      "round": "7820",
+      "reviewer": "audit_7820_linked_originals",
+      "date": "2026-12-06",
+      "scope": "Native analytical directly cited library predecessors and historical guide applicability",
+      "documents": 2,
+      "locations": "Begik et al. published PMC9834059 Methods line 243 and ONT SQK-DCS109 release announcement dated 4 February 2019",
+      "findings": "Defining Methods identify the exact Rev C barcoding guide and local template-switch modification. ONT release announcement confirms the kit launch date and kit family.",
+      "deferred": [
+        "Same-day announcement confirms identity context only. DCB_9091 Rev C instructions and exact supplied adapter contacts remain unavailable."
+      ]
     }
   ],
   "checkpoint_5420_scope": "Selected native cDNA analytical route. Exact explicitly cited DCB_9091_v109_revC_04Feb2019 has not been recovered; later revision or commercial kit identity alone does not close it.",

@@ -3,6 +3,22 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "native_pbmc_fig2_h5ad",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/dab-seq__10.1038+s41467-021-21810-3/s41467-021-21810-3_supp_41467_2021_21810_MOESM4_ESM.zip!/source_data/fig2_pbmcs_ab_geno.h5ad",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7952600.1/41467_2021_21810_MOESM4_ESM.zip",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "The selected member contains downstream antibody-count, amplicon, sample and observation annotations. It does not disclose the selected library guide or acquisition recipe.",
+      "inspection_scope": "Native PBMC Fig. 2 HDF5 group and observation-column metadata; no raw reads",
+      "pass_1": {
+        "reviewer": "checkpoint_7820_source_reader",
+        "date": "2026-12-06",
+        "locations": "Native PBMC Fig. 2 HDF5 group and observation-column metadata; no raw reads",
+        "finding": "The selected member contains downstream antibody-count, amplicon, sample and observation annotations. It does not disclose the selected library guide or acquisition recipe."
+      }
+    },
+    {
       "id": "article",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/dab-seq__10.1038+s41467-021-21810-3/s41467-021-21810-3_PMC7952600.xml.txt",
@@ -68,6 +84,20 @@
     }
   ],
   "bounded_checks": [
+    {
+      "round": "post-7820",
+      "reviewer": "checkpoint_7820_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native PBMC antibody/genotype result file",
+      "locations": "Published MOESM4 source-data ZIP, native PBMC Fig. 2 H5AD member; inspected HDF5 metadata keys only",
+      "findings": "Recorded that the native PBMC member stores output observation categories, processed antibody counts and amplicon measures, without a protocol or raw run mask",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Other ZIP members outside native branch or cap; exact AML panel vendor guide remains open"
+      ],
+      "verification": "Cached and empty selftests, source schema"
+    },
     {
       "round": "post-7180",
       "reviewer": "checkpoint_7180_source_reader",

@@ -4545,3 +4545,14 @@ the cited content. Check whether a suitable viewer exposes the
 original figure, workbook cells, or full Methods. Record the original
 identity, inspected panels or sheets, and applicability to the modeled
 library. Leave derivatives outside the checkout.
+
+### Checkpoint 7820 source priorities
+
+Continue the original-format review for the remaining m6A-seq figure
+and the next three TrAEL-seq workbooks. Use compatible viewers for
+other cached supplements where rendering or document identity still
+blocks review. For published protocols, prioritize directly cited
+procedural originals that may establish a molecular handoff or
+qualify the evidence shown on the schematic. Record the inspected
+sections and keep study-specific details open where the original
+does not establish them.

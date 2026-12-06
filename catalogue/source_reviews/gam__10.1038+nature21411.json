@@ -167,8 +167,16 @@
       "id": "gam_table5",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/gam__10.1038+nature21411/nature21411_supp_NIHMS71147-supplement-Supplementary_Table_5.xlsx",
-      "availability": "available",
-      "relevance": "relevant"
+      "availability": "read",
+      "relevance": "not_relevant",
+      "inspection_scope": "Published Supplementary Table 5, header and SE1-Low1 through SE4-SE6 worksheet names",
+      "reason": "FISH probe-distance validation dataset. The workbook records genomic separation and edge-to-edge distance by experimental replicate. It does not disclose WGA4 library chemistry.",
+      "pass_1": {
+        "reviewer": "checkpoint_7820_sources",
+        "date": "2026-12-06",
+        "locations": "Published Supplementary Table 5, header and SE1-Low1 through SE4-SE6 worksheet names",
+        "finding": "FISH probe-distance validation dataset. The workbook records genomic separation and edge-to-edge distance by experimental replicate. It does not disclose WGA4 library chemistry."
+      }
     }
   ],
   "linked_information": {

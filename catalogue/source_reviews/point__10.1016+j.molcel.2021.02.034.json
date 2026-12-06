@@ -50,7 +50,15 @@
         "date": "2026-12-06",
         "locations": "Published mmc1 Figure S1 A–D and S5A captions, text lines 346–353 and 1303–1305.",
         "finding": "Figure S1D is an analytical size comparison of input and two IP preparations. Figure S5A profiles a different, polyadenylated size-selected POINT-nano preparation. Neither supplies a sequencing acceptance threshold for the selected POINT-seq route."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "checkpoint_7820_sources",
+          "date": "2026-12-06",
+          "locations": "Published mmc1 PDF page 4, Supplemental Figure S2 A–D and caption, visually inspected",
+          "finding": "Replicate views compare gene-oriented signals for POINT-5 and POINT-seq. Plus/minus signal tracks and annotated transcription or cleavage coordinates are downstream plots, leaving acquisition and E7760S geometry unresolved."
+        }
+      ]
     },
     {
       "id": "available_original_5",

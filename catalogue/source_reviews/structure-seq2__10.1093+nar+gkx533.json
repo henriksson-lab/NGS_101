@@ -88,7 +88,8 @@
       "relevance": "relevant",
       "locator": "https://doi.org/10.1016/j.ab.2013.01.008",
       "discovered_from": "paper",
-      "reason": "Reference 10 identifies the hairpin-ligation design antecedent. The exact full original methods could not be inspected; only the publisher and indexed PubMed abstract were accessible."
+      "reason": "Reference 10 identifies the hairpin-ligation design antecedent. The exact full original methods could not be inspected; only the publisher and indexed PubMed abstract were accessible.",
+      "inspection_scope": "Kwok et al. 2013 publisher abstract, DOI 10.1016/j.ab.2013.01.008. Verified the actual predecessor identifies hairpin hybridization to a single-stranded DNA acceptor and T4 ligase-mediated joining."
     }
   ],
   "linked_information": {
@@ -191,6 +192,18 @@
         "Kwok full Methods and two named earlier Structure-seq originals remain pending for exact scoped review. Abstract evidence does not establish order sequences or inherited conditions."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7820",
+      "reviewer": "audit_7820_linked_originals",
+      "date": "2026-12-06",
+      "scope": "Native analytical directly cited library predecessors and historical guide applicability",
+      "documents": 1,
+      "locations": "Kwok et al. 2013 publisher abstract, DOI 10.1016/j.ab.2013.01.008",
+      "findings": "Verified the actual predecessor identifies hairpin hybridization to a single-stranded DNA acceptor and T4 ligase-mediated joining.",
+      "deferred": [
+        "Publisher methods remain gated. Exact predecessor stock, preparation and application boundaries are not inferred from the abstract."
+      ]
     }
   ]
 }

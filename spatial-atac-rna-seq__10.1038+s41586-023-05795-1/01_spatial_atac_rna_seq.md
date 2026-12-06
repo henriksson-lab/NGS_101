@@ -93,3 +93,7 @@ workflow now shows dye addition separately and carries the original
 KAPA mix and primers into continued amplification. Complete primer
 geometry and the distribution of retained molecular classes remain open.
 [Defining paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC10076218/)
+
+## Cited predecessor scope
+
+The cited DBiT-seq original (Liu et al., 2020, “DBiT-seq workflow”) verifies the sequential orthogonal A/B barcoding design. The selected spatial ATAC–RNA source establishes its own universal linker and the chromatin and RNA-derived populations that acquire the spatial tags.

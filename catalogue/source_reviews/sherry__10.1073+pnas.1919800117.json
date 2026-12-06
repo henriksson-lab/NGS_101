@@ -74,11 +74,16 @@
       "id": "smartseq2",
       "role": "predecessor",
       "locator": "Smart-seq2 reverse-transcription protocol cited in SI",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "audit_7820_linked_originals",
+        "date": "2026-12-06",
+        "locations": "SHERRY published SI mRNA/DNA hybrid formation and Picelli et al. 2014 Smart-seq2 Nature Protocols Reverse transcription steps 8–10",
+        "finding": "Verified that the Smart-seq2 protocol uses a template-switching first-strand procedure. SHERRY explicitly removes the ISPCR tract from the RT primer and modifies first-strand preparation; the selected native output is the RNA/DNA hybrid."
+      },
       "pass_2": null,
-      "reason": "SI says mRNA/cDNA hybrid generation adapts Smart-seq2 and removes ISPCR from RT primer; prior original not read for remaining inherited steps.",
+      "reason": "Smart-seq2 template-switched cDNA and its downstream preamplification cannot stand in for the selected SHERRY hybrid.",
       "discovered_from": "supplement"
     }
   ],
@@ -175,6 +180,18 @@
         "Exact TD202 members and binding footprints. Review applicability of the named Vazyme kit guide to the 200-ng branch."
       ],
       "verification": "Three oligo checks, page build, pairing lint and diff check passed."
+    },
+    {
+      "round": "7820",
+      "reviewer": "audit_7820_linked_originals",
+      "date": "2026-12-06",
+      "scope": "Native analytical directly cited library predecessors and historical guide applicability",
+      "documents": 2,
+      "locations": "SHERRY published SI mRNA/DNA hybrid formation and Picelli et al. 2014 Smart-seq2 Nature Protocols Reverse transcription steps 8–10",
+      "findings": "Verified that the Smart-seq2 protocol uses a template-switching first-strand procedure. SHERRY explicitly removes the ISPCR tract from the RT primer and modifies first-strand preparation; the selected native output is the RNA/DNA hybrid.",
+      "deferred": [
+        "Smart-seq2 template-switched cDNA and its downstream preamplification cannot stand in for the selected SHERRY hybrid."
+      ]
     }
   ]
 }

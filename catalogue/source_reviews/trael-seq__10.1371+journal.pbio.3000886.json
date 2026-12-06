@@ -297,13 +297,13 @@
       "id": "source_14",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/trael-seq__10.1371+journal.pbio.3000886/journal.pbio.3000886_supp_pbio.3000886.s013.xlsb",
-      "availability": "unavailable",
-      "relevance": "relevant",
+      "availability": "read",
+      "relevance": "not_relevant",
       "pass_1": {
-        "reviewer": "trael_first_pass",
-        "date": "2026-10-16",
-        "locations": "Original final JATS supplementary-material S4 Data entry, lines 383–389; local pbio.3000886.s013.xlsb ZIP container inspected for workbook.bin and worksheet .bin members; attempted LibreOffice headless conversion of S1 Data",
-        "finding": "Original XLSB worksheet values could not be decoded. JATS labels the file underlying numerical data, but that label is not a substitute for original inspection; retain relevant/unavailable pending a working XLSB reader."
+        "reviewer": "bounded-source-review-7820",
+        "date": "2026-12-06",
+        "locations": "s013 worksheet S3F, column headers, and JATS S4 Data caption",
+        "finding": "The workbook records genomic probe intervals and two hESC sample columns for Figure S3F."
       },
       "pass_2": {
         "reviewer": "fisseq_ribo_recovery",
@@ -311,19 +311,19 @@
         "locations": "Final original JATS S4 Data caption lines 383–389; local original XLSB ZIP member inventory (12 entries, 1 sheet binaries)",
         "finding": "Original workbook is a valid XLSB container, but worksheet cell contents could not be decoded with the available standard-library tools. Caption calls it underlying numerical data; content not inspected, so relevance and absence of oligos cannot be settled. Retain unavailable."
       },
-      "reason": "Original XLSB file is on disk, but its worksheet cells could not be inspected in this environment: standard-library doctext has no XLSB decoder, LibreOffice headless conversion failed, and no XLSB reader is installed. JATS labels it underlying numerical data; contents remain unverified."
+      "reason": "Inspected the original XLSB sheet and headers via a temporary XLSX conversion."
     },
     {
       "id": "source_15",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/trael-seq__10.1371+journal.pbio.3000886/journal.pbio.3000886_supp_pbio.3000886.s014.xlsb",
-      "availability": "unavailable",
-      "relevance": "relevant",
+      "availability": "read",
+      "relevance": "not_relevant",
       "pass_1": {
-        "reviewer": "trael_first_pass",
-        "date": "2026-10-16",
-        "locations": "Original final JATS supplementary-material S5 Data entry, lines 391–397; local pbio.3000886.s014.xlsb ZIP container inspected for workbook.bin and worksheet .bin members; attempted LibreOffice headless conversion of S1 Data",
-        "finding": "Original XLSB worksheet values could not be decoded. JATS labels the file underlying numerical data, but that label is not a substitute for original inspection; retain relevant/unavailable pending a working XLSB reader."
+        "reviewer": "bounded-source-review-7820",
+        "date": "2026-12-06",
+        "locations": "s014 worksheet S3G, column headers, and JATS S5 Data caption",
+        "finding": "The workbook records genomic probe intervals, hESC sample columns and paired-sample averages for Figure S3G."
       },
       "pass_2": {
         "reviewer": "fisseq_ribo_recovery",
@@ -331,19 +331,19 @@
         "locations": "Final original JATS S5 Data caption lines 391–397; local original XLSB ZIP member inventory (12 entries, 1 sheet binaries)",
         "finding": "Original workbook is a valid XLSB container, but worksheet cell contents could not be decoded with the available standard-library tools. Caption calls it underlying numerical data; content not inspected, so relevance and absence of oligos cannot be settled. Retain unavailable."
       },
-      "reason": "Original XLSB file is on disk, but its worksheet cells could not be inspected in this environment: standard-library doctext has no XLSB decoder, LibreOffice headless conversion failed, and no XLSB reader is installed. JATS labels it underlying numerical data; contents remain unverified."
+      "reason": "Inspected the original XLSB sheet and headers via a temporary XLSX conversion."
     },
     {
       "id": "source_16",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/trael-seq__10.1371+journal.pbio.3000886/journal.pbio.3000886_supp_pbio.3000886.s015.xlsb",
-      "availability": "unavailable",
-      "relevance": "relevant",
+      "availability": "read",
+      "relevance": "not_relevant",
       "pass_1": {
-        "reviewer": "trael_first_pass",
-        "date": "2026-10-16",
-        "locations": "Original final JATS supplementary-material S6 Data entry, lines 399–405; local pbio.3000886.s015.xlsb ZIP container inspected for workbook.bin and worksheet .bin members; attempted LibreOffice headless conversion of S1 Data",
-        "finding": "Original XLSB worksheet values could not be decoded. JATS labels the file underlying numerical data, but that label is not a substitute for original inspection; retain relevant/unavailable pending a working XLSB reader."
+        "reviewer": "bounded-source-review-7820",
+        "date": "2026-12-06",
+        "locations": "s015 worksheet S3H, column headers, and JATS S6 Data caption",
+        "finding": "The workbook records genomic probe intervals and derived hESC/independent GLOE-seq comparator columns for Figure S3H."
       },
       "pass_2": {
         "reviewer": "fisseq_ribo_recovery",
@@ -351,7 +351,7 @@
         "locations": "Final original JATS S6 Data caption lines 399–405; local original XLSB ZIP member inventory (13 entries, 1 sheet binaries)",
         "finding": "Original workbook is a valid XLSB container, but worksheet cell contents could not be decoded with the available standard-library tools. Caption calls it underlying numerical data; content not inspected, so relevance and absence of oligos cannot be settled. Retain unavailable."
       },
-      "reason": "Original XLSB file is on disk, but its worksheet cells could not be inspected in this environment: standard-library doctext has no XLSB decoder, LibreOffice headless conversion failed, and no XLSB reader is installed. JATS labels it underlying numerical data; contents remain unverified."
+      "reason": "Inspected the original XLSB sheet and headers via a temporary XLSX conversion."
     },
     {
       "id": "source_17",

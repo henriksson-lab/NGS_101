@@ -147,6 +147,12 @@
         "date": "2026-12-06",
         "locations": "Cover, revision footer, kit contents and preparation pp. 4–6",
         "finding": "Set 1 describes the 3-prime adapter, RT oligo and subsequent 5-prime adapter order and their separate roles. The 2015 article only names the kit family, so neither the specific set nor its exact oligo assignments can be promoted."
+      },
+      "pass_2": {
+        "reviewer": "checkpoint_7820_sources",
+        "date": "2026-12-06",
+        "locations": "NEB E7300S/L Set 1 instruction manual cover and Index 1–12 table, plus ARM defining JATS Methods line 105",
+        "finding": "Each named Set 1 index is a vendor example. The selected cleaned yeast RNA branch identifies only the NEBNext Small RNA Illumina kit family. No index or exact variant can be assigned from this comparison."
       }
     }
   ],

@@ -190,7 +190,8 @@
         "date": "2026-10-16",
         "locations": "Original 2017 Seq-Well Master Protocol NextSeq URL in sequencing section; independent direct web open of official 15057456-01 PDF failed; official Illumina 2020 15057456 v03 revision history (web search indexed) confirms October 2015 v01; search of exact filename produced no official original PDF",
         "finding": "Exact 2015 NextSeq guide remains unavailable. A later official guide confirms v01 existed and concerns cartridge custom-primer loading, but cannot establish version-specific original instructions or primer sequences."
-      }
+      },
+      "inspection_scope": "2017 Seq-Well Master Protocol custom Read 1 primer section, printed p. 25. Rechecked the original literal v01 URL on the Illumina host. It still fails to open. The 2020 v03 remains separately documented."
     },
     {
       "id": "nextera_xt_rev_e",
@@ -420,6 +421,18 @@
         "Exact cited 15057456-01 NextSeq original and actual selected N70X member remain open."
       ],
       "verification": "Source review schema; Seq-Well 9 checks and page build passed."
+    },
+    {
+      "round": "7820",
+      "reviewer": "audit_7820_linked_originals",
+      "date": "2026-12-06",
+      "scope": "Native analytical directly cited library predecessors and historical guide applicability",
+      "documents": 1,
+      "locations": "2017 Seq-Well Master Protocol custom Read 1 primer section, printed p. 25",
+      "findings": "Rechecked the original literal v01 URL on the Illumina host. It still fails to open. The 2020 v03 remains separately documented.",
+      "deferred": [
+        "Exact October 2015 manufacturer instructions remain inaccessible. The source-owned Seq-Well custom read declaration stays intact."
+      ]
     }
   ],
   "identity_note_2026-10-17": "Bounded-check deferred item 'Nature Protocol Exchange Seq-Well Protocol (Gierahn et al. 2016)' is now identified as doi:10.1038/protex.2017.006a (row protocol_exchange, identity_pass_1). Its chemistry content still needs two reading passes; a second identity reader is also welcome but the publisher erratum is direct evidence."

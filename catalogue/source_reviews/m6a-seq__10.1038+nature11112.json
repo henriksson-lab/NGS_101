@@ -112,10 +112,15 @@
       "id": "moesm80",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6a-seq__10.1038+nature11112/nature11112_41586_2012_BFnature11112_MOESM80_ESM.ppt",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original PowerPoint binary exists locally. catppt and UTF-16 strings expose only the presentation template, not embedded slide image content; LibreOffice headless conversion produced no output in this sandbox. Visual source review remains pending, so this item is unreadable for the two-pass gate despite being downloaded.",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Rendered and inspected the original publisher PowerPoint slide.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7820",
+        "date": "2026-12-06",
+        "locations": "MOESM80 single slide, printed DOI, PDE3A and EGFR panels",
+        "finding": "The panels plot IP and input read profiles in untreated and IFN-γ conditions. The slide reports downstream results."
+      },
       "pass_2": null
     },
     {

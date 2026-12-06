@@ -3,6 +3,22 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "native_untreated_table5",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/nick-seq__10.1093+nar+gkaa473/nar_gkaa473_supp_gkaa473_supplemental_files.zip!/Cao et al Supplementary Table 5 2020 4-16.xlsx",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7337925.1/gkaa473_supplemental_files.zip",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "The selected sheet contains calculated genomic-site and coverage fields. Its existence does not establish the control library branching or reaction recipe.",
+      "inspection_scope": "Table 5 first sheet, untreated control section title and result-column headers",
+      "pass_1": {
+        "reviewer": "checkpoint_7820_source_reader",
+        "date": "2026-12-06",
+        "locations": "Table 5 first sheet, untreated control section title and result-column headers",
+        "finding": "The selected sheet contains calculated genomic-site and coverage fields. Its existence does not establish the control library branching or reaction recipe."
+      }
+    },
+    {
       "id": "article",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/nick-seq__10.1093+nar+gkaa473/nar_gkaa473_PMC7337925.xml.txt",
@@ -82,6 +98,20 @@
   "missing_claims": [],
   "conclusion": "Source-qualified public partial schematic ready after bounded source-provenance and presentation fixes; exact unknown components and version limits retained. No complete chemistry or source-absence claim.",
   "bounded_checks": [
+    {
+      "round": "post-7820",
+      "reviewer": "checkpoint_7820_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native untreated-control source-data sheet classification",
+      "locations": "Published supplement ZIP member Table 5, untreated-control tab and coverage column headings",
+      "findings": "Registered the exact native control result sheet and scoped conclusion to counted site/coverage results, without transferring any derived sites to the library graph",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Other ZIP contents and selected native library kit interpretation remain open"
+      ],
+      "verification": "Cached and empty selftests, source schema"
+    },
     {
       "round": "2026-12-03-publication-gate",
       "reviewer": "curation",

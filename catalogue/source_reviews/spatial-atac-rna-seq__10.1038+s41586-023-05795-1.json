@@ -93,10 +93,16 @@
       "id": "dbit_predecessor",
       "role": "predecessor",
       "locator": "https://doi.org/10.1016/j.cell.2020.10.026",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Nature original describes deterministic two-axis cobarcoding inherited from DBiT-seq; predecessor chemistry remains to be checked for exact branch ancestry.",
-      "discovered_from": "original"
+      "reason": "The predecessor establishes design ancestry, with no inheritance of physical stock or library route.",
+      "discovered_from": "original",
+      "pass_1": {
+        "reviewer": "audit_7820_linked_originals",
+        "date": "2026-12-06",
+        "locations": "Published PMC7736559 DBiT-seq workflow and published PMC10076218 Spatial ATAC–RNA-seq overview",
+        "finding": "Verified shared sequential orthogonal A/B tissue barcoding. Spatial ATAC–RNA-seq places a universal linker on the ATAC and RNA-derived populations with its own local reagents."
+      }
     },
     {
       "id": "s41596_025_01145_9_41596_2025_1145_moesm1_esm_pdf_txt",
@@ -372,6 +378,18 @@
       "findings": "Computed the PCR Primer 1 contact on the free Primer 2 daughter. The bead-original material is carried separately into later on-bead PCR until the physical removal. Full paired-cycle state and native indexed library geometry remain unresolved.",
       "deferred": [
         "Full paired-cycle state and native indexed library geometry remain unresolved."
+      ]
+    },
+    {
+      "round": "7820",
+      "reviewer": "audit_7820_linked_originals",
+      "date": "2026-12-06",
+      "scope": "Native analytical directly cited library predecessors and historical guide applicability",
+      "documents": 2,
+      "locations": "Published PMC7736559 DBiT-seq workflow and published PMC10076218 Spatial ATAC–RNA-seq overview",
+      "findings": "Verified shared sequential orthogonal A/B tissue barcoding. Spatial ATAC–RNA-seq places a universal linker on the ATAC and RNA-derived populations with its own local reagents.",
+      "deferred": [
+        "The predecessor establishes design ancestry, with no inheritance of physical stock or library route."
       ]
     }
   ],
