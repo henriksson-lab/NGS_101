@@ -182,6 +182,10 @@ def protocol_graph():
     aliquots=[g.product("pcr"+str(i)+"_aliquot","Actual 25µl reaction aliquot"+str(i)+" from the same 200µl setup",K.MOLECULAR,state=purified.state) for i in range(1,PCR_COUNT+1)]
     g.react("divide_pcr_mix","Divide the source 200µl setup into8x25µl reactions",S.SPLIT,[(mix,R.TEMPLATE)],aliquots)
     pcr_state=duplex("INFERRED linear chimeric amplicon class", "anchor primer boundary A", "captured fragments across the circle", "anchor primer boundary B")
+    pcr_program = g.input(
+        "tla_pcr_program", "Supplementary TLA PCR program: 34 cycles, then final extension",
+        K.CONDITION, source="de Vree et al., Supplementary Protocol, TLA PCR protocol")
+    g.declare_reviewed_scope(("tla_pcr_program",), "de Vree et al., Supplementary Protocol, TLA PCR protocol")
     products=[]
     for i,aliquot in enumerate(aliquots,1):
         key="pcr"+str(i)
@@ -196,7 +200,7 @@ def protocol_graph():
         g.react(key+"_components","Inventory view of the same 25µl aliquot; no physical fractionation or fresh additions",S.GENERIC,[(aliquot,R.TEMPLATE)],[template,f,r,enzyme,nt,buffer],changes_molecule=False)
         product=g.product(key+"_product","INFERRED TLA PCR product class from actual aliquot"+str(i),K.MOLECULAR,state=pcr_state)
         g.react(key+"_reaction","INFERRED amplicon boundaries — actual inverse-PCR aliquot"+str(i),S.PCR,
-            [(template,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST),(nt,R.STRUCTURAL),(buffer,R.CONDITION)],[product],
+            [(template,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST),(nt,R.STRUCTURAL),(buffer,R.CONDITION),(pcr_program,R.CONDITION)],[product],
             geometry=PCRGeometry.unavailable(template.state,reason="Generic source preparation: no study-specific Table2 pair or target map selected. Exact primer sites and amplicon boundaries are unassigned; source primers have no dangling NGS adapters."))
         products.append(product)
     pooled=g.product("amplified","Actual pooled population of the eight source TLA PCR aliquots",K.MOLECULAR,state=pcr_state)

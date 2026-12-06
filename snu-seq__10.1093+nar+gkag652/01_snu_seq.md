@@ -109,3 +109,9 @@ Ion-specific step. Both branches retain the degradation products in the
 reaction through second-strand synthesis until the bead workup. Exact
 reagent composition and recovery of those products remain unassigned.
 [Ion guide, RNA Removal steps 5–7](https://www.lexogen.com/wp-content/uploads/2018/06/012UG036V0130_QuantSeq-IonTorrent.pdf)
+
+Supplementary Methods pp. 19–20 report quality and quantity assessment
+of labelled RNA before the QuantSeq preparation and library quality
+assessment before sequencing. The graph separates both analytical
+allocations from the retained material. Platform assignment and any
+aliquot relationships between the two runs remain unassigned.

@@ -103,9 +103,29 @@ def protocol_graph():
  pool=g.input('pool_context','other independentlyprepared normalizedss libraries; equalvolumes/sample indices retained',M.MOLECULAR,state=native('other source-normalized libraries; members unassigned',indexed=True,single=True))
  pooled=g.product('pooled','equal-volume normalizedlibrary pool',M.MOLECULAR,state=transferred.state)
  g.react('pool','Pool equalvolumes of normalizedlibraries',K.POOL,((transferred,I.TEMPLATE),(pool,I.TEMPLATE)),(pooled,),changes_molecule=False)
- ht1=g.input('ht1','HT1 dilution and sourceheatdenaturation beforeMiSeq loading',M.CONDITION)
- library=g.product('library','normalized pooledsingle-stranded library forMiSeq',M.LIBRARY,state=pooled.state)
- g.react('prepare_loading','Dilute pooledlibraries inHT1; sourceheatdenaturation beforeloading',K.THERMAL_TREATMENT,((pooled,I.TEMPLATE),(ht1,I.CONDITION)),(library,),changes_molecule=False)
+ loading_source = "Illumina VeriSeq PGS Library Prep 15052877 v05, Pool Libraries, procedure 4–11"
+ aliquot = g.product('loading_aliquot', 'Selected undiluted library-pool contribution',
+                     M.MOLECULAR, state=pooled.state)
+ remainder = g.product('undiluted_pool_stock', 'Undiluted library-pool remainder',
+                       M.MOLECULAR, state=pooled.state)
+ g.react('select_pool_aliquot', 'Transfer the selected pool volume to a PCR tube', K.SPLIT,
+         ((pooled, I.TEMPLATE),), (aliquot, remainder), changes_molecule=False, source=loading_source)
+ g.mark_terminal(Terminal(remainder.id, Disposition.STORED, 'Guide permits undiluted stock storage for a repeat run.'))
+ ht1 = g.input('ht1', 'HT1 for the initial pool dilution', M.CONDITION, source=loading_source)
+ diluted = g.product('diluted_pool', 'Freshly diluted normalized pool', M.MOLECULAR, state=pooled.state)
+ g.react('dilute_pool', 'Dilute the selected pool contribution in HT1', K.GENERIC,
+         ((aliquot, I.TEMPLATE), (ht1, I.CONDITION)), (diluted,), changes_molecule=False, source=loading_source)
+ denature = g.input('denature_program', 'Guide DENATURE thermal program', M.CONDITION, source=loading_source)
+ denatured = g.product('denatured_pool', 'Heat-treated normalized pool', M.MOLECULAR, state=pooled.state)
+ g.react('prepare_loading', 'Heat treat the diluted pool immediately before loading', K.THERMAL_TREATMENT,
+         ((diluted, I.TEMPLATE), (denature, I.CONDITION)), (denatured,), changes_molecule=False, source=loading_source)
+ chilled = g.input('chilled_ht1', 'Chilled HT1 for the immediate final dilution', M.CONDITION, source=loading_source)
+ library = g.product('library', 'Fresh normalized single-stranded pool for MiSeq',
+                     M.LIBRARY, state=pooled.state)
+ g.react('finish_loading', 'Dilute the heat-treated pool in chilled HT1 for MiSeq', K.GENERIC,
+         ((denatured, I.TEMPLATE), (chilled, I.CONDITION)), (library,), changes_molecule=False, source=loading_source)
+ g.declare_reviewed_scope(('select_pool_aliquot', 'dilute_pool', denature.id, chilled.id, 'finish_loading'),
+                          loading_source)
  g.sequence(library,SequencingPlan(limitation=SOURCE_LIMITATION))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()

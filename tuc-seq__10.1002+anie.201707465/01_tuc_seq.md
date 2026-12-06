@@ -73,3 +73,7 @@ No missing-information claim is accepted. The original main article (Experimenta
 ## Primer-derived eGFP amplicon
 
 The amplicon method and Supporting Table 4 place the published eGFP primer cores at the ends of the PCR product. The workflow shows one representative strand with the forward core and the copied reverse core. The insert sequence, primer landing positions on original cDNA, and barcode overhangs remain open. The actual first-strand cDNA is the declared PCR substrate.
+
+## Outsourced amplicon library handoff
+
+The defining Supporting Information’s HEK293 amplicon sequencing section places the amplicon pool before outsourced preparation and Illumina sequencing at GATC Biotech. The checked section leaves the provider’s kit, adapters, and end processing unassigned. The diagram distinguishes the pool handed to the provider from the library entering acquisition.

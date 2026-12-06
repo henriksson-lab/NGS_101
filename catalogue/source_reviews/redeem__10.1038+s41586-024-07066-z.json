@@ -415,6 +415,20 @@
       ],
       "oligo_scraper": "/tmp/redeem-checkpoint-oligos.txt found 232 candidates in eight files, duplicate exports skipped.",
       "verification": "Four focused tests, protocol build, pairing lint, source guard and source review schema pass."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4180",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "GEM partition and physical transfer",
+      "locations": "Published Weng Supplementary Methods lines 433–440, supplementary ReDeeM protocol step 18, and 10x CG000338 Rev A §2.4",
+      "findings": "Divide chip partitioning, conditional transfer of intact GEMs to chilled strip, and barcoding. Preserve empty or ambiguous occupancy as an unresolved result of partitioning.",
+      "deferred": [
+        "Rev B procedure comparison and experiment-specific guide revision",
+        "Native barcoding products and ends"
+      ],
+      "verification": "Four local checks, public build and pairing"
     }
   ]
 }

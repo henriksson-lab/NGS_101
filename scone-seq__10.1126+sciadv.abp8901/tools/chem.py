@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from chemdraw import Construct, MolecularState, Scene, Segment, feature, revcomp
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind,
                             Terminal)
 from protocol_model import chain, molecule, role
@@ -380,13 +380,30 @@ def protocol_graph():
             source=METHODS + " line 229")
     g.discard(sup2, "removed with the bead supernatant")
 
-    scdash = g.input("scdash", "scDASH reagents (refs 33, 58; not inspected)", MaterialKind.CONDITION)
-    depleted = g.product("depleted_library", "library depleted of abundant ribosomal and mitochondrial sequences",
-                         MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)
-    g.react("scdash_deplete", "scDASH depletion of rRNA and mitochondrial sequences; optional double size selection",
-            StepKind.MAGIC, ((pooled, InputRole.TEMPLATE), (scdash, InputRole.CONDITION)), (depleted,),
+    scdash = g.input("scdash", "Cited scDASH depletion reagents; study panel unassigned",
+                     MaterialKind.CONDITION)
+    digest = g.product("scdash_digest", "Treated pooled library with cut and intact classes",
+                       MaterialKind.MOLECULAR, state=pooled.state, inferred=True)
+    g.react("scdash_deplete", "scDASH depletion treatment of the indexed library pool",
+            StepKind.MAGIC, ((pooled, InputRole.TEMPLATE), (scdash, InputRole.CONDITION)), (digest,),
             source=METHODS + " line 229",
-            reason="The scDASH predecessor method is cited, not described; its reagents and the fate of removed molecules are not modelled.")
+            reason="The original scDASH workflow describes cut and intact library classes. "
+                   "The scONE-seq guide panel, cuts and selected post-treatment amplification remain unassigned.")
+    recovery_source = "Loi et al. PeerJ 2021 e10717, Methods, In vitro Cas9 digestion"
+    recovery = g.input("scdash_recovery_beads", "Reference scDASH post-treatment AMPure XP",
+                       MaterialKind.SELECTION, source=recovery_source, inferred=True)
+    depleted = g.product("depleted_library", "Recovered library after depletion treatment",
+                         MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)
+    nonretained = g.product("scdash_workup_fraction", "Non-retained scDASH workup fraction",
+                            MaterialKind.WASTE, inferred=True)
+    g.react("scdash_recover", "INFERRED inherited scDASH recovery after depletion",
+            StepKind.CLEANUP, ((digest, InputRole.TEMPLATE), (recovery, InputRole.SELECTION)),
+            (depleted, nonretained), changes_molecule=False, source=recovery_source)
+    g.discard(nonretained, "Non-retained cleanup fraction; molecular composition remains unassigned.")
+    g.declare_reviewed_scope((recovery.id, "scdash_recover"), recovery_source)
+    g.annotate(Highlight("scdash_recover", "Optional post-depletion size selection",
+                         "The defining Methods state that double size selection can follow depletion. "
+                         "The optional size-selection variant and its retained fractions are unassigned."))
     g.sequence(depleted, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS), limitation=SEQUENCING_ENDING))

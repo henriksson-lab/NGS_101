@@ -145,11 +145,22 @@ def protocol_graph():
     g.mark_terminal(Terminal(originals.id,Disposition.UNRESOLVED,'PCRcopies do not establish disposal ofbiotin-tethered originals orblocked/ribose strands; physical recovery unassigned.'))
     amplified=wash(g,'pcr_cleanup',amplified,'Originalstep81→59–60:AgencourtXPpurification; source no barcode-ambiguity rejection')
     circle=g.product('native_circle','reportedBGIcircle; native strand/closure geometry unassigned',MaterialKind.MOLECULAR,state=native_readout_state('BGIcircle'))
-    g.react('circle','Reported circularization—nativeassembly boundary',StepKind.MAGIC,((amplified,InputRole.TEMPLATE),),(circle,),reason='Source reports circularization/DNB and citesDrmanac2010. Native circle precursor strand selection/closure sequence is outside current3-original source scope; no completed readout is used as a circle template.')
+    g.react('circle','Reported circularization—nativeassembly boundary',StepKind.MAGIC,((amplified,InputRole.TEMPLATE),),(circle,),reason='Source reports circularization/DNB and citesDrmanac2010. Drmanac et al. establish replication from circles and patterned-array loading. The stLFR strand-selection and closure geometry remain unresolved; no completed readout is used as a circle template.')
     priming=g.input('dnb_primers','nativeDNB priming reagents; selectedbranch-compatible species unassigned',MaterialKind.OLIGO)
     dnb_enzyme=g.input('dnb_enzyme','reportedDNB amplification enzyme; identity unassigned',MaterialKind.CATALYST)
-    library=g.product('library','reportedDNB sequencing material; physicalassembly unassigned',MaterialKind.LIBRARY,state=native_readout_state('DNA nanoball/repeated-copy population'))
-    g.react('dnb','Amplify reportedcircle intoDNB material',StepKind.EXTENSION,((circle,InputRole.TEMPLATE),(priming,InputRole.STRUCTURAL),(dnb_enzyme,InputRole.CATALYST)),(library,))
+    dnb_source = "Wang et al. (2019), Results, stLFR library process; Drmanac et al. (2010), p. 80"
+    dnbs = g.product('dnbs', 'Solution-phase DNA nanoballs', MaterialKind.MOLECULAR,
+                     state=native_readout_state('DNA nanoball/repeated-copy population'))
+    g.react('dnb', 'Generate DNA nanoballs by rolling-circle replication', StepKind.EXTENSION,
+            ((circle, InputRole.TEMPLATE), (priming, InputRole.STRUCTURAL), (dnb_enzyme, InputRole.CATALYST)),
+            (dnbs,), source=dnb_source)
+    array = g.input('patterned_array', 'BGISEQ-500 patterned nanoarray', MaterialKind.MOLECULAR, source=dnb_source)
+    library = g.product('library', 'DNA nanoballs loaded on the reported patterned nanoarray',
+                        MaterialKind.LIBRARY, state=dnbs.state)
+    g.react('load_array', 'Load the DNA nanoballs onto the patterned nanoarray', StepKind.BINDING,
+            ((dnbs, InputRole.TEMPLATE), (array, InputRole.STRUCTURAL)),
+            (library,), source=dnb_source)
+    g.declare_reviewed_scope((array.id, 'load_array'), dnb_source)
     g.sequence(library,SequencingPlan(acquisition='unspecified',limitation=SOURCE_LIMITATION))
     g.declare_reviewed_scope(REVIEWED, SOURCE)
     g.declare_reviewed_scope((

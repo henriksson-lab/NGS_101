@@ -93,3 +93,12 @@ after the matched RNA library has been prepared.
 [scTEM-seq](https://pmc.ncbi.nlm.nih.gov/articles/PMC8986802/) ·
 [scM&T-seq](https://pmc.ncbi.nlm.nih.gov/articles/PMC4770512/) ·
 [Guo et al.](https://doi.org/10.1038/nature13544)
+
+The published scTEM-seq Library preparation section delegates the matched
+RNA library to earlier methods. Angermueller et al. identify Nextera XT
+in the scM&T-seq Online Methods (PMC4770512 JATS line 88).
+Illumina 15031942 v07, *Tagment Genomic DNA*, separates adapter tagging
+from neutralization before library amplification. The graph shows these
+steps and the subsequent index PCR and cleanup as a conditional reference
+for matched cDNA. The study’s ordered indexes, tag occupancy, and cleanup
+formulation remain unresolved.

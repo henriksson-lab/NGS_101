@@ -65,3 +65,10 @@ pre-amplification. It preserves the matched cDNA and ATAC DNA population
 through the retained fractions. Native RNA partition and exact recovery
 remain open. The separate ReDeeM protocol cites Rev B for this step, so
 the schematic attributes this workup specifically to the Rev A route.
+
+The published Supplementary Methods refer GEM generation to CG000338
+Rev A, while the supplementary ReDeeM protocol step 18 cites Rev B.
+Rev A §2.4 places recovery of intact GEMs from the chip wells into a
+chilled tube strip before incubation. The diagram shows partitioning
+and this reference transfer separately. Native barcoding geometry and
+the experiment-specific guide revision remain unresolved.

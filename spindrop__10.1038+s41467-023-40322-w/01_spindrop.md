@@ -38,9 +38,9 @@ by the RT solution. Published Methods line293 gives the selected 50 °C,2 h
 RT followed by70 °C,15 min and the 61/8/8/14 acquisition, now carried by the
 graph read plan. The Maxima H− and PEG options remain separate alternatives.
 
-The whole downstream inDrop preparation ends at one explicit source-qualified
-boundary: recovery, second strand, IVT, later transformations, adapters and
-PCR are not yet mapped for the v3 implementation. A shared default no longer
+After the conditional droplet recovery, a source-qualified boundary covers
+second-strand synthesis, IVT, later transformations, adapters, and PCR in
+the v3 implementation. A shared default no longer
 adds a terminal PCR beyond that boundary. The local cell/UMI/index roles retain
 unassigned sequence lengths; eight acquired index cycles do not establish
 eight-base index regions. This is an implementation/source-review limit, not
@@ -57,3 +57,9 @@ barcode primer still bound to the microgel, then shows the separate UV
 release before heat treatment and RT-mix injection. Exact primer
 architecture and the inherited post-RT preparation remain open.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10409775/)
+
+The published spinDrop picoinjection methods delegate library preparation
+after RT to inDrop. Zilionis et al. (2017), Introduction and droplet
+breaking, describe pooling the still separately barcoded cDNA by breaking
+droplets. The graph shows this as a conditional recovery step before
+the remaining v3 construction boundary.

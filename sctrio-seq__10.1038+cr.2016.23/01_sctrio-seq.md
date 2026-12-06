@@ -108,3 +108,9 @@ desulfonated DNA on the column, and the recovered eluate that feeds the
 first PCR. The carrier is an independent supply within this workup.
 
 The methylome branch uses the cited scRRBS Klenow reaction with dATP, dGTP and dCTP as nucleotide substrates. The four primer orders printed in the scTrio-seq methods belong to the two-locus library QC assay. The graph assigns them to the analytical aliquot and keeps the retained sequencing stock separate. [Guo et al., Single-cell RRBS](https://pmc.ncbi.nlm.nih.gov/articles/PMC3847781/) and [Hou et al., Sample quality control](https://pmc.ncbi.nlm.nih.gov/articles/PMC4783472/).
+
+The NEB E7370 v4.0 manual, §1.1 and the End Prep Enzyme Mix description,
+specifies 5′ phosphorylation and opposite 3′ dA overhangs on repaired DNA.
+The graph shows those ends as a conditional vendor intermediate. The
+manual follows the study's publication, so it leaves the exact historical
+adapter option, cleanup route, and primer contacts open.

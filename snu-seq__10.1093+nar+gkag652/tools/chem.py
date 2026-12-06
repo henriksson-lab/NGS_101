@@ -153,10 +153,21 @@ def protocol_graph():
     react('recover_tailed','Recover polyadenylated RNA before kit preparation',StepKind.CLEANUP,
           ((tailed,InputRole.TEMPLATE),(precipitation,InputRole.CONDITION)),(pap_rna,pap_waste))
     g.discard(pap_waste,'The source resuspends the RNA pellet; the non-retained fraction is not assigned an exact species composition.')
+    sample_qc = inp('labelled_rna_qc', 'Labelled RNA quantity and quality instruments',
+                    MaterialKind.CONDITION)
+    qc_aliquot = prod('labelled_rna_qc_aliquot', 'Labelled RNA analytical aliquot', kind=MaterialKind.QC)
+    library_rna = prod('library_rna', 'Recovered labelled RNA retained for library preparation',
+                       state=pap_rna.state)
+    react('allocate_labelled_rna_qc', 'Reserve labelled RNA for quantity and quality assessment',
+          StepKind.SPLIT, ((pap_rna, InputRole.TEMPLATE), (sample_qc, InputRole.CONDITION)),
+          (qc_aliquot, library_rna), changes_molecule=False)
+    g.mark_terminal(Terminal(qc_aliquot.id, Disposition.QC,
+                             'Qubit RNA HS and Bioanalyzer RNA Pico or TapeStation RNA HS. '
+                             'Analytical material stays separate from the library input.'))
     ion_rna=prod('ion_rna','RNA assigned to the Ion library branch',state=tailed.state)
     fwd_rna=prod('fwd_rna','RNA assigned to the Illumina FWD library branch',state=tailed.state)
     react('platform_variants','Represent separate source-reported platform variants',StepKind.MAGIC,
-          ((pap_rna,InputRole.TEMPLATE),),(ion_rna,fwd_rna),changes_molecule=False,
+          ((library_rna,InputRole.TEMPLATE),),(ion_rna,fwd_rna),changes_molecule=False,
           reason='This comparison boundary represents alternative source-reported platform implementations. Actual sample assignment and aliquot relationships are unassigned; it is not a verified physical split or biochemical transformation.')
 
     def library_branch(prefix,substrate,final,first_label,second_label,removal_label):
@@ -214,13 +225,24 @@ def protocol_graph():
              ((clean,InputRole.TEMPLATE),(p1,InputRole.STRUCTURAL),(p2,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
              geometry=PCRGeometry.unavailable(clean.state,reason='The final vendor architecture is source-positive, but actual study ordering primers, selected members and exact annealing geometry remain unassigned; no source absence is accepted.'))
         post_cleanup=add('post_pcr_cleanup','dated guide post-PCR magnetic purification',MaterialKind.SELECTION)
-        library=product('library',final.name,kind=MaterialKind.LIBRARY,state=final,inferred=True,source=SOURCE+'; dated guide assignment remains conditional')
+        library=product('library_before_qc',final.name,kind=MaterialKind.LIBRARY,state=final,inferred=True,source=SOURCE+'; dated guide assignment remains conditional')
         post_waste=product('post_pcr_waste','non-retained PCR cleanup fraction',kind=MaterialKind.WASTE)
         step('purify_library','INFERRED — purify the dated reference library after PCR',StepKind.CLEANUP,
              ((amplified,InputRole.TEMPLATE),(post_cleanup,InputRole.SELECTION)),(library,post_waste))
         g.discard(post_waste,'The dated guides physically remove non-retained post-PCR cleanup fractions; exact species composition is unassigned.')
         reviewed.append(library.id)
-        g.sequence(library,SequencingPlan(library=final,primers=(),acquired_roles=('Read 1',),read_lengths={'Read 1':READ_CYCLES},
+        analyzer = add('library_qc', 'Bioanalyzer DNA HS or Fragment Analyzer HS Genomic DNA',
+                       MaterialKind.CONDITION, inferred=False)
+        analytical = product('library_qc_aliquot', 'Library analytical aliquot', kind=MaterialKind.QC,
+                             inferred=False)
+        retained = product('library', final.name, kind=MaterialKind.LIBRARY, state=final)
+        react(prefix+'_allocate_library_qc', 'Reserve an aliquot for library quality assessment',
+              StepKind.SPLIT, ((library, InputRole.TEMPLATE), (analyzer, InputRole.CONDITION)),
+              (analytical, retained), changes_molecule=False)
+        g.mark_terminal(Terminal(analytical.id, Disposition.QC,
+                                 'Source reports assessing library quality before sequencing.'))
+        reviewed.append(retained.id)
+        g.sequence(retained,SequencingPlan(library=final,primers=(),acquired_roles=('Read 1',),read_lengths={'Read 1':READ_CYCLES},
                                         limitation='SR100 is source-reported; exact study primer/member assignment and native-end reach remain conditional.'))
 
     library_branch('ion',ion_rna,ION_LIBRARY,'Ion P1-side oligo(dT) primer','Ion A-side random second-strand primer with inline barcode',

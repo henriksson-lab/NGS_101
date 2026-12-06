@@ -194,3 +194,8 @@ inner reaction. The V-side primers remain regional annotations. The sources
 define target regions and pool members, while individual occupied alleles and
 their exact sites remain open. The four outer and four inner reactions remain
 separate through their individual cleanup and aliquot steps.
+
+The final published Methods describe a single 14-cycle post-capture PCR
+for the second experiment. The graph tracks both Rev A primer species
+from the same named cDNA primer mix. Occupancy on the captured population
+and the native product geometry remain unresolved.

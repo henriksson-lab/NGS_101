@@ -220,9 +220,26 @@ def protocol_graph():
  shear=g.input("covaris","CovarisS2 fragmentation to150–250bp",MaterialKind.CONDITION)
  frag=g.product("rna_fragments","150–250bp cDNA fragments; terminal amine classes unassigned",MaterialKind.MOLECULAR,state=populations("fragmented cytoplasmic cDNA","fragmented ERCC cDNA","residual RNA/native amine-terminal fragments; class recovery unassigned"))
  g.react("shear","Shear selected cDNA",StepKind.FRAGMENTATION,((selected,InputRole.TEMPLATE),(shear,InputRole.CONDITION)),(frag,))
+ end_source = "NEB E7370 v4.0, June 2016, §1.1 and End Prep Enzyme Mix description"
+ end_enzyme = g.input("rna_end_prep_enzyme", "Reference E7370 End Prep Enzyme Mix", MaterialKind.CATALYST,
+                      inferred=True, source=end_source)
+ end_buffer = g.input("rna_end_prep_buffer", "Reference E7370 End Repair Reaction Buffer", MaterialKind.CONDITION,
+                      inferred=True, source=end_source)
+ reference_duplex = EndPreparedDuplex(
+     Construct([Segment("cDNA fragment interior", "NNNNNNNN", placeholder=True)]),
+     five_prime_phosphate=True, three_prime_overhang="A")
+ prepared = g.product("rna_prepared_ends", "Representative E7370-prepared cDNA ends",
+                      MaterialKind.MOLECULAR,
+                      state=dA_tailed_scene(reference_duplex, label="INFERRED cDNA ends"),
+                      inferred=True)
+ g.react("rna_end_prep", "INFERRED later E7370 guide — repair, phosphorylate and dA-tail fragments",
+         StepKind.END_REPAIR,
+         ((frag, InputRole.TEMPLATE), (end_enzyme, InputRole.CATALYST), (end_buffer, InputRole.CONDITION)),
+         (prepared,), source=end_source)
+ g.declare_reviewed_scope((end_enzyme.id, end_buffer.id, "rna_end_prep"), end_source)
  kit=g.input("e7370","NEBNextUltraDNA E7370 native preparation; historical oligos/order unassigned",MaterialKind.CONDITION)
  native=g.product("rna_native","E7370-prepared cDNA before the library PCR",MaterialKind.MOLECULAR,state=populations("nativeE7370-prepared cDNA; end/strand geometry unassigned"))
- g.react("e7370_prepare","NativeE7370 library-preparation boundary before amplification",StepKind.MAGIC,((frag,InputRole.TEMPLATE),(kit,InputRole.CONDITION)),(native,),reason="Defining2016 source names barcoding/amplification usingE7370. E7370 v4.0 illustrates a separate vendor reference; its June 2016 revision follows the study and does not identify the kit options used in the original preparation.")
+ g.react("e7370_prepare","Native E7370 adapter joining and cleanup boundary before amplification",StepKind.MAGIC,((prepared,InputRole.TEMPLATE),(kit,InputRole.CONDITION)),(native,),reason="Defining2016 source names barcoding/amplification usingE7370. E7370 v4.0 illustrates a separate vendor reference; its June 2016 revision follows the study and does not identify the kit options used in the original preparation.")
  rf=g.input("rna_forward","nativeE7370 PCR primerA",MaterialKind.OLIGO)
  rr=g.input("rna_reverse","nativeE7370 PCR primerB",MaterialKind.OLIGO)
  rp=g.input("rna_polymerase","nativeE7370 PCR polymerase",MaterialKind.CATALYST)

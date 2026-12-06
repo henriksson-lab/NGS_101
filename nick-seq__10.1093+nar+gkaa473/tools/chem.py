@@ -192,9 +192,7 @@ def protocol_graph():
   kit=g.input(prefix+'_kit','Clontech SMART ChIP-seq kit; historical revision unassigned',K.CONDITION)
   kit_oligos=g.input(prefix+'_kit_oligos','source kit adapter/primer polymers; exact members unassembled',K.OLIGO,state=molecule('kit oligos',(role('historical SMART ChIP-seq oligo polymers unassigned'),)))
   kit_nt=g.input(prefix+'_kit_nucleotides','Aggregate source kit nucleotide-containing molecular supplies; formulation/packaging/stock count unassigned',K.MOLECULAR)
-  catalyst_label=('Aggregate NT kit polymerizing supplies; individual identities unassigned'
-                  if prefix=='nt' else 'SeqAmp PCR polymerase from the named kit; actual dose unassigned')
-  kit_enzyme=g.input(prefix+'_kit_catalysts',catalyst_label,K.CATALYST)
+  kit_enzyme=g.input(prefix+'_kit_catalysts','SeqAmp PCR polymerase from the named kit; actual dose unassigned',K.CATALYST)
   lib=g.product(prefix+'_kit_product',prefix+' indexed kit PCR library',K.MOLECULAR,state=library_state)
   forward = g.product(prefix+'_pcr_forward', 'Forward primer from the kit stock', K.OLIGO)
   reverse = g.product(prefix+'_pcr_reverse', 'Reverse primer from the kit stock', K.OLIGO)
@@ -205,14 +203,28 @@ def protocol_graph():
   g.react(prefix+'_pcr_oligo_inventory', 'Identify the amplification primer roles in the kit supply',
           S.GENERIC, ((kit_oligos, R.TEMPLATE),), tuple(inventory), changes_molecule=False)
   if prefix == 'nt':
-   prepared = g.product('nt_pcr_template', 'NT library precursor before final amplification',
-                        K.MOLECULAR, state=molecule('NT precursor', (
-                            role('Source kit-prepared NT DNA; occupied ends remain open'),)))
-   g.react('nt_prepare_for_pcr', 'Prepare recovered NT oligos with the named kit',
+   primed = g.product('nt_primed_template', 'INFERRED NT material primed for kit copying',
+                      K.MOLECULAR, inferred=True, state=molecule('NT primed precursor', (
+                          role('Recovered NT DNA with a guide-reference tail and primer role; occupied ends open'),)))
+   g.react('nt_prepare_for_pcr', 'INFERRED — prepare and prime recovered NT oligos with the named kit',
            S.MAGIC, ((substrate, R.TEMPLATE), (kit, R.CONDITION),
                      (earlier_oligos, R.STRUCTURAL)),
-           (prepared,), reason='The defining NT Methods delegate preparation to the named kit. '
-                              'The exact pre-PCR assembly of the recovered oligos remains open.')
+           (primed,), reason='The defining NT Methods delegate preparation to the named kit. '
+                              'The guide specifies DNA tailing and primer annealing, but the '
+                              'study-native entering ends and specific occupancy remain open.')
+   prepared = g.product('nt_pcr_template', 'INFERRED NT kit copy with partial library handles',
+                        K.MOLECULAR, inferred=True, state=molecule('NT switched precursor', (
+                            role('Guide-reference switched DNA with two partial handles; sequence and assembly open'),)))
+   nt_switch_oligo = g.input('nt_switch_oligo', 'DNA SMART template-switch oligonucleotide mixture for NT',
+                             K.OLIGO, source=SMART_SOURCE)
+   nt_switcher = g.input('nt_smartscribe', 'SMARTScribe for the NT preparation', K.CATALYST, source=SMART_SOURCE)
+   nt_switch_buffer = g.input('nt_switch_buffer', 'DNA SMART Buffer for the NT preparation',
+                              K.CONDITION, source=SMART_SOURCE)
+   g.react('nt_switch', 'INFERRED — copy and template switch the primed NT material',
+           S.TEMPLATE_SWITCHING, ((primed, R.TEMPLATE), (nt_switch_oligo, R.STRUCTURAL),
+                                  (nt_switcher, R.CATALYST), (nt_switch_buffer, R.CONDITION)),
+           (prepared,), source=SMART_SOURCE)
+   g.declare_reviewed_scope(('nt_switch', nt_switch_oligo.id, nt_switcher.id, nt_switch_buffer.id), SMART_SOURCE)
    substrate = prepared
   g.react(prefix+'_kit_library', 'Amplify the '+prefix.upper()+'-derived library for 12 PCR cycles',
           S.PCR, ((substrate,R.TEMPLATE),(kit,R.CONDITION),(forward,R.STRUCTURAL),

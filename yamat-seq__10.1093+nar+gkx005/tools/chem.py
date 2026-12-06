@@ -209,7 +209,13 @@ def protocol_graph():
              reason='The defining Methods names the kit and the purpose of the assay. '
                     'The exact vector and recovered clone structures are unassigned.')
     g.mark_terminal(Terminal(clone_check.id,Disposition.QC,'Independent clone confirmation.'))
-    g.sequence(library,SequencingPlan(acquired_roles=ACQUIRED_ROLES,read_lengths=READ_LENGTHS,limitation=SEQUENCING_ENDING))
+    run=g.input('hiseq_context','Illumina HiSeq 2500 after source-reported PhiX library clustering',
+                M.CONDITION)
+    loaded=g.product('sequencing_handoff','Gel-purified tRNA library entering HiSeq acquisition',
+                     M.LIBRARY,state=library.state,inferred=True)
+    g.react('transfer_to_hiseq','Hand off gel-purified library for HiSeq sequencing',K.GENERIC,
+            ((library,R.TEMPLATE),(run,R.CONDITION)),(loaded,),changes_molecule=False)
+    g.sequence(loaded,SequencingPlan(acquired_roles=ACQUIRED_ROLES,read_lengths=READ_LENGTHS,limitation=SEQUENCING_ENDING))
     g.declare_reviewed_scope(('trna','alkaline','deacylate','ethanol','precipitate','adapter','annealing','anneal',
-                              'rnl2','seal','allocate_rt','rtp','rtp_annealing_condition','anneal_rtp','ssiii','rt_dntps','rt','forward','reverse','pml','pcr','gel','page','allocate_clone_check','strataclone','confirm_clone','library'),SOURCE)
+                              'rnl2','seal','allocate_rt','rtp','rtp_annealing_condition','anneal_rtp','ssiii','rt_dntps','rt','forward','reverse','pml','pcr','gel','page','allocate_clone_check','strataclone','confirm_clone','hiseq_context','transfer_to_hiseq','sequencing_handoff'),SOURCE)
     return g.require_publishable()

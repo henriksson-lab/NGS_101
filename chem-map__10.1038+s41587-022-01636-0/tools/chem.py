@@ -122,8 +122,20 @@ def protocol_graph():
             (primary,), changes_molecule=False)
     primaryparts=allocate(g,'primary_allocations',primary,5,'Actual100ul probe-primarycomplex sample allocation','Untransferred preparedprimarycomplex; nominal36.7ul if source additive volumes exhaustive')
     loaded=prepare_loaded(b)
-    second=g.product('secondary_complex','Actualfive-sample secondaryAb-pA-Tn5 complexpreparation; wholeoccupiedgeometry unassembled',K.MOLECULAR,chemical_state={'known_adapter_orders':ME,'rev_5prime':'phosphate','components':'ActualsecondaryAb +loadedFLAG-removedpA-Tn5; carries both source duplex classes'})
-    g.react('secondary_assemble','2.5ul~8uM secondaryABIN101961+5ul2uMpA-Tn5+200ulDig300,ice1h; +300ulantibodybuffer',S.MAGIC,((loaded,R.TEMPLATE),b.stock('secondary_ab','Actual2.5ul secondaryAbABIN101961',K.MOLECULAR,R.STRUCTURAL),b.stock('secondary_buffers','Actual200ulDig300 +300ulantibodybuffer includingBSA; source2:1Ab:pA-Tn5 nominalratio',K.MOLECULAR,R.STRUCTURAL)),(second,),reason='Known sourceprecomplex and loadedadapterinventory, not independentfreeTn5 addition to eachcell. Actual507.5ul batch, occupancy unassembled.')
+    incubated = g.product('secondary_incubated', 'Incubated secondary-antibody and transposome mixture; occupancy unassigned', K.MOLECULAR)
+    g.react('secondary_assemble', 'Preincubate secondary antibody with the loaded transposome',
+            S.BINDING, ((loaded, R.TEMPLATE),
+                        b.stock('secondary_ab', 'Secondary antibody ABIN101961, 2.5 µL', K.MOLECULAR, R.STRUCTURAL),
+                        b.cond('secondary_buffers', '200 µL Dig-300 buffer; ice for 1 h')),
+            (incubated,))
+    second = g.product('secondary_complex', 'Diluted secondary antibody–transposome preparation; occupancy unassigned',
+                       K.MOLECULAR, chemical_state={'known_adapter_orders': ME, 'rev_5prime': 'phosphate',
+                                                   'components': 'Both source adapter duplex classes'})
+    g.react('secondary_dilute', 'Add antibody buffer to the incubated secondary complex',
+            S.GENERIC, ((incubated, R.TEMPLATE),
+                        b.cond('secondary_dilution_buffer', '300 µL additional antibody buffer')),
+            (second,), changes_molecule=False)
+    g.declare_reviewed_scope(('secondary_dilute', 'secondary_dilution_buffer'), g.authority)
     seconds=allocate(g,'secondary_allocations',second,5,'Actual100ul secondaryAb-transposome aliquot','Untransferred preparedsecondarycomplex; nominal7.5ul if additivevolumes exhaustive')
     bead = g.input('con_a', '50 µL ConA bead stock for five JQ1 samples', K.MOLECULAR)
     washed_pellet = g.product('con_a_pellet', 'ConA beads retained after washing', K.MOLECULAR)

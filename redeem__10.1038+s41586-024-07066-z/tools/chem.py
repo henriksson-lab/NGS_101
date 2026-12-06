@@ -176,16 +176,29 @@ def protocol_graph():
     graph.react("tagment", "Tagment whole cells with GDN added", StepKind.TAGMENTATION,
                 ((permeable, InputRole.TEMPLATE), (tn5_adapters, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST)), (tagmented,))
-    droplets = graph.input("multiome_droplets", "10x Multiome GEM generation and barcoding (CG000338 Rev A Step 2)",
+    droplets = graph.input("multiome_droplets", "10x Multiome chip partitioning supplies",
                            MaterialKind.CONDITION)
+    partitioned = graph.product("multiome_partitioned", "Intact GEMs in the chip recovery wells",
+                                MaterialKind.MOLECULAR, state=tagmented.state)
+    failed = graph.product("failed_partitions", "empty or ambiguous droplet outcomes", MaterialKind.MOLECULAR)
+    graph.react("multiome_partition", "Partition the tagmented cells into GEMs",
+                StepKind.PARTITION, ((tagmented, InputRole.TEMPLATE), (droplets, InputRole.CONDITION)),
+                (partitioned, failed), changes_molecule=False)
+    transfer_source = "10x CG000338 Rev A §2.4, cited in ReDeeM Supplementary Methods"
+    transferred = graph.product("multiome_transferred", "Reference intact GEMs in a chilled tube strip",
+                                MaterialKind.MOLECULAR, state=partitioned.state, inferred=True)
+    graph.react("multiome_transfer", "INFERRED — transfer intact GEMs to the chilled strip",
+                StepKind.GENERIC, ((partitioned, InputRole.TEMPLATE),),
+                (transferred,), changes_molecule=False, source=transfer_source)
+    graph.declare_reviewed_scope(("multiome_partition",), source)
+    graph.declare_reviewed_scope(("multiome_transfer",), transfer_source)
     barcoded = graph.product("barcoded", "GEMs with matched cell-barcoded cDNA and ATAC DNA",
                              MaterialKind.MOLECULAR,
                              state=cell_state("GEMbarcoded", tagged=True, copied=True))
-    failed = graph.product("failed_partitions", "empty or ambiguous droplet outcomes", MaterialKind.MOLECULAR)
-    graph.react("multiome", "Run 10x Multiome barcoding on the tagmented whole cells",
+    graph.react("multiome", "Run 10x Multiome barcoding in the recovered GEMs",
                 StepKind.MAGIC,
-                ((tagmented, InputRole.TEMPLATE), (droplets, InputRole.CONDITION)),
-                (barcoded, failed),
+                ((transferred, InputRole.TEMPLATE),),
+                (barcoded,),
                 reason="Rev A Step 2 describes cDNA synthesis beside independently barcoded DNA. "
                        "Complete native transfer and product-end geometry remain open.")
     graph.mark_terminal(Terminal(failed.id, Disposition.UNRESOLVED,

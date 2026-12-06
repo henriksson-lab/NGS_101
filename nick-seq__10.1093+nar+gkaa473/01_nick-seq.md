@@ -105,3 +105,10 @@ kit-prepared precursor. The public workflow now shows that amplification
 separately before collection with the matching negative-control library.
 The NT pre-PCR assembly and occupied amplification sites remain open.
 [Published NT Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7337925/)
+
+The published NT Methods delegate pre-PCR library preparation to the same
+Clontech DNA SMART ChIP-Seq kit named in the TdT route. Clontech manual
+030316, Fig. 1 and §§ V.C–E, supports an inferred preparation and priming
+boundary followed by a distinct DNA-copying and template-switching
+reaction before the study's final PCR. The recovered NT substrates,
+native primer occupancy and exact kit revision remain unresolved.

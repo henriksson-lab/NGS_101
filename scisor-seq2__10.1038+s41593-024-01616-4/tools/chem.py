@@ -143,10 +143,15 @@ def protocol_graph():
  g.react('sample_ont','TakeactualsourceONTamount',K.SAMPLING,((ont,I.TEMPLATE),(rule2,I.CONDITION)),(ont_aliquot,ont_remaining),changes_molecule=False);unresolved(g,ont_remaining,'No physicaldestruction impliedby aliquoting.')
  kit=g.input('ont_kit','SQK-LSK110;ACDE_9110_v110_revC_10Nov2020 originalreference',M.CONDITION)
  ontlib=g.product('ont_library','nativeONTmotor-associatedDNA library',M.LIBRARY,state=ont_aliquot.state,inferred=True)
- g.react('ont_boundary','NativeLSK110ampliconsbyligation preparation',K.MAGIC,((ont_aliquot,I.TEMPLATE),(kit,I.CONDITION)),(ontlib,),reason='Article givesexactLSK110guideidentity but orderedmotoradapter/reactionworkups notread in cappedpass. No laterLSK114assembly/geometryorfictionalcovalentproteinpolymer is imported.')
- g.sequence(ontlib,SequencingPlan(acquired_roles=('Nanopore strand',),limitation=LIMIT+' SourcePromethIONFLO-PRO002,72h; Q>7filter is computational, notphysicaldiscard.'))
+ g.react('ont_boundary','NativeLSK110ampliconsbyligation preparation',K.MAGIC,((ont_aliquot,I.TEMPLATE),(kit,I.CONDITION)),(ontlib,),reason='Article givesexactLSK110guideidentity but the exact revision has not been inspected. The available later exports do not establish its motor adapter or preparation intermediates.')
+ flow_cell=g.input('ont_flow_cell','Source PromethION flow cell FLO-PRO002',M.CONDITION)
+ loaded=g.product('ont_loaded_library','Prepared ONT library loaded for sequencing',
+                  M.LIBRARY,state=ontlib.state,inferred=True)
+ g.react('load_ont_flow_cell','Load the prepared library into the PromethION flow cell',K.GENERIC,
+         ((ontlib,I.TEMPLATE),(flow_cell,I.CONDITION)),(loaded,),changes_molecule=False)
+ g.sequence(loaded,SequencingPlan(acquired_roles=('Nanopore strand',),limitation=LIMIT+' SourcePromethIONFLO-PRO002,72h; Q>7filter is computational, notphysicaldiscard.'))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 # Reviewed operations are explicitly listed for both independent preparations.
 _REVIEW_ENRICH=('linear_amp','linear_spri_selection','linear_spri','exponential','exponential_spri_selection','exponential_spri','cap_allocation','allocate_capture','blockers','block_conditions','block','probes','hyb_conditions','hybridize','beads','capture','wb1_selection','wb1','wb2_1_selection','wb2_1','wb2_2_selection','wb2_2','wb2_3_selection','wb2_3','resuspend_conditions','resuspend','capture_pcr','supernatant_rule','release_supernatant','capture_spri_selection','capture_spri')
-REVIEWED=('partial_r1','partial_tso','polymerase','pac_source','ont_source',*(p+'_'+k for p in('pb','ont') for k in _REVIEW_ENRICH),'pac_allocation','sample_pac','damage_mix','damage_repair','end_mix','end_prep','hairpins','pb_ligase','pb_ligate','pb_final_spri_selection','pb_final_spri','retain_pacbio','pacbio_library','ont_allocation','sample_ont','ont_kit','ont_boundary','ont_library')
+REVIEWED=('partial_r1','partial_tso','polymerase','pac_source','ont_source',*(p+'_'+k for p in('pb','ont') for k in _REVIEW_ENRICH),'pac_allocation','sample_pac','damage_mix','damage_repair','end_mix','end_prep','hairpins','pb_ligase','pb_ligate','pb_final_spri_selection','pb_final_spri','retain_pacbio','pacbio_library','ont_allocation','sample_ont','ont_kit','ont_boundary','ont_flow_cell','load_ont_flow_cell','ont_loaded_library')

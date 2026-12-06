@@ -123,11 +123,23 @@ def protocol_graph() -> ProtocolGraph:
         state=Construct([*BEAD_PRIMER, role("captured transcript cDNA")], name="spinDrop first-strand cDNA roles"))
     graph.react("library_rt", "INFERRED capture tract — reverse-transcribe 2 h at 50 °C, then 70 °C 15 min", StepKind.REVERSE_TRANSCRIPTION,
                 ((rt_template, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (cdna,))
+    recovery_source = "Zilionis et al., Nature Protocols 2017, Introduction and droplet breaking"
+    break_mix = graph.input("post_rt_recovery", "Reference inDrop droplet-breaking and phase recovery",
+                            MaterialKind.SELECTION, inferred=True, source=recovery_source)
+    recovered = graph.product("pooled_first_strand", "Recovered pool of separately barcoded first strands",
+                              MaterialKind.MOLECULAR, state=cdna.state, inferred=True)
+    separated = graph.product("emulsion_fraction", "Separated emulsion fraction",
+                              MaterialKind.WASTE, inferred=True)
+    graph.react("recover_first_strand", "INFERRED inherited inDrop — break droplets and recover cDNA",
+                StepKind.CLEANUP, ((cdna, InputRole.TEMPLATE), (break_mix, InputRole.SELECTION)),
+                (recovered, separated), changes_molecule=False, source=recovery_source)
+    graph.discard(separated, "Excluded by droplet breaking and recovery; molecular carryover remains unassigned.")
+    graph.declare_reviewed_scope((break_mix.id, "recover_first_strand"), recovery_source)
     library = graph.product("library_library", "spinDrop inDrop-v3 sequencing library", MaterialKind.LIBRARY, state=final)
     graph.react("library_unmodelled", "Inherited inDrop library preparation after reverse transcription", StepKind.MAGIC,
-                ((cdna, InputRole.TEMPLATE),), (library,),
+                ((recovered, InputRole.TEMPLATE),), (library,),
                 reason="Published PMC10409775 Methods, Picoinjection of RT mix (line 293), delegates downstream preparation to inDrop. "
-                       "Recovery, second-strand synthesis, IVT, later RNA/cDNA transformations, adapter assembly and final PCR are not yet mapped for this v3 implementation. "
+                       "Second-strand synthesis, IVT, later RNA/cDNA transformations, adapter assembly and final PCR are not yet mapped for this v3 implementation. "
                        "This is a model/source-review boundary; it is not evidence that those methods were unpublished.")
     graph.sequence(library, SequencingPlan(library=final,
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"), read_lengths=READ_LENGTHS,

@@ -133,3 +133,7 @@ workflow now separates the analytical sample from the retained
 sequencing material and declares both acquired 50-base reads. QC
 sample volumes and the treated/control pooling schedule remain open.
 [Original supplementary methods](https://doi.org/10.1073/pnas.1106501108)
+
+## Modified RNA before reverse transcription
+
+The 2011 Supporting Information explicitly places half-strength TE resuspension after modified-RNA recovery and before primer extension. The recovery itself still depends on the cited Mortimer and Weeks procedure. Its original supplement was inaccessible in this pass.

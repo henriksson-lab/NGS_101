@@ -54,3 +54,11 @@ The Fig. S1C legend says only the 5′ (tagged) end of each preamplified fragmen
 ## Shared preamplification sites
 
 The published Supplemental Text and Table S2 describe both tagged genomic DNA and second-strand cDNA entering one Amp-primer PCR. The graph preserves them as independent duplexes in the same mixture and computes the two opposing sites for each representative template from the printed common handle. The PCR landing panel shows the cDNA example. Its unknown internal priming register remains symbolic. The ensuing product view shows the Amp-primer tails on both molecular classes. Final indexing and exact insert/junction geometry remain separate obligations.
+
+The published scONE methods place scDASH after pooling and AMPure cleanup
+and describe double size selection as an option afterwards. The cited
+[Loi et al. scDASH original](https://doi.org/10.7717/peerj.10717), Methods
+under *In vitro Cas9 digestion*, describes a separate post-treatment
+AMPure cleanup. The graph shows this inherited cleanup conditionally.
+Study-specific cuts, post-treatment enrichment, and the optional
+double-selection fractions remain unresolved.

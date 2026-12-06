@@ -50,3 +50,7 @@ The published exon-enrichment Methods take 5 µL of diluted LAP cDNA
 at 100 ng/µL for blocking and capture. The graph allocates that
 portion in each independent platform preparation and keeps any
 unallocated cDNA separate. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11156538/)
+
+## PromethION flow-cell handoff
+
+The original Methods identify FLO-PRO002 loading after library construction and cite ONT guide ACDE_9110_v110_revC_10Nov2020. The November 2020 Rev T MinION PDF and current vendor Rev W page are distinct revisions and do not establish the Rev C PromethION library construction. This pass resolves the reported flow-cell handoff.

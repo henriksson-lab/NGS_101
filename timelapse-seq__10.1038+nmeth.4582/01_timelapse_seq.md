@@ -66,3 +66,7 @@ elution. The schematic now shows the two RNA classes through harvest, cell
 lysis, column binding, membrane washing and elution. It tracks loading
 flow-through and washes separately. The extra ethanol wash is specific
 to this modified workup. Recovery of either RNA class remains unquantified.
+
+## K562 sequencing handoff
+
+The defining K562 methods identify the HiSeq 4000 paired-end run. The graph now shows the transfer from the conditional kit cleanup to that sequencing acquisition. The study-selected RNA fragmentation route and cluster-preparation chemistry remain unassigned.

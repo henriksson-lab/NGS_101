@@ -56,3 +56,12 @@ Reviewed source selected3-prime branch route, TransposonB DNA/dU versus RNAbridg
 ## PCR primer orientation on the selected lineage
 
 The covalent BranchT terminus contains the complete complement of PCR2. After denaturation, PCR2 can bind that strand and extend toward its bead-linked end. On a complementary daughter that reaches the bead-side common region, PCR1 can bind and generate the illustrated amplicon strand. The model computes both footprints and the copied interval from the source branch strand and workbook primers. This conditional lineage places BranchB’s ddG outside the copied strand and leaves genomic break geometry, the actual initial cycle sequence, and product yield open. [Published stLFR Methods](https://doi.org/10.1101/gr.245126.118), [branch ligation original](https://doi.org/10.1093/dnares/dsy037)
+
+Wang et al. (Results, “stLFR library process”) place single-stranded circles
+upstream of solution-phase DNA nanoballs and loading onto patterned
+nanoarrays. The directly cited Drmanac et al. original (p. 80) identifies
+rolling-circle replication as the nanoball-generation mechanism. The graph
+now separates replication and array loading. The older paper describes a
+different adapter workflow, so the stLFR-specific strand selection,
+circularization junction and occupied priming sites remain unresolved.
+[Drmanac et al., Science (2010)](https://www.genome.gov/Pages/About/NACHGR/May2010DirectorsDocs/Complete_Genomics_Science.pdf)

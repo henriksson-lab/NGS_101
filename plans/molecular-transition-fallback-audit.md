@@ -2645,3 +2645,14 @@ and the study's local substitutions before using a reference intermediate.
 Separate disclosed reagent composition from uncertain study-specific geometry.
 When the evidence supports an individual reaction inside a larger fallback,
 show that reaction and keep the remaining boundary specific.
+
+### Checkpoint 4220 source priorities
+
+Keep the public finishing queue moving and reserve a parallel lane for
+disabled entries whose recorded procedural originals are already read.
+Inspect the unresolved publication gate and the recorded oligo evidence
+before choosing an edit. Favor a verified sequence that can be shown at
+the reaction where it participates, with any native kit geometry still
+qualified. A complete recorded checklist does not establish that the
+checklist contains every procedural original. Recheck that scope before
+closing an audit or starting a public-read analysis.

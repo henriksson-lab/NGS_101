@@ -155,7 +155,8 @@ def protocol_graph():
           (hybridization_buffer, R.CONDITION),
           b.cond('capture_ratio', 'Equal supplied pool volumes; each TR bait was listed three times in the order to give IG:TR 1:3')),
          product='Hybridization mixture with bait-bound cDNA, unbound cDNA, probes and blockers')
-    captured = g.product('capture_product', 'Recovered receptor-enriched cDNA for post-capture PCR', K.MOLECULAR)
+    captured = g.product('capture_product', 'Recovered receptor-enriched cDNA for post-capture PCR', K.MOLECULAR,
+                         state=receptor_class('captured'), inferred=True)
     excluded = g.product('capture_excluded', 'Material excluded by capture and washing', K.WASTE)
     g.react('capture', 'Recover bait-enriched cDNA with the xGen capture and wash preparation',
             S.AFFINITY_CAPTURE,
@@ -163,7 +164,23 @@ def protocol_graph():
             (captured, excluded), source='Final published Target enrichment Methods')
     g.discard(excluded, 'Excluded fraction; exact partition and recovery remain unassigned.')
     b.x = captured
-    amp(b,'postcapture','Selectedsecondexperiment:one14cyclepostcapturePCR',(primer(b,'postcapture_cdna_primers','Actual7.5ulVisiumRevAPN2000089cDNAprimerpreparationperPCR; wholeordersdeclared'),),'Source14cyclesbranch; firstexperiment7+5cyclebranchnotmerged; source25ulKAPAReadyMix/17.5ulsampleandwater, programmeotherwiseasreported.')
+    stock, _ = primer(b, 'postcapture_cdna_primers', 'Visium Rev A post-capture primer mix')
+    forward = g.product('postcapture_forward', 'Visium Rev A Partial Read 1 forward primer',
+                        K.OLIGO, state=visium_rev_a.FORWARD, source=visium_rev_a.SOURCE)
+    reverse = g.product('postcapture_reverse', 'Visium Rev A Partial TSO reverse primer',
+                        K.OLIGO, state=visium_rev_a.REVERSE, source=visium_rev_a.SOURCE)
+    g.react('postcapture_primers', 'Track the two primer species in the same source mix',
+            S.GENERIC, ((stock, R.TEMPLATE),), (forward, reverse), changes_molecule=False)
+    g.declare_reviewed_scope(('postcapture_primers', forward.id, reverse.id), visium_rev_a.SOURCE)
+    supplies = pcr_supplies(b, 'postcapture', 'for the single 14-cycle post-capture PCR',
+                            ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL)))
+    cycle = b.cond('postcapture_programme', 'Selected second experiment: 14 cycles with the reported programme. '
+                   'The reaction contains 25 µL KAPA ReadyMix, 7.5 µL Visium cDNA primers and 17.5 µL sample plus water.')
+    b.op('postcapture', 'Amplify the recovered capture preparation for 14 cycles',
+         S.PCR, supplies + (cycle,), state=captured.state,
+         geometry=PCRGeometry.unavailable(captured.state, reason='The study specifies the primer mix '
+                                         'and cycle count. Occupancy on the native captured molecular '
+                                         'population and full product boundaries remain unassigned.'))
     cleanup(b,'postcapture_clean','SourceAMPurepostcapturePCRpurification; exactratio/volumesunassembled')
     qc(b,'outer_calibration','ActualqPCRcyclecalibrationanalyticalallocation, amountandcompleteprogrammeunassigned')
     starts=tuple(g.product('outer_template_'+str(i),'Actual2.5–5ngcapturedcDNAallocation forTRBreplicate'+str(i+1),K.MOLECULAR,state=b.x.state)for i in range(4));rest=g.product('outer_template_rest','UntransferredcapturedcDNAstock',K.MOLECULAR)

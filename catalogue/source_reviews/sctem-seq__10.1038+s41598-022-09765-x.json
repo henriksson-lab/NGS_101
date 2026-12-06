@@ -186,6 +186,20 @@
       ],
       "scope": "Second-generation Alu A1, outer indexing common arms only",
       "verification": "Protocol test, page build, pairing lint and source schema passed"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4180",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Matched transcriptome library after cDNA synthesis",
+      "locations": "Hunt published PDF Library preparation; Angermueller PMC4770512 JATS 88; Nextera XT 15031942 v07 Tagment Genomic DNA through Clean Up Libraries",
+      "findings": "The original delegated method uses Nextera XT on cDNA. Split conditional reference tagmentation, neutralization, index PCR and cleanup without assigning study-specific primer ends or formulation.",
+      "deferred": [
+        "Actual kit revision, ordered index primers, tag occupancy and cleanup formulation",
+        "Local Smart-seq2 cDNA contacts"
+      ],
+      "verification": "Graph validation, public build and pairing"
     }
   ]
 }

@@ -93,10 +93,20 @@ def protocol_graph():
   g.react(i,l,K.CLEANUP,((x,I.TEMPLATE),(s,I.SELECTION)),(y,w));g.discard(w,'Actualsourcephysical fraction; classpurity/recovery not presumed.');return y
  raw=g.input('cellular_rna','RNA in independentlytreated cellaliquot; selectedNAI-N3branch',M.BIOLOGICAL,state=native_state('raw'),primary=True)
  nai=inp('nai_n3','100mMNAI-N3;37°C5min');x=op('acylate','Acylate flexibleRNA2′OH',K.CHEMICAL_CONVERSION,raw,((nai,I.CONDITION),),native_state('modified'))
- isolation=inp('rna_isolation','sourceRNAisolation; detailedSteps4–11notreconstructed')
- isolated=prod('isolated','isolated NAI-N3RNA mixture','modified')
- g.react('isolate_rna','NativeRNA isolation boundary beforepolyAselection',K.MAGIC,((x,I.TEMPLATE),(isolation,I.CONDITION)),(isolated,),reason='Knownsourceisolation precedesProcedure13. Detailedextraction chemistry4–11 remains outside this capped inspectedsection scope; no genericpurificationreagents assigned.')
- x=isolated
+ harvest=inp('harvest_selection','Centrifuge and remove reaction supernatant',M.SELECTION)
+ cells=prod('harvested_cells','Harvested cells carrying modified RNA','modified')
+ medium=g.product('harvest_supernatant','Removed reaction supernatant',M.WASTE)
+ g.react('harvest_cells','Stop modification by harvesting cells',K.CLEANUP,
+         ((x,I.TEMPLATE),(harvest,I.SELECTION)),(cells,medium),changes_molecule=False)
+ g.discard(medium,'The source removes the reaction supernatant.')
+ phase_reagents=inp('rna_phase_reagents','TRIzol LS and chloroform after cell harvest and PBS resuspension')
+ aqueous=prod('aqueous_rna','RNA-containing aqueous phase','modified')
+ phase_waste=g.product('rna_nonaqueous','Nonaqueous extraction material',M.WASTE)
+ g.react('extract_aqueous_rna','Extract and transfer the RNA-containing aqueous phase',K.EXTRACTION,
+         ((cells,I.TEMPLATE),(phase_reagents,I.CONDITION)),(aqueous,phase_waste),
+         changes_molecule=False)
+ g.discard(phase_waste,'Outside the transferred aqueous phase.')
+ x=clean('isolate_rna','Add ethanol, purify on RNeasy midi and elute with water',aqueous)
  for n in (1,2):x=clean('polya'+str(n),'PolyAPuristMAG round'+str(n)+'; sourcepolyAselection/wash',x)
  x=clean('polya_rneasy','Lyophilize/RNeasymini RNAcleanup',x)
  click=inp('dibo_biotin','1.85mMDIBO-biotin;37°C2h',M.MOLECULAR);cond=inp('click_condition','copper-free click; sourceStep19')
@@ -129,4 +139,4 @@ def protocol_graph():
  g.sequence(x,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':75},read_uses={'Read 1':'extract_then_include'},limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('cellular_rna','nai_n3','acylate','rna_isolation','isolate_rna','polya1_selection','polya1','polya2_selection','polya2','polya_rneasy_selection','polya_rneasy','dibo_biotin','click_condition','click','click_cleanup_selection','click_cleanup','fragmentation_condition','fragment','fragment_stop','stop_fragment','fragment_cleanup_selection','fragment_cleanup','end_repair','repair','adapter','t4_rnl1','ligate','ligation_cleanup_selection','ligation_cleanup','rna_page_selection','rna_page','rna_page_column_selection','rna_page_column','rt_primer','ssiii','rt','streptavidin','capture','capture_washes_selection','capture_washes','rnase_release','p3_primer','digest_rna','dmso_heat','elute','cdna_column_selection','cdna_column','cdna_page_selection','cdna_page','cdna_page_column_selection','cdna_page_column','circligase','circle_closure','circle_cleanup_selection','circle_cleanup','p5_primer','phusion','library_pcr','pcr_column_selection','pcr_column','library_page_selection','library_page','final_column_selection','final_column','final_column_out')
+REVIEWED=('cellular_rna','nai_n3','acylate','harvest_selection','harvest_cells','rna_phase_reagents','extract_aqueous_rna','isolate_rna_selection','isolate_rna','polya1_selection','polya1','polya2_selection','polya2','polya_rneasy_selection','polya_rneasy','dibo_biotin','click_condition','click','click_cleanup_selection','click_cleanup','fragmentation_condition','fragment','fragment_stop','stop_fragment','fragment_cleanup_selection','fragment_cleanup','end_repair','repair','adapter','t4_rnl1','ligate','ligation_cleanup_selection','ligation_cleanup','rna_page_selection','rna_page','rna_page_column_selection','rna_page_column','rt_primer','ssiii','rt','streptavidin','capture','capture_washes_selection','capture_washes','rnase_release','p3_primer','digest_rna','dmso_heat','elute','cdna_column_selection','cdna_column','cdna_page_selection','cdna_page','cdna_page_column_selection','cdna_page_column','circligase','circle_closure','circle_cleanup_selection','circle_cleanup','p5_primer','phusion','library_pcr','pcr_column_selection','pcr_column','library_page_selection','library_page','final_column_selection','final_column','final_column_out')

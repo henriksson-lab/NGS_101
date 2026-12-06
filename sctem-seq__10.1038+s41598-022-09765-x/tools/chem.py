@@ -177,15 +177,53 @@ def protocol_graph() -> ProtocolGraph:
                            role("transcript-derived insert"),
                            role("Smart-seq2 transcriptome right library end")],
                           name="scTEM matched transcriptome endpoint roles")
-    rna_kit = graph.input("rna_library_kit", "Nextera XT library kit in the cited scM&T-seq route",
-                          MaterialKind.CONDITION, inferred=True, source=rna_source)
+    xt_source = ("Angermueller et al. 2016, Online Methods, and Illumina Nextera XT "
+                 "15031942 v07, Tagment Genomic DNA through Clean Up Libraries, conditional reference")
+    transposase = graph.input("rna_xt_transposase", "Reference Nextera XT Amplicon Tagment Mix",
+                              MaterialKind.CATALYST, inferred=True, source=xt_source)
+    tags = graph.input("rna_xt_tags", "Adapter contributions carried by the reference transposome",
+                       MaterialKind.ADAPTER, inferred=True, source=xt_source)
+    tagged_cdna = graph.product("rna_tagged_cdna", "Reference adapter-tagged cDNA fragments",
+                                MaterialKind.MOLECULAR, inferred=True)
+    graph.react("rna_xt_tagment", "INFERRED — fragment and tag matched cDNA",
+                StepKind.TAGMENTATION, ((rna_cdna, InputRole.TEMPLATE),
+                                       (transposase, InputRole.CATALYST), (tags, InputRole.STRUCTURAL)),
+                (tagged_cdna,), source=xt_source)
+    neutralizer = graph.input("rna_xt_neutralizer", "Reference Nextera XT Neutralize Tagment Buffer",
+                              MaterialKind.CONDITION, inferred=True, source=xt_source)
+    neutralized = graph.product("rna_xt_neutralized", "Reference fragments after tagmentation stop",
+                                 MaterialKind.MOLECULAR, state=tagged_cdna.state, inferred=True)
+    graph.react("rna_xt_stop", "INFERRED — stop tagmentation before library PCR",
+                StepKind.QUENCHING, ((tagged_cdna, InputRole.TEMPLATE),
+                                      (neutralizer, InputRole.CONDITION)),
+                (neutralized,), changes_molecule=False, source=xt_source)
+    i5 = graph.input("rna_xt_i5", "Reference Nextera XT i5 index primer role",
+                     MaterialKind.OLIGO, inferred=True, source=xt_source)
+    i7 = graph.input("rna_xt_i7", "Reference Nextera XT i7 index primer role",
+                     MaterialKind.OLIGO, inferred=True, source=xt_source)
+    index_mix = graph.input("rna_xt_index_mix", "Reference Nextera PCR Master Mix",
+                            MaterialKind.CATALYST, inferred=True, source=xt_source)
+    indexed_rna = graph.product("rna_xt_indexed", "Reference indexed transcriptome fragments",
+                                MaterialKind.MOLECULAR, state=rna_final, inferred=True)
+    graph.react("rna_xt_index", "INFERRED — amplify and index the tagged cDNA",
+                StepKind.PCR, ((neutralized, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL),
+                               (i7, InputRole.STRUCTURAL), (index_mix, InputRole.CATALYST)),
+                (indexed_rna,), source=xt_source, geometry=PCRGeometry.unavailable(
+                    neutralized.state, reason="The guide names two index-primer roles. "
+                    "The study's ordered primers and tagged cDNA ends remain unassigned."))
+    rna_cleanup = graph.input("rna_xt_cleanup", "Reference Nextera XT post-PCR cleanup",
+                          MaterialKind.SELECTION, inferred=True, source=xt_source)
     rna_library = graph.product("rna_library", "Matched transcriptome library",
                                 MaterialKind.LIBRARY, state=rna_final)
-    graph.react("rna_library_construction", "INFERRED — prepare a sequencing library from cDNA",
-                StepKind.MAGIC, ((rna_cdna, InputRole.TEMPLATE), (rna_kit, InputRole.CONDITION)),
-                (rna_library,), source=rna_source,
-                reason="The cited scM&T-seq method names Nextera XT for this preparation stage. "
-                       "The local kit revision, primer assignments and native junctions remain open.")
+    excluded = graph.product("rna_xt_cleanup_waste", "Reference non-retained cleanup fraction",
+                             MaterialKind.WASTE, inferred=True)
+    graph.react("rna_library_construction", "INFERRED — recover the indexed transcriptome library",
+                StepKind.CLEANUP, ((indexed_rna, InputRole.TEMPLATE), (rna_cleanup, InputRole.SELECTION)),
+                (rna_library, excluded), changes_molecule=False, source=xt_source)
+    graph.discard(excluded, "Excluded in the reference cleanup. Study recovery remains open.")
+    graph.declare_reviewed_scope((transposase.id, tags.id, "rna_xt_tagment",
+                                  neutralizer.id, "rna_xt_stop", i5.id, i7.id, index_mix.id,
+                                  "rna_xt_index", rna_cleanup.id, "rna_library_construction"), xt_source)
     phix = graph.input("rna_phix", "PhiX sequencing control", MaterialKind.MOLECULAR)
     rna_pool = graph.product("rna_sequencing_pool", "Matched RNA sequencing preparation with PhiX",
                              MaterialKind.LIBRARY)
@@ -195,7 +233,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.sequence(rna_pool, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
         limitation="Published Methods report paired-end processing on NextSeq. The insert read "
                    "cycle counts, index reads and exact primer landing remain open."))
-    graph.declare_reviewed_scope(("rna_preparation", "rna_library_kit", "rna_library_construction"),
+    graph.declare_reviewed_scope(("rna_preparation",),
                                  rna_source)
     reviewed = ["cell", "separate_modalities", "bisulfite", "bisulfite_conversion",
                 "te_forward", "te_reverse", "te_polymerase", "te_pcr", "dna_library",

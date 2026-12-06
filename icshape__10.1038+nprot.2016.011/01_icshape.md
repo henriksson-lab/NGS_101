@@ -1,14 +1,14 @@
 # icSHAPE — research notes
 
-## Current native graph scope — 2026-10-18 batch11
+## Native graph scope — 2026-10-18 batch 11 and 2026-12-06 follow-up
 
 One original was inspected: published Flynn2016 author-manuscript PMC4896316,
-reagent/oligo list154–206; Procedure3, polyA13–17, click18–20, fragmentation/end
+reagent/oligo list154–206; Procedure3–9, polyA13–17, click18–20, fragmentation/end
 repair21–25, ligation/PAGE26–39 and RT/enrichment/release/circularization/qPCR/
-selection40–68. Mandatory scraper:5hits in1file. Detailed RNA-isolation4–11
-remains outside the reconstructed scope; no additional original was opened.
+selection40–68. Mandatory scraper found five hits in one file. The column workup and RNA quality
+control remain bounded by the inspected Methods.
 
-🟢 Selected NAI-N3 branch: acylation →RNA isolation boundary →two polyA
+🟢 Selected NAI-N3 branch: acylation →cell harvest/TRIzol extraction/RNeasy midi cleanup →two polyA
 selections/RNeasy →DIBO-biotin click/column →fragmentation/stop/column →FastAP+
 PNK repair →T4RNA ligase1 with5′App adapter →column/RNA PAGE/column →SSIII
 RT →streptavidin capture/five4MSHAPE+twoPBS washes →RNaseA/T1/H →DMSO95°C
@@ -30,7 +30,7 @@ reads because identifiers are inline. SourceStep49 gives1µl1µM P3 in50µl but2
 in its final-concentration column; those volumes imply20nM. The existing public
 unit-discrepancy notice remains, with no assigned corrected concentration.
 
-Deferred: precise RNA-isolation4–11 chemistry, full native circle/PCR/run-primer
+Deferred: delegated RNeasy midi workup details, full native circle/PCR/run-primer
 assembly, class-specific residual recoveries and source unit resolution. DMSO
 controls use their distinct biotinylatedadapter and are not synthesized by splitting
 the selected NAI-N3 route. No accepted absence or review-status upgrade.
@@ -85,3 +85,7 @@ In vivo click selective 2′-hydroxyl acylation and profiling experiment (icSHAP
 The defining original, including reagent lines140–164/202–206 and procedure Steps26–57, was checked again after the oligo scraper. The graph now uses T4 RNA ligase1 and places RT before streptavidin selection, with the published RNase/DMSO-heat release before circularization. Its adapter and both whole PCR primers are source-positive inputs. Exact template geometry and full gel/column recovery remain unassembled; the cap does not establish source absence.
 
 **Published unit discrepancy:** in Step49's RNase elution table, the P3 primer row lists1µl of1µM stock in50µl total, while the final-concentration column says20mM. Dilution of the listed stock/volumes gives20nM. The page displays this internal inconsistency; the intended value remains unresolved and no corrected concentration is assigned.
+
+## RNA isolation before poly(A) selection
+
+Flynn et al. Procedure steps 4–9 specify TRIzol LS extraction, aqueous-phase transfer, and RNeasy midi cleanup. The graph shows these as consecutive operations on the treated RNA. The referenced RNeasy midi RNA Cleanup instructions and the study’s separate quality checks are outside this diagram segment.

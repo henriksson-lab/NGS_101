@@ -108,10 +108,10 @@ and structured N6/N12 identities remain preserved, with native gap/end extent
 and first-cycle transformations explicitly unproven. N8 physical index windows
 are source-positive; index acquisition/cycles remain unassigned despite RNA PE150.
 
-The low-throughput ATAC preparation delegated to Hu2016/ref11 is an explicit
+The reported low-throughput ATAC preparation is an explicit
 model boundary, including its molecular endpoint and read acquisition. It does
 not inherit generic Nextera ends or the separate high-throughput10x/MGI run.
-Deferred: that predecessor's native preparation, exact TTE adapter-end geometry,
+Deferred: native low-throughput ATAC preparation, exact TTE adapter-end geometry,
 RNA-fate/cleanup-class recovery, first-cycle circle/PCR proofs, index acquisition
 and the separate high-throughput route. No absence claim or review-status upgrade.
 
@@ -126,3 +126,8 @@ and the handle order. The model checks the TSO primer on the copied
 TSO, the oligo primer on the newly copied capture handle and both
 opposing sites on the resulting representative duplex. Other native
 classes and exact downstream tagmented geometries remain unassigned.
+
+The published scRICA Results cite [Hu et al. 2016](https://doi.org/10.1186/s13059-016-0950-z)
+for the low-throughput nucleus–cytoplasm separation. Hu's Results and Fig. 1
+send the separated fractions to RNA-seq and DNA methylome profiling. The
+scRICA low-throughput ATAC construction remains unresolved.

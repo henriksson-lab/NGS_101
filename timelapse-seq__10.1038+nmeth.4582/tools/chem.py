@@ -179,12 +179,19 @@ def protocol_graph():
     graph.react('cleanup_pcr2','INFERRED — dated-kit final cleanup after PCR2',StepKind.CLEANUP,
         ((library,InputRole.TEMPLATE),(kit_beads,InputRole.SELECTION)),(final_clean,kit_wash2))
     graph.discard(kit_wash2,'Dated manual final purification removes wash fractions; exact discarded molecular species unassigned.')
-    graph.sequence(final_clean,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1","Read 2"),
+    sequencer=graph.input('hiseq_context','Study Illumina HiSeq 4000 paired-end sequencing',
+                          MaterialKind.CONDITION)
+    loaded=graph.product('sequencing_handoff','Prepared library entering HiSeq acquisition',
+                         MaterialKind.LIBRARY,state=final_clean.state,inferred=True)
+    graph.react('transfer_to_hiseq','Hand off prepared library for HiSeq 4000 sequencing',StepKind.GENERIC,
+                ((final_clean,InputRole.TEMPLATE),(sequencer,InputRole.CONDITION)),(loaded,),
+                changes_molecule=False)
+    graph.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1","Read 2"),
                         read_lengths={"Read 1":150,"Read 2":150},limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(('cells','four_su','cellular_rna_polymerase','pulse_label',
         'harvest_conditions','harvest_cells','rna_extraction',
         'lyse_cells','rneasy_column','bind_rna','rneasy_washes','wash_rna_column','rneasy_elution_water','extract_rna',
         'recoding_chemistry','recode','rnaclean','cleanup_recoding','post_recoding_reduction','reduce','cleanup_reduction',
         'allocate_kit_input','kit_input_conditioning','random_primer','lnatso','rt','reverse_transcribe','pcr1_forward','pcr1_reverse','pcr_polymerase',
-        'pcr1','zapr','rprobes','deplete_rrna','pcr2_master_mix','pcr2_components','pcr2','library','kit_cleanup_beads','cleanup_pcr1','cleanup_pcr1_again','cleanup_pcr2','final_clean'),graph.authority)
+        'pcr1','zapr','rprobes','deplete_rrna','pcr2_master_mix','pcr2_components','pcr2','library','kit_cleanup_beads','cleanup_pcr1','cleanup_pcr1_again','cleanup_pcr2','hiseq_context','transfer_to_hiseq','sequencing_handoff'),graph.authority)
     return graph.require_publishable()

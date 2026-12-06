@@ -70,3 +70,7 @@ that ddC under this interpretation. The Results description gives a
 different terminal chemistry, and the historical kit revision and native
 occupancy remain unassigned.
 [Illumina TruSeq Small RNA oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)
+
+## Sequencing handoff and clone confirmation
+
+The article’s cDNA amplification and Illumina sequencing section specifies gel-purified cDNA, a separate clone confirmation and single-read HiSeq 2500 sequencing after PhiX library clustering. The sequencing handoff leaves the amount and cluster-preparation details unresolved.

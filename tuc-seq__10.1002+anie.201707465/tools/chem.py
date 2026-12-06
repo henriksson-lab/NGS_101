@@ -151,12 +151,18 @@ def protocol_graph():
     pool=graph.product('amplicon_pool','Equimolar amplicon pool',MaterialKind.MOLECULAR,state=amp_state)
     graph.react('pool_amplicons','Combine the recovered amplicons at equimolar amounts',StepKind.POOL,
                 ((purified,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),(pool,),changes_molecule=False)
+    service=graph.input('gatc_context','GATC Biotech sequencing service',MaterialKind.CONDITION)
+    submitted=graph.product('submitted_pool','Pooled amplicons entering service preparation',
+                            MaterialKind.MOLECULAR,state=pool.state)
+    graph.react('submit_pool','Hand off the amplicon pool for outsourced library preparation',
+                StepKind.GENERIC,((pool,InputRole.TEMPLATE),(service,InputRole.CONDITION)),
+                (submitted,),changes_molecule=False)
     library=graph.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
     graph.react('library_preparation','INFERRED — GATC Biotech library preparation from the amplicon pool (service; adapters unassigned)',StepKind.MAGIC,
-        ((pool,InputRole.TEMPLATE),),(library,),reason='SI: "Library preparation from the amplicon pool and sequencing using the Illumina HighSeq platform was performed by GATC Biotech"; no adapter, index, end-processing or cycle information is printed.')
+        ((submitted,InputRole.TEMPLATE),),(library,),reason='SI: "Library preparation from the amplicon pool and sequencing using the Illumina HighSeq platform was performed by GATC Biotech"; no adapter, index, end-processing or cycle information is printed.')
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(('cells','four_su','cellular_rna_polymerase','pulse_label','rna_isolation','rna_isolation_step',
         'total_rna_dnase','digest_residual_dna','phenol_chloroform','extract_after_dnase','rna_acetate','precipitate_rna',
         'recoding_chemistry','recode','random_hexamers','goscript','reverse_transcribe','amplicon_forward','amplicon_reverse','pcr_polymerase',
-        'amplicon_pcr','agarose_gel','select_gel_band','gel_recovery','recover_amplicons','other_purified_amplicons','pool_amplicons','library_preparation','library'),graph.authority)
+        'amplicon_pcr','agarose_gel','select_gel_band','gel_recovery','recover_amplicons','other_purified_amplicons','pool_amplicons','gatc_context','submit_pool','library_preparation','library'),graph.authority)
     return graph.require_publishable()

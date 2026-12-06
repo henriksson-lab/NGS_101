@@ -157,11 +157,16 @@ def protocol_graph():
     recovery=inp('modified_recovery','source recovered modified RNA; detailed recovery chemistry not reconstructed')
     recovered=g.product('recovered_rna','recovered modified RNA',M.MOLECULAR,state=modified.state)
     g.react('recover_modified','Recover modified RNA before RT',K.MAGIC,((modified,I.TEMPLATE),(recovery,I.CONDITION)),(recovered,),reason='SI says recovered modified RNA; cited modification protocol details remain outside this source cap. No purification reagent or purity is invented.')
+    te=inp('recovery_te','Source half-strength TE resuspension buffer')
+    resuspended=g.product('resuspended_rna','Recovered modified RNA in half-strength TE',
+                          M.MOLECULAR,state=recovered.state)
+    g.react('resuspend_modified','Resuspend recovered RNA before reverse transcription',K.GENERIC,
+            ((recovered,I.TEMPLATE),(te,I.CONDITION)),(resuspended,),changes_molecule=False)
     heat=inp('pre_rt_heat','Source 95 °C pre-annealing heat step')
     heated=g.product('heated_rna','Recovered RNA after the pre-annealing heat step',
-                     M.MOLECULAR,state=recovered.state)
+                     M.MOLECULAR,state=resuspended.state)
     g.react('heat_before_rt','Heat before RT primer annealing',K.THERMAL_TREATMENT,
-            ((recovered,I.TEMPLATE),(heat,I.CONDITION)),(heated,),changes_molecule=False)
+            ((resuspended,I.TEMPLATE),(heat,I.CONDITION)),(heated,),changes_molecule=False)
     prim=Scene();prim.strand('primer',rt_parts(),label='native treated RT primer; exact target-specific 3′ sequence unassigned')
     rp=inp('rt_primer','A_adapter_t–RRRY–target-specific DNA RT primer',M.OLIGO,prim)
     rt=inp('rt_enzyme','RT catalyst from cited Mortimer procedure; identity unassigned in inspected SHAPE SI',M.CATALYST)
@@ -210,4 +215,4 @@ def protocol_graph():
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     return g.require_publishable()
 
-REVIEWED=('rna_pool','split_channels','one_m7','modify','modified_recovery','recover_modified','pre_rt_heat','heat_before_rt','rt_primer','rt_enzyme','rt_condition','reverse_transcribe','naoh','hydrolyse','cdna_precipitation_selection','cdna_precipitation','adapter','circligase','ligate','ligation_stop_condition','stop_ligation','ligation_precipitation_selection','ligation_precipitation','adapter_cleanup_selection','adapter_cleanup','pcr_forward','pcr_reverse','pcr_catalyst','library_pcr','library_cleanup_selection','library_cleanup','library_cleanup_out','allocate_library_qc','sequencing_library')
+REVIEWED=('rna_pool','split_channels','one_m7','modify','modified_recovery','recover_modified','recovery_te','resuspend_modified','pre_rt_heat','heat_before_rt','rt_primer','rt_enzyme','rt_condition','reverse_transcribe','naoh','hydrolyse','cdna_precipitation_selection','cdna_precipitation','adapter','circligase','ligate','ligation_stop_condition','stop_ligation','ligation_precipitation_selection','ligation_precipitation','adapter_cleanup_selection','adapter_cleanup','pcr_forward','pcr_reverse','pcr_catalyst','library_pcr','library_cleanup_selection','library_cleanup','library_cleanup_out','allocate_library_qc','sequencing_library')

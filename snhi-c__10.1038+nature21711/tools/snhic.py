@@ -134,18 +134,23 @@ def protocol_graph() -> ProtocolGraph:
     g.react("mda_cleanup", "Clean MDA products with AMPure XP", StepKind.CLEANUP,
             ((amplified, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (recovered, mda_waste), changes_molecule=False)
     g.discard(mda_waste, "removed during AMPure cleanup")
-    measured = g.product("measured", "cleaned MDA DNA after NanoDrop quantification",
+    measured = g.product("measured", "cleaned MDA DNA retained for sonication",
                          MaterialKind.MOLECULAR, state=recovered.state)
     qc = g.product("nanodrop_qc", "NanoDrop analytical sample", MaterialKind.QC)
-    g.react("measure", "Quantify a sample of cleaned MDA DNA",
-            StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (measured, qc))
-    g.mark_terminal(Terminal(qc.id, Disposition.QC, "Source NanoDrop measurement"))
+    g.react("measure", "Allocate a sample of cleaned MDA DNA for NanoDrop",
+            StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (measured, qc), changes_molecule=False)
+    concentration = g.product("nanodrop_concentration", "NanoDrop concentration used to select the sonication input",
+                              MaterialKind.CONDITION)
+    qc_sample = g.product("nanodrop_measured_sample", "MDA aliquot after NanoDrop measurement", MaterialKind.QC)
+    g.react("read_nanodrop", "Measure the cleaned MDA aliquot on the NanoDrop 1000",
+            StepKind.GENERIC, ((qc, InputRole.TEMPLATE),), (concentration, qc_sample), changes_molecule=False)
+    g.mark_terminal(Terminal(qc_sample.id, Disposition.QC, "Source NanoDrop measurement"))
     selected = g.product("sonication_input", "up to 1 µg of quantified DNA for sonication",
                          MaterialKind.MOLECULAR, state=measured.state)
     remainder = g.product("sonication_remainder", "possible untransferred DNA if yield exceeds 1 µg",
                           MaterialKind.MOLECULAR, state=measured.state)
     g.react("select_sonication_input", "Allocate 1 µg, or the full yield if lower",
-            StepKind.SPLIT, ((measured, InputRole.TEMPLATE),), (selected, remainder))
+            StepKind.SPLIT, ((measured, InputRole.TEMPLATE), (concentration, InputRole.CONDITION)), (selected, remainder))
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              "Existence and later use of the remainder depend on yield"))
     sonication_buffer = g.input("sonication_buffer", "Tris–HCl, EDTA and SDS sonication buffer",
@@ -184,7 +189,7 @@ def protocol_graph() -> ProtocolGraph:
             source=core_source,
             reason="The original specifies the service and interval. The size-selection timing, "
                    "historical adapter, primer assignment and conversion sequence remain unverified.")
-    g.declare_reviewed_scope(("submit_library_input",window.id),core_source)
+    g.declare_reviewed_scope(("submit_library_input", window.id, "read_nanodrop"),core_source)
     peers = g.input("peer_cell_libraries", "Prepared libraries from other nuclei on the lane",
                     MaterialKind.MOLECULAR, source=CITATION)
     lane_pool = g.product("lane_pool", "Multiplexed HiSeq lane pool (10–24 nuclei)",
