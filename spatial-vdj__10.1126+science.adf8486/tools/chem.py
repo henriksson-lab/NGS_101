@@ -211,7 +211,14 @@ def protocol_graph():
     b.x = sequencing_pool
     b.split('pool_loading','Actualsequencingloadingallocationfrompreparedmultisamplepool; amountunassigned','Selectedpooledlibraryloadingaliquot','Untransferredpreparedsequencingpool')
     lib=g.product('library','Published-source SRTRBsequencinglibrary; source spatial primers declared; full amplicons and selected sample index unassembled',K.LIBRARY);g.react('load','SourceNovaSeq6000SP; R135/I6/R2259',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(read_lengths={'R1':35,'I1':6,'R2':259},limitation='The published run lengths are reported here. Data S1 supplies the spatial primer/probe inventories; Ståhl reference6 resolves the three primer patterns and six-base index placement; selected sample index, occupied transcript sites and full amplicons remain unassigned. Run lengths alone do not establish molecular products.'))
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1', 'Index', 'Read 2'),
+        read_lengths={'Read 1': 35, 'Index': 6, 'Read 2': 259},
+        limitation='The published NovaSeq run acquires two biological reads and one index read. '
+                   'Data S1 and Ståhl reference 6 supply the spatial inventories, primer '
+                   'patterns and index placement. The selected index, occupied transcript '
+                   'sites, full amplicons and instrument primer footprints remain unassigned.',
+    ))
     g.add_source_item(SourceItem('published_scope',AUTHORITY,'Final published article supports this selected SR-TRB preparation; published SM and separate Data S1 retrieved; Visium Rev A full-length cDNA and PN-2000089 primers are now inherited from the source-owned upstream declaration; Ståhl2016 reference6 now supplies index-primer patterns; historical capture and selected sample index remain unresolved. No whole-version equivalence or confirmed absence.'))
     g.add_source_item(SourceItem('stahl_indexing',indexing.SOURCE,
         'Published PDF pp8–9 supplies InPE1.0, InPE2.0 and PCR Index with six Xs. Inherit primer design only through explicit final Engblom ref6; precursor qPCR composition is recorded separately, not silently assigned to the 2023 indexing reaction.'))
@@ -450,11 +457,11 @@ def render_page():
     paper='<a href="https://www.science.org/doi/full/10.1126/science.adf8486">Published article</a>'
     data='<a href="https://www.science.org/doi/suppl/10.1126/science.adf8486/suppl_file/science.adf8486_data_s1_to_s5.zip">Data S1 (within Data S1–S5)</a>'
     reads=table(('Read', 'Cycles', 'How to interpret it'), (
-        ('Read 1', str(g.sequencing['library'].read_lengths['R1']),
+        ('Read 1', str(g.sequencing['library'].read_lengths['Read 1']),
          'Short spatial-tag read. The published run recipe is explicit; an exact cycle-by-cycle SR binding and base map is not assembled here.'),
-        ('Index read', str(g.sequencing['library'].read_lengths['I1']),
+        ('Index read', str(g.sequencing['library'].read_lengths['Index']),
          'Single six-base sample index. The cited PCR Index order is P7 + XXXXXX + the Read2 foot; the displayed library strand carries its complement. Sample-specific bases and sample-sheet assignments remain unassigned.'),
-        ('Read 2', str(g.sequencing['library'].read_lengths['R2']),
+        ('Read 2', str(g.sequencing['library'].read_lengths['Read 2']),
          'Long receptor read. The authors designed the asymmetric run to cover the entire CDR3 and part of the constant region from the 5′ end.'),
     ))
     identifiers=table(('Information', 'Meaning', 'Interpretation limit'), (
@@ -571,7 +578,9 @@ def selftest():
               and step.geometry.reverse_region == region
               and step.geometry.availability == "regional" for step in steps), True)
     c('Wholesourceconstructisnotfabricated',g.materials['library'].state,None)
-    c('Readlengthsaresource35and259',g.sequencing['library'].read_lengths,{'R1':35,'I1':6,'R2':259})
+    c('Sequencing plan lists cycles for each acquired role',
+      tuple(g.sequencing['library'].read_lengths.items()),
+      tuple(zip(g.sequencing['library'].acquired_roles, (35, 6, 259))))
     p=sources_root()/Path(__file__).resolve().parents[1].name/'science_adf8486_final_browser.html.txt'
     if have(c,Source(p,'https://www.science.org/doi/full/10.1126/science.adf8486')):
         text=p.read_text()

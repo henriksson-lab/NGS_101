@@ -548,6 +548,20 @@
         "Independent scope review of 2014 author procedure and actual 2013 run-specific primer/junction identities."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5700",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published 2013 Nature supplementary protocol MOESM98 lines 179–182 and 23538–23539; published 2014 TIF-Seq Protocol PMC4111111 sample-pool workflow and troubleshooting steps 39 and 107.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "The 2013 native assay supports both ends of a 105-base paired acquisition and a distinct NotI-before-pooling stage. The later author instructions discuss physical pools at other stages as well. A matching word does not establish that the workflow mixes identical intermediates.",
+      "deferred": [
+        "Original study primer stocks and occupied ends; remaining applicable predecessor and exact kit details."
+      ],
+      "verification": "10 local checks passed; source review schema validated."
     }
   ],
   "implementation_review": {

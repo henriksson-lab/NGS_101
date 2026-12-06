@@ -68,7 +68,12 @@
         "locations": "Main identity24–27, Fig1/overview56–60; Methods98–120 including all library operations106–116, control treatment98; actual EuropePMC ZIP inventory checked separately, figure aliases only",
         "finding": "Selected positive source chemistry/identity read with version/scope limitations in note. No accepted absence conclusion."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5700",
+        "date": "2026-12-06",
+        "locations": "Published PMC3988572 Library preparation, final amplification and sequencing line 116",
+        "finding": "After final cleanup, library is independently assessed and quantified by the Agilent instrument before pooled HiSeq 2000 acquisition. The statement does not provide study-specific cycles or exact index geometry."
+      },
       "source_version": "Published archived original; Methods116 retains formally corrected old PCR arm"
     },
     {
@@ -256,5 +261,6 @@
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "12 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
-  ]
+  ],
+  "checkpoint_5700_scope": "Native laboratory yeast scope. Preserved original sequencing limits and distinguished the measurement from the pool material."
 }

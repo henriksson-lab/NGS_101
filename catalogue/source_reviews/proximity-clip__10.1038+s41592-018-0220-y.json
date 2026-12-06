@@ -185,11 +185,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_supp_NIHMS1508063-supplement-4.pdf.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6289640.1/NIHMS1508063-supplement-4.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
-      "pass_2": null,
-      "reason": "Actual cached original not inspected in capped pass; no absence/irrelevance conclusion. Large data/associated supplements skipped by default scanner remain unreviewed."
+      "pass_1": {
+        "reviewer": "bounded-source-review-5700",
+        "date": "2026-12-06",
+        "locations": "Original reporting summary, Randomization paragraph; associated Supplementary Figures, Fig. 3 caption on processed RNA coverage",
+        "finding": "The Reporting Summary says barcodes and indexes alternate among replicates. The selected library description now records this documented allocation rule without assigning its sample index from the plotted coverage or archive."
+      },
+      "pass_2": null
     },
     {
       "id": "e7530_v101_2020",
@@ -346,6 +350,20 @@
         "Contemporaneous E7530 manual and actual study index/adapter and sequencing contacts for the two library branches."
       ],
       "verification": "all 15 checks passed; visible sequence gate passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "post-5700",
+      "reviewer": "bounded-source-review-5700",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native analytical library readout.",
+      "locations": "Original reporting summary, Randomization paragraph; associated Supplementary Figures, Fig. 3 caption on processed RNA coverage",
+      "findings": "The Reporting Summary says barcodes and indexes alternate among replicates. The selected library description now records this documented allocation rule without assigning its sample index from the plotted coverage or archive.",
+      "deferred": [
+        "Exact study sample assignment, contemporaneous E7530 and occupied read sites."
+      ],
+      "verification": "all 15 checks passed; visible sequence gate passes; publication marker absent",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],

@@ -396,8 +396,16 @@ def protocol_graph():
     g.react('quantify', 'Allocate cleaned pool material for facility quantification',
             S.SPLIT, ((cleaned_pool, R.TEMPLATE),), (lib, assay),
             changes_molecule=False, source=facility)
-    g.mark_terminal(Terminal(assay.id, Disposition.QC,
-        'The source reports quantification after cleanup. The assay method and allocation volume remain open.'))
+    facility_assay = g.input('facility_quantification_method',
+                             'Sequencing facility quantification method, identity unresolved',
+                             K.CONDITION, source=facility)
+    measured_pool_aliquot = g.product('facility_quantification_sample',
+                                      'Assayed material from the cleaned pool', K.QC)
+    g.react('measure_cleaned_pool', 'Quantify the cleaned pooled library at the facility',
+            S.GENERIC, ((assay, R.TEMPLATE), (facility_assay, R.CONDITION)),
+            (measured_pool_aliquot,), changes_molecule=False, source=facility)
+    g.mark_terminal(Terminal(measured_pool_aliquot.id, Disposition.QC,
+                             'Analytical material outside the sequenced pool.'))
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 100},
         read_uses={'Read 1': 'Clip poly(A) and adapter sequence, then align to the yeast transcriptome'},
@@ -419,7 +427,7 @@ def protocol_graph():
     g.declare_reviewed_scope((
         'aliquot', 'universal', 'pcr_reagent', 'pcr_dilution', 'pcr_program', 'pcr', 'agarose', 'agarose_assay_gel',
         'measure_agarose', 'other_libraries', 'pool', 'facility_cleanup_condition',
-        'facility_cleanup', 'quantify', 'library',
+        'facility_cleanup', 'quantify', 'facility_quantification_method', 'measure_cleaned_pool', 'library',
     ), 'Published Supplemental Methods Step 7 and main Methods p. 1507')
     g.declare_reviewed_scope(('index_primer',), 'Published Supplemental Methods Step 7; '
                              'Epicentre ScriptSeq Index PCR Primers Lit. 312, August 2012, §3.B')

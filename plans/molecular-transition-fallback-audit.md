@@ -3401,3 +3401,31 @@ instrument acquisition visible wherever it is supported and retain
 unresolved primer locations. Once these paths are reviewed, assess
 whether a shared verifier can flag this mismatch without misclassifying
 conditional read settings or unknown acquisition.
+
+The chemistry audit now flags a plan that gives read lengths without
+declared roles or primer-derived roles and leaves explicitly unspecified
+acquisition alone. This is an advisory warning. A cycle count by itself
+does not identify the acquired read or its molecular footprint.
+The shared renderer for multiple sequencing endpoints now uses declared
+acquisition roles when rendering an unresolved endpoint. With no role
+declaration it shows a generic sequencing output and the source limitation.
+Audit single-endpoint pages separately where their legacy read tables
+can take precedence over a graph declaration.
+
+For the remaining checkpoint entries, use available originals to target
+a specific publication blocker or an explicit fallback in a disabled
+graph. Record the evidence that changes the reaction model and the
+remaining publication blockers separately. A verified local repair can
+leave publication blocked.
+
+### Checkpoint 5720 source priorities
+
+A static scan found 57 partial sequencing-plan declarations with
+explicit acquisition roles in documented directories that use the
+shared batch renderer. Check the actual single-endpoint render paths
+first. Compare the graph roles and cycles with the page read table.
+Start with Tell-seq, ChIPmentation and CUTAC, then check whether the
+same paths handle platform-specific acquisition roles. Trace any
+conflict to the selected source run before changing the displayed
+readout. Keep custom read specifications where they contain verified
+features or read uses that primer geometry cannot provide.

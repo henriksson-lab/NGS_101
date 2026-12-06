@@ -17,13 +17,18 @@
     {
       "id": "source_1",
       "role": "detailed_protocol",
-      "locator": "/husky/henriksson/NGS101_papers/sources/nad-captureseq__10.1038+nature14020/(manual) nprot.2016.163 full text",
+      "locator": "https://www.researchgate.net/publication/311646218_Capture_and_sequencing_of_NAD-capped_RNA_sequences_with_NAD_captureSeq",
       "original": "https://doi.org/10.1038/nprot.2016.163",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest identity; contents not inspected",
-      "reason": "journal article; no open full text found (publisher page only)",
-      "pass_1": null,
+      "source_version": "Original Nature Protocols publisher facsimile, DOI 10.1038/nprot.2016.163",
+      "reason": "Actual version identified by printed DOI and pagination. Scope limited to native library readout.",
+      "pass_1": {
+        "reviewer": "checkpoint 5700 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Exact Winz et al. published Nature Protocols DOI 10.1038/nprot.2016.163, printed publisher facsimile title leaf and downstream steps 107–110, lines 3609–3635.",
+        "finding": "The later native library protocol measures each library before combining samples and then checks pooled library size on separate analytical material. The publisher-formatted original is reachable through its public mirror. Results cannot establish exact downstream conditions of the defining 2015 preparation."
+      },
       "pass_2": null
     },
     {
@@ -206,7 +211,8 @@
         "locations": "Experimental design, cDNA release, tailing and ligation overview, pp. 126–127, steps 82–92.",
         "finding": "The later procedure releases cDNA under alkaline conditions, recovers it before TdT/CTP tailing and uses a two-G anchor. Recovery order is conditional for the 2015 preview."
       },
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Scope now also includes printed original steps 107–110, separate library quantification and downstream pooled-library QC. See checkpoint 5700."
     },
     {
       "id": "nature2015_ed2_caption",
@@ -237,8 +243,8 @@
       "scope": "Actual original/deferred linked target or unassigned study component; not a fabricated missing disclosure."
     },
     {
-      "locator": "Same-method detailed NatureProtocols2017 full main inaccessible through standard routes: https://doi.org/10.1038/nprot.2016.163 .",
-      "scope": "Actual original/deferred linked target or unassigned study component; not a fabricated missing disclosure."
+      "locator": "Exact Winz 2017 original is readable through the registered facsimile. Remaining uninspected relevant procedures and applicability to the original 2015 library are open.",
+      "scope": "Checkpoint 5700 verifies steps 107–110 for the later method. Keep the 2015 library assignment separate."
     },
     {
       "locator": "Rendered 2015 oligo table, remaining published source bundle and linked originals unreviewed at cap; exact sample barcode choices/meaning of adapterB N5 are unassigned.",
@@ -360,6 +366,20 @@
         "Actual defining 2015 full Methods, acquisition design, exact terminal oligos and independent source scope. No raw read sampling."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5700",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Exact Winz et al. published Nature Protocols DOI 10.1038/nprot.2016.163, printed publisher facsimile title leaf and downstream steps 107–110, lines 3609–3635.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "The later native library protocol measures each library before combining samples and then checks pooled library size on separate analytical material. The publisher-formatted original is reachable through its public mirror. Results cannot establish exact downstream conditions of the defining 2015 preparation.",
+      "deferred": [
+        "Native 2015 defining Methods and actual index/terminal assignments. Remaining 2017 scope outside this pass."
+      ],
+      "verification": "5 local checks passed; source review schema validated."
     }
   ],
   "independent_component_recheck": {

@@ -109,7 +109,12 @@
         "locations": "Whole steps1–7 and reagent list lines1–235; exact mixed-sugar oligos checked in original DOCX text.",
         "finding": "Source-positive selected chemistry; incomplete endpoint and source scope explicit."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5700",
+        "date": "2026-12-06",
+        "locations": "Published Supplementary Methods Step 7, text lines 168–170",
+        "finding": "The upstream gel readout informs approximate pooling. The facility then separately cleans and quantifies the already pooled DNA. The facility method is not identified."
+      }
     },
     {
       "id": "epat_2012_rna",
@@ -334,5 +339,6 @@
     "source": "Published PAT-seq Supplemental Methods SuppMethods.docx Step 7 final paragraph, text lines 163–170; main Methods p. 1507.",
     "finding": "Represented the named bead primer-removal operation as a selection stock with recovered pool and excluded fraction, followed by analytical allocation and direct sequencing of retained pool. The assay details and historical primer/mixed-sugar gate remain open.",
     "scope": "Private selected yeast PAT-seq endpoint; no sequencing reads sampled."
-  }
+  },
+  "checkpoint_5700_scope": "Made final facility quantification an explicit assay on a separate aliquot. Exact method and volume remain unresolved."
 }

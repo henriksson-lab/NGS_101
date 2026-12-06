@@ -335,13 +335,19 @@ _render_terminal_sequencing(
     SimpleNamespace(TITLE="mixed read plans"), mixed_graph,
     [(["known"], SequencingPlan(library=known_insert_lib, primers=(sp.TRUSEQ["R1"],),
                               acquired_roles=("Read 1",), read_lengths={"Read 1":100})),
-     (["unknown"], SequencingPlan(limitation="Branch-specific primer identity unresolved"))],
+     (["unknown"], SequencingPlan(
+         acquisition="unspecified", read_lengths={"Read 2": 127},
+         limitation="Branch-specific primer identity unresolved"))],
     mixed_parts, lambda slot: None)
 mixed_html = "\n".join(mixed_parts)
 check("mixed exact/unresolved plans retain both terminal sections and the local limitation",
       ("Final sequencing library: represented branch" in mixed_html,
        "Final sequencing library: unresolved branch" in mixed_html,
        "Branch-specific primer identity unresolved" in mixed_html), (True, True, True))
+unknown_section = mixed_html.split("Final sequencing library: unresolved branch", 1)[1]
+check("a mixed plan does not present length settings as proof of acquisition",
+      ("Sequencing output" in unknown_section, "not acquired" in unknown_section,
+       "127" in unknown_section), (True, False, False))
 
 from restriction import ECORI, MSPI  # noqa: E402
 check("cohesive ends are derived from cut coordinates",
@@ -642,6 +648,18 @@ check("page shows and escapes every warning",
       (magic_html.count("<li>") == 2
        and "Paper omits the conversion &lt;mechanism&gt;." in magic_html
        and "Product structure is not specified." in magic_html), True)
+
+for acquisition, roles, should_warn in (
+    ("declared", (), True),
+    ("declared", ("Read 1",), False),
+    ("unspecified", (), False),
+):
+    magic.sequencing[library.id] = SequencingPlan(
+        read_lengths={"Read 1": 36}, acquired_roles=roles,
+        acquisition=acquisition, limitation="Primer sites are unavailable")
+    check(f"Read length acquisition warning ({acquisition}, {roles})",
+          any(w.target == library.id for w in chemistry_warnings(magic)), should_warn)
+magic.sequencing[library.id] = SequencingPlan(limitation="Primer sites are unavailable")
 
 check.section("independent molecular claims")
 from chemdraw import Construct, Scene  # noqa: E402

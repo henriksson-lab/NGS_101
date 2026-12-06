@@ -16,7 +16,13 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/spots__10.1038+s41587-022-01536-3/s41587-022-01536-3_41587_2022_1536_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published SI Library Preparation Workflow pp14–21; antibody pool buffer exchange, staining,RT handoff,second strand/amplification,0.6xbranchselection,two1.9xADTcleanups,ADTindexPCR/final1xcleanup. Rendered originalp21 verifies protectedoligos andRPI_B1."
+      "inspection_scope": "Published SI Library Preparation Workflow pp14–21; antibody pool buffer exchange, staining,RT handoff,second strand/amplification,0.6xbranchselection,two1.9xADTcleanups,ADTindexPCR/final1xcleanup. Rendered originalp21 verifies protectedoligos andRPI_B1.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5700",
+        "date": "2026-12-06",
+        "locations": "Published MOESM1 library preparation workflow, lines 1162–1170 of text conversion",
+        "finding": "The antibody-derived library is recovered before quantification. The procedure offers multiple standard quantification methods without establishing which method or combination was used on a selected library."
+      }
     },
     {
       "id": "antibody_table",
@@ -205,5 +211,6 @@
     "locator": "Published MOESM1 Supplementary Note 2, Antibody-product cleanup, extracted lines 1091–1111",
     "finding": "The second SPRI round passes a retained, washed bead pellet into separate water elution, magnetic clarification and transfer. Only the bead-cleared eluate enters ADT indexing PCR. Associated PMC10272089 Methods line 110 confirms the 45 µl elution endpoint.",
     "remaining": "The native Visium revision, actual occupied primer sites and complete read geometry retain the unassembled gate."
-  }
+  },
+  "checkpoint_5700_scope": "Reviewed the final native ADT library measurement wording. The VOR route did not resolve during this pass. Exact index acquisition and physical geometry remain open."
 }

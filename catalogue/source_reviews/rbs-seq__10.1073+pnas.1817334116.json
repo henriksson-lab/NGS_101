@@ -52,7 +52,15 @@
         "locations": "Published PMC6452723 Methods lines 113–115, Library preparation and sequencing",
         "finding": "The transcriptome-wide library names TruSeq Small RNA with paired-end acquisition. The SI separately names a v1.5 adapter and barcoded RT primer without assigning their full orders."
       },
-      "source_version": "Published original; selected sections only"
+      "source_version": "Published original; selected sections only",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5700",
+          "date": "2026-12-06",
+          "locations": "Published PMC6452723 Library Preparation and Sequencing lines 113–115",
+          "finding": "The native transcriptome and depletion experiments used the named TruSeq Small RNA kit and a 101-cycle paired-end HiSeq 2000 acquisition. This does not assign individual index cycles or complete adapter sites."
+        }
+      ]
     },
     {
       "id": "source_3",
@@ -184,9 +192,14 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/rbs-seq__10.1073+pnas.1817334116/pnas.1817334116_supp_pnas.1817334116.sd09.xlsx.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6452723.1/pnas.1817334116.sd09.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5700",
+        "date": "2026-12-06",
+        "locations": "Published SD09 workbook sheet inventory and Table Legends header",
+        "finding": "This workbook records DKC1-dependent final site calls and their transcript categories. These are downstream observations with no native adapter or primer ordering content in the checked scope."
+      },
       "pass_2": null,
       "reason": "Original available but uninspected in capped pass; no absence or irrelevance conclusion."
     },
@@ -410,5 +423,6 @@
     "finding": "NaOH denaturation is now an explicit duplex-to-strand transition. Both strand outcomes enter the same adjustment stock and PE101 plan. Preserved literal 15 pmol with volume unresolved; no concentration-unit correction inferred. Prior correction review only adds funding.",
     "scope": "Private human analytical library acquisition handoff. No public sequencing reads sampled."
   },
-  "checkpoint_5480_scope": "Native-RNA analytical readout only. Kept historical kit applicability and particular oligos and contacts open."
+  "checkpoint_5480_scope": "Native-RNA analytical readout only. Kept historical kit applicability and particular oligos and contacts open.",
+  "checkpoint_5700_scope": "Verified published native analytical acquisition and separately scoped the final called-site workbook."
 }

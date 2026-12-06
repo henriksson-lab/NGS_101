@@ -124,6 +124,20 @@
         "Independent original-scope read of the precedent and any applicable cited historical acquisition figure attachment."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5700",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published PMC8191787 Nonamer sequencing, Image acquisition and In situ sequencing data pre-processing, JATS lines 237–255; exact published Supplementary Figure S8B–C, printed p. 12.",
+      "oligo_scraper": "Mandatory source-bundle oligo scraper reviewed. No sequence transcription changed.",
+      "scope": "Selected native optical RNA barcoding acquisition and basecalling; evidence assessed in the same fixed specimen.",
+      "findings": "Declared one acquired in situ barcode role and eight rounds. Four fluorescence channels per round support one called base, and subsequent concatenation derives the eight-base barcode for probe identity matching. Molecular cycle-to-anchor placement remains unresolved.",
+      "deferred": [
+        "Exact cycle-to-anchor position and individual molecular ligation junctions."
+      ],
+      "verification": "26 protocol checks, direct acquisition assertion, schematic build, duplex pairing lint and source schema passed."
     }
   ],
   "linked_information": {

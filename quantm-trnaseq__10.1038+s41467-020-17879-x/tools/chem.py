@@ -291,7 +291,15 @@ def protocol_graph():
     other=g.input('other_library_aliquots','Actualotherqualifiedlibrarycontributions; stocks/normalizationvolumesunassembled',K.MOLECULAR)
     pool=g.product('library_pool','Actual multiplexed library pool, selected contribution shown',K.MOLECULAR,state=b.x.state);g.react('pool','SourceqPCR-directedmultiplexing, notassumed equimolar',S.POOL,((b.x,R.TEMPLATE),(other,R.TEMPLATE),(concentration,R.CONDITION)),(pool,));b.x=pool
     b.aliquot('loading','ActualNextSeqloadingallocation, amountunassigned')
-    lib=g.product('library','Selected QuantM contribution to the sequencing pool',K.LIBRARY,state=b.x.state);g.react('load','SourceNextSeq550v2.5 single-end110cycles',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'Read 1': 110}, acquired_roles=('Read 1',),limitation='SourceSE110; actualsampleindexvalues/lengthcycles/primerlandingunassembled. NoRNAphysical10ntselectioninferredfrommapping.'))
+    lib=g.product('library','Selected QuantM contribution to the sequencing pool',K.LIBRARY,state=b.x.state);g.react('load','SourceNextSeq550v2.5 single-end110cycles',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    g.sequence(lib, SequencingPlan(
+        read_lengths={'Read 1': 110},
+        acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Trim the first two bases and adapter motifs, then align to mature tRNA references'},
+        limitation='Published NextSeq 550 single-end acquisition. The trimming and alignment '
+                   'are post-acquisition processing. Actual sample-index values, index cycles '
+                   'and the occupied sequencing primer site remain unresolved.',
+    ))
     return g
 
 def render_page():

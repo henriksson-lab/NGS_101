@@ -360,6 +360,12 @@
     ],
     "validation_scope": "Version/stage/known-primer-site/molecular-declaration handoff checks; no full population/reaction proof, no second independent missing-information audit."
   },
+  "acquisition_followup": {
+    "date": "2026-12-06",
+    "source_scope": "Final published SR-TRB Methods, science_adf8486_final_browser.html.txt line 1668.",
+    "finding": "The selected NovaSeq 6000 SP run declares Read 1 at 35 cycles, one index read at 6 cycles and Read 2 at 259 cycles. The sequencing plan records all three acquired roles with no assigned instrument primer footprints or selected index sequence.",
+    "verification": "58 protocol checks, schematic build and duplex pairing lint passed. No public reads sampled."
+  },
   "stahl_indexing_followup": {
     "date": "2026-11-16",
     "documents": 2,

@@ -115,11 +115,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/poly-a-seq-yu2020__10.1371+journal.pone.0234696/(duplicate) PMC7297374_supp_pone.0234696.s009.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/pone.0234696.s009.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest original; version and chemistry not inspected",
-      "reason": "Unreviewed original, not judged irrelevant; supplementary file (PMC Cloud); same source URL already saved as journal.pone.0234696_supp_pone.0234696.s009.pdf",
-      "pass_1": null,
+      "source_version": "Published PLOS S5 Fig; matching manifest original URL for duplicate",
+      "reason": "Read the exact PDF labels for panels A–C; figure supports acquisition provenance, not native chemistry geometry.",
+      "pass_1": {
+        "reviewer": "checkpoint 5700 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Published Yu et al. PLOS ONE PMC7297374 Results lines 297–320 and original PLOS S5 Figure PDF (pone.0234696.s009), panels A–C sample labels.",
+        "finding": "Inspected the platform-comparison support figure. The NextSeq label is HeLa_B1_R1, while the paired HiSeq X Ten and NovaSeq plots share HeLa_1. The source Results support the physical stock reuse only for the latter two; the figure describes base-quality readout."
+      },
       "pass_2": null
     },
     {
@@ -266,11 +271,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/poly-a-seq-yu2020__10.1371+journal.pone.0234696/journal.pone.0234696_supp_pone.0234696.s009.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/pone.0234696.s009.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest original; version and chemistry not inspected",
-      "reason": "Unreviewed original, not judged irrelevant; supplementary file (PMC Cloud)",
-      "pass_1": null,
+      "source_version": "Published PLOS S5 Fig; matching manifest original URL for duplicate",
+      "reason": "Read the exact PDF labels for panels A–C; figure supports acquisition provenance, not native chemistry geometry.",
+      "pass_1": {
+        "reviewer": "checkpoint 5700 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Published Yu et al. PLOS ONE PMC7297374 Results lines 297–320 and original PLOS S5 Figure PDF (pone.0234696.s009), panels A–C sample labels.",
+        "finding": "Inspected the platform-comparison support figure. The NextSeq label is HeLa_B1_R1, while the paired HiSeq X Ten and NovaSeq plots share HeLa_1. The source Results support the physical stock reuse only for the latter two; the figure describes base-quality readout."
+      },
       "pass_2": null
     },
     {
@@ -489,6 +499,20 @@
       ],
       "verification": "all 8 checks passed; visible sequence gate passes; publication marker absent",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "2026-12-06-source-curation-5700",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published Yu et al. PLOS ONE PMC7297374 Results lines 297–320 and original PLOS S5 Figure PDF (pone.0234696.s009), panels A–C sample labels.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "Inspected the platform-comparison support figure. The NextSeq label is HeLa_B1_R1, while the paired HiSeq X Ten and NovaSeq plots share HeLa_1. The source Results support the physical stock reuse only for the latter two; the figure describes base-quality readout.",
+      "deferred": [
+        "Exact GnomeGen kit historical orders and native read/adapter occupancy."
+      ],
+      "verification": "8 local checks passed; source review schema validated."
     }
   ],
   "implementation_review": {

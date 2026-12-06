@@ -118,3 +118,5 @@ The recovered version of record prints the trace RNA and marks the position of i
 ### Checkpoint 4300 source follow-up
 
 The publisher PDF Methods, “PAL-seq,” distinguishes the 36 SBS acquisition cycles from three subsequent cleavage cycles on the same flow cell. The preview now identifies the wash, block and background image before streptavidin fluorescence measurement. Occupied primer contacts and complete historical flow-cell geometry remain open.
+
+The graph retains the physical flow cell through background imaging and the three streptavidin images. The first 100 nM image supplies the published tail-intensity signal. The previous background record and sequencing signal are used in computational correction, and the second 100 nM image checks saturation (published Methods, Calculation of poly(A)-tail lengths).

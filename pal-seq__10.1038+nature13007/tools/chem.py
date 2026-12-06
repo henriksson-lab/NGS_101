@@ -431,16 +431,25 @@ def protocol_graph():
                       K.CONDITION, source=tail_measurement_source)
     background = g.product('flowcell_background', 'Blocked flow cell after background imaging',
                            K.MOLECULAR, state=cleared.state)
+    background_record = g.product('tail_background_image', 'Zero-streptavidin fluorescence record', K.QC)
     g.react('record_tail_background', 'Wash, block, wash again and image the background',
-            S.GENERIC, ((cleared, R.TEMPLATE), (blocker, R.CONDITION)), (background,),
+            S.GENERIC, ((cleared, R.TEMPLATE), (blocker, R.CONDITION)), (background, background_record),
             changes_molecule=False, source=tail_measurement_source)
+    g.mark_terminal(Terminal(background_record.id, Disposition.QC, 'Background record for tail signal subtraction.'))
     dye = g.input('tail_fluorescent_streptavidin', 'Alexa Fluor 532 streptavidin for successive imaging cycles',
                   K.MOLECULAR, source=tail_measurement_source)
     x = g.product('flowcell_after_tail_imaging', 'Same sequenced and tail-imaged flow cell',
                   K.MOLECULAR, state=background.state)
-    g.react('measure_tails', 'Bind fluorescent streptavidin and image incorporated biotin',
-            S.BINDING, ((background, R.TEMPLATE), (dye, R.STRUCTURAL)), (x,),
+    tail_images = (
+        g.product('tail_signal_30_nm', 'Fluorescence record after 30 nM streptavidin', K.QC),
+        g.product('tail_signal_first_100_nm', 'Tail fluorescence record after the first 100 nM incubation', K.QC),
+        g.product('tail_signal_second_100_nm', 'Fluorescence record for the saturation check', K.QC),
+    )
+    g.react('measure_tails', 'Bind fluorescent streptavidin and record successive tail images',
+            S.BINDING, ((background, R.TEMPLATE), (dye, R.STRUCTURAL)), (x, *tail_images),
             changes_molecule=False, source=tail_measurement_source)
+    for record in tail_images:
+        g.mark_terminal(Terminal(record.id, Disposition.QC, 'Optical record separate from the retained flow cell.'))
     g.declare_reviewed_scope((optics.id, 'sequence_insert', cleavage.id, 'remove_sbs_fluorophores',
                               blocker.id, 'record_tail_background', dye.id, 'measure_tails'),
                              tail_measurement_source)

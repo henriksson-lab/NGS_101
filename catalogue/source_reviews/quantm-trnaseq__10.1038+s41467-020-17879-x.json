@@ -171,6 +171,20 @@
         "Exact detailed Protocol Exchange version body, analytical qPCR stock and complete native product/primer contacts."
       ],
       "verification": "18 local checks passed; source review schema validated."
+    },
+    {
+      "round": "post-5700",
+      "reviewer": "bounded-source-review-5700",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native analytical library readout.",
+      "locations": "Published Read quality control and alignment, and library preparation Methods; linked Protocol Exchange identity",
+      "findings": "The model now separates the reported first-two-base and adapter trimming of the single-end 110-cycle read from physical library chemistry. The exact study qPCR primers and occupied read/index contacts remain open.",
+      "deferred": [
+        "Verified attachment for Protocol Exchange v1, study qPCR stock and complete contacts."
+      ],
+      "verification": "all 18 checks passed; visible sequence gate passes; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "linked_information": {

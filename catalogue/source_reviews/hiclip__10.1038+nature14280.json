@@ -176,10 +176,14 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/hiclip__10.1038+nature14280/nature14280_supp_NIHMS62067-supplement-Supp_Tab_2.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4376666.1/NIHMS62067-supplement-Supp_Tab_2.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Available original left uninspected in this bounded pass; neither absence nor irrelevance inferred.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-5700",
+        "date": "2026-12-06",
+        "locations": "Published Nature URL preview and original Table 2 snps_and_annotation arm/sequence fields",
+        "finding": "The publisher PDF path redirects to the preview. Table 2 lists genomic sequences annotated for STAU1 duplex arms. These processed features do not give a cycle mask or explain the MiSeq versus archive instrument discrepancy."
+      },
       "pass_2": null
     },
     {
@@ -387,6 +391,20 @@
       ],
       "verification": "all 13 checks passed; visible sequence passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-5700",
+      "reviewer": "bounded-source-review-5700",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native analytical library readout.",
+      "locations": "Published Nature URL preview and original Table 2 snps_and_annotation arm/sequence fields",
+      "findings": "The publisher PDF path redirects to the preview. Table 2 lists genomic sequences annotated for STAU1 duplex arms. These processed features do not give a cycle mask or explain the MiSeq versus archive instrument discrepancy.",
+      "deferred": [
+        "Acquire version-of-record full Methods and confirm exact run assignment, mask and loaded index orientation."
+      ],
+      "verification": "all 13 checks passed; visible sequence gate passes; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "integration_verification": {

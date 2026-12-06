@@ -257,12 +257,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/eLife.59303_elife-59303-fig4-data1-v2.txt",
       "original": "https://cdn.elifesciences.org/articles/59303/elife-59303-fig4-data1-v2.txt",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-5700",
+        "date": "2026-12-06",
+        "locations": "Published eLife v2 Figure 4 source data 1 header; RNA sequencing and data analysis Methods",
+        "finding": "Figure 4 source data 1 contains expression-derived mESC lncRNA identities and coordinates for the RNA-seq arm. The published Methods name HiSeq 2500 for that arm. The workbook supplies no study-specific index, contacts or independent cycle assignment."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "eLife supplementary file fig4sdata1: A table with the list of long non-coding RNAs\u00a0(lncRNAs) identified by RNA-seq by"
+      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget"
     },
     {
       "id": "source_22",
@@ -498,6 +502,20 @@
       "findings": "The eLife V2 file contains mouse transcript and gene identifiers with CPM results. Its scope is processed transcript readout, so it leaves the exact historical isolated-RNA library identity unresolved.",
       "deferred": [
         "Original historical kit manual and applicability of the study-specific library stock and acquisition."
+      ],
+      "verification": "all 15 checks passed; visible sequence gate passes; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "post-5700",
+      "reviewer": "bounded-source-review-5700",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native analytical library readout.",
+      "locations": "Published eLife v2 Figure 4 source data 1 header; RNA sequencing and data analysis Methods",
+      "findings": "Figure 4 source data 1 contains expression-derived mESC lncRNA identities and coordinates for the RNA-seq arm. The published Methods name HiSeq 2500 for that arm. The workbook supplies no study-specific index, contacts or independent cycle assignment.",
+      "deferred": [
+        "The precise native RNA sequencing run and preparation revision remain open."
       ],
       "verification": "all 15 checks passed; visible sequence gate passes; publication marker absent",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."

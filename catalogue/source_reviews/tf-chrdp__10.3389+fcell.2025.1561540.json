@@ -9,7 +9,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "PublishedmainPMC11925928 header/reagents149–181/Methods265–479/Results497–503, actualFigure1originalPDFp9. SameONEoriginalselectedandclosedbycoordinator; no vendor/SI/predecessor originals read.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5700",
+        "date": "2026-12-06",
+        "locations": "Published PMC11925928 sections 3.13.4 and 3.18, lines 435–437 and 477–479",
+        "finding": "Both independent library branches are sequenced on a NovaSeq 6000 with paired 150-base reads. The two endpoints retain their distinct DNA and RNA-derived materials."
+      },
       "pass_2": null
     },
     {
@@ -160,5 +165,6 @@
     "scope": "Reread same published PMC11925928 Methods3.1–3.18, with no new acquisition or supplementary/vendor originals. Mandatory bundle scraper rerun. Fixed curator-written source inventories follow shared capture, DNA/RNA control/production recovery, tagmentation/PCR testing and final library selection.",
     "result": "Public source-qualified capture and separate DNA/RNA workflows; normal source/terminal publication gate passes. Eight terminal analytical fractions correctly typed as QC; non-NGS protein continuation remains unresolved. No invented doses, index sequences, full products or read landing sites.",
     "verification": "49source/behavior checks pass; source/chemistry/rendering checks pending final batch verification."
-  }
+  },
+  "checkpoint_5700_scope": "Declared acquired Read 1 and Read 2 roles for each native downstream endpoint, with index cycles and whole primer landing still open."
 }

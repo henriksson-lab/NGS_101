@@ -290,6 +290,21 @@
       "inspection_scope": "Defining rG4-seq library preparation and Table 1; Roche KR0405 v6.14 pp. 1–2 and 5–7",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "rg4_2022_author_comparator",
+      "role": "other",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9661767/",
+      "source_version": "Published rG4-seq 2.0 original, PMC9661767 (2022)",
+      "reason": "Later version comparison only; no later procedure transplanted into the defining 2016 route.",
+      "pass_1": {
+        "reviewer": "checkpoint 5700 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Kwok et al. published 2016 Nature Methods final Methods (native cDNA finishing); published 2022 rG4-seq 2.0 PMC9661767 Figure 1 and Results lines 141–149.",
+        "finding": "Registered a limited later author comparator. It differentiates the original physical gel recovery and its template handling from the newer column cleanup. The later workflow is not evidence for the 2016 study’s occupied primer or cleanup details."
+      }
     }
   ],
   "linked_information": {
@@ -440,6 +455,20 @@
       ],
       "verification": "all 10 checks passed; visible sequence gate passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "2026-12-06-source-curation-5700",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Kwok et al. published 2016 Nature Methods final Methods (native cDNA finishing); published 2022 rG4-seq 2.0 PMC9661767 Figure 1 and Results lines 141–149.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "Registered a limited later author comparator. It differentiates the original physical gel recovery and its template handling from the newer column cleanup. The later workflow is not evidence for the 2016 study’s occupied primer or cleanup details.",
+      "deferred": [
+        "Exact historical kit editions and applicable 2016 downstream stock details."
+      ],
+      "verification": "10 local checks passed; source review schema validated."
     }
   ],
   "unlinked_page_adjudication": {

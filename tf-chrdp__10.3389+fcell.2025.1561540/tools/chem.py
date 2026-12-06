@@ -208,7 +208,15 @@ def tagment(t,key,testing=False):
     t.take(key+'_library_collect','Actual6ulof8ulfinishedlibraryeluate','Untransferred2ulfinishedlibraryeluate')
     t.take(key+'_library_quant','ActualQubit4analyticalallocation','Finallibraryremainingafterquantification',qc=True)
     t.take(key+'_loading','Selectedfinalsequencingloadingaliquot; amountunassigned','UntransferredQCedfinishedlibrarystock')
-    lib=t.g.product(key+'_library','Actualsource'+key+' libraryloadingmixture; wholeconstructs/readlandingunassembled',K.LIBRARY);t.g.react(key+'_load','SourceNovaSeq6000PE150',S.GENERIC,((t.x,R.TEMPLATE),),(lib,),changes_molecule=False);t.g.sequence(lib,SequencingPlan(read_lengths={'R1':150,'R2':150},limitation='SourceDNA/RNAseparatePE150 libraries; wholeTn5/indexorders/occupiedgenomicorRNA-copyproducts/landingunassembled. No physicalDNA/RNApoolinvented.'))
+    lib = t.g.product(key + '_library', 'Selected ' + key + ' library loading aliquot', K.LIBRARY)
+    t.g.react(key + '_load', 'Load the NovaSeq 6000 paired-end run',
+              S.GENERIC, ((t.x, R.TEMPLATE),), (lib,), changes_molecule=False)
+    t.g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 150, 'Read 2': 150},
+        limitation='The published Methods specify paired 150-base reads for the separate DNA and RNA-derived '
+                   'libraries. Actual index read cycles, selected oligo orders and primer landing sites remain open.',
+    ))
 
 def protocol_graph():
     g=ProtocolGraph('TF-chRDP sharedp53capture and separateDNA/RNAlibraryroutes',authority=AUTHORITY,representation='published_instance');cells=g.input('source_cells','Actualsame-treatmentHCT116culturecollection; dishnumbersunassigned, notone30Mcelldish',K.BIOLOGICAL,primary=True);t=T(g,cells)
@@ -339,7 +347,7 @@ def render_page():
         ('Captured RNA','Milder 50°C proteinase treatment, heat/TRIzol and column workup, DNase, random-hexamer RT and second-strand cDNA synthesis; separate Tn5/PCR RNA-derived library.'),
         ('Captured protein','A separate LC-MS/MS allocation. Its detailed proteomics continuation is outside this DNA/RNA model.'),
     ))
-    reads=table(('Library','R1 cycles','R2 cycles'),[(name.replace('_library','').upper(),str(plan.read_lengths['R1']),str(plan.read_lengths['R2']))for name,plan in g.sequencing.items()])
+    reads=table(('Library','R1 cycles','R2 cycles'),[(name.replace('_library','').upper(),str(plan.read_lengths['Read 1']),str(plan.read_lengths['Read 2']))for name,plan in g.sequencing.items()])
     return assemble_page(g,[head('TF-chRDP — joint capture, separate DNA/RNA libraries'),
         '<main class="wrap" data-protocol-complete="true"><h1>TF-chRDP</h1>',
         info('<a href="https://doi.org/10.3389/fcell.2025.1561540">Ning et al., Frontiers in Cell and Developmental Biology (2025)</a> · <a href="01_tf-chrdp.html">Research notes</a>'),
@@ -386,7 +394,7 @@ def selftest():
         c('Secondsizefraction uses retained .61xsupernatant '+k,g.steps[k+'_second_size'].inputs[0].material,k+'_first_supernatant')
         c('Libraryonlyselectedfinalloadingstock '+k,g.steps[k+'_load'].inputs[0].material,k+'_loading_selected')
         c('DNA test reference not fabricatedoptimizedproductiondose '+k,'actualoptimizedamountunassigned'in g.materials[k+'_template_selected'].label,True)
-        c('Source PE150 '+k,g.sequencing[k+'_library'].read_lengths,{'R1':150,'R2':150})
+        c('Source PE150 '+k,g.sequencing[k+'_library'].read_lengths,{'Read 1': 150, 'Read 2': 150})
     c('Onlytwoindependentproductionlibrariessequenced',set(g.sequencing),{'dna_library','rna_library'})
     c('DNA/RNA libraries not physicallymixed',any(set(x.material for x in st.inputs)=={'dna_library','rna_library'}for st in g.steps.values()),False)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'fcell.2025.1561540_PMC11925928.xml.txt'

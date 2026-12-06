@@ -3,6 +3,21 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "diagenode_dplex_core_guide_v2_2024",
+      "role": "vendor",
+      "locator": "https://www.diagenode.com/files/products/kits/MA-D-Plex.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Diagenode C05030001 core module manual V2 03_2024",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5700",
+        "date": "2026-12-06",
+        "locations": "Cover, pp. 7–8 kit materials and required materials, Steps 2–4",
+        "finding": "The kit has a separate index module and variant-specific UDI components. The 2024 revision is a later comparator for the studied kit family, without study-era stamping or evidence of the K562 prep module."
+      },
+      "pass_2": null
+    },
+    {
       "id": "source_1",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ribo-itp__10.1038+s41586-023-06228-9/(duplicate) s41586-023-06228-9_41586_2023_6228_MOESM10_ESM.mov",
@@ -507,6 +522,20 @@
       "findings": "The workbook distinguishes clipped reads, alignment and post-UMI counts. Its 100-cell result columns have no study index member or run-mask field. The independent RNA worksheet cannot supply the physical D-Plex settings for the footprint library.",
       "deferred": [
         "Historical D-Plex core revision, assignment of study UDI/SI stock, complete occupied library contacts and true acquisition mask."
+      ],
+      "verification": "all 18 checks passed; graph-only, no private renderer; publication blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "post-5700",
+      "reviewer": "bounded-source-review-5700",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native analytical library readout.",
+      "locations": "Published C05030001 library methods; Diagenode C05030001 guide v2 03_2024 cover, kit materials and module selection",
+      "findings": "The dated guide used by the private graph separates core kit from indexing modules and identifies some primer stocks as UDI-only. This is a comparator published after the study, so it leaves the exact original native footprints UDI/SI inventory unresolved.",
+      "deferred": [
+        "Original core guide revision, sample-specific indexing module and physical primer geometry."
       ],
       "verification": "all 18 checks passed; graph-only, no private renderer; publication blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."

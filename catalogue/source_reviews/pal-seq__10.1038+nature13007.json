@@ -344,6 +344,20 @@
         "Exact occupied flow-cell sequencing primer and complete physical readout geometry remain open."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5700",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Published Subtelny et al. PAL-seq Methods and Calculation of poly(A)-tail lengths, exact original Nature VOR in Bartel lab mirror; same paragraphs in PMC4086860 JATS lines 464–479 and 517–530.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "Tracked the background fluorescence record and the three streptavidin fluorescence records separately from the retained physical flow cell. Source uses the first 100 nM signal for tail quantitation and the second for saturation. The sequencing-base acquisition remains a single insert read.",
+      "deferred": [
+        "Exact native flow-cell primer placement and historical operative cluster/channel calibration provenance."
+      ],
+      "verification": "11 local checks passed; source review schema validated."
     }
   ],
   "implementation_review": {

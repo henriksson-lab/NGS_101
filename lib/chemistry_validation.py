@@ -48,6 +48,11 @@ def warnings(graph: ProtocolGraph) -> tuple[ValidationWarning, ...]:
     """Explicit gaps and failed or uncheckable claims for the audit and page."""
     found = [ValidationWarning(step.id, step.reason) for step in graph.steps.values()
              if step.kind is StepKind.MAGIC]
+    for material_id, plan in graph.sequencing.items():
+        if plan.read_lengths and not plan.required_roles and not plan.acquisition_unspecified:
+            found.append(ValidationWarning(
+                material_id,
+                "Sequencing settings give read lengths without declaring the acquired roles."))
     for claim in check_graph(graph):
         if claim.status is Status.CONTRADICTORY:
             found.append(ValidationWarning(

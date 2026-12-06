@@ -9,7 +9,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Published Chem-map PMC10497411 Methods131–159 and actualFig1PDFp2, published2023 identity verified.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5700",
+        "date": "2026-12-06",
+        "locations": "Published PMC10497411 Library sequencing and Sequencing data processing, lines 157–169",
+        "finding": "NextSeq 500 High Output acquisition records two 36-base mates. Demultiplexing options do not establish the index cycles or exact occupied primer sites of the selected JQ1 library."
+      },
       "pass_2": null
     },
     {
@@ -124,5 +129,6 @@
       "Balancedselectedlibrarycontributions precede0.4x retainedSUPERNATANT then1.3x retainedBEADS; final40ulstock/loadingaliquot retained. ActualPE36sourceplan preserved while wholeprimers/indexvalues/landing unassembled. No blocking defect found in inspected scope."
     ],
     "verification": "Independently reran34focusedchecksPASS includingwholemodifiedMEsourcefixtures andfiveactualPCRstock/provenancechecks. Sourceguard4exact/0failed/10whole-unassembledexternalPCRclasses. Selectedimplementationrecheck only; no sourceabsence/fullchemistry gate."
-  }
+  },
+  "checkpoint_5700_scope": "Declared acquired Read 1 and Read 2 roles for the selected native JQ1 library. No reagent engineering or speculative index geometry was reviewed."
 }

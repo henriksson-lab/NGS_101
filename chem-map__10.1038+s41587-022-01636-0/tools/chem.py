@@ -204,7 +204,15 @@ def protocol_graph():
     y=g.product('first_supernatant','Actual RETAINED0.4xsupernatant',K.MOLECULAR);w=g.product('first_beads','Actual excludedfirstbead-boundfraction',K.WASTE);g.react('first_size','0.4xAMPure15minRT; RETAINsupernatant',S.CLEANUP,((b.x,R.TEMPLATE),b.stock('first_ampure','Actual0.4xAMPure allocation',K.SELECTION,R.SELECTION)),(y,w));g.discard(w,'Actualfirstbeadboundfraction excluded');b.x=y
     b.clean('second_size','Add1.3xAMPuretosupernatant15min,RETAINbeads/two80%EtOH/elute40ul10mMTris; ratio-referencevolumeconvention unassigned')
     b.split('pool_load','Selected pooledlibrary loading allocation','Actual finalpooledloadingaliquot','Untransferred40ul pooledlibrarystock afterselectedloadingallocation')
-    lib=g.product('library','ActualselectedJQ1Chem-map pooledloadingmixture; complete genomicproducts/readlandingunassembled',K.LIBRARY);g.react('load','NextSeq500HighOutput paired-end36',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'R1':36,'R2':36},limitation='ActualChem-map PE36 run. Source-knownloadedadapterduplexes do not resolveselectedPCRindexmembers/occupiedgenomejunctions/readlanding.'))
+    lib = g.product('library', 'Selected JQ1 Chem-map pooled loading aliquot', K.LIBRARY)
+    g.react('load', 'Load the NextSeq 500 High Output paired-end run',
+            S.GENERIC, ((b.x, R.TEMPLATE),), (lib,), changes_molecule=False)
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 36, 'Read 2': 36},
+        limitation='The published library sequencing Methods specify paired 36-base reads. '
+                   'Index acquisition, exact index assignments and primer landing sites remain open.',
+    ))
     g.add_source_item(SourceItem('ref40_indexed_primers',
         'Chem-map published Methods cites Buenrostro2015(ref40), published Nature Table1 original MOESM36 XLSX.',
         'v2Ad1/v2Ad2 constant bodies and8ntorderedindex windows verified; actualChem-map.x member assignments/read-index masks remain unassembled. Ad2 row names can use the reverse complement of the ordered index; no names are substituted for molecular bases.'))
@@ -233,7 +241,7 @@ def selftest():
     c('Balanced pool uses selected fractions',[x.material for x in g.steps['balanced_pool_step'].inputs],['t'+str(i)+'_pool_select_selected'for i in range(1,6)])
     c('First size fraction keeps supernatant',g.steps['second_size'].inputs[0].material,'first_supernatant')
     c('Whole final sequencingpool not implicitly loaded',g.steps['load'].inputs[0].material,'pool_load_selected')
-    c('Actual PE36',g.sequencing['library'].read_lengths,{'R1':36,'R2':36})
+    c('Actual PE36',g.sequencing['library'].read_lengths,{'Read 1': 36, 'Read 2': 36})
     for i in range(1,6):
         k='t'+str(i);c('PCR uses21ulselectedDNA '+k,g.steps[k+'_pcr'].inputs[0].material,k+'_pcr_template_selected');c('Q5catalyst from samephysicalstock '+k,g.producer_of(k+'_q5_pol').id,k+'_q5_parts');c('ProteinaseK from same150ulextractionbuffer '+k,g.producer_of(k+'_extraction_pk').id,k+'_extraction_parts')
     root=sources_root()/Path(__file__).resolve().parents[1].name;p=root/'s41598-021-02943-3_supp_41598_2021_2943_MOESM1_ESM.pdf.txt'

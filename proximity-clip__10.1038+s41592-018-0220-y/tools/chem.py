@@ -329,7 +329,9 @@ def protocol_graph():
     g.sequence(lib, SequencingPlan(acquired_roles=('Read 1',),
         limitation='Supplementary Data 2 uses separate fractionation and capture datasets. The matched bound APEX2-NES RNA sample GSM2989387 has two single-end '
                    'HiSeq 3000 runs, both averaging 50 deposited bases per spot. The archive '
-                   'is demultiplexed. Physical cycles, index read and primers remain open.'))
+                   'is demultiplexed. The Reporting Summary describes alternating barcodes '
+                   'and indexes between replicates. The assignment for this library, physical '
+                   'cycles, index read and occupied primer sites remain open.'))
     footprint_source = 'Published Supplementary Protocol MOESM3, steps 80–83'
     gel = g.input('foot_size_gel', 'Denaturing polyacrylamide gel and radiographic size selection', K.SELECTION)
     excised = g.product('foot_excised_gel', 'Excised footprint gel fraction; two size windows are prepared separately',

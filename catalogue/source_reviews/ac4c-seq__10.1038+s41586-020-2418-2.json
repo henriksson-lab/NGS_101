@@ -16,7 +16,12 @@
         "locations": "Accepted-manuscript provenance94; reduction rationale100; model-validation/treatment196–218; NGS library228–230; Fig1caption1186",
         "finding": "Limited AM-qualified reduction/copying model. Original-count cap reached after two early structural-table identity screens; publisher chemistry SI and oligo workbook are available but unreviewed. No absent-oligo or VOR-equivalence claim."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5700",
+        "date": "2026-12-06",
+        "locations": "Defining associated Nature manuscript strand-specific library methods line 228",
+        "finding": "The isolated RNA analytical library delegates its method and reports consecutive ligations on different polymer species. Platform alternatives do not determine exact acquisition per sample."
+      }
     },
     {
       "id": "read_2",
@@ -284,10 +289,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ac4c-seq__10.1038+s41586-020-2418-2/s41586-020-2418-2_41586_2020_2418_MOESM8_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-020-2418-2/MediaObjects/41586_2020_2418_MOESM8_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Published workbook is the nonselected Thermococcus proteomics result table, outside the selected HeLa sequencing preparation.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5700",
+        "date": "2026-12-06",
+        "locations": "Nature published MOESM8 workbook identity and SupplementaryTable5a–5b headers",
+        "finding": "This is a nonselected Thermococcus proteomics result workbook. Its observations do not specify native HeLa RNA library reagents or sequencing."
+      },
       "pass_2": null
     },
     {
@@ -478,5 +488,6 @@
     "source": "Associated PMC8130014 Methods “Ac4C-seq library preparation” and “Samples used in ac4C-seq analysis”; official GSE135826, GSM4034818 fields and SRX6714147 relation.",
     "finding": "Added matched human sample/platform corroboration with explicit scope for inconsistent sample metadata. ENA filereport route did not establish exact run cycles. Whole library and reaction workup remain required.",
     "scope": "Private selected analytical workflow. No sequencing reads sampled."
-  }
+  },
+  "checkpoint_5700_scope": "Reviewed native HeLa downstream library and a bounded original supplement identity. Exact predecessor application and occupancy remain open."
 }

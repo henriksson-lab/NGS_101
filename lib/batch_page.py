@@ -155,7 +155,7 @@ def _render_terminal_sequencing(m, graph, plans, parts, annotations):
             parts.append(sequencing_limitation(plan))
             parts.append(sp.unresolved_read_content_table(
                 state if isinstance(state, Construct) else None,
-                plan.limitation, read_lengths=plan.read_lengths or None,
+                plan.limitation, read_lengths=plan.read_lengths if plan.acquired_roles else None,
                 acquired_roles=plan.acquired_roles or None))
             continue
         caption = next((captions[i] for i in ids if i in captions), None)
