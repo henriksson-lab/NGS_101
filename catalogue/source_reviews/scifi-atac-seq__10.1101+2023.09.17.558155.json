@@ -195,6 +195,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "2 focused checks; build, pairing lint and source schema"
+    },
+    {
+      "round": "6300",
+      "reviewer": "checkpoint_6300_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped native chromatin review of a custom sequencing table against its production graph endpoint and published run scope.",
+      "locations": "Published Zhang et al. PMC11003106, data preprocessing and cell barcode definitions, plus published Additional file 1 sections I and VI, step 5.",
+      "findings": "Render the custom primer and content table from the selected pool plan and show the graph limitation about unresolved raw R1 and R2 cycle counts. The existing handling labels matched the typed roles.",
+      "deferred": [
+        "Exact raw R1/R2 mask and i7 sequence for the native maize run."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "2 focused checks, public build and table comparison"
     }
   ],
   "checkpoint_5080_scope": "Clarified raw Tn5/ME bases vs genomic alignment input on the selected native plant assay. The original historical Rev E guide remains unavailable and generic instrument settings do not specify acquired mate lengths."

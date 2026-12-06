@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+import html
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -137,30 +138,24 @@ def read_scene(primer, label: str) -> str:
     return panel(sc.rows())
 
 
-def sequencing() -> str:
-    lib = S.final_library()
+def sequencing(plan) -> str:
+    lib = plan.library
     # Locate every primer again at the consumer boundary; malformed read layouts fail the build.
     landings = {p.role: sp.locate(lib, p) for p in S.SEQ_PRIMERS}
     if any(v is None for v in landings.values()):
         raise ValueError("incomplete snATAC read layout")
-    rows = [
-        ("Read 1", "50", "genomic insert from the A end"),
-        ("Index 1", "43", "p7 barcode (8) &middot; B linker (27) &middot; i7 (8)"),
-        ("Index 2", "37", "i5 (8) &middot; A linker (21) &middot; p5 barcode (8)"),
-        ("Read 2", "50", "genomic insert from the B end"),
-    ]
     return f'''<h2>Read layout</h2>
-{table(("Read", "Cycles", "Content"), rows)}
+{info(html.escape(plan.limitation))}
 <h3>Read 1 &mdash; insert from the A end</h3>
 {read_scene(S.SEQ_PRIMERS[0], "Read 1: genomic insert")}
 <h3>Index 1 &mdash; p7 barcode, linker, i7</h3>
-{read_scene(S.SEQ_PRIMERS[1], "43 cycles")}
+{read_scene(plan.primers[1], f"{plan.read_lengths['Index 1 (i7)']} cycles")}
 <h3>Index 2 &mdash; i5, linker, p5 barcode</h3>
-{read_scene(S.SEQ_PRIMERS[2], "37 cycles")}
+{read_scene(plan.primers[2], f"{plan.read_lengths['Index 2 (i5)']} cycles")}
 <h3>Read 2 &mdash; insert from the B end</h3>
 {read_scene(S.SEQ_PRIMERS[3], "Read 2: genomic insert")}
-{sp.read_content_table(lib, S.SEQ_PRIMERS,
-    {"Read 1":50,"Index 1 (i7)":43,"Index 2 (i5)":37,"Read 2":50})}
+{sp.read_content_table(lib, plan.primers, plan.read_lengths, plan.read_uses,
+    acquired_roles=plan.required_roles, read_length_basis=plan.read_length_basis)}
 </div>'''
 
 
@@ -169,7 +164,7 @@ def main() -> None:
     html = assemble_page(graph, [head("snATAC-seq library chemistry"), preamble(),
                        AnnotationSlot.INTRO, oligos(),
                        '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
-                       '<h2>Molecular details</h2>', steps(), sequencing()])
+                       '<h2>Molecular details</h2>', steps(), sequencing(graph.sequencing["main_lane_library_mix"])])
     html = html.replace('<div class="wrap">',
                         '<div class="wrap" data-protocol-complete="true">', 1)
     OUT.write_text(html, encoding="utf-8")

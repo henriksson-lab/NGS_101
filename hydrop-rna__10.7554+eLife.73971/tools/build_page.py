@@ -30,28 +30,29 @@ def oligos() -> str:
     return "<h2>Key oligos</h2><seq>" + "".join(rows) + "</seq>"
 
 
-def construction() -> str:
+def construction(graph) -> str:
     return ('<h2>Library construction</h2>\n'
             + info('The published HyDrop-RNA Methods carry forward the final AMPure eluate '
                    'for sequencing. The later author protocol, HyDrop-RNA v1.0, version 5, '
                    'section 7.7, describes Qubit and Bioanalyzer QC on that library. '
                    'The study-specific QC allocations and measurements remain unknown.')
-            + protocol_graph_panels(H.protocol_graph(), cls="long"))
+            + protocol_graph_panels(graph, cls="long"))
 
 
-def sequencing() -> str:
-    lib = H.final_library()
-    return sp.section(lib, H.SEQ_PRIMERS, heading="Sequencing",
+def sequencing(graph) -> str:
+    plan = graph.sequencing['library']
+    return sp.section(plan.library, plan.primers, heading="Sequencing",
         intro='Read 1: 50 cycles of cDNA; Index 1 and Index 2: 10-cycle sample indices; Read 2: 58 cycles covering the three cell barcodes, two linkers and 8-nt UMI.',
-        read_lengths={"Read 1":50,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":58},
-        read_uses={"Read 2":"extract"}, show_read_content=True)
+        required_roles=plan.acquired_roles, read_lengths=plan.read_lengths,
+        read_uses=plan.read_uses, show_read_content=True)
 
 
 def main() -> None:
+    graph = H.protocol_graph()
     page = "\n".join([head("HyDrop-RNA library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>HyDrop-RNA &mdash; droplet single-cell RNA sequencing</h1>',
         info('Defining source: <a href="https://doi.org/10.7554/eLife.73971">De Rop et al., <i>eLife</i> (2022)</a>.'),
-        info('Published caption error: the defining article Figure 7 heading says HyDrop-ATAC, while its caption body and section describe poly(dT), TSO and RNA. This page follows the RNA description and Methods, not that heading.'), oligos(), construction(), sequencing(), '</div>'])
+        info('Published caption error: the defining article Figure 7 heading says HyDrop-ATAC, while its caption body and section describe poly(dT), TSO and RNA. This page follows the RNA description and Methods, not that heading.'), oligos(), construction(graph), sequencing(graph), '</div>'])
     OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

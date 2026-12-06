@@ -536,5 +536,11 @@
       "verification": "3 checks, 3 guarded oligos, built page and pairing",
       "oligo_scraper": "Scoped source bundle scraper ran; whole primer references checked against the original workbook"
     }
-  ]
+  ],
+  "checkpoint_6300_renderer_check": {
+    "source_scope": "Mulqueen et al. PMC8678206 Methods, amplification and sequencing line 128 and initial sequence processing line 154, s3-WGS analytical route.",
+    "assessment": "The custom table now renders the typed 85/10/10/85 acquisition and distinguishes index extraction from read 2 extraction plus genomic sequence analysis.",
+    "open": "The source provides compatible NextSeq and NovaSeq runs; no single sample-to-instrument assignment was added.",
+    "verification": "Focused selftests, build and custom read-table inspection passed."
+  }
 }

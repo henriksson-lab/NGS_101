@@ -191,7 +191,8 @@ def protocol_graph():
                  (adapter_ligase,InputRole.CATALYST)),(library,),geometry=lsk109_geometry())
     graph.sequence(library,SequencingPlan(
         limitation="Nanopore sequencing is primer-free. The defining 2022 paper's Methods record SQK-LSK109; the same-kit ONT guide supports the inferred dA/dT attachment. The complete AMX structure and study revision remain open.",
-        acquired_roles=("Sequencing output",),read_uses={"Sequencing output":"include"}))
+        acquired_roles=("Nanopore strand",),
+        read_uses={"Nanopore strand": "Keep one read identity when splitting its alignment into fragment contacts"}))
     graph.declare_reviewed_scope((
         "chromatin","nlaiii","digest","t4_ligase","proximity_ligation","proteinase_k",
         "deproteinize","extraction_solvent","extract_concatemer","precipitation_ethanol",

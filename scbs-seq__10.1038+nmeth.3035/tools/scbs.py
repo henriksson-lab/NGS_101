@@ -237,8 +237,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.sequence(library, SequencingPlan(
         library=final_library(), primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),
-        read_lengths={"Read 1": 100, "Index 1 (i7)": IPCRTAG_INDEX_NT,
-                      "Read 2": 100},
+        read_lengths={"Read 1": 100, "Read 2": 100},
+        limitation="The iPCRTag index has eight bases. The exact index cycle count is unassigned.",
         read_uses={"Read 1": "include", "Index 1 (i7)": "demultiplex",
                    "Read 2": "include"}))
     graph.declare_reviewed_scope((

@@ -341,6 +341,20 @@
         "Exact initial Tn5/HY gap/nick and unproductive classes, actual primer member assignments across wells, physical MGI circularization/readout, and existing source discrepancies remain open"
       ],
       "oligo_scraper": "Bundle scrape ran (48 collapsed hits in four representations). Relevant printed oligo components verified against the actual Supplementary Table 1 workbook."
+    },
+    {
+      "round": "6300",
+      "reviewer": "checkpoint_6300_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native chromatin review of a custom sequencing table against its production graph endpoint and published run scope.",
+      "locations": "Defining Cell Press PDF j.devcel.2024.01.015, STAR Methods: MGI library preparation and sequencing and preprocessing, lines 1884\u20131894.",
+      "findings": "Render selected DNB endpoint from its plan. Report source-established R1 and R2 100-cycle acquisitions with the dark windows, mark both index acquisition roles unassigned, and retain the encoded 10-nt i7 only as a molecule feature.",
+      "deferred": [
+        "Exact native acquisition index mask and TM primer polymers remain unresolved."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "5 focused checks, public build and table comparison"
     }
   ],
   "conclusion_update": "2026-10-17 (agent-K-second-reader): label correction. The conclusion above calls the Research Square item \"its preprint\"; rs-960203 is the CH-RNA-seq preprint (Crossref is-preprint-of 10.1038/s41467-022-31879-z), and no CH-ATAC-seq preprint is known. The CH-ATAC Developmental Cell main article and STAR Methods remain unavailable, so reaction detail stays blocked. The conclusion text is kept as the earlier state.",

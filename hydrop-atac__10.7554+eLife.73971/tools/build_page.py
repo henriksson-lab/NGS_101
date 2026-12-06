@@ -30,24 +30,25 @@ def oligos() -> str:
                     caption="Three 96-way split-pool extensions add barcode 1, barcode 2 and barcode 3. The completed 117-nt oligo ends in the s7 capture sequence."))
 
 
-def construction() -> str:
-    return '<h2>Library construction</h2>\n'+protocol_graph_panels(H.protocol_graph(),cls="long")
+def construction(graph) -> str:
+    return '<h2>Library construction</h2>\n'+protocol_graph_panels(graph,cls="long")
 
 
-def sequencing() -> str:
-    lib = H.final_library()
-    return sp.section(lib, H.SEQ_PRIMERS, heading="Sequencing",
+def sequencing(plan) -> str:
+    lib = plan.library
+    return sp.section(lib, plan.primers, heading="Sequencing",
         intro='Read 1: 50 cycles; cell-barcode Index 1: 52; sample Index 2: 10; Read 2: 50. All four use standard Nextera sequencing primers.',
-        read_lengths={"Read 1":50,"Index 1 (i7)":52,"Index 2 (i5)":10,"Read 2":50},
-        show_read_content=True)
+        required_roles=plan.required_roles, read_lengths=plan.read_lengths,
+        read_uses=plan.read_uses, read_length_basis=plan.read_length_basis)
 
 
 def render() -> str:
+    graph = H.protocol_graph()
     return "\n".join([
         head("HyDrop-ATAC library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>HyDrop-ATAC &mdash; droplet single-cell chromatin accessibility</h1>',
         info('Defining source: <a href="https://doi.org/10.7554/eLife.73971">De Rop et al., <i>eLife</i> (2022)</a>.'),
-        oligos(), construction(), sequencing(), '</div>'
+        oligos(), construction(graph), sequencing(graph.sequencing["sequencing_pool"]), '</div>'
     ])
 
 

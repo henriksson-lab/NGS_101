@@ -10,7 +10,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import scdamid as D
-import seqprimers as sp
+from protocol_views import PrimerBindingSection
 from chemdraw import oligo, panel, protocol_graph_panels
 from page import head, info
 
@@ -33,16 +33,12 @@ def oligos() -> str:
                             f"{pairs}-nt ligating end of AdRt, leaving a long 5' tail."))
 
 
-def sequencing() -> str:
-    return ("<h2>Sequencing</h2>"
-            + info("Single-end 51-nt Read 1 (stated by the Figure S1E legend) plus an i7 "
-                   "index whose width remains unresolved and is drawn as a placeholder. Read 1 "
-                   "begins with N4, the DamID stub and the restored GATC before entering "
-                   "genomic DNA.")
-            + sp.section(D.final_library(), D.SEQ_PRIMERS,
-                         intro="The diagram shows compatible primer sites in the inferred single-index shell; "
-                               "the inspected source states 51-nt reads, while index cycles remain unresolved.",
-                         required_roles=D.RUN_ROLES, read_lengths={"Read 1": 51}))
+def sequencing(graph) -> str:
+    return PrimerBindingSection(
+        terminal="sequencing_pool", title="Sequencing", heading="Primer binding",
+        intro_html="Read 1 begins with N4, the DamID stub and the restored GATC before "
+                   "entering genomic DNA. The single-index shell shows compatible primer sites.",
+    ).render(graph)
 
 
 def render() -> str:
@@ -66,7 +62,7 @@ def render() -> str:
              'catalyst, end preparation and index cycle count remain unresolved; inferred '
              'steps are a reconstruction, not a verified detailed protocol. The junction view shows one strand and leaves reciprocal sealing and initial primer copying open.'),
         oligos(), '<h2>Reaction workflow</h2>' , protocol_graph_panels(graph, cls="long", annotations=True),
-        sequencing(), '</div>',
+        sequencing(graph), '</div>',
     ])
 
 

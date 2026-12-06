@@ -199,20 +199,26 @@ def _require_order(con: Construct, ordered: tuple[str, ...]) -> None:
         raise ValueError(f"{con.name} read-layout segments are out of order")
 
 
-def read_layouts() -> tuple[tuple[str, str, str], ...]:
+def read_layouts(graph):
     """Read boundaries reported by the defining paper, checked against the models."""
     plate, drop = plate_library(), drop_library()
     _require_order(plate, ("UFI", "cell barcode", "poly(T) read-through"))
     _require_order(drop, ("fragment cDNA", "UFI'", "barcode 2'", "barcode 1'",
                           "common sequence'", "i7'"))
-    return (
-        ("VASA-plate", "Read 1 · 26 cycles", "UFI 6 + cell barcode 8 + poly(T)"),
-        ("VASA-plate", "Read 2 · 135 cycles", "fragment cDNA"),
-        ("VASA-drop", "Read 1 · 247 cycles", "fragment cDNA"),
-        ("VASA-drop", "Index 1 · 31 cycles", "barcode 1 (8) + common sequence (15) + i7 (8)"),
-        ("VASA-drop", "Index 2 · 8 cycles", "i5"),
-        ("VASA-drop", "Read 2 · 14 cycles", "barcode 2 (8) + UFI (6)"),
-    )
+    contents = {
+        "plate": {"Read 1": "UFI 6 + cell barcode 8 + poly(T)",
+                  "Index 1 (i7)": "plate sample index; sequence member unassigned",
+                  "Read 2": "fragment cDNA"},
+        "drop": {"Read 1": "fragment cDNA",
+                 "Index 1 (i7)": "barcode 1 (8) + common sequence (15) + i7 (8)",
+                 "Index 2 (i5)": "i5",
+                 "Read 2": "barcode 2 (8) + UFI (6)"},
+    }
+    for fmt, content in contents.items():
+        plan = graph.sequencing[f"{fmt}_library"]
+        rows = tuple((role, plan.read_lengths.get(role), content[role], plan.read_uses[role])
+                     for role in plan.acquired_roles)
+        yield fmt, rows, plan.limitation
 
 
 def protocol_graph() -> ProtocolGraph:
@@ -261,8 +267,8 @@ def protocol_graph() -> ProtocolGraph:
     branch_data = (
         ("plate", plate_input, plate_library(),
          "VASA-plate capture oligo and PCR arm assignments remain unverified.",
-         {"Read 1": 26, "Read 2": 135},
-         {"Read 1": "extract", "Read 2": "include"}),
+         {"Read 1": 26, "Index 1 (i7)": 8, "Read 2": 135},
+         {"Read 1": "extract", "Index 1 (i7)": "demultiplex", "Read 2": "include"}),
         ("drop", drop_input, drop_library(),
          "The VASA-drop bead linker and complete sequencing-primer landing sites are not published.",
          {"Read 1": 247, "Index 1 (i7)": 31, "Index 2 (i5)": 8, "Read 2": 14},

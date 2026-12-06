@@ -35,12 +35,12 @@ def single_strand(con, caption: str) -> str:
     return panel([strand_row(con), *annotation_rows(con)], cls="small", caption=caption)
 
 
-def construction() -> str:
-    return '<h2>Library construction</h2>\n'+protocol_graph_panels(S.protocol_graph(),cls="long")
+def construction(graph) -> str:
+    return '<h2>Library construction</h2>\n'+protocol_graph_panels(graph,cls="long")
 
 
-def sequencing() -> str:
-    lib = S.final_library()
+def sequencing(plan) -> str:
+    lib = plan.library
     landing_rows = []
     for primer, hit in S.primer_landings(lib):
         landing_rows.append((html.escape(primer.role), html.escape(primer.name),
@@ -53,18 +53,19 @@ def sequencing() -> str:
 {table(("Read", "Standard primer", "Primer site", "First bases"), landing_rows)}
 <h3>Read 2 before genomic DNA</h3>
 {table(("Cycles", "Content"), layout_rows, scroll=False)}
-{sp.read_content_table(lib, S.SEQ_PRIMERS,
-    {"Read 1":85,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":85})}
+{sp.read_content_table(lib, plan.primers, plan.read_lengths, plan.read_uses,
+    acquired_roles=plan.required_roles, read_length_basis=plan.read_length_basis)}
 '''
 
 
 def render() -> str:
+    graph = S.protocol_graph()
     return "\n".join([
         head("s3-ATAC library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>s3-ATAC &mdash; symmetrical-strand single-cell chromatin accessibility</h1>',
         info('Defining source: <a href="https://doi.org/10.1038/s41587-021-00962-z">Mulqueen et al., <i>Nature Biotechnology</i> (2021)</a>.'),
         info('Source discrepancy: published Supplementary Table 5 is headed “Oligonucleotides used for PCR, i7 Molecule side,” the same wording as Table 4. Table 5 rows are named PCR_A..H_i5_A..H and carry P5/i5/s5 arms, while Table 4 rows carry P7/i7/Read 2 arms. The model therefore treats Table 5 as the i5 primer set. The authors have not confirmed whether its heading was a copy error.'),
-        key_oligos(), construction(), sequencing(), '</div>'
+        key_oligos(), construction(graph), sequencing(graph.sequencing["sequencing_stock"]), '</div>'
     ])
 
 

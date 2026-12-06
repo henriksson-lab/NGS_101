@@ -137,5 +137,11 @@
       ],
       "verification": "Original comparison and scraper; no reads sampled."
     }
-  ]
+  ],
+  "checkpoint_6300": {
+    "sources_checked": "PMC4583798 Results and Figure S1E legend, local JATS line 252; bundle scraper rerun.",
+    "corrections": "Use the graph’s exact reference sequencing-plan view for the selected 51-base read and index handling instead of copying the role and length into the custom renderer.",
+    "deferred": "The model still carries inferred adapter geometry and the actual index width and cycle count are unresolved.",
+    "verification": "2 focused checks and public build passed."
+  }
 }

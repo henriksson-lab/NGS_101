@@ -331,13 +331,13 @@ The STAR Methods print the recipe verbatim 🟢 (`mmc3.pdf.txt:1886-1888`, p. e5
 The graph's `SequencingPlan` declares Read 1 = 100 and Read 2 = 100 with that source
 statement in its limitation. The custom TM primer bases are **not printed** 🔴, so the
 model places the standard Nextera primers by computation (`seqprimers.verify`; the build
-fails if any fails to land) 🟡. The index read is 10 cycles because the i7 is 10 nt 🟡
-*(computed)*; the paper prints no index-read length 🔴.
+fails if a required read primer fails to land) 🟡. The library encodes a 10-nt i7.
+The printed recipe leaves acquisition and lengths of both index reads unresolved 🔴.
 
 | Read | Primer (modelled) | Length | Contents |
 |---|---|---|---|
 | Read 1 | `nextera.READ1_PRIMER` (s5+ME) | 100 cycles 🟢, **dark 11–33 and 44–62** 🟢 | 1–10 HY bc', 11–33 SMART handle (dark), 34–43 Tn5 bc, 44–62 ME (dark), 63–100 genomic |
-| Index (i7) | `nextera.INDEX1_PRIMER` | 10 🟡 | i7' |
+| Index (i7) | `nextera.INDEX1_PRIMER` | Unassigned | Conditional i7' footprint (10-nt encoded index) |
 | Read 2 | `nextera.READ2_PRIMER` (s7+ME) | 100 🟢 | genomic |
 
 The modelled read-1 segments give the same windows as the printed ones: 10 + 23 = 33;

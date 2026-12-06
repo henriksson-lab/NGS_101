@@ -286,7 +286,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.sequence(lane,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
         read_lengths={"Read 1":50,"Index 1 (i7)":43,"Index 2 (i5)":37,"Read 2":50},
-        limitation="Main HiSeq run50/43/37/50 is shown; the human–mouse mixture used13 PCR cycles and44/43/37/44 on MiSeq.",
+        limitation="The table shows the main HiSeq run. The separate human–mouse mixture used 13 PCR cycles and a 44/43/37/44-cycle MiSeq run.",
         read_uses={"Read 1":"include","Index 1 (i7)":"extract",
                    "Index 2 (i5)":"extract","Read 2":"include"}))
     graph.declare_reviewed_scope((

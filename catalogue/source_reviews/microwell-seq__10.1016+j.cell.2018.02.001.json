@@ -131,6 +131,20 @@
   "conclusion": "First source pass and oligo scraper completed; independent second pass and unavailable linked evidence pending.",
   "bounded_checks": [
     {
+      "round": "post-6300",
+      "reviewer": "checkpoint_6300_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "required barcode span versus instrument cycles",
+      "locations": "Published Cell STAR Methods PDF line 2736 and Table S2 marker orders",
+      "findings": "Render the graph's unfixed cycle fields instead of typed-looking 54/8 entries. Retain the computed minimum and index width in prose. Index 1 is visibly assigned to sample demultiplexing.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual HiSeq cycle mask unassigned."
+      ],
+      "verification": "Local suite, public preview and direct readout-row comparison"
+    },
+    {
       "round": "2026-10-17-breadth-first-12",
       "reviewer": "root",
       "date": "2026-10-17",

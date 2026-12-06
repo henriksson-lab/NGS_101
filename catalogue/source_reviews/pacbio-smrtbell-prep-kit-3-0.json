@@ -132,5 +132,11 @@
       "scope": "Positive shared commercial index evidence. No source-absence finding or public-read analysis.",
       "verification": "The standard build, all 101 common checks, direct visible-sequence gate, pairing lint and source-review schema passed."
     }
-  ]
+  ],
+  "checkpoint_6300_renderer_check": {
+    "source_scope": "PacBio WGS procedure 102-166-600 Rev09 and training 102-390-900 Rev03, native human WGS scope.",
+    "assessment": "The custom table now displays the typed polymerase read and describes HiFi as downstream consensus from repeated circuits.",
+    "open": "Run duration and individual read or pass lengths remain unassigned by the preparation guide.",
+    "verification": "Focused selftests, build and custom read-table inspection passed."
+  }
 }

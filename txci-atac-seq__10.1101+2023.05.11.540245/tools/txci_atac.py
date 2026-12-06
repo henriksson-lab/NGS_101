@@ -350,7 +350,8 @@ def protocol_graph() -> ProtocolGraph:
         read_lengths={"Read 1":51,"Index 1 (i7)":8,"Index 2 (i5)":16,"Read 2":78},
         read_uses={"Read 1":"include","Index 1 (i7)":"demultiplex",
                    "Index 2 (i5)":"extract","Read 2":"extract_then_include"},
-        limitation="The stock 10x gel-bead oligo is a marked secondary reconstruction."))
+        read_length_basis="recommended",
+        limitation=SEQUENCING_NOTE))
     graph.annotate(Highlight("library","Acquired cycles and base diversity",SEQUENCING_NOTE,
                              slot=AnnotationSlot.SEQUENCING))
     graph.declare_reviewed_scope((

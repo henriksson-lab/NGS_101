@@ -19,6 +19,9 @@ OUT = HERE.parent / "micro-c.html"
 def render():
     junction = M.contact_junction(); insert = M.selected_insert(); lib = M.final_library()
     graph = M.protocol_graph()
+    plan, = graph.sequencing.values()
+    content = {"Read 1": "one nucleosome-derived genomic end",
+               "Read 2": "the other nucleosome-derived genomic end"}
     junction_rows = [*Scene.duplex(list(junction), label="contact product").rows(),
                      junction_row(junction, "repaired end A", "repaired end B",
                                   "proximity ligation"), *annotation_rows(junction)]
@@ -35,8 +38,9 @@ def render():
         '<h2>Sequencing</h2><p>Paired reads begin in the two nucleosome-derived genomic ends.</p>',
         '<div class="info">Primer placement unavailable: the source specifies Illumina paired-end sequencing but not the library kit or sequencing-primer sequences.</div>',
         sp.read_spec_table([
-            sp.read_spec("Read 1", None, "one nucleosome-derived genomic end", "include"),
-            sp.read_spec("Read 2", None, "the other nucleosome-derived genomic end", "include")],
+            sp.ReadContent(role, str(plan.read_lengths.get(role, "not fixed")),
+                           content[role], plan.read_uses[role])
+            for role in plan.acquired_roles],
             "The HiSeq run acquired paired reads. The analysis extracted 50 bases from each mate for mapping. Acquired cycle counts and physical primer contacts remain unassigned."),
         '</div>'
     ])

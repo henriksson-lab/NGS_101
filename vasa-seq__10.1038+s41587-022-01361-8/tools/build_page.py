@@ -107,16 +107,16 @@ def steps() -> str:
 '''
 
 
-def sequencing() -> str:
+def sequencing(graph) -> str:
+    readouts = [
+        f"<h3>VASA-{fmt}</h3>" + sp.read_spec_table(
+            [sp.read_spec(*row) for row in rows], limitation)
+        for fmt, rows, limitation in V.read_layouts(graph)
+    ]
     return f'''<h2>Read layout</h2>
 {sp.unavailable_diagram(V.plate_library(), "the VASA-plate library-primer sequences are not printed")}
 {sp.unavailable_diagram(V.drop_library(), "the complete VASA-drop primer landing sites are not published")}
-{table(("Format", "Read", "Content"), V.read_layouts())}
-{sp.read_spec_table([
-    sp.read_spec("Sequencing output", None,
-                 "format-dependent VASA-plate or VASA-drop reads listed above",
-                 "extract_then_include")],
-    "The defining source reports two format-specific layouts; incomplete primer sequences prevent one geometry-derived table.")}
+{"".join(readouts)}
 </div>'''
 
 
@@ -124,7 +124,7 @@ def main() -> None:
     graph = V.protocol_graph()
     OUT.write_text("\n".join([head("VASA-seq library chemistry"), preamble(), oligos(),
                               '<h2>Reaction workflow</h2>',
-                              protocol_graph_panels(graph, cls="long"), sequencing()]),
+                              protocol_graph_panels(graph, cls="long"), sequencing(graph)]),
                    encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

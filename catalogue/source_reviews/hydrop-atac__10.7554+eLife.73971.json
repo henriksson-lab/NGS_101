@@ -143,6 +143,20 @@
       "deferred": [
         "Recovery and efficiency of other fragment classes were outside this local geometry review."
       ]
+    },
+    {
+      "round": "6300",
+      "reviewer": "checkpoint_6300_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native chromatin review of a custom sequencing table against its production graph endpoint and published run scope.",
+      "locations": "Defining De Rop et al. eLife.73971 v5, HyDrop-ATAC library sequencing and preprocessing (JATS lines 362\u2013368).",
+      "findings": "Pass selected pool plan to custom sequencing section. It preserves 50/52/10/50, Index 1 cell identifier extraction, and Index 2 sample demultiplexing. The existing feature defaults matched those labels.",
+      "deferred": [
+        "Barcode member per represented molecule remains unspecified."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "6 focused checks, public build and table comparison"
     }
   ]
 }

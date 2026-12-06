@@ -7,6 +7,7 @@ HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE)); sys.path.insert(0,str(HERE.parents[1]/"lib"))
 import drop_seq as D
 import seqprimers as sp
+from protocol_views import PrimerBindingSection
 from chemdraw import Segment,oligo,protocol_graph_panels
 from page import caveat,head,info
 OUT=HERE.parent/"drop-seq.html"
@@ -33,30 +34,31 @@ def discrepancies()->str:
         "<b>Oligo names.</b> The Supplemental Experimental Procedures call the oligos Template_Switch_PCR primer, P5_TSO_Hybrid and Read1CustSeqA/B, while Table S6 heads them TSO_PCR, P5-TSO_Hybrid and Read1CustomSeqA/B. Each name pair has one printed sequence; this page uses the Table S6 names."))
 
 
-def construction()->str:
-    return '<h2>Library construction</h2>\n'+protocol_graph_panels(D.protocol_graph(),cls="long")
+def construction(graph)->str:
+    return '<h2>Library construction</h2>\n'+protocol_graph_panels(graph,cls="long")
 
 
-def sequencing()->str:
-    lib=D.final_library()
-    alt=D.final_library(variant="SeqA")
-    roles = ("Read 1", "Read 2")
-    unassigned = D.UNASSIGNED_INDEX_ROLES
-    return f'''{sp.section(lib, D.seq_primers(), heading="SeqB libraries (retina replicates 4–7)",
-            intro="NextSeq 500 with Read1CustomSeqB. The retina experiment acquired 20-base Read 1 and 60-base Read 2. "
-                  "Its index acquisition remains unassigned.",
-            required_roles=roles, unassigned_roles=unassigned,
-            read_lengths={**D.READ_LENGTHS, "Read 2": 60})}
-{sp.section(alt, D.seq_primers("SeqA"), heading="SeqA library (human–mouse experiment)",
-            intro="NextSeq 500 with Read1CustomSeqA and 20/50-base paired reads. The library carries N701 on P7 "
-                  "and the common P5 hybrid. The later inventor-lab guide specifies an 8-base i7 read when "
-                  "multiplexing; index acquisition for this experiment remains unassigned.",
-            required_roles=roles, unassigned_roles=unassigned, read_lengths=D.READ_LENGTHS)}
-'''
+def sequencing(graph)->str:
+    seqb = sp.section(
+        D.final_library(), D.seq_primers(), heading="SeqB libraries (retina replicates 4–7)",
+        intro="NextSeq 500 with Read1CustomSeqB. The retina experiment acquired 20-base Read 1 and "
+              "60-base Read 2. Its index acquisition remains unassigned.",
+        required_roles=("Read 1", "Read 2"), unassigned_roles=D.UNASSIGNED_INDEX_ROLES,
+        read_lengths={"Read 1": 20, "Read 2": 60},
+        read_uses={"Read 1": "extract", "Read 2": "include"},
+    )
+    seqa = PrimerBindingSection(
+        terminal="nextseq_ready", title="Selected sequencing plan",
+        heading="SeqA library (human–mouse experiment)",
+        intro_html="The library carries N701 on P7 and the common P5 hybrid. The later inventor-lab "
+                   "guide specifies an 8-base i7 read when multiplexing.",
+    )
+    return seqb + seqa.render(graph)
 
 
 def main()->None:
-    page="\n".join([head("Drop-seq library chemistry"),'<div class="wrap" data-protocol-complete="true">','<h1>Drop-seq &mdash; barcoded-bead RNA capture in nanoliter droplets</h1>',info('Defining source: <a href="https://doi.org/10.1016/j.cell.2015.05.002">Macosko et al., <i>Cell</i> (2015)</a>.'),info('Oligos and conditions: the paper\u2019s Supplemental Information (Table S6 and Supplemental Experimental Procedures). Two bead batches were used. The construction workflow follows the human–mouse comparison with Barcoded Bead SeqA.'),caveat('<b>Inferred bases.</b> Only the untemplated CCC added by the reverse transcriptase (paired by the TSO rGrGrG) is inferred from the standard template-switching mechanism; its length is not printed. Steps carrying it are marked INFERRED.'),oligos(),discrepancies(),construction(),sequencing(),'</div>'])
+    graph = D.protocol_graph()
+    page="\n".join([head("Drop-seq library chemistry"),'<div class="wrap" data-protocol-complete="true">','<h1>Drop-seq &mdash; barcoded-bead RNA capture in nanoliter droplets</h1>',info('Defining source: <a href="https://doi.org/10.1016/j.cell.2015.05.002">Macosko et al., <i>Cell</i> (2015)</a>.'),info('Oligos and conditions: the paper\u2019s Supplemental Information (Table S6 and Supplemental Experimental Procedures). Two bead batches were used. The construction workflow follows the human–mouse comparison with Barcoded Bead SeqA.'),caveat('<b>Inferred bases.</b> Only the untemplated CCC added by the reverse transcriptase (paired by the TSO rGrGrG) is inferred from the standard template-switching mechanism; its length is not printed. Steps carrying it are marked INFERRED.'),oligos(),discrepancies(),construction(graph),sequencing(graph),'</div>'])
     OUT.write_text(page,encoding="utf-8"); print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 
 

@@ -51,13 +51,12 @@ def construction() -> str:
        caption="Only the 5'-terminal transcript fragment carries both the indexed Tn5 end and the droplet TSO end.")}'''
 
 
-def sequencing() -> str:
-    lib = F.final_library()
-    return sp.section(lib, F.SEQ_PRIMERS, heading="Sequencing",
+def sequencing(graph) -> str:
+    plan = graph.sequencing['library']
+    return sp.section(plan.library, plan.primers, heading="Sequencing",
         intro='Paired-end 150: Read 1 reports the 16-nt droplet barcode, 10-nt UMI and transcript 5-prime end; Index 1 reports the sample index; Read 2 starts with the 6-nt round-1 barcode.',
-        required_roles=F.RUN_ROLES,
-        read_lengths={"Read 1":150,"Index 1 (i7)":6,"Read 2":150},
-        show_read_content=True)
+        required_roles=plan.acquired_roles, read_lengths=plan.read_lengths,
+        read_uses=plan.read_uses, show_read_content=True)
 
 
 def main() -> None:
@@ -76,7 +75,7 @@ def main() -> None:
              '<a href="https://doi.org/10.1186/s13059-023-02944-7">publisher correction</a> '
              'restores lost layers in Fig. 1 but does not resolve the cell-line wording.'),
         oligos(), '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
-        '<h2>Molecular details</h2>', construction(), sequencing(), '</div>'])
+        '<h2>Molecular details</h2>', construction(), sequencing(graph), '</div>'])
     OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

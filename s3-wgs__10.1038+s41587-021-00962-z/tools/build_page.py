@@ -101,6 +101,8 @@ then T + the 19-nt mosaic end, and reaches genomic DNA at cycle&nbsp;29.</info><
 
 
 def render() -> str:
+    graph = S.protocol_graph()
+    plan, = graph.sequencing.values()
     return "\n".join([
         head("s3-WGS library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>s3-WGS &mdash; symmetrical-strand combinatorial-indexed whole-genome sequencing</h1>',
@@ -108,12 +110,12 @@ def render() -> str:
              'et al., <i>Nature Biotechnology</i> (2021)</a>.'),
         info('Source discrepancy: published Supplementary Table 5 is headed “Oligonucleotides used for PCR, i7 Molecule side,” the same wording as Table 4. Table 5 rows are named PCR_A..H_i5_A..H and carry P5/i5/s5 arms, while Table 4 rows carry P7/i7/Read 2 arms. The model therefore treats Table 5 as the i5 primer set. The authors have not confirmed whether its heading was a copy error.'),
         key_oligos(), '<h2>Library construction</h2>',
-        protocol_graph_panels(S.protocol_graph(),cls="long"),
-        sp.section(S.final_library(), S.SEQ_PRIMERS,
+        protocol_graph_panels(graph, cls="long"),
+        sp.section(plan.library, plan.primers,
                    intro="The protocol uses stock Nextera Read 1 / Index 2 and stock TruSeq "
                          "Read 2 / Index 1 primers.",
-                   read_lengths=S.READ_LENGTHS,
-                   show_read_content=True),
+                   required_roles=plan.acquired_roles, read_lengths=plan.read_lengths,
+                   read_uses=plan.read_uses),
         '</div>'
     ])
 

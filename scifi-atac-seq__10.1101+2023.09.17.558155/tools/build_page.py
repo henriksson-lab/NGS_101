@@ -37,8 +37,8 @@ def construction(graph) -> str:
     return '<h2>Library construction</h2>\n'+protocol_graph_panels(graph,cls="long")
 
 
-def sequencing() -> str:
-    lib = S.final_library()
+def sequencing(plan) -> str:
+    lib = plan.library
     rows = []
     for primer in S.SEQ_PRIMERS:
         hit = sp.locate(lib, primer)
@@ -47,9 +47,11 @@ def sequencing() -> str:
                      f"<code>{html.escape(hit.reads)}</code>&hellip;"))
     return f'''<h2>Sequencing</h2>
 {info('Four custom primers are used. Read 1 and Read 2 each begin with a 5-nt Tn5 barcode then the 19-nt ME in the raw acquisition; Index 1 reports sample index and Index 2 the 16-nt GEM barcode.')}
-{sp.diagram(lib, S.SEQ_PRIMERS)}
+{info(html.escape(plan.limitation))}
+{sp.diagram(lib, plan.primers)}
 {table(("Read", "Primer", "Primer site", "First bases"), rows)}
-{sp.read_content_table(lib, S.SEQ_PRIMERS)}'''
+{sp.read_content_table(lib, plan.primers, plan.read_lengths, plan.read_uses,
+    acquired_roles=plan.required_roles, read_length_basis=plan.read_length_basis)}'''
 
 
 def main() -> None:
@@ -57,7 +59,7 @@ def main() -> None:
     page = assemble_page(graph, [head("scifi-ATAC-seq library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>scifi-ATAC-seq &mdash; plate pre-indexing plus overloaded 10x scATAC</h1>',
         info('Defining source: <a href="https://doi.org/10.1186/s13059-024-03235-5">Zhang et al., Genome Biology 25:90 (2024)</a> and its Additional files 1&ndash;2 (preprint <a href="https://doi.org/10.1101/2023.09.17.558155">bioRxiv 2023.09.17.558155</a> superseded). Droplet chemistry follows the 10x CG000209 v1.1 guide; the paper cites Rev E, the bead-oligo and sample-index structures here were read in Rev G. The i7 sample index is an unassigned 8-nt placeholder: the paper names no index well.'),
-        AnnotationSlot.INTRO, oligos(), construction(graph), sequencing(), '</div>'])
+        AnnotationSlot.INTRO, oligos(), construction(graph), sequencing(graph.sequencing["sequencing_pool"]), '</div>'])
     OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

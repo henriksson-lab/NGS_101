@@ -177,6 +177,20 @@
         "Exact NEB SKU and unresolved published i7 concentration discrepancy."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "6300",
+      "reviewer": "checkpoint_6300_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native chromatin review of a custom sequencing table against its production graph endpoint and published run scope.",
+      "locations": "Defining Preissl et al. PMC5862073, combinatorial ATAC-seq Methods and data analysis (JATS lines 164\u2013180).",
+      "findings": "Use the main lane plan for the visible table and primer diagrams, remove the duplicate hard-coded cycle table, and state the separate mixed-species MiSeq recipe. Both index roles remain identifier extraction.",
+      "deferred": [
+        "Exact selected barcode instances per cell."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "4 focused checks, public build and table comparison"
     }
   ]
 }

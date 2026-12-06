@@ -510,6 +510,20 @@
       ],
       "oligo_scraper": "Ran the full cached bundle and verified the published workbook and detailed protocol context.",
       "verification": "5 focused checks, page build, pairing lint, source guard, review schema and diff check passed."
+    },
+    {
+      "round": "6300",
+      "reviewer": "checkpoint_6300_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native chromatin review of a custom sequencing table against its production graph endpoint and published run scope.",
+      "locations": "Defining Mulqueen et al. PMC8678206 Methods, s3-ATAC Library Generation (JATS line 128) and processing (JATS lines 141\u2013148).",
+      "findings": "Render the selected sequencing-stock plan directly, including both index-extraction roles, inline extraction on Read 2, and the reported 85/10/10/85 cycle mask. The previous feature defaults happened to give the same four labels.",
+      "deferred": [
+        "Actual cell barcode and i5/i7 unit for each sample."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "5 focused checks, public build and table comparison"
     }
   ]
 }

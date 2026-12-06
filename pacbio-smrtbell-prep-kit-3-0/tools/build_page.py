@@ -18,6 +18,7 @@ OUT = HERE.parent / "smrtbell-prep-kit-3-0.html"
 def render() -> str:
     cycle = S.polymerase_cycle()
     graph = S.protocol_graph()
+    plan, = graph.sequencing.values()
     primer_rows = [
         Row(chunks=[("sequencing primer + polymerase  --->  [left hairpin primer site]", "r2", False)]),
         *dumbbell_rows(S.SMRTBELL),
@@ -41,8 +42,10 @@ def render() -> str:
         panel(primer_rows, cls="long", caption="Both identical hairpin adapters contain a standard sequencing-primer site. The current adapter and primer sequences are not published; both possible sites are shown without fabricated bases."),
         '<h3>One productive polymerase trajectory</h3>',
         panel([strand_row(cycle), *annotation_rows(cycle)], cls="long", caption="The polymerase reads insert strand 1, traverses the opposite hairpin, reads the reverse-complement strand, traverses the first hairpin, and continues for repeated passes. This order is generated from the dumbbell topology."),
-        sp.read_spec_table([sp.read_spec("Sequencing output", None,
-            "HiFi consensus from repeated passes over both insert strands", "include")],
+        sp.read_spec_table([
+            sp.ReadContent(role, str(plan.read_lengths.get(role, "not fixed")),
+                           "Repeated passes over both insert strands", plan.read_uses[role])
+            for role in plan.acquired_roles],
             "PacBio records repeated polymerase passes around a SMRTbell; cycle count is molecule- and movie-dependent."),
         '</div>'])
 

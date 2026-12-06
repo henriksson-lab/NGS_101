@@ -206,8 +206,8 @@ READ_RECIPE = ("The defining STAR Methods print the DNBSEQ-T7 recipe: 100 cycles
                "preparation. Those dark windows match the modelled read 1 (HY barcode 1-10, "
                "shared handle 11-33, Tn5 barcode 34-43, mosaic end 44-62). The custom TM "
                "sequencing primer polymers remain unassembled in this model: the Nextera primers drawn here are "
-               "placed by computation on the modelled library, and the 10-cycle index read "
-               "follows from the 10-nt i7 rather than from a printed cycle count.")
+               "placed by computation on the modelled library, and the 10-nt i7 in the library establishes the encoded index width. "
+               "The printed run recipe does not assign index-read acquisition or cycles.")
 
 WASTE_REASON = ("not physically separated in the model: same-ended products are computed "
                 "non-library fates (handle/handle ends acquire s5 at both ends and are "
@@ -417,10 +417,10 @@ def protocol_graph() -> ProtocolGraph:
                 (dnb,), source=dnb_source)
     graph.sequence(dnb,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,
-        acquired_roles=("Read 1","Index 1 (i7)","Read 2"),
-        read_lengths={"Read 1":100,"Index 1 (i7)":10,"Read 2":100},
-        read_uses={"Read 1":"extract_then_include","Index 1 (i7)":"demultiplex",
-                   "Read 2":"include"},
+        acquired_roles=("Read 1","Read 2"),
+        unassigned_roles=("Index 1 (i7)","Index 2 (i5)"),
+        read_lengths={"Read 1":100,"Read 2":100},
+        read_uses={"Read 1":"extract_then_include","Read 2":"include"},
         limitation=READ_RECIPE))
     graph.declare_reviewed_scope((
         "nuclei","tn5_split","indexed_transposomes","tn5","tagment_a","tagment_b",

@@ -332,5 +332,11 @@
     }
   ],
   "conclusion_update": "2026-10-17 (agent-P4-source-reviews): the published Nature Biotechnology article is retrieved and its Methods have two independent readings (row paper); they agree with GEO GSE149117 and with the modelled step conditions. The preprint is excluded as superseded (identity checked twice). The historical SQK-LSK109 adapter/end geometry remains blocked pending that kit document; no absence claim accepted. The earlier conclusion text is kept as history.",
-  "checkpoint_5120_scope": "Registered both exact documented same-kit resources and the remaining study-era genomic instructions. A previously gated URL now serves a current public revision."
+  "checkpoint_5120_scope": "Registered both exact documented same-kit resources and the remaining study-era genomic instructions. A previously gated URL now serves a current public revision.",
+  "checkpoint_6300_renderer_check": {
+    "source_scope": "Deshpande et al. final published Methods, Nanopore sequencing and contact calling, text lines 2590–2592 and 2636 onward; selected native genome scope.",
+    "assessment": "The custom table now uses the typed nanopore strand and states that splitting its alignment preserves the same read identity.",
+    "open": "Read length and number of physical contact partners remain molecule-dependent.",
+    "verification": "Focused selftests, build and custom read-table inspection passed."
+  }
 }

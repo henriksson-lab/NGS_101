@@ -3770,3 +3770,12 @@ sequencing metadata. Compare the rendered acquisition labels with
 the graph and with source evidence. Preserve reference primer
 contacts where executed acquisition is unassigned and keep
 manufacturer recommendations visibly qualified.
+
+### Checkpoint 6320 source priorities
+
+Continue through custom sequencing readouts. Reuse the graph-driven
+primer binding view when the page presents the selected graph
+terminal. Keep additional source-documented experiments separate
+with their own roles and cycle evidence. Verify the table cells
+in the rendered page, including identifier extraction,
+demultiplexing and unassigned acquisition.

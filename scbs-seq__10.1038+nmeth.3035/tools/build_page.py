@@ -109,12 +109,14 @@ single-cell sample index and P7 end.</info></p>
 {drawing}"""
 
 
-def sequencing() -> str:
+def sequencing(graph) -> str:
+    plan, = graph.sequencing.values()
     primer_table = sp.section(
-        S.final_library(), S.SEQ_PRIMERS,
-        intro="The dedicated Quail iPCRTag index primer reads one eight-base i7 index; "
-              "there is no i5 index.",
-        required_roles=("Read 1", "Index 1 (i7)", "Read 2"))
+        plan.library, plan.primers,
+        intro="The dedicated Quail iPCRTag primer has one eight-base i7 index footprint. "
+              "The library has no i5 index; the exact index cycle count is unassigned.",
+        required_roles=plan.acquired_roles, read_lengths=plan.read_lengths,
+        read_uses=plan.read_uses, unassigned_roles=plan.unassigned_roles)
     return f"""<h2>Sequencing</h2>
 <p><info>Main cohort: 100-bp paired-end sequencing; the original Results also report deeper 150-bp reads for two MII libraries. The index read identifies the cell. The analysis strips the first nine bases and adapter
 contamination from both mates and filters poor-quality reads. For the mouse data, the study
@@ -134,7 +136,7 @@ def main() -> None:
                       panel(second_copy.rows(),
                             caption="The example iPCRTag binds the copied oligo2 handle."),
                       "<h2>Molecular details</h2>", step_bisulfite(), step_oligo1(),
-                      step_oligo2(), final_library(), sequencing()])
+                      step_oligo2(), final_library(), sequencing(graph)])
     html = html.replace('<div class="wrap">',
                         '<div class="wrap" data-protocol-complete="true">', 1)
     OUT.write_text(html, encoding="utf-8")

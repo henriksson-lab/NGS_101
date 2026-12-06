@@ -224,6 +224,20 @@
   },
   "bounded_checks": [
     {
+      "round": "post-6300",
+      "reviewer": "checkpoint_6300_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "selected SOLiD output versus separate run category",
+      "locations": "Published Tang PDF Online Methods around line 985 and MOESM297 Supplementary Fig. 4, title line 270",
+      "findings": "The selected graph run now supplies the specific Read 1 at 50 bases to the custom table. Keep the separately reported 35-mer runs in prose.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact loaded SOLiD sequencing oligo remains open."
+      ],
+      "verification": "11 suite checks, public preview and direct readout-row comparison"
+    },
+    {
       "round": "2026-10-16-breadth-first-03",
       "reviewer": "root",
       "date": "2026-10-16",

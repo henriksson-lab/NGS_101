@@ -210,6 +210,20 @@
   "conclusion": "VASA-plate GEO mapping recovered with 384 exact barcodes. Published drop indexes are in Table S12. Inherited 2012 plate adapters and 2018 v3 bead scheme need original source review.",
   "bounded_checks": [
     {
+      "round": "post-6300",
+      "reviewer": "checkpoint_6300_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "format-specific index and acquisition rendering",
+      "locations": "Published PMC9750877 Sequencing line 392",
+      "findings": "The selected plate graph and custom table omitted the source eight-cycle index. Add it and drive separate plate and drop readout tables from graph modes, lengths and uses.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact plate index member and full primer footprints remain open."
+      ],
+      "verification": "6 suite checks, public preview and direct readout-row comparison"
+    },
+    {
       "round": "2026-10-16-breadth-first-03",
       "reviewer": "root",
       "date": "2026-10-16",

@@ -194,5 +194,11 @@
       ],
       "verification": "Source review schema validated."
     }
-  ]
+  ],
+  "checkpoint_6300_renderer_check": {
+    "source_scope": "Rao et al. Cell 2014 Extended Experimental Procedures I.a.10, sequencing.",
+    "assessment": "The custom table uses the graph roles, lengths and read uses for the two acquired mates. Kept the publication’s grouped instrument evidence.",
+    "open": "Exact acquired cycles, index acquisition and primer landing remain unassigned.",
+    "verification": "Focused selftests, build and custom read-table inspection passed."
+  }
 }

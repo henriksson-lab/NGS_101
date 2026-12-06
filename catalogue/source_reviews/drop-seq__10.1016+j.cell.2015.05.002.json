@@ -237,5 +237,11 @@
       ],
       "verification": "Source review schema validated."
     }
-  ]
+  ],
+  "checkpoint_6300": {
+    "sources_checked": "Original Macosko et al. Supplemental Experimental Procedures pp. 3–4, 2015 mmc1 lines 165–167 and 287–293; bundle scraper rerun.",
+    "corrections": "Render the selected SeqA readout directly from the sequencing plan so Read 1 is marked for identifier extraction. Apply the same source-established read use to the separately scoped 20/60-base SeqB readout.",
+    "deferred": "Actual index acquisition is unassigned for both examples.",
+    "verification": "4 focused checks, build and rendered read-use check passed."
+  }
 }

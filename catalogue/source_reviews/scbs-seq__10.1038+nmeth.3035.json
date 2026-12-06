@@ -260,5 +260,11 @@
       ],
       "verification": "Source review schema validated."
     }
-  ]
+  ],
+  "checkpoint_6300_renderer_check": {
+    "source_scope": "Smallwood et al. PMC4117646, Native mouse main cohort Results and Methods lines 76, 102, and 110; directly cited Quail iPCRTag Supplementary Methods primer and index layout.",
+    "assessment": "The table now renders the graph plan with both 100-base mates and separate cell-index demultiplexing. The index has eight bases; its executed cycle count remains unassigned.",
+    "open": "Two deeper MII libraries are reported at 150 bases. This build shows the main cohort.",
+    "verification": "Focused selftests, build and custom read-table inspection passed."
+  }
 }

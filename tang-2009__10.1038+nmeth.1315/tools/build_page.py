@@ -132,14 +132,16 @@ def solid_library() -> str:
               '</ul></details></div>')
 
 
-def sequencing() -> str:
+def sequencing(graph) -> str:
     lib=T.final_library()
+    plan, = graph.sequencing.values()
     return (sp.unavailable_diagram(lib,"the loaded SOLiD sequencing oligo is outside this model evidence scope",
                                    roles=("Read 1",))
             +"<h2>Sequencing</h2>"
-            +info("SOLiD single-end reads are 35 or 50 bases and enter the cDNA from P1. Online Methods specifies 50-base output; supplementary tables also label 35-mer runs. The loaded sequencing oligo has not been established by this model.")
-            +sp.read_spec_table([sp.read_spec("Sequencing output","35 or 50",
-                "single-end cDNA sequence entered from P1","include")],
+            +info("The selected Online Methods run acquires a 50-base SOLiD read from P1. The supplementary tables also label 35-mer runs. The loaded sequencing oligo remains unassigned.")
+            +sp.read_spec_table([sp.read_spec(role, plan.read_lengths.get(role),
+                "single-end cDNA sequence entered from P1",plan.read_uses[role])
+                for role in plan.acquired_roles],
                 "The source declares SOLiD output; instrument-primer identity remains outside the modeled evidence.")
             +'<details class="sources"><summary>Related source</summary><ul>'
              '<li><a href="https://doi.org/10.1038/nprot.2009.236">Tang et al. 2010 '
@@ -155,7 +157,7 @@ def main() -> None:
              protocol_graph_panels(graph, cls="long"),
              panel(blocked_pcr.rows(), cls="long",
                    caption="The two amine-modified primers face inward on a representative purified cDNA duplex."),
-             sequencing()]
+             sequencing(graph)]
     OUT.write_text("\n".join(parts), encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

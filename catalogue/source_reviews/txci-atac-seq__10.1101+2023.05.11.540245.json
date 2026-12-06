@@ -179,6 +179,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper.",
       "verification": "4 module checks, normal public HTML build, zero duplex lint and direct fraction and publication assertions."
+    },
+    {
+      "round": "6300",
+      "reviewer": "checkpoint_6300_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped native chromatin review of a custom sequencing table against its production graph endpoint and published run scope.",
+      "locations": "Published Zhang et al. PMC10958877 human lung, mouse lung and mouse liver Methods, PDF lines 1060\u20131066; authors\u2019 protocols.io v1 step 52, PDF lines 1196\u20131213.",
+      "findings": "Render 51/8/16/78 as the authors\u2019 recommended run-sheet settings from the graph plan. Distinguish the published pooled lung/liver execution, whose i7 had two additional cycles for the separately co-pooled bulk library.",
+      "deferred": [
+        "Published pooled run is a separate stock configuration, and the bead-derived end remains a reconstruction."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "4 focused checks, public build and table comparison"
     }
   ]
 }

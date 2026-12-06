@@ -136,6 +136,20 @@
   "conclusion": "First source pass only; independent second reading and unchecked linked material remain pending.",
   "bounded_checks": [
     {
+      "round": "post-6300",
+      "reviewer": "checkpoint_6300_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "paired comparison library and index use",
+      "locations": "Published PMC4054835 technical reproducibility Results and sequencing Methods",
+      "findings": "The custom read content table uses the selected submitted-library plan. It reports i7 demultiplexing with cycles unfixed instead of the renderer's default analysis use.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual index-cycle count and chosen TRSI-2 member remain unassigned."
+      ],
+      "verification": "8 suite checks, public preview and direct readout-row comparison"
+    },
+    {
       "round": "2026-12-06-molecular-transition-post-5200",
       "reviewer": "central_curation",
       "date": "2026-12-06",

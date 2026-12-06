@@ -99,6 +99,20 @@
   "conclusion": "Two independent source passes locate the HyDrop-RNA oligo families and reaction order in the original paper, eLife supplements and author protocols; no missing claim accepted.",
   "bounded_checks": [
     {
+      "round": "post-6300",
+      "reviewer": "checkpoint_6300_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "RNA-specific run and both sample-index roles",
+      "locations": "Published PMC8993220 Methods Sequencing line 426",
+      "findings": "Custom table now reuses the actual RNA graph plan. Both ten-cycle indexes show demultiplexing; Read 2 is extracted for cell barcode and UMI.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "The separate HyDrop-ATAC mask does not transfer to the RNA branch."
+      ],
+      "verification": "Local suite, public preview and direct readout-row comparison"
+    },
+    {
       "round": "2026-10-16-breadth-first-02",
       "reviewer": "root",
       "date": "2026-10-16",

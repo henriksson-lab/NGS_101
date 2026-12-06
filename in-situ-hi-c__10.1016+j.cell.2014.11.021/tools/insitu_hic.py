@@ -333,6 +333,7 @@ def protocol_graph() -> ProtocolGraph:
             (library,short),changes_molecule=False)
     g.discard(short,"Removed in the second AMPure workup; exact species recovery remains open.")
     g.sequence(library, SequencingPlan(acquired_roles=REQUIRED_ROLES,
+                                       read_uses={"Read 1": "include", "Read 2": "include"},
                                        limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(tuple(g.steps) + tuple(g.materials), CITATION)
     return g.require_publishable()

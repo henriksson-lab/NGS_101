@@ -21,8 +21,9 @@ OUT = HERE.parent / "txci-atac-seq.html"
 
 
 def render() -> str:
-    lib = T.final_library()
     graph = T.protocol_graph()
+    plan = graph.sequencing["library"]
+    lib = plan.library
     duplex = Scene.duplex(list(lib), label="library")
     landings = [(html.escape(p.role), html.escape(p.name),
                  html.escape(", ".join(hit.covers)),
@@ -55,14 +56,14 @@ def render() -> str:
         '<h3>(3) Add the lane index and flow-cell ends</h3>',
         panel([*duplex.rows(), *annotation_rows(lib)], cls="small", caption="INFERRED — final library, P5 to P7\'. Only the dotted 10x bead-derived end remains source-unresolved; the custom Tn5 and i7 regions are published."),
         '<h2>Sequencing</h2>',
-        info('Read 1: 51 cycles; i7: 8 usable cycles; i5: 16 cycles; Read 2: 78 cycles. Standard Illumina primer mixes are used.'),
+        info('The table shows the authors\' standalone run-sheet settings. Standard Illumina primer mixes are used.'),
         render_annotations(graph, AnnotationSlot.SEQUENCING),
         sp.diagram(lib, T.SEQ_PRIMERS),
         table(("Read", "Standard primer", "Primer site", "First bases"), landings),
         '<h3>Read 2 before genomic DNA</h3>',
         table(("Cycles", "Content"), T.read2_layout(), scroll=False),
-        sp.read_content_table(lib, T.SEQ_PRIMERS,
-            {"Read 1":51,"Index 1 (i7)":8,"Index 2 (i5)":16,"Read 2":78}),
+        sp.read_content_table(lib, plan.primers, plan.read_lengths, plan.read_uses,
+            acquired_roles=plan.required_roles, read_length_basis=plan.read_length_basis),
         '</div>'
     ])
 
