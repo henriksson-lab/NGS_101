@@ -34,6 +34,12 @@
           "date": "2026-12-06",
           "locations": "Original publisher Supplementary Text and Figures MOESM266 PDF, text lines 147–161, direct 187ss/187ss-2 and comparison 187ds paragraph.",
           "finding": "The source pooled and sequenced the direct 187ss/187ss-2 preparation on a HiSeq 2000, with a different amplified aliquot for the 187ds comparison. The displayed library comes from the direct neutralized stock."
+        },
+        {
+          "reviewer": "bounded-source-review-4780",
+          "date": "2026-12-06",
+          "locations": "Original publisher Supplementary Text MOESM266 PDF, original STRT protocol comparison, text lines 109–129, and checked Table oligo names in original MOESM268.",
+          "finding": "The C1 preparation explicitly dilutes switched cDNA 1:10 without a prior purification. This local handoff supersedes any assumption of an inherited cleanup from the earlier STRT workflow."
         }
       ]
     },

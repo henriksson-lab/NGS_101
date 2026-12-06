@@ -278,9 +278,27 @@ def protocol_graph() -> ProtocolGraph:
                     statement="The published BciVI product has an opposed 3′ dA pair. "
                               "A compatible adapter 3′ dT is inferred; the exact arm sequences remain unresolved."),
                 source=inferred_source)
+    paci_cleanup = graph.input("paci_ampure", "0.7× AMPure XP cleanup around repeat PacI",
+                               MaterialKind.SELECTION, source=source)
+    prepared_for_paci = graph.product("prepared_for_repeat_paci", "Bead-cleaned ligation mixture",
+                                      MaterialKind.MOLECULAR, state=precursor.state, inferred=True)
+    pre_paci_waste = graph.product("pre_paci_cleanup_waste", "Excluded pre-PacI cleanup material",
+                                   MaterialKind.WASTE)
+    graph.react("cleanup_before_repeat_paci", "Bead-purify the adapter ligation before repeat PacI",
+                StepKind.CLEANUP, ((precursor, InputRole.TEMPLATE), (paci_cleanup, InputRole.SELECTION)),
+                (prepared_for_paci, pre_paci_waste), changes_molecule=False, source=source)
+    graph.discard(pre_paci_waste, "Excluded by the first 0.7× cleanup.")
     final_paci = graph.product("final_paci", "adapter-ligated DNA after repeat PacI treatment", MaterialKind.MOLECULAR, state=precursor.state, inferred=True, source=inferred_source)
     graph.react("repeat_paci", "Repeat PacI digestion after Illumina adapter ligation", StepKind.DIGESTION,
-                ((precursor, InputRole.TEMPLATE), (paci, InputRole.CATALYST)), (final_paci,))
+                ((prepared_for_paci, InputRole.TEMPLATE), (paci, InputRole.CATALYST)), (final_paci,))
+    cleaned_paci = graph.product("cleaned_post_paci", "Bead-cleaned repeat PacI eluate for final PCR",
+                                 MaterialKind.MOLECULAR, state=final_paci.state, inferred=True)
+    post_paci_waste = graph.product("post_paci_cleanup_waste", "Excluded post-PacI cleanup material",
+                                    MaterialKind.WASTE)
+    graph.react("cleanup_after_repeat_paci", "Bead-purify the repeated PacI digest before final PCR",
+                StepKind.CLEANUP, ((final_paci, InputRole.TEMPLATE), (paci_cleanup, InputRole.SELECTION)),
+                (cleaned_paci, post_paci_waste), changes_molecule=False, source=source)
+    graph.discard(post_paci_waste, "Excluded by the second 0.7× cleanup.")
     library_primers = graph.input("library_primers", "Illumina primers supplied to the library PCR",
                                   MaterialKind.MOLECULAR, source=source)
     library_forward = graph.product("library_forward", "Inferred forward primer contribution",
@@ -298,10 +316,10 @@ def protocol_graph() -> ProtocolGraph:
     post_pcr = graph.product("completed_pcr", "Amplified Drop-ChIP library before final cleanup",
                              MaterialKind.MOLECULAR, state=final, inferred=True, source=inferred_source)
     graph.react("library_pcr", "PCR-complete the Illumina library: 14 cycles", StepKind.PCR,
-                ((final_paci, InputRole.TEMPLATE), (library_forward, InputRole.STRUCTURAL),
+                ((cleaned_paci, InputRole.TEMPLATE), (library_forward, InputRole.STRUCTURAL),
                  (library_reverse, InputRole.STRUCTURAL), (library_pol, InputRole.CATALYST)), (post_pcr,),
                 geometry=PCRGeometry.unavailable(
-                    final_paci.state, reason="Known local adapter junctions are shown; the selected library PCR primer sequences and sites remain unresolved."),
+                    cleaned_paci.state, reason="Known local adapter junctions are shown; the selected library PCR primer sequences and sites remain unresolved."),
                 source=inferred_source)
     final_beads = graph.input("final_ampure", "Final 0.7× AMPure XP cleanup", MaterialKind.SELECTION, source=source)
     eluate = graph.product("final_eluate", "Recovered Drop-ChIP library before measuring DNA content",
@@ -324,7 +342,8 @@ def protocol_graph() -> ProtocolGraph:
         read_uses={"Read 1": "extract_then_include", "Read 2": "extract_then_include",
                    "Index 1 (i7)": "demultiplex"}))
     graph.declare_reviewed_scope((
-        "proteinase_k", "deproteinize", "phosphatase", "dephosphorylate", "repeat_paci", "nucleosomal_dna", "repair_enzymes", "end_repair", "barcode_adapter",
+        "proteinase_k", "deproteinize", "phosphatase", "dephosphorylate", "paci_ampure", "cleanup_before_repeat_paci", "repeat_paci",
+        "cleanup_after_repeat_paci", "nucleosomal_dna", "repair_enzymes", "end_repair", "barcode_adapter",
         "ligase", "barcode_ligation", "paci", "paci_digest", "sc_pcr1",
         "sc_pcr2", "polymerase", "sc_pcr", "bcivi", "bcivi_digest",
         "illumina_adapter", "illumina_ligation", "library_primers", "library_primer_components",

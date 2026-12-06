@@ -2944,3 +2944,12 @@ and the exact delegated preparation where it bears on that handoff. Keep
 source-described analytical fractions separate from the retained material.
 When the graph's sequencing terminal changes, verify the existing readout
 and operation-order assertions against the updated path.
+
+### Checkpoint 4800 source priorities
+
+Prioritize source-matched reagent orders and native readout assignments
+that can replace an existing placeholder or close a publication
+dependency. Distinguish exact evidence from a vendor family reference and
+record both where relevant. Close obsolete checklist rows when the matching
+original is verified. For each disabled protocol, retain the specific
+unresolved graph or source requirement after verification.

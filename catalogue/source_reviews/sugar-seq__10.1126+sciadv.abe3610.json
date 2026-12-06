@@ -18,6 +18,17 @@
       "relevance": "relevant",
       "inspection_scope": "Exact supplementary-material URL inpublishedJATS;one declared standardfetch attempted. Figure-onlyPMC ZIP not mistaken for chemistry supplement.",
       "reason": "Standardget_sources declaredDC1.html retrievalreturnedHTTP403;no guessed filename or challenge bypass."
+    },
+    {
+      "id": "chromium_vdj_cg000186_reva",
+      "role": "vendor",
+      "locator": "https://assets.ctfassets.net/an68im79xiti/qK5OD1PkukyaGakaui8yC/665db7617ec8de13b40f8c84b25e9366/CG000186_ChromiumSingleCellV_D_J_ReagentKit_FeatureBarcodingtechnology_RevA.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "10x Genomics CG000186 Rev A, Chromium Single Cell V(D)J with Feature Barcoding for Cell Surface Protein",
+      "inspection_scope": "Defining published PMC7895430 5′ multiomics Methods; CG000186 Rev A product list, Step 7 and appendix. Identify a historical original that names both the 5′ Feature Barcode Library Kit and the Set A Kit N. The guide distinctly indexes the feature branch from GEX and V(D)J. The paper’s combined ADT/HTO branch remains one feature library, with individual study assignments out of scope.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -65,6 +76,20 @@
       "scope": "Bounded applicability check for historical single-index manufacturer routing.",
       "verification": "10 protocol checks, private build and pairing passed",
       "oligo_scraper": "Cached defining bundle returned zero hits; no new oligo declarations or accepted absence claim."
+    },
+    {
+      "round": "post-4780",
+      "reviewer": "checkpoint_4780_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Defining published PMC7895430 5′ multiomics Methods; CG000186 Rev A product list, Step 7 and appendix",
+      "findings": "Identify a historical original that names both the 5′ Feature Barcode Library Kit and the Set A Kit N. The guide distinctly indexes the feature branch from GEX and V(D)J. The paper’s combined ADT/HTO branch remains one feature library, with individual study assignments out of scope.",
+      "deferred": [
+        "Exact study guide revision, combined reporter-capture oligo contacts, index assignments and read masks."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "10 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

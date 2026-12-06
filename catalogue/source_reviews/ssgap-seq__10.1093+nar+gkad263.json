@@ -23,6 +23,17 @@
       "source_version": "PublishedSI sourceinventory1–45 andFigS1workflow47–97: actualoperationorder, fragment-size/RNaseamount differencesretained; othermutantgenomicresultfiguresnotabsenceauthority.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "idt_xgen_methyl_seq_guide",
+      "role": "vendor",
+      "locator": "https://sfvideo.blob.core.windows.net/sitefinity/docs/default-source/protocol/xgen-methyl-seq-dna-library-prep-kit-protocol.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "IDT xGen Methyl-Seq DNA Library Prep Kit protocol, vendor original",
+      "inspection_scope": "Published PMC10287960 Library preparation line 85; IDT protocol Figure 1, workflow and Adaptase/extension inventory. Check the original named kit context for the existing regional ssDNA library view. Vendor Adaptase attaches the R2 Stubby adapter, with extension and later ligation as separate steps. The guide’s general kit workflow establishes the component roles while study-specific index choices and occupied sites remain open.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -75,6 +86,20 @@
       ],
       "scope": "Private regional PCR substrate topology",
       "verification": "12 protocol checks, direct scene rows and source schema passed"
+    },
+    {
+      "round": "post-4780",
+      "reviewer": "checkpoint_4780_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Published PMC10287960 Library preparation line 85; IDT protocol Figure 1, workflow and Adaptase/extension inventory",
+      "findings": "Check the original named kit context for the existing regional ssDNA library view. Vendor Adaptase attaches the R2 Stubby adapter, with extension and later ligation as separate steps. The guide’s general kit workflow establishes the component roles while study-specific index choices and occupied sites remain open.",
+      "deferred": [
+        "Exact study IDT revision and index members, native library primer geometry and predecessor methods within the nonpathogenic sample route."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "12 focused checks pass; publication graph blocked; no local renderer"
     }
   ],
   "independent_implementation_recheck": {

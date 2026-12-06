@@ -82,7 +82,7 @@
     {
       "id": "inventor_lab_v31",
       "role": "linked_material",
-      "locator": "Macosko and Goldman, Drop-seq lab protocol v3.1, 28 Dec 2015, https://mccarrolllab.org/wp-content/uploads/2015/05/Online-Dropseq-Protocol-v.-3.1-Dec-2015.pdf; cached original /husky/henriksson/NGS101_papers/sources/crop-seq__10.1038+nmeth.4177/Online-Dropseq-Protocol-v.-3.1-Dec-2015.pdf.txt (Drop-seq scoped fetch currently DNS-failed)",
+      "locator": "https://mccarrolllab.org/wp-content/uploads/2015/05/Online-Dropseq-Protocol-v.-3.1-Dec-2015.pdf (registered original, printed v3.1)",
       "availability": "read",
       "relevance": "relevant",
       "discovered_from": "cell_article",
@@ -97,7 +97,15 @@
         "date": "2026-10-16",
         "locations": "Original Macosko/Goldman Drop-seq lab protocol v3.1 PDF text in CROP-seq source bundle: lines 1–29 (date and explicit later-optimization caveat), 106–151 (required primer table and Macosko-name column), 159–164 (beads used in original paper), 749–776 (Nextera XT and N70X/P5-TSO PCR), 841–847 (20-nt R1/50-nt R2/optional 8-nt index); scraper rerun on original PDF text",
         "finding": "Independently verified SeqB bead strand with J12/N8/T30, TSO with rGrGrG, SMART PCR, modified P5-TSO hybrid, and custom Read 1 sequence. The authors label these primer names as those of Macosko et al. and state the same ChemGenes beads were used in the paper. They also explicitly warn that this updated December 2015 protocol does not precisely match the Cell experiment; its exact post-tagmentation recipe cannot substitute for gated original Extended Procedures/Table S6. The original Cell supplement remains a relevant blocker."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4780",
+          "date": "2026-12-06",
+          "locations": "Original inventor v3.1 PDF printed 28 December 2015, p. 18 Tagmentation of cDNA with Nextera XT, steps 2–8, and defining Cell supplementary Experimental Procedures pp. 3–4.",
+          "finding": "The v3.1 workflow explicitly adds neutralization before PCR and then uses twelve cycles. The defining article specifies eleven cycles for its main acquisition route. Neutralization remains a guide-based inference for that native route; v3.1 settings do not replace the primary methods."
+        }
+      ]
     }
   ],
   "linked_information": {

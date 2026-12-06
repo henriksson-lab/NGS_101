@@ -197,6 +197,19 @@
       ],
       "scope": "Original SCRB-seq enrichment-PCR route only; no successor assignments, public read analysis, or absence claims.",
       "verification": "Local source test, six direct source/geometry/chemistry checks, notes/page build, pairing lint and source schema check."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4780",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "study-specific i5 primer substitution",
+      "locations": "Original posted 003236 Supplementary Methods lines 63–73 and existing Nextera XT guide record",
+      "findings": "Original source explicitly replaces the kit i5 primer with the phosphorothioate-marked P5NEXTPT5 and retains a separate kit-side primer role. Later SCRB variants cannot assign the original index.",
+      "deferred": [
+        "Historical kit revision and exact study N7xx member remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

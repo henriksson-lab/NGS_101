@@ -19,7 +19,15 @@
         "date": "2026-10-15",
         "locations": "PMC4848782 original JATS Methods and supplement links",
         "finding": "Original paper points to author protocol and plate supplement."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4780",
+          "date": "2026-12-06",
+          "locations": "Original publisher PMC4848782 JATS, Sequencing Methods line 131, compared with official Illumina TruSeq Small RNA oligo page in manifest.",
+          "finding": "Defining article specifies HiSeq 2500 rapid mode with a 15/7/36 acquisition. Official family-level sequence reference cannot establish the exact loaded sequencing primer sites or equate oligo index width to acquired index cycles."
+        }
+      ]
     },
     {
       "id": "protocol",

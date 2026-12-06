@@ -139,9 +139,10 @@ def protocol_graph():
                 (monitoring,R.STRUCTURAL),(reference_dye,R.STRUCTURAL)),(amplified,),
          geometry=PCRGeometry.unavailable(adapted.state,reason='Ordered primers, actual index and occupied sites remain open.'),
          source=bowman)
+ recovered=cleanup(g,'bowman_pcr_cleanup',amplified,'Bowman 1.0× SPRI recovery after amplification')
  library=g.product('library','Source time-ChIP library containing spike-in DNA',K.LIBRARY)
  g.react('library_preparation','Represent the reported spike-in contribution with timing unresolved',
-         S.MAGIC,((amplified,R.TEMPLATE),(spike,R.SPIKE_IN)),(library,),
+         S.MAGIC,((recovered,R.TEMPLATE),(spike,R.SPIKE_IN)),(library,),
          reason='The spike is a dependency of the reported library. Its addition stage and processing '
                 'relative to the inherited molecular steps remain unassigned.')
  g.sequence(library,SequencingPlan(

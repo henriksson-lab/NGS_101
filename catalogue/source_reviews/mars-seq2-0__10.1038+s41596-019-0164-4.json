@@ -199,6 +199,19 @@
         "Real sample-specific occupied template and individual recoveries"
       ],
       "verification": "Six checks, build and pairing"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4780",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "post-second-strand retained bead template",
+      "locations": "Published 2019 Nature Protocols steps 34–37, PDF lines 1170–1207",
+      "findings": "The source explicitly keeps the eluate in the same well and performs IVT with the beads. The graph’s retained bead-containing material is the source-qualified input.",
+      "deferred": [
+        "Exact retained native molecular inventory and kit formulation remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ],
   "checkpoint_3480": {

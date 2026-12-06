@@ -53,3 +53,8 @@ and PMC copies of Bowman's oligo supplement did not open in this pass.
 [Bowman et al. Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3711846/)
 
 The defining Methods report PicoGreen quantification after column purification and use the recovered 0 h DNA amount to set the spike-in quantity. The graph links that measurement to control allocation. The stage at which the synthetic controls join the library preparation remains unassigned.
+
+Bowman et al. Figure 1 places an SPRI cleanup after the indexed amplification
+and before library QC and acquisition. The private library route now follows
+that physical recovery. The point at which time-ChIP adds its spike-ins
+remains unassigned. [Cited Bowman original](https://dash.harvard.edu/bitstreams/7312037c-f2f5-6bd4-e053-0100007fdf3b/download)

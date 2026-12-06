@@ -14,6 +14,12 @@
         "date": "2026-10-16",
         "locations": "nprot.2016.154_41596_2017_BFnprot2016154_MOESM454_ESM.pdf.txt lines 1-55",
         "finding": "Original Supplementary Methods include AMPure cleanup and denaturing gel QC; line 45 specifies UV photo-release of bead primers, but not the full main protocol."
+      },
+      "pass_1": {
+        "reviewer": "bounded-source-review-4780",
+        "date": "2026-12-06",
+        "locations": "Original publisher VOR PDF nprot.2016.154, printed page 67, Table 1 and Procedure steps 165–166. Published MOESM455 reagent nomenclature used only for scope comparison.",
+        "finding": "The multiplexed NextSeq Table 1 row specifies separate read cycles and the preparation requires mixing libraries when multiplexing. Nonmultiplexed and other instrument examples remain alternatives. Custom-primer acquisition does not imply an included PhiX library."
       }
     },
     {

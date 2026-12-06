@@ -266,6 +266,7 @@ def protocol_graph():
  g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED, "Loading volume and residual stock are unassigned."))
  g.declare_reviewed_scope(("select_submission", loading_condition.id, loading.id, reserve.id), qc_source)
  g.sequence(loading, SequencingPlan(limitation=SEQUENCING_ENDING, acquired_roles=("Read 1", "Read 2"),
-                                   read_lengths={"Read 2": 50}))
+                                   read_lengths={"Read 2": 50},
+                                   read_uses={"Read 1": "extract", "Read 2": "include"}))
  g.declare_reviewed_scope(("mrna","ercc","rt_primer","array_script","reverse_transcription","second_mix","second_strand","peer_wells","pool","cdna_column_selection","cdna_column","t7_mix","ivt","fragment_conditions","fragment_arna","arna_column_selection","arna_column","phosphatase","dephosphorylate","pnk","phosphorylate","rna_rneasy_selection","rna_rneasy","ra3","rna_ligase","hml","ligate_adapter","stp","stop_ligation","dilution_water","dilute_ligation","allocate_ligated_rna","rtp","rtp_anneal_conditions","anneal_rtp","ssii","rt2_dntp","rt2_buffer","library_reverse_transcription","rp1","rpix","pml","library_pcr","final_cleanup1_selection","final_cleanup1","final_cleanup2_selection","final_cleanup2","final_cleanup2_out"),SOURCE)
  return g.require_publishable()

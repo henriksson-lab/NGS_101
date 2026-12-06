@@ -244,6 +244,19 @@
       "deferred": [
         "Historical SMARTer kit original and exact instrument primer kit and acquired cycles"
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4780",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Nextera kit-specific tagmentation and PCR",
+      "locations": "Published 2013 Methods 677–685 and Illumina part 15029964 Rev C preparation insert",
+      "findings": "The Methods name Nextera DNA Sample Preparation and carry the entire recovered tagmentation sample to the kit PCR. The versioned guide supports the kit route and candidate primer family only.",
+      "deferred": [
+        "Exact study index members and acquired run cycles remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

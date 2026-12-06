@@ -30,3 +30,9 @@ the standard primer pair from the Whole Transcriptome guide. The study's
 adapter mix, exact kit revisions, and sequencing-primer placement
 remain open.
 [Applied Biosystems bead guide](https://assets.thermofisher.com/TFS-Assets/LSG/manuals/4407421b.pdf)
+
+The study delegates upstream RNA bisulfite conversion to Gu et al. (2005),
+with local modifications listed in the defining Methods. Gu et al. used
+locus-specific primer extension and gel readout for yeast tRNA. The Squires
+library route starts from the human bisulfite-converted RNA aliquot and has a
+separate SOLiD preparation and acquisition. [Cited conversion precedent](https://pmc.ncbi.nlm.nih.gov/articles/PMC1234336/)

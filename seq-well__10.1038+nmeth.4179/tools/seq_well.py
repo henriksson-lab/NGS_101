@@ -380,7 +380,10 @@ def protocol_graph() -> ProtocolGraph:
     lengths = {"Read 1": 20, "Index 1 (i7)": 8, "Read 2": 50}
     graph.sequence(retained_library, SequencingPlan(
         library=final, primers=SEQ_PRIMERS, acquired_roles=tuple(lengths), read_lengths=lengths,
-        read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex", "Read 2": "include"}))
+        read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex", "Read 2": "include"},
+        limitation="The original HEK293 population experiment names a NextSeq 500. The Master "
+                   "Protocol specifies the custom Read 1 primer and an eight-cycle index read "
+                   "for multiplexed libraries."))
     reviewed.extend((
         "cells", "barcoded_beads", "membrane", "seal_wells", "lysis", "lyse",
         "well_lysate", "hybridization", "hybridize", "bead_removal", "recover_beads", "reverse_transcriptase",

@@ -238,6 +238,19 @@
       ],
       "scope": "Independent critical implementation-only review; no source-status upgrade, original-source second reader or accepted absence.",
       "verification": "Owner focused suites/pages/chemistry/sourceguard/schema/pairing passed after corrections; parent final checks remain."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4780",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "post-index pooling scope",
+      "locations": "Published Smart-seq3 article and linked author protocol V.3, Tagmentation PCR and cleanup text 1182–1359",
+      "findings": "The author protocol orders indexing in individual wells before pooled PEG-bead recovery, consistent with the current graph. This is the displayed V.3 assembly rather than a blanket assignment to all study runs.",
+      "deferred": [
+        "Exact study index members and native product populations remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

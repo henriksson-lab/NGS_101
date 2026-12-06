@@ -159,6 +159,19 @@
       ],
       "scope": "Independent critical code review only; documents0. Existing source-checklist and missing-claim status unchanged.",
       "verification": "Parent focused suites/pages/chemistry/source guard/review schemas pass after fixes; rebuilt page pairing checked in final batch integration."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4780",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "v3.2 RT inventory and custom sequencing primer",
+      "locations": "Published PMC5845169 Methods 236–256 and Additional File 5 Table S4, cached in Quartz-Seq family bundle",
+      "findings": "The publication separates v3.2 processing and acquisition from v3.1. The source-owned Read1DropQuartz sequence supports the custom Read 1 primer on the selected v3.2 schematic.",
+      "deferred": [
+        "Specific study index member and full kit-dependent end details remain open."
+      ],
+      "verification": "Original comparison and family-bundle scraper; no reads sampled."
     }
   ]
 }

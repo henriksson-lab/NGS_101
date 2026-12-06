@@ -26,6 +26,12 @@
           "date": "2026-12-06",
           "locations": "Original Rotem et al. PMC4636926 JATS, Library preparation and Sequencing/Filtering single-cell reads, around text lines 183–193; Results paired-end description.",
           "finding": "Final amplified DNA is bead-purified and its content measured before acquisition. The paper reports 11 initial dark cycles and gives coordinates on the reported paired-end reads. No exact index acquisition cycles, Illumina reagent identity, or final DNA assay are assigned."
+        },
+        {
+          "reviewer": "bounded-source-review-4780",
+          "date": "2026-12-06",
+          "locations": "Original Rotem PMC4636926 JATS Library preparation final paragraph and publisher Fig. 3B; exact historical kit checked against period Illumina 1000000002694 v00 pp. 15–16.",
+          "finding": "The defining preparation has separate 0.7× AMPure cleanups immediately before and immediately after repeat PacI digestion; the second eluate feeds PCR. The generic Illumina language leaves the actual kit and indexed primer member unassigned."
         }
       ]
     },
@@ -173,7 +179,7 @@
       "locator": "Rotem et al. 2015 original PMC JATS library preparation, lines 154–161; original article PDF text library preparation lines 641–657; article HTML text lines 1347–1355: only “Illumina adapters” and “Illumina Primers” after BciVI cleavage.",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "The original source gives no catalog number, kit family, revision, strand sequence or selected index; a 2012 TruSeq guide and a 2007 ChIP guide are nonunique vendor candidates, not an identified Drop-ChIP reagent. Retrieval of a matching vendor document cannot be completed without a product identity.",
+      "reason": "The original source gives no catalog number, kit family, revision, strand sequence or selected index; a 2012 TruSeq guide and a 2007 ChIP guide are nonunique vendor candidates, not an identified Drop-ChIP reagent. Retrieval of a matching vendor document cannot be completed without a product identity. The original October 2015 adapter-sequence catalogue establishes generic vendor compatibility only, and the sample-specific purchase or index member remains unresolved.",
       "pass_2": {
         "reviewer": "audit_sci_hic",
         "date": "2026-10-16",
@@ -186,6 +192,22 @@
         "locations": "Original source-bundle oligo scraper; Rotem PMC original HTML text lines 1347–1355 and JATS library preparation; official Illumina 2007 ChIP Sample Prep 11257047 Rev A, pp. 4, 9, 12; official 2012 TruSeq DNA guide indexed adapter table already inventoried in methyl-hic review; vendor search for “Drop-ChIP” plus named Illumina reagents and 2015 kit identifiers",
         "finding": "The article uses generic “Illumina adapters” and “Illumina Primers”, with no vendor catalog or revision. The official 2007 ChIP guide supplies nonindexed Adapter Oligo Mix and PCR Primer 1.1/2.1, while later indexed kits offer multiple members. Neither is shown to be the Rotem reagent; no exact final bases can be inferred."
       }
+    },
+    {
+      "id": "illumina_period_adapter_catalogue",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf",
+      "discovered_from": "illumina_reagents",
+      "reason": "Period vendor original with multiple named adapter families. Used only as compatibility reference.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-4780",
+        "date": "2026-12-06",
+        "locations": "Printable October 2015 Illumina document 1000000002694 v00, pp. 15–16, TruSeq LT/v1/v2 and dual-index sequence lists.",
+        "finding": "The catalogue lists several contemporaneous families. It does not identify which commercial adapter and primer formulation Rotem used."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

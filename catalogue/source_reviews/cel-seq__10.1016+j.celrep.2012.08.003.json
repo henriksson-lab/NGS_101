@@ -5,10 +5,10 @@
     {
       "id": "paper",
       "role": "defining",
-      "locator": "Original Hashimshony et al. Cell Reports 2012 full article text at https://www.researchgate.net/publication/230782244_CEL-Seq_Single-cell_RNA-Seq_by_Multiplexed_linear_amplification (author/publisher article text visible; DOI 10.1016/j.celrep.2012.08.003)",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S2211124712002288-mmc5.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "reason": "The publisher route remained manual in MANIFEST, but the original article text is visible on ResearchGate; original supplement remains a distinct unavailable row.",
+      "reason": "Manifest-registered publisher Document S1, which reproduces the original article and supplemental figures.",
       "pass_1": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-15",
@@ -21,7 +21,15 @@
         "locations": "Author-uploaded original Cell Reports article text on ResearchGate, Results lines 265–299 and Supplementary Information pointer lines 1226–1234; local source-bundle scraper rerun but yielded only excluded upstream files",
         "finding": "Independently confirms cell-specific RT with T7, barcode and Illumina 5′ arm, second-strand synthesis before pooling and IVT, then RNA fragmentation, 3′ adapter ligation, RT and paired-end sequencing. Original article explicitly links a detailed 9-page supplement; its exact oligo inventory remains unread."
       },
-      "locator_note": "2026-10-17: the publisher Document S1 (article plus Supplemental Information) is now also local as /husky/henriksson/NGS101_papers/sources/cel-seq__10.1016+j.celrep.2012.08.003/j.celrep.2012.08.003_mmc5.pdf(.txt) from the publisher CDN; earlier passes read the ResearchGate copy."
+      "locator_note": "2026-10-17: the publisher Document S1 (article plus Supplemental Information) is now also local as /husky/henriksson/NGS101_papers/sources/cel-seq__10.1016+j.celrep.2012.08.003/j.celrep.2012.08.003_mmc5.pdf(.txt) from the publisher CDN; earlier passes read the ResearchGate copy.",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4780",
+          "date": "2026-12-06",
+          "locations": "Publisher Document S1 PDF mmc5 with printed DOI 10.1016/j.celrep.2012.08.003, Library Construction and Sequencing lines 485–493, plus original separate protocol article supplement mmc4.",
+          "finding": "The publisher original confirms paired-end HiSeq 2000, Read 1 at least 15 bases for barcode extraction, and Read 2 at 50 for transcript mapping. Illumina index read is stated only when needed. This release treats that minimum as a bound."
+        }
+      ]
     },
     {
       "id": "later_celseq2",

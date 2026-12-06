@@ -327,6 +327,19 @@
         "Native template-switch C count, transcript-specific extent and productive fraction",
         "Post-tagmentation primer occupancy and exact native selected N70X member"
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4760",
+      "reviewer": "primary-curator",
+      "date": "2026-12-06",
+      "scope": "Bounded historical native-library acquisition check",
+      "locations": "Published Gierahn et al. PDF Online Methods, HEK population experiments lines 803–807; published MOESM238 Master Protocol v1.0, sequencing section.",
+      "findings": "The original HEK293 population experiment identifies NextSeq 500. The study supplement specifies the custom Read 1 primer and an eight-cycle index when multiplexing. Neither assigns the exact study N70X member.",
+      "documents": 2,
+      "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
+      "deferred": [
+        "Exact historical NextSeq custom-primer and Nextera XT guide revisions; assigned N70X member"
+      ]
     }
   ],
   "identity_note_2026-10-17": "Bounded-check deferred item 'Nature Protocol Exchange Seq-Well Protocol (Gierahn et al. 2016)' is now identified as doi:10.1038/protex.2017.006a (row protocol_exchange, identity_pass_1). Its chemistry content still needs two reading passes; a second identity reader is also welcome but the publisher erratum is direct evidence."

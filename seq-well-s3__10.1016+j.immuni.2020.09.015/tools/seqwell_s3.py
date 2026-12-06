@@ -386,7 +386,10 @@ def protocol_graph() -> ProtocolGraph:
     lengths={"Read 1":20,"Index 1 (i7)":8,"Read 2":50}
     graph.sequence(loaded,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=RUN_ROLES,read_lengths=lengths,
-        read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex","Read 2":"include"}))
+        read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex","Read 2":"include"},
+        limitation="The PBMC optimization Methods report a NextSeq 500 instrument and separately "
+                   "name NextSeq 550 v2 sequencing kits. The method specifies the custom Read 1 "
+                   "primer and Nextera N700 sample indices; the actual index member is unassigned."))
     graph.declare_reviewed_scope((
         "cells","barcoded_beads","membrane","partition_capture","reverse_transcriptase",
         "reverse_transcribe","tso","template_switch","exonuclease_i","exonuclease_cleanup",

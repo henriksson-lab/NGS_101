@@ -438,7 +438,17 @@ def protocol_graph() -> ProtocolGraph:
     graph.mark_terminal(Terminal(qubit.id, Disposition.QC, "The author protocol suggests 1 µL."))
     graph.mark_terminal(Terminal(bioanalyzer.id, Disposition.QC, "The author protocol specifies 1 µL."))
     note("allocate_library_qc", "sequencing_stock")
-    graph.sequence(retained, SequencingPlan(
+    acquisition_source = "Hashimshony et al. 2016, Sequencing Methods, defining PMC4848782 article."
+    instrument = graph.input("hiseq_2500_rapid", "Illumina HiSeq 2500 in paired-end rapid mode",
+                             MaterialKind.CONDITION, source=acquisition_source)
+    loaded = graph.product("hiseq_input", "QC-retained CEL-Seq2 stock for the rapid-mode run",
+                           MaterialKind.LIBRARY, state=retained.state)
+    graph.react("present_hiseq_stock", "Present the retained indexed library for acquisition",
+                StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope(("hiseq_2500_rapid", "present_hiseq_stock", "hiseq_input"),
+                                  acquisition_source)
+    graph.sequence(loaded, SequencingPlan(
         acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),
         read_lengths={"Read 1": READ1_CYCLES, "Index 1 (i7)": INDEX1_CYCLES, "Read 2": READ2_CYCLES},
         read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex", "Read 2": "include"},

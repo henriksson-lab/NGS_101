@@ -431,6 +431,19 @@
         "Native molecule-specific randomer registers, extension lengths and population recovery",
         "Study kit revision and native tagmentation beyond audited scope"
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4760",
+      "reviewer": "primary-curator",
+      "date": "2026-12-06",
+      "scope": "Bounded historical native-library acquisition check",
+      "locations": "DOI-matched published Hughes et al. PMC7562821 JATS STAR Methods, DNA Sequencing and Alignment of PBMC Optimization samples lines 511–515.",
+      "findings": "The same section names NextSeq 500 for the PBMC instrument and NextSeq 550 v2 kits for loading with the custom Read 1 primer. The model now preserves the printed labels. It does not assign the actual Nextera N700 member.",
+      "documents": 1,
+      "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
+      "deferred": [
+        "Exact sample-specific index and physical primer loading configuration for each dataset"
+      ]
     }
   ]
 }

@@ -88,6 +88,17 @@
         "finding": "The manual covers the ClaSeek fragment library named for the comparator. The human TOP library follows a different adapter and sequencing route."
       },
       "pass_2": null
+    },
+    {
+      "id": "thermo_k0771_rev2",
+      "role": "vendor",
+      "locator": "https://tools.thermofisher.com/content/sfs/manuals/MAN0012666_Fast_DNA_End_Repair_UG.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Thermo Scientific Fast DNA End Repair Kit K0771, MAN0012666, product-sheet Rev. 2",
+      "inspection_scope": "Defining TOP-seq associated STAR Methods Key Resources K0771 and genomic library preparation; K0771 product information and components. Check the catalog-matched library end-repair original. The vendor identifies blunting and phosphorylation as distinct functions of the same premixed stock. This corroborates the local blunt-end geometry before the separate dA-tail step within the human analytical preparation.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -146,6 +157,20 @@
       ],
       "scope": "Private regional PCR compatibility only",
       "verification": "12 protocol checks, 2 source oligos, scene rows and source schema passed"
+    },
+    {
+      "round": "post-4780",
+      "reviewer": "checkpoint_4780_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Defining TOP-seq associated STAR Methods Key Resources K0771 and genomic library preparation; K0771 product information and components",
+      "findings": "Check the catalog-matched library end-repair original. The vendor identifies blunting and phosphorylation as distinct functions of the same premixed stock. This corroborates the local blunt-end geometry before the separate dA-tail step within the human analytical preparation.",
+      "deferred": [
+        "Study-era kit revision and exact methods supplement, adapter and sequencing geometry."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "12 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ]
 }

@@ -51,6 +51,17 @@
         "finding": "The published supplement establishes organic recovery, selected RT aliquot, a local RT contact, indexing PCR primer families and gel purification."
       },
       "pass_2": null
+    },
+    {
+      "id": "invitrogen_ssiii_1st_strand",
+      "role": "vendor",
+      "locator": "https://assets.thermofisher.com/TFS-Assets/LSG/manuals/superscriptIIIfirststrand_pps.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Invitrogen SuperScript III First-Strand Synthesis System instructions, part 18080051.pps",
+      "inspection_scope": "Published Supplemental Methods §1.3, source text lines 1019–1023; vendor first-strand priming and RT-PCR recommendations. Verify the vendor guidance for a separate, defined first-strand primer. The study supplement specifies its RBNS RT primer, while the general supplier options do not set study oligo order, occupancy, library indexing or further workups.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -113,6 +124,20 @@
       ],
       "oligo_scraper": "Cached defining bundle scraped; fixed orders and index were checked in final supplement.",
       "verification": "13 protocol checks, explicit two 21-base contacts, private visible reaction sequence/no completion marker, duplex lint, review validation and diff check."
+    },
+    {
+      "round": "post-4780",
+      "reviewer": "checkpoint_4780_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Published Supplemental Methods §1.3, source text lines 1019–1023; vendor first-strand priming and RT-PCR recommendations",
+      "findings": "Verify the vendor guidance for a separate, defined first-strand primer. The study supplement specifies its RBNS RT primer, while the general supplier options do not set study oligo order, occupancy, library indexing or further workups.",
+      "deferred": [
+        "Actual historical SuperScript III package revision used, independent input-library preparation and exact index/acquisition geometry."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "13 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

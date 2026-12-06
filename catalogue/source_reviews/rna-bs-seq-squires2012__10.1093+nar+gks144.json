@@ -27,6 +27,17 @@
       "relevance": "relevant",
       "discovered_from": "solid_manual",
       "reason": "Rev. F refers to this guide by part number. Rev. B pp. 8–11 cover the reference bead handoff; actual study revision remains unassigned."
+    },
+    {
+      "id": "gu_2005_bisulfite_predecessor",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1234336/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Gu et al., Molecular and Cellular Biology 25:8191–8201 (2005), doi:10.1128/MCB.25.18.8191-8201.2005",
+      "inspection_scope": "Defining NAR gks144 Methods and reference 40; Gu et al. Methods, tRNA cytosine methylation analysis. Resolve the directly cited upstream bisulfite source to Gu et al. Its endpoint is locus-specific primer extension and gel readout after yeast tRNA conversion. The Squires study adapts the conversion and supplies its own human SOLiD downstream library; the predecessor’s primer is outside this library.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -61,6 +72,20 @@
       ],
       "oligo_scraper": "Cached bundle scraped; no new oligo letters assigned.",
       "verification": "3 protocol checks, private build/visible reaction sequence/no completion marker, duplex lint, source-review validation and diff check."
+    },
+    {
+      "round": "post-4780",
+      "reviewer": "checkpoint_4780_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Defining NAR gks144 Methods and reference 40; Gu et al. Methods, tRNA cytosine methylation analysis",
+      "findings": "Resolve the directly cited upstream bisulfite source to Gu et al. Its endpoint is locus-specific primer extension and gel readout after yeast tRNA conversion. The Squires study adapts the conversion and supplies its own human SOLiD downstream library; the predecessor’s primer is outside this library.",
+      "deferred": [
+        "Exact study SOLiD adapter choice and complete priming-site geometry, and remaining validation supplements."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "3 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ]
 }

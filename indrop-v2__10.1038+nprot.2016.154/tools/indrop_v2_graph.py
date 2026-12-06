@@ -31,8 +31,8 @@ TABLE1_CYCLES = (
     ("HiSeq 2500, multiplexed", "HiSeq SBS Kit v4 (2 x 50 cycles)", 61, 6, 51),
 )
 READ_LIMITATION = ("Acquired cycles are instrument-dependent: main text Table 1 gives four "
-                   "examples and Step 166 requires a Read 2 of at least 50 bp; no single "
-                   "configuration is modelled.")
+                   "examples and Step 166 requires a Read 2 of at least 50 bp. "
+                   "The graph selects the multiplexed NextSeq example.")
 PE2_N6 = I.PE2 + "N" * 6
 PE2_PCR = il.P5 + "GGTC" + I.PE2[:18]
 PE1_INDEX1 = il.P7 + "CGTGAT" + I.PE1[:16]
@@ -416,10 +416,21 @@ def protocol_graph() -> ProtocolGraph:
         "Supplementary Table 2.",
         "The printed sequences agree; only the name in one sentence differs.",
         "None for the bases; the sentence is read as a naming slip."))
-    graph.sequence(library, SequencingPlan(
+    acquisition_source = "Zilionis et al. 2017, Table 1 and Steps 165–166."
+    configuration, kit, read1, index, read2 = TABLE1_CYCLES[1]
+    peers = graph.input("other_indexed_libraries", "Other independently indexed inDrop v2 libraries",
+                        MaterialKind.LIBRARY, source=acquisition_source)
+    pooled = graph.product("multiplexed_nextseq_pool", f"Indexed library pool for {configuration}",
+                           MaterialKind.LIBRARY, state=library.state)
+    graph.react("pool_sequencing_libraries", f"Pool separately indexed libraries for {kit}",
+                StepKind.POOL, ((library, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+                (pooled,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope(("other_indexed_libraries", "pool_sequencing_libraries",
+                                  "multiplexed_nextseq_pool"), acquisition_source)
+    graph.sequence(pooled, SequencingPlan(
         library=final, primers=I.V2_PRIMERS,
         acquired_roles=tuple(p.role for p in I.V2_PRIMERS),
-        read_lengths={},
+        read_lengths={"Read 1": read1, "Index 1 (i7)": index, "Read 2": read2},
         read_uses={"Read 1": "include", "Index 1 (i7)": "demultiplex",
                    "Read 2": "extract"},
         limitation=READ_LIMITATION))

@@ -31,6 +31,17 @@
         "finding": "Positivepublishedprep/control/readoutevidence;selectedscopeonly."
       },
       "pass_2": null
+    },
+    {
+      "id": "bowman_2013_library_original",
+      "role": "predecessor",
+      "locator": "https://dash.harvard.edu/bitstreams/7312037c-f2f5-6bd4-e053-0100007fdf3b/download",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Bowman et al. BMC Genomics 14:466 (2013), doi:10.1186/1471-2164-14-466, typeset original",
+      "inspection_scope": "Published eLife v2 library preparation line 385; Bowman original Figure 1 and Library amplification by qPCR. Add the 1.0× SPRI recovery of the amplified library before the unresolved spike-in preparation boundary. Bowman distinguishes this recovery from adapter-ligation cleanup. Its demonstration is single-end, while time-ChIP specifies PE50; no source-specific index order is inherited.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -48,6 +59,20 @@
         "Othermain/supplement/temporal-armdetails andnucleiextraction"
       ],
       "verification": "6focused;0exactoligoinputs/0failed/0unknownoligoinputs;5molecularcontrolstrandsindependentlyXLSXchecked;23unresolved/0contradictory narrowchemistryclaims. Independentselectedcriticalreviewpending."
+    },
+    {
+      "round": "post-4780",
+      "reviewer": "checkpoint_4780_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Published eLife v2 library preparation line 385; Bowman original Figure 1 and Library amplification by qPCR",
+      "findings": "Add the 1.0× SPRI recovery of the amplified library before the unresolved spike-in preparation boundary. Bowman distinguishes this recovery from adapter-ligation cleanup. Its demonstration is single-end, while time-ChIP specifies PE50; no source-specific index order is inherited.",
+      "deferred": [
+        "Bowman Additional file 1 design and Additional file 2 detailed protocol, exact study barcode allocation, primer occupancy and spike-in join timing."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "6 focused checks and private build pass; visible sequence blocked; publication graph blocked"
     }
   ],
   "linked_information": {

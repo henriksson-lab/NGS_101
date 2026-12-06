@@ -167,6 +167,19 @@
         "Exact termini and populations for other products of zinc fragmentation; printed RT2 orientation and native PCR footprints."
       ],
       "verification": "Five original transcription checks, graph/page build, zero pairing issues and diff check passed."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4780",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "original IVT precursor and second-strand kit",
+      "locations": "Published PMC4412462 and existing 2014 supplementary Methods record; compared published 2019 steps 34–37",
+      "findings": "The 2014 NEB second-strand step precedes IVT. MARS-seq2.0 keeps the cleaned DNA with the beads for its explicitly specified IVT hold; do not inherit that handling retroactively.",
+      "deferred": [
+        "Original historical second-strand formulation and RT2 landing remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

@@ -29,10 +29,19 @@ def protocol_graph() -> ProtocolGraph:
     polymerase = graph.input("preamp_polymerase", "cDNA-PCR polymerase",
                              MaterialKind.CATALYST)
     preamp_state = S.c1_preamp_product()
+    dilution_source = "Islam et al. 2014, Supplementary Text, comparison with original STRT."
+    diluent = graph.input("preamp_diluent", "Diluent for the reported 1:10 cDNA dilution",
+                          MaterialKind.CONDITION, source=dilution_source)
+    diluted = graph.product("diluted_cdna", "Diluted switched cDNA in the carried reaction",
+                            MaterialKind.MOLECULAR, state=switched.state)
+    graph.react("dilute_cdna_before_preamp", "Dilute the switched cDNA before C1 preamplification",
+                StepKind.GENERIC, ((switched, InputRole.TEMPLATE), (diluent, InputRole.CONDITION)),
+                (diluted,), changes_molecule=False, source=dilution_source)
+    graph.declare_reviewed_scope(("preamp_diluent", "dilute_cdna_before_preamp"), dilution_source)
     amplified = graph.product("amplified_cdna", "amplified C1 cDNA",
                               MaterialKind.MOLECULAR, state=preamp_state)
     graph.react("preamp", "Amplify full-length C1 cDNA: 21 cycles", StepKind.PCR,
-                ((switched, InputRole.TEMPLATE),
+                ((diluted, InputRole.TEMPLATE),
                  (preamp_oligo, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.symmetric(
