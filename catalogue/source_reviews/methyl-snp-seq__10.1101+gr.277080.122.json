@@ -361,6 +361,18 @@
       "deferred": [
         "The two source records differ on the Abcam catalogue digits. Historical kit revision, source-ordered primer contacts and applicable native index roles still need evidence."
       ]
+    },
+    {
+      "round": "7980",
+      "reviewer": "audit_7980_native_library_blockers",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical readout and precise cached original or molecular blocker",
+      "documents": 2,
+      "locations": "Published PMC9808626 human library Methods and published Supplemental Materials Step 7, compared against archived supplement index",
+      "findings": "Verified the published method original and main supplement already establish the native human readout branch. The unavailable index page does not furnish a verified independently named procedural document.",
+      "deferred": [
+        "Historical Abcam and NEB kit assignment, occupied contacts and optional Twist branch remain bounded."
+      ]
     }
   ],
   "checkpoint_5800_scope": "Verified the exact scope of the Q5U procedure. The later target capture PCR uses different stock and remains outside this assignment."

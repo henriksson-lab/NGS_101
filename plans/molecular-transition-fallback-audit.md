@@ -4639,3 +4639,13 @@ original for other blocked steps. Confirm the paper identity and
 attachment scope before updating the graph or source record. A
 different revision or a results-only supplement leaves any remaining
 procedural requirement open.
+
+### Checkpoint 7980 source priorities
+
+Review already cached procedural originals that earlier capped rounds
+left unread before retrying previously blocked download routes. Revisit
+the 5PSeq publication check against the recovered Table S2 and account
+for the individual reagents and operations that its methods establish.
+Record the PCR and readout details that still need evidence. Add other
+disabled candidates whose remaining blockers identify a particular
+original or a molecular relation that can be checked locally.

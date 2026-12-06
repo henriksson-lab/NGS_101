@@ -13,7 +13,7 @@
         "reviewer": "bounded-source-review-7960",
         "date": "2026-12-06",
         "locations": "Supplemental Experimental Procedures, Library Construction, and Table S2, rendered PDF p. 7",
-        "finding": "The edition maps rP5_RND and BioNotI–P5–PET to the native route, confirms the two common adapter strands and identifies PE1.0 and twelve indexed PE2_MPX orders. The Methods spelling MTX differs from the MPX row labels. Sample-specific index assignment remains open."
+        "finding": "The edition maps rP5_RND and BioNotI–P5–PET to the native route, confirms the two common adapter strands and identifies PE1.0 and twelve indexed PE2_MPX orders. The Methods spelling MTX differs from the MPX row labels. Sample-specific index assignment remains open. The Methods named T4 RNA ligase 1, Oligotex, fragmentation buffer, and M-280 bead stock; it delegates the post-second-strand library workflow to Wilkening et al. with local reagent and oligo choices."
       }
     },
     {
@@ -50,6 +50,36 @@
         "date": "2026-12-06",
         "locations": "Pelechano et al. Cell associated PMC4461875 original selected Methods and subsequent original Nature Protocols PMC4732566 Reagent Setup line 228, Table 1 and steps 35–38. Existing GSM1541704 preparation record used for protocol matching.",
         "finding": "The subsequent original prints the forward adapter name twice in Reagent Setup and supplies distinct forward and reverse orders in Table 1. The deposited native sample describes the two-member pair, so the existing conditional reference continues to use the Table 1 forward/reverse duplex, with the printed discrepancy now explicit on the private page."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "wilkening_2013",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Nucleic Acids Research 41:e65",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7980",
+        "date": "2026-12-06",
+        "locations": "Materials and Methods, 3′T-fill, pp. 2–3",
+        "finding": "Confirms the bead-bound cleanup, capture, washing, end preparation, ligation and PCR workflow. The 5PSeq supplement specifies its own cDNA synthesis, cleanup stock, adapter, indexed PCR and size selection."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "wilkening_2013_table_s3",
+      "role": "supplement",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3597643.1/supp_gks1249_nar-02564-met-k-2012-File009.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Nucleic Acids Research 41:e65",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7980",
+        "date": "2026-12-06",
+        "locations": "Supplementary Table 3, 3′T-fill oligos",
+        "finding": "The predecessor placed the multiplex tag in its ligated linker. The 5PSeq Table S2 places it in the PCR oligo, so the predecessor linker orders are scoped to 3′T-fill."
       },
       "pass_2": null
     }
@@ -151,8 +181,8 @@
   "independent_implementation_recheck": {
     "reviewer": "independent_targeted_reader_round37",
     "date": "2026-10-30",
-    "scope": "Sameonealready-selectedassociatedAMNIHMS688997/PMC4461875main51/135\u2013141/Fig1Acaption385 only; no neworiginal, publishedSI/table or retrieval. Final-version and actualSIrolemappinglimitsretained.",
-    "findings": "Verified directnative5Pligation on50\u2013100ugtotalRNA mixture before selectedpolyAenrichment, subsequentRNAfragmentation/randomRT and actualstreptavidincDNAcapture. Randommoleculebarcode meaningUMI is sourcepositive but itslength/body/sugar/biotinlocation/readspan remainunassigned; randomhexamerpriming isnotUMI. SeparatecapCIP\u2192TAP/compositeTAPcontrols notaddedtonativeproduction. NarrowedknownCIP/TAPstockroles tocatalysts and addedsourceNGSloadingaliquot/untransferredfinishedstock boundary; genericreviewtextnowaccuratelystatesmain/caption-onlyscope. No wholekit/adapter/capturebiotincarrier orPARE/HT5Precipeinferred.",
+    "scope": "Sameonealready-selectedassociatedAMNIHMS688997/PMC4461875main51/135–141/Fig1Acaption385 only; no neworiginal, publishedSI/table or retrieval. Final-version and actualSIrolemappinglimitsretained.",
+    "findings": "Verified directnative5Pligation on50–100ugtotalRNA mixture before selectedpolyAenrichment, subsequentRNAfragmentation/randomRT and actualstreptavidincDNAcapture. Randommoleculebarcode meaningUMI is sourcepositive but itslength/body/sugar/biotinlocation/readspan remainunassigned; randomhexamerpriming isnotUMI. SeparatecapCIP→TAP/compositeTAPcontrols notaddedtonativeproduction. NarrowedknownCIP/TAPstockroles tocatalysts and addedsourceNGSloadingaliquot/untransferredfinishedstock boundary; genericreviewtextnowaccuratelystatesmain/caption-onlyscope. No wholekit/adapter/capturebiotincarrier orPARE/HT5Precipeinferred.",
     "verification": "12focusedchecks independentlyrerunPASS, sourceguard0exact0failed2unassembledoligoinputs0exemptions; chemistry11unresolved0contradictory. Selectedimplementationclosureonly, no complete molecular/source or acceptedabsenceaudit."
   }
 }

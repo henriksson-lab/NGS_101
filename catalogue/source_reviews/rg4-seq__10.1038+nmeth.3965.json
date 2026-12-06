@@ -58,11 +58,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM354_ESM.xls.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM354_ESM.xls",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7980_native_sources",
+        "date": "2026-12-06",
+        "locations": "Exact publisher MOESM354 XLS workbook, Sheet1 panel a headings and bins",
+        "finding": "The worksheet provides histogram bins and counts for plotted results. It does not specify native RNA library molecules or reagent orders."
+      },
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "The worksheet provides histogram bins and counts for plotted results. It does not specify native RNA library molecules or reagent orders.",
+      "inspection_scope": "Exact publisher MOESM354 XLS workbook, Sheet1 panel a headings and bins"
     },
     {
       "id": "source_5",
@@ -116,22 +122,34 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM358_ESM.xlsx.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM358_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7980_native_sources",
+        "date": "2026-12-06",
+        "locations": "Exact publisher MOESM358 XLSX, KPDS_hits_all_info.mod.bed sheet, coordinate/strand/RTS columns",
+        "finding": "The workbook records genomic intervals and derived RT-stop calls, including native reference intervals. Their sequence strings do not specify physical oligo orders or acquisition masks."
+      },
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "The workbook records genomic intervals and derived RT-stop calls, including native reference intervals. Their sequence strings do not specify physical oligo orders or acquisition masks.",
+      "inspection_scope": "Exact publisher MOESM358 XLSX, KPDS_hits_all_info.mod.bed sheet, coordinate/strand/RTS columns"
     },
     {
       "id": "source_9",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM359_ESM.xls.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM359_ESM.xls",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7980_native_sources",
+        "date": "2026-12-06",
+        "locations": "Exact publisher MOESM359 XLS workbook, Full list of GO terms heading and enrichment columns",
+        "finding": "This file reports GO enrichment results and does not identify a native sequencing preparation step."
+      },
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "This file reports GO enrichment results and does not identify a native sequencing preparation step.",
+      "inspection_scope": "Exact publisher MOESM359 XLS workbook, Full list of GO terms heading and enrichment columns"
     },
     {
       "id": "source_10",

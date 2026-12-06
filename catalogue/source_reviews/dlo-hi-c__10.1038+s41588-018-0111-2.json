@@ -43,7 +43,7 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "source_version": "Publishedpublisheridentity/abstract/figurepreviewonly",
-      "reason": "The valid HTML and the response to the PDF request expose the publisher preview, without full Methods. The JAX institutional record likewise gives citation and abstract without a downloadable methods copy.",
+      "reason": "The publisher preview and full-PDF endpoint did not expose actual main Methods. Published Supplementary Figure 2 separately establishes the 80-bp tag class, random cohesive donor window and two primer-order schematics. It does not assign the primer occupation, product population or complete run.",
       "pass_1": null,
       "pass_2": null,
       "inspection_scope": "Exact local publisher HTML preview (identity, abstract and supplement captions) and direct Nature Genetics PDF endpoint for DOI 10.1038/s41588-018-0111-2"

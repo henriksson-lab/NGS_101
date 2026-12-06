@@ -16,7 +16,9 @@ INITIAL='Source1–4ug genomic DNA; selected standard uncaptured o2n route, dist
 READOUT='Source o2n HiSeq2500 PE125, tandem-copy PE consensus after computational initial5base/internaladapter trimming. Single original strand circle copied, not proof of independent original duplex agreement. ComparatorCir-seqPE250 and AmpliSeqPE150 are not adopted.'
 DEFERRED='Published SI Fig1 original graphical layout; exact second-strand primer and NEXTflex514102 historical primer/adapter geometry; third-party vendor originals; optional0.42MbRoche capture is separate from selected uncaptured route.'
 
-NEXTFLEX_COMPARATOR = 'Bioo Scientific NEXTflex DNA Sequencing Kit 5140-02, Appendix A, p. 17'
+NEXTFLEX_COMPARATOR = (
+    'Bioo Scientific NEXTflex DNA Sequencing Kit 5140-02, Appendix A and related products'
+)
 # Appendix A reports one 5140-02 reference adapter, without study assignment.
 NEXTFLEX_REFERENCE_ARMS = (
     il.TRUSEQ_P5_FULL,
@@ -208,7 +210,7 @@ def protocol_graph():
     op('adapter2', 'Ligate NEXTflex barcode adapters', S.LIGATION,
        'Blunt/TA Ligase Master Mix and ligation enhancer',
        'NEXTflex-ligated and unligated DNA',
-       ('Bioo NEXTflex 514102 barcode adapter; exact index unassigned',),
+       ('Bioo NEXTflex DNA Barcodes–12, 514102; selected adapter member unassigned',),
        geometry=AdapterLigationGeometry.unavailable(
            'Known prepared duplex. Exact selected NEXTflex adapter and joined ends remain unassigned.',
            x.state,
@@ -241,7 +243,7 @@ def protocol_graph():
         NEXTFLEX_COMPARATOR + ' prints the comparator adapter and primer orders. '
         'Primer 1 pairs with the complement of the printed P5 arm prefix if copied completely. '
         'Primer 2 pairs with the suffix of the printed P7 arm. The study selected catalogue '
-        '514102. Its occupied contacts and sample index remain open.',
+        '514102, the 12-member catalogue set. Its occupied contacts and sample index remain open.',
         state=nextflex_reference_contacts()))
     x = amplified
     clean('final_clean_first','Recover the library by the first 0.8× AMPure pass in the bead route', drawing=x.state)

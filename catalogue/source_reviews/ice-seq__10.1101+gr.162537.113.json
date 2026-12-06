@@ -57,7 +57,8 @@
       "discovered_from": "main",
       "pass_1": null,
       "pass_2": null,
-      "reason": "The archive mirror did not return a usable study or run metadata page in this pass."
+      "reason": "The archive mirror did not return a usable study or run metadata page in this pass.",
+      "inspection_scope": "Published Genome Research article Data access, DRA000478, and DDBJ DRA000 directory inventory. Confirmed the legacy DDBJ submission remains linked from DRA000’s parent index. Neither the submission page nor the child directory returned an inspectable metadata record."
     }
   ],
   "linked_information": {
@@ -214,6 +215,18 @@
         "Sample-specific historical sequencing layout and assigned primer stock across ICE conditions."
       ],
       "verification": "4 checks passed. Source review schema validated."
+    },
+    {
+      "round": "7980",
+      "reviewer": "audit_7980_native_library_blockers",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical readout and precise cached original or molecular blocker",
+      "documents": 2,
+      "locations": "Published Genome Research article Data access, DRA000478, and DDBJ DRA000 directory inventory",
+      "findings": "Confirmed the legacy DDBJ submission remains linked from DRA000’s parent index. Neither the submission page nor the child directory returned an inspectable metadata record.",
+      "deferred": [
+        "Unresolved sample-to-run assignment, final library contacts and delegated preparation matter. No reads were obtained or analyzed."
+      ]
     }
   ],
   "checkpoint_6420": {

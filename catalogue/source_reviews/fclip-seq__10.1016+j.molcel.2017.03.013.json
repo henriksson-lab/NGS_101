@@ -257,6 +257,18 @@
         "Defining STAR Methods and complete related Methods procedure, occupied native product and assigned indices."
       ],
       "verification": "Private suite and preview, direct graph gates, pairing lint and source review validator"
+    },
+    {
+      "round": "7980",
+      "reviewer": "audit_7980_native_library_blockers",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical readout and precise cached original or molecular blocker",
+      "documents": 2,
+      "locations": "Defining Kim 2017 paper identity, published mmc1 original locator, and authors’ Mendeley Data 74kw2kwjz6.2 description",
+      "findings": "Verified the associated repository is labelled original autoradiography data and refers readers to the methods. It is not a recovery of the unavailable STAR Methods.",
+      "deferred": [
+        "The complete source orders, native PCR and sequencing context require the actual published article or exact linked procedure."
+      ]
     }
   ],
   "linked_information": {

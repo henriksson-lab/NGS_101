@@ -111,7 +111,7 @@
       "discovered_from": "pnas_2015_vor",
       "pass_1": null,
       "pass_2": null,
-      "reason": "The official linked PDF did not return a readable original through the checked route."
+      "reason": "The exact attachment still did not open through PMC or the publisher DOI supplement route. The version-of-record PDF p. E3824 links its Table S1 specifically in the RACE preparation. The native cP-RNA-seq preparation names the TruSeq Small RNA kit independently. This formal scope does not assign RACE oligos to the sequencing library or decide what other material is in the unread appendix."
     }
   ],
   "linked_information": {

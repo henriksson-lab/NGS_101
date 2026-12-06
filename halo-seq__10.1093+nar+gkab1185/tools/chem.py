@@ -153,7 +153,10 @@ def protocol_graph():
     add_library(g, current, prefix='', stock_description='from the 10 µL pulldown eluate')
     add_library(g, input_rna, prefix='input_', stock_description='from the pre-enrichment RNA stock')
     g.add_source_item(SourceItem('pending_originals', 'Named photochemistry predecessors and study-era vendor originals',
-                                 'KAPA RNA HyperPrep identity, Direct-zol revision and DNase use, and clicked RNA adduct geometry remain open.'))
+                                 'The original RNA-seq Methods name KAPA RNA HyperPrep and '
+                                 'report 14 PCR cycles. The separate Current Protocols article '
+                                 'lists KK8541 as an example. Study-specific kit and index stock, '
+                                 'Direct-zol revision, DNase use and adduct geometry remain open.'))
     return g
 
 

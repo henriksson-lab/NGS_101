@@ -122,7 +122,8 @@
       "locator": "https://www.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqrna/truseq-rna-sample-prep-v2-guide-15026495-f.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Printed 15026495 F, March 2014; revision history and sample-prep workflow, end repair and adapter ligation sections. G4RP-seq only names the kit family; exact edition and compatibility with the reported Ribo-Zero entry remain unestablished."
+      "inspection_scope": "Printed 15026495 F, March 2014; revision history and sample-prep workflow, end repair and adapter ligation sections. G4RP-seq only names the kit family; exact edition and compatibility with the reported Ribo-Zero entry remain unestablished.",
+      "reason": "The defining main Methods line 148 starts library preparation after the Ribo-Zero depletion and does not identify the kit revision. The TruSeq RNA v2 and stranded reference guides are conditional comparisons. Do not merge their capture or second-strand stages with the reported recovered RNA."
     },
     {
       "id": "trizol_man0001271_2016",

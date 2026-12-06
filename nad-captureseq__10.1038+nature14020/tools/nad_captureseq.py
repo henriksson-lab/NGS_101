@@ -229,7 +229,7 @@ def protocol_graph():
     excluded = g.product("b1_gel_excluded", "Off-window B1 DNA",
                          MaterialKind.MOLECULAR, source=gel_source)
     g.react("b1_gel_select", "Select the B1 cDNA band from the agarose gel",
-            StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE), (interval, InputRole.SELECTION)),
+            StepKind.SELECTION, ((amplified, InputRole.TEMPLATE), (interval, InputRole.SELECTION)),
             (retained, excluded), source=gel_source, changes_molecule=False)
     g.declare_reviewed_scope(("b1_amplification", interval.id, "b1_gel_select"), gel_source)
     g.mark_terminal(Terminal(retained.id, Disposition.UNRESOLVED,

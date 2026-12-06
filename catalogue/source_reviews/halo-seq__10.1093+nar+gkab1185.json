@@ -380,6 +380,18 @@
       "deferred": [
         "Exact selected KAPA kit, adapter donor sequence and occupied primer sites remain open."
       ]
+    },
+    {
+      "round": "7980",
+      "reviewer": "audit_7980_native_library_blockers",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical readout and precise cached original or molecular blocker",
+      "documents": 2,
+      "locations": "Published PMC8887463 RNA-seq Methods line 109 and Current Protocols PMC9097300 kit example and troubleshooting lines 655 and 1415",
+      "findings": "Narrowed the actual downstream KAPA source hold. The study names RNA HyperPrep and 14 PCR cycles; the detailed successor lists KK8541 as an example.",
+      "deferred": [
+        "The published experimental kit edition, depletion allocation, exact index pack and occupied sites remain unresolved."
+      ]
     }
   ],
   "unlinked_page_adjudication": {

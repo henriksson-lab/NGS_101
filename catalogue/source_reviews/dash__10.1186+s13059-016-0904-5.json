@@ -61,22 +61,32 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/dash__10.1186+s13059-016-0904-5/s13059-016-0904-5_supp_13059_2016_904_MOESM2_ESM.pdf.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4778327.1/13059_2016_904_MOESM2_ESM.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-7980",
+        "date": "2026-12-06",
+        "locations": "Additional file 2, Supplemental Figure 1 and caption",
+        "finding": "Compares the results from two tested Cas9/sgRNA concentrations in the human HeLa preparation. It supplies outcome evidence, with library preparation and source oligos documented separately."
+      },
       "pass_2": null,
-      "reason": "Original available but uninspected in capped pass; no absence or irrelevance conclusion."
+      "source_version": "Published Genome Biology supplementary PDF from PMC Cloud"
     },
     {
       "id": "source_6",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/dash__10.1186+s13059-016-0904-5/s13059-016-0904-5_supp_13059_2016_904_MOESM3_ESM.pdf.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4778327.1/13059_2016_904_MOESM3_ESM.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-7980",
+        "date": "2026-12-06",
+        "locations": "Additional file 3, Supplemental Figure 2 and caption",
+        "finding": "Aligns human mitochondrial and pseudogene targets in the HeLa assay scope. This supports off-target interpretation and supplies no additional adapter or primer order."
+      },
       "pass_2": null,
-      "reason": "Original available but uninspected in capped pass; no absence or irrelevance conclusion."
+      "source_version": "Published Genome Biology supplementary PDF from PMC Cloud"
     },
     {
       "id": "source_7",

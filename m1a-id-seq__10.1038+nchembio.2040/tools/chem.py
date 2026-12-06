@@ -63,6 +63,10 @@ def render_page():
              'The cDNA sequences are inferred selected outcomes for reference positions 1313–1331. Fragment ends and full '
              'library assembly remain unassigned.'),
         info(SOURCE),
+        info('The Supplementary Information footer prints 10.1038/nbt.2040. The '
+             'matching title, authors and publisher attachment identify 10.1038/nchembio.2040. '
+             'Supplementary Table 1 lists validation primers. The production library '
+             'oligo identities remain unresolved.'),
         '<h2>28S reverse-transcription comparison</h2>',
         workflow_panel(workflow_from_protocol_graph(comparison, 'native_hybrid')),
         workflow_panel(workflow_from_protocol_graph(comparison, 'hybrid')),

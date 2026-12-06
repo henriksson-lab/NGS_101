@@ -26,7 +26,12 @@
         "locations": "Title/authors/Table1p2, Fig2–5pp4–7/source109–169; originalp1render /tmp/rna09-m1aid-page1.png",
         "finding": "Source SI establishes IP-RNA demethylation comparison and AMV optimization; full main Methods blocked. Abstract ALKBH3 biology is not assigned as exact library demethylase reagent."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "checkpoint_7980_native_sources",
+        "date": "2026-12-06",
+        "locations": "Publisher MOESM157 PDF title page and Supplementary Table 1 caption",
+        "finding": "The publisher supplement title/authors match the defining record. The footer prints nbt.2040 while the publisher attachment belongs under nchembio.2040. Table 1 explicitly identifies validation qRT-PCR primers, leaving library oligos unassigned."
+      },
       "source_version": "Published SI; original p1 footer/title visually inspected"
     },
     {

@@ -80,3 +80,19 @@ lists the corresponding twelve-member family as PE2_MPX. The
 model shows the shared structure and leaves the sample index and
 occupied PCR contacts unassigned.
 [Cell Supplemental Information](https://ars.els-cdn.com/content/image/1-s2.0-S0092867415005565-mmc1.pdf)
+
+## Delegated library construction
+
+The published 5PSeq supplement names T4 RNA ligase 1, Oligotex,
+the fragmentation buffer and Dynabeads M-280 Streptavidin. It cites the
+Wilkening 3′T-fill workflow after second-strand synthesis. That original
+establishes the bead-bound workflow and its wash boundaries. Its Table S3
+puts indexes in its ligated P7 linker. The 5PSeq Table S2 instead puts
+the six-base sample index in the PE2_MPX amplification primer. The
+5PSeq figure uses the local adapter and amplification orders and the local
+HighPrep size selection. The published 5PSeq supplement also separates
+the native 5′P route from the pretreated control aliquots. The exact
+first-cycle primer occupancy and the selected sample's read layout
+remain under review.
+
+[Wilkening et al. 2013, Materials and Methods, 3′T-fill](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/)

@@ -4,7 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import P7, TRUSEQ_P5_FULL, TRUSEQ_READ2
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot,SourceDiscrepancy,SourceClaim
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot,SourceDiscrepancy,SourceClaim
 from protocol_views import render_annotations
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -29,7 +29,7 @@ class B:
 def unknown_scene():
     s=Scene();s.strand('unassembled',[Segment('source products unassembled','[unassembled]',placeholder=True)]);return s
 
-AUTHORITY='One already selected associatedAMNIHMS688997/PMC4461875 main51/135–141/Fig1Acaption385. Original-source pass closed by targeted owner before implementationhandoff; no final-equivalence or HT5PSeq/PARE recipe inheritance.'
+AUTHORITY = 'Pelechano et al. 2015 Cell Figure 1A, Supplemental Experimental Procedures and Table S2.'
 
 PAGE_FILE = '5pseq.html'
 GEO = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1541704'
@@ -87,8 +87,8 @@ def protocol_graph():
     g=ProtocolGraph('5PSeq nativeRNA5P fragment/randomRT/capture preparation',authority=AUTHORITY,representation='published_instance')
     start=g.input('source','Actual50–100ugDNA-freeTOTALRNA mixture; native5P subset displayed, other5endclasses/populationsunassembled',K.MOLECULAR,primary=True,state=native_rna_scene(),chemical_state={'source_native_five_prime':'P on ligatable nativeRNAclass, notalltotalRNA','input_history':'DNAfree totalRNA already prepared; extraction/DNase history unassembled'})
     b=B.__new__(B);b.g=g;b.x=start
-    oligo = g.input('barcode_oligo', 'Deposited rP5_RND molecular-barcode oligo',
-                    K.OLIGO, state=source_oligo_scene(), source=GEO)
+    oligo = g.input('barcode_oligo', 'Published rP5_RND molecular-barcode oligo',
+                    K.OLIGO, state=source_oligo_scene(), source=TABLE_S2)
     rna_region, = start.state.strands["rna"].segs
     adapter_parts = oligo.state.strands["source_oligo"].segs
     adapter_region = adapter_parts[-1]
@@ -96,7 +96,7 @@ def protocol_graph():
         "single-strand", start.state, oligo.state,
         statement="Figure 1A assigns the native RNA 5′ phosphate to the ligating end. "
                   "The complementary oligo 3′ hydroxyl is inferred from bond polarity. "
-                  "The deposited order prints a DNA handle and terminal RNA barcode block.")
+                  "Table S2 prints a DNA handle and terminal RNA barcode block.")
     joined = Scene()
     joined.strand("representative joined RNA", [*adapter_parts, rna_region],
                   label="Inferred regional bond on the ligatable RNA class")
@@ -105,26 +105,33 @@ def protocol_graph():
     ligated = g.product(
         "native_ligation_product", "Native-end ligation mixture; representative joined RNA shown",
         K.MOLECULAR, state=joined, inferred=True)
-    preparation = b.cond("ligation_preparation", "Source RNA ligation; reagent formulation unassigned")
+    preparation = b.stock("rna_ligase", "T4 RNA ligase 1 (NEB)", source=TABLE_S2)
     g.react("native_ligation", "Ligate the barcode oligo to native RNA 5′ phosphate",
             S.LIGATION, ((start, R.TEMPLATE), (oligo, R.STRUCTURAL), preparation), (ligated,),
             geometry=geometry, source=AUTHORITY)
     b.x = ligated
     enriched = g.product('polya_enriched', 'Poly(A)-enriched RNA after native-end ligation',
-                         K.MOLECULAR)
+                         K.MOLECULAR, state=ligated.state, inferred=True)
     other = g.product('polya_other', 'Nonretained RNA and workup material; composition unassigned',
                       K.MOLECULAR)
-    enrichment = b.stock('enrichment_preparation', 'Source poly(A) enrichment preparation; '
-                         'capture reagent and conditions unassigned', K.SELECTION, R.SELECTION)
+    enrichment = b.stock('enrichment_preparation', 'Oligotex poly(A) purification',
+                         K.SELECTION, R.SELECTION, source=TABLE_S2)
     g.react('poly_a_enrich', 'Select polyadenylated RNA before fragmentation', S.SELECTION,
             ((b.x, R.TEMPLATE), enrichment), (enriched, other),
-            source='Associated manuscript Experimental Procedures, 5′-specific sequencing libraries.')
+            source=TABLE_S2)
     g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED, 'Nonretained enrichment fraction'))
     b.x = enriched
+    tagged_fragment = Scene()
+    fragment_rna = Segment("Transcript-derived fragment", "[RNA fragment]", placeholder=True)
+    tagged_fragment.strand("retained original 5′ end", [*adapter_parts, fragment_rna],
+                           label="INFERRED — fragment carrying the original ligated end")
+    tagged_fragment.junction("retained original 5′ end", adapter_region.name, fragment_rna.name,
+                             "Preserved native-end ligation")
     b.op("fragment", "Fragment poly(A)-enriched RNA after native-end ligation",
-         S.FRAGMENTATION, (b.cond("fragment_preparation",
-                                  "RNA fragmentation; mechanism and conditions unassigned"),),
-         product="RNA fragment mixture; barcode-linked class and fragment ends unassigned")
+         S.FRAGMENTATION, (b.stock("fragment_preparation", "RNA fragmentation buffer (Tris-acetate, KOAc, MgOAc)",
+                  K.CONDITION, R.CONDITION, source=TABLE_S2),),
+         product="RNA fragment mixture; representative original 5′-end fragment shown",
+         state=tagged_fragment, inferred=True)
     primer=g.input('random_hexamers','Actualsourceexternalrandom-hexamerRTpriming preparation; NOTadditionalmoleculeUMI',K.OLIGO,state=random_primer_scene(),chemical_state={'priming_class':'random hexamer','identifier_meaning':'none; sourceUMI belongs to native5ligationoligo, nottheseprimers'})
     enzyme = g.input('superscript_ii', 'SuperScript II', K.CATALYST)
     constant = ADAPTER_DNA + ADAPTER_RNA.replace('U', 'T')
@@ -147,8 +154,8 @@ def protocol_graph():
             S.THERMAL_TREATMENT, ((cdna, R.TEMPLATE), (stop_heat, R.CONDITION)),
             (stopped_rt,), changes_molecule=False, source=GEO)
     primer_view, paired = second_strand_contact(first)
-    bio_primer = g.input('biotin_primer', 'Deposited BioNotI-P5-PET primer',
-                         K.OLIGO, state=primer_view, source=GEO)
+    bio_primer = g.input('biotin_primer', 'Published BioNotI-P5-PET primer',
+                         K.OLIGO, state=primer_view, source=TABLE_S2)
     ready = g.product('second_strand_contact', 'Selected biotin-primer contact on first-strand DNA',
                       K.MOLECULAR, state=paired, inferred=True)
     g.react('prime_second_strand', 'INFERRED — pair the biotinylated second-strand primer',
@@ -169,7 +176,7 @@ def protocol_graph():
     b.x = ds
     b.clean('second_strand_cleanup', 'HighPrep cleanup before streptavidin capture')
     bound=g.product('streptavidin_bound','Bead-retained cDNA preparation with biotin from BioNotI-P5-PET',K.MOLECULAR,state=b.x.state);flow=g.product('streptavidin_other','Actualnonretainedcapturefraction, fateunassigned',K.MOLECULAR)
-    g.react('streptavidin_capture','Source streptavidincapture ofcDNAcontainingnative5prime-ligatedoligo',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('streptavidin_preparation','Actualsource streptavidinselectionpreparation; support/formulation/doseunassembled',K.SELECTION,R.SELECTION)),(bound,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'Source nonretainedcapturefraction notreturnedtoproduction byassumption.'));b.x=bound
+    g.react('streptavidin_capture','Source streptavidincapture ofcDNAcontainingnative5prime-ligatedoligo',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('streptavidin_preparation','Dynabeads M-280 Streptavidin',K.SELECTION,R.SELECTION)),(bound,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'Source nonretainedcapturefraction notreturnedtoproduction byassumption.'));b.x=bound
     b.clean('bound_cdna_wash', 'Wash the bead-bound cDNA before library preparation')
     insert = Segment('Unassigned cDNA duplex interval', 'XXXX...XXXX', placeholder=True)
     blunt = Scene.duplex([insert], label='Representative blunt end-repaired cDNA')
@@ -270,6 +277,32 @@ def protocol_graph():
         limitation='The native GSM1541704 sample names HiSeq 2000. Its extraction description '
                    'covers single-end and earlier paired-end routes. Exact run assignment remains '
                    'open. Barcode collapse, stop offset and periodicity are computational.'))
+    g.declare_reviewed_scope(
+        ("source", "barcode_oligo", "rna_ligase", "native_ligation",
+         "enrichment_preparation", "poly_a_enrich", "fragment_preparation", "fragment",
+         "random_hexamers", "superscript_ii", "random_rt", "rt_stop_heat", "stop_rt",
+         "biotin_primer", "prime_second_strand", "phusion", "second_strand",
+         "second_strand_cleanup_condition", "second_strand_cleanup",
+         "streptavidin_preparation", "streptavidin_capture",
+         "bound_cdna_wash_condition", "bound_cdna_wash", "end_repair_mix", "end_repair",
+         "tailing_mix", "add_a", "common_adapter", "library_ligase", "library_ligation",
+         "post_ligation_condition", "post_ligation", "library_pe1", "library_pe2",
+         "library_phusion", "library_pcr"),
+        TABLE_S2,
+    )
+    g.declare_reviewed_scope(("loading", "native_library"), size_source)
+    return g
+
+
+
+def control_graph(*, cap_only):
+    """Build the end-selection pretreatment for one independent aliquot."""
+    name = 'cap_control' if cap_only else 'composite_control'
+    authority = AUTHORITY + ' Supplemental Experimental Procedures, Preparation of Sequencing Libraries.'
+    g = ProtocolGraph('5PSeq ' + name.replace('_', ' '), authority=authority,
+                      required_output=Disposition.STORED)
+    b = B.__new__(B)
+    b.g = g
     def control_ends(cap_end, native_end):
         view = Scene()
         for key, label, end in (
@@ -279,22 +312,19 @@ def protocol_graph():
             view.strand(key, [Segment(label, '[RNA body]', placeholder=True)], mod5=end)
         return view
 
-    control_source = 'Pelechano et al., PMC4461875 Results, Quantifying mRNA degradation intermediates'
-    for name, cap_only in (('cap_control', True), ('composite_control', False)):
-        b.x = g.input(name+'_rna', 'Independent 5′ end-control RNA', K.MOLECULAR,
-                      state=control_ends('cap', 'P'), primary=True, source=control_source)
-        if cap_only:
-            b.op(name+'_cip', 'Dephosphorylate the initially monophosphorylated class',
-                 S.CHEMICAL_CONVERSION, (b.stock(name+'_cip_stock', 'Source CIP'),),
-                 state=control_ends('cap', 'OH'), inferred=True)
-            g.declare_reviewed_scope((name+'_cip', name+'_cip_stock'), control_source)
-        b.op(name+'_tap', 'Remove the cap to expose a 5′ monophosphate',
-             S.CHEMICAL_CONVERSION, (b.stock(name+'_tap_stock', 'Source TAP'),),
-             state=control_ends('P', 'OH' if cap_only else 'P'), inferred=True)
-        g.declare_reviewed_scope((name+'_rna', name+'_tap', name+'_tap_stock'), control_source)
-        g.mark_terminal(Terminal(b.x.id, Disposition.UNRESOLVED,
-                                 'Separate control preparation. Its later library is outside this view.'))
-    g.add_source_item(SourceItem('identifier_and_fate_scope','AssociatedAMFig1Acaption385DNA/RNAoligowithmolecularbarcode andmain141randombarcodecollapse establishmoleculeUMImeaning only.','Deposited oligo order and biotin-bearing primer are scoped to GSM1541704. Published Table S2 now establishes the ordered oligos. The full study library geometry and sample index assignments remain open.'));return g
+    b.x = g.input(name + '_rna', 'Independent 5′ end-control RNA', K.MOLECULAR,
+                  state=control_ends('cap', 'P'), primary=True, source=authority)
+    if cap_only:
+        b.op(name + '_cip', 'Dephosphorylate the initially monophosphorylated class',
+             S.CHEMICAL_CONVERSION, (b.stock(name + '_cip_stock', 'Source CIP'),),
+             state=control_ends('cap', 'OH'), inferred=True)
+        g.declare_reviewed_scope((name + '_cip', name + '_cip_stock'), authority)
+    b.op(name + '_tap', 'Remove the cap to expose a 5′ monophosphate',
+         S.CHEMICAL_CONVERSION, (b.stock(name + '_tap_stock', 'Source TAP'),),
+         state=control_ends('P', 'OH' if cap_only else 'P'), inferred=True)
+    g.declare_reviewed_scope((name + '_rna', name + '_tap', name + '_tap_stock'), authority)
+    g.mark_terminal(Terminal(b.x.id, Disposition.UNRESOLVED, 'Further library construction is outside this pretreatment view.'))
+    return g
 
 
 def render_page():
@@ -311,13 +341,13 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, 'native_library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<h2>Separate 5′ end controls</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'cap_control_tap_product')),
-        workflow_panel(workflow_from_protocol_graph(graph, 'composite_control_tap_product')),
+        workflow_panel(workflow_from_protocol_graph(control_graph(cap_only=True), 'cap_control_tap_product')),
+        workflow_panel(workflow_from_protocol_graph(control_graph(cap_only=False), 'composite_control_tap_product')),
         '</main>',
     ))
 
 def selftest():
     from checks import Check
     c=Check();g=protocol_graph()
-    c('NativeinputretainsactualtotalRNAmixture',g.steps['native_ligation'].inputs[0].material,'source');c('Productionhasnocapenzymes',all('control'not in x.material for x in g.steps['native_ligation'].inputs),True);c('PolyAafterdirectnativeendligation',g.steps['poly_a_enrich'].inputs[0].material,'native_ligation_product');c('RNAfragmentationafterenrichment',g.steps['fragment'].inputs[0].material,'polya_enriched');c('RandomRTusesactualfragmentedRNA',g.steps['random_rt'].inputs[0].material,'fragment_product');c('Capture uses recovered second-strand cDNA',g.steps['streptavidin_capture'].inputs[0].material,'second_strand_cleanup_kept');c('Libraryusesretainedcapturefraction',g.steps['bound_cdna_wash'].inputs[0].material,'streptavidin_bound');c('CapcontrolTAPfollowsCIP',g.steps['cap_control_tap'].inputs[0].material,'cap_control_cip_product');c('CompositeTAPbypassesCIP',g.steps['composite_control_tap'].inputs[0].material,'composite_control_rna');c('Sequencingusesselectedloadingaliquot',g.steps['library_load'].inputs[0].material,'loading_selected');c('Onlynativebranchsequencinginstantiated',set(g.sequencing),{'native_library'});c('Partialnotpublicready',bool(g.publication_problems()),True);c.report()
+    c('NativeinputretainsactualtotalRNAmixture',g.steps['native_ligation'].inputs[0].material,'source');c('Productionhasnocapenzymes',all('control'not in x.material for x in g.steps['native_ligation'].inputs),True);c('PolyAafterdirectnativeendligation',g.steps['poly_a_enrich'].inputs[0].material,'native_ligation_product');c('RNAfragmentationafterenrichment',g.steps['fragment'].inputs[0].material,'polya_enriched');c('RandomRTusesactualfragmentedRNA',g.steps['random_rt'].inputs[0].material,'fragment_product');c('Capture uses recovered second-strand cDNA',g.steps['streptavidin_capture'].inputs[0].material,'second_strand_cleanup_kept');c('Libraryusesretainedcapturefraction',g.steps['bound_cdna_wash'].inputs[0].material,'streptavidin_bound');c('CapcontrolTAPfollowsCIP',control_graph(cap_only=True).steps['cap_control_tap'].inputs[0].material,'cap_control_cip_product');c('CompositeTAPbypassesCIP',control_graph(cap_only=False).steps['composite_control_tap'].inputs[0].material,'composite_control_rna');c('Sequencingusesselectedloadingaliquot',g.steps['library_load'].inputs[0].material,'loading_selected');c('Onlynativebranchsequencinginstantiated',set(g.sequencing),{'native_library'});c('Native graph has complete source inventory and connectivity',g.publication_problems(),[]);c.report()
 if __name__=='__main__':selftest()

@@ -14,7 +14,8 @@
         "date": "2026-12-05",
         "locations": "Appendix A Oligonucleotide Sequences and adjacent Related Products table, printed p. 17",
         "finding": "Two adapter arms and two primer orders support a conditional vendor contact check. The table identifies the study-cited 514102 product as DNA Barcodes-12. Neither the 5140-02 comparator nor the accessible 514101 guide assigns the study lot or index. The analogous 514102 Cosmo Bio PDF URL did not return the exact 12-member manual."
-      }
+      },
+      "inspection_scope": "Published PMC5458117 native direct library Methods line 141 and Bioo Scientific 5140-02 manual related-products table p. 19. Identified the study’s 514102 stock as the 12-member NEXTflex DNA Barcodes set and qualified the local graph/input label accordingly."
     },
     {
       "id": "published_main",
@@ -122,6 +123,18 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "7 focused checks pass; publication graph blocked; no local renderer"
+    },
+    {
+      "round": "7980",
+      "reviewer": "audit_7980_native_library_blockers",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical readout and precise cached original or molecular blocker",
+      "documents": 2,
+      "locations": "Published PMC5458117 native direct library Methods line 141 and Bioo Scientific 5140-02 manual related-products table p. 19",
+      "findings": "Identified the study’s 514102 stock as the 12-member NEXTflex DNA Barcodes set and qualified the local graph/input label accordingly.",
+      "deferred": [
+        "The actual member, historical ordered strands and paired primer register remain unresolved."
+      ]
     }
   ],
   "independent_implementation_review": {

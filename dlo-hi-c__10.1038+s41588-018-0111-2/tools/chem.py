@@ -219,7 +219,7 @@ def protocol_graph():
     aliquot = g.product('early_qc_aliquot', 'Final-library material allocated to restriction QC', K.MOLECULAR,
                         state=x.state)
     g.react('early_qc', 'Allocate final-library material to the separate restriction assay',
-            S.SPLIT, ((x, R.TEMPLATE),), (retained, aliquot), source=qc_source)
+            S.SPLIT, ((x, R.TEMPLATE),), (retained, aliquot), changes_molecule=False, source=qc_source)
     restriction = g.input('early_qc_enzyme', 'QC restriction enzyme; identity unresolved in Table 6',
                           K.CATALYST, source=qc_source)
     assay = g.product('early_qc_assay', 'Restriction-digested final-library QC material', K.QC)

@@ -64,13 +64,19 @@
     {
       "id": "source_5",
       "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM6_ESM.xlsx.txt",
+      "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM6_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM6_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7980_native_sources",
+        "date": "2026-12-06",
+        "locations": "Publisher MOESM6 original OOXML; Supplementary Data 3 heading; RNAseq and footprint sheet headers",
+        "finding": "Derived read counts, RPKM and intervals describe post-acquisition outputs. They do not specify oligos, kit stock or read cycles."
+      },
       "pass_2": null,
-      "reason": "Actual cached original not inspected in capped pass; no absence/irrelevance conclusion. Large data/associated supplements skipped by default scanner remain unreviewed."
+      "reason": "Derived read counts, RPKM and intervals describe post-acquisition outputs. They do not specify oligos, kit stock or read cycles.",
+      "inspection_scope": "Publisher MOESM6 original OOXML; Supplementary Data 3 heading; RNAseq and footprint sheet headers"
     },
     {
       "id": "source_6",
@@ -91,13 +97,19 @@
     {
       "id": "source_7",
       "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM8_ESM.xlsx.txt",
+      "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM8_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM8_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7980_native_sources",
+        "date": "2026-12-06",
+        "locations": "Publisher MOESM8 original OOXML; Supplementary Data 5 heading; AllValues and gene-list sheet headers",
+        "finding": "Derived spatial and expression results do not specify reagents or the actual selected native library precursor."
+      },
       "pass_2": null,
-      "reason": "Actual cached original not inspected in capped pass; no absence/irrelevance conclusion. Large data/associated supplements skipped by default scanner remain unreviewed."
+      "reason": "Derived spatial and expression results do not specify reagents or the actual selected native library precursor.",
+      "inspection_scope": "Publisher MOESM8 original OOXML; Supplementary Data 5 heading; AllValues and gene-list sheet headers"
     },
     {
       "id": "source_8",
@@ -182,13 +194,19 @@
     {
       "id": "source_13",
       "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_supp_NIHMS1508063-supplement-3.docx.txt",
+      "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_supp_NIHMS1508063-supplement-3.docx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6289640.1/NIHMS1508063-supplement-3.docx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7980_native_sources",
+        "date": "2026-12-06",
+        "locations": "Original author manuscript NIHMS1508063-supplement-3.docx; Supplementary Figures 1–12 caption inventory and unused figure templates 13–15 from stdout conversion",
+        "finding": "The manuscript draft gives validation blots, footprint coverage, genome-view outputs and an upstream capture comparison. It does not specify native downstream library reagent orders. The published detailed chemistry supplement remains the source for that library."
+      },
       "pass_2": null,
-      "reason": "Actual cached original not inspected in capped pass; no absence/irrelevance conclusion. Large data/associated supplements skipped by default scanner remain unreviewed."
+      "reason": "The manuscript draft gives validation blots, footprint coverage, genome-view outputs and an upstream capture comparison. It does not specify native downstream library reagent orders. The published detailed chemistry supplement remains the source for that library.",
+      "inspection_scope": "Original author manuscript NIHMS1508063-supplement-3.docx; Supplementary Figures 1–12 caption inventory and unused figure templates 13–15 from stdout conversion"
     },
     {
       "id": "source_14",
