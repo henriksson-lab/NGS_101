@@ -5,6 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import illumina as il
 import seqprimers as sp
 from assembly_geometry import UnresolvedOverlapExtension
+from copy import deepcopy
 from chemdraw import Construct, Scene, Segment, feature, panel, protocol_graph_panels
 from pcr import PCRGeometry
 from protocol_graph import (MolecularRelation, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
@@ -54,9 +55,9 @@ def barcode_component():
                    feature=feature('abseq.cell', 'cell_barcode', 'random'))
 
 
-def soe_contributors():
-    view = identity_components()
-    view.strand('cell barcode', [barcode_component()],
+def soe_contributors(lysate, barcode):
+    view = deepcopy(lysate)
+    view.strand('cell barcode', barcode.strands['clonal barcode'].segs,
                 label='Independent clonal barcode class; strand order unresolved')
     return view
 
@@ -118,20 +119,32 @@ def protocol_graph():
         geometry=PCRGeometry.unavailable(randomer.state,reason='Shahi et al., Results and Figure 4a: a synthetic single-strand randomer is flanked by priming sequences. '
                 'Lan et al. (10.1038/ncomms11784), Methods, Barcode emulsion, uses a 15-base randomer and '
                 'its own flanking primer orders. Their identity in the Shahi reaction is unresolved.'))
-    merged_state = soe_contributors()
+    merged_state = soe_contributors(inactive.state, barcode.state)
     pool=g.product('merged','Mother droplets after source electrocoalescence and mixing; productive lineage shown, occupancy/incorrect mergers unassembled',
                    K.MOLECULAR, state=merged_state)
     reagent,soe_nt,soe_buffer=supplies(g,'soe_reagents','Actual Platinum Multiplex PCR Master Mix allocation in source reagent droplets')
     tween=g.input('soe_tween','Actual 2% w/v Tween20 additive, separate from prepared master mix',K.MOLECULAR)
     peg=g.input('soe_peg','Actual 2% w/v PEG6000 additive, separate from prepared master mix',K.MOLECULAR)
+    p5=g.input('p5','Source-written P5 primer for SOE-PCR droplets',K.OLIGO,
+               state=Construct([Segment('P5',P5_PRIMER)]))
+    p7=g.input('p7','Source-written P7 primer for SOE-PCR droplets',K.OLIGO,
+               state=Construct([Segment('P7',P7_PRIMER)]))
     g.react('droplet_merge','Electrocoalesce one lysate and one clonal barcode droplet with PCR reagents',S.POOL,
-        ((inactive,R.TEMPLATE),(barcode,R.TEMPLATE),(reagent,R.CATALYST),(soe_nt,R.STRUCTURAL),(soe_buffer,R.CONDITION),(tween,R.STRUCTURAL),(peg,R.STRUCTURAL)),(pool,))
+        ((inactive,R.TEMPLATE),(barcode,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),
+         (reagent,R.CATALYST),(soe_nt,R.STRUCTURAL),(soe_buffer,R.CONDITION),
+         (tween,R.STRUCTURAL),(peg,R.STRUCTURAL)),(pool,),changes_molecule=False)
     daughters = tuple(
         g.product(f'daughter_{i}', f'Physical daughter portion {i} of the mixed mother droplet',
                   K.MOLECULAR, state=pool.state)
         for i in range(1, 5)
     )
-    g.react('split_four','Source physically splits mixed mother droplets into four equal PCR-stable portions BEFORE cycling',S.SPLIT,((pool,R.TEMPLATE),),daughters)
+    daughter_stocks = tuple(
+        g.product(f'daughter_stock_{i}', f'PCR reagent portion in daughter {i}', K.MOLECULAR)
+        for i in range(1,5)
+    )
+    g.react('split_four','Split the mixed mother droplets before cycling',S.SPLIT,
+            ((pool,R.TEMPLATE),),
+            (*daughters,*daughter_stocks),changes_molecule=False)
     exchange_source = ('Shahi et al., Published Methods, Droplet SOE-PCR and Droplet formation, '
                        'and Figure 4b for the daughters entering the PCR workflow')
     fc40 = g.input('soe_fc40_oil', 'FC40 fluorinated oil with PEG-PFPE surfactant',
@@ -140,30 +153,45 @@ def protocol_graph():
         g.product(f'cycled_input_{i}', f'Daughter {i} in the PCR oil phase', K.MOLECULAR, state=daughter.state)
         for i, daughter in enumerate(daughters, 1)
     )
+    exchanged_stocks = tuple(
+        g.product(f'cycled_stock_{i}', f'PCR reagent portion retained after oil exchange in daughter {i}',
+                  K.MOLECULAR)
+        for i in range(1,5)
+    )
     removed_oil = g.product('removed_carrier_oil', 'Former emulsion oil removed during exchange',
                             K.WASTE)
     g.react('exchange_soe_oil', 'Exchange the carrier oil before cycling the daughter droplets',
-            S.CLEANUP, (*((daughter, R.TEMPLATE) for daughter in daughters), (fc40, R.CONDITION)),
-            (*exchanged, removed_oil), changes_molecule=False, source=exchange_source)
+            S.CLEANUP, (*((daughter, R.TEMPLATE) for daughter in daughters),
+                        *((stock, R.STRUCTURAL) for stock in daughter_stocks), (fc40, R.CONDITION)),
+            (*exchanged, *exchanged_stocks, removed_oil), changes_molecule=False, source=exchange_source)
     g.discard(removed_oil, 'Separated external oil. The four aqueous droplet lineages continue.')
     g.declare_reviewed_scope(('soe_fc40_oil', 'exchange_soe_oil'), exchange_source)
-    p5=g.input('p5','Source-written 20-base P5 primer',K.OLIGO,state=Construct([Segment('P5',P5_PRIMER)]))
-    p7=g.input('p7','Source-written P7 primer',K.OLIGO,state=Construct([Segment('P7',P7_PRIMER)]))
     linked_daughters = []
     linked_view = linked_product_view()
-    tag_view = identity_components()
-    for i, daughter in enumerate(exchanged, 1):
+    tag_view = inactive.state
+    for i, (daughter, stock) in enumerate(zip(exchanged, exchanged_stocks), 1):
+        daughter_p5 = g.product(f'soe_p5_{i}', 'P5 already present in this daughter', K.OLIGO, state=p5.state)
+        daughter_p7 = g.product(f'soe_p7_{i}', 'P7 already present in this daughter', K.OLIGO, state=p7.state)
+        daughter_enzyme = g.product(f'soe_enzyme_{i}', 'Polymerase already present in this daughter', K.CATALYST)
+        daughter_nt = g.product(f'soe_nt_{i}', 'Nucleotides already present in this daughter', K.MOLECULAR)
+        inventory = f'identify_daughter_reagents_{i}'
+        g.react(inventory, f'Identify the PCR mixture in daughter {i}', S.GENERIC,
+                ((stock,R.TEMPLATE),),(daughter_p5,daughter_p7,daughter_enzyme,daughter_nt),
+                changes_molecule=False,source=exchange_source)
+        g.declare_reviewed_scope((inventory,),exchange_source)
+        residual_enzyme = g.product(f'soe_carried_enzyme_{i}', 'Polymerase carried into the overlap-extension phase',
+                                    K.CATALYST)
         antibody_copy = g.product(f'soe_antibody_{i}', f'Antibody-tag contributor in daughter {i}', K.MOLECULAR, state=tag_view)
         barcode_copy = g.product(f'soe_barcode_{i}', f'Cell-barcode contributor in daughter {i}', K.MOLECULAR, state=barcode_view)
         g.react(f'soe_{i}', f'Begin SOE-PCR within daughter {i}', S.PCR,
-                ((daughter,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),
-                 (reagent,R.CATALYST),(soe_nt,R.STRUCTURAL),(soe_buffer,R.CONDITION)),
-                (antibody_copy, barcode_copy), geometry=PCRGeometry.unavailable(
+                ((daughter,R.TEMPLATE),(daughter_p5,R.STRUCTURAL),(daughter_p7,R.STRUCTURAL),
+                 (daughter_enzyme,R.CATALYST),(daughter_nt,R.STRUCTURAL)),
+                (antibody_copy, barcode_copy, residual_enzyme), geometry=PCRGeometry.unavailable(
                     daughter.state, reason='Complete contributing strand orders and primer placements remain unresolved.'))
         linked = g.product(f'linked_{i}', f'Linked SOE products in daughter {i}', K.MOLECULAR,
                            state=linked_view, inferred=True)
         g.react(f'extend_soe_{i}', f'INFERRED — illustrate linked DNA after overlap extension in daughter {i}',
-                S.EXTENSION, ((antibody_copy,R.TEMPLATE),(barcode_copy,R.STRUCTURAL),(reagent,R.CATALYST)),
+                S.EXTENSION, ((antibody_copy,R.TEMPLATE),(barcode_copy,R.STRUCTURAL),(residual_enzyme,R.CATALYST)),
                 (linked,), geometry=UnresolvedOverlapExtension(
                     antibody_copy.id, barcode_copy.id,
                     'Shahi et al., Results and Figure 1d: the 59 bp tag and 100 bp cell-barcode '
@@ -174,20 +202,20 @@ def protocol_graph():
         g.declare_reviewed_scope((f'soe_{i}', f'extend_soe_{i}', linked.id), SOURCE)
         linked_daughters.append(linked)
     breaker = g.input('emulsion_breaker', 'Perfluorooctanol and centrifugation', K.CONDITION)
-    aqueous = g.product('aqueous', 'Combined aqueous DNA after emulsion break', K.MOLECULAR, state=linked_view)
+    aqueous = g.product('aqueous', 'Combined aqueous DNA after emulsion break', K.MOLECULAR, state=linked_daughters[0].state)
     oil = g.product('recovery_oil', 'Separated oil and emulsion material', K.WASTE)
     g.react('break_emulsion', 'Break the cycled droplets and collect the aqueous phase', S.EXTRACTION,
             tuple((x,R.TEMPLATE) for x in linked_daughters) + ((breaker,R.CONDITION),),
             (aqueous,oil), changes_molecule=False)
     g.discard(oil,'Oil phase separated before column purification')
     column = g.input('column','Zymo DNA Clean & Concentrator',K.SELECTION)
-    recovered = g.product('recovered','Column-recovered DNA', K.MOLECULAR, state=linked_view)
+    recovered = g.product('recovered','Column-recovered DNA', K.MOLECULAR, state=aqueous.state)
     column_waste = g.product('column_waste','Unretained column material',K.WASTE)
     g.react('recover','Purify the recovered aqueous DNA on a column',S.CLEANUP,
             ((aqueous,R.TEMPLATE),(column,R.SELECTION)),(recovered,column_waste))
     g.discard(column_waste,'Unretained material and washes from the column')
     exo=g.input('exo','Exonuclease I',K.CATALYST)
-    treated=g.product('treated','Linked DNA after unlinked ssDNA tag digestion',K.MOLECULAR,state=linked_view)
+    treated=g.product('treated','Linked DNA after unlinked ssDNA tag digestion',K.MOLECULAR,state=recovered.state)
     g.react('exo_digest','Digest remaining unlinked ssDNA antibody tags',S.DIGESTION,
         ((recovered,R.TEMPLATE),(exo,R.CATALYST)),(treated,))
     bulk_pol,bulk_nt,bulk_buf=supplies(g,'bulk_supplies','Actual bulk-PCR aggregate supplies; exact formulation/stock counts not assigned from SOE conditions')
@@ -259,10 +287,14 @@ def selftest():
         for seq in (P5_PRIMER,P7_PRIMER,PROBE_3TAQ1,FILTER_HOMOLOGY):c('Source transcription '+seq,seq in text)
     else:c.skip('Source transcription','External article unavailable')
     c('Conjugates are protein/DNA complexes',g.materials['conjugates'].kind,K.MOLECULAR)
-    c('Four daughter portions exist before PCR',len(g.steps['split_four'].outputs),4)
+    molecular_outputs = [key for key in g.steps['split_four'].outputs if g.materials[key].state]
+    c('Four molecular daughter portions exist before PCR', molecular_outputs,
+      [f'daughter_{i}' for i in range(1,5)])
     for i in range(1, 5):
         c(f'SOE uses daughter {i} after the oil exchange',
           g.steps[f'soe_{i}'].inputs[0].material, f'cycled_input_{i}')
+        c(f'Overlap uses polymerase carried from PCR in daughter {i}',
+          g.producer_of(g.steps[f'extend_soe_{i}'].inputs[2].material).id, f'soe_{i}')
         c(f'Overlap stays in daughter {i}', tuple(port.material for port in g.steps[f'extend_soe_{i}'].inputs[:2]),
           (f'soe_antibody_{i}', f'soe_barcode_{i}'))
     c('Aqueous fractions meet at emulsion break',

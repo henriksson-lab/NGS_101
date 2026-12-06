@@ -5,7 +5,6 @@ from types import SimpleNamespace
 
 import illumina as il
 from chemdraw import Construct, Scene, Segment, feature, revcomp
-from isothermal import proximity_extension_pair
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind,
@@ -74,8 +73,8 @@ def reporter_precursor() -> Scene:
     return scene
 
 
-def pcr1_duplex() -> Scene:
-    parts = preindex_parts()
+def pcr1_duplex(reporter: Scene) -> Scene:
+    parts = reporter.strands["molecule"].segs
     scene = Scene.duplex(parts, label="PCR1 product before sample indexing",
                          unpaired=tuple(part.name + "'" for part in parts if part.is_role_token()))
     scene.mark("bottom", "P5 portion (patent SEQ ID 1)'",
@@ -111,63 +110,80 @@ def _olink_graph(source: str) -> ProtocolGraph:
                          MaterialKind.SELECTION)
     probe_oligos = g.input("probe_oligos", "conjugated forward and reverse PEA oligos",
                            MaterialKind.OLIGO)
-    bound = g.product("bound_pair", "target-bound matched PEA probe pair",
-                      MaterialKind.MOLECULAR, state=proximity_extension_pair())
-    # No wash is described between binding and extension: the PCR1/extension mix is
-    # added to each incubation reaction (Wik et al. JATS line 168; patent worked
-    # example, Google Patents text lines 4128-4135).  Free and non-proximal probes
-    # are therefore inferred to stay in the well; the source only says they yield no detectable
-    # amplicon (Fig. 1A legend, JATS line 152).
-    unbound = g.product("unbound_probes",
-                        "free or non-proximal probes left in the well (no wash described)",
-                        MaterialKind.MOLECULAR)
-    # Wik et al. Experimental Procedures (PMC8633680 JATS line 164): 0.2 ul sample
-    # plus 0.6 ul block incubation mix, sealed and incubated at 4 C for 16-24 h.
+    forward = g.product("bound_forward", "Target-bound forward antibody and probe oligo",
+                        MaterialKind.MOLECULAR, state=molecule("forward probe", (
+                            role("forward probe oligo with assay barcode",
+                                 molecular_feature=OLINK_FBC),)))
+    reverse = g.product("bound_reverse", "Target-bound reverse antibody and probe oligo",
+                        MaterialKind.MOLECULAR, state=molecule("reverse probe", (
+                            role("reverse probe oligo with assay barcode",
+                                 molecular_feature=OLINK_RBC),)))
+    unbound = g.product("unbound_probes", "Free or non-proximal probes in the same well",
+                        MaterialKind.MOLECULAR, inferred=True)
     incubation = g.input("immuno_incubation",
-                         "0.6 µl block incubation mix + 0.2 µl sample, 4 °C for 16–24 h",
-                         MaterialKind.CONDITION)
+                         "Block incubation mixture and plasma sample", MaterialKind.CONDITION)
     g.react("bind", "Bind matched oligo-antibody probes to the same protein",
             StepKind.BINDING,
             ((sample, InputRole.TEMPLATE), (antibodies, InputRole.SELECTION),
              (probe_oligos, InputRole.STRUCTURAL), (incubation, InputRole.CONDITION)),
-            (bound, unbound))
-    g.mark_terminal(Terminal(unbound.id, Disposition.UNRESOLVED,
-        "No removal is described: the PCR1/extension mix is added to each incubation "
-        "reaction with no intervening wash, so these probes are inferred to be carried "
-        "into the extension/PCR1 reaction. Wik et al. state only that proximal matched pairs "
-        "generate detectable amplicons; the model does not follow these oligos further "
-        "or assign their removal to the later AMPure XP cleanup."))
+            (forward, reverse, unbound))
+    apposed = Scene()
+    for key, probe in (("forward", forward), ("reverse", reverse)):
+        apposed.strand(key, probe.state.strands["molecule"].segs, label=probe.label)
+    apposed.note("forward", "Apposed probe arms hybridize; exact paired footprint is unassigned.")
+    bound = g.product("bound_pair", "Hybridization of the two target-bound probe arms",
+                      MaterialKind.MOLECULAR, state=apposed)
+    g.react("hybridize_probes", "Bring the forward and reverse probe arms into register",
+            StepKind.HYBRIDIZATION, ((forward, InputRole.TEMPLATE), (reverse, InputRole.TEMPLATE)),
+            (bound,), changes_molecule=False)
 
-    # JATS line 168: the PCR1 mix (Olink PCR1 solution, enhancer, PCR1 Enzyme and the
-    # universal primers) is added and an initial 50 C, 20 min extension precedes PCR1.
-    polymerase = g.input("extension_polymerase",
-                         "polymerase in the shared Olink PCR1 mix (extension and preamplification)",
+    # The source adds a single mixture before extension and the subsequent PCR1 cycles.
+    polymerase = g.input("extension_polymerase", "Polymerase from the Olink PCR1 mix",
                          MaterialKind.CATALYST)
-    reporter = g.product("reporter", "proximity-extension reporter",
+    pcr1_f = g.input("pcr1_f", "Universal PCR1 forward primer", MaterialKind.OLIGO)
+    pcr1_r = g.input("pcr1_r", "Universal PCR1 reverse primer", MaterialKind.OLIGO)
+    reporter = g.product("reporter", "Proximity-extension reporter",
                          MaterialKind.MOLECULAR, state=reporter_precursor())
+    carried_f = g.product("pcr1_carried_f", "Forward primer already present in the PCR1 reaction",
+                          MaterialKind.OLIGO)
+    carried_r = g.product("pcr1_carried_r", "Reverse primer already present in the PCR1 reaction",
+                          MaterialKind.OLIGO)
+    carried_pol = g.product("pcr1_carried_polymerase", "PCR1 enzyme already present after extension",
+                            MaterialKind.CATALYST)
+    background = g.product("extension_background", "Possible free or nonproductive probe material",
+                           MaterialKind.MOLECULAR, inferred=True)
     g.react("extend", "Extend across the hybridized probe arms",
             StepKind.EXTENSION,
-            ((bound, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)), (reporter,))
+            ((bound, InputRole.TEMPLATE), (unbound, InputRole.TEMPLATE),
+             (pcr1_f, InputRole.STRUCTURAL), (pcr1_r, InputRole.STRUCTURAL),
+             (polymerase, InputRole.CATALYST)),
+            (reporter, carried_f, carried_r, carried_pol, background))
 
-    pcr1_f = g.input("pcr1_f", "universal PCR1 forward primer", MaterialKind.OLIGO)
-    pcr1_r = g.input("pcr1_r", "universal PCR1 reverse primer", MaterialKind.OLIGO)
     preamp = g.product("preamp", "25-cycle preamplified PEA reporters",
-                       MaterialKind.MOLECULAR, state=pcr1_duplex())
+                       MaterialKind.MOLECULAR, state=pcr1_duplex(reporter.state))
+    residual = g.product("pcr1_background", "Nonproductive probe material after PCR1",
+                         MaterialKind.MOLECULAR, inferred=True)
     g.react("pcr1", "Preamplify every extended reporter with universal primers",
             StepKind.PCR,
-            ((reporter, InputRole.TEMPLATE), (pcr1_f, InputRole.STRUCTURAL),
-             (pcr1_r, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-            (preamp,), geometry=PCRGeometry.unavailable(
+            ((reporter, InputRole.TEMPLATE), (background, InputRole.TEMPLATE),
+             (carried_f, InputRole.STRUCTURAL), (carried_r, InputRole.STRUCTURAL),
+             (carried_pol, InputRole.CATALYST)),
+            (preamp, residual), geometry=PCRGeometry.unavailable(
                 reporter.state, reason="The original specifies the common forward and reverse regions. "
                                        "The patent P5 fragment is not the complete PCR1 primer footprint."))
+    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
+                             "Later recovery of this probe population is unassigned."))
 
     pool_rule = g.input("block_pooling", "equal-volume abundance-block pooling rule",
                         MaterialKind.CONDITION)
     pooled = g.product("pooled_preamp", "sample-level pool of four abundance blocks",
                        MaterialKind.MOLECULAR, state=preamp.state)
+    block_peers = g.input("other_block_products", "Independent PCR1 products from the other blocks",
+                          MaterialKind.MOLECULAR, source=source)
     g.react("pool_blocks", "Pool PCR1 products from abundance blocks A–D",
-            StepKind.GENERIC,
-            ((preamp, InputRole.TEMPLATE), (pool_rule, InputRole.CONDITION)), (pooled,),
+            StepKind.POOL,
+            ((preamp, InputRole.TEMPLATE), (block_peers, InputRole.TEMPLATE),
+             (pool_rule, InputRole.CONDITION)), (pooled,),
             changes_molecule=False)
 
     pcr2_f = g.input("pcr2_f", "PCR2 forward primer (same species as PCR1)",
@@ -187,16 +203,19 @@ def _olink_graph(source: str) -> ProtocolGraph:
     panel_rule = g.input("panel_pooling", "pool all PCR2 samples of one panel (epMotion)",
                          MaterialKind.CONDITION)
     panel_pool = g.product("panel_pool", "unpurified panel library pool",
-                           MaterialKind.MOLECULAR, state=OLINK_LIBRARY)
+                           MaterialKind.MOLECULAR, state=library.state)
+    indexed_peers = g.input("other_indexed_samples", "Independent indexed PCR2 products from the other samples",
+                            MaterialKind.MOLECULAR, source=source)
     g.react("pool_panel", "Pool every PCR2 sample of a panel into one of four libraries",
-            StepKind.GENERIC,
-            ((library, InputRole.TEMPLATE), (panel_rule, InputRole.CONDITION)), (panel_pool,),
+            StepKind.POOL,
+            ((library, InputRole.TEMPLATE), (indexed_peers, InputRole.TEMPLATE),
+             (panel_rule, InputRole.CONDITION)), (panel_pool,),
             changes_molecule=False)
     # JATS line 172: 50 ul unpurified library with 80 ul AMPure XP beads, eluted in 50 ul.
     ampure = g.input("ampure", "AMPure XP beads, 80 µl per 50 µl library",
                      MaterialKind.SELECTION)
     purified = g.product("purified_library", "bead-purified 148-bp Olink Explore library",
-                         MaterialKind.LIBRARY, state=OLINK_LIBRARY)
+                         MaterialKind.LIBRARY, state=panel_pool.state)
     bead_waste = g.product("bead_supernatant",
                            "primers, primer dimers, dNTPs and other unbound contaminants",
                            MaterialKind.WASTE)
@@ -209,11 +228,11 @@ def _olink_graph(source: str) -> ProtocolGraph:
         OLINK_LIBRARY, OLINK_SEQ_PRIMERS, ("Read 1",), {"Read 1": 66},
         {"Read 1": "extract_and_demultiplex"}))
     g.declare_reviewed_scope((
-        "sample", "antibody_probes", "probe_oligos", "bind",
+        "sample", "antibody_probes", "probe_oligos", "bind", "hybridize_probes",
         "extension_polymerase", "extend", "pcr1_f", "pcr1_r",
-        "pcr1", "block_pooling", "pool_blocks", "pcr2_f", "pcr2_r",
+        "pcr1", "block_pooling", "other_block_products", "pool_blocks", "pcr2_f", "pcr2_r",
         "pcr2_enzyme", "pcr2", "library", "immuno_incubation", "panel_pooling",
-        "panel_pool", "pool_panel", "ampure", "purified_library", "bead_supernatant",
+        "panel_pool", "other_indexed_samples", "pool_panel", "ampure", "purified_library", "bead_supernatant",
         "bead_cleanup", "unbound_probes"), source)
     g.annotate(SourceDiscrepancy(
         "pcr1", "Wording of the common forward-primer identity differs",

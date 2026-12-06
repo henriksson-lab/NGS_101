@@ -18,7 +18,7 @@ def inventory(name):
     parts=[Segment(name,seq(name))]if name!='barcode'else[Segment('source_P7_prefix',P7[:-2]),Segment('sample_index','N'*7,placeholder=True,feature=feature('rasl_sample','sample_index','unknown'),note='Source7ntfixedsamplecode;actualmemberunassigned,noUMI'),Segment('source_index_arm',INDEX_ARM)]
     sc.strand(name,parts,label='SourcebiotinylatedoligodT25;biotinpositionunassigned'if name=='oligodt'else'Sourcehistoricalprimer');return sc
 
-def ligated_probe_reference(*, show_primers=False):
+def ligated_probe_reference(*, show_primers=False, template_retained=False):
     """Regional ligation product inferred from the source probe design."""
     s = Scene()
     s.strand('ligated probes', [
@@ -28,6 +28,9 @@ def ligated_probe_reference(*, show_primers=False):
         Segment('index primer template', revcomp(INDEX_ARM), inferred=True),
     ], label='INFERRED ligated probe pair')
     s.junction('ligated probes', 'first target arm', 'second target arm', 'Probe junction')
+    if template_retained:
+        s.strand('splint RNA', [Segment('Source RNA', '[unassigned target RNA]', placeholder=True)],
+                 label='Independent bead-captured RNA template; no DNA–RNA seal')
     if show_primers:
         s.anneal('indexed primer', inventory('barcode').strands['barcode'].segs,
                  to='ligated probes', pair=('source_index_arm', 'index primer template'),
@@ -60,10 +63,10 @@ def protocol_graph():
     wash('capture_washes','Sourcemagneticstandaspirationsleaveapproximately10ul;5x50ulwashingbufferthen1x50ulligationbuffer')
     template=g.product('retained_rna','Same-tubeRNA/oligodT/beadtemplatecomponent;notphysicalseparation',K.MOLECULAR);ret=g.product('retained_probes','Same-tubeco-retainedDNAprobecomponent;notnewfreeprobeaddition',K.OLIGO)
     g.react('retained_components','Representretainedligationtemplatesandprobes',S.GENERIC,((x,R.TEMPLATE),),(template,ret),changes_molecule=False)
-    lig=g.input('ligase','Sourceadd20ul1xligationbuffercontaining5WeissUT4DNAligase;residualwashvolumeunassigned',K.CATALYST);y=g.product('ligated','SourceRNA-templatedligatedDNAprobeproductsplusRNA/beads/unligated/randomligationcompanions',K.MOLECULAR,state=ligated_probe_reference())
+    lig=g.input('ligase','Sourceadd20ul1xligationbuffercontaining5WeissUT4DNAligase;residualwashvolumeunassigned',K.CATALYST);y=g.product('ligated','SourceRNA-templatedligatedDNAprobeproductsplusRNA/beads/unligated/randomligationcompanions',K.MOLECULAR,state=ligated_probe_reference(template_retained=True))
     g.react('ligate','SourceT4DNAligation37C60min',S.LIGATION,((template,R.TEMPLATE),(ret,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(probe_end_inventory(),),'Sourceadjacent20ntDNAprobesonRNAanddonor5Pknown;actualtarget/wholeprobeorderingsandfullRNA-splintedendstateunassembled.Notasourceabsenceclaim.'));x=y
     wash('ligation_washes','Source3washingbufferwashes')
-    water=g.input('resuspend_water','Source30ulwaterresuspension',K.CONDITION);hot=g.product('released','Source65C5minreleaseofDNAprobesfromRNA;completeeluatecompositionunassigned',K.MOLECULAR,state=x.state);g.react('release','Sourcewaterresuspension/65C5min',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(water,R.CONDITION)),(hot,))
+    water=g.input('resuspend_water','Source30ulwaterresuspension',K.CONDITION);hot=g.product('released','Source65C5minreleaseofDNAprobesfromRNA;completeeluatecompositionunassigned',K.MOLECULAR,state=ligated_probe_reference());g.react('release','Sourcewaterresuspension/65C5min',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(water,R.CONDITION)),(hot,))
     selected=g.product('five_ul','Source5ulsupernatanttransferredaftermagneticstand',K.MOLECULAR,state=hot.state);backup=g.product('backup_plate','Originalplatewithremainingmaterialincludingbeads;approximately25uluntransferredliquidif30ulretained',K.MOLECULAR);g.react('aliquot','Source5ulreleased-probeallocation',S.SPLIT,((hot,R.TEMPLATE),),(selected,backup));term(backup,'Sourceoriginalplatestoredminus20Casbackup');x=selected
     pcrmix=g.input('pcr_mix','Source10ulPCRcocktailAmpliTaqGold.45U/buffer/MgCl2/dNTP/P5.6uM/barcodedprimer.6uM;actualstock/finalconcentrationsnotreinterpreted',K.MOLECULAR)
     p5=g.product('pcr_p5','P5componentofsamePCRcocktail',K.OLIGO,state=inventory('p5'));idx=g.product('pcr_barcode','BarcodeprimercomponentofsamePCRcocktail',K.OLIGO,state=inventory('barcode'));e=g.product('pcr_enzyme','AmpliTaqGoldcomponentofsamePCRcocktail',K.CATALYST);b=g.product('pcr_buffer','Buffer/dNTPcomponentofsamePCRcocktail',K.CONDITION);g.react('pcr_components','Representoneactual10ulPCRcocktailaddition',S.GENERIC,((pcrmix,R.TEMPLATE),),(p5,idx,e,b),changes_molecule=False)

@@ -101,12 +101,23 @@ def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE);inp,out,op,clean=tools(g)
  bead=g.input("bead","AmC6-linked precursor-bearing silica beads",MaterialKind.BIOLOGICAL,state=bead_scene(1),primary=True)
  donor2=inp("donor2","5′phosphorylated Bridge2-pool2-Bridge3",MaterialKind.ADAPTER)
- helper2=inp("helper2","complementary14bp Bridge1′Bridge2′ splint; bases derived from B12",MaterialKind.OLIGO,revcomp(B12))
+ helper2_part = Segment("Derived Bridge1′Bridge2′ helper", revcomp(B12), inferred=True)
+ helper2=inp("helper2","Complementary 14-base Bridge1′Bridge2′ splint",
+             MaterialKind.OLIGO,Construct([helper2_part]))
  lig=inp("ligase","T4DNA ligase")
- bead=op("ligate_round2","Split/pool and splint-ligate barcode2",StepKind.LIGATION,((bead,InputRole.TEMPLATE),(donor2,InputRole.STRUCTURAL),(helper2,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),bead_scene(2),geometry=round2_ligation_geometry())
- donor3=inp("donor3","5′phosphorylated Bridge4-pool3-UMI5-dT20VN",MaterialKind.ADAPTER);helper3=inp("helper3","complementary Bridge3′Bridge4′ helper; split unassigned",MaterialKind.OLIGO,revcomp(B34))
- geo3=AdapterLigationGeometry("unavailable","unavailable",(bead_scene(2),),"Source specifies a splint, donor 5′ phosphate and the joined Bridge3+4 sequence. The lengths of Bridge3 and Bridge4 remain unresolved, leaving the exact nick position open.")
- bead=op("ligate_round3","Split/pool and splint-ligate barcode3/capture tail",StepKind.LIGATION,((bead,InputRole.TEMPLATE),(donor3,InputRole.STRUCTURAL),(helper3,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),bead_scene(),geometry=geo3)
+ joined2 = bead_scene(2)
+ joined2.strand("round 2 helper", [helper2_part],
+                label="Independent positioning oligo; post-ligation association unassigned")
+ bead=op("ligate_round2","Split/pool and splint-ligate barcode2",StepKind.LIGATION,((bead,InputRole.TEMPLATE),(donor2,InputRole.STRUCTURAL),(helper2,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),joined2,geometry=round2_ligation_geometry())
+ donor3=inp("donor3","5′phosphorylated Bridge4-pool3-UMI5-dT20VN",MaterialKind.ADAPTER)
+ helper3_part = Segment("Derived Bridge3′Bridge4′ helper", revcomp(B34), inferred=True)
+ helper3=inp("helper3","Complementary Bridge3′Bridge4′ helper; split unassigned",
+             MaterialKind.OLIGO,Construct([helper3_part]))
+ geo3=AdapterLigationGeometry.unavailable("Source specifies a splint, donor 5′ phosphate and the joined Bridge3+4 sequence. The lengths of Bridge3 and Bridge4 remain unresolved, leaving the exact nick position open.",bead.state)
+ joined3 = bead_scene()
+ joined3.strand("round 3 helper", [helper3_part],
+                label="Independent positioning oligo; post-ligation association unassigned")
+ bead=op("ligate_round3","Split/pool and splint-ligate barcode3/capture tail",StepKind.LIGATION,((bead,InputRole.TEMPLATE),(donor3,InputRole.STRUCTURAL),(helper3,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),joined3,geometry=geo3)
  decode=inp("decoders","14cycles complementaryFAM/Cy3/dark decoder pools and stripping",MaterialKind.OLIGO)
  bead=op("decode","Load array and decode native bead identities; strip decoder pools",StepKind.HYBRIDIZATION,((bead,InputRole.TEMPLATE),(decode,InputRole.STRUCTURAL)),bead_scene())
  rna=inp("rna","independent tissue poly(A)RNA after fixation/H&E/permeabilization",MaterialKind.MOLECULAR)

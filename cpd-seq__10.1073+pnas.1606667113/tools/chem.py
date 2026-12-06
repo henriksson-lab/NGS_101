@@ -119,7 +119,10 @@ class LesionState:
         sc=Scene()
         if self.stage in {'released','copied','library'}:
             if self.stage=='released':
-                sc.strand('template', RELEASED_TEMPLATE, label='NaOH-released nonbiotin DNA template')
+                sc.strand('template', RELEASED_TEMPLATE, mod3='dideoxy',
+                          label='NaOH-released nonbiotin DNA template')
+                sc.junction('template', LIBRARY.segments[1].name, LIBRARY.segments[2].name,
+                            'Retained lesion-derived genomic/A1-top bond')
                 sc.strand('other_released',[role('possible other nonbiotin DNA released with the selected class; chemistry and recovery unassigned')],label='other physical released DNA, not assumed absent')
             else:
                 sc.strand('library', LIBRARY.segments,
@@ -140,7 +143,8 @@ class LesionState:
                       mod5='phosphate', label='INFERRED — expected downstream end')
             sc.note('genomic', 'The aldehyde end is distinct from the ligatable 3′ hydroxyl after APE1.')
         elif self.stage in {'ligated', 'captured'}:
-            sc.strand('genomic', RELEASED_TEMPLATE, label='Selected ligated genomic strand')
+            sc.strand('genomic', RELEASED_TEMPLATE, mod3='dideoxy',
+                      label='Selected ligated genomic strand')
             sc.junction('genomic', LIBRARY.segments[1].name, LIBRARY.segments[2].name,
                         'lesion-derived 3′ end joined to A1-top')
         else:
@@ -148,7 +152,15 @@ class LesionState:
         if self.stage in {'endoV','ape1','sap','denatured','ligated','captured'}:
             sc.strand('other_dna',[role('other original DNA strands/lesion-derived products; chemical details and recovery unassigned')],label='other physical DNA classes remain')
         if self.stage in {'ligated','captured'}:
-            sc.strand('biotin',[role('independent biotin-A1-bottom; noncovalent association to genomic/A1-top')],label='biotin capture strand, not a genomic covalent appendage')
+            # The blocked terminal C extends beyond the source A1-bottom pairing.
+            bottom = complement_segments(RELEASED_TEMPLATE[2:-1])
+            splint = Segment('A1-bottom random hexamer', A1_BOTTOM[-6:], placeholder=True)
+            if ''.join(part.top for part in bottom) + splint.top != A1_BOTTOM:
+                raise ValueError('A1-bottom paired region must reproduce the published order')
+            sc.anneal('biotin', [*bottom, splint], to='genomic',
+                      pair=(bottom[0].name, RELEASED_TEMPLATE[-2].name),
+                      label='Separate biotinylated A1-bottom splint',
+                      mod5='biotin', mod3='C3 spacer', unpaired=(splint.name,))
         sc.note('genomic','Stage history only; no complete conversion, global cut prediction, product yield or precise genomic coordinates asserted.')
         return sc.rows()
 

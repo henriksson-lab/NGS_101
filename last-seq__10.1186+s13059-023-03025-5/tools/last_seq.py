@@ -92,8 +92,10 @@ def tail_parts():
 
 def capture_primer():return [*hairpin_parts(),*tail_parts()]
 
-def capture_scene():
-    sc=Scene();sc.strand("primer",capture_primer(),mod3="ddC-blocked",label="assembled capture primer")
+def capture_scene(primer_state=None):
+    sc=Scene()
+    parts = capture_primer() if primer_state is None else primer_state.strands["primer"].segs
+    sc.strand("primer",parts,mod3="ddC-blocked",label="assembled capture primer")
     capture_nt = len(DTRU_DNA + DTRU_RNA) + 1
     body = role("original RNA body and variable poly(A) flank")
     sc.anneal("RNA", [body, seg("representative poly(A) pairing window", "A" * capture_nt, note="RNA")],
@@ -103,11 +105,22 @@ def capture_scene():
     sc.strand("genomicDNA",[role("possible independent genomicDNA/othercellularpolymers; puritynotasserted")])
     return sc
 
-def primer_ligation_geometry():
-    sc=Scene();sc.strand("hairpin",[seg("hairpin linker arm",HAIRPIN_LINKER_ARM),role("remaining foldedhairpin; native3′OH nickend")])
-    sc.anneal("rU-dTmodule",[seg("paired linker",DTRU_LINKER[:-1]),seg("unpairedlinkerT",DTRU_LINKER[-1]),seg("dT6",DTRU_DNA),seg("rU19",DTRU_RNA),seg("terminalddC","C")],to="hairpin",pair=("paired linker","hairpin linker arm"),unpaired=("unpairedlinkerT","dT6","rU19","terminalddC"),mod5="p",mod3="ddC")
-    sc.ligation_end("rU-dTmodule","paired linker",kind="splinted",polarity="5-prime",owner="adapter",text="sourceEcoliDNAligase seals hairpin3′OH→module5′P nick")
-    return AdapterLigationGeometry.known("splinted",sc,statement="SourceTableS3 gives17bp overlap plusoneunpairedlinkerdT; originalFigS3 showsEcoli nickligation. AdditionalphysicalterminalddC blocks3′extension, not an inertannotation.")
+def primer_ligation_geometry(hairpin, tail):
+    sc = Scene()
+    sc.strand("hairpin", list(hairpin), label="Source folded hairpin represented by its strand")
+    tail_parts = tail.strands["rU-dT"].segs
+    sc.anneal("rU-dTmodule", tail_parts, to="hairpin",
+              pair=(tail_parts[0].name, hairpin.segments[0].name),
+              unpaired=tuple(part.name for part in tail_parts[1:]),
+              mod5=tail.strands["rU-dT"].mod5, mod3=tail.strands["rU-dT"].mod3)
+    sc.ligation_end("hairpin", hairpin.segments[-1].name, kind="splinted",
+                    polarity="3-prime", owner="substrate")
+    sc.ligation_end("rU-dTmodule", tail_parts[0].name, kind="splinted",
+                    polarity="5-prime", owner="adapter")
+    return AdapterLigationGeometry.known(
+        "splinted", sc,
+        statement="Source Table S3 and Fig. S3 show the complementary linker and the E. coli DNA "
+                  "ligase nick closure. The terminal ddC remains a physical 3′ blocker.")
 
 def promoter_scene():
     sc = Scene()
@@ -235,16 +248,29 @@ def protocol_graph():
     tailstate=Scene();tailstate.strand("rU-dT",tail_parts(),mod5="p",mod3="ddC")
     tail=inp("ru_dt","source5′P mixedDNA/rU19/physicalterminalddCmodule",M.OLIGO,tailstate)
     lig=inp("ecoli_ligase","EcoliDNAligase16°C30min",M.CATALYST)
-    assembled=Scene();assembled.strand("primer",capture_primer(),mod3="ddC-blocked",label="assembledsourcecaptureprimer; no cellularRNA introduced yet")
+    primer_source = "Published LAST-seq Methods, Preparing the LAST-seq primer, and Fig. S3a–c."
+    geometry = primer_ligation_geometry(h.state, tail.state)
+    aligned = g.product("aligned_primer_modules", "Annealed hairpin and rU-dT modules in the ligation tube",
+                        M.OLIGO, state=geometry.scenes[0])
+    g.react("align_primer_modules", "Pair the complementary linker within the primer assembly",
+            K.HYBRIDIZATION, ((h,I.TEMPLATE),(tail,I.STRUCTURAL)), (aligned,), source=primer_source)
+    assembled=Scene()
+    assembled.strand("primer", [*h.state, *tail.state.strands["rU-dT"].segs],
+                     mod3="ddC-blocked", label="Covalently assembled capture primer")
+    assembled.junction("primer", h.state.segments[-1].name,
+                       tail.state.strands["rU-dT"].segs[0].name, "E. coli DNA ligase nick closure")
     capture=g.product("captureprimer","assembledcaptureprimer",M.OLIGO,state=assembled)
-    g.react("assemble","Anneal andnickligate originalmodules",K.LIGATION,((h,I.TEMPLATE),(tail,I.STRUCTURAL),(lig,I.CATALYST)),(capture,),geometry=primer_ligation_geometry())
+    g.react("assemble","Seal the nick between the aligned primer modules",K.LIGATION,
+            ((aligned,I.TEMPLATE),(aligned,I.STRUCTURAL),(lig,I.CATALYST)),(capture,),
+            geometry=geometry, source=primer_source)
+    g.declare_reviewed_scope(("align_primer_modules", aligned.id), primer_source)
     capture=clean("primer_page","10%ureaPAGE;300µMNaOAc sourceunit;ethanolprecipitation",capture)
     sample=Scene();sample.strand("RNA",[role("singlecellRNA; physicalU andnativepolyA")]);sample.strand("other",[role("independent cellularDNA/otherpolymers")])
     cell=g.input("cell","onecell in2µllysisbuffer; selected10wellpoolroute",M.BIOLOGICAL,state=sample,primary=True)
     carrier=inp("carrier","60pg physicalRNAcarrier",M.MOLECULAR,Construct([seg("sourcecarrierRNA","AUCCGUCAGGUUUUCCUGAC")]))
     spike=inp("spike","independentERCCRNA source1:1000000; A60is separatealternative",M.MOLECULAR)
     ly=inp("lysis","0.1%Triton/RNaseinhibitor/dNTP;65°C5min/ice")
-    lysed=g.product("lysed","nativeRNA plusindependentcarrier/spike andcaptureprimer",M.MOLECULAR,state=capture_scene())
+    lysed=g.product("lysed","nativeRNA plusindependentcarrier/spike andcaptureprimer",M.MOLECULAR,state=capture_scene(capture.state))
     lysed.state.strand("carrier",[role("independent60pgsourcecarrierRNA; no covalentjoining")]);lysed.state.strand("spike",[role("independentERCCRNA; samecaptureoperations applytoeligibleRNA")])
     g.react("lyse","Lyse independentlybarcodedcellwell",K.THERMAL_TREATMENT,((cell,I.TEMPLATE),(capture,I.STRUCTURAL),(carrier,I.SPIKE_IN),(spike,I.SPIKE_IN),(ly,I.CONDITION)),(lysed,))
     dry=inp("evaporation","Vacufuge30°C25min");x=op("dry","Evaporate eachsourcewelllysate",K.THERMAL_TREATMENT,lysed,((dry,I.CONDITION),),lysed.state)

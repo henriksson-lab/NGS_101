@@ -51,26 +51,35 @@ def protocol_graph():
     incoming = graph.input("rc_a1_ligated_dna", rc_only.name, MaterialKind.MOLECULAR,
                            state=strand(rc_only, mod3="inverted dT"),
                            chemical_state=rc_only, primary=True)
-    splint_contact = "TAATCACCGACTGCCCATAGAGAGG"[-len(P1):]
+    braf_splint = "GAGTTTAGGTAAGAGATCTAATTTCTATAATTCTGTAATATAATATTCTTTAATCACCGACTGCCCATAGAGAGG"
+    splint_contact = braf_splint[-len(P1):]
     if splint_contact != revcomp(P1):
         raise ValueError("The published BRAF15-1 terminal interval does not match P1.")
     adapter_segment = Segment("P1 adapter", P1)
+    rest = Segment("Other BRAF15-1 interval; occupancy unassigned", braf_splint[:-len(P1)])
     contact = Segment("BRAF15-1 P1-complementary interval", splint_contact)
     ready = Scene()
     ready.strand("P1", [adapter_segment], mod3="OH")
-    ready.anneal("BRAF15-1 terminal interval", [contact], to="P1",
-                 pair=(contact.name, adapter_segment.name))
+    ready.anneal("BRAF15-1", [rest, contact], to="P1",
+                 pair=(contact.name, adapter_segment.name), unpaired=(rest.name,), mod3="biotin")
     ready.ligation_end("P1", adapter_segment.name, kind="splinted",
                         polarity="3-prime", owner="adapter")
+    table_source = "You et al., published LAF-Seq Methods and Table 1, PMC4645595."
     adapter = graph.input("p1_adapter", "P1 adapter for the 5′ end ligation",
-                          MaterialKind.ADAPTER)
-    splint = graph.input("p1_splint", "Biotinylated splint oligo preparation",
-                         MaterialKind.OLIGO)
+                          MaterialKind.ADAPTER, state=Construct([adapter_segment]), source=table_source)
+    splint_state = Scene()
+    splint_state.strand("BRAF15-1", [rest, contact], mod3="biotin")
+    splint = graph.input("p1_splint", "Representative Table 1 BRAF15-1 in the biotinylated splint mixture",
+                         MaterialKind.OLIGO, state=splint_state, source=table_source)
     ligase = graph.input("t7_ligase", "T7 DNA ligase", MaterialKind.CATALYST)
     ligated = graph.product("p1_ligated_dna", "Representative P1/RC-A1 joined preparation",
                             MaterialKind.MOLECULAR, state=strand(original, mod3="inverted dT"),
                             chemical_state=original, inferred=True)
     ligated.state.junction("dna", "5′ adapter P1", insert.name, "P1 ligation junction")
+    ligated.state.anneal("BRAF15-1", [rest, contact], to="dna",
+                         pair=(contact.name, original.segments[0].name),
+                         unpaired=(rest.name,), mod3="biotin")
+    ligated.state.note("BRAF15-1", "Independent affinity splint; only its P1 contact is drawn.")
     graph.react("ligate_p1", "INFERRED — join P1 to the 5′ end using a biotinylated splint",
                 StepKind.LIGATION,
                 ((incoming, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
@@ -91,10 +100,12 @@ def protocol_graph():
     graph.discard(capture_waste, "Outside the selected bead preparation.")
     release = graph.input("release_buffer", "Published alkaline elution of the ligated library",
                           MaterialKind.CONDITION, source=SOURCE)
+    eluted = strand(original, mod3="inverted dT")
+    eluted.junction("dna", "5′ adapter P1", insert.name, "Retained P1 ligation junction")
     recovered = graph.product("recovered_ssdna", "Eluted and recovered dual-adapter single-stranded DNA",
-                              MaterialKind.MOLECULAR, state=bound.state, chemical_state=original)
-    residual_beads = graph.product("release_beads", "Separated bead-bound fraction",
-                                  MaterialKind.MOLECULAR)
+                              MaterialKind.MOLECULAR, state=eluted, chemical_state=original)
+    residual_beads = graph.product("release_beads", "Separated bead-bound fraction with the affinity-splint class",
+                                  MaterialKind.MOLECULAR, state=splint.state)
     graph.react("recover_ligated_dna", "Elute the dual-adapter fragments from capture beads and dry",
                 StepKind.CLEANUP, ((bound, InputRole.TEMPLATE), (release, InputRole.CONDITION)),
                 (recovered, residual_beads), source=SOURCE)

@@ -115,6 +115,19 @@
         "Native overlap and cell-barcode width discrepancy"
       ],
       "verification": "22 local checks, source guard, public build and pairing"
+    },
+    {
+      "round": "8680",
+      "reviewer": "checkpoint_8680_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Physical droplet lineage and SOE reagent recovery",
+      "locations": "Shahi et al., published Results Microfluidic workflow and Fig. 4b; Methods Droplet SOE-PCR and Droplet formation",
+      "findings": "The mother droplet contains separate antibody tag, cell-barcode and PCR-reagent contributions. The graph allocates the same mixture to each daughter and carries between the in-droplet copying phase and overlap extension. The selected linked product continues through physical recovery.",
+      "deferred": [
+        "Exact overlap register, full native contributor orders, and copied strand termini."
+      ],
+      "verification": "Original source review, physical reagent and molecular-lineage regression checks, page builds and pairing lint."
     }
   ],
   "linked_information": {

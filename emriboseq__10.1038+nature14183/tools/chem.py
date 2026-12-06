@@ -77,6 +77,8 @@ def nick_classes(*,stage='before'):
 
 def captured_scene(*,splint=False):
  sc=Scene();sc.strand('captured',list(CAPTURED),label='INFERRED — captured genomic strand',mod3='dideoxy')
+ sc.junction('captured', CAPTURED.segments[1].name, 'covalentA-top',
+             'Genomic 3′ end joined to A-top')
  if splint:
   sc.anneal('splint',[Segment('splint A core',revcomp(A_TOP)),Segment('random splint tail','N'*6,placeholder=True)],
             to='captured',pair=('splint A core','covalentA-top'),unpaired=('random splint tail',),
@@ -100,6 +102,8 @@ def second_strand_scene():
  # This relation checks sequence copying, not the occupied initial ligation.
  if not revcomp(A_TOP).startswith(PRIMER_A):raise ValueError('New strand must begin with the actual primer A')
  sc=Scene();sc.strand('parent',list(CAPTURED),label='INFERRED — retained template',mod3='dideoxy')
+ sc.junction('parent', CAPTURED.segments[1].name, 'covalentA-top',
+             'Retained genomic/A-top bond on the parent')
  copied=complement_segments(list(CAPTURED))
  sc.anneal('copy',copied,to='parent',pair=("covalentA-top'",'covalentA-top'),
            unpaired=tuple(x.name for x in copied if x.is_role_token()),label='INFERRED — newly synthesized complement')

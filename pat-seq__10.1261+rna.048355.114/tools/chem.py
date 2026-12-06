@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
+from protocol_model import role
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 import seqprimers as sp
 from illumina import P7, TRUSEQ_READ2
@@ -270,8 +271,12 @@ def protocol_graph():
     g.react("ligate", "INFERRED splint register — ligate Splint A to the RNA 5′ end (16 °C 16 h)",
             S.LIGATION, ((x, R.TEMPLATE), (duplex, R.STRUCTURAL), (ligase, R.CATALYST)),
             (linked,), geometry=geometry)
-    x = clean(g, "ligation_wash", linked, "Magnetic wash removes excess splint before RT",
-              recovered_state=ligated_fragment(splint_retained=False))
+    washed_view = ligated_fragment(splint_retained=False)
+    washed_view.strand("possible retained splint", [
+        role("Residual noncovalent Splint B; occupancy and wash recovery unassigned"),
+    ], label="Separate possible oligo population")
+    x = clean(g, "ligation_wash", linked, "Remove the magnetic wash supernatant before RT",
+              recovered_state=washed_view)
     rt_source = 'Published Supplemental Methods Step 5, Reverse Transcribe'
     preincubation = g.input('rt_preincubation_mix',
                              'One premix of water, SSIII buffer, DTT, dNTPs and RNaseOUT',

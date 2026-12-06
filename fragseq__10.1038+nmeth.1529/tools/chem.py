@@ -201,14 +201,17 @@ def protocol_graph():
                                  "End incompatibility or failed ligation precludes library entry. "
                                  "Physical recovery is open."))
         rt = g.input(prefix + "_rt_enzyme", "ABI kit ArrayScript reverse transcriptase", MaterialKind.CATALYST)
-        rna_parts = (role("ABI 5′ adapter"), role("Compatible 5′P/3′OH RNA fragment"), role("ABI 3′ adapter"))
+        rna_parts = ligated.state.strands["adapter-ligated RNA"].segs
+        primer_parts = ligated.state.strands["3′ splint and primer"].segs
         cdna_parts = (
-            role("Adapter-mix priming strand"), role("RNA-fragment cDNA"), role("Copied distal adapter"),
+            *primer_parts, role("RNA-fragment cDNA and copied distal adapter"),
         )
         cdna_state = molecule("First-strand cDNA", cdna_parts)
         hybrid_state = Scene()
-        hybrid_state.strand("cDNA", cdna_parts, label="First-strand cDNA")
-        hybrid_state.strand("RNA template", rna_parts, label="Adapter-ligated RNA template")
+        hybrid_state.strand("cDNA", cdna_parts, label="First-strand cDNA extended from the 3′ splint")
+        hybrid_state.strand("RNA template", rna_parts, label="Covalently adapter-ligated RNA template")
+        hybrid_state.strand("5′ splint companion", ligated.state.strands["5′ splint"].segs,
+                            label="Independent 5′ splint; physical recovery unassigned")
         hybrid = g.product(prefix + "_rt_product", label + " RNA/cDNA after RT", MaterialKind.MOLECULAR,
                            state=hybrid_state)
         g.react(prefix + "_rt", "Reverse-transcribe the adapter-primed " + label + " RNA",

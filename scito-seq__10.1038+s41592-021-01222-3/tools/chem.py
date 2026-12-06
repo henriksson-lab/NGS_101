@@ -77,9 +77,9 @@ def hybridized_tag():
     return scene
 
 
-def feature_capture():
+def feature_capture(retained_splint=SPLINT):
     scene = Scene()
-    scene.strand("splint", SPLINT, label="SCITO splint")
+    scene.strand("splint", retained_splint, label="Original noncovalent SCITO splint")
     barcode_copy = complement_segments([AB_POOL], suffix=" (copy)")[0]
     extended = [*BEAD_PRIMER, barcode_copy, COPIED_READ2]
     scene.anneal("copied_tag", extended, to="splint",
@@ -87,6 +87,7 @@ def feature_capture():
                  unpaired=(BEAD_READ1.name, CELL.name, UMI.name),
                  label="Bead-primer extension, known interval")
     scene.note("copied_tag", "The bead primer contributes Read 1N, droplet barcode and UMI. "
+                            "The original splint supplies the template, and the daughter extends from the bead primer. "
                             "The exact endpoint beyond the conserved Read 2 tract remains open.")
     return scene
 
@@ -175,7 +176,7 @@ def _scito_graph(d, final):
                              MaterialKind.CATALYST)
     captured = graph.product("captured_tags", "droplet-barcoded SCITO feature tags",
                              MaterialKind.MOLECULAR,
-                             state=feature_capture(), inferred=True)
+                             state=feature_capture(occupied.state.strands["splint"].segs), inferred=True)
     graph.react("capture_tags", "INFERRED conserved tracts — extend the droplet-barcoded bead primer on the antibody tag",
                 StepKind.EXTENSION,
                 ((occupied, InputRole.TEMPLATE), (bead_primer, InputRole.STRUCTURAL),

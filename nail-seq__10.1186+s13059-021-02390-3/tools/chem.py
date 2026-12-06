@@ -67,20 +67,28 @@ def tagging_footprint(*, first):
 
 
 
-def double_ligated_reference():
-    """Trace one eligible strand between the two Table S4 bridge donors."""
-    first_bridge = adapter(1).strands['up'].segs
-    second_bridge = adapter(2).strands['up'].segs[0]
-    genomic = Segment('Selected genomic ssDNA', 'X' * 24, placeholder=True, inferred=True)
+def double_ligated_reference(genomic, left_adapter, right_adapter):
+    """Trace the recovered strand and the supplied bridge cores through the two seals."""
+    first_bridge = right_adapter.strands['up'].segs
+    second_bridge = left_adapter.strands['up'].segs[0]
+    left = Segment('Bridge-2 donor', second_bridge.top, inferred=True)
     view = Scene()
     view.strand('bridge-tagged DNA', (
-        Segment('Bridge-2 donor', second_bridge.top, inferred=True),
-        genomic, *first_bridge,
+        left, genomic, *first_bridge,
     ), label='INFERRED — ssDNA with both bridges sealed', mod3='NH2')
     view.junction('bridge-tagged DNA', 'Bridge-2 donor', genomic.name,
                   'Bridge-2 3′ OH to genomic 5′ P')
     view.junction('bridge-tagged DNA', genomic.name, first_bridge[0].name,
                   'Genomic 3′ OH to Bridge-1 5′ P')
+    for strand_name, adapter_state, joined_region in (
+        ('Bridge-1-down', right_adapter, first_bridge[0]),
+        ('Bridge-2-down', left_adapter, left),
+    ):
+        auxiliary = adapter_state.strands['down']
+        view.anneal(strand_name, auxiliary.segs, to='bridge-tagged DNA',
+                    pair=('paired core', joined_region.name), mod3=auxiliary.mod3,
+                    unpaired=('random splint',),
+                    label='Noncovalent bridge companion; random genomic register unresolved')
     return view
 
 
@@ -168,14 +176,16 @@ def protocol_graph():
     for name,start in [('brdu',brdu),('edu',edu)]:
         b.x=start
         bridges=tuple(b.stock(name+'_bridge'+str(i),'SourceBridgeAdapter'+str(i)+'1uM wholeduplex stock',K.ADAPTER,R.STRUCTURAL,state=adapter(i),chemical_state={'source_orderings':tuple(SOURCE_ORDERINGS['Bridge Adapter-'+str(i)+'-'+end]for end in ['up','down'])})for i in (1,2))
-        geometry=AdapterLigationGeometry.known('splinted',adapter(1),adapter(2),statement='Partial source-owned adapter interfaces only: Bridge1up5P and unmodified Bridge2up3OH with adjacent N6splints. Known3NH2blocks retained. The paired splint sequences and actual occupied junctions remain unresolved.')
+        right, left = (stock.state for stock, _ in bridges)
+        geometry=AdapterLigationGeometry.known('splinted',start.state,right,left,statement='Partial source-owned adapter interfaces only: Bridge1up5P and unmodified Bridge2up3OH with adjacent N6splints. Known3NH2blocks retained. The paired splint sequences and actual occupied junctions remain unresolved.')
         b.op(name+'_ligate', 'INFERRED — representative strand sealed to both bridges',
              S.LIGATION, bridges + (b.stock(name+'_ligase', 'Source 1600 U T4 DNA ligase',
                                            K.CATALYST, R.CATALYST),
                                     b.cond(name+'_ligation_conditions',
                                            'Simultaneous on-bead ligation at room temperature for at '
                                            'least 4 h, with 15% PEG 8000 and 1 µM of each bridge')),
-             geometry=geometry, state=double_ligated_reference())
+             geometry=geometry, state=double_ligated_reference(
+                 next(iter(start.state.strands.values())).segs[0], left, right))
         b.clean(name+'_wash','Source carefullywashligatedDNA')
         stock=g.input(name+'_tagging_stock','ActualsourceP5/P7taggingpreparation perref70; whole chemistry/formulationunassembled',K.MOLECULAR)
         f=g.product(name+'_p5','Source fixedP5-I5 primer component fromsamepreparation',K.OLIGO,state=primer(P5_I5),chemical_state={'source_ordering':SOURCE_ORDERINGS['P5-I5']})

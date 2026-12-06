@@ -98,7 +98,7 @@ def capture_geometry():
         statement="The source oligos form one splint over the terminal poly(A) window and the capture adapter 5′ phosphate.")
 
 
-def capture_product(*, bound=False, phosphorylated=False, left_ligated=False):
+def capture_product(*, bound=False, phosphorylated=False, left_ligated=False, splint_view=False):
     sc = Scene()
     name = "joined RNA and DNA"
     parts = [
@@ -114,7 +114,10 @@ def capture_product(*, bound=False, phosphorylated=False, left_ligated=False):
     sc.junction(name, "terminal poly(A) window", "covalently joined capture adapter")
     if left_ligated:
         sc.junction(name, "left RNA arm", "variable RNA and upstream poly(A)")
-    sc.strand("companions", [Segment("unligated material", "[possible remaining RNA, adapter and splint]",
+    if splint_view:
+        sc.strand("DNA splint", [Segment("Printed splint", SPLINT)],
+                  label="Separate noncovalent splint; local retention unassigned")
+    sc.strand("companions", [Segment("unligated material", "[possible remaining RNA and adapter]",
                                     placeholder=True)])
     return sc
 
@@ -256,7 +259,7 @@ def protocol_graph():
     splint=oligo(g,'splint','SourceDNApolyAsplint',SPLINT)
     ligase = g.input('capture_ligation_reagent', 'T4 Rnl2', K.CATALYST)
     ligated = g.product('capture_ligation_product', 'Selected ligated RNA and companion material',
-                        K.MOLECULAR, state=capture_product())
+                        K.MOLECULAR, state=capture_product(splint_view=True))
     g.react('capture_ligation', 'Splint-ligate the capture adapter to the RNA 3′ end', S.LIGATION,
             ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (splint, R.STRUCTURAL), (ligase, R.CATALYST)),
             (ligated,), geometry=capture_geometry())
@@ -268,7 +271,7 @@ def protocol_graph():
     conditions = g.input('t1_reference_conditions', 'Cited 3P-seq digest: 20 minutes at 22 °C',
                          K.CONDITION, inferred=True, source=t1_source)
     digested = g.product('t1_product', 'Partly digested RNA, including capture-adapter-bearing fragments',
-                          K.MOLECULAR)
+                          K.MOLECULAR, state=x.state)
     g.react('t1', 'Partially digest the ligated RNA with RNase T1', S.DIGESTION,
             ((x,R.TEMPLATE),(enzyme,R.CATALYST),(conditions,R.CONDITION)), (digested,),
             source=t1_source,

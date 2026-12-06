@@ -133,3 +133,11 @@ verifies the P5 fragment of the common forward primer and the P7 fragment of
 the indexed primer. It does not by itself establish the full oligomers or their
 exact annealing footprints. The diagrams mark the supported target regions and
 leave exact geometry open.
+
+
+The forward and reverse probe oligos remain separate when the
+bound arms hybridize. Extension creates the representative reporter.
+The original PCR1 mixture supplies the primers and enzyme for the
+subsequent cycles. Independent block products enter the PCR1 pool,
+and independently indexed samples enter the PCR2 panel pool. The
+diagram follows one barcoded molecule through those allocations.

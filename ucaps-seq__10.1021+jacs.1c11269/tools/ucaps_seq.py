@@ -80,7 +80,10 @@ def ad2_view(*, joined=False, retained_copy=None):
     scene.anneal("splint", (complement, splint), to="product", pair=(complement.name, adapter.name),
                  mod3="C3 block", label="Ad2-R")
     if not joined:
-        scene.ligation_end("splint", splint.name, kind="splinted", polarity="3-prime", owner="adapter")
+        scene.ligation_end("product", adapter.name, kind="splinted", polarity="5-prime",
+                            owner="adapter", text="Ad2-F 5′ phosphate supplies the seal")
+        scene.overhang("splint", splint.name, polarity="3-prime", owner="adapter",
+                       text="Degenerate annealing window on the C3-blocked Ad2-R strand")
     return scene
 
 
@@ -212,8 +215,11 @@ def protocol_graph():
                      state=digested.state)
     alkali = graph.input("alkali", "Alkaline elution followed by neutralization", K.CONDITION)
     residual = graph.product("residual_template", "Beads and remaining captured template", K.MOLECULAR)
-    copies = molecule("Selected released extension",
-                      (Segment("O3p", O3P), EXTENSION))
+    copies = Scene()
+    copies.strand("molecule", (Segment("O3p", O3P), EXTENSION),
+                  label="Selected released extension", mod3="OH")
+    copies.ligation_end("molecule", EXTENSION.name, kind="splinted", polarity="3-prime",
+                        owner="substrate", text="Copied strand provides the 3′ hydroxyl")
     eluate = graph.product("extension_eluate", "Released extension products", K.MOLECULAR, state=copies)
     graph.react("release", "Release extension DNA from its bead-associated template",
                 S.STRAND_SEPARATION, ((washed, R.TEMPLATE), (alkali, R.CONDITION)), (eluate, residual))

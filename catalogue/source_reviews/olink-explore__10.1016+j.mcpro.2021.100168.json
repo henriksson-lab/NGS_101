@@ -259,6 +259,19 @@
         "Complete amplification-primer sequences and proprietary probe/barcode/index assignments."
       ],
       "verification": "Three focused checks, page, pairing lint, source guard, review schema and diff whitespace."
+    },
+    {
+      "round": "8680",
+      "reviewer": "checkpoint_8680_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Template and primer roles in PEA extension and the two PCR pools",
+      "locations": "Wik et al., published Fig. 1A and Experimental Procedures PCR amplification and bead purification (PMC8633680)",
+      "findings": "The two bound probe arms remain distinct before extension, and the same PCR1 mixture supplies both primers and polymerase through extension and cycling. Pooling after PCR1 and PCR2 now includes independently amplified contributors while retaining the representative barcoded reporter.",
+      "deferred": [
+        "Complete proprietary probe-arm and PCR primer orders and native occupied contacts."
+      ],
+      "verification": "Original source review, physical reagent and molecular-lineage regression checks, page builds and pairing lint."
     }
   ]
 }

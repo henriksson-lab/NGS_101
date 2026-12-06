@@ -101,3 +101,11 @@ Figure 1d and the bioinformatic workflow describe the linked cell barcode,
 antibody tag, and UMI in the sequenced preparation. The bulk-PCR product,
 retained production stock, and loading aliquot now carry that same regional
 view. Complete bulk-PCR ends and per-cycle read boundaries remain open.
+
+
+The mother-droplet view carries the retained antibody-tag and
+clonal cell-barcode populations as separate contributors. Each
+daughter contains its portion of the PCR reagents through oil
+exchange. The overlap-extension stage uses polymerase carried from
+copying in that same daughter. The native overlap sequence and
+complete contributing strands remain open.

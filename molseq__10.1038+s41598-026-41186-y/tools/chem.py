@@ -105,9 +105,9 @@ def protocol_graph():
         nonlocal x
         if kind==S.GENERIC:kw['changes_molecule']=False
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);x=y
-    def clean(key,label):
+    def clean(key,label,*,state=None):
         nonlocal x
-        y=g.product(key+'_kept','Physically retained source preparation; recovery/carryover unassigned',K.MOLECULAR, state=x.state, inferred=x.inferred)
+        y=g.product(key+'_kept','Physically retained source preparation; recovery/carryover unassigned',K.MOLECULAR, state=x.state if state is None else state, inferred=x.inferred)
         w=g.product(key+'_waste','Source removed wash/cleanup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),inp(key+'_condition',label)),(y,w));g.discard(w,'Source physical separation, not perfect molecular specificity.');x=y
     def pcr(key,label,forward=None,reverse=None,enzyme='Source catalyst component; historical identity unassembled'):
@@ -146,10 +146,15 @@ def protocol_graph():
                           chemical_state={'source_ordering': letter(name).ordering})
         bridge = g.input(key+'_splint', 'Selected source splint for '+name,
                          K.OLIGO, state=literal_scene(splint))
+        product_view = chain_scene((*chain, name), uncaged=False)
+        product_view.strand('independent source splint', [Segment('Source splint', splint)],
+                            label='Separate splint in the same reaction before washing')
+        product_view.note('independent source splint',
+                          'The splint is not incorporated into the capped chain. '
+                          'Post-ligation wash recovery and exact association remain open.')
         result = g.product(key+'_product',
-                           'Capped '+name+' chain; other cellular classes co-carried',
-                           K.MOLECULAR, state=chain_scene((*chain, name), uncaged=False),
-                           inferred=True)
+                           'Capped '+name+' chain; separate splint and other cellular classes co-carried',
+                           K.MOLECULAR, state=product_view, inferred=True)
         g.react(key, 'INFERRED representative ligation of '+name, S.LIGATION,
                 ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(bridge,R.STRUCTURAL),*supplies),
                 (result,), geometry=geometry)
@@ -178,10 +183,12 @@ def protocol_graph():
         return kept
 
     x = letter_step('L2', (), 'first_letter')
-    clean('first_letter_wash', 'Wash after representative L2 ligation')
+    clean('first_letter_wash', 'Wash after representative L2 ligation',
+          state=chain_scene(('L2',), uncaged=False))
     x = uncage_letter(('L2',), 'first_uncage', 'uncaged_l2_kept')
     x = letter_step('L4', ('L2',), 'next_letter')
-    clean('next_letter_wash', 'Wash after representative L4 ligation')
+    clean('next_letter_wash', 'Wash after representative L4 ligation',
+          state=chain_scene(('L2','L4'), uncaged=False))
     x = uncage_letter(('L2','L4'), 'spatial_barcoding', 'spatial_barcoding_product')
     tag=g.input('smart3_tag','Source finalSmartSeq3sequence '+SMART3,K.OLIGO,state=literal_scene(SMART3))
     op('final_tag', 'Ligate the SmartSeq3 tag to barcoded cDNA', S.LIGATION,

@@ -5004,3 +5004,12 @@ RTA panel. Scene validation marks the free arm correctly, but plain
 text fact expansion lost the nonpairing annotation. The docs builder
 now retains that annotation in fenced computed scenes. The rebuilt
 notes and diagrams passed the repository-wide pairing lint.
+
+### Checkpoint 8680 splints, connectors and copied templates
+
+Extend the joining audit to cases where an oligo can position
+reactants without becoming part of the final molecule. Track the
+actual named helper strand through the appropriate reaction view.
+Keep the sealed junction and primer-derived regions on the recovered
+molecule. Revisit documented antibody-readout examples and a fresh
+set of cases with an actionable local contact.

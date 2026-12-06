@@ -53,7 +53,7 @@ def hicar_library() -> tuple[Construct, tuple]:
         _seg("i5 (i501)", I5, "cbc", feature=SAMPLE_I5),
         _seg("TruSeq Read 1 arm", il.TRUSEQ_READ1, "r1"),
         role("CviQI-cut interacting genomic DNA"),
-        role("HiCAR7–splint proximity-ligation junction"),
+        role("HiCAR7-mediated proximity-ligation junction"),
         role("Tn5-tagged accessible genomic DNA"),
         _seg("mosaic end reverse complement", nx.ME_RC, "me"),
         _seg("S7 reverse complement", nx.S7_RC, "s7"),
@@ -71,11 +71,11 @@ def hicar_library() -> tuple[Construct, tuple]:
 def _contact_scene(label: str) -> Scene:
     return molecule(label, (
         role("CviQI-cut interacting genomic DNA"),
-        role("HiCAR7 adapter and splint"),
+        role("HiCAR7 adapter region"),
         role("Tn5-tagged accessible genomic DNA"),
-    ), junctions=(("CviQI-cut interacting genomic DNA", "HiCAR7 adapter and splint",
+    ), junctions=(("CviQI-cut interacting genomic DNA", "HiCAR7 adapter region",
                   "proximity ligation"),
-                 ("HiCAR7 adapter and splint", "Tn5-tagged accessible genomic DNA",
+                 ("HiCAR7 adapter region", "Tn5-tagged accessible genomic DNA",
                   "Tn5 strand transfer")))
 
 
@@ -84,7 +84,7 @@ def hicar_workflow():
         role("spatially proximal chromatin"), role("accessible regulatory DNA")))
     circle = closed_circle("NlaIII-trimmed HiCAR circle", (
         role("CviQI-cut interacting genomic DNA"),
-        role("HiCAR7–splint junction"),
+        role("HiCAR7-mediated contact junction"),
         role("Tn5-tagged accessible genomic DNA"),
     ), closure_label="dilute intramolecular T4 ligation")
     return chain(initial, (
@@ -113,7 +113,7 @@ def hicar_workflow():
          molecule("linear dual-index HiCAR amplicon", (
              role("P5, i501 and TruSeq Read 1 arm"),
              role("CviQI-cut interacting genomic DNA"),
-             role("HiCAR7–splint contact junction"),
+             role("HiCAR7-mediated contact junction"),
              role("Tn5-tagged accessible genomic DNA"),
              role("mosaic end, S7, i7-10-L and P7"))),
          "Outward primers open the selected circle into the sequencing library. The TruSeq side produces R1 from the interacting partner and the Nextera side produces R2 from accessible chromatin."),
@@ -199,14 +199,20 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
                 ((quenched, InputRole.TEMPLATE), (buffer, InputRole.CONDITION)), (ready, removed))
     graph.discard(removed, "Physical wash fraction.")
 
+    digestion_source = "Wei et al., published HiCAR Methods, PMC8934281 line 204."
     cviqi = graph.input("cviqi", "CviQI restriction endonuclease", MaterialKind.CATALYST)
+    splint_state = molecule("Independent TruseqR1 positioning oligo",
+                            (role("Study splint order and occupied footprint unresolved"),))
+    splint = graph.input("truseq_r1_splint", "Published TruseqR1 ligation splint",
+                         MaterialKind.OLIGO, state=splint_state, source=digestion_source)
     digested = graph.product("cviqi_fragments", "CviQI-digested HiCAR chromatin",
                              MaterialKind.MOLECULAR, state=tagged.state)
-    graph.react("cviqi_digest", "Digest nuclei with CviQI and TruseqR1 oligo for 2 h at room temperature", StepKind.DIGESTION,
-                ((ready, InputRole.TEMPLATE), (cviqi, InputRole.CATALYST)),
-                (digested,))
-    splint = graph.input("truseq_r1_splint", "published TruseqR1 ligation splint",
-                         MaterialKind.OLIGO)
+    retained_splint = graph.product("carried_truseq_r1_splint", "TruseqR1 already present in the digestion preparation",
+                                    MaterialKind.OLIGO, state=splint.state)
+    graph.react("cviqi_digest", "Digest the nuclei in the presence of the TruseqR1 oligo", StepKind.DIGESTION,
+                ((ready, InputRole.TEMPLATE), (cviqi, InputRole.CATALYST),
+                 (splint, InputRole.STRUCTURAL)),
+                (digested, retained_splint), source=digestion_source)
     ligase = graph.input("proximity_ligase", "T4 DNA ligase (in-situ ligation)",
                          MaterialKind.CATALYST)
     contact = graph.product(
@@ -215,7 +221,7 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
         state=_contact_scene("open-to-all proximity-ligation product"))
     graph.react("proximity_ligation", "Splint-ligate spatial partners with T4 ligase for 4 h at room temperature",
                 StepKind.PROXIMITY_LIGATION,
-                ((digested, InputRole.TEMPLATE), (splint, InputRole.STRUCTURAL),
+                ((digested, InputRole.TEMPLATE), (retained_splint, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (contact,))
     contact_pellet = graph.product("contact_nuclei_pellet", "Retained post-ligation nuclei",
                                    MaterialKind.MOLECULAR, state=contact.state)
@@ -280,7 +286,7 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
     circle_ligase = graph.input("circle_ligase", "T4 DNA ligase in ligation buffer, room temperature for at least 2 h",
                                 MaterialKind.CATALYST)
     circle_state = closed_circle("NlaIII-trimmed HiCAR circle", (
-        role("CviQI-cut interacting genomic DNA"), role("HiCAR7–splint junction"),
+        role("CviQI-cut interacting genomic DNA"), role("HiCAR7-mediated contact junction"),
         role("Tn5-tagged accessible genomic DNA")),
         closure_label="dilute intramolecular T4 ligation")
     circles = graph.product("circles", "NlaIII-trimmed HiCAR circles",
@@ -448,7 +454,7 @@ def get():
             caption="INFERRED — the later i7-10-L primer pairs to the local copied mosaic end. "
                     "The complete 2022 PmeI-treated template and opposite splint site remain unresolved.")),),
         FINAL_LIBRARY=final,
-        FINAL_CAPTION="<inf>INFERRED — compatible endpoint using later-source primer arms; exact 2022 oligo assignment remains unresolved.</inf> The hybrid library has a TruSeq entry on the interacting-partner side and a Nextera entry on the accessible-anchor side. The HiCAR7–splint junction remains between those genomic regions; bracketed genomic regions vary in length.",
+        FINAL_CAPTION="<inf>INFERRED — compatible endpoint using later-source primer arms; exact 2022 oligo assignment remains unresolved.</inf> The hybrid library has a TruSeq entry on the interacting-partner side and a Nextera entry on the accessible-anchor side. The HiCAR7-mediated contact junction remains between those genomic regions; bracketed genomic regions vary in length.",
         SEQ_PRIMERS=primers,
         READ_LENGTHS={},
         SEQUENCING_INTRO="Read 1 enters the CviQI-cut interacting genomic partner from the TruSeq side. Read 2 enters the Tn5-tagged accessible anchor from the Nextera mosaic end. The paired mates support contact mapping. Unique mapped Read 2 alignments are also processed separately for the one-dimensional accessibility track. The compatible reference includes sample-index components; actual index acquisition and mate cycle counts are unassigned.",
