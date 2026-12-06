@@ -45,11 +45,11 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
         conditions=g.input(key+'_reagent',reagent,K.CONDITION);inputs.append((conditions,R.CONDITION))
     else:
         group=g.input(key+'_reagent','Actualsource supplies: '+reagent+'; stockcount/packaging unassembled unless explicitlynamedmix',K.MOLECULAR)
-        enzyme_kinds={S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.PROXIMITY_LIGATION,S.LIGATION,S.PCR}
+        enzyme_kinds={S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.PROXIMITY_LIGATION,S.LIGATION}
         if catalyst or kind in enzyme_kinds:
-            names={'exonucleases':'ActualExoIII+ExoVII catalystcomponents, twoenzymeclasses notonefusedprotein','nick':'ActualUDG+sourceSI EndoIV catalystcomponents; mainEndoVIwordingretained','nick_translate':'ActualfreshDNApolymeraseI','a_tail':'ActualfreshTaqpolymerase','y_adapter':'ActualM0367ligasecomponent','pcr':'ActualQ5UM0597 mastermixpolymerasecomponent','target_pcr':'ActualdistinctQ5M0544 mastermixpolymerasecomponent'}
+            names={'exonucleases':'ActualExoIII+ExoVII catalystcomponents, twoenzymeclasses notonefusedprotein','nick':'ActualUDG+sourceSI EndoIV catalystcomponents; mainEndoVIwordingretained','nick_translate':'ActualfreshDNApolymeraseI','a_tail':'ActualfreshTaqpolymerase','y_adapter':'ActualM0367ligasecomponent'}
             enzyme=g.product(key+'_enzyme',names.get(key,'Actualsourcecatalyticcomponents, identitiesunassembled'),K.CATALYST)
-            nt_label={'nick_translate':'Actual0.5ul10mMdATP/dGTP/dTTPmix plus0.5ul10mM5-mdCTP','a_tail':'Actual1ul100mMdATP, sourceprintsfinal2mM; totalvolumeconventionunassembled','pcr':'ActualQ5U mastermixnucleotidecomponent','target_pcr':'ActualQ5 mastermixnucleotidecomponent'}.get(key,'Otheractualsourceadditions; no uninspectednucleotideidentity/dose inferred')
+            nt_label={'nick_translate':'Actual0.5ul10mMdATP/dGTP/dTTPmix plus0.5ul10mM5-mdCTP','a_tail':'Actual1ul100mMdATP, sourceprintsfinal2mM; totalvolumeconventionunassembled'}.get(key,'Otheractualsourceadditions; no uninspectednucleotideidentity/dose inferred')
             molecules=g.product(key+'_molecules',nt_label,K.MOLECULAR);conditions=g.product(key+'_conditions',label+'; actualsourcebuffer/conditions',K.CONDITION)
             parts=[enzyme,molecules,conditions]
             if kind==S.LIGATION:
@@ -58,18 +58,6 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
             inputs.extend(((enzyme,R.CATALYST),(molecules,R.STRUCTURAL),(conditions,R.CONDITION)))
         else:inputs.append((group,R.STRUCTURAL))
     if kind==S.MAGIC:kwargs['reason']='Sourceoperation established; occupiedmolecules/historicalgeometryunassembled, no sourceabsenceclaim.'
-    if kind==S.PCR:
-        reason = (
-            "The postcapture Methods pair the name Library Quant Primer Mix with E7603. The NEB specification identifies E7603 as the single i501 primer, leaving the study primer stock and occupied sites unresolved."
-            if key == 'target_pcr' else
-            "The source supports this linked single-stranded precursor. The methylated Y-adapter "
-            "identity discrepancy and study primer choices leave the exact binding sites unresolved."
-        )
-        kwargs['geometry']=PCRGeometry.unavailable(x.state,reason=reason)
-        for arm, site in (('f', 'P5'), ('r', 'P7')):
-            primer_label = (f'Unassigned postcapture {site}-side primer role'
-                            if key == 'target_pcr' else 'Actual source PCR primer class; exact sequence open')
-            primer=g.input(key+'_primer_'+arm,primer_label,K.OLIGO,state=scene(key+'_primer_'+arm,'[source primer body/index geometry unassembled]'));inputs.append((primer,R.STRUCTURAL))
     if kind == S.LIGATION:
         kwargs['geometry'] = AdapterLigationGeometry.unavailable(
             'The supplementary recipe specifies E7165 in E7140. Main Methods name E7536, '
@@ -365,7 +353,40 @@ def graph_for_scope(targeted=False):
         g.react('capture_pooling','Sourceactualcapturepool withdistinctlibrarycontributions',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(pooled,));x=pooled
         x=op(g,'target_capture',x,'Source200–300ngindexedlibrary pool thenTwistHumanCoreExome102025 enrichment',reagent='HistoricalTwistcapturekit; actual molecularselection/primergeometry unreviewed',
              state=linked_library_state(amplified=True, duplex=False))
-        x=op(g,'target_pcr',x,'Postcapture PCR with NEBNext Q5 M0544 and unresolved primer stock',S.PCR,reagent='SourceQ5M0544; distinct from initialQ5U',output_kind=K.LIBRARY)
+        capture_source = "Published Methyl-SNP-seq Methods, targeted sequencing, PMC9808626 line 158"
+        target_mix = g.input('target_pcr_mix', 'NEBNext Q5 Master Mix M0544 for postcapture PCR',
+                             K.MOLECULAR, source=capture_source)
+        enzyme = g.product('target_pcr_enzyme', 'Polymerase in the M0544 master mix', K.CATALYST)
+        components = g.product('target_pcr_components', 'Other components of the same M0544 master mix',
+                               K.MOLECULAR)
+        g.react('target_pcr_mix_inventory', 'Identify co-present M0544 master mix contributions',
+                S.GENERIC, ((target_mix,R.TEMPLATE),), (enzyme,components),
+                changes_molecule=False, source=capture_source)
+        unresolved_primers = g.input('target_pcr_primer_stock',
+                                     'Reported Library Quant Primer Mix (E7603); stock identity unresolved',
+                                     K.MOLECULAR, source=capture_source)
+        p5_role = g.product('target_pcr_primer_f', 'Unassigned postcapture P5-side primer role',
+                            K.OLIGO)
+        p7_role = g.product('target_pcr_primer_r', 'Unassigned postcapture P7-side primer role',
+                            K.OLIGO)
+        g.react('target_pcr_primer_inventory', 'Track unresolved primer roles in the reported supply',
+                S.GENERIC, ((unresolved_primers,R.TEMPLATE),), (p5_role,p7_role),
+                changes_molecule=False, source=capture_source)
+        state = Scene.duplex([replace(part, top="XXX...XXX") for part in x.state.strands["linked"].segs],
+                             label="INFERRED — representative postcapture PCR duplex")
+        amplified = g.product('target_pcr_product', 'Amplified exome library', K.LIBRARY,
+                              state=state, inferred=True)
+        g.react('target_pcr', 'Amplify the recovered capture library with M0544',
+                S.PCR, ((x,R.TEMPLATE),(p5_role,R.STRUCTURAL),(p7_role,R.STRUCTURAL),
+                        (enzyme,R.CATALYST),(components,R.STRUCTURAL)), (amplified,),
+                source=capture_source,
+                geometry=PCRGeometry.unavailable(
+                    x.state, reason="The Methods pair the name Library Quant Primer Mix with E7603. "
+                                    "The NEB specification identifies E7603 as the single i501 "
+                                    "primer. The study stock and occupied sites remain unresolved."))
+        g.declare_reviewed_scope((target_mix.id, unresolved_primers.id, 'target_pcr_mix_inventory',
+                                  'target_pcr_primer_inventory', 'target_pcr'), capture_source)
+        x = amplified
     if not targeted:
         qc_stock = g.product('sized_library_stock', 'Amplified library stock available for sequencing',
                              K.LIBRARY, state=x.state)

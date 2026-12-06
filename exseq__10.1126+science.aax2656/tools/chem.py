@@ -325,19 +325,27 @@ def protocol_graph():
          ins=(b.cond('xt_neutralization_supply', 'Nextera XT Neutralize Tagment Buffer'),),
          product='Quenched tagmentation mixture; fragment ends remain unassembled',
          state=tagged)
+    indexed_view = Scene.duplex(
+        [Segment('Unassigned amplified library arm', 'N' * 8, placeholder=True),
+         *tagged.strands['top'].segs,
+         Segment('Unassigned opposite library arm', 'N' * 8, placeholder=True)],
+        label='INFERRED — representative indexed ex-situ library duplex')
+    indexed_view.note('top', 'The tagged fragment window is retained. The library arms '
+                      'and insert widths are schematic; native PCR boundaries remain open.')
     b.op('ex_situ_library', 'Index-amplify the tagged ex-situ fragments',
          kind=S.PCR,
          ins=(b.stock('index_forward', 'Forward functional primer class from Nextera XT Index Kit', K.OLIGO),
               b.stock('index_reverse', 'Reverse functional primer class from the same kit', K.OLIGO)),
          geometry=PCRGeometry.unavailable(
              tagged, reason='The source names the index kit; primer sites and selected index members are unresolved.'),
-         product='Indexed ex-situ sequencing library; complete molecular species unresolved')
+         product='Indexed ex-situ sequencing library; complete molecular species unresolved',
+         state=indexed_view)
     cleanup_source = ('Illumina Nextera XT 15031942 v03, Clean Up Libraries pp. 9–10; '
                       'study-specific cleanup settings remain unassigned')
     final_beads = g.input('xt_cleanup_beads', 'AMPure XP in the period Nextera XT guide',
                           K.SELECTION, inferred=True, source=cleanup_source)
     purified = g.product('xt_purified', 'Library recovered after guide-qualified post-PCR cleanup',
-                         K.MOLECULAR, inferred=True, source=cleanup_source)
+                          K.MOLECULAR, state=b.x.state, inferred=True, source=cleanup_source)
     waste = g.product('xt_cleanup_waste', 'Excluded bead cleanup fractions', K.WASTE)
     g.react('xt_cleanup', 'INFERRED — recover the indexed library by bead cleanup',
             S.CLEANUP, ((b.x, R.TEMPLATE), (final_beads, R.SELECTION)),

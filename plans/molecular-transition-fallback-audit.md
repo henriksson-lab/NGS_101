@@ -5422,3 +5422,9 @@ Check whether the source changes enzyme, template allocation or cleanup
 between amplifications. Carry the recovered preparation into the next
 reaction and qualify representative library drawings where the original
 primer orders and native contacts remain open.
+
+### Checkpoint 9720 trace PCR stocks through independently processed fractions
+
+Give each separately amplified fraction its own reagent allocation. Derive
+representative PCR products from the retained template and record unresolved
+stock identity where the publication and manufacturer assign different names.

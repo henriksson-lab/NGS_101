@@ -351,16 +351,18 @@ def protocol_graph():
     p7_first = graph.input("p7_first", "One Table S1 P7-01, P7-02 or P7-03 primer", MaterialKind.OLIGO,
                            state=p7_index)
     vent = graph.input("vent_exo", "Vent exo− polymerase", MaterialKind.CATALYST)
-    indexing_buffer_source = 'GSE112212 family SOFT, GSM3061026 extraction protocol'
+    indexing_buffer_source = SOURCE + ", pp. S6–S7, yeast genomic DNA indexing"
     indexing_buffer = graph.input("indexing_buffer", "1× ThermoPol buffer",
                                   MaterialKind.CONDITION, source=indexing_buffer_source)
-    graph.declare_reviewed_scope((indexing_buffer.id,), indexing_buffer_source)
+    index_program = graph.input("index_pcr_program", "Source five-cycle Vent indexing program",
+                                MaterialKind.CONDITION, source=indexing_buffer_source)
+    graph.declare_reviewed_scope((indexing_buffer.id, index_program.id), indexing_buffer_source)
     raw = graph.product("indexed_pcr", "Index PCR product before SPRIselect", MaterialKind.MOLECULAR,
                         state=indexed, inferred=True)
     graph.react("index_pcr", "INFERRED — index the released single strand in five cycles", StepKind.PCR,
                 ((template, InputRole.TEMPLATE), (p5_first, InputRole.STRUCTURAL),
                  (p7_first, InputRole.STRUCTURAL), (vent, InputRole.CATALYST),
-                 (indexing_buffer, InputRole.CONDITION)), (raw,),
+                 (indexing_buffer, InputRole.CONDITION), (index_program, InputRole.CONDITION)), (raw,),
                 geometry=PCRGeometry.unavailable(template.state, reason="The recovered single strand has one reconstructed "
                     "P5-uni contact. The reciprocal P7 contact requires the Vent copy."))
     graph.annotate(DetailView(template.id, "INFERRED — P5-uni on the released strand",

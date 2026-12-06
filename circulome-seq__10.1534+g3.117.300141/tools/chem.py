@@ -48,10 +48,6 @@ def uncertain_ligation():return AdapterLigationGeometry('unavailable','unavailab
 
 
 
-def unknown_pcr(g,key,x,label,reagent):
-    f=g.input(key+'_f','Sourceforwardindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);r=g.input(key+'_r','Sourcereverseindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);cat=g.input(key+'_enzyme',reagent,K.CATALYST);y=g.product(key+'_product','SourcePCRcopiesplusoriginaltemplates/unextendedprimersandreactionremnants; exactbackbonesunassembled',K.MOLECULAR)
-    g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(scene('Sourcefulladapter/primer/endgeometryunassembled'),reason='KnownPCRoperationdoesnotestablishcompletefirstcopyorfinalstrandgeometry.'));return y
-
 SOURCE='PublishedPMC5633380 Methods90–106/Fig1; originalPPTXSupplementFigureS1/S2slidecaptions; DOI10.1534/g3.117.300141. AnalyticalnativeeccDNA, noRCA.'
 def selected_single_insertion_filled_insert(circle,cut):
     # Caller-selectedsingle-eventclassafterpolymerasegapfill, notanassayprediction.
@@ -95,11 +91,12 @@ def graph_for_enrichment(enrichment='exo',attenuated=True):
     g.declare_reviewed_scope(('nextera', 'tagment_parts', 'tagment_conditions', 'tagment'),
                              'Published low-input Nextera preparation and Figure 1B, PMC5633380')
     supplies=g.input('pcr_supplies','AggregateactualsourceXT-PCRpreparation supplies; originalkit/polymer/primer/dosesunreviewed, stockcount/packagingunassigned',K.MOLECULAR)
-    pol=g.product('pcr_polymerase','ActualsourcePCRpolymerasefunction, identityunreviewed',K.CATALYST);nt=g.product('pcr_nt','ActualsourcePCRnucleotides; dose/identityconventionunassembled',K.MOLECULAR);f=g.product('pcr_f','ActualsourceforwardPCRprimerclass, wholebodyunreviewed',K.OLIGO);r=g.product('pcr_r','ActualsourcereversePCRprimerclass, wholebodyunreviewed',K.OLIGO);buf=g.product('pcr_conditions','ActualsourcePCRconditions, originalrunprogramunreviewed',K.CONDITION)
+    pol=g.product('pcr_polymerase','ActualsourcePCRpolymerasefunction, identityunreviewed',K.CATALYST);nt=g.product('pcr_nt','ActualsourcePCRnucleotides; dose/identityconventionunassembled',K.MOLECULAR);f=g.product('pcr_f','ActualsourceforwardPCRprimerclass, wholebodyunreviewed',K.OLIGO);r=g.product('pcr_r','ActualsourcereversePCRprimerclass, wholebodyunreviewed',K.OLIGO);buf=g.product('pcr_conditions','Buffer contribution of the PCR preparation; formulation unassigned',K.CONDITION)
     g.react('pcr_parts','ActualonePCRpreparationfunctionalcomponents, notnewextra stocks',S.GENERIC,((supplies,R.TEMPLATE),),(pol,nt,f,r,buf),changes_molecule=False)
     filled=g.product('gapfill_product','DNAcontext aftersourcefirstPCRcyclegapfill; same-tube catalyst/unusedprimers/NTfunctions representedseparately; wholebackboneunassembled',K.MOLECULAR,state=filled_xt_reference())
     retained_pol=g.product('retained_pcr_polymerase','SamePCRenzyme carriedfromgapfillcycle, notfreshaddition',K.CATALYST);retained_nt=g.product('retained_pcr_nt','SamePCRunincorporatednucleotidefunctions, amountunassembled',K.MOLECULAR);retained_f=g.product('retained_pcr_f','Sameactualforwardprimer component',K.OLIGO);retained_r=g.product('retained_pcr_r','Sameactualreverseprimercomponent',K.OLIGO)
-    g.react('gapfill','SourcefirstPCRcycle fillsTn5gaps; conditional9bpduplicationclass',S.EXTENSION,((y,R.TEMPLATE),(pol,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION)),(filled,retained_pol,retained_nt,retained_f,retained_r))
+    retained_buffer = g.product('retained_pcr_buffer', 'Same reaction buffer carried into cycling', K.CONDITION)
+    g.react('gapfill','SourcefirstPCRcycle fillsTn5gaps; conditional9bpduplicationclass',S.EXTENSION,((y,R.TEMPLATE),(pol,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(buf,R.CONDITION)),(filled,retained_pol,retained_nt,retained_f,retained_r,retained_buffer))
     gel_source = 'Published Methods, Library preparation and low-input Nextera protocol, PMC5633380 line 106.'
     trial_products = g.input('cycle_trial_products', 'PCR products at varied cycle counts; allocation of trials unassigned',
                              K.MOLECULAR, source=gel_source)
@@ -113,7 +110,8 @@ def graph_for_enrichment(enrichment='exo',attenuated=True):
     amplified=g.product('library_pcr_product','SourceamplifiedDNA plusoriginaltemplates/reagents; nativecircle/gappedintermediate/linearcopiedlibrary aredistinct',K.MOLECULAR,state=indexed_xt_reference(filled.state),inferred=True)
     g.react('library_pcr', 'Continue the same PCR program at the gel-informed cycle count', S.PCR,
             ((filled,R.TEMPLATE),(retained_f,R.STRUCTURAL),(retained_r,R.STRUCTURAL),
-             (retained_pol,R.CATALYST),(retained_nt,R.STRUCTURAL),(cycle_choice,R.CONDITION)),
+             (retained_pol,R.CATALYST),(retained_nt,R.STRUCTURAL),
+             (retained_buffer,R.CONDITION),(cycle_choice,R.CONDITION)),
             (amplified,), geometry=PCRGeometry.unavailable(
                 filled.state, reason='PCR continues on the selected native gap-filled fraction with primer components carried '
                 'from the preceding step. The XT-compatible reference supports possible footprints; '

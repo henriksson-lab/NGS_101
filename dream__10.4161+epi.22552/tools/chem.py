@@ -112,17 +112,13 @@ def protocol_graph():
                 (*slices.values(), remainder), source=SOURCE)
     extraction = graph.input("gel_dna_extraction", "DNA extraction from excised agarose",
                              MaterialKind.CONDITION, source=SOURCE)
-    forward = graph.input("paired_pcr_forward", "Reported Illumina paired-end PCR forward primer",
-                          MaterialKind.OLIGO, source=SOURCE)
-    reverse = graph.input("paired_pcr_reverse", "Reported Illumina paired-end PCR reverse primer",
-                          MaterialKind.OLIGO, source=SOURCE)
-    polymerase = graph.input("iproof", "iProof high-fidelity DNA polymerase",
-                             MaterialKind.CATALYST, source=SOURCE)
+    cycling = graph.input("paired_pcr_cycles", "18 amplification cycles",
+                          MaterialKind.CONDITION, source=SOURCE)
     beads = graph.input("ampure_library", "AMPure cleanup beads", MaterialKind.SELECTION,
                         source=SOURCE)
     instrument = graph.input("sequencer", "Illumina Genome Analyzer II or HiSeq 2000",
                              MaterialKind.CONDITION, source=SOURCE)
-    graph.declare_reviewed_scope((instrument.id,), SOURCE)
+    graph.declare_reviewed_scope((instrument.id, cycling.id), SOURCE)
     for prefix, gel_slice in slices.items():
         fraction = graph.product(prefix + "_gel_eluate", "DNA recovered from this agarose slice",
                                  MaterialKind.MOLECULAR, state=gel_slice.state)
@@ -133,6 +129,13 @@ def protocol_graph():
                     ((gel_slice, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)),
                     (fraction, extracted_waste), changes_molecule=False, source=SOURCE)
         graph.discard(extracted_waste, "Excluded during extraction from the excised slice.")
+        forward = graph.input(prefix + "_paired_pcr_forward", "Illumina paired-end forward primer for this slice",
+                              MaterialKind.OLIGO, source=SOURCE)
+        reverse = graph.input(prefix + "_paired_pcr_reverse", "Illumina paired-end reverse primer for this slice",
+                              MaterialKind.OLIGO, source=SOURCE)
+        polymerase = graph.input(prefix + "_iproof", "iProof polymerase for this slice",
+                                 MaterialKind.CATALYST, source=SOURCE)
+        graph.declare_reviewed_scope((forward.id, reverse.id, polymerase.id), SOURCE)
         copy = end_classes(after_xmai=True, filled=True)
         for cut in (SMAI, XMAI):
             copy.note(cut.enzyme.name, "Restriction-derived interval used for classification. "
@@ -142,7 +145,8 @@ def protocol_graph():
         graph.react(prefix + "_pcr", "Amplify this gel eluate independently for 18 cycles",
                     StepKind.PCR,
                     ((fraction, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                     (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                     (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                     (cycling, InputRole.CONDITION)),
                     (amplified,), source=SOURCE,
                     geometry=PCRGeometry.unavailable(
                         fraction.state, reason="The source amplifies each selected agarose eluate with paired-end PCR "
@@ -179,8 +183,7 @@ def protocol_graph():
         ("gdna", "smai", "smai_digest", "xmai", "xmai_digest", "column", "purify",
          "klenow", "nucleotides", "fill_and_tail", "paired_adapter", "ligase", "ligate",
          "size_selection_gel", "select_gel_slices", "gel_dna_extraction",
-         "short_extract", "long_extract", "paired_pcr_forward", "paired_pcr_reverse",
-         "iproof", "short_pcr", "long_pcr", "ampure_library", "short_library_cleanup",
+         "short_extract", "long_extract", "short_pcr", "long_pcr", "ampure_library", "short_library_cleanup",
          "long_library_cleanup", "short_library", "long_library"), SOURCE)
     graph.add_source_item(SourceItem(
         "library", "Adapter, ligation and PCR geometry after the dA-tailed intermediate",

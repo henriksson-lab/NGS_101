@@ -213,8 +213,11 @@ def protocol_graph():
         ps=[]
         for end in ('1','2'):
             sc=indexed_primer_scene(end);ps.append(b.stock(k+'_ad'+end,'Actual2ul10uMv2Ad'+end+'.x source-defined family; selected8ntmember unassigned',K.OLIGO,R.STRUCTURAL,state=sc))
+        program = b.cond(k+'_pcr_program',
+                         'Source PCR program: 72 °C for 5 min, then 98 °C for 30 s; '
+                         '10 cycles at 98/63 °C, then 72 °C for 1 min')
         b.op(k+'_pcr','INFERRED — representative product of the v2 Ad1/Ad2 library PCR',
-             S.PCR,q5+tuple(ps), state=indexed_library_scene(),
+             S.PCR,q5+tuple(ps)+(program,), state=indexed_library_scene(),
              geometry=PCRGeometry.unavailable(
                  b.x.state, reason='The actual PCR receives an extracted tagmented DNA aliquot. '
                                    'The A/B filled duplex in the comparison is conditional.'))
@@ -322,7 +325,7 @@ def declare_page_scope(g):
         'pci_condition','pci','chloroform_condition','chloroform','precip_supply',
         'precipitate','pellet_condition','pellet','pellet_rinse_condition','pellet_rinse','resuspension_stock',
         'resuspension_parts','rnase','pcr_template','q5_stock','q5_parts',
-        'ad1','ad2','pcr','pcr_clean_condition','pcr_clean','qc','pool_select',
+        'ad1','ad2','pcr_program','pcr','pcr_clean_condition','pcr_clean','qc','pool_select',
     )
     for sample in (1,2,3,4,5):
         g.declare_reviewed_scope(tuple(f't{sample}_{target}'for target in sample_targets),

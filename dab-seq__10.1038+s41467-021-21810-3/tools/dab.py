@@ -149,8 +149,6 @@ def protocol_graph():
     p5=g.input('p5','ActualsourcecustomP5primer family; sample memberunassigned',K.OLIGO,state=Construct((Segment('P5',il.P5),Segment('unassignedsourcei5member','N'*8,placeholder=True,feature=feature('dab.sample.i5','sample_index','unknown')),Segment('customP5arm',P5_ARM))))
     dp7=g.input('dna_p7','SourceNexteraP7N7XXprimer family; exact selectedmember unassigned',K.OLIGO)
     ap7=g.input('antibody_p7','ActualsourceantibodyP7family; samplememberunassigned, terminalPSbonds sourcequalified',K.OLIGO,state=Construct((Segment('P7',il.P7),Segment('unassignedsourceantibodyi7member','N'*8,placeholder=True,feature=feature('dab.sample.antibody.i7','sample_index','unknown')),Segment('AbP7arm',AB_P7_INDEX1[len(il.P7)+8:],note=AB_P7_INDEX1_WRITTEN))))
-    libenz,libnts,libbuf=_inventory(g,'library_mix','Actual25uL MissionBioLibraryMix allocation per source libraryPCR;50uL totalreaction',(
-        ('enzyme','Polymerase component of actual LibraryMix',K.CATALYST),('nt','Nucleotide component of same LibraryMix',K.MOLECULAR),('buffer','Buffer component of same LibraryMix',K.CONDITION)))
     library_program=g.input('library_program','Source95C3min;10DNAor20Abcycles98C20s/62C20s/72C45s;72C2min;4Chold',K.CONDITION)
     phix=g.input('phix','ActualsourcePhiXcontrolDNA, source20percent sequencing spike-in; fraction convention/allocations unassigned',K.LIBRARY)
     dna_plan=SequencingPlan(acquired_roles=('Read 1','Read 2','Index 1 (i7)','Index 2 (i5)'),read_lengths={'Read 1':150,'Read 2':150},
@@ -226,6 +224,12 @@ def protocol_graph():
             remainder=g.product(key+'_template_remainder','UntransferredDNAeluate; amount/volumeunassigned' if assay=='dna' else 'Untransferred15uL beadbound antibody stock',K.MOLECULAR)
             g.react(key+'_select_template','Select actualsource libraryPCRtemplate contribution',S.SPLIT,((stock,R.TEMPLATE),),(template,remainder),changes_molecule=False)
             g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'DNA4ng in15uL does not mean15uLof30uLeluate. Antibody explicitly uses15uLof30uLbeadsuspension; retainedstockfateunassigned.'))
+            libenz, libnts, libbuf = _inventory(
+                g, key + '_library_mix', '25 µL Mission Bio Library Mix for this reaction', (
+                    ('enzyme', 'Polymerase contribution in this Library Mix', K.CATALYST),
+                    ('nt', 'Nucleotide contribution in this Library Mix', K.MOLECULAR),
+                    ('buffer', 'Buffer contribution in this Library Mix', K.CONDITION),
+                ))
             product=g.product(key+'_pcr_product','Indexed '+assay+'PCRproduct for source recoverypair '+pair,K.MOLECULAR)
             geometry_limit = 'Whole intermediate, opposing primer positions and selected index assignments remain unassembled.'
             if assay == 'antibody':
@@ -278,10 +282,10 @@ def protocol_graph():
         'blocking_dextran','blocking_dna','staining_wash_conditions','joint_program','library_program','cells','antibody_conjugates','blocking_supply','stain','staining_washes_reagent','staining_washes',
         'lysis_supply','lysis_supply_components','lysis_oil','encapsulate_lysis','lysis','heat','heat_inactivate',
         'barcoded_beads','reverse_panel','polymerase','polymerase_components','barcoding_oil','encapsulate_barcoding','distribute_tubes','uv',
-        'capture_probe','streptavidin','capture_condition','denature','p5','dna_p7','antibody_p7','library_mix','library_mix_components','phix',
+        'capture_probe','streptavidin','capture_condition','denature','p5','dna_p7','antibody_p7','phix',
     )+tuple(key+suffix for key in ('p1a','p1b','p2a','p2b','p3a','p3b','p4a','p4b') for suffix in ('_photorelease','_joint_pcr'))
      +tuple(pair+suffix for pair in ('p1','p2','p3','p4') for suffix in ('_pool','_recover_reagent','_treat_emulsion','_recovery_water','_recover','_size_beads','_size_split','_dna_wash_reagent','_dna_wash','_add_probe','_denature','_hybridize','_capture','_capture_wash','_wash_capture'))
-     +tuple(pair+'_'+assay+suffix for pair in ('p1','p2','p3','p4') for assay in ('dna','antibody') for suffix in ('_select_template','_template_remainder','_library_pcr','_final_cleanup_reagent','_final_cleanup','_select_qc','_size_qc','_quantity_qc','_select_contribution','_library_remainder','_control_mix','_select_loading','_loading_remainder','_loading')),SOURCE)
+     +tuple(pair+'_'+assay+suffix for pair in ('p1','p2','p3','p4') for assay in ('dna','antibody') for suffix in ('_select_template','_template_remainder','_library_mix','_library_mix_components','_library_pcr','_final_cleanup_reagent','_final_cleanup','_select_qc','_size_qc','_quantity_qc','_select_contribution','_library_remainder','_control_mix','_select_loading','_loading_remainder','_loading')),SOURCE)
     return g.require_publishable()
 
 def render_page():
@@ -367,5 +371,11 @@ def selftest():
       tuple(g.steps[f'p{i}_dna_select_template'].inputs[0].material for i in range(1, 5)),
       tuple(f'p{i}_measured_dna_stock' for i in range(1, 5)))
     c('source patient assay runplans stay separate',len({id(p)for p in g.sequencing.values()}),2)
-    c('whole named LibraryMix supplies only one componentfactory input',[p.material for p in g.steps['library_mix_components'].inputs],['library_mix'])
+    c('Each library PCR consumes the catalyst from its own Library Mix',
+      tuple(next(port.material for port in g.steps[key + '_library_pcr'].inputs
+                 if port.role is R.CATALYST)
+            for key in ('p1_dna', 'p1_antibody', 'p2_dna', 'p2_antibody',
+                        'p3_dna', 'p3_antibody', 'p4_dna', 'p4_antibody')),
+      tuple(f'p{i}_{assay}_library_mix_enzyme' for i in range(1, 5)
+            for assay in ('dna', 'antibody')))
     c.report(exit_on_fail=True)

@@ -178,13 +178,22 @@ def protocol_graph():
                 source=KAPA_SOURCE)
         g.declare_reviewed_scope((mix.id, components_id), KAPA_SOURCE)
         retained = b.x
+        retained_insert = next(part for part in retained.state.strands['product strand'].segs
+                               if part.name == 'symbolic paired yeast fragment')
+        amplified_view = Scene.duplex(
+            [Segment('uncertain left library arm', 'X' * 8, placeholder=True),
+             retained_insert,
+             Segment('uncertain right library arm', 'X' * 8, placeholder=True)],
+            label='INFERRED — representative amplified library')
+        amplified_view.note('top', 'The represented paired insert is carried from the cleaned '
+                                   'library. Primer occupancy and arm lengths remain unassigned.')
         b.op(name+'_library_pcr','Amplify the cleaned adapter-ligated library', S.PCR,
              (b.stock(name+'_p5','Library forward primer; ordered sequence unassigned',K.OLIGO,R.STRUCTURAL),
               b.stock(name+'_p7','Library reverse primer; ordered sequence unassigned',K.OLIGO,R.STRUCTURAL),
               (polymerase, R.CATALYST), (nts, R.STRUCTURAL), (buffer, R.CONDITION)),
              geometry=PCRGeometry.unavailable(retained.state,reason='The cleaned regional attachment is known conditionally, '
                  'while the complete paired template and study-specific primer landings remain unassigned.'),
-             product='Amplified library for this branch',source=KAPA_SOURCE)
+             product='Amplified library for this branch',state=amplified_view,source=KAPA_SOURCE)
         # The study names TruSeq adapters without resolving the exact flavor.
         # Test one family contact separately from the native PCR relation.
         _, *retained_parts = retained.state.strands['product strand'].segs
@@ -202,7 +211,7 @@ def protocol_graph():
                               contact.statement + ' The example preserves the local bonds and paired '
                               'fragment carried through the post-ligation bead cleanup.',
                               contact.rows()))
-        library = g.product(name + '_library', name + ' sequencing library', K.LIBRARY)
+        library = g.product(name + '_library', name + ' sequencing library', K.LIBRARY, state=b.x.state)
         g.react(name + '_load', 'Load the HiSeq 2500 library', S.GENERIC,
                 ((b.x, R.TEMPLATE),), (library,), changes_molecule=False)
         g.sequence(library, SequencingPlan(

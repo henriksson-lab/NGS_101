@@ -323,8 +323,16 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("library_primer_components", "Identify two inferred primer roles in the supplied preparation",
                 StepKind.GENERIC, ((library_primers, InputRole.TEMPLATE),),
                 (library_forward, library_reverse), changes_molecule=False, source=inferred_source)
-    library_pol = graph.input("library_polymerase", "PfuUltra II Hotstart PCR Master Mix for library PCR",
-                              MaterialKind.CATALYST, source=source)
+    library_mix = graph.input("library_master_mix", "PfuUltra II Hotstart PCR Master Mix for library PCR",
+                              MaterialKind.MOLECULAR, source=source)
+    library_pol = graph.product("library_polymerase", "Polymerase in the supplied master mix",
+                                MaterialKind.CATALYST)
+    other_components = graph.product("library_mix_components", "Other components of the same master mix",
+                                     MaterialKind.MOLECULAR)
+    graph.react("library_mix_inventory", "Identify co-present library PCR mix contributions",
+                StepKind.GENERIC, ((library_mix, InputRole.TEMPLATE),),
+                (library_pol, other_components), changes_molecule=False, source=source)
+    graph.declare_reviewed_scope(("library_master_mix", "library_mix_inventory"), source)
     final = inferred_final_library()
     library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final,
                             inferred=True, source=inferred_source)
@@ -332,7 +340,8 @@ def protocol_graph() -> ProtocolGraph:
                              MaterialKind.MOLECULAR, state=final, inferred=True, source=inferred_source)
     graph.react("library_pcr", "PCR-complete the Illumina library: 14 cycles", StepKind.PCR,
                 ((cleaned_paci, InputRole.TEMPLATE), (library_forward, InputRole.STRUCTURAL),
-                 (library_reverse, InputRole.STRUCTURAL), (library_pol, InputRole.CATALYST)), (post_pcr,),
+                 (library_reverse, InputRole.STRUCTURAL), (library_pol, InputRole.CATALYST),
+                 (other_components, InputRole.STRUCTURAL)), (post_pcr,),
                 geometry=PCRGeometry.unavailable(
                     cleaned_paci.state,
                     reason="PCR receives the retained eluate after repeat PacI and bead cleanup. "

@@ -119,7 +119,6 @@ def protocol_graph():
                           'Genomic endpoints and molecule-specific closure remain open.',
             )
         if kind==S.LIGATION:kw['geometry']=adapter_end_geometry(x.state)
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state,reason='PCR consumes the selected 300–1000 bp USER-treated library eluate. The printed adapter flanks below are local evidence from that precursor. The Methods identify the i5/i7 primer classes, but the oligo set and occupied sites remain open.')
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
@@ -198,8 +197,29 @@ def protocol_graph():
             ((x, R.TEMPLATE), (size_beads, R.SELECTION)), (selected, excluded),
             changes_molecule=False)
     g.discard(excluded, 'Outside the selected fraction. Bead/supernatant transfer details and selection efficiency remain open.')
-    x = selected
-    op('pcr','12cycles98C10s/65C75s;98C30s initial/65C5min final; stated50ul but listed55ul',S.PCR,'SourceQ5MasterMix25ul','Source amplified library mixture',('Sourcei5primer2.5ul, exact historical identity unassembled','Sourcei7primer2.5ul, exact historical identity unassembled'),state=indexed_region())
+    pcr_source = 'Published PMC8324051, Library amplification and sequencing, line 169'
+    mix = g.input('pcr_stock', '25 µl of NEBNext Ultra II Q5 Master Mix (2×)',
+                  K.MOLECULAR, source=pcr_source)
+    polymerase = g.product('pcr_enzyme', 'Polymerase from the supplied Q5 mix', K.CATALYST)
+    components = g.product('pcr_components', 'Other components of the same Q5 mix', K.MOLECULAR)
+    g.react('pcr_mix_inventory', 'Identify co-present Q5 master mix contributions',
+            S.GENERIC, ((mix, R.TEMPLATE),), (polymerase, components),
+            changes_molecule=False, source=pcr_source)
+    forward = g.input('pcr_oligo_0', '2.5 µl NEBNext i5 primer; native order unresolved',
+                      K.OLIGO, source=pcr_source)
+    reverse = g.input('pcr_oligo_1', '2.5 µl NEBNext i7 primer; native order unresolved',
+                      K.OLIGO, source=pcr_source)
+    program = g.input('pcr_program', 'Source 12-cycle PCR program and final extension',
+                      K.CONDITION, source=pcr_source)
+    x = g.product('pcr_product', 'Source amplified library mixture',
+                  K.MOLECULAR, state=indexed_region())
+    g.react('pcr', 'Amplify the selected USER-treated library with i5 and i7 primers',
+            S.PCR, ((selected, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                    (polymerase, R.CATALYST), (components, R.STRUCTURAL), (program, R.CONDITION)),
+            (x,), geometry=PCRGeometry.unavailable(
+                selected.state, reason='The i5/i7 primer classes are reported. The exact oligo set '
+                                       'and occupied sites on the selected eluate remain open.'),
+            source=pcr_source)
     clean('pcr_clean','1xAMPure50ul/elute20ul')
     qc('qubit','SourceQubit3QC')
     qc('bioanalyzer','SourceBioanalyzerQC')
@@ -223,7 +243,7 @@ def protocol_graph():
         's1_stock', 's1', 'quench_stock', 'quench', 's1_clean_condition', 's1_clean',
         'atail_stock', 'atail', 'adapter_stock', 'adapter_oligo_0', 'adapter',
         'user_stock', 'user', 'adapter_clean_condition', 'adapter_clean', 'size_condition', 'size',
-        'pcr_stock', 'pcr_oligo_0', 'pcr_oligo_1', 'pcr',
+        'pcr_stock', 'pcr_mix_inventory', 'pcr_oligo_0', 'pcr_oligo_1', 'pcr_program', 'pcr',
         'pcr_clean_condition', 'pcr_clean', 'qubit', 'bioanalyzer', 'kapa', 'loading', 'library',
     ), AUTHORITY)
     g.annotate(SourceDiscrepancy(

@@ -184,8 +184,16 @@ def add_clicktag_recovery(graph, supernatant, authority):
                               reference.statement, state=reference.rows()))
     geometry = PCRGeometry.unavailable(
         retained.state, reason='The actual retained precursor and occupied tag-PCR sites remain unresolved.')
+    selected_tag = next(part for part in retained.state.segments if part.feature is not None)
+    daughter = Scene.duplex(
+        [Segment('unassigned Chromium-side region', 'X' * 8, placeholder=True),
+         selected_tag,
+         Segment('unassigned indexed library arm', 'X' * 8, placeholder=True)],
+        label='INFERRED — PCR daughter for the selected BC41 reference')
+    daughter.note('top', 'The tag interval follows the retained reference. The native '
+                         'primer boundaries and selected library index remain open.')
     products = graph.product('amplified_clicktag', 'ClickTag amplification reaction',
-                             K.MOLECULAR)
+                             K.MOLECULAR, state=daughter, inferred=True)
     graph.react('tag_pcr', 'Separate amplification of recovered ClickTag products',
                 S.PCR, ((retained, R.TEMPLATE), (forward, R.STRUCTURAL),
                         (reverse, R.STRUCTURAL), (enzyme, R.CATALYST)),

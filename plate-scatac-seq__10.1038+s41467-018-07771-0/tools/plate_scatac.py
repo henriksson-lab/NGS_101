@@ -104,14 +104,16 @@ def protocol_graph():
     assay_mix = graph.input("optimization_polymerase", "NEBNext High-Fidelity 2× PCR Master Mix in the optimization well",
                             MaterialKind.CATALYST, source=assay_source)
     assay_preamplified = graph.product("optimization_preamplified", "Pre-amplified optimization well",
-                                       MaterialKind.MOLECULAR)
+                                       MaterialKind.MOLECULAR, state=reference, inferred=True)
     graph.react("optimization_preamplify", "Gap-fill for 5 min, then pre-amplify the optimization well for 8 cycles",
                 StepKind.PCR, ((assay_template, InputRole.TEMPLATE), (assay_forward, InputRole.STRUCTURAL),
                                (assay_reverse, InputRole.STRUCTURAL), (assay_mix, InputRole.CATALYST)),
                 (assay_preamplified,), source=assay_source,
                 geometry=PCRGeometry.unavailable(reference, reason="Selected optimization well identity and occupied sites are open."))
-    assay_aliquot = graph.product("optimization_aliquot", "19 µL transferred to the qPCR plate", MaterialKind.MOLECULAR)
-    assay_rest = graph.product("optimization_remainder", "Other optimization reaction material", MaterialKind.MOLECULAR)
+    assay_aliquot = graph.product("optimization_aliquot", "19 µL transferred to the qPCR plate",
+                                  MaterialKind.MOLECULAR, state=assay_preamplified.state, inferred=True)
+    assay_rest = graph.product("optimization_remainder", "Other optimization reaction material",
+                               MaterialKind.MOLECULAR, state=assay_preamplified.state, inferred=True)
     graph.react("allocate_optimization", "Allocate the pre-amplified aliquot to the qPCR plate",
                 StepKind.SPLIT, ((assay_preamplified, InputRole.TEMPLATE),), (assay_aliquot, assay_rest),
                 changes_molecule=False, source=assay_source)
@@ -125,7 +127,7 @@ def protocol_graph():
                 StepKind.PCR, ((assay_aliquot, InputRole.TEMPLATE), (assay_forward, InputRole.STRUCTURAL),
                                (assay_reverse, InputRole.STRUCTURAL), (assay_mix, InputRole.CATALYST),
                                (dye, InputRole.STRUCTURAL)), (assay_result, production_cycles),
-                geometry=PCRGeometry.unavailable(reference, reason="The assay continues the optimization well reaction; exact contacts are open."),
+                geometry=PCRGeometry.unavailable(assay_aliquot.state, reason="The assay continues the optimization well reaction; its paired interval is a reference. Exact contacts are open."),
                 source=assay_source)
     graph.mark_terminal(Terminal(assay_result.id, Disposition.QC, "Separate analytical well material."))
     graph.declare_reviewed_scope(("optimization_well", "optimization_forward", "optimization_reverse",

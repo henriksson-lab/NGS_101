@@ -200,13 +200,24 @@ def protocol_graph():
                       ((rtprimer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), cdna)
         forward = g.input(f"{p}_forward", "v1.5 forward PCR primer", MaterialKind.OLIGO,
                           state=Construct([Segment("forward PCR primer", V15_FORWARD)]))
-        polymerase = g.input(f"{p}_pcr_enzyme", "Phusion DNA polymerase (v1.5 kit guide)",
-                             MaterialKind.CATALYST)
+        pcr_source = "Strand-specific library preparation reference, PMC5762119 steps 55–57"
+        mix = g.input(f"{p}_pcr_mix", "Phusion Mix 2× in the delegated PCR reference",
+                      MaterialKind.MOLECULAR, source=pcr_source, inferred=True)
+        polymerase = g.product(f"{p}_pcr_enzyme", "Polymerase in the same Phusion Mix",
+                               MaterialKind.CATALYST, inferred=True)
+        components = g.product(f"{p}_pcr_mix_components", "Other Phusion Mix components",
+                               MaterialKind.MOLECULAR, inferred=True)
+        inventory = f"{p}_pcr_mix_inventory"
+        g.react(inventory, "INFERRED — identify the reference Phusion Mix contributions",
+                StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (polymerase, components),
+                changes_molecule=False, source=pcr_source)
+        g.declare_reviewed_scope((mix.id, inventory), pcr_source)
         raw = g.product(f"{p}_raw_library", f"{branch.label}: strand-specific library before DSN",
                         MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)
         g.react(f"{p}_libprep_step", "INFERRED v1.5 amplification — copy and amplify the cDNA",
                 StepKind.PCR, ((copied, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                               (rtprimer, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                               (rtprimer, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                               (components, InputRole.STRUCTURAL)),
                 (raw,), geometry=PCRGeometry.unavailable(
                     copied.state, reason="Reverse transcription yields a first-strand cDNA. "
                     "The opposed v1.5 primer contacts are a reference for the duplex after the first copy."))
