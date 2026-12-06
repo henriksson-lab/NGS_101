@@ -435,7 +435,9 @@ def protocol_graph():
     g.declare_reviewed_scope(('genome_analyzer', 'submit_library', 'submitted_library'),
                              acquisition_source)
     g.sequence(submitted, SequencingPlan(
-        library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE,
+        library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE +
+        ' The published Supplementary Methods describe mapping to a reduced representation '
+        'reference derived from the MspI fragment size window.',
         read_lengths={'Read 1': 36}, acquired_roles=('Read 1',),
         read_uses={'Read 1': 'include'}))
     g.declare_reviewed_scope(('dna','mspi','cut','digest','select_condition','select_dna','select_waste','select','repair','ended','end_processing','end_cleanup_condition','end_cleanup_dna','end_cleanup_waste','end_cleanup','adapter','ligation_kit','ligated','ligate','ligation_cleanup_condition','ligation_cleanup_dna','ligation_cleanup_waste','ligation_cleanup','bisulfite','converted','conversion','forward','reverse','pcr_condition','amplified','pcr','pcr_cleanup_condition','pcr_cleanup_dna','pcr_cleanup_waste','pcr_cleanup','final_condition','final_dna','final_waste','final'), g.authority)

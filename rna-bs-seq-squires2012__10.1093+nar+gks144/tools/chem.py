@@ -180,8 +180,14 @@ def protocol_graph():
                        MaterialKind.CATALYST, source=BEAD_GUIDE, inferred=True)
     dutp = graph.input("bead_dutp", "Guide dUTP bead-linker substrate",
                        MaterialKind.MOLECULAR, source=BEAD_GUIDE, inferred=True)
+    bound_strand = enriched.state.strands["bead template"]
+    modified_bead = Scene()
+    modified_bead.strand("bead template", bound_strand.segs,
+                          label="Reference bead-associated strand after linker addition",
+                          mod5=bound_strand.mod5, mod3="Bead linker (guide dUTP)")
     prepared = graph.product("prepared_beads", "Reference templated beads prepared for deposition",
-                             MaterialKind.LIBRARY, source=BEAD_GUIDE, inferred=True)
+                             MaterialKind.LIBRARY, state=modified_bead,
+                             source=BEAD_GUIDE, inferred=True)
     graph.react("bead_3prime", "INFERRED — modify bead-bound strands at the 3′ end for deposition",
                 StepKind.TAILING, ((enriched, InputRole.TEMPLATE), (td_t, InputRole.CATALYST),
                                    (dutp, InputRole.STRUCTURAL)), (prepared,), source=BEAD_GUIDE)

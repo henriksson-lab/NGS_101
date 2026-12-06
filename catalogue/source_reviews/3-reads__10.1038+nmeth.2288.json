@@ -114,6 +114,20 @@
   "conclusion": "Source-positiveprivateincompleteoperationalmodel;actualmodifications/fractions/copyingremainexplicit,nopublicpromotion.",
   "bounded_checks": [
     {
+      "round": "post-6740",
+      "reviewer": "checkpoint_6740_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native RNA-derived amplified DNA in both selected directions",
+      "locations": "Associated PMC3560312 Methods RNA library line 131 and published Table 1 RT/PCR reagent rows",
+      "findings": "Carry a symbolic amplified DNA duplex through final library identity and submission in both branches. Existing conditional primer references remain separate.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual RT-stock assignment and full PCR primer geometry remain open."
+      ],
+      "verification": "12 checks and built preview."
+    },
+    {
       "round": "post-6600",
       "reviewer": "checkpoint_6600_source_reader",
       "date": "2026-12-06",

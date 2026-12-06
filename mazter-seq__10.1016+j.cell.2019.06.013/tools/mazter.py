@@ -329,17 +329,21 @@ def protocol_graph():
     cleaned = g.product('cleaned_library', 'AMPure XP-purified source library', K.LIBRARY,
                         state=amplified.state, chemical_state=amplified.chemical_state, inferred=True)
     pcr_waste = g.product('pcr_waste', 'Physical AMPure supernatant and washes', K.WASTE)
-    beads = g.input('final_ampure', 'AMPure XP beads', K.SELECTION)
+    finishing_source = 'Garcia-Campos et al., STAR Methods, MAZTER-seq library preparation, p. e4'
+    beads = g.input('final_ampure', 'AMPure XP beads, Agencourt A63881',
+                    K.SELECTION, source=finishing_source)
     g.react('final_cleanup', 'AMPure XP cleanup',
-            S.CLEANUP, ((amplified, R.TEMPLATE), (beads, R.SELECTION)), (cleaned, pcr_waste))
+            S.CLEANUP, ((amplified, R.TEMPLATE), (beads, R.SELECTION)), (cleaned, pcr_waste),
+            source=finishing_source)
     g.discard(pcr_waste, 'Physical cleanup fractions.')
-    qubit = g.product('qubit', 'Qubit concentration-measurement aliquot', K.QC)
-    tape = g.product('tapestation', 'TapeStation size-measurement aliquot', K.QC)
+    qubit = g.product('qubit', 'Qubit concentration-measurement aliquot', K.QC,
+                      state=cleaned.state, inferred=True)
+    tape = g.product('tapestation', 'TapeStation size-measurement aliquot', K.QC,
+                     state=cleaned.state, inferred=True)
     library = g.product('library', 'Library allocation for NextSeq 500', K.LIBRARY,
                         state=cleaned.state, chemical_state=cleaned.chemical_state, inferred=True)
     g.react('allocate_qc', 'Allocate cleaned library for QC and sequencing', S.SPLIT,
             ((cleaned, R.TEMPLATE),), (qubit, tape, library))
-    finishing_source = 'Garcia-Campos et al., STAR Methods, MAZTER-seq library preparation, p. e4'
     qubit_instrument = g.input('qubit_instrument', 'Qubit fluorometer', K.CONDITION,
                                source=finishing_source)
     tape_instrument = g.input('tapestation_instrument', 'Agilent TapeStation', K.CONDITION,

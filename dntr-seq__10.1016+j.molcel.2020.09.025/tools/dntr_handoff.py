@@ -235,16 +235,19 @@ def protocol_graph():
                 (average,), changes_molecule=False, source=QUANT_SOURCE)
     target = graph.input('mrna_normalization_target', 'Nominal target of 150 pg/µL in 15 µL',
                          MaterialKind.CONDITION, source=QUANT_SOURCE)
-    normalized = graph.product('mrna_normalized_cdna', 'Diluted cDNA ready for tagmentation',
-                               MaterialKind.MOLECULAR, state=retained.state, inferred=True)
+    normalized = graph.product('mrna_normalized_cdna', 'Normalized cDNA on the library-input dilution plate',
+                               MaterialKind.MOLECULAR, state=retained.state, inferred=True,
+                               source=QUANT_SOURCE)
     graph.react('mrna_normalize_cdna', 'Use the sampled-well average to prepare the cDNA dilution plate',
                 StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (average, InputRole.CONDITION),
                                    (target, InputRole.CONDITION)), (normalized,),
                 changes_molecule=False, source=QUANT_SOURCE)
     graph.mark_terminal(Terminal(normalized.id, Disposition.UNRESOLVED,
-                                 'The protocol specifies a preparation target. Actual concentrations in individual wells remain unassigned.'))
+                                 'The specified dilution-plate stock is an intermediate. Individual '
+                                 'well concentrations and transfer to the selected library remain unresolved.'))
     graph.declare_reviewed_scope(('mrna_qc_split', dye.id, 'mrna_measure_cdna', peers.id,
-                                  'mrna_estimate_plate', target.id, 'mrna_normalize_cdna'), QUANT_SOURCE)
+                                  'mrna_estimate_plate', target.id, 'mrna_normalize_cdna',
+                                  normalized.id), QUANT_SOURCE)
     graph.mark_terminal(Terminal(quenched.id, Disposition.UNRESOLVED,
                                  'Table S4 orders and indexed nuclear-library assembly remain open.'))
     graph.add_source_item(SourceItem(

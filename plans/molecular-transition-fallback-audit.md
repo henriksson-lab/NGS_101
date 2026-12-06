@@ -3998,3 +3998,13 @@ retained intermediate. Check the rendered primer or end view in the
 reaction it actually informs, and keep conditional reference products
 distinct from occupied study molecules. Reassess the publication
 blocker on the completed page as well as in the graph.
+
+### Checkpoint 6760 source priorities
+
+Prioritize source-supported sequencing inputs that still appear as
+generic mixtures or reconstructed endpoints. Check the original
+workup and the retained substrate before moving a sequence view
+into its consuming reaction. For legacy commercial kits, compare the
+study's named stock and procedural exceptions with the dated guide.
+Record the concrete unresolved reaction or source rather than assigning
+a complete product from a reference sequence alone.

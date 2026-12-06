@@ -4,6 +4,7 @@ The graph follows the selected human-cell assay through the native SPRI split.
 The finishing operations of the 10x v1 RNA branch and native PCR geometry
 remain source-review obligations.
 """
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
@@ -12,12 +13,13 @@ import nextera as nx
 import seqprimers as sp
 from chemdraw import (Construct, Scene, Segment, feature, revcomp, panel,
                       workflow_from_protocol_graph, workflow_panel)
-from protocol_graph import (Disposition, ProtocolGraph, InputRole as R, MaterialKind as K,
+from protocol_graph import (AnnotationSlot, DetailView, Disposition, ProtocolGraph, InputRole as R, MaterialKind as K,
     StepKind as S, SequencingPlan, SourceItem, Terminal)
 from pcr import PCRGeometry
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from page import head, info
+from protocol_views import render_annotations
 
 PAGE_FILE = 'reap.html'
 SOURCE = 'https://doi.org/10.1038/nbt.3973; published MOESM5, Discussion/Figs. 2-3/Tables 6-7'
@@ -55,7 +57,7 @@ def protein_library():
         s('P7 reverse complement', il.P7_RC, 'p7'),
     ], name='INFERRED — REAP protein strand coordinates from published Table 7')
 
-def protein_reporter(*, show_index_primer=False):
+def protein_reporter():
     """Regional short reporter before sample indexing (Supplementary Fig. 3)."""
     core = list(protein_library())[2:-1]
     if P5_INDEX_PRIMER[-20:] != core[0].top[:20]:
@@ -67,14 +69,20 @@ def protein_reporter(*, show_index_primer=False):
     scene = Scene.duplex([*arm, *core[1:],
                           Segment('opposite primer region', 'N' * 8, placeholder=True, note='Schematic width; exact arm length open')],
                          label='INFERRED pre-index protein reporter')
-    if show_index_primer:
-        scene.anneal('indexed P5 primer', [
-            Segment('P5 tail', P5_AS_WRITTEN, 'p5'),
-            list(protein_library())[1],
-            Segment('3′ indexed P5 footprint', P5_INDEX_PRIMER[-20:], 'r1'),
-        ], to='bottom', pair=('3′ indexed P5 footprint', "indexed P5 footprint'"),
-           unpaired=('P5 tail', 'S517 sample index'), label='Table 6 indexed P5 primer')
     return scene
+
+
+def indexed_protein_contact(template):
+    scene = deepcopy(template)
+    scene.anneal('indexed P5 primer', [
+        Segment('P5 tail', P5_AS_WRITTEN, 'p5'),
+        list(protein_library())[1],
+        Segment('3′ indexed P5 footprint', P5_INDEX_PRIMER[-20:], 'r1'),
+    ], to='bottom', pair=('3′ indexed P5 footprint', "indexed P5 footprint'"),
+        unpaired=('P5 tail', 'S517 sample index'), label='Table 6 indexed P5 primer')
+    return scene
+
+
 
 PRIMERS = (
     sp.custom('Read 1','Custom TruSeq Read 2 reverse-complement primer', R1_PRIMER, SOURCE),
@@ -300,7 +308,12 @@ def protocol_graph():
                     source=SOURCE+'; Table 7 arrangement reconstructed; Table 6 P7 orientation still to resolve')
     g.react('protein_pcr','Amplify protein reporters with sample index and flow-cell adapters',S.PCR,
             ((pcr_precursor,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),(polymerase,R.CATALYST)),(amplified,),
-            geometry=PCRGeometry.unavailable(protein_reporter(show_index_primer=True), reason='The terminal 20-base indexed P5 footprint matches the inferred reporter arm. Table 6 prints P7 in reverse-complement orientation. The reviewed Online Methods leave its native use and the division between PCR stages unresolved.'))
+            geometry=PCRGeometry.unavailable(pcr_precursor.state, reason='The terminal 20-base indexed P5 footprint matches the inferred reporter arm. Table 6 prints P7 in reverse-complement orientation. The reviewed Online Methods leave its native use and the division between PCR stages unresolved.'))
+    g.annotate(DetailView(
+        'protein_pcr', 'INFERRED — indexed P5 contact on the recovered reporter',
+        'The Table 6 primer contacts the represented reporter after Exonuclease I cleanup. '
+        'The native P7 orientation and division between amplification stages remain open.',
+        state=indexed_protein_contact(pcr_precursor.state)))
     qc_source = "Peterson et al., published Online Methods, REAP-seq assay, PDF p. 6"
     lib = g.product('protein_library', 'Protein library retained for paired-end sequencing',
                     K.LIBRARY, state=amplified.state)
@@ -358,6 +371,7 @@ def render_page():
         panel(Scene.duplex(list(lib)).rows(),cls='long',caption='INFERRED — protein-library strand reconstruction from Table 7; PCR polarity unresolved.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'rna_adapter_ligated')),
         workflow_panel(workflow_from_protocol_graph(graph, 'protein_library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         sp.section(lib,PRIMERS,read_lengths=LENGTHS,unplaced_reads=(I5,)),
         '</div>'])
 

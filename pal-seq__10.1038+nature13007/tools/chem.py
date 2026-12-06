@@ -382,16 +382,17 @@ def protocol_graph():
                             K.MOLECULAR, state=x.state, inferred=True)
     g.react('transfer_flowcell', 'Move the clustered flow cell from cBot to the Cluster Station',
             S.GENERIC, ((x, R.TEMPLATE),), (transferred,), changes_molecule=False, source=run_source)
-    polymerase = g.input('tail_extension_reagent', 'Klenow polymerase', K.CATALYST)
-    nucleotide_mix = g.input('tail_extension_nucleotides',
-                             'dTTP and biotin-16-dUTP for the mammalian PAL-seq route', K.MOLECULAR)
+    extension_mix = g.input('tail_extension_nucleotides',
+                            'Prepared Klenow extension mix for mammalian PAL-seq',
+                            K.MOLECULAR, source=run_source)
+    polymerase = g.product('tail_extension_reagent', 'Klenow polymerase contribution', K.CATALYST)
     dtp = g.product('tail_extension_dttp', 'dTTP contribution to the flow-in extension mix',
                     K.MOLECULAR)
     biotin_dutp = g.product('tail_extension_biotin_dutp',
                            'Biotin-16-dUTP contribution for the selected mammalian preparation',
                            K.MOLECULAR)
-    g.react('tail_extension_components', 'Identify the two co-present extension nucleotide species',
-            S.GENERIC, ((nucleotide_mix, R.TEMPLATE),), (dtp, biotin_dutp),
+    g.react('tail_extension_components', 'Identify components of the flow-in extension mix',
+            S.GENERIC, ((extension_mix, R.TEMPLATE),), (polymerase, dtp, biotin_dutp),
             changes_molecule=False, source=run_source)
     flow_in = g.input('tail_extension_flow_in',
                       'Fresh aliquots of the same extension formulation replenished every 2 min',
@@ -407,14 +408,15 @@ def protocol_graph():
         ('transfer_flowcell', 'tail_extension_reagent', 'tail_extension_nucleotides',
          'tail_extension_components', 'tail_extension_flow_in', 'tail_extension'),
         'Published PAL-seq Methods and Fig. 1a; compatible legacy Read 1 from Illumina 1000000002694 v01')
+    tail_measurement_source = 'Associated PMC4086860 PAL-seq Methods, lines 463–480'
+    optics = g.input('insert_sbs', 'Genome Analyzer II for sequencing by synthesis',
+                     K.CONDITION, source=tail_measurement_source)
     acquired = g.product('genome_analyzer_flowcell', 'Extended PAL-seq flow cell on the Genome Analyzer II',
                          K.MOLECULAR, state=x.state, inferred=True)
     g.react('transfer_to_sequencer', 'Transfer the tail-extended flow cell for sequencing by synthesis',
-            S.GENERIC, ((x, R.TEMPLATE),), (acquired,), changes_molecule=False, source=run_source)
+            S.GENERIC, ((x, R.TEMPLATE), (optics, R.CONDITION)), (acquired,),
+            changes_molecule=False, source=run_source)
     g.declare_reviewed_scope(('flowcell_loading_conditions', 'load_cbot', 'transfer_to_sequencer'), run_source)
-    tail_measurement_source = 'Associated PMC4086860 PAL-seq Methods, lines 463–480'
-    optics = g.input('insert_sbs', 'Genome Analyzer II sequencing by synthesis',
-                     K.CONDITION, source=tail_measurement_source)
     sbs_polymerase = g.input('insert_sbs_polymerase', 'Sequencing synthesis polymerase; stock identity unassigned',
                              K.CATALYST, source=tail_measurement_source)
     sbs_nucleotides = g.input('insert_sbs_nucleotides', 'Sequencing nucleotides; formulation unassigned',

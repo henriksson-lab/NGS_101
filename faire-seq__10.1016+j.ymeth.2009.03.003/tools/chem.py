@@ -335,8 +335,15 @@ def protocol_graph():
             ((recovered,R.TEMPLATE),(tail,R.CATALYST),(d_atp,R.STRUCTURAL),(tail_buffer,R.CONDITION)),
             (tailed,),source=tail_source)
     adapter_view = adapter_reference()
+    contact = dA_tailed_scene(dA_tail_only(fragment, top_five_prime_phosphate=True,
+                                         bottom_five_prime_phosphate=True),
+                            label='Representative FAIRE duplex at adapter ligation')
+    donor_tip = adapter_view.strands['dT strand'].segs[-1]
+    contact.anneal('reference adapter tip', [donor_tip], to='top',
+                   pair=(donor_tip.name, 'top 3-prime dA'),
+                   label='INFERRED — reference adapter dT paired to substrate dA')
     geometry = AdapterLigationGeometry.known(
-        "cohesive", adapter_view, tailed.state,
+        "cohesive", adapter_view, tailed.state, contact,
         statement=f"The paper assigns #1000521 and a T overhang. The paired adapter sequence "
                   f"is the reference from {OLIGO_SOURCE}.")
     adapter = g.input('adapter', 'Illumina #1000521 double-stranded T-overhang adapters', K.ADAPTER,

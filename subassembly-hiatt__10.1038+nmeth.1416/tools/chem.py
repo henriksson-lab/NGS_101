@@ -171,8 +171,15 @@ def protocol_graph():
             S.SPLIT, ((pair, R.TEMPLATE),), (pair_qc, pair_stock))
     g.mark_terminal(Terminal(pair_qc.id, Disposition.QC, 'Source PAGE check aliquot.'))
     pair_library = g.product('merging_library', 'Step 8d merging library for sequencing', K.LIBRARY)
+    merging_source = 'Published Supplementary Protocol 2, Step 8d and Supplementary Table 4'
+    merging_read1 = g.input('merging_read1_primer', 'Ad1_seq for the first read', K.OLIGO,
+                            state=SEQ1, source=merging_source)
+    merging_read2 = g.input('merging_read2_primer', 'Ad2_seq for the second read', K.OLIGO,
+                            state=SEQ2, source=merging_source)
+    g.declare_reviewed_scope((merging_read1.id, merging_read2.id), merging_source)
     g.react('merging_handoff', 'Step 8d reported sequencing handoff', S.GENERIC,
-            ((pair_stock, R.TEMPLATE),), (pair_library,), changes_molecule=False,
+            ((pair_stock, R.TEMPLATE), (merging_read1, R.STRUCTURAL), (merging_read2, R.STRUCTURAL)),
+            (pair_library,), changes_molecule=False, source=merging_source,
             reason='The source reports sequencing after the gel check. Intervening cleanup and loading preparation remain unresolved.')
     g.sequence(pair_library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 36, 'Read 2': 36},

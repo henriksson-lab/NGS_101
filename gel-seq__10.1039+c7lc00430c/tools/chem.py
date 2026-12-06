@@ -215,11 +215,20 @@ def protocol_graph():
     g.react('transcript_concentration', 'Concentrate RNA/cDNA stock to the 10 µL target',
             S.CLEANUP, ((recovered['transcript'], R.TEMPLATE), (vacuum, R.CONDITION)), (tcon, twater))
     g.discard(twater, 'Only water removal claimed.')
-    g.annotate(DetailView(
-        'transcript_concentration', 'Volume adjustment before library preparation',
-        'The source adds nuclease-free water only to preparations below the target volume. '
-        'The per-sample adjustment is unassigned for both branches.',
-        state=tcon.state))
+    adjustment_water = g.input('volume_adjustment_water', 'Nuclease-free water for undersized fractions',
+                               K.CONDITION, source=SOURCE)
+    adjusted = {}
+    for branch, sample in (('genomic', gcon), ('transcript', tcon)):
+        step_id = branch + '_volume_adjustment'
+        ready = g.product(branch + '_adjusted', 'Recovered fraction at the target library input volume',
+                          K.MOLECULAR, state=sample.state)
+        g.react(step_id, 'Restore the target volume with water where required', S.GENERIC,
+                ((sample, R.TEMPLATE), (adjustment_water, R.CONDITION)), (ready,),
+                changes_molecule=False, source=SOURCE)
+        g.declare_reviewed_scope((step_id,), SOURCE)
+        adjusted[branch] = ready
+    g.declare_reviewed_scope((adjustment_water.id,), SOURCE)
+    gcon, tcon = adjusted['genomic'], adjusted['transcript']
     single=g.input('pcr_primer','SMART-Seq v4 PCR Primer II A; one supplied primer species',
                    K.OLIGO, source='Gel-seq Experimental section and period SMART-Seq v4 manual §V.C',
                    chemical_state={'study_input':'PCR primer stock added after gel recovery',

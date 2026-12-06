@@ -73,6 +73,20 @@
   "missing_claims": [],
   "bounded_checks": [
     {
+      "round": "post-6740",
+      "reviewer": "checkpoint_6740_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Guide-based bead-bound library preparation",
+      "locations": "Squires et al. p.5025 Library preparation and SOLiD sequencing; Applied Biosystems SOLiD 3 Templated Bead Preparation Guide PN 4407421 Rev. B Chapter 2 Figure 8 and glossary",
+      "findings": "Carry the conditional P1-associated strand through guide-based linker addition and deposit.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual historical kit revision and adapter/primer choice remain open."
+      ],
+      "verification": "3 checks and built preview."
+    },
+    {
       "round": "post-6600",
       "reviewer": "checkpoint_6600_source_reader",
       "date": "2026-12-06",

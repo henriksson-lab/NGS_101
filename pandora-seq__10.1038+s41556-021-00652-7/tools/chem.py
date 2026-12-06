@@ -31,12 +31,12 @@ SR5_BASES = 'GUUCAGAGUUCUACAGUCCGACGAUC'
 SR_PCR_CONTACT = 'GTTCAGAGTTCTACAGTCCGA'
 
 
-def forward_copy_reference():
- template=Construct([
-     role('RT-primer-derived region'),
-     Segment('small-RNA-derived cDNA', 'X' * 12, placeholder=True),
+def forward_copy_reference(first_strand):
+ first_strand_regions = first_strand.strands['molecule'].segs
+ template = Construct([
+     *first_strand_regions[:-1],
      Segment('copied 5′ SR adapter', revcomp(SR5_BASES.replace('U','T')), inferred=True),
- ], name='Representative full 5′-adapter copy')
+ ], name='Conditional 5′-adapter copy on the retained first-strand model')
  primer=Construct([Segment('2025 SR PCR primer', P5+SR_PCR_CONTACT, inferred=True)],
                   name='E7330 forward PCR comparator')
  return PrimerExtension(template, primer, len(SR_PCR_CONTACT),
@@ -152,7 +152,7 @@ def protocol_graph():
  g.annotate(DetailView('library_pcr', 'INFERRED — 2025 E7330 forward primer contact',
                       'The comparator primer pairs if reverse transcription copied the 5′ adapter. '
                       'Historical primer identity and the opposite contact remain open.',
-                      state=forward_copy_reference()))
+                      state=forward_copy_reference(cdna.state)))
  page=g.input('final_page','Source postPCR PAGE purification;exact selected window unassigned',MaterialKind.SELECTION)
  lib=g.product('library','PAGE-purified PANDORA library',MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  waste=g.product('final_offsize','postPCR fractions outside selected gel band',MaterialKind.WASTE)

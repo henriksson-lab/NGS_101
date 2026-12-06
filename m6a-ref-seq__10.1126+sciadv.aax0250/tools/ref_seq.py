@@ -193,11 +193,15 @@ def add_library_boundary(graph, arm, recovered):
     graph.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Assayed material remains outside the library input.'))
     graph.declare_reviewed_scope((qubit.id, arm + '_qubit_measure'), SOURCE)
 
-    kit_rna = replace(measured, id=arm + '_kit_rna', label='10 ng fragmented RNA for NR801')
+    kit_input_source = 'Published PMC6609220, Materials and Methods, m6A-REF-seq library preparation'
+    kit_rna = replace(measured, id=arm + '_kit_rna',
+                      label='10 ng of fragmented mRNA for the study VAHTS NR801 kit',
+                      source=kit_input_source)
     remainder = replace(measured, id=arm + '_rna_remainder', label='Untransferred quantified RNA')
     graph.react(arm + '_kit_allocation', 'Select 10 ng for NR801',
                 S.SPLIT, ((measured, R.TEMPLATE), (concentration, R.CONDITION)),
-                (kit_rna, remainder), changes_molecule=False)
+                (kit_rna, remainder), changes_molecule=False, source=kit_input_source)
+    graph.declare_reviewed_scope((arm + '_kit_allocation', kit_rna.id), kit_input_source)
     graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'Amount and fate unassigned.'))
 
     guide = 'Vazyme NR801 Version 7.1 §§8-1–8-5; historical comparator'
@@ -306,7 +310,7 @@ def add_library_boundary(graph, arm, recovered):
     ))
     graph.declare_reviewed_scope(
         [arm + '_' + suffix for suffix in (
-            'qubit_allocation', 'kit_allocation', 'gel', 'select_library_gel',
+            'qubit_allocation', 'gel', 'select_library_gel',
             'purify_library', 'load_allocation', 'loading',
         )], SOURCE,
     )

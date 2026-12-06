@@ -43,7 +43,7 @@ def end(g, library, limitation, read_uses):
 def incomplete(g):
     # Literal reviewed source scope; unread Visium capture/library internals
     # and whole products are not covered by iterating over constructed nodes.
-    g.declare_reviewed_scope(('section','antibodies','antibody_buffer_exchange_selection','antibody_buffer_exchange','fix_reagent','fix_conditions','fix','fixation_rinse_selection','fixation_rinse','block_reagent','block','saponin_reagent','saponin','polyt_block','stain','stain_wash_selection','stain_wash','stain_ssc_rinse_selection','stain_ssc_rinse','image','permeabilize_reagent','permeabilize_time','permeabilize','permeabilization_wash_selection','permeabilization_wash','additive','second_strand','qpcr_allocation','qpcr_reagent','qpcr','amplification_additive','cdna_amp_mix','cdna_primer_stock','cdna_primer_roles','amplify','size_reagent','size_separate','adt_cleanup1_selection','adt_cleanup1','adt_cleanup2_selection','adt_cleanup2','adt_pre_pcr_elution_selection','adt_pre_pcr_elution','si_pcr','rpi','adt_amp_mix','adt_pcr','adt_final_selection','adt_final','adt_elution_selection','adt_elution','allocate_adt_qc','adt_sequencing_library'),SOURCE)
+    g.declare_reviewed_scope(('section','antibodies','antibody_buffer_exchange_selection','antibody_buffer_exchange','fix_reagent','fix_conditions','fix','fixation_rinse_selection','fixation_rinse','block_reagent','block','saponin_reagent','saponin','polyt_block','stain','stain_wash_selection','stain_wash','stain_ssc_rinse_selection','stain_ssc_rinse','image','permeabilize_reagent','permeabilize_time','permeabilize','permeabilization_wash_selection','permeabilization_wash','additive','second_strand','qpcr_allocation','qpcr_reagent','qpcr','amplification_additive','cdna_amp_mix','cdna_primer_stock','cdna_primer_roles','amplify','size_reagent','size_separate','adt_cleanup1_selection','adt_cleanup1','adt_cleanup2_selection','adt_cleanup2','adt_pre_pcr_elution_selection','adt_pre_pcr_elution','si_pcr','rpi','adt_pcr','adt_final_selection','adt_final','adt_elution_selection','adt_elution','allocate_adt_qc','adt_sequencing_library'),SOURCE)
     g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
 
 from dataclasses import dataclass
@@ -496,7 +496,8 @@ def protocol_graph():
     adt = clean("adt_elution", washed_adt, "Elute the amplified ADT DNA and transfer the clear supernatant",
                 kept_label="Bead-cleared ADT library eluate for quantification and sequencing",
                 source=adt_workup_source)
-    qc = g.product("adt_library_qc", "Analytical aliquot for library quantification", K.QC)
+    qc = g.product("adt_library_qc", "Analytical aliquot for library quantification",
+                   K.QC, state=adt.state, inferred=True, source=adt_workup_source)
     library = g.product("adt_sequencing_library", "Recovered ADT library for sequencing",
                         K.LIBRARY, state=adt.state, inferred=True)
     g.react("allocate_adt_qc", "Allocate ADT library material for quantification and sequencing",
@@ -509,7 +510,8 @@ def protocol_graph():
             S.GENERIC, ((qc, R.TEMPLATE), (method, R.CONDITION)), (result,),
             changes_molecule=False, source=adt_workup_source)
     g.mark_terminal(Terminal(result.id, Disposition.QC, 'Analytical material stays separate from library loading.'))
-    g.declare_reviewed_scope((method.id, 'measure_adt_library'), adt_workup_source)
+    g.declare_reviewed_scope((mix.id, program.id, method.id, 'measure_adt_library'),
+                             adt_workup_source)
     end(g, library, 'Associated-manuscript tissue-specific assignment: NextSeq 500 for mouse spleen; '
         'NovaSeq 6000 for mouse breast cancer. The spatial address, UMI and antibody barcode '
         'are distinct. PRJNA814678 identifies paired ADT runs for GSM5945506/08 '

@@ -314,12 +314,15 @@ def graph_for_control(control):
         g.annotate(DetailView('library_pcr', 'INFERRED — standard arm reference contact',
                               reference.statement + ' The historical E6440S primer order '
                               'and the study well assignment remain open.', state=reference.rows()))
-    beads = g.input('library_beads', 'AMPure XP A63882', MaterialKind.SELECTION)
+    finishing_source = 'eTAM-seq PMC10625715, Methods, library preparation, line 211'
+    beads = g.input('library_beads', 'AMPure XP A63882', MaterialKind.SELECTION,
+                    source=finishing_source)
     library = g.product('clean_library', 'Purified indexed library preparation',
                         MaterialKind.LIBRARY,state=amplified.state)
     library_waste = g.product('library_waste', 'Separated AMPure cleanup fractions', MaterialKind.WASTE)
     g.react('library_cleanup', 'Purify library PCR products with AMPure XP', StepKind.CLEANUP,
-            ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (library, library_waste))
+            ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (library, library_waste),
+            source=finishing_source)
     g.discard(library_waste, 'Source physical AMPure cleanup.')
     matched_sample = control == 'FTO-'
     paired_layout = ('Read 1', 'Read 2') if matched_sample else ()
@@ -340,7 +343,8 @@ def graph_for_control(control):
     g.react('submit_library', 'Submit the purified library for NovaSeq sequencing', StepKind.GENERIC,
             ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
             (submitted,), changes_molecule=False, source=instrument_source)
-    g.declare_reviewed_scope((instrument.id,), instrument_source)
+    g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), instrument_source)
+    g.declare_reviewed_scope((beads.id, 'library_cleanup', library.id), finishing_source)
     g.sequence(submitted, SequencingPlan(
         acquired_roles=paired_layout, acquisition='declared' if matched_sample else 'unspecified',
         read_uses={'Read 2': 'Trim adapters, extract the 6-base UMI, then map reads longer '
@@ -359,8 +363,7 @@ def graph_for_control(control):
               'cdna_adapter', 'cdna_ligase', 'cdna_ligation_incubation', 'ligate_cdna_adapter', 'clean_adapted_cdna_step',
               'pcr_index_mix', 'pcr_index_components', 'pcr_forward', 'pcr_reverse',
               'library_cycle_program',
-              'pcr_q5', 'pcr_nucleotides', 'library_pcr',
-              'library_beads', 'library_cleanup', 'clean_library', 'submit_library', 'submitted_library']
+              'pcr_q5', 'pcr_nucleotides', 'library_pcr']
     g.declare_reviewed_scope(scope,SOURCE)
     return g
 

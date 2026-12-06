@@ -330,6 +330,20 @@
   "conclusion": "Main final Methods and its detailed author protocol recovered. Representative molecular workflow and exact local PCR geometry repaired; publication remains held on linked kit work and full study-specific inventory and run geometry.",
   "bounded_checks": [
     {
+      "round": "post-6740",
+      "reviewer": "checkpoint_6740_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Native selected cDNA and DNA5′ adapter handoff",
+      "locations": "Nature Methods nmeth.3965 defining Fig. 1 and published Supplementary Fig. 1 and Table 1",
+      "findings": "Build the cDNA ligation-ready view and sealed product from the retained cDNA and adapter components.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "PCR index member assignment and transient ligation pairing remain open."
+      ],
+      "verification": "10 checks and built preview."
+    },
+    {
       "round": "post-6460",
       "reviewer": "checkpoint_6460_source_reader",
       "date": "2026-12-06",

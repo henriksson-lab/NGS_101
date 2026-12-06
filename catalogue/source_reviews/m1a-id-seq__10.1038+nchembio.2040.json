@@ -103,6 +103,20 @@
   "conclusion": "The partial 28S comparison now has visible reference sequence and distinct native/demethylated reactions. Defining Methods are still unavailable and no full sequencing-library workflow is claimed.",
   "bounded_checks": [
     {
+      "round": "post-6740",
+      "reviewer": "checkpoint_6740_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native sample-specific NEB library preparation",
+      "locations": "Published Supplementary Figure 5 and author-deposited GEO sample GSM1906563 extraction protocol",
+      "findings": "Fig. 5 supports RT comparator selection. The author deposit names library modules but does not identify a kit or establish a production primer, so the existing library graph remains unchanged.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Defining original Methods and exact NEB kit order remain open."
+      ],
+      "verification": "5 checks and built preview."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-09",
       "reviewer": "rna_round09_reader",
       "date": "2026-10-29",

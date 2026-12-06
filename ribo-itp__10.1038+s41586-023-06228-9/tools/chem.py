@@ -181,14 +181,15 @@ def graph_for_mode(mode='single_cell_mnase'):
     rt_primer = g.input('rt_primer', 'Separate RTPM stock specified for low-input RT; sequence unassigned',
                         K.OLIGO, source=library_source)
     tso = g.input('tso_stock', 'Separate template-switching oligo stock; exact order unassigned',
-                  K.OLIGO, source=library_source)
+                  K.OLIGO, state=scene('Separate TSO stock', 'NNNNNNNN'),
+                  source=library_source)
     rt_buffer = g.product('rt_buffer', 'RT buffer components; historical composition unresolved', K.CONDITION)
     g.react('rt_inventory', 'Identify the RT supply classes', S.GENERIC,
             ((rt, R.TEMPLATE),), (rt_cat, rt_nts, rt_buffer),
             changes_molecule=False)
     water = g.input('tso_water', 'Nuclease-free water for the 1:2 TSO dilution', K.CONDITION)
     diluted_tso = g.product('tso_diluted', 'Template-switching oligo after 1:2 dilution',
-                            K.OLIGO)
+                            K.OLIGO, state=tso.state)
     g.react('dilute_tso', 'Dilute the template-switching oligo 1:2 before RT', S.GENERIC,
             ((tso, R.TEMPLATE), (water, R.CONDITION)), (diluted_tso,), changes_molecule=False)
     cdna=g.product('cdna_mix','SourcecDNApopulationwithUMIadapter plusoriginalRNA/markerDNA/unextendedprimers/remnants; fullTSO/primer/endgeometryunassembled',K.MOLECULAR,state=converted_footprint(),inferred=True)

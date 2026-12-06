@@ -340,7 +340,7 @@ def protocol_graph():
     cluster_conditions = g.input(
         'cluster_conditions', 'Source clustering concentrations: 8 pM library and 0.5 µM custom Read 1 primer',
         K.CONDITION, source=clustering_source)
-    clustered = g.product('library_for_sequencing', 'Library clustered on a HiSeq paired-end v3 flow cell',
+    clustered = g.product('clustered_flow_cell', 'Library clustered on a HiSeq paired-end v3 flow cell',
                           K.LIBRARY)
     g.react('generate_clusters', 'Generate clusters on cBot with the custom Read 1 primer',
             S.EXTENSION,((strip_stock,R.TEMPLATE),(cluster_kit,R.CATALYST),
@@ -349,7 +349,22 @@ def protocol_graph():
     g.declare_reviewed_scope(('clustering_rsb','dilute_library','allocate_denaturation','clustering_naoh','denature_library',
                               'hybridization_buffer','resuspend_library','strip_tube_allocation','allocate_clustering_strip','cluster_kit',
                               'cluster_read1_primer','cluster_conditions','generate_clusters'),clustering_source)
-    g.sequence(clustered,SequencingPlan(library=final_reference(),primers=KNOWN_PRIMERS,
+    platform = g.input('hiseq_2000', 'Illumina HiSeq 2000', K.CONDITION,
+                       source=clustering_source)
+    index_primer = g.input('custom_index1_primer', 'Table S4 custom Index 1 primer', K.OLIGO,
+                           state=Construct([Segment('Extended ME B reverse complement', revcomp(EXTENDED_B))]),
+                           source=clustering_source)
+    second_primer = g.input('custom_read2_primer', 'Table S4 custom Read 2 primer', K.OLIGO,
+                            state=Construct([Segment('Extended ME B', EXTENDED_B)]), source=clustering_source)
+    acquired = g.product('library_for_sequencing', 'Clustered flow cell at HiSeq 2000 acquisition',
+                         K.LIBRARY)
+    g.react('load_hiseq', 'Submit the clustered flow cell with the reported custom sequencing primers',
+            S.GENERIC, ((clustered, R.TEMPLATE), (index_primer, R.STRUCTURAL),
+                        (second_primer, R.STRUCTURAL), (platform, R.CONDITION)),
+            (acquired,), changes_molecule=False, source=clustering_source)
+    g.declare_reviewed_scope(('hiseq_2000', 'custom_index1_primer', 'custom_read2_primer', 'load_hiseq'),
+                             clustering_source + '; Supplementary Table 4')
+    g.sequence(acquired,SequencingPlan(library=final_reference(),primers=KNOWN_PRIMERS,
         acquired_roles=tuple(GENOMIC_READ_LENGTHS),read_lengths=GENOMIC_READ_LENGTHS,limitation=RUN_LIMIT,
         unplaced_reads=(REPORTED_INDEX_WINDOWS[1],)))
     g.declare_reviewed_scope(('hmw_dna','adapter_stock','tn5_protein','tn5_activity','loaded','load','allocate_transposome_qc','loaded_components','tagment_condition','complexes','transpose','edta','stopped','quench','allocate_transposition_pool','other_transposition_wells','pooled','pool_transposition','allocation','aliquot','other_aliquots','allocate_wells','i7_blocker','surface_blocking','sds','released','dissociate','pcr_i5','npm','pcr_water','initial_extension','extended','amplified','pcr','other_libraries','all_libraries','allocate_pcr_pool','pool_pcr','column','column_binding_buffer','bind_column','column_wash_buffer',

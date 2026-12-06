@@ -327,8 +327,13 @@ def graph_for_direction(direction='reverse'):
     r = g.input('pcr_r', 'Published Table 1 reverse PCR primer with example index',
                 K.OLIGO, state=reverse_pcr_primer())
     cat = g.input('phusion', 'Source Phusion', K.CATALYST)
+    amplified_duplex = Scene.duplex(
+        [Segment('Amplified DNA interval with unassigned sequence and length',
+                 'XXXXXXXX', placeholder=True)],
+        label='Selected amplified DNA duplex',
+    )
     y = g.product('pcr_product', 'Amplification mixture containing DNA copies and carried material',
-                  K.MOLECULAR)
+                  K.MOLECULAR, state=amplified_duplex)
     geometry = PCRGeometry.unavailable(
         first_strand,
         reason='The printed reverse RT primer complements the forward 3′ adapter including '
@@ -374,7 +379,10 @@ def graph_for_direction(direction='reverse'):
             'The common Table 1 reverse PCR primer has this exact 3′ match to a copy of the '
             'forward 5′ RNA adapter if reverse transcription reaches that end. The actual '
             'RT-stock assignment and the second PCR contact remain open.',precursor))
-    lib=g.product('library','Sourcephysical3READSDNAsequencingpreparation;fulltemplategeometryunassembled',K.LIBRARY);g.react('identity','Sourcefinalpreparationidentity',S.GENERIC,((y,R.TEMPLATE),),(lib,),changes_molecule=False)
+    lib = g.product('library', 'Reported 3′READS DNA library with unassigned template sequence',
+                    K.LIBRARY, state=y.state)
+    g.react('identity', 'Retain the reported amplified DNA library', S.GENERIC,
+            ((y, R.TEMPLATE),), (lib,), changes_molecule=False)
     machine = g.input('gaiix', 'Illumina Genome Analyzer GAIIx', K.CONDITION)
     loaded = g.product('sequencing_input', '3′READS library submitted for single-end acquisition',
                        K.LIBRARY, state=lib.state)
