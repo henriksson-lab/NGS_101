@@ -128,6 +128,20 @@
       "deferred": [
         "The source discrepancy in terminal modification and the exact native adapter stock and sequencing-priming assignments remain open. Predecessor engineering is outside this pass."
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7640",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published PMC10484733 Methods lines 119 and 131, and published supplementary Table S1 p. 13",
+      "oligo_scraper": "Protocol source-bundle oligo scraper ran before source inspection.",
+      "scope": "Disabled graph-only native library preview and sequencing boundary",
+      "findings": "Added a private native sequencing-workflow preview with visible source-derived sequence, the main/supplement adapter discrepancy and the paired 150-base readout.",
+      "deferred": [
+        "The exact adapted library recipe, native adapter variant and occupied PCR and sequencing contacts remain open."
+      ],
+      "verification": "23 cached tests and 17 empty-source tests passed with two expected source-dependent groups skipped. Preview, visible-sequence gate and pairing lint passed."
     }
   ],
   "linked_information": {

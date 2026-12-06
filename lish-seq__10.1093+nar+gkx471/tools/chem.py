@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct,Scene,Segment,revcomp,feature
+from chemdraw import Construct,Scene,Segment,revcomp,feature, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry,PCRPrimer
 from illumina import P5,P7,TRUSEQ_READ2,INDEX1_PRIMER
@@ -102,7 +103,7 @@ def released_reporter():
 
 def protocol_graph():
     g=ProtocolGraph('LISH published Plus-slide Illumina branch',authority=AUTHORITY,representation='published_instance')
-    x=g.input('tissue','Source10umFFPE tissue section onPlus slide; >=48h formalin before embedding, actual RNA population unassigned',K.BIOLOGICAL,primary=True)
+    x=g.input('tissue','Source human FFPE tonsil section in the Illumina reporter analysis; native RNA population unassigned',K.BIOLOGICAL,primary=True)
     def inp(k,label,kind=K.CONDITION,role=R.CONDITION,**kw):return(g.input(k,label,kind,**kw),role)
     def op(k,label,kind,inputs=(),product='Source mixture with incomplete/off-target/unreacted classes; occupancy/yield/carryover unassigned',state=None,**kw):
         nonlocal x
@@ -159,16 +160,16 @@ def protocol_graph():
                      K.SELECTION,R.SELECTION)
         wash(key, f'QIAquick cleanup {pass_number}: bind, wash and recover the eluate',
              (matrix,))
-    split('load_aliquot','Actualsequencerloadingallocation; volumeunassigned','SourceNextSeq500loadingaliquot','Untransferredpooledlibrarystock; fateunassigned')
+    split('load_aliquot','Actualsequencerloadingallocation; volumeunassigned','Source Illumina loading aliquot','Untransferredpooledlibrarystock; fateunassigned')
     load_source = 'Published Methods, LISH-seq; Additional Table S3, Custom_Read1_SP and i5_SP.'
-    read1 = inp('nextseq_read1', 'NextSeq custom Read 1 primer', K.OLIGO, R.STRUCTURAL,
+    read1 = inp('nextseq_read1', 'Reported custom Read 1 primer', K.OLIGO, R.STRUCTURAL,
                 state=source_primer(CUSTOM_R1), source=load_source)
-    i5 = inp('nextseq_i5', 'NextSeq custom i5 sequencing primer', K.OLIGO, R.STRUCTURAL,
+    i5 = inp('nextseq_i5', 'Reported custom i5 sequencing primer', K.OLIGO, R.STRUCTURAL,
              state=source_primer(CUSTOM_I5), source=load_source)
-    platform = inp('nextseq_500', 'Illumina NextSeq 500', source=load_source)
+    platform = inp('nextseq_500', 'Illumina NextSeq 500 or HiSeq 2500; tonsil specimen instrument unassigned', source=load_source)
     lib = g.product('library', 'Selected Plus-slide LISH Illumina preparation',
                     K.LIBRARY, state=x.state)
-    g.react('load', 'Submit the recovered library and custom primers to NextSeq 500', S.GENERIC,
+    g.react('load', 'Submit the recovered library and custom primers for Illumina sequencing', S.GENERIC,
             ((x, R.TEMPLATE), platform, read1, i5), (lib,), changes_molecule=False,
             source=load_source)
     g.declare_reviewed_scope((platform[0].id,), load_source)
@@ -180,6 +181,29 @@ def protocol_graph():
                    'Reporter mismatch filtering is computational.'))
 
     g.add_source_item(SourceItem('discrepancy','PublishedTableS1hRPS19_2 righttail equals printedTableS3OF; opposed preamp orientation unresolved. No silently corrected source primer.',AUTHORITY));return g
+
+
+
+PAGE_FILE = 'lish-seq.html'
+
+
+def render_page():
+    graph = protocol_graph()
+    return "\n".join((
+        head('LISH-seq'), '<main class="wrap"><h1>LISH-seq</h1>',
+        info(
+            'Private preview of the human FFPE tonsil reporter library and the source-reported '
+            'Illumina readout. Exact specimen instrument assignment is open. The printed outside '
+            'primer orientation discrepancy remains unresolved.'
+        ),
+        info('Published Additional Tables S1 and S3 give the same sequence, '
+             f'{OF}, for the hRPS19_2 right probe tail and the outside forward primer. '
+             'An opposed contact requires its complement. The preview retains the printed '
+             'ordering and leaves the occupied first-PCR site open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        "</main>",
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

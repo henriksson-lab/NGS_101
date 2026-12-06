@@ -69,6 +69,20 @@
   "conclusion": "Positive published preparation; private partial graph. No full-source, missing-information or public-promotion claim.",
   "bounded_checks": [
     {
+      "round": "post-7660",
+      "reviewer": "checkpoint_7660_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native DNA direct library and paired acquisition",
+      "locations": "Published PMC5458117 Results line 67, Methods line 141 and Fig. 1 caption line 504",
+      "findings": "Added private preview for direct, bead-recovered library with graph-derived 2 × 125-base readout, distinct from independent standard-library route",
+      "oligo_scraper": "Cached source scraper run where applicable. HyPR defining publication inspected in the Broad mirror after the empty local scrape.",
+      "deferred": [
+        "Sample-specific selection variant, complete adapter and read footprint and other source-inventory gaps"
+      ],
+      "verification": "Cached and empty graph tests and preview; pairing lint"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-23",
       "reviewer": "dna_round23",
       "date": "2026-10-30",

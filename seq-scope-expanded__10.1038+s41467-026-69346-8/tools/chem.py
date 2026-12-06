@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Scene,Segment,revcomp,feature, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
@@ -33,7 +34,7 @@ def oligo_scene(name,seq,mod5='',mod3=''):
  s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
 
 def finish(g,x,limitation):
- lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
+ lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY,state=unknown('Recovered library; study-specific endpoint geometry unassigned'));g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
 
 from dataclasses import dataclass
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2,TRUSEQ_SMALL_RNA_RA3
@@ -213,6 +214,25 @@ def graph_for_assay(assay):
  x=cleanup(g,'index_clean',x,'Source1xAMPure30uleluate andagarose250bpband/ZymocleanGelDNARecovery')
  return finish(g,x,'SourceTotalSeqAproteinreadoutIlluminaNovaSeqX;dual10ntsampleindexprimerssourcepatterns,actualindexmembers/cyclemaskunassigned. Nativeprotein isreadthroughADTDNA;customoYoTR2oligos/primersremainseparatevariant,notinterchangedwithTotalSeqASR2. Printed100mM/10mMprimerstocksnotnormalizedbyguess. Primarycopydirectionandfullreadgeometryunassembled.')
 def protocol_graph():return graph_for_assay('rna')
+
+
+PAGE_FILE = 'seq-scope-expanded.html'
+
+
+def render_page():
+    graph = protocol_graph()
+    return "\n".join((
+        head('Seq-Scope-X'), '<main class="wrap"><h1>Seq-Scope-X</h1>',
+        info(
+            'Private preview of the native mouse liver RNA branch. The expanded specimen transfers '
+            'RNA to the array before delegated reverse transcription. The completed library follows '
+            'the cited Seq-Scope route. Exact endpoint geometry and acquisition remain open.'
+        ),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        "</main>",
+    ))
+
+
 def selftest():
  from checks import Check,Source,have
  from storage import sources_root

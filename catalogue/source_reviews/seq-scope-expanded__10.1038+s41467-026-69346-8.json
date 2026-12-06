@@ -112,6 +112,18 @@
         "Current publisher body version comparison, actual downstream original library stack and acquired read layout."
       ],
       "verification": "11 local checks passed; source review schema validated."
+    },
+    {
+      "round": "7660",
+      "reviewer": "audit_7660_graph_only_endpoints",
+      "date": "2026-12-06",
+      "scope": "Native analytical original-source sequencing endpoints, visible steps and private rendering",
+      "documents": 1,
+      "locations": "Published PMC13000175, Imaging & Probe Release and Standard procedure and library preparation",
+      "findings": "Added a private preview of the mouse liver RNA branch. The recovered chip goes to the delegated workflow at RT. The final library now displays a bounded unresolved endpoint. Exact cited production PCR handoff, recovered array library geometry and sample-specific acquisition remain open.",
+      "deferred": [
+        "Exact cited production PCR handoff, recovered array library geometry and sample-specific acquisition remain open."
+      ]
     }
   ],
   "linked_information": {

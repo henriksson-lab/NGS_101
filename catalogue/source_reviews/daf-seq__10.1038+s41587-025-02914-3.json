@@ -53,6 +53,20 @@
   "conclusion": "Source-positiveprivatepartialpreparation; sourceaccess/versionbarriersqualifyselectedscope. No confirmedabsence/fullsourceaudit/publicpromotion.",
   "bounded_checks": [
     {
+      "round": "post-7660",
+      "reviewer": "checkpoint_7660_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native benchmark purified amplicon handoff to sequencing service",
+      "locations": "Published MOESM1 Supplementary Information printed pp. 14–15, cell-input benchmark",
+      "findings": "Attached exact source to existing cleanup and readout handoff; left terminal schematic unavailable for historical service internals",
+      "oligo_scraper": "Cached source scraper run where applicable. HyPR defining publication inspected in the Broad mirror after the empty local scrape.",
+      "deferred": [
+        "Historical provider library construction and run mask, final study Methods and workbook; no chemistry added"
+      ],
+      "verification": "Cached and empty graph tests"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-29",
       "reviewer": "dna_round29",
       "date": "2026-10-30",

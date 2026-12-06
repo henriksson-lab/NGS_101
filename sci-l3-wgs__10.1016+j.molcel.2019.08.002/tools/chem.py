@@ -229,6 +229,31 @@ def protocol_graph():
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
     return g
 
+
+PAGE_FILE = 'sci-l3-wgs.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+    from seqprimers import unresolved_read_content_table
+
+    graph = protocol_graph()
+    terminal = "library"
+    plan = graph.sequencing[terminal]
+    return "\n".join((
+        head('sci-L3-WGS'), '<main class="wrap"><h1>sci-L3-WGS</h1>',
+        info('Private preview. The selected cultured-cell whole genome library uses paired acquisition. The inferred ligation and primer contacts are local. Computational mate reordering leaves a fixed instrument-side barcode assignment unresolved.'),
+        workflow_panel(workflow_from_protocol_graph(graph, terminal)),
+        unresolved_read_content_table(
+            None, plan.limitation, read_lengths=plan.read_lengths,
+            acquired_roles=plan.acquired_roles, declared_only=True,
+            read_uses=plan.read_uses, read_length_basis=plan.read_length_basis,
+        ),
+        "</main>",
+    ))
+
+
 def selftest():
     from checks import Check
     c=Check();g=protocol_graph()

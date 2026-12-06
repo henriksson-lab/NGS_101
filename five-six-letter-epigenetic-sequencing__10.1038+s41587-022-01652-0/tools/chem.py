@@ -5,7 +5,8 @@ One protocol, two explicit preparation branches. No MASD constructor inheritance
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2, NEBNEXT_ARM_READ2
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
@@ -145,6 +146,25 @@ def graph_for_letters(letters=5):
     g.add_source_item(SourceItem('pending','Full postUSER/copy/junction/read geometry, selected study UDI members, complete i7 landing and six-letter postDNMT5 transfer bookkeeping unassembled.','Source-positive selected80ng route only; no accepted missing-information or full linked-source audit.'))
     return g
 def protocol_graph():return graph_for_letters(5)
+
+
+
+PAGE_FILE = 'five-six-letter-epigenetic-sequencing.html'
+
+
+def render_page():
+    graph = protocol_graph()
+    return "\n".join((
+        head('Five-letter epigenetic sequencing'), '<main class="wrap"><h1>Five-letter epigenetic sequencing</h1>',
+        info(
+            'Private preview of the endogenous NA12878 five-letter preparation. The study reports '
+            'two NovaSeq run configurations. Exact linkage, index members and assignment of a '
+            'specific run configuration remain open.'
+        ),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        "</main>",
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

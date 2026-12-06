@@ -274,6 +274,39 @@ def protocol_graph():
     g.add_source_item(SourceItem('predecessor_limit','Main119citesreference29asmodifiedlibrarypredecessor.','Reference 29 associated manuscript, biological RNA library Methods, reviewed. Extended Protocols and m1A-Map dependency remain open.'))
     return g
 
+PAGE_FILE = 'slic-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import assemble_page
+    from seqprimers import unresolved_read_content_table
+
+    graph = protocol_graph()
+    plan = graph.sequencing['library']
+    title = 'Slic-seq — native analytical library preview'
+    return assemble_page(graph, [
+        head(title),
+        '<main class="wrap"><h1>' + title + '</h1>',
+        info('Private preview. The main Methods report a 3′ adapter with a longer fixed arm '
+             'and ddC blocks on both adapters. Supplementary Table S1 prints a 19-base '
+             'fixed arm and C3 blocks. The inferred local geometry uses Table S1. '
+             'The study-used variant, exact amplification primers and sequencing contacts remain open.'),
+        AnnotationSlot.INTRO,
+        AnnotationSlot.BEFORE_WORKFLOW,
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        AnnotationSlot.AFTER_WORKFLOW,
+        unresolved_read_content_table(
+            plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
+            declared_only=True, read_uses=plan.read_uses, read_length_basis=plan.read_length_basis,
+        ),
+        AnnotationSlot.SEQUENCING,
+        '<p><a href="01_slic-seq.html">Research notes and source discrepancies</a></p></main>',
+    ])
+
+
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

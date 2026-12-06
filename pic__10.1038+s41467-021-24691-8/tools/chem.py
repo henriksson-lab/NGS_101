@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Scene,Segment,revcomp,feature, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
@@ -129,7 +130,7 @@ def allocated(g,key,x,label):
 
 def protocol_graph():
  g=ProtocolGraph('PIC — selected eight-cage transcript preparation',authority=SOURCE,representation='published_instance')
- x=g.input('specimen','Source fixed-position cultured cells or tissue specimen containing RNA; actual chosen sample/ROI unassigned',K.BIOLOGICAL,primary=True)
+ x=g.input('specimen','Source E14.5 mouse neural-tube section; region-of-interest coordinates unassigned',K.BIOLOGICAL,primary=True)
  x=op(g,'fix_permeabilize',x,'Source3.7%formaldehyde10minRT;5%Triton3min;0.1NHCl5min;1MTrispH8 neutralization10min')
  x=cleanup(g,'rt_rinse',x,'Source PBS-DEPC washes/65C5min specimen treatment and cold rinse before RT')
  x=rt(g,'in_situ_rt',x,'Source primer mix65C then4C before SSII; cagedODN250ng,dNTP;1xFirstStrand/DTT/RNaseOut/SSII100U;42C60min,70CPBS10min',SourceCagedODN().scene())
@@ -156,6 +157,25 @@ def protocol_graph():
  x=assay(g,'bioanalyzer_qc',x,'Agilent Bioanalyzer 2100 high-sensitivity DNA assay', 'Measured library fragment profile')
  x=assay(g,'quant_qc',x,'Clontech Library Quantification Kit', 'Measured library quantity')
  return finish(g,x,'Source IlluminaHiSeq1500; main data analysis extracts R1 pattern NNNNNNCCCCCC (6nt molecular UMI then6nt RT sample barcode), R2 gene mapping. PCR2 has sourceCGTGAT sequencer-index window; exact run/index-cycle settings and complete molecular landing geometry unassembled. RNA PCR/IVT products not native-RNA sequences. ROI coordinates are image selections, not assumed encoded spatial grid. Duplicate/UMI filtering computational, not physical DNA removal.')
+
+
+
+PAGE_FILE = 'pic.html'
+
+
+def render_page():
+    graph = protocol_graph()
+    return "\n".join((
+        head('PIC'), '<main class="wrap"><h1>PIC</h1>',
+        info(
+            'Private preview of the native mouse neural-tube transcriptomic library. Read 1 '
+            'supplies molecular and specimen identifiers and Read 2 maps to the reference. Exact '
+            'IVT boundaries and complete library and acquisition geometry remain open.'
+        ),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        "</main>",
+    ))
+
 
 def selftest():
  from checks import Check,Source,have

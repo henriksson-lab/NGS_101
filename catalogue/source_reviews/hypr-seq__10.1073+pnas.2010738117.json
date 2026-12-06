@@ -58,6 +58,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7660",
+      "reviewer": "checkpoint_7660_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native human transcript measurement acquisition",
+      "locations": "Published PNAS DOI 10.1073/pnas.2010738117, Broad publisher PDF mirror p. 33410 “Sequencing”, extracted 378",
+      "findings": "Recorded shared Read 1 and two distinct index cycle counts in the sequencing plan; historical platform exceptions retained",
+      "oligo_scraper": "Cached source scraper run where applicable. HyPR defining publication inspected in the Broad mirror after the empty local scrape.",
+      "deferred": [
+        "Exact workbook and droplet operations remain open, selected sample-to-platform assignment unverified; no preview"
+      ],
+      "verification": "Cached and empty graph tests"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-24",
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",

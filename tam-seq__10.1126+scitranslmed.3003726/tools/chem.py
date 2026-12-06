@@ -141,6 +141,52 @@ def protocol_graph():
  x=cleanup(g,'ampure',pooled,'SourceAMPureXP bead:amplicon1.8:1cleanup');x=qc(g,'pool_quantification',x,'Source pooled library Bioanalyzer quantification assay')
  return library(g,x,'Source two-orientation sample-indexed library pool; whole target-specific geometry unassembled','GAIIx SE100plus10base index read,customCS1/CS2 readprimers and reversecomplements forindex. Fixed sampleindex introduced aftertargetPCR,not moleculeUMI. Main10vsSI15barcodecycles andSIp3PE1vsTableS2/FigS1PE2placement unresolved;selectedSI15/TableS2 topology.')
 
+PAGE_FILE = 'tam-seq.html'
+
+
+def render_page():
+    import html
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import assemble_page
+    from seqprimers import unresolved_read_content_table
+
+    graph = protocol_graph()
+    title = 'TAm-Seq plasma DNA'
+    parts = [
+        head(title),
+        '<main class="wrap"><h1>' + html.escape(title) + '</h1>',
+        info('Private preview. Source review and molecular verification are still open.'),
+        info('The two tagged directions contribute to one physical single-end pool. The main text reports ten barcode PCR cycles and detailed Supplementary Methods p. 3 reports fifteen, which the model uses. Those Methods place the index on PE1, while Table S2 and Fig. S1 place it on PE2, which the model uses. The Fig. S1 caption gives 3′ adapter placement, while its diagram and ordered primers support 5′ placement. The experiment-specific resolution remains open.'),
+        AnnotationSlot.INTRO,
+        AnnotationSlot.BEFORE_WORKFLOW,
+    ]
+
+    orientation_inputs = [port.material for port in graph.steps['pool_orientations'].inputs]
+    parts.extend((
+        '<h2>Independent second orientation before pooling</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, orientation_inputs[1], stop_steps={'two_plate_inputs'})),
+    ))
+    for endpoint, plan in graph.sequencing.items():
+        parts.extend((
+            '<h2>' + html.escape(graph.materials[endpoint].label) + '</h2>',
+            workflow_panel(workflow_from_protocol_graph(graph, endpoint)),
+            unresolved_read_content_table(
+                plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
+                declared_only=True, read_uses=plan.read_uses,
+                read_length_basis=plan.read_length_basis,
+            ),
+        ))
+    parts.extend((
+        AnnotationSlot.AFTER_WORKFLOW,
+        AnnotationSlot.SEQUENCING,
+        '<p><a href="01_chem.html">Research notes and remaining sources</a></p></main>',
+    ))
+    return assemble_page(graph, parts)
+
+
 def selftest():
  from checks import Check,Source,have
  from storage import sources_root

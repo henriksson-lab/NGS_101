@@ -170,6 +170,31 @@ def protocol_graph():
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
     return g
 
+
+PAGE_FILE = 'duplex-pro-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+    from seqprimers import unresolved_read_content_table
+
+    graph = protocol_graph()
+    terminal = "library"
+    plan = graph.sequencing[terminal]
+    return "\n".join((
+        head('Duplex Proximity Sequencing'), '<main class="wrap"><h1>Duplex Proximity Sequencing</h1>',
+        info('Private preview. The selected plasma cfDNA library was acquired on MiSeq with overlapping reads and custom index timing. The diagram includes representative primer contacts. Exact occupied primer structures and amplicon-specific cycle counts remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, terminal)),
+        unresolved_read_content_table(
+            None, plan.limitation, read_lengths=plan.read_lengths,
+            acquired_roles=plan.acquired_roles, declared_only=True,
+            read_uses=plan.read_uses, read_length_basis=plan.read_length_basis,
+        ),
+        "</main>",
+    ))
+
+
 def selftest():
     from checks import Check
     c=Check();g=protocol_graph()

@@ -93,6 +93,18 @@
         "Actual original productive orientation and complete occupied preamp/index contacts on the selected human reporter."
       ],
       "verification": "17 local checks passed; source review schema validated."
+    },
+    {
+      "round": "7660",
+      "reviewer": "audit_7660_graph_only_endpoints",
+      "date": "2026-12-06",
+      "scope": "Native analytical original-source sequencing endpoints, visible steps and private rendering",
+      "documents": 2,
+      "locations": "Published PMC5737328 Illumina sequencing Methods and native human FFPE tonsil Results; published Additional Tables S1/S3",
+      "findings": "Added a private preview of native tonsil Illumina RNA reporters, retaining the printed primer orientation discrepancy and keeping the study-wide platform alternatives unassigned to the specimen. Occupied preamplification primer sites remain open, as do exact index acquisition and specimen instrument assignment.",
+      "deferred": [
+        "Occupied preamplification primer sites remain open, as do exact index acquisition and specimen instrument assignment."
+      ]
     }
   ],
   "linked_information": {
@@ -107,8 +119,8 @@
     "reviewer": "targeted_peer_round32",
     "date": "2026-10-30",
     "documents": 2,
-    "scope": "Same two selected originals only: published nar_gkx471_PMC5737328.xml Methods76\u2013112; nar_gkx471_supp_gkx471_supp.pdf actual original AdditionalFig4p6/TableS1hRPS19_2p7/TableS3p11 rendered images inspected. Combined original counter unchanged; narrow implementation check, not full linked-source/absence audit.",
-    "finding": "Verified corrected hRPS19_2 whole rightprobe20nttarget GGGAGCAAGCTCTTTGTGCT plus OF17nt,5P and whole leftDNA/rUrA ordering. Source TableS3OF equals same-sense righttail while Fig4 depicts opposed amplification; literal source orientation issue preserved without an invented correction. Original RNA2 chimeric reporters remain distinct from copied DNA. Plus-slide hybridization/ligation/carrier/ATP stocks, RNaseHrelease/aspiratedfraction/20,000gclearedsupernatant,20ulpreamp\u21922ulindexaliquot/remainder,actualotherindexedPCRcontribution/twoQIAquickcolumns/loadingallocation match selectedsource. SourceB8 sample-index meaning preserved, not IUPAC B. No blocking critical issue after coordinator rightprobe transcription fix. Canonical P5/P7/TruSeqR2/i7 bodies now imported without changing source literal orderings. Earlier rightprobe mistranscription was a repository error, not a publication error.",
+    "scope": "Same two selected originals only: published nar_gkx471_PMC5737328.xml Methods76–112; nar_gkx471_supp_gkx471_supp.pdf actual original AdditionalFig4p6/TableS1hRPS19_2p7/TableS3p11 rendered images inspected. Combined original counter unchanged; narrow implementation check, not full linked-source/absence audit.",
+    "finding": "Verified corrected hRPS19_2 whole rightprobe20nttarget GGGAGCAAGCTCTTTGTGCT plus OF17nt,5P and whole leftDNA/rUrA ordering. Source TableS3OF equals same-sense righttail while Fig4 depicts opposed amplification; literal source orientation issue preserved without an invented correction. Original RNA2 chimeric reporters remain distinct from copied DNA. Plus-slide hybridization/ligation/carrier/ATP stocks, RNaseHrelease/aspiratedfraction/20,000gclearedsupernatant,20ulpreamp→2ulindexaliquot/remainder,actualotherindexedPCRcontribution/twoQIAquickcolumns/loadingallocation match selectedsource. SourceB8 sample-index meaning preserved, not IUPAC B. No blocking critical issue after coordinator rightprobe transcription fix. Canonical P5/P7/TruSeqR2/i7 bodies now imported without changing source literal orderings. Earlier rightprobe mistranscription was a repository error, not a publication error.",
     "verification": "17 focused checks pass after corrected rightprobe; original source images independently inspected. Not complete chemistry validation."
   }
 }

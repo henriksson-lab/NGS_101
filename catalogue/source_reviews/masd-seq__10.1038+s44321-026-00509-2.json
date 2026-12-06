@@ -88,6 +88,20 @@
         "Exact assay aliquot sizes and sample-specific acquisition/index details."
       ],
       "verification": "23 local checks passed; source review schema validated."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7640",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published PMC13658776 Methods lines 296–308 and published Appendix Part I including the reader's printed sequencing mode at lines 500–501",
+      "oligo_scraper": "Protocol source-bundle oligo scraper ran before source inspection.",
+      "scope": "Disabled graph-only native library preview and sequencing boundary",
+      "findings": "Added a private source-scoped cfDNA workflow preview with the Appendix choice and main article disagreements visible on the page.",
+      "deferred": [
+        "Sample-specific loaded primer occupancy and index acquisition remain open. The preview does not qualify for publication."
+      ],
+      "verification": "23 cached tests and 20 empty-source tests passed with one expected source-dependent group skipped. Preview, visible-sequence gate and pairing lint passed."
     }
   ],
   "independent_implementation_recheck": {

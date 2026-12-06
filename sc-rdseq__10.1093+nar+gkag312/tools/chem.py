@@ -3,7 +3,8 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from chemdraw import Scene,Segment,feature,revcomp
+from chemdraw import Scene,Segment,feature,revcomp, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2,INDEX2_PRIMER_RC
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry
@@ -59,7 +60,7 @@ def seq(sc):return ''.join(s.top for st in sc.strands.values()for s in st.segs)
 
 def protocol_graph():
     g=ProtocolGraph('sc-rDSeq three-round factory/selectedsinglecellRNA library',authority=AUTHORITY,representation='published_instance')
-    cells=g.input('cells','Sourcecells300000perml/PBS10percentOptiPrep; exactidentity/transcriptsunassigned',K.BIOLOGICAL,primary=True)
+    cells=g.input('cells','Source PC9 control cells for the single-cell analytical library',K.BIOLOGICAL,primary=True)
     x=g.input('beads','Sourcepolymerizedacrydite-primerhydrogels; exactanchorcomponent only, wholehydrogel/inheritedpolymerizationopaque',K.MOLECULAR,state=anchor_scene(),chemical_state={'modifications':('5acrydite','iSpPC non-nucleotide spacer')})
     def inp(k,label,kind=K.CONDITION,role=R.CONDITION,**kw):return g.input(k,label,kind,**kw),role
     def op(k,label,kind=S.MAGIC,ports=(),product='Sourceheterogeneousmixture; fullsubstrates/products/off-products/occupancyunassembled',state=None,**kw):
@@ -222,6 +223,25 @@ def protocol_graph():
     g.add_source_item(SourceItem('inheritance','Exact inherited hydrogel factory and occupied molecular products',
                                  'Zilionis2017 10.1038/nprot.2016.154; study-specific rDS and polyT assembly still unresolved.'))
     return g
+
+
+
+PAGE_FILE = 'sc-rdseq.html'
+
+
+def render_page():
+    graph = protocol_graph()
+    return "\n".join((
+        head('sc-rDSeq'), '<main class="wrap"><h1>sc-rDSeq</h1>',
+        info(
+            'Private preview of the PC9 control RNA assay. The single-cell run layout and retained '
+            'production library are source-reported. A transfer between the listed aRNA eluate and '
+            'second reverse transcription, and exact inherited molecular contacts, remain open.'
+        ),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        "</main>",
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

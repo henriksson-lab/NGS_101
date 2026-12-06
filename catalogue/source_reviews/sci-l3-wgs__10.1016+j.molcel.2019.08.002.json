@@ -46,6 +46,20 @@
   "conclusion": "Positive selected-source preparation/private incomplete graph. No complete linked-source/absence audit or public promotion.",
   "bounded_checks": [
     {
+      "round": "post-7660",
+      "reviewer": "checkpoint_7660_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native cultured-cell WGS and read-processing boundary",
+      "locations": "Associated author manuscript PMC6874760 Fig. 1 caption and read processing, extracted 110–116 and 336–340",
+      "findings": "Added private preview of whole genome library and paired acquisition; raw mate layout distinct from computed mate ordering",
+      "oligo_scraper": "Cached source scraper run where applicable. HyPR defining publication inspected in the Broad mirror after the empty local scrape.",
+      "deferred": [
+        "Table S5 actual barcode members, final kit scope, and exact instrument cycle lengths"
+      ],
+      "verification": "Cached and empty graph tests and preview; pairing lint"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-25",
       "reviewer": "dna_round25",
       "date": "2026-10-30",

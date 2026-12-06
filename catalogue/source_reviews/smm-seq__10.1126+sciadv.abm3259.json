@@ -34,6 +34,20 @@
   "conclusion": "Positive selected-source preparation/private incomplete graph. No complete linked-source/absence audit or public promotion.",
   "bounded_checks": [
     {
+      "round": "post-7660",
+      "reviewer": "checkpoint_7660_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native donor pulse-RCA library and sequencing pool",
+      "locations": "Published PMC8993124 Methods “SMM library preparation and sequencing”, extracted 134–140",
+      "findings": "Added private preview of selected pooled SMM library and paired 150-base acquisition, distinct from conventional control",
+      "oligo_scraper": "Cached source scraper run where applicable. HyPR defining publication inspected in the Broad mirror after the empty local scrape.",
+      "deferred": [
+        "Exact NovaSeq index cycles, complete molecular footprints and remaining source inventory"
+      ],
+      "verification": "Cached and empty graph tests and preview; pairing lint"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-25",
       "reviewer": "dna_round25",
       "date": "2026-10-30",

@@ -76,6 +76,8 @@ def protocol_graph():
     clean('pcr_clean','SourceMonarchSpinPCRandDNACleanupT1130',state=amplicon)
     op('service','Source standardPremiumPCRservicePlasmidsaurus; historicallibraryadapters/indexes/runconditionsunassembled',S.MAGIC)
     lib=g.product('library','Source long-readservice sequencing preparation',K.LIBRARY);g.react('loading','Source service loading',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    g.declare_reviewed_scope(('pcr_clean_condition', 'pcr_clean', 'service', 'loading', lib.id),
+                             'Published DAF-seq Supplementary Information pp. 14–15, cell-input benchmark')
     g.sequence(lib,SequencingPlan(limitation='Selected publishedSIPlasmidsaurusPremiumPCRroute; no currentservicekit substitution. Other demonstrated routes include targetedONT/PacBio andsingle-cellcustomPTA; notimposedhere. C->U marking vsPCR-reportedT and computationalY/Rrecoding/deduplication are distinct; no barcode/UMI invented from deaminationpatterns.'))
     g.add_source_item(SourceItem('pending','FinalmainMethods subscriptionpreviewonly; associatedAM notclaimedfullyequivalent. PublishedSupplementaryTablesworkbook remainsunreadwithincap, historicalservicefinish/wholeproductsunassembled.','Source-positive publishedSIpreparation scope only; no fullsource/absenceaudit.'));return g
 def selftest():

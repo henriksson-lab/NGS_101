@@ -3,7 +3,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, feature
+from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from assembly_geometry import dna_window
@@ -125,7 +126,7 @@ def repair_contact(*, filled):
 
 def protocol_graph():
     g=ProtocolGraph('methyl-ATAC-seq',authority=SOURCE,representation='published_instance')
-    x=g.input('cells','Source250000 cells; parental/DKO comparison is an experimental branch',K.MOLECULAR,primary=True)
+    x=g.input('cells','Source parental HCT116 cell allocation for methyl-ATAC',K.MOLECULAR,primary=True)
     x = op(g, 'lyse_cells', x, 'Lyse cells in the modified Omni buffer', S.PERMEABILIZATION,
            reagent='NP-40, Tween-20 and digitonin lysis buffer',
            product='Lysate containing permeabilized nuclei')
@@ -322,6 +323,25 @@ def protocol_graph():
         'along with complete primer, end and acquisition geometry.',
     ))
     return g
+
+
+
+PAGE_FILE = 'methyl-atac-seq.html'
+
+
+def render_page():
+    graph = protocol_graph()
+    return "\n".join((
+        head('Methyl-ATAC-seq'), '<main class="wrap"><h1>Methyl-ATAC-seq</h1>',
+        info(
+            'Private preview of the parental HCT116 library. The source reports single-end NextSeq '
+            'acquisition. Historical conversion and PCR stocks, complete precursor geometry and the '
+            'index mask remain open.'
+        ),
+        workflow_panel(workflow_from_protocol_graph(graph, 'nextseq_library')),
+        "</main>",
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

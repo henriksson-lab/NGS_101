@@ -212,6 +212,11 @@ def protocol_graph():
         'separately. Their occurrence on the same HiCuT fragment remains open.',
         inferred_pcr_contacts()))
     g.declare_reviewed_scope(('pcr_fill',), PCR_HOLD_SOURCE)
+    g.declare_reviewed_scope(
+        (f.id, i.id, 'after_fill_' + f.id, 'after_fill_' + i.id),
+        'Published HiCuT Library amplification (PMC8979432, line 157) and original S4 Table p. 1. '
+        'Primer stocks persist into cycling; displayed sequences do not establish which '
+        'index was selected or either occupied contact on the actual precursor.')
     clean('size_select',
           'Size-select the amplified library with source-reported AMPure XP; ratio and cutoff unresolved',
           source='Published HiCuT Library amplification, JATS line 157; Beckman Coulter AMPure XP '

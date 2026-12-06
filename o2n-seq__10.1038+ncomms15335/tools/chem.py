@@ -264,6 +264,31 @@ def protocol_graph():
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
     return g
 
+
+PAGE_FILE = 'o2n-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+    from seqprimers import unresolved_read_content_table
+
+    graph = protocol_graph()
+    terminal = "library"
+    plan = graph.sequencing[terminal]
+    return "\n".join((
+        head('o2n-seq'), '<main class="wrap"><h1>o2n-seq</h1>',
+        info('Private preview. The selected bead-recovered library was sequenced directly. Representative molecular states and exact loaded primer locations remain distinct. The independent standard library and targeted validation are outside this diagram.'),
+        workflow_panel(workflow_from_protocol_graph(graph, terminal)),
+        unresolved_read_content_table(
+            None, plan.limitation, read_lengths=plan.read_lengths,
+            acquired_roles=plan.acquired_roles, declared_only=True,
+            read_uses=plan.read_uses, read_length_basis=plan.read_length_basis,
+        ),
+        "</main>",
+    ))
+
+
 def selftest():
     from checks import Check
     c=Check();g=protocol_graph()

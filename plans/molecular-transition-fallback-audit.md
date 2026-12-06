@@ -4448,3 +4448,19 @@ sequencing endpoint, and the precise source inventory gaps before
 adding a private preview. For graph-only entries lacking sequence,
 look for evidence that can supply an actual reaction interval before
 adding a renderer.
+
+### Checkpoint 7680 source priorities
+
+Recheck potentially resolvable PCR geometry on published native
+analytical routes. A static scan found 486 unavailable-geometry calls
+in 316 documented protocol trees. Graph inspection found 758
+instances in 313 of those protocols, including 32 steps in 28
+protocols with sequence-bearing constructs among both template and
+structural inputs. Structural inputs still need to be identified as
+actual primers, and known sequence alone establishes no binding site.
+
+Start with these steps. Confirm the primer role and the strand and
+interval in the actual incoming material. Replace the fallback with
+local or full geometry only where the corresponding source and
+molecular checks pass. Record the dependency that remains open and
+check whether it can be resolved from the cited original.

@@ -215,6 +215,31 @@ def protocol_graph():
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
     return g
 
+
+PAGE_FILE = 'smm-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+    from seqprimers import unresolved_read_content_table
+
+    graph = protocol_graph()
+    terminal = "library"
+    plan = graph.sequencing[terminal]
+    return "\n".join((
+        head('SMM-seq'), '<main class="wrap"><h1>SMM-seq</h1>',
+        info('Private preview. The selected SMM library enters NovaSeq as a pool after quantification. The diagram shows source-derived adapter and inferred fragment geometry. The conventional control library and the instrument index recipe are outside this preview.'),
+        workflow_panel(workflow_from_protocol_graph(graph, terminal)),
+        unresolved_read_content_table(
+            None, plan.limitation, read_lengths=plan.read_lengths,
+            acquired_roles=plan.acquired_roles, declared_only=True,
+            read_uses=plan.read_uses, read_length_basis=plan.read_length_basis,
+        ),
+        "</main>",
+    ))
+
+
 def selftest():
     from checks import Check
     c=Check();g=protocol_graph()

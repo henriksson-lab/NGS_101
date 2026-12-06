@@ -292,6 +292,18 @@
       ],
       "verification": "all 14 checks passed; publication graph blocked; no local renderer",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "7660",
+      "reviewer": "audit_7660_graph_only_endpoints",
+      "date": "2026-12-06",
+      "scope": "Native analytical original-source sequencing endpoints, visible steps and private rendering",
+      "documents": 2,
+      "locations": "Published PMC6581052 methyl-ATAC and Data analysis, lines 110–116; Supplemental Table S3",
+      "findings": "Added a private preview for the source-defined parental HCT116 route, ending in the retained post-Qubit library and NextSeq single-end acquisition. Historical conversion and polymerase stocks, exact matching converted-template sites and index acquisition remain open.",
+      "deferred": [
+        "Historical conversion and polymerase stocks, exact matching converted-template sites and index acquisition remain open."
+      ]
     }
   ],
   "unlinked_page_adjudication": {

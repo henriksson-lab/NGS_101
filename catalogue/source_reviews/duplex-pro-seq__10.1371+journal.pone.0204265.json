@@ -68,6 +68,20 @@
   "conclusion": "Positive published preparation; private partial graph. No full-source, missing-information or public-promotion claim. Actual needed original architecture/oligo supplement has a recorded access barrier; source-positive selected preparation remains counted, no absence claim.",
   "bounded_checks": [
     {
+      "round": "post-7660",
+      "reviewer": "checkpoint_7660_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native cfDNA library and MiSeq analytical acquisition",
+      "locations": "Published PMC6168144 Methods, extracted 218–225",
+      "findings": "Added private preview of loaded cfDNA library, with source-declared order of custom index and paired read operations and graph-derived read table",
+      "oligo_scraper": "Cached source scraper run where applicable. HyPR defining publication inspected in the Broad mirror after the empty local scrape.",
+      "deferred": [
+        "Published S2 figure TIFF, exact occupied sequencing primers, target-specific cycles and other source-inventory gaps"
+      ],
+      "verification": "Cached and empty graph tests and preview; pairing lint"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-23",
       "reviewer": "dna_round23",
       "date": "2026-10-30",

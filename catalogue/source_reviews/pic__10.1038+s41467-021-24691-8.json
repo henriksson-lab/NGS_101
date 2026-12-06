@@ -93,6 +93,18 @@
         "Actual Clontech kit SKU, native oligo contacts and acquisition stock."
       ],
       "verification": "6 local checks passed; source review schema validated."
+    },
+    {
+      "round": "7660",
+      "reviewer": "audit_7660_graph_only_endpoints",
+      "date": "2026-12-06",
+      "scope": "Native analytical original-source sequencing endpoints, visible steps and private rendering",
+      "documents": 2,
+      "locations": "Published PMC8292322 mouse neural tube results and Methods lines 156–176, Supplementary oligo table",
+      "findings": "Added a private preview of native mouse neural-tube expression profiling through recovered and characterized library at HiSeq 1500. The original RT and IVT copy populations, exact occupied sequencing/indexing sites and historical procedural originals remain incomplete.",
+      "deferred": [
+        "The original RT and IVT copy populations, exact occupied sequencing/indexing sites and historical procedural originals remain incomplete."
+      ]
     }
   ],
   "linked_information": {

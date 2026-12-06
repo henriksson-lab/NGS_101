@@ -190,6 +190,46 @@ def protocol_graph():
     ))
     g.add_source_item(SourceItem('size_scope','PublishedFig1caption250–700bp; Results/Methods300–700bp.','Actualbeadfractionoperationsrepresentedwithoutclaimingperfectcutoffs; no silent250/300repair.'))
     g.add_source_item(SourceItem('source_scope',AUTHORITY,'Privatepartialsourcepositivepreparation; no predecessoradaptersequenceinheritance/fullchemistry/acceptedabsence.'));return g
+PAGE_FILE = 'smash.html'
+
+
+def render_page():
+    import html
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import assemble_page
+    from seqprimers import unresolved_read_content_table
+
+    graph = protocol_graph()
+    title = 'SMASH human SSC-family library'
+    parts = [
+        head(title),
+        '<main class="wrap"><h1>' + html.escape(title) + '</h1>',
+        info('Private preview. Source review and molecular verification are still open.'),
+        info('The Methods describe paired-end 101-base SSC acquisition. Figure 1 gives a nominal 250–700 bp selection while the Results and Methods give 300–700 bp, so the graphic shows retention without assigning an exact cutoff. Archive bases per spot and processed WGS comparator lengths remain separate from this acquisition.'),
+        AnnotationSlot.INTRO,
+        AnnotationSlot.BEFORE_WORKFLOW,
+    ]
+
+    for endpoint, plan in graph.sequencing.items():
+        parts.extend((
+            '<h2>' + html.escape(graph.materials[endpoint].label) + '</h2>',
+            workflow_panel(workflow_from_protocol_graph(graph, endpoint)),
+            unresolved_read_content_table(
+                plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
+                declared_only=True, read_uses=plan.read_uses,
+                read_length_basis=plan.read_length_basis,
+            ),
+        ))
+    parts.extend((
+        AnnotationSlot.AFTER_WORKFLOW,
+        AnnotationSlot.SEQUENCING,
+        '<p><a href="01_smash.html">Research notes and remaining sources</a></p></main>',
+    ))
+    return assemble_page(graph, parts)
+
+
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

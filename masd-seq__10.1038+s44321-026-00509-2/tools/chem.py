@@ -236,6 +236,38 @@ def protocol_graph():
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected source scope only; incomplete linked-source/whole molecular review, no accepted absence claim.'))
     return g
 
+PAGE_FILE = 'masd-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+    from protocol_views import assemble_page
+    from seqprimers import unresolved_read_content_table
+
+    graph = protocol_graph()
+    plan = graph.sequencing['library']
+    title = 'MASD-seq — selected Appendix cfDNA library preview'
+    return assemble_page(graph, [
+        head(title),
+        '<main class="wrap"><h1>' + title + '</h1>',
+        info('Private preview of the Appendix cfDNA route. The diagrams show inferred '
+             'local contact and product geometry where labeled. Native run primer occupancy '
+             'and index acquisition remain open.'),
+        info('The detailed Appendix specifies 4,000 U ligase for 30 minutes, a 20 µL '
+             'formamide elution and 5 mM MgCl₂ for deamination. Main Methods report '
+             '2,000 U for 1 hour, 10 µL and 5 µM respectively. The Appendix and main '
+             'Methods describe concurrent digestion and methylation. Figure 1 places '
+             'methylation after ligation. This preview follows the Appendix.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        unresolved_read_content_table(
+            plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
+            declared_only=True, read_uses=plan.read_uses, read_length_basis=plan.read_length_basis,
+        ),
+        '<p><a href="01_masd-seq.html">Research notes and source discrepancies</a></p></main>',
+    ])
+
+
 # Whole source ordering is independently tested without collapsing D(A/G/T) into N.
 SOURCE_OLIGO_EXCEPTIONS={'hairpin':'Appendixp15line208 and originalTableEV1B6 give identical complete phosphorylated D4/IntBiotindT/D4 hairpin; model retains D baseclasses and all fixed bases/modifications. Textguard collapses placeholderD toN and cannot match its internal-biotindT shorthand. Local whole rawordering normalization and position fixtures remain mandatory.'}
 def selftest():

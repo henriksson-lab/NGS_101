@@ -79,6 +79,18 @@
       ],
       "oligo_scraper": "Ran the full bundle with the validated vendor PDF and checked the exact text at section 6.",
       "verification": "25 focused checks including both vendor constant bodies, the i5 footprint and the internal i7 tract."
+    },
+    {
+      "round": "7660",
+      "reviewer": "audit_7660_graph_only_endpoints",
+      "date": "2026-12-06",
+      "scope": "Native analytical original-source sequencing endpoints, visible steps and private rendering",
+      "documents": 1,
+      "locations": "Published PMC10567558 five-letter native human DNA example, Methods sequencing lines 127 and 203",
+      "findings": "Added a private preview of the five-letter NA12878 library with NovaSeq S4 and PhiX. Both published configurations remain alternatives. Study run assignment, full hairpin/copy/primer geometry, UDI members, and six-letter post-DNMT5 transfer remain open.",
+      "deferred": [
+        "Study run assignment, full hairpin/copy/primer geometry, UDI members, and six-letter post-DNMT5 transfer remain open."
+      ]
     }
   ],
   "independent_implementation_recheck": {
