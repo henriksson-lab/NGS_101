@@ -10,7 +10,7 @@ from protocol_graph import (AnnotationSlot, DetailView, ProtocolGraph, InputRole
                             MaterialKind as K, StepKind as S, SequencingPlan,
                             SourceItem, SourceDiscrepancy, SourceClaim, Terminal, Disposition)
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from pcr import PCRGeometry, PrimerExtension
 from page import head, info
 from protocol_views import render_annotations
@@ -64,12 +64,12 @@ LIBRARY_FORWARD = "AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT"
 LIBRARY_REVERSE_A1 = "CAAGCAGAAGACGGCATACGAGATCAAGGTCACGGTCTCGGCATTCCTGCTGAACCG"
 
 
-CONTACT_INSERT = Segment("Sheared contact DNA", "X" * 36, placeholder=True)
+CONTACT_INSERT = Segment("Sheared contact DNA", "XXX...XXX", placeholder=True)
 
 
 def library_tailed_scene():
     insert = Construct([CONTACT_INSERT])
-    return dA_tailed_scene(EndPreparedDuplex(insert), label="Library dA-tailed contact")
+    return dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=None), label="Library dA-tailed contact")
 
 
 def library_adapter_scene():
@@ -181,12 +181,12 @@ class ChromatinState:
         sc=Scene()
         if self.stage in {'repaired', 'a_tail'}:
             if self.stage == 'a_tail':
-                insert = Construct([Segment('Unknown chromatin insert', 'X' * 24, placeholder=True)])
-                sc = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
+                insert = Construct([Segment('Unknown chromatin insert', 'XXX...XXX', placeholder=True)])
+                sc = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=None),
                                      label='dA-tailed chromatin fragment (insert schematic)')
-            blunt = Segment('Unknown blunt insert', 'X' * 24, placeholder=True)
+            blunt = Segment('Unknown blunt insert', 'XXX...XXX', placeholder=True)
             sc.strand('blunt_top', [blunt], label='blunt chromatin fragment (insert schematic)')
-            sc.anneal('blunt_bottom', [Segment('Complementary blunt strand', 'X' * 24, placeholder=True)],
+            sc.anneal('blunt_bottom', [Segment('Complementary blunt strand', 'XXX...XXX', placeholder=True)],
                       to='blunt_top', pair=('Complementary blunt strand', blunt.name))
             sc.note('blunt_top', 'Residual blunt fragments remain after dA-tailing.'
                     if self.stage == 'a_tail' else 'End-repaired duplex with blunt ends.')
@@ -335,7 +335,10 @@ def protocol_graph():
             changes_molecule=False, source=dangling_source)
     sheared=treatment(g,'covaris','CovarisS2 shear to100–300bp',S.FRAGMENTATION,diluted,'source Covaris parameters; resulting length distribution, not an exact insert',K.CONDITION,R.CONDITION,ChromatinState('sheared'))
     recovered=cleanup(g,'shear_clean','AMPure recovery and two80%ethanol washes',sheared,sheared.state)
-    repaired=treatment(g,'library_repair','Library end repair16C10min',S.END_REPAIR,recovered,'Fermentas EndRepair mix',K.CATALYST,R.CATALYST,recovered.state)
+    repaired = treatment(
+        g, 'library_repair', 'Repair sheared contacts to blunt ends', S.END_REPAIR,
+        recovered, 'Fermentas End Repair mix', K.CATALYST, R.CATALYST,
+        blunt_duplex_scene(Construct([CONTACT_INSERT]), label='Blunt library contact DNA'))
     recovered=cleanup(g,'library_repair_clean','0.5%SDS stop and source bead recovery',repaired,repaired.state)
     klenow = g.input('library_a_tail_reagent', 'Klenow fragment (exo−)', K.CATALYST)
     datp = g.input('library_a_tail_datp', 'dATP for the sequencing-library dA ends', K.MOLECULAR)

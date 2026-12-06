@@ -38,6 +38,7 @@ def render() -> str:
             "The same 65-nt adaptor folded base by base. The paired 12-nt arms form the "
             "stem; the 40-nt dU-containing interval is the loop, and the terminal 3′ T "
             "remains outside the stem as the ligating overhang."),
+        info('INFERRED — the blunt precursor and opposed 3′ dA tails are modeled within the combined End Prep reaction. The phased intermediate and 5′ groups are not resolved by the manual. The printed adapter dT supports the terminal complement; schematic insert width does not specify native length.'),
         '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
         panel(N.indexing_contacts().rows(), cls="long",
               caption="INFERRED — i701 pairs across the insert dA junction. i501 pairs to a copy of the opposite opened arm."),

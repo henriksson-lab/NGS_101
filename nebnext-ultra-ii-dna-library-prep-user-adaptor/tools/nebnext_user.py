@@ -8,7 +8,7 @@ import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from dumbbell import Dumbbell, OpenedDumbbell
-from endprep import dA_tailed_scene, repair_and_dA_tail
+from endprep import blunt_duplex_scene, dA_tailed_scene, repair_and_dA_tail
 from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry
 from protocol_graph import (AnnotationSlot, Disposition, Highlight, InputRole, MaterialKind,
@@ -24,7 +24,7 @@ def seg(name: str, top: str, tag: str | None = None, **kw) -> Segment:
 
 
 INSERT = Construct([seg("DNA insert", "X" * 42, placeholder=True)], name="fragmented DNA")
-END_PREP = repair_and_dA_tail(INSERT)
+END_PREP = repair_and_dA_tail(INSERT, inferred=True)
 HAIRPIN = il.NEBNEXT_HAIRPIN_MODEL
 HAIRPIN_TOPOLOGY = HairpinTopology(
     "NEBNext E7600 USER adaptor",
@@ -137,7 +137,9 @@ def sequencing_primers() -> tuple[sp.SeqPrimer, ...]:
 
 
 def end_prep_scene():
-    return dA_tailed_scene(END_PREP)
+    scene = dA_tailed_scene(END_PREP)
+    scene.note("top", "Unknown insert sequence and length; 5′ phosphates inferred from the ligation-ready class.")
+    return scene
 
 
 def protocol_graph():
@@ -147,12 +149,15 @@ def protocol_graph():
     reviewed=[]
     end_buffer=graph.input("endprep_buffer","NEBNext Ultra II End Prep Reaction Buffer",MaterialKind.CONDITION)
     repair_mix=graph.input("repair_mix","NEBNext Ultra II End Prep Enzyme Mix (composition not printed)",MaterialKind.CATALYST)
-    repaired=graph.product("repaired_dna","blunt phosphorylated DNA",MaterialKind.MOLECULAR)
-    graph.react("end_repair","End Prep: repair fragment ends; 5′ phosphorylation inferred (20 °C 30 min)",StepKind.END_REPAIR,
+    blunt = blunt_duplex_scene(INSERT, label="INFERRED — blunt repair class before dA addition")
+    blunt.note("top", "Schematic insert width; intermediate 5′ chemistry and exact timing unassigned.")
+    repaired=graph.product("repaired_dna","INFERRED — polished DNA class in the same End Prep tube",
+                           MaterialKind.MOLECULAR,state=blunt,inferred=True)
+    graph.react("end_repair","INFERRED — end polishing within the combined End Prep reaction",StepKind.END_REPAIR,
                 ((dna,InputRole.TEMPLATE),(end_buffer,InputRole.CONDITION),(repair_mix,InputRole.CATALYST)),(repaired,))
     tailed=graph.product("tailed_dna","dA-tailed DNA",MaterialKind.MOLECULAR,
-                         state=tuple(end_prep_scene().rows()))
-    graph.react("da_tail","End Prep: add one 3′ dA to both insert ends (then 65 °C 30 min)",StepKind.TAILING,
+                         state=end_prep_scene())
+    graph.react("da_tail","INFERRED — opposed 3′ dA tails after the combined 20 °C and 65 °C program",StepKind.TAILING,
                 ((repaired,InputRole.TEMPLATE),(repair_mix,InputRole.CATALYST)),(tailed,))
     adaptor=graph.input("hairpin_adaptor","E7600 USER-cleavable hairpin adaptor",
                         MaterialKind.ADAPTER,state=hairpin_oligo())
@@ -167,7 +172,7 @@ def protocol_graph():
                 geometry=reported_adapter_end(
                     "E7600 hairpin adaptor", kind="cohesive", polarity="3-prime",
                     terminal_sequence=HAIRPIN.overhang_3, body_sequence=HAIRPIN.sequence[:-1],
-                    substrate_scenes=(end_prep_scene(),),
+                    substrate_scenes=(tailed.state,),
                     statement="E7600 v6.0_6/24 p.3 prints the full hairpin oligo with a terminal phosphorothioate-protected 3-prime T; the source-known fold and dA-tailed substrate determine the cohesive junction."))
     user=graph.input("user_enzyme","USER Enzyme (UDG plus Endo VIII), 3 µl added to the ligation mixture",
                      MaterialKind.CATALYST)

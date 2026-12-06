@@ -5,7 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from chemdraw import Construct, Scene, Segment
-from endprep import (EndPreparedDuplex, ThreePrimeOverhangAdapter, dA_tailed_scene,
+from endprep import (EndPreparedDuplex, ThreePrimeOverhangAdapter,
                      ligate_both_ends, cohesive_ligation_geometry)
 from protocol_model import role
 from protocol_graph import SequencingPlan, Terminal, Disposition
@@ -31,6 +31,7 @@ ADAPTER_END = cohesive_ligation_geometry(
     END_PREP, LIGATION_ADAPTER,
     statement="CHTD_500 revAV sections3/15: opposed insert3′A and LA3′T, "
               "with the disclosed LA strands paired computationally.")
+ADAPTER_END.scenes[0].note("top", "Unknown insert bases and length; end class from CHTD_500 revAV section 3.")
 # Adapter DNA assignment is conditional on the separately dated reference.
 for _strand in ADAPTER_END.scenes[1].strands.values():
     for _part in _strand.segs:
@@ -55,7 +56,7 @@ MOTOR_LIMITATION = ("Rev AC section 6 describes MinKNOW acquisition and basecall
 
 
 def end_prep_scene() -> Scene:
-    return dA_tailed_scene(END_PREP)
+    return ADAPTER_END.scenes[0]
 
 
 def adapter_scene() -> Scene:
@@ -101,13 +102,13 @@ def protocol_graph():
                      "End-prep Enzyme Mix", MaterialKind.CATALYST)
     tailed = g.product("tailed", "repaired phosphorylated dA-tailed DNA",
                        MaterialKind.MOLECULAR, state=end_prep_scene())
-    g.react("end_prep", "Repair damage, polish ends and add one 3-prime dA "
+    g.react("end_prep", "Combined damage repair, end polishing and opposed 3′ dA addition "
             "(20 °C 5 min, 65 °C 5 min)", StepKind.END_REPAIR,
             ((dna, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (tailed,))
     beads_1 = g.input("end_prep_beads", "60 µl AMPure XP Beads, 80% ethanol washes, "
                       "61 µl water elution", MaterialKind.SELECTION)
     tailed_clean = g.product("tailed_clean", "bead-purified dA-tailed DNA",
-                             MaterialKind.MOLECULAR, state=end_prep_scene())
+                             MaterialKind.MOLECULAR, state=tailed.state)
     end_prep_waste = g.product("end_prep_waste", "end-prep supernatant and ethanol washes",
                                MaterialKind.WASTE)
     g.react("end_prep_cleanup", "Clean up the end-prep reaction on AMPure XP beads",
@@ -117,9 +118,9 @@ def protocol_graph():
     g.discard(end_prep_waste, "unbound end-prep reaction components removed with the supernatant")
     qc_rule = g.input("qc_rule", "1 µl from61 µl eluate", MaterialKind.CONDITION)
     qc = g.product("qubit_aliquot", "1 µl for Qubit quantification", MaterialKind.MOLECULAR,
-                   state=end_prep_scene())
+                   state=tailed_clean.state)
     ligation_input = g.product("ligation_input", "60 µl end-prepped DNA for ligation",
-                              MaterialKind.MOLECULAR, state=end_prep_scene())
+                              MaterialKind.MOLECULAR, state=tailed_clean.state)
     g.react("sample_qc", "Take 1 µl of the61 µl eluate for Qubit", StepKind.SAMPLING,
             ((tailed_clean, InputRole.TEMPLATE), (qc_rule, InputRole.CONDITION)), (qc, ligation_input), changes_molecule=False)
     g.mark_terminal(Terminal(qc.id, Disposition.UNRESOLVED,
@@ -135,7 +136,7 @@ def protocol_graph():
     library = g.product("library", "motor-adapted ligation library",
                         MaterialKind.LIBRARY, state=final_scene(), inferred=True,
                         source=SOURCE + " (motor association unassigned)")
-    g.react("ligate", "Ligate the motor-loaded dT adapter to both DNA ends "
+    g.react("ligate", "Ligate the kit adapter; later dT reference shown at each compatible end "
             "(10 min, room temperature)", StepKind.LIGATION,
             ((ligation_input, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
              (ligase, InputRole.CATALYST)), (library,residual), geometry=ADAPTER_END)

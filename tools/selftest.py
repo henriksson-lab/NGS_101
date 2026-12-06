@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT))
 
 from checks import Check, run_common  # noqa: E402
 from adapter_ligation import cohesive_duplex  # noqa: E402
+from endprep import blunt_duplex_scene, dA_tail_only, dA_tailed_scene  # noqa: E402
 from chemdraw import Construct, Row, Segment, oligo, panel, protocol_graph_panels, revcomp  # noqa: E402
 from mdrender import render, rewrite_link, slug  # noqa: E402
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, Highlight,
@@ -400,6 +401,16 @@ check("common partial acquisition preserves the read and separate source limitat
        "Second primer site is unresolved." in common_html), (1, True, True))
 
 from restriction import ECORI, MSPI  # noqa: E402
+variable_duplex = Construct([Segment("Duplex interior", "XXX...XXX", placeholder=True)])
+blunt_view = blunt_duplex_scene(variable_duplex, five_prime_phosphates=(True, None))
+tailed_view = dA_tailed_scene(dA_tail_only(
+    variable_duplex, top_five_prime_phosphate=True, bottom_five_prime_phosphate=None))
+check("blunt and dA-tailed duplex views preserve paired unknown length and independent end groups",
+      (blunt_view.strands["bottom"].unpaired, blunt_view.strands["top"].mod5,
+       blunt_view.strands["bottom"].mod5, tailed_view.strands["top"].segs[-1].top,
+       tailed_view.strands["bottom"].segs[-1].top, tailed_view.strands["bottom"].mod5,
+       variable_duplex.segments[0].length_bp),
+      ((), "p", "", "A", "A", "", None))
 check("cohesive ends are derived from cut coordinates",
       (ECORI.overhang, MSPI.overhang), ("AATT", "CG"))
 check.raises("a mismatched adapter overhang is rejected at construction",

@@ -4,7 +4,7 @@ from protocol_model import molecule, role
 from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
-from endprep import EndPreparedDuplex,dA_tailed_scene
+from endprep import EndPreparedDuplex,blunt_duplex_scene,dA_tailed_scene
 import illumina as il
 import seqprimers as sp
 SEQ_PRIMERS=()
@@ -45,7 +45,7 @@ TITLE='NEBNext Ultra II Directional RNA'
 NOTES='01_nebnext-ultra-ii-directional-rna.html'
 SOURCE='<a href="https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7760_e7765.pdf">NEB E7760/E7765 original manual v7.0_4/25</a>, selectedSection4 purified mRNA/rRNA-depleted RNA.'
 SUMMARY='Source random-primed RNA copies are followed by dUTP second-strand synthesis, native endprep/ligation, USER treatment and source bead recoveries. Native RNA/dU originals remain distinct from daughter DNA.'
-CAVEAT+=' The dUTP-marked second strand and USER reagents are source-known; USER cleavage/strand-selectivity and native adapter processing are inferred, not a validated complete-destruction mechanism. No second-strand primer pool is invented from a buffer name.'
+CAVEAT+=' The dUTP-marked second strand and USER reagents are source-known; USER cleavage/strand-selectivity and native adapter processing are inferred, not a validated complete-destruction mechanism. No second-strand primer pool is invented from a buffer name. The blunt duplex and opposed dA tails are inferred from the combined End Prep and selected dT-adapter chemistry.'
 OLIGOS = "NEB E7335 Index Primer Set 1 manual v8.0, pp. 5 and 9"
 HAIRPIN = il.NEBNEXT_HAIRPIN_MODEL
 INDEX_1_IN_PRIMER = "CGTGAT"
@@ -91,12 +91,18 @@ def reaction_state(stage,adapted=False):
  sc.strand('RNA',[role('source RNA and possible RNA-derived products; exact retention/processing unassigned')],label='independent RNA population')
  return sc
 
-def tailed_state():
- prep=EndPreparedDuplex(Construct((role('directional duplex body; native sequences unassigned'),)),five_prime_phosphate=False,three_prime_overhang='A',overhang_inferred=False)
- sc=dA_tailed_scene(prep,label='source3-primeA; native5-prime chemistry unassigned')
- sc.strands['top'].label='first-strand DNA with3-primeA'
- sc.strands['bottom'].label='opposite dUTP-marked second-strand DNA with3-primeA'
- sc.strand('RNA',[role('independent source RNA-derived population; recovery unassigned')],label='RNA is not a covalent DNA segment')
+def directional_end_state(*, tailed=False):
+ body=Segment('unknown cDNA interval','X'*24,placeholder=True)
+ if tailed:
+  prep=EndPreparedDuplex(Construct((body,)),five_prime_phosphate=None,overhang_inferred=True)
+  sc=dA_tailed_scene(prep)
+ else:
+  sc=blunt_duplex_scene(Construct((body,)))
+ sc.strands['top'].label='Normal first-strand DNA'
+ sc.strands['bottom'].label='Opposite dUTP-marked second-strand DNA'
+ sc.note('top','Schematic insert width; native sequence, length and 5′ chemistry unassigned.')
+ sc.strand('RNA',[role('independent source RNA-derived population; recovery unassigned')],
+           label='Separate RNA-derived material')
  return sc
 
 def hairpin_stock():
@@ -108,7 +114,7 @@ def hairpin_stock():
 
 def ligation_ready():
  sc = Scene()
- sc.strand("fragment", [role("end-prepared cDNA"), Segment("dA", "A")])
+ sc.strand("fragment", [role("end-prepared cDNA"), Segment("dA", "A", inferred=True)])
  sc.anneal("adapter", [Segment("hairpin stem interval", HAIRPIN.right_stem),
                       Segment("dT", HAIRPIN.overhang_3)],
            to="fragment", pair=("dT", "dA"), label="Regional E7335 adapter end")
@@ -139,10 +145,11 @@ def protocol_graph():
  g.react('second_copy','Synthesize second-strand DNA using source dUTPMix §4.3',K.EXTENSION,((first,I.TEMPLATE),(dutp,I.CONDITION),(enzyme,I.CATALYST)),(second,))
  clean1=recover(g,'ds_cleanup',second,'§4.4 1.8X144µl beads; twoEtOH washes; recover50µl')
  er=g.input('endprep','UltraII EndPrepEnzymeMix/buffer;20C30min then65C30min',M.CATALYST)
- repaired=g.product('repaired','source end-repaired directional duplex',M.MOLECULAR,state=reaction_state('second'))
- g.react('end_repair','End repair in source EndPrep reaction §4.5',K.END_REPAIR,((clean1,I.TEMPLATE),(er,I.CATALYST)),(repaired,))
- tailed=g.product('tailed','source opposed3-primeA cDNA ends',M.MOLECULAR,state=tailed_state())
- g.react('tail','Add source3-prime dA in same reaction',K.TAILING,((repaired,I.TEMPLATE),(er,I.CATALYST)),(tailed,))
+ repaired=g.product('repaired','INFERRED — blunt directional duplex during End Prep',
+                    M.MOLECULAR,state=directional_end_state(),inferred=True)
+ g.react('end_repair','INFERRED — end polishing within the combined End Prep reaction §4.5',K.END_REPAIR,((clean1,I.TEMPLATE),(er,I.CATALYST)),(repaired,))
+ tailed=g.product('tailed','INFERRED — opposed 3′ dA cDNA ends from the selected adapter chemistry',M.MOLECULAR,state=directional_end_state(tailed=True),inferred=True)
+ g.react('tail','INFERRED — opposed 3′ dA tails after the same End Prep reaction',K.TAILING,((repaired,I.TEMPLATE),(er,I.CATALYST)),(tailed,))
  adapter=g.input('adapter','E7335 non-indexed dU hairpin E7337',M.ADAPTER,
                  state=hairpin_stock(),source=OLIGOS)
  ligation_source = 'NEB E7760/E7765 manual v7.0_4/25, §4.6.2'
@@ -152,7 +159,7 @@ def protocol_graph():
  g.declare_reviewed_scope((enhancer.id,), ligation_source)
  adapted=g.product('adapted','native adapter-ligated directional DNA/RNA mixture',M.MOLECULAR,state=reaction_state('second',True))
  g.react('ligate','Ligate native adapter §4.6',K.LIGATION,((tailed,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST),(enhancer,I.CONDITION)),(adapted,),geometry=AdapterLigationGeometry.known(
-         'cohesive', ligation_ready(), statement='The selected E7335 3′ dT pairs with the cDNA 3′ dA. The dsDNA junction window omits the distal hairpin loop.'))
+         'cohesive', tailed.state, ligation_ready(), statement='The selected E7335 3′ dT supports a complementary cDNA 3′ dA reference. The local junction window omits the distal hairpin loop.'))
  user=g.input('user','source3µlUSER in ligationtube;37C15min',M.CATALYST)
  treated=g.product('user_treated','USER-treated native first/second/RNA molecular classes',M.MOLECULAR,state=reaction_state('user',True),inferred=True)
  cleavage=g.product('user_products','possible USER-generated adapter/dU-strand cleavage products',M.MOLECULAR,state=ss('inferred processing products',(role('native cleavage products; exact identities and recovery unassigned',inferred=True),)))

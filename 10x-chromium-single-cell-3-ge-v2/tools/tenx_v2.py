@@ -91,9 +91,9 @@ def adapter_scene():
     return sc
 
 
-def read2_adapter_end():
+def read2_adapter_end(fragment, adapter):
     return AdapterLigationGeometry.known(
-        "cohesive", adapter_scene(),
+        "cohesive", fragment, adapter,
         statement=("CG000108 Rev A, Protocol 3.3 prints Adapter (Read 2) PN-220026 as the "
                    "33-nt top strand paired over 12 nt by 3'-TCTAGCCTTCTCG-5', leaving a "
                    "single 3'-T for the dA-tailed fragment; 5' phosphorylation is not stated."))
@@ -219,7 +219,7 @@ def _source_ligation(g, reviewed, tailed):
                       MaterialKind.MOLECULAR,state=pre_index_library())
     g.react("ligate", "Ligate the Read-2 adapter", StepKind.LIGATION,
             ((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
-             (ligase,InputRole.CATALYST)),(adapted,),geometry=read2_adapter_end())
+             (ligase,InputRole.CATALYST)),(adapted,),geometry=read2_adapter_end(tailed.state, adapter.state))
     reviewed.extend((adapter.id,ligase.id,"ligate"))
     return adapted
 
@@ -303,7 +303,7 @@ def protocol_graph():
                                   cdna_assay.id, "quantify_cdna_for_indexing", cycle_input.id),
                                  cdna_source)
     fragmentase = graph.input("fragmentase", "CG00052 Rev D Step 3.1 Fragmentation Enzyme Blend", MaterialKind.CATALYST)
-    representative = Construct([*bead_oligo(), seg("cDNA insert", "X" * 36, placeholder=True)],
+    representative = Construct([*bead_oligo(), seg("Variable cDNA insert", "XXXX...XXXX", placeholder=True)],
                                name="Representative barcode-bearing cDNA fragment")
     fragment_body = Scene.duplex(list(representative), label="Representative fragment body")
     fragment_body.note("top", "Cleaved termini before end preparation are unresolved.")
@@ -313,13 +313,15 @@ def protocol_graph():
                 ((cdna_for_library, InputRole.TEMPLATE), (fragmentase, InputRole.CATALYST)), (fragments,))
     end_mix = graph.input("end_mix", "CG00052 Rev D Step 3.1 end-repair and dA-tailing mix", MaterialKind.CATALYST)
     tail_geometry = dA_tailed_scene(
-        EndPreparedDuplex(representative, five_prime_phosphate=False),
+        EndPreparedDuplex(representative, five_prime_phosphates=(None, None)),
         label="End-repaired barcode-bearing fragment")
+    tail_geometry.note("top", "Variable insert extent and either 5′ terminal group remain unassigned.")
     tailed = graph.product("tailed", "end-repaired dA-tailed cDNA fragments", MaterialKind.MOLECULAR,
                            state=tail_geometry)
 
     graph.react("end_prep", "End-repair and dA-tail cDNA fragments", StepKind.END_REPAIR,
-                ((fragments, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)), (tailed,))
+                ((fragments, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)),
+                (tailed,), source="CG00052 Rev D §§3.1–3.3; CG000108 Rev A Fig. 4")
     transferred = _cleanup(graph, reviewed, "fragment_first_cut",
                            "Transfer the first-cut cDNA supernatant",
                            tailed, "SPRIselect, first 0.6X cut", (LARGE,),

@@ -3,7 +3,7 @@ import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import dA_tail_only, dA_tailed_scene
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind, Terminal)
@@ -159,7 +159,13 @@ def protocol_graph():
     react("reverse_transcribe", "Random-prime first-strand cDNA synthesis", StepKind.REVERSE_TRANSCRIPTION,
           ((fragmented, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (first,))
     smm = reagent("smm", "SMM: RNase H, DNA polymerase I and dUTP marking / end repair; 16 °C 1 h", MaterialKind.CATALYST)
-    marked = product("marked", "blunt-ended, dUTP-marked cDNA duplex", drawing=state("marked duplex", "first strand plus dUTP-marked second strand; positions unassigned"))
+    body = Segment("Variable marked cDNA interval", "XXXX...XXXX", placeholder=True)
+    marked_state = Scene.duplex([body], mod5="p", mod3="OH",
+                                label="Blunt phosphorylated cDNA; variable interior")
+    marked_state.strands["top"].mod5 = "p"
+    marked_state.strands["top"].mod3 = "OH"
+    marked_state.note("bottom", "dUTP marks the second strand; individual positions are unassigned.")
+    marked = product("marked", "blunt-ended, dUTP-marked cDNA duplex", drawing=marked_state)
     degraded = product("removed_rna", "RNA-template degradation products; subsequent recovery unassigned")
     react("second_strand", "Remove RNA and synthesize the dUTP-marked blunt second strand", StepKind.EXTENSION,
           ((first, InputRole.TEMPLATE), (smm, InputRole.CATALYST)), (marked, degraded))
@@ -167,9 +173,15 @@ def protocol_graph():
         "RNA removal occurs during SMM synthesis; downstream cleanup is shown, but the specific degradation products and their individual recovery are unassigned."))
     clean = cleanup("clean_cdna", marked, "cleaned blunt cDNA")
     atl = reagent("atl", "ATL A-Tailing Mix; 37 °C 30 min, then 70 °C 5 min", MaterialKind.CATALYST)
-    ends = EndPreparedDuplex(Construct([role("variable marked cDNA interval")]),
-                             five_prime_phosphate=True, three_prime_overhang="A", overhang_inferred=False)
-    tailed = product("tailed", "dA-tailed cDNA", drawing=dA_tailed_scene(ends))
+    top, bottom = (clean.state.strands[name] for name in ("top", "bottom"))
+    ends = dA_tail_only(
+        Construct(top.segs, name="Cleaned blunt cDNA"),
+        top_five_prime_phosphate=top.mod5 == "p",
+        bottom_five_prime_phosphate=bottom.mod5 == "p",
+    )
+    tailed_state = dA_tailed_scene(ends)
+    tailed_state.note("bottom", "Retained second strand with dUTP at unassigned positions.")
+    tailed = product("tailed", "dA-tailed cDNA", drawing=tailed_state)
     react("tail", "Add one 3′ dA to blunt cDNA ends", StepKind.TAILING,
           ((clean, InputRole.TEMPLATE), (atl, InputRole.CATALYST)), (tailed,))
     adapter_scene = Scene()

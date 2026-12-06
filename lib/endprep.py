@@ -8,25 +8,48 @@ from chemdraw import (ComponentVisual, Construct, Scene, Segment, Workflow, base
 from adapter_ligation import AdapterLigationGeometry
 
 
+def blunt_duplex_scene(insert: Construct, *, label: str = "blunt-ended DNA",
+                       five_prime_phosphates: tuple[bool | None, bool | None] = (None, None)) -> Scene:
+    """Draw a known blunt duplex, including paired placeholders of unknown length.
+
+    The phosphate states are supplied independently. A missing state leaves the
+    terminal group unassigned.
+    """
+    top = list(insert)
+    if not top:
+        raise ValueError("a blunt duplex needs a non-empty insert")
+    bottom = complement_segments(top)
+    marks = {True: "p", False: "OH", None: ""}
+    left, right = five_prime_phosphates
+    sc = Scene()
+    sc.strand("top", top, label=label, mod5=marks[left])
+    sc.anneal("bottom", bottom, to="top", pair=(bottom[-1].name, top[0].name),
+              label=label, mod5=marks[right])
+    return sc
+
+
 @dataclass(frozen=True)
 class EndPreparedDuplex:
     insert: Construct
-    five_prime_phosphate: bool = True
+    five_prime_phosphate: bool | None = True
     three_prime_overhang: str = "A"
     overhang_inferred: bool = False
-    five_prime_phosphates: tuple[bool, bool] | None = None
+    five_prime_phosphates: tuple[bool | None, bool | None] | None = None
 
     def __post_init__(self) -> None:
         if not len(self.insert):
             raise ValueError("end prep needs a non-empty duplex insert")
-        if self.five_prime_phosphates is not None and (len(self.five_prime_phosphates) != 2 or any(type(v) is not bool for v in self.five_prime_phosphates)):
+        if self.five_prime_phosphates is not None and (
+            len(self.five_prime_phosphates) != 2
+            or any(v is not None and type(v) is not bool for v in self.five_prime_phosphates)
+        ):
             raise ValueError('declare one inherited phosphate state per strand')
         if len(self.three_prime_overhang) != 1:
             raise ValueError("this model represents one-nucleotide 3' overhangs")
 
 
 
-    def phosphate_for(self, strand: str) -> bool:
+    def phosphate_for(self, strand: str) -> bool | None:
         if strand not in ('top', 'bottom'):
             raise ValueError('strand must be top or bottom')
         if self.five_prime_phosphates is None:
@@ -34,15 +57,15 @@ class EndPreparedDuplex:
         return self.five_prime_phosphates[0 if strand == 'top' else 1]
 
 
-def dA_tail_only(insert: Construct, *, top_five_prime_phosphate: bool,
-                 bottom_five_prime_phosphate: bool, inferred: bool = False) -> EndPreparedDuplex:
+def dA_tail_only(insert: Construct, *, top_five_prime_phosphate: bool | None,
+                 bottom_five_prime_phosphate: bool | None, inferred: bool = False) -> EndPreparedDuplex:
     """Add 3-prime A geometry while retaining explicitly supplied 5-prime groups.
 
     This does not polish overhangs, phosphorylate primers or establish that an
     arbitrary PTA product is a blunt, tail-compatible duplex.
     """
     states = (top_five_prime_phosphate, bottom_five_prime_phosphate)
-    return EndPreparedDuplex(insert, five_prime_phosphate=all(states),
+    return EndPreparedDuplex(insert, five_prime_phosphate=all(states) if None not in states else None,
                              three_prime_overhang='A', overhang_inferred=inferred,
                              five_prime_phosphates=states)
 
@@ -64,11 +87,12 @@ def dA_tailed_scene(product: EndPreparedDuplex, label: str = "end-prepared DNA")
                        inferred=product.overhang_inferred)
     bottom_body = complement_segments(body)
     role_tokens = tuple(s.name for s in bottom_body if s.is_role_token())
+    marks = {True: "p", False: "OH" if product.five_prime_phosphates is not None else "", None: ""}
     sc = Scene(); sc.strand("top", [*body, top_a], label=label,
-                            mod5="p" if product.phosphate_for("top") else "OH" if product.five_prime_phosphates is not None else "")
+                            mod5=marks[product.phosphate_for("top")])
     sc.anneal("bottom", [*bottom_body, bottom_a], to="top",
               pair=(bottom_body[-1].name, body[0].name), label=label,
-              unpaired=role_tokens, mod5="p" if product.phosphate_for("bottom") else "OH" if product.five_prime_phosphates is not None else "")
+              unpaired=role_tokens, mod5=marks[product.phosphate_for("bottom")])
     sc.overhang("top", top_a.name, polarity="3-prime", owner="substrate", text="3′ dA")
     sc.overhang("bottom", bottom_a.name, polarity="3-prime", owner="substrate", text="3′ dA")
     return sc
@@ -96,7 +120,7 @@ class ThreePrimeOverhangAdapter:
         return self.top[-1]
 
     def accepts(self, product: EndPreparedDuplex) -> bool:
-        return (product.phosphate_for("top") and product.phosphate_for("bottom")
+        return (product.phosphate_for("top") is True and product.phosphate_for("bottom") is True
                 and bases_pair(self.overhang_3, product.three_prime_overhang))
 
     def scene(self) -> Scene:

@@ -8,7 +8,7 @@ import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, MolecularState, Scene, Segment, bases_pair, revcomp, complement_segments, feature
 from adapter_ligation import AdapterLigationGeometry
-from endprep import dA_tailed_scene, EndPreparedDuplex
+from endprep import blunt_duplex_scene, dA_tailed_scene, EndPreparedDuplex
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
@@ -68,7 +68,7 @@ def adapter_geometry() -> AdapterLigationGeometry:
         raise ValueError("published adapter 3′ dT cannot pair with the prepared contact end")
     sc=source_adapter_scene()
     return AdapterLigationGeometry.known(
-        "cohesive", dA_tailed_scene(ALUI_TAILED, label="AluI-cut contact fragment"), sc,
+        "cohesive", ALUI_TAILED_SCENE, sc,
         statement="2013 Supplementary Information pp. 2–5 prints dA tailing and both CAA adapter strands, including the 3′ T overhang, 5′ phosphate and terminal phosphorothioate.")
 
 
@@ -96,8 +96,11 @@ def contact_scene(*,modified=True):
  sc=Scene();parts=list(contact_product());sc.strand("original top",parts,label="original contact DNA; genomic methylation retained"+("; junction biotin-dA at positions "+str(FILLED.junction_biotin_top) if modified else ""))
  bottom=complement_segments(parts);sc.anneal("original bottom",bottom,to="original top",pair=(bottom[0].name,parts[0].name),unpaired=tuple(p.name for p in bottom if p.is_role_token()),label="opposite strand"+("; junction biotin-dA at drawn positions "+str(FILLED.junction_biotin_bottom) if modified else "; normal daughter DNA; original chemical labels not copied"))
  return sc
-ALUI_CONTACT=contact_product()
+ALUI_CONTACT = Construct((Segment(s.name, "XXX...XXX", placeholder=True)
+                          if s.is_role_token() else s for s in contact_product()),
+                         name="AluI-cut contact duplex with variable flanks")
 ALUI_TAILED=EndPreparedDuplex(ALUI_CONTACT,five_prime_phosphate=True,three_prime_overhang="A")
+ALUI_TAILED_SCENE = dA_tailed_scene(ALUI_TAILED, label="dA-tailed AluI contact duplex")
 def native_ligated_scene():
  # Separate covalent strands with source Y forks; full native contact lengths remain roles.
  sc=Scene();parts=[Segment("left Y arm",il.TRUSEQ_READ1[:19]),Segment("left paired core",il.TRUSEQ_READ1[19:]),Segment("inline tag","CAA",feature=INLINE_A),Segment("left adapter dT","T",note="Original adapter retains the source A*T phosphorothioate linkage upstream of this ligating T. The backbone modification is not copied by polymerase."),*contact_product(),Segment("right insert dA","A"),Segment("right reverse tag","TTG",feature=INLINE_B),Segment("right R core",revcomp(il.TRUSEQ_READ1[19:])),Segment("right Y arm","GTTCAGCAGGAATGCCGAG")]
@@ -185,8 +188,9 @@ def protocol_graph() -> ProtocolGraph:
     g.discard(unbound, "physically removed binding supernatant; no complete class-specific depletion assumed")
     captured=physical_wash(g,"capture_wash",captured,"Source BW/BWT and reaction-buffer washes after capture")
     alui = g.input("alui", "AluI", MaterialKind.CATALYST)
-    cut_contacts = g.product("alui_cut", "AluI-cut captured contacts",
-                             MaterialKind.MOLECULAR, state=contact_scene())
+    cut_contacts = g.product("alui_cut", "Blunt AluI-cut captured contacts",
+                             MaterialKind.MOLECULAR, state=blunt_duplex_scene(
+                                 ALUI_CONTACT, five_prime_phosphates=(True, True)))
     g.react("alui_digest", "Cut captured contacts with AluI", StepKind.DIGESTION,
             ((captured, InputRole.TEMPLATE), (alui, InputRole.CATALYST)),
             (cut_contacts,))
@@ -194,7 +198,7 @@ def protocol_graph() -> ProtocolGraph:
     datp = g.input("datp", "dATP", MaterialKind.MOLECULAR)
     klenow = g.input("klenow_exo", "Klenow fragment (3′→5′ exo−)", MaterialKind.CATALYST)
     tailed = g.product("tailed", "3′ dA-tailed contact fragments",
-                       MaterialKind.MOLECULAR, state=ALUI_TAILED)
+                       MaterialKind.MOLECULAR, state=ALUI_TAILED_SCENE)
     g.react("da_tail", "Add a 3′ dA to AluI-cut contact fragments", StepKind.TAILING,
             ((cut_contacts, InputRole.TEMPLATE), (datp, InputRole.STRUCTURAL),
              (klenow, InputRole.CATALYST)), (tailed,))

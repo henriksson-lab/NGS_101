@@ -5,6 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from chemdraw import Construct, Scene, Segment, feature, strand_row
+from adapter_ligation import AdapterLigationGeometry
 from dumbbell import (Dumbbell, smrtbell_circuit, smrtbell_hairpin_geometry,
                       smrtbell_sequencing_plan)
 from endprep import dA_tailed_scene, repair_and_dA_tail
@@ -16,7 +17,7 @@ def seg(name: str, top: str, tag: str | None = None, **kw) -> Segment:
 
 
 INSERT = Construct([seg("genomic insert", "X" * 48, placeholder=True)],
-                   name="15–20 kb genomic insert")
+                   name="genomic insert of unassigned exact length")
 END_PREP = repair_and_dA_tail(INSERT)
 # Full current adapter bases are proprietary. N is molecularly unknown DNA, not a guessed
 # sequence; the terminal T overhang is represented separately by Dumbbell.
@@ -52,7 +53,9 @@ HAIRPIN_END = smrtbell_hairpin_geometry(
 
 
 def end_prep_scene():
-    return dA_tailed_scene(END_PREP)
+    scene = dA_tailed_scene(END_PREP)
+    scene.note("top", "Schematic insert width; ligation-ready 5′ phosphate inferred.")
+    return scene
 
 
 def polymerase_cycle() -> Construct:
@@ -73,12 +76,12 @@ def protocol_graph():
     authority = ('Commercial protocol: PacBio WGS/metagenome procedure '
                  '<a href="https://www.pacb.com/wp-content/uploads/Procedure-checklist-Preparing-whole-genome-and-metagenome-libraries-using-SMRTbell-prep-kit-3.0.pdf">102-166-600 Rev09</a>.')
     g = ProtocolGraph("PacBio SMRTbell prep kit 3.0", authority=authority)
-    dna = g.input("dna", "sheared 15–20 kb genomic DNA", MaterialKind.MOLECULAR,
+    dna = g.input("dna", "Sheared genomic DNA; guide recommends 15–20 kb", MaterialKind.MOLECULAR,
                   state=INSERT, primary=True)
     repair = g.input("repair", "damage-repair, end-repair and dA-tailing enzymes",
                      MaterialKind.CATALYST)
     tailed = g.product("tailed", "repaired dA-tailed genomic inserts",
-                       MaterialKind.MOLECULAR, state=END_PREP)
+                       MaterialKind.MOLECULAR, state=end_prep_scene(), chemical_state=END_PREP)
     g.react("end_prep", "Repair DNA damage and ends, and dA-tail",
             StepKind.END_REPAIR,
             ((dna, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (tailed,))
@@ -91,7 +94,8 @@ def protocol_graph():
                        source=authority + " (indexed adapter option: " + INDEX_SOURCE + ")")
     g.react("ligate", "Ligate a hairpin to each insert end", StepKind.LIGATION,
             ((tailed, InputRole.TEMPLATE), (hairpins, InputRole.STRUCTURAL),
-             (ligase, InputRole.CATALYST)), (closed,), geometry=HAIRPIN_END)
+             (ligase, InputRole.CATALYST)), (closed,), geometry=AdapterLigationGeometry.known(
+                 "cohesive", tailed.state, *HAIRPIN_END.scenes, statement=HAIRPIN_END.statement))
     beads1 = g.input("cleanup_beads", "1X SMRTbell cleanup beads (95 µL)",
                      MaterialKind.CONDITION)
     ligated = g.product("ligated", "bead-purified ligation products",

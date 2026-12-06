@@ -13,7 +13,7 @@ import strt as S
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import (Construct, Scene, Segment, complement_segments, oligo, panel,
                       protocol_graph_panels, revcomp)
-from endprep import dA_tailed_scene, repair_and_dA_tail
+from endprep import dA_tail_only, dA_tailed_scene
 import illumina as il
 import nextera as nx
 from page import head, info, table
@@ -376,16 +376,27 @@ def graph_for(protocol: str) -> ProtocolGraph:
         "wash_dnase", fragments, "Stop fragmentation with five EBT washes")
     repair = graph.input("end_repair_enzymes", "end-repair enzyme mix",
                          MaterialKind.CATALYST)
+    repair_reference = "Islam et al. 2011 Methods; NEBNext End Repair Module E6050, product description."
+    repaired_state = Scene.duplex(
+        list(washed_fragments.state), mod5="p", mod3="OH",
+        label="Representative blunt TSO-end cDNA; internal sequence and length unresolved")
+    repaired_state.strands["top"].mod5 = "p"
+    repaired_state.strands["top"].mod3 = "OH"
     repaired = graph.product("repaired_fragments", "end-repaired cDNA fragments",
-                             MaterialKind.MOLECULAR, state=Scene.duplex(list(fragments.state)))
+                             MaterialKind.MOLECULAR, state=repaired_state)
     graph.react("end_repair", "End-repair cDNA fragments", StepKind.END_REPAIR,
                 ((washed_fragments, InputRole.TEMPLATE),
-                 (repair, InputRole.CATALYST)), (repaired,))
+                 (repair, InputRole.CATALYST)), (repaired,), source=repair_reference)
     washed_repair = wash_bead_bound_cdna(
         "wash_end_repair", repaired, "Wash end-repaired DNA on the beads twice with EBT")
     da_enzyme = graph.input("da_tailing_enzyme", "dA-tailing polymerase",
                             MaterialKind.CATALYST)
-    da_product = repair_and_dA_tail(fragments.state)
+    top, bottom = (washed_repair.state.strands[name] for name in ("top", "bottom"))
+    da_product = dA_tail_only(
+        Construct(top.segs, name="Blunt TSO-end cDNA entering tailing"),
+        top_five_prime_phosphate=top.mod5 == "p",
+        bottom_five_prime_phosphate=bottom.mod5 == "p",
+    )
     tailed = graph.product("da_tailed_fragments", "3′-dA-tailed fragments",
                            MaterialKind.MOLECULAR,
                            state=dA_tailed_scene(da_product))
@@ -400,7 +411,7 @@ def graph_for(protocol: str) -> ProtocolGraph:
     ligated = graph.product("p2_ligated_fragments", "P2-ligated cDNA fragments",
                             MaterialKind.MOLECULAR, state=strt_p2_scene())
     geometry = AdapterLigationGeometry.known(
-        "cohesive", dA_tailed_scene(da_product), strt_p2_adapter_scene(),
+        "cohesive", washed_tail.state, adapter.state,
         statement="The printed P2 adapter exposes a 3′-T for the cDNA 3′-dA.")
     sali = graph.input("sali", "SalI-HF in the same ligation mix", MaterialKind.CATALYST)
     graph.react("ligate_p2", "Ligate the P2 adapter in the combined ligase/SalI mix", StepKind.LIGATION,

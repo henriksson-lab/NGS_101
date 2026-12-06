@@ -122,6 +122,7 @@ def primer_landings(lib: Construct | None = None):
 # Native source-owned process declarations. Independent polymers are Scene rows;
 # role labels bound geometry rather than supplying a canonical kit shell.
 from adapter_ligation import AdapterLigationGeometry
+from endprep import dA_tail_only, dA_tailed_scene
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition)
 
@@ -152,15 +153,21 @@ def native_state(stage):
         sc.anneal("wta_complement",complement_segments(parts),to="wta",pair=(parts[0].name+"'",parts[0].name),mod5="NH2")
         sc.strand("originals",[role("originals","possible residual native first/second strands; chemical modifications remain lineage-specific")])
         sc.strand("short_byproducts",[role("short byproducts","possible tailed-primer-derived short DNA; suppression is nonamplification, not physical discard")])
-    elif stage in ("fragment","repaired","tailed_fragments"):
-        sc.strand("body",[role("fragment","internal sheared cDNA fragment; random endpoints")],mod5="5′P" if stage in ("repaired","tailed_fragments") else "")
-        sc.strand("opposite",[role("opposite","opposite internal cDNA strand; random endpoints")],mod5="5′P" if stage in ("repaired","tailed_fragments") else "")
-        sc.strand("blocked_end_fragment",[role("source WTA end","separate WTA-terminal fragment from NH2-primer-derived strand; 5′NH2 remains after shearing/end repair")],mod5="NH2")
-        sc.strand("blocked_end_opposite",[role("opposite blocked-end fragment","opposite terminal-fragment strand; cut/repair endpoint and modification lineage unassigned")])
-        if stage=="tailed_fragments":
-            # Both physical strands have3′A, not one linear A appended to a duplex shell.
-            sc.strands["body"].segs += [seg("3′A","A")]
-            sc.strands["opposite"].segs += [seg("opposite 3′A","A")]
+    elif stage in ("fragment", "repaired"):
+        if stage == "fragment":
+            sc.strand("body", [role("fragment", "sheared cDNA; exact endpoints unassigned")])
+            sc.strand("opposite", [role("opposite", "opposite cDNA strand; extent unassigned")])
+        else:
+            body = seg("Variable cDNA duplex interval", "XXXX...XXXX", placeholder=True)
+            sc = Scene.duplex([body], mod5="p", mod3="OH",
+                              label="Blunt phosphorylated internal cDNA fragment")
+            sc.strands["top"].mod5 = "p"
+            sc.strands["top"].mod3 = "OH"
+            sc.note("top", "Interior and fragment length are unassigned.")
+        sc.strand("blocked_end_fragment", [role("source WTA end",
+                  "separate WTA-terminal strand; its inherited 5′ amine remains")], mod5="NH2")
+        sc.strand("blocked_end_opposite", [role("opposite blocked-end fragment",
+                  "opposite terminal-fragment strand; repair endpoint unassigned")])
     elif stage=="ligated":
         sc.strand("native",[seg("TRSU",TRSU,note="source terminal phosphorothioate bond"),role("body","sheared cDNA"),seg("substrate3′A","A"),seg("TRSI-2",TRSI2,note="source5′phosphate consumed at ligation; terminal phosphorothioate bond retained")],label="actual covalent ligated strand; unfilled Y/nick geometry not completed")
         sc.strand("blocked_terminal_residuals",[role("blocked terminal residuals","possible NH2-bearing original WTA-end fragments and partially ligated end classes; not all end-repaired fragments acquire5′P")])
@@ -248,12 +255,26 @@ def protocol_graph():
     repair=inp("end_repair_mix","KAPA end-repair enzymes");repaired=prod("repaired","native repaired cDNA fragments","repaired")
     g.react("end_repair","End repair20°C30min",K.END_REPAIR,((current,R.TEMPLATE),(repair,R.CATALYST)),(repaired,))
     current=cleanup("repair_cleanup","DNA Clean & Concentrator5;12.5µl EB1/10",repaired)
-    adenylase=inp("a_tail_mix","KAPA A-tailing enzyme");tailed_frag=prod("tailed_fragments","native3′A-tailed cDNA fragments","tailed_fragments")
+    adenylase = inp("a_tail_mix", "KAPA A-tailing enzyme")
+    top, bottom = (current.state.strands[name] for name in ("top", "bottom"))
+    tailed_duplex = dA_tail_only(
+        Construct(top.segs, name="Blunt internal cDNA selected for the end reference"),
+        top_five_prime_phosphate=top.mod5 == "p",
+        bottom_five_prime_phosphate=bottom.mod5 == "p",
+    )
+    tailed_view = dA_tailed_scene(tailed_duplex, label="Eligible cDNA duplex with opposed 3′ dA ends")
+    tailed_view.note("top", "Interior and fragment length are unassigned.")
+    for name in ("blocked_end_fragment", "blocked_end_opposite"):
+        strand = current.state.strands[name]
+        tailed_view.strand(name, strand.segs, mod5=strand.mod5,
+                           label="Separate WTA-terminal class; tailing extent unassigned")
+    tailed_frag = g.product("tailed_fragments", "Native 3′ dA-tailed cDNA fragments",
+                            M.MOLECULAR, state=tailed_view)
     g.react("a_tail","A-tail30°C30min",K.TAILING,((current,R.TEMPLATE),(adenylase,R.CATALYST)),(tailed_frag,))
     tailed_frag=cleanup("a_tail_cleanup","DNA Clean & Concentrator5;12.5µl EB1/10",tailed_frag)
     adapter=inp("adapter","source TRSU/TRSI-2; TRSI5′phosphate and terminal S bonds",M.ADAPTER,adapter_scene());ligase=inp("ligase","KAPA DNA ligase")
     ligated=prod("ligated","native ligated precursor strands, not completed PCR product","ligated")
-    g.react("ligate","Adapter ligation20°C15min",K.LIGATION,((tailed_frag,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.known("cohesive",adapter_scene(),statement="Source strand sequences give opposed adapter3′T / substrate3′A. Native variable-end ligation/fill extent is bounded independently from the eventual amplified endpoint."))
+    g.react("ligate","Adapter ligation20°C15min",K.LIGATION,((tailed_frag,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.known("cohesive", tailed_frag.state, adapter.state, statement="Source strand sequences give opposed adapter3′T / substrate3′A. Native variable-end ligation/fill extent is bounded independently from the eventual amplified endpoint."))
     current=cleanup("ligation_cleanup_1","First high-salt AMPureXP adapter-dimer depletion",ligated)
     current=cleanup("ligation_cleanup_2","Repeat high-salt AMPureXP adapter-dimer depletion;20µl EB1/10",current)
     f=inp("tpc1","TPC1 with terminal phosphorothioate bond",M.OLIGO,Construct([seg("TPC1",TPC1,note="source terminal phosphorothioate bond")]))

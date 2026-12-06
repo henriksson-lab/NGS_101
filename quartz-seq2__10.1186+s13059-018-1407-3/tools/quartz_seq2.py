@@ -158,6 +158,7 @@ def read1_layout() -> list[tuple[str, str]]:
 # Native source-owned process declarations. Independent polymers are Scene rows;
 # role labels bound geometry rather than supplying a canonical kit shell.
 from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition)
 
@@ -189,13 +190,21 @@ def native_state(stage):
         sc.anneal("wta_complement",complement_segments(parts),to="wta",pair=(parts[0].name+"'",parts[0].name),mod5="")
         sc.strand("originals",[role("originals","possible residual native first/second strands; chemical modifications remain lineage-specific")])
         sc.strand("short_byproducts",[role("short byproducts","possible tailed-primer-derived short DNA; suppression is nonamplification, not physical discard")])
-    elif stage in ("fragment","repaired","tailed_fragments"):
-        sc.strand("body",[role("fragment","sheared cDNA fragment; random endpoints and possible original WTA termini")],mod5="5′P" if stage in ("repaired","tailed_fragments") else "")
-        sc.strand("opposite",[role("opposite","opposite cDNA strand; random endpoints")],mod5="5′P" if stage in ("repaired","tailed_fragments") else "")
-        if stage=="tailed_fragments":
-            # Both physical strands have3′A, not one linear A appended to a duplex shell.
-            sc.strands["body"].segs += [seg("3′A","A")]
-            sc.strands["opposite"].segs += [seg("opposite 3′A","A")]
+    elif stage in ("fragment", "repaired", "tailed_fragments"):
+        if stage == "fragment":
+            sc.strand("body", [role("fragment", "sheared cDNA; exact endpoints unassigned")])
+            sc.strand("opposite", [role("opposite", "opposite cDNA strand; extent unassigned")])
+        else:
+            body = seg("Variable cDNA duplex interval", "XXXX...XXXX", placeholder=True)
+            if stage == "repaired":
+                sc = Scene.duplex([body], mod5="p", mod3="OH",
+                                  label="Blunt phosphorylated internal cDNA fragment")
+                sc.strands["top"].mod5 = "p"
+                sc.strands["top"].mod3 = "OH"
+            else:
+                sc = dA_tailed_scene(EndPreparedDuplex(Construct([body])),
+                                     label="Eligible cDNA duplex with opposed 3′ dA ends")
+            sc.note("top", "Interior and fragment length are unassigned.")
     elif stage=="ligated":
         sc.strand("native_ligated_opposite",list(selective_pcr_template()),label="actual LT3′T→opposite cDNA5′ ligation product; no copied adapter shell")
         sc.strand("native_rt_end",[seg("upstream native LT strand",RYSHAPE_P7_LT06,"p7",note="native LT3′T ligated to RT-end fragment5′; lies outside internal gM selective-PCR boundary"),seg("gM",GM_PRIMER),seg("AC","AC"),seg("cell barcode",V32_BARCODE,"cbc"),seg("UMI","N"*8,"umi",placeholder=True),seg("dT24","T"*24),role("native body","RT-end cDNA fragment"),seg("3′A","A")],label="RT-end fragment with source LT strand upstream of gM; no copied adapter or P5-gMac extension")
@@ -298,7 +307,7 @@ def protocol_graph():
     g.react("endprep","Source combined end-repair/A-tail mix;37°C60min then65°C30min",K.END_REPAIR,((current,R.TEMPLATE),(mix,R.CATALYST)),(tailed_frag,))
     adapter=inp("adapter","source truncated rYshapeP5/rYshapeP7LT06",M.ADAPTER,truncated_adapter_scene());ligase=inp("ligase","KAPA DNA ligase")
     ligated=prod("ligated","native ligated precursor strands, not completed PCR product","ligated")
-    g.react("ligate","Adapter ligation20°C15min",K.LIGATION,((tailed_frag,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.known("cohesive",truncated_adapter_scene(),statement="Source strand sequences give opposed adapter3′T / substrate3′A. Native variable-end ligation/fill extent is bounded independently from the eventual amplified endpoint."))
+    g.react("ligate","Adapter ligation20°C15min",K.LIGATION,((tailed_frag,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.known("cohesive", tailed_frag.state, adapter.state, statement="Source strand sequences give opposed adapter3′T / substrate3′A. Native variable-end ligation/fill extent is bounded independently from the eventual amplified endpoint."))
     current=cleanup("ligation_cleanup","18µl AMPureXP per22µl ligation;20µl water",ligated)
     pcr_input = g.product("ligation_pcr_input", "18 µL of recovered adapter-ligated cDNA",
                           M.MOLECULAR, state=current.state)

@@ -341,6 +341,8 @@ distinction does not waive source checks or establish that information is absent
   for a duplex whose insert bases are unknown. Preserve known ends and strand
   polarity in the drawing. For example, end-repaired DNA can be blunt, and a
   dA-tailed duplex has one 3′ dA overhang on each strand at opposite ends.
+  `endprep.blunt_duplex_scene()` and `dA_tail_only()` can preserve independent
+  5′ end states. Use `None` for an unassigned phosphate state.
 - **PCR geometry must match the evidence for the incoming material.** Use exact
   or regional geometry when their contact and precursor requirements are met.
   Declare two distinct structural oligo inputs, or one when the geometry

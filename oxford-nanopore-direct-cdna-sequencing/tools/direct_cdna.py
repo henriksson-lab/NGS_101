@@ -24,7 +24,8 @@ CAVEAT = ("INFERRED — the historical manual names VNP. The drawn VNP sequence 
           "SQK-DCS109-derived annealing method, which changes the reverse transcriptase and adds a complementary oligo. "
           "The correspondence of its sequence to the packaged Rev L primer is inferred. The workflow follows the vendor "
           "manual for the unbarcoded route, with no PCR. Exact SSP, PR2 and sequencing-adapter bases remain unassigned. "
-          "The RNA input route shown starts from 100 ng poly(A) RNA. The manual also allows 70–200 ng prepared cDNA to enter at end preparation.")
+          "The RNA input route shown starts from 100 ng poly(A) RNA. The manual also allows 70–200 ng prepared cDNA to enter at end preparation. "
+          "The diagram leaves phosphate status and individual insert length unassigned.")
 FINAL_LIBRARY = motor_library([
     role("dT sequencing-adapter end", "[dT sequencing-adapter end]", "r2"),
     Segment("dT:dA ligation junction", "T", bottom="A"),
@@ -38,11 +39,6 @@ SEQUENCING_UNAVAILABLE = ("The historical brochure describes a variable-length, 
                           "and the complete motor-bearing assembly remain unassigned. "
                           "The kit brochure does not specify a fixed cycle count or an instance run.")
 FINAL_CAPTION = "The motor-bearing dT adapter is ligated to dA-tailed PCR-free duplex cDNA."
-ADAPTER_END = reported_adapter_end(
-    "SQK-DCS109 sequencing adapter", kind="cohesive", polarity="3-prime",
-    terminal_sequence="T",
-    statement="The historical kit uses a dT-overhang sequencing adapter on dA-tailed cDNA.")
-
 # Begik et al. report these bases in an adaptation of SQK-DCS109. The
 # vendor manual documents the component name, but does not print its bases.
 VNP_HANDLE = Segment("VNP 5′ handle", "ACTTGCCTGTCGCTCTATCTTC", "r1", inferred=True)
@@ -167,7 +163,7 @@ def protocol_graph():
                       MaterialKind.CATALYST)
     tailed = g.product("tailed", "end-repaired dA-tailed duplex cDNA", MaterialKind.MOLECULAR,
                        state=dA_tailed_scene(EndPreparedDuplex(
-                           CDNA, five_prime_phosphate=True, three_prime_overhang="A",
+                           CDNA, five_prime_phosphate=None, three_prime_overhang="A",
                            overhang_inferred=False), label="end-prepared cDNA"), inferred=True)
     g.react("end_prep",
             "INFERRED — show VNP region after end repair and dA tailing (20 °C, 5 min; 65 °C, 5 min)",
@@ -182,10 +178,15 @@ def protocol_graph():
     library = g.product("library", "motor-adapted PCR-free cDNA library",
                         MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True,
                         source=SOURCE + " (complete adapter bases unassigned)")
+    adapter_end = reported_adapter_end(
+        "SQK-DCS109 sequencing adapter", kind="cohesive", polarity="3-prime",
+        terminal_sequence="T", substrate_scenes=(clean_tailed.state,),
+        statement="Historical DCS109 section of CHTD_500 Rev AV documents cDNA dA and adapter dT. "
+                  "VNP identity remains conditional, and insert length and complete adapter structure remain open.")
     g.react("ligate", "Ligate the motor-loaded dT adapter (room temperature, 10 min)",
             StepKind.LIGATION,
             ((clean_tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-             (ligase, InputRole.CATALYST)), (library,), geometry=ADAPTER_END,
+             (ligase, InputRole.CATALYST)), (library,), geometry=adapter_end,
             source=VENDOR_PROTOCOL)
     clean_library = _cleanup(g, "clean_library", library, "40 µL", "two Wash Buffer washes",
                              "25 µL Elution Buffer", source=VENDOR_PROTOCOL)

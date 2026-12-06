@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from chemdraw import Construct, Scene, Segment, complement_segments
 from restriction import Digest, MBOI
 from adapter_ligation import reported_adapter_end
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, MolecularRelation, ProtocolGraph,
                             SequencingPlan, StepKind)
@@ -113,9 +113,9 @@ contact_product = contact_junction
 
 def sheared_insert() -> Construct:
     return Construct([
-        seg("locus A read end", "X" * 28, placeholder=True),
+        seg("locus A read end", "XXX...XXX", placeholder=True),
         *list(contact_junction().slice("left filled prefix", "right filled suffix")),
-        seg("locus B read end", "X" * 28, placeholder=True),
+        seg("locus B read end", "XXX...XXX", placeholder=True),
     ], name="biotin-selected Hi-C insert")
 
 
@@ -253,9 +253,9 @@ def protocol_graph() -> ProtocolGraph:
     repair = g.input("end_repair_enzymes", "T4 PNK, T4 DNA polymerase and Klenow with dNTPs",
                      MaterialKind.CATALYST)
     repaired = g.product("repaired", "bead-bound end-repaired fragments; biotin removed from unligated ends",
-                         MaterialKind.MOLECULAR, state=Scene.duplex(
-                             list(sheared_insert()), label="Representative blunt repaired insert", mod5="P"))
-    repaired.state.strands["top"].mod5 = "P"
+                         MaterialKind.MOLECULAR, state=blunt_duplex_scene(
+                             sheared_insert(), label="Representative blunt repaired insert",
+                             five_prime_phosphates=(True, True)))
     g.react("end_repair", "Repair sheared ends and remove biotin from unligated ends on beads",
             StepKind.END_REPAIR,
             ((selected, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (repaired,))

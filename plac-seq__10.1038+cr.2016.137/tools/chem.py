@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import reported_adapter_end
 from chemdraw import Construct, Scene, Segment, complement_segments
-from endprep import dA_tailed_scene, repair_and_dA_tail
+from endprep import blunt_duplex_scene, dA_tailed_scene, repair_and_dA_tail
 from restriction import Digest, MBOI
 from pcr import PCRGeometry
 from protocol_model import molecule, role
@@ -22,7 +22,7 @@ DEFINITION = SimpleNamespace(
     source_label='Fang et al., Cell Research (2016)',
     summary='In-nucleus restriction digestion and proximity ligation precede shearing and chromatin immunoprecipitation, enriching contacts anchored at a chosen protein or mark.',
     sequencing='Paired-end Illumina reads identify both genomic sides of a protein-anchored proximity-ligation product. Data S1 maps each end separately with BWA-MEM, keeps uniquely mapped cis pairs within 500 bp of an MboI site and removes PCR duplicates; it does not state read lengths.',
-    caveat='The MboI fill-in and contact junction are derived from the specified digest and nucleotide mix. Data S1 delegates library construction to Rao et al. 2014, with 20 µL T1 beads and a qPCR-chosen minimal PCR cycle number. The cited procedure names an indexed Illumina adapter and points to an Illumina PCR guide. Study-specific adapter and primer identities, index layout and read lengths remain open.',
+    caveat='The MboI fill-in and contact junction are derived from the specified digest and nucleotide mix. Data S1 delegates library construction to Rao et al. 2014, with 20 µL T1 beads and a qPCR-chosen minimal PCR cycle number. The cited procedure names an indexed Illumina adapter and points to an Illumina PCR guide. The compatible 3′ dT shown at ligation is inferred. Study-specific adapter and primer identities, index layout and read lengths remain open.',
 )
 
 
@@ -33,14 +33,14 @@ JUNCTION_TOP_BIOTIN = FILLED.junction_biotin_top[0]
 JUNCTION_BOTTOM_BIOTIN = FILLED.junction_biotin_bottom[0]
 BOUNDARY = MBOI.bottom_cut
 CONTACT = Construct([
-    Segment("locus A", DIGEST.left_flank, placeholder=True),
+    Segment("locus A", "XXX...XXX", placeholder=True),
     Segment("left fill prefix", FILLED.junction[:JUNCTION_TOP_BIOTIN]),
     Segment("top biotin-dA", FILLED.junction[JUNCTION_TOP_BIOTIN:JUNCTION_TOP_BIOTIN + 1], "w1"),
     Segment("left fill suffix", FILLED.junction[JUNCTION_TOP_BIOTIN + 1:BOUNDARY]),
     Segment("right fill prefix", FILLED.junction[BOUNDARY:JUNCTION_BOTTOM_BIOTIN]),
     Segment("opposite bottom biotin-dA", FILLED.junction[JUNCTION_BOTTOM_BIOTIN:JUNCTION_BOTTOM_BIOTIN + 1], "w1"),
     Segment("right fill suffix", FILLED.junction[JUNCTION_BOTTOM_BIOTIN + 1:]),
-    Segment("locus B", DIGEST.right_flank, placeholder=True),
+    Segment("locus B", "XXX...XXX", placeholder=True),
 ], name="representative biotinylated MboI contact")
 FINAL_LIBRARY = Construct([
     role("left library adapter; exact sequence and index assignment unresolved"),
@@ -79,11 +79,8 @@ def filled_ends_scene():
 
 def contact_scene(*, repaired=False, adapted=False):
     if repaired:
-        top = list(CONTACT)
-        scene = Scene()
-        scene.strand("top", top, label=CONTACT.name, mod5="p")
-        scene.anneal("bottom", complement_segments(top), to="top",
-                     pair=("locus A'", "locus A"), label=CONTACT.name, mod5="p")
+        scene = blunt_duplex_scene(CONTACT, label=CONTACT.name,
+                                   five_prime_phosphates=(True, True))
     else:
         scene = Scene.duplex(list(CONTACT), label=CONTACT.name)
     if adapted:
@@ -208,18 +205,22 @@ def _local_graph(d, final, primers):
     graph.react("a_tail", "Add 3′ dA to repaired contact DNA", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (datp, InputRole.STRUCTURAL),
                  (tail_polymerase, InputRole.CATALYST)), (tailed,))
-    adapter_view = molecule("Illumina indexed adapter", (role("stock strands and ends unresolved"),))
+    adapter_geometry = reported_adapter_end(
+        "Illumina indexed adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
+        substrate_scenes=(tailed.state,), inferred=True,
+        statement="INFERRED — the delegated Rao protocol specifies dA-tailing before indexed "
+                  "adapter ligation. The complementary 3′ dT is conditional. The exact stock "
+                  "and sealed junction remain unresolved.")
+    adapter_view = adapter_geometry.scenes[0]
     adapter = graph.input("indexed_adapter", "Illumina indexed adapter, exact stock unresolved",
-                          MaterialKind.ADAPTER, state=adapter_view)
+                          MaterialKind.ADAPTER, state=adapter_view, inferred=True)
     quick_ligase = graph.input("quick_ligase", "NEB DNA Quick Ligase", MaterialKind.CATALYST)
     adapted = graph.product("adapter_ready", "bead-bound PLAC-seq contacts with unresolved Illumina adapter ends",
                             MaterialKind.MOLECULAR, state=contact_scene(adapted=True))
-    graph.react("adapter_ligation", "Ligate the indexed Illumina adapter", StepKind.LIGATION,
+    graph.react("adapter_ligation", "INFERRED end interface — ligate the indexed Illumina adapter", StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (quick_ligase, InputRole.CATALYST)), (adapted,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "Rao 2014 steps 48–54 establish the dA-tailed contact DNA and name the indexed adapter. "
-                    "The stock strands and sealed junction remain open.", tailed.state, adapter.state))
+                geometry=adapter_geometry)
     wash_buffer = graph.input(
         "post_ligation_buffers", "TWB washes and final Tris resuspension",
         MaterialKind.CONDITION,

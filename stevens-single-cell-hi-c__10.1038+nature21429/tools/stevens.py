@@ -7,7 +7,7 @@ import illumina as il
 import seqprimers as sp
 from restriction import MBOI
 from chemdraw import Construct, Scene, Segment, revcomp, complement_segments, feature
-from endprep import dA_tailed_scene, EndPreparedDuplex
+from endprep import blunt_duplex_scene, dA_tailed_scene, EndPreparedDuplex
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
@@ -56,7 +56,9 @@ def contact_scene(*,modified=True):
  sc=Scene();parts=list(contact_product());sc.strand("original top",parts,label="original contact DNA; genomic methylation retained"+("; junction biotin-dA at positions "+str(FILLED.junction_biotin_top) if modified else ""))
  bottom=complement_segments(parts);sc.anneal("original bottom",bottom,to="original top",pair=(bottom[0].name,parts[0].name),unpaired=tuple(p.name for p in bottom if p.is_role_token()),label="opposite strand"+("; junction biotin-dA at drawn positions "+str(FILLED.junction_biotin_bottom) if modified else "; normal daughter DNA; original chemical labels not copied"))
  return sc
-ALUI_CONTACT=contact_product()
+ALUI_CONTACT = Construct((Segment(s.name, "XXX...XXX", placeholder=True)
+                          if s.is_role_token() else s for s in contact_product()),
+                         name="AluI-cut contact duplex with variable flanks")
 ALUI_TAILED=EndPreparedDuplex(ALUI_CONTACT,five_prime_phosphate=True,three_prime_overhang="A")
 def native_ligated_scene():
  # Separate covalent strands with source Y forks; full native contact lengths remain roles.
@@ -187,8 +189,9 @@ def protocol_graph() -> ProtocolGraph:
     g.discard(unbound, "physically removed agarose-containing binding supernatant; no class purity assigned")
     captured=physical_wash(g,"capture_wash",captured,"Source BW/BWT and reaction-buffer washes after capture")
     alui = g.input("alui", "AluI fragmentation enzyme", MaterialKind.CATALYST)
-    fragments = g.product("fragments", "AluI-fragmented captured contacts",
-                          MaterialKind.MOLECULAR, state=contact_scene())
+    fragments = g.product("fragments", "Blunt AluI-fragmented captured contacts",
+                          MaterialKind.MOLECULAR, state=blunt_duplex_scene(
+                              ALUI_CONTACT, five_prime_phosphates=(True, True)))
     g.react("fragment", "Digest captured contacts with AluI", StepKind.DIGESTION,
             ((captured, InputRole.TEMPLATE), (alui, InputRole.CATALYST)),
             (fragments,))

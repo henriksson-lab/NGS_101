@@ -5,13 +5,14 @@ covalent contact chimera.
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from types import SimpleNamespace
 
 import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from adapter_ligation import AdapterLigationGeometry
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
@@ -277,8 +278,9 @@ def _chia_graph(spec):
                 (recovered, excluded))
     graph.discard(excluded, "Material outside the retained DNA purification fraction; composition open.")
     end_source = "Zheng et al., Supplementary Methods p. 6; 10x CG00043 Rev A §4.1"
-    end_reagents = graph.input("end_repair_reagents", "commercial end-repair reagents",
-                               MaterialKind.CATALYST)
+    end_reagents = graph.input("end_repair_reagents",
+                               "Reference v2 End Repair and A-tailing Mix added before both stages",
+                               MaterialKind.CATALYST, inferred=True, source=end_source)
     genomic_fragment = Segment("unknown copied genomic DNA", "XXX...XXX", placeholder=True)
     insert = Construct([
         _seg("GEM complex barcode", "B" * 16, "cbc", placeholder=True, feature=CHIA_COMPLEX),
@@ -286,17 +288,16 @@ def _chia_graph(spec):
         genomic_fragment,
     ], name="Representative barcoded duplex with unknown genomic insert")
     repaired = graph.product("repaired", "Blunt-ended barcoded DNA duplex", MaterialKind.MOLECULAR,
-                             state=Scene.duplex(list(insert), label="Blunt-ended barcoded duplex"))
+                             state=blunt_duplex_scene(insert, label="Blunt-ended barcoded duplex"))
     graph.react("end_repair", "Repair purified barcoded DNA to blunt ends", StepKind.END_REPAIR,
                 ((recovered, InputRole.TEMPLATE), (end_reagents, InputRole.CATALYST)),
                 (repaired,), source=end_source)
-    tail_reagents = graph.input("tail_reagents", "commercial A-tailing reagents", MaterialKind.CATALYST)
     duplex = EndPreparedDuplex(insert, five_prime_phosphate=None)
     tailed = graph.product("tailed", "Barcoded DNA duplex with two 3′ dA overhangs",
                            MaterialKind.MOLECULAR,
                            state=dA_tailed_scene(duplex, label=insert.name), chemical_state=duplex)
     graph.react("a_tail", "A-tail end-repaired DNA", StepKind.TAILING,
-                ((repaired, InputRole.TEMPLATE), (tail_reagents, InputRole.CATALYST)),
+                ((repaired, InputRole.TEMPLATE), (end_reagents, InputRole.CATALYST)),
                 (tailed,), source=end_source)
     ligation_guide = "10x Chromium Genome Reagent Kits v2 CG00043 Rev A §4.2"
     adapter = graph.input("multiplex_adapter", "Chromium v2 library adapter stock; guide references "
@@ -326,7 +327,7 @@ def _chia_graph(spec):
                     "conditional adapter dT–fragment join")
     ligated = graph.product("ligated", "Adapter-ligated barcoded DNA",
                             MaterialKind.MOLECULAR, state=sealed, inferred=True)
-    ready = dA_tailed_scene(duplex, label=insert.name)
+    ready = deepcopy(tailed.state)
     ready.anneal("v2 library adapter", [role("commercial adapter body"),
                                       Segment("inferred dT", "T", inferred=True)],
                  to="top", pair=("inferred dT", "top 3-prime dA"),
@@ -375,7 +376,7 @@ def _chia_graph(spec):
                                                        "cycles. The selected study run does not report its index mask."))
     reviewed.extend(("gem_recovery", "recover", "gem_purification", "recover_cleanup",
                      "end_repair_reagents", "end_repair",
-                     "tail_reagents", "a_tail", "multiplex_adapter", "multiplex_ligase",
+                     "a_tail", "multiplex_adapter", "multiplex_ligase",
                      "adapter_ligation", "size_condition", "size_select", "selected"))
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()
@@ -390,8 +391,8 @@ def get():
         SUMMARY="Crosslinked chromatin complexes are fragmented but not proximity-ligated. In a Chromium GEM, independent fragments from one physical complex undergo random-primed linear amplification with the same 16-nt barcode; reads are grouped by that shared partition identity.",
         CAVEAT="A GEM barcode identifies a droplet, not necessarily one biological complex: partition collisions are separated computationally where possible. <inf>The public final molecule uses the compatible standard Illumina arm geometry as an inferred illustration; exact commercial oligos and study index assignments remain unresolved.</inf> The graph selects the published HindIII branch; MboI and sonication-only preparations are alternatives. "
         f'The Supplementary Methods refer to PN-120262 for library finishing. The <a href="{GENOME_V2_GUIDE}">10x CG00043 Rev A guide</a> '
-        "identifies PN-120262 as the i7 index kit and lists adapter mixes PN-220026 and PN-220099 for different v2 kit configurations. "
-        "The guide gives the reference stock identity; the study-specific adapter lot and exact molecules remain open.",
+        "identifies PN-120262 as the i7 index kit. The guide places the combined End Repair and A-tailing Mix in the library kit and lists adapter mixes PN-220026 and PN-220099 for different v2 kit configurations. "
+        "The graph uses the combined v2 mix as a reference. The study-specific end-preparation formulation, adapter lot and exact molecules remain open.",
         oligos=lambda: (),
         workflow=chia_drop_workflow,
         FINAL_LIBRARY=final,

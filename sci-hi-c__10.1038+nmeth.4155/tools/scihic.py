@@ -7,7 +7,7 @@ import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, MolecularState, Row, Scene, Segment, Workflow, feature, revcomp
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
@@ -297,9 +297,9 @@ def protocol_graph() -> ProtocolGraph:
                     ((purified, InputRole.TEMPLATE), (msei, InputRole.CATALYST),
                      (haeiii, InputRole.CATALYST)), (digested_again,))
         # A local duplex core leaves the four-cutter endpoints and barcode member open.
-        core = Construct([Segment("contact fragment", "X" * 24, placeholder=True,
-                                  note="Representative interval; exact sequence and length unassigned")])
-        repaired_view = Scene.duplex(list(core), label="Representative blunt contact duplex")
+        core = Construct([Segment("contact fragment", "XXX...XXX", placeholder=True,
+                                  note="Exact sequence and length unassigned")])
+        repaired_view = blunt_duplex_scene(core, label="Representative blunt contact duplex")
         repaired = graph.product("repaired_" + suffix, "end-repaired contact DNA in " + suffix,
                                  MaterialKind.MOLECULAR, state=repaired_view)
         graph.react("end_repair_" + suffix, "End-repair four-cutter fragments",
@@ -307,7 +307,7 @@ def protocol_graph() -> ProtocolGraph:
                     ((digested_again, InputRole.TEMPLATE),
                      (repair, InputRole.CATALYST)), (repaired,))
         tailed_view = dA_tailed_scene(EndPreparedDuplex(
-            core, five_prime_phosphate=False, three_prime_overhang="A"),
+            core, five_prime_phosphate=None, three_prime_overhang="A"),
             label="Representative dA-tailed contact duplex")
         tailed = graph.product("da_tailed_" + suffix, "dA-tailed contact DNA in " + suffix,
                                MaterialKind.MOLECULAR, state=tailed_view)

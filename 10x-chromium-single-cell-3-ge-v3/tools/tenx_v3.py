@@ -43,8 +43,8 @@ def adapter_scene():
     """Adaptor Oligos PN-2000094 as printed in CG000183 Rev A Appendix p. 54, with the 3'-T end."""
     sc=Scene(); sc.strand("top",adapter_top(),label="Read 2 adapter"); sc.anneal("bottom",adapter_bottom(),to="top",pair=("stem complement","Partial Read 2"),label="short strand")
     sc.ligation_end("bottom","3' T",kind="cohesive",polarity="3-prime",owner="adapter",text="3'-T ligation overhang"); return sc
-def read2_adapter_end():
-    return AdapterLigationGeometry.known("cohesive",adapter_scene(),
+def read2_adapter_end(fragment, adapter):
+    return AdapterLigationGeometry.known("cohesive", fragment, adapter,
         statement=("CG000183 Rev A Appendix p. 54 (Protocol Step 3.3) prints Adaptor Oligos "
                    "PN-2000094 as the 32-nt Partial Read 2 strand paired over 12 nt by "
                    "3'-TCTAGCCTTCTCG-5', leaving a single 3'-T for the dA-tailed fragment; "
@@ -176,7 +176,7 @@ def _source_ligation(g, reviewed, tailed):
                       MaterialKind.MOLECULAR,state=pre_index_library())
     g.react("ligate", "Ligate the Read-2 adapter", StepKind.LIGATION,
             ((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
-             (ligase,InputRole.CATALYST)),(adapted,),geometry=read2_adapter_end())
+             (ligase,InputRole.CATALYST)),(adapted,),geometry=read2_adapter_end(tailed.state, adapter.state))
     reviewed.extend((adapter.id,ligase.id,"ligate"))
     return adapted
 
@@ -259,21 +259,28 @@ def protocol_graph():
     graph.declare_reviewed_scope(("allocate_cdna", cdna_qc.id, cdna_remainder.id, cdna_for_library.id,
                                   cdna_assay.id, "quantify_cdna_for_indexing", cycle_input.id),
                                  cdna_source)
-    fragmentase = graph.input("fragmentase", "CG000183 Rev A Step 3.1 Fragmentation Enzyme", MaterialKind.CATALYST)
-    fragments = graph.product("fragments", "fragmented barcode-bearing cDNA", MaterialKind.MOLECULAR)
+    fragmentase = graph.input("fragmentase", "CG000183 Rev A Step 3.1 Fragmentation Enzyme",
+                               MaterialKind.CATALYST)
+    representative = Construct([*bead_oligo(), seg("Variable cDNA insert", "XXXX...XXXX", placeholder=True)],
+                               name="Representative v3 barcode-bearing fragment")
+    fragment_body = Scene.duplex(list(representative), label="Representative fragment body")
+    fragment_body.note("top", "Cleaved termini before end preparation are unresolved.")
+    fragments = graph.product("fragments", "fragmented barcode-bearing cDNA",
+                              MaterialKind.MOLECULAR, state=fragment_body)
     graph.react("fragment", "Fragment amplified cDNA", StepKind.FRAGMENTATION,
                 ((cdna_for_library, InputRole.TEMPLATE), (fragmentase, InputRole.CATALYST)), (fragments,))
-    end_mix = graph.input("end_mix", "CG000183 Rev A Step 3.1 end-repair and dA-tailing mix", MaterialKind.CATALYST)
-    representative = Construct([*bead_oligo(), seg("cDNA insert", "X" * 36, placeholder=True)],
-                               name="Representative v3 barcode-bearing fragment")
+    end_mix = graph.input("end_mix", "CG000183 Rev A Step 3.1 end-repair and dA-tailing mix",
+                          MaterialKind.CATALYST)
     tail_geometry = dA_tailed_scene(
-        EndPreparedDuplex(representative, five_prime_phosphate=False),
+        EndPreparedDuplex(representative, five_prime_phosphates=(None, None)),
         label="End-repaired barcode-bearing fragment")
+    tail_geometry.note("top", "Variable insert extent and either 5′ terminal group remain unassigned.")
     tailed = graph.product("tailed", "end-repaired dA-tailed cDNA fragments", MaterialKind.MOLECULAR,
                            state=tail_geometry)
 
     graph.react("end_prep", "End-repair and dA-tail cDNA fragments", StepKind.END_REPAIR,
-                ((fragments, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)), (tailed,))
+                ((fragments, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)),
+                (tailed,), source="CG000183 Rev A §§3.1–3.3 and Appendix p. 54")
     transferred = _cleanup(graph, reviewed, "fragment_first_cut",
                            "Transfer the first-cut cDNA supernatant",
                            tailed, "SPRIselect, first 0.6X cut", (LARGE,),

@@ -4,7 +4,7 @@ from protocol_model import molecule, role
 from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
-from endprep import EndPreparedDuplex,dA_tailed_scene
+from endprep import EndPreparedDuplex,blunt_duplex_scene,dA_tailed_scene
 from illumina import TRIM_SEEN_IN_READ1, TRIM_SEEN_IN_READ2
 SEQ_PRIMERS=()
 ACQUIRED_ROLES=()
@@ -106,11 +106,20 @@ def protocol_graph():
  enzyme=g.input('fs','sourceFS enzymes/buffer/DTT; selected37C10min then65C30min',M.CATALYST)
  fragmented=g.product('fragmented','source FS-fragmented DNA',M.MOLECULAR,state=Scene.duplex((Segment('fragment','X'*36,placeholder=True),)))
  g.react('fragment','Fragment DNA in source coupled FS reaction',K.FRAGMENTATION,((dna,I.TEMPLATE),(enzyme,I.CATALYST)),(fragmented,))
- repaired=g.product('repaired','source end-repaired fragments',M.MOLECULAR,state=fragmented.state)
- g.react('repair','End repair in same sourceFS reaction',K.END_REPAIR,((fragmented,I.TEMPLATE),(enzyme,I.CATALYST)),(repaired,))
- prep=EndPreparedDuplex(Construct((role('native end-prepared fragment'),)),five_prime_phosphate=False,three_prime_overhang='A',overhang_inferred=False)
- tailed=g.product('tailed','source opposed3-primeA substrate',M.MOLECULAR,state=dA_tailed_scene(prep,label='source3-primeA; native5-prime chemistry unassigned'))
- g.react('tail','Add3-prime dA in same FS reaction',K.TAILING,((repaired,I.TEMPLATE),(enzyme,I.CATALYST)),(tailed,))
+ insert=Construct((Segment('native fragment interval','X'*36,placeholder=True),))
+ polished=blunt_duplex_scene(insert,label='INFERRED — blunt end-polished fragment class')
+ polished.note('top','Schematic insert width; exact insert length and 5′ chemistry unassigned.')
+ repaired=g.product('repaired','INFERRED — blunt class in the same FS reaction',
+                    M.MOLECULAR,state=polished,inferred=True)
+ g.react('repair','INFERRED — end polishing within the combined FS reaction',
+         K.END_REPAIR,((fragmented,I.TEMPLATE),(enzyme,I.CATALYST)),(repaired,))
+ prep=EndPreparedDuplex(insert,five_prime_phosphate=None,overhang_inferred=True)
+ ready=dA_tailed_scene(prep,label='INFERRED — opposed 3′ dA tails')
+ ready.note('top','Schematic insert width; exact length and 5′ chemistry remain unassigned.')
+ tailed=g.product('tailed','INFERRED — opposed 3′ dA substrate',
+                  M.MOLECULAR,state=ready,inferred=True)
+ g.react('tail','INFERRED — compatible 3′ dA ends after the same FS reaction',
+         K.TAILING,((repaired,I.TEMPLATE),(enzyme,I.CATALYST)),(tailed,))
  adapter = g.input('adapter', 'Full-length UDI-UMI adapter; distal strands and index arrangement unassigned',
                    M.ADAPTER, state=adaptor_end())
  ligase=g.input('ligase','UltraII LigationMasterMix/enhancer;20C15min',M.CATALYST)
@@ -118,9 +127,9 @@ def protocol_graph():
  other=g.product('other_ligation','other/nonlibrary ligation products',M.MOLECULAR)
  g.react('ligate','INFERRED local contact — ligate full-length UDI–UMI adapters',K.LIGATION,((tailed,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)),(ligated,other),geometry=AdapterLigationGeometry.known(
      'cohesive', tailed.state, adapter.state, statement=
-     'The 2025 preparation manual specifies the dA-tailed substrate and delegates to the named '
+     'The 2025 preparation manual names the coupled End Prep and delegates to the '
      'UDI–UMI adapter sets. Their Rev. 3.0 and 4.0 workflow sections document single-base TA '
-     'ligation. Opposing 3′ dA and 3′ dT establish the local cohesive contact. Complete adapter '
+     'ligation, supporting the inferred opposing 3′ dA and 3′ dT local contact. Complete adapter '
      'strands and lot-specific index/UMI arrangement remain unresolved.'))
  g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Nonproductive molecules are not removed merely by failing cluster/PCR eligibility. Actual recovery through the two source beads remains unassigned.'))
  first=recover(g,'cleanup',ligated,'§1.3.1–13 add40µl0.1XTE then50µlbeads; discard supernatant/washes; elute102µl and transfer100µl')

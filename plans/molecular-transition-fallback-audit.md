@@ -3528,3 +3528,17 @@ reference. Check the actual precursor and following ligation. Preserve
 known polarity and pairing while keeping unknown positions out of
 read-cycle arithmetic. Keep plain end repair separate from any
 additional phosphorylation or tailing that the source assigns.
+
+The shared end-preparation functions can retain paired, length-open
+inserts and distinguish each unassigned 5′ group from a known
+hydroxyl or phosphate. The Nagano and Stevens paths now show the
+blunt AluI substrate and the opposing 3′ dA overhangs at separate steps.
+
+### Checkpoint 5880 source priorities
+
+Follow the prepared ends into the adapter ligation step. Prefer cases
+that declare both physical reagent ends but leave the ligated product
+unresolved. Check that the diagram uses the actual retained substrate,
+that the displayed contacts agree with the declared bases and polarity,
+and that formation of a covalent junction is supported separately.
+Retain an explicit source limit when only one reagent end is known.
