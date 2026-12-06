@@ -114,6 +114,26 @@ def protocol_graph():
     b.aliquot('loading','Source selected sequencing loading allocation; mass/volume unassigned')
     b.finish();return g
 
+PAGE_FILE = 'endoviper-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    title = 'EndoVIPER-seq host RNA library'
+    workflow = workflow_from_protocol_graph(graph, 'library', stop_steps={'kit_input'})
+    return "\n".join((
+        head(title),
+        '<main class="wrap"><h1>' + title + '</h1>',
+        '<p><a href="01_endoviper-seq.html">Research notes</a></p>',
+        info('INFERRED — the preview begins with the selected brain RNA allocation. The historical Pico kit orders and its occupied sequencing contacts remain open.'),
+        workflow_panel(workflow),
+        '</main>',
+    ))
+
+
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

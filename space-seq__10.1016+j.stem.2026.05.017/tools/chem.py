@@ -119,8 +119,12 @@ def protocol_graph():
     y=g.product('amp_product','SourceamplifiedcDNA;wholeamplicon/retainedreagentsunassembled',K.MOLECULAR);g.react('amplify','SourceTerraamplification;cycleprogrammeunassignedinthisselectedscope',S.MAGIC,((x,R.TEMPLATE),),(y,),reason='Source50ulaliquotalreadycontainsactualenzymeandbothprimers;program/wholeproductunassembled,noextraenzymeaddition.');x=y;clean('amp_clean','Source1.2xSPRIselect')
     target = g.product('target10ng', 'Source 10 ng cDNA allocated to the selected Tigre route',
                        K.MOLECULAR)
+    transcriptome = Scene()
+    transcriptome.strand("transcript-derived DNA", [
+        Segment("Unassembled native cDNA interval", "[recovered cDNA]", placeholder=True),
+    ], label="Host transcriptome preparation sent to library construction")
     rna = g.product('transcriptome_allocation', 'Whole-transcriptome Slide-seqV2 cDNA allocation',
-                    K.MOLECULAR)
+                    K.MOLECULAR, state=transcriptome)
     rem = g.product('other_cdna', 'Other cDNA allocations and stock with unassigned fates',
                     K.MOLECULAR)
     g.react('split_libraries', 'Allocate cleaned cDNA to separate library routes', S.SPLIT,
@@ -147,6 +151,26 @@ def protocol_graph():
                    'and sample-index values are unassigned. ' + NOTICE,
     ))
     g.add_source_item(SourceItem('selected',AUTHORITY,NOTICE));return g
+
+PAGE_FILE = 'space-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    title = 'SPACE-seq native transcriptome handoff'
+    workflow = workflow_from_protocol_graph(graph, 'transcriptome_allocation', stop_steps={'amp_clean'})
+    return "\n".join((
+        head(title),
+        '<main class="wrap"><h1>' + title + '</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info('This private preview shows the allocation of recovered cDNA for the host transcriptome library. The source delegates library preparation to Slide-seqV2.'),
+        workflow_panel(workflow),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check

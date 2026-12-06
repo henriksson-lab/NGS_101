@@ -46,7 +46,7 @@ def protocol_graph():
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);a=g.product(key+'_kept','Sourcephysicallyretainedpreparation; recovery/carryoverunassigned',K.MOLECULAR);w=g.product(key+'_waste','Separatedsourceworkupfractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(a,w));g.discard(w,'Sourcephysicalworkup,noperfectmolecularspecificity.');x=a
+        c=g.input(key+'_condition',label,K.CONDITION);a=g.product(key+'_kept','Sourcephysicallyretainedpreparation; recovery/carryoverunassigned',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Separatedsourceworkupfractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(a,w));g.discard(w,'Sourcephysicalworkup,noperfectmolecularspecificity.');x=a
     def aliquot(key,label,rest):
         nonlocal x
         a=g.product(key+'_used',label,K.MOLECULAR);b=g.product(key+'_rest',rest,K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,b));g.mark_terminal(Terminal(b.id,Disposition.UNRESOLVED,rest));x=a
@@ -78,14 +78,44 @@ def protocol_graph():
     aliquot('band','Sourceexcised50–250kDaDPCbandincut1–2mmnitrocelluloseslices','Othergel/membraneregions anduntransferredmaterial;laterfateunassigned')
     clean('membrane_wash','Sourcewashselectedslices500ul30mMTris8;retainmembraneslices')
     op('proteinase','Source20ulProteinaseK+130ul30mMTris8,55Covernightthen70C20min1200rpmintermixing',S.DEPROTEINIZATION,(stock('proteinase_k','SourceProteinaseK'),),product='SourceDNAreleasedwithproteinfragments/peptide-DNAremnantsandmembraneslices; proteolysisdoesnotchemicallyrestorepristineDNA')
-    released=g.product('released_liquid','Source150ulliquidtransferredtoDNALoBindtube',K.MOLECULAR);mem=g.product('residual_membrane','Sourceuntransferredmembrane/residualDNA',K.MOLECULAR);g.react('transfer_150','Physical150ulrelease-fractiontransfer',S.SPLIT,((x,R.TEMPLATE),),(released,mem));g.mark_terminal(Terminal(mem.id,Disposition.UNRESOLVED,'NoassumedcompleteDNAreleasefrommembrane.'));x=released
+    released_view = Scene()
+    released_view.strand(
+        'isolated DNA', [Segment('Source DNA and peptide-DNA remnants',
+                                  '[adapter-bearing genomic DNA]', placeholder=True)],
+        label='Regional DNA view after membrane separation',
+    )
+    released_view.note('isolated DNA', 'Exact peptide attachment and adapter processing remain open.')
+    released=g.product('released_liquid','Source150ulliquidtransferredtoDNALoBindtube',K.MOLECULAR,state=released_view);mem=g.product('residual_membrane','Sourceuntransferredmembrane/residualDNA',K.MOLECULAR);g.react('transfer_150','Physical150ulrelease-fractiontransfer',S.SPLIT,((x,R.TEMPLATE),),(released,mem));g.mark_terminal(Terminal(mem.id,Disposition.UNRESOLVED,'NoassumedcompleteDNAreleasefrommembrane.'));x=released
     clean('release_clean','SourceQIAquickNucleotideRemoval28304')
-    q=g.product('bioanalyzer_qc','SourceBioanalyzeranalyticalaliquot;allocationunassigned',K.QC);kept=g.product('qc_kept','ProductionDNAretained',K.MOLECULAR);g.react('qc','SourceBioanalyzerQCseparatefromproduction',S.SPLIT,((x,R.TEMPLATE),),(kept,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'SourceBioanalyzerQC'));x=kept
+    q=g.product('bioanalyzer_qc','SourceBioanalyzeranalyticalaliquot;allocationunassigned',K.QC);kept=g.product('qc_kept','ProductionDNAretained',K.MOLECULAR,state=x.state);g.react('qc','SourceBioanalyzerQCseparatefromproduction',S.SPLIT,((x,R.TEMPLATE),),(kept,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'SourceBioanalyzerQC'));x=kept
     op('kit_finish','SourceNEBNextUltraDNAE7103SfinishafterpriorON-BEADadapterligation;remainingoperations/cycles/indexesunassembled',S.MAGIC,(stock('kit_finish_preparation','SourcehistoricalNEBNextUltraDNAfinishpreparation; contributingoligos/nucleotidesunassembled,noinventedsecondligation',K.MOLECULAR,R.STRUCTURAL),),product='Sourcefinishedlibrarieswithunassembledhistoricalkitgeometry;noinventedsecondligationorQ5cyclecount')
     final=g.product('final_qc_kept','Finishedproductionlibraryretained',K.MOLECULAR);fq=g.product('final_bioanalyzer','SourceSECONDpost-finishBioanalyzeranalyticalaliquot;allocationunassigned',K.QC);g.react('final_qc','SourcesecondBioanalyzerassessmentafterkitfinish',S.SPLIT,((x,R.TEMPLATE),),(final,fq));g.mark_terminal(Terminal(fq.id,Disposition.QC,'Sourcepost-kitBioanalyzerQC'));x=final
     lib=g.product('library','SourceHiSeq4000multiplexedsequencingpreparation',K.LIBRARY);g.react('load','Sourcepool/loadingpreparation;exactaliquotsunassigned',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='AssociatedAMsourceHiSeq4000;runlayout/indexgeometryunassembled. Peptide-DNAremnantstallsQ5inmodelassay;complementary-strandamplificationinterpretationnotcompleteproductvalidation. Tgfragmentenrichmentisnotnucleotide-positionstopmapping.'))
     g.add_source_item(SourceItem('pending','PublishedACSmain403andactualassociatedSIPDFgate; final-AMapplicabilityandhistoricalkitgeometryunverified.','Noacceptedabsenceorwhole-sourceaudit.'));return g
+PAGE_FILE = 'dpc-seq-tg.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    workflow = workflow_from_protocol_graph(
+        graph, 'library', stop_steps={'transfer_150'},
+    )
+    return "\n".join((
+        head('DPC-seq Tg downstream library'), '<main class="wrap"><h1>DPC-seq Tg downstream library</h1>',
+        '<p><a href="01_dpc-seq-tg.html">Research notes</a></p>',
+        info(
+            'Private readout begins with the isolated human genomic DNA fraction after protein removal. '
+            'Residual peptide attachment, historical adapter finishing and actual loaded primers remain '
+            'open.'
+        ),
+        workflow_panel(workflow), '</main>',
+    ))
+
+
 def selftest():
     from checks import Check
     c=Check();g=protocol_graph()

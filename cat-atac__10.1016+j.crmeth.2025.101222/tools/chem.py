@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Construct, Scene, Segment, revcomp, feature
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -11,14 +12,14 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None,state=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state);kw={}
         if kind==S.MAGIC:kw['reason']=reason or 'Positive source operation; complete occupied molecular inputs/products and historical formulation unassembled, not a missing-information conclusion.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def clean(self,key,label):
-        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
+        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder):
         y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
@@ -101,17 +102,21 @@ def protocol_graph():
     g.react('library_allocations','SourceATAC/GEXstandardroutes andCRISPRpreampaliquots; wholephysicalallocationsequenceunassembled',S.MAGIC,((b.x,R.TEMPLATE),),(atac,gex,cap,rem),reason='Sourcepositive3libraryroutes; exact historicalfractionation/aliquot/retention scheduleunassembled. RemovedlargeCRISPRfractionnotinventedasGEXinput.');g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Otheractualworkflowstockfatesunassembled.'))
     b.x = gex
     gex_reference = '10x CG000338 Rev. B, GEX library construction, steps 7.1–7.6'
+    fragment = Construct([Segment("Unassigned GEX fragment", "XXXXXXXX", placeholder=True)])
+    ready = dA_tailed_scene(EndPreparedDuplex(
+        fragment, five_prime_phosphates=(None, None), overhang_inferred=True),
+        label="INFERRED — guide-qualified GEX duplex with opposed 3′ dA ends")
     b.op('gex_library_prep', 'INFERRED — fragment, repair and A-tail the GEX cDNA',
          S.FRAGMENTATION, (b.stock('gex_fragment_mix', 'Multiome fragmentation and end-prep enzyme mix',
-                                  source=gex_reference),))
+                                  source=gex_reference),), state=ready)
     b.clean('gex_preligation_cleanup', 'GEX double-sided cleanup before adapter ligation')
     adapter = b.stock('gex_adapter_stock', 'Multiome GEX adapter stock; native order unassigned',
                       K.ADAPTER, R.STRUCTURAL, source=gex_reference)
     ligase = b.stock('gex_ligase', 'Multiome GEX ligation mix', source=gex_reference)
     b.op('gex_adapter_ligation', 'INFERRED — ligate adapters to prepared GEX fragments',
          S.LIGATION, (adapter, ligase), geometry=AdapterLigationGeometry.unavailable(
-             'Guide gives the operation and reagent roles. Actual adapter order and native seals are open.',
-             unknown_scene()))
+             'The guide shows repair and A-tailing before cleanup and ligation. '
+             'Native adapter order and occupied seals remain open.', b.x.state))
     b.clean('gex_postligation_cleanup', 'GEX adapter-ligation cleanup')
     forward = b.stock('gex_pcr_forward', 'Multiome GEX sample index primer class 1', K.OLIGO,
                       R.STRUCTURAL, source=gex_reference)
@@ -197,6 +202,26 @@ def protocol_graph():
                    'all 24 Index 2 cycles. Sample-index identities and primer contacts remain open.'))
     g.declare_reviewed_scope(('pool_atac_crispr', 'atac_crispr_library'), pool_source)
     g.add_source_item(SourceItem('local_partial','Exactsource5P/N12UMI/LNA5/3P/partial15bpinterface preserved; wholecapturebead/gRNA/template-switch/PCRproducts andLNATm unassembled.','Published main and SI establish the local feature-library route. The separate 10x CG000338 Rev. B ATAC/GEX references supply modality-specific context. Actual study kit revision, feature-library contacts and IDT scope remain open.'));return g
+
+PAGE_FILE = 'cat-atac.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    title = 'CAT-ATAC host gene-expression library'
+    workflow = workflow_from_protocol_graph(graph, 'gex_library', stop_steps={'library_allocations'})
+    return "\n".join((
+        head(title),
+        '<main class="wrap"><h1>' + title + '</h1>',
+        '<p><a href="01_cat-atac.html">Research notes</a></p>',
+        info('INFERRED — the documented Multiome workflow supplies regional end-preparation geometry for the host GEX library. The study guide edition and occupied adapter junctions remain open.'),
+        workflow_panel(workflow),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

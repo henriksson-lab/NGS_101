@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
+from chemdraw import Scene,Segment, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,Terminal,Disposition,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -138,6 +139,22 @@ def protocol_graph():
  g.add_source_item(SourceItem('pending', 'Whole adapter/RT/PCR ends, junctions, purification and read layout',
                               'Selected published main Methods; remaining procedural sources are open.'))
  return g
+
+PAGE_FILE = 'd-seq.html'
+
+
+def render_page():
+    graph = protocol_graph()
+    terminal = 'library'
+    return '\n'.join((
+        head('D-seq (Draycott 2022)'), '<main class="wrap"><h1>D-seq (Draycott 2022)</h1>',
+        '<p><a href="01_d-seq.html">Research notes</a></p>',
+        info('Private schematic. Selected wild-type yeast library path. Inferred states preserve the cDNA stop end and its subsequent linkage. Full adapter orders and occupied primer sites remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, terminal)),
+        info(graph.sequencing[terminal].limitation),
+        '</main>',
+    ))
+
 
 def selftest():
  from checks import Check,Source,have

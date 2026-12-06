@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp
+from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
@@ -109,6 +110,22 @@ def protocol_graph():
                    'Historical adapter, motor and native read-start geometry remain open.',
     ))
     g.add_source_item(SourceItem('unassembled','Sourcevolume/concentrationarithmeticdifference500uMvs1040ulliteralmixture, interpretedassourcevariantsnotnormalized.','Wholelibrarygeometry/upstreamref30kitdetailsunassembled; noabsenceaudit.'));return g
+
+PAGE_FILE = 'smadd-seq.html'
+
+
+def render_page():
+    graph = protocol_graph()
+    terminal = 'library'
+    return '\n'.join((
+        head('SMAdd-seq'), '<main class="wrap"><h1>SMAdd-seq</h1>',
+        '<p><a href="01_smadd-seq.html">Research notes</a></p>',
+        info('Private schematic. Host genomic DNA sequencing begins with the already selected DNA aliquot. Inferred end preparation follows the historical kit reference; adapter and motor geometry remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, terminal, stop_steps={'library_input'})),
+        info(graph.sequencing[terminal].limitation),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

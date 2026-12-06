@@ -27,9 +27,9 @@ def cleanup(g,key,x,label,*,state=None):
 
 def measure_library(graph, stock):
     source = "Published BL-Hi-C Supplementary Methods §11, Sequencing"
-    retained = graph.product("qc_retained", "Library stock retained after QC sampling", K.MOLECULAR)
-    concentration = graph.product("qubit_sample", "Library sample for Qubit concentration", K.QC)
-    sizing = graph.product("bioanalyzer_sample", "Library sample for Bioanalyzer sizing", K.QC)
+    retained = graph.product("qc_retained", "Library stock retained after QC sampling", K.MOLECULAR, state=stock.state)
+    concentration = graph.product("qubit_sample", "Library sample for Qubit concentration", K.QC, state=stock.state)
+    sizing = graph.product("bioanalyzer_sample", "Library sample for Bioanalyzer sizing", K.QC, state=stock.state)
     graph.react("qc", "Sample the recovered library for concentration and sizing", S.SPLIT,
                 ((stock, R.TEMPLATE),), (retained, concentration, sizing),
                 changes_molecule=False, source=source)
@@ -175,7 +175,18 @@ def protocol_graph():
     inputs=[(x,R.TEMPLATE)]
     for name in ('universal','index','ntr_f','ntr_r'):
         primer=g.input('primer_'+name,'Sourcefour-primerQ5 '+name,K.OLIGO,state=oligo_state(name));inputs.append((primer,R.STRUCTURAL))
-    cat=g.input('q5','SourceQ5HotStartHigh-FidelityDNApolymerase0.5ul; separateQ5buffer/dNTP sourceconditions',K.CATALYST);inputs.append((cat,R.CATALYST));y=g.product('pcr_product','DNAcopies plus originalDNA/possibleblockingDNA,freeprimers and beads; exact firstcopy/readgeometry unassembled',K.MOLECULAR);g.react('pcr','SourceQ5four-primerPCR9–12cycles',S.PCR,inputs,(y,),geometry=PCRGeometry.unavailable(x.state,reason='The local index-primer register is shown separately. Native two-strand template assignment and the remaining contacts are unresolved.'))
+    cat = g.input('q5', 'Source Q5 Hot Start High-Fidelity polymerase', K.CATALYST)
+    inputs.append((cat, R.CATALYST))
+    amplified = Scene.duplex([
+        Segment('Amplified junction fragment and unassigned primer-derived ends',
+                'XXXXXXXX', placeholder=True),
+    ], label='Selected duplex within PCR mixture')
+    y = g.product('pcr_product', 'Amplified duplexes and reaction companions',
+                  K.MOLECULAR, state=amplified)
+    g.react('pcr', 'Source four-primer Q5 PCR', S.PCR, inputs, (y,),
+            geometry=PCRGeometry.unavailable(
+                x.state, reason='The local index-primer register is shown separately. '
+                'Native two-strand template assignment and the remaining contacts are unresolved.'))
     # Compare the documented index-primer suffix with the retained Y-F arm.
     index = oligo_state('index').strands['index'].segs
     suffix = index[-1]
@@ -196,11 +207,11 @@ def protocol_graph():
                           'Supplementary Methods §§1 and 10 identify the ordered oligos. The '
                           'primer suffix matches the retained Y-F arm. This local view omits '
                           'the other strand and does not assign template occupancy or first copies.', view))
-    x=cleanup(g,'remove_dynabeads',y,'SourcePCRproduct transferred withoutDynabeads')
-    x=cleanup(g,'ampure_large',x,'Source0.6xAMPure: retainSUPERNATANT/removebeads')
-    x=cleanup(g,'ampure_small',x,'Sourceadditional7.5ul/cumulative0.75xAMPure: retainBEADS/removeSUPERNATANT;80%EtOHwash2/elute20ulwater')
+    x=cleanup(g,'remove_dynabeads',y,'SourcePCRproduct transferred withoutDynabeads',state=y.state)
+    x=cleanup(g,'ampure_large',x,'Source0.6xAMPure: retainSUPERNATANT/removebeads',state=x.state)
+    x=cleanup(g,'ampure_small',x,'Sourceadditional7.5ul/cumulative0.75xAMPure: retainBEADS/removeSUPERNATANT;80%EtOHwash2/elute20ulwater',state=x.state)
     x=measure_library(g,x)
-    lib=g.product('library','SourceBL-Hi-C DNAsequencinglibrary; fullstrand/primer/readgeometryunassembled',K.LIBRARY);g.react('identity','Sourcephysicalfinal library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    lib=g.product('library','SourceBL-Hi-C DNAsequencinglibrary; fullstrand/primer/readgeometryunassembled',K.LIBRARY,state=x.state);g.react('identity','Sourcephysicalfinal library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.declare_reviewed_scope(('remove_dynabeads_condition', 'remove_dynabeads',
                               'ampure_large_condition', 'ampure_large',
                               'ampure_small_condition', 'ampure_small', 'identity', lib.id),

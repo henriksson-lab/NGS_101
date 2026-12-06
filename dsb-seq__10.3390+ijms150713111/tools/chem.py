@@ -27,11 +27,18 @@ class B:
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));self.x=y;return y
 
 def adapted_fragment():
-    scene = Scene.duplex([
-        Segment('Genomic fragment interior', 'XXXX', placeholder=True,
-                note='Sequence and length unassigned'),
-    ], label='Representative duplex interior after adapter ligation')
-    scene.note('top', 'The unresolved adapter arms and joined ends lie outside this view.')
+    scene = Scene()
+    insert = Segment('Genomic fragment interior', 'XXXX', placeholder=True)
+    opposite = Segment('Opposite genomic strand', 'xxxx', placeholder=True)
+    scene.strand('adapted strand', (
+        Segment('First adapter region', '[adapter region]', placeholder=True, inferred=True),
+        insert,
+        Segment('Second adapter region', '[adapter region]', placeholder=True, inferred=True),
+    ), label='INFERRED — selected adapter-bearing fragment')
+    scene.anneal('opposite strand', (opposite,), to='adapted strand',
+                 pair=(opposite.name, insert.name))
+    scene.note('adapted strand', 'Only the genomic interval is paired in this view. '
+               'The adapter strands, joined positions and ends remain unresolved.')
     return scene
 
 from illumina import TRUSEQ_READ1,P7

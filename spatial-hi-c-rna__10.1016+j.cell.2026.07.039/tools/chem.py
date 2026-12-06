@@ -32,20 +32,58 @@ class B:
 
 def unknown_scene():
     s=Scene();s.strand('unassembled',[Segment('source products unassembled','[unassembled]',placeholder=True)]);return s
-AUTHORITY='AssociatedAMNIHMS2201910/PMC13509204main238–286, oneoriginal; TableS7SD8gated. No olderSpatialATACRNA/final-body inheritance.'
-def mix(b,key,label,parts):
-    stock=b.g.input(key+'_stock',label,K.MOLECULAR);return components(b,key,stock,parts)
-def components(b,key,stock,parts):
+AUTHORITY='AssociatedAMNIHMS2201910/PMC13509204main238–286 and issue-version Table S7, Primers worksheet. No olderSpatialATACRNA/final-body inheritance.'
+def mix(b,key,label,parts,*,states=None):
+    stock=b.g.input(key+'_stock',label,K.MOLECULAR);return components(b,key,stock,parts,states=states)
+def components(b,key,stock,parts,*,states=None):
+    states = states or {}
     out=[];ins=[]
     for suffix,kind,role,text in parts:
-        x=b.g.product(key+'_'+suffix,text,kind,state=unknown_oligo_scene(text)if kind==K.OLIGO else None,chemical_state={'spatial_identifier':feature('spatial_hic_rna.axis_'+key[-1],'spatial_barcode','unknown',group='spatial_hic_rna.coordinate',part=key[-1]),'whole_coordinate':'Unassembled, same per-channel array'}if key.startswith('channel_')and suffix=='barcode'else{});out.append(x);ins.append((x,role))
+        x=b.g.product(key+'_'+suffix,text,kind,state=states[suffix] if suffix in states else (unknown_oligo_scene(text) if kind==K.OLIGO else None),chemical_state={'spatial_identifier':feature('spatial_hic_rna.axis_'+key[-1],'spatial_barcode','unknown',group='spatial_hic_rna.coordinate',part=key[-1]),'whole_coordinate':'Unassembled, same per-channel array'}if key.startswith('channel_')and suffix=='barcode'else{});out.append(x);ins.append((x,role))
     b.g.react(key+'_components','CopresentcomponentsfromONEactualphysicalpremix, notfreshadditions',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False);return tuple(ins)
 def pcrmix(b,key,label):
     return mix(b,key,label,[('enzyme',K.CATALYST,R.CATALYST,'Same-source-premixDNApolymerase'),('nt',K.MOLECULAR,R.STRUCTURAL,'Same-source-premixdNTPs, amountsunassembled'),('buffer',K.CONDITION,R.CONDITION,'Same-source-premixbuffer, fullformulationunassembled'),('forward',K.OLIGO,R.STRUCTURAL,'Sourcefirstexternalprimerofsamepreparedmix; bodyunassembled'),('reverse',K.OLIGO,R.STRUCTURAL,'Sourcesecondexternalprimerofsamepreparedmix; bodyunassembled')])
 def unknown_oligo_scene(label):
     s=Scene();s.strand('source',[Segment(label,'[whole oligo unassembled]',placeholder=True)]);return s
-def opaque():
-    s=Scene();s.strand('source',[Segment('P5splintoligos/targetgeometryunassembled','[source P5 splint preparation]',placeholder=True)]);return s
+TABLE_S7 = "https://ars.els-cdn.com/content/image/1-s2.0-S0092867426008718-mmc8.xlsx"
+P5_MEA_HANDLE = "AAGCAGTGGTATCAACGCAGAGT"
+P5_SL = "ACTCTGCGTTGATACCACTGCTT"
+
+
+def rt_primer_scene():
+    scene = Scene()
+    scene.strand("RT primer", (
+        Segment("Universal linker", "CATCGGCGTACGACT"),
+        Segment("UMI", "N" * 10, placeholder=True,
+                feature=feature("spatial_hic_rna.rna_umi", "umi", "random")),
+        Segment("Biotin-dT", "T", note="Table S7 internal biotin-dT"),
+        Segment("Poly(dT)", "T" * 15),
+        Segment("VN anchor", "VN", placeholder=True),
+    ), mod5="P")
+    return scene
+
+
+def tso_primer_scene():
+    scene = Scene()
+    scene.strand("TSO", (
+        Segment("DNA template-switching handle", "AAGCAGTGGTATCAACGCAGAGTGAAT"),
+        Segment("Template-switching terminus", "GGG", note="Table S7 terminal order rGrG+G"),
+    ))
+    return scene
+
+
+def p5_splint_stock():
+    """The preannealed stock, with the DNA-binding register still open."""
+    scene = Scene()
+    scene.strand("S5MEA_N10", (
+        Segment("P5 stock handle", P5_MEA_HANDLE),
+        Segment("N10", "N" * 10, placeholder=True),
+    ), mod5="AmMC12", mod3="AmMO")
+    scene.anneal("SL_P5_rc", (Segment("P5 splint complement", P5_SL),),
+                 to="S5MEA_N10", pair=("P5 splint complement", "P5 stock handle"),
+                 mod5="P", mod3="AmMO")
+    return scene
+
 
 def protocol_graph():
     b=B('Spatial Hi-C-RNA wholeROIandphysicalDNA/RNApartition',AUTHORITY,'Actual10umfrozentissue; adjacentH&Esectiondifferent/outsideproduction');g=b.g
@@ -63,7 +101,7 @@ def protocol_graph():
     b.op('sds_quench', 'Quench SDS with Triton X-100', S.QUENCHING,
          (b.cond('sds_quench_buffer', '1% Triton X-100 and 0.05 U/µL RNase inhibitor for 5 min'),))
     b.clean('perm_wash', 'Wash in 0.5× DPBS with RNase inhibitor for 5 min')
-    rt=mix(b,'initial_rt','OneactualRTpremix12.5ul5xbuffer/6.2ulMaxima/20.3ulDPBS/9.6ulwater/.8ulinhibitor/10ul100uMprimer; NTinventoryunassembled',[('enzyme',K.CATALYST,R.CATALYST,'ActualMaximaHMinus'),('primer',K.OLIGO,R.STRUCTURAL,'Biotinylated poly(T) RT primer bearing a UMI and universal ligation linker; full order and biotin position unresolved'),('inhibitor',K.CATALYST,R.CATALYST,'ActualRNaseinhibitor'),('buffer',K.CONDITION,R.CONDITION,'Sourcebuffer/DPBS/water; noextraNTdoseinvented')])
+    rt=mix(b,'initial_rt','OneactualRTpremix12.5ul5xbuffer/6.2ulMaxima/20.3ulDPBS/9.6ulwater/.8ulinhibitor/10ul100uMprimer; NTinventoryunassembled',[('enzyme',K.CATALYST,R.CATALYST,'ActualMaximaHMinus'),('primer',K.OLIGO,R.STRUCTURAL,'Table S7 biotinylated poly(T) RT primer bearing a UMI and universal ligation linker'),('inhibitor',K.CATALYST,R.CATALYST,'ActualRNaseinhibitor'),('buffer',K.CONDITION,R.CONDITION,'Sourcebuffer/DPBS/water; noextraNTdoseinvented')], states={'primer': rt_primer_scene()})
     b.op('rt', 'Reverse-transcribe captured mRNA in situ before contact chemistry',
          S.REVERSE_TRANSCRIPTION, rt,
          product='Tissue containing primer-derived biotinylated cDNA and other retained material')
@@ -107,16 +145,27 @@ def protocol_graph():
     cdna=g.product('bound_cdna','ActualC1-boundcDNA, exactbiotinlocation/yieldunassembled',K.MOLECULAR);gdna=g.product('gdna_supernatant','ActualgDNAsupernatant forHiC, NOTdiscardedwaste',K.MOLECULAR)
     g.react('partition','40ulC1in100ul2xB&W+100ulDNA RT1h/magnet',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('c1','Actual40ulC1',K.SELECTION,R.SELECTION),b.cond('c1_buffer','Source2xB&W/inhibitor')),(cdna,gdna))
     b.x=gdna;b.clean('gdna_purify','ActualsupernatantZymopurify/elute20ul');b.op('gdna_denature','96C5min/ice2min',S.THERMAL_TREATMENT,(b.cond('dna_denature_condition','Actualheatprogramme'),))
-    adapter=g.input('p5_splint_stock','ActualSL_P5_rc/S5MEA_N10P5splintstock12uMthen.75uMworkingstock',K.MOLECULAR,chemical_state={'source_recipe':'30.6ulwater/6ul100uMSL_P5_rc/8.4ul100uMS5MEA_N10/5ul10xRNA-ligasebuffer;95C1min/cool.1Cs to10C/5min','whole_bodies_ends':'Unassembled; N10notUMIproof'})
-    selected=g.product('p5_splint_10','Actual10ul.75uMadapterinput',K.MOLECULAR);remaining=g.product('p5_splint_rest','Actualuntransferredadapterworkingstock',K.MOLECULAR);g.react('select_adapter','Source10ulselectedworkingstock',S.SPLIT,((adapter,R.TEMPLATE),),(selected,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Untransferredstock.'))
+    stock_scene = p5_splint_stock()
+    adapter=g.input('p5_splint_stock','ActualSL_P5_rc/S5MEA_N10P5splintstock12uMthen.75uMworkingstock',K.MOLECULAR,state=stock_scene,source=TABLE_S7,chemical_state={'source_recipe':'30.6ulwater/6ul100uMSL_P5_rc/8.4ul100uMS5MEA_N10/5ul10xRNA-ligasebuffer;95C1min/cool.1Cs to10C/5min','whole_bodies_ends':'Table S7 whole orders; the role of the N10 interval remains unassigned'})
+    selected=g.product('p5_splint_10','Actual10ul.75uMadapterinput',K.MOLECULAR,state=adapter.state,source=TABLE_S7);remaining=g.product('p5_splint_rest','Actualuntransferredadapterworkingstock',K.MOLECULAR,state=adapter.state,source=TABLE_S7);g.react('select_adapter','Source10ulselectedworkingstock',S.SPLIT,((adapter,R.TEMPLATE),),(selected,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Untransferredstock.'))
     lig=mix(b,'p5_master','ONEsource80ulP5ligationmasterdescriptor40ulPEG/12.5ulSCR/10ulDTT/10mMATP/1.25ulPNK/6.25ulT4ligase; ATPvolume/closureunassembled',[('pnk',K.CATALYST,R.CATALYST,'Actualsame-masterPNK'),('ligase',K.CATALYST,R.CATALYST,'Actualsame-masterT4ligase'),('atp',K.MOLECULAR,R.STRUCTURAL,'Actualsame-masterATP'),('buffer',K.CONDITION,R.CONDITION,'Actualsame-masterSCR/PEG/DTT/buffer')])
-    ad=components(b,'p5_adapter',selected,[('sl',K.OLIGO,R.STRUCTURAL,'ActualSL_P5_rccomponentofSAMEselected10uladapterstock; bodyunassembled'),('mea',K.OLIGO,R.STRUCTURAL,'ActualS5MEA_N10componentofSAMEselected10uladapterstock; bodyunassembled'),('buffer',K.CONDITION,R.CONDITION,'CopresentbufferofSAMEselected10uladapterstock')])
+    split_views = {}
+    for suffix, name in (("sl", "SL_P5_rc"), ("mea", "S5MEA_N10")):
+        strand = stock_scene.strands[name]
+        view = Scene()
+        view.strand(name, strand.segs, mod5=strand.mod5, mod3=strand.mod3)
+        split_views[suffix] = view
+    ad = components(b, 'p5_adapter', selected, [
+        ('sl', K.OLIGO, R.STRUCTURAL, 'SL_P5_rc contribution from the selected P5 stock'),
+        ('mea', K.OLIGO, R.STRUCTURAL, 'S5MEA_N10 contribution from the selected P5 stock'),
+        ('buffer', K.CONDITION, R.CONDITION, 'Buffer in the same selected adapter stock'),
+    ], states=split_views)
     b.op('p5_ligate', 'Attach the P5 splint adapter to the denatured genomic DNA',
          S.LIGATION, ad + lig,
          geometry=AdapterLigationGeometry.unavailable(
-             'The source names SL_P5_rc and S5MEA_N10. Their strand bodies and '
-             'contacts on the denatured genomic DNA remain open.',
-             unknown_scene(), opaque(),
+             'The Table S7 oligos pair in the preannealed stock as shown. The register '
+             'on the denatured genomic DNA and the occupied bond remain open.',
+             unknown_scene(), selected.state,
          ),
          product='P5 ligation reaction containing adapter-bearing DNA and other material')
     gdna_pcr = mix(b, 'gdna_pcr_mix', 'One published 200 µL Hi-C PCR mixture', [
@@ -137,7 +186,7 @@ def protocol_graph():
     b.clean('hic_library_clean', '0.7× SPRI, elute the Hi-C library')
     hic = b.x
     b.x=cdna;b.clean('cdna_wash','2x400ulB&W/Tween/inhibitor;Tris/Tween/inhibitor;water')
-    tso=mix(b,'tso','ONEsourceTSOpremixdescribed200ul, listed22+44+44+88+5.5+11+5.5=220ul; exactdoseunassembled',[('enzyme',K.CATALYST,R.CATALYST,'Actual11ulMaximaHMinus'),('nt',K.MOLECULAR,R.STRUCTURAL,'Actual22ul10mMdNTP'),('oligo',K.OLIGO,R.STRUCTURAL,'Actual5.5ul100uMTSO, bodyunassembled'),('inhibitor',K.CATALYST,R.CATALYST,'Actual5.5ulinhibitor'),('buffer',K.CONDITION,R.CONDITION,'Actual44ul5xbuffer/44ulFicoll/88ulwater')])
+    tso=mix(b,'tso','ONEsourceTSOpremixdescribed200ul, listed22+44+44+88+5.5+11+5.5=220ul; exactdoseunassembled',[('enzyme',K.CATALYST,R.CATALYST,'Actual11ulMaximaHMinus'),('nt',K.MOLECULAR,R.STRUCTURAL,'Actual22ul10mMdNTP'),('oligo',K.OLIGO,R.STRUCTURAL,'Table S7 template-switching oligo from this premix'),('inhibitor',K.CATALYST,R.CATALYST,'Actual5.5ulinhibitor'),('buffer',K.CONDITION,R.CONDITION,'Actual44ul5xbuffer/44ulFicoll/88ulwater')], states={'oligo': tso_primer_scene()})
     b.op('tso','On-beadRT30min/42C90min',S.MAGIC,tso,reason='Source200ulversus220ulretained; finalformulation/wholeTSOlandingunassembled.');b.clean('tso_wash','400ulTris/Tweenthenwater')
     b.op('prepare_cdna_pcr','220ulbeadPCRstock110ul2xKAPAHiFiHotStart/8.8ul10uMprimer1and2/92.4ulwater',S.GENERIC,pcrmix(b,'cdna_pcr_mix','ONEactualsource220ulKAPApreparedPCRstock;8.8uleachprimerinterpretationunassembled'))
     b.split('cdna_50ul','Source50ulbeadPCRmixturepertube, selectedone','Actual50ulPCRinput','ActualotherbeadPCRallocations/stock, number/poolingscheduleunassembled')
@@ -237,7 +286,7 @@ def protocol_graph():
             limitation='The manuscript reports paired-end 150-base acquisition. '
                        'Exact primer sites, index reads and replicate pooling remain unassigned.',
         ))
-    g.add_source_item(SourceItem('mixture_limits','RNA-TSOdescribed200ulbutcomponents220ul; barcodeprepared5.5ulversusloaded4.5ul retainedasstock/aliquot; RTandP5recipeNT/volumeclosureunassembled.','No silentunit/volumeclosure or publicationerrorclaim; TableS7SD8gated, N10suffixnotUMIproof.'));return g
+    g.add_source_item(SourceItem('mixture_limits','RNA-TSOdescribed200ulbutcomponents220ul; barcodeprepared5.5ulversusloaded4.5ul retainedasstock/aliquot; RTandP5recipeNT/volumeclosureunassembled.','No silentunit/volumeclosure or publicationerrorclaim; Table S7 verifies the P5 splint stock. Its N10 interval has no assigned function here.'));return g
 
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
@@ -250,7 +299,7 @@ def render_page():
     return "\n".join((
         head(title),
         f'<main class="wrap"><h1>{title}</h1>',
-        info("The two workflows follow the separate DNA and RNA fractions. Table S7, occupied contacts and sequencing-primer geometry remain open."),
+        info("The two workflows follow the separate DNA and RNA fractions. Table S7 establishes the P5 stock. Occupied contacts and sequencing-primer geometry remain open."),
         "<h2>Hi-C library</h2>",
         workflow_panel(workflow_from_protocol_graph(graph, "hic_library")),
         "<h2>RNA library</h2>",
@@ -272,5 +321,21 @@ def selftest():
     p=sources_root()/Path(__file__).resolve().parents[1].name/'j.cell.2026.07.039_PMC13509204.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1016/j.cell.2026.07.039')):
         t=p.read_text();c('OriginalgDNAfraction','supernatant (containing gDNA)'in t,True);c('OriginalBonlytransposome','For Hi-C, Tn5 was assembled with Tn5MErev/ME-B only'in t,True);c('Originalbeadproductseparation','product was separated from beads'in t,True)
+    workbook = p.with_name("1-s2.0-S0092867426008718-mmc8.xlsx.txt")
+    if have(c, Source(workbook, TABLE_S7)):
+        orders = {name.strip(): order for name, order in
+                  (line.split("\t", 1) for line in workbook.read_text().splitlines()
+                   if "\t" in line)}
+        rt_order = rt_primer_scene().strands["RT primer"].segs
+        c("Table S7 RT primer modified order", "".join(orders["RT Primer"].split()),
+          "/5Phos/" + rt_order[0].top + rt_order[1].top + "/iBiodT/"
+          + rt_order[3].top + rt_order[4].top)
+        tso_order = tso_primer_scene().strands["TSO"].segs
+        c("Table S7 TSO modified order", orders["TSO Primer"],
+          tso_order[0].top + "rGrG+G")
+        c("Table S7 S5MEA_N10 modified order", orders["S5MEA_N10"],
+          "/5AmMC12/" + P5_MEA_HANDLE + "N" * 10 + "/3AmMO/")
+        c("Table S7 SL_P5_rc modified order", orders["SL_P5_rc"],
+          "/5Phos/" + P5_SL + "/3AmMO/")
     c('P5oligosfromactualselected10ul',g.steps['p5_adapter_components'].inputs[0].material,'p5_splint_10');c('BSAfromonewashbufferstock',g.steps['pre_tn5_washmix_components'].inputs[0].material,'pre_tn5_washmix_stock');c('LoadedTn5componentsfromonephysicalstock',g.steps['loaded_tn5_components'].inputs[0].material,'loaded_tn5_stock');c('NamedRTTSOandP5inventorytypedoligo',all(g.materials[k].kind==K.OLIGO for k in ('initial_rt_primer','tso_oligo','p5_adapter_sl','p5_adapter_mea')),True);c('Partialnotpublicready',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

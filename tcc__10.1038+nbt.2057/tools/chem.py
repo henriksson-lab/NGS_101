@@ -191,9 +191,12 @@ def protocol_graph():
     x=op(g,'exo',selected,'Source300UExoIII37C1h3primetrimmingofnonligatedends',S.DIGESTION,reagent='SourceExoIII/NEBuffer1;PSprotectionselectednotperfectspecificity',catalyst=True,product='Selectedjunction-biotinDNAplusend-debiotinylatedDNA,biotinylatedmononucleotide/remnantproductsandreagents;noinstantphysicaldiscard')
     x=op(g,'stop_exo',x,'SourceEDTA/NaClthen70C20min',S.QUENCHING,reagent='SourceEDTA/NaCl/heat')
     x=op(g,'shear',x,'SourceCovarisS2100–500bp/180s',S.FRAGMENTATION,reagent='SourceCovarisconditions',product='ShearedDNAclassesplusallExoIIIremnantsandreagentsuntilQIAquick')
-    x=cleanup(g,'qiaquick_shear',x,'SourceQIAquickafterCovariselute50ul')
     insert = Construct([Segment("Sheared TCC DNA; sequence and length unassigned",
                                 "N" * 12, placeholder=True, note="Schematic width")])
+    recovered_core = Scene.duplex(
+        insert.segments, label="Recovered paired interval; physical fragment ends are unresolved",
+    )
+    x=cleanup(g,'qiaquick_shear',x,'SourceQIAquickafterCovariselute50ul',state=recovered_core)
     blunt = blunt_duplex_scene(
         insert, label="Selected blunt end-repaired TCC fragment",
         five_prime_phosphates=(True, True),

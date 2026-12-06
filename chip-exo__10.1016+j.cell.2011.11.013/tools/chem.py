@@ -231,11 +231,13 @@ PAGE_FILE = 'chip-exo.html'
 
 def render_page():
     graph = protocol_graph()
+    terminal = 'submitted_solid_library'
     return '\n'.join((
         head('ChIP-exo'), '<main class="wrap"><h1>ChIP-exo</h1>',
         '<p><a href="01_chemistry.html">Research notes</a></p>',
         info('Private schematic. ' + 'Original yeast SOLiD path from recovered ChIP chromatin. The inferred copying views preserve the strand order; exact historical adapter stocks, contacts and the full library remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_solid_library')),
+        workflow_panel(workflow_from_protocol_graph(graph, terminal)),
+        info(graph.sequencing[terminal].limitation),
         '</main>',
     ))
 

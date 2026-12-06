@@ -4803,3 +4803,13 @@ preview. Attempt a private build when the module exposes a page
 builder. Record actual graph-only entries and source-dependent build
 failures. Prioritize a verified missing component or source locator
 ahead of repeating sequence-gate checks on unchanged previews.
+
+### Checkpoint 8300 sequence-bearing handoffs in private previews
+
+Continue through disabled graph-only entries with existing molecular
+states. Before adding a preview, trace the selected substrate or
+product through allocation and recovery to the relevant graph branch.
+Use exact source orders where they are established and identify the
+specific original required for the rest. The previous checkpoint
+restored 19 previews, six with a sequence-bearing reaction. Use both
+the graph and visible-sequence checks when assessing publication.

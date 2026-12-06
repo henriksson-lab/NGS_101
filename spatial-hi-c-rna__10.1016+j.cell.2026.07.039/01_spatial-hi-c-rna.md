@@ -4,7 +4,7 @@ Defining DOI: https://doi.org/10.1016/j.cell.2026.07.039
 
 Associated author manuscript NIHMS2201910/PMC13509204, not final/published-body equivalence. One original; corrected-proof/discovery identity does not authorize merging another version.
 
-🟢 Source main238–286: DNA oligos are explicitly delegated to TableS7. Same-originalJATS SD8 identifies `NIHMS2201910-supplement-8.xlsx` as TableS7(primers/linkers/barcodes); otherS1–S6 captions describe contact statistics. No tablebody read/confirmed absence or claimed whole-primer constructor. Source80/200channel Ai/Bj uses 1:1annealedbarcode/linker and2xannealbuffer(100mMNaCl/20mMTris8/2mMEDTA); printed100μm not silently normalized into a derived stock model. Hi-C transposome uses Tn5MErev/ME-B **only**; ATAC's A+B preparation is a separate branch, not inherited.
+🟢 Source main238–286: DNA oligos are explicitly delegated to TableS7. Same-originalJATS SD8 identifies `NIHMS2201910-supplement-8.xlsx` as TableS7(primers/linkers/barcodes); otherS1–S6 captions describe contact statistics. The issue-version Table S7 workbook has since been recovered. Source80/200channel Ai/Bj uses 1:1annealedbarcode/linker and2xannealbuffer(100mMNaCl/20mMTris8/2mMEDTA); printed100μm not silently normalized into a derived stock model. Hi-C transposome uses Tn5MErev/ME-B **only**; ATAC's A+B preparation is a separate branch, not inherited.
 
 🟢 Actual tissue10umsection: thaw37°C1min;1%FA/.05UulRNaseinhibitor5min;1.25Mglycine5min;3mMDSG/.05Uulinhibitor40min;glycine5min/waterwash/imaging. NP40lysis(.2%IGEPAL/10mMTris8/10mMNaCl/proteaseinhibitor/RNaseinhibitor)15min,DPBSstop,.5%SDS65°C10min,1%Triton5min,.5xDPBS5min. Adjacent H&Estain is a different tissue section, not productionRNA returned to same vessel.
 
@@ -14,7 +14,7 @@ Associated author manuscript NIHMS2201910/PMC13509204, not final/published-body 
 
 🟢 Transposition50ul:1.87ulwater/5ulMErev-ME-Btransposome/16.5ulDPBS/25ul2xbuffer/.5ul1%digitonin/.5ul10%Tween/inhibitor,55°C1h;40mMEDTA5min/2xDPBSwash. Printed component summation/stock composition is retained without fabricated volume closure. A thenBorthogonal PDMSchannels applybarcodes37°C30min each, removing/washing chips between. Source master preparation1.5ulannealedbarcode+4ulmix gives5.5ul, while loading instruction says4.5ulperinlet: distinguish prepared stock and selected loading aliquot; leftover quantity/sourcehandling unassembled. DAPI300nMRT10min/2xwaterwash/imaging preserves spatialcoordinates; these are not extra molecularUMIs or physicalpixel aliquots.
 
-🟢 WholeROI100ullysis(.4mgmlPK/1mMEDTA/50mMTris8/200mMNaCl/1%SDS)58°C2h; collectlysate60°Cnight. ZymoDNApurify/elute100ulwater. Actual40ulC1beads in100ul2xB&W capture100ulDNA RT1h; magnet separates **boundcDNA beads** from actual **gDNA supernatant**. No whole-lysate duplicate and no complete capture/yield claim. Source selects cDNA through streptavidin, but exact biotin-bearing oligo/nucleotide position remains unassigned without TableS7.
+🟢 WholeROI100ullysis(.4mgmlPK/1mMEDTA/50mMTris8/200mMNaCl/1%SDS)58°C2h; collectlysate60°Cnight. ZymoDNApurify/elute100ulwater. Actual40ulC1beads in100ul2xB&W capture100ulDNA RT1h; magnet separates **boundcDNA beads** from actual **gDNA supernatant**. No whole-lysate duplicate and no complete capture/yield claim. Source selects cDNA through streptavidin, but Table S7 identifies the internal biotin-dT in the RT primer.
 
 🟢 Supernatant→Zymopurify20ulDNA,96°C5min/ice2min. Prepare12uMsplintP5mixture30.6ulwater/6ul100uMSL_P5_rc/8.4ul100uMS5MEA_N10/5ul10xRNA-ligasebuffer;95°C1min/cool.1°Cs to10°C/hold5min; dilute.75uM anduse10ul withDNA. Ligationmaster80ul recipe includes40ul50%PEG8000/12.5ulSCR(666mMTris8/132mMMgCl2)/10ul100mMDTT/10mMATP/1.25ul10UulPNK/6.25ul400UulT4ligase;37°C45min/65°C20min. Printed80ulrecipe sums/ATPvolume unassembled, not silently repaired. Source200ulPCRmixture150ulHighFidelity2xMasterMix/5ul10uMN70X/5ul10uMN50X/40ulwater;95°C5min/10–18cycles95°C30s56°C30s72°C60s/72°C5min; .7xSPRI/elute20ul. WholeP5splintsubstrates/primerroles/N10meaning remain unassembled; suffixN10 alone is not proof of a UMI.
 
@@ -28,7 +28,7 @@ Source investigation closed at selected1/1/3originals beforeimplementation. Mand
 
 Deferred:
 
-- Actual TableS7 SD8 oligo original remains gated; SI1PDF unknown chemistry relevance/body unread.
+- The PMC Table S7 route remains gated. The equivalent publisher table was recovered. SI1PDF chemistry relevance remains open.
 - The cited Hi-C 3.0 contact steps were checked below. The Diagenode loading original remains unread.
 - Detailedwholeprimer/biotin/ligation/end geometry and per-tube pool/loading schedule unassembled, not absent.
 
@@ -71,6 +71,16 @@ mixture. The graph follows the stopped tagmented cDNA into that amplification
 and its product into the final SPRI cleanup. Primer bodies and contacts on the
 actual cDNA remain open pending Table S7 and verification against the final
 published supplement.
+
+## Published Table S7 and the P5 splint stock
+
+Cell's issue-version Table S7 is now in the source archive. The Primers
+worksheet lists S5MEA_N10 with 5′ AmMC12 and 3′ AmMO, and SL_P5_rc with
+5′ phosphate and 3′ AmMO. Their complementary handles define the
+preannealed working duplex. The graph shows the selected aliquot in
+the Hi-C P5 ligation step. The function of N10, its occupied genomic
+contact and the sealed junction remain open.
+[Published Table S7](https://ars.els-cdn.com/content/image/1-s2.0-S0092867426008718-mmc8.xlsx)
 
 ## Genomic DNA library ligation and amplification
 

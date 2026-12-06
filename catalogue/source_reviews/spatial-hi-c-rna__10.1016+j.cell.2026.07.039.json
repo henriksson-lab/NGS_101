@@ -29,6 +29,21 @@
       "reason": "Actualstandard-source route TDM/challenge/cooldown blocked; original notacquired/read. No source-absence conclusion."
     },
     {
+      "id": "oligo_table_publisher",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867426008718-mmc8.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Cell PII S0092867426008718 Table S7, Primers worksheet, S5MEA_N10 and SL_P5_rc rows. The sheet also contains the named RT and TSO, ligation linkers and index orders.",
+      "pass_1": {
+        "reviewer": "molecular-audit-8300",
+        "date": "2026-12-06",
+        "locations": "Primers worksheet rows 9–10; STAR Methods, Hi-C library generation",
+        "finding": "The worksheet supplies both modified full orders. Their complementary handles pair in the reported preannealed stock. The native substrate register and occupied bond remain open."
+      },
+      "pass_2": null
+    },
+    {
       "id": "hic_3_cited",
       "role": "predecessor",
       "locator": "https://doi.org/10.1002/cpz1.198",

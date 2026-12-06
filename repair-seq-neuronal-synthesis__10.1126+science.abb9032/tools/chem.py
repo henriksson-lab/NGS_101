@@ -100,7 +100,11 @@ def protocol_graph():
         b.cond('pcr_buffer', 'Author-protocol Buffer R3 and low-EDTA TE'),
     ), geometry=PCRGeometry.unavailable(
         b.x.state, reason='The study primer members, contacts and exact bead allocation remain open.'),
-        product='Amplified library mixture')
+        product='Amplified library mixture',
+        state=Scene.duplex([
+            Segment('Unassigned amplified genomic region and adapter ends',
+                    'XXXXXXXX', placeholder=True),
+        ], label='Selected amplified library duplex'))
     b.clean('pcr_cleanup','Recover the amplified library eluate after post-PCR AMPure cleanup',kind=K.LIBRARY)
     g.sequence(b.x, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),

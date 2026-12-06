@@ -223,6 +223,29 @@ def protocol_graph():
 
     return g
 
+PAGE_FILE = 'rag-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    workflow = workflow_from_protocol_graph(
+        graph, 'library', stop_steps={'final_template'},
+    )
+    return "\n".join((
+        head('RAG-seq host cDNA readout'), '<main class="wrap"><h1>RAG-seq host cDNA readout</h1>',
+        '<p><a href="01_rag-seq.html">Research notes</a></p>',
+        info(
+            'Private readout begins with the selected host RNA-derived second cDNA. INFERRED — the local '
+            'indexing-PCR contact is shown for a representative incoming strand. Full primer occupancy '
+            'and run cycle assignments remain open.'
+        ),
+        workflow_panel(workflow), '</main>',
+    ))
+
+
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

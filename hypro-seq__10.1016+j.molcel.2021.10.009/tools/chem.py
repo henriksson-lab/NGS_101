@@ -272,6 +272,28 @@ def protocol_graph():
     g.mark_terminal(Terminal(b.x.id,Disposition.UNRESOLVED,'ActualindependentHyProinfusioncontrolstock; subsequentRNAseq/referenceanalysisoutsidepartialgraph.'));b.x=prior
     return g
 
+PAGE_FILE = "hypro-seq.html"
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    workflow = workflow_from_protocol_graph(
+        graph, "library", stop_steps={"captured_rna_extract"},
+    )
+    return "\n".join((
+        head("HyPro-seq RNA library preparation"),
+        '<main class="wrap"><h1>HyPro-seq RNA library preparation</h1>',
+        info("The workflow starts with the recovered RNA. The E7765 kit examples "
+             "show conditional library structures. The study's adapter orders, "
+             "occupied primer contacts and exact read cycles remain open."),
+        workflow_panel(workflow),
+        '<p><a href="01_hypro-seq.html">Research notes</a></p></main>',
+    ))
+
+
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

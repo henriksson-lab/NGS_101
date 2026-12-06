@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Scene, Segment, complement_segments, revcomp, feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -10,8 +10,8 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None,state=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state);kw={}
         if kind==S.MAGIC:kw['reason']=reason or 'Positive source operation; complete occupied molecular inputs/products and historical formulation unassembled, not a missing-information conclusion.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
@@ -20,7 +20,7 @@ class B:
         y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder,disposition=Disposition.UNRESOLVED):
-        y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
+        y=self.g.product(key+'_selected',selected,K.MOLECULAR,state=self.x.state);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR,state=self.x.state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,disposition,remainder));self.x=y;return y
 
 def unknown_scene():
@@ -155,17 +155,25 @@ def protocol_graph():
     b.op('ivt_exo','ExoI3.3Uul37C30min80C20min',S.DIGESTION,(b.stock('ivt_exo_stock','ActualExoI'),b.cond('ivt_exo_condition','Sourceprogramme')))
     allocations=[g.product('cdna_template_'+str(i),'ActualpostRTstockaliquotforcDNAPCR'+str(i)+' atfinal1:80dilution',K.MOLECULAR)for i in range(4)]+[g.product('uei_template_'+str(i),'ActualpostRTstockaliquotforUEIPCR'+str(i)+' atfinal1:40dilution',K.MOLECULAR)for i in range(2)]
     rem=g.product('template_stock_remaining','ActualuntransferredpostRTstock, amount/fateunassembled',K.MOLECULAR);g.react('allocate_pcr_templates','Source4cDNA+2UEIPCRallocationsfromONEpostRTstock',S.SPLIT,((b.x,R.TEMPLATE),),tuple(allocations)+(rem,));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'UntransferredstocknotclonedintosixPCRs.'))
+    cdna_forward = list(oligo_scene('21.081b').strands['oligo'].segs)
+    cdna_reverse = list(oligo_scene('21.046G1-BC').strands['oligo'].segs)
+    cdna_product = Scene.duplex((
+        *cdna_forward,
+        Segment('Unassigned amplified interval', 'XXXXXXXX', placeholder=True),
+        *reversed(complement_segments(cdna_reverse)),
+    ), label='INFERRED — cDNA product bounded by the reported PCR primers')
     products=[]
     for i,template in enumerate(allocations):
         kind='cdna'if i<4 else'uei';key=kind+'_pcr'+str(i if i<4 else i-4);b.x=template
         program='95C2min/5cycles95C30s56C30s68C2min/20cycles95C30s68C2min/68C5min'if kind=='cdna'else'95C2min/1cycle95C30s66C30s68C2min/18cycles95C30s68C2min/68C5min'
-        b.op(key,'Source'+kind+'PCR '+program,S.PCR,pcr_inputs(b,key,kind),geometry=PCRGeometry.unavailable(unknown_scene(),reason='Wholeoccupiedprimerlanding/heterogeneousampliconproductsunassembled; sourcewholeprimers/blockersretained.'));products.append(b.x)
+        b.op(key,'Source'+kind+'PCR '+program,S.PCR,pcr_inputs(b,key,kind),geometry=PCRGeometry.unavailable(unknown_scene(),reason='Wholeoccupiedprimerlanding/heterogeneousampliconproductsunassembled; sourcewholeprimers/blockersretained.'),
+             state=cdna_product if kind == 'cdna' else None);products.append(b.x)
     cleaned = {}
     for family, family_products in (('cdna', products[:4]), ('uei', products[4:])):
         key = family + '_pcr_cleanup'
         kept = g.product('clean_' + family + '_library_stock',
                          'Recovered ' + family + ' PCR products; cleanup vessel assignments open',
-                         K.MOLECULAR)
+                         K.MOLECULAR, state=family_products[0].state)
         excluded = g.product(key + '_excluded', 'Removed ' + family + ' cleanup fractions', K.WASTE)
         beads = b.stock(key + '_beads', 'Source 0.75× AMPure XP cleanup supplies',
                         K.SELECTION, R.SELECTION)
@@ -178,7 +186,8 @@ def protocol_graph():
     for kind, stock in cleaned.items():
         b.x=stock;b.split(kind+'_quant','Actualsourceanalyticalquantificationaliquot, method/amountunassembled','Actualremainingproductionlibrary','Actualanalyticalaliquotnotreturned',Disposition.QC)
         b.split(kind+'_load_input','ActualNGSloadingcontribution, pooling/amountunassembled','ActualNGSinput','Actualuntransferredlibrary stock')
-        library = g.product(kind + '_library', kind + ' sequencing library', K.LIBRARY)
+        library = g.product(kind + '_library', kind + ' sequencing library', K.LIBRARY,
+                            state=b.x.state)
         g.react(kind + '_load', 'Select library for NextSeq 500', S.GENERIC,
                 ((b.x, R.TEMPLATE),), (library,), changes_molecule=False)
         g.sequence(library, SequencingPlan(
@@ -190,6 +199,26 @@ def protocol_graph():
                        'primer landing, index acquisition and pooling remain open.',
         ))
     g.add_source_item(SourceItem('context_and_names','SelecteddetailedembryoRT32uMaminoallyldUTP, Summaryinitialculturedoptimization32nM, contextsnotmerged. SI1S1/S2labels24.006/007 versusTable3labels21.006/007 retained; localfactoryusesexplicitTable3Circ6/7mapping.','No wholealias/versionequivalence/publicationerrorclaim. Source3PshortTn5/adapters/T7promoter/interferenceoligos/PS preserved; RCA dU/USER releases precedeIVTdiffusion.'));return g
+PAGE_FILE = 'volumetric-dna-microscopy.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    title = 'Volumetric DNA microscopy cDNA library'
+    workflow = workflow_from_protocol_graph(graph, 'cdna_library', stop_steps={'ivt_exo'})
+    return "\n".join((
+        head(title),
+        '<main class="wrap"><h1>' + title + '</h1>',
+        '<p><a href="01_volumetric-dna-microscopy.html">Research notes</a></p>',
+        info('INFERRED — the preview follows the native transcript-derived cDNA library. The printed PCR primers define the ends of the selected product class. Actual contacts and the internal template remain open.'),
+        workflow_panel(workflow),
+        '</main>',
+    ))
+
+
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

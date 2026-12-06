@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment
+from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry
 from adapter_ligation import reported_adapter_end
@@ -127,6 +128,22 @@ def graph_for_replicates(replicates):
 
 
 def protocol_graph():return graph_for_replicates(4)
+
+PAGE_FILE = 'capp-seq.html'
+
+
+def render_page():
+    graph = protocol_graph()
+    terminal = 'qiaquick_kept'
+    return '\n'.join((
+        head('CAPP-Seq'), '<main class="wrap"><h1>CAPP-Seq</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info('Private schematic. Selected human plasma DNA library path. The inferred local end model is based on the cited preparation. The study adapter orders, full capture geometry and occupied primers remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, terminal)),
+        info(graph.sequencing[terminal].limitation),
+        '</main>',
+    ))
+
 
 def selftest():
  from checks import Check,Source,have
