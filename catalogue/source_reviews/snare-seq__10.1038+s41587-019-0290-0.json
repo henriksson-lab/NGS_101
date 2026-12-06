@@ -149,6 +149,20 @@
   "conclusion": "The original article, published S3/S4 supplements and Drop-seq main and extended methods have two independent reviews. The exact period Nextera XT guide was also independently checked. The published cross-reference discrepancy is retained. The study guide revision and sample-specific index selection remain open; no absence claim is accepted.",
   "bounded_checks": [
     {
+      "round": "post-6920",
+      "reviewer": "checkpoint_6920_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native ATAC index PCR preceded by common preamplification",
+      "locations": "Associated PMC6893138 library preparation Methods line 68 and published Supplementary Table 4",
+      "findings": "Place P501-Tso and Ad2.1 annealing arms on the retained chromatin preamplification component. Treat sequencing and index tails as PCR contributions.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Study index-member identity and variant-specific occupancy remain open."
+      ],
+      "verification": "4 cached and 4 empty-source checks, preview built and actual precursor identity verified."
+    },
+    {
       "round": "2026-10-17-breadth-first-19",
       "reviewer": "root",
       "date": "2026-10-17",

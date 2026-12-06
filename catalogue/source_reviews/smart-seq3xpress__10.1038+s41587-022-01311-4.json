@@ -1090,6 +1090,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6920",
+      "reviewer": "checkpoint_6920_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native cDNA preamplification after reciprocal setup copies",
+      "locations": "Published PMC9546772 Methods cDNA pre-amplification and dilution; source asymmetric primer declarations",
+      "findings": "Use the actual reverse first-copy strand in the paired precursor for PCR geometry. Forward introduced bases remain traced through the preceding steps.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Selected full native RNA sequence and occupancy remain representative."
+      ],
+      "verification": "12 cached and 6 empty-source checks, preview built, actual precursor identity verified."
+    },
+    {
       "round": "post-6780",
       "reviewer": "checkpoint_6780_source_reader",
       "date": "2026-12-06",

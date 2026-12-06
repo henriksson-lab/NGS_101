@@ -322,8 +322,8 @@ def protocol_graph():
             S.PCR, ((seed, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                     (kapa, R.CATALYST)), (amplified,),
             geometry=PCRGeometry.exact(
-                r_strand, PCRPrimer('PCR R', PCR_R, len(PCR_R)),
-                PCRPrimer('PCR F', PCR_F, len(PCR_F)),
+                seed.chemical_state, PCRPrimer('PCR F', PCR_F, len(PCR_F)),
+                PCRPrimer('PCR R', PCR_R, len(PCR_R)),
                 statement='Both full primer orders pair inward on the inferred primer-bounded descendant.',
             ))
     cleaned = g.product('cleaned_library', 'AMPure XP-purified source library', K.LIBRARY,

@@ -167,10 +167,12 @@ def protocol_graph():
     graph.react("declare_q5_components", "Identify the components supplied by one Q5 stock",
                 StepKind.GENERIC, ((master_mix, InputRole.TEMPLATE),), (q5, q5_nts, q5_buffer),
                 changes_molecule=False, source=q5_source)
+    retained_strand, = recovered.state.strands.values()
+    retained_umi = next(segment for segment in retained_strand.segs if segment.feature == UMI.feature)
     product_view = Scene.duplex(
         (Segment("Unassigned library arm", "XXXX", placeholder=True),
          Segment("HeLa RNA-derived cDNA window", "XXXXXXXX", placeholder=True),
-         UMI, Segment("Unassigned library arm at UMI end", "XXXX", placeholder=True)),
+         retained_umi, Segment("Unassigned library arm at UMI end", "XXXX", placeholder=True)),
         label="INFERRED — representative amplified cDNA and UMI interval",
     )
     product_view.note("top", "The source adds dual indexes by PCR and processes a six-base UMI. "

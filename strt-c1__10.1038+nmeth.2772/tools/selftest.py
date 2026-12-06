@@ -17,6 +17,9 @@ if __name__ == "__main__":
     check("STRT-C1 source-owned graph is publishable", graph.publishable, True)
     check("STRT-C1 names its own defining source",
           graph.authority, "https://doi.org/10.1038/nmeth.2772")
+    check("STRT-C1 preamplification sites use the reciprocal copy",
+          graph.steps["preamp"].geometry.template is
+          graph.materials["preamp_cycling_template"].chemical_state, True)
     check("C1 recovery and acquisition preserve the published operation order",
           [step.id for step in graph.steps.values()][-8:],
           ["pooled_capture_step", "remove_internal", "digest_three_prime",

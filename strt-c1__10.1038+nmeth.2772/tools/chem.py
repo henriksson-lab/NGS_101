@@ -7,7 +7,7 @@ sys.path[:0] = [str(HERE.parents[1] / "strt-seq__10.1101+gr.110882.110" / "tools
 import strt as S
 import seqprimers as sp
 from chemdraw import Construct, Scene, complement_segments
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind)
 from page_parts import _front, _pool, _tagment, seg
 
@@ -22,8 +22,8 @@ def protocol_graph() -> ProtocolGraph:
     source = "https://doi.org/10.1038/nmeth.2772"
     graph = ProtocolGraph("STRT-C1", authority=source)
     switched, reviewed = _front(graph, S.C1)
-    primer = PCRPrimer("C1-P1-PCR-2", S.C1_PCR)
-    preamp_oligo = graph.input("preamp_primer", "C1-P1-PCR-2",
+    primer = PCRPrimer("C1-P1-PCR-2", S.C1_PCR, anneal_nt=len(S.C1_HANDLE))
+    preamp_oligo = graph.input("preamp_primer", "5′-biotinylated C1-P1-PCR-2",
                                MaterialKind.OLIGO,
                                state=Construct([seg(primer.name, primer.sequence)]))
     polymerase = graph.input("preamp_polymerase", "cDNA-PCR polymerase",
@@ -33,20 +33,46 @@ def protocol_graph() -> ProtocolGraph:
     diluent = graph.input("preamp_diluent", "Diluent for the reported 1:10 cDNA dilution",
                           MaterialKind.CONDITION, source=dilution_source)
     diluted = graph.product("diluted_cdna", "Diluted switched cDNA in the carried reaction",
-                            MaterialKind.MOLECULAR, state=switched.state)
+                            MaterialKind.MOLECULAR, state=switched.state, chemical_state=switched.chemical_state)
     graph.react("dilute_cdna_before_preamp", "Dilute the switched cDNA before C1 preamplification",
                 StepKind.GENERIC, ((switched, InputRole.TEMPLATE), (diluent, InputRole.CONDITION)),
                 (diluted,), changes_molecule=False, source=dilution_source)
     graph.declare_reviewed_scope(("preamp_diluent", "dilute_cdna_before_preamp"), dilution_source)
+    initial_copy = PrimerExtension(diluted.chemical_state, preamp_oligo.state, len(S.C1_HANDLE),
+                                   "The primer's 3′ C1 handle pairs with the switched 3′ handle. "
+                                   "The extra 5′ G belongs to the PCR primer.")
+    founder_state = initial_copy.product("STRT-C1 first complementary preamplification strand")
+    founder_view = Scene()
+    founder_view.strand("first PCR copy", list(founder_state), label=founder_state.name, mod5="biotin")
+    founder = graph.product("preamp_first_copy", founder_state.name, MaterialKind.MOLECULAR,
+                            state=founder_view, chemical_state=founder_state)
+    graph.react("make_preamp_first_copy", "INFERRED within preamplification — copy the switched cDNA",
+                StepKind.EXTENSION, ((diluted, InputRole.TEMPLATE), (preamp_oligo, InputRole.STRUCTURAL),
+                                     (polymerase, InputRole.CATALYST)), (founder,), geometry=initial_copy,
+                source=source)
+    graph.declare_reviewed_scope(("make_preamp_first_copy",), source)
+    reciprocal_copy = PrimerExtension(founder.chemical_state, preamp_oligo.state, len(S.C1_HANDLE),
+                                      "Copy the first daughter from its opposite C1 handle. "
+                                      "Both ends now incorporate the PCR primer's added G or its complement.")
+    cycling_state = reciprocal_copy.product("STRT-C1 representative cycling strand")
+    cycling_view = Scene()
+    cycling_view.strand("reciprocal PCR copy", list(cycling_state), label=cycling_state.name, mod5="biotin")
+    cycling = graph.product("preamp_cycling_template", cycling_state.name, MaterialKind.MOLECULAR,
+                             state=cycling_view, chemical_state=cycling_state)
+    graph.react("make_preamp_reciprocal_copy", "INFERRED within preamplification — copy the first daughter",
+                StepKind.EXTENSION, ((founder, InputRole.TEMPLATE), (preamp_oligo, InputRole.STRUCTURAL),
+                                     (polymerase, InputRole.CATALYST)), (cycling,), geometry=reciprocal_copy,
+                source=source)
+    graph.declare_reviewed_scope(("make_preamp_reciprocal_copy",), source)
     amplified = graph.product("amplified_cdna", "amplified C1 cDNA",
                               MaterialKind.MOLECULAR, state=preamp_state)
     graph.react("preamp", "Amplify full-length C1 cDNA: 21 cycles", StepKind.PCR,
-                ((diluted, InputRole.TEMPLATE),
+                ((cycling, InputRole.TEMPLATE),
                  (preamp_oligo, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.symmetric(
-                    preamp_state, primer,
-                    statement="C1-P1-PCR-2 binds the shared C1 handles."))
+                    cycling_state, primer,
+                    statement="The modeled reciprocal copy carries both C1 primer sites for later cycles."))
     reference = S.c1_library()
     tagged = _tagment(graph, amplified, reference, reviewed,
                       inferred=True, source=source)

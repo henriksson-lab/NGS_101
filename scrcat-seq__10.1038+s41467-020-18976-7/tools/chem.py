@@ -9,7 +9,7 @@ TSO and ISPCR handle used for the inherited preamplification.
 from chemdraw import Construct, Scene, Segment, duplex_rows, feature, revcomp
 import nextera as nx
 import seqprimers as sp
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind,
                             Terminal)
@@ -137,29 +137,48 @@ def protocol_graph():
         Segment("oligo(dT)", "T" * 30),
         Segment("VN anchor", "VN", placeholder=True),
         Segment("antisense cDNA", "X" * 36, placeholder=True),
-        Segment("copied TSO", revcomp(tso_body), inferred=True),
+        Segment("Copied terminal TSO residues", revcomp(tso_body[len(RT_HANDLE):]), inferred=True),
+        Segment("Copied ISPCR contact", revcomp(RT_HANDLE), inferred=True),
     ], name="INFERRED switched cDNA reference")
     switched_strand = Scene()
     switched_strand.strand("switched", list(preamp_template))
     switched = g.product("switched", "Template-switched first strand", MaterialKind.MOLECULAR,
-                         state=switched_strand)
+                         state=switched_strand, chemical_state=preamp_template)
     g.react("template_switch", "Template-switch to the inherited common handle",
             StepKind.TEMPLATE_SWITCHING,
             ((first, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),
              (ssiii, InputRole.CATALYST)), (switched,), source=METHODS)
+    ispcr = Construct([Segment("ISPCR", RT_HANDLE)])
     smart_pcr = g.input("smart_seq2_pcr", "ISPCR primer inherited from reference 21",
-                        MaterialKind.OLIGO, state=RT_HANDLE, source=smart_source)
+                        MaterialKind.OLIGO, state=ispcr, source=smart_source)
     preamp_mix = g.input("smart_seq2_mix", "KAPA HiFi PCR mix in cited Smart-seq2 preparation",
                          MaterialKind.CATALYST, source=smart_source)
+    first_copy = PrimerExtension(
+        switched.chemical_state, ispcr, len(RT_HANDLE),
+        "The single ISPCR species pairs to the copied switch handle on the selected first strand.",
+    )
+    opposite = first_copy.product("Selected first ISPCR copy")
+    duplex = Scene()
+    duplex.strand("original first strand", list(switched.chemical_state))
+    duplex.anneal("ISPCR copy", list(opposite), to="original first strand",
+                  pair=(opposite.segments[0].name, switched.chemical_state.segments[-1].name))
+    paired = g.product("first_pcr_duplex", "Representative duplex after first ISPCR copying",
+                       MaterialKind.MOLECULAR, state=duplex,
+                       chemical_state=opposite, inferred=True)
+    g.react("first_ispcr_extension", "INFERRED — make the first copy in the ISPCR reaction",
+            StepKind.EXTENSION,
+            ((switched, InputRole.TEMPLATE), (smart_pcr, InputRole.STRUCTURAL),
+             (preamp_mix, InputRole.CATALYST)), (paired,), geometry=first_copy, source=smart_source)
+    g.declare_reviewed_scope(("first_ispcr_extension", paired.id), smart_source)
     amplified = g.product("amplified", "Full-length amplified cDNA",
                           MaterialKind.MOLECULAR, state=preamp_template)
     g.react("preamplify", "Amplify full-length cDNA with ISPCR", StepKind.PCR,
-            ((switched, InputRole.TEMPLATE), (smart_pcr, InputRole.STRUCTURAL),
+            ((paired, InputRole.TEMPLATE), (smart_pcr, InputRole.STRUCTURAL),
              (preamp_mix, InputRole.CATALYST)), (amplified,),
             source=METHODS, geometry=PCRGeometry.symmetric(
-                preamp_template, PCRPrimer("ISPCR", RT_HANDLE, len(RT_HANDLE)),
-                statement="INFERRED — the 2014 Smart-seq2 ISPCR handle is present at both "
-                          "ends of the representative duplex after first copying."))
+                paired.chemical_state, PCRPrimer("ISPCR", RT_HANDLE, len(RT_HANDLE)),
+                statement="INFERRED — the ISPCR handles face inward on the selected duplex "
+                          "after the first-copy step."))
     purification = g.input("purification", "cDNA purification (method not stated)", MaterialKind.SELECTION)
     purified = g.product("purified_cdna", "Purified full-length single-cell cDNA stock",
                          MaterialKind.MOLECULAR, state=amplified.state)

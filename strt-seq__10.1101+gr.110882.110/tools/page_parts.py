@@ -112,9 +112,6 @@ def rt_scenes(protocol: str) -> tuple[Scene, Scene, Scene]:
     mrna = [body, seg("poly(A)", poly)]
     first = [*primer, *complement_segments([body]), seg("CCC", "CCC", "tso")]
     p = Scene(); p.strand("mRNA", mrna); p.anneal("oligo-dT", primer, to="mRNA", pair=("dT", "poly(A)"), mod5="biotin"); p.arrow("oligo-dT", "reverse transcriptase")
-    sw = Scene(); sw.strand("mRNA", mrna); sw.anneal("first-strand cDNA", first, to="mRNA", pair=("dT", "poly(A)"), mod5="biotin"); sw.anneal("TSO", tso, to="first-strand cDNA", pair=("GGG", "CCC"), above=True); sw.arrow("first-strand cDNA", "template switch")
-    if protocol == S.C1:
-        return p, p, sw
     first_copy = Scene()
     first_copy.strand("mRNA", mrna)
     first_copy.anneal("first cDNA", first, to="mRNA", pair=("dT", "poly(A)"), mod5="biotin")
@@ -202,8 +199,7 @@ def _front(graph: ProtocolGraph, protocol: str):
                       state=tso_state)
     switched = graph.product("template_switched_cdna", "template-switched cDNA",
                              MaterialKind.MOLECULAR, state=switched_state,
-                             chemical_state=Construct(switched_state.strands["switched cDNA"].segs)
-                             if protocol != S.C1 else None)
+                             chemical_state=Construct(switched_state.strands["switched cDNA"].segs))
     graph.react("template_switch", "Copy the TSO at the transcript 5′ end",
                 StepKind.TEMPLATE_SWITCHING,
                 ((first, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),

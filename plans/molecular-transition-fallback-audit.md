@@ -4096,3 +4096,13 @@ Start with native STRT-C1 and mcSCRB-seq cDNA preamplification. Where a
 documented first copy supplies the missing contact, trace it before
 amplification. Keep the final reference product separate from the
 actual precursor when the first copy remains unresolved.
+
+### Checkpoint 6940 source priorities
+
+Continue the PCR precursor audit with remaining native analytical
+routes. Check Pixel-seq and INSIGHT first. The runtime flag is a lead
+for reviewing an individual reaction. A matching state may describe
+a genuinely unchanged copied region. Confirm how that region reaches
+the incoming template and whether the geometry is an actual contact
+or a reference product. Evaluate surfacing positive output-as-input
+matches in the verifier before considering a publication gate.

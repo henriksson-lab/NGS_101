@@ -149,8 +149,9 @@ def rna_preamp_scene(template):
     return Scene.duplex(list(template), label=template.name, unpaired=unknown)
 
 
-def preamp_scene():
-    sc = Scene.duplex(list(preamp_product()), label="Nextera-R2 / TSO-PCR amplicon")
+def preamp_scene(template=None):
+    sc = Scene.duplex(list(preamp_product() if template is None else template),
+                      label="Nextera-R2 / TSO-PCR amplicon")
     sc.mark("top", "12-nt cell barcode", "cell identity")
     sc.mark("top", "8-nt UMI", "used for RNA molecules")
     sc.labels("top")
@@ -273,8 +274,8 @@ def protocol_graph() -> ProtocolGraph:
                             tuple(x.id for x in products), geometry=geometry,
                             source=source), products)
 
-    def mol(key, label, state=None, kind=MaterialKind.MOLECULAR):
-        return Material(key, label, kind, state=state, source=source)
+    def mol(key, label, state=None, kind=MaterialKind.MOLECULAR, *, chemical_state=None):
+        return Material(key, label, kind, state=state, source=source, chemical_state=chemical_state)
 
     add_input("nucleus", "~200,000 permeabilized nuclei (poly(A) RNA + chromatin)",
               MaterialKind.BIOLOGICAL, primary=True)
@@ -398,11 +399,12 @@ def protocol_graph() -> ProtocolGraph:
     rna_template = rna_preamp_template()
     rna_duplex = rna_preamp_scene(rna_template)
     class_separator = Row(chunks=[("Independent transcript cDNA product", None, False)])
+    chromatin_copy = preamp_product()
     mixed_preamp_state = MolecularState("Common preamplification products", (
-        *preamp_scene().rows(), class_separator, *rna_duplex.rows(),
+        *preamp_scene(chromatin_copy).rows(), class_separator, *rna_duplex.rows(),
     ))
     preamp = mol("common_preamp", "co-amplified cDNA and chromatin product (10,000 beads)",
-                 mixed_preamp_state)
+                 mixed_preamp_state, chemical_state=chromatin_copy)
     add_step("preamp_pcr", "PCR 10,000 beads with Nextera-R2 / Tso-PCR for 16 cycles", StepKind.PCR,
              (Input(preamp_beads.id, InputRole.TEMPLATE),
               Input("tso_pcr", InputRole.STRUCTURAL), Input("nextera_r2", InputRole.STRUCTURAL),
@@ -415,7 +417,7 @@ def protocol_graph() -> ProtocolGraph:
     add_input("preamp_column", "Column purification supplies (kit and buffers unassigned)",
               MaterialKind.SELECTION)
     purified = mol("purified_preamp", "Recovered common cDNA and chromatin PCR preparation",
-                   preamp.state)
+                   preamp.state, chemical_state=preamp.chemical_state)
     column_waste = mol("preamp_column_waste", "Excluded column fractions",
                        kind=MaterialKind.WASTE)
     add_step("purify_preamp", "Column-purify the common PCR product before splitting",
@@ -424,7 +426,8 @@ def protocol_graph() -> ProtocolGraph:
              (purified, column_waste))
     graph.discard(column_waste, "Excluded during column purification; composition and recovery open.")
     rna_half = mol("rna_half", "half of the PCR product for the cDNA library", purified.state)
-    atac_half = mol("atac_half", "half of the PCR product for the chromatin library", purified.state)
+    atac_half = mol("atac_half", "half of the PCR product for the chromatin library",
+                    purified.state, chemical_state=purified.chemical_state)
     add_step("split_halves", "Split the purified PCR product into two halves", StepKind.SPLIT,
              (Input(purified.id, InputRole.TEMPLATE),), (rna_half, atac_half))
 
@@ -523,9 +526,12 @@ def protocol_graph() -> ProtocolGraph:
               Input("p5xx_tso", InputRole.STRUCTURAL), Input("ad2x", InputRole.STRUCTURAL),
               Input("pcr_polymerase", InputRole.CATALYST)), (atac_pcr,),
              geometry=PCRGeometry.exact(
-                 ATAC, PCRPrimer("P501-Tso", P501_TSO), PCRPrimer("Ad2.1_TAAGGCGA", AD2_1),
-                 statement="Supplementary Table 4; P501-Tso and Ad2.1 represent index families "
-                 "whose per-library members are not stated."))
+                 atac_half.chemical_state,
+                 PCRPrimer("P501-Tso", P501_TSO, anneal_nt=len(BEAD_SMART)),
+                 PCRPrimer("Ad2.1_TAAGGCGA", AD2_1, anneal_nt=len(nx.S7) + 6),
+                 statement="The Supplementary Table 4 primers land on the SMART and Nextera "
+                 "ends of the retained chromatin preamplification product. Their sequencing "
+                 "adapter and index tails enter with this PCR."))
     add_input("page_gel", "PAGE gel for selection of 225–1000 bp DNA", MaterialKind.SELECTION)
     atac_slice = mol("atac_slice", "Excised chromatin library band", ATAC)
     atac_off = mol("atac_out_of_range", "chromatin amplicons outside 225–1000 bp",

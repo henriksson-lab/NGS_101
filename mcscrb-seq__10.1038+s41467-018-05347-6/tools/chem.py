@@ -7,8 +7,8 @@ sys.path[:0] = [str(HERE.parents[1] / "scrb-seq__10.1101+003236" / "tools"), str
 import scrb as S
 import illumina as il
 import nextera as nx
-from chemdraw import Construct, Segment
-from pcr import PCRGeometry, PCRPrimer
+from chemdraw import Construct, Scene, Segment, complement_segments
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from scrb_graph import rt_scenes, tagmented_enrichment_scene
@@ -30,7 +30,7 @@ def protocol_graph() -> ProtocolGraph:
     protocol = S.MCSCRB
     source = "https://doi.org/10.1038/s41467-018-05347-6"
     graph = ProtocolGraph(protocol, authority=source)
-    prime, switched_state = rt_scenes(protocol)
+    prime, switch_contact = rt_scenes(protocol)
     mrna = graph.input("mrna", "polyadenylated RNA from one well",
                        MaterialKind.BIOLOGICAL, state=prime, primary=True)
     oligo_dt = graph.input("barcoded_oligo_dt", "barcoded oligo-dT E3V6NEXT",
@@ -42,8 +42,11 @@ def protocol_graph() -> ProtocolGraph:
                                        "Maxima H-minus reverse transcriptase",
                                        MaterialKind.CATALYST)
     crowding = graph.input("crowding", "7.5% final PEG8000", MaterialKind.CONDITION)
+    first_parts = [*S.oligo_dt_segments(), *switch_contact.strands["first-strand cDNA"].segs[-2:]]
+    first_state = Scene()
+    first_state.strand("first-strand cDNA", first_parts)
     first = graph.product("first_strand", "barcoded first-strand cDNA",
-                          MaterialKind.MOLECULAR, state=prime)
+                          MaterialKind.MOLECULAR, state=first_state)
     graph.react("reverse_transcription",
                 "Reverse-transcribe from the barcoded oligo-dT primer",
                 StepKind.REVERSE_TRANSCRIPTION,
@@ -52,9 +55,14 @@ def protocol_graph() -> ProtocolGraph:
                  (reverse_transcriptase, InputRole.CATALYST), (crowding, InputRole.CONDITION)), (first,))
     tso = graph.input("tso", "E5V6NEXT template-switching oligo",
                       MaterialKind.OLIGO, state=Construct(S.tso_segments(protocol)))
+    switched_state = Scene()
+    switched_state.strand("switched cDNA", [*first.state.strands["first-strand cDNA"].segs,
+                                            *complement_segments(tso.state.segments[:-1])])
+    switched_strand = Construct(switched_state.strands["switched cDNA"].segs,
+                                name="Representative switched mcSCRB cDNA")
     switched = graph.product("template_switched_cdna",
                              "template-switched barcoded cDNA",
-                             MaterialKind.MOLECULAR, state=switched_state)
+                             MaterialKind.MOLECULAR, state=switched_state, chemical_state=switched_strand)
     graph.react("template_switch", "Install the opposite preamplification handle",
                 StepKind.TEMPLATE_SWITCHING,
                 ((first, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),
@@ -63,12 +71,12 @@ def protocol_graph() -> ProtocolGraph:
     peers = graph.input("peer_wells", "barcoded cDNA from the other wells",
                         MaterialKind.MOLECULAR, state=switched_state)
     pooled = graph.product("pooled_cdna", "pooled barcoded cDNA",
-                           MaterialKind.MOLECULAR, state=switched_state)
+                           MaterialKind.MOLECULAR, state=switched.state, chemical_state=switched.chemical_state)
     graph.react("pool", "Pool wells after cell-barcode installation", StepKind.POOL,
                 ((switched, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
                 (pooled,), changes_molecule=False)
     spri = graph.input("postpool_spri", "SPRI cleanup beads", MaterialKind.SELECTION)
-    spri_clean = graph.product("postpool_clean", "SPRI-purified pooled cDNA", MaterialKind.MOLECULAR, state=switched_state)
+    spri_clean = graph.product("postpool_clean", "SPRI-purified pooled cDNA", MaterialKind.MOLECULAR, state=pooled.state, chemical_state=pooled.chemical_state)
     spri_waste = graph.product("postpool_waste", "unretained material from pooled cDNA cleanup", MaterialKind.WASTE)
     graph.react("postpool_cleanup", "SPRI-purify pooled cDNA before Exonuclease I", StepKind.CLEANUP,
                 ((pooled, InputRole.TEMPLATE), (spri, InputRole.SELECTION)), (spri_clean, spri_waste), changes_molecule=False)
@@ -76,7 +84,7 @@ def protocol_graph() -> ProtocolGraph:
     exonuclease = graph.input("exonuclease_i", "exonuclease I",
                               MaterialKind.CATALYST)
     cleaned = graph.product("cleaned_cdna", "Pooled cDNA and co-carried primer digestion products",
-                            MaterialKind.MOLECULAR, state=switched_state)
+                            MaterialKind.MOLECULAR, state=spri_clean.state, chemical_state=spri_clean.chemical_state)
     graph.react("remove_unused_primers", "Remove unused primers with exonuclease I",
                 StepKind.DIGESTION,
                 ((spri_clean, InputRole.TEMPLATE),
@@ -88,16 +96,27 @@ def protocol_graph() -> ProtocolGraph:
                                state=Construct([seg("SINGV6", S.PCR_HANDLE)]))
     preamp_polymerase = graph.input("preamp_polymerase", "Terra direct polymerase",
                                     MaterialKind.CATALYST)
+    first_copy = PrimerExtension(cleaned.chemical_state, preamp_oligo.state, len(S.PCR_HANDLE),
+                                 "The first SINGV6 copy starts on the copied template-switch handle.")
+    copied_state = first_copy.product("Representative first SINGV6 copy")
+    copied = graph.product("preamp_first_copy", copied_state.name, MaterialKind.MOLECULAR,
+                           state=copied_state, chemical_state=copied_state)
+    preamp_source = source + "; cDNA synthesis Methods and Supplementary Methods, SINGV6"
+    graph.react("make_preamp_first_copy", "INFERRED within preamplification — copy the recovered first strand",
+                StepKind.EXTENSION, ((cleaned, InputRole.TEMPLATE), (preamp_oligo, InputRole.STRUCTURAL),
+                                     (preamp_polymerase, InputRole.CATALYST)), (copied,),
+                geometry=first_copy, source=preamp_source)
+    graph.declare_reviewed_scope(("make_preamp_first_copy",), preamp_source)
     preamp_state = S.preamp_product()
     amplified = graph.product("amplified_cdna", "amplified full-length cDNA",
                               MaterialKind.MOLECULAR, state=preamp_state)
     graph.react("preamp", "Preamplify full-length cDNA with SINGV6: 15 cycles",
                 StepKind.PCR,
-                ((cleaned, InputRole.TEMPLATE),
+                ((copied, InputRole.TEMPLATE),
                  (preamp_oligo, InputRole.STRUCTURAL),
                  (preamp_polymerase, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.symmetric(
-                    preamp_state, preamp_primer,
+                    copied_state, preamp_primer,
                     statement="SINGV6 binds the shared handle at both cDNA ends."))
 
     input_scope = source + "; Methods, Library preparation (PMC6062574 JATS line 149)"

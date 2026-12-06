@@ -162,5 +162,11 @@
       "verification": "Protocol selftest and schematic build passed; pairing clean; molecular audit found zero contradictions.",
       "oligo_scraper": "Ran the cached bundle scraper with a 12-hit display limit. This scoped pass makes no sequence edits."
     }
-  ]
+  ],
+  "checkpoint_6920_pcr_precursor": {
+    "scope": "Islam et al. Online Methods, 2014 Supplementary Text, and Supplementary Table 2 C1-P1-PCR-2 ordering; source oligo scan",
+    "finding": "Render the switched first strand. Derive two initial copies with the C1 primer so its 5′ G and 5′ biotin remain explicit, and use the reciprocal copy to check later PCR sites.",
+    "open": "The detailed molecular views are inferred selected copy paths within the one reported preamplification.",
+    "verification": "Six focused checks, build and pairing lint. Shared STRT and STRT-seq-2i build/tests passed."
+  }
 }

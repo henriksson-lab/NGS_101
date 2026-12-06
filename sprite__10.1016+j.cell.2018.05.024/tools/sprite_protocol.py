@@ -10,6 +10,7 @@ from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from assembly_geometry import pcr_product
 from interaction_capture import FixedMolecularComplex
+from protocol_model import Drawing
 from protocol_graph import (AnnotationSlot, Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceClaim,
                             SourceDiscrepancy, StepKind, Terminal)
@@ -351,7 +352,7 @@ def protocol_graph():
                          MaterialKind.CONDITION)
     released=graph.product("released_tagged_dna","released five-part-tagged DNA",
                            MaterialKind.MOLECULAR,
-                           state=tuple(ligation_round_rows(TAGS)))
+                           state=Drawing(tuple(ligation_round_rows(TAGS))))
     graph.react("reverse_crosslinks","Reverse crosslinks and release tagged DNA",
                 StepKind.DEPROTEINIZATION,
                 ((current,InputRole.TEMPLATE),(reversal,InputRole.CONDITION)),(released,))
@@ -371,7 +372,8 @@ def protocol_graph():
                 ((released,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
                  (rev,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.unavailable(
-                    FINAL_LIBRARY,reason="The compact model does not reconstruct both PCR-primer binding states."))
+                    released.state, reason="The column-purified tagged material is the PCR input. "
+                    "The compact model does not reconstruct both PCR-primer binding states."))
     library = amplified
     cleanup_scope = []
     for repeat, recovered_id in ((1, "first_spri_eluate"), (2, "library")):

@@ -83,6 +83,20 @@
   "conclusion": "Main article and supplements are available but full chemistry sections and Smart-seq2 predecessor not yet checked twice.",
   "bounded_checks": [
     {
+      "round": "post-6920",
+      "reviewer": "checkpoint_6920_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native cDNA preamplification with one ISPCR species",
+      "locations": "Published PMC7555861 Methods lines 148–150 and original Picelli nprot.2014.006 Reagent Setup and steps 12–14",
+      "findings": "Trace a representative first ISPCR copy and use its actual paired intermediate for exact symmetric priming.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Complete native copied interval and product mixture remain open."
+      ],
+      "verification": "Cached and empty-source graph checks, preview built and actual precursor identity verified."
+    },
+    {
       "round": "post-6800",
       "reviewer": "checkpoint_6800_source_reader",
       "date": "2026-12-06",

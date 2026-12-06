@@ -148,5 +148,11 @@
       ],
       "verification": "Original comparison and scraper; no reads sampled."
     }
-  ]
+  ],
+  "checkpoint_6920_pcr_precursor": {
+    "scope": "Bagnoli et al. Methods, cDNA synthesis and Library preparation, PMC6062574, and published SINGV6 / E5V6NEXT orders; source oligo scan",
+    "finding": "Carry the switched first strand through pooling and cleanup, copy it with SINGV6, and use the derived strand in the symmetric PCR check.",
+    "open": "Exact occupancy of the represented contact and endogenous insert bases remain unassigned.",
+    "verification": "Six focused checks, build and pairing lint."
+  }
 }

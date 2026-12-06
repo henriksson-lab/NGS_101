@@ -170,10 +170,10 @@ def establish_amplicon(graph, native, rp1, rpi1, polymerase):
                      (polymerase, InputRole.CATALYST)), (copied,), geometry=geometry)
         native = copied
     pcr = PCRGeometry.exact(
-        FINAL_LIBRARY, PCRPrimer(rp1.chemical_state.name, RP1, anneal_nt=len(RP1)),
+        native.chemical_state, PCRPrimer(rp1.chemical_state.name, RP1, anneal_nt=len(RP1)),
         PCRPrimer(rpi1.chemical_state.name, RPI1, anneal_nt=21),
-        statement="Both primers face inward on a duplex derived from the native "
-                  "single strand. RPI1 is the illustrative member of the index family.")
+        statement="Both primers face inward on the retained duplex produced by the staged "
+                  "copies. RPI1 is the illustrative member of the index family.")
     return native, pcr, tuple(key for stage in stages for key in (stage[0], stage[0] + "_product"))
 
 

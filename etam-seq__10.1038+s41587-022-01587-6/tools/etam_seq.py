@@ -310,10 +310,12 @@ def graph_for_control(control):
             (amplified,),
             geometry=PCRGeometry.unavailable(
                 cleaned.state, reason='The exact historical primer strands and first-cycle footprints remain open.'))
-    for reference in references:
-        g.annotate(DetailView('library_pcr', 'INFERRED — standard arm reference contact',
-                              reference.statement + ' The historical E6440S primer order '
-                              'and the study well assignment remain open.', state=reference.rows()))
+    first_contact, later_contact = references
+    primer_limit = ' The historical E6440S primer orders and study well assignment remain open.'
+    g.annotate(DetailView(cleaned.id, 'INFERRED — reference contact on the retained first strand',
+                          first_contact.statement + primer_limit, state=first_contact.rows()))
+    g.annotate(DetailView('library_pcr', 'INFERRED — reference contact after the first copy',
+                          later_contact.statement + primer_limit, state=later_contact.rows()))
     finishing_source = 'eTAM-seq PMC10625715, Methods, library preparation, line 211'
     beads = g.input('library_beads', 'AMPure XP A63882', MaterialKind.SELECTION,
                     source=finishing_source)

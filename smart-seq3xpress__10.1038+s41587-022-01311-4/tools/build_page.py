@@ -70,11 +70,13 @@ def switched_cdna(*, amplified=False):
                      name="Amplified xpress cDNA" if amplified else "Template-switched xpress cDNA")
 
 
-def require_preamp_sites(product):
-    return PCRGeometry.exact(product,
-        PCRPrimer("Forward PCR", FORWARD_PCR, anneal_nt=len(FORWARD_PCR)),
-        PCRPrimer("Reverse PCR", REVERSE_PCR, anneal_nt=len(REVERSE_PCR)),
-        statement="Complete source-known primers face inward on the amplified product, including the introduced forward-primer overhang; this site check does not prove the complete input-to-product transition.")
+def require_preamp_sites(product, *, reverse_strand=False):
+    forward = PCRPrimer("Forward PCR", FORWARD_PCR, anneal_nt=len(FORWARD_PCR))
+    reverse = PCRPrimer("Reverse PCR", REVERSE_PCR, anneal_nt=len(REVERSE_PCR))
+    primers = (reverse, forward) if reverse_strand else (forward, reverse)
+    return PCRGeometry.exact(product, *primers,
+        statement="Both full primers face inward on the paired first copies. The preceding "
+                  "forward extension contributes the s5/ME overhang.")
 
 
 def preamp_first_copy():
@@ -343,25 +345,28 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.EXTENSION,
                 ((switched, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (copied,), geometry=first_copy)
-    preamp = switched_cdna(amplified=True)
-    require_preamp_sites(preamp)
-    reverse_copy = PrimerExtension(copied.chemical_state, reverse.state, len(REVERSE_PCR),
+    forward_strand = copied.chemical_state
+    reverse_copy = PrimerExtension(forward_strand, reverse.state, len(REVERSE_PCR),
                                    "The reverse primer occupies the newly copied dT-primer handle.")
     opposite = reverse_copy.product("Reverse copy with the full forward-primer arm")
     paired_view = Scene()
-    paired_view.strand("forward copy", list(preamp))
+    paired_view.strand("forward copy", list(forward_strand))
     paired_view.anneal("reverse copy", list(opposite), to="forward copy",
-                       pair=(opposite.segments[-1].name, preamp.segments[0].name))
+                       pair=(opposite.segments[-1].name, forward_strand.segments[0].name))
     paired = graph.product("preamp_paired_copy", "Representative duplex with both full PCR handles",
                            MaterialKind.MOLECULAR, state=paired_view,
                            chemical_state=opposite)
     graph.react("preamp_reverse_extension", "Copy the new forward strand with the reverse primer",
-                StepKind.EXTENSION, ((copied, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                StepKind.EXTENSION, ((copied, InputRole.TEMPLATE),
                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (paired,), geometry=reverse_copy, source=SOURCE)
     graph.declare_reviewed_scope(("preamp_reverse_extension",), SOURCE)
-    preamp_geometry = require_preamp_sites(preamp)
-    amplified = graph.product("amplified", "Amplified cDNA including the forward-primer s5/ME overhang", MaterialKind.MOLECULAR, state=preamp)
+    preamp_geometry = require_preamp_sites(paired.chemical_state, reverse_strand=True)
+    preamp = switched_cdna(amplified=True)
+    if preamp.top().upper() != revcomp(paired.chemical_state.top()).upper():
+        raise ValueError("The first paired copy and expected preamplification product disagree")
+    amplified = graph.product("amplified", "Amplified cDNA including the forward-primer s5/ME overhang",
+                              MaterialKind.MOLECULAR, state=preamp)
     graph.react("preamp", "Pre-amplify with the published asymmetric primer pair", StepKind.PCR,
                 ((paired, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (amplified,),

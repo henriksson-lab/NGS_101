@@ -92,8 +92,12 @@ def protocol_graph():
     production_reagents = (
         (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL), (mix, InputRole.CATALYST),
     )
+    filled_view = Scene.duplex(
+        [Segment('Gap-filled paired DNA interval', 'N' * 24, placeholder=True)],
+        label='Representative duplex after the gap-fill hold')
+    filled_view.note('top', 'The occupied adapter ends and remaining reaction classes are unassigned.')
     filled = graph.product('gap_filled', 'Products of the gap-fill hold in the initial PCR mixture',
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=filled_view, inferred=True)
     graph.react('gap_fill', 'Gap-fill ligation products during the initial hold', StepKind.EXTENSION,
                 ((eluate, InputRole.TEMPLATE), (mix, InputRole.CATALYST)), (filled,),
                 source=SOURCE)
@@ -102,7 +106,7 @@ def protocol_graph():
     graph.react('initial_pcr', 'Perform five PCR cycles in the same initial mixture',
                 StepKind.PCR, ((filled, InputRole.TEMPLATE), *production_reagents), (partial,),
                 geometry=PCRGeometry.unavailable(
-                    precursor, reason='The named primers and master mix are present during the preceding hold. '
+                    filled.state, reason='The named primers and master mix are present during the preceding hold. '
                     'The first occupied contacts on individual gap-filled molecules remain open. '
                     'Both sites are checked on the duplex recovered after these initial cycles.'))
 

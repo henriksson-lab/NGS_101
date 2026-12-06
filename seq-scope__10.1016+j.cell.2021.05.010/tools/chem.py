@@ -280,17 +280,27 @@ def _local_graph():
     reverse = PrimerExtension(forward_copy, r1.state, len(sc.PCR1_REVERSE),
                               "The first reverse primer can bind after copying the N9 primer's Read 2 handle.")
     reverse_copy = reverse.product("Representative PCR1 reverse copy")
-    paired = graph.product("pcr1_paired", "Reference with both first-round sites", MaterialKind.MOLECULAR,
-                           state=native("pcr1"), chemical_state=reverse_copy)
-    graph.react("copy_pcr1_reverse", "Extend the reverse primer on the first copy",
-                StepKind.EXTENSION, ((copied, InputRole.TEMPLATE), (r1, InputRole.STRUCTURAL),
-                                     (kapa, InputRole.CATALYST)), (paired,), geometry=reverse)
+    verified_core = Construct(complement_segments(reverse_copy.segments),
+                              name="Representative paired precursor of first-round amplification")
     pcr1_reference = sc.pcr1_product()
-    verified_core = Construct(complement_segments(reverse_copy.segments))
     if not PrimerExtension.matches_reference(verified_core, pcr1_reference):
         raise ValueError("first-round sequence or identifier order differs from the checked copies")
+    copied_pair = graph.product("pcr1_reverse_copy", "Reverse PCR1 copy on the first copied strand",
+                                MaterialKind.MOLECULAR,
+                                state=native("pcr1"), chemical_state=reverse_copy)
+    graph.react("copy_pcr1_reverse", "Extend the reverse primer on the first copy",
+                StepKind.EXTENSION, ((copied, InputRole.TEMPLATE), (r1, InputRole.STRUCTURAL),
+                                     (kapa, InputRole.CATALYST)), (copied_pair,), geometry=reverse)
+    paired = graph.product("pcr1_paired", "Paired precursor with both first-round sites",
+                           MaterialKind.MOLECULAR,
+                           state=copied_pair.state, chemical_state=verified_core)
+    founder_source = "Published Seq-Scope STAR Methods PCR1 and verified source primer copies"
+    graph.react("identify_pcr1_duplex", "Identify the paired precursor created by the two copies",
+                StepKind.GENERIC, ((copied_pair, InputRole.TEMPLATE),), (paired,),
+                changes_molecule=False, source=founder_source)
+    graph.declare_reviewed_scope(("identify_pcr1_duplex",), founder_source)
     geometry1 = PCRGeometry.exact(
-        pcr1_reference, PCRPrimer("PCR1 forward", sc.PCR1_FORWARD), PCRPrimer("PCR1 reverse", sc.PCR1_REVERSE),
+        paired.chemical_state, PCRPrimer("PCR1 forward", sc.PCR1_FORWARD), PCRPrimer("PCR1 reverse", sc.PCR1_REVERSE),
         statement="Paired sites on the representative first-round duplex derived from the two copies.")
     graph.annotate(DetailView(paired.id, "Both first-round PCR sites", geometry1.statement, state=geometry1.rows()))
     pcr1 = graph.product("pcr1", "first-round PCR product", MaterialKind.MOLECULAR,

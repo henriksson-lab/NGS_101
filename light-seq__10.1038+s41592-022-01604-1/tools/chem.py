@@ -308,8 +308,10 @@ def _graph(spec):
                 ((neutralized, InputRole.TEMPLATE), (s5, InputRole.STRUCTURAL),
                  (n7, InputRole.STRUCTURAL), (index_polymerase, InputRole.CATALYST)),
                 (indexed,), geometry=PCRGeometry.unavailable(
-                    spec.FINAL_LIBRARY,
-                    reason="The completed construct has checked sequencing sites; the pre-PCR tagmented population contains multiple orientations."))
+                    neutralized.state,
+                    reason="The quenched tagmentation pool contains several orientations. "
+                    "The completed library is a separate reference and does not establish "
+                    "which pre-PCR fragments carry both inward sites."))
     graph.annotate(SourceDiscrepancy(
         "index_pcr", "i5-side primer named for the indexing PCR",
         (SourceClaim("Published Methods, ‘Library preparation and sequencing’ (PMC9636025)",

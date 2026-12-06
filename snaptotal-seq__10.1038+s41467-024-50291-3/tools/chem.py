@@ -13,7 +13,7 @@ from endprep import (ThreePrimeOverhangAdapter, cohesive_ligation_geometry,
                      dA_tailed_scene, repair_and_dA_tail)
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from assembly_geometry import pcr_product
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 
 TITLE = "snapTotal-seq — single-cell total-RNA sequencing"
@@ -259,8 +259,12 @@ def protocol_graph():
                 (normalized, digested))
     graph.discard(digested, "DSN digests re-annealed duplexes; the products are purified with "
                   "1.2X AMPure XP beads (Methods)")
+    enriched_state = Scene.duplex(
+        [Segment("Re-amplified DNA with unassigned retained end structure", "XXXXXXXX", placeholder=True)],
+        label="Selected DSN-surviving amplicon class",
+    )
     enriched = graph.product("enriched_fragments", "undigested fragments re-amplified",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=enriched_state)
     graph.react("enrichment_pcr", "Enrichment PCR: Adapter-DSC + Illumina-P5, 5 cycles, 1.2X AMPure",
                 StepKind.PCR,
                 ((normalized, InputRole.TEMPLATE), (adapter_dsc, InputRole.STRUCTURAL),
@@ -274,11 +278,25 @@ def protocol_graph():
                 StepKind.PCR,
                 ((enriched, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (truseq_p7, InputRole.STRUCTURAL), (deep_vent, InputRole.CATALYST)), (library,),
-                geometry=PCRGeometry.exact(
-                    FINAL_LIBRARY, PCRPrimer("Illumina-P5", ILLUMINA_P5),
-                    PCRPrimer("Truseq-P7", TRUSEQ_P7_EXAMPLE),
-                    statement="Methods and Supplementary Data 12: Truseq-P7 replaces Adapter-P7 "
-                    "and anneals to the cell-barcode primer's 5′ GTGTGCTCTTCCGATCT."))
+                geometry=PCRGeometry.unavailable(
+                    enriched.state, reason="The terminal order and register of the native "
+                    "DSN-surviving precursor remain unresolved. The named P7 primer adds "
+                    "the i7 and P7 ends during this reaction."))
+    p7_contact = "GTGTGCTCTTCCGATCT"
+    reference = Construct([
+        Segment("P5 target in the prior library", ILLUMINA_P5, inferred=True),
+        Segment("Retained interval", "XXXXXXXX", placeholder=True),
+        Segment("Complementary cell-barcode primer arm", revcomp(p7_contact), inferred=True),
+    ], name="Conditional precursor before P7 addition")
+    conditional = PCRGeometry.exact(
+        reference, PCRPrimer("Illumina-P5", ILLUMINA_P5),
+        PCRPrimer("Truseq-P7", TRUSEQ_P7_EXAMPLE, anneal_nt=len(p7_contact)),
+        statement="Methods and Supplementary Data 12 specify the P7 primer contact on the "
+                  "cell-barcode primer interval. The P5-side site is conditional on retention "
+                  "of the prior amplification end.",
+    )
+    graph.annotate(DetailView("library_pcr", "INFERRED — conditional primer-facing precursor",
+                              conditional.statement, state=conditional))
     graph.sequence(library, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS),

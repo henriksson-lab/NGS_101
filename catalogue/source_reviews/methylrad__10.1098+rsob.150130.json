@@ -107,6 +107,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6920",
+      "reviewer": "checkpoint_6920_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native standard Arabidopsis first PCR and subsequent indexing",
+      "locations": "Published PMC4680569 Methods §5.2 lines 373–377 and published Supplementary Table S5",
+      "findings": "Use the actual retained ligation mixture as PCR1 input and keep the P1/P2 check conditional. Center indexing geometry on the actual retained representative PCR product.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Native junction occupancy, complete first amplified products and index choices remain open."
+      ],
+      "verification": "26 cached and 8 empty-source checks, preview built and actual precursor identity verified."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-41",
       "reviewer": "coordinator_methylrad_owner",
       "date": "2026-10-30",

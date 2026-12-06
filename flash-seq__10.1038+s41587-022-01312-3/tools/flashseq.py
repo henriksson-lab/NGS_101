@@ -16,7 +16,7 @@ from chemdraw import Construct, Scene, Segment, feature, oligo, panel, revcomp
 from checks import Check, Source, have
 from page import head, info
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (AnnotationSlot, Disposition, Highlight, InputRole, MaterialKind,
+from protocol_graph import (AnnotationSlot, DetailView, Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceClaim,
                             SourceDiscrepancy, StepKind, Terminal)
 from protocol_views import assemble_page, WorkflowSection
@@ -113,7 +113,14 @@ def protocol_graph():
     graph.react("reverse_transcription", "Reverse-transcribe in the combined RT-PCR mix", StepKind.REVERSE_TRANSCRIPTION,
                 ((rna, InputRole.TEMPLATE), (dt, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (first,))
     switch = graph.input("tso", "Biotinylated FS TSO ending in rGrGrG", MaterialKind.OLIGO, state=tso())
-    switched = graph.product("switched", "Template-switched cDNA; terminal pairing geometry unassigned", MaterialKind.MOLECULAR)
+    first_strand = Scene()
+    first_strand.strand(
+        "switched cDNA", [*dt.state.segments,
+                          Segment("Copied transcript and switch end", "[copied span]", placeholder=True)],
+        label="Selected first-strand cDNA with incorporated FS dT primer",
+    )
+    switched = graph.product("switched", "Template-switched cDNA; terminal pairing geometry unassigned",
+                             MaterialKind.MOLECULAR, state=first_strand)
     graph.react("template_switch", "Template-switch with the FS RNA-G tail", StepKind.TEMPLATE_SWITCHING,
                 ((first, InputRole.TEMPLATE), (switch, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (switched,))
     kapa = graph.input("kapa", "KAPA HiFi HotStart in the same RT-PCR mix", MaterialKind.CATALYST)
@@ -125,7 +132,12 @@ def protocol_graph():
         statement="Source Fig.1 uses FS TSO and FS-dT for amplification and crosses out ISPCR. Sites are checked on a primer-derived product reference; this does not prove RNA-primer extension or the complete first-cycle mechanism.")
     graph.react("preamp", "Semi-suppressive PCR in the same vessel; no separate ISPCR addition", StepKind.PCR,
                 ((switched, InputRole.TEMPLATE), (switch, InputRole.STRUCTURAL),
-                 (dt, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (amplified,), geometry=geometry)
+                 (dt, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (amplified,),
+                geometry=PCRGeometry.unavailable(
+                    switched.state, reason="The actual first strand precedes creation of both duplex "
+                    "contacts. The copied switch extent and earliest primer placements remain unresolved."))
+    graph.annotate(DetailView("preamp", "Conditional amplified reference", geometry.statement,
+                              state=geometry))
     beads = graph.input("beads", "SeraMag cleanup beads", MaterialKind.SELECTION)
     clean = graph.product("clean", "Purified cDNA for QC and normalization", MaterialKind.MOLECULAR, state=preamp)
     rejected = graph.product("cleanup_waste", "Material outside the retained cDNA fraction", MaterialKind.WASTE)

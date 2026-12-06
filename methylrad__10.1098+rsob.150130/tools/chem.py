@@ -10,7 +10,8 @@ from pcr import PCRGeometry,PCRPrimer
 from protocol_model import role
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
                             StepKind as S, Terminal, Disposition as D,
-                            SequencingPlan, SourceItem, SourceCoverage, SourceDiscrepancy, SourceClaim, AnnotationSlot)
+                            SequencingPlan, SourceItem, SourceCoverage, SourceDiscrepancy, SourceClaim, AnnotationSlot,
+                            DetailView)
 
 AUTHORITY = ('Wang et al., published Open Biology2015 DOI10.1098/rsob.150130; '
              'PMC4680569 Methods5.1–5.3/XML368–382 and overview2.1/Fig1; '
@@ -121,8 +122,19 @@ def protocol_graph():
                     stock(key + '_forward', first + ': source0.2uM primer', K.OLIGO, R.STRUCTURAL, state=primer_scene(first)),
                     stock(key + '_reverse', second + ': source0.2uM primer', K.OLIGO, R.STRUCTURAL, state=primer_scene(second)),
                     condition(key + '_programme', programme))
-        product, geometry = reference('pcr1' if key == 'pcr1' else 'indexed')
+        product, comparator = reference('pcr1' if key == 'pcr1' else 'indexed')
+        if key == 'pcr1':
+            geometry = PCRGeometry.unavailable(
+                x.state, reason='The physical ligation mixture precedes PCR. Occupied genomic '
+                'ends and complete sealed adapter junctions remain unassigned.',
+            )
+        else:
+            geometry = PCRGeometry.exact(x.state, comparator.forward, comparator.reverse,
+                                         statement=comparator.statement)
         operate(key, label, S.PCR, supplies, geometry=geometry, state=product)
+        if key == 'pcr1':
+            g.annotate(DetailView(key, 'INFERRED — conditional P1/P2 contacts',
+                                  comparator.statement, state=comparator))
 
     split('dna_allocation', 'Actual DNA aliquot for15ul digest; mass within source1–200ng range unassigned',
           'Untransferred extracted genomic DNA stock')
@@ -368,7 +380,7 @@ def render_page():
     claims = check_graph(g)
     references += '<h2>Validation scope</h2>' + table(('Molecular claim', 'Count'), tuple((status.value, str(sum(c.status == status for c in claims))) for status in Status))
     return assemble_page(g, [head('MethylRAD'), intro, AnnotationSlot.INTRO,
-        preparation, references, PlanLimitationSection('library'),
+        preparation, AnnotationSlot.AFTER_WORKFLOW, references, PlanLimitationSection('library'),
         '<p><a href="01_methylrad.html">Research note and source differences</a></p></div>'])
 
 if __name__ == '__main__':

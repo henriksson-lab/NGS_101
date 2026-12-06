@@ -36,3 +36,8 @@ PicoGreen quantification and a Bioanalyzer size check. The graph allocates
 these analytical samples separately, then selects the reported 0.8 ng
 of retained cDNA for Nextera XT. The QC aliquot volumes and the amount
 remaining after allocation are unassigned.
+
+The preamplification diagram follows the template-switched cDNA
+through pooling, cleanup and exonuclease treatment. The first SINGV6
+copy starts at the copied TSO handle and supplies the complementary
+strand used to check the later primer register.

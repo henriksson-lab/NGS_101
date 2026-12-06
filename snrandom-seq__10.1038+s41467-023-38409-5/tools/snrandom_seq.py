@@ -94,38 +94,57 @@ def protocol_graph():
  aqueous=g.product('aqueous','recovered aqueous phase',MaterialKind.MOLECULAR,state=barcoded.state)
  g.react('break_emulsion','Break droplets with PFO; recover aqueous phase',StepKind.EXTRACTION,((barcoded,InputRole.TEMPLATE),(pfo,InputRole.CONDITION)),(aqueous,))
  beads=g.input('ampure','AMPure XP',MaterialKind.SELECTION)
- purified=g.product('purified','bead-purified barcoded DNA precursor',MaterialKind.MOLECULAR,state=barcoded.state)
+ representative = Construct(list(barcoded.state.strands['barcoded'].segs)[1:],
+                            name='Representative productive window of bead-extended cDNA')
+ precursor_view = Scene()
+ precursor_view.strand('productive window', list(representative), label=representative.name)
+ purified=g.product('purified','bead-purified barcoded DNA precursor',MaterialKind.MOLECULAR,
+                    state=precursor_view,chemical_state=representative)
  waste=g.product('purify_preamp_waste','pre-PCR AMPure non-retained fraction; composition unassigned',MaterialKind.WASTE)
  g.react('purify_preamp','AMPure XP before cDNA PCR',StepKind.CLEANUP,((aqueous,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(purified,waste))
  g.mark_terminal(Terminal(waste.id,Disposition.DISCARD,reason='Non-retained physical fraction at this source-described purification; no species-specific depletion asserted.'))
  primers=g.input('preamp_primers','SI Table1 PCR Primer1',MaterialKind.OLIGO,state=Construct([Segment('PCR1',PCR1)]))
  reverse=g.input('preamp_reverse','SI Table1 PCR Primer2',MaterialKind.OLIGO,state=Construct([Segment('PCR2',PCR2)]))
- representative = Construct([
-     Segment('bead-side PCR2 handle', PCR2), *barcode_parts(),
-     role('RNA-derived copied insert'), Segment('copy of representative RT handle', revcomp(RT_HANDLE)),
- ], name='Representative bead-extended cDNA window')
- first = PrimerExtension(representative, primers.state, len(PCR1),
-                         'PCR1 binds the copied RT handle.')
- second = PrimerExtension(first.product(), reverse.state, len(PCR2),
+ pcr_source = 'Sun et al., published snRandom-seq Methods line 252 and Supplementary Table 1'
+ catalyst = g.input('preamp_polymerase', 'Source preamplification polymerase; formulation unassigned',
+                    MaterialKind.CATALYST, source=pcr_source)
+ first = PrimerExtension(purified.chemical_state, primers.state, len(PCR1),
+                         'PCR1 binds the copied RT handle in the selected region.')
+ first_copy = first.product('Representative PCR1 first strand')
+ first_view = Scene()
+ first_view.strand('PCR1 daughter', list(first_copy), label=first_copy.name)
+ copied = g.product('preamp_first_copy','Representative new strand from PCR1',
+                    MaterialKind.MOLECULAR,state=first_view,chemical_state=first_copy)
+ g.react('preamp_copy1','INFERRED — PCR1 copies the purified barcoded cDNA',StepKind.EXTENSION,
+         ((purified,InputRole.TEMPLATE),(primers,InputRole.STRUCTURAL),(catalyst,InputRole.CATALYST)),
+         (copied,),geometry=first,source=pcr_source)
+ second = PrimerExtension(copied.chemical_state, reverse.state, len(PCR2),
                           'PCR2 binds the complementary bead handle made by PCR1.')
- duplex = second.product('Representative preamplification duplex')
+ duplex = second.product('Representative preamplification duplex interval')
+ founding_view = native_duplex(list(duplex), label='Paired interval created by the two PCR copies')
+ founder = g.product('preamp_founder','Representative paired precursor after the second PCR copy',
+                     MaterialKind.MOLECULAR,state=founding_view,chemical_state=duplex)
+ g.react('preamp_copy2','INFERRED — PCR2 copies the first PCR strand',StepKind.EXTENSION,
+         ((copied,InputRole.TEMPLATE),(reverse,InputRole.STRUCTURAL),(catalyst,InputRole.CATALYST)),
+         (founder,),geometry=second,source=pcr_source)
+ g.declare_reviewed_scope((catalyst.id,'preamp_copy1','preamp_copy2'),pcr_source)
  geometry = PCRGeometry.exact(
      duplex, PCRPrimer('PCR2', PCR2), PCRPrimer('PCR1', PCR1),
      statement='Both primers face inward on the derived duplex from the selected cDNA class.')
  for anchor, title, copying in (
      (purified.id, 'PCR1 on copied RT handle', first),
-     (purified.id, 'PCR2 on the newly copied bead handle', second),
+     (copied.id, 'PCR2 on the newly copied bead handle', second),
  ):
      g.annotate(DetailView(anchor, 'INFERRED — '+title, copying.statement, state=copying.rows()))
- g.annotate(DetailView(purified.id, 'INFERRED — paired PCR1 and PCR2 sites',
+ g.annotate(DetailView(founder.id, 'INFERRED — paired PCR1 and PCR2 sites',
                        geometry.statement, state=geometry.rows()))
  amp_sc = native_duplex(list(duplex), label='representative barcoded cDNA amplicon')
  amp = g.product('amplified','barcoded cDNA PCR product',MaterialKind.MOLECULAR,state=amp_sc,
-                 chemical_state=duplex)
+                 chemical_state=Construct(duplex.segments, name='Representative selected amplicon'))
  other = g.product('nonamplified','nonamplified RNA/genomic DNA; partition unassigned',MaterialKind.MOLECULAR)
  g.react('preamp','Amplify purified product with Primer1/2; cycle count unassigned',StepKind.PCR,
-         ((purified,InputRole.TEMPLATE),(primers,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),
-          (extension,InputRole.CATALYST)),(amp,other),geometry=geometry)
+         ((founder,InputRole.TEMPLATE),(primers,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),
+          (catalyst,InputRole.CATALYST)),(amp,other),geometry=geometry)
  g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,reason='Non-amplification or cleanup does not establish a genomic DNA/RNA discard fraction.'))
  clean=g.product('clean_amp','AMPure-purified cDNA amplicons',MaterialKind.MOLECULAR,state=amp_sc)
  waste=g.product('clean_amplicon_waste','post-PCR AMPure non-retained fraction; composition unassigned',MaterialKind.WASTE)

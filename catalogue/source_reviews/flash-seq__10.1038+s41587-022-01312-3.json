@@ -315,6 +315,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6920",
+      "reviewer": "checkpoint_6920_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native one-pot RT-PCR initial template",
+      "locations": "Published PMC9546769 Methods and Supplementary Figure 1 and Note 2",
+      "findings": "Keep the FS-dT-bearing first-strand input separate from the conditional final primer-derived duplex. The final reference no longer declares initial PCR occupancy.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact copied switch extent and earliest PCR primer placements remain open."
+      ],
+      "verification": "5 cached checks, empty-source transcription groups skipped, preview built and actual precursor identity verified."
+    },
+    {
       "round": "2026-10-17-breadth-first-10",
       "reviewer": "root",
       "date": "2026-10-17",

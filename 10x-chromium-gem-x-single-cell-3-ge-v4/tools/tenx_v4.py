@@ -116,7 +116,10 @@ def protocol_graph():
     amplified = graph.product("amplified", "amplified cDNA", MaterialKind.MOLECULAR, state=preamp.template, inferred=True)
     graph.react("preamp", "INFERRED — amplify recovered cDNA (98/63/72 °C, 11–13 total cycles by targeted cell recovery; §2.2)", StepKind.PCR,
                 ((recovered, InputRole.TEMPLATE), (pf, InputRole.STRUCTURAL), (pr, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)),
-                (amplified,), geometry=preamp)
+                (amplified,), geometry=PCRGeometry.unavailable(
+                    recovered.state, reason="The SILANE eluate supplies the first template. "
+                    "The companion PCR reference assumes PN-2000089 sequence continuity "
+                    "and a predecessor-style TSO-derived end for the selected cDNA."))
     cleaned = cleanup(graph, amplified, "cdna_cleanup", "SPRIselect 0.6X cDNA cleanup (§2.3)",
                       "cleaned_cdna", "SPRIselect-purified amplified cDNA",
                       "unbound short products and PCR reagents in the 0.6X supernatant")
