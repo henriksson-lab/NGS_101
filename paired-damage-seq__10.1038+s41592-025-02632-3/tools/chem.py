@@ -194,6 +194,25 @@ def protocol_graph():
         ))
     g.add_source_item(SourceItem('pending','FinalmainMethods subscriptionaccessbarrier;AMrecipeapplicabilitytoentirefinalversionunverified. Fullparallelplate/stocks/end/readgeometry andsourceUMIwindowmappingunassembled.','Source-positive source-qualified private scopeonly,noconfirmedabsence.'));return g
 
+PAGE_FILE = 'paired-damage-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+    from protocol_views import sequencing_limitation
+
+    graph = protocol_graph()
+    title = 'Paired-Damage-seq — private source preview'
+    parts = ['<!doctype html><html lang="en">', head(title),
+             '<main class="wrap">', f'<h1>{title}</h1>', info('The two analytical library branches use the published Supplementary Table 1 orders where assigned. The defining final Methods comparison and exact native read contacts remain open.')]
+    for endpoint, plan in graph.sequencing.items():
+        parts.append(workflow_panel(workflow_from_protocol_graph(graph, endpoint)))
+        parts.append(sequencing_limitation(plan))
+    parts.append('</main></html>')
+    return '\n'.join(parts)
+
+
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

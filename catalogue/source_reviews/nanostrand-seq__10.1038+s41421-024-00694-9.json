@@ -143,5 +143,11 @@
     "scope": "Published main172–194 and original wholeTableS1 workbook context: Primer/Sequence headers, all40barcode rows, neighboring ordering templates, allsheet identities/labels and auxiliary parts. Final stock fix checked against previously read main176; no independent SIfigure-caption or full absence-audit claim.",
     "finding": "Apparent40identicalTableS1codes versus main188/190distinct24ntcode requirements independently confirmed; intended codes remain open, no accepted absence. MainME3NH2 retained; p-only table is annotation omission, not demonstrated contradictory chemistry. Fixed loaded-stock provenance: actual ME/S5anneal→Tn5load→1:5000dilution→selected1ul plus explicitremainder→non-transforming same-stock enzyme/adaptercomponents consumed atTAG. No new free ME/S5 or enzyme addition at nucleus; branch precedes cell handling. All19 focused checks independently rerun pass. Selected critical implementation closure only."
   },
-  "checkpoint_5600_scope": "Modeled a separately measured aliquot and routed its result to pooling. Native PromethION adapter and exact loading geometry remain open."
+  "checkpoint_5600_scope": "Modeled a separately measured aliquot and routed its result to pooling. Native PromethION adapter and exact loading geometry remain open.",
+  "checkpoint_6200_preview_check": {
+    "source_scope": "Defining PMC11231365 Methods, strand tagging and library construction line 194, and published Supplementary Figure S1d.",
+    "assessment": "Added a private preview of the source-qualified native-genome analytical library. The model displays the reported amplification primer and the representative daughter; the comparator does not assign the initial twice-tagged substrate register.",
+    "open": "Barcode assignments, exact initial registers, ONT library contacts, and remaining source inventory are open.",
+    "verification": "Private preview and focused tests passed; visible reaction sequence gate passes."
+  }
 }

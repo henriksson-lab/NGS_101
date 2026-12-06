@@ -27,7 +27,7 @@
       "pass_1": {
         "reviewer": "coordinator_round18",
         "date": "2026-10-29",
-        "locations": "PublishedSI originalFigS1p1/rendered pluscaptionp1\u20132,FigS3p4 andFigS9p11/rendered; sample-workbookSpecies_levelheader/firstrows only.",
+        "locations": "PublishedSI originalFigS1p1/rendered pluscaptionp1–2,FigS3p4 andFigS9p11/rendered; sample-workbookSpecies_levelheader/firstrows only.",
         "finding": "Source-qualified positive adapter/nick-repair/paired-end scope only; main Methods not acquired; no absence claim."
       },
       "pass_2": null
@@ -100,8 +100,8 @@
       "pass_1": {
         "reviewer": "bounded_workbook_curation",
         "date": "2026-12-05",
-        "locations": "Supplementary Fig 1d rows 2\u201324 and remaining six sheet headers and representative records; searched worksheet text for oligo and preparation terms",
-        "finding": "The Fig. S1d workbook corroborates A members 1\u201312, both PE-PCR primers, unbarcoded common-adapter backbone and use of PstI-compatible TGCA. It records the barcode-generator attribution and contains other methylation, sequencing and conversion result tables. The common adapter row supplies backbone only; Fig. S1a\u2013b supplies barcoded B."
+        "locations": "Supplementary Fig 1d rows 2–24 and remaining six sheet headers and representative records; searched worksheet text for oligo and preparation terms",
+        "finding": "The Fig. S1d workbook corroborates A members 1–12, both PE-PCR primers, unbarcoded common-adapter backbone and use of PstI-compatible TGCA. It records the barcode-generator attribution and contains other methylation, sequencing and conversion result tables. The common adapter row supplies backbone only; Fig. S1a–b supplies barcoded B."
       },
       "pass_2": null,
       "source_version": "original published Springer workbook"
@@ -131,7 +131,7 @@
       "pass_1": {
         "reviewer": "molecular_transition_2700_epiGBS",
         "date": "2026-12-05",
-        "locations": "Protocol Exchange original, printed DOI 10.1038/protex.2016.006, dated February 15 2016, sections B\u2013G, Figure 1 and Troubleshooting.",
+        "locations": "Protocol Exchange original, printed DOI 10.1038/protex.2016.006, dated February 15 2016, sections B–G, Figure 1 and Troubleshooting.",
         "finding": "The author laboratory companion explicitly identifies the defining paper and its PstI route. It orders per-species pooling of ligation subsamples, QIAquick concentration and AMPure size selection before nick translation. It specifies aliquoting before bisulfite kit conversion and purification, then KAPA Uracil+ PCR."
       },
       "pass_2": null
@@ -156,7 +156,7 @@
     "pass_1": {
       "reviewer": "coordinator_round18",
       "date": "2026-10-29",
-      "locations": "PublishedSI originalFigS1p1/rendered pluscaptionp1\u20132,FigS3p4 andFigS9p11/rendered; sample-workbookSpecies_levelheader/firstrows only.",
+      "locations": "PublishedSI originalFigS1p1/rendered pluscaptionp1–2,FigS3p4 andFigS9p11/rendered; sample-workbookSpecies_levelheader/firstrows only.",
       "finding": "Source-qualified positive adapter/nick-repair/paired-end scope only; main Methods not acquired; no absence claim."
     },
     "pass_2": null
@@ -170,7 +170,7 @@
       "date": "2026-10-29",
       "documents": 2,
       "scope": "Published SI first plus limited sample-workbook identity; source investigation cap closed.",
-      "locations": "PublishedSI originalFigS1p1/rendered pluscaptionp1\u20132,FigS3p4 andFigS9p11/rendered; sample-workbookSpecies_levelheader/firstrows only.",
+      "locations": "PublishedSI originalFigS1p1/rendered pluscaptionp1–2,FigS3p4 andFigS9p11/rendered; sample-workbookSpecies_levelheader/firstrows only.",
       "findings": "Methylated5primeOHadapters,3primeTGCAends,source nicktranslation,all ordered end classes and separate native marks/readout retained.",
       "deferred": [
         "Defining full main Methods",
@@ -186,8 +186,8 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Capped local PCR-precursor repair for the plant/non-pathogenic PstI library, no reads sampled.",
-      "locations": "Nature version-of-record landing page (full Methods gated); original published MOESM158 supporting figures S1a\u2013c (rendered p1) and S9 caption p11; directly cited Elshire et al. 2011 PLOS ONE Fig. 1 caption and Preparation of Libraries section.",
-      "findings": "Published Fig. S1b\u2013c supplies the strand order and exact adapter/PCR arms. Fig. S9 establishes nick translation and preservation of the methylated adapter sequence before bisulfite. The selected repaired A-to-B converted strand is attached to the actual PCR input, with genomic conversion and the opposite genomic junction left unresolved. GBS establishes the adapter-design predecessor only; no GBS enzyme, adapter or PCR procedure inherited.",
+      "locations": "Nature version-of-record landing page (full Methods gated); original published MOESM158 supporting figures S1a–c (rendered p1) and S9 caption p11; directly cited Elshire et al. 2011 PLOS ONE Fig. 1 caption and Preparation of Libraries section.",
+      "findings": "Published Fig. S1b–c supplies the strand order and exact adapter/PCR arms. Fig. S9 establishes nick translation and preservation of the methylated adapter sequence before bisulfite. The selected repaired A-to-B converted strand is attached to the actual PCR input, with genomic conversion and the opposite genomic junction left unresolved. GBS establishes the adapter-design predecessor only; no GBS enzyme, adapter or PCR procedure inherited.",
       "deferred": [
         "Defining full Online Methods remain gated; conditions and workup remain open",
         "Complete converted cohort, remaining junction chemistry and PCR offspring and run remain unresolved",
@@ -201,7 +201,7 @@
       "date": "2026-12-05",
       "documents": 3,
       "scope": "Defining published landing page, contemporary author lab protocol, directly cited GBS design predecessor. No reads sampled.",
-      "locations": "Nature Methods 10.1038/nmeth.3763 preview; Wagemaker Protocol Exchange 10.1038/protex.2016.006 sections B\u2013G, Fig. 1 and Troubleshooting; Elshire 2011 Fig. 1 and adapter design and library-preparation Methods.",
+      "locations": "Nature Methods 10.1038/nmeth.3763 preview; Wagemaker Protocol Exchange 10.1038/protex.2016.006 sections B–G, Fig. 1 and Troubleshooting; Elshire 2011 Fig. 1 and adapter design and library-preparation Methods.",
       "findings": "The original author lab protocol supports distinct pooling, concentration, size selection, aliquoting, conversion and recovery steps in the PstI route. The Elshire protocol supplies the design precedent only.",
       "deferred": [
         "Full defining published Online Methods",
@@ -218,8 +218,8 @@
       "date": "2026-12-05",
       "documents": 3,
       "scope": "Original MOESM157, 160 and 161 only. Existing Fig. S1 evidence used for source continuity; no public reads.",
-      "locations": "MOESM157 Fig. 2a\u2013b; MOESM160 seven result tabs; MOESM161 Fig. S1d complete design rows, other sheet headers and representative result rows. Large bundle oligo scan run.",
-      "findings": "The Fig. S1d workbook corroborates both PE-PCR oligos, A barcodes, unbarcoded common backbone and TGCA. The private graph shows a source-qualified PstI digest product with opposed 3\u2032 TGCA ends, feeding ligation.",
+      "locations": "MOESM157 Fig. 2a–b; MOESM160 seven result tabs; MOESM161 Fig. S1d complete design rows, other sheet headers and representative result rows. Large bundle oligo scan run.",
+      "findings": "The Fig. S1d workbook corroborates both PE-PCR oligos, A barcodes, unbarcoded common backbone and TGCA. The private graph shows a source-qualified PstI digest product with opposed 3′ TGCA ends, feeding ligation.",
       "deferred": [
         "Defining full Methods and barcode generator original",
         "Relevant Lightning kit procedure, post-PCR workup and run assignments"
@@ -246,5 +246,11 @@
     "date": "2026-10-29",
     "scope": "ActualpublishedSIp1rerender2600/all6wholeoligorows plusFigS1c/9p11;notfullsource/absenceaudit",
     "finding": "Allsixrowscanonicalequationsmatch,A1/B1AACTinventoryexamples,onlyadapter_b2strands approvedimage-extractiontextmatchexemption.5OH/3TGCA/methylatedC,nick-repair-beforebisulfite,native-markseparation/allendclasses/PCRchemicaldistinctionconsistent;9localchecks pass."
+  },
+  "checkpoint_6200_preview_check": {
+    "source_scope": "Published MOESM158 Supplementary Figures S1 and S9, native plant DNA library route.",
+    "assessment": "Added a private preview showing the printed library adapter sequence at the actual ligation and the selected nick-repair model from the original supplement.",
+    "open": "Defining full Methods, native whole product, primer occupancy and library acquisition remain open.",
+    "verification": "Private preview and focused tests passed; visible reaction sequence gate passes."
   }
 }

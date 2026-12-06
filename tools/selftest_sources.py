@@ -60,6 +60,14 @@ check("a graph owned by a page builder enters the source transcription guard",
       [path.name for path in graph_module_paths(
           ROOT / "quartz-seq__10.1186+gb-2013-14-4-r31")],
       ["quartz_seq.py"])
+with tempfile.TemporaryDirectory() as folder:
+    directory = Path(folder)
+    tools = directory / "tools"
+    tools.mkdir()
+    (tools / "optional.py").write_text("def protocol_graph(*, gel=True): pass\n")
+    (tools / "required.py").write_text("def protocol_graph(*, gel): pass\n")
+    check("graph discovery includes optional arguments and excludes required arguments",
+          [path.name for path in graph_module_paths(directory)], ["optional.py"])
 check("test-parameter factories do not hide the public pooled-cloning graphs from audits",
       [[path.name for path in graph_module_paths(ROOT / name)] for name in (
           "combigem__10.1038+nbt.3326", "mpra__10.1038+nbt.2137")],

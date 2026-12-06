@@ -178,6 +178,20 @@
       ],
       "verification": "all 8 checks passed; publication graph blocked; no local renderer",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "6200",
+      "reviewer": "checkpoint_6200_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+      "locations": "2011 Rhee and Pugh main PMC3243364 experimental scope and Figure 1A caption.",
+      "findings": "The original source identifies the characteristic molecular processing and its ligation and sequencing boundaries but does not establish exact historical P2 participant sequence in the selected native output. The 2012 SOLiD 2.0 reference remains a conditional depiction and is not promoted to a native reaction.",
+      "deferred": [
+        "Exact original Extended Experimental Procedures original, SOLiD stock assignment and actual occupied junctions."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "8 direct graph checks; no renderer; publication graph blocked"
     }
   ],
   "independent_implementation_review": {

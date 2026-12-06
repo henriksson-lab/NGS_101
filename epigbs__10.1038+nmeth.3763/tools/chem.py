@@ -340,6 +340,30 @@ def protocol_graph():
                                  'follow the local originals. The full defining preparation and native primer contacts remain open.'))
     return g
 
+PAGE_FILE = 'epigbs.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations, sequencing_limitation
+
+    graph = protocol_graph()
+    title = 'epiGBS — private source preview'
+    parts = ['<!doctype html><html lang="en">', head(title),
+             '<main class="wrap">', f'<h1>{title}</h1>', info('The published supplement identifies the PstI adapter and nick-translation junction. The defining full Methods and native read contacts remain open.')]
+    for slot in (AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW):
+        parts.append(render_annotations(graph, slot))
+    for endpoint, plan in graph.sequencing.items():
+        parts.append(workflow_panel(workflow_from_protocol_graph(graph, endpoint)))
+        parts.append(sequencing_limitation(plan))
+    for slot in (AnnotationSlot.AFTER_WORKFLOW, AnnotationSlot.SEQUENCING):
+        parts.append(render_annotations(graph, slot))
+    parts.append('</main></html>')
+    return '\n'.join(parts)
+
+
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

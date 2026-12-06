@@ -81,6 +81,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6200",
+      "reviewer": "checkpoint_6200_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Private conditional kit-based library preview",
+      "locations": "Published PMC7969016 Methods line 85; NEB protocols.io E7300 family v1 (21 Dec 2018), reagent scope; existing E7300 v5.0 reference geometry",
+      "findings": "Rendered the selected HAC native library workflow with vendor-scoped adapter and primer sequence in visible reactions. Caption and page intro keep the reference conditional.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Study uses the named kit family. Exact edition, index and native oligo contacts remain open."
+      ],
+      "verification": "Suite (14), preview, visible reaction sequence and exact graph gates checked"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-26",
       "reviewer": "coordinator_round26",
       "date": "2026-10-30",

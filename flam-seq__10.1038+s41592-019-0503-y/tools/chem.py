@@ -388,3 +388,21 @@ def selftest():
         t=src.path.read_text();c('Published RT and PCR primer 1 transcriptions', all(order in t for order in (RT1, PCR1)), True);c('Source says noethanol complex wash','do not wash with ethanol' in t,True)
     c.report()
 if __name__=='__main__':selftest()
+
+
+PAGE_FILE = 'flam-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    workflow = workflow_from_protocol_graph(graph, 'library')
+    return "\n".join((
+        head('FLAM-seq'), '<main class="wrap"><h1>FLAM-seq</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info('The RT primer and template-switch oligo come from the published supplement. The displayed extension represents a selected molecule. Exact SMRTbell and primer geometry remain open.'),
+        workflow_panel(workflow),
+        '</main>',
+    ))

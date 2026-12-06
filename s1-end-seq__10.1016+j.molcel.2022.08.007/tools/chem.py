@@ -2,10 +2,11 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import Scene,Segment,revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+from page import head, info
 
 END_FINISH = 'Canela et al. 2016, END-seq Methods (PMC6299834), library finishing paragraph'
 class B:
@@ -120,6 +121,24 @@ def protocol_graph():
         'selected run assignment, or physical index and sequencing primer contacts '
         'are established for this representative library.'
     )
+PAGE_FILE = 's1-end-seq.html'
+PREVIEW_TITLE = 'S1-END-seq library finishing'
+
+
+def render_page():
+    graph = protocol_graph()
+    terminal, = graph.sequencing
+    return "\n".join((
+        head(PREVIEW_TITLE),
+        '<main class="wrap"><h1>' + PREVIEW_TITLE + '</h1>',
+        '<p><a href="01_s1-end-seq.html">Research notes</a></p>',
+        info('Private preview of adapter and library preparation. The associated manuscript identifies the whole adapter orders. The native ligation junctions, historical workup and study run assignment remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, terminal, stop_steps={'end_frontend'})),
+        info(graph.sequencing[terminal].limitation),
+        '</main>',
+    ))
+
+
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

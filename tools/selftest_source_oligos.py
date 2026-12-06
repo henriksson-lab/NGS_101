@@ -28,8 +28,9 @@ def graph_module_paths(directory: Path) -> list[Path]:
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         if any(isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
-               and node.name == "protocol_graph" and not node.args.posonlyargs
-               and not node.args.args and not node.args.kwonlyargs
+               and node.name == "protocol_graph"
+               and len(node.args.posonlyargs) + len(node.args.args) == len(node.args.defaults)
+               and all(default is not None for default in node.args.kw_defaults)
                for node in tree.body):
             result.append(path)
     return result

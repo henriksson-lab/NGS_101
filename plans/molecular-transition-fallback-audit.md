@@ -3727,3 +3727,13 @@ renderable reaction. Check that the sequence identifies the actual
 reaction participant and that the source establishes its operation.
 Use the normal publication verifier on the complete graph and
 record the remaining gate separately from preview availability.
+
+### Checkpoint 6220 source priorities
+
+Prioritize disabled entries that now pass the visible-reaction check
+and have one remaining, specific publication blocker. Inspect the
+required source item directly and confirm whether it describes a
+missing original, an unmodeled molecular transition, or a run
+assignment the available evidence cannot establish. Count a graph
+factory with defaulted arguments in the audit and state which
+variant the audit evaluates.

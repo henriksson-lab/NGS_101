@@ -116,5 +116,11 @@
     "scope": "SameassociatedAM205/209/636/821/823. Source200U100ulplugorderandwholeU/biotinT/PSorderingschecked; adapter1formattingexceptionverified. Ligationunknownendviewsnowshowknownadapter5P/modifiedinventoryalongsideunassembledsubstrateend; fullfold/ENDrecipe/readlandingunassembled.",
     "finding": "Selectedcriticalsource/modelreviewclosedwithstatedfixes. Noneworiginal, fullreaction/final-AMequivalenceorabsenceauditclaimed."
   },
-  "checkpoint_5620_scope": "Native downstream mammalian library and control provenance only. Exact supplemental figures and selected pairings remain open."
+  "checkpoint_5620_scope": "Native downstream mammalian library and control provenance only. Exact supplemental figures and selected pairings remain open.",
+  "checkpoint_6200": {
+    "sources_checked": "Associated PMC9547894 Figure 1 and Key Resources lines 821/823 for whole modified END-adapter orders; originally cited END-seq finishing scope retained.",
+    "corrections": "Add a private library-finishing preview with whole ordered adapter inputs visible in the ligation operations.",
+    "deferred": "Exact native end contacts, historical workup, final source reconciliation and selected run remain unresolved.",
+    "verification": "Private build and visible reaction sequence check passed. Publication remains blocked."
+  }
 }

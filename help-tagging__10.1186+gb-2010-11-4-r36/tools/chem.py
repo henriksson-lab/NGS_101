@@ -3,7 +3,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
+from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
@@ -23,7 +24,6 @@ def cleanup(g,key,x,label):
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
-def uncertain_ligation():return AdapterLigationGeometry('unavailable','unavailable',(scene('unreviewed exact ends and junction geometry'),),'Known source ligation, complete molecular geometry not assembled.')
 
 
 
@@ -76,7 +76,28 @@ def adapter(g,name):
         view.anneal('as2', (Segment('AS2 paired strand', AS2),), to='as1',
                     pair=('AS2 paired strand', core.name), mod5='P')
         view.ligation_end('as1', tip.name, kind='cohesive', polarity='3-prime', owner='adapter')
+    else:
+        view = Scene()
+        core = Segment('AE1 paired core', AE1[1:])
+        tip = Segment('AE2 5′ CG', AE2[:2])
+        view.strand('ae1', (Segment('AE1 5′ terminal A', AE1[0]), core))
+        view.anneal('ae2', (tip, Segment('AE2 paired core', AE2[2:])), to='ae1',
+                    pair=('AE2 paired core', core.name), unpaired=(tip.name,), mod5='P')
+        view.ligation_end('ae2', tip.name, kind='cohesive', polarity='5-prime', owner='adapter')
     a=g.product(name+'_adapter','Sourcecustom'+name.upper()+'two-oligoadapterinventory;annealingprogramme/fullmoleculargeometryunassembled',K.ADAPTER,state=view);cond=g.input(name+'_assembly','Sourceadapterduplexpreparation; exacttemperatureprogrammeunreviewed',K.CONDITION);g.react(name+'_assemble','Sourcecustomtwo-oligoadapterpreparation',S.HYBRIDIZATION,((xs[0],R.TEMPLATE),(xs[1],R.STRUCTURAL),(cond,R.CONDITION)),(a,));return a
+
+
+def ae_ligation_substrate():
+    view = Scene()
+    tip = Segment('Restriction-site 5′ CG', 'CG')
+    anchor = Segment('Adjacent base at the CCGG site', 'G')
+    view.strand('restriction fragment', (tip, anchor), label='Selected CCGG restriction end')
+    view.anneal('opposite', (Segment('Complementary anchor', 'C'),),
+                to='restriction fragment', pair=('Complementary anchor', anchor.name))
+    view.ligation_end('restriction fragment', tip.name, kind='cohesive',
+                      polarity='5-prime', owner='substrate')
+    return view
+
 
 def as_ligation_substrate():
     view = Scene()
@@ -136,8 +157,11 @@ def graph_for_channel(channel='hpaii'):
             changes_molecule=False, source=source)
     g.discard(excluded, 'Separated physical fractions; carryover remains unquantified.')
     x = cleanup(g, 'digest_workup', aqueous, 'Recover the digested DNA by ethanol precipitation')
-    used=g.product('ligation_input','Source'+('3ugHpaII' if channel=='hpaii' else '1ugMspI')+'digestallocationtoAEligation',K.MOLECULAR);rest=g.product('digest_remainder','Independentunuseddigest;mass/fateunassigned',K.MOLECULAR);g.react('allocate','SourceactualAEligationmassallocation',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Noimplicitlydiscarded/storedDNA.'))
-    ae=adapter(g,'ae');cat=g.input('quick_ae','SourceQuickLigase3ul/2xQuickbuffer',K.CATALYST);y=g.product('ae_ligated','AE-genomicclasseswithsourceT7/EcoP15Isequenceplusfreeadapters/otherDNA/ligationremnants;wholejunctionunassembled',K.MOLECULAR);g.react('ae_ligate','SourceAEQuickligation50ul;temperature/timeunreviewed',S.LIGATION,((used,R.TEMPLATE),(ae,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=uncertain_ligation())
+    used=g.product('ligation_input','Source'+('3ugHpaII' if channel=='hpaii' else '1ugMspI')+'digestallocationtoAEligation',K.MOLECULAR,state=ae_ligation_substrate());rest=g.product('digest_remainder','Independentunuseddigest;mass/fateunassigned',K.MOLECULAR);g.react('allocate','SourceactualAEligationmassallocation',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Noimplicitlydiscarded/storedDNA.'))
+    ae=adapter(g,'ae');cat=g.input('quick_ae','SourceQuickLigase3ul/2xQuickbuffer',K.CATALYST);y=g.product('ae_ligated','AE-genomicclasseswithsourceT7/EcoP15Isequenceplusfreeadapters/otherDNA/ligationremnants;wholejunctionunassembled',K.MOLECULAR);g.react('ae_ligate','SourceAEQuickligation50ul;temperature/timeunreviewed',S.LIGATION,((used,R.TEMPLATE),(ae,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known(
+        'cohesive', used.state, ae.state,
+        statement='Published Figure 1 and Table S9 identify the compatible 5′ CG restriction '
+                  'and AE adapter ends. The seal and whole product ensemble remain unresolved.'))
     x=cleanup(g,'ae_cleanup',y,'SourceAMPurecleanup')
     x=op(g,'ecop15i',x,'SourceEcoP15Idigestion',S.DIGESTION,reagent='SourceEcoP15I',catalyst=True,product='SelectedAE-bearingflankingtagDNAplusotherEcoP15Idaughters/uncutDNAandadapters/remnants;nosilentdistaldiscard')
     x=op(g,'repair',x,'Sourcefragmentend-repair,sourceantiadapterdimerizationpurpose',S.END_REPAIR,reagent='Sourceend-repaircatalyticcomponentidentity/geometryunreviewed',catalyst=True,product='SelectedrepairedDNAendsandallDNA/offproducts/remnants;exactrepairchemistryunassembled')
@@ -168,6 +192,27 @@ def graph_for_channel(channel='hpaii'):
                                   limitation='Published Results Genome Analyzer 36 bp single end. TableS9PSeqexactinventoryknown,butbinding/readgeometryunassembled. EcoP15Iflankingtags27ntsourceexpectation,notinferredfixedgenomiccoordinates;HpaII/MspIcountnormalizationandtagfilteringcomputational. NoUMI/indexassignmentorperfectIVTselectionassumed.'))
     g.add_source_item(SourceItem('pending','Historicalkit/end-repair/T7start/RT/fullPCR/readgeometry andotherSIsections','Definingpublishedmain+SIoligotable read;massivetabledata/otherprimer-validationinventoriesnotcompleteabsenceaudit. NoMSCCrecipeimport/default.'))
     return g
+
+
+PAGE_FILE = 'help-tagging.html'
+
+
+def render_page():
+    parts = [
+        head('HELP-tagging — private source-qualified preview'),
+        '<main class="wrap"><h1>HELP-tagging</h1>',
+        info('The two restriction-digest channels are independent library preparations. '
+             'Published Table S9 identifies the AE and AS adapters. The local cohesive-end views '
+             'show the 5′ CG and 3′ dA/dT contacts while the complete sealed junctions '
+             'and historical RT and PCR geometry remain unresolved.'),
+    ]
+    for channel, label in (('hpaii', 'HpaII channel'), ('mspi', 'MspI channel')):
+        graph = graph_for_channel(channel)
+        parts.append(f'<h2>{label}</h2>')
+        parts.append(workflow_panel(workflow_from_protocol_graph(graph, 'library'),
+                                    caption=f'{label} preparation'))
+    return '\n'.join((*parts, '</main>'))
+
 
 def protocol_graph():return graph_for_channel()
 def selftest():

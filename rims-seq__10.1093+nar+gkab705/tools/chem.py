@@ -134,6 +134,30 @@ def protocol_graph():
  x=assay(g,'tapestation',x,'Separate source TapeStationHighSensitivityDNA1000 analytical allocation; amount unassigned')
  return finish(g,x,'Source Illumina paired-end sequencing, actual instrument/runlength/indexcycles and complete molecular primer geometry unassembled. SourceSI attributes R1C→T versus R2G→A imbalance to limitedm5C deamination and U-intolerant amplification; this readout explanation does not prove quantitative perfect U-gating, conversion, strand origin or physical destruction of all U-containing originals. Bisulfite control uses methylatedadapter/Q5U and separate lambdaDNAspike; not inherited here. OptionalXP12validation control and8oxoG-LCMS oligo test are separate experiments, not automatic sample components. Variant/motif filtering and assembly are computational.')
 
+PAGE_FILE = 'rims-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations, sequencing_limitation
+
+    graph = protocol_graph()
+    title = 'RIMS-seq — private source preview'
+    parts = ['<!doctype html><html lang="en">', head(title),
+             '<main class="wrap">', f'<h1>{title}</h1>', info('Selected native laboratory K-12 preparation. The historical vendor primer comparison is conditional. The exact study primers and index remain open.')]
+    for slot in (AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW):
+        parts.append(render_annotations(graph, slot))
+    for endpoint, plan in graph.sequencing.items():
+        parts.append(workflow_panel(workflow_from_protocol_graph(graph, endpoint)))
+        parts.append(sequencing_limitation(plan))
+    for slot in (AnnotationSlot.AFTER_WORKFLOW, AnnotationSlot.SEQUENCING):
+        parts.append(render_annotations(graph, slot))
+    parts.append('</main></html>')
+    return '\n'.join(parts)
+
+
 def selftest():
  from checks import Check,Source,have
  from storage import sources_root

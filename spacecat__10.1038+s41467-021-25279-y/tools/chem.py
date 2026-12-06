@@ -242,3 +242,21 @@ def selftest():
   c("Custom Read 1 primer sequence", CR1P in table_text, True)
  c.report()
 if __name__=='__main__':selftest()
+
+
+PAGE_FILE = 'spacecat.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    workflow = workflow_from_protocol_graph(graph, 'library', stop_steps=frozenset(('collect_beads',)))
+    return "\n".join((
+        head('SPACECAT'), '<main class="wrap"><h1>SPACECAT</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info('The library preview starts with recovered Seq-Well capture beads. Supplementary Table 1 specifies the TSO and custom Read 1 primer. The filled template and its occupied sequencing contacts remain open.'),
+        workflow_panel(workflow),
+        '</main>',
+    ))

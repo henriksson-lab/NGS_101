@@ -155,6 +155,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "12 focused checks pass; private build passes; visible sequence blocked; publication graph blocked"
+    },
+    {
+      "round": "6200",
+      "reviewer": "checkpoint_6200_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+      "locations": "Published Brinkman et al. PMC3371717 Methods, ChIP-BS library size diagnostic PCR and conversion, JATS lines 146\u2013150.",
+      "findings": "The recognized LPX primers are assigned roles but the exact historical orders and native methylated adapter contacts remain unresolved. The diagnostic PCRs are separate from preparative product. Keep the two existing previews sequence-gated rather than importing a generic present-day adapter.",
+      "deferred": [
+        "Exact historical LPX stocks, native adapter contacts, and remaining delegated source coverage."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "12 focused checks; private build and pairing lint; visible sequence and graph gates blocked"
     }
   ],
   "implementation_review": {

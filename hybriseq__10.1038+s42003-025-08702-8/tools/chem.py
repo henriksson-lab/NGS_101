@@ -2,11 +2,12 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature,revcomp
+from chemdraw import Scene,Segment,feature,revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import TRUSEQ_READ1,TRUSEQ_READ2
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+from page import head, info
 TITLE='HybriSeq: selected standard96well DNA-probe reporter preparation'
 AUTHORITY='PublishedPMC12365068main125–190 and MOESM3 Data1/2/6–9 selected originalwholeoligos. Twooriginals; sourceSI1/predecessors/fullproductionPCRorderings unreviewed.'
 LEFT=TRUSEQ_READ2[14:]
@@ -183,6 +184,24 @@ def protocol_graph(*, gel_purification=True):
         read_uses={'Read 1': 'cell barcode', 'Read 2': 'probe and UMI'},
         limitation='MiSeq v3 paired-end DNA reporter reads. The complete production amplicon and sequencing primer sites remain unassigned.'))
     g.add_source_item(SourceItem('pending','Whole96wellfractions/sealedreporters/allpanelstrands/productionP5P7 andreadlandingunassembled.Supplementary Fig. 4 documents barcode extraction and sequencing validation; exact production primer contacts remain open.','Noabsenceorcompletechemistryclaim.'));return g
+
+PAGE_FILE = 'hybriseq.html'
+PREVIEW_TITLE = 'HybriSeq'
+
+
+def render_page():
+    graph = protocol_graph()
+    terminal, = graph.sequencing
+    return "\n".join((
+        head(PREVIEW_TITLE),
+        '<main class="wrap"><h1>' + PREVIEW_TITLE + '</h1>',
+        '<p><a href="01_hybriseq.html">Research notes</a></p>',
+        info('Private DNA-reporter preparation with the conditional gel route shown. The published probe and barcode examples do not establish the full panel, final adapter primer contacts, or the complete library.'),
+        workflow_panel(workflow_from_protocol_graph(graph, terminal)),
+        info(graph.sequencing[terminal].limitation),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

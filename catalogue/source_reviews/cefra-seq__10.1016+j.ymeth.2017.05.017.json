@@ -77,6 +77,20 @@
   "conclusion": "Defining 2017 preparation remains source-blocked and notes-only. Later companion and conditional kit precursor checked separately; no complete 2017 molecular graph or accepted absence.",
   "bounded_checks": [
     {
+      "round": "post-6200",
+      "reviewer": "checkpoint_6200_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Defining-source participant provenance",
+      "locations": "ScienceDirect Version of Record S1046202316304066 indexed sections; ENCODE 2018 Lécuyer lab attachment pp. 1–2 and 10",
+      "findings": "The later attachment names a TruSeq Stranded kit family for its own sample preparation, with two selection alternatives. This provides no verified sequence-bearing participant in a selected defining 2017 reaction.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact Methods 126:138–148 full-text library section, preparation by experiment, selected kit/reagent configuration and chemistry."
+      ],
+      "verification": "No model exists. Source review schema and exact route limitation checked"
+    },
+    {
       "round": "post-6180",
       "reviewer": "checkpoint_6180_source_reader",
       "date": "2026-12-06",

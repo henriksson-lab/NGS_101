@@ -381,3 +381,21 @@ def selftest():
     c('EGTA is molecular and separate from operating conditions',g.materials['quench_reagent'].kind,K.MOLECULAR)
     c.report()
 if __name__=='__main__':selftest()
+
+
+PAGE_FILE = 'ribo-itp.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    workflow = workflow_from_protocol_graph(graph, 'sequencing_submission')
+    return "\n".join((
+        head('Ribo-ITP'), '<main class="wrap"><h1>Ribo-ITP</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info('Selected single-cell MNase library. The published oligo inventory supports the visible library intervals. Full native junction occupancy and individual indexes remain open.'),
+        workflow_panel(workflow),
+        '</main>',
+    ))

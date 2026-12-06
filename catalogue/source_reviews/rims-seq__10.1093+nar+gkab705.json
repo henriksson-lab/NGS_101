@@ -102,5 +102,11 @@
     "source_scope": "Defining PMC8565308 native RIMS-seq library preparation; historical NEB E7335 v3.1 pp. 5 and 7–9 component assignments; official E7335 component table.",
     "assessment": "Added typed source discrepancy at PCR. E7337A identifies the adaptor, with separately catalogued PCR oligos; the existing contact remains conditional.",
     "open": "Actual study multiplex set, index member and full primer contacts remain open."
+  },
+  "checkpoint_6200_preview_check": {
+    "source_scope": "Defining PMC8565308, RIMS library preparation Methods lines 118–120; period E7645 version 6.1 and E7335 revision 3.1 reference materials.",
+    "assessment": "Added private preview and exposed the existing typed E7337A discrepancy and conditional reference contact. The comparator does not establish exact study PCR occupancy.",
+    "open": "Exact historical study multiplex stock and native adapter, primer and acquisition geometry remain open.",
+    "verification": "Private preview and focused tests passed; visible reaction sequence gate passes."
   }
 }

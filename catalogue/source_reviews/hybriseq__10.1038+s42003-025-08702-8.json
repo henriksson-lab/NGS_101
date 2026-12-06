@@ -115,5 +115,11 @@
     "corrections": "Separate source-conditioned gel electrophoresis from excision and recovery. The TapeStation measurement controls entry into electrophoresis.",
     "deferred": "Whole production adapter-primer orders, reporter assembly and native contacts remain open.",
     "verification": "16 checks passed. Both private graph variants verified."
+  },
+  "checkpoint_6200": {
+    "sources_checked": "PMC12365068 JATS library Methods lines 125–190 and published MOESM3 representative probe, linker and barcode orders.",
+    "corrections": "Expose the conditional gel DNA-reporter preparation as a private wrapper-free preview. Published probe and linker sequences appear in reaction steps.",
+    "deferred": "Native whole-panel assembly and final ordered adapter primers/products remain unresolved.",
+    "verification": "Private build and visible reaction sequence check passed. Publication remains blocked."
   }
 }

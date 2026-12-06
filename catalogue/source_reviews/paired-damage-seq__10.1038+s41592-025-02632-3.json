@@ -110,7 +110,7 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
-      "locations": "Associated manuscript PMC12182908 Methods lines 181\u2013185, native HeLa RNA-derived library finishing only.",
+      "locations": "Associated manuscript PMC12182908 Methods lines 181–185, native HeLa RNA-derived library finishing only.",
       "findings": "A common purified product has separately allocated RNA and DNA library tubes. For the native RNA-derived branch, the Methods describes a dedicated final tagged-cDNA purification and independent indexed amplification. The associated NovaSeq X recipe is separate from the recorded HeLa acquisitions and cannot establish HeLa cycles or index acquisitions. Existing model keeps the physical allocations separate.",
       "deferred": [
         "Final original methods equivalence, HeLa-specific index and cycle assignment, and actual physical native RNA-derived library contacts."
@@ -130,5 +130,11 @@
     "finding": "The same 50 µL Q5 indexing formulation contains a distinct reaction buffer and water contribution and undergoes a 72 °C hold before high-temperature denaturation and PCR cycling. The reagent components are carried forward without a second addition. No precise chemistry or new occupied primer site is assigned to that hold.",
     "remaining": "Defining final-methods comparison, exact indexed footprints and complete study geometry remain open."
   },
-  "checkpoint_5640_scope": "Verified separate native DNA and native RNA indexing scope. No UMI, exact primer occupancy or source-specific sample index inferred."
+  "checkpoint_5640_scope": "Verified separate native DNA and native RNA indexing scope. No UMI, exact primer occupancy or source-specific sample index inferred.",
+  "checkpoint_6200_preview_check": {
+    "source_scope": "Associated PMC12182908 Methods 125–185 and published MOESM3 Supplementary Table 1 field-level oligo workbook. Native downstream analytical library only.",
+    "assessment": "Added a private preview of the two graph endpoints, retaining the explicitly modeled source oligo participant where it is visible in the reaction.",
+    "open": "Defining final-methods comparison, full native occupied contacts and sample-specific acquisition remain open.",
+    "verification": "Private preview and focused tests passed; visible reaction sequence gate passes."
+  }
 }

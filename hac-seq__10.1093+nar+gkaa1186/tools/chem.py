@@ -377,3 +377,21 @@ def selftest():
   c('SourceRT60C1h islocalkitmodification','RNAswereincubatedat60°Cfor1h'in t,True)
  c.report()
 if __name__=='__main__':selftest()
+
+
+PAGE_FILE = 'hac-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    workflow = workflow_from_protocol_graph(graph, 'library')
+    return "\n".join((
+        head('HAC-seq'), '<main class="wrap"><h1>HAC-seq</h1>',
+        '<p><a href="01_hac_seq.html">Research notes</a></p>',
+        info('Selected HAC library branch. The named NEBNext Small RNA kit establishes the preparation family. The displayed oligo contacts are conditional vendor references. The study kit revision and native template contacts remain open.'),
+        workflow_panel(workflow),
+        '</main>',
+    ))

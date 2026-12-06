@@ -237,6 +237,30 @@ def protocol_graph():
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected source scope only; incomplete linked-source/whole molecular review, no accepted absence claim.'))
     return g
 
+PAGE_FILE = 'nanostrand-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations, sequencing_limitation
+
+    graph = protocol_graph()
+    title = 'NanoStrand-seq — private source preview'
+    parts = ['<!doctype html><html lang="en">', head(title),
+             '<main class="wrap">', f'<h1>{title}</h1>', info('Selected GM12878 genomic library. The source provides the amplification primer and representative amplified derivative. Study barcode assignments, exact initial primer registers and native sequencing contacts remain open.')]
+    for slot in (AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW):
+        parts.append(render_annotations(graph, slot))
+    for endpoint, plan in graph.sequencing.items():
+        parts.append(workflow_panel(workflow_from_protocol_graph(graph, endpoint)))
+        parts.append(sequencing_limitation(plan))
+    for slot in (AnnotationSlot.AFTER_WORKFLOW, AnnotationSlot.SEQUENCING):
+        parts.append(render_annotations(graph, slot))
+    parts.append('</main></html>')
+    return '\n'.join(parts)
+
+
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

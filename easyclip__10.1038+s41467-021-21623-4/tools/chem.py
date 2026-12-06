@@ -211,3 +211,21 @@ def selftest():
         text=src.path.read_text();c('FullsourceP3P6RTprimertranscription',all(seq in text for seq in (P3,P6,RT)),True);c('WholemodifiedL5precursorrow',L5_MACRO in text,True);c('WholemodifiedL3precursorrow',L3_MACRO in text,True)
     c.report()
 if __name__=='__main__':selftest()
+
+
+PAGE_FILE = 'easyclip.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    workflow = workflow_from_protocol_graph(graph, 'library', stop_steps=frozenset(('dt_capture',)))
+    return "\n".join((
+        head('easyCLIP'), '<main class="wrap"><h1>easyCLIP</h1>',
+        '<p><a href="01_easyclip.html">Research notes</a></p>',
+        info('The preview begins with recovered RNA on the oligo(dT) beads. Supplementary Data 1 specifies the P3.tall.V4 RT primer. The native dye-linked adapter structure and selected run assignments remain open.'),
+        workflow_panel(workflow),
+        '</main>',
+    ))

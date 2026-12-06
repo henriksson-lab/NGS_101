@@ -145,6 +145,25 @@ def protocol_graph():
  x=op(g,'bridge',x,'Source96→40C18minhybridizelibrary12basetailtoC,extendbothC/targetends;twosurfacecopies',S.EXTENSION,'SourceIlluminav4DNApolymerase;fullC/Dsurfacechemistryunassembled')
  x=op(g,'cluster_processing',x,'Sourcestandardv4bridgeamplification/clusterprocessing;actualCdeoxyU/D8oxoGhandlingnotassembled')
  return finish(g,x,'GAIIxOSSeq366PE40/OSSeq11kPE60 areseparateknownsourcecases;selectedcolumn366casePE40. Read1genomicDNA,Read2syntheticprimer-probe,notassumedbothindependentgenomicmoleculeends. Optionalindexes6basesnotmodelUMIs;historicalC/Dmodifiedsurfaceandfullflowcell/readgeometryunassembled.')
+PAGE_FILE = 'os-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+    from protocol_views import sequencing_limitation
+
+    graph = protocol_graph()
+    title = 'OS-Seq — private source preview'
+    parts = ['<!doctype html><html lang="en">', head(title),
+             '<main class="wrap">', f'<h1>{title}</h1>', info('The original supplementary oligo table supports the selected single-adapter library and surface probe. The physical surface and complete native read geometry remain open.')]
+    for endpoint, plan in graph.sequencing.items():
+        parts.append(workflow_panel(workflow_from_protocol_graph(graph, endpoint)))
+        parts.append(sequencing_limitation(plan))
+    parts.append('</main></html>')
+    return '\n'.join(parts)
+
+
 def selftest():
  from checks import Check,Source,have
  from storage import sources_root

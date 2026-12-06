@@ -205,5 +205,11 @@
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
-  "checkpoint_5540_scope": "Native human clinical library readout and supporting assay scope only. Retained disabled status pending exact historical adapter and readout geometry."
+  "checkpoint_5540_scope": "Native human clinical library readout and supporting assay scope only. Retained disabled status pending exact historical adapter and readout geometry.",
+  "checkpoint_6200_preview_check": {
+    "source_scope": "Defining PMC8755016, clinical specimens and post-capture Methods; published Supplemental file pp. 2–3, library conversion ddPCR assay.",
+    "assessment": "Rebuilt the existing preview. The exact published ddPCR oligos belong to a separate measurement, so they do not supply a clinical-library reaction contact.",
+    "open": "The visible clinical path still fails the sequence gate. Exact custom adapter and post-capture production primer identities remain open.",
+    "verification": "Private preview and focused tests passed; visible reaction sequence gate fails on the native production path."
+  }
 }

@@ -106,6 +106,20 @@
       ],
       "verification": "all 9 checks passed; graph-only, no private renderer; publication blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "6200",
+      "reviewer": "checkpoint_6200_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+      "locations": "Published-associated SMAC-seq PMC7968351 Methods, Nanopore sequencing line 168.",
+      "findings": "The named genomic SQK-LSK108 preparation has native DNA input and a Nanopore output. The reference kit geometry preserves the known local end-preparation class but does not expose a native adapter order on that stock. No sequence from the historical control or later chemistry is transferred.",
+      "deferred": [
+        "Version-matched genomic SQK-LSK108 guide and occupied ligation adapter/native read geometry."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "9 direct graph checks; no renderer; publication graph blocked"
     }
   ],
   "independent_implementation_review": {

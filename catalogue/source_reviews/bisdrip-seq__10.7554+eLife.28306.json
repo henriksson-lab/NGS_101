@@ -65,6 +65,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "12 focused checks pass; publication graph blocked; no local renderer"
+    },
+    {
+      "round": "6200",
+      "reviewer": "checkpoint_6200_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
+      "locations": "Published Dumelie and Jaffrey eLife v2 Methods, D5455 resource listing and preparation for sequencing lines 588\u2013590.",
+      "findings": "The selected source kit describes native library construction but the available example index motif belongs to a generic vendor reference. No study assignment or contact supports using it in a visible preparative reaction. Keep the existing graph source hold.",
+      "deferred": [
+        "Study-matched historical D5455 revision and occupied primer and index geometry."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "12 direct graph checks; no renderer; publication graph blocked"
     }
   ],
   "independent_implementation_review": {

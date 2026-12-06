@@ -77,5 +77,11 @@
     "scope": "Independent selected original/model critical review, not full source/linked-material absence audit",
     "finding": "CRISPR publishedMethods140–172 including wholePCR/inosineblockers,sourcepolaritywording andphysicalfates;OSAM68–98 plusall8actualadaptertable rows originalrender,pairing/singleprimerPCR/flowcellbranch;HiDEFAM316–364all4wholehairpins/sourcebeadratios/physicalbranches. Requiredderivedfoldcandidateuncertaintyfixedwithprotocol-local frozenSelectedHairpin(inferred=True),knownlinearoligobasesunchanged.33localchecks pass; no furtherblockingselected-scopeissue."
   },
-  "checkpoint_5660_scope": "Native extracted human analytical library and acquisition boundary only. Exact selected sample and instrument capture occupancy remain open."
+  "checkpoint_5660_scope": "Native extracted human analytical library and acquisition boundary only. Exact selected sample and instrument capture occupancy remain open.",
+  "checkpoint_6200_preview_check": {
+    "source_scope": "Associated PMC4336783 native human library Methods; published MOESM13, oligo and adapter table around printed lines 121–168.",
+    "assessment": "Added a private preview of the source-qualified single-adapter route and modeled surface capture, reusing the actual retained states.",
+    "open": "Exact selected sample, native occupied surface contacts and acquisition component inventory remain open.",
+    "verification": "Private preview and focused tests passed; visible reaction sequence gate passes."
+  }
 }
