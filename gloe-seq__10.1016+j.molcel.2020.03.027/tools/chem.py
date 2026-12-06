@@ -27,6 +27,15 @@ P7_ARM=il.TRUSEQ_READ2
 P7=il.P7+'N'*6+P7_ARM
 SAMPLE_INDEX=feature('gloe_i7','sample_index','unknown')
 CAPTURED=Construct((role('original captured DNA strand; native 3-prime end at adapter junction'),Segment('proximal adapter',PROXIMAL,'r1')),name='source captured single strand')
+
+def biotin_capture_strand():
+ sc = Scene()
+ sc.strand('captured DNA', list(CAPTURED), mod3='biotin-dT',
+           label='One native-end fragment with the covalently ligated 3899 adapter')
+ parts = tuple(CAPTURED)
+ sc.junction('captured DNA', parts[0].name, parts[1].name, 'Original DNA 3′ end')
+ return sc
+
 TEMPLATE=Construct((Segment('second-strand primer',SECOND,'r1'),role('reverse complement of captured genomic fragment'),Segment('distal arm reverse complement',revcomp(DISTAL1),'r2')),name='INFERRED — A/T-ligated pre-PCR template')
 FINAL_LIBRARY=Construct((Segment('P5 primer',P5,'p5',inferred=True),role('reverse complement of captured genomic fragment'),Segment('P7 binding arm reverse complement',revcomp(P7_ARM),'r2',inferred=True),Segment('six-base P7 index reverse complement','N'*6,'cbc',placeholder=True,feature=SAMPLE_INDEX,inferred=True),Segment('P7 reverse complement',il.P7_RC,'p7',inferred=True)),name='INFERRED — GLOE single-index endpoint')
 FINAL_CAPTION='INFERRED — single-index family printed in MethodsS1; six molecular index bases do not imply a six-cycle instrument mask. Read sequence is the reverse complement of the original captured DNA.'
@@ -87,10 +96,11 @@ def protocol_graph():
  ))
  adapter=g.input('proximal_adapter','3899 biotinylated/5-phosphorylated adapter annealed with blocked 3898 splinter',K.ADAPTER,state=proximal_geometry().scenes[0])
  ligase=g.input('t4_ligase','T4 DNA ligase; source ligation program',K.CATALYST)
- ligated=g.product('ligated','native end covalently sealed to proximal adapter',K.MOLECULAR,state=CAPTURED)
+ tagged_state = biotin_capture_strand()
+ ligated=g.product('ligated','native end covalently sealed to proximal adapter',K.MOLECULAR,state=tagged_state)
  g.react('capture_ligation','Seal native 3-OH to proximal adapter 5-phosphate before sonication',S.LIGATION,((denatured,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),geometry=proximal_geometry())
  sonic=g.input('sonication','Bioruptor Pico sonication to about 200 nt',K.CONDITION)
- fragmented=g.product('fragmented','adapter-bearing sonicated fragments',K.MOLECULAR,state=CAPTURED)
+ fragmented=g.product('fragmented','adapter-bearing sonicated fragments',K.MOLECULAR,state=tagged_state)
  untagged=g.product('untagged','sonicated fragments lacking captured proximal end',K.MOLECULAR,state=molecule('other sonication fragments',(role('DNA without proximal biotin tag'),)))
  g.react('fragment','Sonicate only after original-end ligation',S.FRAGMENTATION,((ligated,R.TEMPLATE),(sonic,R.CONDITION)),(fragmented,untagged))
  fragment_qc_source = 'Published GLOE-seq Methods S1, steps 29–30 and Section E, QC sample 1.'
@@ -112,7 +122,7 @@ def protocol_graph():
   bead_cleanup=g.input(f'fragment_cleanup_reagent_{repeat}',f'AMPure, NaCl and PEG for pass {repeat}',
                        K.SELECTION)
   recovered_fragments=g.product(f'clean_fragments_{repeat}',f'Sonicated DNA recovered after AMPure pass {repeat}',
-                                K.MOLECULAR,state=CAPTURED)
+                                K.MOLECULAR,state=tagged_state)
   cleanup_waste=g.product(f'fragment_cleanup_waste_{repeat}',f'AMPure fractions excluded in pass {repeat}',
                           K.WASTE)
   g.react(step,f'Recover sonicated DNA by AMPure pass {repeat}',S.CLEANUP,
@@ -121,7 +131,7 @@ def protocol_graph():
   sources=((recovered_fragments,R.TEMPLATE),)
   fragment_workup.extend((step,bead_cleanup.id,recovered_fragments.id,cleanup_waste.id))
  beads = g.input('streptavidin', 'MyOne C1 streptavidin beads', K.SELECTION)
- bound = g.product('bound_fragments', 'Bead-bound proximal-adapter-linked fragments', K.MOLECULAR, state=CAPTURED)
+ bound = g.product('bound_fragments', 'Bead-bound proximal-adapter-linked fragments', K.MOLECULAR, state=recovered_fragments.state)
  flowthrough = g.product('capture_flowthrough', 'Initial capture supernatant', K.WASTE)
  g.react('enrich', 'Capture tagged fragments on streptavidin beads', S.AFFINITY_CAPTURE,
          ((recovered_fragments, R.TEMPLATE), (beads, R.SELECTION)), (bound, flowthrough))
@@ -138,7 +148,7 @@ def protocol_graph():
  g.declare_reviewed_scope((ssc.id, 'wash_capture_ssc'), capture_source)
  alkali = g.input('splint_wash_condition', 'NaOH wash followed by water rinse', K.SELECTION)
  washed = g.product('washed_beads', 'Bead-bound, adapter-linked DNA after the splinter wash',
-                    K.MOLECULAR, state=CAPTURED)
+                    K.MOLECULAR, state=washed_ssc.state)
  wash = g.product('capture_wash', 'Discarded wash with removed splinter', K.WASTE,
                   state=Construct([Segment('3898 removed splinter', SPLINT)]))
  g.react('wash_splint', 'Wash away the splinter while DNA stays on the beads', S.CLEANUP,

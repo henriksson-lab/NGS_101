@@ -20,7 +20,7 @@ class T:
   if kind==S.GENERIC:kw['changes_molecule']=False
   self.g.react(k,label,kind,((self.x,R.TEMPLATE),)+tuple(ports),(y,),**kw);self.x=y;return y
  def clean(self,k,label,ports=(),state=None):
-  y=self.g.product(k+'_kept','Actual retained source workup fraction',K.MOLECULAR,state=state);w=self.g.product(k+'_excluded','Actual excluded source fraction; purity not asserted',K.WASTE)
+  y=self.g.product(k+'_kept','Actual retained source workup fraction',K.MOLECULAR,state=self.x.state if state is None else state);w=self.g.product(k+'_excluded','Actual excluded source fraction; purity not asserted',K.WASTE)
   self.g.react(k,label,S.CLEANUP,((self.x,R.TEMPLATE),)+tuple(ports)+(self.inp(k+'_condition',label),),(y,w));self.g.discard(w,'Actual excluded workup fraction; no invented molecular partition or complete purification');self.x=y;return y
  def aliquot(self,k,label,qc=False):
   y=self.g.product(k+'_selected','Actual allocation: '+label,K.QC if qc else K.MOLECULAR,state=self.x.state);r=self.g.product(k+'_remainder','Untransferred source stock; actual amount/later fate unassigned',K.MOLECULAR,state=self.x.state)
@@ -59,6 +59,8 @@ def finishing_scene(stage):
  scene.anneal("bottom", bottom, to="top", pair=(other[1].name, core.name),
               unpaired=tuple(part.name for part in bottom if part.is_role_token()),
               label="opposing strand", mod5=end_mark)
+ if stage != "amplified":
+  scene.mark("top", core.name, "Internal biotin-bearing contact region")
  if stage == "ligated":
   scene.note("top", "Adapter end classes are schematic. Strand pairing at those ends is unassigned.")
  if stage == "amplified":
@@ -147,7 +149,8 @@ def protocol_graph():
  g.react('c1_prewash','Sourcebeadprewash200ulTWB',S.CLEANUP,((raw,R.TEMPLATE),b.inp('c1_prewash_conditions','TWB5mMTris7.5/.5mMEDTA/1MNaCl/.05percentTween20')),(washed,waste));g.discard(waste,'Actualprewashsupernatant')
  support=g.product('c1_prepared','ActualwashedC1beads resuspended50ul2xbindingbuffer',K.SELECTION,chemical_state={'support':'SourceC1streptavidin','binding':'Biotin-affinity, not covalentbiotinbondcleavage'})
  g.react('c1_resuspend','Actual50ul2xbindingbuffer10Tris7.5/1EDTA/2MNaCl',S.GENERIC,((washed,R.TEMPLATE),b.inp('c1_binding_buffer','Actual50ul2xbindingbuffer')),(support,),changes_molecule=False)
- bound=g.product('biotin_bound','ActualC1boundbiotinDNApreparation;supportremainscopresent',K.MOLECULAR);unbound=g.product('biotin_nonselected','ActualunboundC1capturesupernatant',K.WASTE)
+ bound=g.product('biotin_bound','ActualC1boundbiotinDNApreparation;supportremainscopresent',
+                 K.MOLECULAR,state=finishing_scene('captured'));unbound=g.product('biotin_nonselected','ActualunboundC1capturesupernatant',K.WASTE)
  g.react('biotin_capture','AddpreparedbeadstoactualDNAstock;RT15minrotation',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(support,R.SELECTION)),(bound,unbound));g.discard(unbound,'Actualnonselectedcapturesupernatant, notperfectbiotinpurity');b.x=bound
  b.clean('capture_wash_first','First 200 µL TWB wash at 55 °C for 2 minutes, then retain magnetic beads')
  b.clean('capture_wash','Repeat the TWB wash and recover retained beads for end repair')

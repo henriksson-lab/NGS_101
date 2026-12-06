@@ -261,8 +261,8 @@ def protocol_graph():
             geometry=PCRGeometry.unavailable(tagged.state, reason='Actual tagged cDNA input; native gap/PCR geometry unassigned.'))
     bioanalyzer = g.input('rna_bioanalyzer', 'Agilent Bioanalyzer 2100', MaterialKind.CONDITION)
     rna_qc = g.product('rna_qc', 'RNA library material used for quality assessment',
-                       MaterialKind.QC, state=RNA)
-    rna_library = g.product('rna_library', RNA.name, MaterialKind.LIBRARY, state=RNA)
+                       MaterialKind.QC, state=rna_pcr_product.state)
+    rna_library = g.product('rna_library', RNA.name, MaterialKind.LIBRARY, state=rna_pcr_product.state)
     g.react('rna_library_qc', 'Assess the RNA library with the Bioanalyzer',
             StepKind.SAMPLING,
             ((rna_pcr_product, InputRole.TEMPLATE), (bioanalyzer, InputRole.CONDITION)),
@@ -383,8 +383,11 @@ def protocol_graph():
     g.annotate(DetailView(round1.id, "INFERRED — QP1 and QP2 contacts on the cited RRBS reference",
                           reference.statement, state=reference.rows()))
     page = g.input('page', 'PAGE selection of180–500bp', MaterialKind.SELECTION)
-    selected = g.product('selected_page_interval', 'Selected DNA-bearing PAGE interval',
-                         MaterialKind.MOLECULAR, state=DNA)
+    selected = g.product(
+        'selected_page_interval', 'Selected DNA-bearing PAGE interval',
+        MaterialKind.MOLECULAR,
+        state=duplex(round2.state.strands['top'].segs, "Representative recovered methylome duplex"),
+    )
     rejected = g.product('page_rejected', 'DNA outside selected PAGE fraction', MaterialKind.WASTE)
     g.react('page_select', 'Select the 180–500 bp PAGE interval', StepKind.SELECTION,
             ((round2, InputRole.TEMPLATE), (page, InputRole.SELECTION)), (selected, rejected),
@@ -392,7 +395,7 @@ def protocol_graph():
     g.mark_terminal(Terminal(rejected.id, Disposition.DISCARD, reason='Outside the recovered PAGE interval.'))
     recovery = g.input('page_recovery', 'Post-PAGE DNA purification; formulation unspecified',
                        MaterialKind.SELECTION)
-    dna_library = g.product('dna_library', DNA.name, MaterialKind.LIBRARY, state=DNA)
+    dna_library = g.product('dna_library', DNA.name, MaterialKind.LIBRARY, state=selected.state)
     residue = g.product('page_recovery_residue', 'Material excluded during post-PAGE purification',
                         MaterialKind.WASTE)
     g.react('purify_page_fraction', 'Purify DNA from the selected PAGE interval', StepKind.CLEANUP,

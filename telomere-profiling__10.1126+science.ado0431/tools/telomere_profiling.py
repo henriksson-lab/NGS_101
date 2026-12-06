@@ -329,6 +329,16 @@ def protocol_graph() -> ProtocolGraph:
     library_state.strand(
         "retained tagged DNA", end_prepared.state.strands["telomere"].segs[:-1],
         label="Representative retained telomere and NB50 sequence interval")
+    library_state.anneal(
+        "retained NB50 splint region", end_prepared.state.strands["retained splint"].segs,
+        to="retained tagged DNA", pair=("telomere-complement arm", "G-rich overhang"),
+        label="Representative internal splint and tag duplex",
+    )
+    library_state.anneal(
+        "native C-rich region", end_prepared.state.strands["C-rich"].segs,
+        to="retained tagged DNA", pair=("duplex telomere'", "duplex telomere"),
+        label="Native complementary telomere DNA",
+    )
     library_state.junction("retained tagged DNA", "G-rich overhang",
                            "5-prime TeloTag ligating flank", "Retained TeloTag junction")
     library_state.note("retained tagged DNA", "Motor adapter attachment is reported; "
@@ -363,9 +373,9 @@ def protocol_graph() -> ProtocolGraph:
     g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,
                              "The source does not assign residual recovery or later use."))
     initial = g.product("initial_library_load", "First of three diluted library portions",
-                        MaterialKind.MOLECULAR, state=library.state)
+                        MaterialKind.MOLECULAR, state=eluate.state)
     remaining = g.product("remaining_library_loads", "Two further portions for reload after washing",
-                          MaterialKind.MOLECULAR, state=library.state)
+                          MaterialKind.MOLECULAR, state=eluate.state)
     g.react("allocate_loads", "Allocate the initial library load and the two reload portions",
             StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),), (initial, remaining),
             changes_molecule=False, source=PUBLISHED)

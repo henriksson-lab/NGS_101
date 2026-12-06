@@ -137,8 +137,32 @@ def protocol_graph():
  add_duplex(final,"expected library",list(FINAL_LIBRARY),"Expected amplified duplex class; native PCR ends unassigned")
  final.strand("retained second RT class",copied.state.strands["second cDNA"].segs,
               label="Independent original second-RT molecules could remain in the PCR reaction")
- library=out("library","HDST native amplified library",final,MaterialKind.LIBRARY)
- g.react("pcr","Amplify actual secondRTssDNA; native boundaries unassigned",StepKind.PCR,((copied,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),geometry=PCRGeometry.unavailable(copied.state,reason="Actual recovered ssDNA supplied; native ordered primers and first-cycle geometry remain deferred, not a finished-duplex input."))
+ amplified=out("pcr_preparation","Amplified HDST library and PCR companion material",final)
+ g.react("pcr","Amplify actual secondRTssDNA; native boundaries unassigned",StepKind.PCR,((copied,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(copied.state,reason="Actual recovered ssDNA supplied; native ordered primers and first-cycle geometry remain deferred, not a finished-duplex input."))
+ recovery_source = "Vickovic et al., HDST library preparation; cited Jemt et al. 2016, PCR indexing and PEG purification, PMC5111054 line 53."
+ beads=g.input("final_recovery_beads","Jemt post-indexing PEG/carboxylic bead purification",
+               MaterialKind.SELECTION,source=recovery_source)
+ selected=Scene()
+ add_duplex(selected,"recovered library",final.strands["expected library"].segs,
+            "Expected amplified duplex class retained for sequencing")
+ recovered=g.product("recovered_library","Recovered HDST library for sequencing",
+                     MaterialKind.MOLECULAR,state=selected)
+ excluded=g.product("final_recovery_excluded","Other fractions of the indexed reaction",
+                    MaterialKind.WASTE)
+ g.react("final_recovery","Recover the indexed library from PCR companions",StepKind.CLEANUP,
+         ((amplified,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(recovered,excluded),
+         changes_molecule=False,source=recovery_source)
+ g.discard(excluded,"Source PEG/bead purification separates fractions; precise recovery remains open.")
+ g.declare_reviewed_scope(("final_recovery",beads.id),recovery_source)
+ run_source = "Vickovic et al., HDST RNA-Seq library preparation and sequencing, PMC6765407 line 141."
+ instrument=g.input("nextseq", "Illumina NextSeq 500 v2 acquisition",MaterialKind.CONDITION,
+                    source=run_source)
+ library=g.product("library","Recovered HDST library at sequencing",MaterialKind.LIBRARY,
+                   state=recovered.state)
+ g.react("load_library","Load the recovered library for the selected MOB run",StepKind.GENERIC,
+         ((recovered,InputRole.TEMPLATE),(instrument,InputRole.CONDITION)),(library,),
+         changes_molecule=False,source=run_source)
+ g.declare_reviewed_scope(("load_library",instrument.id),run_source)
  g.sequence(library,SequencingPlan(acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":125,"Read 2":175},limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope(("bead","donor2","helper2","ligase","ligate_round2","donor3","helper3","ligate_round3","decoders","decode","rna","capture","native_rt_primer","ssiii","rt","proteinase","digest_tissue","user","release","second_mix","second_strand","second_cleanup_selection","second_cleanup","end_repair_mix","end_repair","repair_cleanup_selection","repair_cleanup","t7","ivt","ivt_cleanup_selection","ivt_cleanup","rna_adapter","rna_ligase","rna_ligate","rna_ligation_cleanup_selection","rna_ligation_cleanup","second_rt_primer","second_rt","second_rt_copy","second_rt_cleanup_selection","second_rt_cleanup","forward","reverse","pcr_mix","pcr","library"),SOURCE)
  return g.require_publishable()

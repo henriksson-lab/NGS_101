@@ -86,4 +86,10 @@ Source scope: Buenrostro2013 published PMC3959825 Methods PCR line77 and Primary
 
 Deferred: Exact loaded transposome oligo chemistry and9nt stagger/gap-fill mechanism remain molecular-coverage work; Explicit qPCR aliquot branch and source34×8×34 MiSeq run variant remain separate modelling work. This bounded check does not establish complete molecular validation or an accepted source-absence claim.
 
+The original PCR mix supplies the two primers and polymerase during the
+opening fill, the first five cycles and the remaining production reaction.
+The analytical aliquot receives its separately added qPCR cocktail.
+The purified production amplicon is retained for the representative
+HiSeq configuration after the library-quantitation split.
+
 Carry the indexed five-cycle product into distinct analytical and production allocations. The production branch consumes the fluorescence-derived decision and its own remaining reaction. Sample-specific index and physical product distribution remain unresolved.

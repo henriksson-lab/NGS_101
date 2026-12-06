@@ -86,10 +86,10 @@ def da_tailed_scene() -> Scene:
     return scene
 
 
-def nextflex_ligation_geometry():
+def nextflex_ligation_geometry(substrate=None):
     return reported_adapter_end(
         "NEXTflex methylated adapter", kind="cohesive", polarity="3-prime",
-        terminal_sequence="T", substrate_scenes=(da_tailed_scene(),), inferred=True,
+        terminal_sequence="T", substrate_scenes=(da_tailed_scene() if substrate is None else substrate,), inferred=True,
         statement="INFERRED — the source ligates methylated Y adapters to 3′ dA inserts. "
                   "Historical Bioo Step D1 covers both 511911 and 511912, and the 511911 "
                   "Appendix A duplexes have a 3′ dT when their printed strands are aligned. "
@@ -202,7 +202,7 @@ def protocol_graph() -> ProtocolGraph:
         (Input(tailed_clean.id, InputRole.TEMPLATE),
          Input(adapters.id, InputRole.STRUCTURAL),
          Input(ligase.id, InputRole.CATALYST)),
-        (ligated.id,), geometry=nextflex_ligation_geometry(), source=source), (ligated,))
+        (ligated.id,), geometry=nextflex_ligation_geometry(tailed_clean.state), source=source), (ligated,))
 
     water = add_input("ligation_diluent", "Nuclease-free water for ligation dilution",
                       MaterialKind.CONDITION)

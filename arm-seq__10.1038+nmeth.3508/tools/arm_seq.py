@@ -264,9 +264,15 @@ def protocol_graph():
         g.declare_reviewed_scope(tuple(prefix + key for key in
             ('qa_chip', 'qa_marker', 'qa_ladder', 'qa_load_chip', 'qa_instrument', 'qa')),
             assay_source)
-        load=g.product(prefix+'loading','Actual selected MiSeq library loading contribution; amount unassigned',MaterialKind.LIBRARY)
-        stored=g.product(prefix+'library_stock','Untransferred prepared library stock; amount/fate unassigned',MaterialKind.LIBRARY)
-        g.react(prefix+'load_allocate','Actual source sequencing allocation',StepKind.SPLIT,((library,InputRole.TEMPLATE),),(load,stored));g.mark_terminal(Terminal(stored.id,Disposition.UNRESOLVED,'Prepared library remainder, not discarded'))
+        load = g.product(prefix + 'loading', 'Selected MiSeq library loading contribution',
+                         MaterialKind.LIBRARY, state=library.state, inferred=library.inferred)
+        stored = g.product(prefix + 'library_stock', 'Untransferred prepared library stock',
+                           MaterialKind.LIBRARY, state=library.state, inferred=library.inferred)
+        g.react(prefix + 'load_allocate', 'Allocate the recovered library for sequencing',
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (load, stored),
+                changes_molecule=False)
+        g.mark_terminal(Terminal(stored.id, Disposition.UNRESOLVED,
+                                 'Prepared library remainder, amount and fate unassigned.'))
         g.sequence(load, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'),
             read_uses={

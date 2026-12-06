@@ -44,7 +44,7 @@ SOURCE_OLIGO_EXCEPTIONS = {
 }
 
 
-def released_arna(coding: Construct, *, fragmented=False) -> Scene:
+def released_arna(coding: Construct) -> Scene:
     coding_parts = list(coding)
     promoter_index = next(i for i, part in enumerate(coding_parts) if part.name == "T7 promoter")
     initial = coding_parts[promoter_index].top[-len(C.T7_TRANSCRIBED_G):]
@@ -56,8 +56,8 @@ def released_arna(coding: Construct, *, fragmented=False) -> Scene:
         for part in coding_parts[promoter_index + 1:]
     )]
     view = Scene()
-    label = "Representative tag-retaining aRNA fragment" if fragmented else "Released aRNA in the transcribed register"
-    view.strand("aRNA", parts, at=coding.span("T7 promoter")[1] - len(initial), label=label)
+    view.strand("aRNA", parts, at=coding.span("T7 promoter")[1] - len(initial),
+                label="Released aRNA in the transcribed register")
     return view
 
 
@@ -351,7 +351,10 @@ def protocol_graph() -> ProtocolGraph:
                         MaterialKind.CONDITION)
     stop = graph.input("fragmentation_stop", "0.5 M EDTA stop buffer",
                        MaterialKind.CONDITION)
-    fragmented_view = released_arna(clean_duplex.chemical_state, fragmented=True)
+    released = treated.state.strands["aRNA"]
+    fragmented_view = Scene()
+    fragmented_view.strand("aRNA", released.segs,
+                           label="Representative tag-retaining aRNA fragment")
     fragmented_view.strand("other RNA fragments", [Segment("Other cellular and ERCC-derived RNA fragments",
                                                            "[other aRNA fragments]", placeholder=True)])
     fragmented_view.strand("carryover", [Segment("Possible DNA, primer products and bead carryover",
@@ -452,7 +455,8 @@ def protocol_graph() -> ProtocolGraph:
         graph, pcr_template, forward, reverse, polymerase)
     note(*staged_ids)
     amplified = graph.product("amplified_library", "amplified CEL-Seq2 library",
-                              MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+                              MaterialKind.MOLECULAR, state=duplex.state,
+                              chemical_state=duplex.chemical_state, inferred=duplex.inferred)
     graph.react("library_pcr", "Amplify and index the sequencing library",
                 StepKind.PCR,
                 ((duplex, InputRole.TEMPLATE),
@@ -466,7 +470,8 @@ def protocol_graph() -> ProtocolGraph:
     beads1 = graph.input("pcr_ampure_1", "AMPure XP beads, 1 volume (first cleanup)",
                          MaterialKind.SELECTION)
     once = graph.product("library_once_cleaned", "library after the first bead cleanup",
-                         MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+                         MaterialKind.MOLECULAR, state=amplified.state,
+                         chemical_state=amplified.chemical_state, inferred=amplified.inferred)
     sup1 = graph.product("pcr_cleanup_1_supernatant",
                          "first-cleanup bead supernatant and ethanol washes",
                          MaterialKind.WASTE)
@@ -479,7 +484,7 @@ def protocol_graph() -> ProtocolGraph:
                          MaterialKind.SELECTION)
     library = graph.product(
         "library", f"{protocol} sequencing library", MaterialKind.LIBRARY,
-        state=FINAL_LIBRARY)
+        state=once.state, chemical_state=once.chemical_state, inferred=once.inferred)
     sup2 = graph.product("pcr_cleanup_2_supernatant",
                          "second-cleanup bead supernatant and ethanol washes",
                          MaterialKind.WASTE)
@@ -495,7 +500,8 @@ def protocol_graph() -> ProtocolGraph:
     bioanalyzer = graph.product("bioanalyzer_sample", "Bioanalyzer fragment-size sample",
                                 MaterialKind.QC)
     retained = graph.product("sequencing_stock", "Library stock remaining after QC sampling",
-                              MaterialKind.LIBRARY, state=library.state)
+                              MaterialKind.LIBRARY, state=library.state,
+                              chemical_state=library.chemical_state, inferred=library.inferred)
     graph.react("allocate_library_qc", "Sample the final library for Qubit and Bioanalyzer",
                 StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (qubit, bioanalyzer, retained),
                 changes_molecule=False)
@@ -506,13 +512,15 @@ def protocol_graph() -> ProtocolGraph:
     instrument = graph.input("hiseq_2500_rapid", "Illumina HiSeq 2500 in paired-end rapid mode",
                              MaterialKind.CONDITION, source=acquisition_source)
     loaded = graph.product("hiseq_input", "QC-retained CEL-Seq2 stock for the rapid-mode run",
-                           MaterialKind.LIBRARY, state=retained.state)
+                           MaterialKind.LIBRARY, state=retained.state,
+                           chemical_state=retained.chemical_state, inferred=retained.inferred)
     graph.react("present_hiseq_stock", "Present the retained indexed library for acquisition",
                 StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope(("hiseq_2500_rapid", "present_hiseq_stock", "hiseq_input"),
                                   acquisition_source)
     graph.sequence(loaded, SequencingPlan(
+        library=loaded.chemical_state,
         acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),
         read_lengths={"Read 1": READ1_CYCLES, "Index 1 (i7)": INDEX1_CYCLES, "Read 2": READ2_CYCLES},
         read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex", "Read 2": "include"},

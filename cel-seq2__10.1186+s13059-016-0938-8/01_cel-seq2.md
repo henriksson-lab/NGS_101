@@ -95,3 +95,12 @@ through the pool into the bead cleanup and IVT. The other contributing
 wells retain their independent lineage and their barcode identities
 remain unassigned in this view.
 [Additional file 4, second-strand synthesis and cDNA cleanup](https://doi.org/10.1186/s13059-016-0938-8)
+
+
+The CEL-Seq2 author protocol specifies two AMPure recoveries of the
+amplified library before final QC and sequencing. The schematic
+carries the same representative library duplex through both cleanups
+and into the QC-retained stock. Before library synthesis, the
+tag-retaining fragmentation view uses the RNA already present in the
+post-IVT ExoSAP-treated reaction.
+[Published protocol, Additional file 4](https://doi.org/10.1186/s13059-016-0938-8)

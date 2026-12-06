@@ -145,31 +145,45 @@ def protocol_graph() -> ProtocolGraph:
                              state=Construct([seg("Ad1_noMX", ATAC_AD1_NOMX)])))
     graph.add_input(Material("ad2_indexed", "Ad2.1_TAAGGCGA", MaterialKind.OLIGO,
                              source=source, state=ad2_1_primer()))
-    primers_and_mix = (("ad1_nomx", InputRole.STRUCTURAL), ("ad2_indexed", InputRole.STRUCTURAL),
-                       ("extension_polymerase", InputRole.CATALYST))
-    extended = Material("extended_fragment", "Representative gap-filled tagmented fragment",
-                        MaterialKind.MOLECULAR, state=_tagmented_template(), source=source)
-    graph.add_step(Step(
-        "extend", "Fill tagged ends during the opening 72 °C PCR hold", StepKind.EXTENSION,
-        (Input(purified.id, InputRole.TEMPLATE), *(Input(material, role) for material, role in primers_and_mix)),
-        (extended.id,), source=source), (extended,))
+    components = tuple(graph.materials[key] for key in
+                       ("ad1_nomx", "ad2_indexed", "extension_polymerase"))
+    component_roles = (InputRole.STRUCTURAL, InputRole.STRUCTURAL, InputRole.CATALYST)
+
+    def carried_components(stage, location, current):
+        return tuple(
+            graph.product(stage + "_" + original.id, original.label + " " + location,
+                          original.kind, state=prior.state, source=source)
+            for original, prior in zip(components, current)
+        )
+
+    extended = graph.product("extended_fragment", "Representative gap-filled tagmented fragment",
+                             MaterialKind.MOLECULAR, state=_tagmented_template(), source=source)
+    after_hold = carried_components("after_opening_hold", "after the opening hold", components)
+    graph.react("extend", "Fill tagged ends during the opening 72 °C PCR hold",
+                StepKind.EXTENSION,
+                ((purified, InputRole.TEMPLATE), *zip(components, component_roles)),
+                (extended, *after_hold), source=source)
 
     geometry = PCRGeometry.exact(
         extended.state, PCRPrimer("Ad1_noMX", ATAC_AD1_NOMX),
         PCRPrimer("Ad2.1_TAAGGCGA", ATAC_AD2_1),
-        statement="Supplementary Table 1 prints both amplification primers; their 3-prime mosaic-end regions face inward across the accessible-DNA insert.")
+        statement="Supplementary Table 1 prints both amplification primers; their 3-prime mosaic-end regions face inward across the accessible-DNA insert.",
+        amplicon_id="preamp")
     preamp = graph.product("preamp", "Five-cycle indexed ATAC-seq product",
                            MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+    after_five = carried_components("after_five_cycles", "after five cycles", after_hold)
     graph.react("indexed_pcr", "Index and amplify for five cycles", StepKind.PCR,
-                ((extended.id, InputRole.TEMPLATE), *primers_and_mix),
-                (preamp,), geometry=geometry, source=source,
+                ((extended, InputRole.TEMPLATE), *zip(after_hold, component_roles)),
+                (preamp, *after_five), geometry=geometry, source=source,
                 relations=(MolecularRelation.PCR_PRODUCT,))
     aliquot = graph.product("qpcr_template", "Withdrawn analytical aliquot",
                             MaterialKind.MOLECULAR, state=preamp.state)
     remainder = graph.product("production_remainder", "Remaining 45 µl production reaction",
                               MaterialKind.MOLECULAR, state=preamp.state)
+    production_components = carried_components("in_production_remainder", "in the production remainder", after_five)
     graph.react("split_qpcr", "Withdraw the aliquot for a separate qPCR", StepKind.SPLIT,
-                ((preamp, InputRole.TEMPLATE),), (aliquot, remainder),
+                ((preamp, InputRole.TEMPLATE), *zip(after_five, component_roles)),
+                (aliquot, remainder, *production_components),
                 changes_molecule=False, source=source)
 
     assay_ad1 = graph.input("qpcr_ad1", "Ad1 in the analytical PCR cocktail", MaterialKind.OLIGO,
@@ -198,13 +212,12 @@ def protocol_graph() -> ProtocolGraph:
                               MaterialKind.MOLECULAR, state=preamp.state)
     graph.react("continue_pcr", "Complete the production PCR using the qPCR-derived cycle decision",
                 StepKind.PCR,
-                ((remainder, InputRole.TEMPLATE), ("ad1_nomx", InputRole.STRUCTURAL),
-                 ("ad2_indexed", InputRole.STRUCTURAL), ("extension_polymerase", InputRole.CATALYST),
+                ((remainder, InputRole.TEMPLATE), *zip(production_components, component_roles),
                  (decision, InputRole.CONDITION)), (amplified,), geometry=later_geometry, source=source)
     graph.add_input(Material("pcr_cleanup", "Qiagen PCR cleanup column", MaterialKind.SELECTION,
                              source=source))
     cleaned = Material("cleaned_atac_library", "cleaned indexed ATAC-seq library", MaterialKind.LIBRARY,
-                       state=FINAL_LIBRARY, source=source)
+                       state=amplified.state, source=source)
     pcr_waste = Material("pcr_cleanup_waste", "primers and PCR mix removed by the column",
                          MaterialKind.WASTE, source=source)
     graph.add_step(Step(
@@ -234,10 +247,21 @@ def protocol_graph() -> ProtocolGraph:
     graph.mark_terminal(Terminal(quantified.id, Disposition.QC, "Separate analytical sample."))
     graph.declare_reviewed_scope(("allocate_final_quant", "final_quant_method",
                                   "measure_final_quant"), quant_source)
-    graph.mark_terminal(Terminal(library.id, Disposition.SEQUENCING), SequencingPlan(
-        FINAL_LIBRARY, tuple(SEQ_PRIMERS), tuple(p.role for p in SEQ_PRIMERS),
+    acquisition_source = "Buenrostro et al., Online Methods, Primary data processing (PMC3959825, line 99)"
+    instrument = graph.input("hiseq", "Illumina HiSeq, representative 50 × 8 × 50 configuration",
+                             MaterialKind.CONDITION, source=acquisition_source)
+    loaded = graph.product("hiseq_library", "Retained ATAC-seq library for the HiSeq configuration",
+                           MaterialKind.LIBRARY, state=library.state)
+    graph.react("present_hiseq_library", "Submit the retained indexed library for sequencing",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (loaded,), source=acquisition_source, changes_molecule=False)
+    graph.declare_reviewed_scope((instrument.id, "present_hiseq_library", loaded.id), acquisition_source)
+    graph.sequence(loaded, SequencingPlan(
+        loaded.state, tuple(SEQ_PRIMERS), tuple(p.role for p in SEQ_PRIMERS),
         read_lengths=READ_LENGTHS))
 
+    graph.declare_reviewed_scope(
+        tuple(material.id for material in (*after_hold, *after_five, *production_components)), source)
     graph.declare_reviewed_scope(dict((
             ("native_nuclei", "native_chromatin"),
             ("intact_cells", "intact_cells"),

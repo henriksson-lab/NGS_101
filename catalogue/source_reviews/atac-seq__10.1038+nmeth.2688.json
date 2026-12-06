@@ -256,6 +256,19 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "Graph builds through page wrapper and pairing lint; wrapper self-test runs zero checks"
+    },
+    {
+      "round": "8600",
+      "reviewer": "checkpoint_8600_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Primer stock custody from opening fill into production continuation",
+      "locations": "Published original Online Methods, PCR, Library QC and quantitation, and Primary data processing; original Supplementary Table 1",
+      "findings": "The single assembled PCR mixture provides both primers and polymerase during opening fill, first five cycles and remaining production cycles after the qPCR withdrawal. Only the analytical branch receives the separately named additional PCR cocktail. Retain the amplified product after Qiagen purification and submit that stock in the representative source-reported HiSeq configuration.",
+      "deferred": [
+        "Selected specimen index and complete native Tn5 transfer geometry remain open."
+      ],
+      "verification": "Original source review, scoped graph assertions, page build and pairing lint."
     }
   ],
   "checkpoint_4920_scope": "The article gives custom library PCR oligos and a final qPCR quantification method class. The exact lot, manufacturer guide edition in use and final quantification reagent remain open. The 2016 Nextera manual and manufacturer insert are scoped separately from the study.",

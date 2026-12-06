@@ -177,8 +177,10 @@ def protocol_graph():
                 changes_molecule=False)
     graph.declare_reviewed_scope(("rna_denaturation_heat", "denature_rna"), source)
     base = graph.input("hydrolysis_base", "0.2 N NaOH on ice for 8 min", MaterialKind.CONDITION)
+    run_on_fragment = _state("labelled run-on end", "native RNA fragment",
+                             "3′ run-on region with covalently incorporated biotinylated nucleotides")
     fragments = graph.product("rna_fragments", "hydrolysed RNA pool", MaterialKind.MOLECULAR,
-                              state=_state("RNA fragments", "RNA fragments, including biotin-containing run-on ends"))
+                              state=run_on_fragment)
     graph.react("hydrolyse", "Fragment RNA by base hydrolysis (ChRO branch)", StepKind.FRAGMENTATION,
                 ((denatured, InputRole.TEMPLATE), (base, InputRole.CONDITION)), (fragments,))
     first = _capture_release(graph, "first", fragments)

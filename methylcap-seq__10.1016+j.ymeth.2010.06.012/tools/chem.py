@@ -45,13 +45,16 @@ def legacy_sealed_end(substrate, adapter):
     phosphorylated, fork = adapter.strands['phosphorylated strand'].segs
     opposite_fork, opposite_stem, overhang = adapter.strands['dT strand'].segs
     *insert, terminal_a = substrate.strands['top'].segs
-    opposite_insert = substrate.strands['bottom'].segs[:-1]
+    opposite_insert = substrate.strands['bottom'].segs
     view = Scene()
     view.strand('insert-to-adapter', (*insert, terminal_a, phosphorylated, fork),
-                label='INFERRED — one sealed legacy-adapter junction')
+                label='INFERRED — one sealed legacy-adapter junction',
+                mod5=substrate.strands['top'].mod5)
     view.anneal('adapter-to-insert', (opposite_fork, opposite_stem, overhang, *opposite_insert),
                 to='insert-to-adapter', pair=(opposite_insert[0].name, insert[0].name),
                 unpaired=(opposite_fork.name,), label='Selected opposite strand')
+    view.overhang('adapter-to-insert', opposite_insert[-1].name,
+                  polarity='3-prime', owner='substrate')
     view.junction('insert-to-adapter', terminal_a.name, phosphorylated.name, 'ligation')
     view.junction('adapter-to-insert', overhang.name, opposite_insert[0].name, 'ligation')
     return view

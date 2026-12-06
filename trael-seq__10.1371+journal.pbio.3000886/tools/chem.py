@@ -223,15 +223,15 @@ def protocol_graph():
  test_amp=g.product('test_amp','18-cycle test amplification for Bioanalyzer cycle choice',MaterialKind.MOLECULAR,state=POST_PCR)
  g.react('test_pcr','Test PCR for 18 cycles',StepKind.PCR,((test_input,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(test_amp,),geometry=PCRGeometry.unavailable(test_input.state,reason='Representative USER-opened precursor shown; exact ordered primer, native termini and first-cycle geometry remain unassigned.'))
  test_beads=g.input('test_beads','AMPure XP test cleanup',MaterialKind.SELECTION)
- test_clean=g.product('test_clean','Purified test PCR eluate',MaterialKind.MOLECULAR,state=POST_PCR)
+ test_clean=g.product('test_clean','Purified test PCR eluate',MaterialKind.MOLECULAR,state=test_amp.state)
  test_waste=g.product('test_waste','Non-retained test PCR cleanup fraction',MaterialKind.WASTE)
  g.react('clean_test','Recover test PCR product by AMPure XP cleanup',StepKind.CLEANUP,
          ((test_amp,InputRole.TEMPLATE),(test_beads,InputRole.SELECTION)),(test_clean,test_waste))
  g.discard(test_waste,'Physical test cleanup fraction.')
  test_sample=g.product('test_sample','One microlitre of cleaned test PCR eluate',
-                       MaterialKind.MOLECULAR,state=POST_PCR)
+                       MaterialKind.MOLECULAR,state=test_clean.state)
  test_remainder=g.product('test_remainder','Remaining test PCR eluate',
-                          MaterialKind.MOLECULAR,state=POST_PCR)
+                          MaterialKind.MOLECULAR,state=test_clean.state)
  g.react('sample_test','Withdraw the Bioanalyzer test aliquot',StepKind.SPLIT,
          ((test_clean,InputRole.TEMPLATE),),(test_sample,test_remainder),changes_molecule=False)
  g.mark_terminal(Terminal(test_remainder.id,Disposition.UNRESOLVED,
@@ -260,7 +260,7 @@ def protocol_graph():
  g.annotate(DetailView("indexed_pcr", "INFERRED — Universal primer on the opened adapter 1 arm",
                        candidate.statement, state=candidate.rows()))
  ampure=g.input('ampure','AMPureXP',MaterialKind.SELECTION)
- clean1=g.product('clean1','first40µl-bead cleanup eluate26µl',MaterialKind.LIBRARY,state=POST_PCR);w1=g.product('waste1','firstAMPure non-retained fraction',MaterialKind.WASTE)
+ clean1=g.product('clean1','first40µl-bead cleanup eluate26µl',MaterialKind.LIBRARY,state=amp.state);w1=g.product('waste1','firstAMPure non-retained fraction',MaterialKind.WASTE)
  g.react('cleanup1','First40µlAMPure cleanup; elute26µl',StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(ampure,InputRole.SELECTION)),(clean1,w1));g.discard(w1,'Physical first cleanup fraction.')
  selected = g.product('cleanup2_input', '25 µL of first AMPure eluate', MaterialKind.MOLECULAR,
                       state=clean1.state)
@@ -279,8 +279,10 @@ def protocol_graph():
  premix = g.input('quantity_primer_mix', 'KAPA Library Quantification Primer Premix targeting P5 and P7',
                   MaterialKind.MOLECULAR, source=kapa_source)
  g.declare_reviewed_scope((premix.id,), kapa_source)
- sizing = g.product('sizing_aliquot', 'Analytical material for Bioanalyzer sizing', MaterialKind.QC)
- quantity = g.product('quantity_aliquot', 'Analytical material for KAPA qPCR quantification', MaterialKind.QC)
+ sizing = g.product('sizing_aliquot', 'Analytical material for Bioanalyzer sizing',
+                    MaterialKind.QC, state=eluate.state)
+ quantity = g.product('quantity_aliquot', 'Analytical material for KAPA qPCR quantification',
+                      MaterialKind.QC, state=eluate.state)
  library = g.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=eluate.state)
  g.react('allocate_final_qc', 'Reserve analytical material for final library QC', StepKind.SPLIT,
          ((eluate, InputRole.TEMPLATE),), (sizing, quantity, library), changes_molecule=False)

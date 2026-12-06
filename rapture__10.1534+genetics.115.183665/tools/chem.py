@@ -19,7 +19,7 @@ def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation
  g.react(key,label,kind,((x,R.TEMPLATE),(st,role)),(y,),**kw);return y
 
 def cleanup(g,key,x,label):
- st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
+ st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
 
 def split(g,key,x,labels):
  ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
@@ -27,8 +27,8 @@ def split(g,key,x,labels):
 def assay(g,key,x,label):
  y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
 
-def pcr(g,key,x,label,primers):
- ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR);geom=PCRGeometry.unavailable(unknown('Whole operational PCR geometry not assembled'),reason='Source primer identities do not by themselves establish all inward sites/products.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
+def pcr(g,key,x,label,primers,*,state=None):
+ ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR,state=state);geom=PCRGeometry.unavailable(unknown('Whole operational PCR geometry not assembled'),reason='Source primer identities do not by themselves establish all inward sites/products.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
 
 def oligo_scene(name,seq,mod5='',mod3=''):
  s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
@@ -170,7 +170,18 @@ def protocol_graph():
  pre,capture=split(g,'pre_post_capture',pool,('Independent source pre-capture comparison aliquot','Source library aliquot entering MYbaits capture'));g.mark_terminal(Terminal(pre.id,Disposition.UNRESOLVED,'Actual separate pre-capture sequencing arm; not returned to captured library.'))
  x=op(g,'mybaits_hybridization',capture,'Source MYcroarray500RAD-locus bait pool, supplied MYbaits protocol; selected recommended bait concentration case,one-fifth comparator separate',S.HYBRIDIZATION,'Source biotinylated oligonucleotide bait collection; actual500 FileS2 sequences unreviewed')
  x=cleanup(g,'mybaits_capture',x,'Source MYbaits target capture and physical wash/recovery; exact historical kit workup unassembled')
- x=pcr(g,'postcapture_pcr',x,'Source final capture-library amplification with universal source primers; program/kit stock unassigned in inspected main',(('Source universal forward PS primer',ps_oligo('postcapF',POSTCAP_F_WRITTEN)),('Source universal reverse PS primer',ps_oligo('postcapR',POSTCAP_R_WRITTEN))))
+ copied_parts = (
+     role('Unassigned sequencing arm'),
+     Segment('Copied well barcode window', 'N' * 8, placeholder=True,
+             feature=feature('rapture_well', 'sample_index', 'whitelist',
+                             whitelist='Ali et al. File S3', note='Eight-base well barcode')),
+     role('Partial restriction site and linked RAD interval; orientation unassigned'),
+     role('Plate index region; occupied strand and width unassigned',
+          molecular_feature=feature('rapture_plate', 'sample_index', 'unknown')),
+ )
+ copied = Scene.duplex(copied_parts, label='Representative captured RAD copy with both identities',
+                       unpaired=tuple(part.name + "'" for part in copied_parts if part.is_role_token()))
+ x=pcr(g,'postcapture_pcr',x,'Source final capture-library amplification with universal source primers; program/kit stock unassigned in inspected main',(('Source universal forward PS primer',ps_oligo('postcapF',POSTCAP_F_WRITTEN)),('Source universal reverse PS primer',ps_oligo('postcapR',POSTCAP_R_WRITTEN))), state=copied)
  return finish(g,x,'Source HiSeq2500PE100. Source8bp hamming well sample barcode plus separate plate index; exact full adapter/primer binding/indexcycle geometry unassembled. NewRAD wellbarcode/partialsite may occur on either read; do not impose traditionalRAD R1-only demultiplex. Random shear endpoints are not syntheticUMIs; read duplicate removal computational. Historical NEB andMYbaits source recipes deferred, not borrowed from current vendor kits.')
 
 PAGE_FILE = "rapture.html"

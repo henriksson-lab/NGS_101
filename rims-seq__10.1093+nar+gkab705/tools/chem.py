@@ -70,10 +70,15 @@ def assay(g, key, template, label):
     return kept
 
 def pcr(g,key,x,label,primers):
- ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme','Ultra II Q5 Master Mix in the E7645 version 6.1 PCR reference; exact study lot unassigned',K.CATALYST, inferred=True, source='NEB E7645 version 6.1_5/20, PCR Enrichment of Adaptor-ligated DNA');y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR,
-  state=Scene.duplex([Segment('Amplified insert and adapter geometry unresolved', '[Amplified insert and adapter geometry unresolved]', placeholder=True)],
-                    label='Paired amplified library DNA',
-    unpaired=("Amplified insert and adapter geometry unresolved'",)));geom=PCRGeometry.unavailable(
+ ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme','Ultra II Q5 Master Mix in the E7645 version 6.1 PCR reference; exact study lot unassigned',K.CATALYST, inferred=True, source='NEB E7645 version 6.1_5/20, PCR Enrichment of Adaptor-ligated DNA')
+ retained_regions = tuple(x.state.strands['adapter-bearing original DNA'].segs)
+ copies = Scene.duplex(retained_regions,
+                      label='Representative library copy of the previously adapter-bearing region',
+                      unpaired=tuple(part.name + "'" for part in retained_regions if part.is_role_token()))
+ copies.note('top', 'Physical primer additions remain open. No particular base-conversion or '
+             'amplification outcome is assigned to this window.')
+ y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR,state=copies)
+ geom=PCRGeometry.unavailable(
      x.state, reason='The selected PCR input retains the opened adapter arms on treated genomic DNA. '
      'Exact historical primer pairing and the sample-specific index remain unresolved.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
 

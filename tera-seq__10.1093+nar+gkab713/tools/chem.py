@@ -213,8 +213,7 @@ def splinted_rta_scene(*, sealed=False, copied=False, both=False):
     native=native_three_parts(both=both)
     top=rta_top_parts()
     bottom=rta_bottom_parts()
-    displayed_top = top[:1] if copied else top
-    sc.strand('native strand',[*native,*displayed_top] if sealed else native,
+    sc.strand('native strand',[*native,*top] if sealed else native,
               label=('local native RNA–RTA hybrid window' if copied else
                      'one sealed native RNA–RTA molecule' if sealed else 'native RNA with mixed 3′ adapter'),
               mod3='' if sealed else 'OH', mod5='photocleavable biotin' if both else '')
@@ -384,7 +383,7 @@ def protocol_graph_for(mode='both'):
     x=op(g,'rta_ligation',x,'Ligate RTA with source T4 DNA ligase',S.LIGATION,
          reagent='T4DNAligase/Quickligationbuffer',structural=(rta,),
          product='RTA-associated RNA classes plus other RNA, adapters and reagents',
-         geometry=geometry,state=splinted_rta_scene(sealed=True, both=mode=='both') if custom_rta else None)
+         geometry=geometry,state=splinted_rta_scene(sealed=True, both=mode=='both') if custom_rta else x.state)
     # RTA supplies the RT primer in the same ligation preparation.
     rt_template = g.product('rt_template', 'RTA-associated RNA in the prepared mixture',
                             K.MOLECULAR, state=x.state)
@@ -398,7 +397,8 @@ def protocol_graph_for(mode='both'):
                           source=RTA_SOURCE if custom_rta else None)
     g.react('rt_components', 'Use the RNA template and RTA primer from the same preparation',
             S.GENERIC, ((x,R.TEMPLATE),), (rt_template,rt_primer), changes_molecule=False)
-    hybrid = splinted_rta_scene(sealed=True, copied=True, both=mode=='both') if custom_rta else None
+    hybrid = (splinted_rta_scene(sealed=True, copied=True, both=mode=='both')
+              if custom_rta else deepcopy(rt_template.state))
     x = op(g, 'rt', rt_template, 'Extend the RTA primer on the native RNA',
            S.REVERSE_TRANSCRIPTION, reagent='Source SuperScript III',
            structural=(rt_primer,), state=hybrid,

@@ -252,9 +252,9 @@ def protocol_graph():
                 changes_molecule=False)
     beads=graph.input("streptavidin","streptavidin beads",MaterialKind.SELECTION)
     bead_cdna=graph.product("bead_cdna","streptavidin-bound biotinylated cDNA",
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR, state=amplified.state)
     atac_fraction=graph.product("atac_fraction","unbound tagmented genomic DNA",
-                                MaterialKind.MOLECULAR)
+                                MaterialKind.MOLECULAR, state=tagged_dna.state)
     graph.react("separate","Separate RNA and ATAC products with streptavidin",
                 StepKind.AFFINITY_CAPTURE,
                 ((mixed,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),

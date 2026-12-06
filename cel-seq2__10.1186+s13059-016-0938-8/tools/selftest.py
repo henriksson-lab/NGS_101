@@ -37,4 +37,9 @@ check("RP1 primes the physical randomhexRT strand",
 check("RPI1 follows RP1 by pairing to its first copy",
       (second.template.name, second.anneal_nt),
       ("first RP1-derived copy", 21))
+staged_duplex = graph.materials["rp1_complete_product"].state
+check("The same staged library duplex survives cleanup, QC and loading",
+      [graph.materials[key].state is staged_duplex for key in
+       ("amplified_library", "library_once_cleaned", "library", "sequencing_stock", "hiseq_input")],
+      [True] * 5)
 check.report()

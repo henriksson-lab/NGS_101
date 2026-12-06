@@ -4959,3 +4959,12 @@ recovery. Draw known end polarity and paired unknown intervals even
 where the bases are unavailable. Keep study-specific oligo occupancy
 open unless the original supports it, and verify that the known
 geometry survives the handoff into the next reaction.
+
+### Checkpoint 8600 keep recovered end states at the next reaction
+
+Continue the duplex pass on a fresh set. Prioritize a verified physical
+end or oligo segment that disappears at cleanup, recovery, or loading,
+especially where the next step rebuilds its input independently.
+Reuse the retained molecular state at that handoff and distinguish
+selection from new bond formation. Recheck the disabled d-seq and
+G4access visible-reaction failures only against applicable originals.

@@ -402,6 +402,19 @@
         "Partition of residual RNA, primers and DNA across magnetic recoveries remains unassigned."
       ],
       "verification": "Cached and empty-source focused suites, schematic build, pairing and scoped chemistry passed."
+    },
+    {
+      "round": "8600",
+      "reviewer": "checkpoint_8600_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Retention of amplified and released strands through separate cleanups",
+      "locations": "Published Additional file 4, IVT and post-IVT ExoSAP, RNA fragmentation, PCR amplification and bead cleanups; original Methods acquisition",
+      "findings": "The tag-retaining aRNA fragment uses the RNA already present in the ExoSAP reaction. The staged PCR duplex is retained through both AMPure cleanups and final QC allocation to HiSeq, with the three representative identifier features still on the same construct.",
+      "deferred": [
+        "The loaded sequencing-primer footprints and actual selected index family member remain open."
+      ],
+      "verification": "Original source review, scoped graph assertions, page build and pairing lint."
     }
   ],
   "checkpoint_3480": {
