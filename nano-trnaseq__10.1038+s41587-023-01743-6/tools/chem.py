@@ -199,19 +199,6 @@ def protocol_graph():
         g.discard(waste, 'Source physical workup; no perfect specificity or yield claimed')
         x = kept
 
-    def aliquot(key, label, qc=False):
-        nonlocal x
-        used = g.product(key + '_used', label, K.QC if qc else K.MOLECULAR, state=x.state)
-        rest = g.product(key + '_rest', 'Other actual stock fraction; amount/fate unassigned',
-                         K.MOLECULAR, state=x.state)
-        g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (used, rest))
-        if qc:
-            g.mark_terminal(Terminal(used.id, Disposition.QC, label))
-            x = rest
-        else:
-            g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, 'Untransferred stock; amount/fate unassigned'))
-            x = used
-
     def oligo(key):
         return g.input(key, 'Source TableS25 ' + key, K.OLIGO,
                        state=oligo_scene(key), chemical_state=descriptor(key))
@@ -220,7 +207,18 @@ def protocol_graph():
        (inp('deacylation_buffer', 'Actual100mMTris9/37C30min'),),
        kind=S.CHEMICAL_CONVERSION, product='Deacylated native tRNA class plus possible remaining charged/off-products; no selected genome sequence')
     clean('deacylation_cleanup', 'Source ZymoR1016 retain>=17nt;1.3xethanol after RNAprepBuffer')
-    aliquot('deacylation_qc', 'Actual TapeStationRNAHS aliquot, amount unassigned', qc=True)
+    profile_input = g.product('deacylation_qc_used', 'Deacylated tRNA aliquot for TapeStation', K.QC)
+    retained = g.product('deacylation_qc_rest', 'Deacylated tRNA retained for padding', K.MOLECULAR,
+                         state=x.state)
+    g.react('deacylation_qc', 'Reserve a separate RNA HS ScreenTape aliquot', S.SPLIT,
+            ((x, R.TEMPLATE),), (profile_input, retained), changes_molecule=False)
+    profile = g.product('deacylation_qc_assayed', 'Assayed deacylated tRNA aliquot', K.QC)
+    station = inp('deacylation_tapestation', 'Agilent 4200 TapeStation RNA HS ScreenTape')
+    g.react('measure_deacylation_profile', 'Confirm the recovered tRNA size profile',
+            S.GENERIC, ((profile_input, R.TEMPLATE), station), (profile,), changes_molecule=False)
+    g.mark_terminal(Terminal(profile.id, Disposition.QC,
+                             'The assayed material is separate from RNA retained for padding.'))
+    x = retained
     p5, p3 = oligo('rna5'), oligo('rna3')
     pad = g.product('padding_stock', 'Actual preannealed RNA padding stock; unbound species unassigned',
                     K.ADAPTER, state=padding_scene(), chemical_state={'oligos': [descriptor('rna5'), descriptor('rna3')]})
@@ -375,7 +373,8 @@ def selftest():
 PAGE_FILE='nano-trnaseq.html'
 SOURCE_TARGETS=(
  ('PublishedmainMethods202: selectedcommercialtotalyeasttRNA/deacylation/Zymo>=17nt and analyticalTapeStation. No upstreamculture/syntheticRNAfactory imported.',
-  ('trna','deacylation_buffer','deacylate','deacylation_cleanup_conditions','deacylation_cleanup','deacylation_qc')),
+  ('trna','deacylation_buffer','deacylate','deacylation_cleanup_conditions','deacylation_cleanup','deacylation_qc',
+   'deacylation_tapestation','measure_deacylation_profile')),
  ('Publishedmain206/Fig1b and actualTableS25B4/B6: source5RNA/3RNA-DNApadding, anneal/allocation/Rnl2/cleanup/Qubit/200nginput. Whole occupied tRNA products unassembled.',
   ('rna5','rna3','padding_anneal_rnasin','padding_ligation_rnasin','padding_conditions','padding_anneal','padding_allocation','rnl2','rnl2_conditions','padding_ligate','padding_cleanup_conditions','padding_cleanup','padded_qc','padded_qubit_assay','measure_padded_concentration','padded_concentration','padded_input')),
  ('Samepublishedmain206/TableS25B7:B8: actualRTAoligos/stock/allocation,15ulRTAreaction thenONE25ulRTmaster addedwithoutcleanup, subsequentRNAClean. Exact source oligos provide an inferred nick-adjacent poly(A)/T register and RTA B priming path.',
@@ -468,7 +467,7 @@ def molecular_walkthroughs():
 
 def render_page():
     from page import head,caveat,table
-    from chemdraw import panel
+    from chemdraw import panel, workflow_from_protocol_graph
     from protocol_views import assemble_page,WorkflowSection
     g=protocol_graph()
     reagent_workflow, rta_workflow, sample_workflow = molecular_walkthroughs()
@@ -487,6 +486,11 @@ def render_page():
       workflow_panel(rta_workflow, caption='Prepare RTA separately'),
       workflow_panel(sample_workflow,
                      caption='Selected native yeast tRNA preparation: padding, protective RT and nanopore loading'),
+      '<h2>Separate analytical aliquots</h2>',
+      workflow_panel(workflow_from_protocol_graph(
+          g, 'deacylation_qc_assayed', stop_steps={'deacylation_qc'})),
+      workflow_panel(workflow_from_protocol_graph(
+          g, 'padded_qc_completed', stop_steps={'padded_qc'})),
       '<h2>Published complete oligo orders</h2>',table(('Component','Modified source order, 5′ to 3′'),tuple(RAW.items())),
       '<p>r prefixes denote RNA sugars; bare bases denote DNA. /5Phos/ is a source 5′ phosphate. The RNA5 terminal N is a discriminator-binding class, not a barcode. Order notation is retained rather than replaced with a DNA-only sequence.</p>',
       '<h2>Known molecular parts</h2>',table(('Part','Source-supported role and limit'),(('RNA5','24 RNA residues, including the terminal source N discriminator-binding class. It is not a UMI.'),('RNA3:DNA','30 RNA residues followed by three DNA A residues. Source written rA followed by AAAA includes one RNA A plus three DNA A, not four DNA residues.'),('RTA A/B','Known whole DNA oligos and paired stem with divergent arms. A nick-adjacent register places its T tail opposite the final ten source adenosines.'),('RMX','Historical motor-adapter inventory. Figure 1b shows the local attachment to the RTA A arm; the RMX strands and motor assembly remain unresolved.'))),

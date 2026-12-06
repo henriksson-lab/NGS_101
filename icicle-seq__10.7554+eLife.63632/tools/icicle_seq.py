@@ -262,8 +262,18 @@ def protocol_graph():
   g.react(prefix + "_allocate_library_qc", "Allocate QC samples and retain the sequencing stock",
           StepKind.SPLIT, ((library, InputRole.TEMPLATE),),
           (size_sample, concentration_sample, sequencing), changes_molecule=False, source=qc_source)
-  g.mark_terminal(Terminal(size_sample.id, Disposition.QC, "Bioanalyzer High Sensitivity chip; volume unassigned."))
-  g.mark_terminal(Terminal(concentration_sample.id, Disposition.QC, "KAPA library qPCR; volume unassigned."))
+  for kind, sample, instrument, reading in (
+      ("bioanalyzer", size_sample, "Agilent Bioanalyzer High Sensitivity DNA chip", "Size and quality profile"),
+      ("kapa", concentration_sample, "KAPA Library Quantification Kit for Illumina (KK4844) on the CFX96 Touch", "Library concentration estimate"),
+  ):
+   key = prefix + "_" + kind
+   stock = g.input(key + "_assay", instrument, MaterialKind.CONDITION, source=qc_source)
+   result = g.product(key + "_result", reading, MaterialKind.QC)
+   g.react(key + "_measurement", "Measure " + reading.lower(), StepKind.GENERIC,
+           ((sample, InputRole.TEMPLATE), (stock, InputRole.CONDITION)), (result,),
+           source=qc_source, changes_molecule=False)
+   g.mark_terminal(Terminal(result.id, Disposition.QC, "Separate analytical sample; volume unassigned."))
+   g.declare_reviewed_scope((stock.id, key + "_measurement"), qc_source)
   g.declare_reviewed_scope((prefix + "_allocate_library_qc", sequencing.id), qc_source)
   return sequencing
  g.sequence(allocate_library_qc("atac", atac_lib_state),SequencingPlan(library=ATAC,primers=ATAC_P,acquired_roles=tuple(READ_LENGTHS["ATAC library"]),read_lengths=READ_LENGTHS["ATAC library"],

@@ -333,9 +333,33 @@ def protocol_graph():
    g.discard(rejected,"physically excluded gel size fraction")
   else:
    final=recovered
+  qc_source = SM + ' (cDNA and chromatin accessibility library preparation)'
+  concentration = g.product(prefix + '_qubit_aliquot', 'Separate library concentration aliquot',
+                            MaterialKind.QC, state=final.state)
+  sizing = g.product(prefix + '_page_aliquot', 'Separate library visualization aliquot',
+                     MaterialKind.QC, state=final.state)
+  retained = g.product(prefix + '_sequencing_stock', 'Library retained for sequencing',
+                       MaterialKind.LIBRARY, state=final.state)
+  allocation = prefix + '_qc_split'
+  g.react(allocation, 'Reserve analytical aliquots and retain the remaining library', StepKind.SPLIT,
+          ((final, InputRole.TEMPLATE),), (concentration, sizing, retained),
+          source=qc_source, changes_molecule=False)
+  for suffix, sample, instrument in (
+      ('qubit', concentration, 'Qubit concentration measurement'),
+      ('page', sizing, '6% TBE-PAGE visualization'),
+  ):
+   key = prefix + '_' + suffix
+   machine = g.input(key + '_instrument', instrument, MaterialKind.CONDITION, source=qc_source)
+   result = g.product(key + '_result', instrument + ' result', MaterialKind.QC)
+   g.react(key, instrument, StepKind.GENERIC,
+           ((sample, InputRole.TEMPLATE), (machine, InputRole.CONDITION)), (result,),
+           source=qc_source, changes_molecule=False)
+   g.mark_terminal(Terminal(result.id, Disposition.QC, 'Separate analytical aliquot.'))
+   g.declare_reviewed_scope((key, machine.id), qc_source)
+  g.declare_reviewed_scope((allocation, retained.id), qc_source)
   lengths=READ_LENGTHS["RNA library" if prefix=="rna" else "ATAC library"]
   acquired=tuple(lengths) if prefix=="rna" else ("Read 1","Read 2","Index 1 (i7)","Index 2 (i5)")
-  g.sequence(final,SequencingPlan(library=library,primers=tuple(primers),acquired_roles=acquired,read_lengths=lengths))
+  g.sequence(retained,SequencingPlan(library=library,primers=tuple(primers),acquired_roles=acquired,read_lengths=lengths))
  g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)
  return g.require_publishable()
 

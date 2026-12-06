@@ -264,9 +264,16 @@ def protocol_graph():
         qc=prod("final_library_qc","Material for library size and concentration checks",kind=M.QC)
         react("library_recovery","Allocate material for size and concentration checks",
               K.SPLIT,((x,I.TEMPLATE),),(qc,library),changes_molecule=False)
-        g.mark_terminal(Terminal(qc.id,Disposition.QC,
-                                "Step 78 lists MultiNA or TapeStation for sizing and Qubit, PicoGreen, "
-                                "TapeStation or real-time PCR for concentration. Sample volumes are unspecified."))
+        qc_source = AUTHORITY + "; Procedure Step 78"
+        assay_methods = inp("final_library_qc_methods",
+                            "MultiNA or TapeStation sizing; Qubit, PicoGreen, TapeStation or real-time PCR quantification",
+                            M.CONDITION)
+        assessment = prod("final_library_assessment", "Library size and concentration assessment", kind=M.QC)
+        react("assess_final_library", "Check the indexed library size and concentration",
+              K.GENERIC, ((qc,I.TEMPLATE),(assay_methods,I.CONDITION)), (assessment,),
+              changes_molecule=False, source=qc_source)
+        g.mark_terminal(Terminal(assessment.id, Disposition.QC,
+                                "The protocol lists alternative assays. Sample volumes are unspecified."))
         peers = inp("pool_peers", "Other independently indexed cell libraries; lane assignment open",
                     M.LIBRARY)
         pool = prod("sequencing_pool", "Representative sequencing pool containing this cell library",

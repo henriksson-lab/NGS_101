@@ -46,21 +46,26 @@ def save(g,key,x,label):
 
 
 def measure(g,key,x,label):
-    aliquot=g.product(key+'_aliquot','Separate source analytical aliquot;exact amount unassigned unless stated',K.MOLECULAR)
-    keep=g.product(key+'_production','Production preparation retained separately from analytical aliquot',K.MOLECULAR)
-    g.react(key+'_split','Separate analytical sample: '+label,S.SPLIT,((x,R.TEMPLATE),),(aliquot,keep))
+    aliquot = g.product(key+'_aliquot', 'Separate analytical aliquot; volume unassigned',
+                        K.MOLECULAR, state=x.state)
+    keep = g.product(key+'_production', 'Production stock retained separately from qPCR',
+                     K.MOLECULAR, state=x.state)
+    g.react(key+'_split', 'Separate analytical sample: '+label, S.SPLIT,
+            ((x,R.TEMPLATE),), (aliquot,keep), changes_molecule=False)
     measured=g.product(key+'_qc','Analytically assayed aliquot: '+label,K.QC)
+    estimate = g.product(key+'_estimate', 'qPCR quantification result; pooling rule unassigned', K.CONDITION)
     forward = g.input(key+'_forward', 'Forward primer for library quantification; order unassigned', K.OLIGO)
     reverse = g.input(key+'_reverse', 'Reverse primer for library quantification; order unassigned', K.OLIGO)
     enzyme = g.input(key+'_polymerase', 'Library qPCR enzyme role; reagent identity unassigned', K.CATALYST)
     g.react(key, label, S.PCR,
             ((aliquot, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-             (enzyme, R.CATALYST)), (measured,),
+             (enzyme, R.CATALYST)), (measured,estimate),
             geometry=PCRGeometry.unavailable(aliquot.state,
                 reason='The Methods distinguish quantification of the E-Gel-selected sequencing products '
                        'from reporter-specific qPCR. The Platinum Taq named for sequencing '
                        'production does not identify this analytical reagent or its primer pair.'))
     g.terminals[measured.id]=Terminal(measured.id,Disposition.QC,'Analytical aliquot not the production material pooled for sequencing.')
+    g.mark_terminal(Terminal(estimate.id, Disposition.QC, 'Quantification recorded; its use in pooling is unassigned.'))
     return keep
 
 def render_page():

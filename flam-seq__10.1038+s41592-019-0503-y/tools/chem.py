@@ -286,7 +286,25 @@ def protocol_graph():
     x=op(g,'exo',x,'SourceExoIIIandVII37C60min',S.DIGESTION,reagent='ExonucleasesIII/VII',product='Sourceexonuclease-treatedSMRTbellpreparationplusdegradedDNAfragments/freeadapters/reagents; noinstantdiscard')
     x=clean(g,'smrt_clean1',x,'Source0.6xAMPure/80percentEtOHtwice/EBsupernatant')
     x=clean(g,'smrt_clean2',x,'Source repeatedAMPurecleanup/elute11ulEB')
-    x=qc(g,'smrt_qc',x,'SourceBioanalyzer/Qubitanalyticalaliquots')
+    smrt_qc_source = 'Published Supplementary Protocol MOESM3, SMRTbell preparation step 23'
+    size = g.product('smrt_size_aliquot', 'Analytical size aliquot of the cleaned library', K.QC, state=x.state)
+    concentration = g.product('smrt_concentration_aliquot', 'Analytical concentration aliquot', K.QC, state=x.state)
+    smrt_stock = g.product('smrt_qc_kept', 'Cleaned library retained for primer annealing', K.MOLECULAR, state=x.state)
+    g.react('smrt_qc', 'Withdraw independent samples from the cleaned library', S.SPLIT,
+            ((x, R.TEMPLATE),), (size, concentration, smrt_stock),
+            source=smrt_qc_source, changes_molecule=False)
+    for key, sample, instrument in (
+        ('smrt_bioanalyzer', size, 'Bioanalyzer fragment sizing'),
+        ('smrt_qubit', concentration, 'Qubit DNA quantitation'),
+    ):
+        machine = g.input(key + '_instrument', instrument, K.CONDITION, source=smrt_qc_source)
+        result = g.product(key + '_result', instrument + ' result', K.QC)
+        g.react(key, instrument, S.GENERIC, ((sample, R.TEMPLATE), (machine, R.CONDITION)),
+                (result,), source=smrt_qc_source, changes_molecule=False)
+        g.mark_terminal(Terminal(result.id, Disposition.QC, 'Separate analytical sample.'))
+        g.declare_reviewed_scope((key, machine.id), smrt_qc_source)
+    g.declare_reviewed_scope(('smrt_qc',), smrt_qc_source)
+    x = smrt_stock
     primer_state = scene('seq_primer', '[Sequencing Primer v3; sequence unresolved]')
     seq_primer = g.input('sequencing_primer_stock', 'Historical Sequencing Primer v3', K.OLIGO,
                          state=primer_state)
@@ -407,6 +425,9 @@ def render_page():
         '<p><a href="01_chem.html">Research notes</a></p>',
         info('The RT primer and template-switch oligo come from the published supplement. The displayed extension represents a selected molecule. Exact SMRTbell and primer geometry remain open.'),
         workflow_panel(workflow),
+        '<h2>Independent analytical checks of the cleaned SMRTbell library</h2>',
+        *(workflow_panel(workflow_from_protocol_graph(graph, endpoint, stop_steps={'smrt_qc'}))
+          for endpoint in ('smrt_bioanalyzer_result', 'smrt_qubit_result')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))

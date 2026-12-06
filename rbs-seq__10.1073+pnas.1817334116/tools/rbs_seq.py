@@ -51,6 +51,11 @@ def render_page():
         'first trimming string begins TGGAATTCTCGGGTGCCAAGG. The two strings '
         'support different terminal regions, so the preview leaves the 3′ identity open.</p>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '<h2>Separate Bioanalyzer measurements</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'initial_rna_measured',
+                                                    stop_steps={'initial_rna_qc_split'})),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library_qc_assayed',
+                                                    stop_steps={'library_qc_allocate'})),
         render_annotations(graph, AnnotationSlot.INTRO),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         info('The poly(A) analysis trims adapter sequence before Novoalign mapping against '
@@ -432,9 +437,11 @@ def graph_for_sample(fraction='polyA',bs=True):
             S.SPLIT, ((purified, R.TEMPLATE),), (qa, stock), changes_molecule=False)
     chip = g.input('bioanalyzer_dna_chip', 'Bioanalyzer DNA chip', K.CONDITION)
     qc_signal = g.product('library_qc_result', 'Analytical library concentration and quality result', K.CONDITION)
+    qc_material = g.product('library_qc_assayed', 'Measured Bioanalyzer aliquot', K.QC)
     g.react('library_qc_measure', 'Assess the library aliquot on the Bioanalyzer DNA chip',
-            S.GENERIC, ((qa, R.TEMPLATE), (chip, R.CONDITION)), (qc_signal,),
+            S.GENERIC, ((qa, R.TEMPLATE), (chip, R.CONDITION)), (qc_material, qc_signal),
             changes_molecule=False, source=SOURCE)
+    g.mark_terminal(Terminal(qc_material.id, Disposition.QC, 'Outside the library stock loaded on the lane.'))
 
     alkali = g.input('naoh', 'NaOH denaturation condition', K.CONDITION)
     first = Scene()
@@ -453,12 +460,21 @@ def graph_for_sample(fraction='polyA',bs=True):
     singles = Scene()
     singles.strand('first', [library_interval], label='Single strand of indexed library')
     singles.strand('second', [library_interval], label='Complementary single strand of indexed library')
-    final = g.product('library', 'Adjusted denatured library for a separate flow-cell lane',
-                      K.LIBRARY, state=singles)
+    lane_stock = g.product('adjusted_lane_stock', 'Adjusted denatured library stock for this lane',
+                           K.LIBRARY, state=singles)
     g.react('adjust_lane_input', 'Adjust both strand classes in the same preparation for lane loading',
             S.GENERIC, ((strand_a, R.TEMPLATE), (strand_b, R.TEMPLATE), (condition, R.CONDITION),
                         (qc_signal, R.CONDITION)),
-            (final,), changes_molecule=False)
+            (lane_stock,), changes_molecule=False)
+    sequencing_scope = 'Published SI Appendix, High-throughput sequencing, lines 271–274'
+    lane = g.input('sequence_lane', 'Separate Illumina HiSeq flow-cell v3 lane', K.CONDITION,
+                   source=sequencing_scope)
+    final = g.product('library', 'Adjusted denatured library loaded on its separate lane',
+                      K.LIBRARY, state=lane_stock.state)
+    g.react('load_separate_lane', 'Load the adjusted library on its own flow-cell lane',
+            S.GENERIC, ((lane_stock, R.TEMPLATE), (lane, R.CONDITION)), (final,),
+            changes_molecule=False, source=sequencing_scope)
+    g.declare_reviewed_scope((lane.id, 'load_separate_lane'), sequencing_scope)
     scope += ['library_qc_allocate', 'bioanalyzer_dna_chip', 'library_qc_measure', 'naoh', 'lane_condition', 'flowcell_denature',
               'adjust_lane_input', 'library']
     small_rna_seq = 'CGACAGGTTCAGAGTTCTACAGTCCGACGATC'

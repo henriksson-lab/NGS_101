@@ -173,7 +173,15 @@ def protocol_graph():
  graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate analytical sample."))
  graph.declare_reviewed_scope(("allocate_quantitation", "high_sensitivity_chip", "quantify_pool"),
                               quant_source)
- graph.sequence(retained,SequencingPlan(
+ instrument = graph.input("sequencer", "Illumina HiSeq at Stanford Functional Genomics Facility",
+                          MaterialKind.CONDITION, source=quant_source)
+ loaded = graph.product("loaded_sequencing_pool", "Pi-ATAC pool presented for HiSeq acquisition",
+                        MaterialKind.LIBRARY, state=retained.state)
+ graph.react("sequence_pool_handoff", "Present the retained indexed pool for HiSeq sequencing",
+             StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+             (loaded,), source=quant_source, changes_molecule=False)
+ graph.declare_reviewed_scope((instrument.id, "sequence_pool_handoff", loaded.id), quant_source)
+ graph.sequence(loaded,SequencingPlan(
      library=final,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Read 2"),
      unassigned_roles=("Index 1 (i7)","Index 2 (i5)"),
      read_lengths={"Read 1":75,"Read 2":75},

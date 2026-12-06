@@ -366,6 +366,7 @@ def molecular_walkthrough(graph):
 PAGE_FILE = 'fastgro.html'
 
 def render_page():
+    from chemdraw import workflow_from_protocol_graph
     from page import head,info,caveat,table
     from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
     from chemistry_validation import check_graph,Status
@@ -417,7 +418,13 @@ def render_page():
            +'<p>The complete graph below retains unresolved molecular transitions, QC allocations, discarded capture fractions and untransferred stock remainders.</p>')
     return assemble_page(g,[head('fastGRO — nuclear run-on and reversible RNA capture'),overview,
         '<h2>Step by step: extend RNA, label its thiols, capture and release</h2><p>INFERRED — these molecular-class drawings show source-supported changes and retained components. Unknown biological sequences, occupied transcription bubbles and modified-base coordinates remain bracketed; the terminal library is a role-level class, not a validated whole construct.</p>',
-        workflow_panel(molecular_walkthrough(g),caption='Standard HPDP-biotin route; prepared RNA spike, not nuclei spike'),audit,
+        workflow_panel(molecular_walkthrough(g),caption='Standard HPDP-biotin route; prepared RNA spike, not nuclei spike'),
+        '<h2>Separate RNA quality and concentration checks</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            g, 'fragmentation_assessment', stop_steps={'unfragmented_qc', 'fragmented_qc'})),
+        workflow_panel(workflow_from_protocol_graph(
+            g, 'enriched_rna_quantity', stop_steps={'enriched_qubit'})),
+        audit,
         '<details><summary>Complete preparation, allocations and model warnings</summary>',WorkflowSection('Complete preparation and material fates'),'</details>',PlanLimitationSection('library'),'<p><a href="01_fastgro.html">Research note and source comparison</a></p></div>'])
 
 if __name__=='__main__':selftest()

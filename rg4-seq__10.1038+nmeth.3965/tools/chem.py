@@ -416,8 +416,13 @@ def render_page():
              "Index I2 is an example of a published primer. In vitro stalling does not determine cellular folding."),
         workflow_panel(workflow_from_protocol_graph(graph, "sequencing_pool")),
         "<h2>Library quantification</h2>",
+        info("The library aliquot and conditional kit-reference standards occupy separate wells. "
+             "The concentration estimate informs the pool made from retained library stocks."),
         workflow_panel(workflow_from_protocol_graph(
-            graph, "quantified_aliquot", stop_steps={"sample_qpcr"})),
+            graph, "qpcr_reaction", stop_steps={"sample_qpcr"})),
+        "<h3>Separate kit-reference calibration wells</h3>",
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "qpcr_standard_wells", stop_steps={"qpcr_inventory"})),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         f'<p>{plan.limitation}</p>',
         sp.section(

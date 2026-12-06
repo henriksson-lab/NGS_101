@@ -207,11 +207,15 @@ def protocol_graph() -> ProtocolGraph:
                        MaterialKind.QC, state=amplified.state)
     prep_cdna = graph.product("preamp_prep_stock", "Available cDNA after QC allocation",
                               MaterialKind.MOLECULAR, state=amplified.state)
-    graph.react("allocate_preamp_qc", "Check pre-amplified cDNA size on the Bioanalyzer",
-                StepKind.SAMPLING,
-                ((amplified, InputRole.TEMPLATE), (bioanalyzer, InputRole.CONDITION)),
-                (prep_cdna, qc))
-    graph.mark_terminal(Terminal(qc.id, Disposition.QC,
+    graph.react("allocate_preamp_qc", "Withdraw a cDNA aliquot for size assessment",
+                StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),),
+                (prep_cdna, qc), changes_molecule=False)
+    assessed = graph.product("preamp_size_result", "Pre-amplified cDNA size distribution",
+                             MaterialKind.QC)
+    graph.react("measure_preamp_size", "Measure the pre-amplified cDNA size distribution",
+                StepKind.GENERIC, ((qc, InputRole.TEMPLATE), (bioanalyzer, InputRole.CONDITION)),
+                (assessed,), changes_molecule=False)
+    graph.mark_terminal(Terminal(assessed.id, Disposition.QC,
         "Single-cell cDNA is checked undiluted; total-RNA cDNA is checked at 1:5 dilution."))
 
     amount = graph.input("tagmentation_input_mass", "5 ng of purified cDNA",
@@ -380,7 +384,7 @@ def protocol_graph() -> ProtocolGraph:
         "mrna", "rt_primer", "reverse_transcriptase", "rt_conditions",
         "reverse_transcription",
         "tso", "template_switch", *primer_reviewed, "preamp_polymerase", "preamp",
-        "preamp_beads", "preamp_cleanup", "preamp_bioanalyzer", "allocate_preamp_qc",
+        "preamp_beads", "preamp_cleanup", "preamp_bioanalyzer", "allocate_preamp_qc", "measure_preamp_size",
         "tagmentation_input_mass", "allocate_tagmentation_input", "transposome", "tn5", "tagment",
         "zymo", "tagment_cleanup", "gap_fill",
         "index_forward", "index_reverse", "ppc", "index_polymerase", "index_pcr",

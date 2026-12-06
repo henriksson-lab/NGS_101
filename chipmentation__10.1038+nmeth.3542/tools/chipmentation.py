@@ -269,7 +269,16 @@ def protocol_graph():
      'duplex. The selected DNA insert and the reference Ad2 index are symbolic. '
      'Actual native templates and index members remain open.',
      state=conditional_atac_product(reference)))
- g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=tuple(READ_LENGTHS),
+ sequencer_source = SOURCE + ' (Amplification and sequencing of standard ChIP-seq, ChIPmentation, and ChIP-tagmentation libraries)'
+ sequencer = g.input('sequencing_platform', 'Illumina HiSeq 2000/2500 at CeMM; exact model unassigned here',
+                     M.CONDITION, source=sequencer_source)
+ loaded = g.product('loaded_library', 'Recovered indexed eluate presented for HiSeq sequencing',
+                    M.LIBRARY, state=lib.state, inferred=lib.inferred)
+ g.react('sequence_handoff', 'Present the retained library eluate to the reported HiSeq platform',
+         K.GENERIC, ((lib,I.TEMPLATE),(sequencer,I.CONDITION)), (loaded,),
+         source=sequencer_source, changes_molecule=False)
+ g.declare_reviewed_scope((sequencer.id, 'sequence_handoff', loaded.id), sequencer_source)
+ g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=tuple(READ_LENGTHS),
                             read_lengths=READ_LENGTHS,read_uses=READ_USES,limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope(('chromatin','sonication','sonicate','antibody','chip','chip_ripa','chip_ripa_selection','chip_ripa_500','chip_ripa_500_selection','ripa_licl_wash','ripa_licl_wash_selection','pretag_wash','pretag_wash_selection','tde1_stock','tde1_components','loaded_ends','tn5','tag_buffer','tagment','posttag_wash','posttag_wash_selection','final_chip_wash','final_chip_wash_selection','chip_elution','chip_protease','reverse_crosslinks','eluate_transfer_conditions','transfer_eluate','dna_purification','dna_purification_selection','q_aliquot','aliquot','forward','reverse','kapa','preactivation_heat','preactivate','allocate_kapa','qpcr_sybr','qpcr_assembly','q_nick','qpcr_program','qpcr','qamp','read_qpcr','qpcr_assessment','production_assembly','main_nick','cycles','enrich','size_upper','size_upper_selection','size_lower','size_lower_selection','library'),SOURCE)
  return g.require_publishable()

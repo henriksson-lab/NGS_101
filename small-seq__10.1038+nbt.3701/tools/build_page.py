@@ -17,7 +17,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import smallseq as sm
 from chemdraw import (Row, Scene, Segment, annotation_rows, complement_segments,
-                      oligo, panel, strand_row, tm)
+                      oligo, panel, strand_row, tm, workflow_from_protocol_graph, workflow_panel)
 import seqprimers as sp
 from illumina import P5, P7
 from page import caveat, head, info, legend, table
@@ -570,6 +570,12 @@ def main() -> None:
     parts = [head("Small-seq Chemistry"), preamble().replace(
              '<div class="wrap">','<div class="wrap" data-protocol-complete="true">'),
              oligos(), interlock(), WorkflowSection("Reaction workflow"),
+             '<h2>QC before size selection</h2>',
+             '<p>Qubit and Bioanalyzer use separate aliquots of the purified pool. '
+             'The retained pool goes to size selection and later molarity adjustment.</p>',
+             *(workflow_panel(workflow_from_protocol_graph(
+                 graph, endpoint, stop_steps={'allocate_pool_qc'}))
+               for endpoint in ('pool_qubit_measured', 'pool_bioanalyzer_measured')),
              final_library(), limits(), sequencing(graph.sequencing["loading_pool"])]
     OUT.write_text(assemble_page(graph, parts), encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")

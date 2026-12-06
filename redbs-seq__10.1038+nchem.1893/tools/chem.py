@@ -262,8 +262,18 @@ def protocol_graph():
                              K.LIBRARY, state=library.state)
         react('qc_allocate', 'Allocate final library to QC and sequencing', S.SPLIT,
               ((library, R.TEMPLATE),), (qubit, tape, sequencing))
-        g.mark_terminal(Terminal(qubit.id, Disposition.QC, 'Qubit concentration QC.'))
-        g.mark_terminal(Terminal(tape.id, Disposition.QC, 'TapeStation size QC.'))
+        qc_source = 'Published Supplementary Methods, final library QC, extracted lines 2275–2308'
+        for aliquot, key, instrument, outcome in (
+            (qubit, 'qubit', 'Qubit 2.0 with dsDNA HS assay', 'DNA concentration'),
+            (tape, 'tapestation', 'Agilent TapeStation with D1K ScreenTape', 'Library size'),
+        ):
+            analyzer = stock(key + '_analyzer', instrument, source=qc_source)
+            measured = product(key + '_measured', outcome + ' measured on an analytical aliquot', K.QC)
+            react('measure_' + key, 'Measure ' + outcome.lower(), S.GENERIC,
+                  ((aliquot, R.TEMPLATE), (analyzer, R.CONDITION)), (measured,),
+                  changes_molecule=False, source=qc_source)
+            g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical material.'))
+            g.declare_reviewed_scope((analyzer.id, f'{prefix}_measure_{key}'), qc_source)
         g.sequence(sequencing, SequencingPlan(library=FINAL_LIBRARY,
             limitation=SEQUENCING_UNAVAILABLE, read_lengths={'Read 1': 100}, acquired_roles=('Read 1',)))
         g.declare_reviewed_scope(tuple(f'{prefix}_{key}' for key in independent_preparation), g.authority)

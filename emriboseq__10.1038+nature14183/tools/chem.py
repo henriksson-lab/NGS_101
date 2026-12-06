@@ -187,7 +187,21 @@ def protocol_graph():
                   state=second_strand_scene(),inferred=True)
  g.react('second_strand','INFERRED — primerAsecondstrandsynthesis,nopre-sequencingPCRseries',S.EXTENSION,((current,R.TEMPLATE),(primer,R.STRUCTURAL),(pol,R.CATALYST),(flash_nt,R.STRUCTURAL),(flash_buffer,R.CONDITION)),(copied,))
  current=clean('gel',copied,'2% E-Gel EX 200–300bp selection')
- current=allocation(g,'bioanalyzer_qc',current,'Actual Bioanalyzer analytical allocation before OneTouch emPCR',qc=True)
+ qc_source = 'PMC4374164 Methods, line 155'
+ aliquot = g.product('bioanalyzer_qc_selected', 'Analytical size-selected library aliquot',
+                     K.QC, state=current.state, chemical_state=current.chemical_state)
+ retained = g.product('bioanalyzer_qc_remainder', 'Size-selected library reserved for OneTouch',
+                      K.MOLECULAR, state=current.state, chemical_state=current.chemical_state)
+ g.react('bioanalyzer_qc', 'Reserve an analytical aliquot before OneTouch emulsion PCR',
+         S.SPLIT, ((current, R.TEMPLATE),), (aliquot, retained), source=qc_source)
+ current = retained
+ analyzer = g.input('library_bioanalyzer', 'Agilent 2100 Bioanalyzer', K.CONDITION, source=qc_source)
+ measured = g.product('library_qc_measured', 'Analytical library quality and quantity assessment', K.QC)
+ g.react('measure_library', 'Check and quantify the size-selected library aliquot', S.GENERIC,
+         ((aliquot, R.TEMPLATE), (analyzer, R.CONDITION)), (measured,),
+         changes_molecule=False, source=qc_source)
+ g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical material.'))
+ g.declare_reviewed_scope((analyzer.id, 'measure_library'), qc_source)
  current=allocation(g,'em_pcr_input',current,'Actual selected source library contribution for OneTouch emPCR')
  f=g.input('ion_bead_primer','OneTouchemPCRbeadprimer;exactpolymerunassigned',K.OLIGO,state=molecule('beadprimer',(role('exactIonbeadprimerunassigned'),)));r=g.input('ion_other_primer','OneTouchemPCRsecondprimer;exactpolymerunassigned',K.OLIGO,state=molecule('emPCRprimer',(role('exactsecondprimerunassigned'),)));mix,ion_nt,ion_buffer=inventory(g,'ion_mix','Actual OneTouch emPCR aggregate supplies; original stock packaging unassigned','Actual emPCR nucleotide class; whole formulation/doses unassembled')
  library=g.product('ion_library','sourceIonemPCRsequencinglibrary',K.LIBRARY,state=FINAL_LIBRARY,inferred=True)
@@ -204,11 +218,14 @@ def protocol_graph():
 def render_page():
  from page import head,caveat,table
  from protocol_views import assemble_page,WorkflowSection
- from chemdraw import panel
+ from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
  g=protocol_graph()
  return assemble_page(g,(head(TITLE),'<main class="wrap" data-protocol-complete="true"><h1>'+TITLE+'</h1><p>'+SUMMARY+'</p><p>'+SOURCE+' · <a href="01_emriboseq.html">Research note and source boundaries</a></p>',
  caveat('<strong>INFERRED — strand assembly and genomic context.</strong> This page follows the associated accepted manuscript, not a fully verified final-version recipe. The printed original Ion adapters are retained; captured genomic sequence, complete strand assembly and run primers remain unassigned. Random N6 is splint degeneracy, not a UMI. No library-PCR series is inserted before second-strand synthesis; platform OneTouch emPCR remains separate.'),
  WorkflowSection('Preparation, molecule by molecule'),
+ '<h2>Library quality and quantity check</h2>',
+ workflow_panel(workflow_from_protocol_graph(
+     g, 'library_qc_measured', stop_steps={'bioanalyzer_qc'})),
  '<h2>Conditional primer contact</h2>',panel(primer_binding().rows(),caption='INFERRED — local primer A footprint at the source A-top outer end'),
  '<h2>Known adapter geometry</h2>',panel(trp1_scene().rows(),caption='Source printed trP1 pair: terminal T and blocked bottom C retained; the terminal C outside the maximal paired core is not silently removed'),panel(a_scene().rows(),caption='Source A adapter and noncovalent biotinylated random splint; whole occupied genomic binding context remains inferred'),
  '<h2>Read setup and interpretation</h2><p>Published Supplementary Table 2 identifies Ion Torrent PGM 318 and Proton PI chips. The retained library goes through OneTouch emulsion PCR before chip sequencing. Exact flow/read-length configuration, emPCR primer bodies and loaded run primers remain unassembled. The source maps a ribonucleotide one base upstream and on the opposite strand from the read 5′ end; that coordinate is distinct from the captured upstream DNA 3′OH. The downstream ribonucleotide is not assigned to the captured fragment’s terminus.</p>',
@@ -228,7 +245,7 @@ def selftest():
  c('Second strand uses same-stock nucleotides',any(i.material=='phusion_nts'for i in g.steps['second_strand'].inputs),True)
  c('Original captured3prime block retained through cleanup',g.materials['release_cleanup_retained'].chemical_state,g.materials['captured'].chemical_state)
  c('Template3primeblock not propagated to copied DNA',g.materials['copied'].chemical_state,None)
- c('Bioanalyzer allocation excluded from production',g.terminals['bioanalyzer_qc_selected'].disposition,Disposition.QC)
+ c('Bioanalyzer allocation excluded from production',g.terminals['library_qc_measured'].disposition,Disposition.QC)
  c('PlatformPCR gets actual selected library portion',g.steps['emulsion_pcr'].inputs[0].material,'em_pcr_input_selected')
  c('OneTouch NT class is explicit',any(i.material=='ion_mix_nts'for i in g.steps['emulsion_pcr'].inputs),True)
  c('Publication gate',g.publication_problems(),[])

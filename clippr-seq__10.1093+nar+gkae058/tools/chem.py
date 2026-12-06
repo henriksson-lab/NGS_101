@@ -109,7 +109,22 @@ def _finish(g,x,prefix,ng):
  g.declare_reviewed_scope(tuple(prefix + '_' + item for item in (
      'helper_hybridization', 'helper_ligation', 'rt', 'cdna_cleanup', 'cdna_cleanup_condition',
      'index_primer_components', 'library_finish', 'pcr_cleanup', 'pcr_cleanup_condition')), vendor)
- b.aliquot(prefix+'_library_qc','Actual TapeStation4200 DNA ScreenTape QC allocation; amount unassigned',True)
+ qc_source = 'Published PMC11014417, library preparation Methods line 69'
+ aliquot = g.product(prefix + '_library_qc_selected', 'Separate library QC aliquot',
+                     K.QC, state=b.x.state)
+ retained = g.product(prefix + '_library_qc_remainder', 'Library stock retained for loading',
+                      K.MOLECULAR, state=b.x.state)
+ g.react(prefix + '_library_qc', 'Separate the cDNA library quality-check aliquot',
+         S.SPLIT, ((b.x, R.TEMPLATE),), (aliquot, retained), source=qc_source)
+ b.x = retained
+ analyzer = g.input(prefix + '_library_analyzer', 'Agilent TapeStation 4200 with DNA ScreenTape',
+                    K.CONDITION, source=qc_source)
+ measured = g.product(prefix + '_library_qc_measured', 'Assessed library aliquot', K.QC)
+ g.react(prefix + '_measure_library', 'Assess the cDNA library on the TapeStation',
+         S.GENERIC, ((aliquot, R.TEMPLATE), (analyzer, R.CONDITION)), (measured,),
+         changes_molecule=False, source=qc_source)
+ g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical material.'))
+ g.declare_reviewed_scope((analyzer.id, prefix + '_measure_library'), qc_source)
  b.aliquot(prefix+'_loading_allocation','Actual source loading allocation; amount unassigned')
  b.library(prefix,'Separate '+prefix+' library','Illumina NextSeq550',{'Read 1':150})
 
@@ -175,7 +190,7 @@ def selftest():
   c(p+' indexing consumes the prepared cDNA and two kit primers',
     [i.material for i in g.steps[p+'_library_finish'].inputs[:3]],
     [p+'_cdna_cleanup_kept',p+'_kit_pcr_f',p+'_kit_pcr_r'])
-  c(p+' QC distinct',g.terminals[p+'_library_qc_selected'].disposition,Disposition.QC)
+  c(p+' QC distinct',g.terminals[p+'_library_qc_measured'].disposition,Disposition.QC)
   c(p+' loading remainder explicit',p+'_loading_allocation_remainder'in g.terminals,True)
  p=sources_root()/HERE.parent.name/'nar_gkae058_PMC11014417.pdf.txt'
  if have(c,Source(p,'https://doi.org/10.1093/nar/gkae058')):
@@ -285,6 +300,10 @@ def render_page():
    for prefix, caption in (('clippr', 'CLiPPR library from 10 ng RNase R-treated RNA'),
                            ('clipp', 'CLiPP library from 25 ng untreated RNA'))),
  '<h2>Known molecular parts</h2>',table(('Part','Role and limit'),(('AMT plus 365-nm UV','RNA-duplex crosslinking class; occupied sites and atom maps unassembled.'),('Oligo-dT magnetic support','Captures poly(A) RNA and associated crosslinked RNA. The support bears oligo-dT25; native tail length and hybrid occupancy remain unresolved.'),('RNase R','Circular-RNA enrichment; linear fragments and incompletely digested material are not assumed absent.'),('Collibri stranded RNA preparation','Actual kit oligo, catalyst and nucleotide inventory classes are retained; the guide supplies the staged preparation shown below. Exact study oligo orders and kit revision remain open.'))),
+ '<h2>Separate library quality checks</h2>',
+ *(workflow_panel(workflow_from_protocol_graph(
+     g, prefix + '_library_qc_measured', stop_steps={prefix + '_library_qc'}), caption=caption)
+   for prefix, caption in (('clippr', 'CLiPPR library QC'), ('clipp', 'CLiPP library QC'))),
  '<h2>Read setup</h2><p>Illumina NextSeq 550, single-end 150 bases for each library. No physical pooling is asserted. Whole read-primer landing sites and index layout remain unassembled; candidate partners are inferred by comparing circRNA sequences with the CLiPP mRNA library and by validation.</p>',
  '<h2>Source wording and scope</h2><p>The abstract and Methods heading say “proximity ligation”; Figure 1 and the executed overview describe AMT crosslinking and photoreversal. This page models that physical capture without inventing a phosphodiester RNA–RNA join. Methods prints “254 nM”; Figure 1 and Results identify 254 nm UV. The page uses the figure wavelength interpretation and preserves both source values.</p><p>The PMC-hosted PDF visibly uses the published OUP/NAR2024 layout. Associated supplement index and TableS8 were checked for reagent roles; their validation, knockdown and reporter oligos are not assigned as sequencing adapters. The associated author manuscript is not used as a substitute for the inspected published chemistry. For the capture oligo see the <a href="https://www.neb.com/en/-/media/nebus/files/manuals/manuale7490.pdf">NEBNext E7490 guide</a>, Section 1. Historical lot and full Collibri library geometry remain open.</p>',
  '<details><summary>Full molecular workflow, physical fractions and unresolved chemistry</summary>',WorkflowSection('Source-qualified molecular workflow'),'</details></main>'])

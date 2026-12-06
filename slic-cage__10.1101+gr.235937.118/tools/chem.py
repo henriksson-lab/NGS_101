@@ -303,6 +303,10 @@ def render_page():
         '<h2>Cycle-selection qPCR</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'whole_assay',
                                                     stop_steps={'diagnostic_allocate'})),
+        '<h2>Independent carrier-selective qPCR</h2>',
+        info('This separate assay estimates residual carrier. The whole-library assay supplies the cycle decision.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'carrier_assay',
+                                                    stop_steps={'diagnostic_allocate'})),
         AnnotationSlot.AFTER_WORKFLOW,
         '</main>',
     ))

@@ -3890,3 +3890,14 @@ terminal stock, its lineage and the run plan. Show separate analytical
 aliquots and independently sequenced components at their own graph
 endpoints. When a current kit guide supplies a conditional comparison,
 keep the historical study stock and any unknown read geometry open.
+
+### Checkpoint 6560 source priorities
+
+Prioritize source-supported decision points between cleanup and
+sequencing. Follow the measured aliquot to its analytical endpoint and
+tie any documented selection or pooling decision to the retained
+preparation. Keep the assay result separate from the physical material.
+Where a source offers alternative assays or leaves allocation open,
+show the supported class without selecting an instrument or assigning
+an aliquot size. Use the same retained material in its page and in the
+sequence-index export.

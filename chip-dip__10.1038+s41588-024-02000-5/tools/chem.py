@@ -96,7 +96,25 @@ def protocol_graph():
     b.split('selected_beads','Select10ulbeads for one antibody; other factory stock retained','Actual10ulbeads in200ulbindingbuffer','Other preparedbiotinylated beads outside selected factory')
     b.op('couple_oligo','14ul5.675nM oligo-streptavidin30minRT1200rpm',S.BINDING,((oligocomplex,R.STRUCTURAL),b.cond('coupling_buffer','.5xPBSt/5mMTris8/.5mMEDTA/1MNaCl')))
     b.clean('oligo_bead_wash','2xM2/2xPBSt; resuspend200ulPBSt')
-    b.split('oligo_qc','Representative well20percent removed for terminal-tag ligation; halfPCR10cycles/Tapestation QC outside production','Actual remaining production oligo-beads; representative-well assignment unassembled','Actual source analytical QC allocation; no return to production',disposition=Disposition.QC)
+    qc_source = 'Published Supplementary Note 1, Estimating number of oligos per bead, lines 455–462'
+    production = g.product('oligo_qc_selected', 'Production oligo-coupled beads',
+                           K.MOLECULAR, state=b.x.state)
+    qc_stock = g.product('oligo_qc_remainder', 'Representative well aliquot for oligo-load estimation',
+                         K.QC)
+    g.react('oligo_qc', 'Reserve an analytical sample from a representative oligo-coupled bead well',
+            S.SPLIT, ((b.x, R.TEMPLATE),), (production, qc_stock), source=qc_source)
+    b.x = production
+    analyzer = g.input('oligo_qc_analyzer', 'Agilent TapeStation with D1000 tape',
+                       K.CONDITION, source=qc_source)
+    qc_result = g.product('oligo_qc_result', 'Analytical material measured to estimate oligos per bead',
+                          K.QC)
+    g.react('measure_oligo_qc', 'Submit the analytical aliquot for oligo-load estimation',
+            S.GENERIC, ((qc_stock, R.TEMPLATE), (analyzer, R.CONDITION)), (qc_result,),
+            changes_molecule=False, source=qc_source,
+            reason='Analytical submission only. The terminal tag ligation, PCR and '
+                   'unused analytical fraction are unassembled.')
+    g.mark_terminal(Terminal(qc_result.id, Disposition.QC, 'Separate analytical result.'))
+    g.declare_reviewed_scope((analyzer.id, 'measure_oligo_qc'), qc_source)
     b.op('antibody_couple','2.5ugantibody overnight4C,30sshakingevery15min',S.BINDING,(b.stock('antibody','Actual2.5ug selected antibody; identity-to-exampleoligo assignment unassembled',K.MOLECULAR,R.STRUCTURAL),))
     b.clean('antibody_wash','2xPBSt')
     b.op('block_sites','Source200ulPBSt+4mMbiotin+2.5ugHumanIgGFc15minRT',S.BINDING,(b.stock('block_biotin','Actualfreebiotin',K.MOLECULAR,R.STRUCTURAL),b.stock('block_fc','ActualHumanIgGFc',K.MOLECULAR,R.STRUCTURAL)))
@@ -315,6 +333,7 @@ def protocol_graph():
 
 def render_page():
     from page import head, info
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
     from protocol_views import assemble_page, PlanLimitationSection, WorkflowSection
 
     graph = protocol_graph().require_publishable()
@@ -332,6 +351,9 @@ def render_page():
              'The study wash settings and recovery of individual DNA species remain open.'),
         AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW,
         WorkflowSection('Antibody bead preparation, immunoprecipitation and library construction'),
+        '<h2>Oligo load on a representative bead well</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'oligo_qc_result', stop_steps={'oligo_qc'})),
         AnnotationSlot.AFTER_WORKFLOW,
         '<h2>Read layout</h2>',
         AnnotationSlot.SEQUENCING, PlanLimitationSection('joint_library'),
