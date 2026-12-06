@@ -115,3 +115,18 @@ unassigned. No sequence reads were requested.
 [NCBI RunInfo locator](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRA001825.1)
 
 The defining Methods, “RAD library preparation,” place gel recovery of the 300–700 bp fraction before a separate dilution to 10 nM. The graph carries the conditional representative duplex through both steps, with historical dilution volume, solvent and acquisition configuration open.
+
+### Distal end polishing and the first observed feature
+
+The source names Quick Blunting after shearing and size selection.
+The current E1201 description supports the selected blunt distal end
+and a terminal 5′ phosphate. The private model carries that geometry
+through column recovery before dA tailing. The exact historical lot
+and the native shearing end sequence remain open.
+[NEB Quick Blunting kit reference](https://www.neb.com/en-us/products/e1201-quick-blunting-kit)
+
+Both source-primer extensions now verify the representative PCR
+duplex displayed at amplification and retained through gel recovery.
+The period reference primer starts at positions 1–4 of the selected
+inline sample barcode, followed by the SbfI remnant. The source's
+barcode-plus-26-base trimming remains an analysis boundary.

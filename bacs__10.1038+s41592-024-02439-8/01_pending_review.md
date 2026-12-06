@@ -90,3 +90,7 @@ mixture into the cDNA extension. The route covers only the human
 untreated control. The indexed PCR contact and study-specific read
 geometry remain unresolved.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11541003/)
+
+### Acquisition and merging in the HeLa control
+
+The version of record, Data preprocessing, specifies Cutadapt cleanup, six-base UMI extraction, and merging of the acquired mates with fastp. Deduplication uses the extracted UMI after alignment. The untreated HeLa control still has paired 60-base acquisition. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11541003/)

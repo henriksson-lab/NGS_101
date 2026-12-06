@@ -45,6 +45,14 @@
         "finding": "Original P1 tagging/pooling before random shearing and divergent P2 copying gate;actual source components/physical aliquot,not full genomic product or readout validation."
       },
       "pass_2": null
+    },
+    {
+      "id": "quick_blunting_reference",
+      "role": "other",
+      "locator": "https://www.neb.com/en-us/products/e1201-quick-blunting-kit",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Current NEB E1201 Product Information and Kit Components; checked blunt and phosphorylated output class against Baird published Methods 141. Historical reagent revision remains open."
     }
   ],
   "linked_information": {
@@ -110,7 +118,7 @@
       "documents": 1,
       "scope": "Original P2 distal ligation region.",
       "locations": "Published Baird PMC2557064 Fig. 1 caption and Methods line 141 P2 oligos, A-tailing, ligation and PCR allocation. Bundle oligo scraper run.",
-      "findings": "The source P2 strands are paired through 24 bases to expose the terminal 3′ T. The inferred selected genomic dA end has two marked ligation bonds, now carried into PCR after the cleanup.",
+      "findings": "The source P2 strands are paired through 24 bases to expose the terminal 3\u2032 T. The inferred selected genomic dA end has two marked ligation bonds, now carried into PCR after the cleanup.",
       "deferred": [
         "P1 native genomic join, complete selective PCR geometry, historical model/readout and separately cited prior Y-adapter design."
       ],

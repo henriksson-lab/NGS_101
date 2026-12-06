@@ -141,14 +141,27 @@ def protocol_graph():
     graph.react('cleanup', 'Recover the final library eluate', StepKind.CLEANUP,
                 ((amplified, InputRole.TEMPLATE), (beads, InputRole.CONDITION)), (library, waste))
     graph.discard(waste, 'Outside the recovered library eluate.')
-    graph.sequence(library, SequencingPlan(
+    quantification = graph.product('final_quantification_aliquot', 'Aliquot for final KAPA library quantification',
+                                   MaterialKind.QC, state=duplex)
+    sizing = graph.product('final_size_aliquot', 'Aliquot for final Bioanalyzer sizing',
+                           MaterialKind.QC, state=duplex)
+    sequencing_stock = graph.product('sequencing_stock', 'Quantified and size-checked sequencing stock',
+                                     MaterialKind.LIBRARY, state=duplex)
+    graph.react('allocate_final_qc', 'Reserve analytical aliquots and retain the sequenceable library',
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),),
+                (quantification, sizing, sequencing_stock), changes_molecule=False, source=SOURCE)
+    graph.mark_terminal(Terminal(quantification.id, Disposition.QC,
+                                 'The Methods use KAPA Library Quantification Kit 0796020400.'))
+    graph.mark_terminal(Terminal(sizing.id, Disposition.QC,
+                                 'The Methods obtain fragment length with a Bioanalyzer.'))
+    graph.sequence(sequencing_stock, SequencingPlan(
         library=duplex, primers=READ_PRIMERS, acquired_roles=tuple(READ_LENGTHS),
         read_lengths=READ_LENGTHS,
         limitation='The published Methods specify standard Nextera sequencing primers and '
                    'NextSeq 500 reads. Sites are computed for the selected duplex; the '
                    'study sample-index member and insert are unassigned.'))
     graph.declare_reviewed_scope(
-        ('ligation_eluate','initial_pcr','sample_qpcr','forward','reverse','mix','qpcr_pss8','qpcr_pss9','qpcr_mix','qpcr_sybr','estimate_cycles','cycle_count','resume_pcr','beads','cleanup','library'), SOURCE,
+        ('ligation_eluate','initial_pcr','sample_qpcr','forward','reverse','mix','qpcr_pss8','qpcr_pss9','qpcr_mix','qpcr_sybr','estimate_cycles','cycle_count','resume_pcr','beads','cleanup','library','allocate_final_qc','sequencing_stock'), SOURCE,
     )
     graph.add_source_item(SourceItem('earlier_steps', 'Earlier selected-library preparation and exact index assignment',
                                      'Defining Methods, Supplementary Table 2, and the local selected run'))
@@ -165,7 +178,7 @@ def render_page():
         info(AMPLIFICATION_NOTE),
         info('The published Adapter ligation paragraph uses ISS identifiers after introducing PSS4–PSS7. '
              'This preview starts at the independent amplification subsection, which explicitly names PSS8 and PSS9.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_stock')),
         info('NextSeq 500 acquires 60 cycles for Read 1, 60 for Read 2 and 20 for Index 1 '
              'using standard Nextera primers. In the shown duplex the eight-base sample '
              f'barcode occupies Index 1 cycles {barcode_span.cycle_start}–{barcode_span.cycle_end}. '

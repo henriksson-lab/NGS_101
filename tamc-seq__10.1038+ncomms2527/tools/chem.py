@@ -148,7 +148,13 @@ def protocol_graph():
     phix=g.input('phix_spike','Actual source1percent PhiX loadingcontrol library contribution; full control polymer and stock preparation unreviewed',K.LIBRARY)
     pooled=g.product('loading_pool','Actual genomic library/PhiX loading mixture; no covalent fusion or genomic barcode assignment',K.MOLECULAR)
     g.react('phix_pool','Actual1percentPhiX spike in samplelane; dedicatedPhiX lane remains a distinct source control outside selected lane',S.POOL,((load,R.TEMPLATE),(phix,R.TEMPLATE)),(pooled,));x=pooled
-    g.sequence(x,SequencingPlan(limitation='ActualHiScan/TruSeqclusterkitv2cBotHS/SBSkitv3HSsingle-end51bp. Separateunenrichedinputand3capturelibrariesreported, notassumedduplicatedDNA. PhiXcontrol lane/1%loading spike separatefromlibraryconstruct. Regionenrichmentisnotbaseconversion; exacthistoricalprimer/endgeometryunreviewed.'))
+    g.sequence(x, SequencingPlan(
+        acquired_roles=('Read 1',), read_lengths={'Read 1': 51},
+        limitation='The published Methods specify single-end HiScan acquisition with TruSeq '
+                   'cluster kit v2-cBot-HS and SBS kit v3-HS. The three capture libraries and '
+                   'unenriched input remain independent. The analysis retains unique nonduplicate '
+                   'matches to mm9 and computationally extends the 51-base tags to 200 bases for '
+                   'bin counts. Historical primer contacts and physical fragment lengths remain open.'))
     g.add_source_item(SourceItem('pending','HistoricalC1capturemanualandIlluminagenomicChIPlibraryprotocol','Mainref26hmC-SeallabelingcomponentexplicitlycitedbutTAmCSIdisulfidelinker/DTT100mMlocalvaluescontrol; noexternalrecipeimportorequalfullprotocolclaim.'))
     return g
 

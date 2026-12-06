@@ -160,7 +160,9 @@ def protocol_graph():
             changes_molecule=False, source=SEQUENCING_METHOD)
     g.sequence(library, SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 38},
         limitation="Online Methods reports 38-cycle single-end sequencing, "
-        "6 pM loading, and version 4 Cluster Generation and Sequencing Kits. Exact primer geometry remains open."))
+        "6 pM loading, and version 4 Cluster Generation and Sequencing Kits. "
+        "GEO GSE25398 identifies the mouse cerebellum cohort and the Illumina Genome Analyzer II platform. "
+        "It separates enriched samples from input and control libraries. Exact loaded primer geometry remains open."))
     g.add_source_item(SourceItem(
         "pending", "Historical kit workups and exact library oligos",
         "Online Methods prints 111257047 Rev. A. The vendor original with the matching title and revision "
@@ -176,6 +178,7 @@ def render_page():
         info("Private preview. INFERRED — end preparation follows the title-matching "
              "Illumina guide 11257047 Rev. A. The study prints 111257047 Rev. A. "             "The historical study lot and exact primer geometry remain open."),
         workflow_panel(workflow_from_protocol_graph(graph, "sequence_library")),
+        info(graph.sequencing["sequence_library"].limitation),
         info('Reference only. Legacy single-end primer 2.1 matches the candidate adapter '
              'and insert-derived dA. The study stock and native primer contact remain open.'),
         panel(historical_primer_contact().rows(), caption='INFERRED — legacy primer 2.1 contact'),

@@ -299,8 +299,10 @@ def render_page():
         info('Private schematic based on the ACS article and Supporting Information. '
              'The selected molecular views represent host DNA and the named oligo orders.'),
         workflow_panel(workflow_from_protocol_graph(graph, "sequencing_stock")),
-        info('The reported paired-end run uses 150 bases per read. The analysis uses the strand-aware '
-             'position adjacent to Read 1 to report the original dU site.'),
+        info('The reported paired-end run uses 150 bases per mate. In the human branch, both '
+             'mates are aligned to hg19 and must form a proper pair. The retained Read 1 start '
+             'on the positive strand or end on the negative strand places the reported dU '
+             'one nucleotide beyond that alignment boundary.'),
         f'<p><a href="{ARTICLE}">Article</a> · <a href="{SUPPLEMENT}">Supporting Information</a> · '
         '<a href="01_ucaps-seq.html">Research notes</a></p></main>',
     ))

@@ -107,6 +107,14 @@
         "finding": "The polymerase, nucleotides and buffer are supplied in one 2\u00d7 premix. Skene names the family but does not identify a formulation."
       },
       "pass_2": null
+    },
+    {
+      "id": "srx019589_run_read_stats",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRX019589",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Official experiment XML for human CXXC preparation GSM535953. Each of SRR040502\u2013SRR040506 reports one Read index, a fixed length (72/36/36/37/54 bases), zero stdev, and Read count equal to spots. Loaded primer and run mask remain open. No raw reads downloaded."
     }
   ],
   "linked_information": {
@@ -131,7 +139,7 @@
       "evidence": "The recovered predecessor supplement was inspected in a bounded follow-up. The historical Illumina stock and exact oligo assignments still require review."
     }
   ],
-  "conclusion": "The Skene supplement now supports end geometry and library reaction order. Exact oligo sequences remain open and the schematic still fails the visible-sequence gate.",
+  "conclusion": "The Skene supplement and legacy vendor orders support a conditional amplicon and full Read 1 contact; the native CAP adapter and loaded acquisition chemistry remain open.",
   "bounded_checks": [
     {
       "round": "2026-12-03-publication-gate",
@@ -194,7 +202,7 @@
     }
   ],
   "checkpoint_3520": {
-    "source": "Published CAP Methods PMC2944787 XML lines 224–226; cited Skene et al. Supplemental Experimental Procedures, Library Preparation and Illumina Solexa Sequencing, text lines 168–174.",
+    "source": "Published CAP Methods PMC2944787 XML lines 224\u2013226; cited Skene et al. Supplemental Experimental Procedures, Library Preparation and Illumina Solexa Sequencing, text lines 168\u2013174.",
     "finding": "Added the source-supported cluster-generation flow-cell transfer between extracted CAP library and single-end acquisition. Predecessor 37 bp setting not imported into mixed CAP runs.",
     "scope": "Private selected analytical workflow. No sequencing reads sampled."
   }

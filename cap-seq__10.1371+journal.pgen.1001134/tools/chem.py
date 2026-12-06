@@ -31,12 +31,19 @@ CAP_MOUSE_WASH_MM=560
 SEQ_PRIMERS=()
 FINAL_LIBRARY=Construct([role('native Solexa endA'),role('native CXXC-enriched genomicDNA; methylation unchanged'),role('native Solexa endB')],name='CAP native library componentreference')
 FINAL_CAPTION="Native adapter roles; complete predecessor strand assembly unassigned."
-SEQUENCING_ENDING=(
-    "The human blood CXXC preparation GSM535953 has five single-end Genome Analyzer runs "
-    "with reported mean read lengths of 36, 37, 54 or 72 bases. Index acquisition remains "
-    "unassigned. The mapping score of at least 30 is a computational filter."
+DEPOSITED_RUNS = (
+    ('SRR040502', 72),
+    ('SRR040503', 36),
+    ('SRR040504', 36),
+    ('SRR040505', 37),
+    ('SRR040506', 54),
 )
-READ_SPECS=(sp.read_spec('Read 1','varies by run','Human genomic DNA; single-end Solexa','include'),sp.read_spec('Index 1 (i7)','unassigned','nativeindex identity/acquisition unassigned','undetermined'),sp.read_spec('Index 2 (i5)','unassigned','nativeindex identity/acquisition unassigned','undetermined'))
+SEQUENCING_ENDING = (
+    'Human blood sample GSM535953 was deposited as five single-end Genome Analyzer runs. '
+    'The archived reads have a fixed deposited length within each run. The loaded primer, '
+    'instrument cycle mask and index acquisition remain open. A mapping score of at least '
+    '30 is a computational filter.'
+)
 
 PE_DONOR = "GATCGGAAGAGCGGTTCAGCAGGAATGCCGAG"
 
@@ -99,7 +106,7 @@ def legacy_pe_amplicon_reference():
     forward = Construct([Segment("PE PCR Primer 1.0", il.TRUSEQ_P5_FULL, inferred=True)])
     second = PrimerExtension(first.product(), forward, len(il.TRUSEQ_READ1),
                              "Reference second copy through the copied opposite arm.")
-    return Scene.duplex(list(second.product()), label="INFERRED — legacy PE reference amplicon")
+    return second.product("INFERRED — legacy PE reference amplicon")
 
 
 def dna_state(adapted=False,enriched=False):
@@ -224,7 +231,8 @@ def protocol_graph():
  g.react("pcr_premix_components", "Identify components of the same PCR premix", K.GENERIC,
          ((premix, I.TEMPLATE),), (polymerase, nucleotides, conditions),
          changes_molecule=False, source=source)
- amplified_view = legacy_pe_amplicon_reference()
+ amplified_reference = legacy_pe_amplicon_reference()
+ amplified_view = Scene.duplex(list(amplified_reference), label=amplified_reference.name)
  amplified_view.strand("co-present material", [role("Other CAP PCR and carryover species")])
  amplified = g.product("amplified", "CAP PCR mixture with a conditional amplified strand pair",
                        M.MOLECULAR, state=amplified_view, inferred=True)

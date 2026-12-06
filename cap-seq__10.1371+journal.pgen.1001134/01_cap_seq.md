@@ -148,3 +148,15 @@ gel extraction. The [QIAGEN July 2002 handbook](https://kirschner.med.harvard.ed
 covers that kit’s binding, wash and elution routes. The conditional kit
 view follows the selected PCR duplex through the column into the gel
 input. The study lot, exact eluent and recovery remain unassigned.
+
+### Reference read contact and deposited lengths
+
+The legacy PE Read 1 primer pairs over its full length on the selected
+vendor-reference amplicon and points into the enriched genomic insert.
+For the human blood sample GSM535953, the official SRA experiment XML
+reports one fixed length within each deposit. SRR040502 through SRR040506
+contain reads of 72, 36, 36, 37 and 54 bases, respectively, with zero
+reported length variation within each run. The deposited lengths are
+separate from the original instrument cycle settings and loaded primer
+identity. No reads were sampled.
+[SRA experiment](https://www.ncbi.nlm.nih.gov/sra/SRX019589)

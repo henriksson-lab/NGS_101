@@ -30,16 +30,20 @@ def recover_gel(graph, ident, template, label, material_kind=MaterialKind.MOLECU
                 ((template, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (band, separated),
                 source=SOURCE)
     graph.discard(separated, "Outside the selected gel band.")
-    extraction = graph.input(ident + "_gel_kit", "QIAquick Gel Extraction Kit",
+    kit = "QIAquick Gel Extraction Kit" if ident == "before_pcr" else "MinElute Gel Extraction Kit"
+    extraction = graph.input(ident + "_gel_kit", kit,
                              MaterialKind.SELECTION, source=SOURCE)
+    volume = 30 if ident == "before_pcr" else 10
+    elution = graph.input(ident + "_eb", f"{volume} µL Buffer EB for elution",
+                          MaterialKind.CONDITION, source=SOURCE)
     selected = graph.product(ident + "_eluate", label, material_kind, state=band.state)
     waste = graph.product(ident + "_gel_extraction_waste", "Excluded gel extraction fractions",
                           MaterialKind.WASTE)
     graph.react(ident + "_gel_recovery", label, StepKind.CLEANUP,
-                ((band, InputRole.TEMPLATE), (extraction, InputRole.SELECTION)),
+                ((band, InputRole.TEMPLATE), (extraction, InputRole.SELECTION), (elution, InputRole.CONDITION)),
                 (selected, waste), source=SOURCE)
-    graph.discard(waste, "Physical QIAquick recovery rejects.")
-    graph.declare_reviewed_scope((extraction.id, ident + "_gel_recovery"), SOURCE)
+    graph.discard(waste, "Fractions excluded by the source gel extraction.")
+    graph.declare_reviewed_scope((extraction.id, elution.id, ident + "_gel_recovery"), SOURCE)
     return selected
 
 

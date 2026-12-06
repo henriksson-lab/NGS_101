@@ -210,15 +210,30 @@ def protocol_graph():
              ((amplified,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(pooled,column_waste),
              changes_molecule=False,source=METHODS_S1)
  graph.discard(column_waste,"discarded in the column flow-through and washes")
- beads=graph.input("ampure","1X AMPure XP cleanup, then 0.5X/0.5X double-sided selection",
-                   MaterialKind.SELECTION,source=PUBLISHED)
+ cleanup=graph.input("ampure_initial","1× AMPure XP cleanup",MaterialKind.SELECTION,source=METHODS_S1)
+ cleaned=graph.product("initial_ampure_eluate","Column-purified PCR pool after the initial AMPure cleanup",
+                       MaterialKind.MOLECULAR,state=pooled.state)
+ initial_waste=graph.product("initial_ampure_waste","Removed initial bead-cleanup fractions",MaterialKind.WASTE)
+ graph.react("clean_pooled_library","Clean the pooled PCR product before size selection",StepKind.CLEANUP,
+             ((pooled,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),(cleaned,initial_waste),
+             changes_molecule=False,source=METHODS_S1)
+ graph.discard(initial_waste,"Separated during the first cleanup.")
+ upper=graph.input("ampure_upper","First 0.5× AMPure XP cut",MaterialKind.SELECTION,source=METHODS_S1)
+ selected_solution=graph.product("ampure_upper_solution","Library solution after removing the large-fragment bead fraction",
+                                 MaterialKind.MOLECULAR,state=cleaned.state)
+ large=graph.product("ampure_upper_removed","Excluded bead-bound large-fragment fraction",MaterialKind.WASTE)
+ graph.react("select_upper","Transfer the first size-cut supernatant",StepKind.SELECTION,
+             ((cleaned,InputRole.TEMPLATE),(upper,InputRole.SELECTION)),(selected_solution,large),
+             changes_molecule=False,source=METHODS_S1)
+ graph.discard(large,"Outside the selected library interval.")
+ beads=graph.input("ampure","Second 0.5× AMPure XP cut and recovery",MaterialKind.SELECTION,source=METHODS_S1)
  library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
- rejected=graph.product("rejected_sizes","PCR-reaction components and fragments outside 200-1000 bp",
-                        MaterialKind.WASTE)
- graph.react("size_select","AMPure XP cleanup and 200-1000 bp size selection",StepKind.SELECTION,
-             ((pooled,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(library,rejected),
-             source=PUBLISHED)
- graph.discard(rejected,"removed by bead cleanup and double-sided size selection")
+ rejected=graph.product("rejected_sizes","Rejected second-cut supernatant and wash fractions",MaterialKind.WASTE)
+ graph.react("size_select","Recover the selected 200–1000 bp library fraction",StepKind.SELECTION,
+             ((selected_solution,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(library,rejected),
+             changes_molecule=False,source=METHODS_S1)
+ graph.discard(rejected,"Removed by the final bead recovery.")
+ graph.declare_reviewed_scope((cleanup.id,"clean_pooled_library",upper.id,"select_upper"),METHODS_S1)
  graph.sequence(library,SequencingPlan(
      library=FINAL_LIBRARY,primers=SEQ_PRIMERS,
      acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,

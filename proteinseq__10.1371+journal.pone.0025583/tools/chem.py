@@ -24,7 +24,9 @@ def operations(g):
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
     return op,clean
 
-def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=label))
+def end(g, x, limitation):
+    g.sequence(x, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 95},
+                                 read_uses={'Read 1': 'include'}, limitation=limitation))
 def incomplete(g):
     g.declare_reviewed_scope(tuple(g.materials)+tuple(g.steps),SOURCE)
     g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
@@ -256,7 +258,7 @@ def protocol_graph():
     g.react('pool', 'Combine quantified indexed reactions into one sequencing group', S.POOL,
             ((x, R.TEMPLATE), (peers, R.TEMPLATE)), (pooled,), changes_molecule=False)
     x = pooled
-    end(g,x,'Published GAIIx single-end95bases;6bp sample index. Exact reporter/read-primer junction and site geometry unassembled;no arbitrary canonical run layout.')
+    end(g,x,'The published GAIIx single-end run generated 95 bases. Demultiplexing uses the six-base sample index. Exact sequencing-primer landing and physical index coordinates remain open.')
     return incomplete(g)
 def selftest():
     from checks import Check

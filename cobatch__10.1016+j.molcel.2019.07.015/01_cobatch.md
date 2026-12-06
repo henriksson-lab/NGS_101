@@ -117,3 +117,5 @@ deferred-followup-03.
 Non-library tagmentation end-class candidates remain unresolved. PCR selectivity is not a represented physical separation.
 
 Inspected scope: Local tagmentation-to-PCR declarations and terminal-fate audit; no new reaction-source assertion. This bounded correction does not complete the linked-source or two-reader absence audit.
+
+The 1× AMPure PCR-pool cleanup now precedes the two-sided size selection in the graph. The first 0.5× treatment retains its supernatant for the second 0.5× addition, which recovers the selected 200–1000 bp library. [Published Methods S1, steps 24–27](https://www.sciencedirect.com/science/article/pii/S1097276519305453)

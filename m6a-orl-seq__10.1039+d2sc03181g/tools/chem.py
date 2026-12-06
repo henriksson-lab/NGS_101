@@ -254,8 +254,12 @@ def protocol_graph():
        (lig,),geometry=ligation_geometry('RNA3'));x=lig
     op('deadenylase','Source1ul5primeDeadenylase30C1h beforeRecJf',S.MAGIC,
        (reagent('deadenylase_enzyme','Source5primeDeadenylase',K.CATALYST,R.CATALYST),),reason='Sourceexcessadapterdeactivation positive; actualcompleteoccupancy/offproductstatesunassembled.',chemical_state=rna3_mixture_descriptor())
-    op('recjf','Source1ulRecJf37C1h AFTERdeadenylase',S.MAGIC,
-       (reagent('recjf_enzyme','SourceRecJf',K.CATALYST,R.CATALYST),),reason='Sourceexcesslinkerdigestionpositive; allsubstrateclasses/specificity/yieldunassembled.',chemical_state=rna3_mixture_descriptor())
+    op('recjf', 'Digest excess linker with RecJf after deadenylation', S.DIGESTION,
+       (reagent('recjf_enzyme', 'Source RecJf', K.CATALYST,R.CATALYST),
+        reagent('recjf_incubation', '37 °C for 1 hour')),
+       product='Linker-digestion mixture with retained ligated RNA and unresolved residual species',
+       chemical_state=rna3_mixture_descriptor())
+    g.declare_reviewed_scope(('recjf_incubation',), AUTHORITY)
     cleanup('rna3_occ','SourceOCC cleanup/elute12ul; copresentAMP/linker/byproductpartitionandrecoveryunassigned')
     transfer('rt_transfer','Source10ul from12ulRNAeluate')
     rt=g.input('rt_primer','Source1ul2uMRTprimer20nt',K.OLIGO,state=rt_primer_scene())

@@ -325,16 +325,26 @@ def _local_graph(d, final, primers):
         graph.discard(bead_waste, "Physical supernatant and ethanol washes.")
         ampure_scope.extend((ampure.id, step_id))
         cleaned = eluate
-    egel = graph.input("egel", "2% E-Gel Size Select II, recover 250\u2013350 bp; MinElute, 12 \u00b5l EB",
-                       MaterialKind.SELECTION, source=proc + "72\u201381")
-    selected = graph.product("library_selected", "size-selected ChIL library",
-                             MaterialKind.LIBRARY, state=final)
-    off_size = graph.product("off_size", "fragments outside 250\u2013350 bp and column washes",
-                             MaterialKind.WASTE)
-    graph.react("size_selection", "Size-select 250\u2013350 bp on E-Gel and purify on MinElute",
+    egel = graph.input("egel", "2% E-Gel Size Select II, recover 250–350 bp",
+                       MaterialKind.SELECTION, source=proc + "72")
+    fraction = graph.product("egel_selected_fraction", "Recovered 250–350 bp E-Gel fraction",
+                             MaterialKind.MOLECULAR, state=final)
+    off_size = graph.product("off_size", "Fragments outside 250–350 bp", MaterialKind.WASTE)
+    graph.react("size_selection", "Collect the 250–350 bp fraction from the E-Gel",
                 StepKind.SELECTION, ((cleaned, InputRole.TEMPLATE), (egel, InputRole.SELECTION)),
-                (selected, off_size), source=proc + "72\u201381")
-    graph.discard(off_size, "left in the gel or column flow-through (Steps 72\u201378)")
+                (fraction, off_size), changes_molecule=False, source=proc + "72")
+    graph.discard(off_size, "Outside the selected gel interval.")
+    column = graph.input("size_selection_minelute", "MinElute column with PB binding, PE wash and EB elution",
+                         MaterialKind.SELECTION, source=proc + "73–81")
+    selected = graph.product("library_selected", "Size-selected ChIL library in MinElute eluate",
+                             MaterialKind.LIBRARY, state=final)
+    flowthrough = graph.product("size_selection_flowthrough", "Column flow-through and wash fractions",
+                                MaterialKind.WASTE)
+    graph.react("recover_selected_library", "Bind, wash and elute selected library DNA",
+                StepKind.CLEANUP, ((fraction, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
+                (selected, flowthrough), changes_molecule=False, source=proc + "73–81")
+    graph.discard(flowthrough, "Removed while the selected library is recovered in the eluate.")
+    graph.declare_reviewed_scope((column.id,"recover_selected_library"),proc + "73–81")
     graph.sequence(selected, SequencingPlan(
         library=final, primers=tuple(primers),
         acquired_roles=("Read 1", "Index 1 (i7)"),

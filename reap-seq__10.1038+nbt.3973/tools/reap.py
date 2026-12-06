@@ -230,7 +230,12 @@ def protocol_graph():
         acquired_roles=tuple(LENGTHS),read_lengths=LENGTHS,
         read_uses={'Read 1':'include','Index 1 (i7)':'include','Read 2':'include'},
         unplaced_reads=(I5,),
-        limitation='This is only the protein branch. Coordinates are inferred from published Table 7; i5 standard priming orientation and upstream PCR primer polarity remain unresolved. Online Methods report an optional BluePippin cleanup if impurities are detected. This view follows the branch that needs no BluePippin selection.'))
+        limitation="This is only the protein branch. Coordinates are inferred from published Table 7. "
+                   "The deposited PBMC protein sample GSM2685243/SRR5758370 records a single 8-base "
+                   "HiSeq 2500 archive read. Its processing notes describe renaming the instrument "
+                   "reads for Cell Ranger. The archive does not establish all original instrument reads. "
+                   "The i5 standard orientation and upstream PCR primer polarity remain unresolved. "
+                   "This route follows the Online Methods branch that needs no BluePippin cleanup."))
     g.declare_reviewed_scope((
         'silane_eluate','spri_beads','spri_split','protein_fraction','rna_fraction',
         'exonuclease','exo_treated','exo_digest','p5_index','p7',

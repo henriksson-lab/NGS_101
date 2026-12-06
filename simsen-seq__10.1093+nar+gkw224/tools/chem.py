@@ -38,7 +38,8 @@ class Operations:
         g.react(key,label,S.MAGIC,((x,R.TEMPLATE),),(y,),reason='Selected originals establish this operational continuation; full molecular inventory/geometry remains unassembled.');return y
 
 def finish(g,x,readout):
-    g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=readout))
+    g.sequence(x,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 150},
+                               limitation=readout))
     g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)
     g.add_source_item(SourceItem('unassembled','Unassembled source inputs, molecular geometry and directly linked targets',LIMIT));return g
 
@@ -134,7 +135,9 @@ def tp2_readout():
     return sp.section(final, primers, heading="Reference read and index contacts on TP_2",
                       required_roles=(), show_read_content=False,
                       intro="The printed primers pair to the derived TP_2 product. "
-                            "This reference leaves the selected sample index and acquired index cycles open.")
+                            "The stated production schedules both acquire Read 1 for 150 bases. "
+                            "Whether the representative pool also acquired Read 2 and its "
+                            "sample-index cycles remains open.")
 
 
 def protocol_graph():

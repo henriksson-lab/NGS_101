@@ -75,3 +75,7 @@ The verified two-contact geometry applies to the selected
 partially amplified duplex. [Published version of record](https://haiqichenlab.github.io/pubpdfs/PSS.pdf)
 
 The published “Library amplification and quantification” section assigns PSS8, PSS9, SYBR Green and master mix to two analytical replicates. The graph derives the additional cycle count from those reactions and passes only the measurement to production PCR.
+
+### Analytical aliquots after final cleanup
+
+Published Methods, Library quantification, specifies KAPA Library Quantification Kit 0796020400 and a separate Bioanalyzer sizing measurement after final AMPure cleanup. The qPCR and sizing samples are separate from the stock supplied to the NextSeq 500. The early amplification-cycle assay is a different step. [Published Methods](https://haiqichenlab.github.io/pubpdfs/PSS.pdf)

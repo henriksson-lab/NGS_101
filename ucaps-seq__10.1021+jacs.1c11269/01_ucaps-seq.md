@@ -53,3 +53,7 @@ representative library; no reads were sampled.
 [Author repository](https://github.com/Jyyin333/Ucaps-seq) · [Study BioProject](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA728500)
 
 Published Supporting Information p. 11 specifies the Qubit dsDNA HS kit for measuring library concentration after DNA FragSelect XP cleanup. The graph follows the analytical sample separately from the retained paired-end sequencing library. The analytical volume and loading concentration are unassigned.
+
+### The paired alignment and the single-mate dU call
+
+Supporting Information, Data analysis, Ucaps-seq pre-analysis, aligns both reads to the human reference, requires proper unique pairs, and uses the Read 1 genomic boundary to place the dU call. The position is one nucleotide upstream of the alignment start on the positive strand or downstream of the alignment end on the negative strand. PRJNA728500 is the study deposit. The metadata endpoints did not establish the exact modeled run or its index cycles in this pass. [Published Supporting Information](https://pubs.acs.org/doi/suppl/10.1021/jacs.1c11269/suppl_file/ja1c11269_si_001.pdf)

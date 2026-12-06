@@ -156,7 +156,11 @@ def protocol_graph():
     r=inp('reverse','Source10µMreversePCRprimer;full polymer unreviewed',K.OLIGO)
     ung=inp('ung_enzyme','UNG37°C15min')
     ungstate=selected_ung_event(x.state)
-    x=op('ung',x,'INFERRED eligible strand — UNG excises uracil; AP and RNA-remnant classes remain',S.DIGESTION,((ung,R.CATALYST),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),state=ungstate)
+    nucleotides = inp('pcr_dntps', 'Source dNTP mix added before UNG incubation', K.MOLECULAR)
+    x=op('ung',x,'INFERRED eligible strand — UNG excises uracil; AP and RNA-remnant classes remain',
+         S.DIGESTION, ((ung,R.CATALYST),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(nucleotides,R.STRUCTURAL)),
+         state=ungstate)
+    g.declare_reviewed_scope((nucleotides.id,), SOURCE)
     heat=inp('heat','98°C10min',K.CONDITION)
     x=op('ung_heat',x,'INFERRED eligible strand — heat the post-UNG mixture',S.THERMAL_TREATMENT,((heat,R.CONDITION),),state=heat_treatment(ungstate))
     pol=inp('phusion','SourcePhusionHF:98°C2min,18cycles98/60/72,72°C10min')

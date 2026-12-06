@@ -275,7 +275,15 @@ def protocol_graph():
  for prefix,template in (("ip",enriched),("input",control)):
   prepared_cdna = prepare_kit_cdna(graph, prefix, template)
   library = finish_kit_cdna(graph, prefix, prepared_cdna)
-  graph.sequence(library, SequencingPlan(limitation=SEQUENCING_ENDING))
+  loading = graph.input(prefix + "_cluster_condition", "10 pM per sample for GAIIx cluster generation",
+                        MaterialKind.CONDITION, source=SOURCE)
+  loaded = graph.product(prefix + "_loaded_library", "Library allocated to GAIIx cluster generation",
+                         MaterialKind.LIBRARY, state=library.state)
+  graph.react(prefix + "_load_library", "Allocate the prepared library for GAIIx acquisition",
+              StepKind.GENERIC, ((library, InputRole.TEMPLATE), (loading, InputRole.CONDITION)),
+              (loaded,), changes_molecule=False, source=SOURCE)
+  graph.sequence(loaded, SequencingPlan(limitation=SEQUENCING_ENDING))
+  graph.declare_reviewed_scope((loading.id, prefix + "_load_library", loaded.id), SOURCE)
   graph.declare_reviewed_scope((library.id,), KIT_FINISH_SOURCE)
  graph.declare_reviewed_scope(reviewed,SOURCE)
  return graph.require_publishable()

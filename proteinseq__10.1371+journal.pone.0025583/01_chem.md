@@ -105,3 +105,5 @@ The published ProteinSeq Methods describe bead capture of sample proteins and su
 The library quantification qPCR uses a separate analytical aliquot after the final gel selection. The indexed combinations are retained as sequencing library pools. Exact quantification primer orders remain open.
 
 The published Sequencing Methods specify a distinct nucleotide contribution and special PCR buffer for both the indexing and enrichment mixes. Those source components now enter each reaction alongside its existing primer and polymerase inputs. Native contact and composition details remain open.
+
+The defining sequencing paragraph identifies a 95-base single-end GAIIx acquisition. The computational section uses a six-base sample index for demultiplexing. The graph records the acquired Read 1 and leaves the index position and sequencing-primer landing open. [Published Methods, Sequencing and Sequencing data analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC3183061/)

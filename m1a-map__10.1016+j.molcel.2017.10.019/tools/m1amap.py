@@ -201,11 +201,17 @@ def protocol_graph():
         deadened = g.product(key('deadened'), 'Reaction after adapter deadenylation; material remains in tube', K.MOLECULAR, state=ligated.state)
         react(key('deadenylate'), 'First source excess-adapter processing enzyme', S.CHEMICAL_CONVERSION,
               ((ligated, R.TEMPLATE), (dead, R.CATALYST)), (deadened,))
-        recj = inp(key('recj'), 'RecJf37°C1h, then70°C20min heat inactivation', K.CATALYST)
+        recj = inp(key('recj'), 'RecJf for 1 hour at 37 °C', K.CATALYST)
         digested = g.product(key('adapter_digested'), 'RNA population and adapter-digestion products before precipitation', K.MOLECULAR, state=deadened.state)
         react(key('digest_adapter'), 'Second source excess-adapter processing enzyme', S.DIGESTION,
               ((deadened, R.TEMPLATE), (recj, R.CATALYST)), (digested,))
-        recovered = cleanup(key('rna_clean'), digested, 'Source ethanol-recovered RNA', 'Ethanol precipitation after adapter digestion/inactivation')
+        adapter_stop = inp(key('adapter_digest_heat'), '70 °C for 20 min', K.CONDITION)
+        inactivated = g.product(key('adapter_digest_stopped'), 'Heat-inactivated adapter-digestion mixture',
+                                 K.MOLECULAR, state=digested.state)
+        react(key('stop_adapter_digest'), 'Heat-inactivate the adapter-processing enzymes',
+              S.THERMAL_TREATMENT, ((digested,R.TEMPLATE),(adapter_stop,R.CONDITION)),
+              (inactivated,), changes_molecule=False)
+        recovered = cleanup(key('rna_clean'), inactivated, 'Source ethanol-recovered RNA', 'Ethanol precipitation after adapter digestion/inactivation')
         primer = inp(key('rt_primer'), 'Printed RT primer', K.OLIGO, state=Construct([Segment('RT primer', RT_PRIMER)]))
         heat = inp(key('rt_heat'), 'RNA plus RT primer80°C2min; immediately ice', K.CONDITION)
         heated_rna = g.product(key('heated_rna'), 'Heat-treated RNA in the same primer-containing mixture', K.MOLECULAR)
@@ -279,7 +285,7 @@ def protocol_graph():
 
 # Curator-written inventory for the main-MAP route; not collected from graph builders.
 COMMON_TARGETS=tuple("""polya_rna fragmentation fragment allocate_input antibody ip allocate_demethylase alkb alkb_cofactors alkb_buffer demethylate edta quench_alkb demethylated_clean_procedure demethylated_clean_cleanup""".split())
-LIBRARY_TARGETS=tuple("""pnk dephosphorylate repaired_clean_procedure repaired_clean_cleanup rna_linker ligase2 rna_ligation deadenylase deadenylate recj digest_adapter rna_clean_procedure rna_clean_cleanup rt_primer rt_heat rt_denature tgirt rt_nts rt_dtt rt_inhibitor rt_buffer reverse_transcribe exoi digest_primer cdna_clean_procedure cdna_clean_cleanup cdna_adapter ligase1 cdna_ligation adapted_clean_procedure adapted_clean_cleanup pcr_f pcr_r pcr_mix pcr_mix_inventory pcr_polymerase pcr_nts pcr_buffer pcr library_gel select_library_band library_procedure library_cleanup library""".split())
+LIBRARY_TARGETS=tuple("""pnk dephosphorylate repaired_clean_procedure repaired_clean_cleanup rna_linker ligase2 rna_ligation deadenylase deadenylate recj digest_adapter adapter_digest_heat stop_adapter_digest rna_clean_procedure rna_clean_cleanup rt_primer rt_heat rt_denature tgirt rt_nts rt_dtt rt_inhibitor rt_buffer reverse_transcribe exoi digest_primer cdna_clean_procedure cdna_clean_cleanup cdna_adapter ligase1 cdna_ligation adapted_clean_procedure adapted_clean_cleanup pcr_f pcr_r pcr_mix pcr_mix_inventory pcr_polymerase pcr_nts pcr_buffer pcr library_gel select_library_band library_procedure library_cleanup library""".split())
 
 def render_page():
     g = protocol_graph()

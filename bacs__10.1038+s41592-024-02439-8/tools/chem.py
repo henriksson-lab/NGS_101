@@ -211,7 +211,9 @@ def protocol_graph():
         limitation="Published NextSeq 2000 paired-end 60 bp run, with no PhiX added. "
                    "The matched HeLa total-RNA control SRR27276083 reports 120 bases "
                    "per paired spot on average. "
-                   "Processing extracts a six-base UMI before deduplication. "
+                   "Cutadapt trims adapters and filters reads. UMI-tools extracts the "
+                   "six-base molecular identifier, then fastp merges the read mates before "
+                   "the downstream alignment and UMI-aware deduplication. "
                    "Index cycles and exact primer contacts remain open.",
     ))
     graph.declare_reviewed_scope(
@@ -239,6 +241,7 @@ def render_page():
         info(SOURCE),
         info("Private preview of reverse transcription, adapter attachment, indexing and cleanup of the untreated HeLa control."),
         workflow_panel(workflow_from_protocol_graph(graph, "sequencing_library")),
+        info(graph.sequencing["sequencing_library"].limitation),
         "</main>",
     ])
 

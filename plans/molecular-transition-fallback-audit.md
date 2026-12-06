@@ -2617,3 +2617,12 @@ extension offsets, deposited read lengths and instrument cycles
 distinct. Use dated vendor manuals to reconstruct reference
 architectures, and record the evidence that would be needed to assign
 a specific study lot or index member.
+
+### Checkpoint 4160 source priorities
+
+Prioritize remaining opaque reaction steps when an original names the
+operation and an inspected reagent reference can establish the local
+product geometry. Carry that geometry through recovery and into the
+next reaction. Preserve uncertainty about historical lots and native
+populations. For archived sequencing, verify per-run RNA or DNA sample
+identity and distinguish deposited read lengths from instrument cycles.

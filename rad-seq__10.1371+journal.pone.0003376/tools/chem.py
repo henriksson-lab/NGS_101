@@ -14,6 +14,8 @@ import seqprimers as sp
 PAGE_FILE = 'rad-seq.html'
 SOURCE = 'Baird et al.2008 DOI10.1371/journal.pone.0003376;published PMC2557064 Results72/Fig1 and Methods141/145.'
 RUN_ARCHIVE = 'SRA001825.1'
+QUICK_BLUNTING_GUIDE = 'https://www.neb.com/en-us/products/e1201-quick-blunting-kit'
+RETAINED_AFTER_BARCODE = 26
 GENOMIC_PRIMER_REFERENCE = sp.custom(
     'Read 1', 'Genome Analyzer genomic DNA sequencing primer', il.TRUSEQ_READ1,
     'Illumina Sequence Information for Customers, December 2008, p. 1',
@@ -142,12 +144,11 @@ def selective_pcr_reference():
 
 def protocol_graph():
     g = ProtocolGraph('RAD-seq — original SbfI library route', authority=SOURCE, representation='published_instance')
-    def op(key,label,kind,material,reagent_label,*,molecular=False,additional=(),drawing=None):
+    def op(key,label,kind,material,reagent_label,*,drawing=None):
         is_condition=kind in {S.THERMAL_TREATMENT,S.FRAGMENTATION}
-        reagent=g.input(key+'_reagent',reagent_label,K.MOLECULAR if molecular else K.CONDITION if is_condition else K.CATALYST)
+        reagent=g.input(key+'_reagent',reagent_label,K.CONDITION if is_condition else K.CATALYST)
         product=g.product(key+'_mixture',label+';original and newly generated material/reaction remnants not quantitatively resolved',K.MOLECULAR,state=drawing)
-        kwargs={'reason':'Source named preparation; exact historical kit components and molecular end products unreviewed.'} if kind is S.MAGIC else {}
-        g.react(key,label,kind,((material,R.TEMPLATE),(reagent,R.STRUCTURAL if molecular else R.CONDITION if is_condition else R.CATALYST))+tuple(additional),(product,),**kwargs);return product
+        g.react(key,label,kind,((material,R.TEMPLATE),(reagent,R.CONDITION if is_condition else R.CATALYST)),(product,));return product
     def cleanup(key,material,label,*, drawing=None):
         procedure=g.input(key+'_procedure',label,K.SELECTION)
         keep=g.product(key,'Source recovered preparation;purity/recovery unquantified',K.MOLECULAR,state=drawing)
@@ -166,7 +167,7 @@ def protocol_graph():
                           state=p1_genomic_end(joined=True) if published else p2_joined_region(), inferred=True)
         geometry=AdapterLigationGeometry.known(
             'cohesive', adapter.state,
-            material.state if published else p2_prepared_end(),
+            material.state,
             statement='The source P1 and representative SbfI substrate carry opposing 3′ TGCA ends.' if published else
                       'Both P2 oligos pair over a 24-base stem. Its 3′ T pairs with the genomic 3′ dA.')
         g.react(key,'INFERRED — representative SbfI end and P1 junction. '+label if published else 'INFERRED — functional ligase inventory for source P2 joining atRT',S.LIGATION,((material,R.TEMPLATE),(adapter,R.STRUCTURAL),(enzyme,R.CATALYST))+additions,(product,),geometry=geometry);return product
@@ -181,11 +182,32 @@ def protocol_graph():
     g.react('sample_pool','Source physical pooling after P1 tagging',S.POOL,((dna,R.TEMPLATE),(additional,R.TEMPLATE)),(pooled,))
     dna=op('shear','Random sonication average500bp;includes fragments with and without P1',S.FRAGMENTATION,pooled,'Source Bioruptor or Branson sonicator;cleavage positions/end chemistry unassembled')
     dna=cleanup('first_gel',dna,'Source1%agarose300–700bp excision/MinElute extraction')
-    dna=op('blunt','Source Quick Blunting Kit end polishing',S.MAGIC,dna,'Actual historical NEB Quick Blunting molecular supplies; internal components and full ends unassembled',molecular=True)
-    dna=cleanup('blunt_cleanup',dna,'Source Quick Spin column')
+    blunt_mix = g.input('blunt_reagent', 'Source NEB Quick Blunting Kit enzyme preparation',
+                        K.CATALYST)
+    distal_end = Scene.duplex(
+        [Segment('Genomic distal duplex', 'N' * 24, placeholder=True)],
+        label='INFERRED — blunt distal end of a selected sheared fragment', mod5='P',
+    )
+    distal_end.note('top', 'The kit reference supports blunt DNA and a 5′ phosphate at the repaired end.')
+    polished = g.product('blunt_mixture', 'End-polished mixture with a selected blunt distal duplex',
+                         K.MOLECULAR, state=distal_end, inferred=True)
+    g.react('blunt', 'INFERRED — polish the sheared distal DNA end', S.END_REPAIR,
+            ((dna, R.TEMPLATE), (blunt_mix, R.CATALYST)), (polished,),
+            source=SOURCE + ' End-class reference: NEB E1201 Product Information.',
+            reason='The defining Methods name Quick Blunting before Klenow tailing. The current '
+                   'E1201 description supports the selected distal end; the historical kit lot '
+                   'and original shearing endpoints remain unassigned.')
+    dna=cleanup('blunt_cleanup',polished,'Source Quick Spin column',drawing=polished.state)
     adenine=g.input('adenine_supply','Source-written adenine(Fermentas) molecular contribution; exact nucleotide form/formulation unreviewed',K.MOLECULAR)
-    dna=op('a_tail','Source Klenow exo-minus/adenine37°C adenylation',S.TAILING,dna,'Source Klenow exo-minus15U;duration unassigned',additional=((adenine,R.STRUCTURAL),))
-    dna=cleanup('tail_cleanup',dna,'Source purification after adenylation;precise cartridge not reassigned')
+    klenow=g.input('a_tail_reagent','Source Klenow exo-minus, 15 U',K.CATALYST)
+    tail_temperature=g.input('a_tail_temperature','Source 37°C incubation; duration unassigned',K.CONDITION)
+    tailed=g.product('a_tail_mixture','Selected distal dA-tailed end and accompanying material',
+                     K.MOLECULAR,state=p2_prepared_end(),inferred=True)
+    g.react('a_tail','INFERRED — add the distal dA before P2 ligation',S.TAILING,
+            ((dna,R.TEMPLATE),(klenow,R.CATALYST),(adenine,R.STRUCTURAL),
+             (tail_temperature,R.CONDITION)),(tailed,))
+    dna=cleanup('tail_cleanup',tailed,'Source purification after adenylation; cartridge unassigned',
+                drawing=tailed.state)
     p2=g.input('p2','Source divergent P2 ordering strands;complete Y geometry not assembled',K.ADAPTER,state=p2_binding_reference())
     dna=ligate('p2_ligate',dna,p2,'Source P2 ligation after random shearing/end polishing/A-tailing')
     dna=cleanup('p2_cleanup',dna,'Source purification and50µl elution',drawing=dna.state)
@@ -204,10 +226,14 @@ def protocol_graph():
     g.react('pcr_components','Expose actual source master-mix components; no fresh independent doses',S.GENERIC,((mix,R.STRUCTURAL),),(poly,nts,other),changes_molecule=False)
     water=g.input('pcr_water','Actual source40ulwater added to PCR',K.MOLECULAR)
     program = g.input('pcr_program', '18 cycles following NEB Phusion product guidelines; exact profile open', K.CONDITION)
-    copied=g.product('pcr','New P1-initiated PCR copies plus original templates,unligated/non-P1 background and reaction remnants',K.MOLECULAR)
-    g.react('amplify','P1-initiated copying creates complementary P2 reverse-primer site before selective amplification;not guaranteed background elimination',S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(nts,R.STRUCTURAL),(other,R.STRUCTURAL),(water,R.STRUCTURAL),(program,R.CONDITION)),(copied,),geometry=PCRGeometry.unavailable(aliquot.state,reason='Known intended Y-adapter gate is distinct from a checked whole molecular PCR relation;source background/yield not predicted.'))
-    daughter = selected_pcr_copy().product('Representative first RAD library strand')
+    first_copy, second_copy = selective_pcr_reference()
+    daughter = first_copy.product('Representative first RAD library strand')
+    if second_copy.product().top().upper() != revcomp(daughter.top()).upper():
+        raise ValueError('The selected P1/P2 copies must form a complementary RAD duplex')
     duplex = Scene.duplex(list(daughter), label='Conditional full traversal of P1 to P2')
+    copied=g.product('pcr','Selected RAD duplex within PCR products and accompanying material',
+                     K.MOLECULAR,state=duplex,inferred=True)
+    g.react('amplify','P1-initiated copying creates complementary P2 reverse-primer site before selective amplification;not guaranteed background elimination',S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(nts,R.STRUCTURAL),(other,R.STRUCTURAL),(water,R.STRUCTURAL),(program,R.CONDITION)),(copied,),geometry=PCRGeometry.unavailable(aliquot.state,reason='Known intended Y-adapter gate is distinct from a checked whole molecular PCR relation;source background/yield not predicted.'))
     dna = cleanup('final_gel', copied, 'Excise and recover the reported 300–700 bp gel fraction',
                   drawing=duplex)
     dilution = g.input('final_dilution', 'Dilution to 10 nM; diluent and volume unassigned', K.CONDITION)
@@ -221,7 +247,7 @@ def protocol_graph():
                    'reference is compatible with the selected library. Exact acquired cycles '
                    'and run-level primer identity remain open. Barcode plus 26 nt is a trimming rule. '
                    'The defining Methods cite SRA submission ' + RUN_ARCHIVE + '.'))
-    g.declare_reviewed_scope(('dna','digest_reagent','digest','digest_inactivation_reagent','digest_inactivation','p1','p1_atp','p1_supplement','p1_ligate_ligase','p1_ligate','ligation_inactivation_reagent','ligation_inactivation','other_samples','sample_pool','shear_reagent','shear','first_gel_procedure','first_gel_step','blunt_reagent','blunt','blunt_cleanup_procedure','blunt_cleanup_step','adenine_supply','a_tail_reagent','a_tail','tail_cleanup_procedure','tail_cleanup_step','p2','p2_ligate','p2_cleanup_procedure','p2_cleanup_step','pcr_split','pcr_primer_mix','primer_components','pcr_mastermix','pcr_components','pcr_water','pcr_program','amplify','final_gel_procedure','final_gel_step','final_dilution','dilute','library'),SOURCE+' Literal main141 operational scope; whole Y-product/kit/readout obligations unfulfilled.')
+    g.declare_reviewed_scope(('dna','digest_reagent','digest','digest_inactivation_reagent','digest_inactivation','p1','p1_atp','p1_supplement','p1_ligate_ligase','p1_ligate','ligation_inactivation_reagent','ligation_inactivation','other_samples','sample_pool','shear_reagent','shear','first_gel_procedure','first_gel_step','blunt_reagent','blunt','blunt_cleanup_procedure','blunt_cleanup_step','adenine_supply','a_tail_reagent','a_tail_temperature','a_tail','tail_cleanup_procedure','tail_cleanup_step','p2','p2_ligate','p2_cleanup_procedure','p2_cleanup_step','pcr_split','pcr_primer_mix','primer_components','pcr_mastermix','pcr_components','pcr_water','pcr_program','amplify','final_gel_procedure','final_gel_step','final_dilution','dilute','library'),SOURCE+' Literal main141 operational scope; whole Y-product/kit/readout obligations unfulfilled.')
     g.declare_reviewed_scope(('p2_ligate_ligase',),SOURCE+' Inferred functional ligase requirement for reported P2 joining; no historical enzyme identity/dose asserted.')
     g.add_source_item(SourceItem('historical_readout','Historical Solexa and Phusion procedures for the selected preparation','Baird Methods identify the Solexa platform, Phusion master mix, 18 cycles and the SRA submission. Exact study sequencing configuration and applicable vendor protocol revisions remain unassigned.'))
     return g
@@ -233,7 +259,10 @@ def render_page():
     daughter = first.product()
     read1 = sp.locate(daughter, GENOMIC_PRIMER_REFERENCE)
     barcode = next(s for s in daughter if s.feature == INDEX)
-    if read1 is None or not read1.reads.startswith(barcode.top):
+    barcode_spans = sp.feature_spans(daughter, (GENOMIC_PRIMER_REFERENCE,),
+                                     {'Read 1': len(barcode.top) + RETAINED_AFTER_BARCODE})
+    if (read1 is None or not read1.reads.startswith(barcode.top)
+            or len(barcode_spans) != 1 or barcode_spans[0].cycle_start != 1):
         raise ValueError('The period genomic sequencing primer must read the inline barcode first')
     return '\n'.join([
         head('RAD-seq'), '<main class="wrap"><h1>RAD-seq</h1>',
@@ -249,6 +278,10 @@ def render_page():
         panel(second.rows(), caption='INFERRED — P2-reverse primer contacts the copied P2 arm'),
         sp.diagram(daughter, (GENOMIC_PRIMER_REFERENCE,),
                    caption='INFERRED — period genomic primer landing on the SbfI library reference'),
+        info(f'The selected reference begins with the inline barcode at read positions '
+             f'{barcode_spans[0].cycles}. The Methods retain {RETAINED_AFTER_BARCODE} subsequent '
+             'bases for analysis. This does not assign the acquisition length.'),
+        info(f'<a href="{QUICK_BLUNTING_GUIDE}">NEB Quick Blunting kit reference</a>.'),
         info('Oligonucleotide sequences © 2006-2008 Illumina, Inc. All rights reserved.'),
         info('The December 2008 Illumina genomic sequencing primer is compatible with the '
              'selected RAD product. It starts at the inline barcode and then reads the '

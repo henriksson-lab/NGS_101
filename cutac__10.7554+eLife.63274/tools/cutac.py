@@ -8,7 +8,8 @@ import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo, revcomp
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+                            SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from protocol_model import molecule, role
 
 TITLE = 'CUTAC — low-salt tethered tagmentation of adjacent accessible DNA'
@@ -183,12 +184,32 @@ def protocol_graph():
     graph.react('pcr', 'INFERRED — 12-cycle PCR (98 °C 30 s; 98 °C 10 s / 60 °C 10 s) of the represented A/B branch with custom barcoded i5/i7 option', StepKind.PCR,
                 ((filled, InputRole.TEMPLATE), *pcr_inputs), (library,),
                 geometry=pcr_geometry())
-    clean = graph.input('spri_cleanup', '65 µL (1.3 vol) SPRI bead slurry, 80% ethanol washes, elution in 20 µL 1 mM Tris-HCl pH 8, 0.1 mM EDTA', MaterialKind.CONDITION)
+    cleanup_source = "Published eLife v2 Methods, Library preparation and sequencing; CUTAC Version 2 steps 42–49"
+    clean = graph.input('spri_cleanup', '65 µL (1.3 volumes) SPRI bead slurry', MaterialKind.SELECTION)
+    bound = graph.product('spri_bound_library', 'DNA retained on the magnetic bead fraction',
+                          MaterialKind.MOLECULAR, state=library.state)
+    supernatant = graph.product('spri_binding_waste', 'Separated SPRI supernatant', MaterialKind.WASTE)
+    graph.react('bind_library_cleanup', 'Capture amplified library DNA on beads', StepKind.CLEANUP,
+                ((library, InputRole.TEMPLATE), (clean, InputRole.SELECTION)), (bound, supernatant),
+                changes_molecule=False, source=cleanup_source)
+    graph.discard(supernatant,'The bead fraction continues to the ethanol washes.')
+    workup = graph.input('spri_wash_elution', 'Two 80% ethanol washes and published 20 µL low-TE elution',
+                         MaterialKind.CONDITION, source=cleanup_source)
     ready = graph.product('sequencing_library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)
-    wash = graph.product('pcr_cleanup_wash', 'post-PCR cleanup wash material', MaterialKind.WASTE)
-    graph.react('cleanup_library', 'Clean up the amplified CUTAC library', StepKind.CLEANUP,
-                ((library, InputRole.TEMPLATE), (clean, InputRole.CONDITION)), (ready, wash))
-    graph.discard(wash, 'Source post-PCR cleanup removes wash material; exact molecular recovery is not quantified here.')
+    wash = graph.product('pcr_cleanup_wash', 'Ethanol washes and residual beads', MaterialKind.WASTE)
+    graph.react('cleanup_library', 'Wash retained DNA on beads, then transfer the aqueous eluate',
+                StepKind.CLEANUP, ((bound, InputRole.TEMPLATE), (workup, InputRole.CONDITION)), (ready, wash),
+                changes_molecule=False, source=cleanup_source)
+    graph.discard(wash, 'The eluate is separated from the bead fraction before sampling for QC.')
+    graph.declare_reviewed_scope(('bind_library_cleanup',workup.id),cleanup_source)
+    graph.annotate(SourceDiscrepancy(
+        "cleanup_library", "Published article and detailed protocol list different eluents",
+        (SourceClaim("eLife Methods, Library preparation and sequencing",
+                     "20 µL 1 mM Tris-HCl pH 8 with 0.1 mM EDTA"),
+         SourceClaim("CUTAC Version 2, step 47", "22 µL 10 mM Tris-HCl pH 8")),
+        "The selected graph uses the eluent specified in the published article.",
+        "The detailed protocol supports magnetic recovery and ethanol wash order.",
+        "The exact sample-specific workup outside the published article remains open."))
     qc_sample = graph.input('qc_sample_volume', '2 µL of eluate for TapeStation', MaterialKind.CONDITION)
     qc = graph.product('tapestation_aliquot', 'Library aliquot for TapeStation size and concentration QC',
                        MaterialKind.QC, state=FINAL_LIBRARY, inferred=True)

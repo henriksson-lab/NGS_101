@@ -419,14 +419,21 @@ def protocol_graph():
                 x.state, reason='The defining supplement names the Visium primer stock and FB additive. '
                                 'The native capture polymers and occupied primer sites remain unresolved.'))
     x = amplified
-    sel=g.input('size_reagent','0.6xSPRI selection',K.SELECTION)
+    separation_source = 'Published SPOTS Supplementary Note 2, cDNA and Antibody-product Size selection'
+    sel=g.input('size_reagent','60 µL SPRI reagent for the 0.6× cut',K.SELECTION,source=separation_source)
+    mixed = g.product('mixed_cdna_size_cut','Mixed libraries with the 0.6× bead-binding reaction',
+                      K.MOLECULAR,state=x.state)
+    g.react('bind_spots_cdna','Incubate the amplified dual-library reaction with SPRI beads',
+            S.BINDING,((x,R.TEMPLATE),(sel,R.SELECTION)),(mixed,),source=separation_source)
+    magnet = g.input('size_separation_magnet','High-position magnet',K.SELECTION,source=separation_source)
     gene=g.product('gene_beads','Bead fraction enriched for >300bp RNA-derived cDNA',K.MOLECULAR)
     adt=g.product('adt_supernatant','Retained supernatant enriched for ~180bp antibody products;contains soluble reagents',K.MOLECULAR,state=adt_precursor(),inferred=True,source=SOURCE)
     g.react('size_separate', 'Retain the magnetic bead fraction and transfer the clear supernatant',
-            S.CLEANUP, ((x, R.TEMPLATE), (sel, R.SELECTION)), (gene, adt),
-            changes_molecule=False, source=SOURCE,
+            S.CLEANUP, ((mixed, R.TEMPLATE), (magnet, R.SELECTION)), (gene, adt),
+            changes_molecule=False, source=separation_source,
             reason='The defining workflow transfers the ADT-enriched supernatant to a new '
                    'tube and sends the retained beads to the delegated Visium cleanup.')
+    g.declare_reviewed_scope(('bind_spots_cdna',magnet.id),separation_source)
     gene = gex_library(g, gene, clean)
     end(g, gene, 'Published tissue-specific assignment: NextSeq 500 for mouse spleen; '
         'NovaSeq 6000 for mouse breast cancer. The Rev B comparator '

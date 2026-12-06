@@ -213,3 +213,5 @@ The derived duplex checks both inward primer sites and agrees with the
 displayed endpoint in library orientation. The variable genomic insert,
 distal probe region, and template-switch end outside the checked site
 remain symbolic. N11 is the random-priming footprint.
+
+The 250–350 bp E-Gel recovery now produces a separate fraction for MinElute purification. Column flow-through and wash fractions leave the selected library before the EB eluate proceeds. [Published procedure steps 72–81](https://doi.org/10.1038/s41596-020-0375-8)

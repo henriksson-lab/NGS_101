@@ -83,3 +83,7 @@ now carries the paired insert and adapter-derived regions from PCR through
 cleanup, QC allocation and dilution. The dilution preserves the library
 structure. The buffer, exact terminal geometry and occupied primer sites
 remain unassigned. [Published Online Methods mirror](https://www.researchgate.net/publication/49676836_Selective_chemical_labeling_reveals_the_genome-wide_distribution_of_5-hydroxymethylcytosine).
+
+### Archive scope of the mouse cerebellum acquisition
+
+Official GEO GSE25398 identifies the Illumina Genome Analyzer II platform (GPL9250), the P7 5hmC enrichment GSM623640, and adult enriched libraries beginning with GSM623641. Input and controls are separate records. The 38-cycle sequence length comes from Online Methods. Individual run masks and occupied primer sites remain open. [GEO GSE25398](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE25398)

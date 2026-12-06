@@ -126,3 +126,5 @@ handle on the representative CD4 first strand. In that orientation its
 3′ end faces the copied barcode. The selected contact is a comparison
 with the vendor tag family. Study-lot tag boundaries and actual occupied
 sites remain open.
+
+The published size split incubates the mixed amplified material with 60 µL SPRI reagent before magnetic separation. The model now follows the bead-bound RNA cDNA and transferred antibody-tag supernatant as two retained fractions. Native study Visium capture and index geometry remain open. [Published Supplementary Note 2, cDNA and Antibody-product Size selection](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fs41587-022-01536-3/MediaObjects/41587_2022_1536_MOESM1_ESM.pdf)

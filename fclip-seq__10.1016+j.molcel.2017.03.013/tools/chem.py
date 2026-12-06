@@ -93,7 +93,7 @@ def protocol_graph():
                     "single-strand", ends3, statement="NEB M0373 identifies 5′ preadenylated "
                     "donor and RNA 3′ hydroxyl requirements. Table S5 gives the donor order. The "
                     "heterogeneity of the input RNA remain open."))
-    gel = graph.input("urea_page", "Denaturing urea-PAGE selection", MaterialKind.SELECTION)
+    gel = graph.input("urea_page", "10% denaturing urea-PAGE", MaterialKind.SELECTION)
     recovered_view = molecule("First ligation product",(transcript,random3,fixed3),
                               junctions=((transcript.name,random3.name,"3′ adapter ligation"),))
     recovered_view.strands["molecule"].mod5 = "p"
@@ -101,8 +101,16 @@ def protocol_graph():
     recovered = graph.product("three_prime_eluate", "Recovered 3′-adapter-bearing RNA",
                               MaterialKind.MOLECULAR,state=recovered_view)
     other = graph.product("nonselected_gel", "Separated nonselected gel fractions", MaterialKind.WASTE)
-    graph.react("recover_three_prime", "Recover the 3′-ligated RNA from the excised gel", StepKind.SELECTION,
-                ((ligated, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (recovered, other))
+    band = graph.product("three_prime_band", "Excised first-ligation RNA band",
+                         MaterialKind.MOLECULAR, state=recovered_view)
+    graph.react("select_three_prime", "Excise the 3′-ligated RNA band from the denaturing gel",
+                StepKind.SELECTION, ((ligated, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
+                (band, other))
+    residue = graph.product("three_prime_gel_residue", "Excluded gel material after RNA recovery",
+                            MaterialKind.WASTE)
+    graph.react("recover_three_prime", "Recover the 3′-ligated RNA from the excised gel", StepKind.CLEANUP,
+                ((band, InputRole.TEMPLATE),), (recovered, residue))
+    graph.discard(residue, "Gel material outside the recovered RNA fraction.")
     graph.discard(other, "Outside the excised fraction; free-adapter carryover is unquantified.")
 
     donor5 = molecule("Table S5 RNA 5′ adapter", (fixed5,random5))
@@ -231,7 +239,7 @@ def protocol_graph():
     ))
     graph.declare_reviewed_scope(
         ("size_selected_rna", "three_prime_adapter", "truncated_kq", "attach_three_prime",
-         "three_prime_mix", "urea_page", "recover_three_prime", "five_prime_adapter", "ligase", "attach_five_prime",
+         "three_prime_mix", "urea_page", "select_three_prime", "recover_three_prime", "five_prime_adapter", "ligase", "attach_five_prime",
          "rt_primer", "reverse_transcriptase", "reverse_transcribe", "pcr_forward", "pcr_reverse", "phusion",
          "amplify_library", "library_gel", "select_library_band", "library_gel_recovery",
          "recover_library", "library_eluate"),

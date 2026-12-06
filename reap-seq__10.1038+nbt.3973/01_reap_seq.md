@@ -165,3 +165,5 @@ The historical CG000026 Rev B §4.3 places two successive incubations on the sam
 ## Source follow-up
 
 Published Supplementary File 6 is a Reporting Summary. The Methodological details section lists sample categories and flow cytometry instruments, and directs the reader to the main Methods for sample preparation. This source is now accounted for as reporting metadata. The cited Zheng et al. GemCode procedure (PMC5241818 Fig. 1 and “Sequencing library construction using the GemCode platform”) corroborates the predecessor’s molecular operation order. The exact stock, timing, sequencing cycles and geometry of the modified REAP RNA library remain open.
+
+GEO identifies GSM2685243 as the PBMC protein sample. Its run SRR5758370 is deposited as a single 8-base HiSeq 2500 archive read. GEO processing describes switching the instrument R1 and R2 file labels for Cell Ranger. The schematic retains the instrument architecture from Supplementary Table 7. The deposited file does not establish the remaining cycles or contacts. [GSM2685243](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2685243) · [SRR5758370](https://www.ncbi.nlm.nih.gov/sra/SRR5758370)
