@@ -215,12 +215,26 @@ def protocol_graph():
                           first.statement, state=first.rows()))
     g.annotate(DetailView(x.id, 'INFERRED — RPI1 contact on the RP1 copy',
                           second.statement, state=second.rows()))
-    op('pcr','Source NEBNextUltraIIQ5 PCR adds smallRNAhandles/samplebarcodes',S.PCR,
-       'Source25ulMasterMix/11ulwater;listed2ulRP1/RPIx10uM allocationunassigned',
-       'Source amplified Illumina library classes',('Published RP1','Published RPI1 example'),
-       geometry=PCRGeometry.unavailable(x.state, reason='The cDNA input retains the RT primer arm. '
-          'The conditional contacts require that a fragment retained and copied the transcribed adapter region. '
-          'The actual cDNA endpoints and selected RPIx member remain open.'))
+    pcr_source = ('Published Library amplification by in-vitro transcription and PCR; '
+                  'NEBNext Ultra II Q5 Master Mix M0544 manufacturer product page')
+    mix = g.input('pcr_stock', '25 µL NEBNext Ultra II Q5 Master Mix', K.MOLECULAR, source=pcr_source)
+    enzyme = g.product('pcr_polymerase', 'Q5 polymerase in the same master mix', K.CATALYST)
+    dntps = g.product('pcr_dntps', 'dNTPs in the same master mix', K.MOLECULAR)
+    buffer = g.product('pcr_buffer', 'Magnesium and buffer in the same master mix', K.CONDITION)
+    g.react('pcr_stock_components', 'Identify the co-present master mix components', S.GENERIC,
+            ((mix, R.TEMPLATE),), (enzyme, dntps, buffer), changes_molecule=False, source=pcr_source)
+    water = g.input('pcr_water', '11 µL study water addition', K.CONDITION, source=pcr_source)
+    forward = stock('pcr_oligo_0', 'Published RP1')
+    index_primer = stock('pcr_oligo_1', 'Published RPI1 example')
+    amplified = g.product('pcr_product', 'Source amplified Illumina library classes', K.MOLECULAR)
+    g.react('pcr', 'Amplify cDNA with RP1 and the study RPIx primer', S.PCR,
+            ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (index_primer, R.STRUCTURAL),
+             (enzyme, R.CATALYST), (dntps, R.STRUCTURAL), (buffer, R.CONDITION), (water, R.CONDITION)),
+            (amplified,), source=pcr_source, geometry=PCRGeometry.unavailable(
+                x.state, reason='Both conditional contacts require that the cDNA copied the adapter region. '
+                                'The study RPIx member and the allocation of the reported 2 µL '
+                                'of 10 µM RP1/RPIx remain open.'))
+    x = amplified
     clean('final_clean1','SourceAMPure sample:beads0.8:1 first cleanup')
     clean('final_clean2','SourceAMPure sample:beads0.8:1 second cleanup/elute10ulwater')
     qc('final_qc','Separate source Qubit/Bioanalyzer analytical material')

@@ -19,23 +19,45 @@
         "date": "2026-10-16",
         "locations": "PMC4858893 JATS lines 213-220; scraper on original local source bundle",
         "finding": "Cytosol RNA branch uses Smart-seq2 with SuperScript III and Nextera; nuclear DNA branch MspI→end repair/dA→adapter ligation→bisulfite→two PCR rounds. Cited predecessor adapter details remain unresolved."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-4960",
+          "date": "2026-12-06",
+          "locations": "Published PMC4858893 JATS Methods lines 215–219 and references 18–19.",
+          "finding": "The RNA route substitutes SuperScript III for the cited method’s SuperScript II and names a local 0.1 ng Nextera input. The methylome method explicitly modifies Guo and gives 20/12 cycles. Exact local PCR stocks and inter-round handling are unassigned."
+        }
+      ]
     },
     {
       "id": "rrbs_predecessor",
       "role": "predecessor",
-      "locator": "Previously published single-cell RRBS method reference 19 in original Methods line 219; local nmeth.2639 article/supplements",
-      "availability": "unavailable",
+      "locator": "https://doi.org/10.1038/nprot.2015.039",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Predecessor files present in bundle but exact relevant adapter and bisulfite oligos not independently cross-mapped."
+      "reason": "Predecessor files present in bundle but exact relevant adapter and bisulfite oligos not independently cross-mapped.",
+      "inspection_scope": "Exact defining Methods reference 19; full publisher-format text inspected via author-posted original.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-4960",
+        "date": "2026-12-06",
+        "locations": "Exact Guo et al. 2015 DOI 10.1038/nprot.2015.039, publisher-format text Steps 24–31 on pp. 652–653.",
+        "finding": "The inherited reference uses named QP1/QP2 in both rounds with different polymerase mixes. The adapted scMT source does not establish that the exact enzyme bottles or same oligo stock were used."
+      }
     },
     {
       "id": "rna_predecessor",
       "role": "predecessor",
-      "locator": "Cytosol RNA-seq detailed method cited by original Methods",
-      "availability": "unavailable",
+      "locator": "https://doi.org/10.1038/nprot.2014.006",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Predecessor reagent identity and original oligos not yet independently traced."
+      "reason": "Predecessor reagent identity and original oligos not yet independently traced.",
+      "inspection_scope": "Exact defining Methods reference 18; original published protocol text accessed via author-format mirror.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-4960",
+        "date": "2026-12-06",
+        "locations": "Exact Picelli et al. 2014 DOI 10.1038/nprot.2014.006, publisher-format protocol steps 12–14 and RT section.",
+        "finding": "The cited full-length Smart-seq2 protocol provides IS-PCR preamplification context and a distinct preceding RT. The scMT source gives its own RT enzyme exception; final Nextera stock identity and native terminal geometry remain open."
+      }
     },
     {
       "id": "supp",
@@ -139,5 +161,6 @@
       "verification": "4 local checks, source guard, page build, pairing lint, focused graph checks, source review validator and diff check",
       "oligo_scraper": "Scanned the cached bundle; the isolation section specifies oligo(dT) amount but no sequence, and the graph keeps its existing conditional predecessor sequence assignment."
     }
-  ]
+  ],
+  "checkpoint_4960_scope": "The methylome graph no longer represents one unassigned polymerase supply as common to both PCR rounds. Exact local QP primer stock handoff and geometry remain conditional."
 }

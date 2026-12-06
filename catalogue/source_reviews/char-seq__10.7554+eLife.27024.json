@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original eLife v2 JATS lines 88–90, 154–161 and Methods around 900–910; original article and supplement scraper",
         "finding": "Independently verified pre-adenylated six-base RNA-ligation tail, DpnII opening and genomic ligation, Bst3.0 RT and NEBNext hairpin/USER library. Original article does not state a three-base bridge UMI; the later 2020 chapter is a distinct version."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-4960",
+          "date": "2026-12-06",
+          "locations": "Published eLife v2 Methods, Steps 23–27, with emphasis on PCR and final quantification.",
+          "finding": "Historical ChAR names a Universal and Indexing Primer from the NEBNext Multiplex Oligos family. The on-bead PCR1, cycle-selection qPCR and PCR2 use separate material allocations. Final High Sensitivity Bioanalyzer and PhiX qPCR are separate from cycle selection."
+        }
+      ]
     },
     {
       "id": "bridge_figure",
@@ -80,7 +88,15 @@
         "date": "2026-10-16",
         "locations": "Original PMC7607860 §2.3 bridge preparation, compared independently with original 2018 eLife Figure 1—figure supplement 1",
         "finding": "Independently verified the longer top with NNN UMI/PacI and internally biotinylated bottom. These differ from the 2018 short bridge with desthiobiotin TEG."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-4960",
+          "date": "2026-12-06",
+          "locations": "Limouse et al. 2020 PMC7607860 JATS, materials lines 220–234 and detailed PCR steps around 737–811.",
+          "finding": "The later author method explicitly names E7335S Set 1 and E7645S kit family. This establishes the later stock identity only and cannot select a 2018 reagent member."
+        }
+      ]
     },
     {
       "id": "result_supplements",
@@ -113,6 +129,19 @@
       "discovered_from": "paper",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "neb_e7335_later_reference",
+      "role": "vendor",
+      "locator": "NEB E7335/E7500/E7710/E7730 original v8.0_6/24, cached manuale7335_e7500_-e7710_e7730.pdf in the SPLASH source bundle.",
+      "relevance": "relevant",
+      "availability": "read",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-4960",
+        "date": "2026-12-06",
+        "locations": "NEB E7335 combined manual v8.0_6/24 in the prior comparative bundle, Set 1 table and title.",
+        "finding": "The later manual distinguishes Universal PCR Primer and Index Primers. Its printed oligos do not assign an actual 2018 historical index or validate both ends of the incoming USER-opened material."
+      }
     }
   ],
   "linked_information": {
@@ -218,5 +247,6 @@
       ],
       "scope": "Display correction only, not new original-source review or missing-information acceptance."
     }
-  ]
+  ],
+  "checkpoint_4960_scope": "Source-backed final Bioanalyzer and PhiX qPCR are explicit in the graph. Exact 2018 kit generation and all native PCR contacts remain open. PhiX qPCR is an assay condition. The 2018 text does not assign physical calibration-stock allocation."
 }

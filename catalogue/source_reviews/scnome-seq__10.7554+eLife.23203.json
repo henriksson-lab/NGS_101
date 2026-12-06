@@ -112,6 +112,20 @@
       ],
       "scope": "Capped source pass, not full validation or a new two-reader absence acceptance.",
       "verification": "local suite 1/1 and page pass; scCOOL consumer suite 1/1/page pass; both pages pairing 0 problems; scNOMe chemistry 0 established/0 conditional/6 unresolved/0 contradictory (consumer now10 unresolved after its separate pass); source guard 1 exact checked, indexed_p7 unrepresented; Markdown build/check and review schema pass"
+    },
+    {
+      "round": "2026-12-06-source-curation-4960",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Pott eLife published v1 PDF methods text 566–574; published Supplementary file 1 Tables 1–2, GM_3 and barcoded primer table.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Native analytical branch and the specified PCR precursor or stock only.",
+      "findings": "The published GM_3 preparation and IDT supplement identify the existing representative barcoded oligos. The study delegates low-input procedure to Zymo Pico Methyl-seq and specifies a change to the random primer dilution and initial cycling.",
+      "deferred": [
+        "Actual Pico LibraryAmp-derived contacts and study-era kit-internal oligo specification; the reported indexing primer order does not establish the primer-to-native-template junctions."
+      ],
+      "verification": "Compared current graph with the listed originals. Full review schema validated."
     }
   ],
   "prepamp_cycle_handoff_review": {

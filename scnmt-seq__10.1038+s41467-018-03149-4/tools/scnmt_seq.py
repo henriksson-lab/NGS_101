@@ -201,13 +201,14 @@ def protocol_graph():
     ispcr = g.input('ispcr', 'ISPCR primer from the cited Smart-seq2 methods',
                     MaterialKind.OLIGO, state=Construct([Segment('ISPCR', ISPCR)]),
                     source='Picelli 2013 Online Methods and Picelli 2014 Reagent Setup')
-    kapa = g.input('kapa', 'KAPA PCR reagents', MaterialKind.CATALYST)
+    rna_kapa = g.input('rna_kapa', 'KAPA HiFi HotStart ReadyMix for cDNA preamplification',
+                       MaterialKind.CATALYST, source=SOURCE)
     cdna_state = duplex([role('native ISPCR end A'), role('transcript-derived cDNA'),
                         role('native ISPCR end B')], 'cDNA PCR product')
     amplified = g.product('rna_amplified', '18-cycle cDNA amplicons', MaterialKind.MOLECULAR, state=cdna_state)
     rna_residual = g.product('rna_residual', 'RNA and nonamplified reaction products; partition unassigned', MaterialKind.MOLECULAR)
     g.react('preamp_rna', 'Amplify switched cDNA:18cycles with ISPCR/KAPA', StepKind.PCR,
-            ((switched, InputRole.TEMPLATE), (ispcr, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)),
+            ((switched, InputRole.TEMPLATE), (ispcr, InputRole.STRUCTURAL), (rna_kapa, InputRole.CATALYST)),
             (amplified, rna_residual), geometry=PCRGeometry.unavailable(switched.state,
                reason='Actual switched single-strand cDNA mixture; native ISPCR binding geometry unassigned.', symmetric_species=True))
     first_contact, second_contact = ispcr_extensions()
@@ -357,10 +358,12 @@ def protocol_graph():
                   inferred=True,
                   source='Smallwood et al. 2014, Single-Cell Library Preparation, PMC4117646 p. 6')
     itag = g.input('itag', 'iTAG PCR primer; family/member/width unassigned', MaterialKind.OLIGO)
+    dna_kapa = g.input('dna_kapa', 'KAPA HiFi ReadyMix for DNA indexing PCR',
+                       MaterialKind.CATALYST, source=SOURCE)
     amplified_dna = g.product('dna_amplified', '14-cycle native DNA library amplicons', MaterialKind.LIBRARY, state=DNA_LIBRARY)
     g.react('dna_pcr', 'Amplify native copied DNA:14cycles with PE1.0+iTAG/KAPA', StepKind.PCR,
             ((pre_pcr, InputRole.TEMPLATE), (pe1, InputRole.STRUCTURAL),
-             (itag, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (amplified_dna,),
+             (itag, InputRole.STRUCTURAL), (dna_kapa, InputRole.CATALYST)), (amplified_dna,),
             geometry=PCRGeometry.unavailable(pre_pcr.state, reason='The earlier scBS-seq PE1.0 order supplies a reference. The scNMT 6NF-derived entry sites and iTAG contact on the recovered copies remain open.'))
     dna_library = g.product('dna_library', DNA_LIBRARY.name, MaterialKind.LIBRARY, state=DNA_LIBRARY)
     final_waste = g.product('final_waste', '0.7×AMPure non-retained library fraction', MaterialKind.WASTE)
@@ -382,13 +385,13 @@ def protocol_graph():
         'cell','mcvi_pi','sam','mark_accessibility','marked','rlt_plus','stop_marking','lysate',
         'oligodt_beads','capture_rna','rna_bound','dna_lysate','wash_buffer','wash_capture',
         'washed_rna','dna_washes','combine_dna','dna_fraction','rt','rt_primer','reverse_transcribe',
-        'rna_first','tso','template_switch','rna_switched','ispcr','kapa','preamp_rna','rna_amplified',
+        'rna_first','tso','template_switch','rna_switched','ispcr','rna_kapa','preamp_rna','rna_amplified',
         'ampure','clean_cdna','cdna_clean','cdna_amount','sample_cdna','cdna_aliquot','transposome',
         'tn5','tagment_rna','nextera_pcr','rna_tagged','rna_index_f','rna_index_r','rna_index_pcr','rna_library',
         'clean_dna','dna_clean','bisulfite','bisulfite_convert','converted','six_nf_first',
         'klenow_first','first_synthesis','dna_first_copy','exoi','digest_exoi','exoi_treated',
         'purify_first','clean_first','six_nf_second','second_heat','second_anneal','denatured','klenow_second',
-        'second_synthesis','second_copy','clean_second','dna_pre_pcr','pe1','itag','dna_pcr',
+        'second_synthesis','second_copy','clean_second','dna_pre_pcr','pe1','itag','dna_kapa','dna_pcr',
         'dna_amplified','final_dna_cleanup','dna_library','peer_dna_libraries',
         'pool_dna_libraries','dna_sequencing_pool'), SOURCE)
     return g.require_publishable()

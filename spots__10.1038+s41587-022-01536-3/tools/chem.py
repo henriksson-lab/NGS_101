@@ -367,13 +367,20 @@ def protocol_graph():
     remaining=g.product('remaining_cdna','Remaining cDNA preparation for amplification',K.MOLECULAR,
                         state=released.state, inferred=True)
     g.react('qpcr_allocation','Allocate source qPCR material;not all cDNA consumed in cycle determination',S.SPLIT,((released,R.TEMPLATE),),(q,remaining))
-    qpcr_source = 'Published SPOTS Supplementary Methods cDNA amplification; CG000239 Rev B §4.1 comparator'
-    qpcr_mix = g.input('qpcr_reagent', 'KAPA SYBR FAST qPCR Master Mix reference',
-                       K.CATALYST, source=qpcr_source)
+    qpcr_source = ('SPOTS Supplementary Methods cDNA amplification; '
+                   'CG000239 Rev A pp. 11, 48 and 75, conditional Visium reference')
+    qpcr_mix = g.input('qpcr_reagent', 'Comparator KAPA SYBR FAST qPCR Master Mix KK4600',
+                       K.CATALYST, inferred=True, source=qpcr_source)
     qpcr_primers = g.input('qpcr_primer_stock', 'Analytical Visium cDNA Primers PN 2000089',
                            K.MOLECULAR, source=qpcr_source)
-    qpcr_forward = g.product('qpcr_forward', 'Forward contribution to the analytical primer mix', K.OLIGO)
-    qpcr_reverse = g.product('qpcr_reverse', 'Reverse contribution to the analytical primer mix', K.OLIGO)
+    analytical_f = PCRPrimer('Visium cDNA forward primer', il.TRUSEQ_READ1[-22:])
+    analytical_r = PCRPrimer('Visium cDNA reverse primer', SMART_HANDLE[:22])
+    qpcr_forward = g.product('qpcr_forward', analytical_f.name, K.OLIGO, inferred=True,
+                             state=Construct([Segment(analytical_f.name, analytical_f.sequence,
+                                                      inferred=True)]), source=qpcr_source)
+    qpcr_reverse = g.product('qpcr_reverse', analytical_r.name, K.OLIGO, inferred=True,
+                             state=Construct([Segment(analytical_r.name, analytical_r.sequence,
+                                                      inferred=True)]), source=qpcr_source)
     g.react('qpcr_primer_roles', 'Identify the two roles in the analytical primer mix',
             S.GENERIC, ((qpcr_primers,R.TEMPLATE),), (qpcr_forward,qpcr_reverse),
             changes_molecule=False, source=qpcr_source)
@@ -382,8 +389,16 @@ def protocol_graph():
     g.react('qpcr', 'INFERRED — amplify the analytical aliquot to calibrate cycles', S.PCR,
             ((q,R.TEMPLATE),(qpcr_forward,R.STRUCTURAL),(qpcr_reverse,R.STRUCTURAL),
              (qpcr_mix,R.CATALYST)), (analytical_products,),
-            geometry=PCRGeometry.unavailable(qpcr_template, reason='The guide supports primer roles. Native study analytical contacts remain open.'),
+            geometry=PCRGeometry.unavailable(
+                qpcr_template, reason='The guide pair fits the selected GEX reference. '
+                                      'Actual released analytical GEX and ADT contacts remain open.'),
             source=qpcr_source)
+    contacts = PCRGeometry.exact(
+        reference_cdna, analytical_f, analytical_r,
+        statement='Both PN 2000089 primers can bind an intact duplex carrying the '
+                  'comparator capture and template-switch arms.')
+    g.annotate(DetailView('qpcr', 'INFERRED — analytical primers on a Visium GEX duplex',
+                          contacts.statement, state=contacts.rows()))
     measured = g.product('qpcr_product', 'Measured qPCR result', K.QC)
     cycle_count = g.product('amplification_cycles', 'Production cycle count chosen by the qPCR assay',
                             K.CONDITION)

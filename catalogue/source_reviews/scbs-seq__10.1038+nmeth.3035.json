@@ -231,6 +231,20 @@
       ],
       "verification": "4 local checks, source guard, page build, pairing lint, focused graph checks, source review validator and diff check",
       "oligo_scraper": "Scanned cached bundle and verified the oligo1 [Btn] handle and oligo2 N9 rows in the defining Online Methods."
+    },
+    {
+      "round": "2026-12-06-source-curation-4960",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Smallwood et al. published PMC4117646 author-manuscript PDF text 231–255, Online Methods Single-cell Library Preparation.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Native analytical branch and the specified PCR precursor or stock only.",
+      "findings": "The original prints the two random-priming handles and the PE1.0 order, delegates the iPCRTag reverse primer, and specifies KAPA HiFi HotStart DNA Polymerase in HiFi Fidelity Buffer. The model now identifies the catalyst and its original pointer.",
+      "deferred": [
+        "Selected study iPCRTag and extendable native strand population. The representative two sequential primer-extension views do not establish both sites on an incoming native duplex."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ]
 }

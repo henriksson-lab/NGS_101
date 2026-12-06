@@ -220,8 +220,14 @@ def protocol_graph():
         reserve=prod("eluate_remainder","remaining ligated eluate; subsequent use unassigned","ligated")
         react("pcr_allocation","Allocate distinct1.5µl diagnostic and7µl bulk-PCR aliquots from11µl eluate",K.SPLIT,((x,I.TEMPLATE),),(q,bulk,reserve),changes_molecule=False)
         unresolved(reserve,"Unused eluate after the two specified aliquots; no disposal is asserted.")
-        pf=inp("tpc1","TPC1:AATGATACGGCGACCACCGA*G;terminal phosphorothioate",M.OLIGO,state=tpc("TPC1"))
-        pr=inp("tpc2","TPC2:CAAGCAGAAGACGGCATACGA*G;terminal phosphorothioate",M.OLIGO,state=tpc("TPC2"))
+        tpc_source = AUTHORITY + "; Reagent Setup (TPC primer mix), Procedure Steps 66 and 70"
+        tpc_stock = inp("tpc_working_mix", "10 µM TPC working primer mix",
+                        M.MOLECULAR, source=tpc_source)
+        pf = g.product(prefix + "_tpc1", "TPC1 in the working mix", M.OLIGO, state=tpc("TPC1"))
+        pr = g.product(prefix + "_tpc2", "TPC2 in the same working mix", M.OLIGO, state=tpc("TPC2"))
+        react("tpc_mix_components", "Identify both oligo contributions of the TPC working mix",
+              K.GENERIC, ((tpc_stock, I.TEMPLATE),), (pf, pr),
+              changes_molecule=False, source=tpc_source)
         qmix=inp("qpcr_mix","KK2702 HiFi HotStart real-time mix;TPC primers;standards1–4 measured in separate wells",M.CATALYST)
         qc=prod("qpcr_product","real-time PCR product for cycle determination","pcr",kind=M.QC)
         react("qpcr","Determine cycle count from least cycle exceedingStd2;5–7cycles for bulkPCR",K.PCR,((q,I.TEMPLATE),(pf,I.STRUCTURAL),(pr,I.STRUCTURAL),(qmix,I.CATALYST)),(qc,),geometry=PCRGeometry.unavailable(q.state,reason="Actual1.5µl native ligated aliquot; The catalogue windows establish regional footprints only; complete native first-cycle geometry remains unassigned."))

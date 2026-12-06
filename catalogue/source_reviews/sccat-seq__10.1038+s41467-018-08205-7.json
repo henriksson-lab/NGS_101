@@ -19,7 +19,15 @@
         "date": "2026-10-15",
         "locations": "PMC6349937 JATS lines 219-229 and references 351,523",
         "finding": "Original paper describes physical RNA/nucleus split, SMART-seq2-like RT, Tn5 chromatin branch and BGISEQ-500 finishing; linked predecessor and vendor roles are explicit."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-4960",
+          "date": "2026-12-06",
+          "locations": "Published PMC6349937 JATS, native RNA and chromatin preparation lines 221–229; references 7 and 36.",
+          "finding": "The RNA end preparation delegates to Smart-seq2, while both linear libraries use Qubit before further BGISEQ preparation. The paper gives the 2 pmol pooled input; per-library measured values and pooling conversion remain unassigned."
+        }
+      ]
     },
     {
       "id": "preprint",
@@ -82,20 +90,34 @@
     {
       "id": "smartseq2",
       "role": "predecessor",
-      "locator": "SMART-seq2 method cited at paper line 1678",
-      "availability": "unavailable",
+      "locator": "https://doi.org/10.1038/nmeth.2639",
+      "availability": "read",
       "relevance": "relevant",
       "reason": "The predecessor source was not independently checked in this pass.",
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Exact defining study reference 7; publisher-format Online Methods read via author-hosted original.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-4960",
+        "date": "2026-12-06",
+        "locations": "Picelli et al. 2013 DOI 10.1038/nmeth.2639, publisher-format Online Methods p. 4, Nextera library preparation.",
+        "finding": "The cited Smart-seq2 library procedure uses Nextera N5xx/N7xx with its supplied PCR reagents. The scCAT local transposase configuration and exact index member remain unresolved."
+      }
     },
     {
       "id": "bgiseq",
       "role": "vendor",
-      "locator": "BGISEQ-500 circle/DNB library preparation manual cited at paper lines 1679-1682",
-      "availability": "unavailable",
+      "locator": "https://academic.oup.com/gigascience/article/6/5/gix024/3098240",
+      "availability": "read",
       "relevance": "relevant",
       "reason": "No exact guide/revision is in the local bundle.",
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Exact defining study reference 36, published Huang et al. 2017 article, not a kit manual.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-4960",
+        "date": "2026-12-06",
+        "locations": "Huang et al. 2017 DOI 10.1093/gigascience/gix024, Sequencing library preparation and Fig. 1.",
+        "finding": "The actual cited reference documents a ligation-dependent circle and DNB sequencing. It is not a manufacturer kit manual and does not establish scCAT physical splint order or platform adapter identity."
+      }
     }
   ],
   "linked_information": {
@@ -140,5 +162,6 @@
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 3/3 pass; page builds; pairing 0 problems; chemistry 2 established/0 conditional/15 unresolved/0 contradictory with two BGISEQ MAGIC warnings; source guard 4 exact checked, 0 failed, 3 inputs without exact states (oligo_dt, tso, atac_transposome); Markdown built; review schema checked"
     }
-  ]
+  ],
+  "checkpoint_4960_scope": "Recorded the direct originals and retained source-local Qubit observations in both branches. Cited conditional Nextera geometry does not establish actual local adapter or primer stocks."
 }

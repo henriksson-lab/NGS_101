@@ -469,10 +469,22 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("allocate_final_qc", "Reserve separate portions for final QC and quantification",
                 StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),),
                 (bioanalyzer, quantification, library), changes_molecule=False)
-    graph.mark_terminal(Terminal(bioanalyzer.id, Disposition.QC,
-                                 "Step 27 uses a 1:10 dilution for High Sensitivity Bioanalyzer."))
-    graph.mark_terminal(Terminal(quantification.id, Disposition.QC,
-                                 "Step 27 quantifies by PhiX qPCR. Input volume is unassigned."))
+    final_assay_source = "Published ChAR-seq Step 27, Library QC and quantification."
+    size_assay = graph.input("final_bioanalyzer", "High Sensitivity Bioanalyzer assay",
+                            MaterialKind.CONDITION)
+    size_result = graph.product("final_size_profile", "Analytical library size profile", MaterialKind.QC)
+    graph.react("measure_final_size", "Measure a 1:10 library dilution on the Bioanalyzer",
+                StepKind.GENERIC, ((bioanalyzer,InputRole.TEMPLATE),(size_assay,InputRole.CONDITION)),
+                (size_result,),changes_molecule=False,source=final_assay_source)
+    graph.mark_terminal(Terminal(size_result.id,Disposition.QC,"Library sizing observation."))
+    phix_assay = graph.input("phix_qpcr_assay", "Published PhiX qPCR quantification method",
+                             MaterialKind.CONDITION)
+    quantity = graph.product("final_qpcr_result", "Analytical library quantity", MaterialKind.QC)
+    graph.react("measure_final_quantity", "Quantify reserved library material by PhiX qPCR",
+                StepKind.GENERIC, ((quantification,InputRole.TEMPLATE),(phix_assay,InputRole.CONDITION)),
+                (quantity,),changes_molecule=False,source=final_assay_source)
+    graph.mark_terminal(Terminal(quantity.id,Disposition.QC,"Library quantification observation."))
+    graph.declare_reviewed_scope((size_assay.id,phix_assay.id,'measure_final_size','measure_final_quantity'),final_assay_source)
     graph.sequence(library, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS, acquired_roles=("Read 1",),
         read_lengths=READ_LENGTHS, read_uses={"Read 1": "include"},

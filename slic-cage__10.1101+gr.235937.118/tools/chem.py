@@ -5,7 +5,7 @@ import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 import illumina as il
-from chemdraw import Construct,Segment,Scene,revcomp,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Construct,Segment,Scene,panel,revcomp,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import (ProtocolGraph,MaterialKind as K,InputRole as R,
     StepKind as S,SequencingPlan,SourceItem,Terminal,Disposition,DetailView)
 from pcr import PCRGeometry, PCRPrimer
@@ -142,9 +142,11 @@ def graph_for_cleanup(short_fragments=None):
             source=inherited)
     x = cleanup(g, 'cage_linker_cleanup', linker_treated,
                 'Recover the cDNA by AMPure purification while retaining separate samples')
-    primer = g.input('cage_second_primer', 'Murata nAnT-iCAGE second-strand oligo',
-                     K.OLIGO, state=oligo('nAnT-iCAGE second-strand oligo', il.TRUSEQ_P5_FULL),
-                     source=inherited)
+    primer = g.input('cage_second_primer', 'Inferred Murata nAnT-iCAGE second-strand oligo',
+                     K.OLIGO,
+                     state=Construct([Segment('Murata second-strand oligo', il.TRUSEQ_P5_FULL,
+                                              inferred=True)]),
+                     inferred=True, source=inherited)
     polymerase = g.input('cage_polymerase', 'DeepVent (exo−) DNA polymerase', K.CATALYST,
                          source=inherited)
     primed = g.product('cage_primed', 'Selected cDNA with second-strand primer bound',
@@ -191,10 +193,21 @@ def graph_for_cleanup(short_fragments=None):
     for key,substrate,forward in zip(('whole','carrier'),assay_inputs,(FWD,CARRIER_F)):
         qf=g.input(key+'_f','PublishedTableS6 separate diagnostic forward primer',K.OLIGO,state=oligo('source forward',forward))
         qr=g.input(key+'_r','PublishedTableS6 separate diagnostic adapter_r1 aliquot',K.OLIGO,state=oligo('source reverse',REV))
-        qe=g.input(key+'_kapa','Source KAPA SYBR FAST qPCR kit;TableS7 conditions',K.CATALYST)
+        q_source = ('SLIC-CAGE Methods and Tables S6–7; KAPA SYBR FAST KR0389 v10.16 '
+                    'Universal reference, exact study configuration unresolved')
+        qe = g.input(key+'_kapa', 'KAPA SYBR FAST qPCR mix; source primers supplied separately',
+                     K.CATALYST, source=q_source)
         assay=g.product(key+'_assay','Source '+key+'qPCR products; actualCt not simulated',K.QC)
         outputs = (assay, production_cycles) if key == 'whole' else (assay,)
-        g.react(key+'_qpcr','Separate source '+key+'qPCR assay; source1ul input/10ul reaction',S.PCR,((substrate,R.TEMPLATE),(qf,R.STRUCTURAL),(qr,R.STRUCTURAL),(qe,R.CATALYST)),outputs,geometry=PCRGeometry.unavailable(substrate.state,reason='Methods locate the target regions and Table S6 gives the primers. Exact strand pairing on the retained molecules remains open.'))
+        g.react(key+'_qpcr','Separate source '+key+'qPCR assay; source1ul input/10ul reaction',
+                S.PCR, ((substrate,R.TEMPLATE),(qf,R.STRUCTURAL),(qr,R.STRUCTURAL),(qe,R.CATALYST)),
+                outputs, source=q_source, geometry=PCRGeometry.unavailable(
+                    substrate.state, reason='Table S6 identifies the separately supplied primers. '
+                                            'Exact pairing on the retained assay molecules remains open.'))
+        if key == 'whole':
+            reference = murata_linker_reference()
+            g.annotate(DetailView(key+'_qpcr', 'INFERRED — cycle-selection contacts on the linker reference',
+                                  reference.statement, state=reference.rows()))
         g.mark_terminal(Terminal(assay.id,Disposition.QC,'Diagnostic products not mixed into the sequencing preparation.'))
     f=g.input('pcr_f','Publishedadapter_f1 production primer, separate stock aliquot',K.OLIGO,state=oligo('adapter_f1',FWD));r=g.input('pcr_r','Publishedadapter_r1 production primer, separate stock aliquot',K.OLIGO,state=oligo('adapter_r1',REV))
     enz=g.input('kapa','Source KAPA HiFi HS ReadyMix',K.CATALYST)
@@ -237,12 +250,20 @@ def render_page():
     from page import head, info
 
     title = 'SLIC-CAGE — yeast library'
+    graph = protocol_graph()
+    assay_contacts = next(view for view in graph.annotations
+                          if isinstance(view, DetailView) and view.target == 'whole_qpcr')
     return '\n'.join((
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_slic_cage.html">Research notes</a></p>',
         info('Private schematic. Inferred sequence shows the retained second-strand oligo from the '
              'delegated nAnT-iCAGE method. The study library and primer geometry remain open.'),
-        workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'sequencing_pool')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_pool')),
+        '<h2>Cycle-selection qPCR</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'whole_assay',
+                                                    stop_steps={'diagnostic_allocate'})),
+        panel(assay_contacts.state, caption=assay_contacts.title),
+        info(assay_contacts.caption),
         '</main>',
     ))
 

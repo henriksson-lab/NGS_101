@@ -289,6 +289,20 @@
       ],
       "scope": "Bounded source-owned native graph migration only; no accepted missing-information claim or change to existing source-absence status; not either independent absence pass.",
       "verification": "Local8checks and page build pass; pairing0problems; chemistry0contradictions45unresolved over39steps with2native-preparation warnings; sourceguard4checked0failed6unrepresented nativeinputs; review-schema pass."
+    },
+    {
+      "round": "2026-12-06-source-curation-4960",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Miura Nature Protocols 2020 DOI 10.1038/s41596-020-0378-5, Reagent Setup p. 4074 lines 1618–1628 and Procedure Steps 66–70 pp. 4079–4080.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Native analytical branch and the specified PCR precursor or stock only.",
+      "findings": "Both reactions draw the two named TPC oligos from one 10 µM working primer mix. The model now exposes their contributions from that shared stock. The standards use independent wells and the diagnostic sample is separate from bulk PCR.",
+      "deferred": [
+        "Native NEXTflex first-cycle junctions and indexed duplex ends. The regional reference windows do not certify a complete incoming template."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ]
 }

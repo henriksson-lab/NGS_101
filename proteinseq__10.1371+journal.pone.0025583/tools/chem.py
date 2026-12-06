@@ -58,7 +58,8 @@ def measure(g,key,x,label):
              (enzyme, R.CATALYST)), (measured,),
             geometry=PCRGeometry.unavailable(aliquot.state,
                 reason='The Methods distinguish quantification of the E-Gel-selected sequencing products '
-                       'from reporter-specific qPCR. Whole library quantification primer orders remain open.'))
+                       'from reporter-specific qPCR. The Platinum Taq named for sequencing '
+                       'production does not identify this analytical reagent or its primer pair.'))
     g.terminals[measured.id]=Terminal(measured.id,Disposition.QC,'Analytical aliquot not the production material pooled for sequencing.')
     return keep
 
@@ -201,7 +202,10 @@ def protocol_graph():
     x = y
     x=save(g,'preamp_split',x,'24µL preamplification preparation for indexing')
     f=g.input('index_forward','Published TableS8 Index1 example',K.OLIGO,state=index_primer());r=g.input('index_reverse','Published TableS8 reverse primer',K.OLIGO,state=Construct([Segment('source P7 prefix',P7),Segment('source reverse body','CGATTCGAGAACGTGACTGC')]))
-    index_mix = g.input("index_pcr_mix", "Platinum Taq indexing mix", K.CATALYST)
+    taq_reference = ('ProteinSeq Methods, DNA sequencing; Invitrogen Platinum Taq '
+                     '10966 product instructions, standalone enzyme reference')
+    index_mix = g.input("index_pcr_mix", "Platinum Taq enzyme for indexing", K.CATALYST,
+                        source=taq_reference)
     index_nt = g.input('index_dntps', 'Separate dNTP mix in the source index preparation', K.MOLECULAR)
     index_buffer = g.input('index_buffer', 'Special PCR buffer for the index preparation', K.CONDITION)
     y = g.product("indexed", "Indexed DNA extensions and carried-through material",
@@ -241,7 +245,8 @@ def protocol_graph():
         x.id, 'INFERRED — enrichment contacts after copying the indexing tails',
         enrichment_reference.statement, state=enrichment_reference.rows(),
     ))
-    enrich_mix = g.input('enrich_mix', 'Platinum Taq in enrichment mix', K.CATALYST)
+    enrich_mix = g.input('enrich_mix', 'Platinum Taq enzyme for enrichment', K.CATALYST,
+                         source=taq_reference)
     enrich_nt = g.input('enrich_dntps', 'Separate dNTP mix in the source enrich preparation', K.MOLECULAR)
     enrich_buffer = g.input('enrich_buffer', 'Special PCR buffer for the enrich preparation', K.CONDITION)
     y = g.product('enrich_product', 'Enrichment PCR products and residual material', K.MOLECULAR)

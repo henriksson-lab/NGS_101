@@ -215,7 +215,15 @@ def protocol_graph():
         g.react(prefix + "_allocate_qubit", "Reserve a Qubit concentration sample",
                 StepKind.SPLIT,((linear,InputRole.TEMPLATE),),(qc,measured),changes_molecule=False,
                 source=SOURCE_METHODS)
-        g.mark_terminal(Terminal(qc.id,Disposition.QC,"Used for Qubit quantification."))
+        qubit = g.input(prefix + "_qubit_assay", "Qubit concentration assay",
+                        MaterialKind.CONDITION, source=SOURCE_METHODS)
+        quantity = g.product(prefix + "_qubit_result", "Measured library concentration",
+                             MaterialKind.QC)
+        g.react(prefix + "_measure_qubit", "Measure the reserved linear-library aliquot",
+                StepKind.GENERIC,((qc,InputRole.TEMPLATE),(qubit,InputRole.CONDITION)),
+                (quantity,),changes_molecule=False,source=SOURCE_METHODS)
+        g.mark_terminal(Terminal(quantity.id,Disposition.QC,"Published concentration observation."))
+        reviewed.extend((qubit.id,prefix + "_measure_qubit"))
         other = g.input(prefix + "_pool_companions", "Other contributions to the reported pool; membership open",
                         MaterialKind.MOLECULAR)
         pool = g.product(prefix + "_pool", "Pooled input containing the selected library", MaterialKind.MOLECULAR)

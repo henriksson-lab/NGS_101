@@ -17,6 +17,17 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Published TableS8, complete table including Index1–12/reverse/enrichment primers"
+    },
+    {
+      "id": "invitrogen_platinum_taq_10966",
+      "role": "vendor",
+      "locator": "https://tools.thermofisher.com/content/sfs/manuals/PlatinumTaqDNApolymerase_man.pdf",
+      "source_version": "Invitrogen Platinum Taq 10966 standalone product guide, historical study edition unverified",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published ProteinSeq Methods pp. 6–7, Library preparation for sequencing; Invitrogen Platinum Taq product guide pp. 1–3",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -48,6 +59,20 @@
       ],
       "scope": "Ordinary human plasma protein measurement and synthetic DNA reporter library only. No public sequence reads or accepted absence claim.",
       "verification": "Protocol private suite and preview, pairing lint, source guard and review schema, notes build and diff check."
+    },
+    {
+      "round": "post-4960",
+      "reviewer": "checkpoint_4960_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published ProteinSeq Methods pp. 6–7, Library preparation for sequencing; Invitrogen Platinum Taq product guide pp. 1–3",
+      "findings": "The named polymerase is an enzyme stock. The study lists dNTPs and special buffer as separate components of its indexing and enrichment mixes. Those supplies do not establish which qPCR reagents the study used to quantify its size-selected libraries.",
+      "deferred": [
+        "Identify the final whole-library qPCR reagent and primers, plus occupied sites in the recovered 199-base preparation."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "13 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

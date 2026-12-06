@@ -282,16 +282,25 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
     graph.react("allocate_library_qc", "Separate the Bioanalyzer sample from the sequencing library",
                 StepKind.SPLIT, ((purified, InputRole.TEMPLATE),), (qc, library),
                 source=METHODS, changes_molecule=False)
-    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Bioanalyzer High-Sensitivity DNA assay"))
+    chip = graph.input("library_qc_chip", "Agilent Bioanalyzer High Sensitivity DNA kit 5067-4626",
+                       MaterialKind.CONDITION, source=METHODS)
+    result = graph.product("library_qc_result", "Measured analytical aliquot", MaterialKind.QC)
+    concentration = graph.product("measured_library_concentration", "Measured library concentration",
+                                  MaterialKind.CONDITION)
+    graph.react("quantify_library", "Quantify the separate library aliquot on the Bioanalyzer",
+                StepKind.GENERIC, ((qc,InputRole.TEMPLATE),(chip,InputRole.CONDITION)),
+                (result,concentration),changes_molecule=False,source=METHODS)
+    graph.mark_terminal(Terminal(result.id,Disposition.QC,"Published final library analysis."))
     primer_source = METHODS + "; Bio-Rad guide 10000106678 Ver E, Sequencing Guidelines (catalog identity)"
     read1 = graph.input("custom_read1_primer", "Bio-Rad ATAC Sequencing Primer 16005986",
                         MaterialKind.OLIGO, source=primer_source)
     acquisition = graph.product("loaded_library", "Selected library and custom Read 1 primer at acquisition",
                                 MaterialKind.LIBRARY, inferred=True, source=METHODS)
-    graph.react("present_custom_read1", "Present the selected library with its custom Read 1 primer",
-                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (read1, InputRole.STRUCTURAL)),
+    graph.react("present_custom_read1", "Present the library at the reported 1.5 pM with its custom Read 1 primer",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (read1, InputRole.STRUCTURAL),
+                 (concentration,InputRole.CONDITION)),
                 (acquisition,), changes_molecule=False, source=METHODS)
-    graph.declare_reviewed_scope((read1.id, "present_custom_read1", acquisition.id), primer_source)
+    graph.declare_reviewed_scope((read1.id, chip.id, "quantify_library", "present_custom_read1", acquisition.id), primer_source)
     graph.sequence(acquisition, SequencingPlan(
         limitation="The article reports read roles and cycles; the custom Read-1 and complete bead/P5 primer bases remain unresolved from the checked article, Supplementary Table 6 and Bio-Rad guide.",
         acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),

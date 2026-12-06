@@ -74,6 +74,17 @@
       "inspection_scope": "Associated SPOTS Methods 2.2, 4.2 and 4.3 references; CG000239 Rev A matching sections, Appendix schematic and printed sequencing-run table. Add the early vendor comparator whose step numbers match the study references for RT, cDNA amplification and SPRI cleanup. It describes the dual-index GEX read layout for its own guide. SPOTS keeps the ADT-enriched supernatant that standard GEX does not use and applies separate ADT PCR, so that acquisition table cannot assign ADT runs or prove the exact study revision.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "kapa_kr0389_v1016_visium",
+      "role": "vendor",
+      "locator": "https://n-genetics.com/files/co/Documents/manual/kapa_18567.pdf",
+      "source_version": "KAPA KR0389 v10.16, October 2016, Universal master mix",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "SPOTS Supplementary Methods cDNA amplification; 10x CG000239 Rev A pp. 11, 48, 75; KAPA KR0389 v10.16 pp. 1–2",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -149,6 +160,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "11 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-4960",
+      "reviewer": "checkpoint_4960_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "SPOTS Supplementary Methods cDNA amplification; 10x CG000239 Rev A pp. 11, 48, 75; KAPA KR0389 v10.16 pp. 1–2",
+      "findings": "The early Visium comparator explicitly uses KK4600 with separate PN 2000089 primers for cycle selection and prints both orders. Both oligos pair on the representative GEX duplex. The actual released GEX and ADT assay population and historical study revision remain open.",
+      "deferred": [
+        "Establish the exact Visium guide edition and native analytical precursor and primer occupancy."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "11 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

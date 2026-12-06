@@ -39,7 +39,15 @@
         "date": "2026-10-16",
         "locations": "Publisher Supplementary Methods opening lines 1-45",
         "finding": "Supplement contains chemistry methods rather than only result figures; full reaction order remains to inspect."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-4960",
+          "date": "2026-12-06",
+          "locations": "Published MOESM1 Supplementary Methods pp. 3–4, Hi-C and RNA library construction around text lines 97–126.",
+          "finding": "Both purified preamplification pools are quantified by Qubit. The cited source prepares approximately 40 ng DNA and 1.5 ng cDNA for separate Tn5 routes. The RNA-first primer only has a defined motif contact on eligible G tails."
+        }
+      ]
     },
     {
       "id": "source_4",
@@ -67,7 +75,15 @@
         "date": "2026-10-16",
         "locations": "Publisher Supplementary Tables workbook Introduction lines 1-16 and Table 1a lines 17-40",
         "finding": "Nine primer/adapter tables 1a-1i are named. Table 1a prints biotin-dT oligo-dT and random hexamer RT primers, RNA linkers/protectors and Hi-C Tn5 adapters with modifications."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-4960",
+          "date": "2026-12-06",
+          "locations": "Published MOESM3 Supplementary Table 1, non-barcoded primer inventory, post-TdT primers.",
+          "finding": "The listed PolyC12-S has a 3′ C12 region appropriate for a conditional G-tail landing. The opposite T7 primer and full occupied precursor require source-qualified strand geometry."
+        }
+      ]
     },
     {
       "id": "source_6",
@@ -211,5 +227,6 @@
       ],
       "verification": "Original comparison and scraper; no reads sampled."
     }
-  ]
+  ],
+  "checkpoint_4960_scope": "Separate analytical Qubit branches now supply the production mass allocations. The displayed first PolyC12-S contact is conditional; G-tail length and full occupied PCR geometry remain open."
 }

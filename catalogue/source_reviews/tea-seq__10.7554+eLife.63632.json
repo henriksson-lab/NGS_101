@@ -312,6 +312,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 9/9 pass; page builds; pairing 0 problems; chemistry 0 established/1 conditional/21 unresolved/0 contradictory; source guard 2 exact checked, 0 failed, 4 inputs without exact states; Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-06-source-curation-4960",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Swanson eLife v2 PDF TEA-seq library methods 4364–4394; Supplementary file 5 rows 8–11; CG000338 Rev A §5.1 and Sequences Appendix, text 3449–3506 and 5634–5688.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Native analytical branch and the specified PCR precursor or stock only.",
+      "findings": "The vendor procedure specifies Sample Index N, Set A on a preamplified aliquot, and its Sequences Appendix prints the finished ATAC duplex. The study supplement specifies custom ADT oligos in a separate branch.",
+      "deferred": [
+        "Native pre-index ATAC strand assembly and both documented contacts for the selected working index mix."
+      ],
+      "verification": "Compared current graph with the listed originals. Full review schema validated."
     }
   ]
 }

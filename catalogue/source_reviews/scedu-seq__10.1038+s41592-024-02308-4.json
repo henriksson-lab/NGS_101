@@ -46,6 +46,17 @@
       "inspection_scope": "Published Nature Methods end-repair subsection; NEB M0201 supplied-component and reaction-buffer specification. Verify that the manufacturer treats the enzyme and its reaction buffer as distinct supplies. The two buffer entries in the paper’s Methods and its statement about heat-inactivating both enzymes remain irreconcilable from the vendor reference. No study stock is silently reassigned.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "neb_m0544_master_mix_reference",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/products/m0544-nebnext-ultra-ii-q5-master-mix",
+      "source_version": "NEB M0544 manufacturer product page, study lot unverified",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published Library amplification by in-vitro transcription and PCR; NEB M0544 Product Information",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -84,6 +95,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "15 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-4960",
+      "reviewer": "checkpoint_4960_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published Library amplification by in-vitro transcription and PCR; NEB M0544 Product Information",
+      "findings": "The source-reported Ultra II Q5 stock contains polymerase, dNTPs and magnesium buffer in one mix. Separately supplied RP1 and RPIx remain distinct, and the reported 2 µL allocation and historical sample index are unresolved. Checked local contacts require cDNA retaining the corresponding adapter region.",
+      "deferred": [
+        "Establish source-native cDNA ends, assigned RPIx member and exact PNK discrepancy resolution."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "15 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "pending_linked_targets": [

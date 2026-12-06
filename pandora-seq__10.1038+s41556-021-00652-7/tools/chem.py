@@ -3,7 +3,7 @@ from chemdraw import Construct,Scene,Segment,feature,revcomp
 from protocol_model import molecule,role
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry,PrimerExtension
-from protocol_graph import DetailView,ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
+from protocol_graph import DetailView,Highlight,ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
 from illumina import P5
 import seqprimers as sp
 TITLE='PANDORA-seq — pan-small-RNA sequencing'
@@ -126,8 +126,19 @@ def protocol_graph():
  cdna=g.product('first_strand','actual source first-strand cDNA target',MaterialKind.MOLECULAR,state=ss)
  residual=g.product('rt_rna','RNA templates after RT',MaterialKind.MOLECULAR,state=rna_scene('retained RNA templates',repaired=True,demethylated=True,adapters=2))
  g.react('reverse_transcribe','Reverse-transcribe adapted small RNA',StepKind.REVERSE_TRANSCRIPTION,((dual,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,residual));g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'RT does not consume RNA; the defining Methods does not assign a template-removal reaction here. Graph follows cDNA targets into PCR; RNA recovery is unresolved.'))
- f=g.input('pcr_forward','2021 PCR Primer Cocktail forward species unassigned',MaterialKind.OLIGO)
- r=g.input('pcr_reverse','2021 cocktail indexed primer species/width unassigned',MaterialKind.OLIGO)
+ pcr_source = 'Published PANDORA-seq Methods, Small RNA library construction and deep sequencing.'
+ cocktail=g.input('pcr_primer_cocktail','Study PCR Primer Cocktail',MaterialKind.MOLECULAR,source=pcr_source)
+ f=g.product('pcr_forward','Forward primer role in the supplied cocktail',MaterialKind.OLIGO)
+ r=g.product('pcr_reverse','Reverse primer role in the supplied cocktail',MaterialKind.OLIGO)
+ g.react('inventory_pcr_cocktail','Identify both primer roles in the same PCR Primer Cocktail',
+         StepKind.GENERIC,((cocktail,InputRole.TEMPLATE),),(f,r),changes_molecule=False,source=pcr_source)
+ g.declare_reviewed_scope((cocktail.id,'inventory_pcr_cocktail'),pcr_source)
+ g.annotate(Highlight(
+     'inventory_pcr_cocktail', 'Study PCR cocktail and historical kit reagents',
+     'The 2018 NEB E7330 protocol lists the SR primer and a separate index primer, with LongAmp Taq master mix. '
+     'The study identifies E7330S as the adapter source and describes its PCR Primer Cocktail and PCR Master Mix '
+     'without naming their formulations. The study reaction carries the two roles in its one cocktail.',
+ ))
  pol=g.input('pcr_mix','PCR MasterMix;11–22cycles94/62/70°C',MaterialKind.CATALYST)
  amp=g.product('amplified','amplified historical kit endpoint',MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
  g.react('library_pcr','Amplify actual first-strand cDNA target population',StepKind.PCR,((cdna,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(cdna.state,reason='Actual ss first-strand target, not completed library. Historical2021 cocktail/primer sites and native first-copy geometry remain unassigned.'))

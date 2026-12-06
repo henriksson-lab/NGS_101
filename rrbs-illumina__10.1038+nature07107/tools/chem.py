@@ -281,8 +281,16 @@ def protocol_graph():
     reverse = g.input('reverse', 'Illumina genomic PCR primer 2.1', K.OLIGO, inferred=True,
                       state=Construct((Segment('kit-family primer 2.1',PCR_REVERSE,inferred=True),)))
     pcr = g.input('pcr_condition', 'Eight 25 µl PCRs; 18–24 cycles of 95 °C 30 s, 65 °C 20 s, 72 °C 30 s', K.CONDITION)
-    pcr_enzyme=g.input('pcr_catalysts','PfuTurbo Cx Hotstart DNA polymerase; source assay specifies 2.5 U per 25 µl',K.CATALYST)
-    pcr_nt=g.input('pcr_nucleotides','Aggregate source preparative-PCR nucleotide supplies; formulation/amount/packaging unassigned',K.MOLECULAR)
+    pfu_source = ('Meissner et al. final Online Methods; Stratagene/Agilent '
+                  '600410-12 Rev. A.01 kit-family instructions')
+    pcr_enzyme = g.input('pcr_catalysts',
+                         'PfuTurbo Cx Hotstart DNA polymerase; analytical assay uses 2.5 U per 25 µL',
+                         K.CATALYST, source=pfu_source)
+    pcr_nt = g.input('pcr_nucleotides', 'Separate PCR nucleotide supply; study formulation unresolved',
+                     K.MOLECULAR, source=pfu_source)
+    pcr_buffer = g.input('pcr_buffer', 'Reference PfuTurbo Cx reaction buffer; study amount unresolved',
+                         K.CONDITION, source=pfu_source, inferred=True)
+    g.declare_reviewed_scope((pcr_buffer.id,), pfu_source)
     analytical = g.product('analytical_template', '0.5 µl bisulfite-treated DNA for analytical PCR',
                            K.MOLECULAR, state=pcr_ready.state)
     production = g.product('production_template', 'Converted DNA retained for preparative PCR',
@@ -295,7 +303,8 @@ def protocol_graph():
                             K.QC)
     g.react('pcr_titration', 'Run analytical PCR to choose the preparative cycle count',
             S.PCR, ((analytical, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-                    (qc_conditions, R.CONDITION), (pcr_enzyme, R.CATALYST), (pcr_nt, R.STRUCTURAL)),
+                    (qc_conditions, R.CONDITION), (pcr_enzyme, R.CATALYST),
+                    (pcr_nt, R.STRUCTURAL), (pcr_buffer, R.CONDITION)),
             (qc_products,), geometry=PCRGeometry.unavailable(
                 analytical.state, reason='The source names primer 1.1 and primer 2.1; '
                                          'occupied contacts on the study aliquot remain open.'))
@@ -310,7 +319,7 @@ def protocol_graph():
     g.declare_reviewed_scope(('pcr_allocation', 'pcr_titration_conditions', 'pcr_titration', 'choose_pcr_cycles'),
                              'Meissner et al., final Online Methods, MspI RRBS library construction.')
     amplified = g.product('amplified', 'copied RRBS library', K.MOLECULAR, state=BisulfiteState('copied', adapters=True, debris=True))
-    g.react('pcr', 'Preparative PCR copies U-derived sequence as T', S.PCR, ((production, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (pcr, R.CONDITION), (selected_cycles, R.CONDITION), (pcr_enzyme,R.CATALYST),(pcr_nt,R.STRUCTURAL)), (amplified,), geometry=PCRGeometry.unavailable(pcr_ready.state, reason='Historical kit-family PCR primers are displayed; the exact study adapter-bearing converted strands and full primer footprints remain unassembled.'))
+    g.react('pcr', 'Preparative PCR copies U-derived sequence as T', S.PCR, ((production, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (pcr, R.CONDITION), (selected_cycles, R.CONDITION), (pcr_enzyme,R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)), (amplified,), geometry=PCRGeometry.unavailable(pcr_ready.state, reason='Historical kit-family PCR primers are displayed; the exact study adapter-bearing converted strands and full primer footprints remain unassembled.'))
     reference_template = Construct([
         Segment('Candidate methylated long adapter arm', ADAPTER_LONG, inferred=True),
         Segment('Unknown genomic flank', 'XXXX', placeholder=True),

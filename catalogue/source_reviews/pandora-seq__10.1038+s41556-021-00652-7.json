@@ -79,6 +79,21 @@
         "finding": "Later vendor manual prints the kit adapter/primer architecture and index families, but does not prove which exact kit revision or index was used in the 2021 paper."
       },
       "discovered_from": "paper"
+    },
+    {
+      "id": "neb_e7330_protocol_v1_2018",
+      "role": "linked_material",
+      "locator": "https://www.protocols.io/view/protocol-for-use-with-nebnext-small-rna-library-pr-yxmvm7n9bv3p/v1",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "source_version": "NEB Version 1, December 21 2018",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "Cover, Materials and PCR table extracted lines 408–470",
+        "finding": "Names SR and index primers as separate components used with LongAmp Taq. The paper names adapters from E7330S and does not identify that vendor formulation as its PCR Primer Cocktail."
+      }
     }
   ],
   "linked_information": {
@@ -147,6 +162,20 @@
       ],
       "scope": "Regional inferred NEB ligation only. No public reads sampled and no absence claim.",
       "verification": "Normal build, two checks, pairing lint and visible-sequence gate."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4940",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Shi et al. JATS Methods line 331; NEB protocols.io E7330 Version 1 (December 2018), Steps 13–17, extracted lines 408–470; NEB E7330 v9.0_07/25 cover",
+      "scope": "Named molecular reagent stock in the selected native analytical library PCR.",
+      "findings": "Represent the two structural roles as components of the single study PCR Primer Cocktail. The period vendor protocol lists separate SR and index primer inputs with LongAmp Taq, while the manuscript names E7330S specifically for its adapters.",
+      "deferred": [
+        "Exact study PCR cocktail and native first-copy geometry. The revision-addressed manufacturer URL advertised as v8.0 returned a byte-identical v9.0 manual; the April 2020 mirror did not return a PDF in automated retrieval."
+      ],
+      "verification": "Native tests and schematic builds passed, pairing clean, zero chemistry contradictions.",
+      "oligo_scraper": "Ran the owning bundle scraper. The scope change makes no sequence edits."
     }
   ]
 }

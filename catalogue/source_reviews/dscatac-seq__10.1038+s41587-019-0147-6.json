@@ -19,7 +19,15 @@
         "date": "2026-10-15",
         "locations": "article XML in dsciATAC bundle lines 163-175",
         "finding": "Article sends droplet workflow to Bio-Rad guide #10000106678; separate dsciATAC branch changes indexed Tn5, with 96 barcodes in Supplementary Table 6."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-4960",
+          "date": "2026-12-06",
+          "locations": "Published PMC10299900 JATS Methods, Droplet library preparation and sequencing lines 165–167.",
+          "finding": "The source measures final DNA by Agilent Bioanalyzer kit 5067-4626, then supplies a 1.5 pM sample for NextSeq acquisition. It requires the custom Read 1 primer."
+        }
+      ]
     },
     {
       "id": "table6",
@@ -77,7 +85,15 @@
         "date": "2026-10-15",
         "locations": "Bio-Rad guide lines 1131-1134, 3320-3341, 3440-3470",
         "finding": "Guide requires Bio-Rad ATAC custom Read 1 primer catalog 16005986 and gives 118/8/40-cycle layout; inspected primer-use section but found no primer bases there."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-4960",
+          "date": "2026-12-06",
+          "locations": "Original Bio-Rad SureCell ATAC User Guide 10000106678 later published edition, Table 22 and sequencing guidelines around text lines 2968–2991 and 3324–3337.",
+          "finding": "The manual assigns ATAC Primer Mix 16005990 to the second PCR, different from ATAC Sequencing Primer 16005986. Printed catalogue identification does not give the oligo bodies. This later edition does not replace the unrecovered Ver A."
+        }
+      ]
     },
     {
       "id": "biorad_japanese_guide",
@@ -236,5 +252,6 @@
       "scope": "Original dscATAC common SureCell branch only, no public reads or accepted absence finding.",
       "verification": "Five direct geometry/chemistry checks and independent dsciATAC regression verification, pages/notes build, pairing lint and source schema check."
     }
-  ]
+  ],
+  "checkpoint_4960_scope": "The shared dscATAC/dsciATAC droplet-library graph now links the measured library concentration to the stated loading concentration. The separate primer roles, lack of full orders and missing historical guide are preserved."
 }

@@ -3038,3 +3038,12 @@ before declaring verified contacts. Apply the same scrutiny to analytical
 samples and production stock. When adding an applicable original to an
 already reviewed protocol, obtain an independent located pass for the new
 source before retaining the reviewed status.
+
+### Checkpoint 4980 source priorities
+
+Prioritize source references that delegate a particular material stock
+or library operation. Record what the study inherits and each stated
+substitution. Keep manufacturer recipes and study-specific stocks
+separate when their identity is unresolved. When a revision-addressed
+URL returns a newer original, preserve the observed mismatch and check
+a separately identifiable period publication or manufacturer protocol.

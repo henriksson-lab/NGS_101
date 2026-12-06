@@ -214,8 +214,9 @@ def protocol_graph() -> ProtocolGraph:
     reverse = graph.input("ipcrtag_primer", "indexed iPCRTag reverse primer",
                           MaterialKind.OLIGO, state=IPCRTAG_T1,
                           source="Quail et al. 2012, doi:10.1038/nmeth.1814, Supplementary Table 1 iPCRtagT1")
-    polymerase = graph.input("pcr_polymerase", "library PCR polymerase",
-                             MaterialKind.CATALYST)
+    polymerase = graph.input(
+        "pcr_polymerase", "KAPA HiFi HotStart DNA Polymerase in HiFi Fidelity Buffer",
+        MaterialKind.CATALYST, source=source + "; Online Methods, Single-cell Library Preparation")
     amplified = graph.product("amplified_library", final_library().name, MaterialKind.MOLECULAR,
                             state=final_library())
     graph.react("indexed_pcr", "Add flow-cell arms and the cell index: 12–13 PCR cycles",

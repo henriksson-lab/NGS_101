@@ -406,6 +406,20 @@
       ],
       "scope": "Regional capture only. No public reads analyzed and no absence claim.",
       "verification": "Normal page build, graph validation, pairing lint and visible-sequence gate."
+    },
+    {
+      "round": "2026-12-06-source-curation-4960",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Clark et al. published PMC5823944 JATS Methods line 136, DNA library preparation.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Native analytical branch and the specified PCR precursor or stock only.",
+      "findings": "The study gives two 6NF-derived synthesis stages, Exonuclease I after first synthesis, and PE1.0 plus iTAG for the final PCR. That procedural description does not assign the actual two strand ends to the earlier scBS oligo bodies. The model now records the separately specified RNA HotStart ReadyMix and DNA HiFi ReadyMix inputs.",
+      "deferred": [
+        "Exact ordered 6NF and iTAG member sequences and the two native first-cycle contacts. The DNA product SKU and stock equivalence with the RNA mix remain open."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ]
 }

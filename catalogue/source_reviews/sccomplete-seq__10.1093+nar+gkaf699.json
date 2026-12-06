@@ -32,6 +32,17 @@
       "inspection_scope": "Published PMC12276002 PBMC workflow and Methods lines 72–83; 10x CG000317 Rev B §§2.1–2.3 and reagent list. Read a dated kit-family original for post-GEM demulsification and Dynabeads cleanup. Standard GEX and protein-library handling establish a comparator; the study adds PAP, a replacement LNA TSO, separate preamplification fractions, and its own small-cDNA, ADT and HTO finishes.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "kapa_kr0368_v1319_hifi_pcr",
+      "role": "vendor",
+      "locator": "https://rochesequencingstore.com/wp-content/uploads/2022/07/KAPA-HiFi-PCR-Kit-Technical-Data-Sheet.pdf",
+      "source_version": "Roche KR0368 v13.19, KAPA HiFi PCR kit",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Defining scComplete-seq Library preparations for the small fraction cDNA, ADT and HTO; Roche KR0368 v13.19 cover and PCR setup",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -61,6 +72,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "22 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-4960",
+      "reviewer": "checkpoint_4960_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Defining scComplete-seq Library preparations for the small fraction cDNA, ADT and HTO; Roche KR0368 v13.19 cover and PCR setup",
+      "findings": "The article specifies KAPA HiFi and separately supplied forward and indexed reverse primers for the three library routes. The vendor distinguishes standalone PCR kit components from ReadyMix options. The schematic no longer treats library primers as components of the KAPA supply.",
+      "deferred": [
+        "Find the exact Roche formulation and sequence-confirmed native precursors and index members for all library branches."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "22 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

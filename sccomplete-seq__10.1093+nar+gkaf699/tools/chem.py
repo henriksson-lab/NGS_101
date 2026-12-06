@@ -29,16 +29,27 @@ class B:
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
         if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,kept));self.x=r;return r
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
-    def pcr(self,key,label,forward,reverse,**kw):
-        # Source one bulk preparation: produced components are copresent, not physical fractions.
-        chemicals=kw.pop('primer_chemicals',{})
-        stock=self.g.input(key+'_stock','Actual source prepared PCR reagent stock; quantitative internal recipe specified in step, components same tube',K.MOLECULAR)
-        specs=[('f',K.OLIGO,forward,R.STRUCTURAL),('r',K.OLIGO,reverse,R.STRUCTURAL),('enzyme',K.CATALYST,None,R.CATALYST),('nt',K.MOLECULAR,None,R.STRUCTURAL),('buffer',K.CONDITION,None,R.CONDITION)]
-        out=[];ins=[]
-        for suffix,kind,state,role in specs:
-            z=self.g.product(key+'_'+suffix,'Same prepared PCR stock '+suffix,kind,state=state,chemical_state=chemicals.get(suffix));out.append(z);ins.append((z,role))
-        self.g.react(key+'_components','Copresent components of ONE source PCR stock, not extra additions',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False)
-        return self.op(key,label,S.PCR,ins,geometry=PCRGeometry.unavailable(unknown_scene(),reason='Whole occupied primer landing and heterogeneous amplicon products unassembled; source exact primers retained where assigned.'),**kw)
+    def pcr(self, key, label, forward, reverse, **kw):
+        chemicals = kw.pop('primer_chemicals', {})
+        source = ('Published scComplete-seq Library preparation; Roche KR0368 v13.19 '
+                  'distinguishes KAPA HiFi PCR kit components from ReadyMix options')
+        reagents = self.g.input(key+'_stock', 'KAPA HiFi PCR reagent; exact configuration unresolved',
+                                K.MOLECULAR, source=source)
+        f = self.g.input(key+'_f', 'Separately supplied library forward primer', K.OLIGO,
+                         state=forward, chemical_state=chemicals.get('f'))
+        r = self.g.input(key+'_r', 'Separately supplied indexed reverse primer', K.OLIGO,
+                         state=reverse, chemical_state=chemicals.get('r'))
+        enzyme = self.g.product(key+'_enzyme', 'KAPA HiFi polymerase contribution', K.CATALYST)
+        nt = self.g.product(key+'_nt', 'PCR nucleotide contribution; source packaging unresolved', K.MOLECULAR)
+        buffer = self.g.product(key+'_buffer', 'PCR buffer contribution; source formulation unresolved', K.CONDITION)
+        self.g.react(key+'_components', 'Identify the reported PCR reagent roles', S.GENERIC,
+                     ((reagents, R.TEMPLATE),), (enzyme, nt, buffer), changes_molecule=False, source=source)
+        inputs = ((f, R.STRUCTURAL), (r, R.STRUCTURAL), (enzyme, R.CATALYST),
+                  (nt, R.STRUCTURAL), (buffer, R.CONDITION))
+        return self.op(key, label, S.PCR, inputs, source=source,
+                       geometry=PCRGeometry.unavailable(
+                           self.x.state or unknown_scene(), reason='The source names separately supplied '
+                           'forward and reverse primers. Occupied sites on the selected input remain open.'), **kw)
 
 def unknown_scene():
     s=Scene();s.strand('unassembled',[Segment('whole source preparation unassembled','[unassembled]',placeholder=True)]);return s

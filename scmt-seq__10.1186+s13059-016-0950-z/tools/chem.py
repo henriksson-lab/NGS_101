@@ -347,6 +347,10 @@ def protocol_graph():
                        "on this preparation."))
     second_f = g.input('second_f', 'second-round PCR primer A; relation to round1 primer unassigned', MaterialKind.OLIGO)
     second_r = g.input('second_r', 'second-round PCR primer B; relation to round1 primer unassigned', MaterialKind.OLIGO)
+    second_pol = g.input('second_pol', 'Second-round methylome PCR polymerase; study stock unassigned',
+                         MaterialKind.CATALYST)
+    g.declare_reviewed_scope((second_pol.id,),
+        'scMT-seq Methods and cited Guo et al. 2015 Steps 24–31, separate PCR rounds.')
     round2_state = duplex(list(DNA), "Second-round ordinary DNA library product")
     round2_state.strand(
         "co-carried reaction material", [role("Possible first-round DNA and original template carryover")],
@@ -355,11 +359,11 @@ def protocol_graph():
                        state=round2_state)
     g.react('dna_pcr2', 'Second methylome PCR:12 cycles; inter-round handling unassigned', StepKind.PCR,
             ((round1, InputRole.TEMPLATE), (second_f, InputRole.STRUCTURAL),
-             (second_r, InputRole.STRUCTURAL), (dna_pol, InputRole.CATALYST)), (round2,),
+             (second_r, InputRole.STRUCTURAL), (second_pol, InputRole.CATALYST)), (round2,),
             geometry=PCRGeometry.unavailable(
                 round1.state,
                 reason="The first-round products feed this reaction. Study primer occupancy and "
-                       "inter-round handling remain unresolved."))
+                       "inter-round handling remain unresolved. The Guo reference uses separate polymerase formulations."))
     reference = delegated_rrbs_contacts()
     g.annotate(DetailView(round1.id, "INFERRED — QP1 and QP2 contacts on the cited RRBS reference",
                           reference.statement, state=reference.rows()))

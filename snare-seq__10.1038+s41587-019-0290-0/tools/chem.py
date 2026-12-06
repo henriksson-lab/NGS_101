@@ -11,7 +11,7 @@ import seqprimers as sp
 
 from chemdraw import Construct, MolecularState, Row, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (DetailView, Disposition, Input, InputRole, Material, MaterialKind,
+from protocol_graph import (DetailView, Highlight, Disposition, Input, InputRole, Material, MaterialKind,
                             ProtocolGraph, SequencingPlan, Step, StepKind, Terminal)
 
 TITLE = "SNARE-seq — transcriptome and chromatin accessibility"
@@ -479,8 +479,18 @@ def protocol_graph() -> ProtocolGraph:
               MaterialKind.OLIGO)
     add_input("rna_finish_p7", "Kit-side indexed PCR primer contribution; study member unassigned",
               MaterialKind.OLIGO)
-    add_input("rna_xt_pcr_mix", "Nextera XT library PCR reagent contribution",
-              MaterialKind.CATALYST)
+    mix_source = ("Macosko et al. Extended Experimental Procedures, cDNA library preparation; "
+                  "Illumina Nextera XT guide 15031942 Rev C, PCR Amplification.")
+    pcr_mix = graph.input("rna_xt_pcr_mix", "Nextera PCR Master Mix (NPM)",
+                          MaterialKind.CATALYST, source=mix_source)
+    graph.declare_reviewed_scope((pcr_mix.id,), mix_source)
+    graph.annotate(Highlight(
+        "rna_xt_pcr_mix", "Nextera XT master mix and the custom primer substitution",
+        "Chen et al. cite the Drop-seq Nextera XT cDNA preparation. Macosko et al., "
+        "Extended Experimental Procedures pp. 3–4, replace the kit primers with their custom pair. "
+        "Illumina 15031942 Rev C names NPM as the library PCR master mix. "
+        "The SNARE-seq sample's primer orders and tagmented first-copy geometry remain unresolved.",
+    ))
     rna_library = mol("rna_library", "SNARE-seq RNA library", RNA, MaterialKind.LIBRARY)
     add_step("finish_rna", "Amplify eligible tagmented bead-end cDNA",
              StepKind.PCR,
@@ -577,7 +587,7 @@ def protocol_graph() -> ProtocolGraph:
         "preamp_bead_spin", "pellet_preamp_beads", "tso_pcr", "nextera_r2", "pcr_polymerase", "preamp_pcr",
         "preamp_column", "purify_preamp", "split_halves", "spri_06x", "rna_pre_selection", "rna_enrich",
         "spri_06x_second", "rna_post_selection", "nextera_xt", "rna_xt_inventory",
-        "rna_xt_tagment", "rna_finish_p5", "rna_finish_p7", "rna_xt_pcr_mix", "finish_rna", "p5xx_tso", "ad2x", "finish_atac", "page_gel", "size_atac", "atac_column", "purify_atac",
+        "rna_xt_tagment", "rna_finish_p5", "rna_finish_p7", "finish_rna", "p5xx_tso", "ad2x", "finish_atac", "page_gel", "size_atac", "atac_column", "purify_atac",
         "rna_library", "atac_library",
     )
     graph.declare_reviewed_scope(reviewed_targets, source)

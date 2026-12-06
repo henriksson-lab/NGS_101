@@ -169,6 +169,20 @@
       ],
       "oligo_scraper": "Cached bundle scanned, verified exact original workbook rows and predecessor table.",
       "verification": "Protocol suite, standard page and notes builds, primer and handoff assertions, pairing lint, source audit and diff."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4940",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Chen et al. Methods lines 66–72; Macosko et al. Extended Experimental Procedures extracted 149–163 and Table S6; Illumina 15031942 Rev C PCR Amplification lines 1283–1380",
+      "scope": "Named molecular reagent stock in the selected native analytical library PCR.",
+      "findings": "Show NPM as the source-qualified PCR reagent for the cited Nextera XT preparation. The predecessor explicitly substitutes custom oligos for the kit primers.",
+      "deferred": [
+        "Actual SNARE-seq sample primer orders, first-copy geometry and exact selected guide edition."
+      ],
+      "verification": "Native tests and schematic builds passed, pairing clean, zero chemistry contradictions.",
+      "oligo_scraper": "Ran the owning bundle scraper. The scope change makes no sequence edits."
     }
   ],
   "checkpoint_3480": {

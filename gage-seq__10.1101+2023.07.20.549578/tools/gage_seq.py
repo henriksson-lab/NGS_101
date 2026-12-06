@@ -255,6 +255,19 @@ def protocol_graph():
     af=g.input("rna_pre_f","Post-TdT-P5(T7) primer",MaterialKind.OLIGO,state=Construct([Segment("P5T7",POST_TDT_P5_T7)]))
     ar=g.input("rna_pre_r","Post-TdT-PolyC12-S primer",MaterialKind.OLIGO,state=Construct([Segment("polyC12",POST_TDT_POLYC)]))
     q5=g.input("q5","NEBNext UltraII Q5 master mix",MaterialKind.CATALYST)
+    g_tail = Segment("12-base G-tail window", "G"*12, inferred=True)
+    tail_reference = Scene()
+    tail_reference.strand("tailed cDNA", [role("cDNA carrying the published barcode regions"), g_tail],
+                          label="Selected candidate cDNA with at least 12 tail bases")
+    tail_reference.anneal("PolyC12-S", [Segment("unpaired 5′ primer arm", POST_TDT_POLYC[:-12]),
+                                     Segment("3′ C12 annealing arm", POST_TDT_POLYC[-12:])],
+                           to="tailed cDNA", pair=("3′ C12 annealing arm", g_tail.name),
+                           unpaired=("unpaired 5′ primer arm",))
+    g.annotate(DetailView(washed.id, "Conditional PolyC12-S first contact",
+                          "INFERRED — the stated poly(C) primer fits a cDNA tail with at least "
+                          "12 available G bases. Tail length and register vary. The view does not "
+                          "assign occupancy or establish the opposite first-cycle contact.",
+                          state=tail_reference))
     rna_pre=g.product("rna_preamp","post-TdT amplified cDNA; full native assembly unassigned",MaterialKind.MOLECULAR,state=dna_scene("duplex amplified RNA-derived cDNA"))
     g.react("amplify_rna_pre","Amplify post-TdT cDNA13–18cycles",StepKind.PCR,((washed,InputRole.TEMPLATE),(af,InputRole.STRUCTURAL),(ar,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(rna_pre,),geometry=PCRGeometry.unavailable(washed.state,reason="Actual precursor is single-strand cDNA with variable G tail. The final sequencing library is not this PCR template."))
     p5=g.input("p5_adapter","Nextera-P5-AD F-TNA/TA+R and HiC-AD1-Block",MaterialKind.ADAPTER)
@@ -276,7 +289,37 @@ def protocol_graph():
     g.react("amplify_dna_pre","Pre-amplify contact DNA9cycles98/60/65°C",StepKind.PCR,((capped,InputRole.TEMPLATE),(df,InputRole.STRUCTURAL),(dr,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(dna_pre,),geometry=PCRGeometry.unavailable(capped.state,reason="The P5 cap landing is shown on the precursor. The paired pre-PCR reference with the opposite site remains unassigned."))
     dna_pre=cleanup(g,"dna_pre",dna_pre,"0.75×AMPure;42µl elution")
     rna_pre=cleanup(g,"rna_pre",rna_pre,"0.8×AMPure;32µl elution")
-    for prefix,template,final,primers,fs,rs,recipe in (("dna",dna_pre,DNA,DNA_P,DNA_FINAL_F,DNA_FINAL_R,"40ng;TDE1;7PCRcycles"),("rna",rna_pre,RNA,RNA_P,RNA_FINAL_F,RNA_FINAL_R,"1.5ng;NexteraXT;12PCRcycles")):
+    for prefix,stock,final,primers,fs,rs,mass,recipe in (
+        ("dna",dna_pre,DNA,DNA_P,DNA_FINAL_F,DNA_FINAL_R,"about 40 ng","TDE1;7PCRcycles"),
+        ("rna",rna_pre,RNA,RNA_P,RNA_FINAL_F,RNA_FINAL_R,"about 1.5 ng","Nextera XT;12PCRcycles"),
+    ):
+        assay_source = "Published GAGE-seq Supplementary Note, Hi-C and RNA library construction."
+        sample = g.product(prefix+"_preamp_qc_sample", "Purified preamplification sample for Qubit",
+                           MaterialKind.QC)
+        retained = g.product(prefix+"_preamp_prep_stock", "Purified stock retained for library preparation",
+                             MaterialKind.MOLECULAR,state=stock.state)
+        g.react(prefix+"_allocate_preamp_qc", "Withdraw a Qubit aliquot from the purified preamplification",
+                StepKind.SPLIT,((stock,InputRole.TEMPLATE),),(sample,retained),
+                changes_molecule=False,source=assay_source)
+        assay = g.input(prefix+"_preamp_qubit", "Qubit assay for purified amplified DNA",
+                        MaterialKind.CONDITION)
+        measured = g.product(prefix+"_preamp_measured", "Assayed aliquot", MaterialKind.QC)
+        quantity = g.product(prefix+"_preamp_concentration", "Measured DNA concentration",
+                             MaterialKind.CONDITION)
+        g.react(prefix+"_quantify_preamp", "Quantify the purified preamplification",
+                StepKind.GENERIC,((sample,InputRole.TEMPLATE),(assay,InputRole.CONDITION)),
+                (measured,quantity),changes_molecule=False,source=assay_source)
+        g.mark_terminal(Terminal(measured.id,Disposition.QC,"Independent analytical sample."))
+        template = g.product(prefix+"_fragmentation_input", mass+" of purified amplified DNA",
+                             MaterialKind.MOLECULAR,state=stock.state)
+        unused = g.product(prefix+"_preamp_remainder", "Untransferred amplified DNA",
+                           MaterialKind.MOLECULAR,state=stock.state)
+        g.react(prefix+"_allocate_fragmentation", "Select the reported DNA mass for tagmentation",
+                StepKind.SAMPLING,((retained,InputRole.TEMPLATE),(quantity,InputRole.CONDITION)),
+                (template,unused),changes_molecule=False,source=assay_source)
+        g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,"Residual stock fate is unassigned."))
+        g.declare_reviewed_scope((assay.id,prefix+"_allocate_preamp_qc",
+                                  prefix+"_quantify_preamp",prefix+"_allocate_fragmentation"),assay_source)
         enzyme=g.input(prefix+"_tn5",recipe+";55°C5min;NT stop",MaterialKind.CATALYST)
         adapter=g.input(prefix+"_tn5_adapter","source kit-loaded Tn5 adapter population; native product ends unassigned",MaterialKind.ADAPTER)
         tagged=g.product(prefix+"_tagged","actual pre-index tagmented "+prefix+" population",MaterialKind.MOLECULAR,state=molecule("pre-index "+prefix,(role("tagmented "+prefix+" molecule; native strand/gap assembly unassigned"),)))

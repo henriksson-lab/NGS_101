@@ -316,6 +316,20 @@
       ],
       "scope": "Independent implementation review only; not a second original-source pass or accepted absence claim.",
       "verification": "Parent focused suite/page/scopedchemistry/sourceguard/schema pass, page pairing0problems; corrected implementation re-inspected."
+    },
+    {
+      "round": "2026-12-06-source-curation-4960",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "PMC11499997 published Methods JATS 190–192; official CG000183 Rev A Appendix text 4870–5015.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Native analytical branch and the specified PCR precursor or stock only.",
+      "findings": "The OAK source prints the partial P5 primer and representative i7 primer and specifies the change to standard Chromium library PCR. The vendor reference describes an adapter and finished products for its own route.",
+      "deferred": [
+        "Complete historical OAK adapter-ligated duplex and its first-cycle contacts. A vendor reference junction cannot supply the entire native precursor."
+      ],
+      "verification": "Compared current graph with the listed originals. Full review schema validated."
     }
   ]
 }

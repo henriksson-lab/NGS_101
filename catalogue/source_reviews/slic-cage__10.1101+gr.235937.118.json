@@ -46,6 +46,17 @@
         "finding": "The printed 5\u2032 linker downstream strand and second-strand primer give a local 17-base terminal contact. The chapter treats the linker-ligated molecules with SAP and USER before AMPure recovery and second-strand synthesis."
       },
       "pass_2": null
+    },
+    {
+      "id": "kapa_kr0389_v1016_slic",
+      "role": "vendor",
+      "locator": "https://n-genetics.com/files/co/Documents/manual/kapa_18567.pdf",
+      "source_version": "KAPA KR0389 v10.16, October 2016, Universal master mix",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published Methods after first carrier depletion; Supplemental Tables S6–7; KAPA KR0389 v10.16 pp. 1–2",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -140,6 +151,20 @@
         "Complete inherited reaction states and exact sample-specific oligos remain open."
       ],
       "verification": "Original comparison and bundle scraper; no reads sampled."
+    },
+    {
+      "round": "post-4960",
+      "reviewer": "checkpoint_4960_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published Methods after first carrier depletion; Supplemental Tables S6–7; KAPA KR0389 v10.16 pp. 1–2",
+      "findings": "The Universal product-family reference is a qPCR master mix with separately supplied assay primers. The exact study configuration is unspecified. The whole-library cycle-selection assay and the carrier-selective assay are physically separate. Both whole-library primers bind the inherited comparator linker duplex, with native contacts still conditional.",
+      "deferred": [
+        "Establish occupied native library sites after the initial depletion, actual kit configuration and fully reviewed inherited prep."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "15 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "independent_implementation_recheck": {
