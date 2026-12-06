@@ -124,14 +124,18 @@ def protocol_graph():
     adapter = graph.input("five_prime_adapter", "Table S5 5′ adapter", MaterialKind.ADAPTER,state=donor5)
     ligase = graph.input("ligase", "T4 RNA ligase 1", MaterialKind.CATALYST)
     ends = Scene()
-    substrate_end = role("5′ end of the recovered RNA")
+    retained_strand = recovered.state.strands["molecule"]
+    substrate_end = retained_strand.segs[0]
     adapter_end = random5
-    ends.strand("substrate", [substrate_end], label="3′-adapter-bearing RNA",mod5="P")
+    ends.strand("substrate", retained_strand.segs, label="3′-adapter-bearing RNA",
+                mod5=retained_strand.mod5, mod3=retained_strand.mod3)
+    ends.junction("substrate", transcript.name, random3.name, "Retained 3′ adapter ligation")
     ends.strand("adapter", [fixed5,adapter_end], label="Incoming Table S5 5′ adapter",mod3="OH")
     ends.ligation_end("substrate", substrate_end.name, kind="single-strand", polarity="5-prime", owner="substrate")
     ends.ligation_end("adapter", adapter_end.name, kind="single-strand", polarity="3-prime", owner="adapter")
     geometry = AdapterLigationGeometry.known(
-        "single-strand", ends, statement="The Table S5 5′ stock supplies the RNA donor end. The selected RNA is a compatible acceptor.")
+        "single-strand", ends, statement="The selected RNA retains its Table S5 3′ adapter. The free 3′ end "
+                  "of the Table S5 5′ adapter is the ligation acceptor for the selected RNA 5′ phosphate.")
     adapted = Construct([fixed5,random5,transcript,random3,fixed3],name="Selected adapted RNA")
     adapted_view = molecule("Second ligation product",tuple(adapted),junctions=(
         (random5.name,transcript.name,"5′ adapter ligation"),

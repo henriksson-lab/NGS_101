@@ -101,10 +101,16 @@ def protocol_graph():
                           MaterialKind.ADAPTER, source=ARTICLE, inferred=True, state=geometry.scenes[0])
     ligase = graph.input("ligase", "E7645S ligation catalyst role",
                          MaterialKind.CATALYST, source=KIT)
+    insert_end, dA = product.state.strands["top"].segs
+    adapter_window = Segment("Unassigned compatible adapter interval", "N" * 8,
+                             placeholder=True, inferred=True)
     ligated_state = Scene()
-    ligated_state.strand("ligated class", [
-        Segment("Adapter-ligated DNA; complete junction and strand geometry unresolved",
-                "[adapter-ligated genomic fragments]", placeholder=True)])
+    ligated_state.strand("joined DNA", [insert_end, dA, adapter_window],
+                         label="INFERRED — one compatible ligation strand")
+    ligated_state.junction("joined DNA", dA.name, adapter_window.name,
+                            "Conditional seal to the compatible adapter")
+    ligated_state.note("joined DNA", "The study reports ligation, but the selected insert, adapter body "
+                                    "and other occupied ends remain unassigned.")
     ligated = graph.product("ligated", "Adapter-ligated genomic DNA and possible unligated material",
                             MaterialKind.MOLECULAR, state=ligated_state, source=ARTICLE)
     graph.react("ligate", "INFERRED — ligate compatible adapters to the prepared DNA",

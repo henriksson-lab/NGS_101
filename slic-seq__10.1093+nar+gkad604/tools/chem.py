@@ -111,6 +111,8 @@ def si_rt_product():
         Segment('RNA-derived cDNA','[variable cDNA]',placeholder=True,inferred=True),
     ],label='INFERRED representative SSIII product',mod3='OH')
     sc.note('cDNA','The source primer supplies the 5′ end; the copied RNA extent is unassigned.')
+    sc.ligation_end('cDNA','RNA-derived cDNA',kind='single-strand',polarity='3-prime',
+                    owner='substrate')
     return sc
 
 
@@ -119,11 +121,13 @@ def intended_acceptor_scene(kind):
     sc.ligation_end('acceptor','whole '+kind,kind='single-strand',polarity='3-prime',owner='substrate')
     return sc
 
-def si_geometry(which):
+def si_geometry(which, *, acceptor=None):
     sc=adapter_scene('si',which)
     first=sc.strands['adapter'].segs[0].name
     sc.ligation_end('adapter',first,kind='single-strand',polarity='5-prime',owner='adapter')
-    return AdapterLigationGeometry.known('single-strand',sc,intended_acceptor_scene('RNA' if which=='RNA3' else 'cDNA'),
+    if acceptor is None:
+        acceptor = intended_acceptor_scene('RNA' if which=='RNA3' else 'cDNA')
+    return AdapterLigationGeometry.known('single-strand',sc,acceptor,
         statement='Explicit SI-qualified donor geometry only. Main prints different RNA3 arm and appendedddC blockers. Actual-usedvariant/whole substrate/junction unresolved; intendedacceptor inferred by construction.')
 
 def si_ligated_cdna():
@@ -219,7 +223,7 @@ def protocol_graph():
     b=g.input('si_dna5','ExplicitSI-qualifiedDNA5adapterN10+22ntarm/5P/3SpC3; actualusedvariantunresolved',K.ADAPTER,state=adapter_scene('si','DNA5'),chemical_state={'five_prime':'P','three_prime':'SpC3','backbone_length':adapter_length('si','DNA5')})
     op('dna5_ligate','SourceDNA5adapterligation aftercDNAsynthesis, SI-qualifiedlocalgeometry',S.LIGATION,
        ((b,R.STRUCTURAL),reagent('dna5_ligase','SourceDNA5ligationcatalystunassembled; identitynotinherited',K.CATALYST,R.CATALYST),reagent('dna5_conditions','SourceDNA5ligationconditionsunassembled; noATPvolumeinvented')),
-       geometry=si_geometry('DNA5'),state=si_ligated_cdna(),product='IntendedcDNA3OH-to-adapter5Pclasses plusnativeRNA/cDNA/freeadaptor/offproducts; wholeproductsunassembled')
+       geometry=si_geometry('DNA5',acceptor=x.state),state=si_ligated_cdna(),product='IntendedcDNA3OH-to-adapter5Pclasses plusnativeRNA/cDNA/freeadaptor/offproducts; wholeproductsunassembled')
     clean('dna5_clean','Purify after DNA5 adapter ligation; exact workup unassigned',state=x.state)
     prod=g.product('post_qpcr_stock','Actualremainingproductionstock after qPCR sampling, amountunassigned',K.MOLECULAR,state=x.state)
     qa=g.product('qpcr_aliquot','ActualsourceqPCRaliquot, amount/reagentmixunassigned',K.MOLECULAR,state=x.state)

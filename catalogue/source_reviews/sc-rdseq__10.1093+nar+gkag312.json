@@ -53,6 +53,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6660",
+      "reviewer": "checkpoint_6660_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native RNA post-IVT reverse-transcription handoff",
+      "locations": "Published PMC13076218 Methods line 118 and Supplementary Table S1 PE2-N6-v2 lines 350–354",
+      "findings": "Carry the selected primer-bearing cDNA through termination, dilution, production/backup split and bead cleanup.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Discrepant RNA amounts, copied length, exact PE1 site and full paired PCR geometry remain open."
+      ],
+      "verification": "25 scoped checks and direct graph render."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-38",
       "reviewer": "round38_rdseq_owner",
       "date": "2026-10-30",

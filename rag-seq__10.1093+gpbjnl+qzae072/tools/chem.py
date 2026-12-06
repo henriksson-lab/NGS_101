@@ -181,7 +181,26 @@ def protocol_graph():
           oligo(FINAL_P5), p7_scene, first_copy=first_copy,
           primer_chemicals={'r': p7_primer})
     b.clean('final_cleanup','Source.8xAMPure/elute20ulTE')
-    b.aliquot('qubit','SourceQubitanalyticalallocation amountunassigned',qc=True)
+    acquisition_source = 'Published RAG-seq 3.0 Methods, PMC11658833 line 232'
+    qc_sample = g.product('qubit_selected', 'Library aliquot for Qubit 3.0', K.QC, state=b.x.state)
+    retained = g.product('qubit_remainder', 'Library retained for acquisition', K.MOLECULAR,
+                         state=b.x.state)
+    g.react('qubit', 'Allocate the purified library for quantification and acquisition', S.SPLIT,
+            ((b.x, R.TEMPLATE),), (qc_sample, retained), source=acquisition_source)
+    fluorometer = g.input('qubit_3', 'Qubit 3.0 Fluorometer', K.CONDITION,
+                          source=acquisition_source)
+    measured = g.product('qubit_measured_sample', 'Assayed library aliquot', K.QC,
+                         state=qc_sample.state)
+    concentration = g.product('qubit_concentration', 'Measured purified library concentration',
+                              K.CONDITION)
+    g.react('measure_qubit', 'Quantify an aliquot of the purified final library', S.GENERIC,
+            ((qc_sample, R.TEMPLATE), (fluorometer, R.CONDITION)), (measured, concentration),
+            changes_molecule=False, source=acquisition_source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical aliquot.'))
+    g.mark_terminal(Terminal(concentration.id, Disposition.UNRESOLVED,
+                             'Numeric measurement and its use for loading are unassigned.'))
+    g.declare_reviewed_scope((fluorometer.id, 'measure_qubit'), acquisition_source)
+    b.x = retained
     b.aliquot('loading','SourceNovaSeqloadingallocation amountunassigned')
     b.finish('library', 'RAG-seq 3.0 sequencing library', SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),

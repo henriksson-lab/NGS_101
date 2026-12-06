@@ -160,16 +160,19 @@ def protocol_graph():
                           K.OLIGO,source=qc_source)
         mix = g.input(arm + '_qc_master','Roche FastStart SYBR Master Mix',K.CATALYST,source=qc_source)
         measured = g.product(arm + '_qc','Analytical qPCR products and library quality assessment',K.QC)
+        cycle_choice = g.product(arm + '_cycle_choice', 'Source qPCR-based production cycle choice',
+                                 K.CONDITION)
         g.react(arm + '_measure_qpcr','Inspect the library with analytical qPCR and the melt program',
                 S.PCR, ((aliquot,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
-                        (mix,R.CATALYST)),(measured,),source=qc_source,
+                        (mix,R.CATALYST)),(measured,cycle_choice),source=qc_source,
                 geometry=PCRGeometry.unavailable(aliquot.state,reason='Native indexed contact and complete assay products remain open.'))
         g.mark_terminal(Terminal(measured.id,Disposition.QC,'Separate analytical material.'))
         g.declare_reviewed_scope((forward.id,reverse.id,mix.id,arm + '_measure_qpcr'),qc_source)
         x = pc
         mix=g.input(arm+'_longamp','Source12.5ul2xLongAmpTaqbulkstock',K.MOLECULAR);e=g.product(arm+'_pcr_enzyme','SamebulkLongAmpTaqcatalystcomponent',K.CATALYST);n=g.product(arm+'_pcr_nt','Samebulk molecular nucleotide substrate component',K.MOLECULAR);b=g.product(arm+'_pcr_buffer','Samebulkbuffercomponent',K.CONDITION);g.react(arm+'_pcr_components','Representoneactualbulkaddition,notthreeindependentstocks',S.GENERIC,((mix,R.TEMPLATE),),(e,n,b),changes_molecule=False)
         op(arm+'_pcr','Source.625uleachSR/indexprimer+14.38ulPCRmix; prose15cyclespermissive/21restrictive versus adjacentchart12–15 retained',S.PCR,((e,R.CATALYST),(n,R.STRUCTURAL),(b,R.CONDITION),inp(arm+'_sr','Source SR forward primer from Supplementary Table S11',K.OLIGO,R.STRUCTURAL,
-            state=Construct([Segment('SR PCR forward primer', SR_PCR)]),chemical_state={'source_ordering':SR_PCR_ORDER}),inp(arm+'_index','Sourceindexedprimer,wholeordering/indexunassigned',K.OLIGO,R.STRUCTURAL)),PCRGeometry.unavailable(x.state,reason='The companion view checks the SR primer footprint on a representative full-length copy. The indexed primer and occupied native PCR contacts remain open.'))
+            state=Construct([Segment('SR PCR forward primer', SR_PCR)]),chemical_state={'source_ordering':SR_PCR_ORDER}),inp(arm+'_index','Sourceindexedprimer,wholeordering/indexunassigned',K.OLIGO,R.STRUCTURAL),
+            (cycle_choice,R.CONDITION)),PCRGeometry.unavailable(x.state,reason='The companion view checks the SR primer footprint on a representative full-length copy. The indexed primer and occupied native PCR contacts remain open.'))
         clean(arm+'_gel','Source2.5percentlowmeltagarose90V90min/select160–200bp/MinElute13ul')
         q = g.product(arm + '_qubit', 'Final Qubit aliquot', K.QC)
         retained = g.product(arm + '_retained_library', 'Library retained after final Qubit allocation',

@@ -6,7 +6,9 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
+from dumbbell import Dumbbell
+from protocol_views import render_annotations
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
 from page import head, info
@@ -39,7 +41,7 @@ def render_page():
         parts.extend(['<h2>FUS primer reference</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), '</main>'])
+    parts.extend([render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), info(READOUT), '</main>'])
     return '\n'.join(parts)
 
 def selftest():
@@ -249,6 +251,17 @@ def graph_for_branch(direct=False,enriched=False):
                         K.MOLECULAR, state=ligation.state, inferred=True, source=comparator)
     g.react('pacbio_digest_open', 'INFERRED — treat remaining unclosed molecules before bead recovery',
             S.DIGESTION, ((ligation,R.TEMPLATE),(nuclease,R.CATALYST)), (treated,), source=comparator)
+    selected_insert = Construct(recovered.state.scene().strands['daughter'].segs,
+                                name='Selected end-repaired amplicon interval')
+    closed_reference = Dumbbell(
+        selected_insert, 'N' * 12, 'N' * 12,
+        name='Conditional closed SMRTbell template', insert_overhang='', adapter_overhang='',
+        junction_unavailable=True)
+    g.annotate(DetailView(
+        treated.id, 'INFERRED — closed SMRTbell class after nuclease treatment',
+        'The two hairpins connect the paired insert in the selected closed class. '
+        'The exact hairpin sequences, junction occupancy and recovery remain open.',
+        state=closed_reference))
     library_beads = g.input('pacbio_final_beads', 'Study 0.8× AMPure for library cleanup', K.SELECTION)
     library = g.product('library', 'Recovered SMRTbell preparation', K.LIBRARY,
                         state=ligation.state, inferred=True, source=comparator)

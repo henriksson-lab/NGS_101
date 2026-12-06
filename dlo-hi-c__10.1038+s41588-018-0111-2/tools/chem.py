@@ -59,7 +59,11 @@ def index_pcr(g,key,x,label,reagent):
     nts=g.product(key+'_nts','Source PCR nucleotide substrates; actual identities/doses unreviewed',K.MOLECULAR)
     buffer=g.product(key+'_buffer','Source PCR buffer components; actual composition unreviewed',K.CONDITION)
     g.react(key+'_inventory','Bookkeeping of actual PCR supplies; no prepared master mix asserted',S.GENERIC,((stock,R.STRUCTURAL),),(f,r,cat,nts,buffer),changes_molecule=False)
-    y=g.product(key+'_product','Source PCR copies and original templates/unextended primers/remnants; whole library geometry unassembled',K.MOLECULAR)
+    library_view = Scene.duplex([
+        Segment('Selected post-PCR contact library interval', 'N' * 24, placeholder=True),
+    ], label='Selected post-PCR double-stranded DNA')
+    y=g.product(key+'_product','Source PCR copies and original templates/unextended primers/remnants; whole library geometry unassembled',
+                K.MOLECULAR,state=library_view)
     left_arm=source_adapter(1).strands['top'].segs[0].top
     primer2_tail=r.state.strands['primer'].segs[-1].top
     forward = PCRPrimer('Figure S2 primer 1', f.state.strands['primer'].segs[0].top,
@@ -198,11 +202,13 @@ def protocol_graph():
     g.react('sequencing_adapter_components','Bookkeeping of source adapter inventory; not a new annealing recipe or fresh dose',S.GENERIC,((adapter_stock,R.STRUCTURAL),),adapters,changes_molecule=False)
     cat=g.input('adapter_ligase','Sourcesequencingadapterligationreagentsunreviewed',K.CATALYST);y=g.product('adapter_product','Adapter-ligated contact DNA population with a representative opposite-adapter pairing reference',
                K.MOLECULAR,state=pcr_footprint_reference(),inferred=True)
-    g.react('adapter_ligate','SourceNN3primecohesivesequencingadapterligation',S.LIGATION,((x,R.TEMPLATE),(adapters[0],R.STRUCTURAL),(adapters[1],R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('known','cohesive',(tag,source_adapter(1),source_adapter(2)),'Figure S2 shows compatible 3′ two-base stagger classes for the selected tag and adapter stocks. Genomic overhang identities, actual matching adapter family members, and sealed junctions remain open.'))
+    g.react('adapter_ligate','SourceNN3primecohesivesequencingadapterligation',S.LIGATION,((x,R.TEMPLATE),(adapters[0],R.STRUCTURAL),(adapters[1],R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('known','cohesive',(x.state,adapters[0].state,adapters[1].state),'Figure S2 shows compatible 3′ two-base stagger classes for the selected tag and adapter stocks. Genomic overhang identities, actual matching adapter family members, and sealed junctions remain open.'))
     x=index_pcr(g,'pcr',y,'Amplify the selected opposite-adapter preparation','SourcePCRreagents/cyclecountunreviewed')
     qc_source = 'Published DLO Hi-C supplement, Table 6, Quality control of final library'
-    retained = g.product('early_qc_retained', 'Production library retained for sequencing', K.LIBRARY)
-    aliquot = g.product('early_qc_aliquot', 'Final-library material allocated to restriction QC', K.MOLECULAR)
+    retained = g.product('early_qc_retained', 'Production library retained for sequencing', K.LIBRARY,
+                         state=x.state)
+    aliquot = g.product('early_qc_aliquot', 'Final-library material allocated to restriction QC', K.MOLECULAR,
+                        state=x.state)
     g.react('early_qc', 'Allocate final-library material to the separate restriction assay',
             S.SPLIT, ((x, R.TEMPLATE),), (retained, aliquot), source=qc_source)
     restriction = g.input('early_qc_enzyme', 'QC restriction enzyme; identity unresolved in Table 6',

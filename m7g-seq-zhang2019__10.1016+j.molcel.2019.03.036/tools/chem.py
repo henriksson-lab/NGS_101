@@ -16,10 +16,13 @@ SOURCE_ORDERINGS={'rna_adapter':'5rApp-'+RNA_BODY+'-3SpC3','dna_adapter':'5Phos-
 def adapter(which):
     s=Scene();parts=[]
     if which=='dna':parts.append(Segment('source_random10','N'*10,placeholder=True,note='Source N10 degeneracy; purpose and read landing unassigned'))
-    parts.append(Segment('source_body',RNA_BODY if which=='rna'else DNA_BODY));s.strand('adapter',parts,mod5='rApp'if which=='rna'else'P',mod3='SpC3');return s
+    parts.append(Segment('source_body',RNA_BODY if which=='rna'else DNA_BODY))
+    s.strand('adapter',parts,mod5='rApp'if which=='rna'else'P',mod3='SpC3')
+    s.ligation_end('adapter',parts[0].name,through='source_body',kind='single-strand',
+                   polarity='5-prime',owner='adapter')
+    return s
 def ends(which):
     s=adapter(which);s.strand('substrate',[Segment('substrate','[RNA fragment]'if which=='rna'else'[cDNA]',placeholder=True)],mod3='OH')
-    s.ligation_end('adapter','source_random10'if which=='dna'else'source_body',through='source_body',kind='single-strand',polarity='5-prime',owner='adapter',text='Source5rApp'if which=='rna'else'Source5P; blocked3C3')
     s.ligation_end('substrate','substrate',kind='single-strand',polarity='3-prime',owner='substrate',text='RNA after PNK/rSAP or nascent cDNA; full junction unassembled');return s
 
 def rna_ligation_product():
@@ -48,14 +51,22 @@ def rt_duplex(template=None):
 
 
 
-def adapted_cdna():
+def cdna_state(*, adapted=False):
     scene = Scene()
     copied = Segment('RNA-derived cDNA', '[sequence and stop position unassigned]', placeholder=True)
-    linker = adapter('dna').strands['adapter'].segs
+    linker = adapter('dna').strands['adapter'].segs if adapted else ()
     scene.strand('cDNA', [Segment('Source RT primer', RT_PRIMER), copied, *linker],
-                 mod3='SpC3', label='Representative adapter-ligated cDNA')
-    scene.junction('cDNA', copied.name, linker[0].name, 'cDNA 3′ adapter attachment')
+                 mod3='SpC3' if adapted else 'OH', label='Representative first-strand cDNA')
+    if adapted:
+        scene.junction('cDNA', copied.name, linker[0].name, 'cDNA 3′ adapter attachment')
+    else:
+        scene.ligation_end('cDNA', copied.name, kind='single-strand', polarity='3-prime',
+                           owner='substrate')
     return scene
+
+
+def adapted_cdna():
+    return cdna_state(adapted=True)
 
 def candidate_indexed_contact():
     sc = adapted_cdna()
@@ -135,15 +146,17 @@ def protocol_graph():
        S.REVERSE_TRANSCRIPTION,
        ((p,R.STRUCTURAL),inp('hiv_rt','Source recombinant HIV RT, 1–2 µL'),
         nt('rt_nt','Source 2 µL of 10 mM dNTP mix; per-base or total convention unassigned'),
-        cond('rt_buffer','1× AMV reverse-transcription buffer'),nt('rt_rnaseout','1 µL RNaseOUT')))
+        cond('rt_buffer','1× AMV reverse-transcription buffer'),nt('rt_rnaseout','1 µL RNaseOUT')),
+       state=cdna_state())
     op('rt_inactivate','Heat-inactivate the reverse transcriptase and cool on ice',
        S.THERMAL_TREATMENT,(cond('rt_stop_heat','75 °C for 5 minutes, then ice'),),
-       product='Heat-treated RNA/cDNA preparation before column recovery')
-    clean('cdna_clean','SourceOligoCleanConcentrator')
+       product='Heat-treated RNA/cDNA preparation before column recovery', state=x.state)
+    clean('cdna_clean','SourceOligoCleanConcentrator', state=x.state)
     ad=g.input('dna_adapter','Source1ul50uM '+SOURCE_ORDERINGS['dna_adapter'],K.ADAPTER,state=adapter('dna'),chemical_state={'source_ordering':SOURCE_ORDERINGS['dna_adapter']})
-    op('dna_anneal','Source75C2min withcDNAlinker',S.HYBRIDIZATION,((ad,R.STRUCTURAL),))
-    t=g.product('dna_template_component','Same-tube cDNA component',K.MOLECULAR);p=g.product('retained_dna_adapter','Same-tube retained cDNA adapter',K.ADAPTER,state=adapter('dna'));g.react('dna_components','Same-tube components not new stock',S.GENERIC,((x,R.TEMPLATE),),(t,p),changes_molecule=False);x=t
-    op('dna_ligate','Source2ulbuffer/10ul50percentPEG/2ul10mMATP/1ulRnl125C12h',S.LIGATION,((p,R.STRUCTURAL),inp('rnl1','SourceT4RNA ligase1 high concentration'),cond('atp','SourceATP/PEG/buffer')),AdapterLigationGeometry.known('single-strand',ends('dna'),statement='Known cDNA3OH/adapter5P local interface; exact junction sequence remains open.'),state=adapted_cdna())
+    op('dna_anneal','Source75C2min withcDNAlinker',S.HYBRIDIZATION,((ad,R.STRUCTURAL),),
+       state=x.state)
+    t=g.product('dna_template_component','Same-tube cDNA component',K.MOLECULAR,state=x.state);p=g.product('retained_dna_adapter','Same-tube retained cDNA adapter',K.ADAPTER,state=adapter('dna'));g.react('dna_components','Same-tube components not new stock',S.GENERIC,((x,R.TEMPLATE),),(t,p),changes_molecule=False);x=t
+    op('dna_ligate','Source2ulbuffer/10ul50percentPEG/2ul10mMATP/1ulRnl125C12h',S.LIGATION,((p,R.STRUCTURAL),inp('rnl1','SourceT4RNA ligase1 high concentration'),cond('atp','SourceATP/PEG/buffer')),AdapterLigationGeometry.known('single-strand',x.state,p.state,statement='Known cDNA3OH/adapter5P local interface; exact junction sequence remains open.'),state=adapted_cdna())
     g.annotate(DetailView(
         x.id, 'Conditional indexed primer contact on the ligated cDNA',
         'NEB E7335 oligo-family reference; actual kit and sample index unassigned.',

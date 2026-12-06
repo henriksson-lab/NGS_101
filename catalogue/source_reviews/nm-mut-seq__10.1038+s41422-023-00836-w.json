@@ -57,6 +57,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6660",
+      "reviewer": "checkpoint_6660_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native RNA quality assessment determines production PCR",
+      "locations": "Published Extended Protocol MOESM2 Day 3 §§2–3 lines 4819–4844",
+      "findings": "Connect each independent qPCR output to that branch’s production cycle selection while retaining the original prose-versus-chart discrepancy.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact cycles and study-specific indexed primer register remain open."
+      ],
+      "verification": "11 scoped checks and built preview."
+    },
+    {
       "round": "post-6460",
       "reviewer": "checkpoint_6460_source_reader",
       "date": "2026-12-06",

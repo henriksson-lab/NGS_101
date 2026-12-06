@@ -3953,3 +3953,18 @@ recheck the complete route and the gate that blocked publication.
 Use a conditional comparison only where the actual stock or contact
 remains unassigned. Record the concrete evidence required to revisit
 that boundary instead of promoting a representative diagram.
+
+### Checkpoint 6680 source priorities
+
+Prioritize source-dependent entries where a distinct original can
+settle a reagent, substrate or library identity. Filter the open
+source inventory by preparation scope, then verify the cached
+document identity against the manifest and cited revision. Check the
+positive details against the rendered reaction before updating the
+model. Record any unread delegate or open molecular contact and keep
+the route disabled until its full evidence and presentation pass.
+Start with disabled graphs that have the fewest open publication
+requirements, then verify their generated reaction panels separately.
+An uncovered source item may represent several original documents
+or missing reactions. Review that scope before judging whether it
+can be closed in the current pass.

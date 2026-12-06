@@ -149,6 +149,20 @@
       ],
       "oligo_scraper": "Ran the defining cache scraper. Unavailable cache text remains a retrieval limitation, not evidence of absence.",
       "verification": "4 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-6660",
+      "reviewer": "bounded-source-review-6660",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Historical SOLiD protocol identity and native human mate-pair library only.",
+      "locations": "NCBI GEO GSM809302, Extraction protocol, linked Applied Biosystems cms_059675.pdf. The later deposited adaptation is not used as a source of original study stock identities.",
+      "findings": "The later archive record gives a specific filename for the same-titled SOLiD mate-paired guide. Both its cited Applied Biosystems URL and the candidate Thermo Fisher manuals path were inaccessible through the retrieval tool. This is a concrete locator, and version equivalence remains unverified. The selected 156-base band is a DNA duplex before bead-template preparation.",
+      "deferred": [
+        "Retrieve the cited cms_059675.pdf and verify imprint, revision and applicability to Edwards et al.; exact P1/P2 bodies and occupied sites remain open."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. No guide body was accessible on the checked routes.",
+      "verification": "Four scoped checks and private build pass; solid_protocol remains uncovered."
     }
   ],
   "pending_linked_targets": [

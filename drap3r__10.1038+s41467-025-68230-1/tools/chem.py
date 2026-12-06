@@ -1,4 +1,5 @@
 """Private source-qualified partial preparation; no complete molecular/absence claim."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -24,10 +25,13 @@ class B:
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
         if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,kept));self.x=r;return r
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
-    def finish(self,key,label,plan):
+    def finish(self, key, label, plan, *, instrument, source):
         library = self.g.product(key, label, K.LIBRARY, state=self.x.state)
-        self.g.react(key + '_load', label, S.GENERIC, ((self.x, R.TEMPLATE),),
-                     (library,), changes_molecule=False)
+        load_step = key + '_load'
+        self.g.react(load_step, 'Load the selected RNA library onto the source RA flow cell',
+                     S.GENERIC, ((self.x, R.TEMPLATE), (instrument, R.CONDITION)),
+                     (library,), changes_molecule=False, source=source)
+        self.g.declare_reviewed_scope((instrument.id, load_step), source)
         self.g.sequence(library, plan)
         return library
 
@@ -154,13 +158,18 @@ def protocol_graph():
     rla = g.input('rla_stock', 'RNA004 RNA Ligation Adapter (RLA)', K.ADAPTER, state=rla_state)
     ligase = g.input('rla_ligase', 'T4 DNA ligase in the available RNA004 guide', K.CATALYST,
                      inferred=True, source=RNA004_GUIDE)
+    retained_hybrid = deepcopy(b.x.state)
+    rna_strand, *_ = retained_hybrid.strands
+    retained_hybrid.note(rna_strand,
+                         "RLA is contributed at the source ligation step. "
+                         "The motor adapter and its linkage lie outside this resolved interval.")
     b.op('rla', 'Ligate the RNA004 sequencing adapter after the nuclease workup', S.LIGATION,
          ((rla,R.STRUCTURAL),(ligase,R.CATALYST)),
          geometry=AdapterLigationGeometry.unavailable(
              'The study delegates RLA ligation to RNA004. The available guide identifies the '
              'ligase, with the study-era revision, actual RLA contact and seal unresolved.',
              b.x.state, rla_state),
-         state=hybrid, product='Motor-adapter-associated library with the known RNA/cDNA interval')
+         state=retained_hybrid, product='Motor-adapter-associated library with the known RNA/cDNA interval')
     b.clean('final_cleanup','Recover the adapter-ligated library using the study’s 2× AMPure XP cleanup')
     g.declare_reviewed_scope(
         ('rla_stock','rla_ligase','rla','final_cleanup_condition','final_cleanup'),
@@ -168,12 +177,15 @@ def protocol_graph():
         'guide, section 3. The study overrides bead type and ratio.',
     )
     b.aliquot('loading','ActualRAflowcellloadingallocation, mass/volumeunassigned')
+    loading_source = 'Published DRAP3R Methods, PMC12775064 PDF lines 800–804'
+    instrument = g.input('minion_flowcell', 'MinION with RNA-specific RA flow cell',
+                         K.CONDITION, source=loading_source)
     b.finish('library', 'DRAP3R selected poly(U) RNA nanopore library', SequencingPlan(
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Variable-length direct RNA read'},
         limitation='The published MinKNOW 20 nt setting is a read-retention threshold. '
                    'The native RNA/RTA/RLA landing remains unresolved.',
-    ))
+    ), instrument=instrument, source=loading_source)
     return g
 
 

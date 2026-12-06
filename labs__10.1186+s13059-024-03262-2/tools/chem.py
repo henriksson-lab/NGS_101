@@ -187,10 +187,17 @@ def protocol_graph():
     g.react('rna_library','Random-prime first-strand cDNA from the IVT RNA',S.REVERSE_TRANSCRIPTION,
             ((primed,R.TEMPLATE),(random,R.STRUCTURAL),(script,R.CATALYST)),(cDNA,),source=RNA_KIT)
     x=cDNA
-    op('rna_second_and_atail','Synthesize a dUTP-marked second strand and dA-tail the duplex',
-       S.EXTENSION,'KAPA second-strand marking and A-tailing mix',
-       'dA-tailed duplex with a dUTP-marked second strand',
-       state=rna_library_duplex(tailed=True),source=RNA_KIT)
+    finish_mix = g.input('rna_second_and_atail_stock',
+                         'Single KAPA Second Strand Synthesis & A-Tailing master mix',
+                         K.CATALYST, source=RNA_KIT)
+    duplex = g.product('rna_second_strand_product', 'Selected duplex with a dUTP-marked second strand',
+                       K.MOLECULAR, state=rna_library_duplex(), source=RNA_KIT)
+    g.react('rna_second_strand', 'Copy the first cDNA strand in the shared second-strand and A-tailing mixture',
+            S.EXTENSION, ((x,R.TEMPLATE),(finish_mix,R.CATALYST)), (duplex,), source=RNA_KIT)
+    x = g.product('rna_second_and_atail_product', 'dA-tailed duplex with a dUTP-marked second strand',
+                  K.MOLECULAR, state=rna_library_duplex(tailed=True), source=RNA_KIT)
+    g.react('rna_second_and_atail', 'Add terminal dA in the same reaction mixture',
+            S.TAILING, ((duplex,R.TEMPLATE),(finish_mix,R.CATALYST)), (x,), source=RNA_KIT)
     adapter_end = molecule("compatible adapter end class", (role("unassigned adapter"), Segment("3′ dT", "T", inferred=True)))
     adapter_end.ligation_end("molecule", "3′ dT", polarity="3-prime", kind="cohesive", owner="adapter")
     adapter=g.input('rna_adapter','Separately supplied RNA-library adapter family',K.ADAPTER,

@@ -339,11 +339,13 @@ def protocol_graph():
                   f"is the reference from {OLIGO_SOURCE}.")
     adapter = g.input('adapter', 'Illumina #1000521 double-stranded T-overhang adapters', K.ADAPTER,
                       state=adapter_view, inferred=True, source=OLIGO_SOURCE)
-    ligase = g.input('ligation_condition', 'source GAII adapter ligation; exact historical formulation unreviewed', K.CONDITION)
+    liga_source = 'Published PMC2710428 Methods line 101, Illumina GAII library preparation'
+    ligase = g.input('ligation_condition', 'DNA-adapter ligation activity; historical enzyme and formulation unassigned',
+                     K.CATALYST, source=liga_source)
     ligated = g.product('ligated', 'adapter-bearing FAIRE DNA', K.MOLECULAR,
                         state=forked_reference(), inferred=True)
     g.react('ligate', 'INFERRED adapter arms — ligate T-overhang adapters to A-tailed DNA', S.LIGATION,
-            ((tailed, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CONDITION)),
+            ((tailed, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
             (ligated,), geometry=geometry)
     reverse_copy, forward_copy = PCR_REFERENCE
     gel = g.input('gel_select_condition', '2% agarose gel, select 125–275 bp ligation products',

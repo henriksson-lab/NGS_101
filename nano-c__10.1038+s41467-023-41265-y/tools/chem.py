@@ -241,9 +241,21 @@ def protocol_graph():
         ('enzyme',K.CATALYST,R.CATALYST,'PositiveRTenzymeclass; actualidentity/doseunassembled'),
         ('nts',K.MOLECULAR,R.STRUCTURAL,'PositivecopresentRTnucleotideclass; dose/stockoriginunassembled, notextraaddition'),
         ('other',K.MOLECULAR,R.STRUCTURAL,'RemainingactualRTsupplies; identities/dosesunassembled')])
-    hybrid = Scene()
-    hybrid.strand('RNA', rta_parts, label='Native RNA with the RTA-associated region')
-    hybrid.strand('cDNA', [role('Stabilizing cDNA; copied span unassigned')], rev=True)
+    def retained_hybrid(*, with_motor=False):
+        view = Scene()
+        view.strand('RNA', rta_parts, label='Native RNA with the RTA-associated region')
+        anchor = Segment('RTA B poly(dT) priming interval', 'T' * len(rna_parts[-1]),
+                         inferred=True)
+        copied = role('Stabilizing cDNA extension; exact copied interval unassigned')
+        view.anneal('cDNA', (anchor, copied), to='RNA',
+                    pair=(anchor.name, rna_parts[-1].name), unpaired=(copied.name,),
+                    label='INFERRED — extended RTA B opposite the RNA')
+        if with_motor:
+            view.note('RNA', 'The source adds the RMX sequencing adapter. The receiving strand '
+                      'and exact sealed junction remain open.')
+        return view
+
+    hybrid = retained_hybrid()
     op('kit_rt','SourceRNA002RT50C30minplus1ulSUPERaseIn',rt_supplies+((rta_b, R.STRUCTURAL), inp('rt_inhibitor','Actualadditional1ulSUPERaseIn')),
        kind=S.REVERSE_TRANSCRIPTION,
        product='NativeRNAwithstabilizingcDNA/reagents/uncopiedclasses; RNAremainsporesubstrate, wholeduplexunassembled',
@@ -253,11 +265,7 @@ def protocol_graph():
         ('adaptor',K.OLIGO,R.STRUCTURAL,'Sourceknownsecondadaptoroligoclass; wholemotorbearingbody/modifications/strandsunassembled'),
         ('ligase',K.CATALYST,R.CATALYST,'T4 DNA ligase in the RNA002 guide; study lot and dose unassigned'),
         ('other',K.MOLECULAR,R.STRUCTURAL,'Remaining actual second-ligation reagents')])
-    motor = Scene()
-    motor.strand('RNA', rta_parts, label='RMX-associated native RNA region')
-    motor.strand('cDNA', [role('Stabilizing cDNA; copied span unassigned')], rev=True)
-    motor.note('RNA','RNA002 RMX attaches during this step. The receiving strand and exact junction remain open.')
-    motor.note('cDNA', 'This retained product is a local hybrid class. Recovery of each companion form is unassigned.')
+    motor = retained_hybrid(with_motor=True)
     op('kit_second_ligation','Ligate the RNA002 sequencing adapter for 15 minutes',second_supplies,
        kind=S.LIGATION, geometry=AdapterLigationGeometry.unavailable(
            'The RNA002 guide applies RMX to the recovered RNA–cDNA preparation. '

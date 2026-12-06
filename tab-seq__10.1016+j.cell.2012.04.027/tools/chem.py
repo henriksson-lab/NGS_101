@@ -47,12 +47,13 @@ def sites(stage, context=False, include_controls=True, *, ends=None):
             state = tab_path(origin).after(reaction)
             symbol = state if state in ("C", "U", "T") else "C"
             base = Segment(f"Site originally {origin}", symbol, note=f"Physical base state: {state}")
-            paired = stage in ("initial", "protected", "oxidized") and not context
+            paired = stage in ("initial", "protected", "oxidized")
             if paired:
                 parts = [Segment("upstream flank", "X" * 8, placeholder=True),
                          base, Segment("downstream flank", "X" * 8, placeholder=True)]
             else:
                 parts = [role("upstream flank"), base, role("downstream flank")]
+            paired_insert = parts
             if context:
                 parts = [role("unassigned WGBS end A"), *parts, role("unassigned WGBS end B")]
             name = f"{population}, original {origin}"
@@ -60,12 +61,15 @@ def sites(stage, context=False, include_controls=True, *, ends=None):
             tail = [Segment("3′ dA", "A", inferred=True)] if ends == "tailed" else []
             scene.strand(name, [*parts, *tail], label=f"{name} → {state}{end_class}")
             if paired:
-                opposite = complement_segments(parts)
+                opposite = complement_segments(paired_insert)
                 opposite_base = opposite[1]
                 partner = name + ", opposite strand"
                 scene.anneal(partner, [*opposite, *tail], to=name,
                              pair=(opposite_base.name, base.name),
                              label="Representative paired genomic window")
+                if context:
+                    scene.note(name, "The genomic core remains paired after adapter ligation. "
+                               "The outer adapter junctions and opposite arms remain unassigned.")
                 if tail:
                     for strand in (name, partner):
                         scene.overhang(strand, "3′ dA", polarity="3-prime", owner="substrate")

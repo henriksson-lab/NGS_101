@@ -62,7 +62,7 @@ def extension_view():
     return scene
 
 
-def ad2_view(*, joined=False):
+def ad2_view(*, joined=False, retained_copy=None):
     """The Ad2-R five-base degeneracy splints the free end of the selected copy."""
     scene = Scene()
     adapter = Segment("Ad2-F", AD2_F)
@@ -71,7 +71,8 @@ def ad2_view(*, joined=False):
     if joined:
         copied_end = Segment("Selected copy terminal window", "N" * len(splint.top),
                              placeholder=True, inferred=True)
-        scene.strand("product", (Segment("O3p", O3P), EXTENSION, copied_end, adapter), mod3="C3 block",
+        copied_parts = (Segment("O3p", O3P), EXTENSION) if retained_copy is None else retained_copy
+        scene.strand("product", (*copied_parts, copied_end, adapter), mod3="C3 block",
                      label="INFERRED — Ad2-F joined to the selected copy")
         scene.junction("product", copied_end.name, adapter.name, "Extension 3′ end to Ad2-F 5′ end")
     else:
@@ -227,14 +228,15 @@ def protocol_graph():
                     state=after_sh.state)
     ad2 = graph.input("ad2", "Annealed Adaptor 2", K.ADAPTER, state=ad2_view())
     ligase = graph.input("ad2_ligase", "Instant Stick Ends Ligase Master Mix", K.CATALYST)
-    terminal_view = ad2_view(joined=True)
+    terminal_view = ad2_view(joined=True, retained_copy=ready.state.strands["molecule"].segs)
     adapted = convert(
         "ad2_ligation", "INFERRED — add Adaptor 2 to the released extension product",
         ready, S.LIGATION, ((ad2, R.STRUCTURAL), (ligase, R.CATALYST)), state=terminal_view,
         geometry=AdapterLigationGeometry.known("splinted", ready.state, ad2.state,
             statement="The blocked Ad2-R strand presents its variable 3′ region. The inferred substrate joins to the Ad2-F 5′ phosphate."),
     )
-    assay = graph.product("ligation_qc", "2% ligation aliquot for PCR and native PAGE", K.QC)
+    assay = graph.product("ligation_qc", "2% ligation aliquot for PCR and native PAGE", K.QC,
+                          state=adapted.state)
     productive = graph.product("pcr_input", "Remaining Ad2-ligated products", K.MOLECULAR,
                                state=adapted.state)
     graph.react("pcr_allocation", "Separate the analytical aliquot and production PCR input",
@@ -249,7 +251,7 @@ def protocol_graph():
     graph.react("amplify_ligation_qc", "Amplify the separate ligation inspection aliquot",
                 S.PCR, ((assay, R.TEMPLATE), (qc_pcr, R.CONDITION), (qc_forward, R.STRUCTURAL),
                         (qc_reverse, R.STRUCTURAL)), (qc_products,),
-                geometry=PCRGeometry.unavailable(adapted.state,
+                geometry=PCRGeometry.unavailable(assay.state,
                     reason="The analytical primer and enzyme identities remain unassigned."))
     qc_gel = graph.input("qc_native_gel", "5% native polyacrylamide gel", K.CONDITION)
     assessed = graph.product("qc_assessed", "Analyzed ligation QC material", K.QC)

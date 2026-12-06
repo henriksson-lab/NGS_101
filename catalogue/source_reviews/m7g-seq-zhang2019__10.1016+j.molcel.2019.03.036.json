@@ -27,6 +27,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6660",
+      "reviewer": "checkpoint_6660_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Recovered native-RNA first-strand cDNA enters adapter ligation",
+      "locations": "Associated PMC6588483 STAR Methods line 215. Exact publisher Method S1 attachment attempted at Elsevier mmc1.",
+      "findings": "Carry the primer-derived first strand through RT termination, column and linker co-incubation into the actual ligation view.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Defining final Method S1 attachment and NEB primer family member remain unverified. Complete PCR and branch assembly remain open."
+      ],
+      "verification": "9 scoped checks and direct graph render."
+    },
+    {
       "round": "post-6460",
       "reviewer": "checkpoint_6460_source_reader",
       "date": "2026-12-06",

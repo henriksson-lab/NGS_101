@@ -116,7 +116,7 @@ def sequencing_ligation_geometry(substrate=None):
         'The local reference checks pairing to the second A-tailing product. Full contact DNA remains unassigned.')
 
 def split(g,key,x,label,storage=False):
-    a=g.product(key+'_used','Source selected production aliquot',K.MOLECULAR);b=g.product(key+'_remainder','Independent source remainder',K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,b));g.mark_terminal(Terminal(b.id,Disposition.STORED if storage else Disposition.UNRESOLVED,'Source explicitly −20Cstored bead aliquots.' if storage else 'Unassigned fraction fate, no implicit discard.'));return a
+    a=g.product(key+'_used','Source selected production aliquot',K.MOLECULAR,state=x.state);b=g.product(key+'_remainder','Independent source remainder',K.MOLECULAR,state=x.state);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,b));g.mark_terminal(Terminal(b.id,Disposition.STORED if storage else Disposition.UNRESOLVED,'Source explicitly −20Cstored bead aliquots.' if storage else 'Unassigned fraction fate, no implicit discard.'));return a
 
 def end_preparation_views(interval):
     insert = Segment(interval, 'XXXXXXXX', placeholder=True)
@@ -156,12 +156,25 @@ def protocol_graph():
     x=op(g,'second_a',x,'INFERRED — opposing 3′ dA ends after on-bead tailing',S.TAILING,reagent='Klenow exo− and dATP, 37 °C for 30 min',catalyst=True,product='Selected3Aends plus unprocessedDNA/possibleblockingDNA and remnants',state=tailed,inferred=True)
     x=cleanup(g,'a_wash',x,'Source2xTWB/Quickligationbufferwash',state=x.state)
     yf=g.input('y_f','Source5P Y-adapter-F',K.OLIGO,state=oligo_state('y_f'));yr=g.input('y_r','SourceY-adapter-R;5P not asserted',K.OLIGO,state=oligo_state('y_r'));ya=g.product('y_adapter','Source annealed Y adapter with 3′ dT',K.ADAPTER,state=sequencing_adapter_end());temp=g.input('anneal_temperature','SourceTNE/95C2min then programmed cooling',K.CONDITION);g.react('anneal_y','SourceYadapter annealing',S.HYBRIDIZATION,((yf,R.TEMPLATE),(yr,R.STRUCTURAL),(temp,R.CONDITION)),(ya,))
-    lig=g.input('quick_ligase','SourceQuickDNA ligase',K.CATALYST);y=g.product('adapter_ligated','SourceYadaptedselectedDNA plus possible blockerDNA/freeadapters/reagents untilwash',K.MOLECULAR);g.react('y_ligate','SourceQuickligationRT15min',S.LIGATION,((x,R.TEMPLATE),(ya,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=sequencing_ligation_geometry(x.state));x=cleanup(g,'ligate_wash',y,'Source2xTWB/EB')
+    insert_end, dA = x.state.strands['top'].segs
+    y_forward = ya.state.strands['Y-F'].segs
+    junction = Scene()
+    junction.strand('joined DNA', [insert_end, dA, *y_forward],
+                    label='INFERRED — one locally ligated Y-F strand')
+    junction.junction('joined DNA', dA.name, y_forward[0].name,
+                      'Selected fragment 3′ hydroxyl to Y-F 5′ phosphate')
+    junction.note('joined DNA', 'The opposite strand seal and native contact classes remain open.')
+    lig=g.input('quick_ligase','SourceQuickDNA ligase',K.CATALYST)
+    y=g.product('adapter_ligated','SourceYadaptedselectedDNA plus possible blockerDNA/freeadapters/reagents untilwash',
+                K.MOLECULAR,state=junction,inferred=True)
+    g.react('y_ligate','SourceQuickligationRT15min',S.LIGATION,((x,R.TEMPLATE),(ya,R.STRUCTURAL),(lig,R.CATALYST)),
+            (y,),geometry=sequencing_ligation_geometry(x.state))
+    x=cleanup(g,'ligate_wash',y,'Source2xTWB/EB',state=y.state)
     x=split(g,'pcr_allocate',x,'Source60ulEBdivided20ulaliquots;selectone20ul,othersstored−20C',True)
     inputs=[(x,R.TEMPLATE)]
     for name in ('universal','index','ntr_f','ntr_r'):
         primer=g.input('primer_'+name,'Sourcefour-primerQ5 '+name,K.OLIGO,state=oligo_state(name));inputs.append((primer,R.STRUCTURAL))
-    cat=g.input('q5','SourceQ5HotStartHigh-FidelityDNApolymerase0.5ul; separateQ5buffer/dNTP sourceconditions',K.CATALYST);inputs.append((cat,R.CATALYST));y=g.product('pcr_product','DNAcopies plus originalDNA/possibleblockingDNA,freeprimers and beads; exact firstcopy/readgeometry unassembled',K.MOLECULAR);g.react('pcr','SourceQ5four-primerPCR9–12cycles',S.PCR,inputs,(y,),geometry=PCRGeometry.unavailable(scene('Fullsourcegenomic/Y/PCRgeometryunassembled'),reason='Source-known oligos do not establish complete library/backbone geometry.'))
+    cat=g.input('q5','SourceQ5HotStartHigh-FidelityDNApolymerase0.5ul; separateQ5buffer/dNTP sourceconditions',K.CATALYST);inputs.append((cat,R.CATALYST));y=g.product('pcr_product','DNAcopies plus originalDNA/possibleblockingDNA,freeprimers and beads; exact firstcopy/readgeometry unassembled',K.MOLECULAR);g.react('pcr','SourceQ5four-primerPCR9–12cycles',S.PCR,inputs,(y,),geometry=PCRGeometry.unavailable(x.state,reason='The retained local Y-F seal leaves the opposite arm and PCR contacts unresolved.'))
     x=cleanup(g,'remove_dynabeads',y,'SourcePCRproduct transferred withoutDynabeads')
     x=cleanup(g,'ampure_large',x,'Source0.6xAMPure: retainSUPERNATANT/removebeads')
     x=cleanup(g,'ampure_small',x,'Sourceadditional7.5ul/cumulative0.75xAMPure: retainBEADS/removeSUPERNATANT;80%EtOHwash2/elute20ulwater')

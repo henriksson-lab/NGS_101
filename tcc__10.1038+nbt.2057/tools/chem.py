@@ -1,5 +1,6 @@
 """Protocol-owned source-qualified incomplete graph; no publication marker."""
 from dataclasses import dataclass, replace
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -211,10 +212,12 @@ def protocol_graph():
     adapter = g.input("adapter", "Historical Illumina paired-end adapters",
                       K.ADAPTER, state=adapter_view)
     ligase = g.input("adapter_ligase", "T4 ligase in rapid ligation buffer", K.CATALYST)
-    bead_contacts = scene("C1-bound contact DNA after ligation; adapter occupancy unassigned")
-    reaction_mix = Scene()
-    reaction_mix.strand("bead_contacts", [Segment("C1-bound fraction",
-                        "[C1-bound contact DNA after adapter ligation]", placeholder=True)])
+    bead_contacts = Scene.duplex(
+        [Segment('C1-bound contact DNA interior', 'X' * 12, placeholder=True)],
+        label='Paired genomic interval of the bead-bound adapter-ligation product',
+    )
+    bead_contacts.note('top', 'The external adapter bodies and exact sealed junctions lie outside this view.')
+    reaction_mix = deepcopy(bead_contacts)
     reaction_mix.strand("liquid", [Segment("Liquid fraction",
                         "[Ligation buffer and possible free adapter]", placeholder=True)])
     ligated = g.product("adapter_product", "C1-bound contact DNA in the ligation mixture",

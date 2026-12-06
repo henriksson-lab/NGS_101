@@ -1,4 +1,5 @@
 """Source-owned ChIP-BS-seq operational graph; unresolved molecular geometry is explicit."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
@@ -104,9 +105,12 @@ def protocol_graph():
     g.react('ligate', 'INFERRED dA/dT contact — ligate methylated adapters before bisulfite treatment', S.LIGATION, ((dna, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST))+ligation_buffer, (ligated,), geometry=boundary)
     dna = recover('ligation_cleanup', ligated, 'Phenol extraction and ethanol precipitation',molecular_reagent=True)
     carrier = g.input('carrier', 'Source50ng sheared/dephosphorylated E.coli K12 DNA carrier; no assumed adapter or experimental barcode', K.MOLECULAR)
-    mixed = g.product('carrier_mix', 'Adapter-ligated ChIP DNA and physically distinct carrier DNA', K.MOLECULAR)
-    g.react('add_carrier', 'Add source carrier for gel isolation and bisulfite conversion', S.GENERIC, ((dna, R.TEMPLATE), (carrier, R.SPIKE_IN)), (mixed,), changes_molecule=False)
-    before_conversion = molecule('pre-conversion DNA', (role('adapter-ligated DNA'), role('possible carrier and carryover')))
+    before_conversion = deepcopy(dna.state)
+    before_conversion.strand('carrier', (role('Separate sheared carrier DNA'),))
+    mixed = g.product('carrier_mix', 'Adapter-ligated ChIP DNA and physically distinct carrier DNA',
+                      K.MOLECULAR, state=before_conversion)
+    g.react('add_carrier', 'Add source carrier for gel isolation and bisulfite conversion',
+            S.GENERIC, ((dna, R.TEMPLATE), (carrier, R.SPIKE_IN)), (mixed,), changes_molecule=False)
     after_conversion = molecule('converted DNA', (role('bisulfite-treated adapter-ligated DNA'), role('possible carrier and degradation products')))
     low = g.product('low', 'Excised low-size gel slice containing DNA and possible carrier', K.MOLECULAR, state=before_conversion)
     high = g.product('high', 'Excised high-size gel slice containing DNA and possible carrier', K.MOLECULAR, state=before_conversion)

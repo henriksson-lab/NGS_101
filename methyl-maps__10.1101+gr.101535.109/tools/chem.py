@@ -188,7 +188,10 @@ def protocol_graph():
     graph.discard(pool_waste, "Removed during recovery of the pooled PCR DNA.")
     page = graph.input("page_selection", "Preparative 6% DNA retardation PAGE",
                        MaterialKind.SELECTION, source=band_source)
-    band_view = molecule("Selected mate-pair DNA", (role("156-base library class"),))
+    band_view = Scene.duplex(
+        [Segment('Unassigned sequence of the selected 156-base band', 'N' * 24,
+                 placeholder=True, note='Symbolic display width')],
+        label='Selected amplified mate-pair DNA duplex')
     gel_slice = graph.product("selected_gel_slice", "Shredded gel slice containing the 156-base band",
                               MaterialKind.MOLECULAR, state=band_view)
     waste = graph.product("gel_remainder", "DNA and gel outside the recovered fraction",

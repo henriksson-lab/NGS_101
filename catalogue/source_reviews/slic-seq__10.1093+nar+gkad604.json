@@ -43,6 +43,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6660",
+      "reviewer": "checkpoint_6660_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native RNA-derived cDNA enters SI-qualified DNA5 ligation",
+      "locations": "Published PMC10484733 Methods line 119; published SI Table S1 p. 13",
+      "findings": "Use the existing representative cDNA RT output itself as the 3′ hydroxyl acceptor view for DNA5 instead of a disconnected placeholder.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual blocker variant and native NEB primer inventory remain unassigned."
+      ],
+      "verification": "23 scoped checks and direct graph render."
+    },
+    {
       "round": "post-6440",
       "reviewer": "checkpoint_6440_source_reader",
       "date": "2026-12-06",

@@ -233,7 +233,15 @@ def protocol_graph():
                             MaterialKind.LIBRARY)
     graph.react("allocate_qc", "Allocate a separate Bioanalyzer aliquot", StepKind.SPLIT,
                 ((selected, InputRole.TEMPLATE),), (assay, library))
-    graph.mark_terminal(Terminal(assay.id, Disposition.QC, "Source library characterization."))
+    bioanalyzer = graph.input("bioanalyzer_assay", "Agilent 2100 Bioanalyzer High Sensitivity DNA assay",
+                              MaterialKind.CONDITION, source=SOURCE)
+    measured = graph.product("bioanalyzer_result", "Measured size profile of the library aliquot",
+                             MaterialKind.QC)
+    graph.react("measure_library_size", "Characterize the purified library on the Bioanalyzer",
+                StepKind.GENERIC, ((assay, InputRole.TEMPLATE), (bioanalyzer, InputRole.CONDITION)),
+                (measured,), changes_molecule=False, source=SOURCE)
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate analytical library fraction."))
+    graph.declare_reviewed_scope((bioanalyzer.id, "measure_library_size"), SOURCE)
     graph.sequence(library, SequencingPlan(
         acquisition="unspecified", limitation="The footprint library was sequenced. "
         "Exact read length, index acquisition and primer placements remain open.",
