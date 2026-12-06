@@ -194,8 +194,8 @@ def graph_for_sample(fraction='polyA',bs=True):
     g=ProtocolGraph('RBS-seq — '+fraction+(' BS' if bs else ' NBS'),authority=SOURCE,representation='published_instance')
     prior=prepare_rna(g,fraction,bs)
     scope=['prepared_rna']
-    def clean(key,x,label,procedure,kind=K.MOLECULAR):
-        reagent=g.input(key+'_reagent',procedure,K.SELECTION);out=g.product(key+'_kept',label,kind);waste=g.product(key+'_waste','Physical '+key+' rejects; exact composition/recovery unassigned',K.WASTE)
+    def clean(key,x,label,procedure,kind=K.MOLECULAR,*,state=None):
+        reagent=g.input(key+'_reagent',procedure,K.SELECTION);out=g.product(key+'_kept',label,kind,state=state);waste=g.product(key+'_waste','Physical '+key+' rejects; exact composition/recovery unassigned',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(reagent,R.SELECTION)),(out,waste));g.discard(waste,'Actual physical purification fractions');scope.extend([key+'_reagent',key]);return out
     if bs:
         formamide=g.input('formamide_heat','45µlRNA+240µlformamide,95°C5min then ice',K.CONDITION)
@@ -418,7 +418,10 @@ def graph_for_sample(fraction='polyA',bs=True):
     nucleotides = g.input('pcr_nucleotides', 'Source dNTP mix', K.MOLECULAR)
     buffer = g.input('pcr_buffer', 'Source Phusion HF buffer', K.CONDITION)
     water = g.input('pcr_water', 'Source nuclease-free water', K.CONDITION)
-    amplified=g.product('amplified','Source amplified cDNA plus original/carryover molecular material',K.MOLECULAR)
+    library_interval = Segment('Library duplex interval; bases unassigned', 'XXXXXXXX', placeholder=True)
+    duplex = Scene.duplex([library_interval], label='Indexed library duplex')
+    amplified=g.product('amplified','Source amplified cDNA plus original/carryover molecular material',
+                        K.MOLECULAR,state=duplex)
     g.react('pcr', 'Preparative PCR; exact template and primer geometry unassembled', S.PCR,
             ((pcr_template, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
              (poly, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION),
@@ -427,12 +430,11 @@ def graph_for_sample(fraction='polyA',bs=True):
                 pcr_template.state, reason='Historical adapters and barcoded RT/PCR sites remain unassembled.'))
     scope += ['allocate_pcr_input', 'pcr_input', 'pcr_forward', 'pcr_reverse',
               'phusion', 'pcr_nucleotides', 'pcr_buffer', 'pcr_water', 'pcr']
-    purified=clean('ampure',amplified,'Source AMPure-recovered library','Source AMPureXP cleanup',K.LIBRARY)
-    qa = g.product('library_qc', 'Bioanalyzer DNA-chip analytical sample', K.QC)
-    library_interval = Segment('Library duplex interval; bases unassigned', 'XXXXXXXX', placeholder=True)
-    duplex = Scene.duplex([library_interval], label='Indexed library duplex')
+    purified=clean('ampure',amplified,'Source AMPure-recovered library','Source AMPureXP cleanup',
+                   K.LIBRARY,state=amplified.state)
+    qa = g.product('library_qc', 'Bioanalyzer DNA-chip analytical sample', K.QC, state=purified.state)
     stock = g.product('library_stock', 'Library stock for lane loading following quality control',
-                      K.LIBRARY, state=duplex)
+                      K.LIBRARY, state=purified.state)
     g.react('library_qc_allocate', 'Allocate Bioanalyzer quality-control and sequencing material',
             S.SPLIT, ((purified, R.TEMPLATE),), (qa, stock), changes_molecule=False)
     chip = g.input('bioanalyzer_dna_chip', 'Bioanalyzer DNA chip', K.CONDITION)

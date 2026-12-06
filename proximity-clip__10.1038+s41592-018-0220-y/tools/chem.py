@@ -303,13 +303,19 @@ def protocol_graph():
             source=e7530_reference)
 
     finishing_reference = 'NEB E7530 manual v10.1 (May 2020), §§3.5–3.8; later kit-family reference'
+    opened_interval = Scene.duplex([
+        Segment('Unassigned left terminal region', 'X' * 8, placeholder=True, inferred=True),
+        insert,
+        Segment('Unassigned right terminal region', 'X' * 8, placeholder=True, inferred=True),
+    ], label='INFERRED — shared cDNA interval after comparator adapter opening')
     opened = g.product('intact_opened_adapter', 'Representative opened comparator adapters on ligated cDNA',
-                       K.MOLECULAR, inferred=True)
+                       K.MOLECULAR, state=opened_interval, inferred=True)
     g.react('intact_open_adapter', 'INFERRED — open the ligated reference adapters with USER',
             S.DIGESTION, ((adapted, R.TEMPLATE), (user, R.CATALYST)), (opened,),
             source=finishing_reference)
     ligation_cleanup = clean(g, 'intact_ligation_cleanup', opened,
-                             'INFERRED — purify the opened adapter-bearing cDNA with AMPure XP')
+                             'INFERRED — purify the opened adapter-bearing cDNA with AMPure XP',
+                             state=opened.state)
     pcr_mix = g.input('intact_index_mix', 'Kit-family high-fidelity PCR mixture',
                       K.CATALYST, inferred=True, source=finishing_reference)
     amplified = g.product('intact_amplified', 'Amplified adapter-bearing cDNA and PCR companions',

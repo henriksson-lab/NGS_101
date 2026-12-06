@@ -131,9 +131,20 @@ def protocol_graph():
     pool=g.product('multiplexed_library_pool','ActualHiSeqmultiplexedlibrarypool; ratiosandreplicateallocationsunassigned',K.MOLECULAR)
     g.react('multiplex','Sourcephysicalmultiplexingofpreparedlibraries, noequimolarassumption',S.POOL,tuple((x,R.TEMPLATE)for x in contributions)+((others,R.TEMPLATE),),(pool,));b.x=pool
     b.aliquot('loading','ActualHiSeqloadingallocation; amountunassigned')
-    lib=g.product('library','SourceRedaC:T-seqRNA-derivedDNApool; wholemolecules/readlandingunassembled',K.LIBRARY)
-    g.react('load','SourceHiSeq2500/TruSeqV4paired-end126cycles',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='Associatedmain231HiSeq2500TruSeqV4paired-end126cyclesassourcewording; exactindexmasks/primerlanding/wholelibrarystrandorientationunassembled. C:TmappingobservationnotliteralRNA C→U conversion; untreated/genotypefilteringcomputational.'))
+    acquisition_source = 'Associated RedaC:T-seq STAR Methods, PMC9361928 JATS line 231'
+    instrument = g.input('hiseq_2500', 'HiSeq 2500 with TruSeq V4.0 chemistry',
+                         K.CONDITION, source=acquisition_source)
+    lib = g.product('library', 'Multiplexed RNA-derived DNA library on the HiSeq 2500',
+                    K.LIBRARY, state=b.x.state)
+    g.react('load', 'Submit the allocated multiplexed library for paired-end acquisition',
+            S.GENERIC, ((b.x, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
+            changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope((instrument.id, 'load'), acquisition_source)
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        limitation='Associated Methods report paired-end acquisition for 126 cycles. '
+                   'Per-role cycle allocation, index masks and primer landing remain open. '
+                   'C:T observation and genotype filtering are downstream analysis.'))
     g.annotate(SourceDiscrepancy(
         'wt_library_build', 'Two kit numbers identify different library chemistries',
         (SourceClaim('Associated manuscript STAR Methods, RedaC:T-seq preparation',
@@ -179,8 +190,10 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, 'wt_pool_input_selected')),
         '<h2>NAT10-null library preparation</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'null_pool_input_selected')),
-        info('The resulting libraries enter the multiplexed HiSeq 2500 pool. '
-             'Index assignments and primer placement remain open.'),
+        '<h2>Multiplexed library acquisition</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'library', stop_steps={'wt_pool_input', 'null_pool_input'})),
+        info(graph.sequencing['library'].limitation),
         '</main>',
     ))
 

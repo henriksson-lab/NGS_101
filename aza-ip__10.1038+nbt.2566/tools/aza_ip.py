@@ -355,6 +355,9 @@ def render_page():
         info(f'The period <a href="{VENDOR_CARD}">Illumina directional library card</a> '
              'supports the order of the library stages. The study does not identify its exact kit revision.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')),
+        '<h2>Historical guide reference for library validation</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'reference_library_qc', stop_steps={'allocate_library_validation'})),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         f'<p><a href="{VENDOR_GUIDE}">Illumina Directional mRNA-Seq 15018460 Rev. A, pp. 19–20</a></p>',
         '</main>',

@@ -400,5 +400,8 @@ def render_page():
         '<p><a href="01_chem.html">Research notes</a></p>',
         info('Selected single-cell MNase library. The published oligo inventory supports the visible library intervals. Full native junction occupancy and individual indexes remain open.'),
         workflow_panel(workflow),
+        '<h2>Analytical profile used for pooling</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'bioanalyzer_aliquot', stop_steps={'assay_split'})),
         '</main>',
     ))

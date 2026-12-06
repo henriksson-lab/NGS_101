@@ -557,6 +557,20 @@
       ],
       "verification": "Native private graph, local checks and source transcription audit. Catalogue disabled status is retained.",
       "oligo_scraper": "Ran bounded-display scraper on the local source folder; source text checked separately."
+    },
+    {
+      "round": "post-6620",
+      "reviewer": "bounded-source-review-6620",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Selected downstream nonpathogen analytical library; bounded source and model check.",
+      "locations": "Published PMC8854666 JATS lines 215–217 and published MOESM1 Supplementary Table 1, PDF extraction lines 7459–7488",
+      "findings": "Native TBE selection follows library PCR; the summary table reports processed statistics and barcode labels. Keep the representative sequence-unassigned DNA duplex from PCR through gel recovery. Table fields do not establish the functional oligo order.",
+      "deferred": [
+        "Exact barcode-bearing RT primer, delegated circular-library PCR geometry, and native acquisition layout remain open."
+      ],
+      "verification": "Scoped suite and private render pass; publication remains blocked.",
+      "oligo_scraper": "Defining source bundle scraper rerun; claims use original provenance."
     }
   ],
   "unlinked_page_adjudication": {

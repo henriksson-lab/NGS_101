@@ -56,6 +56,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6620",
+      "reviewer": "checkpoint_6620_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native cultured-cell QTI post-gel measurement",
+      "locations": "Published-associated PMC4344187 Online Methods Deep sequencing lines 134–136",
+      "findings": "Separate assayed DNA from the Bioanalyzer estimate that drives equal-amount pooling. Attach the DNA 1000 assay to its measurement.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact occupied read primers, run cycles and unresolved production geometry remain open."
+      ],
+      "verification": "18 scoped checks and private preview."
+    },
+    {
       "round": "2026-12-06-molecular-transition-post-5180",
       "reviewer": "central_curation",
       "date": "2026-12-06",

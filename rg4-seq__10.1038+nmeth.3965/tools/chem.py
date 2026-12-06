@@ -342,7 +342,7 @@ def graph_for_condition(condition='K+'):
                 assay.state, reason='The guide pair can contact the selected I2 example. '
                                     'Actual kit revision and native assay population remain open.'))
     quant_reference = PCRGeometry.exact(
-        final_library(), *primer_orders,
+        assay.state, *primer_orders,
         statement='Both standard qPCR primers pair on the selected intact I2 library duplex.')
     g.annotate(DetailView('quantify_library', 'INFERRED — KAPA contacts on the selected library',
                           quant_reference.statement, state=quant_reference.rows()))
@@ -375,7 +375,7 @@ def graph_for_condition(condition='K+'):
             ((pool, R.TEMPLATE), (sequencer, R.CONDITION)), (submitted,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((sequencer.id, "submit_pool"), run_source)
-    g.sequence(submitted,SequencingPlan(library=final_library(),acquired_roles=("Read 1",),read_lengths={"Read 1":150},
+    g.sequence(submitted,SequencingPlan(library=submitted.state,acquired_roles=("Read 1",),read_lengths={"Read 1":150},
                read_uses={"Read 1": "Map inserts and compare RT stop signals between folding conditions"},
                limitation="NextSeq 500, single-end 150 bases. The published negative-strand "
                           "and positive-strand RTS scoring scripts compare KPDS and Li signals from aligned inputs. "

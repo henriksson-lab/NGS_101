@@ -365,6 +365,20 @@
       ],
       "verification": "all 15 checks passed; visible sequence gate passes; publication marker absent",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "post-6620",
+      "reviewer": "bounded-source-review-6620",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Selected downstream nonpathogen analytical library; bounded source and model check.",
+      "locations": "Published intact RNA library method and NIHMS1508063 Supplement 3, figure legends read via document extraction",
+      "findings": "The supplement distinguishes intact RNA from footprint analysis in its coverage plots. It supplies no intact-library adapter order in the reviewed section. The previously checked May 2020 E7530 comparator carries the same cDNA interval through adapter opening and cleanup into PCR.",
+      "deferred": [
+        "Historical adapter, local exceptions, and occupied sequencing-library contacts remain open."
+      ],
+      "verification": "Scoped suite and private render pass; publication remains blocked.",
+      "oligo_scraper": "Defining source bundle scraper rerun; claims use original provenance."
     }
   ],
   "checkpoint_5480_scope": "Downstream native recovered RNA analytical scope. Associated manuscript PDF checked. Historical kit revision, published applicability and sample-specific adapter geometry still block publication."

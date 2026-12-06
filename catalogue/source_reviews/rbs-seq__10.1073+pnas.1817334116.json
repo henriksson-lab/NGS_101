@@ -424,6 +424,20 @@
       ],
       "verification": "all 13 checks passed; visible sequence gate passes; publication marker absent",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "post-6620",
+      "reviewer": "bounded-source-review-6620",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Selected downstream nonpathogen analytical library; bounded source and model check.",
+      "locations": "Published PMC6452723 library Methods and Supplementary Data files sd04 and sd06, first-sheet legends",
+      "findings": "The sd04 workbook compares called modification sites, and the sd06 workbook reports GO analysis. The sequencing method supports a duplex library before size/concentration QC. Carry that duplex into the assay split and retain the same stock for denaturation.",
+      "deferred": [
+        "Actual barcoded RT/PCR oligo orders and junctions remain unresolved."
+      ],
+      "verification": "Scoped suite and private render pass; publication remains blocked.",
+      "oligo_scraper": "Defining source bundle scraper rerun; claims use original provenance."
     }
   ],
   "unlinked_page_adjudication": {

@@ -134,12 +134,10 @@ def first_cdna_scene(*, digested=False):
     return sc
 
 
-def tagged_first_cdna_scene():
+def tagged_first_cdna_scene(retained):
+    first_strand = retained.strands["first cDNA"]
     sc = Scene()
-    sc.strand("tagged cDNA", [role("incorporated GnomeGen adapter-complementary RT primer"),
-                              Segment("Copied terminal poly(A) window", revcomp(TAIL_WINDOW), inferred=True),
-                              role("remaining copied poly(T) tract, length unassigned"),
-                              role("cDNA copied upstream of the tail"),
+    sc.strand("tagged cDNA", [*first_strand.segs,
                               role("ScriptSeq terminal tag copied onto the cDNA 3′ end")],
               label="representative terminal-tagged first-strand cDNA")
     return sc
@@ -248,8 +246,7 @@ def protocol_graph_for(mode='nextseq'):
         annealing = Segment("TTO contact window", "xxxxx", placeholder=True, inferred=True)
         tag = role("5′ tag template")
         contact.strand("retained first strand", [
-            role("GnomeGen adapter-primer-derived 5′ end"),
-            role("RNA-derived cDNA"), terminal], mod3="OH")
+            *x.state.strands["first cDNA"].segs, terminal], mod3="OH")
         contact.anneal("terminal-tagging oligo", [tag, annealing], to="retained first strand",
                        pair=(annealing.name, terminal.name), unpaired=(tag.name,),
                        mod3="blocked")
@@ -262,7 +259,7 @@ def protocol_graph_for(mode='nextseq'):
         polymerase = g.input("terminal_tagging_polymerase", "ScriptSeq terminal-tagging DNA polymerase",
                              K.CATALYST, inferred=True, source=SCRIPTSEQ_SOURCE)
         tagged = g.product("second_product", "Terminal-tagged first-strand cDNA and reaction companions",
-                           K.MOLECULAR, state=tagged_first_cdna_scene(), inferred=True)
+                           K.MOLECULAR, state=tagged_first_cdna_scene(x.state), inferred=True)
         g.react("second", "INFERRED — extend the first-strand cDNA using the tag oligo as template",
                 S.EXTENSION, ((x, R.TEMPLATE), (tto, R.STRUCTURAL), (polymerase, R.CATALYST)),
                 (tagged,), source=SCRIPTSEQ_SOURCE)
@@ -274,10 +271,12 @@ def protocol_graph_for(mode='nextseq'):
                       state=scene("forward primer", "[study forward primer]"))
         rev = g.input("pcr_r", "Study reverse PCR primer, identity unresolved", K.OLIGO,
                       state=scene("reverse primer", "[study reverse primer]"))
+        copied_tail = next(segment for segment in x.state.strands["tagged cDNA"].segs
+                           if segment.name == "Copied terminal poly(A) window")
         reference = [
             Segment("unassigned library end on the RT-primer side", "X" * 8,
                     placeholder=True, inferred=True),
-            Segment("copied terminal poly(T) window", revcomp(TAIL_WINDOW), inferred=True),
+            copied_tail,
             Segment("remaining poly(T) and copied transcript interval", "X" * 16,
                     placeholder=True, inferred=True),
             Segment("unassigned library end on the ScriptSeq tag side", "X" * 8,

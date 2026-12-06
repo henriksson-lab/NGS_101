@@ -361,17 +361,21 @@ def protocol_graph():
     run_source = f'{setup_source}, steps 13–17'
     sequencer = g.input('sequel', 'PacBio Sequel with diffusion loading',
                          K.CONDITION, source=run_source)
+    run_design = g.input('smrt_link_run_design', 'SMRT Link run design for diffusion loading',
+                          K.CONDITION, source=run_source)
     library = g.product('library', 'Prepared SMRTbell and polymerase mixture loaded into the SMRT cell',
                         K.LIBRARY, state=loaded.state)
     g.react('load_smrt_cell', 'Load the 85 µL prepared mixture into the SMRT cell',
-            S.GENERIC, ((loaded, R.TEMPLATE), (cell, R.CONDITION), (sequencer, R.CONDITION)),
+            S.GENERIC, ((loaded, R.TEMPLATE), (cell, R.CONDITION), (sequencer, R.CONDITION),
+                        (run_design, R.CONDITION)),
             (library,), changes_molecule=False, source=run_source)
-    g.declare_reviewed_scope((sequencer.id, 'load_smrt_cell', library.id), run_source)
+    g.declare_reviewed_scope((sequencer.id, run_design.id, 'load_smrt_cell', library.id), run_source)
     g.sequence(library, SequencingPlan(
         acquisition='unspecified',
         limitation='Sequel Sequencing Kit 3.0 with diffusion loading and a 360–600 min movie. '
                    'CCS applies a minimum of three passes. Exact SMRTbell and priming geometry '
-                   'and N10 identifier assignment remain open.'))
+                   'and N10 identifier assignment remain open. Run Design uses insert-size-specific '
+                   'loading and pre-extension guidance. Exact cited card and selected values remain open.'))
     g.add_source_item(SourceItem(
         'pending', 'Historical exact kit, substrate and sequencing geometry',
         'The authors identify detailed Protocol Exchange revision pex-398/v1 '

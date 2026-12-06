@@ -224,7 +224,17 @@ def protocol_graph():
     g.declare_reviewed_scope((beads.id, 'library_size_selection'), size_source)
     b.x = retained
     b.split('loading','ActualsourceIlluminasequencingloadingallocation, amountunassigned','Selectednative5PSeqloadingaliquot','Untransferredfinishednative5PSeqlibrarystock, amount/fateunassigned')
-    lib=g.product('native_library','Source native5PSeqsequencinglibrary, fullmolecules/readgeometryunassembled',K.LIBRARY);g.react('library_load','Source Illumina acquisition; actualloadingallocationunassembled',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='Native 5′P ligation, fragmentation and random RT followed by biotin-primed synthesis and capture. The deposited protocol reports both single-end and earlier paired-end routes. Exact run assignment remains open. Main141barcodecollapse and17ntstopoffset/3ntperiodicity arecomputational, notnewchemicaltreatments or28ntRPFproduction.'))
+    sequencer = g.input('hiseq_2000', 'Illumina HiSeq 2000', K.CONDITION, source=size_source)
+    lib = g.product('native_library', 'Native 5PSeq library allocated for acquisition',
+                    K.LIBRARY, state=b.x.state)
+    g.react('library_load', 'Submit the selected native library to the HiSeq 2000',
+            S.GENERIC, ((b.x, R.TEMPLATE), (sequencer, R.CONDITION)), (lib,),
+            changes_molecule=False, source=size_source)
+    g.declare_reviewed_scope((sequencer.id, 'library_load'), size_source)
+    g.sequence(lib, SequencingPlan(
+        limitation='The native GSM1541704 sample names HiSeq 2000. Its extraction description '
+                   'covers single-end and earlier paired-end routes. Exact run assignment remains '
+                   'open. Barcode collapse, stop offset and periodicity are computational.'))
     def control_ends(cap_end, native_end):
         view = Scene()
         for key, label, end in (

@@ -3932,3 +3932,14 @@ exceptions with the defining article. Use only supported details to
 repair the next missing reaction. At the end of the source pass,
 record the exact remaining publication blocker and test the affected
 graph, page, note and sequence export.
+
+### Checkpoint 6640 source priorities
+
+Prioritize protocols where the source establishes the order of
+adapter attachment, blocking, deblocking or copying, but the
+schematic drops the intermediate that the next reaction consumes.
+Keep known ends, strand polarity and identifiers in that retained
+state. Inspect any delegated original that controls the handoff and
+record its applicability to the specific preparation. Recheck the
+publication gate against the supported route and record the precise
+remaining dependency for disabled entries.

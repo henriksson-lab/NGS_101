@@ -618,6 +618,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "10 focused checks; private build and pairing lint; publication graph blocked"
+    },
+    {
+      "round": "post-6620",
+      "reviewer": "bounded-source-review-6620",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected downstream nonpathogen analytical library; bounded source and model check.",
+      "locations": "Published PMC3705217 Methods, lines 279–289, and prior scoped TIF-seq protocol steps 75–87 reference",
+      "findings": "The published bead-bound branch delegates Illumina library processing and retains that bead pathway. Its scoped detailed protocol supports a conditional flush-end duplex immediately before dA tailing.",
+      "deferred": [
+        "Historical study end-prep stock, full input composition, and acquisition geometry remain open."
+      ],
+      "verification": "Scoped suite and private render pass; publication remains blocked.",
+      "oligo_scraper": "Defining source bundle scraper rerun; claims use original provenance."
     }
   ],
   "implementation_review": {

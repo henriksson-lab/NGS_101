@@ -212,8 +212,11 @@ def protocol_graph():
         g.declare_reviewed_scope((stock.id,step),primer_source)
         template = copied
     gel_source = "Cahová et al. Nature 2015, Extended Data Figure 2b caption, JM109 B1"
+    representative = Scene.duplex(
+        list(template.state), label="INFERRED — B1 PCR-copy reference with the printed inline barcodes",
+    )
     amplified = g.product("b1_amplified", "B1 PCR-amplified cDNA", MaterialKind.MOLECULAR,
-                          source=gel_source)
+                          state=representative, inferred=True, source=gel_source)
     g.react("b1_amplification", "Continue to the study B1 PCR-amplified cDNA",
             StepKind.GENERIC, ((template, InputRole.TEMPLATE),), (amplified,),
             source=gel_source,
@@ -221,7 +224,8 @@ def protocol_graph():
     interval = g.input("b1_gel_window", "120–160 bp window on the amplified cDNA",
                        MaterialKind.SELECTION, source=gel_source)
     retained = g.product("b1_gel_retained", "Size-selected B1 cDNA for library preparation",
-                         MaterialKind.MOLECULAR, source=gel_source)
+                         MaterialKind.MOLECULAR, state=amplified.state, inferred=True,
+                         source=gel_source)
     excluded = g.product("b1_gel_excluded", "Off-window B1 DNA",
                          MaterialKind.MOLECULAR, source=gel_source)
     g.react("b1_gel_select", "Select the B1 cDNA band from the agarose gel",
@@ -258,6 +262,7 @@ def render_page():
         info("Private view. The inferred molecular interfaces combine the published Figure 1 "
              "orientation with the AdaptorA and RTprimerA orders in Supplementary Table 1. "
               "The conditional cDNA recovery and tailing use the later procedural reference. "
+             "The B1 gel-selected drawing retains the conditional barcode-bearing duplex. "
              "The 2015 tail chemistry, exact anchor ligation and later library steps remain open."),
         workflow_panel(workflow_from_protocol_graph(graph, "b1_gel_retained")),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),

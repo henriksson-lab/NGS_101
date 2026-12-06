@@ -165,9 +165,13 @@ def protocol_graph():
                 state=source_primer(CUSTOM_R1), source=load_source)
     i5 = inp('nextseq_i5', 'NextSeq custom i5 sequencing primer', K.OLIGO, R.STRUCTURAL,
              state=source_primer(CUSTOM_I5), source=load_source)
-    lib = g.product('library', 'Selected Plus-slide LISH Illumina preparation', K.LIBRARY)
+    platform = inp('nextseq_500', 'Illumina NextSeq 500', source=load_source)
+    lib = g.product('library', 'Selected Plus-slide LISH Illumina preparation',
+                    K.LIBRARY, state=x.state)
     g.react('load', 'Submit the recovered library and custom primers to NextSeq 500', S.GENERIC,
-            ((x, R.TEMPLATE), read1, i5), (lib,), changes_molecule=False, source=load_source)
+            ((x, R.TEMPLATE), platform, read1, i5), (lib,), changes_molecule=False,
+            source=load_source)
+    g.declare_reviewed_scope((platform[0].id,), load_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
         read_uses={'Read 1': 'Trim the final ten bases to retain the reporter interval'},

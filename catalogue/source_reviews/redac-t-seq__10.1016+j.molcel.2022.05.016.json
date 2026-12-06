@@ -62,6 +62,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6620",
+      "reviewer": "checkpoint_6620_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Endogenous HeLa analytical library acquisition",
+      "locations": "Associated PMC9361928 STAR Methods line 231, redAC:T-seq preparation",
+      "findings": "Expose the selected multiplexed library and named instrument. Declare both acquired paired-end reads while preserving the source wording for aggregate cycles.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Per-role cycle allocation, exact kit choice, indexes and contacts remain open."
+      ],
+      "verification": "12 scoped checks and private preview."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-40",
       "reviewer": "targeted_owner_round40",
       "date": "2026-10-30",

@@ -283,8 +283,10 @@ def add_library(g, current, *, prefix, stock_description):
     g.react(prefix + 'pcr_ready_mix_inventory', 'INFERRED — identify same-stock ReadyMix contributions',
             S.GENERIC, ((ready_mix, R.TEMPLATE),), (enzyme, nucleotides, buffer),
             changes_molecule=False, source=HYPERPREP_REFERENCE)
+    retained_strand = Construct(list(pre.state.strands['top'].segs),
+                                 name='Selected unmarked strand of recovered ligated cDNA')
     copied = ligation_product_scene(
-        linked, insert.segments[0].name, insert_da.name,
+        retained_strand, insert.segments[0].name, insert_da.name,
         label='INFERRED — selected indexed duplex with copied junctions',
     )
     copied.note('top', 'The selected PCR descendant copies the adapter junctions. '

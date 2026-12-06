@@ -25,6 +25,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6620",
+      "reviewer": "checkpoint_6620_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native human reporter-library acquisition only",
+      "locations": "Published PMC5737328 Methods Illumina sequencing line 108, Additional Table S3 as cited",
+      "findings": "Make the NextSeq 500 an explicit condition for the selected library and custom primers. Preserve the allocation state on the loaded stock.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Cited non-selected HiSeq route has distinct primer scope. No transfer of acquisition facts from infectious-agent assays. Exact index masks and native preamplification geometry remain open."
+      ],
+      "verification": "17 scoped checks and graph-rendered preview."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-32",
       "reviewer": "coordinator_round32",
       "date": "2026-10-30",

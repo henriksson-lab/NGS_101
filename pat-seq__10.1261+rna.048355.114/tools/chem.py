@@ -406,7 +406,16 @@ def protocol_graph():
             (measured_pool_aliquot,), changes_molecule=False, source=facility)
     g.mark_terminal(Terminal(measured_pool_aliquot.id, Disposition.QC,
                              'Analytical material outside the sequenced pool.'))
-    g.sequence(lib, SequencingPlan(
+    sequencing_source = 'Published PAT-seq Methods, PMC4509939, p. 1507'
+    instrument = g.input('hiseq1500', 'Illumina HiSeq 1500, rapid chemistry',
+                         K.CONDITION, source=sequencing_source)
+    loaded = g.product('sequencing_input', 'Quantified PAT-seq DNA pool submitted to a single lane',
+                       K.LIBRARY, state=lib.state, inferred=True)
+    g.react('submit_pool', 'Submit the quantified facility pool to the HiSeq 1500',
+            S.GENERIC, ((lib, R.TEMPLATE), (instrument, R.CONDITION)), (loaded,),
+            changes_molecule=False, source=sequencing_source)
+    g.declare_reviewed_scope((instrument.id, 'submit_pool'), sequencing_source)
+    g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 100},
         read_uses={'Read 1': 'Clip poly(A) and adapter sequence, then align to the yeast transcriptome'},
         limitation='The main Methods report HiSeq 1500 single-end 100-base acquisition. '
@@ -454,7 +463,7 @@ def render_page():
         info('Private schematic of the detailed yeast route. The PCR contacts shown below follow '
              'from the printed oligos if the indicated copy reaches the contact. The actual '
              'first-strand endpoint, mixed rT chemistry and selected ScriptSeq index remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_input')),
         '<h2>Agarose assessment for approximate pooling</h2>',
         workflow_panel(workflow_from_protocol_graph(
             graph, 'agarose_spent', stop_steps={'agarose'})),

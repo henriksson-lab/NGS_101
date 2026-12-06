@@ -406,6 +406,10 @@ def render_page():
              'occupancy remain open.'),
         '<h2>Associated RNA sequencing</h2>',
         workflow_panel(workflow_from_protocol_graph(rna, 'rna_library_submitted')),
+        '<h3>Associated RNA library sizing and quantification</h3>',
+        *(workflow_panel(workflow_from_protocol_graph(
+            rna, endpoint, stop_steps={'library_qc'}))
+          for endpoint in ('library_size_result', 'library_quantity_result')),
         render_annotations(rna, AnnotationSlot.AFTER_WORKFLOW),
         info('The SMART-Seq Stranded 634443 guide describes Read 1 as antisense to the source RNA. '
              'For paired acquisition, Read 2 is sense and begins with three adapter-derived '

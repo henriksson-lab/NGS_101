@@ -293,20 +293,30 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
                       'revision, occupied primer and instrument cycle allocation remain open.')
     run_input = g.product('run_input', 'Cluster-prepared library entering single-read acquisition',
                           K.LIBRARY, state=loaded.state, inferred=loaded.inferred)
-    sbs = g.input('truseq_sbs_stock', 'TruSeq SBS Kit v3-HS named in the manuscript',
-                  K.CONDITION, source=loading_source)
-    sequencing_primers = g.input('truseq_sequencing_primer_kit',
-                                'TruSeq Multiplex Sequencing Primer Kit named in the manuscript',
-                                K.OLIGO, source=loading_source)
+    if elution_method == 'competitive':
+        run_source = 'HeLa mRNA IP/input replicate B archive records SRR2086046 and SRR2086047'
+        device = g.input('acquisition_instrument', 'Illumina HiSeq 2000',
+                         K.CONDITION, source=run_source)
+        run_inputs = ((device, R.CONDITION),)
+        run_scope = (device.id,)
+    else:
+        run_source = loading_source
+        sbs = g.input('truseq_sbs_stock', 'TruSeq SBS Kit v3-HS named in the manuscript',
+                      K.CONDITION, source=run_source)
+        sequencing_primers = g.input('truseq_sequencing_primer_kit',
+                                    'TruSeq Multiplex Sequencing Primer Kit named in the manuscript',
+                                    K.OLIGO, source=run_source)
+        run_inputs = ((sbs,R.CONDITION), (sequencing_primers,R.STRUCTURAL))
+        run_scope = (sbs.id, sequencing_primers.id)
     g.react('submit_for_sequencing', 'Transfer the cluster-prepared library into acquisition',
-            S.GENERIC, ((loaded,R.TEMPLATE), (sbs,R.CONDITION), (sequencing_primers,R.STRUCTURAL)),
-            (run_input,), changes_molecule=False, source=loading_source)
+            S.GENERIC, ((loaded,R.TEMPLATE), *run_inputs), (run_input,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((*run_scope, 'submit_for_sequencing', run_input.id), run_source)
     g.sequence(run_input, SequencingPlan(
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Trim adapter and low-quality bases, then align for peak calling'},
         limitation=run_limit + ' The reported cutadapt filtering and peak calling follow acquisition.'))
-    g.declare_reviewed_scope(('cluster_loading', 'allocate_for_clustering', loaded.id, sbs.id, sequencing_primers.id,
-                              'submit_for_sequencing', run_input.id), loading_source)
+    g.declare_reviewed_scope(('cluster_loading', 'allocate_for_clustering', loaded.id), loading_source)
     g.declare_reviewed_scope(COMMON_SCOPE+LIBRARY_SCOPE+(REARRANGEMENT_SCOPE if rearranged else ()),SOURCE)
     g.add_source_item(SourceItem('pending_historical_kit','Historical NEBNext Ultra kit and complete adapter/read geometry','Associated AM Methods160; published SI Note2'))
     g.add_source_item(SourceItem('pending_vor','Final published Methods applicability','https://doi.org/10.1038/nature16998'))

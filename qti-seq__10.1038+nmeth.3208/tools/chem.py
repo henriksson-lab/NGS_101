@@ -229,8 +229,15 @@ def protocol_graph():
             changes_molecule=False, source=run_source)
     amount = g.product('dna_amount_estimate', 'DNA amount estimate used to set pool contributions',
                        K.CONDITION)
+    analyzer = g.input('dna_1000_assay', 'Agilent Bioanalyzer DNA 1000 assay',
+                       K.CONDITION, source=run_source)
+    analyzed = g.product('bioanalyzer_analyzed_sample', 'Assayed post-gel library aliquot',
+                         K.QC, state=sample.state)
     g.react('measure_dna_amount', 'Quantify the separate library aliquot', S.GENERIC,
-            ((sample, R.TEMPLATE),), (amount,), changes_molecule=False, source=run_source)
+            ((sample, R.TEMPLATE), (analyzer, R.CONDITION)), (analyzed, amount),
+            changes_molecule=False, source=run_source)
+    g.mark_terminal(Terminal(analyzed.id, Disposition.QC, 'Independent analytical material.'))
+    g.declare_reviewed_scope((analyzer.id,), run_source)
     b.x = stock
     own = b.aliquot('pool_input', 'Allocate the selected barcoded library contribution')
     others = g.input('other_barcoded_libraries', 'Other quantified barcoded library aliquots',
@@ -274,6 +281,9 @@ def render_page():
              "assume a cDNA reopened at the printed abasic residue. Exact native products "
              "and full read layout remain open."),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '<h2>Independent post-gel library assessment</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'bioanalyzer_analyzed_sample', stop_steps={'bioanalyzer'})),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<p><a href="01_qti-seq.html">Research notes</a></p></main>',
     ))

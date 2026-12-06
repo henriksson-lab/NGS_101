@@ -285,12 +285,18 @@ def graph_for_branch(branch='vivo',trim=True):
     pn=g.product('pcr_nt','Actual PCR nucleotide class; composition/dose unreviewed',K.MOLECULAR)
     pb=g.product('pcr_buffer','Actual PCR buffer class; composition/dose unreviewed',K.CONDITION)
     g.react('pcr_components','Expose actual functional PCR supplies; not a documented master stock',S.GENERIC,((supplies,R.STRUCTURAL),),(pf,pr,pe,pn,pb),changes_molecule=False)
-    library=g.product('pcr_product','Actual source amplified DNA library and reaction companions; complete assembly unreviewed',K.LIBRARY)
+    amplified_duplex = Scene.duplex([
+        Segment('First unassigned library interval', 'X' * 8, placeholder=True),
+        Segment('Copied cDNA interval; length unassigned', 'X' * 20, placeholder=True),
+        Segment('Second unassigned library interval', 'X' * 8, placeholder=True),
+    ], label='Selected amplified DNA duplex')
+    library=g.product('pcr_product','Actual source amplified DNA library and reaction companions; complete assembly unreviewed',
+                      K.LIBRARY,state=amplified_duplex)
     g.react('pcr_boundary','Source library PCR on circularized cDNA',S.PCR,((stopped,R.TEMPLATE),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pe,R.CATALYST),(pn,R.STRUCTURAL),(pb,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(stopped.state, reason='PCR consumes the heat-stopped circularization mixture. The targeted PCR described at the cited reference does not resolve the circular-library primer geometry.'))
     size_source = 'Published SHARC-exo Methods, cDNA circularization and library generation'
     gel = g.input('library_native_gel', '6% native TBE gel', K.SELECTION)
     selected_band = g.product('library_gel_band', 'Excised library gel region at 175 bp and above',
-                              K.LIBRARY)
+                              K.LIBRARY, state=library.state)
     excluded = g.product('library_gel_excluded', 'Material outside the retained gel interval', K.WASTE)
     g.react('select_library_band', 'Excise the 175 bp-and-above amplified-DNA interval',
             S.SELECTION, ((library, R.TEMPLATE), (gel, R.SELECTION)), (selected_band, excluded),
@@ -301,7 +307,7 @@ def graph_for_branch(branch='vivo',trim=True):
     g.react('crush_library_gel', 'Crush the excised native gel slice before extraction',
             S.GENERIC, ((selected_band, R.TEMPLATE),), (crushed_band,),
             changes_molecule=False, source=size_source)
-    x=clean(g,'size',crushed_band,'Recover DNA from the crushed selected gel slice')
+    x=clean(g,'size',crushed_band,'Recover DNA from the crushed selected gel slice', state=crushed_band.state)
     g.declare_reviewed_scope(('library_native_gel', 'select_library_band', 'crushed_library_gel', 'crush_library_gel', 'size_condition', 'size', x.id),
                              size_source)
     if branch == 'p4p6':

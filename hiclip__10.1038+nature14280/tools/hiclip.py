@@ -121,12 +121,15 @@ def bridge_scene(adapter_a, adapter_b, *, sealed=False):
         sc.strand("hybrid", [arm1, *b_parts, arm2, *a_parts], mod5="p", mod3="ddC")
         sc.junction("hybrid", b_parts[-1].name, arm2.name, "Sealed B–RNA junction")
     else:
-        sc.strand("B arm", [arm1, *b_parts], mod5="p", mod3="OH")
-        sc.strand("A arm", [arm2, *a_parts], mod5="p", mod3="ddC")
-        sc.ligation_end("B arm", b_parts[-1].name, kind="single-strand", polarity="3-prime",
-                        text="Adapter B 3′ hydroxyl")
-        sc.ligation_end("A arm", arm2.name, kind="single-strand", polarity="5-prime",
-                        owner="substrate", text="Downstream RNA 5′ phosphate")
+        ready = adapter_b.block3 == "OH"
+        phosphorylation = "p" if ready else ""
+        sc.strand("B arm", [arm1, *b_parts], mod5=phosphorylation, mod3=adapter_b.block3)
+        sc.strand("A arm", [arm2, *a_parts], mod5=phosphorylation, mod3="ddC")
+        if ready:
+            sc.ligation_end("B arm", b_parts[-1].name, kind="single-strand", polarity="3-prime",
+                            text="Adapter B 3′ hydroxyl")
+            sc.ligation_end("A arm", arm2.name, kind="single-strand", polarity="5-prime",
+                            owner="substrate", text="Downstream RNA 5′ phosphate")
     return sc
 
 
@@ -204,18 +207,22 @@ def protocol_graph():
     a=g.input('adapter_a','Source PAGE-purified preadenylated A, terminal ddC retained',K.ADAPTER,state=Adapter('A').adenylate().construct(),chemical_state=Adapter('A').adenylate())
     b=g.input('adapter_b','Source PAGE-purified preadenylated B,3′phosphate blocked',K.ADAPTER,state=Adapter('B').adenylate().construct(),chemical_state=Adapter('B').adenylate())
     ligase=g.input('truncated_ligase','T4RNA ligase2 truncatedK227Q,16°C overnight',K.CATALYST)
-    attached=g.product('attached','Selected one-A/one-B duplex class; AA/BB/unligated populations not assigned proportions',K.MOLECULAR,chemical_state={'A':Adapter('A').adenylate().attach_to_rna3(),'B':Adapter('B').adenylate().attach_to_rna3(),'arm5':'unassigned'})
+    attached_a = a.chemical_state.attach_to_rna3()
+    attached_b = b.chemical_state.attach_to_rna3()
+    attached = g.product('attached', 'Selected one-A/one-B RNA class after the first ligation',
+                         K.MOLECULAR, state=bridge_scene(attached_a, attached_b),
+                         chemical_state={'A': attached_a, 'B': attached_b, 'arm5': 'unassigned'})
     ends=[reported_adapter_end('source'+name+'5′rApp',kind='single-strand',polarity='5-prime',terminal_sequence=seq[0],body_sequence=seq[1:].replace('U','T'),statement='Source preadenylated adapter donor; exact transcript arm sequence variable') for name,seq in [('A',A_RNA+'C'),('B',B_RNA)]]
     geo=AdapterLigationGeometry.known('single-strand',rna.state,*(e.scenes[0] for e in ends),statement='Source A/B5′rApp donor nucleotides attach to prepared RNA3′OH; typed adapter state preserves terminal blocks')
-    g.react('first_ligation','Source equimolar A/B; displayed class is conditional, not guaranteed50% recovery',S.LIGATION,((rna,R.TEMPLATE),(a,R.STRUCTURAL),(b,R.STRUCTURAL),(ligase,R.CATALYST)),(attached,),geometry=geo)
+    g.react('first_ligation','Ligate source A and B stocks to compatible RNA 3′ ends',S.LIGATION,((rna,R.TEMPLATE),(a,R.STRUCTURAL),(b,R.STRUCTURAL),(ligase,R.CATALYST)),(attached,),geometry=geo)
     def clean(identifier,prior,label):
         keep=g.product(identifier,label,K.MOLECULAR,state=prior.state,chemical_state=prior.chemical_state)
         waste=g.product(identifier+'_waste','Physical bead wash rejects; free adapter/reagent fractions unquantified',K.WASTE)
         g.react(identifier+'_wash','Source bead washing',S.CLEANUP,((prior,R.TEMPLATE),),(keep,waste));g.discard(waste,'Physical wash separation');return keep
     washed=clean('washed_first',attached,'Adapter-bearing duplexes after first-ligation washes')
     pnk=g.input('pnk','T4PNK plusATP37°C30min',K.CATALYST)
-    a_pnk = attached.chemical_state['A'].pnk()
-    b_pnk = attached.chemical_state['B'].pnk()
+    a_pnk = washed.chemical_state['A'].pnk()
+    b_pnk = washed.chemical_state['B'].pnk()
     activated=g.product('deblocked','Selected A/B class: RNA5′phosphorylated; B3′OH restored; A remains ddC-blocked',
                         K.MOLECULAR,state=bridge_scene(a_pnk,b_pnk),
                         chemical_state={'A':a_pnk,'B':b_pnk,'arm5':'phosphate'})

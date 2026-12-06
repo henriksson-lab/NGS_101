@@ -8,7 +8,7 @@ from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, SourceClai
 from protocol_views import render_annotations
 from pcr import PCRGeometry, PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from circular import CircularizationGeometry
 from protocol_model import Drawing, closed_circle
 
@@ -377,13 +377,14 @@ def protocol_graph():
     x = clean(g, 'wash', bound,
               'Wash the captured beads according to the cited manufacturer instructions '
               '(historical instructions pending review)')
+    insert = Construct([Segment('Captured cDNA junction fragment', 'XXXX...XXXX', placeholder=True,
+                                inferred=True)])
+    repaired_reference = blunt_duplex_scene(insert, label='INFERRED — flush-end bead-associated duplex')
     x = op(g, 'nebnext_end_prep', x, 'INFERRED — prepare ends on captured DNA', S.END_REPAIR,
            reagent='Historical NEBNext end-preparation contribution; exact formulation unassigned',
            product='End-prepared DNA retained on the streptavidin beads',
-           state=scene('End-prepared DNA', '[bead-associated duplex; native termini unresolved]'))
+           state=repaired_reference)
     tail_source = 'Pelechano et al. 2014, TIF-seq protocol, steps 75–87 and Table 1'
-    insert = Construct([Segment('Captured cDNA junction fragment', 'XXXX...XXXX', placeholder=True,
-                                inferred=True)])
     tail_geometry = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphates=(None, None),
                                                       overhang_inferred=True),
                                     label='INFERRED — dA-tailed bead-associated duplex')

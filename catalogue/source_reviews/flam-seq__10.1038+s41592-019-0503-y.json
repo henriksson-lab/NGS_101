@@ -191,6 +191,20 @@
   "conclusion": "Source-positive published supplementary protocol preparation; source final main unavailable, exactGIkitinternals, TSO incorporation, fullPCR/SMRTbell/primer geometry remain unassembled.",
   "bounded_checks": [
     {
+      "round": "post-6620",
+      "reviewer": "checkpoint_6620_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native RNA Sequel run design at loaded library",
+      "locations": "Published MOESM3 Supplementary Protocol Sample setup steps 13–17 lines 227–238. Step 16 exact PacBio Sequel quick-reference URL checked.",
+      "findings": "Show the named SMRT Link Run Design at the existing SMRT-cell transfer without guessing the historical card settings.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact cited Sequel quick-reference card body remains inaccessible. Selected insert-size input, pre-extension setting and historical SMRTbell geometry remain open."
+      ],
+      "verification": "14 scoped checks and private preview."
+    },
+    {
       "round": "post-6200",
       "reviewer": "checkpoint_6200_source_reader",
       "date": "2026-12-06",

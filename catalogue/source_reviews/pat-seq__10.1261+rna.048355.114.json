@@ -211,6 +211,20 @@
   "conclusion": "Private source-qualified partial model; no public promotion, complete source audit or accepted absence.",
   "bounded_checks": [
     {
+      "round": "post-6620",
+      "reviewer": "checkpoint_6620_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Native yeast cleaned pool to published run",
+      "locations": "Published PMC4509939 Methods pp. 1506–1507 and Supplemental Methods Step 7 lines 163–170. Epicentre ScriptSeq v2 Lit. 329 Rev. C Appendix 2 lines 1001–1004 inspected for product scope.",
+      "findings": "Follow the quantified facility pool into the HiSeq 1500 single-lane stock. ScriptSeq documentation applies to its own finished library and does not establish PAT-seq's carried primer or cluster stock.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Selected ScriptSeq index member, occupied primer and native PCR contacts remain open."
+      ],
+      "verification": "11 scoped checks and private preview."
+    },
+    {
       "round": "post-6560",
       "reviewer": "checkpoint_6560_source_reader",
       "date": "2026-12-06",

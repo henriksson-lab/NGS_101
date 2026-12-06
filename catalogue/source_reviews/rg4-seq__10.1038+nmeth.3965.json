@@ -12,7 +12,7 @@
       "pass_1": {
         "reviewer": "bounded-curator-2026-12-03",
         "date": "2026-12-03",
-        "locations": "Version metadata and final Online Methods \u201crG4-seq library preparation\u201d, \u201cSequencing data mapping and alignment\u201d and reference 28.",
+        "locations": "Version metadata and final Online Methods “rG4-seq library preparation”, “Sequencing data mapping and alignment” and reference 28.",
         "finding": "Original final procedures and Table 1 support staged HeLa library and actual NextSeq 500 single-end 150-base acquisition."
       },
       "pass_2": null
@@ -227,7 +227,7 @@
       "pass_1": {
         "reviewer": "bounded-curator-2026-12-03",
         "date": "2026-12-03",
-        "locations": "Title, DOI, and experimental steps 5\u201332.",
+        "locations": "Title, DOI, and experimental steps 5–32.",
         "finding": "Details Qiagen/Zymo/Ambion preparation, cDNA workup, two adapters, PCR, qPCR and single-end sequencing. Some referenced manufacturer originals remain follow-up targets."
       },
       "pass_2": null
@@ -241,7 +241,7 @@
       "pass_1": {
         "reviewer": "bounded-curator-2026-12-03",
         "date": "2026-12-03",
-        "locations": "Title and human-library Methods pp. 11\u201313.",
+        "locations": "Title and human-library Methods pp. 11–13.",
         "finding": "Independently accessible accepted-manuscript Methods confirm the selected final Methods trajectory; no distinct manuscript-specific claims imported."
       },
       "pass_2": null
@@ -363,7 +363,7 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Original human HeLa library route, representative K+ display and source publication hold.",
-      "locations": "Final article mirror Online Methods human library and Ref. 28; Oxford accepted manuscript pp. 11\u201313; archived original Protocol Exchange steps 5\u201332.",
+      "locations": "Final article mirror Online Methods human library and Ref. 28; Oxford accepted manuscript pp. 11–13; archived original Protocol Exchange steps 5–32.",
       "findings": "Restored sequential human library chemistry, physical workups, both ssDNA/RNA adapter joins, computed illustrative I2 PCR and source single-end 150-base acquisition. Main Methods now reviewed. Required source hold remains on delegated kits and study-specific condition/replicate and index inventory.",
       "oligo_scraper": "Reran source-bundle primer scrape, verified known Table 1 strings and final and detailed source orderings.",
       "deferred": [
@@ -378,7 +378,7 @@
       "date": "2026-12-05",
       "documents": 2,
       "scope": "Published final Supplementary Figure 3 and Table 1; representative Read 1 primer compatibility.",
-      "locations": "Supplementary narrative Fig. 3 caption, text lines 26\u201331; Supplementary Table 1 oligo rows and color key, text lines 18\u201327 and 37.",
+      "locations": "Supplementary narrative Fig. 3 caption, text lines 26–31; Supplementary Table 1 oligo rows and color key, text lines 18–27 and 37.",
       "findings": "The standard TruSeq Read 1 primer matches the whole site on the Table 1 forward PCR oligo and its computed footprint begins RNA-sense insert copying. Supplementary Fig. 3 states four independent biological replicates per condition across the three conditions. The calculated primer footprint is conditional; actual loaded primer, physical index acquisition and sample assignments remain open.",
       "oligo_scraper": "Scanned the cached bundle; inspected the Table 1 forward and indexed reverse primer rows directly.",
       "deferred": [
@@ -392,7 +392,7 @@
       "date": "2026-12-05",
       "documents": 1,
       "scope": "Physical allocation of adapter-ligated RNA to the three folding conditions.",
-      "locations": "Final typeset article mirror, Online Methods under human library preparation, extracted lines 2059\u20132077.",
+      "locations": "Final typeset article mirror, Online Methods under human library preparation, extracted lines 2059–2077.",
       "findings": "The cleaned ligation mixture is explicitly divided among Li+, K+ and K+/PDS. Each condition graph now takes its own aliquot at this split.",
       "deferred": [
         "Delegated kit work, condition-to-index assignments and exact run geometry remain open. No public reads sampled."
@@ -525,6 +525,20 @@
       ],
       "oligo_scraper": "Ran required scraper on the local defining bundle and verified source facts in original text. Empty hits establish no absence.",
       "verification": "10 focused checks; private build and pairing lint; visible sequence passes; blocked_main source graph gate open"
+    },
+    {
+      "round": "post-6620",
+      "reviewer": "bounded-source-review-6620",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Selected downstream nonpathogen analytical library; bounded source and model check.",
+      "locations": "Published analysis supplement RTSscoring_minus_4reps_inds_seq and existing reviewed Protocol Exchange DOI 10.1038/protex.2016.060 step 31 source anchor",
+      "findings": "The negative-strand scoring script uses condition-specific processed alignment inputs. The quantification comparator and sequencing plan now both derive from the retained physical library class. The script does not identify a study index.",
+      "deferred": [
+        "Study index acquisition and historical assay population remain open."
+      ],
+      "verification": "Scoped suite and private render pass; publication remains blocked.",
+      "oligo_scraper": "Defining source bundle scraper rerun; claims use original provenance."
     }
   ],
   "unlinked_page_adjudication": {
@@ -535,13 +549,13 @@
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM355_ESM.pdf",
         "version": "Published defining SI",
-        "sections": "Actual PDFp1 Fig1 inspected/render /tmp/unlinked-multi25-rg4-fig1.png; text1\u201333(Fig1\u20133captions) and180\u2013196Notes2/3",
+        "sections": "Actual PDFp1 Fig1 inspected/render /tmp/unlinked-multi25-rg4-fig1.png; text1–33(Fig1–3captions) and180–196Notes2/3",
         "scope": "Actual ligation/folding/RT/cDNA-ligation/PCR/NGS overview; in-vitro/coverage limits; Fig3 four independent biological replicates per condition, no complete Methods recipe."
       },
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM356_ESM.xlsx",
         "version": "Published SupplementaryTable1 original",
-        "sections": "Original XLSX sheet1XML header/rows1\u201318; text18\u201337 remaininglibrary/PCRrows and controlRNA/context footnote",
+        "sections": "Original XLSX sheet1XML header/rows1–18; text18–37 remaininglibrary/PCRrows and controlRNA/context footnote",
         "scope": "Whole DNA3adapter/RTprimer/DNA5adapter and PCRforward/reverse source orderings, C3 nonnucleotideblockers; no full RNA molecular producer or studyindex assignment."
       }
     ],

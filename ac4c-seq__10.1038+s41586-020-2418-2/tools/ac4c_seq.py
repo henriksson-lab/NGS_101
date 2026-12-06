@@ -311,8 +311,10 @@ def later_adapter_reference():
 
 def render_page():
     from page import head, info
+    from seqprimers import unresolved_read_content_table
 
     graph = protocol_graph()
+    acquisition = graph.sequencing['submission']
     ready, _ = later_adapter_reference()
     return '\n'.join((
         head('ac4C-seq — selection and library preparation'),
@@ -322,6 +324,10 @@ def render_page():
              'from the cited RNAtag-Seq library method and the downstream single-stranded cDNA '
              'substrate. Exact oligo orders, study cleanup and sequencing primer sites are open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'submission')),
+        '<h2>Native analytical RNA acquisition</h2>',
+        unresolved_read_content_table(
+            acquisition.library, acquisition.limitation, acquisition.read_lengths,
+            acquisition.acquired_roles, declared_only=True, read_uses=acquisition.read_uses),
         *(render_annotations(graph, slot) for slot in AnnotationSlot),
         '<h2>Published ac4C-seq spike-in control</h2>',
         info('Supplementary Table 1a prints the template for ac4C_spike1. Figure 1e reports '
