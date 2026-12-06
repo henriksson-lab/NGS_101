@@ -131,6 +131,20 @@
   "conclusion": "First source pass and oligo scraper completed; independent second pass and unavailable linked evidence pending.",
   "bounded_checks": [
     {
+      "round": "post-7720",
+      "reviewer": "checkpoint_7720_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Published original HiSeq library and physical N7xx index",
+      "locations": "Published Cell STAR Methods printed e4, extracted 2728–2736; published Supplementary Table S2 N701–N708",
+      "findings": "Separated the molecular eight-base N7xx index and computed Read 1 lower bound from actual run metadata; graph and rendering now explicitly leave Index 1 acquisition unassigned",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Index acquisition, exact cycles and whether the separate documented lab workflow applies to any original library"
+      ],
+      "verification": "Cached and empty selftests, build, read-content table check"
+    },
+    {
       "round": "post-6960",
       "reviewer": "checkpoint_6960_source_reader",
       "date": "2026-12-06",

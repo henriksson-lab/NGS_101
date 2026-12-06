@@ -409,6 +409,7 @@ def protocol_graph():
     graph.mark_terminal(Terminal(quant_sample.id, Disposition.QC, "Published KAPA qPCR quantification."))
     graph.sequence(sequencing_stock, SequencingPlan(library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
                                            acquired_roles=("Read 1", "Read 2"),
+                                           unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
         limitation="Representative paired-end HiSeq2000 N1/N2 branch from Supplementary Table1; most other BLESS libraries use GAII single-end sequencing. No index acquisition/length or read cycles are inferred from this kit shell."))
     reviewed.extend(("proximal_repair", "repair_breaks", "proximal_adapter",
                      "proximal_ligase", "ligate_proximal", "fragmentation_enzyme",

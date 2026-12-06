@@ -708,6 +708,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7720",
+      "reviewer": "checkpoint_7720_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Original paired contact library minima and technical index boundary",
+      "locations": "Published PMC6548320 Methods “Sequencing Data Generation”, extracted 1215–1219",
+      "findings": "Verified the existing 115/100 minimum qualifier and unassigned technical index scope; no graph change needed",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Observed sample-specific mask and index roles remain unassigned"
+      ],
+      "verification": "Cached and empty selftests, build, read-content table check"
+    },
+    {
       "round": "2026-10-17-breadth-first-19",
       "reviewer": "root",
       "date": "2026-10-17",

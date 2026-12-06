@@ -368,6 +368,18 @@
         "Physical AB-to-product transition, exact AB oligo geometry and commercial WTA probe ordering specifications."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7720",
+      "reviewer": "audit_7720_reported_vs_recommended_acquisition",
+      "date": "2026-12-06",
+      "scope": "Native analytical sequencing roles, cycle basis and rendered readout",
+      "documents": 1,
+      "locations": "10x CG000674 Rev C Step 6 p. 73 and Gene/Protein Expression data-structure diagrams",
+      "findings": "Kept the 28/10/10/90 recommended recipe and separate 76-base Read 2 minimum. Corrected protein Read 2 handling to extract the antibody feature barcode, while GEX Read 2 sequences the probe insert. No executed instrument settings are assigned.",
+      "deferred": [
+        "No executed instrument settings are assigned."
+      ]
     }
   ],
   "checkpoint_3460": {

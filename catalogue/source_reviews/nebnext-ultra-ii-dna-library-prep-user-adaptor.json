@@ -226,6 +226,18 @@
       ],
       "verification": "4 source checks, 3 guarded oligos, page build and pairing lint",
       "oligo_scraper": "19 hits across four cached files; checked two manuals for this pass"
+    },
+    {
+      "round": "7720",
+      "reviewer": "audit_7720_reported_vs_recommended_acquisition",
+      "date": "2026-12-06",
+      "scope": "Native analytical sequencing roles, cycle basis and rendered readout",
+      "documents": 2,
+      "locations": "NEB E7103/E7645 v7.0_9/22 final library and E7600 v6.0_6/24 index and sequencing notes",
+      "findings": "Clarified that the physical i501/i701 windows and located primers establish compatibility. The vendor preparation and indexing notes supply no instrument run or acquisition mask. Actual acquired roles, lengths and instrument remain unassigned.",
+      "deferred": [
+        "Actual acquired roles, lengths and instrument remain unassigned."
+      ]
     }
   ],
   "checkpoint_5100_scope": "Separated post-PCR library sizing and retained sequencing material. The selected E7600 worked oligo model remains a defined companion route.",

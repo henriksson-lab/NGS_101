@@ -107,6 +107,20 @@
       ],
       "verification": "local suite2/2; page build; chemistry9steps0established0conditional10unresolved0contradictory; expected TruSeq MAGIC warning retained; source guard4 exact oligo strands0failed0exempt; pairing0 problems; review schema passes",
       "oligo_scraper": "Ran full source-bundle scraper and followed relevant oligo pointers into the original methods/printed oligo tables. Drawn upstream pages were not evidence."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7700",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Crosetto et al. published Methods sequencing paragraph in PMC3651036 lines 137–139 and original MOESM325 Supplementary Table 1 N1/N2 rows",
+      "oligo_scraper": "Protocol source-bundle oligo scraper ran before source inspection.",
+      "scope": "Published native analytical sequencing roles and actual run evidence",
+      "findings": "The N1/N2 HiSeq paired-end route now shows both conventional index acquisitions as unassigned. Roche 454 barcode evidence and physical Illumina kit features remain separate.",
+      "deferred": [
+        "N1/N2 index acquisition and read cycles remain open. The other BLESS platform branches retain their own source scope."
+      ],
+      "verification": "Focused suites passed cached and empty-source. Production previews showed unassigned index acquisition and passed pairing lint and chemistry."
     }
   ]
 }

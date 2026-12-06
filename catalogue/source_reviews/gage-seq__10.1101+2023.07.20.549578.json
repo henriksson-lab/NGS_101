@@ -152,6 +152,20 @@
   "conclusion": "First-pass review in progress. No missing-information claim accepted; linked source checks and independent pass 2 remain open.",
   "bounded_checks": [
     {
+      "round": "post-7720",
+      "reviewer": "checkpoint_7720_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Published chromatin-contact and RNA library read roles",
+      "locations": "Published PMC11323187 Methods “Library construction and sequencing”, extracted 171",
+      "findings": "Verified both physical libraries have paired 150-base genomic readouts and the two physical index roles remain explicitly unassigned in graph and display",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Platform per sample, actual index cycles and branch-specific acquisition assignments"
+      ],
+      "verification": "Cached and empty selftests, build, both catalogue readout table checks"
+    },
+    {
       "round": "post-7360",
       "reviewer": "checkpoint_7360_source_reader",
       "date": "2026-12-06",

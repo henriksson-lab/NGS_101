@@ -444,7 +444,7 @@ def protocol_graph():
     g.discard(ge_waste,"supernatant and ethanol washes removed in §4.2")
     ge_stock = reserve_library_qc("flex_ge", ge_library, "gene-expression", "4.3")
     g.sequence(ge_stock,SequencingPlan(library=LIB,primers=PRIMERS,
-        acquired_roles=tuple(p.role for p in PRIMERS),read_lengths=READ_LENGTHS, read_length_basis="recommended", read_uses=READ_USES, limitation=pooling))
+        acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),read_lengths=READ_LENGTHS, read_length_basis="recommended", read_uses=READ_USES, limitation=pooling))
     # Protein PCR has its own TN primer identities and distinct Nextera Read2 arm.
     pr_f=g.input("flex_protein_forward","Dual Index TN SetA i5 primer (physical sequence unassigned)",MaterialKind.OLIGO)
     pr_r=g.input("flex_protein_reverse","Dual Index TN SetA i7 primer (physical sequence unassigned)",MaterialKind.OLIGO)
@@ -462,7 +462,9 @@ def protocol_graph():
     g.discard(pr_waste,"supernatant and ethanol washes removed in §5.2")
     pr_stock = reserve_library_qc("flex_pr", pr_library, "protein-expression", "5.3")
     g.sequence(pr_stock,SequencingPlan(library=PROTEIN_LIB,primers=PROTEIN_PRIMERS,
-        acquired_roles=tuple(p.role for p in PROTEIN_PRIMERS),read_lengths=READ_LENGTHS, read_length_basis="recommended", read_uses=READ_USES, limitation=pooling))
+        acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"), read_lengths=READ_LENGTHS,
+        read_length_basis="recommended", read_uses={**READ_USES, "Read 2": "extract"},
+        limitation=pooling + " Protein-expression Read 2 carries the antibody feature barcode."))
     reviewed.extend(("gem_recovery","recover_gems","preamp_primer_pool","describe_preamp_primer_pool",
         "preamp_forward_role","preamp_reverse_role","preamp_polymerase","preamp_pcr",
         "preamp_cleanup","preamp_cleanup_step","aliquot_rule","index_aliquots","flex_forward","flex_reverse","flex_polymerase","flex_pcr","flex_spri","flex_cleanup","flex_library",

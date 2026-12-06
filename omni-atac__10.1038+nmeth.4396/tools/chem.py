@@ -25,7 +25,7 @@ VARIANT = SimpleNamespace(
         transposition_action="Transpose accessible chromatin in the PBS-containing Omni mix",
         transposition_note="The 50-microlitre reaction contains 25 microlitres home-made 2x TD buffer, 2.5 microlitres in-house Tn5 (100 nM final), 16.5 microlitres PBS, 0.01% digitonin and 0.1% Tween-20; incubate 30 minutes at 37 degrees C with 1,000-rpm mixing.",
         cleanup_note="A Zymo DNA Clean & Concentrator-5 column stops transposition. NEBNext 2x Master Mix with Ad1/Ad2 fills the nine-base Tn5 gaps (72 degrees C, 5 min) and pre-amplifies for five cycles; qPCR on a 10% aliquot determines the minimum additional cycles.",
-        sequencing_intro="All deep sequencing in the defining article used 2 x 75-bp paired-end reads on a HiSeq4000 (low-depth runs: 2 x 75 bp on a MiSeq), so the two reads enter accessible genomic DNA from opposite mosaic ends. The eight-base Ad2 sample index is molecular content; its acquired Index1 cycle count remains unassigned.",
+        sequencing_intro="All deep sequencing in the defining article used 2 x 75-bp paired-end reads on a HiSeq4000 (low-depth runs: 2 x 75 bp on a MiSeq), so the two reads enter accessible genomic DNA from opposite mosaic ends. The eight-base Ad2 sample index is molecular content; the Methods leave Index 1 acquisition and cycle count unassigned.",
         read_lengths={"Read 1": 75, "Read 2": 75},
     )
 TITLE = VARIANT.title
@@ -301,7 +301,8 @@ def protocol_graph():
                 reason="The article gives the size interval and instrument. The extraction and loading conditions are unassigned.")
     graph.discard(gel_remainder, "Gel material does not enter the recovered sequencing pool.")
     graph.sequence(selected, SequencingPlan(library=FINAL_LIBRARY,
-                                            primers=tuple(SEQ_PRIMERS),acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,
+                                            primers=tuple(SEQ_PRIMERS), acquired_roles=("Read 1", "Read 2"),
+                                            unassigned_roles=("Index 1 (i7)",), read_lengths=READ_LENGTHS,
         limitation="The defining article specifies2×75 reads; the molecular Ad2 index length does not establish acquired index cycles."))
     graph.declare_reviewed_scope([
         "cells", "permeabilization_mix", "permeabilize", "nuclei_wash_buffer",

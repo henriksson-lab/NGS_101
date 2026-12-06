@@ -262,6 +262,20 @@
   "conclusion": "Original ATAC 2013 supplement prints the families; exact sample index and independent review remain open.",
   "bounded_checks": [
     {
+      "round": "post-7720",
+      "reviewer": "checkpoint_7720_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Published deep paired genomic acquisition and physical Ad2 index",
+      "locations": "Published PMC5623106 “Sequencing”, extracted 267–273",
+      "findings": "Declared Index 1 acquisition unassigned in the exact plan while retaining molecular index length and verified paired 75-base readout",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Acquired index and cycle count for the selected HiSeq4000 run"
+      ],
+      "verification": "Cached and empty selftests, build, read-content table check"
+    },
+    {
       "round": "2026-10-17-breadth-first-14",
       "reviewer": "root",
       "date": "2026-10-17",

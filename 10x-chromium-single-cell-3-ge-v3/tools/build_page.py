@@ -20,6 +20,6 @@ def render():
       '<h3>(3) Fragment, end-repair, A-tail, and ligate the Read 2 adapter</h3>'+panel(V.adapter_scene().rows(),cls="small",caption="The source-listed adapter has a 12-bp stem and 3'-T ligation overhang."),
       '<h3>(4) Select the barcode-bearing end by sample-index PCR</h3>'+panel([*Scene.duplex(list(lib),label="library").rows(),*annotation_rows(lib)],cls="small",caption="Final single-index v3 library. PCR restores the complete Read 2 arm."),
       PrimerBindingSection("library", "Library sequencing", "Sequencing primers and reads",
-          "Paired-end, single-index sequencing. Read 1 contains the cell barcode and UMI.").render(graph),'</div>'])
+          "For the recommended paired-end, single-index recipe, Read 1 carries the cell barcode and UMI.").render(graph),'</div>'])
 def main(): OUT.write_text(render(),encoding="utf-8"); print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 if __name__=="__main__": main()

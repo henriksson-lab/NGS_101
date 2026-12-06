@@ -56,7 +56,7 @@ SPEC = SimpleNamespace(
     FINAL_LIBRARY=FINAL_LIBRARY, SEQ_PRIMERS=(),
     FINAL_CAPTION=DEFINITION.sequencing, SEQUENCING_INTRO=DEFINITION.sequencing,
     SEQUENCING_ENDING=DEFINITION.sequencing,
-    SEQUENCING_UNAVAILABLE="Paired-end sequencing is established by Data S1; primer identities, index assignment and acquired cycle counts remain unassigned pending the applicable Illumina guide and run metadata.",
+    SEQUENCING_UNAVAILABLE="Data S1 reports paired-end acquisition. The two mates are aligned independently and then rejoined during analysis. Primer identities, index assignment and acquired cycle counts remain unassigned pending the applicable Illumina guide and run metadata.",
     READ_LENGTHS=None, oligos=lambda: (),
 )
 
@@ -316,7 +316,7 @@ def _local_graph(d, final, primers):
                 (library, spent), source=cleanup_source, changes_molecule=False)
     graph.discard(spent, "Separated from the final library.")
     graph.sequence(library, SequencingPlan(library=final, acquired_roles=("Read 1", "Read 2"),
-        limitation=SPEC.SEQUENCING_UNAVAILABLE))
+        read_uses={"Read 1": "include", "Read 2": "include"}, limitation=SPEC.SEQUENCING_UNAVAILABLE))
     reviewed.extend(("library_forward", "library_reverse", "library_polymerase", "library_pcr"))
     graph.declare_reviewed_scope(("remove_t1", "library_spri_supplies", "bind_library_spri", second_spri.id, "rebind_library_spri", wash.id, "purify_library", "library_library"), cleanup_source)
     graph.declare_reviewed_scope(reviewed, source)

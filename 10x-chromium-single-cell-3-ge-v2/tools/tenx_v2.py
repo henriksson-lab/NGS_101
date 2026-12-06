@@ -424,7 +424,10 @@ def protocol_graph():
     graph.declare_reviewed_scope((premix.id, master_mix.id, standards.id, "inventory_kapa_primers"),
                                  kapa_source)
     graph.sequence(library, SequencingPlan(library=final, primers=SEQ_PRIMERS,
-        acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths={"Read 1": 26, "Index 1 (i7)": 8, "Read 2": 98}))
+        acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"), read_lengths={"Read 1": 26, "Index 1 (i7)": 8, "Read 2": 98}, read_length_basis="recommended",
+        read_uses={"Read 1": "extract", "Read 2": "include", "Index 1 (i7)": "demultiplex"},
+        limitation="CG00052 Rev D §4.2 recommends 26/8/0/98 cycles. The paired-end recipe "
+                   "acquires i7 only. The guide does not establish an executed run."))
     graph.declare_reviewed_scope(reviewed, authority)
     graph.require_publishable()
     graph.annotate(SourceDiscrepancy(

@@ -184,6 +184,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7700",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Schwartzman et al. published MOESM330 Supplementary Table 4 lines 2588–2599 and MOESM331 usage guide R1/R2 input lines 81 and 193",
+      "oligo_scraper": "Protocol source-bundle oligo scraper ran before source inspection.",
+      "scope": "Published native analytical sequencing roles and actual run evidence",
+      "findings": "The paired read handling remains explicit. Both conventional index roles now render as acquisition unassigned. The six-base physical i7 window does not supply the run's index cycles.",
+      "deferred": [
+        "Full original Online Methods, native run index assignment and instrument cycles remain open. The C-walk sample has a different primary library and supplies no run settings for this route."
+      ],
+      "verification": "Focused suites passed cached and empty-source. Production previews showed unassigned index acquisition and passed pairing lint and chemistry."
     }
   ]
 }

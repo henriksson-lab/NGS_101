@@ -426,6 +426,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.sequence(configured,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=RUN_ROLES,
         unassigned_roles=UNASSIGNED_INDEX_ROLES,
+        read_lengths=RECOMMENDED_NEXTSEQ_CYCLES, read_length_basis="recommended",
         read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex","Read 2":"include"},
         limitation="The PBMC optimization Methods report a NextSeq 500 instrument and separately "
                    "name NextSeq 550 v2 sequencing kits. The method specifies the custom Read 1 "

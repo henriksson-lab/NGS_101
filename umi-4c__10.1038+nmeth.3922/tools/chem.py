@@ -333,6 +333,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.sequence(retained, SequencingPlan(
         final, tuple(primers), acquired_roles=tuple(p.role for p in primers
                                                     if p.role != "Index 1 (i7)"),
+        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
         limitation=definition.sequencing))
     graph.declare_reviewed_scope((
         "fixed_chromatin", "primary_restriction_enzyme", "primary_digest",

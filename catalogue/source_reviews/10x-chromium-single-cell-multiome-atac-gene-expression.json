@@ -195,6 +195,18 @@
       ],
       "scope": "Bounded native analytical route and physical custody review.",
       "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
+    },
+    {
+      "round": "7720",
+      "reviewer": "audit_7720_reported_vs_recommended_acquisition",
+      "date": "2026-12-06",
+      "scope": "Native analytical sequencing roles, cycle basis and rendered readout",
+      "documents": 1,
+      "locations": "10x CG000338 Rev G Step 8 ATAC and GEX Sequencing Depth and Run Parameters and custom i5 footnote",
+      "findings": "Clarified that the 24-cycle ATAC i5 reference includes the spacer, while the supported 500/550 custom recipe base-calls only 16 GEM barcode bases after eight dark cycles. GEX has a separate dual-sample-index recipe. The executed platform and recipe are unassigned.",
+      "deferred": [
+        "The executed platform and recipe are unassigned."
+      ]
     }
   ],
   "checkpoint_3460": {

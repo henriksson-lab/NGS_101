@@ -366,6 +366,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7720",
+      "reviewer": "checkpoint_7720_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Published single-cell contact library read minima",
+      "locations": "Published PMC11588347 “scSPRITE data generation”, extracted 195",
+      "findings": "Recorded the source 120/95 lower bounds in the sequencing plan and used the same constants in rendered read rows",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact acquired lengths and physical primer placement"
+      ],
+      "verification": "Cached and empty selftests, build, read-content table check"
+    },
+    {
       "round": "2026-12-06-molecular-transition-post-5380",
       "reviewer": "central_curation",
       "date": "2026-12-06",

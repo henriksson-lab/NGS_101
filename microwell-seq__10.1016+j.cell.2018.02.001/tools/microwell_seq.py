@@ -122,7 +122,8 @@ SEQ_PRIMERS = (
               "Han et al. 2018, Supplementary Table S2"),
     sp.NEXTERA["I1"], sp.NEXTERA["R2"],
 )
-RUN_ROLES = ("Read 1", "Index 1 (i7)", "Read 2")
+RUN_ROLES = ("Read 1", "Read 2")
+UNASSIGNED_INDEX_ROLES = ("Index 1 (i7)",)
 
 
 def final_library(insert_nt: int = 28) -> Construct:
@@ -385,15 +386,15 @@ def protocol_graph() -> ProtocolGraph:
     graph.mark_terminal(Terminal(assayed.id, Disposition.QC, "STAR Methods library size assay."))
     graph.sequence(library, SequencingPlan(
         library=final, primers=SEQ_PRIMERS, acquired_roles=RUN_ROLES,
-        read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex",
-                   "Read 2": "include"},
+        unassigned_roles=UNASSIGNED_INDEX_ROLES,
+        read_uses={"Read 1": "extract", "Read 2": "include"},
         limitation=("The s7/ME and P7-side construct regions are inferred from the source "
                     "boundary. Acquired cycle counts are not declared: the 2018 STAR Methods "
                     "say only 'sequencing on an Illumina Hiseq system' and Tables S1/S2 print "
                     "none (the GEO GSE108097 samples name HiSeq 2500; the undated lab web "
                     "protocol names NextSeq 500). Read 1 needs at least 54 cycles to reach the UMI end and the "
-                    "Table S2 i7 indices are 8 nt; these are informative minima computed "
-                    "from the oligos, not published run lengths.")))
+                    "Table S2 i7 indices are 8 nt. The oligos establish these molecular spans. "
+                    "The published HiSeq workflow leaves index acquisition and cycles unassigned.")))
     graph.declare_reviewed_scope((
         "bead_seed", "barcode_oligos", "extension_polymerase", "bead_assembly",
         "rna", "reverse_transcriptase", "reverse_transcription", "tso",

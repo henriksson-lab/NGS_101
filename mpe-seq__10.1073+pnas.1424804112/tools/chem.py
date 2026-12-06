@@ -169,6 +169,7 @@ def protocol_graph():
     graph.sequence(library, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 50, "Read 2": 50}, read_length_basis="minimum",
+        read_uses={"Read 1": "include", "Read 2": "include"},
         limitation="Ishii et al., Sequencing and Mapping: paired-end HiSeq 2000/2500 reads "
                    "with at least 50 bases per end. Alignment used the first 50 bases from each read. "
                    "Actual read and index cycle masks and primer geometry remain open."))
@@ -185,14 +186,21 @@ def protocol_graph():
 
 
 def render_page():
+    from seqprimers import unresolved_read_content_table
+
     graph = protocol_graph()
+    plan = graph.sequencing['library']
+    readout = unresolved_read_content_table(
+        plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
+        declared_only=True, read_uses=plan.read_uses, read_length_basis=plan.read_length_basis,
+    )
     return "".join((head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
                     info(SOURCE), '<p><a href="01_mpe_seq.html">Research notes</a></p>',
                     info("Private preview of the standard MPE-seq DNA library handoff."),
                     workflow_panel(workflow_from_protocol_graph(graph, "library")),
                     workflow_panel(workflow_from_protocol_graph(
                         graph, "qpcr_assayed", stop_steps={"qpcr_split"}),
-                        caption="Analytical concentration measurement"), "</main>"))
+                        caption="Analytical concentration measurement"), readout, "</main>"))
 
 
 def selftest():

@@ -994,14 +994,16 @@ class ProtocolGraph:
                 # Local import avoids a module cycle: seqprimers imports chemdraw, whose
                 # Workflow in turn uses ProtocolGraph.
                 import seqprimers
-                required = plan.required_roles
+                acquired = plan.required_roles
+                unplaced = {row.read for row in plan.unplaced_reads}
+                required = tuple(role for role in acquired if role not in unplaced)
                 for error in seqprimers.verify(plan.library, plan.primers, required):
                     problems.append(f"sequencing output {material_id!r}: {error}")
                 try:
                     seqprimers.read_contents(
                         plan.library, plan.primers, dict(plan.read_lengths),
                         dict(plan.read_uses),
-                        acquired_roles=None if plan.acquisition_unspecified else required,
+                        acquired_roles=None if plan.acquisition_unspecified else acquired,
                         unplaced_reads=plan.unplaced_reads,
                         acquisition_unspecified=plan.acquisition_unspecified,
                         unassigned_roles=plan.unassigned_roles)

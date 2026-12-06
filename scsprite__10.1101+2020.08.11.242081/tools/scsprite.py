@@ -51,10 +51,13 @@ FINAL_CAPTION="Logical identifier order DPM–Odd–Even–Odd–Even–Y-even: 
 SEQUENCING_INTRO="The published article specifies at least 120 bases in Read 1 and 95 in Read 2. Read 1 supplies DPM and genomic information; Read 2 supplies the remaining tag information. Biological identifier order is distinct from parser matching order."
 SEQUENCING_ENDING=SEQUENCING_INTRO
 SEQUENCING_UNAVAILABLE="The exact scSPRITE ordering oligos, completed amplicon and loaded sequencing-primer sites have not been assembled in this model. The author parser READ2 pattern is Y–Even–Odd–Even–Odd–DPM; this parsing declaration alone does not establish physical per-cycle spans. No source-absence conclusion is asserted."
-READ_SPECS=(sp.read_spec("Read 1","at least 120","DPM at the beginning and genomic information; exact modeled spans unresolved","extract_then_include"),
-            sp.read_spec("Read 2","at least 95","remaining barcode information; exact physical cycle spans unresolved","extract"))
 READ_MINIMUMS={"Read 1":120,"Read 2":95}
-READ_LENGTHS={}
+READ_SPECS=(sp.read_spec("Read 1", f"at least {READ_MINIMUMS['Read 1']}",
+                         "DPM at the beginning and genomic information; exact modeled spans unresolved",
+                         "extract_then_include"),
+            sp.read_spec("Read 2", f"at least {READ_MINIMUMS['Read 2']}",
+                         "remaining barcode information; exact physical cycle spans unresolved",
+                         "extract"))
 SHOW_READ_CONTENT=False
 COMPLEX=FixedMolecularComplex(("cell-barcoded DNA fragment A","cell-barcoded DNA fragment B","associated RNA/protein"),"formaldehyde",label="spatial complex")
 
@@ -490,7 +493,8 @@ def protocol_graph():
              (library,),changes_molecule=False,source=run_source)
  graph.sequence(library,SequencingPlan(
      library=FINAL_LIBRARY,primers=(),
-     acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,limitation=SEQUENCING_UNAVAILABLE,
+     acquired_roles=("Read 1", "Read 2"), read_lengths=READ_MINIMUMS,
+     read_length_basis="minimum", limitation=SEQUENCING_UNAVAILABLE,
      read_uses={"Read 1":"extract_then_include","Read 2":"extract"}))
  graph.declare_reviewed_scope(tuple(graph.materials)+tuple(graph.steps),source)
  return graph.require_publishable()

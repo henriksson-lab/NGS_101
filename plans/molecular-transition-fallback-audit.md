@@ -4480,3 +4480,32 @@ joining end is the end used in the selected reaction. Where the
 original fixes only a local end, preserve that end and the uncertainty
 about the full stock and sealed product. Conditional examples stay
 separate from the incoming material.
+
+### Checkpoint 7720 source priorities
+
+Audit the graph and rendered readout for exact primer plans with
+confirmed reads and other roles whose acquisition remains open.
+The graph scan found four published protocols with declared index
+primers outside both the acquired and unassigned role lists. Confirm
+the active preparation and cited run description before assigning a
+role. Also review cases where a minimum or recommended read length
+may currently be presented as an observed instrument setting.
+
+Keep a physical index window, a deposited read length, a vendor
+recommendation and an observed run assignment distinct. Update
+custom readout tables with the same plan fields, and check that the
+rendered output preserves the scope of each source statement.
+
+### Checkpoint 7740 source priorities
+
+Check that custom sequencing sections preserve the graph's acquisition
+status and cycle-count basis. A call-site scan found 15 published
+protocols that use these fields somewhere in their tools and omit at
+least one at an explicit readout call. Inspect the active plan and
+render in each case because an omitted field can be empty or belong
+to a different route.
+
+Preserve each route's source-supported cycle qualifier and unassigned
+roles where they apply. Verify that acquired reads without known
+primer sites still appear with their published lengths and handling
+when those details are established.

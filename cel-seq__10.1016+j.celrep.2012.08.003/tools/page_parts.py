@@ -61,21 +61,11 @@ def oligos(protocol: str, design: C.PrimerDesign | None = None) -> str:
 
 def cel1_readout() -> str:
     final = C.final_library("CEL-Seq")
-    reads = [
-        ("Read 1", "cell barcode, then poly(T); exact primer sequence unavailable"),
-        ("Index", "library index; exact primer and index design unavailable"),
-        ("Read 2", "transcript sequence from the 3' tag"),
-    ]
+    from native import READ_SPECS, READ_SPECS_NOTE
+
     return f"""<h2>Read layout</h2>
 {sp.unavailable_diagram(final, "exact library-primer sequences are unavailable")}
-{table(("Read", "Reports"), reads)}
-{sp.read_spec_table([
-    sp.read_spec("Read 1", "at least 15", "8-nt cell barcode, then poly(T)", "extract"),
-    sp.read_spec("Index 1 (i7)", None, "library index (RPIX), read when needed", "demultiplex"),
-    sp.read_spec("Read 2", 50, "transcript sequence from the 3' tag", "include"),
-], "Read roles and lengths are source-declared (HiSeq 2000 paired-end: at least 15 bases "
-   "for Read 1, 50 for Read 2, plus the Illumina index when needed); exact primer "
-   "sequences are unavailable.")}"""
+{sp.read_spec_table(READ_SPECS, "HiSeq 2000 paired-end. " + READ_SPECS_NOTE)}"""
 
 
 def graph_for(protocol: str, **kw):

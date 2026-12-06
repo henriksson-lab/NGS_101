@@ -232,8 +232,13 @@ def rna_finish(g,key,template,final):
                 changes_molecule=False)
         g.declare_reviewed_scope(("rna_allocate_final_qc", "rna_peer_sublibraries", "rna_pool_sublibraries"),
                                  SOURCE)
-    name="RNA-only library" if key=="rna" else "Multiome RNA library"
-    g.sequence(library,SequencingPlan(library=final,primers=RP,acquired_roles=("Read 1",),read_lengths={"Read 1":28},read_uses={"Read 1":"extract"},unplaced_reads=tuple(x for x in READ_SPECS[name] if x.read!="Read 1"),limitation=SEQUENCING_UNAVAILABLE))
+    name = "RNA-only library" if key == "rna" else "Multiome RNA library"
+    g.sequence(library, SequencingPlan(
+        library=final, primers=RP, acquired_roles=tuple(role for role, _ in RNA_READS),
+        read_lengths={"Read 1": dict(RNA_READS)["Read 1"]}, read_uses={"Read 1": "extract"},
+        unplaced_reads=tuple(row for row in READ_SPECS[name] if row.read != "Read 1"),
+        limitation=SEQUENCING_UNAVAILABLE,
+    ))
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)

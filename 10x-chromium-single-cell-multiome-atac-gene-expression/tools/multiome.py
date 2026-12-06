@@ -69,7 +69,8 @@ if _atac_problems:
 
 ATAC_INDEX2_RECIPE = (
     "For platforms unable to report a 24-base i5 read, including NextSeq 500/550, "
-    "the custom recipe uses 8 dark cycles and reports 16 barcode bases. "
+    "the custom recipe uses 8 dark cycles and reports 16 GEM barcode bases. "
+    "The 8 dark cycles are outside the base-called i5 read. "
     "NextSeq 1000/2000 does not require the custom recipe."
 )
 
@@ -78,7 +79,7 @@ FINAL_LIBRARIES = (
      "Source-exact CG000338 Rev G layout. Read 1 reports the GEM cell barcode and UMI.",
      "The declared Illumina primers are located on the final gene-expression duplex."),
     ("Final ATAC library", ATAC, ATAC_PRIMERS,
-     "Source-exact CG000338 Rev G layout. Paired genomic reads flank the accessible fragment; the 24-cycle Index 2 read covers the 8-base spacer and the 16-base GEM barcode, and Index 1 reads the sample index.",
+     "Source-exact CG000338 Rev G layout. Paired genomic reads flank the accessible fragment; the standard 24-cycle Index 2 covers the 8-base spacer and the 16-base GEM barcode, and Index 1 reads the sample index.",
      "The declared Nextera sequencing primers are located on the final ATAC duplex. "
      + ATAC_INDEX2_RECIPE),
 )
@@ -464,7 +465,7 @@ def protocol_graph():
     gex_selected = double_sided_selection("gex", "gene-expression library", gex_library, "7.6", "0.8×", MaterialKind.MOLECULAR)
     g.sequence(allocate_library_qc("gex", gex_selected, "7.7",
         "1 µL of 1:3 diluted gene-expression library for Bioanalyzer sizing"),SequencingPlan(library=GEX,primers=GEX_PRIMERS,
-        acquired_roles=tuple(p.role for p in GEX_PRIMERS),read_lengths=GEX_READ_LENGTHS, read_length_basis="recommended",
+        acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),read_lengths=GEX_READ_LENGTHS, read_length_basis="recommended",
         read_uses={"Read 1": "extract", "Read 2": "include",
                    "Index 1 (i7)": "demultiplex", "Index 2 (i5)": "demultiplex"},
         limitation="Rev G recommends 28/10/10/90 cycles and permits compatible gene-expression pools based on cell numbers and "
@@ -482,7 +483,7 @@ def protocol_graph():
     atac_selected = double_sided_selection("atac", "ATAC library", atac_library, "5.2", "1.55×", MaterialKind.MOLECULAR)
     g.sequence(allocate_library_qc("atac", atac_selected, "5.3",
         "1 µL ATAC library for Bioanalyzer sizing"),SequencingPlan(library=ATAC,primers=ATAC_PRIMERS,
-        acquired_roles=tuple(p.role for p in ATAC_PRIMERS),read_lengths=ATAC_READ_LENGTHS, read_length_basis="recommended",
+        acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),read_lengths=ATAC_READ_LENGTHS, read_length_basis="recommended",
         read_uses={"Read 1": "include", "Read 2": "include",
                    "Index 1 (i7)": "demultiplex", "Index 2 (i5)": "extract"},
         limitation=("Rev G recommends 50/8/24/49 cycles. " + ATAC_INDEX2_RECIPE +

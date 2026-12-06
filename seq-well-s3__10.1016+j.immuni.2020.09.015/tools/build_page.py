@@ -40,22 +40,23 @@ def construction(graph) -> str:
     return '<h2>Library construction</h2>\n'+protocol_graph_panels(graph,cls="long")
 
 
-def sequencing() -> str:
-    lib = S.final_library()
+def sequencing(graph) -> str:
+    plan = graph.sequencing["configured_nextseq_library"]
+    lib = plan.library
     rows = []
-    for primer in S.SEQ_PRIMERS:
+    for primer in plan.primers:
         hit = sp.locate(lib, primer)
         rows.append((html.escape(primer.role), html.escape(primer.name),
                      html.escape(", ".join(hit.covers)),
                      f"<code>{html.escape(hit.reads)}</code>&hellip;"))
     return f'''<h2>Sequencing</h2>
 {info('Read 1 reports the 12-nt cell barcode and 8-nt UMI; Index 1 reports the N700 sample index; Read 2 reports cDNA from the Tn5 end. The selected NextSeq library has a common P5 arm; technical Index 2 acquisition was not established.')}
-{sp.diagram(lib, S.SEQ_PRIMERS)}
+{sp.diagram(lib, plan.primers)}
 {table(("Read", "Primer", "Primer site", "First bases"), rows)}
 {info("Cycle counts below are the recommended MiSeq/NextSeq configuration in the published Document S1. The PBMC run cycle allocation was not stated.")}
-{sp.read_content_table(lib,S.SEQ_PRIMERS,
-    S.RECOMMENDED_NEXTSEQ_CYCLES,
-    acquired_roles=S.RUN_ROLES, unassigned_roles=S.UNASSIGNED_INDEX_ROLES)}'''
+{sp.read_content_table(lib, plan.primers, plan.read_lengths,
+    acquired_roles=plan.acquired_roles, unassigned_roles=plan.unassigned_roles,
+    read_length_basis=plan.read_length_basis, read_uses=plan.read_uses)}'''
 
 
 def main() -> None:
@@ -64,7 +65,7 @@ def main() -> None:
         '<h1>Seq-Well S3 &mdash; randomly primed second-strand capture</h1>',
         info("""Defining source: <a href="https://doi.org/10.1016/j.immuni.2020.09.015">Hughes et al., <i>Immunity</i> (2020)</a>. The <a href="https://shaleklab.com/wp-content/uploads/2024/02/Hughes.et_.al_.Master.Protocol.pdf">author Seq-Well S3 Master Protocol</a> (June 2019, pp. 18–24 and 39) prints the bead and custom Read 1 oligos and the Exonuclease I → NaOH → second-strand sequence. INFERRED — the S3 panels show one compatible internal randomer register and trace its product into the first productive WTA copy. The Nextera right-arm bases and standard Index 1/Read 2 binding sites use official vendor family context; the defining experiment's kit revision remains unassigned. The displayed cycle counts are the author guide’s recommended MiSeq/NextSeq 20/8/50 configuration. The paper names an N700 index family but not a selected index member; the final library therefore shows eight variable index bases."""),
         AnnotationSlot.INTRO, oligos(), construction(graph), AnnotationSlot.AFTER_WORKFLOW,
-        sequencing(), '</div>'])
+        sequencing(graph), '</div>'])
     OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

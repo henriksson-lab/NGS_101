@@ -295,9 +295,9 @@ def protocol_graph():
                               "allocate_gene_expression_for_pool",
                               "pool_feature_and_gene_expression", sequencing_stock.id), pooling_source)
     g.sequence(sequencing_stock,SequencingPlan(library=lib,primers=tuple(SEQ_PRIMERS),
-        acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
+        acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),
         read_lengths=dict(READ_LENGTHS), read_length_basis="recommended",
-        read_uses={"Read 1": "extract", "Read 2": "include", "Index 1 (i7)": "demultiplex"},
+        read_uses={"Read 1": "extract", "Read 2": "extract", "Index 1 (i7)": "demultiplex"},
         limitation=f"CG000185 Rev B Step 5 recommends 28/8/0/91 cycles. The Cell Surface Protein "
                    f"library requires at least {READ2_MINIMUM} bases for Read 2. "
                    "The guide does not establish a specific executed run."))

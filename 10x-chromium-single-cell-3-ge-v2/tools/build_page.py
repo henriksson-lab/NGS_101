@@ -27,7 +27,7 @@ def render():
       '<h3>(3) Fragment, end-repair, A-tail, and ligate the Read 2 adapter</h3>'+panel(V.adapter_scene().rows(),cls="small",caption="The short strand forms a 12-bp stem and leaves a 3'-T overhang for the dA-tailed cDNA fragment."),
       '<h3>(4) Select the barcode-bearing end by sample-index PCR</h3>'+panel([*Scene.duplex(list(lib),label="library").rows(),*annotation_rows(lib)],cls="small",caption="Final v2 library. P5-side priming selects the fragment that retains Partial Read 1, cell barcode and UMI."),
       PrimerBindingSection("library", "Library sequencing", "Sequencing",
-          'Read 1 is 26 cycles: 16-base cell barcode then 10-base UMI. Index 1 identifies the sample; Read 2 sequences cDNA.').render(graph),'</div>'])
+          'At the recommended 26 cycles, Read 1 records the 16-base cell barcode then 10-base UMI. Index 1 identifies the sample; Read 2 sequences cDNA.').render(graph),'</div>'])
 
 def main():
     OUT.write_text(render(),encoding="utf-8"); print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")

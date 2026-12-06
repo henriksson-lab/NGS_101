@@ -240,11 +240,12 @@ def protocol_graph():
     g.declare_reviewed_scope(('submit_solid', submitted.id),
                              'Published 2b-RAD Supplementary Methods, final elution; SRX098731 metadata')
     g.sequence(submitted, SequencingPlan(
-        acquired_roles=('Read 1',),
-        limitation='The published Methods describe 35-base reads. SRP008452 RunInfo identifies '
-                   'the Ler-1 AlfI SOLiD preparation as SRX098731 / SRR374361, single-end '
-                   'on SOLiD System 3.0 with 50 mean deposited bases per spot. The discrepancy '
-                   'leaves instrument cycles and processed tag width unassigned.'))
+        acquired_roles=('Read 1',), read_uses={'Read 1': 'include'},
+        limitation='The published Quality filtering section describes 35-base reads before '
+                   'exclusion of tag positions 1 and 33. SRP008452 RunInfo identifies the Ler-1 '
+                   'AlfI preparation as SRX098731 / SRR374361, single-end on SOLiD System 3.0, '
+                   'with 50 mean deposited bases per spot. Neither figure establishes the '
+                   'exact instrument cycle count for the selected run.'))
     g.annotate(SourceDiscrepancy(
         'prep_pcr', 'Two published SOLiD amplification descriptions',
         (SourceClaim('Wang et al. version of record, Online Methods',
@@ -265,7 +266,14 @@ def render_page():
 
     from chemdraw import panel
 
+    from seqprimers import unresolved_read_content_table
+
     graph = protocol_graph()
+    plan = graph.sequencing['solid_submitted']
+    readout = unresolved_read_content_table(
+        plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
+        declared_only=True, read_uses=plan.read_uses, read_length_basis=plan.read_length_basis,
+    )
     title = '2b-RAD'
     return "\n".join((
         head(title), '<main class="wrap"><h1>' + title + '</h1>',
@@ -280,7 +288,7 @@ def render_page():
         panel(sld4_short_adapter_contact().rows(),
               caption='INFERRED — sld-4 contact on the isolated adapter 2 short core. '
                       'The study barcode and additional fixed sequence are outside the paired tract.'),
-        '</main></body></html>',
+        readout, '</main></body></html>',
     ))
 
 

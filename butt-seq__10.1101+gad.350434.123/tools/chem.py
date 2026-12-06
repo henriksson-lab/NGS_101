@@ -352,8 +352,11 @@ def protocol_graph() -> ProtocolGraph:
     graph.sequence(sequencing_stock, SequencingPlan(
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
         read_lengths=READ_LENGTHS, read_length_basis="minimum",
-        read_uses={"Index 1 (i7)": "extract", "Index 2 (i5)": "demultiplex"},
-        limitation=d.endpoint + " Methods specify at least eight bases per index read."
+        read_uses={"Read 1": "include", "Read 2": "include",
+                   "Index 1 (i7)": "extract", "Index 2 (i5)": "demultiplex"},
+        limitation=d.endpoint + " Methods specify at least eight bases per index read. "
+                   "Processing renames the i7 UMI as FASTQ Read 2 and biological Read 2 as FASTQ Read 3. "
+                   "The biological mates’ acquisition cycle counts remain unassigned."
     ))
     graph.annotate(SourceDiscrepancy(
         "sequencing_library", "First Read 2 base depends on an unreported run primer",

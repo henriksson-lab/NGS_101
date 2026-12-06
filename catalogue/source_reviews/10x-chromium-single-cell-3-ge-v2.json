@@ -463,6 +463,18 @@
       "deferred": [
         "Scope covers the manufacturer v2 guide. Study-specific sample assignment and occupied native assay primers remain unresolved."
       ]
+    },
+    {
+      "round": "7720",
+      "reviewer": "audit_7720_reported_vs_recommended_acquisition",
+      "date": "2026-12-06",
+      "scope": "Native analytical sequencing roles, cycle basis and rendered readout",
+      "documents": 1,
+      "locations": "10x CG00052 Rev D §4.2 Sequencing Run Parameters",
+      "findings": "Marked the paired single-index 26/8/0/98 recipe as recommended. Assigned the cell barcode and UMI to identifier extraction, i7 to demultiplexing, and Read 2 to cDNA sequence analysis. No specific executed instrument run is assigned.",
+      "deferred": [
+        "No specific executed instrument run is assigned."
+      ]
     }
   ],
   "checkpoint_4920_scope": "The measured purified cDNA yield informs the library index PCR cycle recommendation. This is separate from the final qPCR-based concentration estimate for clustering.",

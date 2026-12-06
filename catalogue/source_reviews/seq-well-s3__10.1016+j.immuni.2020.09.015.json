@@ -450,6 +450,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7720",
+      "reviewer": "checkpoint_7720_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "PBMC optimization NextSeq and Document S1 recommended cycles",
+      "locations": "Published PMC7562821 PBMC Methods extracted 513; Document S1 “Sequencing specifications” extracted 3936–3945",
+      "findings": "Encoded 20/8/50 as a recommendation, wired the custom table to its selected graph plan, retained optional technical index uncertainty",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual observed PBMC read lengths and technical i5 acquisition; separate skin NovaSeq route"
+      ],
+      "verification": "Cached and empty selftests, build, read-content table check"
+    },
+    {
       "round": "2026-10-16-breadth-first-03",
       "reviewer": "root",
       "date": "2026-10-16",

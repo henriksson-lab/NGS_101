@@ -362,13 +362,25 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped review of native analytical QC and whether its result controls a later physical operation.",
-      "locations": "10x original CG000183 Rev A \u00a73.7 and Appendix Post Library Construction Quantification p. 52.",
+      "locations": "10x original CG000183 Rev A §3.7 and Appendix Post Library Construction Quantification p. 52.",
       "findings": "Sequencer-clustering concentration calculation uses the Bioanalyzer/TapeStation-derived insert size. Existing graph has separate sizing and qPCR materials and passes only the result into retained-stock loading. No prior PCR cycle decision is derived from these final QC measurements.",
       "deferred": [
         "Actual concentration and loaded amount for a particular library."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "3 focused checks; build, pairing lint and source schema"
+    },
+    {
+      "round": "7720",
+      "reviewer": "audit_7720_reported_vs_recommended_acquisition",
+      "date": "2026-12-06",
+      "scope": "Native analytical sequencing roles, cycle basis and rendered readout",
+      "documents": 1,
+      "locations": "10x CG000183 Rev A Step 4, Library Sequencing Depth and Run Parameters, p. 46",
+      "findings": "Marked the paired single-index 28/8/0/91 recipe as recommended and assigned each acquired role to the read it supplies. No specific executed instrument run is assigned.",
+      "deferred": [
+        "No specific executed instrument run is assigned."
+      ]
     }
   ],
   "checkpoint_4920_scope": "The Bioanalyzer measurement determines a cycle recommendation for the carried-forward cDNA aliquot using the same guide’s table. Existing source-pinned indexing geometry remains distinct from v2.",

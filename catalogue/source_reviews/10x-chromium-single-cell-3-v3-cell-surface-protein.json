@@ -171,6 +171,18 @@
         "Actual dilution and lot remain open."
       ],
       "verification": "Native checks, public build and pairing lint; no reads sampled."
+    },
+    {
+      "round": "7720",
+      "reviewer": "audit_7720_reported_vs_recommended_acquisition",
+      "date": "2026-12-06",
+      "scope": "Native analytical sequencing roles, cycle basis and rendered readout",
+      "documents": 1,
+      "locations": "10x CG000185 Rev B Step 5 and minimum Read 2 footnote",
+      "findings": "Corrected Read 2 handling to feature-barcode extraction. Preserved the 91-cycle recommendation and distinct 25-base minimum for the protein feature library. The guide specifies single indexing and does not establish an observed run.",
+      "deferred": [
+        "The guide specifies single indexing and does not establish an observed run."
+      ]
     }
   ],
   "checkpoint_5180_scope": "Feature library quantification includes an explicit water dilution of the withdrawn sample. Standards and measured material remain distinct from the feature production library."

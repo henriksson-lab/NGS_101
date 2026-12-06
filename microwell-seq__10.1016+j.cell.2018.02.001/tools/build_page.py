@@ -56,9 +56,10 @@ def construction() -> str:
 def sequencing(graph) -> str:
     plan = graph.sequencing['library']
     return sp.section(plan.library, plan.primers, heading="Sequencing",
-        intro='Read 1 needs at least 54 cycles to cover the three cell-barcode blocks and UMI; Index 1 reports the 8-nt sample index; Read 2 reports cDNA. These cycle numbers are informative minima computed from the Table S2 oligos, not acquired run lengths: the 2018 STAR Methods say only that samples were sequenced \u201con an Illumina Hiseq system\u201d (GEO GSE108097 samples: HiSeq 2500), and print no cycle counts. The Guo lab\u2019s undated web protocol instead names NextSeq 500 with the custom Read 1 primer.',
+        intro='The Table S2 oligos imply a minimum of 54 Read 1 cycles to cover the three cell-barcode blocks and UMI. The illustrated Index 1 site contains an 8-nt sample index. Read 2 reports cDNA. The paper leaves index acquisition and all read cycle counts open: the 2018 STAR Methods say only that samples were sequenced \u201con an Illumina Hiseq system\u201d (GEO GSE108097 samples: HiSeq 2500), and print no cycle counts. The Guo lab\u2019s undated web protocol instead names NextSeq 500 with the custom Read 1 primer.',
         required_roles=plan.acquired_roles, read_lengths=plan.read_lengths,
-        read_uses=plan.read_uses, show_read_content=True)
+        read_uses=plan.read_uses, unassigned_roles=plan.unassigned_roles,
+        show_read_content=True)
 
 
 def main() -> None:
