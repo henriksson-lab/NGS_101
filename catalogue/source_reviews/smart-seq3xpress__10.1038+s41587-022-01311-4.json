@@ -1210,6 +1210,18 @@
         "Actual leftover fate and run-specific index remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "7440",
+      "reviewer": "audit_7440_reagent_custody",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical reagent custody, shared stock and allocated material",
+      "documents": 1,
+      "locations": "PMC9546772 published Methods, line 76, selected SeqAmp preamplification option",
+      "findings": "Modeled the single dispensed SeqAmp master mix as the source for both preamplification primers and polymerase. Native downstream tagmentation contacts and selected index identities remain unresolved.",
+      "deferred": [
+        "Native downstream tagmentation contacts and selected index identities remain unresolved."
+      ]
     }
   ],
   "checkpoint_5160_scope": "Clarified the two distinct analytical read classes and kept instrument selection open for the molecular reference.",

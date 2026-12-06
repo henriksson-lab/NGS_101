@@ -360,6 +360,20 @@
   "conclusion": "Original defining article establishes TruSeq adapter family, end repair, dA tailing, T4 Quick Ligase, KAPA PCR and 2×75 NextSeq run. Its 2×75 statement conflicts with Supplementary Fig. 21’s 85×2 caption, disclosed on the page. Contemporary Illumina guide cannot select HT versus LT or exact adapter/index member; the preprint-linked supplement remains unavailable, so the missing claim is blocked.",
   "bounded_checks": [
     {
+      "round": "post-7440",
+      "reviewer": "checkpoint_7440_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Deep Vent exo− supply across cDNA synthesis and amplification stages",
+      "locations": "Sheng et al. 2017 published MOESM227 supplementary protocol steps 6–8 lines 64–113",
+      "findings": "Separates the added polymerase in second-strand synthesis, a fresh supply in GAT27 amplification, and a fresh supply in the 3NGAT24 conversion after WTA purification.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Native distribution of amplified molecules among the four PCR tubes and recovery efficiencies remain outside the selected representative lineage."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-16-breadth-first-03",
       "reviewer": "root",
       "date": "2026-10-16",

@@ -156,26 +156,39 @@ def establish_amplicon(graph, native, rp1, rpi1, polymerase):
     if not PrimerExtension.matches_reference(completed_top, FINAL_LIBRARY):
         raise ValueError("staged PCR product disagrees with the declared CEL-Seq2 library")
     stages = (
-        ("rp1_first", first, rp1, rp1_copy, single_copy_scene(rp1_copy),
+        ("rp1_first", first, rp1_copy, single_copy_scene(rp1_copy),
          "RP1 copies the native randomhexRT strand"),
-        ("rpi_copy", second, rpi1, rpi_copy, single_copy_scene(rpi_copy),
+        ("rpi_copy", second, rpi_copy, single_copy_scene(rpi_copy),
          "RPI1 copies the new RP1-derived strand"),
-        ("rp1_complete", third, rp1, completed_top, Scene.duplex(list(FINAL_LIBRARY)),
+        ("rp1_complete", third, completed_top, Scene.duplex(list(FINAL_LIBRARY)),
          "RP1 completes the representative duplex"),
     )
-    for key, geometry, primer, product, state, label in stages:
+    pcr_source = "CEL-Seq2 Additional file 4, PCR amplification, lines 292–307"
+    reagents = (rp1, rpi1, polymerase)
+    for key, geometry, product, state, label in stages:
         copied = graph.product(key + "_product", product.name, MaterialKind.MOLECULAR,
                                state=state, chemical_state=product, inferred=True)
+        carried = tuple(
+            graph.product(key + "_carried_" + component, material.label,
+                          material.kind, state=material.state,
+                          chemical_state=material.chemical_state, source=pcr_source)
+            for component, material in zip(("rp1", "rpi1", "polymerase"), reagents)
+        )
         graph.react(key, "INFERRED within PCR — " + label, StepKind.EXTENSION,
-                    ((native, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
-                     (polymerase, InputRole.CATALYST)), (copied,), geometry=geometry)
+                    ((native, InputRole.TEMPLATE),
+                     (reagents[0], InputRole.STRUCTURAL),
+                     (reagents[1], InputRole.STRUCTURAL),
+                     (reagents[2], InputRole.CATALYST)), (copied, *carried), geometry=geometry,
+                    source=pcr_source,
+                    reason="Both primers and polymerase are present in the same PCR tube.")
         native = copied
+        reagents = carried
     pcr = PCRGeometry.exact(
         native.chemical_state, PCRPrimer(rp1.chemical_state.name, RP1, anneal_nt=len(RP1)),
         PCRPrimer(rpi1.chemical_state.name, RPI1, anneal_nt=21),
         statement="Both primers face inward on the retained duplex produced by the staged "
                   "copies. RPI1 is the illustrative member of the index family.")
-    return native, pcr, tuple(key for stage in stages for key in (stage[0], stage[0] + "_product"))
+    return native, pcr, reagents, tuple(key for stage in stages for key in (stage[0], stage[0] + "_product"))
 
 
 def protocol_graph() -> ProtocolGraph:
@@ -424,7 +437,7 @@ def protocol_graph() -> ProtocolGraph:
         "pcr_polymerase",
         "Phusion High-Fidelity PCR Master Mix with HF buffer (11 cycles; up to 15)",
         MaterialKind.CATALYST)
-    duplex, geometry, staged_ids = establish_amplicon(
+    duplex, geometry, (forward_loaded, reverse_loaded, polymerase_loaded), staged_ids = establish_amplicon(
         graph, pcr_template, forward, reverse, polymerase)
     note(*staged_ids)
     amplified = graph.product("amplified_library", "amplified CEL-Seq2 library",
@@ -432,9 +445,9 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("library_pcr", "Amplify and index the sequencing library",
                 StepKind.PCR,
                 ((duplex, InputRole.TEMPLATE),
-                 (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)), (amplified,),
+                 (forward_loaded, InputRole.STRUCTURAL),
+                 (reverse_loaded, InputRole.STRUCTURAL),
+                 (polymerase_loaded, InputRole.CATALYST)), (amplified,),
                 geometry=geometry)
     note("pcr_forward", "pcr_reverse", "pcr_polymerase", "library_pcr",
          "amplified_library")

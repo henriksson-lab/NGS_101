@@ -426,22 +426,31 @@ def protocol_graph() -> ProtocolGraph:
     polymerase = graph.input("pcr_polymerase", "KAPA Hi-Fi library-PCR master mix",
                              MaterialKind.CATALYST)
     final = final_library()
-    library = graph.product("library", final.name, MaterialKind.LIBRARY,
-                            state=final)
-    graph.react("library_pcr", "Amplify the two-barcode contact library",
-                StepKind.PCR,
-                ((captured, InputRole.TEMPLATE),
-                 (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)), (library,),
-                geometry=PCRGeometry.unavailable(
-                    captured.state, reason="The post-capture pre-PCR contact ends and primer pair are not printed as one exact molecule."))
-    peer_pcrs = graph.input("other_library_pcrs", "Products from the other two library PCR reactions",
-                            MaterialKind.LIBRARY)
+    pcr_source = source + " Supplementary Protocol §§12.16 and 13.1–13.3"
+    aliquots = tuple(graph.product(f"library_pcr_input_{n}", f"Bead suspension aliquot for tube {n}",
+                                   MaterialKind.MOLECULAR, state=captured.state)
+                     for n in (1, 2, 3))
+    graph.react("allocate_bead_pcrs", "Allocate the resuspended beads among three library PCRs",
+                StepKind.SPLIT, ((captured, InputRole.TEMPLATE),), aliquots,
+                changes_molecule=False, source=pcr_source)
+    libraries = []
+    for n, aliquot in enumerate(aliquots, start=1):
+        product_id = "library" if n == 1 else f"library_{n}"
+        library = graph.product(product_id, f"Two-barcode contact library from tube {n}",
+                                MaterialKind.LIBRARY, state=final)
+        pcr_id = "library_pcr" if n == 1 else f"library_pcr_{n}"
+        graph.react(pcr_id, f"Amplify the bead suspension in tube {n}",
+                    StepKind.PCR, ((aliquot, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                                   (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                    (library,), source=pcr_source, geometry=PCRGeometry.unavailable(
+                        aliquot.state, reason="Complete native bead-bound contacts remain unresolved."))
+        libraries.append(library)
     pooled = graph.product("pooled_pcr_library", "Combined products from the three PCR reactions",
                            MaterialKind.LIBRARY, state=final)
     graph.react("pool_library_pcrs", "Pool the three library PCR products", StepKind.POOL,
-                ((library, InputRole.TEMPLATE), (peer_pcrs, InputRole.TEMPLATE)), (pooled,))
+                tuple((library, InputRole.TEMPLATE) for library in libraries), (pooled,),
+                changes_molecule=False, source=pcr_source)
+    graph.declare_reviewed_scope(("allocate_bead_pcrs", "library_pcr_2", "library_pcr_3"), pcr_source)
     cleanup = graph.input("post_pcr_beads", "AMPure beads and binding buffer",
                           MaterialKind.SELECTION)
     initial = graph.product("initial_library_bead_fraction", "PCR pool retained on washed AMPure beads",
@@ -515,7 +524,7 @@ def protocol_graph() -> ProtocolGraph:
             "end_repair_", "da_tail_")),
         "pcr_forward",
         "pcr_reverse", "pcr_polymerase", "library_pcr", "library",
-        "other_library_pcrs", "pool_library_pcrs", "post_pcr_beads", "clean_library_pool",
+        "pool_library_pcrs", "post_pcr_beads", "clean_library_pool",
         "sequencing_pool",
     ), source)
     return graph.require_publishable()

@@ -239,6 +239,20 @@
       ],
       "scope": "Code-only independent implementation review of existing owner sourcepass; no originals opened or source breadth expanded. Historical status and absence gates unchanged.",
       "verification": "Re-read corrected code; all3chemistry audits65steps/71unresolved/0contradictory; renderedpages pairing0. Owner reports source suites3/1/3, builds, sourceguard7exact/0failed/3unassigned and schema pass."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7420",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Published Stergachis et al. Science supplement, AdMTase-seq/Fiber-seq Methods lines 212–223.",
+      "oligo_scraper": "Ran the bundle scraper and read the selected route in the original.",
+      "findings": "Preserve marked genomic DNA in the Fragment Analyzer aliquot and retained stock before mechanical shearing.",
+      "deferred": [
+        "The selected Sequel II System 2.0 branch does not specify the historical preparation kit or sealed junctions."
+      ],
+      "scope": "Bounded native analytical route and physical custody review.",
+      "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
     }
   ],
   "checkpoint_5500_scope": "Native analytical marked-DNA readout only. Preserved historical platform and sample distinctions without assigning an exact PacBio template-prep manual."

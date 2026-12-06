@@ -169,7 +169,7 @@ def graph_for(protocol: str) -> ProtocolGraph:
     preamp_oligo = graph.input("preamp_primer", "SINGV6 preamplification primer",
                                MaterialKind.OLIGO,
                                state=Construct([seg("SINGV6", S.PCR_HANDLE)]))
-    preamp_polymerase = graph.input("preamp_polymerase", "preamplification polymerase",
+    preamp_polymerase = graph.input("preamp_polymerase", "Advantage 2 Polymerase Mix (Clontech)",
                                     MaterialKind.CATALYST)
     founding = PrimerExtension(switched_strand, preamp_oligo.state, len(S.PCR_HANDLE),
                                "SINGV6 binds the copied TSO handle before the opposite site is available.")
@@ -190,7 +190,7 @@ def graph_for(protocol: str) -> ProtocolGraph:
     preamp_state = S.preamp_product()
     amplified = graph.product("amplified_cdna", "amplified full-length cDNA",
                               MaterialKind.MOLECULAR, state=preamp_state)
-    graph.react("preamp", "Preamplify full-length cDNA with SINGV6",
+    graph.react("preamp", "Continue SINGV6 amplification in the same PCR mixture",
                 StepKind.PCR,
                 ((founder, InputRole.TEMPLATE),
                  (preamp_oligo, InputRole.STRUCTURAL),

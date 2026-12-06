@@ -299,6 +299,12 @@ def protocol_graph() -> ProtocolGraph:
                       MaterialKind.OLIGO)
     index_mix = ((index_forward, InputRole.STRUCTURAL), (index_reverse, InputRole.STRUCTURAL),
                  (ppc, InputRole.STRUCTURAL), (index_polymerase, InputRole.CATALYST))
+    index_source = "Picelli et al. 2013 Online Methods, Tagmentation reaction and final PCR amplification"
+    index_carried = tuple(
+        (graph.product(material.id + "_after_fill", material.label + " in the same reaction",
+                       material.kind, state=material.state, source=index_source), role_)
+        for material, role_ in index_mix
+    )
     filled_view = gap_filled()
     filled_strand = Construct(filled_view.strands["top"].segs, name="Gap-filled s5/s7 fragment")
     filled = graph.product("gap_filled", "gap-filled heterologous Nextera fragments",
@@ -306,7 +312,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("gap_fill", ("Fill both nine-base Tn5 gaps: 72 degrees C 3 min opening "
                              "the enrichment PCR program"),
                 StepKind.EXTENSION,
-                ((tagmented_clean, InputRole.TEMPLATE), *index_mix), (filled,))
+                ((tagmented_clean, InputRole.TEMPLATE), *index_mix),
+                (filled, *(material for material, _ in index_carried)), source=index_source)
 
     index_geometry = PCRGeometry.exact(
         filled.chemical_state,
@@ -321,7 +328,7 @@ def protocol_graph() -> ProtocolGraph:
                                 MaterialKind.LIBRARY, state=final)
     graph.react("index_pcr", "Amplify and install indexed P5/P7 ends",
                 StepKind.PCR,
-                ((filled, InputRole.TEMPLATE), *index_mix),
+                ((filled, InputRole.TEMPLATE), *index_carried),
                 (pcr_library,), geometry=index_geometry)
     final_beads = graph.input("final_beads", "AMPure XP beads 1:1", MaterialKind.SELECTION)
     main_library = graph.product("cleaned_library", protocol + " sequencing-library molecules",

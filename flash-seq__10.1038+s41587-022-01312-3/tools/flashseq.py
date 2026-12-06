@@ -210,14 +210,31 @@ def protocol_graph():
     graph.react("index_pcr", "INFERRED — primer-derived endpoint with canonical commercial ME assignment", StepKind.PCR,
                 ((filled, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (npm, InputRole.CATALYST)), (library,), geometry=index_geometry(filled.state))
+    pool_source = "Hahaut et al. FLASH-seq standard protocol protocols.io kxygxzkrwv8j/v3, final cleanup"
+    aliquot = graph.product("pool_contribution", "Indexed library aliquot for the final pool",
+                            MaterialKind.MOLECULAR, state=library.state)
+    spare = graph.product("indexed_library_remainder", "Remaining indexed library from this well",
+                          MaterialKind.MOLECULAR, state=library.state)
+    graph.react("sample_indexed_well", "Take this well's aliquot for final library cleanup", StepKind.SPLIT,
+                ((library, InputRole.TEMPLATE),), (aliquot, spare),
+                changes_molecule=False, source=pool_source)
+    graph.mark_terminal(Terminal(spare.id, Disposition.STORED, "The detailed protocol permits storage."))
+    peers = graph.input("other_indexed_aliquots", "Indexed contributions from other wells",
+                        MaterialKind.MOLECULAR, source=pool_source)
+    raw_pool = graph.product("raw_library_pool", "Pool of indexed well aliquots before cleanup",
+                             MaterialKind.MOLECULAR, state=library.state)
+    graph.react("pool_indexed_aliquots", "Pool the indexed contributions", StepKind.POOL,
+                ((aliquot, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (raw_pool,),
+                changes_molecule=False, source=pool_source)
     pooled = graph.product("pooled_library", "Pooled and bead-purified FS sequencing library", MaterialKind.LIBRARY, state=library.state)
     final_waste = graph.product("final_waste", "Material removed in pooled-library cleanup", MaterialKind.WASTE)
-    graph.react("pool_cleanup", "Pool cells and clean the indexed library (0.8:1 SeraMag beads)", StepKind.CLEANUP,
-                ((library, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (pooled, final_waste))
+    graph.react("pool_cleanup", "Clean the pooled indexed library with SeraMag beads", StepKind.CLEANUP,
+                ((raw_pool, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (pooled, final_waste),
+                changes_molecule=False, source=pool_source)
     graph.discard(final_waste, "Removed during the source pooled-library bead cleanup.")
     graph.sequence(pooled, SequencingPlan(library=final, primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS))
-    graph.declare_reviewed_scope(tuple(graph.steps) + ("rna", "dt", "rt", "tso", "kapa", "beads", "transposome", "tn5", "nt", "npm", "s502", "n714", "pooled_library"), SOURCE)
+    graph.declare_reviewed_scope(tuple(graph.steps) + ("rna", "dt", "rt", "tso", "kapa", "beads", "transposome", "tn5", "nt", "npm", "s502", "n714", "pooled_library", "other_indexed_aliquots"), SOURCE)
     graph.annotate(Highlight("preamp", "FLASH-seq removes the separate ISPCR reagent", "Original Supplementary Fig.1 visibly crosses out ISPCR and labels the amplifying oligos TSO and FS-dT. The article and detailed standard recipe list the same two oligos in one combined SSIV/KAPA reaction."))
     graph.annotate(SourceDiscrepancy(
         "tagment", "Commercial tagmentation recipe has inconsistent volumes",

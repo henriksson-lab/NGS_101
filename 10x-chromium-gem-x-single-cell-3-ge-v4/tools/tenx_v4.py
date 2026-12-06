@@ -74,27 +74,49 @@ def protocol_graph():
     graph = ProtocolGraph("10x Chromium GEM-X Single Cell 3-prime Gene Expression v4", authority=authority)
     cells = graph.input("cells", "cells containing poly(A) RNA", MaterialKind.BIOLOGICAL,
                         state=molecule("cells", (role("poly(A) RNA"),)), primary=True)
+    mix_source = authority + " §1.1, Master Mix table"
+    rt_reagent = graph.input("rt_reagent", "RT Reagent E PN-2001106", MaterialKind.MOLECULAR)
+    reducing_agent = graph.input("rt_reducing_agent", "Reducing Agent B PN-2000087",
+                                 MaterialKind.CONDITION)
+    enzyme = graph.input("rt", "RT Enzyme E", MaterialKind.CATALYST)
+    tso = graph.input("tso", "Template Switch Oligo B PN-2001027", MaterialKind.OLIGO,
+                      state=Construct(inferred_tso(), name="template-switch oligo"),
+                      inferred=True, source=authority)
+    master_mix = graph.product("gem_rt_master", "Dispensed GEM-RT Master Mix", MaterialKind.MOLECULAR)
+    graph.react("prepare_gem_rt_master", "Make and dispense the GEM-RT Master Mix",
+                StepKind.GENERIC, ((rt_reagent, InputRole.TEMPLATE), (reducing_agent, InputRole.CONDITION),
+                                   (tso, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)),
+                (master_mix,), changes_molecule=False, source=mix_source)
     gems = graph.input("gems", "GEM-X partitioning condition", MaterialKind.CONDITION)
     occupied = graph.product("occupied", "occupied GEMs", MaterialKind.MOLECULAR, state=cells.state)
     failed = graph.product("failed", "empty, multiplet or unresolved GEM products", MaterialKind.WASTE)
+    gem_enzyme = graph.product("gem_rt_enzyme", "RT enzyme contribution within occupied GEMs",
+                               MaterialKind.CATALYST)
+    gem_tso = graph.product("gem_tso", "Template-switch oligo contribution within occupied GEMs",
+                            MaterialKind.OLIGO, state=tso.state, inferred=True)
     graph.react("partition", "Partition cells with gel beads", StepKind.PARTITION,
-                ((cells, InputRole.TEMPLATE), (gems, InputRole.CONDITION)), (occupied, failed), changes_molecule=False)
+                ((cells, InputRole.TEMPLATE), (gems, InputRole.CONDITION), (master_mix, InputRole.STRUCTURAL)),
+                (occupied, failed, gem_enzyme, gem_tso), changes_molecule=False)
     graph.discard(failed, "does not retain a resolvable single-cell barcode")
     rt_primer = graph.input("rt_primer", "cell-barcode/UMI oligo(dT) gel-bead primer", MaterialKind.OLIGO,
                            state=Construct(bead_oligo(), name="RT primer"),
                            inferred=False, source=authority)
-    enzyme = graph.input("rt", "RT Enzyme E", MaterialKind.CATALYST)
+    carried_enzyme = graph.product("carried_rt_enzyme", "RT enzyme continuing in the same incubation",
+                                   MaterialKind.CATALYST)
+    carried_tso = graph.product("carried_tso", "Template-switch oligo carried through first-copy synthesis",
+                                MaterialKind.OLIGO, state=gem_tso.state, inferred=True)
     first = graph.product("first_strand", "first-strand cDNA", MaterialKind.MOLECULAR,
                           state=first_strand(), inferred=True, source=authority + "; conditional intermediate reconstruction")
     graph.react("reverse_transcribe", "INFERRED — capture and reverse-transcribe poly(A) RNA", StepKind.REVERSE_TRANSCRIPTION,
-                ((occupied, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)), (first,))
-    tso = graph.input("tso", "Template Switch Oligo B PN-2001027", MaterialKind.OLIGO,
-                      state=Construct(inferred_tso(), name="template-switch oligo"),
-                      inferred=True, source=authority)
+                ((occupied, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
+                 (gem_enzyme, InputRole.CATALYST), (gem_tso, InputRole.STRUCTURAL)),
+                (first, carried_enzyme, carried_tso))
     switched = graph.product("switched", "template-switched cDNA", MaterialKind.MOLECULAR,
                              state=switched_strand(), inferred=True, source=authority + "; conditional end reconstruction")
     graph.react("template_switch", "INFERRED — copy the template-switch oligo", StepKind.TEMPLATE_SWITCHING,
-                ((first, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)), (switched,))
+                ((first, InputRole.TEMPLATE), (carried_tso, InputRole.STRUCTURAL),
+                 (carried_enzyme, InputRole.CATALYST)), (switched,))
+    graph.declare_reviewed_scope(("rt_reagent", "rt_reducing_agent", "prepare_gem_rt_master"), mix_source)
     recovery = graph.input("gem_recovery", "Recovery Agent (GEM break)", MaterialKind.CONDITION)
     broken = graph.product("broken_gems", "aqueous post-GEM-RT phase", MaterialKind.MOLECULAR, state=switched.state, inferred=True)
     oil = graph.product("recovery_oil", "Recovery Agent/Partitioning Oil phase", MaterialKind.WASTE)

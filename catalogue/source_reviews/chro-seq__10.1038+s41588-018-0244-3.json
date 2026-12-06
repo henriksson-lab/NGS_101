@@ -438,6 +438,18 @@
         "Exact choice of Kwak adapter/RT alternative and actual study index remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "7440",
+      "reviewer": "audit_7440_reagent_custody",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical reagent custody, shared stock and allocated material",
+      "documents": 1,
+      "locations": "PMC6204104 published Methods, native nascent-RNA library preparation and NEB M0491L PCR",
+      "findings": "Retained the source distinction between specified Q5 reagent and unspecified native RT/primer carryover. The older PRO-seq comparator cannot establish which reagent was reused for ChRO-seq. Historical kit revision, actual adapter and primer assignments, and index settings remain open.",
+      "deferred": [
+        "Historical kit revision, actual adapter and primer assignments, and index settings remain open."
+      ]
     }
   ],
   "checkpoint_5200_scope": "Clarify the representative blunt Q5 duplex and preserve the separate open question of which Illumina library protocol or instructions apply."

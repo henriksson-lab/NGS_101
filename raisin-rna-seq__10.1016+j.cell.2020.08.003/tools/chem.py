@@ -137,6 +137,16 @@ def protocol_graph():
  tagged=g.product('tagged','native tagged cDNA substrate before indexPCR',MaterialKind.MOLECULAR,state=tagged_scene())
  nonamp=g.product('nonamplifying','candidate same-end/non-library tagged molecules',MaterialKind.MOLECULAR)
  g.react('tagment','Tagment amplified cDNA using inherited plate route',StepKind.TAGMENTATION,((clean,InputRole.TEMPLATE),(xt,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagged,nonamp))
+ neutral_source = "Drokhlyansky et al. plate library Methods; cited Shekhar 2016 plate library quarter-volume Nextera XT; 15031942 Rev C reference"
+ nt=g.input('xt_neutralization','Nextera XT NT neutralization condition',MaterialKind.CONDITION,
+            source=neutral_source,inferred=True)
+ neutralized=g.product('neutralized_tagged','Conditionally neutralized tagged cDNA reaction',
+                       MaterialKind.MOLECULAR,state=tagged.state,inferred=True)
+ g.react('neutralize_xt','INFERRED — neutralize the tagged cDNA in the same well',
+         StepKind.QUENCHING,((tagged,InputRole.TEMPLATE),(nonamp,InputRole.TEMPLATE),
+                             (nt,InputRole.CONDITION)),(neutralized,),
+         changes_molecule=False,source=neutral_source)
+ g.declare_reviewed_scope((nt.id,'neutralize_xt'),neutral_source)
  lf=g.input('library_forward','custom XT index-adapter primer; physical sequence/width unassigned',MaterialKind.OLIGO)
  lr=g.input('library_reverse','opposing custom XT index-adapter primer;physicalsequence/widthunassigned',MaterialKind.OLIGO)
  library_mix_source = ("Drokhlyansky et al., plate library preparation; Shekhar et al., "
@@ -148,10 +158,10 @@ def protocol_graph():
  residual=g.product('pcr_residual','Other material outside the tracked indexed-library class',
                     MaterialKind.MOLECULAR)
  g.react('library_pcr','Index-amplify actual tagged cDNA targets',StepKind.PCR,
-         ((tagged,InputRole.TEMPLATE),(nonamp,InputRole.TEMPLATE),
+         ((neutralized,InputRole.TEMPLATE),
           (lf,InputRole.STRUCTURAL),(lr,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),
          (well,residual),geometry=PCRGeometry.unavailable(
-          tagged.state,reason='Actual native tagged strands enter PCR. Custom XT primer members, widths and native gap/first-copy geometry are unassigned.'))
+          neutralized.state,reason='The neutralized native tagmentation mixture enters PCR. Custom XT primer members, widths and native gap/first-copy geometry are unassigned.'))
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,
                           'Fate of material outside the indexed library class is unassigned.'))
  acquisition_source = "Drokhlyansky et al., plate-based RAISIN RNA-seq, PMC8358727 JATS lines 1067–1072."

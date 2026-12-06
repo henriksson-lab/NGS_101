@@ -61,6 +61,8 @@ def partial_state(extended=False):
  sc=Scene()
  for k in ('A','B'):
   sc.strand('native'+k,(role('native partial ATM end '+k+'; loaded strand/ends unassigned'),role('source genomic strand '+k),role('opposite partial boundary; '+('source72C extension applied, completion geometry unassigned' if extended else 'gap/junction geometry unassigned'))),label='actual native tagged DNA strand '+k)
+ sc.strand('other_native', (role('Co-carried tagmentation classes; end and later recovery unassigned'),),
+           label='Other co-present DNA from the same tagmentation reaction')
  return sc
 
 def daughter_state(single=False):
@@ -84,13 +86,14 @@ def protocol_graph():
  dna=g.input('dna','1ng standard genomicDNA; no amplicon-route bead substitution',M.BIOLOGICAL,state=Scene.duplex((Segment('genomicDNA','X'*36,placeholder=True),)),primary=True)
  atm=g.input('atm','ATM tagmentation reagents plus TD;55C5min then10C',M.CATALYST)
  loaded=g.input('loaded_adapters','native ATM-loaded partial adapters; strand composition, ends and geometry unassigned',M.ADAPTER)
- tagged=g.product('tagged','native partial-adapter tagged strands',M.MOLECULAR,state=partial_state())
- nonproductive=g.product('nonproductive','other/nonproductive tagmentation classes; bead recovery unassigned',M.MOLECULAR)
- g.react('tagment','Source solution tagmentation',K.TAGMENTATION,((dna,I.TEMPLATE),(loaded,I.STRUCTURAL),(atm,I.CATALYST)),(tagged,nonproductive))
- g.mark_terminal(Terminal(nonproductive.id,Disposition.UNRESOLVED,'End identity/nonamplifiability does not physically remove a molecule; subsequent cleanup recovery is unassigned.'))
+ tagged=g.product('tagged','Tagmented reaction with partial-adapter DNA and companion species',
+                  M.MOLECULAR,state=partial_state())
+ g.react('tagment','Source solution tagmentation',K.TAGMENTATION,
+         ((dna,I.TEMPLATE),(loaded,I.STRUCTURAL),(atm,I.CATALYST)),(tagged,))
  nt=g.input('nt','5µl NT immediately; room temperature5min',M.CONDITION)
  neutral=g.product('neutralized','NT-treated actual partial native strands',M.MOLECULAR,state=tagged.state)
- g.react('neutralize','Neutralize transposase with NT',K.GENERIC,((tagged,I.TEMPLATE),(nt,I.CONDITION)),(neutral,),changes_molecule=False)
+ g.react('neutralize','Neutralize the complete tagged reaction with NT',K.QUENCHING,
+         ((tagged,I.TEMPLATE),(nt,I.CONDITION)),(neutral,),changes_molecule=False)
  p5=g.input('p5','selected XT/v2 index primer; native strand/placement unassigned;8base code',M.OLIGO)
  p7=g.input('p7','selected XT/v2 index primer; native strand/placement unassigned;8base code',M.OLIGO)
  npm=g.input('npm','NPM PCR master mix',M.CATALYST)

@@ -150,17 +150,33 @@ def protocol_graph():
  g.react('dilute_qpcr_sample', 'Dilute the withdrawn library sample for the quantification range',
          K.GENERIC, ((quant, I.TEMPLATE), (diluent, I.CONDITION)), (diluted,),
          changes_molecule=False, source=quant_source)
- premix = g.input('quant_primer_mix', 'One supplied E7630 Library Quant Primer Mix', M.MOLECULAR,
-                  source=quant_source)
- forward = g.product('quant_p5_primer', 'P5-targeting primer in the quantification mix', M.OLIGO)
- reverse = g.product('quant_p7_primer', 'P7-targeting primer in the same mix', M.OLIGO)
- g.react('quant_primer_components', 'Identify the two primer functions of the supplied mix',
-         K.GENERIC, ((premix, I.TEMPLATE),), (forward, reverse), changes_molecule=False,
-         source=quant_source)
- mix = g.input('quant_master_mix', 'E7630 Library Quant Master Mix', M.CATALYST, source=quant_source)
+ premix = g.input('quant_primer_mix', 'Supplied E7630 Library Quant Primer Mix', M.MOLECULAR)
+ mix = g.input('quant_master_mix', 'Supplied E7630 Library Quant Master Mix', M.MOLECULAR)
+ prepared = g.product('prepared_quant_mix', 'Quantification master mix with primers',
+                      M.MOLECULAR)
+ g.react('prepare_quant_mix', 'Combine supplied primer mix and quantification master mix',
+         K.GENERIC, ((mix,I.TEMPLATE),(premix,I.STRUCTURAL)), (prepared,),
+         changes_molecule=False)
+ sample_mix = g.product('sample_quant_mix', 'Prepared mix for the library-sample well',
+                        M.MOLECULAR)
+ standard_mix = g.product('standard_quant_mix', 'Prepared mix for the separate standard wells',
+                          M.MOLECULAR)
+ reserve = g.product('quant_mix_reserve', 'Remaining prepared quantification mix',
+                     M.MOLECULAR)
+ g.react('allocate_quant_mix', 'Allocate the same prepared mix to distinct wells',
+         K.SPLIT, ((prepared,I.TEMPLATE),), (sample_mix,standard_mix,reserve),
+         changes_molecule=False)
+ g.mark_terminal(Terminal(reserve.id, Disposition.STORED, 'Remaining prepared master mix.'))
+ forward = g.product('quant_p5_primer', 'P5-targeting primer in the sample aliquot', M.OLIGO)
+ reverse = g.product('quant_p7_primer', 'P7-targeting primer in the sample aliquot', M.OLIGO)
+ polymerase = g.product('sample_quant_polymerase', 'Polymerase in the same sample aliquot',
+                        M.CATALYST)
+ g.react('quant_primer_components', 'Identify co-present roles in the sample aliquot',
+         K.GENERIC, ((sample_mix, I.TEMPLATE),), (forward, reverse, polymerase),
+         changes_molecule=False, source=quant_source)
  counted_template = g.product('amplified_qpcr_sample', 'Amplified analytical library aliquot', M.QC)
  g.react('quantify_library_pcr', 'Amplify the separate library sample for quantification', K.PCR,
-         ((diluted, I.TEMPLATE), (forward, I.STRUCTURAL), (reverse, I.STRUCTURAL), (mix, I.CATALYST)),
+         ((diluted, I.TEMPLATE), (forward, I.STRUCTURAL), (reverse, I.STRUCTURAL), (polymerase, I.CATALYST)),
          (counted_template,), source=quant_source,
          geometry=PCRGeometry.unavailable(diluted.state,
              reason='E7630 identifies the primer targets. The literal primer orders and native '
@@ -169,15 +185,14 @@ def protocol_graph():
                      source=quant_source)
  standard_result = g.product('quant_standard_curve', 'Independent DNA standard curve', M.CONDITION)
  g.react('measure_quant_standards', 'Measure DNA standards in separate reference wells',
-         K.GENERIC, ((standards, I.TEMPLATE), (mix, I.CATALYST),
-                     (forward, I.STRUCTURAL), (reverse, I.STRUCTURAL)),
+         K.GENERIC, ((standards, I.TEMPLATE), (standard_mix, I.STRUCTURAL)),
          (standard_result,), changes_molecule=False, source=quant_source)
  observed = g.product('library_qpcr_result', 'Analytical library quantification result', M.QC)
  g.react('read_library_quantification', 'Compare sample signal with the separate standard curve',
          K.GENERIC, ((counted_template, I.TEMPLATE), (standard_result, I.CONDITION)),
          (observed,), changes_molecule=False, source=quant_source)
  g.mark_terminal(Terminal(observed.id, Disposition.QC, 'Independent analytical material. The production library remains PCR-free.'))
- g.declare_reviewed_scope((diluent.id, 'dilute_qpcr_sample', premix.id, 'quant_primer_components', mix.id,
+ g.declare_reviewed_scope((diluent.id, 'dilute_qpcr_sample', premix.id, 'quant_primer_components', mix.id, 'prepare_quant_mix', 'allocate_quant_mix',
                            'quantify_library_pcr', standards.id, 'measure_quant_standards',
                            'read_library_quantification'), quant_source)
  g.mark_terminal(Terminal(sizing.id, Disposition.QC,

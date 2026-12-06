@@ -333,12 +333,21 @@ def protocol_graph() -> ProtocolGraph:
                             state=switched_scene, chemical_state=first_copy.template)
     graph.react("template_switch", "Template-switch using the final published improved TSO", StepKind.TEMPLATE_SWITCHING,
                 ((first, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)), (switched,))
-    forward = graph.input("preamp_forward", "Phosphorothioate-protected forward PCR primer", MaterialKind.OLIGO,
-                          state=Construct([Segment("forward PCR", FORWARD_PCR)]))
-    reverse = graph.input("preamp_reverse", "Phosphorothioate-protected reverse PCR primer", MaterialKind.OLIGO,
-                          state=Construct([Segment("reverse PCR", REVERSE_PCR)]))
-    polymerase = graph.input("preamp_polymerase", "SeqAmp polymerase, 0.025 U/uL in 0.6 uL (represented published option); 95 C 1 min, "
-                             "6-18 cycles of 98 C 10 s / 65 C 30 s / 68 C 2-6 min, 72 C 10 min", MaterialKind.CATALYST)
+    mix_source = SOURCE + " Published Methods, selected SeqAmp preamplification option."
+    preamp_mix = graph.input("preamp_mix", "One dispensed SeqAmp preamplification master mix (0.6 µL per cell)",
+                             MaterialKind.MOLECULAR, source=mix_source)
+    forward = graph.product("preamp_forward", "Forward PCR primer in the dispensed mix",
+                            MaterialKind.OLIGO,
+                            state=Construct([Segment("forward PCR", FORWARD_PCR)]))
+    reverse = graph.product("preamp_reverse", "Reverse PCR primer in the dispensed mix",
+                            MaterialKind.OLIGO,
+                            state=Construct([Segment("reverse PCR", REVERSE_PCR)]))
+    polymerase = graph.product("preamp_polymerase", "SeqAmp polymerase, 0.025 U/µL in the dispensed mix",
+                               MaterialKind.CATALYST)
+    graph.react("preamp_mix_components", "Identify the co-present SeqAmp mix components",
+                StepKind.GENERIC, ((preamp_mix, InputRole.TEMPLATE),),
+                (forward, reverse, polymerase), changes_molecule=False, source=mix_source)
+    graph.declare_reviewed_scope((preamp_mix.id, "preamp_mix_components"), mix_source)
     copied = graph.product("preamp_first_copy", "First forward copy paired with the original cDNA",
                            MaterialKind.MOLECULAR, state=first_copy_pair(first_copy).rows(),
                            chemical_state=first_copy.product())
@@ -368,7 +377,8 @@ def protocol_graph() -> ProtocolGraph:
         raise ValueError("The first paired copy and expected preamplification product disagree")
     amplified = graph.product("amplified", "Amplified cDNA including the forward-primer s5/ME overhang",
                               MaterialKind.MOLECULAR, state=preamp)
-    graph.react("preamp", "Pre-amplify with the published asymmetric primer pair", StepKind.PCR,
+    graph.react("preamp", "Pre-amplify in the same SeqAmp mixture with the asymmetric primer pair (6–18 cycles)",
+                StepKind.PCR,
                 ((paired, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (amplified,),
                 geometry=preamp_geometry)

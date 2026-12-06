@@ -116,11 +116,19 @@ def protocol_graph():
             K.THERMAL_TREATMENT, ((switched, I.TEMPLATE), (retained_rna, I.TEMPLATE), (heat, I.CONDITION)),
             (heated_cdna, heated_rna), source=heat_source)
     g.declare_reviewed_scope((heat.id, 'rt_heat_treatment'), heat_source)
-    primers = g.input('preamp_primers', 'Phosphorothioate-protected Fwd PCR primer', M.OLIGO,
-                      state=FORWARD_PRIMER)
-    reverse_primer = g.input('preamp_reverse', 'Phosphorothioate-protected Rev PCR primer', M.OLIGO,
-                             state=REVERSE_PRIMER)
-    pol = g.input('preamp_polymerase', 'KAPA HiFi HotStart polymerase', M.CATALYST)
+    preamp_source = "Author Smart-seq3 protocol V.3, preamplification, steps 6–7"
+    preamp_mix = g.input('preamp_mix', 'One dispensed KAPA HiFi PCR mixture',
+                         M.MOLECULAR, source=preamp_source)
+    primers = g.product('preamp_primers', 'Fwd PCR primer in the same dispensed mix',
+                        M.OLIGO, state=FORWARD_PRIMER)
+    reverse_primer = g.product('preamp_reverse', 'Rev PCR primer in the same dispensed mix',
+                              M.OLIGO, state=REVERSE_PRIMER)
+    pol = g.product('preamp_polymerase', 'KAPA HiFi polymerase in the same dispensed mix',
+                    M.CATALYST)
+    g.react('preamp_mix_components', 'Identify the co-present preamplification components',
+            K.GENERIC, ((preamp_mix,I.TEMPLATE),), (primers,reverse_primer,pol),
+            changes_molecule=False,source=preamp_source)
+    g.declare_reviewed_scope((preamp_mix.id, 'preamp_mix_components'), preamp_source)
     first_pair = Scene()
     first_pair.strand('forward copy', list(FORWARD_COPY), label=FORWARD_COPY.name)
     first_pair.anneal('retained switched cDNA', list(SWITCHED), to='forward copy',

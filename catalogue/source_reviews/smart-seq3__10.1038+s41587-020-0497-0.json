@@ -306,6 +306,18 @@
         "Accessible exact 2020 publisher Methods, and sample-scoped acquisition/index assignment."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7440",
+      "reviewer": "audit_7440_reagent_custody",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical reagent custody, shared stock and allocated material",
+      "documents": 1,
+      "locations": "Author Smart-seq3 protocol V.3, preamplification steps 6–7",
+      "findings": "Identified both primer functions and the polymerase as co-present components of the one dispensed preamplification mix. The copying and cycling steps reference the same components. Actual library indexing primer sites remain open.",
+      "deferred": [
+        "Actual library indexing primer sites remain open."
+      ]
     }
   ]
 }

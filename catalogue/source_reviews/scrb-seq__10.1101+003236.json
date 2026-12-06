@@ -223,6 +223,18 @@
         "Actual Qubit aliquot volumes and native index remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "7440",
+      "reviewer": "audit_7440_reagent_custody",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical reagent custody, shared stock and allocated material",
+      "documents": 1,
+      "locations": "10.1101/003236 original supporting PDF 003236-1, full-length cDNA amplification Methods",
+      "findings": "Named the source Advantage 2 Polymerase Mix and clarified that founding extension and cycling share the same SINGV6 amplification mixture. Whole historical Nextera XT native occupied end structure and complete index geometry remain open.",
+      "deferred": [
+        "Whole historical Nextera XT native occupied end structure and complete index geometry remain open."
+      ]
     }
   ]
 }

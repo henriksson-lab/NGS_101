@@ -338,6 +338,20 @@
         "Confirmation that a particular Rev A preparation actually used the planner-listed SKU or lot and determination of the instrument-specific formulation."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7420",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "10x CG000731 Rev A, Step 1, Master Mix table p. 32 and GEM incubation.",
+      "oligo_scraper": "Ran the bundle scraper and read the selected route in the original.",
+      "findings": "Assemble one GEM-RT stock with RT Reagent E, Reducing Agent B, enzyme and template-switch oligo. Carry the enzyme and oligo within the occupied GEM through first-copy synthesis into switching.",
+      "deferred": [
+        "The stock identity is known. The occupied template-switch junction and complete native primer geometry remain conditional."
+      ],
+      "scope": "Bounded native analytical route and physical custody review.",
+      "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
     }
   ],
   "checkpoint_5240_scope": "Keep the genuinely linked cDNA primer stock resolved in scope. Current exact TSO and adapter disclosures were not verified. Alternate routes outside native gene expression stay outside the assertion."

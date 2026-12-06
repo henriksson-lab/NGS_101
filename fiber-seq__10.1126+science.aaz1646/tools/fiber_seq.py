@@ -72,7 +72,8 @@ def protocol_graph():
  x=recover(g,'precip2',x,'SecondNaOAc/2.5volEtOH−20C1h;pellet/70%EtOHwash;resuspend100µlwater')
  x=recover(g,'ampure',x,'SourceAMPure repurification; exact ratio/species partition unassigned')
  qc_source = "Stergachis et al., published supplement, library preparation, lines 212–214"
- qc=g.product('fragment_analyzer_sample','Analytical DNA sample for the Fragment Analyzer',M.QC)
+ qc=g.product('fragment_analyzer_sample','Analytical DNA sample for the Fragment Analyzer',
+              M.MOLECULAR,state=x.state)
  production=g.product('dna_for_shearing','Recovered DNA retained for shearing',M.MOLECULAR,state=x.state)
  g.react('allocate_fragment_analyzer','Sample the purified DNA for Fragment Analyzer quantification',
          K.SPLIT,((x,I.TEMPLATE),),(qc,production),changes_molecule=False,source=qc_source)

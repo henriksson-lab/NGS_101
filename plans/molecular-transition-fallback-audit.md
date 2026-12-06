@@ -4342,3 +4342,11 @@ and through allocations from a shared stock. Use the source to
 distinguish a fresh reagent addition from a contribution already
 present in the mixture. Keep the primer species and contacts open
 when the cited source names only a commercial stock.
+
+### Checkpoint 7460 source priorities
+
+Trace each primer through the product present when it is first used.
+Check whether the template is recovered single-stranded material, a
+first copying product, or an already amplified duplex. Assign contacts
+only where the selected source establishes the input and oligo. Keep
+partial or reference-only contacts explicit in the drawing.

@@ -351,6 +351,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7440",
+      "reviewer": "checkpoint_7440_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "One amplification tube for gap fill and PCR",
+      "locations": "Kaya-Okur et al. final PMC6488672 Methods lines 134–138",
+      "findings": "Verified that the post-extraction mix contains both primers and polymerase before gap filling, as modeled, and persists into PCR without another supply.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact source universal i5 oligo and its contact remain unresolved."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-08",
       "reviewer": "root",
       "date": "2026-10-17",

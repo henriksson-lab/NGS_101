@@ -245,8 +245,23 @@ def _replication_graph(key: str, definition, final: Construct,
                      (antibody, InputRole.SELECTION)), (selected, unselected),
                     source=ARTICLE)
         graph.discard(unselected, "supernatant removed after centrifugation and wash (Steps 48-51)")
-        digest = graph.input(prefix + "_ip_digest", label + " proteinase K digestion overnight 37 °C then 56 °C 60 min",
-                             MaterialKind.CONDITION, source=ARTICLE)
+        digest = graph.input(prefix + "_ip_digest", label + " first proteinase K dose",
+                             MaterialKind.CATALYST, source=ARTICLE)
+        digested = graph.product(prefix + "_ip_digested", label + " initial antibody digest",
+                                 MaterialKind.MOLECULAR, state=selected.state)
+        graph.react(prefix + "_release_ip_dna", "Digest the IP pellet with proteinase K (Step 52)",
+                    StepKind.DEPROTEINIZATION, ((selected, InputRole.TEMPLATE), (digest, InputRole.CATALYST)),
+                    (digested,), source=ARTICLE)
+        second_dose = graph.input(prefix + "_ip_second_pk", label + " fresh proteinase K aliquot",
+                                  MaterialKind.CATALYST, source=ARTICLE)
+        released = graph.product(prefix + "_ip_released", label + " DNA in the supplemented digest",
+                                 MaterialKind.MOLECULAR, state=digested.state)
+        graph.react(prefix + "_continue_ip_digest", "Add fresh proteinase K to the same tube (Steps 53–54)",
+                    StepKind.DEPROTEINIZATION,
+                    ((digested, InputRole.TEMPLATE), (second_dose, InputRole.CATALYST)),
+                    (released,), source=ARTICLE)
+        graph.declare_reviewed_scope((second_dose.id, prefix + "_release_ip_dna",
+                                      prefix + "_continue_ip_digest"), ARTICLE)
         clean2 = graph.input(prefix + "_ip_column", label + " DNA Clean & Concentrator-5 (16 µl)",
                              MaterialKind.SELECTION, source=ARTICLE)
         ip_dna = graph.product(prefix + "_ip_dna", label + " purified BrdU-IP library template",
@@ -255,10 +270,9 @@ def _replication_graph(key: str, definition, final: Construct,
                                                         name=label + " USER-opened BrdU strand"))
         ip_waste = graph.product(prefix + "_ip_column_waste", label + " digested antibody and column flow-through",
                                  MaterialKind.WASTE)
-        graph.react(prefix + "_ip_cleanup", "Release and column-purify " + label + " IP DNA (Steps 52-55)",
+        graph.react(prefix + "_ip_cleanup", "Column-purify " + label + " IP DNA (Step 55)",
                     StepKind.CLEANUP,
-                    ((selected, InputRole.TEMPLATE), (digest, InputRole.CONDITION),
-                     (clean2, InputRole.SELECTION)), (ip_dna, ip_waste),
+                    ((released, InputRole.TEMPLATE), (clean2, InputRole.SELECTION)), (ip_dna, ip_waste),
                     source=ARTICLE, changes_molecule=False)
         graph.discard(ip_waste, "column flow-through is removed")
 

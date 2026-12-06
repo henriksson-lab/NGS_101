@@ -217,30 +217,45 @@ def protocol_graph() -> ProtocolGraph:
                 (rt_beads, capture_waste), changes_molecule=False,
                 source=SI + " Droplet Breakage: wash twice in 6× SSC and once in 5× Maxima RT buffer")
     graph.discard(capture_waste, "Removed in the final bead washes")
+    rt_source = SI + " Reverse Transcription and Exonuclease I Treatment, lines 121–132"
     reverse_transcriptase=graph.input("reverse_transcriptase","Maxima H- reverse transcriptase",
                                      MaterialKind.CATALYST)
+    tso_input=graph.input("tso","Template_Switch_Oligo (2.5 uM)",
+                          MaterialKind.OLIGO,state=tuple(tso()),source=rt_source)
     first=graph.product("first_strand",first_strand(variant).name,MaterialKind.MOLECULAR,
                         state=first_strand(variant),inferred=True,source=TS_INFERENCE)
+    carried_tso=graph.product("tso_in_rt_mix","TSO already present in the RT mixture",
+                              MaterialKind.OLIGO,state=tso_input.state)
+    rt_in_mix=graph.product("rt_in_rt_mix","Maxima H- RT carried in the same reaction",
+                            MaterialKind.CATALYST)
     graph.react("reverse_transcribe","INFERRED — Synthesize bead-barcoded first-strand cDNA (untemplated CCC by mechanism)",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((rt_beads,InputRole.TEMPLATE),(beads,InputRole.STRUCTURAL),
-                 (reverse_transcriptase,InputRole.CATALYST)),(first,),
-                source=SI+" Reverse Transcription: RT mix with 4% Ficoll PM-400, 1 mM dNTPs, "
-                       "10 U/uL Maxima H- RT; room temperature 30 min then 42 C 90 min")
-    tso_input=graph.input("tso","Template_Switch_Oligo (2.5 uM)",MaterialKind.OLIGO,
-                          state=tuple(tso()),source=source)
+                 (tso_input,InputRole.STRUCTURAL),(reverse_transcriptase,InputRole.CATALYST)),
+                (first,carried_tso,rt_in_mix),source=rt_source)
     switched=graph.product("template_switched",wta_product(variant).name,MaterialKind.MOLECULAR,
                            state=wta_product(variant),inferred=True,source=TS_INFERENCE)
-    graph.react("template_switch","INFERRED — Install the distal SMART handle by template switching",StepKind.TEMPLATE_SWITCHING,
-                ((first,InputRole.TEMPLATE),(tso_input,InputRole.STRUCTURAL),
-                 (reverse_transcriptase,InputRole.CATALYST)),(switched,))
+    graph.react("template_switch","INFERRED — Install the distal SMART handle in the same RT mixture",
+                StepKind.TEMPLATE_SWITCHING,
+                ((first,InputRole.TEMPLATE),(carried_tso,InputRole.STRUCTURAL),
+                 (rt_in_mix,InputRole.CATALYST)),(switched,))
+    post_rt_washes=graph.input("post_rt_wash_medium","TE/SDS, TE/TW and Tris washes before Exonuclease I",
+                               MaterialKind.SELECTION,source=rt_source)
+    pre_exo=graph.product("pre_exo_beads","Washed bead pellet retaining the switched cDNA",
+                          MaterialKind.MOLECULAR,state=switched.state,inferred=True)
+    rt_waste=graph.product("post_rt_waste","Removed post-RT wash fractions",MaterialKind.WASTE)
+    graph.react("post_rt_wash","Wash the RT bead pellet before Exonuclease I treatment",
+                StepKind.CLEANUP,((switched,InputRole.TEMPLATE),(post_rt_washes,InputRole.SELECTION)),
+                (pre_exo,rt_waste),changes_molecule=False,source=rt_source)
+    graph.discard(rt_waste,"The washed bead pellet is resuspended in Exonuclease I mix.")
+    graph.declare_reviewed_scope(("post_rt_wash_medium","post_rt_wash"),rt_source)
     exo=graph.input("exonuclease_i","exonuclease I (1 U/uL)",MaterialKind.CATALYST)
     exo_beads=graph.product("exo_treated","bead-bound template-switched cDNA after exonuclease I",
                             MaterialKind.MOLECULAR,state=wta_product(variant),inferred=True,
                             source=TS_INFERENCE)
     graph.react("exo_digest","Treat washed beads with exonuclease I to remove unextended primers",
                 StepKind.DIGESTION,
-                ((switched,InputRole.TEMPLATE),(exo,InputRole.CATALYST)),(exo_beads,),
+                ((pre_exo,InputRole.TEMPLATE),(exo,InputRole.CATALYST)),(exo_beads,),
                 source=(SI+" Exonuclease I Treatment: 1x Exonuclease I buffer, 1 U/uL "
                         "Exonuclease I, 37 C 45 min, then TE/SDS, TE/TW and water washes"))
     wash = graph.input("exo_wash_medium", "TE/SDS, TE/TW and water washes",

@@ -149,6 +149,20 @@
   "conclusion": "The recovered original Cell Supplemental Experimental Procedures and Table S6 now have two independent located readings. The study's exact index acquisition and remaining linked original checks stay open.",
   "bounded_checks": [
     {
+      "round": "post-7440",
+      "reviewer": "checkpoint_7440_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native bead RNA to cDNA mixture custody",
+      "locations": "Macosko et al. 2015 published Supplement mmc1 Reverse Transcription and Exonuclease I Treatment lines 121–137",
+      "findings": "The TSO and reverse transcriptase enter in one RT mixture and stay through template switching. Added the source bead washes that intervene before resuspension in Exonuclease I mix.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Species composition of the removed wash fractions and absolute retention efficiencies are unassigned."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-09",
       "reviewer": "root",
       "date": "2026-10-17",

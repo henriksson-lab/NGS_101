@@ -182,13 +182,23 @@ def protocol_graph():
                             inferred=True,source=source+" (sequence unresolved)")
     rpe_pol = graph.input("rpe_polymerase", "BD PCR MasterMix for RPE PCR", MaterialKind.CATALYST,
                           source=source + "; Performing RPE PCR, RPE PCR Mix")
+    mix_source = source + "; BD Rhapsody WTA alpha guide, Performing RPE PCR, steps 1–3"
+    prepared_mix = graph.product("rpe_pcr_mix", "Purified RPE product in the prepared PCR mixture",
+                                 MaterialKind.MOLECULAR, state=purified_rpe.state, inferred=True)
+    graph.react("prepare_rpe_pcr", "Add one prepared primer and master-mix allocation to the RPE eluate",
+                StepKind.GENERIC,
+                ((purified_rpe, InputRole.TEMPLATE), (universal, InputRole.STRUCTURAL),
+                 (rpe_reverse, InputRole.STRUCTURAL), (rpe_pol, InputRole.CATALYST)),
+                (prepared_mix,), changes_molecule=False, source=mix_source)
+    graph.declare_reviewed_scope(("prepare_rpe_pcr",), mix_source)
     aliquots = [
-        graph.product(f"rpe_pcr_tube_{n}", f"RPE material assigned to tube {n}",
-                      MaterialKind.MOLECULAR, state=purified_rpe.state)
+        graph.product(f"rpe_pcr_tube_{n}", f"Aliquot of prepared RPE PCR mix in tube {n}",
+                      MaterialKind.MOLECULAR, state=prepared_mix.state)
         for n in (1, 2)
     ]
     graph.react("split_rpe_pcr", "Allocate RPE material by splitting the prepared PCR mix",
-                StepKind.SPLIT, ((purified_rpe, InputRole.TEMPLATE),), aliquots)
+                StepKind.SPLIT, ((prepared_mix, InputRole.TEMPLATE),), aliquots,
+                changes_molecule=False, source=mix_source)
     products = []
     for n, aliquot in enumerate(aliquots, start=1):
         product = graph.product(f"amplified_rpe_{n}", f"Amplified RPE in tube {n}",
@@ -197,9 +207,9 @@ def protocol_graph():
         graph.react(f"rpe_pcr_{n}", f"Amplify RPE material in tube {n}", StepKind.PCR,
                     ((aliquot, InputRole.TEMPLATE), (universal, InputRole.STRUCTURAL),
                      (rpe_reverse, InputRole.STRUCTURAL), (rpe_pol, InputRole.CATALYST)),
-                    (product,), geometry=PCRGeometry.unavailable(
-                        aliquot.state, reason="Exact pairing of the Universal Oligo and BD AbSeq "
-                        "Primer on the recovered RPE fragment remains unresolved."))
+                    (product,), source=mix_source, geometry=PCRGeometry.unavailable(
+                        aliquot.state, reason="The primers and catalyst remain co-present from the "
+                        "prepared mix. Exact pairing on the recovered RPE fragment remains unresolved."))
         products.append(product)
     pooled = graph.product("pooled_rpe_pcr", "Combined RPE PCR products", MaterialKind.MOLECULAR,
                            state=products[0].state, inferred=True, source=products[0].source)

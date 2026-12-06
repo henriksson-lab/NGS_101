@@ -227,6 +227,20 @@
   "conclusion": "The defining papers and ATAC predecessor have two recorded reads. The January 2016 Illumina guide identifies TDE1 as Tagment DNA Enzyme. It lists July 2012 Rev B in its revision history. The study-era guide and native loaded strands remain open.",
   "bounded_checks": [
     {
+      "round": "post-7440",
+      "reviewer": "checkpoint_7440_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Independent analytical and production mix use",
+      "locations": "Schmidl et al. final PMC4589892 Methods lines 74–76",
+      "findings": "Verified 1 µL analytical library in its own 10 µL qPCR, separate 50 µL production enrichment and subsequent cycle choice via rounded-up Cq, with within-tube activated mix retention in each branch.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Absolute Cq and actual sample index selection remain unassigned."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7160",
       "reviewer": "checkpoint_7160_source_reader",
       "date": "2026-12-06",

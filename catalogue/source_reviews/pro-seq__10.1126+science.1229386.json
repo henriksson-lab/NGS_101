@@ -235,6 +235,18 @@
         "Exact original RPI member and trial PCR oligo inventory."
       ],
       "verification": "Original comparison and bundle scraper; no reads sampled."
+    },
+    {
+      "round": "7440",
+      "reviewer": "audit_7440_reagent_custody",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical reagent custody, shared stock and allocated material",
+      "documents": 1,
+      "locations": "Published PMC3974810 supplement Methods, selected RP1 route and final amplification",
+      "findings": "Verified the original supplies a trial cDNA aliquot while the final amplification reuses excess RT primer. The current model already carries RP1 into the two physical aliquots. Trial supplement specifics and exact native indexed sites remain unresolved.",
+      "deferred": [
+        "Trial supplement specifics and exact native indexed sites remain unresolved."
+      ]
     }
   ],
   "checkpoint_6360": {

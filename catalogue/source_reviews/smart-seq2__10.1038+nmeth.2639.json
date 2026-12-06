@@ -168,6 +168,20 @@
   },
   "bounded_checks": [
     {
+      "round": "post-7440",
+      "reviewer": "checkpoint_7440_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Whole cleaned aliquot and premixed enrichment reagents",
+      "locations": "Picelli et al. 2013 Online Methods, Tagmentation reaction and final PCR amplification lines 677–689",
+      "findings": "Index primer contributions, PPC and polymerase mix carry through the 72 °C fill into cycling as reagent ports produced in the same reaction.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact study-selected sample index remains unassigned."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6940",
       "reviewer": "checkpoint_6940_source_reader",
       "date": "2026-12-06",

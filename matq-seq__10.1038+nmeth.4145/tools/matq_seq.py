@@ -144,6 +144,9 @@ def protocol_graph():
 
     wta_primer = g.input("gat27_primer", "Single GAT27 PCR primer", MaterialKind.OLIGO,
                         state=GAT27_PRIMER)
+    wta_source = "Published MATQ-seq MOESM227 supplementary protocol step 7"
+    wta_vent = g.input("wta_deep_vent", "Fresh Deep Vent exo− polymerase in the amplification mix",
+                       MaterialKind.CATALYST,source=wta_source)
     first_wta = PrimerExtension(
         second_ref, GAT27_PRIMER, len(GAT27),
         "INFERRED — full GAT27 landing on the complement of the RT-primer handle."
@@ -154,7 +157,7 @@ def protocol_graph():
                       chemical_state=daughter, inferred=True)
     g.react("copy_gat27", "INFERRED — extend GAT27 from the copied RT handle",
             StepKind.EXTENSION, ((second, InputRole.TEMPLATE), (wta_primer, InputRole.STRUCTURAL),
-                                 (vent, InputRole.CATALYST)), (first,), geometry=first_wta)
+                                 (wta_vent, InputRole.CATALYST)), (first,), geometry=first_wta)
 
     second_wta = PrimerExtension(
         daughter, GAT27_PRIMER, len(GAT21_HANDLE),
@@ -166,7 +169,7 @@ def protocol_graph():
                        state=duplex_ref, inferred=True)
     g.react("copy_gat21", "INFERRED — extend the same GAT27 primer from the copied GAT21 site",
             StepKind.EXTENSION, ((first, InputRole.TEMPLATE), (wta_primer, InputRole.STRUCTURAL),
-                                 (vent, InputRole.CATALYST)), (duplex,), geometry=second_wta)
+                                 (wta_vent, InputRole.CATALYST)), (duplex,), geometry=second_wta)
     wta_geometry = PCRGeometry.symmetric(
         duplex_ref, PCRPrimer("GAT27", GAT27, len(GAT27)),
         statement="Both full GAT27 sites face inward in the derived duplex."
@@ -177,7 +180,7 @@ def protocol_graph():
                     state=duplex_ref, inferred=True)
     g.react("wta", "Amplify the duplex class in the same 24-cycle GAT27 reaction",
             StepKind.PCR, ((duplex, InputRole.TEMPLATE), (wta_primer, InputRole.STRUCTURAL),
-                           (vent, InputRole.CATALYST)), (wta,), geometry=wta_geometry)
+                           (wta_vent, InputRole.CATALYST)), (wta,), geometry=wta_geometry)
     column=g.input("wta_column","QiagenPCR purification",MaterialKind.SELECTION)
     cleanw=g.product("wta_clean","column-purified WTA product",MaterialKind.MOLECULAR,state=wta.state)
     cw=g.product("wta_column_waste","column flowthrough/washes",MaterialKind.WASTE)
@@ -217,10 +220,15 @@ def protocol_graph():
                           conversion_geometry.statement, state=conversion_geometry.rows()[:-1]))
     converted = g.product("converted", "3NGAT24 converted duplex target population",
                           MaterialKind.MOLECULAR, state=duplex_products("post-3NGAT24 conversion"))
+    conversion_source = "Published MATQ-seq MOESM227 supplementary protocol step 8"
+    conversion_vent = g.input("conversion_deep_vent", "Fresh Deep Vent exo− polymerase for conversion",
+                              MaterialKind.CATALYST,source=conversion_source)
+    g.declare_reviewed_scope((wta_vent.id,),wta_source)
+    g.declare_reviewed_scope((conversion_vent.id,),conversion_source)
     g.react("conversion", "3NGAT24 conversion in two 20-cycle blocks with intervening denaturation",
             StepKind.PCR, ((conversion_input, InputRole.TEMPLATE), (forward_role, InputRole.STRUCTURAL),
                            (reverse_role, InputRole.STRUCTURAL),
-                           (vent, InputRole.CATALYST)), (converted,), geometry=conversion_geometry)
+                           (conversion_vent, InputRole.CATALYST)), (converted,), geometry=conversion_geometry)
     cb=g.input("conversion_beads","1.2×AMPureXP",MaterialKind.SELECTION)
     amplified=g.product("amplified","purified converted MATQ cDNA",MaterialKind.MOLECULAR,state=converted.state)
     cwater=g.product("conversion_waste","AMPure supernatant/washes",MaterialKind.WASTE)

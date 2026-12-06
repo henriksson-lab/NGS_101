@@ -276,6 +276,20 @@
   },
   "bounded_checks": [
     {
+      "round": "post-7440",
+      "reviewer": "checkpoint_7440_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Same-tube indexed library PCR from native cDNA",
+      "locations": "Hashimshony et al. 2016 Additional file 4, PCR amplification lines 292–307",
+      "findings": "Tracked both added primers and the one polymerase supply through the staged copies and bulk PCR.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "The representative index stands for the family; exact sample assignment remains open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6900",
       "reviewer": "checkpoint_6900_source_reader",
       "date": "2026-12-06",
