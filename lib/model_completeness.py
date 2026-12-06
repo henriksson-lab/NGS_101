@@ -64,7 +64,7 @@ def assess(graph) -> dict:
         "unresolved_outputs": sum(t.disposition is Disposition.UNRESOLVED
                                   for t in graph.terminals.values()),
         "limited_geometry": sum(
-            getattr(step.geometry, "availability", None) in {"unavailable", "regional", "single_contact"}
+            getattr(step.geometry, "availability", None) in {"unavailable", "regional", "single_contact", "strand_contacts"}
             for step in graph.steps.values()),
         "limited_readouts": sum(bool(p.limitation.strip()) for p in graph.sequencing.values()),
         "unrepresented_molecules": sum(

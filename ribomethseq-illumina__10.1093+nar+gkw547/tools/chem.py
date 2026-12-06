@@ -226,7 +226,11 @@ def protocol_graph() -> ProtocolGraph:
                 source=KIT_ADAPTER_SOURCE)
     rt = graph.input("rt_enzyme", "E7330S reverse-transcription enzyme (unassigned)", MaterialKind.CATALYST, source=M16)
     cdna = graph.product("rt_product", "hydrolysis-fragment cDNA", MaterialKind.MOLECULAR,
-                         state=molecule("single-strand cDNA", (role("kit RT-primer-derived end"), role("antisense cDNA preserving RNA endpoints"))))
+                         state=molecule("single-strand cDNA", (
+                             role("5′ kit RT-primer-derived end"),
+                             role("antisense cDNA across the RNA fragment"),
+                             role("3′ region toward the copied RNA 5′ adapter"),
+                         )))
     graph.react("rt", "Extend the previously annealed primer on dual-adapter RNA", StepKind.REVERSE_TRANSCRIPTION,
                 ((rna5, InputRole.TEMPLATE), (rna5, InputRole.SELF_PRIMER), (rt, InputRole.CATALYST)), (cdna,))
     graph.annotate(DetailView(

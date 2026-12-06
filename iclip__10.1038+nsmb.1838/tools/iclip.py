@@ -9,7 +9,7 @@ from chemdraw import Construct, Scene, Segment, revcomp, feature, panel,Molecula
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import (ProtocolGraph, MaterialKind, InputRole, StepKind,
-                            Terminal, Disposition, MolecularRelation, SequencingPlan)
+                            Terminal, Disposition, MolecularRelation, SequencingPlan, DetailView, AnnotationSlot)
 from circular import circularize_ssdna, CircularizationGeometry
 from illumina import TRUSEQ_P5_FULL, PE_PCR_PRIMER_2,P5,P7
 
@@ -307,6 +307,12 @@ def protocol_graph():
                 opened.state, reason='The printed primers support the separate conditional '
                 'reference. Actual occupied precursor and product populations remain open.'))
 
+    first_copy, second_copy = initial_pcr_copies()
+    g.annotate(DetailView('pcr', 'INFERRED — P5 on the designed-site opening reference',
+                          first_copy.statement, state=first_copy.rows()))
+    g.annotate(DetailView('pcr', 'INFERRED — P7 on the new P5 daughter',
+                          second_copy.statement, state=second_copy.rows()))
+
     g25_stock = g.input('g25_column', 'Source Microspin G-25 spin column', K.MOLECULAR)
     prepared_column = g.product('g25_prepared_column', 'Resuspended, drained G-25 column',
                                 K.SELECTION)
@@ -353,13 +359,10 @@ SOURCE_INVENTORY=('bound_rna','sap','dephosphorylate','preligation_washes_condit
 
 def render_page():
     g=protocol_graph()
-    first_copy, second_copy = initial_pcr_copies()
     return assemble_page(g,(head('iCLIP'),'<div class="wrap" data-protocol-complete="true"><h1>iCLIP</h1>',info('König et al. 2010, <a href="https://doi.org/10.1038/nsmb.1838">Nature Structural &amp; Molecular Biology</a>. Publisher Supplementary Methods governs this selected replicate-1 post-IP preparation.'),
     '<p>Recover crosslink-truncated cDNA by circularizing a phosphorylated RT-primer-derived molecule, reopening its internal BamHI site and amplifying with source Illumina primers. Upstream HeLa UV/RNase-I/hnRNP-C capture is represented by its actual post-IP material boundary.</p>',
     info('INFERRED — the occupied RNA interval and source-derived cDNA reference are unassigned. Exact occupied BamHI/PCR products and acquired sequencing-primer geometry remain unassembled; conditional primer-footprint references below do not establish the whole preparation; this is a source-supported preparation, not a complete base-by-base experimental construct.'),
-    '<h2>Preparation, molecule by molecule</h2>',workflow_panel(walkthrough(g)),
-    panel(first_copy.rows(), caption='INFERRED — P5 binds the designed-site opening reference.'),
-    panel(second_copy.rows(), caption='INFERRED — P7 binds the copied arm of the P5 extension.'),
+    '<h2>Preparation, molecule by molecule</h2>',workflow_panel(walkthrough(g)), AnnotationSlot.AFTER_WORKFLOW,
     '<h2>Source oligos</h2>',panel(l3_scene().rows(),caption='Source L3: 5′phosphate, mixed U/T notation and 3′Puromycin retained. Complete sugar partition is unassigned.'),
     '<p>Replicate-1 RT primer: <seq>/5phos/'+RT_PRIMERS[0]+'</seq><br>Linearization primer: <seq>'+LINEARIZATION_PRIMER+'</seq><br>PCR P7: <seq>'+PCR_PRIMERS[0]+'</seq><br>PCR P5: <seq>'+PCR_PRIMERS[1]+'</seq></p>',
     '<h2>Read setup and identifiers</h2><p>The source reports Illumina GA2 sequencing with 54-nt reads. <a href="https://www.ncbi.nlm.nih.gov/sra/ERX006813">ERX006813</a> archives three runs with uniform 54-base single reads. The archive labels do not map the CA code to a specific run. The source uses a three-base random barcode and a two-base experiment identifier introduced in RT; this graph selects replicate 1 (CA). The source calls its PCR primers paired-end, which does not alone establish acquired Read 2. No separate index-read mask or exact sequencing-primer landing is invented.</p>',

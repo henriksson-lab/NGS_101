@@ -656,8 +656,14 @@ class ProtocolGraph:
                     "PCRGeometry.symmetric(...), or PCRGeometry.unavailable(..., "
                     "symmetric_species=True) when the sites are not reported)")
             if getattr(step.geometry, "availability", None) not in {
-                    "exact", "regional", "single_contact", "unavailable"}:
+                    "exact", "regional", "single_contact", "strand_contacts", "unavailable"}:
                 raise ValueError(f"PCR step {step.id!r} has invalid geometry")
+            if step.geometry.availability == "strand_contacts":
+                from pcr import StrandPCRGeometry
+
+                if not isinstance(step.geometry, StrandPCRGeometry):
+                    raise ValueError(f"PCR step {step.id!r} needs checked strand contacts")
+                step.geometry.validate_inputs(self, step)
         elif step.kind is StepKind.LIGATION:
             need(InputRole.TEMPLATE, "needs a substrate")
             need(InputRole.STRUCTURAL, "needs a ligating reagent")
@@ -965,6 +971,11 @@ class ProtocolGraph:
                         step.geometry.validate_outputs(self, step)
                     except ValueError as exc:
                         problems.append(f"primer extension {step.id!r}: {exc}")
+            if step.kind is StepKind.PCR and step.geometry.availability == "strand_contacts":
+                try:
+                    step.geometry.validate_inputs(self, step)
+                except ValueError as exc:
+                    problems.append(f"PCR strand contacts {step.id!r}: {exc}")
             if step.kind is StepKind.GENERIC and step.changes_molecule:
                 problems.append(f"construct-changing step {step.id!r} has generic chemistry")
             if not step.source.strip():

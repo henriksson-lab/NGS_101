@@ -321,7 +321,9 @@ def protocol_graph():
                 StepKind.CLEANUP, ((dual, InputRole.TEMPLATE), (ligand_cleanup, InputRole.SELECTION)),
                 (recovered, rejects), source=day4_source)
     graph.discard(rejects, "Only the transferred Tris eluate proceeds to qPCR sampling and production PCR.")
-    assay = graph.product("qpcr_aliquot", "cDNA aliquot for 1:10 dilution in water", MaterialKind.QC, state=recovered.state)
+    assay = graph.product("qpcr_aliquot", "cDNA aliquot for 1:10 dilution in water",
+                          MaterialKind.QC, state=recovered.state,
+                          chemical_state=recovered.chemical_state)
     stock = graph.product("pcr_cdna_stock", "Retained production cDNA stock",
                           MaterialKind.MOLECULAR, state=recovered.state, chemical_state=recovered.chemical_state)
     graph.react("allocate_qpcr", "Reserve a separate sample for qPCR before library amplification",
@@ -341,7 +343,11 @@ def protocol_graph():
                                (qpcr_d7, InputRole.STRUCTURAL), (power_sybr, InputRole.CATALYST)),
                 (measured, cycle_plan), source=day4_source,
                 geometry=PCRGeometry.unavailable(
-                    assay.state, reason="Occupied assay primer geometry remains open."))
+                    assay.state,
+                    reason="The assay receives a diluted aliquot of the same single-stranded cDNA "
+                           "stock used for production. The SOP names analytical D5x/D7x stocks "
+                           "separately from production D50x/D70x. The model cannot assign the "
+                           "production reference contacts to the analytical primer mix."))
     graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate analytical reaction."))
     graph.declare_reviewed_scope((
         "ligated_cdna_silane", "cleanup_ligated_cdna", "allocate_qpcr", "qpcr_mix",

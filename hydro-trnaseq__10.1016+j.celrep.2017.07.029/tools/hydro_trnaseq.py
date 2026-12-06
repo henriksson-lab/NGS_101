@@ -264,9 +264,13 @@ def inherited_library_trace(g,source_rna,replicate):
     paired_scene.strand('other',[role('possible carried RNA hydrolysates and other reaction components')])
     copied=g.product('library_first_copy','INFERRED local library-PCR copy with same-tube carryover',
                      K.MOLECULAR,state=paired_scene,chemical_state=copy,inferred=True)
+    pcr_reagents = ((f, R.STRUCTURAL), (r, R.STRUCTURAL),
+                    (pol, R.CATALYST), (pcrnt, R.STRUCTURAL))
     g.react('library_pcr_first_copy','INFERRED local copy — extend the historical forward primer within PCR',
-            S.EXTENSION,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(pol,R.CATALYST),(pcrnt,R.STRUCTURAL)),
-            (copied,),geometry=opening)
+            S.EXTENSION, ((aliquot, R.TEMPLATE), *pcr_reagents),
+            (copied,), geometry=opening,
+            reason='Both primers are present in the same PCR mixture. Only the forward-primer '
+                   'contact is assigned on the inherited first strand.')
     reverse_copy = PrimerExtension(
         copy, reagent_reference('historical reverse', REVERSE), len(REVERSE),
         'The first forward-primer extension copies the incorporated RT primer, providing '
@@ -289,7 +293,12 @@ def inherited_library_trace(g,source_rna,replicate):
         'library_amplified','PCR-produced source DNA with unassigned full amplicons and side products',
         K.MOLECULAR, state=pcr_view,
         chemical_state={'polymer':'DNA','source_production':'RNA→RTcDNA→PCRDNA'})
-    g.react('library_pcr','Actual inherited DNA PCR; INFERRED historical primer references, exact cycle/whole products unassigned',S.PCR,((copied,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST),(pcrnt,R.STRUCTURAL)),(amplified,),geometry=PCRGeometry.unavailable(copied.state,reason='Two local contacts are checked on consecutive copies in the inherited reference. Actual target-study variants, occupancy and whole products remain open.'))
+    g.react('library_pcr', 'Continue amplification in the same inherited PCR mixture',
+            S.PCR, ((copied, R.TEMPLATE), *pcr_reagents), (amplified,),
+            geometry=PCRGeometry.unavailable(
+                copied.state, reason='Two local contacts are checked on consecutive copies in the '
+                'inherited reference. Actual target-study variants, occupancy and whole products '
+                'remain open.'))
     recovery_source = 'Hafner et al. 2012, Preparative PCR, steps 54–61'
     extraction = g.input('library_extraction_conditions', 'Reference solvent extraction workup',
                          K.CONDITION, source=recovery_source)

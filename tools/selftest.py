@@ -1032,6 +1032,44 @@ check("unavailable PCR geometry adds no annealed state",
       [reaction.action for reaction in pcr_workflow.reactions],
       ["Attach ends", "Index PCR"])
 end_graph.steps["index_pcr"] = pcr_step
+from pcr import PCRStrandContact, StrandPCRGeometry
+
+check.raises("unavailable PCR cannot carry a manually supplied forward site",
+             lambda: replace(PCRGeometry.unavailable(end_pcr_template, reason="unassigned"),
+                             forward=end_primers[0], forward_hit=pcr_step.geometry.forward_hit))
+strands = Scene()
+strands.strand("founder", [Segment("physical strand", "TTTCGACTA")])
+strands.strand("retained separately", [Segment("second strand", "AAAGGCCTA")])
+founder_primer = Construct([Segment("founder primer", "TAGTCG")])
+other_primer = Construct([Segment("second primer", "TAGGCC")])
+strand_graph = ProtocolGraph("Synthetic local PCR contacts", authority="Synthetic test")
+strand_template = strand_graph.input("precursor", "actual precursor", MaterialKind.MOLECULAR,
+                                     state=strands, primary=True)
+strand_forward = strand_graph.input("forward", "first oligo", MaterialKind.OLIGO,
+                                     state=founder_primer)
+strand_reverse = strand_graph.input("reverse", "second oligo", MaterialKind.OLIGO,
+                                     state=other_primer)
+strand_product = strand_graph.product("amplified", "library", MaterialKind.LIBRARY)
+strand_ports = ((strand_template, InputRole.TEMPLATE), (strand_forward, InputRole.STRUCTURAL),
+                (strand_reverse, InputRole.STRUCTURAL))
+strand_binding = StrandPCRGeometry(
+    strands, (PCRStrandContact("founder", "forward", founder_primer, 6),
+              PCRStrandContact("retained separately", "reverse", other_primer, 6)),
+    "Synthetic local contacts; complete product is unresolved.")
+check.raises("PCR contact cannot substitute a different primer input",
+             lambda: strand_graph.react(
+                 "pcr", "Amplify", StepKind.PCR, strand_ports, (strand_product,),
+                 geometry=replace(strand_binding, contacts=(
+                     replace(strand_binding.contacts[0], primer_id="reverse"),))))
+strand_graph.react("pcr", "Amplify", StepKind.PCR, strand_ports, (strand_product,),
+                   geometry=strand_binding)
+pcr_claims = {c.question: c.status for c in check_chemistry(strand_graph) if c.target == "pcr"}
+check("checked named strands preserve unresolved whole PCR",
+      [pcr_claims["forward contact on founder"],
+       pcr_claims["reverse contact on retained separately"], pcr_claims["complete PCR geometry"]],
+      [Status.ESTABLISHED, Status.ESTABLISHED, Status.UNRESOLVED])
+check("local PCR binding view retains both actual input strands",
+      strand_binding.rows()[:len(strands.rows())], strands.rows())
 from end_combinations import validate_groups
 
 extended_end_primers = tuple(

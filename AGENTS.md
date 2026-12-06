@@ -353,7 +353,10 @@ distinction does not waive source checks or establish that information is absent
   a representative sequence belongs in a conditional reference view when the
   actual precursor is unresolved. The local contact check covers paired bases
   only. Keep the full PCR unresolved until both sites and the relevant product
-  relation can be verified.
+  relation can be verified. For a single strand or asymmetric founder
+  scene, use `StrandPCRGeometry` with the actual template state, named
+  strands and structural primer inputs. Its verified contacts leave the
+  full PCR unresolved.
 - **Component inventories preserve the source stock.** Use an unchanged generic
   step for co-present views of one supply. Keep formulation and allocation
   limits visible. For unresolved physical operations, keep the specific evidence

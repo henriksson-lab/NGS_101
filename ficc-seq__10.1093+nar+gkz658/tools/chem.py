@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -241,6 +241,9 @@ def protocol_graph():
     b.op('pcr','Source40ulPCR94C2min/25cycles94C15s65C30s68C30s/68C3min',S.PCR,geometry=PCRGeometry.unavailable(
         b.x.state, reason='The recovered BamHI product is linear cDNA. The separately displayed P5 '
                           'register is conditional on a complementary copy forming in the PCR.'),inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(enz,R.CATALYST),(dn,R.STRUCTURAL),(buf,R.CONDITION),b.cond('pcr_conditions','Actual1uleach10uMprimer/8ulwater')),product='SourcePCRlibrary/unreacted/offproducts; fullduplex/readlandingunassembled')
+    contact = library_pcr_geometry()
+    g.annotate(DetailView('pcr', 'INFERRED — P5 contact after a complementary copy forms',
+                          contact.statement, state=contact.rows()))
     b.op('library_electrophoresis', 'Resolve amplified library products on the source gel', S.GENERIC,
          inputs=(b.cond('library_gel_conditions', 'Source 6% TBE polyacrylamide gel'),),
          product='Library and companion bands in the gel before staining')
@@ -362,12 +365,12 @@ def render_page():
       '<h2>Source volume ambiguity</h2>',info('The Supplementary Methods print “400ml TE buffer” twice: after the 70–150-nt cDNA gel and after the final 150–200-nt library gel. Each extraction subsequently collects flow-through into a 1.5-ml tube. The model preserves 400 ml as printed and leaves the executed volume unresolved; it does not silently replace it with 400 µl. The listed ligation additions total 12 µl, with no extra water invented.'),
       '<h2>Step by step</h2><p>INFERRED — the molecular classes below explain changes in RNA association, terminal handles, cDNA topology and primer-derived features. Exact occupied RNA/adduct/ligation/circle products remain unassembled. Literal source oligos and checked local pairing are shown separately below.</p>',
       workflow_panel(molecular_walkthrough(),caption='Endogenous TRMT2A catalytic trapping through cDNA circularization, BamHI opening and library PCR'),
+      AnnotationSlot.AFTER_WORKFLOW,
       '<h2>Known oligos and identifiers</h2><p>The preadenylated L3 adapter ends in an additional physical ddC nucleotide. The 5′-phosphorylated RT primer carries a split five-base UMI (N2 + N3) and a fixed four-base sample code (X4). The actual sample-code value is unassigned. The BamHI oligo pairs with a known local RT-derived window; a complete occupied circle is not inferred.</p>']
     for name,caption in [('l3','Source L3 adapter: 5′ adenylation and terminal physical ddC.'),('rt','Source RT primer: N2–X4–N3 identifier arrangement and 5′ phosphate.'),('bamhi','Source BamHI annealing oligo; its terminal AAAA is retained.'),('p5','Source P5 amplification primer.'),('p3','Source custom P3 amplification primer.')]:
         parts.append(panel(oligo_scene(name).rows(),caption=caption))
     parts += [panel(rt_primer_reference().rows(), caption='INFERRED — contiguous local RT primer pairing on L3.'),
       panel(local_bamhi_interface().rows(),caption='Known local 23-bp BamHI-oligo pairing; whole circle, remote flanks and occupied products remain unassembled.'),
-      panel(library_pcr_geometry().rows(), caption='INFERRED — local P5 contact after a complementary copy forms in PCR.'),
       '<h2>Preparation and reads</h2><p>Trim lysate RNA and capture endogenous TRMT2A complexes on antibody beads. Dephosphorylate RNA 3′ ends, ligate L3 and radiolabel 5′ ends with fresh PNK and gamma-32P-ATP. Resolve the complexes, transfer to nitrocellulose and excise the radioactive region. Proteolyze, recover RNA and reverse transcribe with the source primer. Select 70–150-nt cDNA, circularize, anneal the BamHI oligo and linearize. Use 10 µl of the 20-µl stock for PCR, select the 150–200-nt library band and allocate material for sequencing.</p>',
       info('Intracellular 5FU metabolism, adduct occupancy, peptide remnants, complete RNA/cDNA/circle structures, ligation junctions, yields and primer landing remain unresolved. The local duplex checks complementarity only. The source library is sequenced single-end for 50 cycles on HiSeq 4000; exact identifier cycle spans and read orientation are not computed from a complete construct. Computational duplicate removal does not physically purify the preparation.'),PlanLimitationSection('library'),
       '<details><summary>Full preparation and chemistry warnings</summary>',WorkflowSection('Published endogenous TRMT2A preparation'),'</details>',

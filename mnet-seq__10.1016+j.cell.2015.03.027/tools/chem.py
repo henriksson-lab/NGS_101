@@ -6,8 +6,8 @@ import seqprimers as sp
 import illumina as il
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, MolecularState, Workflow, workflow_panel, revcomp
-from pcr import PCRGeometry
-from protocol_graph import Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, AnnotationSlot
+from pcr import PCRGeometry, PrimerExtension
+from protocol_graph import Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, AnnotationSlot, DetailView
 from protocol_model import role
 
 TITLE="mNET-seq — mammalian native elongating transcript sequencing"
@@ -214,6 +214,21 @@ def protocol_graph():
     g.react("library_pcr","Amplify and index the cDNA using the source-named kit",StepKind.PCR,
             ((cdna,InputRole.TEMPLATE),(rp1,InputRole.STRUCTURAL),(rpi,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
             geometry=PCRGeometry.unavailable(cdna.state,reason="Actual 2015 PCR strands and binding geometry are unassembled; named manufacturer-family primers are positive references, not a selected sample-member assignment."))
+    ra5_contact = il.TRUSEQ_SMALL_RNA_RA5[:21]
+    reference = Construct((
+        *CDNA.segments[:2],
+        Segment("Complementary kit-family RA5", revcomp(il.TRUSEQ_SMALL_RNA_RA5),
+                inferred=True),
+    ), name="Conditional kit-family first-strand cDNA")
+    rp1_contact = PrimerExtension(
+        reference, Construct((Segment("RP1 contact window", ra5_contact, inferred=True),)),
+        len(ra5_contact),
+        "The current Illumina TruSeq Small RNA oligo table gives the RP1 3′ window "
+        "that pairs with the RA5-derived part of this first-strand reference. The 2015 "
+        "primer order, full occupied product, and indexed opposite contact are unassigned.",
+    )
+    g.annotate(DetailView("library_pcr", "INFERRED — RP1 on a kit-family cDNA reference",
+                          rp1_contact.statement, state=rp1_contact.rows()))
     gel_source = "Illumina TruSeq Small RNA guide 15004197 Rev. C, Purify cDNA Construct"
     gel=g.input("library_gel","TruSeq-family gel purification and cDNA elution",
                 MaterialKind.SELECTION,source=gel_source)

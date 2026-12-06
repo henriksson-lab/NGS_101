@@ -3,7 +3,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, Workflow, feature, panel, revcomp
 from topology import HairpinTopology
 import illumina as il
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition
 from protocol_model import chain, molecule, role
 import seqprimers as sp
@@ -150,10 +150,6 @@ _SECOND_COPY = PrimerExtension(
     SS2_REVERSE_PRIMER, len(SS2_RT_PRIMER.segments[0]),
     'The indexed reverse primer pairs to the copied RT handle.',
 )
-TOPOLOGY_PANELS += (
-    ('Indexed reverse-primer copying',
-     panel(_SECOND_COPY.rows(), caption='The indexed primer binds the copied RT handle.')),
-)
 def _purify(g,current,identifier,label,kind=MaterialKind.MOLECULAR):
     sel=g.input(identifier+'_selection',label,MaterialKind.SELECTION)
     out=g.product(identifier+'_recovered',label+' recovered molecules',kind,state=current.state,
@@ -199,9 +195,11 @@ def protocol_graph():
     rev=g.input('reverse','Indexed reverse primer, selected six-base member',MaterialKind.OLIGO,state=SS2_REVERSE_PRIMER)
     pol=g.input('polymerase','Q5 High Fidelity DNA polymerase; PCR cycle test selects cycle count',MaterialKind.CATALYST)
     library=g.product('amplified','PCR-derived library before final PAGE',MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+    first_scene = Scene()
+    first_scene.strand('forward-primer copy', _SECOND_COPY.template.segments)
     first_copy = g.product(
         'pcr_first_copy', 'Copied strand with original ligated cDNA and shared PCR reagents still present',
-        MaterialKind.MOLECULAR, state=_FIRST_COPY.product('Representative forward-primer copy'),
+        MaterialKind.MOLECULAR, state=first_scene, chemical_state=_SECOND_COPY.template,
         inferred=True,
     )
     g.react('copy_ligated_cdna', 'INFERRED — copy the selected ligated strand in the initial PCR mixture',
@@ -211,9 +209,10 @@ def protocol_graph():
     g.react('pcr','Continue amplification with the published primers in the same PCR mixture',
             StepKind.PCR, ((first_copy, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL),
                            (rev, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (library,),
-            geometry=PCRGeometry.unavailable(
-                first_copy.state, reason='The forward contact is checked on the actual retained '
-                'strand at the preceding step. The indexed primer can contact a full first copy. '
+            geometry=StrandPCRGeometry(
+                first_copy.state,
+                (PCRStrandContact('forward-primer copy', rev.id, rev.state, _SECOND_COPY.anneal_nt),),
+                'The indexed primer contacts the copied RT handle on the retained first copy. '
                 'Complete product classes and the selected index remain unassigned.'))
     final=_purify(g,library,'final_page','Denaturing PAGE 220-600 nt; exclude residual amplified by-product and primer dimers',MaterialKind.LIBRARY)
     g.sequence(final,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=ACQUIRED_ROLES,read_lengths=READ_LENGTHS,read_uses=READ_USES))

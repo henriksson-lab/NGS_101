@@ -1006,7 +1006,7 @@ the end was blunt.
 
 ### PCR primer-binding geometry
 
-PCR transitions use structured `PCRGeometry` and show the template before amplification.
+PCR transitions use structured geometry and show the template before amplification.
 Exact geometry uses primer and template sequences to show both binding sites, extension
 directions and amplicon boundaries. Regional geometry can show a source-named target
 region for a primer pool with unspecified coordinates.
@@ -1017,6 +1017,10 @@ boundary. The verifier reports the local pairing and full PCR geometry as separa
 claims. A footprint on a representative sequence belongs in a conditional reference
 view when the actual precursor is unresolved. Use unavailable geometry when the
 evidence supports no usable contact.
+Strand-contact geometry checks local initiating contacts against named strands
+in the actual incoming scene. The primer for each contact must be a structural
+input to the PCR. This supports single-stranded and asymmetric founders
+without requiring a completed duplex or assigning a full amplicon.
 
 **Why.** PCR defines which part of a molecule survives and which adapter tails are added.
 A finished amplicon by itself cannot distinguish those choices or reveal an incorrectly

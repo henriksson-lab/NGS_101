@@ -15,7 +15,7 @@ from circular import ClosedCircle, RCAProduct, rolling_circle
 from assembly_geometry import StrandRetention, BridgedAssembly, OverlapExtension, UnresolvedOverlapExtension, ActivatedEndTransfer, DuplexEndState, LinearFivePrimeAssembly, CircularOverlapReference, DuplexPartition, strands as cohesive_strands
 from cohesive_assembly import CircularCohesiveAssembly, CohesiveFragment
 from end_combinations import EndCombinationGeometry, LoadedEndPool, validate_groups
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (InputRole, MaterialKind, MolecularRelation,
                             ProtocolGraph, StepKind)
 from restriction import Digest, FilledDigest
@@ -680,6 +680,28 @@ def check_graph(graph: ProtocolGraph) -> tuple[Claim, ...]:
             claims.append(_pcr(step.id, step.geometry))
             if step.geometry.availability == "single_contact":
                 claims.append(_single_pcr_contact(step.id, step.geometry))
+        if isinstance(step.geometry, StrandPCRGeometry):
+            geometry = step.geometry
+            try:
+                geometry.validate_inputs(graph, step)
+                inferred_template = any(
+                    graph.materials[port.material].inferred for port in step.inputs
+                    if port.role is InputRole.TEMPLATE)
+                for contact, extension in zip(geometry.contacts, geometry.extensions(), strict=True):
+                    start, end = extension.site()
+                    primer = contact.primer
+                    conditional = (inferred_template or graph.materials[contact.primer_id].inferred
+                                   or _uncertain_construct_window(extension.template, start, end)
+                                   or _uncertain_construct_window(
+                                       primer, len(primer) - contact.anneal_nt, len(primer)))
+                    claims.append(Claim(
+                        step.id, f"{contact.primer_id} contact on {contact.strand}",
+                        Status.CONDITIONAL if conditional else Status.ESTABLISHED,
+                        "Paired bases recomputed on the named input strand."))
+            except ValueError as exc:
+                claims.append(Claim(step.id, "PCR strand contacts", Status.CONTRADICTORY, str(exc)))
+            claims.append(Claim(step.id, "complete PCR geometry", Status.UNRESOLVED,
+                                geometry.statement))
         scenes = getattr(step.geometry, "scenes", ())
         for i, scene in enumerate(scenes, 1):
             claims.extend(_pairing(f"{step.id}:geometry:{i}", scene))

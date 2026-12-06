@@ -829,11 +829,13 @@ def workflow_from_protocol_graph(graph: ProtocolGraph, terminal: str, *,
                 workflow.reactions.append(Reaction("Anneal the primer", workflow.current, ready,
                                                    geometry.statement))
                 workflow.current = ready
-        if (step.kind is StepKind.PCR
-                and getattr(geometry, "availability", None) in ("exact", "regional", "single_contact")):
+        if (step.kind is StepKind.PCR and getattr(geometry, "availability", None) in
+                ("exact", "regional", "single_contact", "strand_contacts")):
             bound = MolecularState("PCR primer binding", tuple(geometry.rows()))
-            binding_action = ("Show one PCR primer contact" if geometry.availability == "single_contact"
-                              else "Anneal PCR primers")
+            binding_action = {
+                "single_contact": "Show one PCR primer contact",
+                "strand_contacts": "Show checked PCR primer contacts",
+            }.get(geometry.availability, "Anneal PCR primers")
             workflow.reactions.append(Reaction(binding_action, workflow.current,
                                                bound, geometry.statement))
             workflow.current = bound

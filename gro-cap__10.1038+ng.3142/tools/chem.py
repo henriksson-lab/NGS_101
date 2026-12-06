@@ -204,7 +204,7 @@ def _runon_cap_graph(d: Definition, final: Construct) -> ProtocolGraph:
                  (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
                  (phusion, InputRole.CATALYST)),
                 (amplified,), source=completion_source, geometry=PCRGeometry.unavailable(
-                    cdna.state, reason='The historical GRO-cap primer pair and its precursor binding sites are not assembled in this model.'))
+                    cdna.state, reason='The DNA template is first-strand cDNA after RNA-template digestion. The copied RA5 region is a source-derived reference; the historical GRO-cap primer pair and occupied sites remain open.'))
     graph.annotate(DetailView("library_pcr", "INFERRED — compatible RP1 footprint",
         "Kruesi prints RP1 for the adjacent GRO-seq library. Its compatible footprint on the copied RA5 reference does not identify the historical GRO-cap primer pair.",
         state=forward_reference_anneal()))

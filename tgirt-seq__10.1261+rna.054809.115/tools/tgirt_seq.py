@@ -7,8 +7,8 @@ import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
-from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
 
 TITLE = 'TGIRT-seq — Qin 2016 RNA-adapter / cDNA-ligation method'
@@ -205,29 +205,14 @@ def protocol_graph():
     graph.react('index_pcr', 'Amplify the paired descendants in the original Phusion PCR', StepKind.PCR,
                 ((founder, InputRole.TEMPLATE),(p5_after,InputRole.STRUCTURAL),
                  (p7_after,InputRole.STRUCTURAL),(pol_after,InputRole.CATALYST)),(amplified,),
-                geometry=PCRGeometry.unavailable(
+                geometry=StrandPCRGeometry(
                     founder.state,
-                    reason="Both source primer footprints are checked in the founding copies. "
-                           "The complete indexed P7 primer and exact product span depend on the "
-                           "unassigned width of the selected index. The displayed founder is an "
-                           "asymmetric two-strand Scene, so treating it as a symmetric template "
-                           "would supply an unobserved complementary tract."), source=pcr_source)
-    # The initial P5 copy and its indexed daughter retain distinct physical ends.
-    # Trace the available sites on those actual strands without making either
-    # whole strand the asserted full complement of the other.
-    p5_repeat = PrimerExtension(
-        second_ref, p5_after.state, len(P5_PRIMER),
-        "The indexed P7 daughter copied the P5 primer end in full.")
-    graph.annotate(DetailView(
-        'index_pcr', 'INFERRED — P5 primer contact on the indexed founder',
-        "This contact is computed on the P7-initiated strand in the paired founder. "
-        "The index itself and the complete symmetric PCR span remain unassigned.",
-        state=p5_repeat.rows()))
-    graph.annotate(DetailView(
-        'index_pcr', 'INFERRED — P7 primer contact on the P5 founder',
-        "The printed P7 annealing arm contacts the complementary R2R tract on "
-        "the P5-initiated strand in the paired founder.",
-        state=second.rows()))
+                    (PCRStrandContact("P7 daughter", p5_after.id, p5_after.state, len(P5_PRIMER)),
+                     PCRStrandContact("P5 daughter", p7_after.id, p7_after.chemical_state,
+                                      len(il.TRUSEQ_READ2))),
+                    "Both contacts are checked on the actual founding strands. The selected "
+                    "index sequence and width and the full asymmetric product span remain open."),
+                source=pcr_source)
     beads = graph.input('ampure', 'AMPure XP beads', MaterialKind.SELECTION)
     library = graph.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY,
                             state=amplified.state)

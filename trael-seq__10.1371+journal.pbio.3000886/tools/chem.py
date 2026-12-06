@@ -245,7 +245,7 @@ def protocol_graph():
          (trace,choice),changes_molecule=False)
  g.mark_terminal(Terminal(trace.id,Disposition.QC,reason='Analytical branch used to inform production PCR.'))
  amp=g.product('amplified','main amplified capture-library mixture',MaterialKind.LIBRARY,state=POST_PCR)
- g.react('indexed_pcr','MainPCR:98°C30s; n×98°C10s/65°C75s;65°C5min',StepKind.PCR,((main_input,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(q5,InputRole.CATALYST),(choice,InputRole.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(main_input.state,reason='Actual USER-opened mixture; no canonical final library or fixed six-base index primer is used as the substrate.'))
+ g.react('indexed_pcr','MainPCR:98°C30s; n×98°C10s/65°C75s;65°C5min',StepKind.PCR,((main_input,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(q5,InputRole.CATALYST),(choice,InputRole.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(main_input.state,reason='The main aliquot carries the same USER-opened strand classes as the test. The test trace supplies a cycle choice. The chosen index member, occupied ends and first-cycle geometry remain open.'))
  ampure=g.input('ampure','AMPureXP',MaterialKind.SELECTION)
  clean1=g.product('clean1','first40µl-bead cleanup eluate26µl',MaterialKind.LIBRARY,state=POST_PCR);w1=g.product('waste1','firstAMPure non-retained fraction',MaterialKind.WASTE)
  g.react('cleanup1','First40µlAMPure cleanup; elute26µl',StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(ampure,InputRole.SELECTION)),(clean1,w1));g.discard(w1,'Physical first cleanup fraction.')

@@ -134,9 +134,10 @@ class PCRGeometry:
             primer, hit, strand = declared[0]
             if primer is None or hit is None or hit != _landing_on(self.template, primer, strand):
                 raise ValueError("single-contact PCR geometry has an invalid primer landing")
-        elif (self.reverse is not None or self.reverse_hit is not None
+        elif (self.forward is not None or self.forward_hit is not None
+              or self.reverse is not None or self.reverse_hit is not None
               or self.reverse_region or self.reverse_pool):
-            raise ValueError("unavailable PCR geometry cannot claim a reverse site")
+            raise ValueError("unavailable PCR geometry cannot claim primer sites")
 
     @classmethod
     def exact(cls, template: Construct, forward: PCRPrimer, reverse: PCRPrimer,
@@ -348,3 +349,67 @@ class PrimerExtension:
                      label=self.primer.name, unpaired=tuple(part.name for part in primer_5))
         scene.arrow("primer", "Copy the template toward its 5′ end")
         return scene.rows()
+
+
+@dataclass(frozen=True)
+class PCRStrandContact:
+    """One primer input and its copy-initiating site on a named physical strand."""
+
+    strand: str
+    primer_id: str
+    primer: Construct
+    anneal_nt: int
+
+
+@dataclass(frozen=True)
+class StrandPCRGeometry:
+    """Local contacts on drawn strands of a PCR input with unresolved full geometry."""
+
+    template: Scene
+    contacts: tuple[PCRStrandContact, ...]
+    statement: str
+
+    availability = "strand_contacts"
+
+    def __post_init__(self) -> None:
+        assignments = {(contact.strand, contact.primer_id) for contact in self.contacts}
+        if not assignments or len(assignments) != len(self.contacts) or not self.statement.strip():
+            raise ValueError("PCR strand geometry needs distinct contacts and a source scope")
+        self.extensions()
+
+    def extensions(self) -> tuple[PrimerExtension, ...]:
+        extensions = []
+        for contact in self.contacts:
+            strand = self.template.strands.get(contact.strand)
+            if strand is None:
+                raise ValueError(f"unknown PCR template strand {contact.strand!r}")
+            extensions.append(PrimerExtension(
+                Construct(strand.segs, name=strand.label or contact.strand),
+                contact.primer, contact.anneal_nt, self.statement,
+                template_mod3=strand.mod3,
+            ))
+        return tuple(extensions)
+
+    def validate_inputs(self, graph, step) -> None:
+        from protocol_graph import InputRole, MaterialKind
+
+        templates = [graph.materials[port.material] for port in step.inputs
+                     if port.role is InputRole.TEMPLATE]
+        if len(templates) != 1 or templates[0].state is not self.template:
+            raise ValueError("PCR strand contacts require the actual displayed template input")
+        primers = {port.material: graph.materials[port.material] for port in step.inputs
+                   if port.role is InputRole.STRUCTURAL
+                   and graph.materials[port.material].kind is MaterialKind.OLIGO}
+        for contact in self.contacts:
+            primer = primers.get(contact.primer_id)
+            if primer is None or not PrimerExtension.matches_reference(
+                    PrimerExtension._reference(primer), contact.primer):
+                raise ValueError(f"PCR strand contact needs matching primer input {contact.primer_id!r}")
+        self.extensions()
+
+    def rows(self) -> list[Row]:
+        rows = list(self.template.rows())
+        for contact, extension in zip(self.contacts, self.extensions(), strict=True):
+            rows.append(Row(chunks=[(f"Contact on {contact.strand}", None, False)]))
+            rows.extend(extension.rows())
+        return rows

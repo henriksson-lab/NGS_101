@@ -4671,3 +4671,14 @@ state dropped an established sequence or geometry. Apply single-contact
 geometry only where the specified strand qualifies. Leave conditional
 contacts on reference views and keep whole-reaction uncertainty visible.
 Keep candidates with concrete blocked original sources in the queue.
+
+### Checkpoint 8040 asymmetric PCR contacts
+
+Inspect native PCR reactions whose incoming material is a single strand
+or an asymmetric founder scene. Structure-seq2, DMS-MaPseq and TGIRT-seq
+show that a verified copying contact can coexist with unresolved full
+PCR geometry. Test whether the shared representation can validate each
+contact against a named strand in the actual graph material while
+preserving both strands and the remaining uncertainty. Review generic
+validator invariants alongside the native cases, including whether the
+unavailable state rejects manually declared primer contacts.

@@ -80,3 +80,7 @@ The [cited Kwok et al. ligation method](https://pubmed.ncbi.nlm.nih.gov/23399535
 establishes the same hairpin-assisted joining principle. The model uses
 the donor printed by Structure-seq2, and the bases of each occupied
 cDNA–donor pair remain variable.
+
+The production PCR checks the indexed reverse primer on the retained
+forward-primer copy. This verifies the copied RT-handle contact on that
+strand. The selected index and complete PCR product population remain open.

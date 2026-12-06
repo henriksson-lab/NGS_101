@@ -279,6 +279,13 @@ def protocol_graph():
                               state=copying.rows()))
     g.annotate(DetailView(x.id, 'INFERRED — paired PCR primer sites',
                           reference_geometry.statement, state=reference_geometry.rows()))
+    daughter = Scene()
+    daughter.strand('indexed daughter', list(duplex),
+                    label='INFERRED — indexed daughter from LC056 first copy')
+    g.annotate(DetailView(x.id, 'INFERRED — new indexed strand',
+                          'The second copy carries the sample index. The blocked donor belongs '
+                          'to the earlier template lineage and is not the new strand’s terminus.',
+                          state=daughter))
     op('pcr', 'Source60.1ulFailSafePCR;95C1min/18cycles95C10s55C10s68C3min/68C7min', S.PCR,
        ((f, R.STRUCTURAL), (r, R.STRUCTURAL),
         reagent('failsafe', 'Source.6ulFailSafePCR enzyme', K.CATALYST, R.CATALYST),

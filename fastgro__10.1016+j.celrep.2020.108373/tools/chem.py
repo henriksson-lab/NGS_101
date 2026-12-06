@@ -222,7 +222,7 @@ def protocol_graph():
          inputs=((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                  b.stock('kit_q5', 'Ultra II Q5 Master Mix', K.CATALYST, R.CATALYST)),
          product='Indexed library and remaining PCR reagents',
-         geometry=PCRGeometry.unavailable(b.x.state, reason='The study primer members, occupied sites and cycle count remain open.'),
+         geometry=PCRGeometry.unavailable(b.x.state, reason='The recovered USER-treated adapter-bearing cDNA supplies the template in the vendor-based reference. The study guide revision, primer identities, contacts and cycles remain open.'),
          source=finish_source)
     b.clean('kit_pcr_cleanup', 'INFERRED — recover the indexed library after PCR')
     b.aliquot('loading','Actual NextSeq500 loading allocation; volume/mass unassigned')

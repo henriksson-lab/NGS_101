@@ -237,6 +237,15 @@ def protocol_graph():
  g.annotate(DetailView("library_pcr", "INFERRED — first copying from the RT1 side",
                        p7_reference.statement, state=p7_reference.rows()))
 
+ if not IS_MARS2:
+  first_daughter = Scene()
+  first_daughter.strand("P7 daughter", list(p7_reference.product()),
+                        label="INFERRED — new P7 daughter")
+  g.annotate(DetailView("library_pcr", "INFERRED — product of the RT1-side contact",
+                        "This strand is copied from the second-RT cDNA. It precedes the "
+                        "opposite PCR contact, which remains open because the 2014 RT2 "
+                        "order is unresolved.", state=first_daughter))
+
  library=clean("final_cleanup","0.7×SPRI library recovery",library)
  qc_source = SOURCE + " Supplementary Methods §5.4"
  qubit = out("library_qubit", "Qubit concentration sample", None, MaterialKind.QC)
