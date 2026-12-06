@@ -198,9 +198,13 @@ def protocol_graph():
                           MaterialKind.ADAPTER, state=(TRUSEQ_P5_INDEX, Y_COMPLEMENT))
     ligase = graph.input("ligase", "Quick Ligase", MaterialKind.CATALYST)
     ligated_view = Scene()
-    ligated_view.strand("ligation precursor", [
-        Segment("Y-adapter-ligated fragments", "[full native strands unresolved]", placeholder=True),
-    ])
+    fragment_end = Segment("Selected cDNA end", "[cDNA]", placeholder=True, inferred=True)
+    tail = Segment("Prepared 3′ dA", tailed_construct.three_prime_overhang, inferred=True)
+    opposing_stem = Segment("Y-adapter arm", Y_ADAPTER.bottom, inferred=True)
+    ligated_view.strand("ligation precursor", [fragment_end, tail, opposing_stem],
+                       label="INFERRED — selected adapter-bearing cDNA strand")
+    ligated_view.junction("ligation precursor", tail.name, opposing_stem.name,
+                          "Selected cDNA-to-Y-adapter bond")
     precursor = graph.product("adapter_ligated", "Y-adapter-ligated fragments",
                               MaterialKind.MOLECULAR, state=ligated_view)
     graph.react("adapter_ligation", "Ligate the Y adapter (RT, 20 min)",

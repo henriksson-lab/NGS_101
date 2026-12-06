@@ -300,8 +300,15 @@ def protocol_graph():
                        source=RRBS_SOURCE + "; TruSeq DNA guide 15026486 Rev. C, pp. 27 and 67.")
     ligase = g.input('ligase', 'T4 DNA ligase in the cited scRRBS procedure',
                      MaterialKind.CATALYST, source=RRBS_SOURCE)
+    joined = Scene()
+    for identity, end_view in zip(('nuclear genomic DNA', 'lambda DNA spike-in'), prepared_scenes, strict=True):
+        body, tail = end_view.strands['top'].segs
+        adapter_arm = role(identity + ': source scRRBS adapter continuation', inferred=True)
+        joined.strand(identity, (body, tail, adapter_arm),
+                       label='INFERRED — representative strand of ' + identity)
+        joined.junction(identity, tail.name, adapter_arm.name, 'Selected fragment–adapter bond')
     ligated = g.product('ligated', 'adapter-ligated genomic/lambda fragments', MaterialKind.MOLECULAR,
-                        state=dna_population('native adapter end A–DNA insert–native adapter end B'))
+                        state=joined, inferred=True)
     g.react('ligate', 'INFERRED common adapter end — ligate scRRBS adaptors', StepKind.LIGATION,
             ((prepared, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
              (ligase, InputRole.CATALYST)), (ligated,),

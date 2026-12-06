@@ -163,12 +163,12 @@ def protocol_graph() -> ProtocolGraph:
     g.react("adapter_ligation", "Ligate the forked multiplexing adapter", StepKind.LIGATION,
             ((tailed_m, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
             (ligated,), geometry=AdapterLigationGeometry.known(
-                "cohesive", dA_tailed_scene(tailed), adapter_scene(),
+                "cohesive", tailed_m.state, adapter.state,
                 statement="Supplementary Note 7 prints both adapter oligos; their annealed 12-bp stem leaves a 3′-T that pairs with the insert 3′-dA."))
     lig_beads = g.input("post_ligation_cleanup", "KAPA post-ligation bead clean-up; elute in 20 µl water",
                         MaterialKind.SELECTION)
     ligated_clean = g.product("ligated_clean", "purified adapter-ligated DNA", MaterialKind.MOLECULAR,
-                              state=ligated_scene())
+                              state=ligated.state)
     lig_waste = g.product("ligation_waste", "free adapter and ligation reagents", MaterialKind.WASTE)
     g.react("post_ligation_cleanup_step", "Clean up the ligation", StepKind.CLEANUP,
             ((ligated, InputRole.TEMPLATE), (lig_beads, InputRole.SELECTION)), (ligated_clean, lig_waste))

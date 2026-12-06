@@ -5268,3 +5268,10 @@ precursor. Follow that molecule through adapter attachment and the next
 consumer. Preserve known ends and local joins if the full library cannot
 be reconstructed. Keep unassigned adapter identity or occupancy on the
 particular stock or bond for which the evidence is incomplete.
+
+### Checkpoint 9280 preserve the newly joined end in downstream views
+
+Review remaining candidates where cleanup or first-copy drawings may
+replace the retained substrate. Carry the actual local junction where
+supported. Keep protocol-specific evidence limits attached to the unknown
+end, primer boundary or downstream physical association.

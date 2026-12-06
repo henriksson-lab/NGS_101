@@ -94,7 +94,7 @@ TAILED = dA_tailed_scene(
     label="genomic DNA with opposed 3′ dA overhangs; 5′ phosphorylation unassigned")
 LIGATION_GEOMETRY = reported_adapter_end(
     "XT HS2 MBC-tagged adaptor", kind="cohesive", polarity="3-prime", terminal_sequence="T",
-    inferred=True,
+    inferred=True, substrate_scenes=(TAILED,),
     statement=("Agilent G9957-90000 B0 Chapter 3 Steps 2–3 directly ligates "
                "the white-capped XT HS2 Adaptor Oligo Mix to the dA-tailed "
                "substrate. A compatible cohesive 3′ dT adaptor end is inferred. "

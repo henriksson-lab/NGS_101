@@ -119,7 +119,7 @@ def protocol_graph():
          (circligase, InputRole.CATALYST)), (anchored,),
         geometry=reported_adapter_end(
             "TeloPCR anchor", kind="single-strand", polarity="5-prime",
-            terminal_sequence=ANCHOR,
+            terminal_sequence=ANCHOR, substrate_scenes=(chromosome.state,),
             statement="The Methods give a 5′ phosphate and a 3′ AmC3 blocker; CircLigase joins the anchor 5′ end to the native telomere 3′ end."))
     subtelomere_primer = graph.input(
         "subtelomere_primer", "chromosome-end-specific subtelomere PCR primer",

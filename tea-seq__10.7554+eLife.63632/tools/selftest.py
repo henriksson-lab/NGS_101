@@ -57,6 +57,10 @@ precursor = graph.materials["rna_index_input"]
 c("GEX PCR checks the product carried through the post-ligation cleanup",
   geometry.template is precursor.chemical_state)
 
+retained_end = graph.materials["rna_ligation_input"].state.strands["bottom"].segs[-1]
+c("Local GEX ligation preserves the opposite dA through cleanup",
+  precursor.state.strands["bottom"].segs[-1] is retained_end)
+
 from chemistry_validation import check_graph, Status
 
 c("ADT index PCR preserves the indexed reporter's molecular identifiers",

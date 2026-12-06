@@ -506,6 +506,18 @@
         "Selected index sequence and width, and full geometry across the asymmetric founders."
       ],
       "verification": "Protocol suite, preview and pairing lint passed."
+    },
+    {
+      "round": "checkpoint-9280",
+      "reviewer": "checkpoint-9280-root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Retained ligation stocks, covalent product and post-ligation cleanup",
+      "locations": "Published PMC4691826 plasma RNA-seq Methods line 193 and Fig. 1 caption line 65",
+      "findings": "Used the retained R2R-linked single-stranded cDNA and activated R1R stock for the displayed bond, retaining the donor block in the product and subsequent cleanup material.",
+      "deferred": [
+        "Dataset-specific enzyme choice and composition of excluded column fractions remain outside the selected junction."
+      ]
     }
   ]
 }

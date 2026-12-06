@@ -218,7 +218,7 @@ def protocol_graph() -> ProtocolGraph:
     droplets=graph.input("droplet_device","overloaded 10x scATAC droplet channel",
                          MaterialKind.CONDITION)
     partitioned=graph.product("productive_droplets","droplets containing round-1 cDNA and bead oligo",
-                              MaterialKind.MOLECULAR,state=rt_first_strand())
+                              MaterialKind.MOLECULAR,state=pooled.state)
     empty=graph.product("unproductive_droplets","droplets without usable cell/bead combinations",
                         MaterialKind.WASTE)
     graph.react("partition","Overload pooled cells into the bead-barcoding droplets",
@@ -243,7 +243,7 @@ def protocol_graph() -> ProtocolGraph:
     tso=graph.input("tso","template-switching oligo",MaterialKind.OLIGO,source=oligos,
                     state=Construct(tso_oligo(),name="scifi-RNA TSO"))
     switch_template = Construct([
-        *list(ligated_first_strand())[:-1],
+        *list(ligated.state)[:-1],
         seg("template-switch register", "X" * 4, placeholder=True, inferred=True),
         seg("copied TSO", revcomp("".join(part.top for part in tso_oligo()[:-1])),
             "tso", inferred=True),

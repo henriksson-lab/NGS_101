@@ -63,7 +63,7 @@ def first_endprep():
     ])))
 
 
-def first_adapter_geometry():
+def first_adapter_geometry(substrate):
     first, nicking = FIRST_ADAPTER
     stem_nt = 10
     sc = Scene()
@@ -79,7 +79,7 @@ def first_adapter_geometry():
        unpaired=("first fork arm", "second fork arm"), mod5="phosphate",
        label="second published adapter strand")
     sc.overhang("nicking oligo", "terminal T", polarity="3-prime", owner="adapter")
-    return AdapterLigationGeometry.known("cohesive", first_endprep(), sc,
+    return AdapterLigationGeometry.known("cohesive", substrate, sc,
         statement="The published strands pair over ten bases and leave the dU-bearing strand's 3′ T to pair with the prepared insert dA.")
 
 
@@ -158,7 +158,7 @@ def protocol_graph():
     op('adapter','Ligate the published Y adapter to prepared DNA',S.LIGATION,'NEBNextUltraLigationE7445S',
        'Selected ligated DNA reference and unligated companions',
        tuple('5P-' + strand for strand in FIRST_ADAPTER),
-       geometry=first_adapter_geometry(),drawing=ligated_view)
+       geometry=first_adapter_geometry(x.state),drawing=ligated_view)
     clean('lig_clean','MinEluteReactionCleanup;65C5min/ice;1.8xAMPure',drawing=ligated_view)
     qc('dsquant','Qubit2dsDNAHS assay')
     denature_source = 'Published PMC5458117 Methods, Single-strand DNA circularization, line 133'

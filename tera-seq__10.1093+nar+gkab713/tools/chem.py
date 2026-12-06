@@ -217,6 +217,7 @@ def splinted_rta_scene(*, sealed=False, copied=False, both=False):
               label=('local native RNA–RTA hybrid window' if copied else
                      'one sealed native RNA–RTA molecule' if sealed else 'native RNA with mixed 3′ adapter'),
               mod3='' if sealed else 'OH', mod5='photocleavable biotin' if both else '')
+    sc.junction('native strand', NATIVE_RNA, 'Source RNA block', 'retained 3′ RNA–adapter junction')
     if both:
         mark_five_junction(sc,'native strand')
     unpaired = ['Source bottom5primeextension']

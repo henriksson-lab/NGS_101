@@ -142,21 +142,21 @@ def cid_repeat_view(circle, *, show_primer=False):
     return scene
 
 
-def sequencing_circle_reference():
+def sequencing_circle_reference(*, splint=LIBRARY_SPLINT, forward=LIBRARY_F, reverse=LIBRARY_R):
     """Check the printed splint against the phosphorylated library-F strand."""
-    f_tip = Segment("library F 5′ end", LIBRARY_F[:12], inferred=True)
-    r_tip = Segment("copied library R 3′ end", revcomp(LIBRARY_R[:11]), inferred=True)
+    f_tip = Segment("library F 5′ end", forward[:12], inferred=True)
+    r_tip = Segment("copied library R 3′ end", revcomp(reverse[:11]), inferred=True)
     reference = Construct([
         f_tip,
-        Segment("rest of library F", LIBRARY_F[12:], inferred=True),
+        Segment("rest of library F", forward[12:], inferred=True),
         Segment("variable spatial-library insert", "[variable spatial-library insert]",
                 placeholder=True, inferred=True),
-        Segment("rest of copied library R", revcomp(LIBRARY_R[11:]), inferred=True),
+        Segment("rest of copied library R", revcomp(reverse[11:]), inferred=True),
         r_tip,
     ], name="Inferred phosphorylated F-strand library reference")
     ready = Scene()
-    ready.strand("splint", [Segment("F pairing arm", LIBRARY_SPLINT[:12]),
-                             Segment("R pairing arm", LIBRARY_SPLINT[12:])],
+    ready.strand("splint", [Segment("F pairing arm", splint[:12]),
+                             Segment("R pairing arm", splint[12:])],
                  label="Published library splint")
     ready.anneal("F-strand start", [f_tip], to="splint",
                  pair=(f_tip.name, "F pairing arm"), mod5="phosphate")
@@ -428,10 +428,11 @@ def protocol_graph():
     g.react("cleanup_library", "Purify the amplified library with beads", StepKind.CLEANUP,
             ((linear, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (purified, cleanup_waste))
     g.discard(cleanup_waste, "Source-reported AMPure cleanup; no exact excluded molecular species assigned.")
-    closure_scene, circle_reference = sequencing_circle_reference()
     splint_stock = g.input("library_splint", "Published sequencing-library splint",
                            MaterialKind.OLIGO,
                            state=Construct([Segment("library splint", LIBRARY_SPLINT)]))
+    closure_scene, circle_reference = sequencing_circle_reference(
+        splint=splint_stock.state.top(), forward=forward.state.top(), reverse=reverse.state.top())
     closure_ligase = g.input("library_closure_ligase", "Inferred nick-sealing activity; enzyme unassigned",
                              MaterialKind.CATALYST, inferred=True)
     circle = g.product("library_circle", "Inferred closed F-strand library class",

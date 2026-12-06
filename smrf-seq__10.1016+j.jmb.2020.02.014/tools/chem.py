@@ -264,7 +264,7 @@ def graph_for_branch(direct=False,enriched=False):
         state=closed_reference))
     library_beads = g.input('pacbio_final_beads', 'Study 0.8× AMPure for library cleanup', K.SELECTION)
     library = g.product('library', 'Recovered SMRTbell preparation', K.LIBRARY,
-                        state=ligation.state, inferred=True, source=comparator)
+                        state=treated.state, inferred=True, source=comparator)
     excluded = g.product('pacbio_cleanup_waste', 'Excluded final bead-cleanup fractions', K.WASTE)
     g.react('pacbio_cleanup', 'Recover ligated material by the study bead cleanup', S.CLEANUP,
             ((treated,R.TEMPLATE),(library_beads,R.SELECTION)), (library,excluded))

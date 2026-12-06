@@ -59,6 +59,9 @@ def native_state(stage):
         if stage=="ligated":
             sc.strand("top",[Segment("P1",P1_TOP),role("insert","sheared DNA fragment"),Segment("native P2 upper including distal TT",P2_TOP)],label="native ligated strand; nick/fill extent unassigned")
             sc.strand("opposite",[Segment("native P2 lower",P2_BOTTOM),role("opposite insert","opposite fragment strand"),Segment("P1 lower",P1_BOTTOM)],label="opposite native strand; not completed PCR duplex")
+            sc.junction("top", "P1", "insert", "Selected P1-to-insert bond")
+            sc.junction("opposite", "native P2 lower", "opposite insert",
+                        "Selected P2-to-insert bond")
         else:
             parts=list(final_library());sc.strand("daughter",parts,label="SOLiD PCR daughter")
             sc.anneal("opposite",complement_segments(parts),to="daughter",pair=("SOLiD P1'","SOLiD P1"))
@@ -202,7 +205,9 @@ def protocol_graph():
     adapters=inp("adapters","published P1/P2 strands; no index",M.ADAPTER,(P1_TOP,P1_BOTTOM,P2_TOP,P2_BOTTOM))
     ligase=inp("ligase","DNA ligase");ligated=prod("ligated","native P1/P2 ligated strands and residual classes","ligated")
     g.react("ligate","Ligate unbarcoded P1/P2 adapters",K.LIGATION,((repaired,R.TEMPLATE),(adapters,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),geometry=solid_adapter_geometry())
-    gel=inp("gel","6%PAGE;150–200bp fraction",M.SELECTION);selected=prod("selected","selected native ligated population","ligated");w=g.product("offsize","unselected gel fractions",M.WASTE)
+    gel=inp("gel","6%PAGE;150–200bp fraction",M.SELECTION)
+    selected=g.product("selected","selected native ligated population",M.MOLECULAR,state=ligated.state)
+    w=g.product("offsize","unselected gel fractions",M.WASTE)
     g.react("size_select","Excise150–200bp gel fraction",K.SELECTION,((ligated,R.TEMPLATE),(gel,R.SELECTION)),(selected,w));g.discard(w,"outside excised gel fraction")
     f=inp("lib_primer_1","Library PCR Primer1",M.OLIGO,Construct([Segment("primer1",LIBRARY_PCR_1)]));r=inp("lib_primer_2","Library PCR Primer2",M.OLIGO,Construct([Segment("primer2",LIBRARY_PCR_2)]))
     lib=prod("amplified_library","SOLiD daughters plus possibly co-carried native substrates","library",M.LIBRARY)

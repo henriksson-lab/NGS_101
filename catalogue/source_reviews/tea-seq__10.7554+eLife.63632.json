@@ -413,6 +413,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "15 focused checks, public build and rendered readout comparison"
+    },
+    {
+      "round": "checkpoint-9280",
+      "reviewer": "checkpoint-9280-root",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Retained ligation stocks, covalent product and post-ligation cleanup",
+      "locations": "TEA-seq protocols.io author method steps 69–73 and 10x CG000317 Rev B Appendix p. 70, PN-2000094 and ligation product",
+      "findings": "Built the conditional GEX adapter stock separately and derived the seal from the selected A-tailed duplex and that stock. The depicted opposite 3′ dA now survives the local join and cleanup.",
+      "deferred": [
+        "Exact historical adapter occupancy and chemistry outside the selected GEX junction remain open; the ATAC and ADT branches were outside this pass."
+      ]
     }
   ],
   "checkpoint_5360_scope": "Show separate final bead recoveries and withdraw concentration and sizing samples for each library. Study-specific analytical amounts and pooling allocations remain open."

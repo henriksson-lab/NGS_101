@@ -44,8 +44,6 @@ CDNA_PARTS = (Segment('R2R complementary core', il.TRUSEQ_READ2, 'r2'),
               Segment('initiating target-complementary base', 'N'),
               role('copied target cDNA beyond initiating base'))
 ADAPTER_CDNA = Construct(CDNA_PARTS, name='single-stranded R2R-linked cDNA')
-TWO_ADAPTER_CDNA = Construct((*CDNA_PARTS, Segment('3-prime R1R adapter', R1R_DNA, 'r1')),
-                             name='5-prime R2R / cDNA / R1R 3-prime')
 FINAL_LIBRARY = Construct((Segment('P5 PCR tail', il.P5[:23], 'p5'),
     Segment('source R1R reverse complement', R1_SITE, 'r1'),
     role('RNA-derived insert, including starter-paired terminal base'),
@@ -91,10 +89,22 @@ def adapter_scene():
     return sc
 
 
-def ligated_scene():
+def cDNA_scene():
     sc = Scene()
-    sc.strand('cdna', list(TWO_ADAPTER_CDNA), label='5′ R2R — cDNA — R1R 3′', mod3='/3SpC3/')
-    sc.junction('cdna', CDNA_PARTS[-1].name, '3-prime R1R adapter', 'sealed cDNA 3′–R1R 5′ junction')
+    sc.strand('cdna', list(ADAPTER_CDNA), label=ADAPTER_CDNA.name, mod3='OH')
+    sc.ligation_end('cdna', CDNA_PARTS[-1].name, kind='single-strand',
+                    polarity='3-prime', owner='substrate')
+    return sc
+
+
+def ligated_scene(substrate, stock):
+    acceptor = substrate.strands['cdna']
+    donor = stock.strands['adapter']
+    sc = Scene()
+    sc.strand('cdna', [*acceptor.segs, *donor.segs],
+              label='5′ R2R — cDNA — R1R 3′', mod3=donor.mod3)
+    sc.junction('cdna', acceptor.segs[-1].name, donor.segs[0].name,
+                'sealed cDNA 3′–R1R 5′ junction')
     return sc
 
 def protocol_graph():
@@ -125,18 +135,18 @@ def protocol_graph():
     alkali = graph.input('alkali', 'NaOH, final concentration 0.25 M', MaterialKind.MOLECULAR)
     hydrolysis_heat = graph.input('hydrolysis_heat', '95 °C for 3 min', MaterialKind.CONDITION)
     hydrolysate = graph.product('alkaline_cdna', 'Single-stranded cDNA in the alkaline hydrolysate',
-                                MaterialKind.MOLECULAR, state=ADAPTER_CDNA)
+                                MaterialKind.MOLECULAR, state=cDNA_scene())
     graph.react('remove_rna', 'Hydrolyze RNA after template switching', StepKind.CHEMICAL_CONVERSION,
                 ((extended, InputRole.TEMPLATE), (alkali, InputRole.STRUCTURAL),
                  (hydrolysis_heat, InputRole.CONDITION)), (hydrolysate,))
     acid = graph.input('neutralizing_acid', 'HCl for neutralization', MaterialKind.CONDITION)
     neutral = graph.product('neutralized_cdna', 'Neutralized cDNA mixture with hydrolysis products',
-                            MaterialKind.MOLECULAR, state=ADAPTER_CDNA)
+                            MaterialKind.MOLECULAR, state=hydrolysate.state)
     graph.react('neutralize_cdna', 'Neutralize the hydrolysate with HCl', StepKind.QUENCHING,
                 ((hydrolysate, InputRole.TEMPLATE), (acid, InputRole.CONDITION)),
                 (neutral,), changes_molecule=False)
     column = graph.input('preligation_minelute', 'MinElute Reaction Cleanup Kit', MaterialKind.SELECTION)
-    cdna = graph.product('completed_cdna', 'purified single-stranded R2R-linked cDNA', MaterialKind.MOLECULAR, state=ADAPTER_CDNA)
+    cdna = graph.product('completed_cdna', 'purified single-stranded R2R-linked cDNA', MaterialKind.MOLECULAR, state=neutral.state)
     waste = graph.product('preligation_waste', 'Fractions excluded by MinElute', MaterialKind.WASTE)
     graph.react('purify_cdna', 'Purify cDNA before adapter ligation', StepKind.CLEANUP,
                 ((neutral, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
@@ -145,10 +155,10 @@ def protocol_graph():
     adapter = graph.input('activated_r1r', 'Methods ligation-ready 5-prime-adenylated R1R',
                           MaterialKind.ADAPTER, state=adapter_scene())
     ligase = graph.input('app_ligase', 'Thermostable 5-prime AppDNA/RNA Ligase (NEB)', MaterialKind.CATALYST)
-    dual = graph.product('two_adapter_cdna', 'R2R–cDNA–R1R ligation product', MaterialKind.MOLECULAR, state=ligated_scene())
+    dual = graph.product('two_adapter_cdna', 'R2R–cDNA–R1R ligation product', MaterialKind.MOLECULAR, state=ligated_scene(cdna.state, adapter.state))
     graph.react('ligate_r1r', 'Ligate R1R 5-prime end to cDNA 3-prime hydroxyl', StepKind.LIGATION,
                 ((cdna, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (dual,),
-                geometry=AdapterLigationGeometry.known('single-strand', adapter_scene(),
+                geometry=AdapterLigationGeometry.known('single-strand', adapter.state, cdna.state,
                     statement='Original Methods and Fig.1 specify a 5-prime-adenylated, 3-prime-blocked R1R donor ligated to the cDNA 3-prime end.'))
     column = graph.input('minelute', 'MinElute column', MaterialKind.SELECTION)
     recovered_ref = Construct(dual.state.strands['cdna'].segs, name='Recovered R2R–cDNA–R1R single strand')

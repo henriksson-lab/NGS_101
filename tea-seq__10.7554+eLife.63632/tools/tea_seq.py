@@ -1,11 +1,12 @@
 """TEA-seq molecular model."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, oligo, revcomp
+from chemdraw import Construct, Row, Scene, Segment, feature, oligo, revcomp
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -166,29 +167,39 @@ GEX_TT_FORWARD_ARM = il.TRUSEQ_READ1[:24]
 GEX_TT_REVERSE_ARM = il.TRUSEQ_READ2[:21]
 
 
-def gex_ligation(prepared):
+def gex_adapter_stock():
     long = Segment("PN-2000094 long Read 2 arm", il.INDEX1_PRIMER, "r2", inferred=True)
     stem = Segment("PN-2000094 short stem", il.STEM_COMPLEMENT, "r2", inferred=True)
     tip = Segment("adapter dT", "T", inferred=True)
-    da = Segment("terminal dA", prepared.three_prime_overhang, inferred=True)
-    ready = Scene()
-    ready.strand("long", [long], label="INFERRED PN-2000094 long strand")
-    ready.anneal("short", [stem, tip], to="long", pair=(stem.name, long.name),
+    stock = Scene()
+    stock.strand("long", [long], label="INFERRED PN-2000094 long strand")
+    stock.anneal("short", [stem, tip], to="long", pair=(stem.name, long.name),
                  label="INFERRED PN-2000094 short strand")
-    ready.ligation_end("short", tip.name, kind="cohesive", polarity="3-prime")
-    ready.anneal("recipient", [role("GEX cDNA flank"), da], to="short",
-                 pair=(da.name, tip.name), above=True, label="prepared GEX 3′ end")
+    stock.ligation_end("short", tip.name, kind="cohesive", polarity="3-prime")
+    return stock
+
+
+def gex_ligation(substrate, stock):
+    donor = stock.strands["long"].segs[0]
+    stem, tip = stock.strands["short"].segs
+    top = substrate.strands["top"]
+    bottom = substrate.strands["bottom"]
+    flank, da = top.segs[-2:]
+    ready = deepcopy(stock)
+    ready.anneal("recipient", [flank, da], to="short",
+                 pair=(da.name, tip.name), above=True, label="Local prepared GEX 3′ end")
     ready.ligation_end("recipient", da.name, kind="cohesive", polarity="3-prime",
                        owner="substrate")
-    reference = Construct([*prepared.insert, da, long],
+    reference = Construct([*top.segs, donor],
                           name="TEA-seq representative adaptor-ligated GEX precursor")
     sealed = Scene()
-    sealed.strand("top", reference.segments, label=reference.name)
-    recipient = complement_segments(prepared.insert.segments)
-    sealed.anneal("bottom", [stem, tip, *recipient], to="top",
-                  pair=(stem.name, long.name), label="short adapter on complementary strand")
-    sealed.junction("top", da.name, long.name)
-    sealed.junction("bottom", tip.name, recipient[0].name)
+    sealed.strand("top", reference.segments, label=reference.name, mod5=top.mod5)
+    sealed.anneal("bottom", [stem, tip, *bottom.segs], to="top",
+                  pair=(stem.name, donor.name), label="short adapter on complementary strand")
+    sealed.junction("top", da.name, donor.name)
+    sealed.junction("bottom", tip.name, bottom.segs[0].name)
+    sealed.overhang("bottom", bottom.segs[-1].name, polarity="3-prime", owner="substrate",
+                    text="Opposite 3′ dA in this one-junction view")
     return AdapterLigationGeometry.known(
         "cohesive", ready, statement=GEX_ADAPTER_GUIDE +
         " illustrates the article's PN-2000094 and compatible dA/dT junction. "
@@ -395,9 +406,9 @@ def protocol_graph():
          changes_molecule=False)
  g.discard(prewaste, "Unretained material from pre-ligation SPRI selection.")
  adapter = g.input("rna_adapter", "GEX Adapter Oligos PN-2000094", MaterialKind.ADAPTER,
-                   source=GEX_ADAPTER_GUIDE, inferred=True)
+                   state=gex_adapter_stock(), source=GEX_ADAPTER_GUIDE, inferred=True)
  ligase=g.input("rna_ligase","GEX DNA ligase",MaterialKind.CATALYST)
- geometry, sealed, reference = gex_ligation(prepared)
+ geometry, sealed, reference = gex_ligation(selected.state, adapter.state)
  adapted=g.product("rna_adapted","INFERRED adapter-ligated GEX fragments",MaterialKind.MOLECULAR,
                    state=sealed, chemical_state=reference, inferred=True)
  g.react("rna_ligate","Ligate the GEX sequencing adapter (20°C 15 min)",StepKind.LIGATION,

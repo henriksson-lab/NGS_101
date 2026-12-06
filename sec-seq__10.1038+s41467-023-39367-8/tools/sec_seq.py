@@ -292,7 +292,7 @@ def protocol_graph():
  size_beads = g.input("gex_size_beads", "CG000317 Rev E §3.2 double-sided SPRIselect",
                       MaterialKind.SELECTION, source=GUIDE)
  selected = g.product("gex_size_selected", "Size-selected end-prepared cDNA mixture",
-                      MaterialKind.MOLECULAR, state=prepared.state)
+                      MaterialKind.MOLECULAR, state=prepared.state, chemical_state=prepared_state)
  off_size = g.product("gex_size_excluded", "Off-size bead and supernatant fractions", MaterialKind.WASTE)
  g.react("select_gex_size", "Size-select the end-prepared GEX fragments", StepKind.SELECTION,
          ((prepared,InputRole.TEMPLATE),(size_beads,InputRole.SELECTION)), (selected,off_size))
@@ -300,7 +300,7 @@ def protocol_graph():
  adaptor = g.input("gex_adaptor", "CG000317 PN-2000094 adaptor oligos", MaterialKind.ADAPTER,
                    state=(GEX_ADAPTER_LONG, GEX_ADAPTER_SHORT), source=GUIDE)
  ligase = g.input("gex_ligase", "adaptor ligation enzyme", MaterialKind.CATALYST)
- geometry, sealed, ligated_reference = gex_ligation(prepared_state)
+ geometry, sealed, ligated_reference = gex_ligation(selected.chemical_state)
  ligated = g.product("gex_ligated", "GEX adaptor-ligated PCR precursor", MaterialKind.MOLECULAR, state=sealed,
                      chemical_state=ligated_reference)
  g.react("ligate_gex_adaptor", "Ligate the GEX Read 2 adaptor", StepKind.LIGATION,
@@ -309,7 +309,7 @@ def protocol_graph():
  ligation_beads = g.input("gex_ligation_beads", "CG000317 Rev E §3.4 post-ligation SPRIselect",
                           MaterialKind.SELECTION, source=GUIDE)
  recovered = g.product("gex_ligation_recovered", "Recovered adapter-ligated GEX preparation",
-                       MaterialKind.MOLECULAR, state=sealed, chemical_state=ligated_reference)
+                       MaterialKind.MOLECULAR, state=ligated.state, chemical_state=ligated.chemical_state)
  ligation_waste = g.product("gex_ligation_excluded", "Post-ligation bead-cleanup fractions", MaterialKind.WASTE)
  g.react("recover_gex_ligation", "Recover adapter-ligated GEX fragments", StepKind.CLEANUP,
          ((ligated,InputRole.TEMPLATE),(ligation_beads,InputRole.SELECTION)), (recovered,ligation_waste))

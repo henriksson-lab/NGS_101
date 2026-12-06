@@ -291,7 +291,15 @@ def graph_for_sample(fraction='polyA',bs=True):
     inhibitor = g.input('ligase2_rnase_inhibitor', 'RNase inhibitor added to the 3′ ligation',
                         K.CONDITION, source=SOURCE)
     scope.append(inhibitor.id)
-    linked3 = g.product('linked3', '3′ adapter-ligated RNA and residual substrates', K.MOLECULAR)
+    previously_linked = Scene()
+    rna_region = Segment('RNA fragment', '[RNA]', placeholder=True)
+    adapter_region = Segment('Attached 3′ adapter; exact order unassigned', '[adapter]', placeholder=True)
+    previously_linked.strand('RNA and attached adapter', (rna_region, adapter_region),
+                            label='Selected 3′-adapted RNA class')
+    previously_linked.junction('RNA and attached adapter', rna_region.name, adapter_region.name,
+                               'Reported RNA–adapter bond')
+    linked3 = g.product('linked3', '3′ adapter-ligated RNA and residual substrates',
+                        K.MOLECULAR, state=previously_linked)
     # The structural port identifies the same 3′ adapter already in the heated mix.
     g.react('ligate3', 'Add MgCl₂ and ligate the 3′ adapter after preheating', S.LIGATION,
             ((a3_mix, R.TEMPLATE), (a3_carried, R.STRUCTURAL), (lig2, R.CATALYST),
@@ -345,7 +353,7 @@ def graph_for_sample(fraction='polyA',bs=True):
     g.react('ligate5', 'INFERRED — ligate the separately heated 5′ adapter at 20 °C', S.LIGATION,
             ((linked3, R.TEMPLATE), (a5_ready, R.STRUCTURAL), (lig1, R.CATALYST),
              (ligation_atp, R.STRUCTURAL)), (linked5,), geometry=AdapterLigationGeometry.known(
-                 'single-strand', adapter5_state, acceptor,
+                 'single-strand', linked3.state, a5_ready.state, acceptor,
                  statement='The selected RNA 5′ end ligates to the 3′ hydroxyl of the '
                            'candidate Illumina 5′ RNA adapter.'))
     scope += ['adapter3', 'adapter3_heat', 'heat_adapter3', 'adapter3_carried', 'ligase2', 'ligase2_mg',

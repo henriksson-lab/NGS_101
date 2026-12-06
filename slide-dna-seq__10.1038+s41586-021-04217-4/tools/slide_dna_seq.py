@@ -142,7 +142,7 @@ def adapter1_parts(*, sealed=False):
     ]
 
 
-def spatial_splice(stage):
+def spatial_splice(stage, retained=None):
     """Show the source-qualified first strand at the spatial junction."""
     tn5_arm, bead_arm = bridge_partition()
     bridge = [Segment("bridge 5′ Tn5-binding arm", tn5_arm),
@@ -159,7 +159,9 @@ def spatial_splice(stage):
         sc.ligation_end("genomic", "Tn5 adapter 1 5′ pairing site", kind="splinted",
                         polarity="5-prime", owner="substrate")
         return sc
-    sc.strand("joined", [*bead_parts(sealed=True), *adapter1_parts(sealed=True)],
+    joined = ([*bead_parts(sealed=True), *adapter1_parts(sealed=True)]
+              if retained is None else retained.strands["joined"].segs)
+    sc.strand("joined", joined,
               label="representative bead–Tn5–genomic strand")
     if stage == "sealed":
         sc.anneal("bridge", bridge, to="joined",
@@ -222,14 +224,14 @@ def protocol_graph():
  proteinase = graph.input("post_ligation_pk", "Proteinase K with SDS (55 °C overnight)",
                          MaterialKind.CATALYST)
  digested = graph.product("post_ligation_digest", "deproteinized spatially tagged DNA",
-                          MaterialKind.MOLECULAR, state=spatial_splice("recovered"), inferred=True)
+                          MaterialKind.MOLECULAR, state=spatial.state, inferred=True)
  graph.react("post_ligation_deproteinize", "Digest protein after spatial ligation",
              StepKind.DEPROTEINIZATION, ((spatial, InputRole.TEMPLATE),
                                         (proteinase, InputRole.CATALYST)), (digested,))
  column = graph.input("post_ligation_column", "NucleoSpin Gel and PCR Clean-up",
                       MaterialKind.SELECTION)
  precursor = graph.product("spatial_pcr_input", "column-recovered spatially joined DNA",
-                           MaterialKind.MOLECULAR, state=digested.state, inferred=True)
+                           MaterialKind.MOLECULAR, state=spatial_splice("recovered", digested.state), inferred=True)
  flowthrough = graph.product("post_ligation_waste", "column flow-through and washes",
                              MaterialKind.WASTE)
  graph.react("post_ligation_cleanup", "Purify ligated DNA before PCR", StepKind.CLEANUP,

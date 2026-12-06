@@ -244,13 +244,13 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
                               MaterialKind.CATALYST)
     dephosphorylated = graph.product("dephosphorylated", "blunt dephosphorylated duplex DNA",
                                     MaterialKind.MOLECULAR,
-                                    state=_state("blunt genomic fragment end", substrate))
+                                    state=substrate)
     graph.react("dephosphorylate", "Accel-NGS 2S end repair 1 and 2: dephosphorylate and repair fragment ends (2.0× and 1.8× SPRI)",
                 StepKind.DEPHOSPHORYLATION,
                 ((excised, InputRole.TEMPLATE), (phosphatase, InputRole.CATALYST)),
                 (dephosphorylated,))
     uid_adapter = graph.input("uid_adapter", "custom 50 µM random-UID-bearing 3-prime adapter (replaces kit Y2)",
-                              MaterialKind.ADAPTER, state=_state("paired 3′ adapter", reagent),
+                              MaterialKind.ADAPTER, state=reagent,
                               source=authority + " Supplementary Table 7")
     ligase3 = graph.input("three_prime_ligase", "3-prime adapter ligase",
                           MaterialKind.CATALYST)
@@ -261,7 +261,7 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
                 ((dephosphorylated, InputRole.TEMPLATE), (uid_adapter, InputRole.STRUCTURAL),
                  (ligase3, InputRole.CATALYST)), (uid_ligated,),
                 geometry=AdapterLigationGeometry.known(
-                    "blunt", substrate, reagent,
+                    "blunt", dephosphorylated.state, uid_adapter.state,
                     statement="INFERRED — Table 7 oligo #2 pairs through the 5′ end of "
                     "oligo #1. The Supplementary Note identifies the genomic 3′ end as the "
                     "ligation site. The adapter’s random UID follows its constant segment."))

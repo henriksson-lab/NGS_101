@@ -223,7 +223,7 @@ def protocol_graph() -> ProtocolGraph:
                 (recovered,supernatant))
     graph.discard(supernatant, "Excluded during pellet recovery; exact carryover open.")
     ligation_well = graph.product("ligation_well_input", "Nuclei allocated to one hairpin ligation well",
-                                   MaterialKind.MOLECULAR, state=first.state)
+                                   MaterialKind.MOLECULAR, state=recovered.state)
     other_ligation_wells = graph.product("other_ligation_wells", "Nuclei allocated to the other ligation wells",
                                           MaterialKind.MOLECULAR)
     graph.react("redistribute_for_ligation", "Redistribute pooled nuclei to the hairpin-indexing plates",
@@ -256,7 +256,7 @@ def protocol_graph() -> ProtocolGraph:
     recovery = graph.input("ligation_recovery", "Nuclei dilution and wash buffers and Flowmi strainers",
                            MaterialKind.SELECTION)
     filtered = graph.product("filtered_ligation_pool", "Washed and filtered hairpin-indexed nuclei",
-                             MaterialKind.MOLECULAR, state=ligated.state)
+                             MaterialKind.MOLECULAR, state=ligation_pool.state)
     removed = graph.product("ligation_recovery_removed", "Removed liquids and strainer-retained material",
                             MaterialKind.WASTE)
     graph.react("recover_ligation_pool", "Pellet, wash and filter the pooled nuclei",
@@ -265,7 +265,7 @@ def protocol_graph() -> ProtocolGraph:
                 (filtered, removed), changes_molecule=False)
     graph.discard(removed, "Excluded from the recovered and filtered nuclei.")
     second_strand_well = graph.product("second_strand_well", "Nuclei in one second-strand well",
-                                       MaterialKind.MOLECULAR, state=ligated.state)
+                                       MaterialKind.MOLECULAR, state=filtered.state)
     other_wells = graph.product("other_second_strand_wells", "Nuclei in other second-strand wells",
                                 MaterialKind.MOLECULAR)
     graph.react("redistribute_for_second_strand", "Allocate the recovered nuclei to second-strand wells",

@@ -115,9 +115,10 @@ LIGATED=molecule('ligated single-strand cDNA',(*CDNA_PARTS,*SS2_HAIRPIN_DONOR.se
 LIGATED.strands['molecule'].mod3='C3 spacer'
 
 
-def _splinted_donor():
+def _splinted_donor(donor_parts=None, cdna_parts=None):
     """Local projection of the two arms of the same covalent hairpin donor."""
-    donor_head, degenerate, blocked_tail = SS2_HAIRPIN_DONOR.segments
+    donor_head, degenerate, blocked_tail = SS2_HAIRPIN_DONOR.segments if donor_parts is None else donor_parts
+    cdna_parts = CDNA_PARTS if cdna_parts is None else cdna_parts
     stem_length = DONOR_FOLD.stem_length
     ligating_stem = Segment("donor 5′ stem", donor_head.top[:stem_length], "r1")
     loop = Segment("donor loop", donor_head.top[stem_length:DONOR_FOLD.second_stem_start], "r1")
@@ -125,7 +126,7 @@ def _splinted_donor():
     target = Segment("cDNA terminal window", "N" * len(degenerate.top),
                      placeholder=True, inferred=True)
     scene = Scene()
-    scene.strand("cDNA", (*CDNA_PARTS, target), mod3="OH",
+    scene.strand("cDNA", (*cdna_parts, target), mod3="OH",
                  label="Representative compatible cDNA")
     scene.anneal("donor return arm", (return_stem, degenerate, blocked_tail), to="cDNA",
                  pair=(degenerate.name, target.name), unpaired=(blocked_tail.name,),
@@ -184,7 +185,8 @@ def protocol_graph():
                       chemical_state=_FIRST_COPY.template)
     other=g.product('ligate_other','unreacted donor and residual primer-donor by-product',MaterialKind.MOLECULAR,state=molecule('residual reaction classes',(role('unassigned residual donor/primer-donor population'),)))
     g.react('ligate','INFERRED compatible pairing — ligate the cDNA 3-prime end to the donor 5-prime phosphate',StepKind.LIGATION,((recovered,InputRole.TEMPLATE),(donor,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,other),geometry=AdapterLigationGeometry.known(
-        'splinted', _splinted_donor(), statement=
+        'splinted', _splinted_donor(donor.state.strands['hairpin donor'].segs,
+                                    recovered.state.strands['molecule'].segs), statement=
         'Supplementary Figure S1 step 3A shows the hairpin fold. The six degenerate bases '
         'pair to the eligible cDNA 3′ end next to the donor 5′ phosphate. The two donor '
         'arms belong to one covalent strand. The matching donor and cDNA sequences vary.'))
