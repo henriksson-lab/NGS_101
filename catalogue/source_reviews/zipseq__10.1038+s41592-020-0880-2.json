@@ -39,7 +39,15 @@
         "date": "2026-10-16",
         "locations": "Publisher Supplementary Information pp. 1-24; extracted figure legends lines 687-729, 756-763, 1568-1573 and 1782-1834",
         "finding": "Independent read of all eight supplementary figure legends: validates sequential O1 Zipcodes, O2 second-layer/four-region labels, and combinatorial Zipcode blocks. No additional ordering oligo list or exact 10x kit-adapter identity appears in these figure legends; this is a source-specific observation, not an accepted global absence."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "checkpoint_4620_source_review",
+          "date": "2026-12-06",
+          "locations": "Publisher Supplementary Information Figure 2, pp. 10–11 and caption; defining published library construction Methods.",
+          "finding": "Figure 2 shows computational classification by Cell Ranger and zipcode counts in its experiment. The selected tumor preparation’s Methods puts Bioanalyzer and qPCR before composition of the physical zipcode/cDNA pool."
+        }
+      ]
     },
     {
       "id": "source_3",
@@ -215,7 +223,7 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7891292/bin/NIHMS1664825-supplement-Supplementary_Figure_2.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant The corresponding published Figure 2 and its caption were inspected in the Springer ESM1 file. This resolves the published figure’s analysis scope, while the separate PMC author file remains gated.",
       "discovered_from": "source_5",
       "pass_1": null,
       "pass_2": null

@@ -252,7 +252,16 @@ def protocol_graph():
                           "NEB E7335 oligo table gives the primer body and terminal linkage. "
                           "The study stock and first-copy landing remain open.",
                           forward_reference))
-    g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1",),read_lengths=READ_LENGTHS,
+    acquisition_source = "Meyer 2019, Next-generation sequencing, PMC6884681 JATS line 197"
+    platform = g.input("hiseq_4000", "Illumina HiSeq 4000",
+                       MaterialKind.CONDITION, source=acquisition_source)
+    loaded = g.product("loaded_library", "Indexed RNA-derived library presented for acquisition",
+                       MaterialKind.LIBRARY, state=library.state, inferred=library.inferred)
+    g.react("load_library", "Present the completed directional library for sequencing",
+            StepKind.GENERIC, ((library, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
+            (loaded,), changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope((platform.id,"load_library",loaded.id), acquisition_source)
+    g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1",),read_lengths=READ_LENGTHS,
         limitation=SEQUENCING_UNAVAILABLE+" "+SEQUENCING_ENDING))
     reviewed = ["cells", "fusion_plasmid", "fugene", "transfect", "growth", "deaminate",
                 "trizol", "extract", "dnase", "dnase_step", "allocate_rna",

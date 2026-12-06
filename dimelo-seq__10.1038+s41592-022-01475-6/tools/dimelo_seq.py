@@ -163,6 +163,10 @@ def protocol_graph():
         "(1 µg end-repaired DNA per barcode ligation, ligations at least 20 min, 3 µg pooled into the final ligation, LFB cleanup, 1 µg loaded). "
         "Native barcode bases and the PacBio SMRTbell Express 2.0/Sequel II comparison branch are not drawn.",
         slot=AnnotationSlot.BEFORE_WORKFLOW))
+    graph.annotate(Highlight("allocate_load", "Later Step 41 library QC reference",
+        "Maslan et al. 2024, Step 41 option B, describes reserving a separate final-eluate "
+        "sample for concentration and optional sizing before LSK110 loading. This later "
+        "procedure serves as a reference. The amount of the 2022 QC sample remains unassigned."))
     graph.declare_reviewed_scope((
         "cells","dig_wash","permeabilize","primary_antibody","bind_antibody","pa_hia5",
         "target_hia5","sam","directed_methylation","extraction_condition","extract_dna",

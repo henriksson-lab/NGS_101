@@ -499,8 +499,9 @@ def graph_for_sample(fraction='polyA',bs=True):
                                     },
                                     limitation='Published HiSeq 2000 PE101 with one lane per preparation. '
                                                'Reads assigned to selected small or repetitive RNA classes are '
-                                               'realigned to a representative custom reference. Historical '
-                                               'library and index primer geometry remains unresolved.'))
+                                               'realigned to a representative custom reference. The separate '
+                                               'candidate-site validation used targeted amplicons and MiSeq. '
+                                               'Historical library and index primer geometry remains unresolved.'))
     g.declare_reviewed_scope(scope, SOURCE)
     g.add_source_item(SourceItem(
         'unreviewed_library_geometry', 'Historical library adapter, primer and read geometry',

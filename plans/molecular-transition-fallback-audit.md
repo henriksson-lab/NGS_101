@@ -2873,3 +2873,12 @@ fetch routes before revisiting generic fallback labels. A background citation
 or analysis-only supplement should leave the chemistry graph untouched.
 Record the inspected scope and the outstanding dependency so a later pass
 can pick up at the next original.
+
+### Checkpoint 4640 source priorities
+
+Check library loading and custom sequencing primer stocks when the defining
+methods distinguish them. Every supplied stock should have a role in the
+modeled handoff or a documented fate. Pooling, loading and analytical QC
+should preserve the identity of the contributing libraries. Look for an
+explicit instrument, read layout or source-supported primer contact before
+filling an acquisition gap. Keep unmatched historical kit versions open.

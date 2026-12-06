@@ -342,7 +342,15 @@
         "date": "2026-10-16",
         "locations": "Original Broad Single Cell Portal SCP1278 study landing page Summary and sample table rows 7–22; Download tab not rendered in static view",
         "finding": "The portal lists DNA, 4x DNA, RNA and scWGS samples, with distinct modalities. The sample inventory does not print oligo or reagent bases. Downloadable spatial barcode-location/count files remain to inspect before making any absence claim from this deposit."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "checkpoint_4620_source_review",
+          "date": "2026-12-06",
+          "locations": "SCP1278 Summary lines 8–23 and Download link target.",
+          "finding": "Spatial DNA, spatial RNA, nuclear RNA and scWGS series are listed under distinct sample identifiers. The table helps identify the represented assay and cannot establish run-end geometry."
+        }
+      ]
     },
     {
       "id": "linked_portal_downloads",
@@ -350,7 +358,7 @@
       "locator": "Broad Single Cell Portal SCP1278 Download tab: spatial bead-barcode location and count matrix files, link from Reporting Summary p.1 lines 53–57",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Static browser Download tab returned the same summary page and did not expose file names/contents; linked data can inform barcode interpretation and has not been source-checked.",
+      "reason": "Static browser Download tab returned the same summary page and did not expose file names/contents; linked data can inform barcode interpretation and has not been source-checked. Checkpoint 4620 retested Download; the static route still returned only the study summary. Sample-to-figure and modality labels were visible; no file metadata or reads were retrieved.",
       "discovered_from": "linked_spatial_portal",
       "pass_1": null,
       "pass_2": null

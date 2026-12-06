@@ -272,6 +272,19 @@
       ],
       "scope": "Published 384-well amplification and one example well UDI combination. The manual 96-well primer/revision audit remains open.",
       "verification": "Local suite and page build passed; 3 visible sequence-bearing steps; pairing no issues; published workbook verified both A1 primers and all PCR-I prefixes; source guard checked 2 oligos with 0 failures."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4600",
+      "reviewer": "primary-curator",
+      "date": "2026-12-06",
+      "scope": "Bounded library handoff and cited method check",
+      "locations": "Published article JATS Methods TIRTL-seq library preparation lines 214–226; cited manual version v2 step 50.",
+      "findings": "The automated 384-well plate is inverted into a VBLOK200 physical pool before AMPure recovery and NovaSeq sequencing. The cited manual 96-well preference does not establish read cycles or mask for the graph’s automated route. Declared acquisition unspecified.",
+      "documents": 2,
+      "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
+      "deferred": [
+        "Exact automated run mask, original Howie V/C table comparison and manual-version attachments"
+      ]
     }
   ]
 }

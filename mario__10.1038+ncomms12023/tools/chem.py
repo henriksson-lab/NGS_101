@@ -427,7 +427,39 @@ def protocol_graph():
     g.react("final_select", "Clean up and select250–550bp final products", StepKind.SELECTION,
         ((library,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),(selected,excluded),changes_molecule=False)
     g.discard(excluded, "Source physical supernatant/wash removals and gel excision; no molecular hydrolysate is equated with this entire discarded fraction.")
-    g.sequence(selected, SequencingPlan(library=final, primers=tuple(primers),acquired_roles=("Read 1",),
+    acquisition_source = "Nguyen et al. 2016, Final PCR amplification, PMC4931010 JATS line 209"
+    aliquots = []
+    measurements = (
+        ("qubit", "Qubit fluorometer", "fluorometric library quantification"),
+        ("qpcr", "Quantitative PCR", "library quantification by qPCR"),
+        ("bioanalyzer", "Agilent Bioanalyzer", "library size assessment"),
+    )
+    for key, instrument_name, description in measurements:
+        aliquot = g.product(key+"_final_aliquot", "Analytical material for "+description,
+                            MaterialKind.QC,state=selected.state)
+        aliquots.append(aliquot)
+    retained = g.product("retained_library", "Production ES-1 MARIO library retained after QC allocation",
+                         MaterialKind.LIBRARY,state=selected.state)
+    g.react("allocate_final_qc", "Reserve analytical material from the gel-selected library",
+            StepKind.SPLIT,((selected,InputRole.TEMPLATE),),(retained,*aliquots),
+            changes_molecule=False,source=acquisition_source)
+    for (key,instrument_name,description),aliquot in zip(measurements,aliquots):
+        instrument = g.input(key+"_assay",instrument_name,MaterialKind.CONDITION,
+                             source=acquisition_source)
+        result = g.product(key+"_final_qc",description,MaterialKind.QC)
+        g.react(key+"_measure", "Perform "+description, StepKind.GENERIC,
+                ((aliquot,InputRole.TEMPLATE),(instrument,InputRole.CONDITION)),(result,),
+                changes_molecule=False,source=acquisition_source)
+        g.mark_terminal(Terminal(result.id,Disposition.QC,"Separate analytical material."))
+        g.declare_reviewed_scope((instrument.id,key+"_measure"),acquisition_source)
+    platform = g.input("hiseq","Illumina HiSeq",MaterialKind.CONDITION,source=acquisition_source)
+    loaded = g.product("loaded_library","Retained ES-1 library presented for paired-end acquisition",
+                       MaterialKind.LIBRARY,state=retained.state)
+    g.react("load_library","Present the retained MARIO library for paired-end sequencing",
+            StepKind.GENERIC,((retained,InputRole.TEMPLATE),(platform,InputRole.CONDITION)),(loaded,),
+            changes_molecule=False,source=acquisition_source)
+    g.declare_reviewed_scope(("allocate_final_qc",platform.id,"load_library",loaded.id),acquisition_source)
+    g.sequence(loaded, SequencingPlan(library=final, primers=tuple(primers),acquired_roles=("Read 1",),
         unplaced_reads=(sp.read_spec("Read 2", "unassigned", "Source-positive paired biological read; primer unassigned", "include"),),limitation=SEQUENCING_UNAVAILABLE))
     g.annotate(SourceDiscrepancy(
         "rt_primer", "RT-primer random-base count differs",

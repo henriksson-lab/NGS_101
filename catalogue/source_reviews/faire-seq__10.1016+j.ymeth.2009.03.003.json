@@ -108,6 +108,20 @@
         "One-page cultured-cell supplement remains unlocated; associated manuscript names it but archive XML enumerates no supplement"
       ],
       "verification": "Focused suite, private build and pairing"
+    },
+    {
+      "round": "post-4620",
+      "reviewer": "checkpoint_4620_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Associated PMC2710428 High-throughput sequencing lines 99–103 and FAIRE procedure heading",
+      "findings": "Document the stated 200-base computational extension separately from the 36-base acquisition. The cited one-page cultured-cell bench attachment remains unlocated.",
+      "deferred": [
+        "Actual one-page cultured-cell supplemental protocol and complete occupied study adapter or primer layout"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "Focused check, build and pairing pass; visible-sequence gate passes; graph remains blocked"
     }
   ],
   "publication_review_2026_10_30": {

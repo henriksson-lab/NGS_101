@@ -263,9 +263,9 @@
       "id": "neb_ultra2",
       "role": "vendor",
       "locator": "NEBNext Ultra II Directional RNA Library Prep Kit for Illumina cited JATS line 197",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Cited kit version/manual not checked."
+      "inspection_scope": "Read dated vendor comparator manuale7760_e7765.pdf, version 7.0_4/25 §§1A.7–1A.9, from the external NEB Ultra II directional kit bundle. The exact 2019 revision remains unverified."
     },
     {
       "id": "neb_lowinput",
@@ -400,6 +400,20 @@
         "Exact adapter and index geometry"
       ],
       "verification": "One protocol check, normal public build, flow assertions, duplex lint, sequence gate, source registry and diff validation."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4620",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Check only the RNA-derived analytical library handoff and named directional kit comparator.",
+      "locations": "Meyer 2019, associated manuscript PMC6884681 JATS Next-generation sequencing line 197; E7760/E7765 Instruction Manual Version 7.0_4/25, title p.1 and §§1A.7–1A.9.",
+      "findings": "The selected completed directional library proceeds to Illumina HiSeq 4000. The available later manual confirms the guide-reference order of ligation, USER opening and bead recovery before PCR. Scope excludes assay construct or upstream engineering.",
+      "deferred": [
+        "Exact study-era kit revision and index supplier members, optional separate kits and primer geometry."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ],
   "native_forward_primer_reference_review": {

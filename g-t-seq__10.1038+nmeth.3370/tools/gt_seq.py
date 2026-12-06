@@ -279,7 +279,17 @@ def protocol_graph():
             "_xt_neutralize", "_xt_i5", "_xt_i7", "_xt_pcr_mix", "_xt_pcr",
             "_xt_cleanup_beads", "_xt_cleanup", "_library",
         )), source + "; " + guide)
-        g.sequence(library, SequencingPlan(library=final, acquisition="unspecified", limitation=SEQUENCING_UNAVAILABLE))
+        peers = g.input(prefix + "_pool_peers", "Other indexed samples in the represented pool",
+                        MaterialKind.MOLECULAR, source=source)
+        pool = g.product(prefix + "_pool", "Multiplexed pool containing the selected " + prefix + " library",
+                         MaterialKind.LIBRARY, state=library.state)
+        g.react(prefix + "_pool_samples", "Pool individually barcoded libraries for sequencing",
+                StepKind.POOL, ((library, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+                (pool,), changes_molecule=False, source=source)
+        g.declare_reviewed_scope((prefix + "_pool_peers", prefix + "_pool_samples", prefix + "_pool"), source)
+        g.sequence(pool, SequencingPlan(
+            library=final, acquisition="unspecified",
+            limitation=SEQUENCING_UNAVAILABLE + " The source does not assign the branch libraries to specific pools."))
     g.annotate(Highlight(
         "rna_xt_tagment", "Nextera XT library reference",
         "Both branches use the manufacturer's tagmentation, neutralization, PCR and cleanup order. "

@@ -254,13 +254,17 @@
     {
       "id": "detail2024",
       "role": "linked_material",
-      "locator": "Maslan et al. Nat Protoc 2024 doi:10.1038/s41596-024-01032-9 PMC11674881",
-      "availability": "unavailable",
+      "locator": "Maslan et al. Nat Protoc 2024 doi:10.1038/s41596-024-01032-9, PMC11674881",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "paper",
-      "pass_1": null,
-      "pass_2": null,
-      "reason": "Prior checklist DOI 10.1038/s41596-023-00969-3 was wrong. PubMed PMID 39237830 identifies actual DOI; full detailed protocol challenged by PMC/Nature access and not read in either pass."
+      "pass_1": {
+        "reviewer": "checkpoint_4620_source_review",
+        "date": "2026-12-06",
+        "locations": "PMC11674881, library preparation Step 41 options A and B, JATS lines 599–665.",
+        "finding": "Later preparation distinguishes native-barcode multiplexing from the long-fragment LSK110 route. Option B explicitly withdraws an analytical sample from final elution before load. This is a separate protocol reference; exact 2022 QC routing and adapter identities remain open."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -295,7 +299,9 @@
       "scope": "Bounded repair of visible sequencing-library attachment for human DiMeLo-seq.",
       "locations": "Defining human library Methods, ONT Chemistry Technical Document sections 10 and 15 and LSK110 guide, and Bonenfant 2022 Table 1 and Figure 2.",
       "findings": "Shows a shared adapter interval as inferred for the named unbarcoded library route.",
-      "deferred": ["Study-era whole adapter, motor linkage, and ligation junction."],
+      "deferred": [
+        "Study-era whole adapter, motor linkage, and ligation junction."
+      ],
       "verification": "Normal build, sequence gate, and pairing lint passed. Existing local selftest has no assertions."
     },
     {

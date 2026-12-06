@@ -16,7 +16,7 @@ from protocol_graph import ProtocolGraph
 from protocol_graph import StepKind
 
 DEFINITION = SimpleNamespace(
-    caveat="The separate ATAC and SBO libraries retain their own PCR templates and read plans; the reaction graph also builds the separate SBO barcode library from the printed SBO, TruSeq RPIX and P5 oligos and the spiked custom Read 1 and I5 index primers. The 16-bp cell barcode junctions (P5 directly to N16 directly to the 14-nt Nextera S5 tail), the 8-bp ATAC i7 index and the 50/8/16/50 read lengths follow the authors' Figure S1A and Methods S1 step 10; the 10x guides CG000168 Rev A / CG000209 Rev D themselves were not inspected. Methods S1 names no Index 1 or Read 2 primer for the SBO library, whose RPIX i7 index is 6 nt while Index 1 runs 8 cycles, so those acquired mixed-run reads retain an unresolved SBO priming assignment. Individual 18-base sample barcodes are listed in Table S1; the model keeps the generic N18 window.",
+    caveat="The separate ATAC and SBO libraries retain their own PCR templates and read plans; the reaction graph also builds the separate SBO barcode library from the printed SBO, TruSeq RPIX and P5 oligos and the spiked custom Read 1 and I5 index primers. The 16-bp cell barcode junctions (P5 directly to N16 directly to the 14-nt Nextera S5 tail), the 8-bp ATAC i7 index and the 50/8/16/50 read lengths follow the authors' Figure S1A and Methods S1 step 10; the 10x CG000168 Rev A guide supports the default ATAC library continuation. The CG000209 Rev D original remains open. Methods S1 names no Index 1 or Read 2 primer for the SBO library, whose RPIX i7 index is 6 nt while Index 1 runs 8 cycles, so those acquired mixed-run reads retain an unresolved SBO priming assignment. Individual 18-base sample barcodes are listed in Table S1; the model keeps the generic N18 window.",
     title='SNuBar-ATAC — oligo sample multiplexing for scATAC',
     doi='10.1016/j.molcel.2021.09.026',
     source_label='Wang et al., Molecular Cell (2021)',
@@ -381,12 +381,29 @@ def _local_graph(d, final, primers):
     graph.react("mix_sequencing_library", "Combine ATAC and SBO libraries for the same NextSeq run",
                 StepKind.POOL, ((atac_library_product,InputRole.TEMPLATE),(barcode_library,InputRole.TEMPLATE)),
                 (mixed_library,), source=mix_source, changes_molecule=False)
+    spike_source = "Wang et al., published STAR Methods, Single nuclei ATAC-seq library construction"
+    custom_r1 = graph.input("spiked_custom_r1", "SNuBar custom Read 1 primer",
+                            MaterialKind.OLIGO,
+                            state=Construct([Segment("SNuBar custom Read 1", SBO_READ1_PRIMER)]),
+                            source=spike_source)
+    custom_i5 = graph.input("spiked_custom_i5", "SNuBar custom I5 index primer",
+                            MaterialKind.OLIGO,
+                            state=Construct([Segment("SNuBar custom I5", SBO_I5_INDEX_PRIMER)]),
+                            source=spike_source)
+    acquisition_mix = graph.product("custom_sequencing_mix", "Mixed library at the custom-primer acquisition boundary",
+                                    MaterialKind.LIBRARY, state=mixed_library.state)
+    graph.react("supply_custom_sequencing_primers", "Present the shared library with both sequencing primer spike-ins",
+                StepKind.GENERIC, ((mixed_library, InputRole.TEMPLATE),
+                                   (custom_r1, InputRole.STRUCTURAL), (custom_i5, InputRole.STRUCTURAL)),
+                (acquisition_mix,), changes_molecule=False, source=spike_source)
+    graph.declare_reviewed_scope((custom_r1.id, custom_i5.id,
+                                  "supply_custom_sequencing_primers"), spike_source)
     atac_readout = graph.product("mixed_atac_component", "ATAC component of the same sequencing mixture",
                                  MaterialKind.LIBRARY, state=atac_library_product.state)
     sbo_readout = graph.product("mixed_sbo_component", "SBO component of the same sequencing mixture",
                                 MaterialKind.LIBRARY, state=barcode_library.state)
     graph.react("represent_mixed_readouts", "Identify the two co-present sequencing substrates",
-                StepKind.GENERIC, ((mixed_library,InputRole.TEMPLATE),),
+                StepKind.GENERIC, ((acquisition_mix,InputRole.TEMPLATE),),
                 (atac_readout,sbo_readout), source=mix_source, changes_molecule=False)
     graph.declare_reviewed_scope(("mix_sequencing_library", "represent_mixed_readouts",
                                   atac_readout.id, sbo_readout.id), mix_source)

@@ -82,9 +82,9 @@
       "id": "iclip_method",
       "role": "predecessor",
       "locator": "https://doi.org/10.1016/j.ymeth.2013.10.011; PMC3988997",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "MARIO ref. 62 is explicitly the RT-primer and circularization predecessor; original full source and supplements have not been inspected in this followup."
+      "inspection_scope": "Huppertz et al. published Methods 65:274–287 PDF at https://discovery.ucl.ac.uk/id/eprint/1415709/1/1-s2.0-S1046202313004143-main.pdf, §§3.7.2, 3.7.4 and accompanying RT-primer discussion. MARIO-specific primers, times and final read recipe remain local."
     },
     {
       "id": "t7_rnaseh_original",
@@ -200,6 +200,20 @@
       "date": "2026-10-18",
       "scope": "Capped source-qualified ownership/native graph migration only. Independent implementation corrections incorporated; no complete reaction validation or accepted missing-information claim.",
       "verification": "Parent:11modified-source checks, page, scoped chemistry, source guard and review schema pass; conditional circle-order claim only, no whole-route proof."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4620",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Verify the specifically delegated iCLIP component and the source’s final analytical allocation.",
+      "locations": "Nguyen et al. 2016, PMC4931010 JATS Reverse transcription, Circularization and Final PCR amplification; Huppertz et al. 2014, DOI 10.1016/j.ymeth.2013.10.011, UCL publisher PDF §§3.7.2 and 3.7.4.",
+      "findings": "The iCLIP original gives the extended RT primer and circularization/anneal/BamHI strategy. MARIO supplies its own step duration, primer/barcodes and paired acquisition, so the iCLIP single-end recommendation is not inherited. MARIO final libraries are quantified by Qubit and qPCR, checked on Bioanalyzer and submitted to HiSeq.",
+      "deferred": [
+        "Uninspected T7 RNase H, phosphorothioate primary reference and publication-version computational documentation; native Read 2 primer and acquisition lengths."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ]
 }

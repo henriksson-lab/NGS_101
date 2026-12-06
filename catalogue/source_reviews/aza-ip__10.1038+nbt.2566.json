@@ -306,6 +306,20 @@
       ],
       "oligo_scraper": "Ran the acquired bundle scraper.",
       "verification": "5 local tests, private HTML build, zero duplex lint and direct molecular and visible-sequence assertions."
+    },
+    {
+      "round": "post-4620",
+      "reviewer": "checkpoint_4620_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Associated PMC3791587 Library preparation and Computational analytical methods, lines 98–104",
+      "findings": "Distinguish alignment to the human reference and candidate splice junctions from instrument acquisition before enrichment analysis.",
+      "deferred": [
+        "Historical native directional adapters and occupied primers, study index acquisition, and final published Methods applicability"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "5 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
     }
   ],
   "five_adapter_handoff_review": {

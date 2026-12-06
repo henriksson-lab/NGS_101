@@ -42,9 +42,9 @@
       "id": "original_cfmedip",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/s41586-018-0703-0",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Predecessor article and any detailed adapter/kit references not yet checked."
+      "inspection_scope": "2018 publisher-format PDF Methods p.7, library preparation/cfMeDIP from prepared libraries through input partition, MagMeDIP and post-IP amplification. https://static1.squarespace.com/static/603ab50ab81d5532a0a4a42b/t/64be98334cdc8f0244a91c44/1690212408213/P_s41586-018-0703-0.pdf . Scope limited to mechanism and provenance; detailed 2019 timing and assay requirements follow the defining protocol."
     },
     {
       "id": "author_code",
@@ -274,6 +274,20 @@
         "Kit revision and physical adaptor/primer sequences/sites; native first-copy PCR proof; exact recovery of non-library co-IP material; linked predecessor/vendor originals not re-read."
       ],
       "verification": "suite1;17steps;0established/0conditional/21unresolved/0contradictory;both pages build;combined sourceguard4exact/0failed/2unassigned;pairing0;targeted Markdown and review schema checked."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4620",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Review the 2018 procedure predecessor and the selected 2019 final analytical QC.",
+      "locations": "Shen et al. 2019 defining published protocol Step 157; Shen et al. 2018 DOI 10.1038/s41586-018-0703-0, publisher-format PDF Methods page 7 around MagMeDIP, lineage of filler/input-control/IP and PCR.",
+      "findings": "Predecessor describes prepared adapter-ligated libraries, filler DNA, distinct input control, antibody IP and subsequent library amplification. The detailed 2019 step 157 supplies the actual final Bioanalyzer assay, whose aliquot stays out of sequenced stock.",
+      "deferred": [
+        "Check original historical MagMeDIP and E7335 manuals within their exact application scopes; selected kit oligo and run masks remain unresolved."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ],
   "conclusion_update": "2026-10-17 (agent-pkg6-source-review-followups): the defining Nature Protocols article is no longer unavailable; it was read by two readers (adapter/primer identity by both; Procedure spike-ins, filler, USER cleavage, denaturation, PCR cycles and sequencing by the second). Note, model and page updated: USER cleavage step added; filler (Step 45) and A. thaliana spike-ins (Step 48) are separate inputs with printed amounts; denaturation 95 C 10 min with snap-cooling; PCR cycles qPCR-determined; sequencing text reflects single-end or paired-end 50-125 bp. Status stays blocked: adapter/primer sequences require the NEB E7335L vendor original, spike-in identity the Diagenode documents, and the 2018 predecessor remains unread."

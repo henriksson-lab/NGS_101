@@ -440,7 +440,9 @@ def protocol_graph():
         'NovaSeq 6000 for mouse breast cancer. The Rev B comparator '
         'describes spatial barcode and UMI in Read 1 and transcript-derived Read 2. '
         'PRJNA814678 identifies paired GEX runs for GSM5945505/07 (mean 118 bases per spot) '
-        'and GSM5945509 (mean 120). Exact study indexing and acquired cycles remain unassigned.',
+        'and GSM5945509 (mean 120). SpaceRanger combines reads with the matched histology '
+        'and tissue alignment to produce the spatial RNA count matrix. Exact study indexing '
+        'and acquired cycles remain unassigned.',
         {'Read 1': 'Reference Visium role: extract a spatial barcode and molecular identifier',
          'Read 2': 'Reference Visium role: map the transcript-derived insert'})
     adt = clean("adt_cleanup1", adt,
@@ -488,7 +490,9 @@ def protocol_graph():
     end(g, library, 'Published tissue-specific assignment: NextSeq 500 for mouse spleen; '
         'NovaSeq 6000 for mouse breast cancer. The spatial address, UMI and antibody barcode '
         'are distinct. PRJNA814678 identifies paired ADT runs for GSM5945506/08 '
-        '(mean 118 bases per spot) and GSM5945510 (mean 148). Full read-primer geometry remains unresolved.',
+        '(mean 118 bases per spot) and GSM5945510 (mean 148). The tumor ADT analysis maps to '
+        'the printed antibody barcode table and uses the Visium spatial whitelist. '
+        'Full read-primer geometry remains unresolved.',
         {'Read 1': 'Use the pair to associate antibody-tag counts with spatial addresses',
          'Read 2': 'Use the pair to associate antibody-tag counts with spatial addresses'})
     return incomplete(g)

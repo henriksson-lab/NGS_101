@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original eLife PMC8034981 JATS Methods lines 702-741, especially 708-729 ICICLE branch; full TEA source-bundle oligo scraper run",
         "finding": "Independently read Poly-T Top-L/MOSAIC_Bot and Nextera R2N Tn5 annealing, oligo-conjugated TotalSeq-A staining, 10x 3′ RNA bead GEM barcoding of ATAC/ADT, and F BC Primer + ADT-Rev-AMP capture. ICICLE is distinct from the TEA Multiome workflow."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "checkpoint_4620_source_review",
+          "date": "2026-12-06",
+          "locations": "Published Methods, ICICLE-seq library preparation and sequencing lines 714–724.",
+          "finding": "KAPA qPCR quantification and Bioanalyzer library QC operate on analytical material before NovaSeq acquisition. These are not dependent on the scATAC comparator’s commercial workflow."
+        }
+      ]
     },
     {
       "id": "supp1",
@@ -162,18 +170,18 @@
     {
       "id": "tn5_mulqueen2019",
       "role": "predecessor",
-      "locator": "Mulqueen et al. 2019 Tn5 complexing method cited in JATS line 708",
+      "locator": "Mulqueen et al., Improved single-cell ATAC-seq reveals chromatin dynamics of in vitro corticogenesis, bioRxiv 10.1101/637256, cited Methods line 708",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Original predecessor not yet read."
+      "reason": "Original full text and PDF retrieval routes failed in checkpoint 4620. The defining article specifies its own selected loaded complexes and QC independently."
     },
     {
       "id": "tenx_atac_guide",
       "role": "vendor",
-      "locator": "10x Chromium Single Cell ATAC reagent guide referenced by ICICLE Methods lines 714-737",
+      "locator": "10x CG000209 Rev B, cited in Swanson et al. scATAC comparator Methods line 656",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "The exact contemporaneous 10x guide and kit-internal bead geometry have not been independently checked."
+      "reason": "Exact revision has not been inspected. This citation is in the scATAC comparator branch; the ICICLE protocol spells out its own GEM barcode and post-index QC route in lines 714–724."
     },
     {
       "id": "totalseq_a",

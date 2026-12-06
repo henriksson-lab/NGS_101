@@ -436,14 +436,31 @@ def protocol_graph():
                  state=Construct([seg("P1", P1)], name="P1"))
     second_polymerase = g.input("second_polymerase", "second-strand polymerase",
                                 MaterialKind.CATALYST)
-    t7_template = g.product(
-        "t7_template", "P1-completed cell-barcoded T7 template",
+    rna_methods = "Dey et al. 2015, associated manuscript PMC4374170, For mRNA sequencing, JATS line 74"
+    copied_template = g.product(
+        "p1_copied_template", "P1-completed cell-barcoded T7 template",
         MaterialKind.MOLECULAR, state=common_population())
-    g.react(
-        "second_strand", "P1 second strand (one PCR cycle); pool non-overlapping barcodes; column-purify",
-        StepKind.EXTENSION,
-        ((rna, InputRole.TEMPLATE), (p1, InputRole.STRUCTURAL),
-         (second_polymerase, InputRole.CATALYST)), (t7_template,))
+    g.react("second_strand", "Use P1 to copy the second strand in one cycle", StepKind.EXTENSION,
+            ((rna, InputRole.TEMPLATE), (p1, InputRole.STRUCTURAL),
+             (second_polymerase, InputRole.CATALYST)), (copied_template,), source=rna_methods)
+    other_cells = g.input("other_cdna_templates", "Other P1-completed cDNA samples with non-overlapping barcodes",
+                          MaterialKind.MOLECULAR, source=rna_methods)
+    pool = g.product("barcoded_cdna_pool", "Pool of independently barcoded cDNA samples",
+                     MaterialKind.MOLECULAR, state=copied_template.state)
+    g.react("pool_cdna", "Combine barcoded cDNA from independent samples", StepKind.POOL,
+            ((copied_template, InputRole.TEMPLATE), (other_cells, InputRole.TEMPLATE)), (pool,),
+            changes_molecule=False, source=rna_methods)
+    column = g.input("cdna_purification_column", "MessageAmp II cDNA purification column",
+                     MaterialKind.SELECTION, source=rna_methods)
+    t7_template = g.product("t7_template", "Column-recovered barcoded cDNA pool for IVT",
+                            MaterialKind.MOLECULAR, state=pool.state)
+    discarded = g.product("cdna_column_reject", "Excluded column flowthrough and washes",
+                           MaterialKind.WASTE)
+    g.react("recover_cdna_pool", "Purify pooled cDNA on the column before transcription",
+            StepKind.CLEANUP, ((pool, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
+            (t7_template, discarded), changes_molecule=False, source=rna_methods)
+    g.discard(discarded, "Outside the recovered production pool.")
+    g.declare_reviewed_scope((other_cells.id, "pool_cdna", column.id, "recover_cdna_pool"), rna_methods)
     p1_copy = PrimerExtension(
         CDNA_AMPLICON, p1.state, len(P1),
         "The printed P1 footprint crosses the inferred Ad-1x spacer and T7 promoter. "

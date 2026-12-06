@@ -85,7 +85,8 @@
       "locator": "https://doi.org/10.1007/978-1-62703-514-9_13; PMID 23872978",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "HRF Methods Sequencing library preparation explicitly inherits this cDNA-ligation method (ref. 20), including cleanup and terminal-addition processing. PubMed abstract inspected; Springer full protocol unavailable via web during followup; full method remains uninspected."
+      "reason": "Direct Springer DOI route did not expose chapter contents; PubMed 23872978 abstract read, with identity independently corroborated by the publisher volume and Vinther lab publication list.",
+      "inspection_scope": "Published abstract identifies the adapter as ligated to the cDNA 3′ end with CircLigase. Supplementary HRF methods remain the direct authority for modeled selected reactions."
     },
     {
       "id": "fenton_predecessor",
@@ -202,6 +203,20 @@
         "Actual index acquisition/cycles and selected physical index member remain source follow-ups."
       ],
       "scope": "Display correction only, not new original-source review or missing-information acceptance."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4620",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Trace the delegated cDNA ligation and repair the source-described finishing order.",
+      "locations": "Kielpinski and Vinther 2014 PMC4005689 JATS Methods Sequencing library preparation line 40; Kielpinski et al. 2013 DOI 10.1007/978-1-62703-514-9_13 and PubMed 23872978 title and abstract.",
+      "findings": "The cited abstract confirms 3′ adapter addition to cDNA. Full publisher chapter was unavailable. The defining HRF article directly separates post-PCR AMPure, physical sample pooling, E-gel size selection, column and bead recovery, then paired HiSeq acquisition.",
+      "deferred": [
+        "Full cited cDNA chapter and referenced peroxidative footprinting original remain unread. No data sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ]
 }

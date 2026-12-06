@@ -46,10 +46,15 @@
     {
       "id": "tenx_atac",
       "role": "vendor",
-      "locator": "10x CG000168 Rev A cited original JATS line 191",
-      "availability": "unavailable",
+      "locator": "10x CG000168 Rev A, external source bundle 10x-chromium-single-cell-atac/CG000168_ChromiumSingleCellATAC_ReagentKits_UserGuide_RevA.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Historical 10x ATAC shell guide not yet checked."
+      "pass_1": {
+        "reviewer": "checkpoint_4620_source_review",
+        "date": "2026-12-06",
+        "locations": "Original printed Rev A guide Step 4.1 Sample Index PCR, Step 4.2 bead recovery and Appendix sequencing; defining STAR Methods single nuclei ATAC-seq library construction, JATS 189–193.",
+        "finding": "The guide supports the default ATAC library continuation. The source procedure modifies the standard workflow to retain a distinct sample-barcode fraction and spike in two custom sequencing primers. Unread CG000209 Rev D is not substituted."
+      }
     },
     {
       "id": "tenx_multiome",

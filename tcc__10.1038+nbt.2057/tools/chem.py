@@ -237,9 +237,34 @@ def protocol_graph():
                              "Optional pilot and later fate are unassigned."))
     x = preparative_pcr(g, chosen)
     x=cleanup(g,'gel',x,'Source2%gel350–550bpband/QIAgel/elute50ulEB')
-    x=qc(g,'library_qpcr',x,'SourceqPCRquantificationaliquotandretainedlibrary')
-    lib=g.product('library','Sourcesize-selectedTCCreadysequencinglibrary;completeadapter/readgeometryunassembled',K.LIBRARY);g.react('library_identity','Sourcefinalphysicalpreparationidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='CorrectedpublishedSIGAIIxpaired-end40bpeachend. ProteinIPBtetheringandnewDNA-biotincaptureareseparatechemicalhandles;computationalcontactclassificationnotphysicalDNAconversion/purity.'))
+    run_source = 'Corrected published TCC Supplementary Information, pp. 44–45'
+    keep = g.product('library_qpcr_retained', 'Size-selected production stock', K.LIBRARY, state=x.state)
+    aliquot = g.product('library_qpcr_assay', 'Separate library aliquot for quantification', K.QC)
+    g.react('library_qpcr', 'Allocate a separate library aliquot for quantification', S.SPLIT,
+            ((x, R.TEMPLATE),), (keep, aliquot), changes_molecule=False, source=run_source)
+    measurement_source = run_source + '; Quail et al. 2008, Quantitative PCR'
+    method = g.input('quantification_method', 'Real-time quantification of amplifiable library',
+                     K.CONDITION, source=measurement_source)
+    measured = g.product('library_concentration', 'Amplifiable library concentration estimate', K.CONDITION)
+    spent = g.product('library_qpcr_spent', 'Analyzed library aliquot', K.QC)
+    g.react('quantify_library', 'Measure amplifiable library concentration by real-time PCR',
+            S.GENERIC, ((aliquot, R.TEMPLATE), (method, R.CONDITION)), (spent, measured),
+            changes_molecule=False, source=measurement_source,
+            reason='Analytical readout only; complete assay orders and local PCR geometry remain unresolved.')
+    g.mark_terminal(Terminal(spent.id, Disposition.QC, 'Separate analytical material.'))
+    sequencer = g.input('ga2x', 'Illumina Genome Analyzer IIx with paired-end module',
+                         K.CONDITION, source=run_source)
+    lib = g.product('library', 'Size-selected TCC library submitted for paired acquisition',
+                    K.LIBRARY, state=keep.state)
+    g.react('library_identity', 'Submit the quantified library to the GAIIx', S.GENERIC,
+            ((keep, R.TEMPLATE), (measured, R.CONDITION), (sequencer, R.CONDITION)), (lib,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope(('library_qpcr', sequencer.id, 'library_identity'), run_source)
+    g.declare_reviewed_scope((method.id, 'quantify_library'), measurement_source)
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 40, 'Read 2': 40},
+        limitation='The corrected supplement reports paired-end 40-base acquisition. '
+                   'Exact GAIIx read-primer footprints and any index acquisition remain open.'))
     g.add_source_item(SourceItem('pending','Final main applicability, historical Illumina kit identity, exact TCC primer/adapter selection and sequencing geometry','PublishedSIcorrected3July2012active;earlierincorrectexperimentalprotocolhistoricalexcluded. OtherMboI/non-tetheredHiCsourcebranchesnotimported.'))
     return g
 def selftest():

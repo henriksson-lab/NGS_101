@@ -61,12 +61,12 @@
       "id": "author_bench_protocol",
       "role": "linked_material",
       "locator": "https://github.com/santiago-es/Telometer/blob/main/TelometerLibraryPrep.docx; direct raw URL listed in catalogue/extra_sources.tsv",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Author README lines 223-225 names bench protocol. get_sources.py direct raw fetch failed curl error 6; DOCX unread.",
       "discovered_from": "article",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Validated existing manifest entry gh_TelometerLibraryPrep.docx at https://raw.githubusercontent.com/santiago-es/Telometer/main/TelometerLibraryPrep.docx. Printed 04/2025 title, consumables, barcode/tether table, final Qubit and R10 PromethION/MinION sections. Later comparator kept separate from defining R9 assay."
     }
   ],
   "linked_information": {
@@ -154,6 +154,20 @@
       ],
       "scope": "Independent implementation review only; documents0; existing source-absence status unchanged.",
       "verification": "Author focused checks passed; parent final focused verification recorded in migration ledger."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4620",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Verify the author bench file’s identity and applicability to the published loading route.",
+      "locations": "Sanchez et al. 2024 defining Methods PMC11189511 JATS lines 152 and 158–160; author TelometerLibraryPrep.docx, dated 04/2025, R10 loading sections and canonical capture table.",
+      "findings": "The current author file exists in the source bundle, confirms modern R10 LSK114/NA, and includes separate PromethION/MinION flow-cell priming. The 2024 represented R9.4.1/AMII route already has a distinct selected flow-cell handoff; the later R10 recipe supplies no historical AMII details.",
+      "deferred": [
+        "Exact period-specific ONT adapter ends/geometry and historical LSK-110 protocol remain open."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ]
 }

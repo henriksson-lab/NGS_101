@@ -316,7 +316,9 @@ def protocol_graph():
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
         limitation='HiSeq 2000 single-end 50 cycles. NCBI RunInfo for the matching NSUN2 IP replicate '
-                   'SRR727006 reports SINGLE and a 50-base mean. Primer landing and index acquisition remain open.'))
+                   'SRR727006 reports SINGLE and a 50-base mean. The published analysis aligns '
+                   'the sequenced reads to the human reference and candidate splice junctions '
+                   'before defining enriched regions. Primer landing and index acquisition remain open.'))
     g.declare_reviewed_scope(['bound_rnp','fragmentation_reagent','fragment','stop_solution','stop','supernatant_collection','collect','precipitation_carrier','split_for_precipitation','precipitation_reagents',
                               'precipitate_1','precipitate_2','precipitate_3','pool_redissolved_rna','trizol','extract'],SOURCE)
     g.declare_reviewed_scope(

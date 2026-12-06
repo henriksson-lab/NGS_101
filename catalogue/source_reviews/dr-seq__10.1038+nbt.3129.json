@@ -44,11 +44,11 @@
       "id": "celseq",
       "role": "predecessor",
       "locator": "Hashimshony et al. CEL-Seq, Cell Reports 2012, DOI 10.1016/j.celrep.2012.08.003; cited at DR-Seq PDF lines 352, 397, 567",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Original CEL-Seq article is not in this source bundle; the previously named PMC3600412 XML is Zong et al. MALBAC, not CEL-Seq."
+      "inspection_scope": "Read Hashimshony et al. 2012 Cell Reports publisher PDF https://www.cell.com/article/S2211124712002288/pdf, Methods Linear mRNA Amplification and Library Construction and Sequencing. Link only as scoped in Dey Methods; local DR-Seq modifications retained."
     },
     {
       "id": "malbac",
@@ -68,12 +68,12 @@
     {
       "id": "celseq_supp",
       "role": "linked_material",
-      "locator": "NIHMS445444-supplement-supplementary_data.docx; MANIFEST.tsv manual row",
-      "availability": "unavailable",
+      "locator": "Original official author CEL-Seq Protocol, dated 16 July 2012, j.celrep.2012.08.003_mmc4.pdf in external CEL-Seq bundle; distinct from unavailable manuscript DOCX duplicate.",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "PMC supplement endpoint manual/gated.",
       "discovered_from": "celseq",
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Methods Ligate 3′ adapter, Reverse transcription and PCR amplification. Confirms RA3, RTP, RP1/RPIX kit component identities; exact historical stock and child index assignment remain unresolved."
     },
     {
       "id": "nebnext",
@@ -174,6 +174,20 @@
         "Existingnativeprimer/endproof and historicalfinishingrecipes remain open; sourceabsence not established."
       ],
       "verification": "Independentcodeinspection completed; implementationcorrection page/chemistry checks pass; parentfinalfocusedchecks requested."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4620",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Read the cited original CEL-Seq paper and author detailed protocol with local DR-Seq overrides.",
+      "locations": "Dey et al. 2015 PMC4374170 mRNA Methods JATS line 74; Hashimshony et al. 2012 publisher article Library Construction and Sequencing; CEL-Seq author protocol supplementary mmc4, July 16 2012, Ligate 3′ adapter, RT and PCR.",
+      "findings": "DR-Seq source explicitly separates a P1 copy, non-overlapping barcode pool and column recovery before IVT. The cited CEL-Seq documents establish the different downstream library protocol and supplies; their fragmentation and HiSeq 2000 program do not replace the child workflow.",
+      "deferred": [
+        "Full actual nucleotide and native primer/run geometry, historical NEB DNA-arm kit revision and other unused CEL-Seq supplements remain open."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ]
 }

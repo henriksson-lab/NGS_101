@@ -242,7 +242,23 @@ def protocol_graph():
                    "The SI-P5-22 footprint uses the inferred bead scaffold. The kit primer register remains open."))
  atac_lib_state,ids=_cleanup(g,"atac_spri","Dual-sided 0.4×/1.2× SPRIselect",atac_amp,"0.4×/1.2× SPRIselect","outside the retained size window",ATAC.name,MaterialKind.LIBRARY,ATAC)
  reviewed+=["atac_forward","atac_reverse","atac_polymerase","atac_pcr","atac_amplified",*ids]
- g.sequence(atac_lib_state,SequencingPlan(library=ATAC,primers=ATAC_P,acquired_roles=tuple(READ_LENGTHS["ATAC library"]),read_lengths=READ_LENGTHS["ATAC library"]))
+ qc_source = "Swanson et al., published Methods, ICICLE-seq sequencing"
+
+ def allocate_library_qc(prefix, library):
+  size_sample = g.product(prefix + "_bioanalyzer_sample", "Bioanalyzer size and quality sample",
+                          MaterialKind.QC, state=library.state)
+  concentration_sample = g.product(prefix + "_kapa_sample", "KAPA qPCR concentration sample",
+                                   MaterialKind.QC, state=library.state)
+  sequencing = g.product(prefix + "_sequencing_stock", library.label,
+                         MaterialKind.LIBRARY, state=library.state)
+  g.react(prefix + "_allocate_library_qc", "Allocate QC samples and retain the sequencing stock",
+          StepKind.SPLIT, ((library, InputRole.TEMPLATE),),
+          (size_sample, concentration_sample, sequencing), changes_molecule=False, source=qc_source)
+  g.mark_terminal(Terminal(size_sample.id, Disposition.QC, "Bioanalyzer High Sensitivity chip; volume unassigned."))
+  g.mark_terminal(Terminal(concentration_sample.id, Disposition.QC, "KAPA library qPCR; volume unassigned."))
+  g.declare_reviewed_scope((prefix + "_allocate_library_qc", sequencing.id), qc_source)
+  return sequencing
+ g.sequence(allocate_library_qc("atac", atac_lib_state),SequencingPlan(library=ATAC,primers=ATAC_P,acquired_roles=tuple(READ_LENGTHS["ATAC library"]),read_lengths=READ_LENGTHS["ATAC library"]))
  # ADT indexing: SI-P5-22 + ADT-i7, KAPA HiFi, 15 cycles; exact primer landing.
  i7=PCRPrimer("ADT-i7 Primer",il.P7+"N"*8+ADT_I7_ARM,anneal_nt=len(ADT_REV_AMP))
  adt_f=g.input("adt_forward","SI-P5-22 (10 µM)",MaterialKind.OLIGO,state=Construct([Segment("SI-P5-22",SI_P5_22)]),source=TABLE5)
@@ -254,7 +270,7 @@ def protocol_graph():
      geometry=PCRGeometry.exact(adt_t.state,p5,i7,statement="Table 5 prints SI-P5-22 and ADT-i7; the precursor uses the inferred bead scaffold."))
  adt_lib_state,ids=_cleanup(g,"adt_spri","1.2× SPRIselect",adt_amp,"1.2× SPRIselect","primers and small products removed",ADT.name,MaterialKind.LIBRARY,ADT)
  reviewed+=["adt_forward","adt_reverse","adt_polymerase","adt_pcr","adt_amplified",*ids]
- g.sequence(adt_lib_state,SequencingPlan(library=ADT,primers=ADT_P,acquired_roles=("Read 1",),
+ g.sequence(allocate_library_qc("adt", adt_lib_state),SequencingPlan(library=ADT,primers=ADT_P,acquired_roles=("Read 1",),
      read_lengths={"Read 1":READ_LENGTHS["Antibody-tag library"]["Read 1"]},limitation=ADT_LIMITATION))
  g.declare_reviewed_scope([r for r in dict.fromkeys(reviewed) if r in g.materials or r in g.steps],SOURCE)
  return g.require_publishable()

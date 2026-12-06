@@ -183,11 +183,41 @@ def protocol_graph():
                 FINAL_LIBRARY, PCRPrimer("PCR_forward", FORWARD_PRIMER.top()),
                 PCRPrimer("PCR_REVERSE_INDEX", REVERSE_PRIMER.top()),
                 statement="Both full sites in the derived mature duplex support repeated copying."))
-    size=g.input("library_size_selection","AMPure,pool;2%E-gel200–600bp;QiagenPCR column;finalAMPure",MaterialKind.SELECTION)
-    library=g.product("library_library","purified HRF sequencing library",MaterialKind.LIBRARY,state=FINAL_LIBRARY)
-    waste=g.product("library_cleanup_waste","out-of-window gel material and purification flowthrough/supernatants",MaterialKind.WASTE)
-    g.react("library_cleanup","Purify,pool and size-select200–600bp library",StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(size,InputRole.SELECTION)),(library,waste),changes_molecule=False)
-    g.discard(waste,"physically excluded by source gel/column/bead transfers")
-    g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=ACQUIRED_ROLES,read_lengths=READ_LENGTHS,read_uses=READ_USES,limitation="Methods establish paired100. Six-base sample-index sequence comes from TableS1; exact index-read acquisition is not separately specified."))
+    finishing_source = "Kielpinski and Vinther 2014, Sequencing library preparation, PMC4005689 JATS line 40"
+    beads=g.input("post_pcr_beads","Post-PCR AMPure XP purification",MaterialKind.SELECTION,
+                  source=finishing_source)
+    recovered=g.product("purified_pcr","Recovered indexed PCR library contribution",
+                        MaterialKind.MOLECULAR,state=amp.state)
+    pcr_waste=g.product("post_pcr_waste","Removed post-PCR workup fractions",MaterialKind.WASTE)
+    g.react("purify_pcr","Purify the PCR library before pooling",StepKind.CLEANUP,
+            ((amp,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(recovered,pcr_waste),
+            changes_molecule=False,source=finishing_source)
+    g.discard(pcr_waste,"Outside the recovered library contribution.")
+    other=g.input("other_pcr_libraries","Other independently prepared PCR libraries",
+                  MaterialKind.MOLECULAR,source=finishing_source)
+    pooled=g.product("library_pool","Physical pool of prepared PCR libraries",MaterialKind.MOLECULAR,
+                     state=recovered.state)
+    g.react("pool_libraries","Pool the purified PCR preparations",StepKind.POOL,
+            ((recovered,InputRole.TEMPLATE),(other,InputRole.TEMPLATE)),(pooled,),
+            changes_molecule=False,source=finishing_source)
+    size=g.input("library_size_selection","2% SizeSelect E-gel, Qiagen PCR column and final AMPure XP",
+                 MaterialKind.SELECTION)
+    library=g.product("library_library","Purified HRF sequencing library pool",MaterialKind.LIBRARY,
+                       state=pooled.state)
+    waste=g.product("library_cleanup_waste","Gel material and purification flowthrough/supernatants",
+                     MaterialKind.WASTE)
+    g.react("library_cleanup","Select 200–600 bp DNA and purify the recovered pool",StepKind.CLEANUP,
+            ((pooled,InputRole.TEMPLATE),(size,InputRole.SELECTION)),(library,waste),
+            changes_molecule=False,source=finishing_source)
+    g.discard(waste,"Physically excluded by source gel, column and bead transfers.")
+    platform=g.input("hiseq","Illumina HiSeq",MaterialKind.CONDITION,source=finishing_source)
+    loaded=g.product("loaded_library","Selected HRF library pool presented for paired-end acquisition",
+                      MaterialKind.LIBRARY,state=library.state)
+    g.react("load_library","Present the purified pool for paired-end sequencing",StepKind.GENERIC,
+            ((library,InputRole.TEMPLATE),(platform,InputRole.CONDITION)),(loaded,),
+            changes_molecule=False,source=finishing_source)
+    g.declare_reviewed_scope((beads.id,"purify_pcr",other.id,"pool_libraries",platform.id,
+                              "load_library",loaded.id),finishing_source)
+    g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=ACQUIRED_ROLES,read_lengths=READ_LENGTHS,read_uses=READ_USES,limitation="Methods establish paired100. Six-base sample-index sequence comes from TableS1; exact index-read acquisition is not separately specified."))
     g.declare_reviewed_scope(("input","split","fenton","cleave","ethanol","recover_probed","rt_primer","rt_enzyme","rt","rt_cleanup","rt_recovery","adapter","ligase","ligate","ligation_beads","ligation_cleanup","library_forward","library_reverse","library_polymerase","pcr_first_copy","pcr_reverse_copy","pcr_complete_duplex","library_pcr","library_size_selection","library_cleanup","library_library"),SOURCE)
     return g.require_publishable()

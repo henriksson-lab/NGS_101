@@ -317,7 +317,7 @@ def add_library(g, current, *, prefix, stock_description):
     g.discard(excluded, 'Reference cleanup removes these fractions before acquisition.')
     g.declare_reviewed_scope((beads.id, prefix + 'post_pcr_cleanup'), cleanup_source)
     acquisition_source = 'Published Halo-seq Methods, Library preparation and high-throughput sequencing'
-    contribution = g.product(prefix + 'loaded_library', 'Selected library contribution to NovaSeq',
+    contribution = g.product(prefix + 'sequencing_aliquot', 'Selected library contribution to NovaSeq',
                              K.LIBRARY, state=eluate.state, inferred=True)
     remainder = g.product(prefix + 'library_remainder', 'Any untransferred library material',
                           K.MOLECULAR, state=eluate.state, inferred=True)
@@ -326,10 +326,18 @@ def add_library(g, current, *, prefix, stock_description):
             changes_molecule=False, source=acquisition_source)
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              'Any untransferred stock volume and fate remain open.'))
-    g.declare_reviewed_scope((prefix + 'loading_allocation', contribution.id), acquisition_source)
+    device = g.input(prefix + 'novaseq', 'Illumina NovaSeq at the University of Colorado Genomics Core',
+                     K.CONDITION, source=acquisition_source)
+    submission = g.product(prefix + 'loaded_library', 'Library submitted for paired acquisition',
+                           K.LIBRARY, state=contribution.state, inferred=True)
+    g.react(prefix + 'submit_library', 'Submit this library contribution to NovaSeq',
+            S.GENERIC, ((contribution, R.TEMPLATE), (device, R.CONDITION)), (submission,),
+            changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope((prefix + 'loading_allocation', contribution.id, device.id,
+                              prefix + 'submit_library'), acquisition_source)
     run_example = ('GSM5251730 / SRR14267817 for H2B input' if prefix
                    else 'GSM5251734 / SRR14267821 for H2B pulldown')
-    g.sequence(contribution, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+    g.sequence(submission, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
         read_uses={'Read 1': 'Quantify transcripts in each input or pulldown library',
                    'Read 2': 'Quantify transcripts in each input or pulldown library'},

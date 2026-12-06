@@ -114,6 +114,20 @@
         "Exact kit or primer and adapter identity for the corrected TCC dataset, complete sequencing entry geometry, and final journal full-text applicability."
       ],
       "verification": "12 local checks, source guard, review schema and diff whitespace."
+    },
+    {
+      "round": "post-4620",
+      "reviewer": "checkpoint_4620_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the physical handoff and acquisition boundary in the private route.",
+      "locations": "Corrected published nbt.2057 Supplementary Information pp. 44–45 and cited Quail et al. 2008 Quantitative PCR section",
+      "findings": "Distinguish the sampled amplifiable-library qPCR result from the production stock entering the GAIIx paired-end module. Declare source PE40 explicitly.",
+      "deferred": [
+        "Exact original assay oligo orders and Supplementary Protocol 11, achieved library primer geometry and index acquisition, and final-main applicability"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "12 focused checks pass; graph has open publication blockers; no local schematic renderer"
     }
   ],
   "source_revision_disposition": {

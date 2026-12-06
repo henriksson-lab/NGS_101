@@ -110,6 +110,20 @@
       ],
       "scope": "Ordinary mammalian spatial transcriptomic/protein library only; no public reads or accepted absence claim.",
       "verification": "Private suite and preview, pairing lint, source guard and review schema, notes build and diff check."
+    },
+    {
+      "round": "post-4620",
+      "reviewer": "checkpoint_4620_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Associated PMC10272089 Methods sequencing and Spatial analysis, lines 110 and 122–126",
+      "findings": "Give the GEX and ADT outputs their reported analytical context. Spatial RNA counts pair read alignment with histology. Tumor ADT association uses the authored antibody barcode table and the Visium spatial whitelist.",
+      "deferred": [
+        "Exact historical Visium guide revision, acquired cycle and index layouts, native paired primer occupancy and any final applicability limit on the associated Methods"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "11 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
     }
   ],
   "linked_information": {

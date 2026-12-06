@@ -388,7 +388,16 @@ def _local_graph(d, final, primers):
     graph.react("allocate_final_bioanalyzer", "Allocate a separate final library quality-control aliquot",
                 StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (sequencing_stock, analytical),
                 changes_molecule=False, source=source + " (Procedure Steps 157–158)")
-    graph.mark_terminal(Terminal(analytical.id, Disposition.QC, "Source final library Bioanalyzer analysis."))
+    qc_source = source + " (Procedure Step 157)"
+    bioanalyzer = graph.input("final_bioanalyzer", "High Sensitivity DNA chip",
+                              MaterialKind.CONDITION, source=qc_source)
+    measured = graph.product("final_bioanalyzer_result", "Analytical size profile", MaterialKind.QC,
+                             state=analytical.state)
+    graph.react("measure_final_library", "Measure the final library size profile", StepKind.GENERIC,
+                ((analytical, InputRole.TEMPLATE), (bioanalyzer, InputRole.CONDITION)), (measured,),
+                changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Source final library Bioanalyzer analysis."))
+    graph.declare_reviewed_scope((bioanalyzer.id, "measure_final_library"), qc_source)
     plan = SequencingPlan(library=final,acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,
             limitation=SEQUENCING_UNAVAILABLE+" "+SEQUENCING_ENDING)
     graph.sequence(sequencing_stock, plan)

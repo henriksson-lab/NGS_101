@@ -174,8 +174,8 @@ def protocol_graph():
  rna=prod("rna_fraction","bead-bound transcript cDNA",copies("transcript",True));z=prod("zip_fraction","decanted <200bp zipcode supernatant",copies("zipcode",True))
  g.react("split","SPRI physical bead/supernatant split; purity unassigned",StepKind.SELECTION,((amp,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(rna,z))
  z=clean("zip_clean1","First3×SPRI zipcode recovery",z);z=clean("zip_clean2","Second3×SPRI zipcode recovery",z)
- endmix=inp("fragment_endprep_mix","CG0001833.1 fragmentation/endrepair/A-tailing mix",MaterialKind.CATALYST)
- rna=op("fragment_endprep","Fragment/end-repair/A-tail cDNA (CG0001833.1)",StepKind.END_REPAIR,((rna,InputRole.TEMPLATE),(endmix,InputRole.CATALYST)),gex_intermediate())
+ endmix=inp("fragment_endprep_mix","CG000183 Rev A fragmentation, end-repair and A-tailing mix",MaterialKind.CATALYST)
+ rna=op("fragment_endprep","Fragment/end-repair/A-tail cDNA (CG000183 Rev A)",StepKind.END_REPAIR,((rna,InputRole.TEMPLATE),(endmix,InputRole.CATALYST)),gex_intermediate())
  rna=clean("rna_size","Double-sided SPRI3.2",rna)
  adapter=inp("rna_adapter","CG000183 Rev A Adaptor Oligos PN-2000094",MaterialKind.ADAPTER,v3_adapter_scene())
  lig=inp("ligase","native adapter-ligation mix",MaterialKind.CATALYST)
@@ -194,7 +194,20 @@ def protocol_graph():
   out=prod(prefix+"_library","native amplified "+prefix+" library",library_scene(iszip),MaterialKind.LIBRARY)
   g.react(prefix+"_index_pcr","Amplify actual native "+prefix+" precursor",StepKind.PCR,((x,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(out,),geometry=PCRGeometry.unavailable(x.state,reason="Native ordered primer/member geometry unassigned; no completed library used as input."))
   if not iszip: out=clean("rna_final_size","Final double-sided SPRI3.6",out)
-  outputs.append(out)
+  qc_source = "Hu et al., published Methods, Library construction and sequencing"
+  size_sample = g.product(prefix + "_size_qc", "Bioanalyzer fragment-analysis aliquot",
+                          MaterialKind.QC, state=out.state)
+  q_sample = g.product(prefix + "_quantitation_qc", "Library qPCR aliquot",
+                       MaterialKind.QC, state=out.state)
+  retained = g.product(prefix + "_pool_stock", "Library stock retained for the shared sequencing pool",
+                       MaterialKind.LIBRARY, state=out.state)
+  g.react(prefix + "_allocate_qc", "Allocate samples for fragment analysis and quantification",
+          StepKind.SPLIT, ((out, InputRole.TEMPLATE),), (size_sample, q_sample, retained),
+          changes_molecule=False, source=qc_source)
+  g.mark_terminal(Terminal(size_sample.id, Disposition.QC, "Bioanalyzer; aliquot size unassigned."))
+  g.mark_terminal(Terminal(q_sample.id, Disposition.QC, "Library qPCR; aliquot size unassigned."))
+  g.declare_reviewed_scope((prefix + "_allocate_qc",), qc_source)
+  outputs.append(retained)
  g.annotate(DetailView(
   "zip_index_pcr", "INFERRED — CITE RPI1 terminal match on copied Zipcode 1",
   "The published CITE-seq protocol prints RPI1. This local match uses the complement "
@@ -206,7 +219,7 @@ def protocol_graph():
  for name,lib in (("RNA",RNA_LIB),("zipcode",ZIP_LIB)):
   add_duplex(poolstate,name,list(lib),"independent "+name+" library molecules")
  poolstate.strand("residual",[role("possible co-carried original/templates/anchor/blocker fragments; fate unresolved")],label="independent residual populations")
- pooled=prod("sequencing_pool","1:10 zipcode:RNA molar pool; Bioanalyzer/qPCR",poolstate,MaterialKind.LIBRARY)
+ pooled=prod("sequencing_pool","1:10 zipcode:RNA molar pool after library quantification",poolstate,MaterialKind.LIBRARY)
  g.react("pool","Mix zipcode and associated RNA libraries1:10molar",StepKind.POOL,tuple((x,InputRole.TEMPLATE) for x in outputs),(pooled,),changes_molecule=False)
  g.sequence(pooled,SequencingPlan(primers=(),acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths=READ_LENGTHS[HEADINGS[0]],limitation=LIMIT))
  # Manual source scope: local known operations only; no absence/full-review claim.

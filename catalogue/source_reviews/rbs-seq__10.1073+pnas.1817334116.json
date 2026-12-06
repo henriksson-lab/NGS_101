@@ -304,6 +304,20 @@
       ],
       "oligo_scraper": "Cached bundle scraped, selected Dataset S10 and vendor procedure checked directly.",
       "verification": "13 tests, private build and six-route pairing lint, source audit and diff check."
+    },
+    {
+      "round": "post-4620",
+      "reviewer": "checkpoint_4620_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Published PMC6452723 Methods lines 113–119, Library Preparation and Sequencing and Validation of Candidate Ψ Sites",
+      "findings": "Separate the published PE101 sequencing route from the independently prepared targeted amplicon MiSeq validation. The validation library geometry has no scope over the transcriptome-wide libraries.",
+      "deferred": [
+        "Exact historical kit and adapter or index primers, study library footprints and original instrument assignment"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "13 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
     }
   ],
   "unlinked_page_adjudication": {

@@ -148,10 +148,10 @@
     {
       "id": "picelli_smartseq2",
       "role": "predecessor",
-      "locator": "Picelli et al. 2014 Nat Protoc 9:171–181, cited as reference 14 by Macaulay 2015 for modified Smart-seq2 RT/WTA",
-      "availability": "unavailable",
+      "locator": "https://doi.org/10.1038/nprot.2014.006; cache smart-seq2__10.1038+nmeth.2639/nprot.2014.006.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "A G&T-specific two-reader check of the cited original Smart-seq2 protocol has not yet been recorded."
+      "reason": "Located RT/template switching, preamplification, and cDNA cleanup in Steps 2–16. Compare with local G&T modifications already in the defining source; no independent second reading recorded."
     },
     {
       "id": "nextera_xt_historical",
@@ -279,6 +279,19 @@
         "Exact WGA and Nextera XT chemistry/oligo assignments"
       ],
       "verification": "Three checks, standard public build, both sequencing endpoints and material-flow assertions, duplex lint, sequence gate, source registry and diff validation."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4600",
+      "reviewer": "primary-curator",
+      "date": "2026-12-06",
+      "scope": "Bounded library handoff and cited method check",
+      "locations": "Macaulay 2015 author-hosted published article, Cell lysis, cDNA isolation and amplification and Library preparation and sequencing, PDF pp. 13–15; Picelli 2014 Nat Protoc DOI 10.1038/nprot.2014.006, protocol Steps 2–16.",
+      "findings": "Read the cited Smart-seq2 RT and WTA on the DOI-matched original. G&T uses its own bead-bound capture primer, local formulation and cycle program. Macaulay separately states that indexed Nextera XT libraries were pooled; graph now represents a pool for each illustrated acquisition path without asserting pool composition.",
+      "documents": 2,
+      "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
+      "deferred": [
+        "Historical kit and run assignments, exact index members, independent Picelli reading"
+      ]
     }
   ]
 }

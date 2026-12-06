@@ -300,6 +300,20 @@
       ],
       "oligo_scraper": "Ran the acquired bundle scraper.",
       "verification": "13 self-tests, private HTML build, zero duplex lint and direct capture-to-release input assertions."
+    },
+    {
+      "round": "post-4620",
+      "reviewer": "checkpoint_4620_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Published PMC8887463 Library preparation and high-throughput sequencing, lines 107–113",
+      "findings": "Trace separate input and pulldown contributions into their own NovaSeq submission at the stated sequencing core. Preserve the PE150 acquisition description and unassigned sample primer contacts.",
+      "deferred": [
+        "Study KAPA kit, historical RNA depletion and adapter/index orders, occupied primer sites and run cycle mask"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "13 focused checks, build and pairing pass; visible-sequence and graph gates remain blocked"
     }
   ],
   "unlinked_page_adjudication": {

@@ -99,7 +99,8 @@ def _tirtl_graph(d: Definition, final: Construct) -> ProtocolGraph:
                         MaterialKind.MOLECULAR)
     pooled = graph.product("pooled_plate", "Physical plate pool with the A1 example shown",
                            MaterialKind.MOLECULAR, state=indexed.state)
-    graph.react("pool_plate", "Pool indexed wells by inverted plate centrifugation", StepKind.POOL,
+    graph.react("pool_plate", "Pool indexed wells into the VBLOK200 reservoir by inverted plate centrifugation",
+                StepKind.POOL,
                 ((indexed, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (pooled,),
                 changes_molecule=False)
     beads = graph.input("ampure_1x", "1X AMPure XP beads", MaterialKind.SELECTION,
@@ -112,7 +113,7 @@ def _tirtl_graph(d: Definition, final: Construct) -> ProtocolGraph:
                 StepKind.CLEANUP, ((pooled, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                 (library, waste), changes_molecule=False, source=f"{source}; {METHODS}")
     graph.discard(waste, "AMPure XP supernatant")
-    graph.sequence(library, SequencingPlan(limitation=SEQUENCING_LIMITATION))
+    graph.sequence(library, SequencingPlan(acquisition="unspecified", limitation=SEQUENCING_LIMITATION))
     graph.declare_reviewed_scope((
         "replicate_well_cells", "lysis_condition", "rt_primer_pool",
         "reverse_transcriptase", "reverse_transcription", "vc_forward_pool",
