@@ -114,6 +114,20 @@
   "conclusion": "The exact cited revision now supports a private first-strand cDNA capture handoff; complete defining Methods, tailing, amplification and read geometry remain open.",
   "bounded_checks": [
     {
+      "round": "post-7320",
+      "reviewer": "checkpoint_7320_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native analytical low-input downstream library provenance hold",
+      "locations": "Su et al. defining Nature Cell Biology version-of-record landing and current Supplementary Table 10 listing; explicitly cited Protocol Exchange 10.21203/rs.3.pex-1499/v1 pp. 9–10 Steps 45–55",
+      "findings": "The cited version positively describes the low-input library finish. Update the hold to identify enduring defining Methods and study-specific geometry gaps. The article’s full Methods do not render on the publisher route checked.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Original VOR procedural details, local exceptions, assigned indexes and occupied primer sites."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "post-6580",
       "reviewer": "checkpoint_6580_source_reader",
       "date": "2026-12-06",

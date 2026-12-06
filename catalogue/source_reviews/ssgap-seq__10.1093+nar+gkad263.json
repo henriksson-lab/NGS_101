@@ -105,6 +105,18 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "12 focused checks pass; publication graph blocked; no local renderer"
+    },
+    {
+      "round": "7320",
+      "reviewer": "audit_7320_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical downstream library and source-limited publication gate",
+      "documents": 2,
+      "locations": "Published PMC10287960 Library Preparation line 85; IDT xGen Methyl-Seq v4 June 2023 pp. 14–16",
+      "findings": "Added conditional kit-reference recoveries from extension to R1 ligation and ligation to indexing. The precursor state follows each recovered fraction. Exact historical kit revision, number of cleanups in the selected sample, native primers and discrepancies with the supplement remain open.",
+      "deferred": [
+        "Exact historical kit revision, number of cleanups in the selected sample, native primers and discrepancies with the supplement remain open."
+      ]
     }
   ],
   "independent_implementation_recheck": {

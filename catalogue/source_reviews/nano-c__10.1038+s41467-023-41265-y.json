@@ -237,6 +237,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "25 focused checks; private build and pairing lint; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "7320",
+      "reviewer": "audit_7320_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical downstream library and source-limited publication gate",
+      "documents": 2,
+      "locations": "Published PMC10497529 line 245, Direct-RNA Sequencing; ONT DRS_9080 v2 revR (14 Aug 2019) cleanup/loading steps 24–32 source identity",
+      "findings": "Verified the named SQK-RNA002 stock, source bead substitution and retained eluate/prepared RNA branch. The current model already represents this selected downstream transfer. No exact RTA/RMX strand and motor-side occupied junction found. The original source probe and recipe details also remain open.",
+      "deferred": [
+        "No exact RTA/RMX strand and motor-side occupied junction found. The original source probe and recipe details also remain open."
+      ]
     }
   ],
   "linked_information": {
@@ -248,7 +260,7 @@
       "Conventional 3C reference 85, direct RNA reference 86, and a historical RNA002 manufacturer edition have scoped reviews. The exact study edition and occupied geometries remain open.",
       "WholeactualgenomicDNA/RNA molecules, probeoccupancy/targetpanel, SbfIends/remainingbiotinfragments, exacttranscriptstarts/tails and fullhistoricalkitadapters/readlanding remainunassembled.",
       "SourceBSA10ugul,50.5ulprobe-extensionrecipeand31ulIVTretainedwithoutnormalizingorpublicationerrorclaim.",
-      "OtherData1\u20133/5\u20136, PeerReviewFile/ReportingSummary, preprint/otherapplicationbranches notinspectedaschemistryauthority. Data5/6coordinatesfirst-routefailedbutstandardfallbackobtained; remainunopenedandnotneededselectedchemistryoriginals."
+      "OtherData1–3/5–6, PeerReviewFile/ReportingSummary, preprint/otherapplicationbranches notinspectedaschemistryauthority. Data5/6coordinatesfirst-routefailedbutstandardfallbackobtained; remainunopenedandnotneededselectedchemistryoriginals."
     ]
   },
   "missing_claims": [],
@@ -256,7 +268,7 @@
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round39",
     "date": "2026-10-30",
-    "scope": "Same three selected published originals: main231\u2013245, actualSI1FigS4p7, Data4firstsheetA71/A72/A74/A75/B75/B76rawXML andtext. Narrow critical implementation review, not absence pass2.",
+    "scope": "Same three selected published originals: main231–245, actualSI1FigS4p7, Data4firstsheetA71/A72/A74/A75/B75/B76rawXML andtext. Narrow critical implementation review, not absence pass2.",
     "findings": "Verified sourcewholeprobe orderings, first-basebiotin semantics without inventedterminal linker, actual53.5of55/10of11and28.5fromunassignedstock, sourceprintedBSA/50.5extension/31IVTvalues, C1capture versusSbfIDNArelease and nativeRNA002 readout. Corrected molecularBSA, T7polymerasefromsameactual3ulmix, explicitproducedRNA002adapterclasses andRTenzyme/nucleotideclasseswithoutinventedstockpackaging or freshduplicateadditions.25localchecks pass. Wholeoccupiedproducts/SbfIends/kitsequences/landingremainunassembled; guarddoesnotcoverproducedcomponents.",
     "absence_pass_2": false
   }

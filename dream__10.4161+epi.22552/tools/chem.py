@@ -100,15 +100,18 @@ def protocol_graph():
                 ((ready, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (adapted,), geometry=geometry, source=guide)
     gel = graph.input("size_selection_gel", "Agarose gel with a 100-bp DNA ladder", MaterialKind.SELECTION)
-    short = graph.product("short_gel_eluate", "DNA recovered from the 250–350 bp slice",
-                          MaterialKind.MOLECULAR, state=available)
-    long = graph.product("long_gel_eluate", "DNA recovered from the 350–500 bp slice",
-                         MaterialKind.MOLECULAR, state=available)
-    remainder = graph.product("gel_remainder", "Material outside the two recovered slices",
+    slices = {
+        prefix: graph.product(prefix + "_gel_slice", f"Excised {size} bp agarose slice",
+                              MaterialKind.MOLECULAR, state=adapted.state)
+        for prefix, size in (("short", "250–350"), ("long", "350–500"))
+    }
+    remainder = graph.product("gel_remainder", "Material outside the two excised slices",
                               MaterialKind.MOLECULAR)
-    graph.react("select_gel_slices", "Recover two apparent library-size fractions",
+    graph.react("select_gel_slices", "Excise two apparent library-size fractions",
                 StepKind.SELECTION, ((adapted, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
-                (short, long, remainder), source=SOURCE)
+                (*slices.values(), remainder), source=SOURCE)
+    extraction = graph.input("gel_dna_extraction", "DNA extraction from excised agarose",
+                             MaterialKind.CONDITION, source=SOURCE)
     forward = graph.input("paired_pcr_forward", "Reported Illumina paired-end PCR forward primer",
                           MaterialKind.OLIGO, source=SOURCE)
     reverse = graph.input("paired_pcr_reverse", "Reported Illumina paired-end PCR reverse primer",
@@ -117,7 +120,16 @@ def protocol_graph():
                              MaterialKind.CATALYST, source=SOURCE)
     beads = graph.input("ampure_library", "AMPure cleanup beads", MaterialKind.SELECTION,
                         source=SOURCE)
-    for prefix, fraction in (("short", short), ("long", long)):
+    for prefix, gel_slice in slices.items():
+        fraction = graph.product(prefix + "_gel_eluate", "DNA recovered from this agarose slice",
+                                 MaterialKind.MOLECULAR, state=gel_slice.state)
+        extracted_waste = graph.product(prefix + "_extraction_waste",
+                                        "Excluded material from this slice", MaterialKind.WASTE)
+        graph.react(prefix + "_extract", "Extract DNA from this agarose slice",
+                    StepKind.EXTRACTION,
+                    ((gel_slice, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)),
+                    (fraction, extracted_waste), changes_molecule=False, source=SOURCE)
+        graph.discard(extracted_waste, "Excluded during extraction from the excised slice.")
         copy = end_classes(after_xmai=True, filled=True)
         for cut in (SMAI, XMAI):
             copy.note(cut.enzyme.name, "Restriction-derived interval used for classification. "
@@ -153,7 +165,8 @@ def protocol_graph():
     graph.declare_reviewed_scope(
         ("gdna", "smai", "smai_digest", "xmai", "xmai_digest", "column", "purify",
          "klenow", "nucleotides", "fill_and_tail", "paired_adapter", "ligase", "ligate",
-         "size_selection_gel", "select_gel_slices", "paired_pcr_forward", "paired_pcr_reverse",
+         "size_selection_gel", "select_gel_slices", "gel_dna_extraction",
+         "short_extract", "long_extract", "paired_pcr_forward", "paired_pcr_reverse",
          "iproof", "short_pcr", "long_pcr", "ampure_library", "short_library_cleanup",
          "long_library_cleanup", "short_library", "long_library"), SOURCE)
     graph.add_source_item(SourceItem(

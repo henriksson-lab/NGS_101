@@ -61,7 +61,7 @@
       "pass_1": {
         "reviewer": "bounded-source-model-review",
         "date": "2026-12-03",
-        "locations": "Figure 6 comparison and STAR Methods Purification of active polysomes and ribosomes with RiboLace, cached text 2771\u20132794.",
+        "locations": "Figure 6 comparison and STAR Methods Purification of active polysomes and ribosomes with RiboLace, cached text 2771–2794.",
         "finding": "Magnet retention, unbound fraction discard, two washes and RNA extraction define the footprint RNA precursor. Ingolia 2012 and Table S2 govern the deferred footprint library."
       }
     },
@@ -152,7 +152,7 @@
       "date": "2026-12-03",
       "documents": 1,
       "scope": "Selected mammalian nuclease-treated RiboLace footprint recovery, through the RNA precursor.",
-      "locations": "Figure 6 comparison and STAR Methods Purification of active polysomes and ribosomes with RiboLace, cached text 2771\u20132794.",
+      "locations": "Figure 6 comparison and STAR Methods Purification of active polysomes and ribosomes with RiboLace, cached text 2771–2794.",
       "findings": "Magnet retention, unbound fraction discard, two washes and RNA extraction define the footprint RNA precursor. Ingolia 2012 and Table S2 govern the deferred footprint library.",
       "deferred": [
         "https://doi.org/10.1038/nprot.2012.086",
@@ -181,13 +181,25 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped review of the native nonpathogen analytical library route and publication gate.",
-      "locations": "Exact Edinburgh-hosted published STAR Methods Key Resources Table pp. e1\u2013e2 and e4 native footprint library",
+      "locations": "Exact Edinburgh-hosted published STAR Methods Key Resources Table pp. e1–e2 and e4 native footprint library",
       "findings": "The Key Resources Table explicitly names ARTseq mammalian SKU RPHMR12126 and Ingolia 2012, while e4 gives study-specific forward and indexed reverse primer assignment to Table S2. The exact selected manual revision and matching Table S2 are needed to adopt a complete kit/library route. Native PAGE and independent Bioanalyzer allocation already model supported handoffs.",
       "deferred": [
         "Exact published Table S2 and order/modification data, study-selected ARTseq revision and adaptation boundaries, sequencing acquisition."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "5 focused checks; private build and pairing lint; local PCR and acquisition unresolved"
+    },
+    {
+      "round": "7320",
+      "reviewer": "audit_7320_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical downstream library and source-limited publication gate",
+      "documents": 1,
+      "locations": "Edinburgh-hosted publisher PDF (S2211124718315444), STAR Methods e4 and Key Resources Table",
+      "findings": "Clarified that the nearby whole-transcriptome TruSeq single-read acquisition cannot be assigned to the native footprint route. The footprint library has its own PAGE and source primer-table scope. Table S2 source identity/content and exact native footprint acquisition remain unverified. Publisher CDN attachment probes returned access errors.",
+      "deferred": [
+        "Table S2 source identity/content and exact native footprint acquisition remain unverified. Publisher CDN attachment probes returned access errors."
+      ]
     }
   ]
 }

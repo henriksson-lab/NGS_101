@@ -422,7 +422,7 @@ def protocol_graph():
     g.react('submit_pool', 'Submit the quantified facility pool to the HiSeq 1500',
             S.GENERIC, ((lib, R.TEMPLATE), (instrument, R.CONDITION)), (loaded,),
             changes_molecule=False, source=sequencing_source)
-    g.declare_reviewed_scope((instrument.id, 'submit_pool'), sequencing_source)
+    g.declare_reviewed_scope((instrument.id, 'submit_pool', loaded.id), sequencing_source)
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 100},
         read_uses={'Read 1': 'Clip poly(A) and adapter sequence, then align to the yeast transcriptome'},
@@ -432,13 +432,13 @@ def protocol_graph():
                    'workflow also describes a 150-base example. Exact primer and '
                    'index geometry remain open.'))
     g.declare_reviewed_scope((
-        'total_rna', 'end_extend', 'anneal_bio_ee', 'extend_reagent', 'extend',
+        'total_rna', 'end_extend', 'anneal_bio_ee', 'extend_reagent', 'extend_buffer', 'extend_dntps', 'extend',
         'inactivate_klenow_reagent', 'inactivate_klenow', 'digest_reagent', 'digest',
         'phenol_condition', 'phenol', 'beads', 'capture', 'capture_wash_condition', 'capture_wash',
-        'pnk_reagent', 'pnk', 'pnk_wash_condition', 'pnk_wash', 'splint_a', 'splint_b',
+        'pnk_reagent', 'pnk_stock', 'pnk_inventory', 'pnk', 'pnk_stop_reagent', 'pnk_stop', 'pnk_wash_condition', 'pnk_wash', 'splint_a', 'splint_b',
         'anneal_splint', 'ligase', 'ligate', 'ligation_wash_condition', 'ligation_wash',
         'rt_preincubation_mix', 'rt_preincubation', 'rt_enzyme', 'rt', 'rt_inactivate_reagent',
-        'rt_inactivate', 'rt_wash_condition', 'rt_wash', 'formamide', 'release', 'matrix_pulse_spin', 'sediment_matrix', 'page_gel', 'page',
+        'rt_inactivate', 'rt_wash_condition', 'rt_wash', 'formamide', 'release', 'matrix_pulse_spin', 'sediment_matrix', 'page_gel', 'page_ladder', 'page_image', 'page',
         'page_elution_condition', 'page_elution', 'page_precipitation_condition', 'page_precipitation',
     ), 'Published Supplemental Methods Steps 1–6, Reagent list, and main Methods p. 1507')
     g.declare_reviewed_scope((
@@ -452,8 +452,9 @@ def protocol_graph():
         'pending', 'Selected ScriptSeq index, complete library and mixed rT identity',
         'Published Supplementary Methods Step 6 points to Protocol Exchange 1889 for '
         'additional cDNA gel information. The retained library follows the local PAT-seq '
-        'instructions. The exact legacy page was inaccessible and does not establish '
-        'the selected ScriptSeq index or occupied first-strand endpoint.'))
+        'instructions. The exact legacy reagent page remains inaccessible. The Epicentre '
+        'reference distinguishes ScriptSeq and TruSeq index-primer flanks but does '
+        'not identify the study’s selected index or occupied first-strand endpoint.'))
     return g
 
 PAGE_FILE = 'pat-seq.html'

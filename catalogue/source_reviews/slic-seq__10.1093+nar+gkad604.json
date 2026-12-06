@@ -116,13 +116,25 @@
       ],
       "verification": "all 23 checks passed; publication graph blocked; no local renderer",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "7320",
+      "reviewer": "audit_7320_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical downstream library and source-limited publication gate",
+      "documents": 2,
+      "locations": "PMC10484733 Methods Slic-seq library preparation and preprocessing; published Supplementary Table S1",
+      "findings": "Retains the representative native RNA-derived amplified duplex through loading allocation and sequencing-library handoff. The source discrepancy in terminal modification and the exact native adapter stock and sequencing-priming assignments remain open. Predecessor engineering is outside this pass.",
+      "deferred": [
+        "The source discrepancy in terminal modification and the exact native adapter stock and sequencing-priming assignments remain open. Predecessor engineering is outside this pass."
+      ]
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Main119 cites modified library predecessorref29; same-main bibliography515\u2013526 identifies Zhou etal2019 DOI10.1038/s41592-019-0550-4, Evolution of a reverse transcriptase to map N1-methyladenosine in human messenger RNA. The original is now inspected at the native downstream library boundary only. No reagent/RTenzyme/conditions inheritance established; prior task shorthand m6AORL was corrected as an implementation attribution, not a publicationerror. Vendororiginals remain unread in closedtwo-originalpass.",
+    "notes": "Main119 cites modified library predecessorref29; same-main bibliography515–526 identifies Zhou etal2019 DOI10.1038/s41592-019-0550-4, Evolution of a reverse transcriptase to map N1-methyladenosine in human messenger RNA. The original is now inspected at the native downstream library boundary only. No reagent/RTenzyme/conditions inheritance established; prior task shorthand m6AORL was corrected as an implementation attribution, not a publicationerror. Vendororiginals remain unread in closedtwo-originalpass.",
     "deferred_targets": [
       "Resolve publishedmain/SIRNA3arm andboth3primeblockerdisagreement/actualusedvariant; allsourceorderingsretained withoutauthor-errorassignment.",
       "CompleteRNA/cDNAends, transcriptoccupancy/cleavageyield/specificity/offproducts andactualwholeligation/PCRproducts; onlysourcequalifiednarrowSIgeometryandqualitativeendclassesdeclared.",
@@ -142,7 +154,7 @@
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round37",
     "date": "2026-10-30",
-    "scope": "Same two selected published originals, rendered main p2\u20134 and SI p13, source-pointer fixtures and local graph. Selected critical implementation review only, not absence pass_2.",
+    "scope": "Same two selected published originals, rendered main p2–4 and SI p13, source-pointer fixtures and local graph. Selected critical implementation review only, not absence pass_2.",
     "findings": "Confirmed main/SI arm and ddC versus SpC3 discrepancies, SI-only 19bp/5A RT relation, source reaction ordering, end classes and N10/N6 reporting limits. Corrected graph wording that implied an actual premixed PCR stock: packaging/number of stocks is unassigned; aggregate supplies expose required components without invented packaging. Actual cited ref29 is Zhou2019, not m6A-ORL shorthand. Whole occupied products/read landing remain unassembled.",
     "absence_pass_2": false
   }

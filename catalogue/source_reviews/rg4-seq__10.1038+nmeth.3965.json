@@ -577,6 +577,20 @@
       ],
       "verification": "Scoped suite and private render pass; publication remains blocked.",
       "oligo_scraper": "Defining source bundle scraper rerun; claims use original provenance."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7300",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published Supplementary Table 1, MOESM356 lines 18–27; Protocol Exchange 10.1038/protex.2016.060 author archive, steps 28–32 and Anticipated Results.",
+      "oligo_scraper": "Ran bundle scraper; checked published adapter modifications and indexed PCR orders against the workbook. Those orders are not the qPCR primer stock.",
+      "findings": "The KAPA analytical aliquot stays library DNA through physical allocation. The detailed original links qPCR to pooling and separately confirms NextSeq 500 single-end acquisition.",
+      "deferred": [
+        "Visible reaction gate passes. Native qPCR assay population, kit revision and instrument index assignment remain open."
+      ],
+      "scope": "Bounded native analytical route and visible sequence check.",
+      "verification": "Empty-source focused suite and private render passed. No pairing problems."
     }
   ],
   "unlinked_page_adjudication": {

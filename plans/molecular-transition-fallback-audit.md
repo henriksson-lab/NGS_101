@@ -4290,3 +4290,12 @@ the same bounded inspection. Revisit a recorded hold when a newly
 available original or a test of material continuity can change the
 result. Treat mature graph structure and verified publication evidence
 as separate checks when selecting private previews for review.
+
+### Checkpoint 7340 source priorities
+
+Check whether a graph diagnostic names an unreviewed original,
+an uncovered graph node with an already reviewed original, or an
+unresolved molecular relation. PAT-seq showed why this distinction
+matters when choosing a next action. Use the reviewed source where
+it supports the exact step and stock. Keep the remaining molecular
+and visible-sequence checks on the publication path.

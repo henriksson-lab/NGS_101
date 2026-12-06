@@ -76,6 +76,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7320",
+      "reviewer": "checkpoint_7320_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native downstream RNA library and exact STAR Methods gate",
+      "locations": "Kim et al. Cell Press published Table S5 original mmc6 entries; 2018 Methods DOI 10.1016/j.ymeth.2018.06.004, PMID 29902563 and SNU institutional item checked",
+      "findings": "Institutional catalogue has citation and abstract without an inspectable procedural original. Keep exact defining oligos separate from actual native reaction geometry.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Defining STAR Methods and complete detailed Methods article with native selected index and occupied contacts."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "post-6980",
       "reviewer": "checkpoint_6980_source_reader",
       "date": "2026-12-06",

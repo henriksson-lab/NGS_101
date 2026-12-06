@@ -299,7 +299,9 @@ def protocol_graph():
         SOURCE,
     )
     graph.add_source_item(SourceItem("geometry", "Exact adapter, primer and paired-end read geometry",
-                                     "Study Methods, chemistry supplement and Illumina PE Sample Prep v3.6"))
+                                     "The study supplement names the PE adapter mix and PCR Primers 1.0 and 2.0. "
+                                     "The 75-base acquired mates are documented. Exact historical v3.6 "
+                                     "orders, native template contacts and sequencing-primer geometry remain open."))
     return graph
 
 

@@ -257,11 +257,11 @@ def protocol_graph():
         (pc,R.CONDITION),(cycles,R.CONDITION)), state=copied_view,
        geometry=PCRGeometry.unavailable(x.state,reason='The representative Table S1 precursor has two known arm sequences on one strand. Exact NEB primer stocks, landing sites and full amplification products remain unassigned.'))
     clean('library_clean','SelectedsourceNEBNextSamplePurificationBeads; lowmeltingagarosealternativeexcluded',state=x.state)
-    loaded=g.product('loading_fraction','Actualsequencerloadingfraction; amountunassigned',K.MOLECULAR)
-    rest=g.product('retained_stock','Untransferredlibrarystock; fateunassigned',K.MOLECULAR)
+    loaded=g.product('loading_fraction','Actualsequencerloadingfraction; amountunassigned',K.MOLECULAR,state=x.state)
+    rest=g.product('retained_stock','Untransferredlibrarystock; fateunassigned',K.MOLECULAR,state=x.state)
     g.react('loading_split','Actualloadingallocationfrompurifiedlibrarystock',S.SPLIT,((x,R.TEMPLATE),),(loaded,rest))
     g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Retainedstocknotautomaticallydiscarded'))
-    lib=g.product('library','SourceSlicseqNGSlibrary, wholemolecules/readlandingunassembled',K.LIBRARY)
+    lib=g.product('library','SourceSlicseqNGSlibrary, wholemolecules/readlandingunassembled',K.LIBRARY,state=loaded.state)
     g.react('load','SourceHiSeqXTenPE150',S.GENERIC,((loaded,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),

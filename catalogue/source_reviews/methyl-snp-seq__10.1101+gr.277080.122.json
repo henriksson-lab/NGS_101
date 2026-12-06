@@ -349,6 +349,18 @@
       ],
       "verification": "all 13 checks passed; private build passes; visible sequence passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "7320",
+      "reviewer": "audit_7320_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical downstream library and source-limited publication gate",
+      "documents": 2,
+      "locations": "Published PMC9808626 human whole-genome and exome Methods lines 150–162; original Supplemental Protocol Steps 6–7",
+      "findings": "Rechecked the human native library from column recovery into indexing, including the printed M0597 polymerase-mix assignment. Existing conditional conversion and sequencing boundaries retained. The two source records differ on the Abcam catalogue digits. Historical kit revision, source-ordered primer contacts and applicable native index roles still need evidence.",
+      "deferred": [
+        "The two source records differ on the Abcam catalogue digits. Historical kit revision, source-ordered primer contacts and applicable native index roles still need evidence."
+      ]
     }
   ],
   "checkpoint_5800_scope": "Verified the exact scope of the Q5U procedure. The later target capture PCR uses different stock and remains outside this assignment."

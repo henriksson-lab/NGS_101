@@ -194,6 +194,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "7 focused checks; private build and pairing lint; final PCR source inventory unresolved"
+    },
+    {
+      "round": "7320",
+      "reviewer": "audit_7320_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical downstream library and source-limited publication gate",
+      "documents": 2,
+      "locations": "2008 DOI 10.1038/nbt1417 publisher PDF response and published MOESM9 Supplementary Figures 1 and 2",
+      "findings": "Confirmed the SBS preparation boundary and the distinction between adapter-trimmed sequenced tag and the subsequently reconstructed 30-base target signature. Publisher PDF redirects to landing. Detailed defining original Methods, occupied primer geometry and exact acquisition remain open.",
+      "deferred": [
+        "Publisher PDF redirects to landing. Detailed defining original Methods, occupied primer geometry and exact acquisition remain open."
+      ]
     }
   ]
 }

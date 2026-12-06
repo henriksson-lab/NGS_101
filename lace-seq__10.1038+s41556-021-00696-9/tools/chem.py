@@ -263,7 +263,10 @@ def protocol_graph():
     graph.declare_reviewed_scope(("qubit_rna_hs", "measure_ivt_rna", "qubit_dsdna_hs", "measure_library_dna"),
                                  "Cited Protocol Exchange v1, steps 45 and 54; author reagent inventory")
     graph.add_source_item(SourceItem("main_methods", "Defining published full Methods and local library geometry",
-                                     "Su et al. 2021, doi:10.1038/s41556-021-00696-9"))
+                                     "The cited Protocol Exchange v1 gives a selected low-input library "
+                                     "route. Supplementary Table 10 includes assay-specific primers. "
+                                     "The defining 2021 Methods and any local exceptions, selected "
+                                     "sequence index and occupied primer sites remain open."))
     return graph
 
 

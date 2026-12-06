@@ -211,6 +211,20 @@
   "conclusion": "Private source-qualified partial model; no public promotion, complete source audit or accepted absence.",
   "bounded_checks": [
     {
+      "round": "post-7320",
+      "reviewer": "checkpoint_7320_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native yeast selected ScriptSeq stock and legacy cDNA gel link",
+      "locations": "Harrison et al. published Supplementary Methods Steps 6–7 lines 123–169; Epicentre ScriptSeq v2 Lit. #329 8/2014 FAQ pp. 14–15; legacy Protocol Exchange 1889 endpoint",
+      "findings": "Clarify that the 1889 link is gel reagent guidance. Vendor FAQ specifically distinguishes the ordering flanks of ScriptSeq and TruSeq index primers even where the index itself matches. Register the source-verified workup and sequencing inventory entries so only the actual source hold remains. Preserve native occupied first-strand and selected index requirements.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact archived 1889 page, study selected ScriptSeq member, and complete native product."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "post-7200",
       "reviewer": "checkpoint_7200_source_reader",
       "date": "2026-12-06",

@@ -24,8 +24,15 @@ class B:
         for y,(_,txt,disp)in zip(yy,branches):
             if disp is not None:self.g.mark_terminal(Terminal(y.id,disp,txt))
         self.x=yy[0];return yy
-    def clean(self,key,label):
-        y=self.g.product(key+'_kept','Source retained physical fraction; recovery/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated wash/workup fraction',K.WASTE);self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Source separated workup; no perfect specificity/yield.');self.x=y
+    def clean(self, key, label, *, source=None):
+        kept = self.g.product(key + '_kept', 'Recovered fraction; carryover unassigned',
+                              K.MOLECULAR, state=self.x.state)
+        waste = self.g.product(key + '_waste', 'Separated workup fraction', K.WASTE)
+        condition = self.cond(key + '_condition', label)
+        self.g.react(key, label, S.CLEANUP, ((self.x, R.TEMPLATE), condition),
+                     (kept, waste), source=source)
+        self.g.discard(waste, 'Source physical separation; specificity and yield are unassigned.')
+        self.x = kept
     def capture(self,key,label,inputs):
         y=self.g.product(key+'_bound','Source bead/membrane bound mixture; purity unassigned',K.MOLECULAR);u=self.g.product(key+'_unbound','Unretained physical capture fraction',K.MOLECULAR);self.g.react(key,label,S.AFFINITY_CAPTURE,((self.x,R.TEMPLATE),)+tuple(inputs),(y,u));self.g.mark_terminal(Terminal(u.id,Disposition.UNRESOLVED,'No later recovery assigned.'));self.x=y
 
@@ -94,7 +101,7 @@ def protocol_graph():
     b.clean('dna_column_wash', 'INFERRED — wash bound IP DNA on the Monarch column')
     b.clean('dna_cleanup', 'Recover IP DNA in source 20 µl EB (10 mM Tris, pH 8.5)')
     b.split('library_input','Source10ulof20ulIPDNAselectedforlibrary',[('selected','Source10ullibraryinput',None),('rest','SourceuntransferredIPDNAstock',Disposition.UNRESOLVED)])
-    xgen_source = 'IDT xGen Methyl-Seq DNA Library Prep Kit, Figure 1 and Perform extension'
+    xgen_source = 'IDT xGen Methyl-Seq DNA Library Prep Kit v4, Figure 1 and pp. 14–16'
     r2 = b.stock('adaptase_preparation', 'R2 Stubby adapter contribution in the vendor Adaptase reaction',
                  K.ADAPTER, R.STRUCTURAL, inferred=True, source=xgen_source)
     b.op('adaptase', 'INFERRED kit reference — tail the original and attach the R2 adapter',
@@ -106,6 +113,9 @@ def protocol_graph():
              b.stock('extension_enzyme', 'Vendor extension enzyme', inferred=True,
                      source=xgen_source),
          ), state=adapted_precursor('copy'))
+    b.clean('xgen_extension_cleanup',
+            'INFERRED kit reference — recover copied DNA after extension',
+            source=xgen_source)
     r1 = b.stock('r1_stubby', 'R1 Stubby adapter contribution', K.ADAPTER, R.STRUCTURAL,
                  inferred=True, source=xgen_source)
     b.op('ligate_r1', 'INFERRED kit reference — ligate R1 Stubby to the copied strand',
@@ -116,9 +126,14 @@ def protocol_graph():
              'The matching kit diagram establishes the acceptor strand. '
              'Exact covalent end geometry and study oligo orders remain open.', b.x.state),
          state=adapted_precursor())
+    b.clean('xgen_ligation_cleanup',
+            'INFERRED kit reference — recover ligation products before indexing',
+            source=xgen_source)
     g.declare_reviewed_scope(
         ('adaptase', 'adaptase_preparation', 'adaptase_extension', 'extension_oligo',
-         'extension_enzyme', 'ligate_r1', 'r1_stubby', 'r1_ligase'),
+         'extension_enzyme', 'xgen_extension_cleanup', 'xgen_extension_cleanup_condition',
+         'ligate_r1', 'r1_stubby', 'r1_ligase', 'xgen_ligation_cleanup',
+         'xgen_ligation_cleanup_condition'),
         xgen_source + '; conditional reagent-family reference only',
     )
     st=g.input('pcr_preparation','SourcehistoricalxGen16cyclepreparedPCRreaction',K.MOLECULAR);cat=g.product('pcr_catalyst','PCRcatalystcomponentofsamehistoricalreaction',K.CATALYST);nt=g.product('pcr_nt','PCRnucleotidesofsamepreparedreaction',K.MOLECULAR);f=g.product('pcr_f','SourcePCRforwardprimercomponent, wholeorderingunassembled',K.OLIGO);r=g.product('pcr_r','SourcePCRreverseprimercomponent, wholeorderingunassembled',K.OLIGO);g.react('pcr_components','RepresentonesourcepreparedPCRstock; no freshspecificenzyme/NTdoseinferred',S.GENERIC,((st,R.TEMPLATE),),(cat,nt,f,r),changes_molecule=False)

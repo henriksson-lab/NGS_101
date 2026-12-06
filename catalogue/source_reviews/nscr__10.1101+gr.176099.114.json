@@ -149,6 +149,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "13 focused checks pass; private build passes; visible sequence blocked; publication graph blocked"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7300",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published PMC4381527 JATS Results line 55 and Illumina sequencing Methods lines 153–157; published Supplementary Methods lines 51–52.",
+      "oligo_scraper": "Ran bundle scraper; checked the printed primers against the separate artificial nascent strand and control fragment preparations.",
+      "findings": "Attached the paper’s high-output and rapid instrument modes to their respective experiment 1 and 2 handoffs.",
+      "deferred": [
+        "Visible reaction gate fails. Historical experiment-specific library stocks and primer contacts remain unassigned."
+      ],
+      "scope": "Bounded native analytical route and visible sequence check.",
+      "verification": "Empty-source focused suite and private render passed. No pairing problems."
     }
   ],
   "work_status_reason": "Follow up on the study-era library preparation kit revisions, native oligo evidence and end-labeling documentation. Both branches retain explicit publication problems."

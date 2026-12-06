@@ -76,6 +76,20 @@
   "conclusion": "The private human-brain graph now makes the two gel-recovered library inputs explicit. Exact library strand geometry remains open.",
   "bounded_checks": [
     {
+      "round": "post-7320",
+      "reviewer": "checkpoint_7320_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native human transcriptome legacy adapter stock and acquisition geometry",
+      "locations": "Sakurai et al. published gr.162537.113 VOR Methods ICE-seq; published Supplemental Methods, line 16 cDNA/PE mix and line 19 acquisition",
+      "findings": "Clarify the known PE adaptor stock and historical PCR primer names separately from the study 75-base paired read recipe and unresolved actual primer occupation.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Original Illumina PE Sample Prep v3.6 revision and occupied native library and read contacts."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "post-6820",
       "reviewer": "checkpoint_6820_source_reader",
       "date": "2026-12-06",

@@ -133,6 +133,20 @@
   "conclusion": "Private source-qualified partial model; no public promotion, complete source audit or accepted absence.",
   "bounded_checks": [
     {
+      "round": "post-7320",
+      "reviewer": "checkpoint_7320_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native 2015 cyclic-phosphate RNA assay contrasted with 2016 reference finish",
+      "locations": "Honda et al. 2016 associated protocol PMC4852555, Steps 44–59 lines 561–674; exact 2015 NIHMS pnas.1510077112.sapp.pdf routes at PNAS and PMC",
+      "findings": "Both historical 2015 binary links remained unreadable. The 2016 named TruSeq small RNA kit and RP1/RPIX steps apply to that separate later reference; no 2015 literal orders assigned from it.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "2015 SI Appendix, exact study kit primer, acquired index and processing mask."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "post-6640",
       "reviewer": "checkpoint_6640_source_reader",
       "date": "2026-12-06",

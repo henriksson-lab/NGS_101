@@ -312,12 +312,14 @@ def graph_for_condition(condition='K+'):
     g.discard(rest, "Outside the selected interval.")
     library = clean(g, "library_gel", selected_band, "Recover the DNA with GeneJET",
                     state=library.state, kind=K.LIBRARY)
-    assay=g.product("qpcr_aliquot","Separate KAPA Universal Quant assay aliquot",K.QC,state=library.state)
+    assay=g.product("qpcr_aliquot","Separate library DNA aliquot for KAPA Universal Quant",
+                    K.MOLECULAR,state=library.state)
     stock=g.product("sequencing_stock","Library retained after QC sampling",K.LIBRARY,state=library.state)
+    quant_source = 'Kwok et al., Protocol Exchange DOI 10.1038/protex.2016.060, step 31.'
     g.react("sample_qpcr","Take a separate sample for library quantification",S.SPLIT,
-            ((library,R.TEMPLATE),),(assay,stock))
+            ((library,R.TEMPLATE),),(assay,stock),changes_molecule=False,source=quant_source)
     kit = g.input('qpcr_kit', 'KAPA Universal Quant Kit KK4824', K.MOLECULAR,
-                  source='Kwok et al., Protocol Exchange DOI 10.1038/protex.2016.060, step 31.')
+                  source=quant_source)
     kit_reference = ('KAPA KR0405 v6.14, July 2014, pp. 1–2 and 5–7, '
                      'Illumina Universal configuration KK4824')
     primer_stock = g.product('qpcr_primer_stock', 'Primer premix in the reference kit', K.MOLECULAR,
@@ -380,8 +382,8 @@ def graph_for_condition(condition='K+'):
     pool = g.product("quantified_pool", "Quantified sequencing pool", K.LIBRARY, state=library.state)
     g.react("pool", "Pool independently indexed libraries after quantification", S.POOL,
             ((stock, R.TEMPLATE), (other, R.TEMPLATE), (estimate, R.CONDITION)), (pool,),
-            changes_molecule=False)
-    run_source = SOURCE + ", human library sequencing"
+            changes_molecule=False, source=quant_source)
+    run_source = 'Kwok et al., Protocol Exchange DOI 10.1038/protex.2016.060, step 32.'
     sequencer = g.input("nextseq", "Illumina NextSeq 500", K.CONDITION, source=run_source)
     submitted = g.product("sequencing_pool", "Pool submitted for single-end acquisition", K.LIBRARY,
                           state=pool.state)

@@ -256,7 +256,7 @@ def graph_for_template(template,rt_aliquot=1):
  stop_heat = g.input('rt_stop_heat', '70 °C for 10 minutes', K.CONDITION, source=rt_source)
  stopped = g.product('stopped_rt', 'Heat-terminated first-strand synthesis mixture',
                      K.MOLECULAR, state=x.state, chemical_state=x.chemical_state)
- g.react('rt_stop', 'Heat-terminate the template-switch reaction', S.GENERIC,
+ g.react('rt_stop', 'Heat-terminate the template-switch reaction', S.THERMAL_TREATMENT,
          ((x, R.TEMPLATE), (stop_heat, R.CONDITION)), (stopped,),
          source=rt_source, changes_molecule=False)
  used = g.product('rt_transfer_0', f'Source {rt_aliquot} µl RT product to PCR',

@@ -262,7 +262,8 @@ def protocol_graph():
                                  SOURCE)
     graph.sequence(submitted, SequencingPlan(
         acquisition="unspecified", limitation="The footprint library was sequenced. "
-        "Exact read length, index acquisition and primer placements remain open.",
+        "The adjacent TruSeq HiSeq 2000 single-read description applies to whole-transcriptome "
+        "libraries. Footprint read length, index acquisition and primer placements remain open.",
     ))
     graph.declare_reviewed_scope(
         ("nuclease_digest", "digestion_stop", "stop_digest", "quenched_digest", "capture_beads", "capture",

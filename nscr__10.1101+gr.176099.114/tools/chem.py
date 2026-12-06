@@ -321,14 +321,18 @@ def experiment_graph(experiment):
             'stock revision, adapter sequence and bead-selection route remain open.',
             x.state))
     final=g.product('library','source sequencing library handoff',K.LIBRARY,state=x.state)
-    cond=g.input('handoff_condition','Illumina HiSeq 2000 at the Harvard Medical School Biopolymers Facility',K.CONDITION)
+    sequencing_mode = 'high output' if experiment == 1 else 'rapid sequencing'
+    cond=g.input('handoff_condition',
+                 f'Illumina HiSeq 2000, {sequencing_mode} mode, at the Harvard Medical School Biopolymers Facility',
+                 K.CONDITION, source='Published Results, experiment 1 and experiment 2; Methods, Illumina sequencing')
     g.react('handoff','Original source library endpoint',S.GENERIC,((x,R.TEMPLATE),(cond,R.CONDITION)),(final,),changes_molecule=False,reason='Typed acquisition handoff only; not a new chemical operation.')
     reads = ('Read 1', 'Read 2')
     cycles = 50 if experiment == 1 else 72
     g.sequence(final, SequencingPlan(
         acquired_roles=reads,
         read_lengths={read: cycles for read in reads},
-        limitation='The published Methods specify paired-end cycles on HiSeq 2000. '
+        limitation=f'The published Results identify {sequencing_mode} mode, and the Methods '
+                   'specify paired-end cycles on HiSeq 2000. '
                    'Historical primer-binding sites and index acquisition remain open.'))
     # Actual reviewed six-step/control/WGA scope; exact historical library
     # manufacturing and its supplier applicability remain unaccounted.
