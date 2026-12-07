@@ -275,7 +275,7 @@ def selftest():
     c('Independent PhiX control enters the final sample pool',tuple(p.material for p in full.steps['phix_mix'].inputs),
       ('eight_plate_pool','phix_aliquot_selected'))
     c('Loading samples the pool after PhiX addition',full.steps['loading'].inputs[0].material,'phix_mix_product')
-    c('Final mixed sequencing pool retains untransferred stock',full._consumers['loading_remainder'],[])
+    c('The reported v2 instrument receives the PhiX-containing pool', tuple(port.material for port in full.steps['loading'].inputs), ('phix_mix_product', 'nextseq_500'))
     c('ERCC stock contributes through physical primary preparation','ercc' in full._contributing_origins('loading_selected'),True)
     c('UDG treated mixture reaches PCR before physical removal',full._consumers['abasic_tso'],['preamplify'])
     c.report()
@@ -522,10 +522,14 @@ def full_v2_graph():
     g.react('phix_mix', 'Spike PhiX control into the sequencing pool', S.POOL,
             ((pool, R.TEMPLATE), (phix, R.TEMPLATE)), (with_control,),
             changes_molecule=False, source=SOURCE)
-    pool = with_control
-    pool=select('loading',pool,'Final pooled-library loading aliquot; untransferred mixed pool retained')
+    sequencer = inp('nextseq_500', 'Illumina NextSeq 500, published v2 acquisition', K.CONDITION)
+    pool = g.product('loading_selected', 'Pooled v2 libraries submitted with PhiX',
+                     K.LIBRARY, state=with_control.state)
+    g.react('loading', 'Submit the v2 pool to the NextSeq 500', S.GENERIC,
+            ((with_control, R.TEMPLATE), (sequencer, R.CONDITION)), (pool,),
+            changes_molecule=False, source=SOURCE)
     g.sequence(pool,SequencingPlan(acquired_roles=('Read1','Read2','Index1','Index2'),read_lengths={'Read1':30,'Read2':112,'Index1':12,'Index2':12},read_uses={'Read1':'include','Read2':'include','Index1':'include','Index2':'include'},limitation='Published v2 NextSeq 500 R1=30/R2=112 and two 12-cycle index reads. The archived v2 HEK293T example GSM5211026/SRR14068615 reproduces the 30/112-base mate lengths. The tag immediately after the UMI recurs at cycle 17 in sampled Read 1 records, supporting the modeled UMI boundary. Index reads and their lengths are from the published v2 Methods. The deposit does not independently establish the index layout, and the exact loaded Read 1 primer remains unresolved.'))
-    g.declare_reviewed_scope(('preamplify_supplies','preamplify_components','preamplify','cdna_cleanup_beads','cdna_cleanup','picogreen','picogreen_dye','prepare_picogreen','picogreen_reader','measure_cdna','dilution_water','dilute','index_template','index_pcr_supplies','index_pcr_components','index_pcr','plate_array','eight_plate_pooling','phix','phix_aliquot','phix_aliquot_selected','phix_mix','loading','loading_selected'),SOURCE)
+    g.declare_reviewed_scope(('preamplify_supplies','preamplify_components','preamplify','cdna_cleanup_beads','cdna_cleanup','picogreen','picogreen_dye','prepare_picogreen','picogreen_reader','measure_cdna','dilution_water','dilute','index_template','index_pcr_supplies','index_pcr_components','index_pcr','plate_array','eight_plate_pooling','phix','phix_aliquot','phix_aliquot_selected','phix_mix','nextseq_500','loading','loading_selected'),SOURCE)
     # Fixed source-declared eight plate groups, independently reviewed preparation inventory.
     for i in range(1,9):
         k='plate'+str(i)

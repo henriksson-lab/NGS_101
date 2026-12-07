@@ -5659,3 +5659,10 @@ Distinguish a measured analytical aliquot from the information it
 supplies about the retained library. Record the observed retrieval
 result for blocked original Methods. Match deposited sample evidence
 without carrying kit or sequence details beyond its documented scope.
+
+### Checkpoint 10360 follow the cited reaction boundary
+
+Use the original named procedural reference for the step it supplies.
+Retain locally reported adapter orders and incubation settings, and
+keep the remaining historical kit and product limits explicit. Trace
+independent purified fractions through their actual cleanup inputs.

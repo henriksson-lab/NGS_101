@@ -244,7 +244,16 @@ def graph_for_control(control):
                               polarity='5-prime', text='5′ phosphate donor')
     adapter = g.input('cdna_adapter', '5′-phosphorylated, 3′-C3-blocked cDNA adapter',
                       MaterialKind.ADAPTER, state=adapter_scene)
-    ligase = g.input('cdna_ligase', 'Source T4 RNA ligase', MaterialKind.CATALYST)
+    ligation_reference = ('eTAM-seq PMC10625715 Methods line 211; cited Hu et al. 2022, '
+                          'PMC9378555, cDNA 3′-adapter ligation')
+    ligase = g.input('cdna_ligase', 'T4 RNA ligase 1 as identified by the cited procedure',
+                     MaterialKind.CATALYST, source=ligation_reference)
+    ligation_buffer = g.input('cdna_ligation_buffer', 'T4 RNA ligase buffer',
+                              MaterialKind.CONDITION, source=ligation_reference)
+    ligation_peg = g.input('cdna_ligation_peg', 'PEG8000 for the cited cDNA ligation',
+                           MaterialKind.CONDITION, source=ligation_reference)
+    ligation_atp = g.input('cdna_ligation_atp', 'ATP for the cited cDNA ligation',
+                           MaterialKind.MOLECULAR, source=ligation_reference)
     ligation_incubation = g.input('cdna_ligation_incubation', 'Source 25 °C overnight',
                                   MaterialKind.CONDITION)
     ligated_scene = Scene()
@@ -260,8 +269,12 @@ def graph_for_control(control):
     g.react('ligate_cdna_adapter', 'Ligate the cDNA 3′ end to the phosphorylated adapter',
             StepKind.LIGATION,
             ((purified, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-             (ligase, InputRole.CATALYST), (ligation_incubation, InputRole.CONDITION)),
-            (ligated,), geometry=geometry)
+             (ligase, InputRole.CATALYST), (ligation_incubation, InputRole.CONDITION),
+             (ligation_buffer, InputRole.CONDITION), (ligation_peg, InputRole.CONDITION),
+             (ligation_atp, InputRole.STRUCTURAL)),
+            (ligated,), geometry=geometry, source=ligation_reference)
+    g.declare_reviewed_scope((ligase.id, ligation_buffer.id, ligation_peg.id, ligation_atp.id, 'ligate_cdna_adapter'),
+                             ligation_reference)
     cleaned = g.product('clean_adapted_cdna', 'Purified adapter-ligated cDNA',
                         MaterialKind.MOLECULAR, state=ligated.state)
     post_cleanup = g.input('postligation_cleanup', 'DNA Clean & Concentrator for ligation products',
@@ -375,7 +388,7 @@ def graph_for_control(control):
         'remain open.'))
     scope += ['rt_primer', 'rt_anneal_heat', 'anneal_rt_primer', 'rt', 'rt_dntp',
               'rt_buffer', 'rt_rnaseout', 'reverse_transcribe', 'sds_elution', 'sds_heat', 'release_cdna', 'dna_cleanup', 'clean_cdna',
-              'cdna_adapter', 'cdna_ligase', 'cdna_ligation_incubation', 'ligate_cdna_adapter', 'postligation_cleanup', 'clean_adapted_cdna_step',
+              'cdna_adapter', 'cdna_ligation_incubation', 'postligation_cleanup', 'clean_adapted_cdna_step',
               'pcr_index_mix', 'pcr_index_components', 'pcr_forward', 'pcr_reverse',
               'library_cycle_program',
               'pcr_q5', 'pcr_nucleotides', 'library_pcr']

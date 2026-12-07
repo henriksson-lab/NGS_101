@@ -48,7 +48,12 @@ def qc(g, key, x, label):
 
 def finish(g, x, label, limitation):
     lib = g.product('library', label, K.LIBRARY, state=x.state)
-    g.react('library_identity', 'Physical library interface; complete molecular state unassembled', S.GENERIC, ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
+    sequencer = g.input('genome_analyzer_ii', 'Illumina Genome Analyzer II', K.CONDITION,
+                        source=SOURCE)
+    g.react('library_identity', 'Transfer the flow cell to the Genome Analyzer II',
+            S.GENERIC, ((x, R.TEMPLATE), (sequencer, R.CONDITION)), (lib,),
+            changes_molecule=False, source=SOURCE)
+    g.declare_reviewed_scope((sequencer.id, 'library_identity', lib.id), SOURCE)
     g.sequence(lib, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 36},
                                   read_uses={'Read 1': 'include'},
                                   limitation=limitation +

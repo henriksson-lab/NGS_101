@@ -278,8 +278,8 @@ def protocol_graph():
             g.sequence(submitted, SequencingPlan(
                 acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 125, 'Read 2': 125},
                 read_uses={
-                    'Read 1': 'Map paired mates, excluding pairs separated by more than 1 kb in the analysis.',
-                    'Read 2': 'Map paired mates, excluding pairs separated by more than 1 kb in the analysis.',
+                    'Read 1': 'Align jointly to hg19 with Bowtie2 and exclude pairs separated by more than 1 kb.',
+                    'Read 2': 'Align jointly to hg19 with Bowtie2 and exclude pairs separated by more than 1 kb.',
                 },
                 limitation='Published Methods state paired 125-base sequencing on HiSeq 2000, first in rapid mode and then in high-output mode. The study combined the resulting data. Library-to-run assignments remain open. Exact KAPA library assembly, '
                            'sequencing primer contacts and physical index acquisition remain open.'))

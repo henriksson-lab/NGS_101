@@ -277,14 +277,16 @@ def protocol_graph():
     x=clean(g,'page',x,'Gel-purify the final tag library; recovery is unquantified', state=x.state)
     x=qc_split(g,'qc',x,'SourceFig1QCbranchwithretainedSBSproductionpreparation; exactassay/aliquotunreviewed')
     sequencing_source = 'German et al. 2008 published Supplementary Figure 1, final library preparation and SBS'
-    instrument = g.input('sbs_instrument', 'Illumina sequencing-by-synthesis instrument',
-                         K.CONDITION, source=sequencing_source)
+    platform_source = 'Author-deposited Arabidopsis xrn4 inflorescence record GSM280227'
+    instrument = g.input('sbs_instrument', 'Illumina Genome Analyzer for the matched xrn4 library',
+                         K.CONDITION, source=platform_source)
     loaded = g.product('sbs_library', 'Recovered PARE tag library presented for sequencing',
                        K.LIBRARY, state=x.state)
     g.react('load_sbs_library', 'Present the retained gel-purified tag library for SBS',
             S.GENERIC, ((x, R.TEMPLATE), (instrument, R.CONDITION)), (loaded,),
             changes_molecule=False, source=sequencing_source)
-    g.declare_reviewed_scope((instrument.id, 'load_sbs_library'), sequencing_source)
+    g.declare_reviewed_scope((instrument.id,), platform_source)
+    g.declare_reviewed_scope(('load_sbs_library', loaded.id), sequencing_source)
     g.sequence(loaded, SequencingPlan(
         acquisition='unspecified',
         limitation='Published Supplementary Figure 1 describes sequencing by synthesis. '

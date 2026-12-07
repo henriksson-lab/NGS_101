@@ -116,8 +116,6 @@ def protocol_graph():
                              MaterialKind.CONDITION, source=SOURCE)
     cycling = graph.input("paired_pcr_cycles", "18 amplification cycles",
                           MaterialKind.CONDITION, source=SOURCE)
-    beads = graph.input("ampure_library", "AMPure cleanup beads", MaterialKind.SELECTION,
-                        source=SOURCE)
     instrument = graph.input("sequencer", "Illumina Genome Analyzer II or HiSeq 2000",
                              MaterialKind.CONDITION, source=SOURCE)
     graph.declare_reviewed_scope((instrument.id, cycling.id), SOURCE)
@@ -154,6 +152,9 @@ def protocol_graph():
                         fraction.state, reason="The source amplifies each selected agarose eluate with paired-end PCR "
                         "primers. The exact adapter variant installed before fractionation and occupied primer "
                         "contacts on either recovered population remain unresolved."))
+        beads = graph.input(prefix + "_ampure_library", "AMPure beads for this fraction",
+                            MaterialKind.SELECTION, source=SOURCE)
+        graph.declare_reviewed_scope((beads.id,), SOURCE)
         library = graph.product(prefix + "_library", "AMPure-recovered library for sequencing",
                                 MaterialKind.LIBRARY, state=amplified.state, inferred=True)
         waste = graph.product(prefix + "_library_removed", "Removed library-cleanup fraction",
@@ -185,7 +186,7 @@ def protocol_graph():
         ("gdna", "smai", "smai_digest", "xmai", "xmai_digest", "column", "purify",
          "klenow", "nucleotides", "fill_buffer", "fill_and_tail", "paired_adapter", "ligase", "ligate",
          "size_selection_gel", "select_gel_slices", "gel_dna_extraction",
-         "short_extract", "long_extract", "short_pcr", "long_pcr", "ampure_library", "short_library_cleanup",
+         "short_extract", "long_extract", "short_pcr", "long_pcr", "short_library_cleanup",
          "long_library_cleanup", "short_library", "long_library"), SOURCE)
     graph.add_source_item(SourceItem(
         "library", "Adapter, ligation and PCR geometry after the dA-tailed intermediate",
