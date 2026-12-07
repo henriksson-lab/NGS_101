@@ -17,7 +17,7 @@ PAGE_FILE = 'gbs.html'
 SOURCE = 'Elshire et al.2011 DOI10.1371/journal.pone.0019379;published PMC3087801 Methods83/96–109 and Discussion195–203;published TextS1/TableS1.'
 PE1_REFERENCE = sp.custom(
     'Read 1', 'Historical PE1 sequencing primer', il.TRUSEQ_READ1,
-    'Elshire et al. Discussion, PE1; Illumina Adapter Sequences, obsolete Paired End DNA oligos',
+    'Elshire et al. Fig. 1b and Discussion, PE1; Illumina Adapter Sequences, obsolete Paired End DNA oligos',
     min_anneal=len(il.TRUSEQ_READ1),
 )
 BARCODE = 'CTCC'  # Published TableS1 first member;no experimental sample/well assignment.
@@ -314,11 +314,12 @@ def protocol_graph():
     g.sequence(loaded, SequencingPlan(
         library=loaded.chemical_state, primers=(PE1_REFERENCE,), acquired_roles=('Read 1',),
         read_lengths={'Read 1': 86}, read_uses={'Read 1': 'extract_then_include'},
-        limitation='The source reports 86-base single-end GAII reads and names PE1. The period '
-                   'reference places that primer immediately upstream of the example inline '
+        limitation='The source reports 86-base single-end GAII reads. The PE1 sequence printed '
+                   'in Fig. 1b lands immediately upstream of the example inline '
                    f'barcode ({BARCODE}) and then its selected ApeKI remnant ({remnant}) in the '
                    'heterotypic amplicon. The loaded primer stock and native '
-                   'flow-cell occupancy remain open. The 64-base analysis boundary is downstream.',
+                   'flow-cell occupancy remain open. Match and remove the inline sample barcode. '
+                   'The initial four-base ApeKI remnant is retained in the 64-base analysis tag.',
     ))
     g.declare_reviewed_scope(('digest_reagent','digest_buffer','digest_step','ligation_supply','ligation_components','ligate','inactivate_reagent','inactivate_step','pool_aliquot_split','other_samples','pool_samples','pool_cleanup_procedure','pool_cleanup_step','pcr_aliquot_split','forward','reverse','taq_mix','pcr_components','fill_recessed_ends','amplify','pcr_cleanup_procedure','pcr_cleanup_step','experion_allocate','loading_allocate','assessment'),SOURCE+' MainMethods105–109/Discussion197; literal inspected operational subset, not complete source geometry or readout coverage.')
     g.add_source_item(SourceItem('readout','Historical flowcell/Solexa and complete nicked-library/read-primer geometry','Source discussion197–203 distinguishes original nicked inputs,selected PCR descendants and homotypic flowcell limitations;exact molecular recovery/cluster growth not predicted.'))

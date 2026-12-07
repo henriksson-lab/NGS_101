@@ -527,10 +527,10 @@ def protocol_graph():
         recovered.id, 'Instrument metadata for the hiCLIP readout differs',
         (SourceClaim('2015 accepted manuscript, High-throughput DNA sequencing',
                      'MiSeq with reagent kit v2 MS-102-2002, run for 196 cycles.'),
-         SourceClaim('ArrayExpress E-MTAB-2937, study-level instrument metadata',
-                     'HiSeq 2500.')),
+         SourceClaim('ENA ERX562029, linked to the LUs27 library',
+                     'Illumina HiSeq 2500; SINGLE layout.')),
         'Keep the reported single-read layout and the manuscript’s 196-cycle setting.',
-        'The manuscript gives a hiCLIP-specific setting. The archive instrument label is study-level.',
+        'The manuscript gives a hiCLIP-specific setting. The conflicting archive assignment is also sample-specific.',
         'The exact instrument assignment for the selected accession remains open.',
     ))
     run_source = 'Associated 2015 hiCLIP manuscript, High-throughput DNA sequencing'
@@ -553,8 +553,10 @@ def protocol_graph():
                    'this as the 300-cycle cartridge. The 196 cycles are the manuscript setting. '
                    'Its separate 50-cycle HiSeq statement '
                    'covers ribosome profiling and mRNA-seq. The later authors identify ERR605257 '
-                   'as the LUs27 196-base library, while the study-level archive metadata lists '
-                   'HiSeq 2500. The associated Methods use positions 3–6 as the experimental '
+                   'as the LUs27 196-base library. The ENA record for this run reports '
+                   '1,564,989,440 bases across 7,984,640 spots, consistent with an '
+                   'average 196 bases per deposited spot. Its matching experiment ERX562029 '
+                   'lists HiSeq 2500. The associated Methods use positions 3–6 as the experimental '
                    'barcode and positions 1–2 and 7–9 as the random barcode. These are inline '
                    'read coordinates. Exact instrument assignment for that accession, '
                    'read mask and separate index layout remain open. In the associated Methods, '
@@ -614,7 +616,7 @@ def protocol_graph():
 
 def render_page():
     from page import head, info
-    from protocol_views import render_annotations
+    from protocol_views import render_annotations, sequencing_limitation
 
     graph = protocol_graph()
     _, second = pcr_initial_copies(graph.materials['pcr_allocation'].state,
@@ -631,14 +633,7 @@ def render_page():
              'The study product population and exact read mask remain open.'),
         render_annotations(graph, AnnotationSlot.INTRO),
         workflow_panel(workflow_from_protocol_graph(graph, 'hiclip_submitted_library')),
-        info('The manuscript reports 196 cycles on MiSeq with kit MS-102-2002. '
-             '<a href="https://content.ilabsolutions.com/wp-content/uploads/2013/04/V2_ReagentPrepGuide.pdf">'
-             'Illumina guide 15034097 Rev. A</a> identifies this as the 300-cycle cartridge. '
-             'The E-MTAB-2937 study metadata '
-             'lists HiSeq 2500 and repeats both PCR primer orders. The submitted sample table '
-             'identifies ERR605257 as the single-read hiCLIP deposit. The associated Methods '
-             'use inline positions 3–6 for the experimental barcode and positions 1–2 and '
-             '7–9 for the random barcode. The instrument discrepancy and read mask remain open.'),
+        sequencing_limitation(graph.sequencing['hiclip_submitted_library']),
         panel(second.rows(), caption='INFERRED — P3Solexa contact on the first copy'),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',

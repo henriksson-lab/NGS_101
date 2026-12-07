@@ -27,7 +27,7 @@
       "locator": "https://doi.org/10.1016/j.ymeth.2009.03.003",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Publisher preview and associated Methods identify the article and the cultured-cell scope. Complete publisher text and the separately identified one-page cultured-cell attachment were inaccessible through the tested publisher routes.",
+      "reason": "Publisher preview and associated Methods identify the article and the cultured-cell scope. Complete publisher text and the separately identified one-page cultured-cell attachment were inaccessible through the tested publisher routes. Checkpoint 12120 checked Giresi and colleagues’ 2007 paper and the later 2014 Nature Protocols addendum (doi:10.1038/nprot.2014.062). These separately published methods do not supply the named 2009 one-page attachment.",
       "inspection_scope": "Associated author manuscript PMC2710428 Methods, High-throughput sequencing, text lines 101–103. Added the documented 36-base observation to the declared GAII Read 1 metadata. The 200-base software extension remains separate."
     },
     {

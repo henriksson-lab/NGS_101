@@ -21,7 +21,7 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5068337/bin/pnas.1614430113.sapp.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "RelevantSIAppendixdownloadreturnsPMCPreparing-to-downloadgate inexternalMANIFEST. PrimaryEuropePMCXMLalsoHTTP500,whilemainHTMLisavailable. Nochallengebypass. Missinggeometry/sequencesblockedforreview,notconfirmedabsent."
+      "reason": "RelevantSIAppendixdownloadreturnsPMCPreparing-to-downloadgate inexternalMANIFEST. PrimaryEuropePMCXMLalsoHTTP500,whilemainHTMLisavailable. Nochallengebypass. Missinggeometry/sequencesblockedforreview,notconfirmedabsent. Checkpoint 12120 confirmed the supplement identity from the indexed published article (SI Appendix, 3.6 MB). The PMC attachment and both PNAS supplement URL forms produced no readable body. NCBI’s public PMC Open Data bucket listed no keys for the exact PMC5068337 dot-version prefix."
     },
     {
       "id": "uv_xr_predecessor",

@@ -303,15 +303,26 @@ def protocol_graph():
         second_copy.statement + " This view assumes the published legacy PE adapter order.",
         state=second_copy,
     ))
-    post_pcr_recovery = graph.input("post_pcr_recovery_settings", "Recovery into 50 µL of 0.2× EB and concentration to 10 µL",
-                                    MaterialKind.CONDITION, source=SOURCE)
+    post_pcr_recovery = graph.input("post_pcr_recovery_settings", "Recovery into 50 µL of 0.2× EB",
+                                    MaterialKind.SELECTION, source=pcr_source)
+    recovered = graph.product("recovered_pcr_product", "Amplified cDNA recovered in 0.2× EB",
+                              MaterialKind.MOLECULAR, state=amplified.state)
+    excluded = graph.product("post_pcr_excluded", "Material outside the recovered cDNA fraction",
+                             MaterialKind.WASTE)
+    graph.react("recover_pcr", "Recover amplified cDNA in the reported 50 µL eluate", StepKind.CLEANUP,
+                ((amplified,InputRole.TEMPLATE),(post_pcr_recovery,InputRole.SELECTION)),
+                (recovered,excluded), changes_molecule=False,source=pcr_source)
+    graph.discard(excluded, "Only the source recovered fraction is carried into concentration.")
+    concentration = graph.input("post_pcr_concentration", "Reduce eluate volume to 10 µL",
+                                 MaterialKind.CONDITION, source=pcr_source)
     concentrated = graph.product("concentrated_pcr_product", "Concentrated amplified cDNA entering the second gel",
-                                 MaterialKind.MOLECULAR, state=amplified.state)
-    graph.react("recover_and_concentrate_pcr", "Recover and concentrate the amplified cDNA before the second gel",
-                StepKind.GENERIC, ((amplified, InputRole.TEMPLATE),
-                                   (post_pcr_recovery, InputRole.CONDITION)), (concentrated,),
-                changes_molecule=False, source=SOURCE)
-    graph.declare_reviewed_scope((post_pcr_recovery.id, "recover_and_concentrate_pcr"), SOURCE)
+                                 MaterialKind.MOLECULAR, state=recovered.state)
+    graph.react("recover_and_concentrate_pcr", "Concentrate the recovered cDNA for the second gel",
+                StepKind.GENERIC, ((recovered, InputRole.TEMPLATE),
+                                   (concentration, InputRole.CONDITION)), (concentrated,),
+                changes_molecule=False, source=pcr_source)
+    graph.declare_reviewed_scope((post_pcr_recovery.id, concentration.id,
+                                  "recover_pcr", "recover_and_concentrate_pcr"), pcr_source)
     library = recover_gel(graph, "after_pcr", concentrated, "Recover the amplified 300-bp library band",
                           MaterialKind.LIBRARY, state=reference)
     qc_aliquot = graph.product("bioanalyzer_aliquot", "Analytical aliquot from the recovered 300-bp band",

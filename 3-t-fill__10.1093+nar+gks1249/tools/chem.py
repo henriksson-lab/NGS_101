@@ -78,9 +78,9 @@ def pe1_contact(rt_primer):
                  label='PE1 on the complementary copy')
     return scene
 
-def conditional_fill_template(rt_primer):
+def conditional_fill_template(amplified):
     """Represent the copied P5 end before the compatible primer is added."""
-    arm, poly_t, anchor = rt_primer.strands["BioP5_dT16VN"].segs
+    arm, poly_t, anchor = amplified.strands["top"].segs[:3]
     target = Segment('Copied P5-side primer site', revcomp(arm.top[-len(il.TRUSEQ_READ1):]),
                      inferred=True)
     added_tail = Segment('Representative copied poly(A) tract', revcomp(poly_t.top), inferred=True)
@@ -305,9 +305,8 @@ def protocol_graph():
         primers.append(g.input(key, name, K.OLIGO, state=order))
     phusion = g.input('pcr_reagent', 'Phusion Master Mix', K.CATALYST)
     amplified = Scene.duplex(
-        [Segment('Amplified cDNA interval with unassigned sequence and ends',
-                 'XXXXXXXX', placeholder=True)],
-        label='Selected amplified cDNA duplex',
+        list(prod.state.strands['joined'].segs[:4]),
+        label='INFERRED — P5-side region of a selected PCR daughter',
     )
     x = g.product('pcr_product', 'Physical PCR mixture before recovery',
                   K.MOLECULAR, state=amplified)
@@ -342,7 +341,7 @@ def protocol_graph():
     x = op(g, 'cluster', loaded, 'INFERRED — representative cluster strand before cBot priming',
            reagent='Source cBot flow cell and cluster reagents; exact recipe unresolved',
            product='Surface-bound templates before priming; exact preparation remains open',
-           state=conditional_fill_template(rt_state))
+           state=conditional_fill_template(loaded.state))
     fill_source = 'Main Methods, The 3′T-fill reaction, and Figure 1b'
     fill_stock = g.input('fill_solution', 'Published cBot T-fill solution', K.MOLECULAR)
     sequencing_primer = g.product('seq_primer', '0.8 µL of 100 µM Illumina Genomic DNA Sequencing primer V2',

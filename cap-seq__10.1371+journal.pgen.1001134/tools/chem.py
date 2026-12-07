@@ -388,7 +388,9 @@ def protocol_graph():
          DepositedReadLayout(run, (("Read 1", length),), f"https://www.ncbi.nlm.nih.gov/sra/{run}")
          for run, length in DEPOSITED_RUNS
      ),
-     read_uses={"Read 1": "Map single-end reads and retain alignments with MAQ mapping score at least 30"},
+     read_uses={"Read 1": 'Map the single-end blood reads to hg18 with MAQ, retain alignments with '
+                             'mapping score at least 30, and combine inspected replicate lanes '
+                             'into the biological sample dataset.'},
      limitation=SEQUENCING_ENDING + " The cited Skene procedure reports 37-base reads for "
                 "its own reference preparation. The CAP run and read-filter evidence are "
                 "kept separately from those predecessor settings."))

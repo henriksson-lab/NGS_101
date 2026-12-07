@@ -177,6 +177,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "6 focused checks; private build and pairing lint; visible sequence and graph gates blocked"
+    },
+    {
+      "round": "post-12120",
+      "reviewer": "checkpoint_12120_e",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Conditional KK8504 contact continuity on the selected paired library inputs",
+      "locations": "Poetsch et al. 2018 PMC6284305 Library Preparation; KAPA KR0961 v5.16 pp. 1–2 and 11 as already scoped; exact study GEO GSM3428234 refresh",
+      "findings": "The named KAPA kit reference supports dA and compatible dT ends without identifying the separately supplied adapter. The product views now use the actual prepared dA and drawn stock dT, with the intended pair checks. The matching GEO sample repeats the instrument and product code but does not disambiguate their reported conflict.",
+      "deferred": [
+        "Native adapter kit stock, optional amplification, run assignment and physical indexing remain open."
+      ],
+      "verification": "Focused private tests and build, pairing lint and source guard.",
+      "oligo_scraper": "Primer scraper run on validated source bundle as a locator."
     }
   ],
   "checkpoint_3520": {

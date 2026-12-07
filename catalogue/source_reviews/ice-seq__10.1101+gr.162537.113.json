@@ -245,6 +245,20 @@
       "deferred": [
         "Unresolved sample-to-run assignment, final library contacts and delegated preparation matter. No reads were obtained or analyzed."
       ]
+    },
+    {
+      "round": "post-12120",
+      "reviewer": "checkpoint_12120_b",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Source 20-cycle PE PCR and transition into the second gel",
+      "locations": "Sakurai et al. published Supplementary Methods, Preparation of cDNA for RNA-seq, extracted line 16; Illumina v3.6 Sections 8–9, printed p. 4",
+      "findings": "The two sources name the PE primers but provide different amplification conditions. The study supplement specifies recovery into the dilute EB eluate, concentration and the second gel as separate actions. The graph now tracks the physical recovery and concentration distinctly. The identified v3.6 original names the PE oligo mix and PCR Primer 1.0/2.0 without printing ordered oligos in those sections.",
+      "deferred": [
+        "Exact historical adapter oligos, occupied reciprocal and read-primer sites remain open."
+      ],
+      "verification": "Focused private tests and build, pairing lint and source guard.",
+      "oligo_scraper": "Primer scraper run on validated source bundle as a locator."
     }
   ],
   "checkpoint_6420": {

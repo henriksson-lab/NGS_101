@@ -596,5 +596,10 @@
     "gate": "unreviewed_final_vor",
     "disposition": "Keep disabled.",
     "verification": "Private suite and build pass. 28 visible sequence-bearing states. Pairing lint passes. The source gate remains active."
+  },
+  "checkpoint_12120_archive_instrument": {
+    "scope": "Official ENA ERX562029 experiment XML and ERR605257 linked run XML; archive metadata only.",
+    "finding": "ERX562029 names Illumina HiSeq 2500 and SINGLE for the selected LUs27. ERR605257 reports 1,564,989,440 bases and 7,984,640 spots. These support the nominal 196-base read scale, while the manuscript separately names MiSeq with 196 cycles.",
+    "remaining": "Native instrument identity remains conflicting, exact run mask and loaded primer geometry remain open, and the final VOR Methods were not recovered. No reads were sampled."
   }
 }

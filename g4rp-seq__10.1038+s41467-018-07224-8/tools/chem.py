@@ -372,9 +372,9 @@ def protocol_graph():
     polymerase = g.input('truseq_pcr_mix', 'PCR Master Mix catalytic contribution',
                          K.CATALYST, inferred=True, source=finishing_source)
     captured_library_view = Scene.duplex([
-        Segment('Left adapter-derived region', 'N' * 8, placeholder=True, inferred=True),
-        *insert,
-        Segment('Right adapter-derived region', 'N' * 8, placeholder=True, inferred=True),
+        *pcr_template.state.strands['selected seal'].segs,
+        Segment('Unassigned opposite amplification region', 'N' * 8,
+                placeholder=True, inferred=True),
     ], label='INFERRED — paired regions of capture-derived RNA library copies')
     captured_pcr_mix = MolecularState(
         'Representative copies and possible original captured-template molecules',
@@ -527,9 +527,9 @@ def protocol_graph():
             S.GENERIC, ((input_primers, R.TEMPLATE),), (input_forward, input_reverse),
             changes_molecule=False, source=finishing_source)
     input_library_view = Scene.duplex([
-        Segment('Left adapter-derived region', 'N' * 8, placeholder=True, inferred=True),
-        *input_insert.segments,
-        Segment('Right adapter-derived region', 'N' * 8, placeholder=True, inferred=True),
+        *input_template.state.strands['selected seal'].segs,
+        Segment('Unassigned opposite amplification region', 'N' * 8,
+                placeholder=True, inferred=True),
     ], label='INFERRED — paired regions of input-control RNA library copies')
     input_pcr_mixture = MolecularState(
         'Representative copies and possible original input-control molecules',

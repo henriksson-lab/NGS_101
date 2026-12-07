@@ -376,9 +376,9 @@ def protocol_graph():
                    'The final article reports that Illumina and 454 used the same DNase I sample. '
                    'This pathway shows the Solexa context; the 454 finishing interface is unresolved. '
                    + SEQUENCING_UNAVAILABLE + ' The analysis aligns tags with MUMmer and retains '
-                   'unique placements. Read starts identify DNase-adjacent positions; identical '
-                   'starts on each strand are collapsed. The separate 454 library yielded roughly '
-                   '108-base tags.',
+                   'unique placements against human genome build 35. The strand-specific 5′ '
+                   'starts are counted once at each mapped coordinate before hotspot analysis. '
+                   'The separate 454 library yielded roughly 108-base tags.',
         acquired_roles=('Read 1',),
         unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)', 'Read 2'),
         read_uses={'Read 1': 'include'}))

@@ -234,27 +234,28 @@ def protocol_graph():
                   'historical Solexa linker provides the candidate 3′ hydroxyl acceptor '
                   'and retains its inverted ddT at the opposite end. The 2009 order remains open.'))
     imidazole=g.input('imidazole','Actual molecular imidazole contribution forsource RNPelution; doseunreviewed',K.MOLECULAR)
-    eluate=g.product('eluate','Eluted source RNP mixture, including unassigned soluble carryover',K.MOLECULAR)
+    eluate=g.product('eluate','Eluted source RNP mixture, including unassigned soluble carryover',K.MOLECULAR,state=linked5.state)
     g.react('elute','Source nickel elution before TCA',S.GENERIC,((linked5,R.TEMPLATE),(imidazole,R.STRUCTURAL)),(eluate,),changes_molecule=False,reason='Reported affinity elution; complete recovery and binding changes not calculated')
-    precip=select('tca_recovery',eluate,'TCA-precipitated protein/RNA complexes','Source TCA precipitation and recovery')
+    precip=select('tca_recovery',eluate,'TCA-precipitated protein/RNA complexes',
+                  'Source TCA precipitation and recovery',state=eluate.state)
     gel_conditions = g.input('rnp_electrophoresis_conditions', 'Source Bis-Tris NuPAGE gel',
                              K.CONDITION)
-    bands = g.product('rnp_gel_bands', 'RNPs resolved in gel bands', K.MOLECULAR)
+    bands = g.product('rnp_gel_bands', 'RNPs resolved in gel bands', K.MOLECULAR, state=precip.state)
     g.react('rnp_electrophoresis', 'Resolve the radiolabelled RNPs by electrophoresis',
             S.GENERIC, ((precip, R.TEMPLATE), (gel_conditions, R.CONDITION)), (bands,),
             changes_molecule=False)
     membrane = g.input('nitrocellulose', 'Source nitrocellulose membrane', K.CONDITION)
     transferred = g.product('rnp_membrane', 'Transferred RNP bands on nitrocellulose',
-                            K.MOLECULAR)
+                            K.MOLECULAR, state=bands.state)
     g.react('rnp_transfer', 'Transfer resolved RNPs to nitrocellulose', S.GENERIC,
             ((bands, R.TEMPLATE), (membrane, R.CONDITION)), (transferred,), changes_molecule=False)
     selected = select('gel_membrane', transferred, 'Excised radiolabelled membrane region',
-                      'Select bands at and above the free target protein')
+                      'Select bands at and above the free target protein', state=transferred.state)
     pk=g.input('proteinase','Source proteinaseK release from membrane slices',K.CATALYST)
-    release=g.product('released','RNA-containing proteolysis mixture; peptide/crosslink remnants not silently removed',K.MOLECULAR)
+    release=g.product('released','RNA-containing proteolysis mixture; peptide/crosslink remnants not silently removed',K.MOLECULAR,state=selected.state)
     g.react('proteolyze','Source proteinaseK treatment',S.DEPROTEINIZATION,((selected,R.TEMPLATE),(pk,R.CATALYST)),(release,))
     ready=g.product('recovered_rna','Source recovered RNA for RT; exact SI extraction/workup unassembled',K.MOLECULAR,
-                    state=selected_rna(five_prime=True))
+                    state=release.state)
     g.react('rna_recovery','Unassembled original RNA-recovery procedure',S.MAGIC,((release,R.TEMPLATE),),(ready,),reason='Main reports recovered RNA; gated SI determines exact extraction/cleanup and remnant fate.')
     primer_state = Scene()
     primer_state.strand('Candidate RT primer', [RT_PRIMER])

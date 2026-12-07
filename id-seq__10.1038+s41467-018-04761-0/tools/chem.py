@@ -305,7 +305,8 @@ def protocol_graph():
                    '78 bases. Supplementary Note 2 reports bcl2fastq demultiplexing with '
                    'the plate index introduced in PCR2. The anchor-based extraction of the '
                    'well barcode, antibody barcode and UMI follows on the demultiplexed '
-                   'FASTQs. Exact cycle counts, index orientation and occupied primers '
+                   'FASTQs. The well barcode stays in Read 1 and has a different role '
+                   'from the plate index used by bcl2fastq. Exact cycle counts, index orientation and occupied primers '
                    'remain open.',
     ))
     g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)

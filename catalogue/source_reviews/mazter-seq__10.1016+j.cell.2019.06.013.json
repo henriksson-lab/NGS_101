@@ -51,7 +51,7 @@
       "locator": "https://www.ncbi.nlm.nih.gov/sra/SRR8903048",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "GEO GSM3723218 WT human embryonic stem-cell replicate 3 and official SRA RunInfo for SRX5688890 / SRR8903048. Paired NextSeq 500 and 84 mean deposited bases per spot. Per-mate read statistics were not retrieved (E-utilities HTTP 429). No raw reads downloaded."
+      "inspection_scope": "GEO GSM3723218 WT human embryonic stem-cell replicate 3 and official SRA RunInfo for SRX5688890 / SRR8903048. Paired NextSeq 500 and 84 mean deposited bases per spot. Per-mate read statistics were not retrieved (E-utilities HTTP 429). No raw reads downloaded. ENA run SRR8903048 explicitly prints two Application Read specifications, forward at position 1 and reverse at position 43. The experiment SRX5688890 has paired layout and NextSeq 500, with no reported technical-read mask in its experiment record."
     }
   ],
   "linked_information": {

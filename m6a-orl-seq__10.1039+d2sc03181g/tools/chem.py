@@ -161,8 +161,8 @@ def vendor_index_contact(retained):
                  label='Conditional NEB E7335-family contact')
     return scene
 
-def vendor_universal_contact(retained):
-    """Reference contact after copying the RT-derived end of the ligated cDNA."""
+def vendor_index_extension(retained):
+    """Reference first copy from the occupied adapter-side window."""
     template = Construct(retained.strands["cDNA"].segs,
                          name="Representative adapter-ligated first strand")
     index_contact = Construct([
@@ -173,11 +173,16 @@ def vendor_universal_contact(retained):
         Segment("NEB-family index 3′ tract", TRUSEQ_READ2[-len(DNA_ADAPTER_BODY):],
                 inferred=True),
     ])
-    indexed_copy = PrimerExtension(
+    return PrimerExtension(
         template, index_contact, len(DNA_ADAPTER_BODY),
         "The indexed contact can initiate copying of the cDNA through the RT-primer arm.",
         template_mod3="SpC3",
-    ).product("Reference index-initiated first copy")
+    )
+
+
+def vendor_universal_contact(retained):
+    """Reference contact after copying the RT-derived end of the ligated cDNA."""
+    indexed_copy = vendor_index_extension(retained).product("Reference index-initiated first copy")
     universal = Construct([
         Segment("NEB universal PCR primer", TRUSEQ_P5_FULL, inferred=True,
                 note="Vendor order includes a phosphorothioate bond before the terminal T"),
@@ -376,7 +381,8 @@ def protocol_graph():
                  K.OLIGO, source=pcr_reagent_source)
     pr = g.input('neb_index', '1 µL NEB index primer, sequence and index unassigned',
                  K.OLIGO, source=pcr_reagent_source)
-    retained_parts = x.state.strands['cDNA'].segs
+    native_cDNA = x.state
+    retained_parts = native_cDNA.strands['cDNA'].segs
     copied_parts = [
         replace(part, top='XXXXXXXX', inferred=True) if part.is_role_token()
         else replace(part, inferred=True)
@@ -398,6 +404,12 @@ def protocol_graph():
        ((enz,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(cycles,R.CONDITION)),
        state=pcr_mixture,
        geometry=PCRGeometry.unavailable(x.state,reason='The selected adapter-ligated cDNA enters PCR. A conditional vendor-family pair supports consecutive contacts on the adapter body and the copied RT handle. Actual reagent assignments and occupied products remain open.'))
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — index-initiated first copy on retained cDNA',
+        'The comparator extends across the actual modeled adapter and fragment barcode. '
+        'The attached adapter interval is verified locally; the preparative primer choice stays unassigned.',
+        state=vendor_index_extension(native_cDNA),
+    ))
     cleanup_source = "Published ESI §10g, Cleanup of PCR Reaction, p. S22."
     beads = g.input('pcr_cleanup_beads', '45 µL VAHTS DNA Clean Beads for 50 µL PCR',
                     K.SELECTION, source=cleanup_source)

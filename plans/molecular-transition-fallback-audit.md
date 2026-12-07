@@ -6555,3 +6555,13 @@ cited sequencing methods have been reviewed.
 Build the current documentation after the protocol edits. A computed note
 can call a molecular helper directly, so a rendered protocol preview alone
 does not exercise the note.
+
+### Checkpoint 12120 test concrete publication gates
+
+Use the current disabled graph diagnostics and rendered steps together.
+Prioritize cases with a source-backed route to closing a named gate.
+For sequencing acquisition, trace the native library to its matched run
+and distinguish read-length metadata, trimming and actual index-read
+roles. Close a reactor or primer gate only when the reviewed oligo and
+retained precursor support the contact. Leave the protocol disabled
+where any mandatory source or molecular gate remains open.

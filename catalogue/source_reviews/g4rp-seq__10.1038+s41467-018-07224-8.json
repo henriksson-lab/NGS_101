@@ -264,6 +264,20 @@
         "Study Ribo-Zero variant, TruSeq edition, selected workups and full read geometry. Verifier unreviewed_kit."
       ],
       "verification": "Private suite/build and pairing lint pass, verifier explicitly blocks publication; source review validator and scraper"
+    },
+    {
+      "round": "post-12120",
+      "reviewer": "checkpoint_12120_e",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Retained capture and control donor-end lineage in their separate reference library branches",
+      "locations": "Yang et al. 2018 PMC6226477 G4RP sequencing Methods, selected baseline human RNA; pre-reviewed TruSeq RNA v2 and Stranded Total RNA reagent workup scope",
+      "findings": "The original orders rRNA depletion before the named TruSeq prep but does not specify the relevant edition in the Methods paragraph. The private guide-compatible products now carry the actual prior selected ligation region into the illustrated recovered PCR class for each independent input.",
+      "deferred": [
+        "Historical source kit revision, full oligos and occupied first-copy contacts are unassigned. Later G4RP.v2 is not the selected procedural original."
+      ],
+      "verification": "Focused private tests and build, pairing lint and source guard.",
+      "oligo_scraper": "Primer scraper run on validated source bundle as a locator."
     }
   ],
   "unlinked_page_adjudication": {

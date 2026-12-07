@@ -481,7 +481,7 @@ def protocol_graph():
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
         read_uses={
-            'Read 1': 'Require a 10 G prefix and Phred >20 at every base. Keep only uniquely aligned pairs of appropriate spacing and orientation.',
+            'Read 1': 'Require a 10 G prefix and Phred >20 at every base. Map both mates with BWA-MEM to hg19 for the human route and retain uniquely aligned pairs of appropriate spacing and orientation.',
             'Read 2': 'Require a 12 T prefix and Phred >20 at every base. Exclude alignments with more than 40% T in the upstream 20 bases, then call the break at the first base after the prefix.',
         },
         limitation='The raw-read filters define read-relative landmarks for selected pairs. '
@@ -498,7 +498,7 @@ def protocol_graph():
         'preparation_paths', 'sds_aliquot', 'mnase_aliquot', 'hmw_lysis_reagent', 'hmw_lysis',
         'hmw_proteinase_reagent', 'hmw_proteinase', 'hmw_dna_clean_condition', 'hmw_dna_clean_step',
     ), g.authority)
-    g.add_source_item(SourceItem('remaining_source_and_assembly','Native RNA/DNA copying topology and full occupied PCR and run-primer sites',
+    g.add_source_item(SourceItem('remaining_source_and_assembly','Native DNA copying topology and occupied PCR and run-primer sites',
                                  'Published Figure 1 and Methods line 223 provide anchored primer orders and PE150 acquisition. '
                                  'The published preparation permits multiple DNA inputs. The selected K562 archive links '
                                  'to a specific paired run but supplies no occupied library junctions or trimming-stage '

@@ -417,8 +417,10 @@ def protocol_graph():
         deposited_reads=(DepositedReadLayout('SRR8903048', (('Read 1', 42), ('Read 2', 42)),
                                              'https://www.ebi.ac.uk/ena/browser/api/xml/SRR8903048'),),
         limitation='The published route used paired-end NextSeq 500 sequencing. Instrument cycle '
-                   'counts, loaded primer stocks and index acquisition remain open. The STAR Methods, '
-                   'Read Alignment, derives fragment coverage from the first mate start to the '
+                   'counts, loaded primer stocks and index acquisition remain open. ENA SRR8903048 '
+                   'lists two application reads starting at spot positions 1 and 43. The matched '
+                   'experiment SRX5688890 specifies paired layout without an index read mask. '
+                   'The STAR Methods, Read Alignment, derives fragment coverage from the first mate start to the '
                    'second mate end after alignment. These boundaries are reported analysis '
                    'coordinates; absolute molecular positions depend on the loaded primers.'))
     g.declare_reviewed_scope(('total_rna', 'polya_selection', 'select_mrna', 'heat', 'denature',

@@ -34,7 +34,7 @@
       "pass_1": {
         "reviewer": "rna_round08_reader",
         "date": "2026-10-29",
-        "locations": "Published original abstract1105; rationale1123; Fig1caption1131; library1143\u20131149; explicit Solexa1171\u20131179; Methods1204\u20131212",
+        "locations": "Published original abstract1105; rationale1123; Fig1caption1131; library1143–1149; explicit Solexa1171–1179; Methods1204–1212",
         "finding": "Source-known Solexa operations through sequencing; original Sanger linker nucleotide blocks separately typed, never assigned to modified NGS adapters. SI TableS5 and exact Solexa geometry remain unreviewed."
       },
       "pass_2": null,
@@ -46,7 +46,7 @@
       "locator": "https://www.pnas.org/doi/suppl/10.1073/pnas.0901997106/suppl_file/0901997106si.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "inspection_scope": "Exact download obtained by following the article\u2019s Supporting Information link. No readable body yielded in this pass.",
+      "inspection_scope": "Exact download obtained by following the article’s Supporting Information link. No readable body yielded in this pass.",
       "reason": "Earlier PNAS Table S5 link redirected to the main article; actual PDF download route inaccessible."
     },
     {
@@ -115,7 +115,7 @@
       "date": "2026-10-29",
       "documents": 1,
       "scope": "Defining and chemistry originals first; correction attempted but unread",
-      "locations": "Published original abstract1105; rationale1123; Fig1caption1131; library1143\u20131149; explicit Solexa1171\u20131179; Methods1204\u20131212",
+      "locations": "Published original abstract1105; rationale1123; Fig1caption1131; library1143–1149; explicit Solexa1171–1179; Methods1204–1212",
       "findings": "Source-known Solexa operations through sequencing; original Sanger linker nucleotide blocks separately typed, never assigned to modified NGS adapters. SI TableS5 and exact Solexa geometry remain unreviewed.",
       "deferred": [
         "Published SI Text and TableS5 at failed supplement URLs"
@@ -150,12 +150,26 @@
         "PMC returns an inaccessible response for 0901997106_0901997106SI.pdf. Original Solexa ordered oligos, PCR and library geometry remain open. Verifier unreviewed_original_si."
       ],
       "verification": "Private suite/build and pairing lint pass, verifier explicitly blocks publication; source review validator and scraper"
+    },
+    {
+      "round": "post-12120",
+      "reviewer": "checkpoint_12120_e",
+      "date": "2026-12-07",
+      "documents": 1,
+      "scope": "Original yeast Solexa branch and linked supplement status",
+      "locations": "Granneman et al. 2009 main in University of Edinburgh publisher-formatted PDF and PMC mirror, deep-sequencing Results and Fig. 1; exact historical and alternate PMC SI endpoints",
+      "findings": "The paper explicitly assigns distinct linkers to the Solexa deep-sequencing workflow. The reference linked-RNA lineage now persists through reported TCA, electrophoresis, membrane selection, proteolysis and source-unassembled RNA recovery.",
+      "deferred": [
+        "Original SI Table S5 file unavailable from the checked PMC endpoint. Candidate linker assignments and native RT/PCR chemistry remain open."
+      ],
+      "verification": "Focused private tests and build, pairing lint and source guard.",
+      "oligo_scraper": "Primer scraper run on validated source bundle as a locator."
     }
   ],
   "unlinked_page_adjudication": {
     "date": "2026-10-30",
     "result": "blocked_source_model_scope",
-    "source_scope": "pnas.0901997106_PMC2688437.html.txt1143\u20131149 actualRNP/RNase/guanidine/nickel/termini/linker/Sangerbranchdistinction;1171\u20131179explicitmodifiedSolexalinkers/singleendanalysis andRTsignatureinterpretation. ExistingMANIFESTtwofailedSIURLscheckedonly, notnewaccess. No TableS5/SIbody/Sanger-toNGSsequenceinheritance/currentCRACorCLASHrecipe opens.",
+    "source_scope": "pnas.0901997106_PMC2688437.html.txt1143–1149 actualRNP/RNase/guanidine/nickel/termini/linker/Sangerbranchdistinction;1171–1179explicitmodifiedSolexalinkers/singleendanalysis andRTsignatureinterpretation. ExistingMANIFESTtwofailedSIURLscheckedonly, notnewaccess. No TableS5/SIbody/Sanger-toNGSsequenceinheritance/currentCRACorCLASHrecipe opens.",
     "originals_read": 1,
     "source_cap": 3,
     "source_investigation_closed": true,

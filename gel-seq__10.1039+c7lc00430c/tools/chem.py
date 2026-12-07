@@ -269,7 +269,7 @@ def protocol_graph():
     g.declare_reviewed_scope((adjustment_water.id,), SOURCE)
     gcon, tcon = adjusted['genomic'], adjusted['transcript']
     single=g.input('pcr_primer','SMART-Seq v4 PCR Primer II A; 0.5 µL of 12 µM stock',
-                   K.OLIGO, source='Gel-seq Experimental section and period SMART-Seq v4 manual §V.C',
+                   K.OLIGO, source='Gel-seq Experimental section and period SMART-Seq v4 manual Fig. 2 and §V.B',
                    chemical_state={'study_input':'PCR primer stock added after gel recovery',
                                    'scope':'Shared-site architecture is source-positive; complete ordering and actual occupancy are unassigned.'})
     stock = g.input('pcr_mix', '12.5 µL of prepared 2× KAPA SYBR Fast qPCR master mix',
@@ -302,8 +302,25 @@ def protocol_graph():
         '65 °C for 30 s and 72 °C for 3 min',
         K.CONDITION, source='Published Gel-seq Experimental section, qt4120h56x PDF lines 490–497',
     )
-    g.react('cdna_pcr','Amplify cDNA for 20–30 cycles with SYBR monitoring',S.PCR,((tcon,R.TEMPLATE),(single,R.STRUCTURAL),(poly,R.CATALYST),(dntps,R.STRUCTURAL),(dye,R.STRUCTURAL),(mix_buffer,R.CONDITION),(water,R.CONDITION),(monitor,R.CONDITION),(cdna_program,R.CONDITION)),(amplified,),
-        geometry=PCRGeometry.unavailable(tcon.state,symmetric_species=True,reason='The SMART-Seq v4 manual identifies shared primer-binding sequence from '
+    qpcr_source = 'Published Gel-seq Experimental section, qt4120h56x PDF lines 490–497'
+    qpcr_mix = g.product('assembled_cdna_qpcr', 'Recovered RNA/cDNA in the prepared qPCR mixture',
+                         K.MOLECULAR, state=tcon.state)
+    reaction_components = ((single,R.STRUCTURAL),(poly,R.CATALYST),(dntps,R.STRUCTURAL),
+                           (dye,R.STRUCTURAL),(mix_buffer,R.CONDITION))
+    carried_components = tuple(
+        (g.product('carried_' + reagent.id, reagent.label + ' in the qPCR mixture',
+                   reagent.kind, state=reagent.state, chemical_state=reagent.chemical_state), role)
+        for reagent, role in reaction_components
+    )
+    g.react('assemble_cdna_qpcr', 'Combine the recovered RNA/cDNA, primer, master mix and water',
+            S.GENERIC, ((tcon,R.TEMPLATE), *reaction_components, (water,R.CONDITION)),
+            (qpcr_mix, *(reagent for reagent, _ in carried_components)),
+            changes_molecule=False, source=qpcr_source)
+    g.declare_reviewed_scope(('assemble_cdna_qpcr',), qpcr_source)
+    g.react('cdna_pcr', 'Amplify cDNA for 20–30 cycles with SYBR monitoring', S.PCR,
+            ((qpcr_mix,R.TEMPLATE), *carried_components, (monitor,R.CONDITION),
+             (cdna_program,R.CONDITION)), (amplified,),
+        geometry=PCRGeometry.unavailable(qpcr_mix.state,symmetric_species=True,reason='The SMART-Seq v4 manual identifies shared primer-binding sequence from '
                         'the CDS and switch oligos. Gel-seq also adds a random primer with a '
                         'SMART handle and amplifies a recovered hybrid preparation. The exact '
                         'Primer II A order and first-copy contact on that preparation remain '

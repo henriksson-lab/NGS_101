@@ -301,8 +301,11 @@ def protocol_graph():
             limitation=ARCHIVE_NOTE + ' Physical primer landing and index acquisition remain open.'))
     g.declare_reviewed_scope(reviewed, SOURCE)
     g.add_source_item(SourceItem('library_geometry','Exact source-specific library geometry',
-                                 'The 2011 Henikoff SI Experimental Procedures (' + HENIKOFF_SI + ') and study-specific '
-                                 'adapter, primer and index assignments remain open.'))
+                                 'The MINCE Supplementary Information assigns cluster generation and paired-end '
+                                 'cycles explicitly. It cites Henikoff 2011 for base calling and processing. '
+                                 'The 2011 SI Experimental Procedures (' + HENIKOFF_SI + ') remain unavailable '
+                                 'for checking the detailed preparation. Study-specific adapter, primer and '
+                                 'index assignments remain open.'))
     return g
 
 def selftest():

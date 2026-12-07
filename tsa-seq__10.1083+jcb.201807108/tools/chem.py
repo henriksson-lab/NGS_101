@@ -279,8 +279,11 @@ def protocol_graph():
          source='Published TSA-seq Methods, PMC6219710 JATS 260')
  g.declare_reviewed_scope(('submit_hiseq', submitted.id), 'Published TSA-seq Methods, PMC6219710 JATS 260')
  g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1',),
-                                    read_lengths={'Read 1': REPORTED_READ_NT},
-                                    limitation=SEQUENCING_UNAVAILABLE))
+                                    read_uses={'Read 1': 'Map the genomic fragment from the selected SON library'},
+                                    limitation=(
+                                        f'The Methods report {REPORTED_CYCLES} sequencing cycles and '
+                                        f'{REPORTED_READ_NT}-base reads, with no cycle allocation by role. '
+                                        + SEQUENCING_UNAVAILABLE)))
  g.annotate(SourceDiscrepancy(
      'pulldown_pcr', 'Reported KAPA HiFi amplification ranges',
      (SourceClaim('Published JCB Methods, library preparation', '8–16 cycles'),

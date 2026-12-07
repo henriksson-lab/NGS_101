@@ -1,5 +1,5 @@
 """Protocol-owned source-limited model; no finished-publication marker."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
@@ -245,11 +245,14 @@ def protocol_graph():
                                    inferred=True)
             adapter_right = Segment('Right adapter duplex window', 'X' * 8, placeholder=True,
                                     inferred=True)
-            d_t = Segment('Adapter-derived dT at the left contact', 'T', inferred=True)
-            d_a = Segment('Insert-derived dA at the right contact', 'A', inferred=True)
-            local_product = Construct((adapter_left, d_t, *insert, d_a, adapter_right))
+            donor = adapter.state.overhangs[0]
+            geometry = replace(geometry,
+                               contact_pairs=tuple((donor, end) for end in prepared.state.overhangs))
+            d_t = adapter.state.strands[donor.strand].segs[-1]
+            insert_region, d_a = prepared.state.strands['top'].segs
+            local_product = Construct((adapter_left, d_t, insert_region, d_a, adapter_right))
             adapted_state = ligation_product_scene(
-                local_product, insert.segments[0].name, d_a.name,
+                local_product, insert_region.name, d_a.name,
                 label='INFERRED — guide-compatible sealed dA/dT contacts',
             )
             adapted_state.note('top', 'The local reference joins the dA-tailed insert and '

@@ -401,11 +401,12 @@ def graph_for_condition(condition='K+'):
                              'Untransferred stock. Amount and fate remain open.'))
     other = g.input('other_libraries', 'Selected contributions from independently indexed libraries',
                     K.MOLECULAR)
-    pool = g.product('quantified_pool', 'Quantified sequencing pool', K.LIBRARY, state=library.state)
+    pool = g.product('quantified_pool', 'Quantified sequencing pool with one library contribution shown',
+                     K.LIBRARY, state=own.state, inferred=True)
     g.react('pool', 'Pool selected independently indexed libraries', S.POOL,
             ((own, R.TEMPLATE), (other, R.TEMPLATE)), (pool,),
             changes_molecule=False, source=pooling_source)
-    g.declare_reviewed_scope(('allocate_pool_input', own.id, remainder.id), pooling_source)
+    g.declare_reviewed_scope(('allocate_pool_input', own.id, remainder.id, 'pool'), pooling_source)
     run_source = 'Kwok et al., Protocol Exchange DOI 10.1038/protex.2016.060, step 32.'
     sequencer = g.input("nextseq", "Illumina NextSeq 500", K.CONDITION, source=run_source)
     submitted = g.product("sequencing_pool", "Pool submitted for single-end acquisition", K.LIBRARY,
@@ -431,7 +432,7 @@ def graph_for_condition(condition='K+'):
        "second_cdna_gel_extract", "forward", "reverse", "polymerase",
        "first_pcr_copy", "pcr",
        "library_agarose", "select_library_band", "library_gel_reagent", "library_gel", "sample_qpcr", "qpcr_kit", "qpcr_inventory", "quantify_library",
-       "read_qpcr", "other_libraries", "pool", "sequencing_pool",
+       "read_qpcr", "other_libraries", "sequencing_pool",
     ), SOURCE)
     if condition=="K++PDS":
         g.declare_reviewed_scope(("pds",),SOURCE)

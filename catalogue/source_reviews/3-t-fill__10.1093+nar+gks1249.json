@@ -380,6 +380,20 @@
         "Exact historical primer stock and selected insert-end assignments; remaining supplementary original identities."
       ],
       "verification": "11 local checks passed; source review schema validated."
+    },
+    {
+      "round": "post-12120",
+      "reviewer": "checkpoint_12120_b",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Original yeast T-fill, carried P5-side strand and source primer version",
+      "locations": "Wilkening et al. 2013, The 3′T-fill reaction and Fig. 1B (PMC3597643), and conditional Illumina document 1000000002694 v01 p. 33 scope",
+      "findings": "The original Methods name genomic DNA Sequencing primer V2 and specify cBot fill before HiSeq acquisition. The legacy vendor table supports a compatible local reference sequence; matching the name without its V2 variant does not establish exact stock identity. The private cluster view now uses the same representative P5-side intervals already present in the recovered PCR stock.",
+      "deferred": [
+        "Historical V2 identity/order and selected run cycles remain unresolved."
+      ],
+      "verification": "Focused private tests and build, pairing lint and source guard.",
+      "oligo_scraper": "Primer scraper run on validated source bundle as a locator."
     }
   ],
   "implementation_review": {
