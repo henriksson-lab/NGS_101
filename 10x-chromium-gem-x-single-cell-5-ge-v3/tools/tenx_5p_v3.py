@@ -95,7 +95,7 @@ def protocol_graph():
     forward, reverse = cdna_primers()
     primer_stock_source = authority + " §2.2"
     primer_sequence_source = primer_stock_source + "; predecessor appendix with same catalog number"
-    stock = graph.input("preamp_primer_stock", "cDNA Primers PN-2000089",
+    stock = graph.input("preamp_primer_stock", "15 µL cDNA Primers PN-2000089",
                          MaterialKind.MOLECULAR, source=primer_stock_source)
     pf = graph.product("preamp_forward", "Forward primer component (catalog-linked)",
                         MaterialKind.OLIGO, state=forward, source=primer_sequence_source)
@@ -105,7 +105,7 @@ def protocol_graph():
                 StepKind.GENERIC, ((stock, InputRole.TEMPLATE),), (pf, pr),
                 changes_molecule=False, source=primer_stock_source)
     graph.declare_reviewed_scope((stock.id, "inventory_preamp_primers"), primer_stock_source)
-    amp_stock = graph.input("preamp_polymerase", "Amp Mix PN-2000047/2000103 for cDNA amplification",
+    amp_stock = graph.input("preamp_polymerase", "50 µL Amp Mix PN-2000047/2000103 for cDNA amplification",
                             MaterialKind.MOLECULAR, source=primer_stock_source)
     pol = graph.product("preamp_enzyme", "Polymerase in the cDNA Amp Mix", MaterialKind.CATALYST)
     amp_other = graph.product("preamp_amp_mix_other", "Other constituents of the same cDNA Amp Mix",
@@ -116,11 +116,14 @@ def protocol_graph():
                 reason="The guide specifies Amp Mix for cDNA amplification. Library Amp Mix "
                        "PN-2000531 is permitted later in the GEX indexing PCR.")
     graph.declare_reviewed_scope(("inventory_preamp_mix",), primer_stock_source)
+    preamp_programme = graph.input("preamp_programme", "Current-kit cDNA PCR programme: 12–17 cycles by target cell recovery (§2.2)",
+                                   MaterialKind.CONDITION, source=primer_stock_source)
+    graph.declare_reviewed_scope((preamp_programme.id,), primer_stock_source)
     amplified = graph.product("amplified", "amplified cDNA", MaterialKind.MOLECULAR, state=amplified_cdna(), inferred=True)
-    graph.react("preamp", "INFERRED — amplify recovered cDNA (98/63/72 °C, 12–17 total cycles by targeted cell recovery; §2.2)", StepKind.PCR,
+    graph.react("preamp", "INFERRED — amplify 35 µL of recovered cDNA with 65 µL reaction mix (§2.2)", StepKind.PCR,
                 ((recovered, InputRole.TEMPLATE), (pf, InputRole.STRUCTURAL), (pr, InputRole.STRUCTURAL), (pol, InputRole.CATALYST),
-                 (amp_other, InputRole.STRUCTURAL)),
-                (amplified,), geometry=PCRGeometry.unavailable(recovered.state,
+                 (amp_other, InputRole.STRUCTURAL),(preamp_programme, InputRole.CONDITION)),
+                (amplified,), source=primer_stock_source, geometry=PCRGeometry.unavailable(recovered.state,
                     reason="PN-2000089 primer sequences are catalog-linked; complete current-kit cDNA ends are not established in this model."))
     recovered_strand = Construct(recovered.state.strands["switched"].segs,
                                  name="Representative SILANE-recovered first strand")
@@ -221,7 +224,7 @@ def protocol_graph():
     ligated = cleanup(graph, adapted, "ligation_cleanup", "SPRIselect 0.8X post-ligation cleanup (§5.4)",
                       "ligated", "purified adapter-ligated cDNA",
                       "unligated adapter and ligation reagents in the 0.8X supernatant")
-    index_stock = graph.input("index_stock", "Dual Index Plate TT Set A, one selected well (PN-3000431)",
+    index_stock = graph.input("index_stock", "20 µL from one Dual Index Plate TT Set A well (PN-3000431)",
                               MaterialKind.MOLECULAR)
     index_f = graph.product("index_forward", "Forward oligo in the selected TT Set A well",
                             MaterialKind.OLIGO)

@@ -3,6 +3,15 @@
   "status": "blocked",
   "source_checklist": [
     {
+      "id": "kapa_readymix_reference",
+      "role": "vendor",
+      "locator": "https://elabdoc-prod.roche.com/eLD/api/downloads/20bd78d2-bc2e-f011-2f91-005056a71a5d?countryIsoCode=pk",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Roche KAPA HiFi HotStart ReadyMix PCR Kit technical data sheet, current served copy",
+      "inspection_scope": "Page 1, Product Description and ReadyMix contents. The solution contains the polymerase, dNTPs, buffer and magnesium. The source supports categories, with historical formulation and lot unassigned."
+    },
+    {
       "id": "paper",
       "role": "defining",
       "locator": "Schmidl et al Nat Methods 2015 doi:10.1038/nmeth.3542 PMC4589892",

@@ -224,8 +224,13 @@ def protocol_graph():
     f=g.input("forward","native first-round library forward primer;sequence/modifications unassigned",M.OLIGO)
     r=g.input("reverse","native first-round library reverse primer;sequence/modifications unassigned",M.OLIGO)
     cx=g.input("cx","1U PfuTurbo Cx;50µl firstPCR",M.CATALYST)
+    pcr_source = "Published scRRBS Methods, PMC3847781 JATS line 105"
+    first_program = g.input(
+        "first_pcr_program", "50 µL reaction: 95 °C for 2 min, then 25 cycles of 95 °C for "
+        "20 s, 60 °C for 30 s and 72 °C for 1 min", M.CONDITION, source=pcr_source,
+    )
     first=g.product("first_pcr","firstPCR ordinary daughters plus possible originalDNA/tRNA",M.MOLECULAR,state=population("first_pcr",carrier=True))
-    g.react("library_pcr","FirstPCR:95°C2min;25cycles95°C20s/60°C30s/72°C1min",K.PCR,((purified,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(cx,I.CATALYST)),(first,),geometry=PCRGeometry.unavailable(purified.state,reason="Actual recovered U-bearing native ligation population plus possible tRNA. Exact study primer species, first-cycle sites and native adaptor ends remain unassigned. The companion view describes the later protocol only."))
+    g.react("library_pcr","First PCR with uracil-tolerant PfuTurbo Cx",K.PCR,((purified,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(cx,I.CATALYST),(first_program,I.CONDITION)),(first,),geometry=PCRGeometry.unavailable(purified.state,reason="Actual recovered U-bearing native ligation population plus possible tRNA. Exact study primer species, first-cycle sites and native adaptor ends remain unassigned. The companion view describes the later protocol only."))
     template = g.product("second_template", "First-round material entering second PCR",
                          M.MOLECULAR, state=first.state)
     g.react("between_rounds", "Carry first-round products into the second PCR",
@@ -234,8 +239,13 @@ def protocol_graph():
     sf=g.input("second_forward","native second-round forward primer;identity/relationship to first-round primer unassigned",M.OLIGO)
     sr=g.input("second_reverse","native second-round reverse primer;identity/relationship to first-round primer unassigned",M.OLIGO)
     phusion=g.input("phusion","1U Phusion high-fidelity;50µl secondPCR",M.CATALYST)
+    second_program = g.input(
+        "second_pcr_program", "50 µL reaction: 98 °C for 2 min, then 22 cycles of 98 °C for "
+        "10 s, 60 °C for 30 s and 72 °C for 1 min", M.CONDITION, source=pcr_source,
+    )
+    g.declare_reviewed_scope((first_program.id, second_program.id), pcr_source)
     second=g.product("amplified","secondPCR ordinary daughters;possible carried originalDNA/tRNA",M.MOLECULAR,state=population("second_pcr",carrier=True))
-    g.react("second_pcr","SecondPCR:98°C2min;22cycles98°C10s/60°C30s/72°C1min",K.PCR,((template,I.TEMPLATE),(sf,I.STRUCTURAL),(sr,I.STRUCTURAL),(phusion,I.CATALYST)),(second,),geometry=PCRGeometry.unavailable(template.state,reason="The second PCR consumes first-round material. Methods do not establish separation of newly copied DNA from U-bearing originals and tRNA during the transfer, or identify the second-round primer orders and contacts."))
+    g.react("second_pcr","Second PCR with Phusion",K.PCR,((template,I.TEMPLATE),(sf,I.STRUCTURAL),(sr,I.STRUCTURAL),(phusion,I.CATALYST),(second_program,I.CONDITION)),(second,),geometry=PCRGeometry.unavailable(template.state,reason="The second PCR consumes first-round material. Methods do not establish separation of newly copied DNA from U-bearing originals and tRNA during the transfer, or identify the second-round primer orders and contacts."))
     later_contacts = later_protocol_contacts()
     g.annotate(DetailView(template.id, 'INFERRED — PCR contacts for the separate 2015 protocol',
                           later_contacts.statement, state=later_contacts.rows()))

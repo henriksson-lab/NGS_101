@@ -195,18 +195,37 @@ def _olink_graph(source: str) -> ProtocolGraph:
              (pool_rule, InputRole.CONDITION)), (pooled,),
             changes_molecule=False)
 
+    pcr2_source = "Published Olink Explore Methods and Results, PCR2 (PMC8633680 lines 168 and 248)"
+    dilution = g.input("pcr2_dilution", "Dilution of the sample-level PCR1 pool",
+                       MaterialKind.CONDITION, source=pcr2_source)
+    diluted = g.product("diluted_preamp", "Diluted pool of PCR1 reporters entering PCR2",
+                        MaterialKind.MOLECULAR, state=pooled.state)
+    g.react("dilute_pcr2_input", "Dilute the combined PCR1 pool before indexing",
+            StepKind.GENERIC, ((pooled, InputRole.TEMPLATE), (dilution, InputRole.CONDITION)),
+            (diluted,), changes_molecule=False, source=pcr2_source)
     pcr2_f = g.input("pcr2_f", "PCR2 forward primer (same species as PCR1)",
                      MaterialKind.OLIGO)
     pcr2_r = g.input("pcr2_r", "sample-indexed P7 reverse primer", MaterialKind.OLIGO)
-    pcr2_enzyme = g.input("pcr2_enzyme", "Olink PCR2 enzyme", MaterialKind.CATALYST)
+    pcr2_mix = g.input("pcr2_mix", "Olink PCR2 solution and enzyme supplied in the reaction mix",
+                       MaterialKind.MOLECULAR, source=pcr2_source)
+    pcr2_enzyme = g.product("pcr2_enzyme", "Enzyme component of the Olink PCR2 mix",
+                            MaterialKind.CATALYST)
+    pcr2_solution = g.product("pcr2_solution", "PCR2 solution in the same reaction mix",
+                              MaterialKind.CONDITION)
+    g.react("identify_pcr2_mix", "Identify components of the PCR2 mix",
+            StepKind.GENERIC, ((pcr2_mix, InputRole.TEMPLATE),), (pcr2_enzyme, pcr2_solution),
+            changes_molecule=False, source=pcr2_source)
+    g.declare_reviewed_scope((dilution.id, "dilute_pcr2_input", pcr2_mix.id, "identify_pcr2_mix"),
+                             pcr2_source)
     library = g.product("library", "148-bp PCR2 amplicons of one sample",
                         MaterialKind.MOLECULAR, state=OLINK_LIBRARY)
     g.react("pcr2", "Add the inline sample index and P7 end in ten PCR cycles",
             StepKind.PCR,
-            ((pooled, InputRole.TEMPLATE), (pcr2_f, InputRole.STRUCTURAL),
-             (pcr2_r, InputRole.STRUCTURAL), (pcr2_enzyme, InputRole.CATALYST)),
+            ((diluted, InputRole.TEMPLATE), (pcr2_f, InputRole.STRUCTURAL),
+             (pcr2_r, InputRole.STRUCTURAL), (pcr2_enzyme, InputRole.CATALYST),
+             (pcr2_solution, InputRole.CONDITION)),
             (library,), geometry=PCRGeometry.unavailable(
-                pooled.state, reason="The pooled PCR1 reporters are the input. PCR2 uses the same forward "
+                diluted.state, reason="The diluted PCR1 reporter pool is the input. PCR2 uses the same forward "
                                      "primer species and a separate index/P7 reverse primer. "
                                      "Exact annealing boundaries and full primer bodies remain open."),
             source=source)

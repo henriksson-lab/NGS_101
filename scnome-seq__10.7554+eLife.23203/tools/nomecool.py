@@ -255,10 +255,17 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
         ], label="LibraryAmp precursor before sample indexing")
         preamp = graph.product("pico_products", "Pico Methyl-Seq LibraryAmp products",
                                MaterialKind.MOLECULAR, state=libraryamp_state)
+        cycle_source = "Published scNOMe-seq Methods, PMC5487215 JATS line 444"
+        libraryamp_program = graph.input(
+            "libraryamp_cycles", "10 cycles for the first amplification in the selected low-input study",
+            MaterialKind.CONDITION, source=cycle_source,
+        )
+        graph.declare_reviewed_scope((libraryamp_program.id,), cycle_source)
         graph.react("libraryamp", "First amplification with the LibraryAmp primer mix (10 cycles)",
                     StepKind.PCR, ((prepared, InputRole.TEMPLATE), (libraryamp_forward, InputRole.STRUCTURAL),
                                   (libraryamp_reverse, InputRole.STRUCTURAL),
-                                  (libraryamp_pol, InputRole.CATALYST), (other_mix, InputRole.STRUCTURAL)), (preamp,),
+                                  (libraryamp_pol, InputRole.CATALYST), (other_mix, InputRole.STRUCTURAL),
+                                  (libraryamp_program, InputRole.CONDITION)), (preamp,),
                     geometry=PCRGeometry.unavailable(prepared.state,
                         reason="The guide places priming regions at both ends of this product. "
                                "Their ordered bodies and binding sites remain open."),

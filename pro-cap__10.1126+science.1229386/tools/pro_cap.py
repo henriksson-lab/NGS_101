@@ -321,6 +321,15 @@ def protocol_graph():
     )
     graph.annotate(DetailView('library_pcr', 'INFERRED — conditional v1.5 PCR Primer 2 contact',
                               first_pcr_copy.statement, state=first_pcr_copy))
+    graph.annotate(DetailView(
+        'assess_trial', 'Later mammalian PRO-cap cycle-selection reference',
+        'Mahat et al. 2016, steps 93–105, uses four-fold dilutions of the RT trial portion '
+        'and 21 analytical amplification cycles. The remaining RT stock supplies full-scale PCR '
+        'with the cycle choice from the trial. The comparator uses the PRO-cap RTP at reverse '
+        'transcription in step 84. The original 2013 trial conditions and standard Illumina '
+        'primer choice remain open.',
+        state=trial.state,
+    ))
     page = graph.input('page_selection','source PAGE library purification',MaterialKind.SELECTION)
     purified = graph.product('purified_library',final.name,MaterialKind.LIBRARY,state=final)
     excluded = graph.product('page_excluded','material outside selected PAGE library band',MaterialKind.WASTE)

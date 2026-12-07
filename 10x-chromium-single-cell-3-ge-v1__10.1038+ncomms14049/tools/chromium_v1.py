@@ -166,7 +166,7 @@ def protocol_graph():
                          "unbound short species in the 0.6x supernatant")
     paper_primers = ("Zheng et al. PMC5241818 Results, Fig. 1e; CG00026 Rev B Step 3, "
                      "cDNA Amplification Reaction")
-    primer_stock = graph.input("preamp_primer_mix", "One Chromium v1 cDNA Primer Mix",
+    primer_stock = graph.input("preamp_primer_mix", "2 µL Chromium v1 cDNA Primer Mix",
                                MaterialKind.MOLECULAR, source=paper_primers)
     pre_tso = graph.product("preamp_forward", "Switch-oligo-side primer role from this mix",
                             MaterialKind.OLIGO, inferred=True, source=paper_primers)
@@ -175,13 +175,19 @@ def protocol_graph():
     graph.react("preamp_primer_components", "Identify the two primer roles in the same source mix",
                 StepKind.GENERIC, ((primer_stock, InputRole.TEMPLATE),),
                 (pre_tso, pre_adapter), changes_molecule=False, source=paper_primers)
-    pre_pol = graph.input("preamp_polymerase", "Amplification Master Mix", MaterialKind.CATALYST)
+    preamp_source = "CG00026 Rev B §3.5 cDNA Amplification Reaction"
+    pre_pol = graph.input("preamp_polymerase", "50 µL Amplification Master Mix",
+                          MaterialKind.CATALYST, source=preamp_source)
+    pre_water = graph.input("preamp_water", "8 µL nuclease-free water in the cDNA amplification mix",
+                            MaterialKind.CONDITION, source=preamp_source)
     copied = graph.product("complementary_copy", "Representative cDNA after copying from the switch end",
                            MaterialKind.MOLECULAR, state=amplified_cdna(), inferred=True,
                            source=inferred_src)
-    pre_additive = graph.input("preamp_additive", "cDNA Additive", MaterialKind.MOLECULAR)
+    pre_additive = graph.input("preamp_additive", "5 µL cDNA Additive",
+                               MaterialKind.MOLECULAR, source=preamp_source)
     preamp_components = ((pre_tso, InputRole.STRUCTURAL), (pre_adapter, InputRole.STRUCTURAL),
-                         (pre_pol, InputRole.CATALYST), (pre_additive, InputRole.STRUCTURAL))
+                         (pre_pol, InputRole.CATALYST), (pre_additive, InputRole.STRUCTURAL),
+                         (pre_water, InputRole.CONDITION))
     preamp_carried = tuple(
         (graph.product("after_copy_" + reagent.id, reagent.label, reagent.kind,
                        state=reagent.state), role)
@@ -201,7 +207,7 @@ def protocol_graph():
                            "Both v1 primer orders and native occupancy remain unassigned."))
     graph.declare_reviewed_scope(("preamp_primer_mix", "preamp_primer_components", "copy_from_switch"),
                                  paper_primers)
-    graph.declare_reviewed_scope(("preamp_additive",), "CG00026 Rev B §3.5 cDNA Amplification Reaction")
+    graph.declare_reviewed_scope((pre_additive.id, pre_water.id), preamp_source)
     cleaned = _cleanup(graph, amplified, "cdna_spri", "SPRIselect 0.6x cDNA cleanup",
                        "cleaned_cdna", "purified amplified cDNA",
                        "short products and PCR reagents in the 0.6x supernatant")

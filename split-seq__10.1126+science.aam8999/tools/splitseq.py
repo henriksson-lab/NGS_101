@@ -222,8 +222,8 @@ def final_boundary(protocol: str) -> Construct:
                          placeholder=True),
                       _s("TSBC07 reverse complement", revcomp(SPLIT_I7), "cbc",
                          inferred=True, feature=SPLIT_I7_FEATURE),
-                      _s("unresolved outer right arm", "[OUTER ARM]", inferred=True,
-                         placeholder=True)], name=f"{protocol} final library boundary")
+                      _s("BC_0076-derived P7 reverse complement", il.P7_RC, "p7",
+                         inferred=True)], name=f"{protocol} final library boundary")
 
 def _validate():
     rt_scene("SPLiT-seq").rows(); rt_scene("microSPLiT").rows()
@@ -543,7 +543,7 @@ def graph_for(protocol: str):
     rev=graph.input("pcr_reverse","indexed library PCR reverse primer",MaterialKind.OLIGO,
                     state=Construct(reverse_parts, name="BC_0076 / TSBC07"),
                     source=source+(" Supplementary Table S3" if exact_micro
-                                   else " Supplementary Table S12"))
+                                   else " Supplementary Table S12, General Oligonucleotides, BC_0076"))
     pol=graph.input("pcr_polymerase","library PCR polymerase",MaterialKind.CATALYST)
     final=final_boundary(protocol)
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final,
@@ -559,9 +559,9 @@ def graph_for(protocol: str):
                     statement="Supplementary Table S3 prints the complete terminal PCR pair.")
                     if exact_micro else PCRGeometry.unavailable(
                         pcr_template.state,
-                        reason="Table S12 prints the indexing primers, and the published readout uses "
-                               "three retained cDNA barcode regions. Their survival in productive library "
-                               "members does not locate either primer on the incoming tagmented DNA.")))
+                        reason="Table S12 identifies BC_0076 as the selected representative TSBC07 primer. "
+                               "A successful copy contributes its adjacent P7 and i7 intervals to the "
+                               "library. Both occupied contacts on the incoming tagmented DNA remain open.")))
     if protocol=="SPLiT-seq":
         graph.annotate(SourceDiscrepancy(
             "pcr_reverse","Number of round-4 sublibrary index primers",

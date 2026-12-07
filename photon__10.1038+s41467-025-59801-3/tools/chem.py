@@ -212,21 +212,25 @@ def protocol_graph():
     qmix = g.input('qpcr_mix', 'Separate 7.5 µl analytical qPCR master mix', K.MOLECULAR)
     qpolymerase = g.product('qpcr_polymerase', 'Q5 contribution from the analytical master mix',
                             K.CATALYST)
+    qbase = g.product('qpcr_nucleotides', 'Nucleotides from the analytical master mix',
+                      K.MOLECULAR)
+    qbuffer = g.product('qpcr_buffer', 'Buffer from the same analytical master mix', K.CONDITION)
     dye = g.product('qpcr_dye', 'SYBR Green from the analytical master mix', K.CONDITION)
     qforward = g.product('qpcr_forward', 'PCR_TSO from the analytical master mix', K.OLIGO,
                          state=inventory('pcr_tso'))
     qreverse = g.product('qpcr_reverse', 'PCR_P7 from the analytical master mix', K.OLIGO,
                          state=inventory('pcr_p7'))
     g.react('qpcr_components', 'Identify the co-present analytical qPCR reagents', S.GENERIC,
-            ((qmix, R.TEMPLATE),), (qpolymerase, dye, qforward, qreverse), changes_molecule=False)
+            ((qmix, R.TEMPLATE),), (qpolymerase, qbase, qbuffer, dye, qforward, qreverse), changes_molecule=False)
     measured = g.product('qpcr_amplified', 'Analytical qPCR products', K.MOLECULAR, state=x.state)
     g.react('qpcr_amplify', 'Amplify the supernatant aliquot in the analytical qPCR',
             S.PCR, ((qc, R.TEMPLATE), (qforward, R.STRUCTURAL), (qreverse, R.STRUCTURAL),
-                    (qpolymerase, R.CATALYST), (dye, R.CONDITION)), (measured,),
+                    (qpolymerase, R.CATALYST), (qbase, R.STRUCTURAL),
+                    (qbuffer, R.CONDITION), (dye, R.CONDITION)), (measured,),
             geometry=PCRGeometry.unavailable(
                 qc.state, reason='The assay samples the post-PCR supernatant. Native primer occupancy remains open.'))
     assay = g.product('qpcr_assessment', 'Measured analytical qPCR fraction', K.QC)
-    cycles = g.product('additional_cycles', 'Additional cycle count from the qPCR curve', K.CONDITION)
+    cycles = g.product('additional_cycles', 'Additional production cycles at one-third of saturated qPCR fluorescence', K.CONDITION)
     g.react('qpcr_cycle_choice', 'Use the qPCR curve to set additional production cycles',
             S.GENERIC, ((measured, R.TEMPLATE),), (assay, cycles), changes_molecule=False)
     g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical material from the cycle-selection assay.'))

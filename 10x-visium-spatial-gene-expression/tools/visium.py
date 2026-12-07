@@ -294,10 +294,20 @@ def protocol_graph():
                        source=SOURCE + " Step 3.1")
     qpcr_water = g.input("qpcr_water", "Nuclease-free water in the analytical master mix",
                          MaterialKind.CONDITION, source=SOURCE + " Step 3.1a")
+    qpcr_source = "10x CG000239 Rev F §3.1a–e, analytical qPCR"
+    qpcr_program = g.input(
+        "qpcr_program", "98 °C for 3 min, then 25 cycles of 98 °C for 5 s and 63 °C "
+        "for 30 s. Read fluorescence during the 63 °C step.",
+        MaterialKind.CONDITION, source=qpcr_source,
+    )
+    qpcr_allocation = g.input("qpcr_allocation", "1 µL cDNA with 9 µL analytical mix per well",
+                              MaterialKind.CONDITION, source=qpcr_source)
+    g.declare_reviewed_scope((qpcr_program.id, qpcr_allocation.id), qpcr_source)
     qpcr_product = g.product("qpcr_product", "Amplified analytical aliquot", MaterialKind.MOLECULAR)
     g.react("qpcr_amplify", "Amplify the separate aliquot for 25 cycles and measure Cq", StepKind.PCR,
             ((qc, InputRole.TEMPLATE), (af, InputRole.STRUCTURAL), (ar, InputRole.STRUCTURAL),
-             (qpcr_mix, InputRole.CATALYST), (qpcr_water, InputRole.CONDITION)), (qpcr_product,), source=SOURCE + " Step 3.1",
+             (qpcr_mix, InputRole.CATALYST), (qpcr_water, InputRole.CONDITION),
+             (qpcr_program, InputRole.CONDITION), (qpcr_allocation, InputRole.CONDITION)), (qpcr_product,), source=SOURCE + " Step 3.1",
             geometry=PCRGeometry.unavailable(
                 qc.state, reason="The guide gives the same PN-2000089 primer mix for this assay. "
                                  "The released strand and native first-copy geometry remain conditional."))

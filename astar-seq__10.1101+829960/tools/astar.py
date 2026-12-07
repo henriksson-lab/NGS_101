@@ -374,13 +374,25 @@ def protocol_graph():
                 (neutralized,), source=neutralization_source)
     graph.declare_reviewed_scope(("rna_neutralization_buffer", "rna_neutralization"),
                                  neutralization_source)
-    rna_i5=graph.input("rna_i5","RNA-library Nextera i5 primer",MaterialKind.OLIGO)
-    rna_i7=graph.input("rna_i7","RNA-library Nextera i7 primer",MaterialKind.OLIGO)
+    rna_i5 = graph.input("rna_i5", "RNA-library Nextera i5 primer", MaterialKind.OLIGO,
+                         source=neutralization_source)
+    rna_i7 = graph.input("rna_i7", "RNA-library Nextera i7 primer", MaterialKind.OLIGO,
+                         source=neutralization_source)
+    rna_npm = graph.input(
+        "rna_npm", "Prepublication reference mix, 3.75 µL Nextera PCR Master Mix",
+        MaterialKind.CATALYST, inferred=True, source=neutralization_source,
+    )
+    rna_programme = graph.input(
+        "rna_index_programme", "Prepublication reference program, initial 72 °C hold then 22 PCR cycles",
+        MaterialKind.CONDITION, inferred=True, source=neutralization_source,
+    )
+    graph.declare_reviewed_scope((rna_npm.id, rna_programme.id), neutralization_source)
     rna_final=rna_library()
     rna_lib=graph.product("rna_library",rna_final.name,MaterialKind.LIBRARY,state=rna_final)
     graph.react("rna_index_pcr","Complete and index the RNA library",StepKind.PCR,
                 ((neutralized,InputRole.TEMPLATE),(rna_i5,InputRole.STRUCTURAL),
-                 (rna_i7,InputRole.STRUCTURAL),(index_pol,InputRole.CATALYST)),(rna_lib,),
+                 (rna_i7,InputRole.STRUCTURAL),(rna_npm,InputRole.CATALYST),
+                 (rna_programme,InputRole.CONDITION)),(rna_lib,),source=neutralization_source,
                 geometry=PCRGeometry.unavailable(
                     neutralized.state,
                     reason="The actual RNA-library precursor is the neutralized transposition "

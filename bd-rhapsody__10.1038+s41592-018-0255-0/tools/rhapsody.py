@@ -180,15 +180,15 @@ def protocol_graph():
                           inferred=True,source=source+" (sequence unresolved)")
     rpe_reverse=graph.input("rpe_reverse","BD AbSeq Primer",MaterialKind.OLIGO,
                             inferred=True,source=source+" (sequence unresolved)")
-    rpe_pol = graph.input("rpe_polymerase", "BD PCR MasterMix for RPE PCR", MaterialKind.CATALYST,
-                          source=source + "; Performing RPE PCR, RPE PCR Mix")
+    rpe_mix_stock = graph.input("rpe_polymerase", "BD PCR MasterMix for RPE PCR",
+                                MaterialKind.MOLECULAR, source=source + "; RPE PCR Mix")
     mix_source = source + "; BD Rhapsody WTA alpha guide, Performing RPE PCR, steps 1–3"
     prepared_mix = graph.product("rpe_pcr_mix", "Purified RPE product in the prepared PCR mixture",
                                  MaterialKind.MOLECULAR, state=purified_rpe.state, inferred=True)
     graph.react("prepare_rpe_pcr", "Add one prepared primer and master-mix allocation to the RPE eluate",
                 StepKind.GENERIC,
                 ((purified_rpe, InputRole.TEMPLATE), (universal, InputRole.STRUCTURAL),
-                 (rpe_reverse, InputRole.STRUCTURAL), (rpe_pol, InputRole.CATALYST)),
+                 (rpe_reverse, InputRole.STRUCTURAL), (rpe_mix_stock, InputRole.STRUCTURAL)),
                 (prepared_mix,), changes_molecule=False, source=mix_source)
     graph.declare_reviewed_scope(("prepare_rpe_pcr",), mix_source)
     aliquots = [
@@ -200,6 +200,9 @@ def protocol_graph():
                 StepKind.SPLIT, ((prepared_mix, InputRole.TEMPLATE),), aliquots,
                 changes_molecule=False, source=mix_source)
     products = []
+    rpe_program = graph.input("rpe_pcr_program", "Source 13-cycle program for both RPE PCR tubes",
+                              MaterialKind.CONDITION, source=mix_source + " and step 4")
+    graph.declare_reviewed_scope((rpe_program.id,), mix_source + " and step 4")
     for n, aliquot in enumerate(aliquots, start=1):
         product = graph.product(f"amplified_rpe_{n}", f"Amplified RPE in tube {n}",
                                 MaterialKind.MOLECULAR, state=aliquot.state,
@@ -208,16 +211,19 @@ def protocol_graph():
                                 MaterialKind.OLIGO)
         reverse = graph.product(f"rpe_tube_{n}_reverse", "AbSeq primer carried in this tube",
                                 MaterialKind.OLIGO)
-        polymerase = graph.product(f"rpe_tube_{n}_polymerase", "BD PCR MasterMix carried in this tube",
+        polymerase = graph.product(f"rpe_tube_{n}_polymerase", "Polymerase carried from the BD PCR MasterMix",
                                    MaterialKind.CATALYST)
+        mix_other = graph.product(f"rpe_tube_{n}_mix_other", "Other constituents of the carried master mix",
+                                  MaterialKind.MOLECULAR)
         components = f"rpe_tube_{n}_components"
-        graph.react(components, "Identify primer and polymerase contributions in this aliquot",
+        graph.react(components, "Identify primer and master-mix contributions in this aliquot",
                     StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE),),
-                    (forward, reverse, polymerase), changes_molecule=False, source=mix_source)
+                    (forward, reverse, polymerase, mix_other), changes_molecule=False, source=mix_source)
         graph.declare_reviewed_scope((components,), mix_source)
         graph.react(f"rpe_pcr_{n}", f"Amplify RPE material in tube {n}", StepKind.PCR,
                     ((aliquot, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                     (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                     (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                     (mix_other, InputRole.STRUCTURAL), (rpe_program, InputRole.CONDITION)),
                     (product,), source=mix_source, geometry=PCRGeometry.unavailable(
                         aliquot.state, reason="The primers and catalyst remain co-present from the "
                         "prepared mix. Exact pairing on the recovered RPE fragment remains unresolved."))

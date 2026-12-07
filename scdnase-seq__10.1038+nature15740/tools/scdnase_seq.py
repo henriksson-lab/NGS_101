@@ -239,10 +239,17 @@ def protocol_graph():
     g.discard(rejected,"E-gel fraction outside the160–300bp selected window is not recovered")
     final_p5=g.input("final_p5_primer","second-round P5 primer (exact physical sequence unassigned)",MaterialKind.OLIGO)
     final_p7=g.input("final_p7_primer","second-round P7 primer (exact physical sequence unassigned)",MaterialKind.OLIGO)
+    second_pcr_source = "Jin et al., Nature Methods, DNase I digestion and Pico-Seq library preparation, PMC4697938"
+    final_polymerase = g.input("final_pcr_polymerase", "Polymerase for the separate second PCR",
+                               MaterialKind.CATALYST, source=second_pcr_source)
+    final_program = g.input("final_pcr_program", "Second PCR program with 68 °C annealing",
+                             MaterialKind.CONDITION, source=second_pcr_source)
+    g.declare_reviewed_scope((final_polymerase.id, final_program.id), second_pcr_source)
     final_product=g.product("final_amplicons","second-PCR amplified fragments",MaterialKind.MOLECULAR,state=final_library())
     g.react("final_pcr","Second PCR with P5/P7:22 cycles",StepKind.PCR,
         ((selected,InputRole.TEMPLATE),(final_p5,InputRole.STRUCTURAL),(final_p7,InputRole.STRUCTURAL),
-         (polymerase,InputRole.CATALYST)),(final_product,),geometry=PCRGeometry.unavailable(selected.state,
+         (final_polymerase,InputRole.CATALYST),(final_program,InputRole.CONDITION)),
+         (final_product,),source=second_pcr_source,geometry=PCRGeometry.unavailable(selected.state,
             reason="The second PCR consumes the 160–300 bp first-PCR E-gel fraction. Methods call its two primers P5 and P7 without resolving their order sequences or binding footprints on that fraction."))
     references = final_round_reference(selected.state)
     g.annotate(DetailView(selected.id, 'INFERRED — P5/P7 reference on a first-round duplex',

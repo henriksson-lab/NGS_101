@@ -122,11 +122,11 @@ def chia_drop_workflow():
 
 def _finish_pcr(graph, template, spec, prefix, reviewed, label):
     guide = "10x Chromium Genome Reagent Kits v2 CG00043 Rev A §4.4"
-    forward = graph.input(prefix + "_forward", "Guide v2 Forward PCR Primer (PN-220124)",
+    forward = graph.input(prefix + "_forward", "Guide v2 Forward PCR Primer (PN-220124), 5 µL per sample",
                           MaterialKind.OLIGO, inferred=True, source=guide)
     reverse = graph.input(prefix + "_reverse", "Individually selected Chromium i7 Sample Index stock",
                           MaterialKind.OLIGO, inferred=True, source=guide)
-    mix = graph.input(prefix + "_master_mix", "Guide v2 Amplification Master Mix (PN-220125)",
+    mix = graph.input(prefix + "_master_mix", "Guide v2 Amplification Master Mix (PN-220125), 50 µL per sample",
                       MaterialKind.MOLECULAR, inferred=True, source=guide)
     sample_mix = graph.product(prefix + "_sample_mix",
                                "55 µL prepared Sample Index PCR Mix per sample",
@@ -147,10 +147,17 @@ def _finish_pcr(graph, template, spec, prefix, reviewed, label):
                 (polymerase, nucleotides, buffer, forward_in_mix), changes_molecule=False, source=guide)
     library = graph.product(prefix + "_library", label + " sequencing library",
                             MaterialKind.LIBRARY, state=spec.FINAL_LIBRARY)
+    cycling = graph.input(
+        prefix + "_cycling",
+        "Guide program for 100 µL: 98 °C for 45 s, then 10 cycles of 98 °C for 20 s, "
+        "54 °C for 30 s and 72 °C for 20 s, then 72 °C for 1 min and hold at 4 °C",
+        MaterialKind.CONDITION, inferred=True, source=guide,
+    )
     graph.react(prefix + "_pcr", label, StepKind.PCR,
                 ((template, InputRole.TEMPLATE), (forward_in_mix, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
-                 (nucleotides, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION)),
+                 (nucleotides, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION),
+                 (cycling, InputRole.CONDITION)),
                 (library,), geometry=PCRGeometry.unavailable(
                     template.state,
                     reason="The guide combines 40 µL of recovered post-ligation eluate with "
@@ -159,7 +166,7 @@ def _finish_pcr(graph, template, spec, prefix, reviewed, label):
                            "final dual-arm depiction follows indexing PCR and does not assign "
                            "the occupied sites on incoming eluate molecules."),
                 source=guide)
-    reviewed.extend((forward.id, reverse.id, mix.id, sample_mix.id, forward_in_mix.id,
+    reviewed.extend((forward.id, reverse.id, mix.id, sample_mix.id, forward_in_mix.id, cycling.id,
                      prefix + "_prepare_sample_mix", prefix + "_mix_inventory", prefix + "_pcr",
                      library.id))
     return library

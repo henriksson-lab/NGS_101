@@ -103,9 +103,11 @@ def protocol_graph():
                 ((released,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),(filled,))
     s5=graph.input("s5_index_primer","well-specific S5xx primer",MaterialKind.OLIGO,state=Construct(s502()))
     n7=graph.input("n7_index_primer","well-specific N7xx primer",MaterialKind.OLIGO,state=Construct(n701()))
-    assay_source = "Chen et al. Methods, qPCR for library amplification and Supplementary Figure 2b"
+    assay_source = "Chen et al. Methods, qPCR for library amplification, and the amplification plot labelled Supplementary Figure 2b"
     assay_template = graph.input("optimization_well", "Separate well preparation for cycle optimization",
-                                 MaterialKind.MOLECULAR, primary=True, source=assay_source)
+                                 MaterialKind.MOLECULAR, primary=True, source=assay_source,
+                                 state=Construct([seg("Unassigned incoming optimization well fragments",
+                                                      "[optimization fragments]", placeholder=True)]))
     assay_forward = graph.input("optimization_forward", "Optimization forward primer from the well reaction",
                                 MaterialKind.OLIGO, source=assay_source)
     assay_reverse = graph.input("optimization_reverse", "Optimization reverse primer from the well reaction",
@@ -118,7 +120,7 @@ def protocol_graph():
                 StepKind.PCR, ((assay_template, InputRole.TEMPLATE), (assay_forward, InputRole.STRUCTURAL),
                                (assay_reverse, InputRole.STRUCTURAL), (assay_mix, InputRole.CATALYST)),
                 (assay_preamplified,), source=assay_source,
-                geometry=PCRGeometry.unavailable(reference, reason="Selected optimization well identity and occupied sites are open."))
+                geometry=PCRGeometry.unavailable(assay_template.state, reason="Selected optimization well identity and occupied sites are open."))
     assay_aliquot = graph.product("optimization_aliquot", "19 µL transferred to the qPCR plate",
                                   MaterialKind.MOLECULAR, state=assay_preamplified.state, inferred=True)
     assay_rest = graph.product("optimization_remainder", "Other optimization reaction material",
@@ -127,21 +129,35 @@ def protocol_graph():
                 StepKind.SPLIT, ((assay_preamplified, InputRole.TEMPLATE),), (assay_aliquot, assay_rest),
                 changes_molecule=False, source=assay_source)
     graph.mark_terminal(Terminal(assay_rest.id, Disposition.UNRESOLVED, "Remainder of the optimization preparation."))
+    carried_forward = graph.product("optimization_carried_forward",
+                                    "Forward primer carried in the transferred pre-PCR aliquot",
+                                    MaterialKind.OLIGO)
+    carried_reverse = graph.product("optimization_carried_reverse",
+                                    "Reverse primer carried in the same aliquot", MaterialKind.OLIGO)
+    carried_enzyme = graph.product("optimization_carried_enzyme",
+                                   "Active polymerase carried with the pre-PCR mix",
+                                   MaterialKind.CATALYST)
+    graph.react("optimization_carried_reagents", "Identify reagents carried in the transferred aliquot",
+                StepKind.GENERIC, ((assay_aliquot, InputRole.TEMPLATE),),
+                (carried_forward, carried_reverse, carried_enzyme),
+                changes_molecule=False, source=assay_source,
+                reason="The Methods add EvaGreen after transferring the optimization reaction. "
+                       "The amplification reagents carry forward in that transfer.")
     dye = graph.input("evagreen", "EvaGreen dye added to the transferred aliquot", MaterialKind.MOLECULAR,
                       source=assay_source)
     assay_result = graph.product("optimization_qpcr_result", "Analytical qPCR material", MaterialKind.QC)
     production_cycles = graph.product("chosen_production_cycles", "Source-selected 18 total production cycles",
                                       MaterialKind.CONDITION)
     graph.react("optimization_qpcr", "Continue cycling the transferred aliquot and record fluorescence",
-                StepKind.PCR, ((assay_aliquot, InputRole.TEMPLATE), (assay_forward, InputRole.STRUCTURAL),
-                               (assay_reverse, InputRole.STRUCTURAL), (assay_mix, InputRole.CATALYST),
+                StepKind.PCR, ((assay_aliquot, InputRole.TEMPLATE), (carried_forward, InputRole.STRUCTURAL),
+                               (carried_reverse, InputRole.STRUCTURAL), (carried_enzyme, InputRole.CATALYST),
                                (dye, InputRole.STRUCTURAL)), (assay_result, production_cycles),
                 geometry=PCRGeometry.unavailable(assay_aliquot.state, reason="The assay continues the optimization well reaction; its paired interval is a reference. Exact contacts are open."),
                 source=assay_source)
     graph.mark_terminal(Terminal(assay_result.id, Disposition.QC, "Separate analytical well material."))
     graph.declare_reviewed_scope(("optimization_well", "optimization_forward", "optimization_reverse",
                                   "optimization_polymerase", "optimization_preamplify",
-                                  "allocate_optimization", "evagreen", "optimization_qpcr"), assay_source)
+                                  "allocate_optimization", "optimization_carried_reagents", "evagreen", "optimization_qpcr"), assay_source)
     library=graph.product("library",final_library().name,MaterialKind.LIBRARY,state=final_library())
     graph.react("indexed_pcr","Amplify with well-specific S5xx/N7xx: 18 total cycles in this study",StepKind.PCR,
                 ((filled,InputRole.TEMPLATE),(s5,InputRole.STRUCTURAL),

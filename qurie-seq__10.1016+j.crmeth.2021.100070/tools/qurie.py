@@ -188,9 +188,16 @@ def _branch_finish(g,prefix,template,p1,p2):
     g.declare_reviewed_scope(
         tuple(prefix+suffix for suffix in ('_evagreen','_run_qpcr','_assess_qpcr')),
         'Defining STAR Methods, mRNA and protein library preparation, calibration qPCR.')
+    program = g.input(
+        prefix + '_production_program',
+        'Start with two cycles at 55 °C annealing, then use 65 °C annealing for the '
+        'number of cycles chosen by qPCR. Finish with 72 °C extension.',
+        K.CONDITION, source=source,
+    )
+    g.declare_reviewed_scope((program.id,), source)
     amplified=g.product(prefix+'_amplified',prefix+' PE1/PE2-amplified library material',K.MOLECULAR)
     g.react(prefix+'_pcr','Amplify '+prefix+' branch with PE1/PE2',S.PCR,
-        ((reserve,R.TEMPLATE),*production,(cycles,R.CONDITION)),(amplified,),
+        ((reserve,R.TEMPLATE),*production,(cycles,R.CONDITION),(program,R.CONDITION)),(amplified,),
         geometry=PCRGeometry.unavailable(
             reserve.state,
             reason="The purified first-strand contribution is shown. Both occupied "

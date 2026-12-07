@@ -214,12 +214,16 @@ def protocol_graph():
  g.react('allocate_reverse', 'Allocate reverse primer to both reactions', K.SPLIT,
          ((r,I.TEMPLATE),),(q_reverse,main_reverse),changes_molecule=False)
  g.declare_reviewed_scope(('allocate_forward','allocate_reverse'), primer_source)
+ mix_reference = ('KAPA HiFi HotStart ReadyMix PCR Kit technical data sheet, Product Description. '
+                  'Current formulation reference for the named stock.')
  def nick_translation(key, label, template, mix, forward_aliquot, reverse_aliquot, conditions=(), *, dye=None):
   catalyst = g.product(key+'_mix_polymerase', 'Polymerase from this ReadyMix aliquot', M.CATALYST)
   nucleotides = g.product(key+'_mix_dntps', 'Nucleotides from this ReadyMix aliquot', M.MOLECULAR)
+  buffer = g.product(key+'_mix_buffer', 'Reference buffer and magnesium in this ReadyMix aliquot',
+                     M.CONDITION, source=mix_reference, inferred=True)
   inventory = key+'_mix_inventory'
   g.react(inventory, 'Identify the components of the allocated ReadyMix', K.GENERIC,
-          ((mix,I.TEMPLATE),),(catalyst,nucleotides),changes_molecule=False)
+          ((mix,I.TEMPLATE),),(catalyst,nucleotides,buffer),changes_molecule=False,source=mix_reference)
   g.declare_reviewed_scope((inventory,), SOURCE)
   nick_translated = deepcopy(template.state)
   nick_translated.note('A', 'Nick translation acts at the tagged ends. The fill tract and primer register remain unassigned.')
@@ -228,11 +232,13 @@ def protocol_graph():
   reverse = g.product(key+'_reverse', 'Reverse primer carried into cycling in the same tube', M.OLIGO, state=reverse_aliquot.state, inferred=reverse_aliquot.inferred)
   polymerase = g.product(key+'_polymerase', 'Activated ReadyMix carried into cycling in the same tube', M.CATALYST)
   carried_nt = g.product(key+'_dntps', 'Nucleotide supply carried into cycling in the same tube', M.MOLECULAR)
+  carried_buffer = g.product(key+'_buffer', 'ReadyMix buffer carried into cycling in the same tube',
+                             M.CONDITION, source=mix_reference, inferred=True)
   inputs = ((template,I.TEMPLATE),(forward_aliquot,I.STRUCTURAL),(reverse_aliquot,I.STRUCTURAL),
-            (catalyst,I.CATALYST),(nucleotides,I.STRUCTURAL),*conditions)
-  outputs = (extended, forward, reverse, polymerase, carried_nt)
+            (catalyst,I.CATALYST),(nucleotides,I.STRUCTURAL),(buffer,I.CONDITION),*conditions)
+  outputs = (extended, forward, reverse, polymerase, carried_nt, carried_buffer)
   cycling_ports = ((extended,I.TEMPLATE),(forward,I.STRUCTURAL),(reverse,I.STRUCTURAL),
-                   (polymerase,I.CATALYST),(carried_nt,I.STRUCTURAL))
+                   (polymerase,I.CATALYST),(carried_nt,I.STRUCTURAL),(carried_buffer,I.CONDITION))
   if dye is not None:
    carried_dye = g.product(key+'_dye', 'SYBR Green carried into analytical cycling', M.MOLECULAR)
    inputs += ((dye,I.STRUCTURAL),)

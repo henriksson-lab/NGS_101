@@ -362,13 +362,20 @@ def protocol_graph() -> ProtocolGraph:
                            state=barcoded.state)
     graph.react("split_tag_pcr", "Split into TotalSeq-A and TotalSeq-B PCRs", StepKind.SPLIT,
                 ((pooled, InputRole.TEMPLATE),), (tsa_in, tsb_in), changes_molecule=False)
+    tag_pcr_source = "Published Phospho-seq Methods, tag-library PCR, PMC11794950 line 243"
+    tag_program = graph.input(
+        "tag_pcr_program", "95 °C for 3 min, then 14–18 cycles of 95 °C for 20 s, "
+        "60 °C for 30 s and 72 °C for 20 s, then 72 °C for 5 min",
+        MaterialKind.CONDITION, source=tag_pcr_source,
+    )
+    graph.declare_reviewed_scope((tag_program.id,), tag_pcr_source)
     for key, label, tail, inp, endpoint in (("tsa", "TotalSeq-A (hash)", PHOSPHO_P7_TSA_TAIL, tsa_in, HASH_LIBRARY),
                                   ("tsb", "TotalSeq-B (antibody)", PHOSPHO_P7_TSB_TAIL, tsb_in, TAG_LIBRARY)):
         p5 = graph.input(key + "_p5", "P5 primer (2.5 µl 10 µM)", MaterialKind.OLIGO,
                          state=_oligo("P5 primer", PHOSPHO_P5))
         p7 = graph.input(key + "_p7", label + " indexed P7 primer", MaterialKind.OLIGO,
                          state=_p7(label + " P7", tail))
-        mix_source = "Published Phospho-seq Methods, tag-library PCR, PMC11794950 line 243"
+        mix_source = tag_pcr_source
         kapa = graph.input(key + "_kapa", "2× KAPA HotStart ReadyMix (50 µl)",
                            MaterialKind.MOLECULAR, source=mix_source)
         enzyme = graph.product(key + "_polymerase", "Polymerase from the ReadyMix",
@@ -383,11 +390,12 @@ def protocol_graph() -> ProtocolGraph:
         graph.declare_reviewed_scope((key + "_mix_inventory", water.id), mix_source)
         amp = graph.product(key + "_amplicon", label + " tag amplicon", MaterialKind.MOLECULAR,
                             state=endpoint)
-        graph.react(key + "_pcr", label + " PCR: 95 °C 3 min; 14–18 × (95 °C 20 s, 60 °C 30 s, 72 °C 20 s); 72 °C 5 min",
+        graph.react(key + "_pcr", label + " PCR using its indexed P7 primer",
                     StepKind.PCR,
                     ((inp, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                      (p7, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST),
-                     (other, InputRole.STRUCTURAL), (water, InputRole.CONDITION)), (amp,),
+                     (other, InputRole.STRUCTURAL), (water, InputRole.CONDITION),
+                     (tag_program, InputRole.CONDITION)), (amp,),
                     geometry=PCRGeometry.unavailable(
                         inp.state,
                         reason="P5 and P7 are published, but the P5-side template end comes "

@@ -171,17 +171,27 @@ def protocol_graph():
     nested_nt=g.product('nested_nt','Actual nucleotide component from nested-PCR supplies; no invented dose',K.MOLECULAR)
     nested_buffer=g.product('nested_buffer','Actual ThermoPol buffer class and source 200 µl/400 nM reaction context',K.CONDITION)
     g.react('nested_inventory','Actual nested-PCR supply classes; not a master-mix packaging claim',S.GENERIC,((supply,R.TEMPLATE),),(taq,nested_nt,nested_buffer),changes_molecule=False)
-    amplified=g.product('amplified','Nested amplified product population; coproduct classes/fates remain unassigned',K.MOLECULAR,chemical_state={'source Fig1c_coproduct':'May persist; no sequence/yield or perfect removal assigned'})
-    g.react('nested_pcr','Nested PCR (39 cycles in the memory B-cell branch)',S.PCR,
-        ((chosen,R.TEMPLATE),(heavy_nested,R.STRUCTURAL),(light_nested,R.STRUCTURAL),(taq,R.CATALYST),(nested_nt,R.STRUCTURAL),(nested_buffer,R.CONDITION)),(amplified,),
-        geometry=PCRGeometry.unavailable(chosen.state,reason='Nested primer sequences are published, but exact chain templates and primer-to-template coordinates are not assigned in this representation.'))
+    readout_source = SOURCE + '; Methods line 107, nested PCR and paired-end readout'
+    programme = g.input('nested_programme', 'Published 39-cycle programme on the selected recovered cDNA',
+                        K.CONDITION, source=readout_source)
+    g.declare_reviewed_scope((programme.id,), readout_source)
+    amplified = g.product('amplified', 'Nested amplification mixture containing linked repertoire DNA',
+                          K.MOLECULAR, state=chosen.state,
+                          chemical_state={'source Fig1c_coproduct': 'May persist; no sequence/yield or perfect removal assigned'})
+    g.react('nested_pcr', 'Amplify the selected repertoire cDNA aliquot',
+            S.PCR, ((chosen, R.TEMPLATE), (heavy_nested, R.STRUCTURAL), (light_nested, R.STRUCTURAL),
+                    (taq, R.CATALYST), (nested_nt, R.STRUCTURAL), (nested_buffer, R.CONDITION),
+                    (programme, R.CONDITION)), (amplified,), source=readout_source,
+            geometry=PCRGeometry.unavailable(chosen.state,
+                reason='The recovered linked repertoire interval enters nested PCR. Exact native '
+                       'chain templates and primer contacts remain unassigned.'))
     gel=g.input('gel','Agarose gel electrophoresis and band extraction',K.SELECTION)
-    selected=g.product('selected','Gel-selected approximately 850 bp product population; exact coproduct partition unassigned',K.MOLECULAR,chemical_state=amplified.chemical_state)
+    selected=g.product('selected','Gel-selected approximately 850 bp product population; exact coproduct partition unassigned',K.MOLECULAR,state=amplified.state,chemical_state=amplified.chemical_state)
     rejected=g.product('gel_rejected','Other DNA bands and unrecovered gel material',K.WASTE)
     g.react('gel_select','Gel-purify linked-size product',S.CLEANUP,
         ((amplified,R.TEMPLATE),(gel,R.SELECTION)),(selected,rejected))
     g.discard(rejected,'Excluded by band selection; no assertion that the Fig.1c class is quantitatively removed')
-    finished=g.product('finished_repertoire','Actual linked-repertoire preparation; whole finishing and residual coproduct classes unassembled',K.MOLECULAR,chemical_state=amplified.chemical_state)
+    finished=g.product('finished_repertoire','Actual linked-repertoire preparation; whole finishing and residual coproduct classes unassembled',K.MOLECULAR,state=amplified.state,chemical_state=amplified.chemical_state)
     g.react('sequencing_handoff','Source-limited library preparation handoff',S.MAGIC,
         ((selected,R.TEMPLATE),),(finished,),reason='The inspected workflow ends at gel extraction and submission for MiSeq. Exact sequencing-adapter construction/primer geometry remains unreviewed; no ligation or kit recipe is invented.')
     instrument=g.input('miseq_loading_context','Illumina MiSeq paired-end acquisition',K.CONDITION)

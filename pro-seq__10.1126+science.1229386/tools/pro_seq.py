@@ -334,7 +334,7 @@ def protocol_graph():
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((primed, InputRole.TEMPLATE), (bound_rp1, InputRole.STRUCTURAL),
                  (rt, InputRole.CATALYST)), (cdna,))
-    rpi=graph.input("rpi","Original RPI-index primer; ordered member unassigned",
+    rpi=graph.input("rpi","12.5 pmol RPI-index primer in the 2013 SOM final-PCR description; member open",
                     MaterialKind.OLIGO, source=SOURCE)
     pcr_polymerase=graph.input("pcr_polymerase","Phusion polymerase (original 2013 SOM)",
                                MaterialKind.CATALYST)
@@ -394,6 +394,14 @@ def protocol_graph():
                     production.state, reason="First-strand cDNA supplies the template in the retained RT "
                     "preparation. The two conditional contacts are on successive molecules. "
                     "The occupied early-cycle duplex and original RPI-index order remain unresolved."))
+    graph.annotate(DetailView(
+        "library_pcr", "Later mammalian PRO-seq PCR reference",
+        "Mahat et al. 2016, step 105, uses 95 °C for 2 min, five cycles with 56 °C "
+        "annealing, then the remaining trial-selected cycles at 65 °C. Both blocks use "
+        "30 s denaturation, annealing and extension steps, followed by 10 min at 72 °C. "
+        "The original 2013 SOM leaves its temperature schedule unassigned.",
+        state=production.state,
+    ))
     graph.annotate(DetailView("library_pcr", "INFERRED — first copy with the later RPI-n comparator",
                               first_copy.statement,state=first_copy))
     graph.annotate(DetailView("library_pcr", "INFERRED — carried RP1 on the reciprocal copy",

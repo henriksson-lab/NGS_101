@@ -301,6 +301,10 @@ def protocol_graph():
         return ((forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
                 (polymerase, InputRole.CATALYST), (components, InputRole.STRUCTURAL))
 
+    preamp_source = "Pixelgen UM002 v1.00 Step 5.3 D–E, Tables 10–11"
+    preamp_programme = g.input("pre_programme", "UM002 four-cycle pre-amplification programme",
+                               MaterialKind.CONDITION, source=preamp_source)
+    g.declare_reviewed_scope((preamp_programme.id,), preamp_source)
     preamp_supplies = amplification_supplies(
         "pre", "Pre-amp Primers IP086 in prepared pre-amplification mixture",
         "PCR Master Mix MM092 in prepared pre-amplification mixture",
@@ -308,7 +312,8 @@ def protocol_graph():
     preamp = g.product("preamp", "Pre-amplified proximity links and co-carried digested material", MaterialKind.MOLECULAR,
                        state=PREAMP_LIBRARY)
     g.react("preamp_pcr", "Pre-amplify released proximity links (4 cycles)", StepKind.PCR,
-            ((released, InputRole.TEMPLATE), *preamp_supplies), (preamp,),
+            ((released, InputRole.TEMPLATE), *preamp_supplies,
+             (preamp_programme, InputRole.CONDITION)), (preamp,), source=preamp_source,
             geometry=PCRGeometry.unavailable(released.state,
                 reason="The complete digested pool enters pre-amplification. UM002 Figure 2b shows "
                        "the joined link and flanking handle families. Exact primer molecules and "
@@ -339,10 +344,15 @@ def protocol_graph():
     index_supplies = amplification_supplies(
         "index", "15 µL of one selected PCR Index Primers stock",
         "25 µL PCR Master Mix for indexing", index_source)
+    index_programme_source = "Pixelgen UM002 v1.00 Step 5.5 F, Table 12"
+    index_programme = g.input("index_programme", "UM002 five-cycle programme for the selected 8,000-cell pool",
+                              MaterialKind.CONDITION, source=index_programme_source)
+    g.declare_reviewed_scope((index_programme.id,), index_programme_source)
     indexed = g.product("indexed", "indexing PCR product",
                         MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
-    g.react("index_pcr", "Add unique dual indexes by PCR (5, 6 or 8 cycles for 8,000, 4,000 or 1,000 cells)", StepKind.PCR,
-            ((index_template, InputRole.TEMPLATE), *index_supplies), (indexed,),
+    g.react("index_pcr", "Add unique dual indexes to the 8,000-cell pool with five PCR cycles", StepKind.PCR,
+            ((index_template, InputRole.TEMPLATE), *index_supplies,
+             (index_programme, InputRole.CONDITION)), (indexed,), source=index_programme_source,
             geometry=PCRGeometry.unavailable(index_template.state,
                 reason="The cleaned pre-amplified link supplies the indexing PCR template. UM002 gives the index values and handle families. Full primer molecules and their exact binding sites remain unresolved."))
     final_spri = g.input("final_spri", "SPRIselect/AMPure XP beads, 1:1 (50 µl to 50 µl)",

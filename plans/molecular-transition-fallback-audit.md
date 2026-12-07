@@ -6150,3 +6150,11 @@ A single preparation can contain PCRs with different primer stocks,
 sources and functions. Attach each source-reported program to the
 specific aliquot it treats. Keep a qualitative or regional primer
 contact separate from any unverified native amplification geometry.
+
+### Checkpoint 11300 review carried reaction chemistry
+
+Track reagent contributions from assembly through each subsequent
+stage in the same vessel. Use the vendor source for the named stock
+and qualify its revision. An unchanged reaction mixture can feed a
+new thermal program while the contacts on its native template
+remain unresolved.
