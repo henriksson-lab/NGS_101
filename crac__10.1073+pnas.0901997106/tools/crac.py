@@ -120,7 +120,18 @@ def selected_rna(*, five_prime=False, phosphorylated=False, primed=False, copied
                     pair=(RT_PRIMER.name, MIRCAT_CONTACT.name))
         if copied:
             view.note(label, 'Local window of the first-strand product if copying spans the '
-                      'linker leader. Extension into the RNA insert and actual occupancy are unresolved.')
+                      'linker leader. Extension through a particular RNA insert and actual occupancy remain open.')
+            copied_insert = role('Conditional copied yeast RNA insert', inferred=True)
+            copied_5p = Segment(
+                'DNA copy of candidate 5′ Solexa linker',
+                revcomp(SOLEXA_DNA.top + SOLEXA_RNA.top.replace('U', 'T')),
+                inferred=True,
+            )
+            view.strand(
+                'Conditional complete first strand',
+                [*product, copied_insert, copied_5p],
+                label='INFERRED — separate candidate if RT reaches the 5′ linker',
+            )
     return view
 
 
@@ -268,13 +279,13 @@ def protocol_graph():
     pcr_nt=g.product('pcr_nts','Copresent actual PCR nucleotide functional class',K.MOLECULAR)
     pcr_buffer=g.product('pcr_buffer','Copresent actual PCR buffer functional class',K.CONDITION)
     g.react('pcr_inventory','Actual amplification-supply bookkeeping; no independent fresh component doses',S.GENERIC,((pcr_supplies,R.TEMPLATE),),(pcr_nt,pcr_buffer),changes_molecule=False)
-    retained_window = hybrid.state.strands['Candidate first-strand DNA window'].segs
+    retained_window = hybrid.state.strands['Conditional complete first strand'].segs
     left = role('Native external left boundary unresolved', inferred=True)
     right = role('Native external right boundary unresolved', inferred=True)
     selected_library_view = Scene.duplex(
-        [left, *retained_window, Segment('Unassigned copied cDNA body', 'N' * 24,
-                                         placeholder=True, inferred=True), right],
-        unpaired=(left.name + "'", right.name + "'"),
+        [left, *retained_window, right],
+        unpaired=(left.name + "'", right.name + "'",
+                  *(part.name + "'" for part in retained_window if part.is_role_token())),
         label='INFERRED — product conditionally retaining the historical-linker cDNA interval',
     )
     mixture = MolecularState(

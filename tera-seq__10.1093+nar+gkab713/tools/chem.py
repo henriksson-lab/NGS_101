@@ -442,6 +442,10 @@ def protocol_graph_for(mode='both'):
         motor_in_library.note(next(iter(motor_in_library.strands)),
                               'The sequencing adapter is attached to the preparation. '
                               'The receiving strand, junction and motor assembly remain unresolved.')
+    motor_reaction_view = deepcopy(motor_in_library)
+    motor_reaction_view.strand("unassigned library reaction material", [
+        role("Possible unligated RNA, adapter and reaction components")
+    ], label="Separate possible material before final bead recovery")
     motor_source = 'Published TERA-seq Methods, PMC8599856 lines 65, 69–73'
     motor_ligase = g.input('motor_adapter_reagent', 'T4 DNA ligase', K.CATALYST,
                            source=motor_source)
@@ -452,7 +456,7 @@ def protocol_graph_for(mode='both'):
                                K.CONDITION, source=motor_source)
     motor_product = g.product('motor_adapter_product',
                               'Motor-adapter-associated native RNA/cDNA and reaction companions',
-                              K.MOLECULAR, state=motor_in_library)
+                              K.MOLECULAR, state=motor_reaction_view)
     g.react('motor_adapter', 'Attach sequencing adapter to the RTA-bearing hybrid (30 °C, 15 min)',
             S.LIGATION, ((x, R.TEMPLATE), (motor, R.STRUCTURAL), (motor_ligase, R.CATALYST),
                          (motor_buffer, R.CONDITION), (motor_conditions, R.CONDITION)), (motor_product,),
@@ -488,7 +492,7 @@ def protocol_graph_for(mode='both'):
     elution = g.input('final_clean_condition', 'Source 21 µL Elution Buffer',
                       K.CONDITION, source=cleanup_source)
     x = g.product('final_clean_kept', 'Recovered native RNA library eluate',
-                  K.MOLECULAR, state=retained.state)
+                  K.MOLECULAR, state=motor_in_library)
     residue = g.product('final_residual_beads', 'Used beads with possible retained RNA',
                         K.MOLECULAR, inferred=True)
     g.react('final_clean', 'Recover the adapted native RNA library in the eluate',

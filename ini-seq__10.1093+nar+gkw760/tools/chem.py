@@ -163,7 +163,7 @@ def protocol_graph():
     g.react('recover_eluates', 'Carry both elutions into the IP DNA workup', S.POOL,
             tuple((eluate, R.TEMPLATE) for eluate in eluates), (current,),
             changes_molecule=False)
-    guide = ('Illumina ChIP-Seq Sample Prep Guide 11257047 Rev. A, pp. 7–9')
+    guide = 'Illumina ChIP-Seq Sample Prep Guide 11257047 Rev. A, pp. 5–12'
     kit_insert = Construct((Segment('Unknown insert bases', 'X' * 24, placeholder=True),))
     reference_end = dA_tailed_scene(
         EndPreparedDuplex(kit_insert, overhang_inferred=True),
@@ -188,7 +188,9 @@ def protocol_graph():
             ident + '_library_boundary',
             'INFERRED — historical ChIP-seq kit end reference',
             guide + ' describes blunt phosphorylation and opposed 3′ dA tails before ligation '
-            'to a 3′ dT adapter. Study kit edition and occupied termini remain unassigned.',
+            'to a 3′ dT adapter. The comparator kit lists Adapter Oligo Mix 1000521 and the '
+            'separate PCR Primer 1.1 and 2.1 stocks 1000537 and 1000538. The study kit edition, '
+            'actual oligo stocks, and occupied termini remain unassigned.',
             state=reference_end,
         ))
         if ident == 'input':

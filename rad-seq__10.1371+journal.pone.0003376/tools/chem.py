@@ -1,4 +1,5 @@
 """Original RAD-seq source-owned components and operational graph."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
@@ -188,11 +189,27 @@ def protocol_graph():
     p1=g.input('p1','Source SbfI P1 adapter,structured4nt sample index and phosphorylated bottom',K.ADAPTER,state=p1_scene())
     dna=ligate('p1_ligate',dna,p1,'Source P1 ligation20min before pooling/shearing')
     dna=op('ligation_inactivation','Source65°C20min heat inactivation;free adapters/remnants persist',S.THERMAL_TREATMENT,dna,'Source heat treatment',drawing=dna.state)
-    additional=g.input('other_samples','Other independently digested/barcoded P1-ligated samples;exact members unassigned',K.MOLECULAR)
-    pooled=g.product('pool','Source multiplexed preparations;sample identity remains in P1 barcode',K.MOLECULAR,state=dna.state)
-    g.react('sample_pool','Source physical pooling after P1 tagging',S.POOL,((dna,R.TEMPLATE),(additional,R.TEMPLATE)),(pooled,))
+    peer_state = Scene()
+    peer_state.strand('other genomes', [
+        Segment('Other sample DNA with independently attached P1 barcodes',
+                '[independent P1-tagged DNA]', placeholder=True)
+    ], label='Other barcoded DNA contributing to the pool')
+    additional=g.input('other_samples','Other independently digested/barcoded P1-ligated samples; exact members unassigned',
+                       K.MOLECULAR,state=peer_state,source=SOURCE)
+    pool_view = deepcopy(dna.state)
+    pool_view.strand('other genomes', peer_state.strands['other genomes'].segs,
+                     label=peer_state.strands['other genomes'].label)
+    pooled=g.product('pool','Source multiplexed preparations;sample identity remains in P1 barcode',
+                     K.MOLECULAR,state=pool_view)
+    g.react('sample_pool','Source physical pooling after P1 tagging',S.POOL,
+            ((dna,R.TEMPLATE),(additional,R.TEMPLATE)),(pooled,),changes_molecule=False,source=SOURCE)
+    sheared_view = p1_genomic_end(joined=True)
+    sheared_view.strand('other fragments', [
+        Segment('Fragments from the same pool, with or without a retained P1 end',
+                '[other genomic fragments]', placeholder=True)
+    ], label='Separate fragment populations after pooled random shearing')
     dna=op('shear','Random sonication average500bp;includes fragments with and without P1',S.FRAGMENTATION,pooled,'Source Bioruptor or Branson sonicator;cleavage positions/end chemistry unassembled',
-           drawing=p1_genomic_end(joined=True))
+           drawing=sheared_view)
     dna=cleanup('first_gel',dna,'Source1%agarose300–700bp excision/MinElute extraction',
                 drawing=dna.state)
     blunt_mix = g.input('blunt_reagent', 'Source NEB Quick Blunting Kit enzyme preparation',

@@ -10,7 +10,7 @@ from chemdraw import Construct, Scene, Segment
 from checks import Check
 from protocol_model import molecule, role
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
-                            SequencingPlan, StepKind, Terminal)
+                            SequencingPlan, SourceItem, StepKind, Terminal)
 
 
 PAGE_FILE = "trueprime-single-cell.html"
@@ -131,6 +131,10 @@ def add_reported_sequencing(graph, amplified, *, authority: str):
                 StepKind.MAGIC, ((fragments, InputRole.TEMPLATE),), (library,),
                 reason="The paper names only 'NebNext (NEB)'; kit generation, end repair/adapter geometry, indexes and PCR are not reported.",
                 source=seq_src)
+    graph.add_source_item(SourceItem(
+        "gatc_library_preparation",
+        "GATC Biotech's study-specific NEBNext kit, library oligos and reaction boundaries",
+        seq_src))
     instrument = graph.input("sequencer", "GATC Biotech Illumina HiSeq 2500 v4",
                              MaterialKind.CONDITION, source=seq_src)
     submitted = graph.product("submitted_library", "NEBNext library at paired-end acquisition",
@@ -231,11 +235,11 @@ def protocol_graph() -> ProtocolGraph:
         "ethanol_precipitation", "precipitate", "precipitated_wga", "precipitation_supernatant", "fragmentation_condition",
         "fragment", "library_prep",
         "sequencing_library"], SOURCE)
-    return graph.require_publishable()
+    return graph
 
 
 def render_page():
-    return render(sys.modules[__name__])
+    return render(sys.modules[__name__], private_preview=True)
 
 
 def selftest():
@@ -244,4 +248,6 @@ def selftest():
     c("single-cell input and L2 lysis, without purified-DNA Buffer D",
       ("single_cell" in graph.materials, "buffer_l2" in graph.materials,
        "denaturation_condition" in graph.materials), (True, True, False))
+    c("Unresolved GATC library preparation blocks publication",
+      any("gatc_library_preparation" in problem for problem in graph.publication_problems()))
     c.report()

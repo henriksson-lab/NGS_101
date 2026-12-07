@@ -405,17 +405,16 @@ def protocol_graph():
     mpx03 = p7_adapter(MPX_03, "03")
     g.annotate(DetailView('ligate', 'GSM985061 reverse-side barcode',
                           'The GEO sample reports GCCTAA(T), matching the Mpx 03 '
-                          'adapter order in Supplementary Table 3. The displayed route uses '
-                          'the separate Mpx 01 example. Native occupied read sites remain open.',
+                          'adapter order in Supplementary Table 3. This independent sample’s run '
+                          'SRR539265 is paired-end HiSeq 2000, with 202 mean deposited bases per spot. '
+                          'The displayed Mpx 01 example has its own unassigned cycle mask and read sites.',
                           state=mpx03))
     g.sequence(lib, SequencingPlan(acquired_roles=tuple(read.read for read in READS),
                                   read_uses={'Read 1': 'include', 'Read 2': 'demultiplex'},
-                                  limitation='The cBot-prepared, T-filled clusters proceed to HiSeq 2000. Exact '
-                                             'native primer landing and cycle counts remain open. The matched '
-                                             'GSM985061 run SRR539265 is paired-end HiSeq 2000 and '
-                                             'averages 202 deposited bases per spot across both mates. '
-                                             'The archive total leaves the mate cycle allocation unassigned. The methods '
-                                             'trim poly(A) and adapter sequence from demultiplexed reads before alignment.'))
+                                  limitation='The cBot-prepared, T-filled clusters proceed to HiSeq 2000. '
+                                             'Exact native primer landing and cycle counts remain open. '
+                                             'The methods trim poly(A) and adapter sequence from '
+                                             'demultiplexed reads before alignment.'))
     g.declare_reviewed_scope((
         'rna', 'fragment', 'fragment_reagent', 'rna_clean', 'rna_clean_condition', 'rna_aliquot',
         'rt', 'rt_reagent', 'rt_stop_heat', 'stop_rt', 'rt_clean', 'rt_clean_condition', 'second_strand', 'second_strand_reagent',

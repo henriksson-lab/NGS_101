@@ -71,34 +71,6 @@ def opened_adapter_reference(retained_end=None):
     view.junction('right arm', 'adaptor terminal dT', complementary_insert.name, 'Sealed adaptor–insert bond')
     return view
 
-def universal_primer_reference(opened_reference=None):
-    """Local annealing on the compatible USER-opened adaptor."""
-    from chemdraw import Scene, Segment, revcomp
-    from illumina import NEBNEXT_UNIVERSAL_PRIMER
-
-    if opened_reference is None:
-        opened_reference = opened_adapter_reference()
-    reference = opened_reference.strands['left arm']
-    insert, terminal, stem, distal = reference.segs
-    window = Segment('Insert terminal dA and adaptor stem', terminal.top + stem.top,
-                     inferred=True)
-    footprint = revcomp(window.top)
-    if not NEBNEXT_UNIVERSAL_PRIMER.endswith(footprint):
-        raise ValueError('The E6861A primer must pair across the E7337A reference junction')
-    prefix = Segment('Unpaired E6861A 5′ region', NEBNEXT_UNIVERSAL_PRIMER[:-len(footprint)],
-                     inferred=True)
-    paired = Segment('E6861A terminal pairing region', footprint, inferred=True,
-                     note='Source prints a phosphorothioate before the terminal T')
-    scene = Scene()
-    scene.strand('template', (insert, window, distal), label='INFERRED — E7337A USER-opened strand')
-    scene.anneal('E6861A', [prefix, paired], to='template',
-                 pair=(paired.name, window.name), unpaired=(prefix.name,),
-                 label='INFERRED — compatible E6861A Universal PCR Primer')
-    scene.note('E6861A', 'The E7335 index primers share the terminal tract. '
-               'This local pairing cannot distinguish the actual primer assignment.')
-    return scene
-
-
 def noti_product_reference():
     """Both products at an internal site, with neighboring DNA omitted."""
     from chemdraw import Scene, Segment, revcomp
@@ -213,7 +185,8 @@ def selftest():
 
 def full_mrna_graph():
     from protocol_graph import DetailView, SequencingPlan
-    from pcr import PCRGeometry
+    from pcr import PCRStrandContact, StrandPCRGeometry
+    from illumina import NEBNEXT_UNIVERSAL_PRIMER
     from chemdraw import MolecularState, Construct, Scene, Segment, complement_segments
     from endprep import EndPreparedDuplex, dA_tailed_scene
     g=ProtocolGraph('Holo-seq — single-cell mRNA / NotI preparation',authority=SOURCE,representation='published_instance')
@@ -375,12 +348,20 @@ def full_mrna_graph():
     master=inp('q5_master','One actual12.5ul2x NEBNext Q5 Hot Start HiFi PCR Master Mix')
     enz=g.product('q5_enzyme','Polymerase component of same12.5ul stock',K.CATALYST);nt=g.product('q5_nt','Nucleotide component of same12.5ul stock',K.MOLECULAR);buf=g.product('q5_buffer','Buffer component of same12.5ul stock',K.CONDITION)
     g.react('q5_components','Inventory views of one actual PCR Master Mix',S.GENERIC,((master,R.TEMPLATE),),(enz,nt,buf),changes_molecule=False,reason='One physical source stock, not independent enzyme/nucleotide additions.')
-    fw=inp('pcr_i7','Actual1.25ul source Index/i7 primer; whole selected order unassembled',K.OLIGO);rv=inp('pcr_i5','Actual1.25ul Universal/i5 primer; whole selected order unassembled',K.OLIGO)
-    pg = PCRGeometry.unavailable(
-        retained_pcr_reference, reason='The recovered post-NotI fraction is the native PCR input. '
-        'The retained USER-opened cDNA in the companion view is a conditional end class. '
-        'A shared 3′ tract cannot distinguish the Universal and Index primer orders or establish '
-        'the two occupied first-copy contacts.')
+    fw = inp('pcr_i7', 'Actual 1.25 µL source Index/i7 primer; whole selected order unassembled',
+             K.OLIGO)
+    universal = Construct([Segment('NEB E6861A Universal PCR Primer', NEBNEXT_UNIVERSAL_PRIMER,
+                                   inferred=True, note='Source phosphorothioate before the terminal T')])
+    rv = g.input('pcr_i5', 'Source Universal primer role shown as the E6861A reference',
+                 K.OLIGO, state=universal, inferred=True, source=OLIGO_GUIDE)
+    _, terminal, stem, _ = retained_pcr_reference.strands['left arm'].segs
+    pg = StrandPCRGeometry(
+        retained_pcr_reference, (
+            PCRStrandContact('left arm', rv.id, universal, len(terminal) + len(stem)),
+        ), "The compatible E7335 Universal primer pairs locally across the USER-opened reference junction "
+           "in the actual post-NotI PCR aliquot. The shared terminal tract leaves the study's primer roles, "
+           "kit revision and opposing contact unassigned.",
+    )
     # Show a copied local junction of one conditional precursor, leaving primer arms open.
     retained_window = retained_pcr_reference.strands['left arm'].segs[:3]
     amplified_view = Scene.duplex(retained_window, label='INFERRED — local insert–adaptor product interval')
@@ -398,12 +379,6 @@ def full_mrna_graph():
           ds,((fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(enz,R.CATALYST),(nt,R.STRUCTURAL),
               (buf,R.CONDITION),(program,R.CONDITION)),S.PCR,geometry=pg,state=amplification_mix)
     g.declare_reviewed_scope((program.id,), pcr_source)
-    g.annotate(DetailView(
-        'index_pcr', 'INFERRED — E6861A on the E7337A reference',
-        'NEB E7335 v3.1 p. 7 gives the Universal PCR Primer. The local insert–adaptor junction matches '
-        'its 3′ end but is also compatible with the index primer terminal tract. The footprint '
-        'uses the conditional cDNA end carried through the post-NotI cleanup into PCR.',
-        state=universal_primer_reference(retained_pcr_reference)))
     finishing_source = 'Published Additional file 4, mRNA library construction, PCR Enrichment'
     hold = g.input('pcr_hold_temperature', 'Cooled hold at 4 °C after PCR',
                  K.CONDITION, source=finishing_source)

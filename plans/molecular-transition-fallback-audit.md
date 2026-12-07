@@ -6426,3 +6426,13 @@ reaction. Where a period kit guide provides only a comparator, preserve
 the difference in version and scope and record the next source required
 to establish the native preparation. Recheck both publication gates
 before changing catalogue status.
+
+### Checkpoint 11880 replace compound fallback steps from the cited order
+
+Inventory named fallback steps on the production route. Prioritize
+compound library steps whose original gives a concrete reaction order,
+physical allocations or a retained product. Split those operations at
+documented material changes, carry the retained state into the next
+step, and give unresolved chemistry its own evidence requirement.
+Keep any protocol disabled until its visible reaction and source
+requirements both pass.

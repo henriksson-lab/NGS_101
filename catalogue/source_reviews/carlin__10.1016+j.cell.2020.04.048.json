@@ -32,19 +32,19 @@
       "id": "chromium_v2",
       "role": "vendor",
       "locator": "https://bit.ly/2OUeaUj",
-      "availability": "unread",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Actual source-cited historical v2 guide link. Retrieval/read deferred by cap; export identity/version unresolved, not an observed access failure.",
-      "reason": "Actual source-cited historical v2 guide link. Retrieval/read deferred by cap; export identity/version unresolved, not an observed access failure."
+      "inspection_scope": "Exact source-cited short URL resolves to CG00052 Rev F. Printed workflow overview and steps 2.3 and 3.5 checked. Guide defines 16-nt cell barcode and 10-nt UMI, and identifies the PN-220103 index plate. The manuscript separately specifies its executed 28/8/91-cycle acquisition.",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/carlin__10.1016+j.cell.2020.04.048/CG00052_SingleCell3_ReagentKitv2UserGuide_RevF.pdf"
     },
     {
       "id": "chromium_v3",
       "role": "vendor",
       "locator": "https://bit.ly/2YP9Lol",
-      "availability": "unread",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Actual source-cited historical v3 guide link. Retrieval/read deferred by cap; export identity/version unresolved, not an observed access failure.",
-      "reason": "Actual source-cited historical v3 guide link. Retrieval/read deferred by cap; export identity/version unresolved, not an observed access failure."
+      "inspection_scope": "Exact source-cited short URL resolves to CG000183 Rev A. Steps 3.3\u20133.6 and oligonucleotide appendix pp. 54\u201355 checked for endogenous Gene Expression. The guide provides PN-2000094, PN-2000095 and PN-220103 stock/oligo architecture and the 16-nt plus 12-nt Read 1 intervals. Actual study i7 member, physical occupancy and CARLIN target-library oligos remain unassigned.",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/carlin__10.1016+j.cell.2020.04.048/CG000183_ChromiumSingleCell3__v3_UG_Rev-A.pdf"
     },
     {
       "id": "gestalt_predecessor",

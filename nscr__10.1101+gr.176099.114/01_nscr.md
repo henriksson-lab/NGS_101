@@ -107,3 +107,10 @@ named PrepX DNA ChIP kit remains unverified.
 [IntegenX Apollo 324 genomic-DNA guide, p. 4](https://genome.med.harvard.edu/documents/illumina/IntegenX_Apollo324_PrepX_1_8_Genomic-Seq_Protocol_10012012.pdf#page=4)
 
 Supplemental Methods step III separates pooling the 400–2000 nt sucrose-gradient fractions from their ethanol precipitation. Thiophosphate transfer consumes the recovered precipitate. The printed Mbd3 and lambda oligos constrain the artificial test and its multiplex PCR. Supplementary Fig. S1 genomic primers constrain the locus assays. None of these orders establishes the historical native sequencing-library adapters.
+
+Koronowski et al. (2019), STAR Methods, ChIP-Sequencing, supplies a
+same-named PrepX Illumina ChipSeq comparison on Apollo 324. Its end-repaired
+and adenylated DNA is recovered before ligation of barcoded adapters.
+The comparison constrains the displayed reference end, while the actual NSCR
+lot, oligo and cleanup remain open.
+[Koronowski et al., STAR Methods](https://escholarship.org/content/qt2500t299/qt2500t299.pdf)

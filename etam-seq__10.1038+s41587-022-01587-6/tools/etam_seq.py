@@ -266,8 +266,15 @@ def graph_for_control(control):
                          label='Adapter-ligated first-strand cDNA', mod3='C3 block')
     ligated_scene.junction('cDNA', CDNA_BODY.name, CDNA_ADAPTER_SEGMENTS[0].name,
                            'cDNA 3′ end to adapter 5′ end')
-    ligated = g.product('adapted_cdna', 'First-strand cDNA ligated to the C3-blocked adapter',
-                        MaterialKind.MOLECULAR, state=ligated_scene)
+    ligation_mixture = deepcopy(ligated_scene)
+    ligation_mixture.strand(
+        'possible ligation companions',
+        (Segment('Possible unligated cDNA and adapter', '[unligated reaction material]',
+                 placeholder=True),),
+        label='Separate molecules with unresolved amounts and cleanup recovery',
+    )
+    ligated = g.product('adapted_cdna', 'C3-blocked adapter-bearing cDNA in the ligation mixture',
+                        MaterialKind.MOLECULAR, state=ligation_mixture)
     geometry = AdapterLigationGeometry.known(
         'single-strand', purified.state, adapter_scene,
         statement='First-strand cDNA supplies the 3′ hydroxyl. The adapter supplies the 5′ phosphate.')
@@ -280,8 +287,8 @@ def graph_for_control(control):
             (ligated,), geometry=geometry, source=ligation_reference)
     g.declare_reviewed_scope((ligase.id, ligation_buffer.id, ligation_peg.id, ligation_atp.id, 'ligate_cdna_adapter'),
                              ligation_reference)
-    cleaned = g.product('clean_adapted_cdna', 'Purified adapter-ligated cDNA',
-                        MaterialKind.MOLECULAR, state=ligated.state)
+    cleaned = g.product('clean_adapted_cdna', 'Selected adapter-ligated cDNA after Zymo cleanup',
+                        MaterialKind.MOLECULAR, state=ligated_scene)
     post_cleanup = g.input('postligation_cleanup', 'DNA Clean & Concentrator for ligation products',
                            MaterialKind.SELECTION)
     post_waste = g.product('postligation_waste', 'Post-ligation cleanup fractions', MaterialKind.WASTE)

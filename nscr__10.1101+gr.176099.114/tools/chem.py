@@ -341,13 +341,17 @@ def experiment_graph(experiment):
         x = op(g, 'library_prep', 'Source IntegenXPrepXDNAChIP experiment2 library preparation',
                S.MAGIC, x, pop('Source library preparation; historical geometry and workup unreviewed'),
                'Aggregate historical PrepX reagent allocations', K.MOLECULAR, R.STRUCTURAL)
+        prep_x_reference = dA_tailed_scene(EndPreparedDuplex(
+            Construct((role('Comparator duplex insert; bases and length unassigned'),)),
+            overhang_inferred=True,
+        ), label='INFERRED — same-named PrepX ChIP-seq comparator')
         g.annotate(DetailView(
-            'library_prep', 'Historical Apollo 324 kit-family boundary',
-            'The IntegenX Apollo 324 Rev. B guide distinguishes its PrepX DNA workflow '
-            'with high- and low-cut cleanups from the BeadX-High ChIP workflow. Both '
-            'references show end repair, A-tailing and ligation. Study-specific '
-            'stock revision, adapter sequence and bead-selection route remain open.',
-            x.state))
+            'library_prep', 'INFERRED — PrepX ChIP-seq adenylation reference',
+            'Koronowski et al. (2019), STAR Methods, ChIP-Sequencing, explicitly describes the '
+            'PrepX Illumina ChipSeq kit on Apollo 324 with PrepX Complete ILMN DNA barcodes. '
+            'Its end-repaired and adenylated DNA is recovered before ligation of barcoded adapters. '
+            'The NSCR kit revision, actual adapter and bead-selection route remain open.',
+            prep_x_reference))
     final=g.product('library','source sequencing library handoff',K.LIBRARY,state=x.state)
     sequencing_mode = 'high output' if experiment == 1 else 'rapid sequencing'
     cond=g.input('handoff_condition',

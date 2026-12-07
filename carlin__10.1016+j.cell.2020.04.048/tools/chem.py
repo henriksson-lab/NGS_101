@@ -12,7 +12,7 @@ from page import head,info
 PAGE_FILE='chem.html'
 TITLE='CARLIN — genomic,bulk RNA and single-cell array recovery'
 SOURCE='Conditional accepted author manuscript PMC7529102 Methods design/assembly193–203,bulk232–236,singlecell238–244;publishedarticleHTTP403,S1primeroriginalgated;no supersededpreprintSI primers imported'
-LIMIT='Private accepted-manuscript source-version model. Exact CARLIN array/primers,source-specific modified strand/end geometry and historical Chromium kit originals remain unassembled;published main/supplement applicability unresolved. Recorder engineering precedes recovery;allele creation is not inferred from the library PCR.'
+LIMIT='Private accepted-manuscript source model. The cited Chromium guides establish the v2 and v3 Gene Expression preparation references. The CARLIN-specific primer and modified-strand geometry remain open while the final article and Table S1 are inaccessible.'
 LINEAGE=feature('carlin.array','lineage_barcode','unknown',note='Inherited edited array shared by descendants;not unique current-cell or molecule identity.')
 CELL=feature('carlin.cell','cell_barcode','unknown')
 SCUMI=feature('carlin.sc_umi','umi','unknown')
@@ -97,7 +97,7 @@ def variant_graph(variant):
         chosen=g.product(key+'_chosen',label,K.MOLECULAR,state=x.state);unused=g.product(key+'_unused',remainder,K.MOLECULAR,state=x.state)
         g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(chosen,unused));g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Untransferred source fraction not presumed disposed.'));return chosen
     if variant.startswith('single_cell'):
-        cdna=g.input('cdna','Source Chromium3prime'+('v2' if variant.endswith('v2') else 'v3')+' amplified whole cDNA at sourceStep2.3;upstream capture/RT historicalkit original unreviewed',K.MOLECULAR,primary=True,state=feature_inventory(True))
+        cdna=g.input('cdna','Source Chromium3prime'+('v2' if variant.endswith('v2') else 'v3')+' amplified whole cDNA at source Step 2.3',K.MOLECULAR,primary=True,state=feature_inventory(True))
         target=g.product('target_aliquot','3–5ng amplified whole-cDNA mixture for CARLIN capture',K.MOLECULAR,state=cdna.state)
         gene=g.product('gene_aliquot','Distinct source amplifiedcDNA aliquot for whole-transcriptome library',K.MOLECULAR)
         unused=g.product('unused_cdna','Unallocated source cDNA preparation',K.MOLECULAR)
@@ -111,12 +111,10 @@ def variant_graph(variant):
             gene = clean('gene_fragment_size_selection', gene,
                          'INFERRED — v3 post-fragmentation double-sided SPRIselect',
                          v3_transcriptome_ends())
-        gene_product = g.product('gene_library', 'Whole-transcriptome library; complete ends unresolved',
-                                 K.MOLECULAR)
         if v3:
             adapter = inp('gene_adapter', 'CG000183 Rev A v3 gene-expression adapter reference', K.ADAPTER)
             ligase = inp('gene_ligation_mix', 'CG000183 Rev A v3 ligation mix reference')
-            reference_source = '10x CG000183 Rev A, steps 3.3–3.6, conditional on study revision'
+            reference_source = 'Study-cited 10x CG000183 Rev A, steps 3.3–3.6 and oligonucleotide appendix'
             adapted_state = Scene()
             adapted_state.strand('adapter-ligated fragment', [
                 Segment('adapter-bearing transcript fragment',
@@ -133,7 +131,7 @@ def variant_graph(variant):
             adapted = clean('gene_ligation_cleanup', ligated, 'INFERRED — post-ligation SPRIselect cleanup',
                             adapted_state)
             forward = g.input('gene_index_forward', 'Rev A PN-2000095 primer reference', K.OLIGO,
-                              state=Segment('P5 and partial Read 1', P5[:25] + TRUSEQ_READ1[:24]),
+                              state=Segment('P5 and partial Read 1', P5[:25] + TRUSEQ_READ1[:24], inferred=True),
                               inferred=True)
             reverse = g.input('gene_index_reverse', 'Rev A PN-220103 indexed primer reference', K.OLIGO,
                               state=[Segment('P7', P7),
@@ -142,24 +140,45 @@ def variant_graph(variant):
                                      Segment('Partial Read 2', 'GTGACTGGAGTTCAGACGTGT')],
                               inferred=True)
             mix = inp('gene_index_mix', 'Rev A sample-index amplification mix reference')
+            indexed_state = Scene()
+            indexed_state.strand('Gene Expression reference', [
+                forward.state,
+                Segment('Remaining Read 1 arm', TRUSEQ_READ1[24:], inferred=True),
+                Segment('v3 cell barcode', 'N' * 16, placeholder=True, feature=CELL),
+                Segment('v3 UMI', 'N' * 12, placeholder=True, feature=SCUMI),
+                Segment('Guide poly(dT) tract', 'T' * 30, inferred=True),
+                Segment('Endogenous transcript cDNA', '[transcript interval]', placeholder=True),
+                Segment('Indexed opposite end', '[study i7 member unassigned]', placeholder=True,
+                        inferred=True, feature=feature('carlin.v3_gex_index', 'sample_index', 'unknown')),
+            ], label='INFERRED — study-cited v3 library class, one strand shown')
+            indexed_state.note('Gene Expression reference',
+                               'The guide prints the primer family and library layout. The selected index is open.')
             indexed = op('gene_index_pcr', adapted, 'INFERRED — amplify and index the transcript library',
                          S.PCR, ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (mix, R.CATALYST)),
                          PCRGeometry.unavailable(adapted.state, reason='Rev A primer references are known. '
-                                                 'The study-specific precursor and i7 member remain open.'))
+                                                 'The study-specific precursor and i7 member remain open.'),
+                         state=indexed_state)
             first_cut = clean('gene_first_indexed_cut', indexed,
-                              'INFERRED — keep the first SPRIselect supernatant')
+                              'INFERRED — keep the first SPRIselect supernatant', indexed.state)
             selected = clean('gene_final_cleanup', first_cut,
-                             'INFERRED — recover the second SPRIselect bead fraction')
+                             'INFERRED — recover the second SPRIselect bead fraction', first_cut.state)
+            gene_product = g.product('gene_library', 'Whole-transcriptome library',
+                                     K.LIBRARY, state=selected.state, source=reference_source)
             g.react('gene_library_ready', 'Retain the transcriptome sequencing fraction', S.GENERIC,
                     ((selected, R.TEMPLATE),), (gene_product,), changes_molecule=False)
         else:
-            kit = inp('gene_kit', 'Historical Chromium transcriptome library reagents', K.CONDITION)
+            gene_product = g.product('gene_library', 'Whole-transcriptome library; complete ends unresolved',
+                                     K.LIBRARY)
+            kit = inp('gene_kit', 'CG00052 Rev F Chromium transcriptome library reagents', K.CONDITION)
             g.react('transcriptome_kit', 'Historical transcriptome library continuation', S.MAGIC,
                     ((gene, R.TEMPLATE), (kit, R.CONDITION)), (gene_product,),
-                    reason='Manuscript links a v2 protocol; the exact linked revision remains unresolved.')
+                    reason='The study-linked CG00052 Rev F guide establishes the preparation order. '
+                           'Native v2 molecular boundaries are still unassembled.')
         read_scope = ('CG000183 Rev A v3: Read 1 is 16-nt cell barcode then 12-nt UMI; i7 is the '
                       'sample index and Read 2 is cDNA.' if v3 else
-                      'Historical v2 primer binding and read subdivision remain open.')
+                      'CG00052 Rev F v2 defines a 16-nt cell barcode and 10-nt UMI. '
+                      'The study reports a 28-cycle Read 1; acquisition of two extra cycles '
+                      'does not establish an extended UMI.')
         g.sequence(gene_product, SequencingPlan(acquired_roles=('Read 1', 'Index 1', 'Read 2'),
                    read_lengths={'Read 1': 28, 'Index 1': 8, 'Read 2': 91},
                    limitation='Manuscript NextSeq 500 transcriptome run. ' + read_scope))

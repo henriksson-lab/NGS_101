@@ -89,3 +89,10 @@ The study names PreCR M0309L for both DNA preparations. The NEB Standard Reactio
 The private sequence-submission view retains the regional KK8504-compatible insert seals across the unresolved finishing choice. KR0961 v5.16 pp. 10–12 places physical bead recovery before optional amplification. The study does not select full-length or stubby adapters, disclose the oligo stock, or assign the optional amplification route. [KAPA Hyper Prep data sheet](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf). The published guanine pulldown control remains displayed as its own annealed duplex. It has no material handoff into the native KAPA library preparation.
 
 The Methods and GEO list HiSeq 2000 with paired 125-base reads. Illumina identifies the reported FC-401-4002 code as a 50-cycle package for HiSeq 2500 high-output SBS v4. The preview keeps the reported acquisition and displays the unresolved instrument and package assignment. Individual run records would be needed to distinguish the combined runs and resolve the index mask. [GEO GSE121005](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE121005) · [Illumina high-output catalog](https://support.illumina.com/sequencing/sequencing_instruments/hiseq_2500/high-output-kits.html).
+
+KAPA KR0961 v5.16 pp. 10–12 places optional amplification after
+post-ligation bead recovery. A PCR-free library requires adapters that
+already support cluster amplification and sequencing. The amplification
+option requires the corresponding PCR sites, and the stock in KK8504 is for
+full-length adapters. The specific study adapters and use of PCR remain open.
+[KAPA Hyper Prep guide](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf)

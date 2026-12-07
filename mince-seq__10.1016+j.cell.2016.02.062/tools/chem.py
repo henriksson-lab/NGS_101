@@ -7,11 +7,11 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import TRUSEQ_P5_FULL, TRUSEQ_READ1
 from protocol_model import role
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
+from protocol_graph import AnnotationSlot, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from page import head, info
 from adapter_ligation import reported_adapter_end
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, StrandPCRGeometry
 from protocol_views import render_annotations
 
 def mixture(*species):
@@ -63,10 +63,15 @@ def op(g,key,label,kind,x,out_state,reagent_label,reagent_kind=K.CONDITION,reage
 
 def inferred_adapter_interval():
     drawing = Scene()
+    handle = Segment('Inferred legacy PE Read 1 handle', TRUSEQ_READ1, inferred=True)
     drawing.strand('local legacy PE interval', [
-        Segment('Inferred legacy PE Read 1 handle', TRUSEQ_READ1, inferred=True),
-        Segment('Unassigned MNase fragment and opposite end', '…', placeholder=True),
+        handle, Segment('Unassigned MNase fragment and opposite end', '…', placeholder=True),
     ], label='INFERRED — local legacy PE adapter interval')
+    complementary = Segment('Complementary legacy PE window', revcomp(handle.top), inferred=True)
+    remaining = Segment('Unassigned opposite DNA interval', '…', placeholder=True)
+    drawing.anneal('local complementary PE window', [remaining, complementary], to='local legacy PE interval',
+                   pair=(complementary.name, handle.name), unpaired=(remaining.name,),
+                   label='INFERRED — complement of the retained adapter window')
     return drawing
 
 
@@ -235,7 +240,11 @@ def protocol_graph():
                 geometry=geometry, source=PE_GUIDE)
         clean = cleanup(g, branch+'_post_ligation', 'INFERRED reference — AMPure cleanup after ligation',
                         adapted, adapted.state)
-        fwd = g.input(branch+'_forward', 'Legacy forward primer; study order unassigned', K.OLIGO)
+        primer = Construct([Segment('PE PCR Primer 1.0', TRUSEQ_P5_FULL, inferred=True)],
+                           name='Legacy Illumina PE PCR Primer 1.0')
+        fwd = g.input(branch+'_forward', 'Compatible legacy PE forward primer reference',
+                      K.OLIGO, state=primer, inferred=True,
+                      source='Illumina Adapter Sequences 1000000002694 v00, Paired End DNA')
         rev = g.input(branch+'_reverse', 'Legacy reverse primer; study order unassigned', K.OLIGO)
         pol = g.input(branch+'_polymerase', 'Library PCR polymerase; study stock unassigned', K.CATALYST)
         amplicon = Scene.duplex(
@@ -261,7 +270,12 @@ def protocol_graph():
         g.react(pcr_id, 'INFERRED reference — amplify the adapter-ligated preparation', S.PCR,
                 ((clean,R.TEMPLATE),(fwd,R.STRUCTURAL),(rev,R.STRUCTURAL),(pol,R.CATALYST),
                  (pcr_conditions,R.CONDITION)),(amplified,), source=HENIKOFF_PCR,
-                geometry=PCRGeometry.unavailable(clean.state, reason='Native primer contacts and complete template ends remain open.'))
+                geometry=StrandPCRGeometry(
+                    clean.state, (
+                        PCRStrandContact('local complementary PE window', fwd.id, primer, len(TRUSEQ_READ1)),
+                    ), "The vendor PE1 order pairs to a complementary interval on the retained adapter reference. "
+                       "The native MINCE primer identity, opposite contact and full ends remain open.",
+                ))
         cleaned = cleanup(g, branch+'_post_pcr', 'INFERRED reference — AMPure cleanup after PCR',
                           amplified, amplicon)
         library = g.product('library_'+branch, 'Source '+branch+' sequencing library',
@@ -285,25 +299,6 @@ def protocol_graph():
         g.sequence(clustered, SequencingPlan(
             acquired_roles=('Read 1','Read 2'), read_lengths={'Read 1':25,'Read 2':25},
             limitation=ARCHIVE_NOTE + ' Physical primer landing and index acquisition remain open.'))
-    retained = g.materials['input_post_ligation'].state.strands['local legacy PE interval']
-    handle = retained.segs[0]
-    complementary = Construct([
-        Segment('Unassigned MNase-derived template interval', 'XXXXXXXX', placeholder=True),
-        Segment('Complementary legacy PE window', revcomp(handle.top), inferred=True),
-    ], name='Conditional opposite strand of the legacy PE interval')
-    primer = Construct([Segment('PE PCR Primer 1.0', TRUSEQ_P5_FULL, inferred=True)],
-                       name='Legacy Illumina PE PCR Primer 1.0')
-    contact = PrimerExtension(
-        complementary, primer, len(handle),
-        'The legacy Illumina primer matches the complementary reference interval.',
-    )
-    g.annotate(DetailView(
-        'input_library_pcr', 'INFERRED — legacy forward PCR-primer contact',
-        'Illumina Adapter Sequences v00, Paired End DNA oligonucleotides, gives this '
-        'primer. The local match applies to the two legacy adapter comparisons. '
-        'The actual MINCE-seq primer orders and native second contact remain open.',
-        state=contact,
-    ))
     g.declare_reviewed_scope(reviewed, SOURCE)
     g.add_source_item(SourceItem('library_geometry','Exact source-specific library geometry',
                                  'The 2011 Henikoff SI Experimental Procedures (' + HENIKOFF_SI + ') and study-specific '

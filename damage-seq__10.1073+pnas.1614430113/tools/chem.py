@@ -100,14 +100,17 @@ def stalled_contact():
 class DamageState:
  stage:str
  def __post_init__(self):
-  if self.stage not in {'template','stalled','unblocked','extension_mix','associated','tagged','library'}:raise ValueError('unknownDamage-seqstate')
+  if self.stage not in {'template','stalled','unblocked','extension_mix','associated','released','tagged','library'}:raise ValueError('unknownDamage-seqstate')
  def scene(self):
   if self.stage == 'stalled':
    return stalled_contact()
   sc=Scene()
-  if self.stage in {'template','extension_mix','associated','tagged'}:
+  if self.stage in {'template','extension_mix'}:
    sc.strand('template',[role('Original Pt-adduct-bearing DNA; lesion position unassigned')],label='Original template; Pt adduct is not copied')
-  if self.stage in {'unblocked', 'extension_mix', 'associated', 'tagged'}:
+  if self.stage in {'associated', 'released', 'tagged'}:
+   sc.strand('carryover', [role('Possible original template and other DNA; recovery unassigned')],
+             label='Independent DNA classes with unresolved carryover')
+  if self.stage in {'unblocked', 'extension_mix', 'associated', 'released', 'tagged'}:
    extensions = (
        ('stalled', 'DNA extended up to the lesion boundary'),
        ('unblocked', 'Full-length extension product'),
@@ -120,7 +123,7 @@ class DamageState:
     attached = AD2_DONOR
     parts = (primer, extension, attached) if self.stage == 'tagged' else (primer, extension)
     sc.strand(strand, parts, label=description, mod3='SpC3' if self.stage == 'tagged' else 'OH')
-    if self.stage == 'associated':
+    if self.stage == 'released':
      sc.ligation_end(strand, extension.name, kind='single-strand', polarity='3-prime',
                      owner='substrate', text='Nascent 3′ OH from polymerase extension')
      sc.note(strand, 'The terminal hydroxyl is shown for the polymerase product. '
@@ -279,7 +282,7 @@ def protocol_graph():
                    K.CONDITION, source=GEO_METHOD)
  free_extension = g.product('released_extension_products',
                             'Recovered extension DNA in solution; primer and release branch unassigned',
-                            K.MOLECULAR, state=recovered.state)
+                            K.MOLECULAR, state=DamageState('released'))
  release_waste = g.product('extension_release_waste', 'Beads and excluded fractions from the release workup', K.WASTE)
  g.react('release_extension', 'Release and recover extension DNA before adding Ad2', S.CLEANUP,
          ((recovered, R.TEMPLATE), (release, R.CONDITION)), (free_extension, release_waste), source=GEO_METHOD)

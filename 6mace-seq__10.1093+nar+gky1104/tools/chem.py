@@ -8,10 +8,10 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, complement_segments, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from endprep import blunt_duplex_scene
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, DetailView, AnnotationSlot
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, AnnotationSlot
 from protocol_views import render_annotations
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from illumina import P5, TRUSEQ_SMALL_RNA_RA5
 from page import head, info
 
@@ -233,6 +233,14 @@ def protocol_graph():
         'The PG162-derived interval is carried into the adapter-bearing library class. '
         'The sealed PG163/PG164 junction is outside this partial view.',
     )
+    adapter_arm = forward_adapter.strands['PG164']
+    after_forward_ligation.strand(
+        'PG164 in adapter-bearing class',
+        [role('Unassigned connection to the captured fragment'),
+         Segment('Source PG164 paired arm', adapter_arm.segs[0].top, inferred=True),
+         *adapter_arm.segs[1:]],
+        label='INFERRED — contiguous PG164 order within the adapter-bearing class',
+    )
     ligated = source_ligation(
         g, 'forward_ligation', 'INFERRED — PG163/PG164 adapter end during T4 DNA ligation',
         extended, forward_adapter, geometry=forward_geometry, state=after_forward_ligation,
@@ -240,25 +248,6 @@ def protocol_graph():
     purified=cleanup(g,'forward_cleanup','Source1.7xAMPure purification',ligated,ligated.state)
     amplified = source_pcr(g, 'pcr', 'Amplify the human library with Phusion and TruSeq primers (18 cycles)',
                            purified)
-    # Illumina document 1000000002694 v00 prints RP1 as P5 followed by this RA5 prefix.
-    pg163 = SOURCE_OLIGOS['PG163'][0]
-    if pg163 != TRUSEQ_SMALL_RNA_RA5:
-        raise ValueError('The RP1 comparator requires the published PG163/RA5 identity')
-    tail = Segment('Reference RP1 3′ arm', pg163[:21], inferred=True)
-    paired = Segment('Complement of the PG163 interval', revcomp(tail.top), inferred=True)
-    reference = Scene()
-    reference.strand('PG163 complement', [
-        Segment('Remaining PG163 complement', revcomp(pg163[len(tail):]),
-                inferred=True), paired,
-    ])
-    reference.anneal('Reference RP1', [Segment('RP1 P5 tail', P5, inferred=True), tail],
-                     to='PG163 complement', pair=(tail.name, paired.name),
-                     unpaired=('RP1 P5 tail',))
-    g.annotate(DetailView('pcr', 'INFERRED — TruSeq Small RNA RP1 family comparator',
-                         'Illumina Adapter Sequences 1000000002694 v00 and published Table S1. '
-                         'The local contact applies if the PG163 complement is present and '
-                         'the study used RP1. The occupied sites and actual index primer stay open.',
-                         reference))
     current = cleanup(g, 'library', 'Recover library after 0.8× AMPure XP dimer depletion',
                       amplified, amplified.state, kind=K.LIBRARY)
     g.sequence(current, SequencingPlan(
@@ -360,7 +349,14 @@ def source_ligation(g, ident, label, template, adapter, *, geometry, state=None)
     return out
 
 def source_pcr(g,ident,label,template):
-    forward=g.input(ident+'_forward','TruSeq first PCR primer role; exact indexed member unassigned',K.OLIGO,state=molecule('first PCR primer',(role('source primer; exact study-specific identity unassigned'),)))
+    pg163 = SOURCE_OLIGOS['PG163'][0]
+    if pg163 != TRUSEQ_SMALL_RNA_RA5:
+        raise ValueError('The RP1 comparator requires the published PG163/RA5 identity')
+    rp1 = Construct([Segment('Reference RP1 P5 tail', P5, inferred=True),
+                     Segment('Reference RP1 3′ arm', pg163[:21], inferred=True)])
+    forward = g.input(ident + '_forward', 'TruSeq forward role, shown as a compatible RP1 reference',
+                      K.OLIGO, state=rp1, inferred=True,
+                      source='Illumina Adapter Sequences 1000000002694 v00; conditional comparator')
     reverse=g.input(ident+'_reverse','TruSeq second PCR primer role; exact indexed member unassigned',K.OLIGO,state=molecule('second PCR primer',(role('source primer; exact study-specific identity unassigned'),)))
     mix = g.input(ident + '_master_mix', 'Phusion High-Fidelity PCR Master Mix (NEB M0530)',
                   K.MOLECULAR, source=g.authority)
@@ -378,5 +374,11 @@ def source_pcr(g,ident,label,template):
     amplicons.strand('companions', [role('Unassigned residual templates and reaction components')],
                      label='Other material present before cleanup')
     out = g.product(ident + '_product', label, K.MOLECULAR, state=amplicons)
-    g.react(ident,label,S.PCR,((template,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(remaining_mix,R.STRUCTURAL)),(out,),geometry=PCRGeometry.unavailable(template.state,reason='Source PCR known; the selected TruSeq primer orders and full library geometry unreviewed.'))
+    g.react(ident,label,S.PCR,((template,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(remaining_mix,R.STRUCTURAL)),(out,),geometry=StrandPCRGeometry(
+                template.state, (
+                    PCRStrandContact('PG164 in adapter-bearing class', forward.id, rp1, len(rp1.segments[-1])),
+                ), "The reference RP1 3′ arm pairs to the published PG164 sequence carried in the "
+                   "representative adapter-associated substrate. Native RP1 assignment, the opposite "
+                   "PCR contact and the adapter–insert seal remain open.",
+            ))
     return out

@@ -76,3 +76,13 @@ Both actual Nextera XT branches now show the common mosaic-end interval from the
 
 
 The authors' later Gel-seq demonstration uses SMART-Seq v4 catalogue 634888 and repeats the production cDNA PCR with the kit primer. Its §3 treats the added SMART-tagged hexamer as optional. The 2017 preparation retains its reported hexamer addition. The later materials table identifies that protocol's kit without resolving the original Primer II A order or occupied first-copy sites. [2018 author protocol and materials](https://www.jove.com/t/57315/gel-seq-method-for-simultaneous-sequencing-library-preparation-dna)
+
+### Recovered cDNA feeding Nextera XT
+
+The defining Experimental section puts AMPure XP purification between
+Primer II A amplification and transcript-library tagmentation. The
+recovered view carries the copied SMART-tagged cDNA as its selected
+substrate. RNA and original primers remain possible companions of the PCR
+mixture, with post-cleanup recovery unresolved. The original Primer II A
+order and its native initiating contact still need evidence.
+[Published article, pp. 2623–2624](https://escholarship.org/content/qt4120h56x/qt4120h56x.pdf?t=pgbs82#page=5)

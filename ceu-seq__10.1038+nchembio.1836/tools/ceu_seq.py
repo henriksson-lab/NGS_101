@@ -225,13 +225,21 @@ def add_cdna_preparation(graph, template):
                 S.REVERSE_TRANSCRIPTION,
                 ((primed, R.TEMPLATE), (bound_primer, R.STRUCTURAL), (rt, R.CATALYST)),
                 (cdna,), source=rt_source)
-    gel = graph.input('denaturing_gel', '6% denaturing urea PAGE', K.SELECTION)
-    selected = graph.product('selected_cdna', 'Gel-recovered cDNA', K.MOLECULAR, state=cdna_view)
+    gel = graph.input('denaturing_gel', '6% denaturing urea PAGE', K.SELECTION, source=rt_source)
+    selected_region = graph.product('selected_cdna_region', 'Urea-PAGE region containing selected first-strand cDNA',
+                                    K.MOLECULAR, state=cdna_view)
     excluded = graph.product('excluded_rt_material', 'Excluded gel material including excess primer',
                              K.WASTE)
-    graph.react('select_cdna', 'Recover cDNA and remove excess RT primer',
-                S.SELECTION, ((cdna, R.TEMPLATE), (gel, R.SELECTION)), (selected, excluded))
+    graph.react('select_cdna', 'Select first-strand cDNA and exclude excess RT primer',
+                S.SELECTION, ((cdna, R.TEMPLATE), (gel, R.SELECTION)), (selected_region, excluded),
+                changes_molecule=False, source=rt_source)
+    selected = graph.product('selected_cdna', 'Gel-recovered cDNA', K.MOLECULAR, state=selected_region.state)
+    residual_gel = graph.product('residual_rt_gel', 'Gel material outside the recovered cDNA', K.WASTE)
+    graph.react('recover_first_cdna', 'Recover the selected first-strand cDNA before circularization',
+                S.CLEANUP, ((selected_region, R.TEMPLATE),), (selected, residual_gel),
+                changes_molecule=False, source=rt_source)
     graph.discard(excluded, 'Excluded by denaturing gel purification.')
+    graph.discard(residual_gel, 'Residual gel material and unassigned recovery losses.')
     ligase = graph.input('circligase_ii', 'CircLigase II', K.CATALYST)
     circle_view = circularize_ssdna(Construct([*primer_parts, *copied_parts]),
                                     five_prime_phosphate=True)
@@ -251,7 +259,7 @@ def add_cdna_preparation(graph, template):
     graph.discard(waste, 'Precipitation workup fractions; recovery remains unquantified.')
     graph.declare_reviewed_scope(
         ('rt_primer', 'prime_rt', 'bound_rt_primer', 'superscript_iii', 'reverse_transcribe',
-         'denaturing_gel', 'select_cdna', 'circligase_ii', 'circularize_cdna',
+         'denaturing_gel', 'select_cdna', 'recover_first_cdna', 'circligase_ii', 'circularize_cdna',
          'circle_cleanup', 'recover_circle'),
         PUBLISHED_METHODS + ' (Library construction); ' + ICLIP + ' (iCLIP analyses)',
     )

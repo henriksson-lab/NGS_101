@@ -282,12 +282,13 @@ def protocol_graph():
             )
             g.react(branch + '_kit', 'INFERRED — library finishing with unresolved amplification choice',
                     S.MAGIC, ((recovered, R.TEMPLATE), (kit, R.CONDITION)), (library,),
-                    reason='The recovered kit-reference ligation class is the input to finishing. '
-                           'KK8504 includes the optional amplification module. The supplied primer mix '
-                           'requires full-length P5 and P7 ends. The study does not identify its adapter '
-                           'stock or state whether this PCR branch was used; both remain open. The local seal '
-                           'view spans the insert boundary shared by an unamplified precursor and its '
-                           'copied descendants.')
+                    source=KAPA_GUIDE,
+                    reason='KR0961 pp. 10–12 places the optional amplification after bead recovery. '
+                           'The PCR-free reference requires adapters that already support cluster amplification '
+                           'and sequencing. The amplification reference requires compatible PCR contacts; '
+                           'the stock included with KK8504 is for full-length adapters. The study leaves '
+                           'the adapter stock and amplification choice open. Both reference routes preserve '
+                           'the local ligation contact shown here.')
             acquisition_source = 'Poetsch et al., Library preparation and sequencing, PMC6284305 line 183'
             instrument = g.input(branch + '_hiseq', 'Reported Illumina HiSeq 2000; kit-based assignment open', K.CONDITION,
                                  source=acquisition_source)

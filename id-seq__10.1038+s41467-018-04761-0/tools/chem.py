@@ -7,7 +7,7 @@ import illumina as il
 from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan,DetailView,AnnotationSlot
 from protocol_views import render_annotations
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from page import head,info
 PAGE_FILE='chem.html'
 TITLE='ID-seq — source producer and two-stage reporter barcoding (partial)'
@@ -220,10 +220,19 @@ def protocol_graph():
         label = '25 µL PCR1 per independent well class, using the source repeat program'
         if key == 'a':
             label = 'INFERRED — conditional workbook example of well PCR1'
+        geometry = (
+            StrandPCRGeometry(
+                x.state, (PCRStrandContact('bottom', fw.id, fw.state, len(fw.state)),),
+                "The source common forward primer matches the carried FLD0001 reference duplex "
+                "interior in the selected DTT-release aliquot. The specific in-well reporter "
+                "and released ends, reverse primer member and full occupancy remain open.",
+            ) if key == 'a' else PCRGeometry.unavailable(
+                x.state, reason='The other released reporters and their primer members remain unassigned.')
+        )
         g.react(key+'_well_pcr',label,S.PCR,
             ((x,R.TEMPLATE),(spike,R.SPIKE_IN),(fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(bsa,R.STRUCTURAL),(program,R.CONDITION)),(y,),
             source=pcr_source,
-            geometry=PCRGeometry.unavailable(x.state,reason='The released ends and actual primer members remain unassigned. A conditional workbook example is shown separately.'))
+            geometry=geometry)
         branches.append(y)
     g.annotate(DetailView('a_pcr_input', 'INFERRED — conditional FLD0151 contact on the reporter',
                           well_contact.statement, state=well_contact.rows()))

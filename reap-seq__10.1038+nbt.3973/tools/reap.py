@@ -323,7 +323,35 @@ def protocol_graph():
         g.discard(excluded, 'Physical removal in the reference cleanup.')
         g.declare_reviewed_scope((cleanup_stock.id, key), cleanup_source)
         rna_retained = recovered
-    g.mark_terminal(Terminal(rna_retained.id, Disposition.UNRESOLVED,
+    qc_source = '10x Genomics CG00026 Rev B §4.10 p. 38 and §5 p. 39; conditional 2016 v1 comparator'
+    size = g.product('rna_size_aliquot', 'Separate reference aliquot for Bioanalyzer sizing',
+                     K.QC, state=rna_retained.state)
+    q_pcr = g.product('rna_quant_aliquot', 'Separate reference aliquot for library qPCR',
+                      K.QC, state=rna_retained.state)
+    retained_rna = g.product('rna_post_index_retained', 'Reference RNA library retained after QC sampling',
+                             K.LIBRARY, state=rna_retained.state, inferred=True)
+    g.react('rna_allocate_library_qc', 'INFERRED — sample the recovered reference RNA library for QC',
+            S.SPLIT, ((rna_retained, R.TEMPLATE),), (size, q_pcr, retained_rna),
+            changes_molecule=False, source=qc_source)
+    analyzer = g.input('rna_bioanalyzer', 'Reference Bioanalyzer size assay', K.CONDITION,
+                       source=qc_source, inferred=True)
+    sized = g.product('rna_size_measured', 'Analyzed sizing aliquot', K.QC)
+    estimate = g.product('rna_insert_size_estimate', 'Average fragment size used for qPCR quantification',
+                         K.CONDITION)
+    g.react('rna_measure_insert', 'INFERRED — measure the reference library size distribution',
+            S.GENERIC, ((size, R.TEMPLATE), (analyzer, R.CONDITION)), (sized, estimate),
+            changes_molecule=False, source=qc_source)
+    q_pcr_assay = g.input('rna_qpcr_reference', 'Illumina-library qPCR quantification assay',
+                          K.CONDITION, source=qc_source, inferred=True)
+    quantified = g.product('rna_quant_measured', 'Analytical material measured by qPCR', K.QC)
+    g.react('rna_quantify_library', 'INFERRED — quantify the separate aliquot using the estimated insert size',
+            S.GENERIC, ((q_pcr, R.TEMPLATE), (q_pcr_assay, R.CONDITION), (estimate, R.CONDITION)),
+            (quantified,), changes_molecule=False, source=qc_source)
+    for measured in (sized, quantified):
+        g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Independent analytical material.'))
+    g.declare_reviewed_scope(('rna_allocate_library_qc', analyzer.id, 'rna_measure_insert',
+                              q_pcr_assay.id, 'rna_quantify_library'), qc_source)
+    g.mark_terminal(Terminal(retained_rna.id, Disposition.UNRESOLVED,
                              'Completed reference workup. Native REAP RNA library index assignment, '
                              'molecular contacts and acquisition remain unverified.'))
     recovery_source = ('Peterson et al., published Online Methods, REAP-seq assay, PDF p. 6')

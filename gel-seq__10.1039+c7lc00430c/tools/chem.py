@@ -327,9 +327,16 @@ def protocol_graph():
     reference = primer_iia_reference()
     g.annotate(DetailView('cdna_pcr', 'INFERRED — Primer II A contacts on a copied SMART reference',
                           reference.statement, state=reference.rows()))
+    retained_copy = amplified.state.strands['top']
+    recovered_cdna = Scene.duplex(
+        retained_copy.segs,
+        label='INFERRED — selected SMART-handle cDNA recovered for Nextera XT',
+    )
+    recovered_cdna.note('top', 'The selected duplex carries the SMART-tagged interval. '
+                               'Recovery of other PCR and RNA material is unresolved.')
     clean=cleanup(g,'cdna_purified',amplified,'AMPure-recovered Gel-seq cDNA for Nextera XT; carryover unquantified',
                   'SMART-Seq v4 manual section V.C: AMPure XP retention, ethanol washes and elution; exact scaled allocations unassigned',
-                  state=amplified.state)
+                  state=recovered_cdna)
     run_source = "Published Gel-seq ESI, sequencing and sample indexing"
     instrument = g.input('miseq_v3', 'Illumina MiSeq, Reagent Kit v3',
                          K.CONDITION, source=run_source)

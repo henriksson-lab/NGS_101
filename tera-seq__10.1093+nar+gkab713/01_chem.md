@@ -193,3 +193,12 @@ Supplementary Table S1 and the defining TERA3 Methods identify the custom RTA bo
 ### Checkpoint 3860 source follow-up
 
 The original 5P route elutes RNA from oligo(dT) beads, binds the eluate to fresh RNAClean XP and collects a separate water elution before RTA ligation. The graph now separates those material states and keeps the explicitly reported 1.8× rebinding and 9.5 µL recovery scoped to the 5P path. Historical motor-adapter assignment remains open. [Published 5TERA Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8599856/)
+
+### Motor-ligation preparation and recovered native RNA
+
+The main Methods place RNAClean XP recovery between sequencing-adapter
+ligation and loading. The schematic now shows the represented native
+RNA/cDNA hybrid in the ligation mixture, then carries that selected
+population to the eluate. Recovery of other reaction components, the
+occupied adapter junction and the exact historical kit assignment remain open.
+[Published TERA-seq library Methods](https://doi.org/10.1093/nar/gkab713)

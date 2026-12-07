@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import seqprimers as sp
 from adapter_ligation import reported_adapter_end
 from chemdraw import MolecularState, Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from illumina import P7_RC, TRUSEQ_P5_FULL, TRUSEQ_READ2
 from pcr import PCRGeometry
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
@@ -85,12 +85,20 @@ def finish_library(g, second_cdna):
     adenylated = reaction('tail_ends', 'Add one dA to each cDNA 3′ end', S.TAILING,
                           purified, 'A-Tailing Mix', state=tailed)
     ligase = g.input('ligase_mix', 'DNA Ligase Mix', K.CATALYST, source=FINISHING_GUIDE)
-    adapted_view = Scene()
-    adapted_view.strand('adapter-ligated DNA', [
-        Segment('unassigned first adapter interval', '[adapter]', placeholder=True, inferred=True),
+    terminal_t = Segment('Adapter-derived dT', 'T', inferred=True)
+    terminal_a = Segment('Insert-derived dA', 'A', inferred=True)
+    joined = Construct((
+        Segment('First adapter window', 'X' * 8, placeholder=True, inferred=True),
+        terminal_t,
         insert,
-        Segment('unassigned opposite adapter interval', '[adapter]', placeholder=True, inferred=True),
-    ], label='INFERRED — one strand of a representative adapter-bearing cDNA')
+        terminal_a,
+        Segment('Opposite adapter window', 'X' * 8, placeholder=True, inferred=True),
+    ))
+    adapted_view = ligation_product_scene(
+        joined, insert.name, terminal_a.name,
+        label='INFERRED — TruSeq v2 guide-compatible local dA/dT seals',
+    )
+    adapted_view.note('top', 'The representative local joins leave the adapter bodies and index member open.')
     attached = g.product('adapted_cdna', 'Adapter ligation reaction products', K.MOLECULAR,
                          state=adapted_view, inferred=True, source=FINISHING_GUIDE)
     geometry = reported_adapter_end(

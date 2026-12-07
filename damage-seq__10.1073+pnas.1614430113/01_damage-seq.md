@@ -182,3 +182,13 @@ The exact sample record separates the Ad2 temperature-controlled hybridization f
 ### Extension DNA recovery before Ad2
 
 GEO GSM2186611, Sample extract protocol, gives two release paths after streptavidin capture. Bio3 uses hot-water elution and ethanol precipitation. Bio3U uses USER and FastAP, subtractive selection and DNA recovery. The graph shows the handoff from bead-bound DNA to DNA in solution before Ad2, with the primer and release path for the selected replicate still unassigned. [GEO GSM2186611](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2186611)
+
+### Recovered extension strand before Ad2
+
+The selected preparation captures biotin-labeled extension products and
+recovers extension DNA for Ad2 ligation. The corresponding view keeps both
+extension end classes and labels any original DNA carryover as unresolved.
+The two deposition-described release paths remain alternatives. The defining
+SI Appendix is still required to establish native details.
+[Published Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC5068337/) ·
+[Selected sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2186611)

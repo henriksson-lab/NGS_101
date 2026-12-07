@@ -140,3 +140,12 @@ arm and its 5′ biotin. End repair and A-tailing keep the same paired
 copy in the diagram. The PE2 contact view uses the P7-ligated strand
 from the actual pre-PCR aliquot. The full native PCR template and
 opposite ligation remain open.
+
+### Sample-specific sequencing metadata
+
+The Mpx 03 barcode and associated SRR539265 metadata are shown together
+as a separate comparison. They do not assign the cycle counts or the native
+V2 primer contact of the Mpx 01 preparation represented in the production
+workflow.
+[Published 3′T-fill article](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/)
+· [GSM985061 sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM985061)

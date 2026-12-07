@@ -137,3 +137,12 @@ barcode-plus-26-base trimming remains an analysis boundary.
 The gel-recovered representative library precedes dilution and separate submission to the Genome Analyzer. The loaded historical primer and run cycles remain unresolved.
 
 The second gel selection follows PCR and separates the 300–700 bp slice from the out-of-range material before MinElute recovery. The Solexa regional primer view uses the same submitted material from the graph. See Baird et al., Methods, “Library Preparation and Sequencing.” SRA001825.1 identifies the submission. A matching original run could not be verified and no reads were sampled in this review.
+
+### Multiplexed DNA before shearing
+
+The selected SbfI preparation joins the other independently P1-barcoded
+genomic samples before random shearing. The pooled view keeps those sample
+contributions separate. The sheared mixture includes candidate fragments
+with and without retained P1. The source does not assign individual genomic
+sequences or the historical run configuration.
+[Published RAD library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC2557064/)

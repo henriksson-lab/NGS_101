@@ -371,6 +371,17 @@ def protocol_graph():
      "the MAQ score filter without assigning an assembly to the deposited records.",
      "The sample organism is listed independently of the alignment text.",
      "The assembly actually used for the GEO processing record remains open."))
+ observed_read_interval = Scene()
+ observed_read_interval.strand('observed read', (
+     Segment('A plus legacy PE donor motif observed in SRR040506', 'AGATCGGAAGAGCGGTTCAGCAGGAATGCCGAG'),
+ ), label='Bounded archive observation, SRR040506')
+ g.annotate(DetailView(
+     'start_genome_analyzer', 'Sequenced interval observed in the 54-base blood run',
+     'The prior bounded screen matched this read-oriented interval in SRR040506. '
+     'The observed leading A has unassigned provenance. The native ordered adapter, '
+     'physical ligation junction and occupied sequencing primer remain open.',
+     state=observed_read_interval,
+ ))
  g.sequence(submitted, SequencingPlan(
      acquired_roles=("Read 1",),
      deposited_reads=tuple(

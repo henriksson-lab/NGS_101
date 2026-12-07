@@ -223,3 +223,12 @@ a historical stock revision. The final publisher Methods were
 inaccessible in this pass. [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC10625715/)
 
 The canonical TruSeq Read 2 primer matches the conditional submitted duplex interval. Its calculated cycle span places the adapter UMI in bases 1–6, where the associated manuscript’s processing extracts it. This supports local compatibility. The actual primer used, programmed cycles, and historical E6440S well remain open. See PMC10625715, library preparation and data pre-processing.
+
+### Adapter-ligation mixture and selected column eluate
+
+The associated Methods place a Zymo column cleanup between cDNA adapter
+ligation and the E6440S/Q5 PCR. The ligation view shows the selected
+C3-blocked junction with possible unligated companions. The cleanup view
+tracks the adapter-ligated DNA supplied to PCR. Exact companion recovery,
+historical E6440S primer orders and study well assignments remain open.
+[Associated manuscript, library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC10625715/)

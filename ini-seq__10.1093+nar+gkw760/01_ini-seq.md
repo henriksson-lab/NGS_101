@@ -112,3 +112,10 @@ also reports a single-end HiSeq 2000 run, ERR1195481, alongside the Genome
 Analyzer IIx runs. The run summary leaves the IP replicate assignments open.
 
 [ENA study](https://www.ebi.ac.uk/ena/browser/view/PRJEB12207)
+
+Illumina 11257047 Rev. A, pp. 5–6, identifies Adapter Oligo Mix
+1000521 and separate PCR primer stocks 1000537 and 1000538 in that
+historical reference kit. Their stock identifiers help delimit follow-up
+source review for both independent native libraries. The study's exact kit
+revision and occupied sites remain unassigned.
+[Historical Illumina guide](https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/cluster_station/11257047_ChIP_Sample_Prep.pdf)
