@@ -196,12 +196,18 @@ def protocol_graph() -> ProtocolGraph:
         adapter = graph.input(prefix + "_gex_adapter", "5′ GEX Adaptor Mix PN 220026 reference",
                               MaterialKind.ADAPTER, state=adapter_view, inferred=True,
                               source=construction_source)
-        ligase = graph.input(prefix+"_gex_ligase","5′ GEX ligation mix",MaterialKind.CATALYST)
+        ligase = graph.input(prefix + "_gex_ligase", "Guide DNA Ligase PN 220110/220131",
+                             MaterialKind.CATALYST, inferred=True, source=construction_source)
+        ligation_buffer = graph.input(prefix + "_gex_ligation_buffer", "Guide Ligation Buffer PN 220109",
+                                      MaterialKind.CONDITION, inferred=True, source=construction_source)
+        ligation_water = graph.input(prefix + "_gex_ligation_water", "Nuclease-free water in the guide ligation mix",
+                                     MaterialKind.CONDITION, inferred=True, source=construction_source)
         ligated_state = Construct((role("Adapter-ligated transcript cDNA with unresolved junctions"),))
         ligated = graph.product(prefix+"_gex_ligated","Adapter-ligated cDNA",MaterialKind.MOLECULAR,
                                 state=ligated_state,inferred=True)
         graph.react(prefix+"_gex_ligation","INFERRED — ligate the GEX library adapter",StepKind.LIGATION,
-                    ((selected,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
+                    ((selected,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST),
+                     (ligation_buffer,InputRole.CONDITION),(ligation_water,InputRole.CONDITION)),
                     (ligated,),geometry=AdapterLigationGeometry.unavailable(
                         "Rev K §6.3 identifies the Adaptor Mix after selection of the end-prepared cDNA. "
                         "The reference stock and retained cDNA are separate inputs. Native adapter "
@@ -243,7 +249,8 @@ def protocol_graph() -> ProtocolGraph:
                     geometry=PCRGeometry.unavailable(clean_ligated.state,
                         reason="Native junctions and indexed-primer binding sites are unresolved."),
                     source=construction_source)
-        graph.declare_reviewed_scope((adapter.id,ligase.id,prefix+"_gex_ligation",index.id,opposing.id,
+        graph.declare_reviewed_scope((adapter.id, ligase.id, ligation_buffer.id, ligation_water.id,
+                                      prefix+"_gex_ligation",index.id,opposing.id,
                                       pol.id,prefix+"_gex_index_pcr"),construction_source)
         recovery_scope = "Moody et al. v2 delegated 5′ kit continuation; 10x CG000086 Rev F, §6.6 comparator"
         beads = graph.input(prefix + "_post_index_beads", "SPRIselect beads in the GEX kit reference",

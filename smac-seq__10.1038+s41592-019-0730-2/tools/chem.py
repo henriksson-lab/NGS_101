@@ -60,6 +60,18 @@ def protocol_graph_for(variant='yeast_combined'):
        'Representative ligation-ready native DNA; interior modification identities remain native',
        state=prepared,inferred=True)
     guide = "SQK-LSK108 control guide CDE_9001_v108_revV_18Oct2016, pp. 3–4"
+    end_prep_beads = g.input("kit_end_prep_beads", "AMPure XP beads in the Lambda control",
+                            K.SELECTION, inferred=True, source=guide)
+    recovered_ends = g.product("kit_end_prep_eluate", "Recovered end-prepared DNA in the control route",
+                               K.MOLECULAR, state=x.state, inferred=True)
+    end_prep_removed = g.product("kit_end_prep_removed", "Removed end-preparation workup fractions",
+                                  K.WASTE)
+    g.react("kit_end_prep_cleanup", "INFERRED — purify end-prepared DNA and transfer the eluate",
+            S.CLEANUP, ((x, R.TEMPLATE), (end_prep_beads, R.SELECTION)),
+            (recovered_ends, end_prep_removed), changes_molecule=False, source=guide)
+    g.discard(end_prep_removed, "Separated fractions in the Lambda control workup.")
+    g.declare_reviewed_scope(("kit_end_prep_beads", "kit_end_prep_cleanup"), guide)
+    x = recovered_ends
     stock = Scene()
     stock.strand("AMX 1D", (role("Adapter strand order and ligation-facing end unresolved"),),
                  label="Historical kit reference AMX 1D stock")
@@ -76,9 +88,9 @@ def protocol_graph_for(variant='yeast_combined'):
     g.react("kit", "INFERRED — attach the SQK-LSK108 adapter", S.LIGATION,
             ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
             (adapted,), geometry=AdapterLigationGeometry.unavailable(
-                "The historical kit reference identifies AMX 1D and a separate ligation mix. "
-                "The native commercial adapter and sealed junction remain unresolved.",
-                prepared, stock), source=guide)
+                "The Lambda control guide identifies AMX 1D and a separate ligation mix. "
+                "The study's genomic guide revision and occupied junction remain unresolved.",
+                x.state, adapter.state), source=guide)
     x = adapted
     beads = g.input('kit_recovery_beads', 'Reference AMPure XP beads', K.SELECTION,
                     inferred=True, source=guide)

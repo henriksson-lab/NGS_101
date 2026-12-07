@@ -318,11 +318,19 @@ def protocol_graph():
                 geometry=AdapterLigationGeometry.unavailable(
                     'The kit family ligates duplex adaptors. Exact study-era junction geometry '
                     'and ligating ends remain unresolved.', duplex.state, adapter.state), source=KIT_SOURCE)
+    fill_polymerase = graph.input('adapter_fill_polymerase', 'Polymerase for kit-family adaptor fill-in',
+                                  MaterialKind.CATALYST, inferred=True, source=KIT_SOURCE)
+    filled = graph.product('filled_adapters', 'Adaptor-bearing duplex after reference fill-in',
+                           MaterialKind.MOLECULAR, state=adapted.state, inferred=True, source=KIT_SOURCE)
+    graph.react('fill_adapters', 'INFERRED — fill in ligated adaptor regions before strand selection',
+                StepKind.EXTENSION, ((adapted, InputRole.TEMPLATE),
+                                     (fill_polymerase, InputRole.CATALYST)),
+                (filled,), source=KIT_SOURCE)
     selector = graph.input('strand_selection_mix', 'Ovation strand-selection mix',
                            MaterialKind.CATALYST, inferred=True, source=KIT_SOURCE)
     retained_parts = [
         role("5′ adapter-derived region", inferred=True),
-        *adapted.state.strands['first cDNA strand'].segs,
+        *filled.state.strands['first cDNA strand'].segs,
         role("3′ adapter-derived region", inferred=True),
     ]
     stranded = graph.product('selected_cdna',
@@ -330,7 +338,7 @@ def protocol_graph():
                              MaterialKind.MOLECULAR, state=pcr_input_scene(retained_parts), inferred=True,
                              source=KIT_SOURCE)
     graph.react('select_strand', 'INFERRED — cleave the analogue-bearing strand and adaptor arms',
-                StepKind.DIGESTION, ((adapted, InputRole.TEMPLATE), (selector, InputRole.CATALYST)),
+                StepKind.DIGESTION, ((filled, InputRole.TEMPLATE), (selector, InputRole.CATALYST)),
                 (stranded,), source=KIT_SOURCE)
     probes = graph.input('indac_probes', 'Kit-family insert-targeting probe mixture',
                         MaterialKind.OLIGO, inferred=True, source=KIT_SOURCE)
@@ -412,7 +420,8 @@ def protocol_graph():
         "library_pcr","library"),SOURCE)
     graph.declare_reviewed_scope((
         'second_strand_mix', 'second_strand_analogue', 'second_strand', 'adapter',
-        'adapter_ligase', 'attach_adapter', 'strand_selection_mix', 'select_strand',
+        'adapter_ligase', 'attach_adapter', 'adapter_fill_polymerase', 'fill_adapters',
+        'strand_selection_mix', 'select_strand',
         'indac_probes', 'indac_hybridization', 'indac_polymerase', 'indac_extension',
         'indac_nuclease', 'indac_cleavage', 'allocate_library_quantification'), KIT_SOURCE)
     return graph.require_publishable()

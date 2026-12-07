@@ -1,3 +1,4 @@
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
@@ -290,6 +291,12 @@ def protocol_graph():
  graph.discard(wash_waste, "Separated wash liquids before spatial barcoding.")
  even_odd, even_odd_product = local_tag_join("Even", "Odd", _EVEN_OUT, _ODD_IN)
  spatial_source = PUBLISHED + ", Spatial barcoding, PMC11588347 lines 181–185"
+ final_even_end = deepcopy(odd_even_product)
+ even_tip = Segment("Even 5′ tip", _EVEN_OUT)
+ final_even_end.strand("even bottom", [even_tip, Segment("Even tag body", "[Even tag]",
+                      placeholder=True)], label="Separate view of the same Even tag's distal end", mod5="phosphate")
+ final_even_end.ligation_end("even bottom", even_tip.name, kind="cohesive", polarity="5-prime",
+                             owner="substrate")
  current = immobilized
  for slug, label, contact, product_view in (
      ("odd", "Odd", even_odd, even_odd_product),
@@ -303,8 +310,9 @@ def protocol_graph():
                       MaterialKind.ADAPTER, state=stock_view, source=spatial_source)
   aliquot = graph.input(f"spatial_{slug}_ligase", f"Ligation mix dispensed for the {label} round",
                         MaterialKind.CATALYST, source=spatial_source)
+  retained_view = final_even_end if slug == "even" else product_view
   joined = graph.product(f"spatial_{slug}_tagged", f"Bead complexes after spatial {label} ligation",
-                         MaterialKind.MOLECULAR, state=product_view, inferred=True)
+                         MaterialKind.MOLECULAR, state=retained_view, inferred=True)
   ligation_id = f"ligate_spatial_{slug}"
   graph.react(ligation_id, f"Split and ligate the on-bead spatial {label} tags",
               StepKind.LIGATION,
@@ -330,13 +338,7 @@ def protocol_graph():
  terminal_tag_view.strand("Y-even stock", [Segment("physical ordering strand",
      "[Y-even stock; physical strands and ends unassigned]", placeholder=True)])
  terminal_tag=graph.input("y_even_tag","Y-even terminal tag plate (2.4 µl of 4.5 µM per well)",
-                          MaterialKind.ADAPTER,state=terminal_tag_view)
- final_even_end = Scene()
- even_tip = Segment("Even 5′ tip", _EVEN_OUT)
- final_even_end.strand("even bottom", [even_tip, Segment("Even tag body", "[Even tag]",
-                      placeholder=True)], label="Selected Even2Bo1 distal end", mod5="phosphate")
- final_even_end.ligation_end("even bottom", even_tip.name, kind="cohesive", polarity="5-prime",
-                             owner="substrate")
+                          MaterialKind.ADAPTER,state=terminal_tag_view,source=spatial_source)
  six_tag_view = Scene()
  six_tag_view.strand("six-tag DNA", [Segment("six-tag DNA",
      "[six-tag DNA; exact Y-even junction unresolved]", placeholder=True)])
@@ -349,7 +351,8 @@ def protocol_graph():
              geometry=AdapterLigationGeometry.unavailable(
                  "Table S5 and SPRITE guide §3.2 identify the outgoing 5′-phosphorylated "
                  "tip of the representative Even tag. The Y-even ordering strands "
-                 "and sealed junction remain open.", final_even_end, terminal_tag.state))
+                 "and sealed junction remain open.", internal_tagged.state, terminal_tag.state),
+             source=spatial_source)
  final_wash = graph.input("final_tag_workup", "RLT2+ stop and rinse, M2 washes and MyK resuspension",
                          MaterialKind.CONDITION)
  washed_six_tagged = graph.product("washed_six_tagged", "Washed six-tag complexes on beads in MyK",

@@ -198,9 +198,9 @@ def protocol_graph():
     graph.discard(column_waste, "Excluded during column purification; exact carryover remains open.")
     guide = "PacBio 250 bp Amplicon Library Checklist 001-214-501-06, printed pp. 4–7"
 
-    def recover_after_end_prep(key, incoming, label):
+    def recover_on_beads(key, incoming, label, reference):
         beads = graph.input(key + "_beads", "AMPure PB beads in the reference workup",
-                            MaterialKind.SELECTION, inferred=True, source=guide)
+                            MaterialKind.SELECTION, inferred=True, source=reference)
         retained = graph.product(key + "_eluate", "Selected product recovered from beads",
                                  MaterialKind.MOLECULAR, state=incoming.state, inferred=True)
         other = graph.product(key + "_supernatant", "Initial cleared supernatant collected separately",
@@ -208,7 +208,7 @@ def protocol_graph():
         washes = graph.product(key + "_washes", "Removed bead washes", MaterialKind.WASTE)
         graph.react(key, label, StepKind.CLEANUP,
                     ((incoming, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
-                    (retained, other, washes), source=guide)
+                    (retained, other, washes), source=reference)
         graph.mark_terminal(Terminal(other.id, Disposition.STORED,
                                      "The reference guide retains the initial supernatant separately."))
         graph.discard(washes, "The reference guide removes bead washes before elution.")
@@ -225,8 +225,8 @@ def protocol_graph():
                                       (repair_mix, InputRole.CATALYST),
                                       (repair_reagents, InputRole.STRUCTURAL)),
                 (blunt,), source=guide)
-    repaired = recover_after_end_prep("recover_end_repair", blunt,
-                                     "INFERRED — recover the end-repaired amplicon")
+    repaired = recover_on_beads("recover_end_repair", blunt,
+                                "INFERRED — recover the end-repaired amplicon", guide)
     tail_enzyme = graph.input("atail_polymerase", "Klenow exo-minus in the PacBio reference",
                               MaterialKind.CATALYST, inferred=True, source=guide)
     datp = graph.input("atail_datp", "PacBio reference dATP",
@@ -239,8 +239,8 @@ def protocol_graph():
     graph.react("a_tail", "INFERRED — A-tail the recovered amplicon", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (tail_enzyme, InputRole.CATALYST),
                  (datp, InputRole.STRUCTURAL)), (tailed,), source=guide)
-    prepared = recover_after_end_prep("recover_a_tailed", tailed,
-                                      "INFERRED — recover the dA-tailed amplicon for ligation")
+    prepared = recover_on_beads("recover_a_tailed", tailed,
+                                 "INFERRED — recover the dA-tailed amplicon for ligation", guide)
     graph.declare_reviewed_scope((
         "end_repair_mix", "end_repair_reagents", "end_prep", "recover_end_repair_beads",
         "recover_end_repair", "atail_polymerase", "atail_datp", "a_tail",
@@ -251,7 +251,12 @@ def protocol_graph():
     hairpins = graph.input(
         "hairpins", "PacBio SMRTbell hairpin adapters (kit-supplied)", MaterialKind.ADAPTER,
         state=stock, inferred=True, source=SOURCE + " (historical stock strands unassigned)")
+    finish_guide = "PacBio 250 bp Amplicon Library Checklist 001-214-501-06, printed pp. 8–9"
     smrt_ligase = graph.input("smrt_ligase", "SMRTbell ligase", MaterialKind.CATALYST)
+    ligation_buffer = graph.input("smrt_ligation_buffer", "Reference Template Prep Buffer",
+                                  MaterialKind.CONDITION, source=finish_guide, inferred=True)
+    ligation_atp = graph.input("smrt_ligation_atp", "Reference ATP cofactor",
+                               MaterialKind.CONDITION, source=finish_guide, inferred=True)
     circuit = smrtbell_circuit(SMRTBELL)
     library = graph.product(
         "library", SMRTBELL.name, MaterialKind.LIBRARY, state=circuit,
@@ -259,6 +264,7 @@ def protocol_graph():
     graph.react(
         "ligate_hairpins", "Ligate hairpins to both amplicon ends", StepKind.LIGATION,
         ((prepared, InputRole.TEMPLATE), (hairpins, InputRole.STRUCTURAL),
+         (ligation_buffer, InputRole.CONDITION), (ligation_atp, InputRole.CONDITION),
          (smrt_ligase, InputRole.CATALYST)), (library,),
         geometry=AdapterLigationGeometry.unavailable(
             "The article delegates preparation to the historical ~250 bp PacBio protocol. "
@@ -277,13 +283,36 @@ def protocol_graph():
         "omit the distal loops. The original sequencing run's hairpin order remains unassigned.",
         historical_hairpin_junctions(),
     ))
+    heat = graph.input("ligase_inactivation_heat", "Reference ligase heat inactivation",
+                       MaterialKind.CONDITION, inferred=True, source=finish_guide)
+    cooled = graph.product("cooled_ligation_mixture", "Ligation mixture after heat inactivation",
+                           MaterialKind.MOLECULAR, state=library.state, inferred=True)
+    graph.react("inactivate_hairpin_ligase", "INFERRED — heat-inactivate the ligase and cool",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
+                (cooled,), changes_molecule=False, source=finish_guide)
+    exo3 = graph.input("exonuclease_iii", "Exonuclease III in the reference workup",
+                       MaterialKind.CATALYST, inferred=True, source=finish_guide)
+    exo7 = graph.input("exonuclease_vii", "Exonuclease VII in the reference workup",
+                       MaterialKind.CATALYST, inferred=True, source=finish_guide)
+    treated = graph.product("exonuclease_treated_circles",
+                            "Selected circles in the exonuclease-treated mixture",
+                            MaterialKind.MOLECULAR, state=library.state, inferred=True)
+    graph.react("digest_failed_ligations", "INFERRED — treat the ligation mixture with exonucleases",
+                StepKind.DIGESTION, ((cooled, InputRole.TEMPLATE), (exo3, InputRole.CATALYST),
+                                     (exo7, InputRole.CATALYST)), (treated,), source=finish_guide)
+    recovered = recover_on_beads("recover_circles", treated,
+                                  "INFERRED — recover the treated circles", finish_guide)
+    graph.declare_reviewed_scope((ligation_buffer.id, ligation_atp.id,
+                                  heat.id, 'inactivate_hairpin_ligase',
+                                  exo3.id, exo7.id, 'digest_failed_ligations',
+                                  'recover_circles_beads', 'recover_circles'), finish_guide)
     run_source = SOURCE + " Results, Development of the telomere amplification and sequencing protocol."
     instrument = graph.input("pacbio_rs", "PacBio RS instrument", MaterialKind.CONDITION,
                              source=run_source)
     submitted = graph.product("submitted_library", "Selected circular library at PacBio RS acquisition",
-                              MaterialKind.LIBRARY, state=library.state, inferred=True)
+                              MaterialKind.LIBRARY, state=recovered.state, inferred=True)
     graph.react("submit_pacbio_rs", "Submit the prepared circles for PacBio RS acquisition",
-                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                StepKind.GENERIC, ((recovered, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
                 (submitted,), changes_molecule=False, source=run_source)
     graph.declare_reviewed_scope((instrument.id, "submit_pacbio_rs", submitted.id), run_source)
     graph.sequence(submitted, smrtbell_sequencing_plan(

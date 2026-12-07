@@ -214,8 +214,11 @@ def protocol_graph():
     g.react('pre_tn5_wash','Source2xwash5min withBSA-containingbuffer',S.CLEANUP,((b.x,R.TEMPLATE),)+wash,(keep,waste));g.discard(waste,'Actualwashfraction, noperfectBSAremovalclaimed.');b.x=keep
 
     loaded=mix(b,'loaded_tn5','ONEactual5ulB-onlyloadedtransposomestock; componentsremainloadedcomplex, notfreshfreeadditions',[('enzyme',K.CATALYST,R.CATALYST,'CopresentTn5catalystinloadedcomplex'),('rev',K.OLIGO,R.STRUCTURAL,'SourceMErevcomponentofSAMEloadedcomplex, bodyunassembled'),('b',K.OLIGO,R.STRUCTURAL,'SourceME-BcomponentofSAMEloadedcomplex, bodyunassembled')])
-    b.op('tn5','50ulmix/5ulMErev-ME-BONLYtransposome55C1h',S.MAGIC,(*loaded,b.cond('tn5_buffer','Sourcewater/DPBS/2xbuffer/digitonin/Tween/inhibitor')),reason='B-onlyHiC source; ATACA+Bbranchnotmerged; exactends/gaps/productsunassembled.')
-    b.op('tn5_stop','40mMEDTA/inhibitor5min',S.QUENCHING,(b.cond('edta','ActualEDTA'),));b.clean('tn5_wash','2xDPBS/inhibitor5min')
+    tissue_barcode_state = Scene()
+    tissue_barcode_state.strand("tissue DNA/cDNA recipient",
+                                [Segment("Unassigned in-tissue barcode substrate", "[receiving ends unassigned]", placeholder=True)])
+    b.op('tn5','50ulmix/5ulMErev-ME-BONLYtransposome55C1h',S.MAGIC,(*loaded,b.cond('tn5_buffer','Sourcewater/DPBS/2xbuffer/digitonin/Tween/inhibitor')),reason='B-onlyHiC source; ATACA+Bbranchnotmerged; exactends/gaps/productsunassembled.',state=tissue_barcode_state)
+    b.op('tn5_stop','40mMEDTA/inhibitor5min',S.QUENCHING,(b.cond('edta','ActualEDTA'),),state=b.x.state);b.clean('tn5_wash','2xDPBS/inhibitor5min')
     for axis in ("a", "b"):
         stock_view = spatial_barcode_stock(axis)
         prep = g.input(
@@ -241,13 +244,19 @@ def protocol_graph():
             ("buffer", K.CONDITION, R.CONDITION, "Buffer and inhibitor in the same mixtures"),
         ], states={"barcode": oligo_view(load.state, f"Barcode {axis.upper()}-1"),
                    "linker": oligo_view(load.state, "Ligation linker")})
+        barcoded_state = Scene()
+        barcoded_state.strand("tissue DNA/cDNA recipient", [
+            Segment("Unassembled barcode-bearing class", "[receiving ends and barcode joins unassigned]",
+                    placeholder=True),
+        ], label=f"After the chip {axis.upper()} ligation")
         b.op(f"barcode_{axis}", f"Ligate the spatial barcodes from chip {axis.upper()}",
              S.LIGATION, channel,
              geometry=AdapterLigationGeometry.unavailable(
                  "Table S7 supplies the example barcode and linker. The binding register "
                  "on tissue-derived DNA or cDNA and the sealed junction remain open.",
-                 load.state,
+                 b.x.state, load.state,
              ),
+             state=barcoded_state,
              )
         b.clean(f"wash_barcode_{axis}", "Remove the chip and wash the retained tissue")
     b.op('dapi','300nMDAPI10min/2xwaterwash/images',S.GENERIC,(b.stock('dapi_stock','ActualDAPIstain',K.MOLECULAR,R.STRUCTURAL),))
@@ -262,7 +271,13 @@ def protocol_graph():
     b.clean('lysate_purify', 'Purify incubated lysate on the Zymo column')
     cdna=g.product('bound_cdna','C1-retained cDNA bearing primer-derived biotin; recovery unassigned',K.MOLECULAR);gdna=g.product('gdna_supernatant','ActualgDNAsupernatant forHiC, NOTdiscardedwaste',K.MOLECULAR)
     g.react('partition','40ulC1in100ul2xB&W+100ulDNA RT1h/magnet',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('c1','Actual40ulC1',K.SELECTION,R.SELECTION),b.cond('c1_buffer','Source2xB&W/inhibitor')),(cdna,gdna))
-    b.x=gdna;b.clean('gdna_purify','ActualsupernatantZymopurify/elute20ul');b.op('gdna_denature','96C5min/ice2min',S.THERMAL_TREATMENT,(b.cond('dna_denature_condition','Actualheatprogramme'),))
+    b.x=gdna;b.clean('gdna_purify','ActualsupernatantZymopurify/elute20ul')
+    denatured = Scene()
+    denatured.strand("denatured genomic DNA",
+                     [Segment("Selected single-stranded gDNA interval", "[strand orientation and ends unassigned]",
+                              placeholder=True)], label="Selected strand after heating and rapid cooling")
+    b.op('gdna_denature','96C5min/ice2min',S.THERMAL_TREATMENT,
+         (b.cond('dna_denature_condition','Actualheatprogramme'),),state=denatured)
     stock_scene = p5_splint_stock()
     adapter=g.input('p5_splint_stock','ActualSL_P5_rc/S5MEA_N10P5splintstock12uMthen.75uMworkingstock',K.MOLECULAR,state=stock_scene,source=TABLE_S7,chemical_state={'source_recipe':'30.6ulwater/6ul100uMSL_P5_rc/8.4ul100uMS5MEA_N10/5ul10xRNA-ligasebuffer;95C1min/cool.1Cs to10C/5min','whole_bodies_ends':'Table S7 whole orders; the role of the N10 interval remains unassigned'})
     selected=g.product('p5_splint_10','Actual10ul.75uMadapterinput',K.MOLECULAR,state=adapter.state,source=TABLE_S7);remaining=g.product('p5_splint_rest','Actualuntransferredadapterworkingstock',K.MOLECULAR,state=adapter.state,source=TABLE_S7);g.react('select_adapter','Source10ulselectedworkingstock',S.SPLIT,((adapter,R.TEMPLATE),),(selected,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Untransferredstock.'))
@@ -276,9 +291,10 @@ def protocol_graph():
     b.op('p5_ligate', 'Attach the P5 splint adapter to the denatured genomic DNA',
          S.LIGATION, ad + lig,
          geometry=AdapterLigationGeometry.unavailable(
-             'The Table S7 oligos pair in the preannealed stock as shown. The register '
+             'The Table S7 oligos pair in the preannealed stock, with a 5′ phosphate on '
+             'SL_P5_rc. The register '
              'on the denatured genomic DNA and the occupied bond remain open.',
-             unknown_scene(), selected.state,
+             b.x.state, selected.state,
          ),
          product='P5 ligation reaction containing adapter-bearing DNA and other material')
     gdna_pcr = mix(b, 'gdna_pcr_mix', 'One published 200 µL Hi-C PCR mixture', [

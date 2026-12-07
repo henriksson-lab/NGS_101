@@ -5456,3 +5456,11 @@ Compare the selected graph and alternate routes at the same ligation. Show
 the recovered recipient and structural stock in each view, including companion
 strands where the source establishes their presence. Record kit-reference
 reagents with their revision and keep unresolved native contacts open.
+
+### Checkpoint 9820 trace supported operations after ligation
+
+Inspect what the ligated preparation actually enters next. Distinguish
+polymerase fill-in, digestion and physical recovery where the source
+specifies them. When a named product's historical implementation is open,
+keep period-guide steps explicitly inferred and preserve the available
+recipient and adapter evidence.

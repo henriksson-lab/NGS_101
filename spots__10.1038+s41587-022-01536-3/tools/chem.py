@@ -174,7 +174,7 @@ def gex_library(g, gene_beads, clean):
     interval = Segment('Selected GEX cDNA interval', 'NNNNNNNN', placeholder=True,
                        inferred=True, note='Unknown insert sequence and length')
     tailed = dA_tailed_scene(EndPreparedDuplex(Construct([interval]),
-                                               five_prime_phosphate=False, overhang_inferred=True),
+                                               five_prime_phosphates=(None, None), overhang_inferred=True),
                              label='Selected cDNA fragment with opposing 3′ dA overhangs')
     prepared = g.product('gex_end_prepared', 'Fragmented cDNA and end-preparation companions',
                          K.MOLECULAR, state=tailed, inferred=True)
@@ -186,8 +186,12 @@ def gex_library(g, gene_beads, clean):
     selected = clean('gex_fragment_small', small_fraction,
                      'INFERRED — bind selected cDNA from that supernatant, wash and elute', source=guide)
 
+    adapter_stock = Scene()
+    adapter_stock.strand('Visium adapter stock',
+                         [Segment('Unassigned contemporaneous adapter oligos',
+                                  '[ordered strands and termini unassigned]', placeholder=True)])
     adapter = g.input('gex_adapter', 'Visium Adapter Oligos 2000094 comparator',
-                      K.ADAPTER, inferred=True, source=guide)
+                      K.ADAPTER, state=adapter_stock, inferred=True, source=guide)
     ligase = g.input('gex_ligase', 'Visium DNA ligase and buffer comparator', K.CATALYST,
                      inferred=True, source=guide)
     ligated = g.product('gex_ligation_product', 'Adapter ligation mixture, junction unassigned',
@@ -196,7 +200,7 @@ def gex_library(g, gene_beads, clean):
             ((selected, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
             (ligated,), geometry=AdapterLigationGeometry.unavailable(
                 'The reference kit supports a dA-tailed cDNA substrate. The actual study '
-                'adapter ends and junctions remain unresolved.', tailed), source=guide)
+                'adapter ends and junctions remain unresolved.', selected.state, adapter.state), source=guide)
     eluate = clean('gex_ligation_cleanup', ligated,
                    'INFERRED — recover the ligated cDNA by SPRI cleanup', source=guide)
 

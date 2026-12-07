@@ -81,15 +81,18 @@ def protocol_graph():
     clean('endprep_cleanup','Recover end-prepared DNA in the selected LSK109 guide path')
     donor_view = molecule('AMX stock', [role('Adapter Mix strands and ends unassigned')])
     adapter = g.input('adapter','LSK109 Adapter Mix (AMX)',K.ADAPTER,state=donor_view,source=LSK109)
-    ligase = g.input('ligase','LSK109 T4 DNA ligase and Ligation Buffer',K.CATALYST,source=LSK109)
+    ligase = g.input('ligase', 'LSK109 reference NEBNext Quick T4 DNA Ligase', K.CATALYST, source=LSK109)
+    ligation_buffer = g.input('ligation_buffer', 'LSK109 reference Ligation Buffer (LNB)',
+                              K.CONDITION, source=LSK109)
     regional_product = Scene.duplex(repaired_insert.segments, label='Selected adapter-associated genomic DNA interval')
     regional_product.note('top','AMX is associated after ligation; the occupied end and junction remain unassigned.')
     ligated = g.product('ligated','Selected LSK109 ligation product region',K.MOLECULAR,
                         state=regional_product,inferred=True,source=LSK109)
     g.react('kit','Ligate AMX in the selected LSK109 reference path',S.LIGATION,
-            ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),
+            ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST),
+             (ligation_buffer,R.CONDITION)),(ligated,),
             geometry=AdapterLigationGeometry.unavailable(
-                'The ligation consumes the bead-recovered DNA with the shown 3′ dA class. '
+                'The selected guide reference receives the bead-recovered DNA after the study’s A-tailing step. '
                 'AMX strands and ligating ends and the sealed junction remain open.', x.state, donor_view),
             source=LSK109)
     x=ligated

@@ -77,9 +77,7 @@ def polish(b,key):
 def ligase_supply(b,key):
     g=b.g;st=g.input(key+'_kit','ActualQuickLigationKitallocation; formulation/doseunassembled',K.MOLECULAR);enzyme=g.product(key+'_ligase','Ligationcatalystcomponentofsameactualkitallocation; completeformunassigned',K.CATALYST);other=g.product(key+'_supplies','Otheractualsamekitbuffer/cofactorcomponents; identities/dosesunassigned',K.MOLECULAR);g.react(key+'_parts','Copresentcomponentsofoneactualkitallocation; no extraexternalenzyme',S.GENERIC,((st,R.TEMPLATE),),(enzyme,other),changes_molecule=False);return((enzyme,R.CATALYST),(other,R.STRUCTURAL))
 def clean(b,key,label):b.clean(key,label,extra=(b.stock(key+'_selection','Actual'+label+'selectionmaterial',K.SELECTION,R.SELECTION),))
-def ligation_geometry(substrate):
-    adapter = Scene()
-    adapter.strand('adapter', [Segment('Unresolved barcode adapter', '[adapter]', placeholder=True)])
+def ligation_geometry(substrate, adapter):
     return AdapterLigationGeometry.unavailable(
         'The selected fragment has 3′ dA ends. The cited Iossifov main text was checked. '
         'The exact adapter ends, modifications and sealed junctions remain unresolved.',
@@ -131,7 +129,11 @@ def protocol_graph():
         Segment('opposite adapter-derived end', '[adapter]', placeholder=True),
     ), label='Representative adapter-bearing concatemer')
     adapted.note('adapted', 'Exact junctions, complementary strand arrangement and residual product classes remain unresolved.')
-    b.op('adapter_ligate','Ligate barcoded sequencing adapters with the Quick Ligation kit',S.LIGATION,ligase_supply(b,'adapter_kit')+(b.stock('adapter','ActualIossifov2012-delegatedbarcodedadapterpreparation; constituentwholeordersunassembled',K.ADAPTER,R.STRUCTURAL,state=ad),),geometry=ligation_geometry(b.x.state),state=adapted)
+    adapter = b.stock('adapter', 'Barcoded adapter stock attributed to Iossifov et al. 2012',
+                      K.ADAPTER, R.STRUCTURAL, state=ad)
+    b.op('adapter_ligate','Ligate barcoded sequencing adapters with the Quick Ligation kit',
+         S.LIGATION,ligase_supply(b,'adapter_kit')+(adapter,),
+         geometry=ligation_geometry(b.x.state,adapter[0].state),state=adapted)
     clean(b,'adapter_clean','1.6xAMPureXP/elute50ulwater')
     keep_supernatant(b,'large_reject','Source30ulbeads(.6x)into50ulDNA; RETAINsupernatant','Actual30ulAMPureXP')
     clean(b,'target_capture','Add 8 µL AMPure to the first supernatant and retain the bead fraction')

@@ -202,19 +202,24 @@ def protocol_graph():
     large_source = ('Published scComplete-seq PMC12276002 JATS line 82; named Chromium v3.1 GEX guide '
                     'CG000204 Rev D §3.2–3.5 as conditional procedural reference')
     b.clean('large_size_selection', 'INFERRED — select the fragmented cDNA fraction per cited kit')
-    ligation_stock = g.input('large_ligation_adapter', 'Chromium v3.1 kit adapter class; native order unassigned',
-                             K.ADAPTER, source=large_source, inferred=True)
-    ligation_enzyme = g.input('large_ligase', 'Ligase in the cited v3.1 adapter-ligation preparation',
+    donor = Scene()
+    donor.strand('CG000204 Rev D guide Adaptor Oligos', (role('Native study adapter strands and ends unassigned'),))
+    ligation_stock = g.input('large_ligation_adapter', 'Guide Adaptor Oligos PN 2000094',
+                             K.ADAPTER, state=donor, source=large_source, inferred=True)
+    ligation_enzyme = g.input('large_ligase', 'Guide DNA Ligase PN 220110/220131',
                               K.CATALYST, source=large_source, inferred=True)
+    ligation_buffer = g.input('large_ligation_buffer', 'Guide Ligation Buffer PN 2000092',
+                              K.CONDITION, source=large_source, inferred=True)
     ligated = Scene.duplex([Segment('Selected adapter-bearing cDNA; junctions unresolved',
                                     'XXXXXXXX', placeholder=True)],
                            label='INFERRED — representative adapter-bearing duplex')
     b.op('large_ligation', 'INFERRED — attach kit adapters to the retained large cDNA',
-         S.LIGATION, ((ligation_stock,R.STRUCTURAL),(ligation_enzyme,R.CATALYST)),
+         S.LIGATION, ((ligation_stock,R.STRUCTURAL),(ligation_enzyme,R.CATALYST),
+                      (ligation_buffer,R.CONDITION)),
          product='Large cDNA with attached adapters; actual native seals unassigned', state=ligated,
          geometry=AdapterLigationGeometry.unavailable(
              'The study delegates to Chromium v3.1; the dA-tailed recipient is shown. '
-             'Native kit adapter strands, selected revision and covalent junctions remain open.', b.x.state),
+             'Native kit adapter strands, selected revision and covalent junctions remain open.', b.x.state, donor),
          source=large_source)
     b.clean('large_ligation_cleanup', 'INFERRED — recover the ligated large cDNA before index PCR')
     indexed_large = Scene.duplex(
@@ -229,7 +234,7 @@ def protocol_graph():
              reason='The study Table S2 supplies both PCR primer classes, but does not choose '
                     'the active index member or establish landing on both occupied kit junctions.'),
          source=large_source)
-    g.declare_reviewed_scope((ligation_stock.id, ligation_enzyme.id, 'large_size_selection',
+    g.declare_reviewed_scope((ligation_stock.id, ligation_enzyme.id, ligation_buffer.id, 'large_size_selection',
                               'large_size_selection_condition', 'large_ligation',
                               'large_ligation_cleanup_condition', 'large_ligation_cleanup',
                               large_amp_polymerase.id, 'large_construct'), large_source)

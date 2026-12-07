@@ -299,16 +299,18 @@ def protocol_graph():
                    "component labels the oligo already in this mixture.")
     g.declare_reviewed_scope((seated_capture.id,), SOURCE)
     ligase = g.input("surface_ligase", "T4 DNA ligase", MaterialKind.CATALYST)
+    surface_conditions = g.input("surface_ligation_conditions", "T4 DNA ligation buffer and PEG2000",
+                                 MaterialKind.CONDITION, source=SOURCE)
     surface = g.product("capture_surface", "CID–MID–poly(dT) capture array", MaterialKind.MOLECULAR,
                         state=capture_surface_product(), inferred=True, source=SOURCE)
     g.react("extend_surface", "Ligate capture oligo to decoded DNB", StepKind.LIGATION,
             ((hybridized, InputRole.TEMPLATE), (seated_capture, InputRole.STRUCTURAL),
-             (ligase, InputRole.CATALYST)),
+             (ligase, InputRole.CATALYST), (surface_conditions, InputRole.CONDITION)),
             (surface,), geometry=AdapterLigationGeometry.unavailable(
                 "The template is the surface-associated hybrid before sealing. The capture oligo "
                 "supplies its 5′ phosphate from the prior hybridization, with no second oligo addition. "
                 "The exposed surface strand and occupied nick "
-                "register remain open.", hybridized.state))
+                "register remain open.", hybridized.state, seated_capture.state))
     rna = g.input("tissue_rna", "Polyadenylated RNA of a methanol-fixed 10-µm cryosection", MaterialKind.MOLECULAR)
     pepsin = g.input("pepsin", "0.1% pepsin in 0.01 M HCl, 37 °C 12 min", MaterialKind.CONDITION)
     captured = g.product("captured", "Surface-hybridized tissue RNA", MaterialKind.MOLECULAR)
@@ -512,7 +514,7 @@ def protocol_graph():
         "chip_circle_reagents", "close_chip_template", "chip_rca_polymerase", "make_chip_dnbs",
         "load_chip_dnbs", "cid_seq_primer", "decode_cid",
         "pepsin", "decoded_dnb", "capture_extension", "hybridize_capture",
-        "surface_ligase", "extend_surface",
+        "surface_ligase", "surface_ligation_conditions", "extend_surface",
         "tissue_rna", "capture_rna", "reverse_transcriptase", "reverse_transcribe",
         "tso", "template_switch", "tissue_removal", "remove_tissue", "exo1", "exo_treatment", "post_exo_ssc", "post_exo_wash",
         "cdna_primer", "kapa", "amplify", "allocate_cdna_qc", "qubit_assay", "measure_cdna", "allocate_tagmentation", "tn5", "loaded_adapter", "fragment", "sds", "stop",

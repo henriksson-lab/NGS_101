@@ -61,3 +61,9 @@ recovered dA-tailed duplex into ligation. Each cleanup keeps the
 initial supernatant separate, as the checklist directs. The exact
 Yale kit revision and native hairpin stock remain unassigned.
 [Historical PacBio checklist, pp. 4–7](https://www.pacb.com/wp-content/uploads/2015/09/Procedure-Checklist-250bp-Amplicon-Library-Preparation-and-Sequencing.pdf)
+
+The period PacBio reference separates ligase inactivation, exonuclease treatment
+and AMPure PB recovery after hairpin ligation. The graph follows the retained
+circular class through those inferred stages into PacBio RS acquisition.
+The study-era Yale kit revision and exact product recovery remain open.
+[PacBio checklist 001-214-501-06, pp. 8–9](https://www.pacb.com/wp-content/uploads/2015/09/Procedure-Checklist-250bp-Amplicon-Library-Preparation-and-Sequencing.pdf#page=8)

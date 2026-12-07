@@ -287,8 +287,10 @@ def protocol_graph():
                inferred=True, source=ligation_source)
  enhancer = g.input("rna_ligation_enhancer", "Reference E7370 Ligation Enhancer",
                     MaterialKind.CONDITION, inferred=True, source=ligation_source)
+ rna_adapter_view = Scene()
+ rna_adapter_view.strand("RNA-library adapter stock", [role("Study-selected adapter ends and order unassigned")])
  rna_adapter = g.input("rna_adapter_stock", "Separately supplied library adapter; historical stock unassigned",
-                       MaterialKind.ADAPTER)
+                       MaterialKind.ADAPTER, state=rna_adapter_view, source=ligation_source)
  joined=g.product("rna_joined","Candidate E7370 adapter-joined cDNA before bead workup",
                   MaterialKind.MOLECULAR,state=populations("cDNA with candidate E7370 adapter regions; junction geometry unassigned"),inferred=True)
  g.react("e7370_prepare", "INFERRED — ligate adapters to E7370-prepared cDNA", StepKind.LIGATION,
@@ -296,7 +298,8 @@ def protocol_graph():
           (kit, InputRole.CATALYST), (enhancer, InputRole.CONDITION)), (joined,),
          geometry=AdapterLigationGeometry.unavailable(
              "The reference guide uses a separately ordered adapter. The study-selected adapter, "
-             "sealed junctions and subsequent adapter-specific processing remain open.", prepared.state),
+             "sealed junctions and subsequent adapter-specific processing remain open.",
+             prepared.state, rna_adapter.state),
          source=ligation_source)
  g.annotate(DetailView("e7370_prepare", "INFERRED — adapter-specific workup boundary",
                        "The reference guide opens its NEBNext hairpin with USER before bead cleanup. "

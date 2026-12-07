@@ -171,8 +171,11 @@ def protocol_graph():
     adapters=g.input("adapters","Source universal adapters; ordered oligos unresolved",
                      MaterialKind.ADAPTER, state=native_adapter_stock, source=source)
     ligase=g.input("ligase","DNA ligase for cited universal-adapter method",MaterialKind.CATALYST)
+    genomic_interval = repaired.state.strands["top"].segs
+    ligated_state = Scene.duplex(genomic_interval, label="Internal interval of the retained adapter-bearing DNA")
+    ligated_state.note("top", "Ordered universal adapters and occupied joins are outside this interval.")
     ligated=g.product("ligated_fragments","universal-adapter-ligated protected DNA",MaterialKind.MOLECULAR,
-        state=ligated_fragment_scene(tailed.state), inferred=True, source=inferred_source)
+        state=ligated_state, inferred=True, source=inferred_source)
     g.react("adapter_ligation","INFERRED — ligate the source-type universal adapters",StepKind.LIGATION,
         ((tailed,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),
         geometry=AdapterLigationGeometry.unavailable(
@@ -183,6 +186,10 @@ def protocol_graph():
     g.annotate(DetailView("adapter_ligation", "INFERRED — conditional TruSeq donor geometry",
         "This reference illustrates compatible end chemistry. It does not identify the study stock.",
         state=adapter_scene()))
+    g.annotate(DetailView("adapter_ligation", "INFERRED — product window for the conditional dA:dT contact",
+        "This compatibility view maps the candidate ligation joins. The universal adapter orders "
+        "and occupied joins in the study remain open.",
+        state=ligated_fragment_scene(tailed.state)))
     p5 = g.input("p5_primer", "Source opposing PCR primer role; oligo unassigned",
                  MaterialKind.OLIGO, source=source)
     p7 = g.input("indexed_p7_primer", "Source indexed PCR primer role; oligo and index unassigned",

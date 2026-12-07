@@ -210,15 +210,19 @@ def protocol_graph():
         label='Paired genomic-copy interval; adapter arms unassigned')
     ligated.note('selected library strand', 'Figure 1B retains the duplex and permits either P5/P7 '
                                            'orientation. The adapter strands and junctions remain open.')
-    adapter = g.input('wgs_adapter', 'Historical WGS sequencing adapters', K.ADAPTER, state=adapter_stock)
+    wgs_source = 'Associated STAR Methods PMC6874760 line 296 and published Fig. 1B'
+    adapter = g.input('wgs_adapter', 'WGS sequencing adapter class',
+                      K.ADAPTER, state=adapter_stock, source=wgs_source)
     ligase = g.input('wgs_ligase', 'Source WGS ligation mix; actual kit formulation unresolved', K.CATALYST)
     precursor = g.product('library_kit_product', 'Selected adapter-bearing WGS precursor',
                           K.MOLECULAR, state=ligated, inferred=True)
     g.react('library_kit', 'INFERRED — ligate adapters for WGS sequencing', S.LIGATION,
             ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (precursor,),
             geometry=AdapterLigationGeometry.unavailable(
-                'Figure 1B supports A-tailing followed by symmetric adapter ligation. '
-                'The actual stock strand order and sealed junctions remain open.', tailed, adapter_stock))
+                'The adapter step receives the retained cDNA-derived duplex carrying the '
+                'third barcode and UMI. Figure 1B supports symmetric attachment after A-tailing. '
+                'The Methods give NEBNext Ultra II as an example. The exact study stock and '
+                'sealed junctions remain open.', x.state, adapter.state), source=wgs_source)
     x = precursor
     copied_window = ligated.strands['selected library strand'].segs[1]
     pcr_duplex = Scene.duplex([copied_window], label='Selected WGS amplicon duplex interval')
