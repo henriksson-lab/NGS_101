@@ -59,7 +59,9 @@ def trimmed_insert():
 TITLE = 'i-BLESS — immobilized Breaks Labeling, Enrichment on Streptavidin and Sequencing'
 NOTES = '01_i_bless.html'
 SOURCE = 'Biernacka et al., Communications Biology (2018); <a href="https://doi.org/10.1038/s42003-018-0165-9">doi:10.1038/s42003-018-0165-9</a>.'
-SUMMARY = 'Agarose beads immobilize yeast cells through lysis and direct break labelling; the otherwise BLESS-like proximal/distal hairpins retain which sequenced end is the native DSB.'
+SUMMARY = ("The view starts with DNA recovered from the beads. Earlier in-bead ligation "
+           "marks native breaks with the proximal hairpin. Later fragmentation creates the "
+           "opposite end, which receives the distinct distal tag.")
 CAVEAT = "The published i-BLESS hairpins and insert-PCR primers are shown exactly. Final ThruPLEX geometry and study index assignment remain unassembled. The September 2016 guide is a conditional kit reference: it offers single- and dual-index products, so no single index configuration is assigned to every study library."
 FINAL_CAPTION = 'Representative retained proximal and distal tags. ThruPLEX arms and read orientation relative to the tags remain open.'
 READ_LENGTHS = {'Read 1': 75, 'Read 2': 75}

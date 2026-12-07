@@ -10,7 +10,9 @@ import seqprimers as sp
 TITLE = 'PRO-cap — original 2013 capped precision run-on sequencing'
 NOTES = '01_pro_cap.html'
 SOURCE = '<a href="https://doi.org/10.1126/science.1229386">Kwak et al., Science (2013)</a>; original author-hosted SOM contains both PRO-seq and PRO-cap.'
-SUMMARY = 'Run-on with four biotin-NTPs marks nascent RNA. Three affinity enrichments and adapter-first AP/TAP processing preserve the capped 5-prime coordinate.'
+SUMMARY = ("The view starts with 3′-adapter-ligated RNA retained by its biotin label, "
+           "installed during the earlier run-on of engaged polymerases. PRO-cap leaves "
+           "the native capped 5′ end intact until AP/TAP treatment and 5′ adapter ligation.")
 CAVEAT = ('The original 2013 branch omits fragmentation and PNK; Antarctic phosphatase precedes TAP. The later 2016 protocol adds an exonuclease branch and is not substituted here. '
           'The <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1032759">GSM1032759</a> Description identifies Small RNA Preparation v1.5. '
            'Its shared Extraction protocol lists base hydrolysis and its Data processing field lists reverse complementation. '
@@ -28,7 +30,11 @@ FINAL_CAPTION = 'Original 2013 library roles only. The complete historical adapt
 SEQ_PRIMERS = ()
 SEQUENCING_ENDING = 'Original SOM maps PRO-cap reads in the sequenced orientation and calls initiation from the aligned 5′ coordinate. This coordinate is derived after mapping. GenomeAnalyzer 2/HiSeq 2000 are named; acquired cycles and loaded primers are unassigned.'
 SEQUENCING_UNAVAILABLE = 'A complete original 2013 loaded sequencing-primer set and corresponding library geometry have not been declared in this model.'
-READ_SPECS = (sp.read_spec('Read 1','unassigned','nascent-RNA sense 5-prime boundary; initiation coordinate','include'),)
+READ_SPECS = (sp.read_spec("Read 1", "unassigned",
+                         "Nascent-RNA sense 5′ boundary used to identify initiation", "include"),)
+READ_SPECS_NOTE = ("The 2013 PRO-cap supplement maps reads in their sequenced orientation. "
+                   "The shared GEO processing description instead lists reverse complementation. "
+                   "The displayed readout follows the PRO-cap supplement.")
 
 # Later2016 Table1 comparator declarations, deliberately not primary graph inputs.
 RA3_2016 = il.TRUSEQ_SMALL_RNA_RA3.replace('T','U')

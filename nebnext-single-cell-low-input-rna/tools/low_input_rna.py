@@ -49,7 +49,10 @@ CAVEAT += (" The 3′ dT end and sealed junctions are inferred from the source d
            "and the nonindexed NEBNext hairpin architecture. Exact oligo-kit and "
            "USER-generated termini remain unassigned.")
 CAVEAT+=' The source specifies the RT primer and TSO sequences. The first PCR contact is shown on an inferred copied TSO span. Full copying and amplicon extent remain unverified.'
-SUMMARY='Source RT/TSO oligos create ss cDNA for one-primer amplification; two successive cDNA bead recoveries precede UltraIIFS, native adapter ligation, USER and actual prepared-fragment index PCR.'
+SUMMARY = ("The view starts with template-switched cDNA. Earlier reverse transcription "
+           "and template switching supplied the handles used for cDNA amplification. After "
+           "cleanup, fragmentation and NEBNext adapter ligation prepare the cDNA for USER "
+           "treatment and index PCR.")
 RT_PRIMER='AAGCAGTGGTATCAACGCAGAGTAC'+'T'*30+'V'
 TSO='GCTAATCATTGCAAGCAGTGGTATCAACGCAGAGTACATrGrGrG'
 TSO_DNA=TSO[:-6]
@@ -69,7 +72,10 @@ def indexed_library(insert):
 
 FINAL_LIBRARY=indexed_library((role('fragmented full-length cDNA insert'),))
 FINAL_CAPTION='Unassigned separately purchased adapter/index kit. USER-dependent route selected; no canonical dual-eight-base shell substituted.'
-READ_SPECS=(sp.read_spec('Sequencing output','recommendation:2×75','Manual typical paired75-base reads are a recommendation, changeable with insert distribution; no executed run/index mask assigned.','include'),)
+READ_SPECS = (sp.read_spec("Sequencing output", "75 per mate (recommended)",
+                          "Paired transcript-derived cDNA reads", "include"),)
+READ_SPECS_NOTE = ("The manual gives a typical paired-end recommendation that can vary with insert "
+                   "length. No executed run or index cycle recipe is assigned.")
 
 def native_adapter_junction(insert, *, opened=False):
     """Retained local seal before and after USER opens the distal hairpin."""

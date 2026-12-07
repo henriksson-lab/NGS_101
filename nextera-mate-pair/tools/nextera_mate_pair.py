@@ -106,17 +106,18 @@ SOURCE = ('Commercial defining source: Illumina, <a href="https://support.illumi
           '<i>Nextera Mate Pair Library Prep Reference Guide</i>, document 15035209 v02</a>; '
           '<a href="https://support.illumina.com/content/dam/illumina-marketing/documents/'
           'products/technotes/technote_nextera_matepair_data_processing.pdf">junction-sequence technical note</a>.')
-SUMMARY = ("Long genomic fragments are Tn5-tagged, gap-filled and circularized. After shearing, "
-           "streptavidin selects short fragments spanning the old circle-closing bond; TruSeq "
-           "adapters turn those distant genomic ends into an outward-facing read pair.")
+SUMMARY = ("The view starts with circles formed by blunt-ligating the distant ends of "
+           "previously Tn5-tagged, gap-filled fragments. Shearing and streptavidin capture "
+           "recover fragments spanning that junction. Their genomic mates map outward.")
 CAVEAT = ("The drawn duplicated junction is the common product. The vendor also documents single-junction "
           "products. The guide establishes blunt-to-dA geometry and leaves the 5′ chemical states unassigned here.")
 
 FINAL_LIBRARY, SEQ_PRIMERS = recovered_truseq_library()
 FINAL_CAPTION = ("Single-index TruSeq library containing a selected duplicated mate-pair junction. "
                  "The two genomic pieces flanking it were distant ends of one long input fragment.")
-SEQUENCING_INTRO = ("Standard TruSeq Read 1, six-base Index 1 and Read 2 primers bind the final "
-                    "library. The genomic mates map outward because circularization inverted their relationship.")
+SEQUENCING_INTRO = ("The final library supports TruSeq Read 1, a six-base physical i7 index "
+                    "and Read 2. A read may reach the mate-pair junction depending on fragment "
+                    "length, junction position and run settings. The kit defines no executed cycle recipe.")
 
 
 def adapter_ligation_scene(captured_insert: Construct | None = None) -> Scene:

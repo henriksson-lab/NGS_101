@@ -8,40 +8,37 @@ sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import micro_c as M
 import seqprimers as sp
-from adapter_ligation import AdapterLigationGeometry
-from chemdraw import (Scene, annotation_rows, junction_row, panel,
-                      protocol_graph_panels, strand_row)
-from page import head, info, table
+from chemdraw import Scene, annotation_rows, panel, protocol_graph_panels
+from page import head, info
 
 OUT = HERE.parent / "micro-c.html"
 
 
 def render():
-    junction = M.contact_junction(); insert = M.selected_insert(); lib = M.final_library()
     graph = M.protocol_graph()
-    plan, = graph.sequencing.values()
+    (terminal, plan), = graph.sequencing.items()
+    lib = graph.materials[terminal].state
     content = {"Read 1": "one nucleosome-derived genomic end",
                "Read 2": "the other nucleosome-derived genomic end"}
-    junction_rows = [*Scene.duplex(list(junction), label="contact product").rows(),
-                     junction_row(junction, "repaired end A", "repaired end B",
-                                  "proximity ligation"), *annotation_rows(junction)]
     return "\n".join([
         head("Micro-C library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>Micro-C &mdash; nucleosome-resolution proximity ligation</h1>',
         '<p class="research-notes"><a href="01_micro-c.html">Research notes</a></p>',
         info('Defining source: <a href="https://doi.org/10.1016/j.cell.2015.05.048">Hsieh et al., <i>Cell</i> (2015)</a>.'),
-        info('Bounded main-source check: Antarctic phosphatase precedes T4 polymerase processing. Digestion products have unresolved recovery; digestion is not proof of complete physical removal. Supporting supplements and full molecular assembly remain deferred.'),
-        '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
-        '<h2>Final sequencing library</h2>',
-        panel([*Scene.duplex(list(lib), label="library").rows(), *annotation_rows(lib)],
-              cls="small", caption="End repair, dA-tailing and Illumina-adapter ligation precede streptavidin capture and 12–15 PCR cycles. The paper does not identify the adapter or index architecture."),
-        '<h2>Sequencing</h2><p>Paired reads begin in the two nucleosome-derived genomic ends.</p>',
-        '<div class="info">Primer placement unavailable: the source specifies Illumina paired-end sequencing but not the library kit or sequencing-primer sequences.</div>',
+        '<h2>Sequencing readout</h2>',
         sp.read_spec_table([
             sp.ReadContent(role, str(plan.read_lengths.get(role, "not fixed")),
                            content[role], plan.read_uses[role])
             for role in plan.acquired_roles],
-            "The HiSeq run acquired paired reads. The analysis extracted 50 bases from each mate for mapping. Acquired cycle counts and physical primer contacts remain unassigned."),
+            "The analysis extracted 50 bases from each HiSeq mate for mapping. The run cycles, exact adapter and index architecture, and physical primer contacts remain unassigned."),
+        panel([*Scene.duplex(list(lib), label="library").rows(), *annotation_rows(lib)],
+              cls="small", caption="The retained contact junction lies between the genomic intervals read from opposite ends."),
+        '<h2>From labelled nucleosomal ends to the library</h2>',
+        info("Earlier MNase digestion yields nucleosomal fragments. End processing and fill-in "
+             "with biotin-dATP and biotin-dCTP create the labelled blunt ends shown here. "
+             "Proximity ligation places those labels inside the joined DNA for later capture."),
+        protocol_graph_panels(graph, cls="long",
+                              first_view=((terminal, "labelled_blunt_ends"),)),
         '</div>'
     ])
 

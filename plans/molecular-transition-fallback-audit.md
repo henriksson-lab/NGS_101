@@ -7157,3 +7157,13 @@ came from. Check that the closed preparation actually depicts the cited
 transition. Keep the final structure and readout easy to reach, and review
 source-backed sequence or endpoint gaps discovered at either boundary.
 Compare each distinct modality separately before signing off a shared view.
+
+### Checkpoint 13180 put consequential uncertainty beside its readout
+
+The original ASTAR-seq and HiRES views show why the reader should see the
+library-specific evidence limits alongside read roles. Keep documented
+source disagreements visible. Place nonessential version history and
+conditions in the full preparation or notes. Verify that every prominent
+sequencing link reaches the relevant display before primer inventories or
+procedural appendices, and use the graph-retained sequence where it can be
+shown without filling in unknown ends.

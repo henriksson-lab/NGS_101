@@ -79,11 +79,18 @@ def sureselect_library():
 TITLE = "SureSelect XT HS2 DNA target enrichment"
 NOTES = "01_sureselect-xt-hs2.html"
 SOURCE = 'Agilent <a href="https://www.agilent.com/cs/library/usermanuals/public/G9957-90000.pdf">SureSelect XT HS2 DNA Kits, G9957-90000 B0 (2026)</a>.'
-SUMMARY = "A dual-indexed, optionally duplex-MBC-tagged Illumina library is pooled, hybridized to biotinylated RNA baits, recovered on streptavidin beads and amplified after capture."
-CAVEAT = "The B0 guide (G9957-90000) publishes the MBC read layout (five read-start bases at each end, of which one suggested approach keeps the first three as MBC and discards two) and 384 paired eight-base indexes, but not the HS2 adaptor, indexing-primer or post-capture primer bases. Canonical TruSeq arms in the final construct are inferred for orientation and primer landing, not established kit oligos; the selected index pair is unknown. The ligation panel infers a 3′ dT end from direct ligation to the 3′ dA tail. The terminal bases and their relation to the five reported read-start bases remain unverified. The MBC-free adaptor branch is not drawn."
+SUMMARY = ("This view follows the MBC-tagged branch. Earlier ligation of the kit adaptor to "
+           "dA-tailed genomic fragments supplies the molecular barcode at each fragment end. "
+           "Indexed libraries are pooled for hybrid capture before paired-end sequencing.")
+CAVEAT = ("The inferred adaptor 3′ dT fits the prepared genomic 3′ dA end. The exact junction "
+          "and its relation to the five read-start bases remain unverified.")
 FINAL_LIBRARY, SEQ_PRIMERS = sureselect_library()
 FINAL_CAPTION = "INFERRED — canonical TruSeq arms place the manual's five read-start bases at each insert end (3-nt MBC + 2 discarded bases) and the eight-base index windows for orientation only; Agilent's exact arm sequences are unresolved."
-SEQUENCING_INTRO = "The manual specifies standard Illumina paired-end and dual-index primers with no custom sequencing primers, and 8-bp i7 and i5 index reads. Read 1/Read 2 length is user-chosen: Table 46 lists 2 × 100 or 2 × 150 bp runs and Table 47 gives 151 + 8 + 8 + 151 cycles as an example (one extra cycle per read)."
+SEQUENCING_INTRO = ("The guide assigns five bases at the start of each insert read. One processing "
+                    "option keeps three as the MBC and discards two. "
+                    "Both index reads are eight cycles. Tables 46–47 give example paired read lengths, "
+                    "including 151/8/8/151 cycles. The canonical arms illustrate compatible priming "
+                    "positions. Exact kit oligos and the selected index pair remain unassigned.")
 
 SHEARED_INSERT = Construct([seg("sheared genomic insert", "X" * 40, placeholder=True)])
 TAILED = dA_tailed_scene(
@@ -325,7 +332,7 @@ def protocol_graph():
     graph.mark_terminal(Terminal(qc_sample.id, Disposition.QC, "Separate analytical sample."))
     graph.declare_reviewed_scope(("allocate_postcapture_qc", qc_sample.id), qc_source)
     graph.sequence(library, SequencingPlan(
-        library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
+        library=library.state, primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
         read_lengths={"Index 1 (i7)": 8, "Index 2 (i5)": 8},
         read_uses={"Read 1": "extract_then_include", "Read 2": "extract_then_include",

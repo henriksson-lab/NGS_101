@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 from pathlib import Path
 
-from chem import PRIMERS, READ_LENGTHS, S, protocol_graph
-from chemdraw import protocol_graph_panels
+from chem import S, protocol_graph
+from chemdraw import panel, protocol_graph_panels
 from page import head, info
 from page_parts import oligos
 from protocol_graph import AnnotationSlot
@@ -13,6 +13,8 @@ OUT = Path(__file__).resolve().parents[1] / "strt-c1.html"
 
 if __name__ == "__main__":
     graph = protocol_graph()
+    (terminal, plan), = graph.sequencing.items()
+    released = graph.materials[terminal].state
     introduction = (
         '<div class="wrap" data-protocol-complete="true">'
         '<h1>STRT-C1 — 5′-end single-cell RNA sequencing</h1>'
@@ -22,18 +24,26 @@ if __name__ == "__main__":
           'Online Methods describes the selection and release operations and identifies the released library as single-stranded.</div>'
     )
     read_layout = (
-        '<h2>Read layout</h2>'
-        + sp.diagram(S.c1_library(), PRIMERS)
+        '<h2>Sequencing readout</h2>'
         + sp.read_spec_table([
-            sp.read_spec("Read 1", READ_LENGTHS["Read 1"],
-                         "5-nt UMI, GGG and transcript 5′ sequence", "extract_then_include"),
-            sp.read_spec("Index 1 (i7)", READ_LENGTHS["Index 1 (i7)"],
-                         "Chamber-specific transposase index", "extract"),
-        ], "Online Methods specifies the two acquired read roles and lengths. Supplementary Table 2 gives the primer orders.")
-        + '</div>'
+            sp.read_spec("Read 1", plan.read_lengths["Read 1"],
+                         "5-nt UMI, GGG and transcript 5′ sequence", plan.read_uses["Read 1"]),
+            sp.read_spec("Index 1 (i7)", plan.read_lengths["Index 1 (i7)"],
+                         "Chamber-specific transposase index", plan.read_uses["Index 1 (i7)"]),
+        ], "These settings apply to the direct 187ss acquisition. The comparison aliquot 187ds was amplified separately.")
+        + panel(released.rows(), caption="Released single-stranded library presented to HiSeq.")
+        + '<details><summary>Primer positions on the sequence reference</summary>'
+        + sp.diagram(plan.library, plan.primers,
+                     caption="Reference orientation for the Read 1 and index primer positions.")
+        + '</details>'
     )
     OUT.write_text(assemble_page(graph, [
         head("STRT-C1 library chemistry"), introduction, AnnotationSlot.INTRO,
-        oligos(S.C1), "<h2>Library generation</h2>" + protocol_graph_panels(graph),
-        AnnotationSlot.AFTER_WORKFLOW, read_layout,
+        read_layout, AnnotationSlot.SEQUENCING,
+        "<h2>From amplified cDNA to the single-stranded library</h2>",
+        info("The template-switch oligo introduces the UMI. Biotinylated preamplification "
+             "primers label the cDNA ends. The tagmentation shown here adds the chamber index."),
+        protocol_graph_panels(graph, first_view=((terminal, "amplified_cdna"),)),
+        AnnotationSlot.AFTER_WORKFLOW,
+        '<details><summary>Oligo orders</summary>' + oligos(S.C1) + '</details></div>',
     ]), encoding="utf-8")

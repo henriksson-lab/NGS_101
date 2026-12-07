@@ -102,7 +102,9 @@ SPEC = SimpleNamespace(
     TITLE="MIRACL-seq — droplet overloading for rare-cell RNA-seq",
     NOTES="01_miracl_seq.html",
     SOURCE='Defining source: <a href="https://doi.org/10.1016/j.cell.2020.08.003">Drokhlyansky et al., Cell (2020)</a>.',
-    SUMMARY="MIRACL-seq deliberately overloads GemCode v2 droplets with unsorted RAISIN nuclei, increasing rare-cell recovery while computationally removing heterotypic multiplets.",
+    SUMMARY=("The view starts with recovered GemCode v2 cDNA after GEM reverse transcription. "
+             "Earlier bead-primed synthesis provides the bead barcode and UMI. One bead "
+             "barcode can label cDNA from several RAISIN nuclei in an overloaded droplet."),
     CAVEAT=("INFERRED — the catalog-linked CG00052 Rev D stages and CG000108 Rev A layouts "
             "illustrate the reported v2 kit handoff. The working revision, selected sample-index "
             "members and acquired read lengths remain unassigned."),
@@ -112,7 +114,16 @@ SPEC = SimpleNamespace(
     # no acquired read configuration, so no cycle counts are declared here.
     READ_LENGTHS=None,
     FINAL_CAPTION="GemCode v2 3′ gene-expression library from overloaded RAISIN partitions.",
-    SEQUENCING_INTRO="Read 1 records the 16-nt bead barcode and 10-nt UMI; Read 2 interrogates the transcript-derived insert.",
+    SEQUENCING_INTRO="Compatible GemCode v2 primer positions for the displayed reference library.",
+    SHOW_READ_CONTENT=False,
+    READ_SPECS=(
+        sp.read_spec("Read 1", "unassigned", "Compatible 16-base bead barcode and 10-base UMI", "extract"),
+        sp.read_spec("Index 1 (i7)", "unassigned", "Compatible sample-index role; actual member unassigned",
+                     "undetermined"),
+        sp.read_spec("Read 2", "unassigned", "Compatible transcript-derived insert", "include"),
+    ),
+    READ_SPECS_NOTE=("The study reports NextSeq 500. The available record leaves actual mate cycles "
+                     "and index acquisition unassigned. The read roles follow the GemCode v2 reference."),
     SEQUENCING_ENDING="",
     SEQUENCING_UNAVAILABLE="",
     workflow=miracl_workflow,

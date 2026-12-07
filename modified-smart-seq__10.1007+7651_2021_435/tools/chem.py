@@ -69,9 +69,10 @@ FINAL_LIBRARY=Construct([
 SEQ_PRIMERS=(sp.TRUSEQ["R1"],sp.NEXTERA["I1"],sp.NEXTERA["R2"])
 FINAL_CAPTION=("Read 1 begins with the well barcode and UMI, then the oligo(dT); Read 2 reads transcript sequence from the tagmented end. "
                "The TSO-derived 5′ cDNA end is not part of this 3′ library structure.")
-SEQUENCING_INTRO=("Section 3.8 step 11 lists Read 1 ≥18 cycles (well barcode and UMIs), Index 1 8 cycles (plate barcode), "
-                  "Index 2 8 cycles (identity N/A) and Read 2 ≥50 cycles (cDNA). Note 13 calls Index 2 optional because the left-hand "
-                  "side carries no index, and says Read 2 is normally 75 cycles; Index 2 is therefore not drawn as an informative read.")
+SEQUENCING_INTRO=("The guide gives minimums of 18 cycles for Read 1 and 50 for Read 2. "
+                  "Its typical Read 2 setting is 75 cycles, and the plate index uses eight cycles. "
+                  "Note 13 makes the eight-cycle Index 2 optional and assigns it no barcode. "
+                  "The inferred Nextera-like end comes from the printed indexing-primer overlap.")
 READ_LENGTHS={"Read 1":18,"Index 1 (i7)":8,"Read 2":75}
 SHOW_READ_CONTENT=True
 
@@ -266,8 +267,9 @@ def protocol_graph():
              ((raw_library,InputRole.TEMPLATE),(spri3,InputRole.SELECTION)),(library,waste3),changes_molecule=False)
  graph.discard(waste3,"The 0.8× bead supernatant is removed.")
  graph.sequence(library,SequencingPlan(
-     library=FINAL_LIBRARY,primers=SEQ_PRIMERS,
+     library=library.state,primers=SEQ_PRIMERS,
      acquired_roles=tuple(p.role for p in SEQ_PRIMERS),read_lengths=READ_LENGTHS,
-     read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex","Read 2":"include"}))
+     read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex","Read 2":"include"},
+     unassigned_roles=("Index 2 (i5)",), read_length_basis="recommended"))
  graph.declare_reviewed_scope(tuple(graph.materials)+tuple(graph.steps),source)
  return graph.require_publishable()

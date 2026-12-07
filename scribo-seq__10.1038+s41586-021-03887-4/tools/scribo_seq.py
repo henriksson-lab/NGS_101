@@ -17,15 +17,11 @@ from protocol_graph import (AnnotationSlot, Disposition, InputRole, MaterialKind
 TITLE = "scRibo-seq — single-cell ribosome profiling"
 NOTES = "01_scribo-seq.html"
 SOURCE = 'Defining source: <a href="https://doi.org/10.1038/s41586-021-03887-4">VanInsberghe et al. (2021)</a>.'
-SUMMARY = "MNase generates ribosome-protected fragments in individual wells. One-pot end repair, 3′ and 5′ RNA-adapter ligation, reverse transcription and indexed PCR preserve a 10-nt UMI and a 10-nt cell index."
-CAVEAT = ("Supplementary Table 1 (MOESM3 XLSX) prints the RNA/DNA adapters, RT primer and the indexed PCR primer families; "
-          "the final construct below is assembled from those strings. The inferred first PCR copy exposes the reverse primer site. Model correction (2026-10-17): earlier versions drew a "
-          "TruSeq small-RNA RA5 Read 1 site, but the published 5′ RNA adapter and well-indexed forward primers carry the TruSeq "
-          "Read 1 sequence. The sequencing primers themselves are not printed in Table 1: Read 1 and i5 are inferred to be the "
-          "standard TruSeq primers, and the i7 read primer is inferred from the RPI 3′ region (the standard TruSeq index primer "
-          "would pair over only 12 nt); the Methods name no custom sequencing primer. Reaction order and conditions were re-read in "
-          "the published article Methods (open repository copy, 2026-10-17). The end-repair drawing follows "
-          "the ligation-compatible population. End conversion and occupancy are unassigned.")
+SUMMARY = ("Read 1 carries a 10-nt UMI and a ribosome footprint. The i5 read carries "
+           "the 10-nt cell index. The starting RNA fragments come from earlier MNase "
+           "digestion, and end repair prepares them for the adapter ligations shown here.")
+CAVEAT = ("The graph shows a ligation-compatible end-repaired population and an inferred first "
+          "PCR copy that exposes the reverse primer site. End conversion and occupancy remain unassigned.")
 
 # Supplementary Table 1 (MOESM3 XLSX, Sheet1) ordering strings, transcribed verbatim.
 OMV630_3APP_ORDER = "/5rApp/TGGAATTCTCGGGTGCCAAGG/3ddC/"
@@ -133,7 +129,10 @@ if problems := sp.verify(FINAL_LIBRARY, SEQ_PRIMERS, required_roles=tuple(p.role
 READ_LENGTHS = {"Read 1": 75, "Index 1 (i7)": 6, "Index 2 (i5)": 10}
 SHOW_READ_CONTENT = True
 FINAL_CAPTION = "Read 1 begins with the 10-nt UMI and then enters the 30–45-nt footprint. The six-cycle i7 read is the plate index; the ten-cycle i5 read is the well/cell index."
-SEQUENCING_INTRO = "The defining paper specifies 75 cycles Read 1, six i7 cycles and ten i5 cycles on NextSeq 500. Identifier cycle spans are derived from the annotated final construct."
+SEQUENCING_INTRO = ("The Methods specify 75 Read 1 cycles, six i7 cycles and ten i5 cycles on NextSeq 500. "
+                    "The modeled Read 1 and i5 priming sites match standard TruSeq primers. The inferred i7 "
+                    "primer follows the RPI 3′ region. A standard TruSeq i7 primer would pair over 12 bases. "
+                    "The oligos physically loaded for sequencing remain unassigned.")
 
 _initial = Scene()
 _initial.strand("mRNA", [seg("translated mRNA", "R" * 48, placeholder=True)], label="cycloheximide-stalled translating mRNA")
@@ -372,7 +371,7 @@ def protocol_graph():
                 ((eluate,InputRole.TEMPLATE),(ethanol,InputRole.SELECTION)),
                 (library,unretained),changes_molecule=False)
     graph.discard(unretained,"Excluded from the precipitated sequencing library.")
-    graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY,
+    graph.sequence(library, SequencingPlan(library=library.state,
                                             primers=tuple(SEQ_PRIMERS),
                                             acquired_roles=tuple(READ_LENGTHS),
                                             read_lengths=READ_LENGTHS,

@@ -135,7 +135,11 @@ SOURCE = (f'Defining source: <a href="https://doi.org/{DEFINITION.doi}">{DEFINIT
           f'. Displayed conditions follow the authors\' '
           f'<a href="https://www.epfl.ch/labs/deplanckelab/wp-content/uploads/2021/09/DisCo_protocol.pdf">'
           f'DisCo step-by-step laboratory protocol</a> (EPFL, Sep 2021).')
-SUMMARY = DEFINITION.summary
+SUMMARY = ("The bench protocol specifies a 20-base Read 1 for the bead-derived cell barcode "
+           "and UMI, and a 50-base Read 2 for cDNA. It names i7 without giving a cycle count. "
+           "Only the custom SeqB primer site is mapped. The opening template-switched cDNA retains "
+           "the identifiers from the capture bead and the copied TSO, whose origins are shown "
+           "in the full preparation.")
 CAVEAT = ("<b>Source scope.</b> Published Methods link the authors' bench protocol and "
           "identify the ChemGenes bead lot 051917 (Macosko-10-11). The model derives the "
           "first SMART primer extension from the published TSO and SMART primer. The "
@@ -434,6 +438,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(small2, "left in the 0.7x supernatant")
     graph.sequence(library, SequencingPlan(
         library=final, primers=SEQ_PRIMERS, acquired_roles=("Read 1",), read_lengths=READ_LENGTHS,
+        unassigned_roles=("Read 2", "Index 1 (i7)"), read_length_basis="recommended",
         limitation=SEQUENCING_UNAVAILABLE))
 
     from_protocol("cp_chip_wash", "capture_beads", "bead_oligo_dt", "maxima_h", "rt", "tso",

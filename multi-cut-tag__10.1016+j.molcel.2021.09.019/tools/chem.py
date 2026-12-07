@@ -18,9 +18,12 @@ SOURCE = ('Defining source: <a href="https://doi.org/10.1016/j.molcel.2021.09.01
           'Gopalan et al., <i>Molecular Cell</i> (2021)</a>, STAR Methods and '
           '<a href="https://ars.els-cdn.com/content/image/1-s2.0-S109727652100753X-mmc1.pdf">'
           'published Table S1</a>.')
-SUMMARY = ("Each antibody is coupled to pA–Tn5 loaded with a distinct eight-base adapter "
-           "code. Both ends of every chromatin fragment consequently report which "
-           "antibody-targeted transposomes made it.")
+SUMMARY = ("In both branches, each 72-base genomic read starts with an eight-base "
+           "antibody code. The single-cell branch also reads a cell barcode in the "
+           "16-cycle Index 2 slot, whereas bulk Index 2 has eight sample-index cycles. "
+           "The opening fragments already carry the codes installed by antibody-coupled "
+           "pA–Tn5. The full preparation shows that tagmentation. Study-specific cell "
+           "and sample barcode assignments remain open.")
 CAVEAT = ("The final library diagram shows the paper’s bulk Multi-CUT&Tag branch. The "
           "single-cell branch passes the same target-coded fragments into the 10x Chromium "
           "Single Cell ATAC workflow. The 10x CG000168 guide prints its invariant gel-bead "

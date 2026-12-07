@@ -6,4 +6,7 @@ import chem
 from batch_page import render
 OUT=H.parent/"miracl-seq.html"
 if __name__ == "__main__":
-    OUT.write_text(render(chem.SPEC), encoding="utf-8"); print(f"wrote {OUT}")
+    OUT.write_text(render(chem.SPEC, compact_first_view=True, link_readout=True,
+                          first_view=(("retained_library", "recovered_cdna"),)),
+                   encoding="utf-8")
+    print(f"wrote {OUT}")
