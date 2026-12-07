@@ -571,18 +571,22 @@ def validation_graph():
     )
     assay_mix = g.input('validation_sybr', 'Source SYBR Green qPCR mix',
                         K.CATALYST, source=assay_source)
-    product = Scene()
-    product.strand('qPCR amplicon', [Segment('Unmapped cDNA amplicon', '…', placeholder=True)])
+    product = Scene.duplex(
+        [Segment('Unmapped HPRT1 amplicon interval', 'X' * 24, placeholder=True)],
+        label='Representative analytical PCR duplex',
+    )
     spent = g.product('validation_qpcr_result', 'Separate HPRT1 quantification reaction',
                       K.QC, state=product)
+    signal = g.product('validation_hprt1_ct', 'HPRT1 Ct measurement', K.QC)
     g.react('measure_hprt1', 'Amplify and quantify the separate validation cDNA',
             S.PCR, ((assay_input, R.TEMPLATE), (assay_forward, R.STRUCTURAL),
-                    (assay_reverse, R.STRUCTURAL), (assay_mix, R.CATALYST)), (spent,),
+                    (assay_reverse, R.STRUCTURAL), (assay_mix, R.CATALYST)), (spent, signal),
             geometry=PCRGeometry.unavailable(
                 assay_input.state, reason='Table 4 establishes the HPRT1 primers, but the exact '
                                           'occupied cDNA spans remain unresolved.'),
             source=assay_source)
     g.mark_terminal(Terminal(spent.id, Disposition.QC, 'Independent validation experiment.'))
+    g.mark_terminal(Terminal(signal.id, Disposition.QC, 'Analytical Ct readout.'))
     g.declare_reviewed_scope(('validation_cdna', 'validation_forward', 'validation_reverse',
                               'validation_sybr', 'measure_hprt1'), assay_source)
     return g

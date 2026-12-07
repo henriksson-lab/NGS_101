@@ -138,9 +138,13 @@ def protocol_graph():
          ((bound, R.TEMPLATE), (elution, R.CONDITION)), (eluate, residual))
  g.discard(residual, 'Excluded from the recovered PCR input.')
  x = eluate
- p1=g.input('pcr_forward','SourcePCRforwardprimerwholeorderingunassembled',K.OLIGO);p2=g.input('pcr_reverse','SourcePCRreverseprimerwholeorderingunassembled',K.OLIGO);pol=g.input('phusion','SourcePhusionDNApolymerase',K.CATALYST);y=g.product('pcr_product','Sourceampliconandoriginaltemplate/freeprimer/backgroundmixture;wholeproductunassembled',K.MOLECULAR);g.react('pcr','SourcePhusionPCRfrombothlinkers;cycles/unassignedsampleindexesnotinvented',S.PCR,((x,R.TEMPLATE),(p1,R.STRUCTURAL),(p2,R.STRUCTURAL),(pol,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state, reason='PCR receives recovered linker-ligated cDNA. Figure 1D places the added linker at the RT-stop end and supports a two-linker substrate, but the ordered primers and exact contacts remain open.'),source=SOURCE);x=y
+ amplified_view = Scene.duplex(
+  [Segment('Amplified cDNA interval', 'X' * 24, placeholder=True)],
+  label='Representative D-seq amplicon duplex',
+ )
+ p1=g.input('pcr_forward','SourcePCRforwardprimerwholeorderingunassembled',K.OLIGO);p2=g.input('pcr_reverse','SourcePCRreverseprimerwholeorderingunassembled',K.OLIGO);pol=g.input('phusion','SourcePhusionDNApolymerase',K.CATALYST);y=g.product('pcr_product','Sourceampliconandoriginaltemplate/freeprimer/backgroundmixture;wholeproductunassembled',K.MOLECULAR,state=amplified_view);g.react('pcr','SourcePhusionPCRfrombothlinkers;cycles/unassignedsampleindexesnotinvented',S.PCR,((x,R.TEMPLATE),(p1,R.STRUCTURAL),(p2,R.STRUCTURAL),(pol,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state, reason='PCR receives recovered linker-ligated cDNA. Figure 1D places the added linker at the RT-stop end and supports a two-linker substrate, but the ordered primers and exact contacts remain open.'),source=SOURCE);x=y
  size_select('pcr_gel','SourcePCRproductgelpurification;exactproductionwindowunassigned');clean('pcr_precip','SourceprecipitationafterPCRgelpurification')
- other=g.input('other_libraries','ActualotherPCRproductsinthestudypool;number/compositionunassembled',K.MOLECULAR);pool=g.product('pool','Sourcepooledsequencingpreparation',K.MOLECULAR);g.react('pooling','SourcephysicalPCRlibrarypool',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
+ other=g.input('other_libraries','ActualotherPCRproductsinthestudypool;number/compositionunassembled',K.MOLECULAR);pool=g.product('pool','Sourcepooledsequencingpreparation',K.MOLECULAR,state=x.state);g.react('pooling','SourcephysicalPCRlibrarypool',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
  acquisition_source = 'Published PLOS Biology D-seq Methods PMC9129914 lines 160 and 168'
  sequencer = g.input('hiseq_2500', 'Illumina HiSeq 2500', K.CONDITION, source=acquisition_source)
  lib = g.product('library', 'The retained wild-type D-seq library pool on the instrument', K.LIBRARY,

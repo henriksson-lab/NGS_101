@@ -143,10 +143,13 @@ def protocol_graph():
     detection = g.input('rna_blot_detection', 'Methylene blue stain, streptavidin–HRP and chemiluminescent detection',
                         K.CONDITION)
     blot = g.product('rna_blot', 'Total RNA and biotin detection on the analytical blot', K.QC)
+    final_membrane = g.product('detected_membrane', 'Assayed analytical membrane',
+                               K.QC, state=membrane.state)
     g.react('compare_rna_biotinylation', 'Detect total RNA and biotin in the immobilized spots',
             S.GENERIC, ((membrane, R.TEMPLATE), (detection, R.CONDITION)),
-            (blot,), changes_molecule=False)
+            (blot, final_membrane), changes_molecule=False)
     g.mark_terminal(Terminal(blot.id, Disposition.QC, 'Readout of the analytical aliquots.'))
+    g.mark_terminal(Terminal(final_membrane.id, Disposition.QC, 'Immobilized analytical material.'))
     g.declare_reviewed_scope(('pre_capture_blot_allocation', 'post_capture_blot_allocation',
                               'rna_blot_assay', 'immobilize_blot', 'rna_blot_detection',
                               'compare_rna_biotinylation'), blot_source)

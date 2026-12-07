@@ -158,10 +158,13 @@ def protocol_graph():
                 changes_molecule=False, source=SOURCE)
     analyzer = graph.input('bioanalyzer', 'Agilent 2100 Bioanalyzer', MaterialKind.CONDITION)
     measured = graph.product('sizing_result', 'Analytical library size and purity profile', MaterialKind.QC)
+    assayed = graph.product('sizing_assayed', 'Assayed indexed DNA aliquot',
+                            MaterialKind.QC, state=qc.state)
     graph.react('measure_size', 'Verify fragment size distribution and purity', StepKind.GENERIC,
-                ((qc, InputRole.TEMPLATE), (analyzer, InputRole.CONDITION)), (measured,),
+                ((qc, InputRole.TEMPLATE), (analyzer, InputRole.CONDITION)), (measured, assayed),
                 changes_molecule=False, source=SOURCE)
     graph.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical result.'))
+    graph.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Physical analytical material.'))
     run_source = 'Published Methods, Sequencing, text lines 2582–2588'
     instrument = graph.input('miseq', 'Illumina MiSeq', MaterialKind.CONDITION, source=run_source)
     submitted = graph.product('submitted_library', 'Total cytoplasmic library at MiSeq acquisition',

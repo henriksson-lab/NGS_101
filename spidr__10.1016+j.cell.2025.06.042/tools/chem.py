@@ -5,7 +5,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
-from chemdraw import workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
@@ -30,9 +30,59 @@ def protocol_graph():
     graph.react("capture_tags", "Capture biotinylated tags and transfer the cDNA-containing liquid",
                 StepKind.AFFINITY_CAPTURE,
                 ((eluate, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (supernatant, tags))
-    graph.mark_terminal(Terminal(
-        tags.id, Disposition.UNRESOLVED, "Separate input for source on-bead antibody-tag PCR.",
-    ))
+    tag_forward = graph.input('tag_forward', 'On-bead antibody-tag PCR forward primer',
+                              MaterialKind.OLIGO, source=SOURCE)
+    tag_reverse = graph.input('tag_reverse', 'On-bead antibody-tag PCR reverse primer',
+                              MaterialKind.OLIGO, source=SOURCE)
+    tag_q5 = graph.input('tag_q5', 'Q5 Hot-Start Master Mix for antibody-tag PCR',
+                         MaterialKind.MOLECULAR, source=SOURCE)
+    tag_polymerase = graph.product('tag_polymerase', 'Polymerase in the tag PCR mix',
+                                   MaterialKind.CATALYST)
+    tag_mix = graph.product('tag_mix', 'Other co-present tag PCR mix components',
+                            MaterialKind.MOLECULAR)
+    graph.react('tag_pcr_inventory', 'Identify the contributions from the same PCR mix',
+                StepKind.GENERIC, ((tag_q5, InputRole.TEMPLATE),), (tag_polymerase, tag_mix),
+                changes_molecule=False, source=SOURCE)
+    tag_view = Scene.duplex(
+        [Segment('Source antibody-tag library interval', 'X' * 24, placeholder=True)],
+        label='Representative antibody-tag amplicon duplex',
+    )
+    tag_amplicons = graph.product('tag_amplicons', 'Indexed antibody-tag PCR material',
+                                  MaterialKind.MOLECULAR, state=tag_view)
+    graph.react('index_tags', 'Amplify the first magnet-retained antibody tags on the beads',
+                StepKind.PCR,
+                ((tags, InputRole.TEMPLATE), (tag_forward, InputRole.STRUCTURAL),
+                 (tag_reverse, InputRole.STRUCTURAL), (tag_polymerase, InputRole.CATALYST),
+                 (tag_mix, InputRole.STRUCTURAL)), (tag_amplicons,),
+                geometry=PCRGeometry.unavailable(
+                    tags.state, reason='The source defines a separate on-bead PCR with indexed '
+                                       'adapters. Exact primer orders and native contacts remain open.'),
+                source=SOURCE)
+    tag_beads = graph.input('tag_spri', 'Source SPRI cleanup for the tag PCR product',
+                            MaterialKind.SELECTION, source=SOURCE)
+    tag_clean = graph.product('tag_clean', 'SPRI-cleaned antibody-tag amplicons',
+                              MaterialKind.MOLECULAR, state=tag_view)
+    tag_spri_rejects = graph.product('tag_spri_rejects', 'Separated tag cleanup material',
+                                     MaterialKind.WASTE)
+    graph.react('clean_tags', 'Clean the tag PCR products by SPRI', StepKind.CLEANUP,
+                ((tag_amplicons, InputRole.TEMPLATE), (tag_beads, InputRole.SELECTION)),
+                (tag_clean, tag_spri_rejects), source=SOURCE)
+    graph.discard(tag_spri_rejects, 'Outside the SPRI-retained tag preparation.')
+    tag_gel = graph.input('tag_gel', '2% agarose selection around 300 nt and Zymoclean recovery',
+                          MaterialKind.SELECTION, source=SOURCE)
+    tag_selected = graph.product('selected_tag_library', 'Recovered antibody-tag DNA preparation',
+                                 MaterialKind.MOLECULAR, state=tag_view)
+    tag_off_band = graph.product('tag_off_band', 'Excluded gel and recovery fractions',
+                                 MaterialKind.WASTE)
+    graph.react('recover_tag_library', 'Select and recover the reported tag-library band',
+                StepKind.CLEANUP,
+                ((tag_clean, InputRole.TEMPLATE), (tag_gel, InputRole.SELECTION)),
+                (tag_selected, tag_off_band), source=SOURCE)
+    graph.discard(tag_off_band, 'Outside the recovered antibody-tag library.')
+    graph.declare_reviewed_scope((
+        tag_forward.id, tag_reverse.id, tag_q5.id, 'tag_pcr_inventory', 'index_tags',
+        tag_beads.id, 'clean_tags', tag_gel.id, 'recover_tag_library',
+    ), SOURCE)
 
     probe = graph.input("anti_rpm", "Biotinylated antisense probe against the RT primer–splint junction",
                         MaterialKind.OLIGO)
@@ -117,6 +167,19 @@ def protocol_graph():
                                    (instrument, InputRole.CONDITION)), (submitted,),
                 changes_molecule=False, source=run_source)
     graph.declare_reviewed_scope((instrument.id, "submit_cdna", submitted.id), run_source)
+    submitted_tags = graph.product('submitted_tags', 'Recovered antibody-tag library at acquisition',
+                                   MaterialKind.LIBRARY, state=tag_selected.state)
+    graph.react('submit_tags', 'Submit the recovered antibody-tag library independently',
+                StepKind.GENERIC, ((tag_selected, InputRole.TEMPLATE),
+                                   (instrument, InputRole.CONDITION)), (submitted_tags,),
+                changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope(('submit_tags', submitted_tags.id), run_source)
+    graph.sequence(submitted_tags, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 100, 'Read 2': 200}, read_length_basis='minimum',
+        limitation='Study-wide reported paired-end minima. Per-library cycles, index '
+                   'acquisition and occupied sites remain open.',
+    ))
     processing = "Trim adapter and RPM sequence, then keep the RNA read pair for joint alignment."
     graph.sequence(submitted, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
@@ -148,6 +211,9 @@ def render_page():
         info(SOURCE),
         info("Private preview of separate library precursors in the endogenous mammalian RNA measurement."),
         workflow_panel(workflow_from_protocol_graph(graph, "submitted_cdna")),
+        '<h2>Antibody-tag library preparation</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "submitted_tags", stop_steps={"capture_tags"})),
         info("The first magnet-retained antibody-tag fraction feeds its own on-bead PCR. "
              "The Silane-cleaned second supernatant feeds the cDNA indexing PCR and size selection."),
         "</main>",

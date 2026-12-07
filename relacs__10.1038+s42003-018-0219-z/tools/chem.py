@@ -443,7 +443,9 @@ def protocol_graph():
                    'bases per spot. The companion Protocol Exchange §7, step 58 recommends '
                    '50–75 bases per paired end and eight index cycles. The actual matched run '
                    'template and index cycle counts and native primer landings remain open. '
-                   'Barcode demultiplexing and TrimGalore trimming occur during analysis.',
+                   'During analysis, the demultiplexer excludes reads without a barcode '
+                   'or with more than one mismatch between the mate barcodes. TrimGalore '
+                   'trimming is a separate computational step.',
     ))
     g.add_source_item(SourceItem('source_literals','Main145prints100mMstock/15mManneal; Table2physical5P/dU/PSbondbeforeterminalT.','RetainliteralunitswithoutuMrepair/publicationerrorclaim.20baselinebarcodes+15UMIvariants; representativeBar1doesnotassignactualexperimentalsample.'))
     g.cover_source_item(SourceCoverage('source_literals', 'modelled', 'hairpin_stock'))

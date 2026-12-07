@@ -158,8 +158,10 @@ def protocol_graph():
     g.declare_reviewed_scope((device.id, 'submit_minion_library', submitted.id), run_source)
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1',),
-        limitation='Reported 1D MinION Mk1/R9.4 translocation. Exact historical '
-                   'adapter and motor contacts and native read lengths remain open.'))
+        limitation='Reported 1D MinION Mk1/R9.4 translocation. The yeast reads were '
+                   'basecalled with Albacore 2.1.10. BrdU positions were called in a separate '
+                   'analysis of current events aligned to those base calls. Historical adapter '
+                   'and motor contacts and native read lengths remain open.'))
     g.declare_reviewed_scope(
         ('library_beads', 'library_bind', 'library_condition', 'library_step', 'library'),
         'Associated manuscript PMC7617212, Nanopore sequencing Methods, lines 498–501 of the PDF text.')

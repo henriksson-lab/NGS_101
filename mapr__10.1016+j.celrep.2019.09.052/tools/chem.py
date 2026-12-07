@@ -9,6 +9,7 @@ from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from page import head, info
 
 def mixture(*species):
@@ -171,18 +172,15 @@ def protocol_graph():
     current=cleanup(g,'organic','Source phenol/chloroform/isoamyl extraction and phase-lock aqueous transfer',current,unassembled('recovered MapR DNA; RNA/protein-product carryover unquantified'))
     current=cleanup(g,'ethanol','Source ammoniumacetate/linearacrylamide/ethanol−80C1h; pellet/75%ethanolwash/redissolve',current,current.state)
     insert = Segment("repaired MapR DNA fragment", "N" * 24, placeholder=True)
-    repaired = Scene()
-    repaired.strand("repaired DNA", [insert], label="INFERRED — representative blunt duplex")
-    repaired.anneal("reciprocal strand", [insert], to="repaired DNA",
-                     pair=(insert.name, insert.name))
+    body = Construct([insert], name='Representative MapR DNA interval')
+    repaired = blunt_duplex_scene(body, label='INFERRED — representative blunt duplex')
     current = operation(g, 'end_repair', 'INFERRED — End-It repair yields a blunt duplex for dA tailing',
                         S.END_REPAIR, current, repaired, 'End-It repair reagents',
                         reagent_kind=K.CATALYST, reagent_role=R.CATALYST)
-    tail = Scene()
-    adenylate = Segment("representative 3′ dA", "A", inferred=True)
-    tail.strand("prepared DNA", [insert, adenylate], label="INFERRED dA-tailed duplex")
-    tail.anneal("reciprocal strand", [insert, adenylate], to="prepared DNA",
-                 pair=(insert.name, insert.name), unpaired=(adenylate.name,))
+    tail = dA_tailed_scene(
+        EndPreparedDuplex(body, five_prime_phosphate=None, overhang_inferred=True),
+        label='INFERRED — representative dA-tailed MapR duplex',
+    )
     tail_source = 'PMC6870988 Library Preparation; Enzymatics P7010 specification Rev 02, usage instructions'
     klenow = g.input('a_tail_stock', 'Enzymatics Klenow exo-minus', K.CATALYST,
                       source=tail_source)

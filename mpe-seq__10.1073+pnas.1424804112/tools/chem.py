@@ -142,30 +142,38 @@ def protocol_graph():
                 StepKind.SPLIT, ((stock, InputRole.TEMPLATE), (estimate, InputRole.CONDITION)),
                 (pcr_input, remaining), changes_molecule=False, source=SOURCE)
     graph.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED, "Remainder and fate are unassigned."))
-    mix = graph.input("pcr_mix", "TruSeq primer mix", MaterialKind.MOLECULAR)
+    mix = graph.input("pcr_mix", "1.25 µL of TruSeq primer mix", MaterialKind.MOLECULAR,
+                      source=SOURCE)
     forward = graph.product("pcr_forward", "Forward primer component, exact order unassigned",
                             MaterialKind.OLIGO)
     reverse = graph.product("pcr_reverse", "Reverse primer component, exact order unassigned",
                             MaterialKind.OLIGO)
     graph.react("pcr_components", "Identify primer components from the same TruSeq mix",
                 StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (forward, reverse), changes_molecule=False)
-    master_mix = graph.input("pcr_master_mix", "KAPA PCR master mix", MaterialKind.MOLECULAR,
+    master_mix = graph.input("pcr_master_mix", "25 µL of 2× KAPA master mix", MaterialKind.MOLECULAR,
                              source=SOURCE)
     polymerase = graph.product("pcr_enzyme", "Polymerase contribution of the KAPA mix",
                                MaterialKind.CATALYST)
-    remaining_mix = graph.product("pcr_master_mix_remainder", "Other contributions of the same KAPA mix",
-                                  MaterialKind.MOLECULAR)
+    nucleotides = graph.product("pcr_dntps", "Nucleotides from the same KAPA mix",
+                                MaterialKind.MOLECULAR, inferred=True)
+    buffer = graph.product("pcr_buffer", "Buffer from the same KAPA mix",
+                           MaterialKind.CONDITION, inferred=True)
     graph.react("pcr_master_mix_components", "Identify contributions of one KAPA mix",
-                StepKind.GENERIC, ((master_mix, InputRole.TEMPLATE),), (polymerase, remaining_mix),
+                StepKind.GENERIC, ((master_mix, InputRole.TEMPLATE),), (polymerase, nucleotides, buffer),
                 source=SOURCE, changes_molecule=False)
-    graph.declare_reviewed_scope(("pcr_master_mix", "pcr_master_mix_components"), SOURCE)
-    salt = graph.input("pcr_salt", "60 mM tetramethylammonium chloride", MaterialKind.CONDITION)
+    salt = graph.input("pcr_salt", "60 mM tetramethylammonium chloride", MaterialKind.CONDITION,
+                       source=SOURCE)
+    thermal_program = graph.input("pcr_program", "Nine-cycle enrichment program in the published Methods",
+                                  MaterialKind.CONDITION, source=SOURCE)
+    graph.declare_reviewed_scope((mix.id, "pcr_components", master_mix.id, "pcr_master_mix_components",
+                                  salt.id, thermal_program.id), SOURCE)
     amplified = graph.product("amplified", "Amplified sequencing library family", MaterialKind.MOLECULAR,
                               state=adapted_dna, inferred=True)
     graph.react("pcr", "Amplify the selected sequencing library for nine cycles", StepKind.PCR,
                 ((pcr_input, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
-                 (remaining_mix, InputRole.STRUCTURAL), (salt, InputRole.CONDITION)), (amplified,),
+                 (nucleotides, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION),
+                 (salt, InputRole.CONDITION), (thermal_program, InputRole.CONDITION)), (amplified,),
                 geometry=PCRGeometry.unavailable(pcr_input.state,
                     reason="The source specifies the TruSeq primer mix. Exact primer orders and native contacts remain open."))
     amplified_clean = cleanup(graph, "post_pcr", amplified)

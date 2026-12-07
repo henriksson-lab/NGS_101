@@ -121,15 +121,32 @@ def protocol_graph(enzyme="HpaII"):
                     "The original Supplemental Protocol 1 remains necessary.", digest.state, adapter.state),
                 source=SOURCE)
     first = amplify(graph, ligated, "initial_pcr", "Amplify adaptor-bearing DNA", K.MOLECULAR)
-    gel = graph.input("gel", "Gel extraction of 100–350 bp PCR bands, measured with adapters included",
+    gel = graph.input("gel", "Gel selection of 100–350 bp DNA with adapters included",
                       K.SELECTION, source=SOURCE)
-    kept = graph.product("selected", "Gel-recovered adaptor-bearing DNA",
+    band = graph.product("selected_band", "Excised adapter-bearing DNA band",
                          K.MOLECULAR, state=first.state)
     rejected = graph.product("rejected", "Excluded gel material", K.WASTE)
-    graph.react("select_gel", "Recover the 100–350 bp adapter-bearing PCR fraction by gel extraction", S.CLEANUP,
-                ((first, R.TEMPLATE), (gel, R.SELECTION)), (kept, rejected), source=SOURCE)
-    graph.discard(rejected, "Excluded by physical gel selection.")
-    library = amplify(graph, kept, "second_pcr", "Amplify the recovered gel fraction", K.LIBRARY)
+    graph.react("select_gel", "Select the reported adapter-bearing PCR size interval", S.SELECTION,
+                ((first, R.TEMPLATE), (gel, R.SELECTION)), (band, rejected), source=SOURCE)
+    graph.discard(rejected, "Outside the selected gel interval.")
+    extraction = graph.input("gel_extraction", "Gel extraction conditions, formulation unresolved",
+                             K.CONDITION, source=SOURCE)
+    recovered = graph.product("selected", "DNA recovered from the selected gel interval",
+                              K.MOLECULAR, state=band.state)
+    graph.react("recover_gel", "Extract DNA from the selected gel fraction",
+                S.EXTRACTION, ((band, R.TEMPLATE), (extraction, R.CONDITION)),
+                (recovered,), source=SOURCE)
+    amplified = amplify(graph, recovered, "second_pcr", "Amplify the recovered gel fraction", K.LIBRARY)
+    run_source = "Brunner et al., Illumina sequencing and primary analysis"
+    instrument = graph.input("genome_analyzer", "Illumina 1G Genome Analyzer", K.CONDITION,
+                             source=run_source)
+    library = graph.product("sequencing_library", "Reamplified library submitted for sequencing",
+                            K.LIBRARY, state=amplified.state)
+    graph.react("submit_library", "Submit the reamplified library to the Genome Analyzer", S.GENERIC,
+                ((amplified, R.TEMPLATE), (instrument, R.CONDITION)), (library,),
+                changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope(("gel", "select_gel", "gel_extraction", "recover_gel"), SOURCE)
+    graph.declare_reviewed_scope((instrument.id, "submit_library", library.id), run_source)
     graph.sequence(library, SequencingPlan(
         limitation="Illumina 1G Genome Analyzer. Actual sequencing-primer geometry and run "
                    "cycles are unresolved. The 25-nt alignment setting is computational."))
@@ -146,9 +163,9 @@ def render_page():
         info("Private preview of the independent HpaII and MspI digest branches. "
              "INFERRED — the displayed genomic ends follow each enzyme cleavage register."),
         "<h2>HpaII digest library</h2>",
-        workflow_panel(workflow_from_protocol_graph(protocol_graph("HpaII"), "second_pcr_product")),
+        workflow_panel(workflow_from_protocol_graph(protocol_graph("HpaII"), "sequencing_library")),
         "<h2>MspI digest library</h2>",
-        workflow_panel(workflow_from_protocol_graph(protocol_graph("MspI"), "second_pcr_product")),
+        workflow_panel(workflow_from_protocol_graph(protocol_graph("MspI"), "sequencing_library")),
         info("The <a href='https://www.seqanswers.com/filedata/fetch?id=307372'>2007 Illumina "
              "Genomic DNA guide</a>, part 11251892 Rev. A, uses blunting and dA-tailing "
              "before ligation to a 3′ dT adapter. The study supplement is still needed "

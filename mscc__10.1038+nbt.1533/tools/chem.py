@@ -176,7 +176,8 @@ def graph_for_channel(channel='hpaii'):
     if channel=='inverse':
         x=op(g,'hpa_initial',x,'SourceHpaII37C2h/65C20min',S.DIGESTION,reagent='Source20UHpaII/NEBuffer1',catalyst=True,product='SelectedHpaIIcutsplusuncut/methylatedDNA,enzymesandotherfragments;nospecificity/yieldprediction')
         x=op(g,'mask',x,'SourceAntarcticphosphatase37C1h/65C15min',S.DEPHOSPHORYLATION,reagent='Source10UAntarcticphosphatase/buffer',catalyst=True,product='SelectedHpaII-generated5OHendsplus5P/unprocessedDNA/phosphateandenzymes;notalltemplatesassertedblocked')
-        x=cleanup(g,'mask_cleanup',x,'Sourcephenol/chloroformfollowedbyethanolprecipitation')
+        x = cleanup(g, 'mask_extraction', x, 'Recover aqueous DNA after phenol/chloroform extraction')
+        x = cleanup(g, 'mask_cleanup', x, 'Recover DNA by ethanol precipitation before MspI digestion')
     cut = Scene()
     overhang = Segment('Selected 5′ CG restriction end', 'CG', inferred=True)
     genomic = Segment('Selected genomic duplex interval', 'N' * 12, placeholder=True)

@@ -5860,3 +5860,10 @@ input, follow the analytical sample and the separately retained stock.
 Use the reported allocation when it applies and leave unused material
 explicit. Record source downloads separately from source review and
 retain the unresolved historical reagent assignments.
+
+### Checkpoint 10880 recheck cached-source gaps against the original publication
+
+Look for the issue-version Methods when the protocol cache only contains
+a manifest. Record the original section and the specific supplement or
+vendor revision still needed. Use the reviewed printed route to separate
+size selection, DNA recovery and sequencing submission.
