@@ -264,9 +264,11 @@ def graph_for_control(control):
             (ligated,), geometry=geometry)
     cleaned = g.product('clean_adapted_cdna', 'Purified adapter-ligated cDNA',
                         MaterialKind.MOLECULAR, state=ligated.state)
+    post_cleanup = g.input('postligation_cleanup', 'DNA Clean & Concentrator for ligation products',
+                           MaterialKind.SELECTION)
     post_waste = g.product('postligation_waste', 'Post-ligation cleanup fractions', MaterialKind.WASTE)
     g.react('clean_adapted_cdna_step', 'Purify adapter-ligated cDNA', StepKind.CLEANUP,
-            ((ligated, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)), (cleaned, post_waste))
+            ((ligated, InputRole.TEMPLATE), (post_cleanup, InputRole.SELECTION)), (cleaned, post_waste))
     g.discard(post_waste, 'Source physical column cleanup after adapter ligation.')
     index_source = ('eTAM-seq library preparation names E6440S. NEB instruction manual '
                     'v11.0_6/26 identifies E6441A as the primer-pair plate in this kit. '
@@ -373,7 +375,7 @@ def graph_for_control(control):
         'remain open.'))
     scope += ['rt_primer', 'rt_anneal_heat', 'anneal_rt_primer', 'rt', 'rt_dntp',
               'rt_buffer', 'rt_rnaseout', 'reverse_transcribe', 'sds_elution', 'sds_heat', 'release_cdna', 'dna_cleanup', 'clean_cdna',
-              'cdna_adapter', 'cdna_ligase', 'cdna_ligation_incubation', 'ligate_cdna_adapter', 'clean_adapted_cdna_step',
+              'cdna_adapter', 'cdna_ligase', 'cdna_ligation_incubation', 'ligate_cdna_adapter', 'postligation_cleanup', 'clean_adapted_cdna_step',
               'pcr_index_mix', 'pcr_index_components', 'pcr_forward', 'pcr_reverse',
               'library_cycle_program',
               'pcr_q5', 'pcr_nucleotides', 'library_pcr']

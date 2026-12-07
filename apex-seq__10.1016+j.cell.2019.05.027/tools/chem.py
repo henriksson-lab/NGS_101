@@ -247,13 +247,16 @@ def protocol_graph():
             S.GENERIC, ((qa, R.TEMPLATE), (miseq, R.CONDITION)), (readout, acceptance),
             changes_molecule=False, source=qc_source)
     g.mark_terminal(Terminal(readout.id, Disposition.QC, 'Separate analytical acquisition.'))
+    instrument = g.input('production_hiseq', 'Illumina HiSeq 4000', K.CONDITION,
+                         source=qc_source)
     loaded = g.product('loaded_library', 'QC-passing library for HiSeq 4000 sequencing',
                        K.LIBRARY, state=retained.state)
     g.react('loading_allocate', 'Advance library stock passing MiSeq QC to the production run',
-            S.GENERIC, ((retained, R.TEMPLATE), (acceptance, R.CONDITION)), (loaded,),
+            S.GENERIC, ((retained, R.TEMPLATE), (acceptance, R.CONDITION), (instrument, R.CONDITION)), (loaded,),
             changes_molecule=False, source=qc_source)
     g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':75,'Read 2':75},limitation='Published STAR Methods use greater than 80% unique reads as the MiSeq QC criterion, followed by HiSeq 4000 paired-end 2 × 75. This preview follows the poly(A)-selected library. The mitochondrial total-RNA arm omits poly(A) selection. Exact library, index and primer geometry remain open.'))
     g.declare_reviewed_scope(('cells','load_bp_stock','load_bp','label_stock','label_conditions','label','replace_medium_condition','replace_medium','quench_stock','quench_conditions','quench','cell_wash_condition','cell_wash','rna_extract_condition','rna_extract','streptavidin','bead_prewash_condition','bead_prewash','capture_salt','capture','capture_wash_condition','capture_wash','resuspend_capture_stock','resuspend_capture','proteinase_stock','proteinase','rna_cleanup_condition','rna_cleanup','miseq_allocate','miseq_instrument','miseq_qc','loading_allocate'),SOURCE)
+    g.declare_reviewed_scope((instrument.id,), qc_source)
     g.declare_reviewed_scope(('poly_a_beads', 'select_poly_a',
                              'adenylation_mix',
                              'adenylate', 'library_prep', 'loaded_library'),

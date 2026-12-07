@@ -352,8 +352,12 @@ def protocol_graph():
         K.CONDITION, source=clustering_source)
     flow_cell = g.input('hi_seq_pe_v3_flow_cell', 'HiSeq paired-end v3 flow cell', K.CONDITION,
                         source=clustering_source)
+    clustered_view = Scene()
+    clustered_view.strand('clustered library interval', reference.segments,
+                          label='INFERRED — representative strand at the clustered flow cell')
+    clustered_view.note('clustered library interval', 'Surface tether and physical cluster geometry remain unassigned.')
     clustered = g.product('clustered_flow_cell', 'Library clustered on a HiSeq paired-end v3 flow cell',
-                          K.LIBRARY, source=clustering_source)
+                          K.LIBRARY, state=clustered_view, inferred=True, source=clustering_source)
     g.react('generate_clusters', 'Generate clusters on cBot with the custom Read 1 primer',
             S.EXTENSION,((strip_stock,R.TEMPLATE),(cluster_kit,R.CATALYST),
                          (first_primer,R.STRUCTURAL),(cluster_conditions,R.CONDITION),
@@ -371,7 +375,7 @@ def protocol_graph():
     second_primer = g.input('custom_read2_primer', 'Table S4 custom Read 2 primer', K.OLIGO,
                             state=Construct([Segment('Extended ME B', EXTENDED_B)]), source=clustering_source)
     acquired = g.product('library_for_sequencing', 'Clustered flow cell at HiSeq 2000 acquisition',
-                         K.LIBRARY)
+                         K.LIBRARY, state=clustered.state, inferred=clustered.inferred)
     g.react('load_hiseq', 'Submit the clustered flow cell with the reported custom sequencing primers',
             S.GENERIC, ((clustered, R.TEMPLATE), (index_primer, R.STRUCTURAL),
                         (second_primer, R.STRUCTURAL), (platform, R.CONDITION)),

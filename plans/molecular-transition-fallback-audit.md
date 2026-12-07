@@ -5536,3 +5536,10 @@ Check the interval from final cleanup to acquisition for source-reported
 elution, separate analytical portions, preparation of the loading mix and
 any hold before loading. Preserve the molecular state of the retained stock
 and confine instrument-reference steps to the documented revision and scope.
+
+### Checkpoint 10020 prioritize repairable publication blockers
+
+Use private graph diagnostics to prioritize disabled entries. Check the visible
+reaction sequence requirement separately, including for legacy graphs that
+report no graph blockers. Improve source-supported steps locally and retain
+disabled status while a required source or publication check is open.

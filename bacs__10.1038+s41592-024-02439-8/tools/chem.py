@@ -216,14 +216,23 @@ def protocol_graph():
     graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate analytical sample."))
     graph.mark_terminal(Terminal(concentration.id, Disposition.UNRESOLVED,
                                  "Measured quantity and its use for loading remain open."))
+    loading = graph.product("sequencing_allocation", "Purified control-library fraction allocated to the run",
+                            MaterialKind.MOLECULAR, state=library.state)
+    reserve = graph.product("untransferred_library", "Control-library stock outside the run allocation",
+                            MaterialKind.MOLECULAR, state=library.state)
+    graph.react("allocate_loading", "Allocate retained control library for sequencing", StepKind.SPLIT,
+                ((library, InputRole.TEMPLATE),), (loading, reserve),
+                changes_molecule=False, source=SOURCE)
+    graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
+                                 "The fraction transferred to the run is unassigned."))
     instrument = graph.input("nextseq", "Illumina NextSeq 2000", MaterialKind.CONDITION,
                              source=SOURCE)
     submitted = graph.product("loaded_library", "Retained control library at NextSeq acquisition",
                               MaterialKind.LIBRARY, state=library.state)
     graph.react("submit_library", "Send the retained library to NextSeq acquisition",
-                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                StepKind.GENERIC, ((loading, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
                 (submitted,), changes_molecule=False, source=SOURCE)
-    graph.declare_reviewed_scope((instrument.id, "submit_library", submitted.id), SOURCE)
+    graph.declare_reviewed_scope(("allocate_loading", instrument.id, "submit_library", submitted.id), SOURCE)
     graph.sequence(submitted, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 60, "Read 2": 60},

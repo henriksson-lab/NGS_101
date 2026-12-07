@@ -93,16 +93,18 @@ def protocol_graph():
                                     MaterialKind.CONDITION)
     prepared_rna = graph.product("prepared_rt_template", "Recovered RNA mixed with s128A after heating and cooling",
                                  MaterialKind.MOLECULAR, state=selected_rna.state)
+    retained_primer = graph.product("retained_s128a", "s128A retained in the prepared mixture",
+                                    MaterialKind.OLIGO, state=rt_primer.state)
     graph.react("prepare_rt", "Heat and cool the recovered RNA with s128A",
                 StepKind.THERMAL_TREATMENT,
                 ((selected_rna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
-                 (primer_conditions, InputRole.CONDITION)), (prepared_rna,),
+                 (primer_conditions, InputRole.CONDITION)), (prepared_rna, retained_primer),
                 changes_molecule=False, source=downstream)
     rt_enzyme = graph.input("rt_enzyme", "SuperScript III reverse transcriptase", MaterialKind.CATALYST)
     first_strand = graph.product("rt_product", "First-strand cDNA and RNA template",
                                  MaterialKind.MOLECULAR)
     graph.react("reverse_transcribe", "Make first-strand cDNA from the recovered RNA", StepKind.REVERSE_TRANSCRIPTION,
-                ((prepared_rna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
+                ((prepared_rna, InputRole.TEMPLATE), (retained_primer, InputRole.STRUCTURAL),
                  (rt_enzyme, InputRole.CATALYST)), (first_strand,), source=downstream)
     rnase = graph.input("rnase_h", "RNase H", MaterialKind.CATALYST)
     cdna = graph.product("rnase_treated_cdna", "First-strand cDNA after RNase H treatment",

@@ -84,8 +84,6 @@ def finish_library(g, second_cdna):
                      retained='Recovered blunt cDNA', source=FINISHING_GUIDE, state=blunt)
     adenylated = reaction('tail_ends', 'Add one dA to each cDNA 3′ end', S.TAILING,
                           purified, 'A-Tailing Mix', state=tailed)
-    adapter = g.input('indexed_adapter', 'TruSeq v2 indexed adapter; study member unassigned',
-                      K.ADAPTER, source=FINISHING_GUIDE)
     ligase = g.input('ligase_mix', 'DNA Ligase Mix', K.CATALYST, source=FINISHING_GUIDE)
     adapted_view = Scene()
     adapted_view.strand('adapter-ligated DNA', [
@@ -100,6 +98,8 @@ def finish_library(g, second_cdna):
         substrate_scenes=(tailed,), inferred=True,
         statement='Rev F describes complementary dA/dT ligating ends. The indexed '
                   'member and full sealed junction sequences are unassigned.')
+    adapter = g.input('indexed_adapter', 'TruSeq v2 indexed adapter; study member unassigned',
+                      K.ADAPTER, state=geometry.scenes[0], inferred=True, source=FINISHING_GUIDE)
     g.react('ligate_adapters', 'INFERRED — ligate indexed adapters to dA-tailed cDNA',
             S.LIGATION, ((adenylated, R.TEMPLATE), (adapter, R.STRUCTURAL),
                          (ligase, R.CATALYST)), (attached,), geometry=geometry,

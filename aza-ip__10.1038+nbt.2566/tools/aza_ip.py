@@ -307,12 +307,21 @@ def protocol_graph():
     g.declare_reviewed_scope(('allocate_library_validation', retained.id), validation_source)
     acquisition_source = SOURCE + ' Library preparation and high-throughput sequencing, line 100.'
     instrument = g.input('hiseq_2000', 'Illumina HiSeq 2000', K.CONDITION, source=acquisition_source)
+    selected = g.product('sequencing_allocation', 'Retained directional library allocated for acquisition',
+                         K.MOLECULAR, state=retained.state)
+    reserve = g.product('sequencing_remainder', 'Directional stock outside the acquisition allocation',
+                        K.MOLECULAR, state=retained.state)
+    g.react('allocate_sequencing', 'Allocate the recovered directional DNA for the run',
+            S.SPLIT, ((retained, R.TEMPLATE),), (selected, reserve),
+            changes_molecule=False, source=acquisition_source)
+    g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
+                             'The fraction transferred for sequencing is unassigned.'))
     submitted = g.product('submitted_library', 'Directional library submitted for sequencing',
                           K.LIBRARY, state=retained.state)
     g.react('submit_library', 'Submit the directional library for single-end acquisition',
-            S.GENERIC, ((retained, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+            S.GENERIC, ((selected, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
             changes_molecule=False, source=acquisition_source)
-    g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), acquisition_source)
+    g.declare_reviewed_scope(('allocate_sequencing', instrument.id, 'submit_library', submitted.id), acquisition_source)
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
         limitation='HiSeq 2000 single-end 50 cycles. NCBI RunInfo for the matching NSUN2 IP replicate '

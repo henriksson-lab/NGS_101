@@ -132,15 +132,17 @@ def finish(g,x,reference,limitation,template):
                K.LIBRARY,state=pooled.state,inferred=True)
  custom = g.input('miseq_custom_primer', 'Figure S4 custom sequencing primer',
                   K.OLIGO, state=CUSTOM_SEQ, source=acquisition_source)
+ miseq = g.input('miseq_run', 'MiSeq 50-cycle reagent kit; 77 cycles reported for the whole run',
+                 K.CONDITION, source=acquisition_source)
  g.react('load_miseq','Load the denatured library and supply the custom MiSeq primer',S.GENERIC,
-         ((pooled,R.TEMPLATE),(custom,R.STRUCTURAL)),(lib,),changes_molecule=False,
+         ((pooled,R.TEMPLATE),(custom,R.STRUCTURAL),(miseq,R.CONDITION)),(lib,),changes_molecule=False,
          source=acquisition_source)
  g.sequence(lib, SequencingPlan(
      library=reference, primers=(CUSTOM_PRIMER,), acquired_roles=('Read 1',),
      unassigned_roles=('Read 2', 'Index 1 (i7)', 'Index 2 (i5)'),
      read_uses={'Read 1': 'include'},
      limitation=limitation))
- g.declare_reviewed_scope((peer.id, 'pool_miseq', custom.id, 'load_miseq', lib.id), acquisition_source)
+ g.declare_reviewed_scope((peer.id, 'pool_miseq', custom.id, miseq.id, 'load_miseq', lib.id), acquisition_source)
  g.declare_reviewed_scope(
      ('column_condition', 'column', 'gel_condition', 'gel', 'gel_extraction_condition',
       'gel_extraction', 'bioanalyzer', 'high_sensitivity_chip', 'measure_bioanalyzer',

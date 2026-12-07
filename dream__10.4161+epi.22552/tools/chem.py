@@ -78,15 +78,15 @@ def protocol_graph():
     graph.discard(waste, "Removed during column cleanup. Exact composition unresolved.")
     klenow = graph.input("klenow", "Klenow exo− polymerase", MaterialKind.CATALYST)
     nucleotides = graph.input("nucleotides", "dCTP, dGTP and dATP", MaterialKind.MOLECULAR)
+    fill_buffer = graph.input("fill_buffer", "NEB buffer #2", MaterialKind.CONDITION)
     ready = graph.product("tailed_dna", "Filled and dA-tailed representative fragment ends",
                           MaterialKind.MOLECULAR, state=end_classes(after_xmai=True, tailed=True))
     graph.react("fill_and_tail", "Fill XmaI recesses and dA-tail both fragment classes",
                 StepKind.EXTENSION, ((eluate, InputRole.TEMPLATE), (klenow, InputRole.CATALYST),
-                                     (nucleotides, InputRole.STRUCTURAL)), (ready,))
+                                     (nucleotides, InputRole.STRUCTURAL),
+                                     (fill_buffer, InputRole.CONDITION)), (ready,))
     guide = "Cited Quail et al. 2008, Fig. 1 and Supplementary Protocols 2 and 4"
-    adapter = graph.input("paired_adapter", "Conditional historical Illumina paired-end adapter",
-                          MaterialKind.ADAPTER, source=guide, inferred=True)
-    ligase = graph.input("ligase", "DNA ligase", MaterialKind.CATALYST)
+    ligase = graph.input("ligase", "Rapid T4 DNA ligase (Enzymatics)", MaterialKind.CATALYST)
     available = end_classes(after_xmai=True, tailed=True, joined=True)
     adapted = graph.product("adapted_dna", "Adapter-ligation products and reaction companions",
                             MaterialKind.MOLECULAR, state=available, inferred=True)
@@ -95,6 +95,8 @@ def protocol_graph():
         terminal_sequence="T", substrate_scenes=(ready.state,), inferred=True,
         statement="The cited paired-end library guide establishes the A:T end class. "
                   "The exact study adapter choice and complete sealed strands remain open.")
+    adapter = graph.input("paired_adapter", "Conditional historical Illumina paired-end adapter",
+                          MaterialKind.ADAPTER, state=geometry.scenes[0], source=guide, inferred=True)
     graph.react("ligate", "INFERRED — attach paired-end adapters to either prepared end class",
                 StepKind.LIGATION,
                 ((ready, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
@@ -181,7 +183,7 @@ def protocol_graph():
                                  "Fate and composition outside the recovered gel slices are unassigned."))
     graph.declare_reviewed_scope(
         ("gdna", "smai", "smai_digest", "xmai", "xmai_digest", "column", "purify",
-         "klenow", "nucleotides", "fill_and_tail", "paired_adapter", "ligase", "ligate",
+         "klenow", "nucleotides", "fill_buffer", "fill_and_tail", "paired_adapter", "ligase", "ligate",
          "size_selection_gel", "select_gel_slices", "gel_dna_extraction",
          "short_extract", "long_extract", "short_pcr", "long_pcr", "ampure_library", "short_library_cleanup",
          "long_library_cleanup", "short_library", "long_library"), SOURCE)
