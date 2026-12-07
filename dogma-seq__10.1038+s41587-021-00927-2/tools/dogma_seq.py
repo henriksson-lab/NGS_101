@@ -392,14 +392,26 @@ def protocol_graph():
                        MaterialKind.MOLECULAR, state=dA_tailed_scene(prepared), inferred=True)
     g.react("rna_fragment", "Fragment, end-repair and A-tail cDNA", StepKind.FRAGMENTATION,
             ((cdna, InputRole.TEMPLATE), (frag, InputRole.CATALYST)), (tailed,))
+    selection_source = GUIDE + " §7.2"
+    size_selector = g.input("rna_fragment_selection_beads", "Double-sided SPRIselect",
+                            MaterialKind.SELECTION, source=selection_source)
+    selected = g.product("rna_preligation_eluate", "Selected A-tailed cDNA eluate",
+                         MaterialKind.MOLECULAR, state=tailed.state, inferred=True)
+    excluded = g.product("rna_fragment_selection_waste", "Excluded pre-ligation fractions",
+                         MaterialKind.WASTE)
+    g.react("select_gex_fragments", "Select A-tailed cDNA fragments before ligation",
+            StepKind.CLEANUP, ((tailed, InputRole.TEMPLATE), (size_selector, InputRole.SELECTION)),
+            (selected, excluded), changes_molecule=False, source=selection_source)
+    g.discard(excluded, "Only the selected eluate enters ligation in the guide workflow.")
+    g.declare_reviewed_scope((size_selector.id, "select_gex_fragments"), selection_source)
     adapter = g.input("rna_adapter", "10x Adaptor Oligos PN-2000094", MaterialKind.ADAPTER,
                       state=rna_adapter_scene(), inferred=True, source="CG000338 Rev A §7.3; same-part strands in CG000317 Rev E p. 72")
     ligase = g.input("rna_ligase", "DNA ligase", MaterialKind.CATALYST)
-    geometry, sealed = rna_ligation(prepared, adapter.state, tailed.state)
+    geometry, sealed = rna_ligation(prepared, adapter.state, selected.state)
     adapted = g.product("rna_adapted", "adaptor-ligated barcode-retaining GEX fragment",
                         MaterialKind.MOLECULAR, state=sealed, inferred=True)
     g.react("rna_ligate", "Ligate the GEX adaptor to the dA-tailed end", StepKind.LIGATION,
-            ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+            ((selected, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
              (ligase, InputRole.CATALYST)), (adapted,), geometry=geometry)
     reviewed.extend(("cdna_primer_stock", "cdna_primer_roles", "cdna_primers", "cdna_reverse", "cdna_polymerase", "amplify_cdna", "rna_fragmentation", "rna_fragment",
                      "rna_adapter", "rna_ligase", "rna_ligate"))

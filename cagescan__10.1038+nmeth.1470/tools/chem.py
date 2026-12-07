@@ -115,7 +115,7 @@ def _cleanup(graph, prefix, template, reagent):
     return kept
 
 
-def _pcr(graph, prefix, template, forward, reverse, enzyme, label, *, geometry, program, qc=False, state=None, catalyst=None):
+def _pcr(graph, prefix, template, forward, reverse, enzyme, label, *, geometry, program, qc=False, state=None, catalyst=None, extra=()):
     if catalyst is None:
         catalyst = graph.input(prefix + "_enzyme", enzyme, MaterialKind.CATALYST)
     cycling = graph.input(prefix + "_program", program, MaterialKind.CONDITION) if isinstance(program, str) else program
@@ -124,7 +124,7 @@ def _pcr(graph, prefix, template, forward, reverse, enzyme, label, *, geometry, 
     graph.react(prefix, label, StepKind.PCR,
                 ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (catalyst, InputRole.CATALYST),
-                 (cycling, InputRole.CONDITION)), (out,),
+                 (cycling, InputRole.CONDITION), *extra), (out,),
                 geometry=geometry)
     return out
 
@@ -197,17 +197,37 @@ def protocol_graph():
     founding = graph.product("semi_copy", "Representative first forward-created duplex",
                              MaterialKind.MOLECULAR, state=founding_view,
                              chemical_state=second_strand,inferred=True)
+    nucleotides = graph.input("semi_pcr_dntps", "200 µM each dNTP in the production PCR",
+                              MaterialKind.MOLECULAR)
+    buffer = graph.input("semi_pcr_buffer", "1× Ex Taq buffer in the production PCR",
+                         MaterialKind.CONDITION)
+    carried_nucleotides = graph.product("carried_semi_pcr_dntps", "Remaining nucleotide supply in this PCR",
+                                        MaterialKind.MOLECULAR)
+    carried_buffer = graph.product("carried_semi_pcr_buffer", buffer.label, MaterialKind.CONDITION)
+    carried_forward = graph.product("carried_semi_forward", "Semi-suppressive forward primer in the same PCR",
+                                    MaterialKind.OLIGO, state=semi_f.state)
+    carried_reverse = graph.product("carried_semi_reverse", "Semi-suppressive reverse primer in the same PCR",
+                                    MaterialKind.OLIGO, state=semi_r.state)
+    carried_enzyme = graph.product("carried_semi_pcr_enzyme", "TaKaRa Ex Taq HS in the same PCR",
+                                   MaterialKind.CATALYST)
+    carried_cycles = graph.product("carried_semi_pcr_program", "Program selected for this PCR",
+                                   MaterialKind.CONDITION)
     graph.react("make_semi_copy", "INFERRED — founding copy in the same semi-suppressive PCR",
                 StepKind.EXTENSION,
                 ((production1, InputRole.TEMPLATE), (semi_f, InputRole.STRUCTURAL),
-                 (semi_r, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (founding,), geometry=first_copy)
-    graph.declare_reviewed_scope(("make_semi_copy",), SOURCE)
-    semi = _pcr(graph, "semi_pcr", founding, semi_f, semi_r, "TaKaRa Ex Taq HS",
+                 (semi_r, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                 (semi_cycles, InputRole.CONDITION), (nucleotides, InputRole.STRUCTURAL),
+                 (buffer, InputRole.CONDITION)),
+                (founding, carried_forward, carried_reverse, carried_enzyme, carried_cycles,
+                 carried_nucleotides, carried_buffer),
+                geometry=first_copy)
+    graph.declare_reviewed_scope((nucleotides.id, buffer.id, "make_semi_copy"), SOURCE)
+    semi = _pcr(graph, "semi_pcr", founding, carried_forward, carried_reverse, "TaKaRa Ex Taq HS",
                 "Semi-suppressive second-strand synthesis/amplification",
-                geometry=semi_geometry,
-                state=semi_product, catalyst=polymerase,
-                program=semi_cycles)
+                geometry=semi_geometry, state=semi_product, catalyst=carried_enzyme,
+                program=carried_cycles,
+                extra=((carried_nucleotides, InputRole.STRUCTURAL),
+                       (carried_buffer, InputRole.CONDITION)))
     cleaned_ampure = _cleanup(graph, "ampure_first", semi, "Agencourt AMPure XP")
     gel_source = "Published CAGEscan supplementary method, CAGEscan cDNA amplification"
     gel1_rule = graph.input("semi_gel_rule", "1% SeaKem GTG agarose electrophoresis",

@@ -1,9 +1,11 @@
 """Protocol-owned source, oligos, molecular workflow and reaction graph."""
+from copy import deepcopy
+
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, Workflow, feature, revcomp
 import illumina as il
 from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
+from protocol_graph import DetailView, Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import chain, molecule, role
 import seqprimers as sp
 from rna_end_readout import BaseConversionReadout
@@ -142,9 +144,9 @@ def _digest_excess(graph, identifier, template, enzyme_label, product_label, *, 
     return retained
 
 
-def _purify(graph, identifier, template, label):
+def _purify(graph, identifier, template, label, *, retained_state=None):
     reagent = graph.input(identifier+"_condition", label, MaterialKind.SELECTION, source=M23)
-    retained = graph.product(identifier+"_product", label+" retained material", MaterialKind.MOLECULAR, state=template.state)
+    retained = graph.product(identifier+"_product", label+" retained material", MaterialKind.MOLECULAR, state=template.state if retained_state is None else retained_state)
     removed = graph.product(identifier+"_excluded", "removed purification fraction", MaterialKind.WASTE)
     graph.react(identifier, label, StepKind.CLEANUP,
                 ((template, InputRole.TEMPLATE), (reagent, InputRole.SELECTION)), (retained, removed), changes_molecule=False)
@@ -263,14 +265,23 @@ def protocol_graph() -> ProtocolGraph:
     )
     product.note("top", "The original terminal C3 block belongs to the ligated precursor. "
                         "A new PCR copy does not inherit that terminal spacer.")
+    pcr_mixture = deepcopy(product)
+    parental = adapted.state.strands["molecule"]
+    pcr_mixture.strand("parental cDNA", parental.segs,
+                       label="Independent parental UMI-tagged cDNA with its original terminal block",
+                       mod5=parental.mod5, mod3=parental.mod3)
     amplified = graph.product("library_amplified", "GLORI library PCR product",
-                              MaterialKind.MOLECULAR, state=product, inferred=True)
+                              MaterialKind.MOLECULAR, state=pcr_mixture, inferred=True)
     graph.react("library_pcr", "Amplify with the named P5/indexed-P7 primers", StepKind.PCR,
                 ((adapted, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
                  (pol, InputRole.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(adapted.state,
                     reason="The input is single-stranded UMI-tagged cDNA. Reference views show the conditional first copy and later P5 contact. "
                            "Study primer members and exact amplicon ends remain unresolved."))
-    cleaned = _purify(graph, "library_cleanup", amplified, "1.8× XP bead cleanup")
+    cleaned = _purify(graph, "library_cleanup", amplified, "1.8× XP bead cleanup",
+                      retained_state=product)
+    graph.annotate(Highlight("library_cleanup", "Recovery scope after PCR",
+        "The cleaned material shows the amplified duplex. The published bead cleanup does not "
+        "assign recovery of the original C3-blocked strand."))
     gel = graph.input("library_gel", "8% TBE gel, recover 165–250-bp products (2023 setting)", MaterialKind.SELECTION, source=M23)
     library = graph.product("library_library", "GLORI modified-eCLIP library", MaterialKind.LIBRARY, state=cleaned.state)
     off = graph.product("library_gel_excluded", "PCR products outside 165–250-bp band", MaterialKind.WASTE)

@@ -320,15 +320,19 @@ def protocol_graph() -> ProtocolGraph:
     paired = graph.product("wta_paired_intermediate", "Representative duplex after the first WTA copy",
                            MaterialKind.MOLECULAR, state=paired_scene,
                            chemical_state=copied_strand)
+    carried_primer = graph.product("carried_wta_primer", "PIPS WTA primer remaining in this reaction",
+                                   MaterialKind.OLIGO, state=wta_primer.state)
+    carried_mix = graph.product("carried_wta_mix", "KAPA HiFi WTA mix remaining in this reaction",
+                                MaterialKind.CATALYST)
     graph.react("wta_first_copy", "Extend the first primer within the WTA reaction",
                 StepKind.EXTENSION,
                 ((switched, InputRole.TEMPLATE), (wta_primer, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)), (paired,), geometry=first_copy)
+                 (polymerase, InputRole.CATALYST)), (paired, carried_primer, carried_mix), geometry=first_copy)
     wta = graph.product("wta_cdna", "whole-transcriptome-amplified cDNA",
                         MaterialKind.MOLECULAR, state=wta_reference)
     graph.react("wta_pcr", "Amplify paired cDNA within the reported 16-cycle WTA program", StepKind.PCR,
-                ((paired, InputRole.TEMPLATE), (wta_primer, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)), (wta,),
+                ((paired, InputRole.TEMPLATE), (carried_primer, InputRole.STRUCTURAL),
+                 (carried_mix, InputRole.CATALYST)), (wta,),
                 geometry=PCRGeometry.symmetric(
                     paired.chemical_state, wta_oligo,
                     statement="The same source primer binds opposite SMART sites on the "
@@ -393,7 +397,8 @@ def protocol_graph() -> ProtocolGraph:
                  (p7, InputRole.STRUCTURAL), (xt_pcr_mix, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.unavailable(
                     ready.state, reason="The study assigns P5 selection of the bead-derived end. "
-                                         "The retained interval lacks a verified opposing strand and native s7 junction. "
+                                         "The displayed bead-end strand has the P5-side sequence in coding orientation. "
+                                         "Its complementary binding strand and native s7 junction remain unverified. "
                                          "The two companion contacts concern a conditional copied fragment."),
                 source=unresolved)
     reference = tagged_pcr_reference()

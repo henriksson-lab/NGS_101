@@ -198,6 +198,8 @@ def protocol_graph():
  denatured = Scene()
  denatured.strand('selected first copy', first_strand.segments,
                   label='INFERRED — Oligo_dTGT daughter within the denatured mix')
+ denatured.note('selected first copy',
+                 'The original reporters and other constituents remain in the same preamplification mixture.')
  first_copy = g.product('preamp_selected_strand','Representative first strand after denaturation',
                         M.MOLECULAR,state=denatured,chemical_state=first_strand,inferred=True)
  denaturation=inp('preamp_denaturation','98 °C for 20 s within the source preamplification program')

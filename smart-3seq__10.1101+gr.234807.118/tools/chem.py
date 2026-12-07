@@ -167,7 +167,7 @@ def protocol_graph():
     rt_source = 'Supplemental File 1, Detailed explanation of the Smart-3SEQ method'
     first_copy = Scene()
     first_copy.strand('first cDNA',
-                     [*anchored_first_primer().strands['1S'].segs,
+                     [*primed.state.strands['1S'].segs,
                       role('Copied transcript sequence'),
                       Segment('Representative nontemplated dC bases', 'CCC', inferred=True)],
                      mod5='biotin')
@@ -186,16 +186,16 @@ def protocol_graph():
              (tso, R.STRUCTURAL), inhibitor, rt_buffer),
             (nascent, carried_enzyme, carried_tso), source=rt_source)
     b.x = nascent
-    b.op('rt_ts', 'INFERRED — form the switched cDNA duplex in the same incubation',
+    switched = b.op('rt_ts', 'INFERRED — synthesize the complementary cDNA strand in the same RT incubation',
          kind=S.TEMPLATE_SWITCHING, state=template, source=rt_source,
          inputs=((carried_tso, R.STRUCTURAL), (carried_enzyme, R.CATALYST)),
          reason='The source describes sequential copying events inside one RT mixture.')
-    b.op('rt_heat', 'Heat the RT mixture and cool it before PCR', S.THERMAL_TREATMENT,
+    heated = b.op('rt_heat', 'Heat the RT mixture and cool it before PCR', S.THERMAL_TREATMENT,
          (b.cond('rt_heat_condition', '70 °C for 10 min, then 4 °C hold'),),
          product='Same RNA and template-switched cDNA mixture after heating',
-         state=template, changes_molecule=False)
+         state=switched.state, changes_molecule=False)
     geometry = PCRGeometry.exact(
-        template, PCRPrimer('P5 primer', PCR_P5, len(SECOND_PREFIX)),
+        heated.state, PCRPrimer('P5 primer', PCR_P5, len(SECOND_PREFIX)),
         PCRPrimer('P7 primer', PCR_P7, len(TRUSEQ_READ2)),
         statement='Both exact 3′ arms land inward on the representative Fig. 1F duplex.',
     )

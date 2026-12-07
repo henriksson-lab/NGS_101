@@ -27,8 +27,22 @@ def split(g,key,x,labels):
 def assay(g,key,x,label):
  y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
 
-def pcr(g,key,x,label,primers):
- ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR);geom=PCRGeometry.unavailable(x.state or unknown('Whole operational PCR geometry not assembled'),reason='Historical E7300 v5.0 stock orders are shown conditionally. The study kit revision, index and actual PCR binding sites remain unassigned.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
+def pcr(g, key, template, label, primers):
+ ports = []
+ for index, (primer_label, state) in enumerate(primers):
+  primer = g.input(f'{key}_p{index}', primer_label, K.OLIGO, state=state)
+  ports.append((primer, R.STRUCTURAL))
+ enzyme = g.input(key + '_enzyme', label + ' source catalyst', K.CATALYST)
+ product = g.product(key + '_product', 'New DNA copies plus original DNA/free primers/reagents', K.MOLECULAR)
+ geometry = PCRGeometry.unavailable(
+     template.state,
+     reason='Historical E7300 v5.0 stock orders are shown conditionally. The study kit revision, '
+            'index and actual PCR binding sites remain unassigned.',
+     symmetric_species=len(ports) == 1)
+ g.react(key, label, S.PCR,
+         ((template, R.TEMPLATE), *ports, (enzyme, R.CATALYST)),
+         (product,), geometry=geometry)
+ return product
 
 def finish(g, x, limitation):
     acquisition_source = "Published HAC-seq PMC7969016 Methods line 85"

@@ -172,7 +172,7 @@ def protocol_graph():
              (preamp_mix, InputRole.CATALYST)), (paired,), geometry=first_copy, source=smart_source)
     g.declare_reviewed_scope(("first_ispcr_extension", paired.id), smart_source)
     amplified = g.product("amplified", "Full-length amplified cDNA",
-                          MaterialKind.MOLECULAR, state=preamp_template)
+                          MaterialKind.MOLECULAR, state=paired.state, chemical_state=paired.chemical_state)
     g.react("preamplify", "Amplify full-length cDNA with ISPCR", StepKind.PCR,
             ((paired, InputRole.TEMPLATE), (smart_pcr, InputRole.STRUCTURAL),
              (preamp_mix, InputRole.CATALYST)), (amplified,),
@@ -245,16 +245,14 @@ def protocol_graph():
                 "mixture still has unassigned mosaic-end occupancy and fill-in state."))
     g.annotate(DetailView("end_capture_pcr", "INFERRED — paired contacts on a filled TES fragment",
                           contact_reference.statement, state=contact_reference.rows()))
-    g.mark_terminal(Terminal("unselected_fragments", Disposition.UNRESOLVED,
-                             "Derived candidate: no capture-tag site for the P5 index primer, so not exponentially "
-                             "amplified; the 200–300 bp selection is the only separation described."))
-
     ampure = g.input("ampure", "1.8× AMPure XP beads", MaterialKind.SELECTION)
     cleaned = g.product("cleaned_library", "bead-purified library", MaterialKind.LIBRARY,
                         state=captured.state, inferred=True)
     sup = g.product("ampure_supernatant", "bead supernatant and washes", MaterialKind.WASTE)
     g.react("ampure_cleanup", "Purify with 1.8× AMPure XP", StepKind.CLEANUP,
-            ((captured, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (cleaned, sup), source=METHODS)
+            ((captured, InputRole.TEMPLATE), (unselected, InputRole.TEMPLATE),
+             (ampure, InputRole.SELECTION)), (cleaned, sup), source=METHODS,
+            reason="The PCR mixture enters bead cleanup. The available source does not assign recovery by end class.")
     g.discard(sup, "removed with the bead supernatant")
     egel = g.input("egel", "E-Gel 2% SizeSelect, 200–300 bp", MaterialKind.SELECTION)
     selected = g.product("size_selected_library", "200–300 bp scRCAT-seq library", MaterialKind.LIBRARY,

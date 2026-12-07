@@ -261,14 +261,31 @@ def protocol_graph():
                         state=Construct([Segment("PCR1", PCR1)]))
     reverse=graph.input("pcr_reverse","Published PCR2_Idx_1_ATCACG",
                         MaterialKind.OLIGO, state=Construct([Segment("PCR2", PCR2)]))
-    polymerase=graph.input("pcr_polymerase","Phusion DNA polymerase",MaterialKind.CATALYST)
-    library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
-                          state=FINAL_LIBRARY)
-    graph.react("library_pcr","Complete the outer arms and add the i7 index",
+    pcr_source = "Peterson et al., Analysis S1, PCR Amplification, steps 1–3"
+    polymerase = graph.input("pcr_polymerase", "Phusion DNA polymerase", MaterialKind.CATALYST,
+                             source=pcr_source)
+    buffer = graph.input("pcr_hf_buffer", "Phusion HF Buffer", MaterialKind.CONDITION,
+                         source=pcr_source)
+    nucleotides = graph.input("pcr_dntps", "PCR dNTP mix", MaterialKind.MOLECULAR,
+                              source=pcr_source)
+    water = graph.input("pcr_water", "Water for PCR setup", MaterialKind.CONDITION, source=pcr_source)
+    amplified = graph.product("representative_amplification", "Products in one representative PCR tube",
+                              MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+    other_amplifications = graph.product("other_amplifications", "Products in the other parallel PCR tubes",
+                                         MaterialKind.MOLECULAR)
+    graph.react("library_pcr", "Complete the outer arms and add the i7 index in parallel PCRs",
                 StepKind.PCR,
-                ((selected,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
-                 (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
-                (library,),geometry=pcr_p1_contact(selected.chemical_state))
+                ((selected, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                 (buffer, InputRole.CONDITION), (nucleotides, InputRole.STRUCTURAL),
+                 (water, InputRole.CONDITION)), (amplified, other_amplifications),
+                geometry=pcr_p1_contact(selected.chemical_state), source=pcr_source)
+    library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=amplified.state)
+    graph.react("pool_amplifications", "Combine the completed PCR reactions",
+                StepKind.POOL, ((amplified, InputRole.TEMPLATE), (other_amplifications, InputRole.TEMPLATE)),
+                (library,),
+                changes_molecule=False, source=pcr_source)
+    graph.declare_reviewed_scope((buffer.id, nucleotides.id, water.id, "pool_amplifications"), pcr_source)
     native_strand = Construct(selected.state.strands["P2-to-P1"].segs,
                               name="Retained representative P2.1-to-P1.2 strand")
     first_copy, second_copy = pcr_first_copies(native_strand)

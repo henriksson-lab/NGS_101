@@ -144,18 +144,33 @@ def gem_state():
     return molecule("GEM products", (CELL, role("transposed ChAIR DNA"), role("cDNA")))
 
 
-def _pcr(g, ident, label, template, mix, hifi, out):
-    """PCR with a kit primer mix; its two primer species are declared, not sequenced."""
-    a = g.input(ident + "_primer_1", mix + ", first primer species (kit-defined)",
-                MaterialKind.OLIGO)
-    b = g.input(ident + "_primer_2", mix + ", second primer species (kit-defined)",
-                MaterialKind.OLIGO)
+def _pcr(g, ident, label, template, primer_supply, hifi, out):
+    """Preserve the protocol's separate additions and its combined primer stocks."""
+    source = "Published ChAIR Supplementary Information, DNA and RNA library construction"
+    if isinstance(primer_supply, tuple):
+        a, b = (
+            g.input(f"{ident}_primer_{position}", name, MaterialKind.OLIGO, source=source)
+            for position, name in enumerate(primer_supply, 1)
+        )
+        supply_description = " and ".join(primer_supply)
+    else:
+        stock = g.input(ident + "_primer_stock", primer_supply,
+                        MaterialKind.MOLECULAR, source=source)
+        a, b = (
+            g.product(f"{ident}_primer_{position}", f"Primer component {position} of {primer_supply}",
+                      MaterialKind.OLIGO)
+            for position in (1, 2)
+        )
+        g.react(ident + "_primer_components", "Identify the components of the supplied primer stock",
+                StepKind.GENERIC, ((stock, InputRole.TEMPLATE),), (a, b),
+                changes_molecule=False, source=source)
+        supply_description = primer_supply
     g.react(ident, label, StepKind.PCR,
             ((template, InputRole.TEMPLATE), (a, InputRole.STRUCTURAL),
              (b, InputRole.STRUCTURAL), (hifi, InputRole.CATALYST)), (out,),
             geometry=PCRGeometry.unavailable(template.state, reason=(
-                mix + " is a 10x kit reagent; ChAIR does not print its sequences and the "
-                "kit revision is not cited.")))
+                supply_description + " comes from a 10x kit. The kit revision, ordered "
+                "primer sequences and occupied precursor sites remain unassigned.")))
 
 
 def protocol_graph():
@@ -311,7 +326,7 @@ def protocol_graph():
                               dna_eluate, "40 µL recovered DNA for sample-index PCR")
     dna_idx = g.product("dna_indexed", "sample-indexed ChAIR DNA", M)
     _pcr(g, "dna_index_pcr", "Sample-index PCR (7 cycles)", dna_clean,
-         "SI-PCR Primer B + Sample Index N", hifi, dna_idx)
+         ("SI-PCR Primer B", "Sample Index N"), hifi, dna_idx)
     dna_lib = g.product("dna_library", "ChAIR-DNA library", MaterialKind.LIBRARY,
                         state=FINAL_LIBRARY)
     dna_rej = g.product("dna_size_rejects", "fragments outside the 0.55×/0.8× window",

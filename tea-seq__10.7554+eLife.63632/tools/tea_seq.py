@@ -389,22 +389,32 @@ def protocol_graph():
      "bead_primer","rt","tso","atac_bead_primer","barcoding_enzyme","reverse_transcribe","gem_cleanup","recover",
      "preamp_primers","adt_rev_amp","preamp_polymerase","preamp","preamp_spri","preamp_cleanup","allocate","cdna_primers",
      "cdna_polymerase","amplify_cdna","cdna_size_selection","separate_cdna"]
- fragmentation=g.input("rna_fragmentation_enzyme","GEX fragmentation enzyme",MaterialKind.CATALYST)
- fragments=g.product("rna_fragments","retained GEX fragments",MaterialKind.MOLECULAR,state=cdna.state)
- g.react("rna_fragment","Fragment amplified GEX cDNA (joint fragmentation/end-repair/A-tailing reaction: 32°C 5 min, 65°C 30 min)",StepKind.FRAGMENTATION,
-         ((cdna,InputRole.TEMPLATE),(fragmentation,InputRole.CATALYST)),(fragments,))
- endrepair=g.input("rna_end_repair","GEX end-repair enzyme mixture",MaterialKind.CATALYST)
- repaired=g.product("rna_repaired","end-repaired GEX fragments",MaterialKind.MOLECULAR,state=fragments.state)
- g.react("rna_repair","End-repair GEX fragments",StepKind.END_REPAIR,
-         ((fragments,InputRole.TEMPLATE),(endrepair,InputRole.CATALYST)),(repaired,))
- tailase=g.input("rna_a_tailing","GEX A-tailing enzyme mixture",MaterialKind.CATALYST)
+ prep_source = "TEA-seq published Methods, cDNA Fragmentation, End-Repair, and A-tailing"
+ gex_aliquot = g.product("rna_preparation_aliquot", "25% of amplified transcript cDNA",
+                         MaterialKind.MOLECULAR, state=cdna.state)
+ gex_reserve = g.product("rna_preparation_remainder", "Remaining amplified transcript cDNA",
+                         MaterialKind.MOLECULAR, state=cdna.state)
+ g.react("allocate_gex_preparation", "Transfer the source cDNA aliquot into GEX library preparation",
+         StepKind.SPLIT, ((cdna, InputRole.TEMPLATE),), (gex_aliquot, gex_reserve),
+         changes_molecule=False, source=prep_source)
+ g.mark_terminal(Terminal(gex_reserve.id, Disposition.UNRESOLVED,
+                          "The source does not assign a downstream use to this remainder."))
+ fragmentation = g.input("rna_fragmentation_enzyme", "Fragmentation Enzyme (PN 2000090)",
+                         MaterialKind.CATALYST, source=prep_source)
+ prep_buffer = g.input("rna_fragmentation_buffer", "Fragmentation Buffer (PN 2000091)",
+                       MaterialKind.CONDITION, source=prep_source)
+ dilution = g.input("rna_fragmentation_diluent", "Buffer EB for cDNA dilution",
+                    MaterialKind.CONDITION, source=prep_source)
  prepared = repair_and_dA_tail(Construct(
      [*rna_bead_primer(), Segment("cDNA insert", "X" * 40, placeholder=True)],
      name="Representative selected GEX fragment"), inferred=True)
  tailed = g.product("rna_tailed", "A-tailed GEX fragments", MaterialKind.MOLECULAR,
                     state=dA_tailed_scene(prepared), chemical_state=prepared, inferred=True)
- g.react("rna_tail","A-tail GEX fragments",StepKind.TAILING,
-         ((repaired,InputRole.TEMPLATE),(tailase,InputRole.CATALYST)),(tailed,))
+ g.react("rna_fragment", "Fragment, end-repair and A-tail cDNA in the joint reaction (32 °C for 5 min, 65 °C for 30 min)",
+         StepKind.FRAGMENTATION, ((gex_aliquot, InputRole.TEMPLATE), (dilution, InputRole.CONDITION),
+                                  (fragmentation, InputRole.CATALYST), (prep_buffer, InputRole.CONDITION)),
+         (tailed,), source=prep_source)
+ g.declare_reviewed_scope(("allocate_gex_preparation", dilution.id, prep_buffer.id), prep_source)
  selected = g.product("rna_ligation_input", "Selected A-tailed GEX fragments", MaterialKind.MOLECULAR,
                       state=tailed.state, chemical_state=prepared, inferred=True)
  prespri = g.input("rna_preligation_spri", "0.6×/0.8× SPRIselect", MaterialKind.CONDITION)
@@ -430,10 +440,9 @@ def protocol_graph():
          ((adapted, InputRole.TEMPLATE), (postspri, InputRole.CONDITION)), (gex_input, postwaste),
          changes_molecule=False)
  g.discard(postwaste, "Unretained material from post-ligation SPRI cleanup.")
- reviewed.extend(("rna_fragmentation_enzyme","rna_fragment","rna_end_repair","rna_repair",
-                  "rna_a_tailing","rna_tail","rna_preligation_spri","rna_prepare_ligation",
+ reviewed.extend(("rna_fragmentation_enzyme","rna_fragment","rna_preligation_spri","rna_prepare_ligation",
                   "rna_adapter","rna_ligase","rna_ligate","rna_postligation_spri","rna_clean_ligated"))
- gex_geometry = gex_index_geometry(reference)
+ gex_geometry = gex_index_geometry(gex_input.chemical_state)
  g.annotate(DetailView(gex_input.id, "INFERRED — paired GEX index-PCR footprints",
                        gex_geometry.statement, state=gex_geometry.rows()))
  _index_library(g,"rna",gex_input,RNA,SEQ_PRIMERS,reviewed,

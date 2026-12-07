@@ -5717,3 +5717,11 @@ copying. Where one incubation includes priming and template switching,
 preserve supported intermediate geometry without implying a second enzyme
 charge or a material transfer. For IVT, check template and product polarity
 and distinguish retained DNA from newly transcribed RNA.
+
+### Checkpoint 10520 anchor PCR contacts to the source precursor
+
+Check both primer names against the actual pre-PCR state. When a contact
+requires a first copy, derive it on that daughter and keep the first contact
+separate. Track primer, polymerase and nucleotide inputs without inferring
+native sites from the indexed endpoint. Preserve independent parental
+strands through amplification and qualify their recovery after cleanup.

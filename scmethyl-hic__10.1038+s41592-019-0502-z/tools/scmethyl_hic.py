@@ -17,7 +17,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, complement_segments, duplex_rows, feature, junction_row, panel, protocol_graph_panels, revcomp
 from checks import Check, Source, have
 from page import head, info
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 from restriction import DPNII
@@ -361,12 +361,13 @@ def protocol_graph() -> ProtocolGraph:
             StepKind.PCR,
             ((first_p5, InputRole.TEMPLATE), (first_p7_retained, InputRole.TEMPLATE),
              (native, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL), (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-            (library,), geometry=PCRGeometry.single_contact(
-                first_p5.chemical_state,
-                PCRPrimer("Supplied P7L reference member", p7.state.top(), len(P7_PCR_TAIL)),
-                strand="top", statement="The P5L copy now includes the reverse complement of the "
-                                        "supplied P7L tail. This subsequent contact on a modeled "
-                                        "daughter does not establish the first P7L contact on Adaptase DNA."))
+            (library,), geometry=StrandPCRGeometry(
+                first_p5.state,
+                (PCRStrandContact("strand", p7.id, p7.state, len(P7_PCR_TAIL)),),
+                "The P5L copy now includes the reverse complement of the supplied P7L tail. "
+                "This subsequent contact on a modeled daughter leaves the first P7L contact "
+                "on Adaptase DNA unresolved.",
+                template_id=first_p5.id))
     selected = library
     for pass_number in (1, 2):
         prefix = f"final_cleanup_{pass_number}"
