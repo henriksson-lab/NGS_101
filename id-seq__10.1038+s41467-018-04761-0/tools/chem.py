@@ -261,7 +261,12 @@ def protocol_graph():
                       K.MOLECULAR, state=reference_duplex(plate_example))
     g.react('plate_pcr','INFERRED — PCR2 adds plate index and second adapter',S.PCR,((allocated,R.TEMPLATE),(fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(pol2,R.CATALYST),(nt2,R.STRUCTURAL),(buf2,R.CONDITION),(bsa2,R.STRUCTURAL),(program,R.CONDITION)),(indexed,),
         source=pcr_source,
-        geometry=PCRGeometry.unavailable(allocated.state,reason='Plate25 is separate source inventory only; actual historical plate-index member, full pooled product/end assembly and selected experimental well remain unassigned.'))
+        geometry=StrandPCRGeometry(
+            allocated.state,
+            (PCRStrandContact('bottom', fw.id, fw.state, len(fw.state)),),
+            'The common forward primer matches the retained first-PCR interval in the conditional '
+            'workbook example carried through the column and Exonuclease I workup. The actual '
+            'plate-index member and full pool occupancy remain open.'))
     g.annotate(DetailView(allocated.id, 'INFERRED — conditional plate25 contact on the PCR1 product',
                           plate_contact.statement, state=plate_contact.rows()))
     second=cleanup(g,'second_column',indexed,'Qiagen PCR purification after PCR2')

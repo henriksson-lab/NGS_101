@@ -86,7 +86,7 @@ def finish_library(g, second_cdna):
                           purified, 'A-Tailing Mix', state=tailed)
     ligase = g.input('ligase_mix', 'DNA Ligase Mix', K.CATALYST, source=FINISHING_GUIDE)
     terminal_t = Segment('Adapter-derived dT', 'T', inferred=True)
-    terminal_a = Segment('Insert-derived dA', 'A', inferred=True)
+    terminal_a = tailed.strands['top'].segs[-1]
     joined = Construct((
         Segment('First adapter window', 'X' * 8, placeholder=True, inferred=True),
         terminal_t,
@@ -151,8 +151,15 @@ def finish_library(g, second_cdna):
         '60 °C for 30 s and 72 °C for 30 s; 72 °C for 5 min, then 10 °C hold',
         K.CONDITION, source=FINISHING_GUIDE, inferred=True,
     )
-    indexed_arm = Scene.duplex(list(reference_library(insert)),
-                               label='INFERRED — assembled TruSeq v2 library intervals')
+    left_arm, retained_insert, right_arm, *distal = reference_library(ligated.state.strands['top'].segs[2])
+    if not left_arm.top.endswith(terminal_t.top) or not right_arm.top.startswith(terminal_a.top):
+        raise ValueError('The TruSeq v2 library reference must preserve the two local ligation bases')
+    indexed_arm = Scene.duplex(
+        [replace(left_arm, top=left_arm.top[:-len(terminal_t.top)]), terminal_t, retained_insert,
+         terminal_a, replace(right_arm, top=right_arm.top[len(terminal_a.top):]), *distal],
+        label='INFERRED — assembled TruSeq v2 intervals with retained ligation boundaries')
+    indexed_arm.junction('top', terminal_t.name, retained_insert.name, 'Copied adapter-to-insert boundary')
+    indexed_arm.junction('top', terminal_a.name, right_arm.name, 'Copied insert-to-adapter boundary')
     amplified = g.product('amplified_cdna', 'Indexed cDNA after enrichment', K.MOLECULAR,
                           state=indexed_arm, inferred=True, source=ADAPTER_SEQUENCE_SOURCE)
     g.react('enrich_library', 'INFERRED — enrich cDNA with adapters on both ends',
@@ -161,8 +168,9 @@ def finish_library(g, second_cdna):
             (amplified,), source=FINISHING_GUIDE,
             geometry=PCRGeometry.unavailable(
                 ligated.state, reason='Rev F describes PCR enrichment with a single supplied cocktail. '
-                'The published adapter sequences qualify the representative product intervals. '
-                'The actual primer oligos, contacts, and remaining ligated product geometry are unresolved.'))
+                'The 2015 sequence appendix specifies adapter and library tracts. It does not '
+                'identify the enrichment cocktail oligos or establish an occupied 3′ PCR footprint '
+                'on either phosphodiester backbone in the ligation-cleanup eluate.'))
     library = clean(g, 'purify_amplified', amplified, 'INFERRED — clean up enriched cDNA',
                     retained='Source uniquely indexed RNA-derived library',
                     source=FINISHING_GUIDE, kind=K.LIBRARY, state=indexed_arm)

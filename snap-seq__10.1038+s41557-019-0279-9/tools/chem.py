@@ -102,15 +102,18 @@ def p5_adapter():
     return scene
 
 
-def ap_facing_copy_end():
-    """Limit the Figure 2c contact to the AP-facing ends of the selected duplex."""
+def ap_facing_copy_end(p7_bottom):
+    """Retain the P7 order on the selected Figure 2c template and its copy."""
     sc = Scene()
     copied = Segment("Genomic copy near the AP boundary", "XXXX", placeholder=True)
     original = Segment("Original genomic interval", "xxxx", placeholder=True)
     terminal_a = Segment("Figure 2c terminal A", "A", inferred=True)
-    sc.strand("copy", (copied, terminal_a), label="INFERRED — AP-facing end of the P7-initiated copy")
-    sc.anneal("original", (original,), to="copy", pair=(original.name, copied.name),
-              mod5="phosphate", label="AP-cleaved original genomic strand")
+    sc.strand("copy", (copied, terminal_a),
+              label="INFERRED — AP-facing interval of the P7-initiated copy")
+    sc.anneal("original", (original, *p7_bottom.segs), to="copy",
+              pair=(original.name, copied.name), mod5="phosphate", mod3=p7_bottom.mod3,
+              label="AP-cleaved original retaining the P7-bottom region")
+    sc.note("original", "The AP-facing register is the checked window. The distal P7 junction is unresolved.")
     sc.overhang("copy", terminal_a.name, polarity="3-prime", owner="substrate",
                 text="3′ dA depicted in Figure 2c")
     return sc
@@ -118,13 +121,12 @@ def ap_facing_copy_end():
 
 def ap_facing_p5_seal(precursor, adapter):
     """Trace the one seal supported by the AP-derived 5′ phosphate."""
-    original = precursor.strands['original'].segs[0]
+    original, *p7_end = precursor.strands['original'].segs
     copy = precursor.strands['copy'].segs
     top = adapter.strands['top'].segs
     bottom = adapter.strands['bottom'].segs
     product = Scene()
-    p7_end = p7_adapter().strands['bottom'].segs
-    product.strand('sealed original', (*top, original, *p7_end), mod3='C3 spacer',
+    product.strand('sealed original', (*top, original, *p7_end), mod3=precursor.strands['original'].mod3,
                    label='INFERRED — P5 seal and retained P7-bottom region on the original strand')
     product.anneal('P7-initiated copy', copy, to='sealed original',
                     pair=(copy[0].name, original.name),
@@ -314,7 +316,8 @@ def protocol_graph():
                                'then hold 37 °C for 30 min before Klenow addition.')
     klenow = g.input('klenow', '2 U Klenow fragment (3′–5′ exo−) added to the primed mixture', K.CATALYST)
     copied = g.product('copied', 'P7-initiated DNA copies and possible template/background carryover',
-                       K.MOLECULAR, state=ap_facing_copy_end(), inferred=True)
+                       K.MOLECULAR, state=ap_facing_copy_end(p7.state.strands['bottom']),
+                       inferred=True)
     g.react('copy', 'INFERRED end view — extend the P7 primer with Klenow exo−', S.EXTENSION,
             ((annealed, R.TEMPLATE), (klenow, R.CATALYST)), (copied,),
             source='Liu et al. Methods, Primer extension and Fig. 2c; the selected AP-facing end '

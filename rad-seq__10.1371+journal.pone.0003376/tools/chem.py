@@ -125,19 +125,25 @@ def p2_prepared_end():
 
 
 
-def selected_pcr_copy():
+def selected_pcr_copy(retained=None):
     # The P2-B 3′ end joins the genomic 5′ end opposite the distal dA.
-    # This original strand then leads across the insert to the P1-forward site.
-    p1_bottom = p1_genomic_end(joined=True).strands['bottom'].segs
-    original = Construct([Segment('Original P2-B arm', P2_B), *p1_bottom],
+    # A conditional full traversal connects the two retained regional views.
+    if retained is None:
+        p1_bottom = p1_genomic_end(joined=True).strands['bottom'].segs
+        p2_bottom = p2_joined_region().strands['bottom'].segs
+    else:
+        p1_bottom = retained.strands['Retained P1 end'].segs
+        p2_bottom = retained.strands['bottom'].segs
+    p2_arm = tuple(part for part in p2_bottom if part.name != 'genomic complement')
+    original = Construct([*p2_arm, *p1_bottom],
                          name='Conditional P2-B–insert–P1 original strand')
     primer = Construct([Segment('Source P1-forward primer', FORWARD)])
     return PrimerExtension(original, primer, len(FORWARD),
                            'Inferred P1-forward copy across the selected SbfI insert into P2-B.')
 
 
-def selective_pcr_reference():
-    first = selected_pcr_copy()
+def selective_pcr_reference(retained=None):
+    first = selected_pcr_copy(retained)
     daughter = first.product('P1-initiated daughter')
     reverse = Construct([Segment('Source P2-reverse primer', REVERSE)])
     second = PrimerExtension(daughter, reverse, len(REVERSE),
@@ -256,7 +262,7 @@ def protocol_graph():
     g.react('pcr_components','Expose actual source master-mix components; no fresh independent doses',S.GENERIC,((mix,R.STRUCTURAL),),(poly,nts,other),changes_molecule=False)
     water=g.input('pcr_water','Actual source40ulwater added to PCR',K.MOLECULAR)
     program = g.input('pcr_program', '18 cycles following NEB Phusion product guidelines; exact profile open', K.CONDITION)
-    first_copy, second_copy = selective_pcr_reference()
+    first_copy, second_copy = selective_pcr_reference(aliquot.state)
     p1_contact = StrandPCRGeometry(
         aliquot.state, (PCRStrandContact('Retained P1 end', f.id, f.state, len(FORWARD)),),
         'The source P1-forward primer pairs to the retained P1 end. The complete link '

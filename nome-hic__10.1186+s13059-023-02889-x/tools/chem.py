@@ -482,7 +482,8 @@ def protocol_graph():
                   label='Possible co-carried converted template; recovery unassigned')
     amplified=g.product('index_pcr_product','DNA library and reaction companions, including possible converted parents',
                         K.LIBRARY,state=copied)
-    program = g.input('index_pcr_program', 'Reported 10–15-cycle DNA indexing program',
+    program = g.input('index_pcr_program', '45 s at 98 °C, 10–15 cycles of 15 s at 98 °C, 30 s at 60 °C and 30 s at 72 °C, '
+                      'then 1 min at 72 °C',
                       K.CONDITION, source=pcr_source)
     g.declare_reviewed_scope((program.id,), pcr_source)
     g.react('index_pcr','Source 10–15-cycle truncated TruSeq-compatible indexing PCR',
@@ -491,8 +492,10 @@ def protocol_graph():
                    (buffer,R.CONDITION),(magnesium,R.CONDITION),
                    (primer_concentration,R.CONDITION),(program,R.CONDITION)),(amplified,),
             geometry=PCRGeometry.unavailable(
-                dna.state,reason='The recovered converted DNA is the PCR substrate. Exact methylated '
-                                 'stubby and truncated primer sequences and landing footprints remain open.'))
+                dna.state, reason='The size-selected, stubby-ligated DNA remains the template after '
+                                  'streptavidin recovery and bisulfite conversion. The study names the '
+                                  'truncated TruSeq-compatible primer family. The actual methylated stubby '
+                                  'strand orders and truncation boundaries are needed to check either 3′ footprint.'))
     qc_source = 'Fu et al. published main Methods, library preparation and quality determination'
     qpcr_aliquot = g.product('dna_qpcr_aliquot','DNA library qPCR aliquot',K.QC,state=amplified.state)
     analyzer_aliquot = g.product('dna_bioanalyzer_aliquot','DNA library BioAnalyzer aliquot',K.QC,state=amplified.state)

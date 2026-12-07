@@ -87,6 +87,11 @@ PULSE_ARCHIVE = {
     'input': ('GSM1974516', ('SRR3030191', 'SRR3030193')),
     'output': ('GSM1974517', ('SRR3030194', 'SRR3030195')),
 }
+MINCE_LIBRARY_SCOPE = (
+    'Published MINCE-seq Results, MINCE-seq delineates chromatin maturation, and SI, Sequencing. '
+    'The Results attribute the 25–500 bp library method to Henikoff 2011. The SI also cites it '
+    'for base calling and processing.'
+)
 HENIKOFF_PCR = 'Henikoff et al. 2011, Solexa Sequencing and Analysis, p. 18323'
 HENIKOFF_SI = 'https://www.pnas.org/doi/suppl/10.1073/pnas.1110731108/suppl_file/pnas.201110731SI.pdf'
 PE_GUIDE = 'Illumina Paired-End Sample Preparation Guide, PE-930-1001, 1005063 Rev. B, pp. 16–19'
@@ -273,8 +278,9 @@ def protocol_graph():
                 geometry=StrandPCRGeometry(
                     clean.state, (
                         PCRStrandContact('local complementary PE window', fwd.id, primer, len(TRUSEQ_READ1)),
-                    ), "The vendor PE1 order pairs to a complementary interval on the retained adapter reference. "
-                       "The native MINCE primer identity, opposite contact and full ends remain open.",
+                    ), "The vendor PE1 order pairs to the local complementary PE interval carried through "
+                       "the reference ligation cleanup. Neither primer is assigned to the native retained "
+                       "MINCE fragment by the defining paper or its Sequencing supplement.",
                 ))
         cleaned = cleanup(g, branch+'_post_pcr', 'INFERRED reference — AMPure cleanup after PCR',
                           amplified, amplicon)
@@ -283,7 +289,8 @@ def protocol_graph():
         finish = branch+'_library_ready'
         g.react(finish, 'Retain the preparation for sequencing', S.GENERIC,
                 ((cleaned,R.TEMPLATE),),(library,),changes_molecule=False)
-        reviewed.extend((adapter.id, ligase.id, ligation_id, fwd.id, rev.id, pol.id, pcr_id, finish, library.id))
+        reviewed.extend((adapter.id, ligase.id, ligation_id, fwd.id, rev.id, pol.id, finish, library.id))
+        g.declare_reviewed_scope((pcr_id,), MINCE_LIBRARY_SCOPE + ' Reference PE PCR only.')
         for workup in (clean,cleaned):
             reviewed.extend((workup.id+'_condition',workup.id+'_step'))
         sequencing_source = 'Published MINCE-seq Supplementary Information, Sequencing'
@@ -302,7 +309,7 @@ def protocol_graph():
     g.declare_reviewed_scope(reviewed, SOURCE)
     g.add_source_item(SourceItem('library_geometry','Exact source-specific library geometry',
                                  'The MINCE Supplementary Information assigns cluster generation and paired-end '
-                                 'cycles explicitly. It cites Henikoff 2011 for base calling and processing. '
+                                 'cycles explicitly. The Results cite Henikoff 2011 for the 25–500 bp library method. '
                                  'The 2011 SI Experimental Procedures (' + HENIKOFF_SI + ') remain unavailable '
                                  'for checking the detailed preparation. Study-specific adapter, primer and '
                                  'index assignments remain open.'))

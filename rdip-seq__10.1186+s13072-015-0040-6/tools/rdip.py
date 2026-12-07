@@ -219,7 +219,7 @@ def protocol_graph():
         x.state,
         reason="The representative post-UNG substrate retains an eligible adapter-bearing original DNA strand "
                "and separate products of uracil excision and heating. The reported adapter index interval "
-               "does not locate either 3′ primer contact on the retained original strand. Primer, "
+               "does not establish the flanking adapter sequence, which strand bears either contact, or either 3′ primer footprint. Primer, "
                "nucleotide, buffer and water inputs are carried from the "
                "pre-UNG mixture; Phusion is added after heating."))
     x=clean('final_cleanup',x,'Immediate Zymo final-library cleanup;Qubit/BioanalyzerQC')
@@ -273,7 +273,7 @@ def protocol_graph():
     # Literal source input/operation inventory; no coverage from graph calls.
     g.declare_reviewed_scope(('cells','wcna_pk','wcna_lysis_buffer','wcna_lysis','wcna_salt_reagents','wcna_salt',
                               'wcna_ethanol_reagents','wcna_ethanol','wcna_reagents','wcna','covaris','sonicate','rnase_i','rnase_i_digest','pre_ip_cleanup_reagents','pre_ip_cleanup','allocate_input','s96','bind_antibody','beads','capture','proteinase_k','proteolysis','ip_release_reagents','ip_release','second_buffer','second_dutp','second_bsa','second_rnase_h','second_polymerase','second_ligase','second_strand','polish_mix','polish','second_cleanup_reagents','second_cleanup','repair_polymerase','repair_pnk','repair_dntps','repair_buffer','end_repair','repair_cleanup_reagents','repair_cleanup','tail_mix','a_step','tail_cleanup_reagents','tail_cleanup','truseq_adapters','quick_ligase','adapter_ligation_buffer','adapter_ligation','ligation_cleanup_reagents','ligation_cleanup','forward','reverse','ung_enzyme','ung','heat','ung_heat','phusion','pcr','final_cleanup_reagents','final_cleanup','final_allocations','loading_selection','multiplex_partners','library_handoff','library'),SOURCE)
-    g.add_source_item(SourceItem('unreviewed_geometry','Historical buffers,adapter/primer/UNG-product geometry and cited precursor method','Reference 49 confirms the directional selection principle. It uses different Illumina kit families and cannot assign RDIP-specific adapter or primer orderings.'))
+    g.add_source_item(SourceItem('unreviewed_geometry','Historical buffers,adapter/primer/UNG-product geometry and cited precursor method','SI1 directional library protocol, steps 4–5, identifies the Shared Facility TruSeq adapter, the recovered 20 µL eluate, and separate forward and reverse stocks. Actual adapter arms and both primer orders are unassigned. Reference 49 uses different Illumina kit families and establishes only the directional selection principle.'))
     return g
 
 

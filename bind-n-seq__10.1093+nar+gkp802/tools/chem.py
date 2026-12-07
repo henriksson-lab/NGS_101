@@ -129,8 +129,9 @@ def branch_graph(branch='resin'):
     g.react('qpcr', 'Quantify the analytical DNA aliquot by real-time PCR', S.PCR,
             ((analytical, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (qa, R.CATALYST)),
             (assay,), geometry=PCRGeometry.unavailable(
-                analytical.state, reason='The publication identifies Pr4-f and Pr3-r, but the model '
-                                  'does not establish their complete sequences or binding sites.'))
+                analytical.state, reason='Methods name Pr4-f and Pr3-r for this analytical aliquot. '
+                                  'Figure 1 fixes the order of target flanks A and B but does '
+                                  'not give the occupied 3′ landing sequences.'))
     q = g.product('qpcr_result', 'Measured analytical PCR result', K.QC)
     cycle_count = g.product('production_cycles', 'Production cycle count determined by analytical qPCR',
                             K.CONDITION)
@@ -152,8 +153,10 @@ def branch_graph(branch='resin'):
                     (production_reverse, R.STRUCTURAL),
                     (production_mix, R.CATALYST), (cycle_count, R.CONDITION)), (normalized,),
             geometry=PCRGeometry.unavailable(
-                production.state, reason='The separate analytical qPCR establishes the cycle-selection '
-                                  'strategy. Exact production primers, landing and cycles remain open.'),
+                production.state, reason='The starting material is the retained 93-mer-derived duplex population '
+                                  'from this recovery branch. Methods identify the primers only for '
+                                  'the separate cycle-estimating assay. Native production stock, '
+                                  'occupied sites and per-sample cycle counts remain open.'),
             source='Published Methods, Output DNA normalization and quantification.')
     sequencing_source = 'Published Bind-n-Seq, Sequencing and Results: Experimental design'
     others = g.input('other_barcoded_libraries', 'Normalized DNA libraries from other barcoded experiments',

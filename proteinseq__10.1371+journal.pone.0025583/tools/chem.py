@@ -231,12 +231,19 @@ def protocol_graph():
                   "Table S8 supplies the local primer sequences for this reference.")
     g.annotate(DetailView(x.id, "INFERRED — indexing contacts on the representative preamplified core",
                           reference.statement, state=reference.rows()))
+    index_program = g.input(
+        'index_program', 'Initial 95 °C for 10 min. One cycle of 95 °C for 15 s, '
+        '62 °C for 1 min and 72 °C for 1 min', K.CONDITION, source=index_source,
+    )
     g.react("indexing", "INFERRED — install sample index and flow-cell tails by primer extension",
             S.PCR, ((x, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
                     (index_mix, R.CATALYST), (index_nt, R.STRUCTURAL),
-                    (index_buffer, R.CONDITION)), (y,),
+                    (index_buffer, R.CONDITION), (index_program, R.CONDITION)), (y,),
             geometry=PCRGeometry.unavailable(
-                x.state, reason="Actual preamplified template ends and occupied sites remain unresolved."))
+                x.state, reason="The incoming modeled duplex is conditional on the preamplification primer orders. "
+                                "Table S8 supplies indexing orders and supports both contacts on that comparison. "
+                                "The native NGS preamplification primer orders are needed to verify the two template ends."),
+            source=index_source)
     x=save(g,'indexed_split',y,'10µL indexed preparation for enrichment')
     ef = g.product('enrich_forward', 'Published Table S8 enrich forward primer', K.OLIGO,
                  state=Construct([Segment('Enrich forward', P7)]))

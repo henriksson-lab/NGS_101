@@ -320,15 +320,19 @@ def protocol_graph():
                                  label='Possible original C3-blocked strand separate from PCR products')
         amplified = g.product(key('amplified'), 'Selected amplified duplex with UMI and sample index',
                               K.MOLECULAR, state=amplification_mix)
-        carried_forward = carried[0][0]
+        carried_forward, carried_reverse = (port for port, _ in carried[:2])
         react(key('pcr'), 'Continue amplification in the same preparation with printed primers',
               S.PCR, ((initial, R.TEMPLATE), *carried), (amplified,),
               geometry=StrandPCRGeometry(
                   initial.state,
                   (PCRStrandContact('cdna', carried_forward.id, carried_forward.state,
-                                    len(RT_PRIMER)),),
+                                    len(RT_PRIMER)),
+                   PCRStrandContact('parental cDNA', carried_reverse.id, carried_reverse.state,
+                                    first.anneal_nt)),
                   'The printed forward primer contacts the copied RT handle on the retained '
-                  'founding strand. Full product populations and cycling remain unresolved.'))
+                  'founding strand. The carried reverse primer still contacts the separate '
+                  'original C3-blocked strand at the ligated adapter. Full product populations '
+                  'and cycling remain unresolved.'))
         gel = inp(key('library_gel'), 'Source 8% TBE gel', K.SELECTION)
         band = g.product(key('library_band'), 'Selected amplified DNA in the preparative gel',
                          K.MOLECULAR, state=duplex)

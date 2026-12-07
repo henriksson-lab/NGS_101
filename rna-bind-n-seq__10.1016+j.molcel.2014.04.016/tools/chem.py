@@ -89,8 +89,8 @@ def rt_contact():
     return scene
 
 
-def indexed_pcr_primer():
-    index = feature('rbns_pcr_index', 'sample_index', 'whitelist',
+def indexed_pcr_primer(index_id='rbns_pcr_index'):
+    index = feature(index_id, 'sample_index', 'whitelist',
                     whitelist='Published Supplemental Methods §1.3, RPI1–RPI10')
     return Construct((
         Segment('P7', P7),
@@ -107,6 +107,21 @@ def rp1_geometry(template, primer):
         'The source RP1 terminal tract contacts the copied RNA 5′ flank on this '
         'selected first-strand class. RT-short products may lack this site.',
     )
+
+
+def indexed_pcr_view(template, rp1, rpi):
+    geometry = rp1_geometry(template, rp1)
+    first, = geometry.bindings()
+    indexed_contact = PrimerExtension(
+        first.product('Conditional RP1 daughter'), rpi.state, len(RT_PRIMER) - 1,
+        'The RPI common 3′ tract pairs to the copied RT primer except at the first 5′ base.',
+    )
+    daughter = indexed_contact.product('Conditional indexed PCR daughter')
+    duplex = Scene.duplex(
+        [replace(part, inferred=True) for part in daughter],
+        label='INFERRED — successful indexed duplex on the conditional full-length cDNA',
+    )
+    return geometry, indexed_contact, duplex
 
 
 @dataclass(frozen=True)
@@ -214,17 +229,7 @@ def protein_graph(protein_present=True):
     r=g.input('pcr_reverse','One of the indexed RNA PCR primers RPI1–RPI10',K.OLIGO,
               state=indexed_pcr_primer())
     pcr_mix=g.input('pcr_mix','Phusion High-Fidelity DNA Polymerase',K.CATALYST)
-    geometry = rp1_geometry(cdna, f)
-    forward, = geometry.bindings()
-    indexed_contact = PrimerExtension(
-        forward.product('Conditional RP1 daughter'), r.state, len(RT_PRIMER) - 1,
-        'The RPI common 3′ tract pairs to the copied RT primer except at the first 5′ base.',
-    )
-    indexed_copy = indexed_contact.product('Conditional indexed PCR daughter')
-    indexed_duplex = Scene.duplex(
-        [replace(part, inferred=True) for part in indexed_copy],
-        label='INFERRED — successful indexed duplex on the conditional full-length cDNA',
-    )
+    geometry, indexed_contact, indexed_duplex = indexed_pcr_view(cdna, f, r)
     amp = g.product('pcr_product', 'Indexed PCR products before purification',
                     K.MOLECULAR, state=indexed_duplex)
     amplification_source = 'Published Supplemental Methods §1.3, pp. 4–5'
@@ -250,20 +255,22 @@ def protein_graph(protein_present=True):
             S.REVERSE_TRANSCRIPTION, ((input_control, R.TEMPLATE), (rtprimer, R.STRUCTURAL),
                                       (rt, R.CATALYST)), (input_rt,), source=input_scope)
     input_index = g.input('input_index', 'Independent RPI contribution for the input RNA library',
-                          K.OLIGO, state=indexed_pcr_primer())
+                          K.OLIGO, state=indexed_pcr_primer('rbns_input_pcr_index'))
     input_forward = g.input('input_forward', 'Independent RP1 contribution for the input RNA library',
                             K.OLIGO, state=f.state, source=input_scope)
     input_polymerase = g.input('input_polymerase', 'Phusion contribution for the input RNA library',
                                 K.CATALYST, source=input_scope)
     input_program = g.input('input_pcr_program', cycle_count, K.CONDITION, source=input_scope)
     g.declare_reviewed_scope((input_forward.id, input_polymerase.id, input_program.id), input_scope)
+    input_geometry, input_contact, input_duplex = indexed_pcr_view(input_rt, input_forward, input_index)
     input_amp = g.product('input_indexed_cdna', 'Input-control indexed PCR products', K.MOLECULAR,
-                          state=indexed_duplex)
+                          state=input_duplex)
     g.react('input_pcr', 'Amplify and index the input RNA cDNA independently', S.PCR,
             ((input_rt, R.TEMPLATE), (input_forward, R.STRUCTURAL), (input_index, R.STRUCTURAL),
              (input_polymerase, R.CATALYST), (input_program, R.CONDITION)), (input_amp,),
-            geometry=rp1_geometry(input_rt, input_forward),
-            source=input_scope)
+            geometry=input_geometry, source=input_scope)
+    g.annotate(DetailView('input_pcr', 'INFERRED — input RPI contact on its RP1 daughter',
+                          input_contact.statement, state=input_contact.rows()))
     input_gel = g.input('input_gel_selection', 'Separate 8% TBE gel recovery for the input library',
                         K.SELECTION)
     input_library = g.product('input_library', 'Recovered input RNA comparator library', K.LIBRARY,

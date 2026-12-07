@@ -72,7 +72,7 @@ KIT_SCOPE = (
     'extension_buffer', 'extension_y1', 'extension_w2', 'extension_te', 'extension',
     'extension_cleanup_condition', 'extension_cleanup_step', 'ligation_mix', 'ligation_enzyme', 'ligation_buffer', 'ligation_te', 'ligate_second',
     'ligation_cleanup_condition', 'ligation_cleanup_step', 'index_reagents', 'index_components',
-    'index_forward', 'index_reverse', 'pcr_enzyme', 'pcr_w2', 'pcr_buffer', 'index_pcr',
+    'index_forward', 'index_reverse', 'index_pcr_stock', 'index_pcr_stock_components', 'index_pcr',
     'polish_condition', 'polish_step', 'polish',
 )
 
@@ -174,12 +174,16 @@ def swift_library(g, template):
     g.react('index_components', 'Identify the two indexing PCR primer functions',
             S.GENERIC, ((index_reagents, R.TEMPLATE),), (forward, reverse), changes_molecule=False,
             source=KIT_SOURCE)
-    pcr_enzyme = g.input('pcr_enzyme', 'Swift Enzyme W4 added for indexing PCR',
-                         K.CATALYST, source=KIT_SOURCE)
-    pcr_w2 = g.input('pcr_w2', 'Swift Reagent W2; composition unassigned',
-                     K.CONDITION, source=KIT_SOURCE)
-    pcr_buffer = g.input('pcr_buffer', 'Swift Buffer W3 and low-EDTA TE',
-                         K.CONDITION, source=KIT_SOURCE)
+    pcr_stock = g.input('index_pcr_stock', 'Swift W4, W2, W3 and low-EDTA TE PCR reaction mix',
+                        K.MOLECULAR, source=KIT_SOURCE)
+    pcr_enzyme = g.product('pcr_enzyme', 'Enzyme W4 in the prepared reaction mix', K.CATALYST)
+    pcr_w2 = g.product('pcr_w2', 'Reagent W2 in the same reaction mix; composition unassigned',
+                       K.CONDITION)
+    pcr_buffer = g.product('pcr_buffer', 'Buffer W3 and low-EDTA TE in the same reaction mix',
+                           K.CONDITION)
+    g.react('index_pcr_stock_components', 'Identify the co-present Swift PCR mix components',
+            S.GENERIC, ((pcr_stock, R.TEMPLATE),), (pcr_enzyme, pcr_w2, pcr_buffer),
+            changes_molecule=False, source=KIT_SOURCE)
     # Main Results line 36 reports telomere repeat reads in the experiment.
     # This is an observed library motif, with length and fragment ends left unspecified.
     sequenced_motif = Segment('observed telomere repeat unit', 'TTAGGG')

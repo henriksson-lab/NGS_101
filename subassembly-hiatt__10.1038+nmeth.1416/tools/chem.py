@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import illumina as il
 from chemdraw import Scene,Construct,Segment,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from page import head,info
 PAGE_FILE='chem.html'
@@ -94,7 +94,7 @@ def protocol_graph():
     def clean(key,x,label,*,kind=K.MOLECULAR):
         sel=reagent(key+'_selection',label,K.SELECTION);y=g.product(key+'_kept','Retained DNA after '+label,kind,state=x.state);w=g.product(key+'_waste','Removed physical workup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(sel,R.SELECTION)),(y,w));g.discard(w,'Physical column/gel workup;no quantitative purity/recovery assumed');return y
-    def pcr(key, x, f, r, label, *, mix=None):
+    def pcr(key, x, f, r, label, *, mix=None, contact=None):
         if mix is None:
             prefix = 'iproof' if key == 'merging_pcr' else key
             if key == 'merging_pcr':
@@ -111,13 +111,22 @@ def protocol_graph():
             dye = reagent(prefix + '_sybr', 'Source SYBR Green I reporter', K.MOLECULAR)
             mix = ((enzyme, R.CATALYST), (dntps, R.STRUCTURAL), (buffer, R.CONDITION),
                    (dye, R.STRUCTURAL))
-        return op(key, x, label, S.PCR, ((f, R.STRUCTURAL), (r, R.STRUCTURAL), *mix),
-                  PCRGeometry.unavailable(
-                      x.state if x.state is not None else Scene(), reason='Source primers known; heterogeneous product and primer landing geometry unresolved.'))
+        geometry = (
+            StrandPCRGeometry(
+                x.state, (contact,),
+                'Supplementary Protocol 2 Steps 13–14 and Table 4 assign the common reverse '
+                'primer to the breakpoint adapter. The local 3′ footprint includes the dA '
+                'from the insert and the complementary strand of Illum_rev. The distal '
+                'tag-side contact and the full amplicon remain open.')
+            if contact is not None else PCRGeometry.unavailable(
+                x.state if x.state is not None else Scene(),
+                reason='Source primers known; heterogeneous product and primer landing geometry unresolved.')
+        )
+        return op(key, x, label, S.PCR, ((f, R.STRUCTURAL), (r, R.STRUCTURAL), *mix), geometry)
     def split(key,x,labels):
         ys=tuple(g.product(key+'_'+str(i),label,K.MOLECULAR,state=x.state) for i,label in enumerate(labels))
         g.react(key,'Take independent physical aliquots',S.SPLIT,((x,R.TEMPLATE),),ys);return ys
-    def replicate_pcr(key, template, f, r, count, label):
+    def replicate_pcr(key, template, f, r, count, label, *, contact=None):
         aliquots = split(key + '_allocate', template, tuple(
             f'Separate source PCR input {i + 1}' for i in range(count)))
         mix = (
@@ -126,7 +135,7 @@ def protocol_graph():
             (reagent(key + '_buffer', 'Source Phusion HF buffer', K.CONDITION), R.CONDITION),
             (reagent(key + '_sybr', 'Source SYBR Green I reporter', K.MOLECULAR), R.STRUCTURAL),
         )
-        reactions = tuple(pcr(f'{key}_{i}', x, f, r, label, mix=mix)
+        reactions = tuple(pcr(f'{key}_{i}', x, f, r, label, mix=mix, contact=contact)
                           for i, x in enumerate(aliquots))
         pooled = g.product(key + '_pooled', 'Actual pool of separate PCR reaction products', K.MOLECULAR)
         pool_label = ('Pool the separate Step 8c PCR products' if count == 8 else
@@ -163,7 +172,9 @@ def protocol_graph():
                                          '1 µL for the optional metagenomic TDRG merging reaction',
                                          'Unallocated amplified source material'))
     g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Source aliquot remainder not assigned a disposal fate.'))
-    f1=reagent('f1','Source Illum_amp_f_Ad1',K.OLIGO,OLIGOS['f1']);f2=reagent('f2','Source Illum_amp_f_Ad2',K.OLIGO,OLIGOS['f2']);rm=reagent('merge_r','Source Illum_amp_r_Ad2',K.OLIGO,OLIGOS['merge_r']);rbp=reagent('rbp','Source Illum_amp_r',K.OLIGO,OLIGOS['rbp'])
+    f1=reagent('f1','Source Illum_amp_f_Ad1',K.OLIGO,OLIGOS['f1']);f2=reagent('f2','Source Illum_amp_f_Ad2',K.OLIGO,OLIGOS['f2']);rm=reagent('merge_r','Source Illum_amp_r_Ad2',K.OLIGO,OLIGOS['merge_r']);reverse_state = OLIGOS['rbp'].as_scene()
+    reverse_order = Construct(reverse_state.strands['oligo'].segs, name='Illum_amp_r')
+    rbp = g.input('rbp', 'Source Illum_amp_r', K.OLIGO, state=reverse_state, chemical_state=reverse_order)
     pair=pcr('merging_pcr',pair,f1,rm,'Optional8d iProofHF merging-library PCR;Ad1_seq/Ad2_seq36×36readout')
     pair_qc = g.product('merging_qc_sample', 'Step 8d PAGE analytical sample', K.QC)
     pair_stock = g.product('merging_qc_stock', 'Step 8d PCR stock for sequencing', K.MOLECULAR)
@@ -207,7 +218,15 @@ def protocol_graph():
     g.declare_reviewed_scope((concatemer_buffer.id,), 'Published Supplementary Protocol 2, Step 9, lake-sediment reaction')
     main=op('reshear',main,'Step10 Bioruptor fragmentation of concatemers',S.FRAGMENTATION,((shear,R.CONDITION),));main=clean('reshear_cleanup',main,'QIAquick purification')
     main=op('repair2',main,'Step11 End-It end repair',S.END_REPAIR,((repair,R.CATALYST),));main=clean('repair2_cleanup',main,'QIAquick purification')
-    main=op('atail2',main,'Step12 Taq3primeA tailing',S.TAILING,((taq,R.CATALYST),(datp,R.STRUCTURAL)));main=clean('atail2_cleanup',main,'QIAquick purification')
+    breakpoint_tailed = Scene()
+    breakpoint_tailed.strand(
+        'retained breakpoint strand',
+        (Segment('Resheared concatemer interior', '[insert]', placeholder=True),
+         Segment('Selected 3′ dA', 'A', inferred=True)),
+        label='INFERRED — selected end class after breakpoint dA tailing')
+    main = op('atail2', main, 'Step12 Taq 3′ dA tailing', S.TAILING,
+              ((taq, R.CATALYST), (datp, R.STRUCTURAL)), state=breakpoint_tailed)
+    main = clean('atail2_cleanup', main, 'QIAquick purification')
     quant_source = 'Published Supplementary Protocol 2, Step 13, printed pp. 26–27'
     assay, retained = split('breakpoint_quant_allocation', main, (
         'Separate A-tailed DNA sample for the Qubit assay', 'A-tailed DNA retained for ligation'))
@@ -220,15 +239,24 @@ def protocol_graph():
             changes_molecule=False, source=quant_source)
     g.mark_terminal(Terminal(analytical.id, Disposition.QC, 'Outside the ligation preparation.'))
     main = g.product('breakpoint_ligation_input', '11 µL of the characterized metagenomic fragment stock',
-                     K.MOLECULAR)
-    remainder = g.product('breakpoint_ligation_remainder', 'Untransferred A-tailed DNA', K.MOLECULAR)
+                     K.MOLECULAR, state=retained.state)
+    remainder = g.product('breakpoint_ligation_remainder', 'Untransferred A-tailed DNA',
+                          K.MOLECULAR, state=retained.state)
     g.react('breakpoint_ligation_allocate', 'Allocate metagenomic DNA for breakpoint adapter ligation',
             S.SPLIT, ((retained, R.TEMPLATE), (measurement, R.CONDITION)), (main, remainder),
             source=quant_source)
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'The source does not assign a fate.'))
     bp=reagent('breakpoint_adapter','Illum_rev/Illum_rev_rc;source terminalPS bond andbottom5primeP',K.ADAPTER,state=AdapterMixture((SourceOligo('Illum_rev',BP,ps_after=(len(BP)-2,)),SourceOligo('Illum_rev_rc',revcomp(BP[:-1]),True)),(adapter_scene(BP,'breakpoint',True),)))
-    main=op('breakpoint_ligation',main,'Step13 breakpoint-adjacent adaptor ligation',S.LIGATION,((bp,R.STRUCTURAL),(ligase,R.CATALYST)),AdapterLigationGeometry.known('cohesive',adapter_scene(BP,'breakpoint',True),statement='Published source calls T-tailed adapter;Table4 two oligos pair with a3primeT overhang. Full insert/junction unassembled.'),
-            state=adapted_pool(('Breakpoint-adapter class', '[resheared concatemer interval]')))
+    breakpoint_strand = Scene()
+    adaptor_complement, = bp.state.strands['Illum_rev_bottom'].segs
+    insert, insert_tail = main.state.strands['retained breakpoint strand'].segs
+    breakpoint_strand.strand(
+        'retained breakpoint strand', (insert, insert_tail, adaptor_complement),
+        label='INFERRED — one ligated breakpoint-side strand')
+    breakpoint_strand.junction('retained breakpoint strand', insert_tail.name, adaptor_complement.name,
+                               'Insert 3′ dA to Illum_rev_rc 5′ phosphate')
+    main=op('breakpoint_ligation',main,'Step13 breakpoint-adjacent adaptor ligation',S.LIGATION,((bp,R.STRUCTURAL),(ligase,R.CATALYST)),AdapterLigationGeometry.known('cohesive',adapter_scene(BP,'breakpoint',True),statement='Published source calls T-tailed adapter;Table4 two oligos pair with a3primeT overhang. The selected local join does not establish the opposing seal.'),
+            state=breakpoint_strand)
     main=clean('breakpoint_cleanup',main,'QIAquick purification')
     left,right,unused=split('end_pcr_split',main,('Ad1-targeted PCR aliquot','Ad2-targeted PCR aliquot','Untransferred breakpoint-ligation preparation'))
     g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Untransferred source eluate not presumed discarded.'))
@@ -236,8 +264,11 @@ def protocol_graph():
     device = g.input('breakpoint_sequencer', 'Illumina Genome Analyzer II', K.CONDITION,
                      source=breakpoint_run)
     g.declare_reviewed_scope((device.id,), breakpoint_run)
+    breakpoint_contact = PCRStrandContact('retained breakpoint strand', rbp.id, reverse_order, len(BP))
     for key,y,fp in (('ad1',left,f1),('ad2',right,f2)):
-        y=replicate_pcr(key+'_readout_pcr',y,fp,rbp,4,'Step 14 endpoint-specific log-phase PCR')
+        y=replicate_pcr(key+'_readout_pcr', y, fp, rbp, 4,
+                        'INFERRED local contact — Step 14 endpoint-specific PCR',
+                        contact=breakpoint_contact)
         y=clean(key+'_pcr_cleanup',y,'QIAquick purification')
         y=clean(key+'_readout_size',y,'Step15 metagenomic300–450bp size selection')
         y=pcr(key+'_final_pcr',y,fp,rbp,'Step15 finalPCR for adequate sequencing material');y=clean(key+'_final_cleanup',y,'QIAquick purification',kind=K.LIBRARY)

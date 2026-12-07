@@ -213,7 +213,7 @@ def protocol_graph():
     g.react('index_pcr', 'Continue with the cited Drop-seq indexing PCR',
             S.PCR, ((x,R.TEMPLATE), (p5,R.STRUCTURAL), (n70x,R.STRUCTURAL),
                     (index_mix,R.CATALYST)), (indexed,),
-            geometry=PCRGeometry.unavailable(x.state, reason='The cited method establishes the primer families. The native post-tagmentation templates, their primer contacts and the selected index remain unassembled.'))
+            geometry=PCRGeometry.unavailable(x.state, reason='The retained short aptamer class carries its PCR-installed tract; the transcript class carries its Nextera-installed tract. A complementary tract is required for N70X landing on either class. The occupied complementary strands, SMART-side junction, and selected index remain unresolved.'))
     aptamer_tail = x.state.strands['Aptamer amplicon'].segs[0]
     target = Segment('Complement of the source aptamer-primer tail',
                      revcomp(aptamer_tail.top), inferred=True)
@@ -225,9 +225,10 @@ def protocol_graph():
                    pair=(n70x_site.name, target.name), label='Nextera N70X shared 3′ tract')
     g.annotate(DetailView(
         'index_pcr', 'INFERRED — potential N70X contact on the copied aptamer end',
-        'The assay adds this Nextera tract with its aptamer PCR primer. The standard N70X '
-        '3′ tract pairs to a complementary copy of that interval. Occupancy, the selected '
-        'index and the other native primer contact remain open.',
+        'The assay adds this Nextera tract with its aptamer PCR primer. The expected short '
+        'class retains that interval through Nextera treatment and neutralization. N70X can land '
+        'if the retained short molecule includes a complementary copy of the tract. The selected '
+        'index and native SMART-side primer contact remain open.',
         state=contact))
     x = clean('library_cleanup', indexed, 'Recover indexed libraries with the cited AMPure XP cleanup',
               kind=K.LIBRARY)

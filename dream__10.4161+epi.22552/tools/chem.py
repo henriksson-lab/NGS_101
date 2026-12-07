@@ -167,8 +167,10 @@ def protocol_graph():
                     (amplified,), source=SOURCE,
                     geometry=PCRGeometry.unavailable(
                         fraction.state, reason="The source amplifies each selected agarose eluate with paired-end PCR "
-                        "primers. The exact adapter variant installed before fractionation and occupied primer "
-                        "contacts on either recovered population remain unresolved."))
+                        "primers. Jelinek permits legacy paired-end or barcoded TruSeq ligation. "
+                        "Neither size fraction is assigned one adapter stock. The cited Quail "
+                        "sequences for analytical qPCR and short-amplicon sequencing do not "
+                        "establish a production primer order or a footprint on these eluates."))
         beads = graph.input(prefix + "_ampure_library", "AMPure beads for this fraction",
                             MaterialKind.SELECTION, source=SOURCE)
         graph.declare_reviewed_scope((beads.id,), SOURCE)

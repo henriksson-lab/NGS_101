@@ -420,8 +420,10 @@ def protocol_graph():
             ((second,R.TEMPLATE), *second_ports, (program,R.CONDITION)), (amplified,),
             geometry=PCRGeometry.unavailable(
                 second.state, reason='The stock follows both reported initiation cycles. Figure 1 '
-                                     'supports the fixed-body complement in a copy reaching the far end. '
-                                     'The 3′ HN and VN registers and complete product remain unresolved.'), source=pcr_source)
+                                     'supports the copied P5G10 body when a second daughter reaches the far end. '
+                                     'That body does not determine the position of the terminal HN pair '
+                                     'on the original tail junction or the VN pair beside the first-copy dA tract. '
+                                     'Both occupied 3′ registers and the complete product remain unresolved.'), source=pcr_source)
     g.declare_reviewed_scope(('pcr_initial_denaturation_reagent','pcr_initial_denaturation',
                               'first_copy_program','first_pcr_copy','second_copy_program',
                               'second_pcr_copy'), pcr_source)
@@ -429,7 +431,7 @@ def protocol_graph():
                           'Figure 1 places the guanines within the variable polyC tail. The full '
                           'tail, 3′ cap and HN register are unresolved.', p5g10_contact()))
     g.annotate(DetailView('second_pcr_copy', 'INFERRED — conditional P7T12 contact after the first copy',
-                          'The dT12 tract pairs to a copied interval from the primer’s deoxy-T block. '
+                          'The P7T12 dT tract pairs to dA copied from the preceding linear-amplification oligo’s deoxy-T block. '
                           'The VN register and whole-library geometry remain open.',
                           p7t12_contact(first.state.strands['candidate first copy'].segs, p7_tail)))
     library=cleanup(g,'library','Clean the PCR product with two sample volumes of VAHTS beads; elute in 20 µl water',amplified,amplified.state)

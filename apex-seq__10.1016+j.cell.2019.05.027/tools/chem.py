@@ -189,7 +189,15 @@ def protocol_graph():
                       K.ADAPTER, state=adapter_view, inferred=True, source=finishing)
     ligase = g.input('truseq_ligase', 'Reference TruSeq DNA Ligase Mix', K.CATALYST,
                       inferred=True, source=finishing)
-    joined = Construct([adapter_body, overhang, insert], name='Conditional adapter-ligated DNA strand')
+    joined = Scene()
+    retained_insert = tailed.state.strands['top'].segs[0]
+    joined.strand('top', (adapter_body, overhang, retained_insert),
+                  label='INFERRED — local ligated adapter and cDNA interval')
+    opposing = tailed.state.strands['bottom'].segs[0]
+    joined.anneal('bottom', (opposing, tailed.state.strands['bottom'].segs[-1]),
+                  to='top', pair=(opposing.name, retained_insert.name))
+    joined.junction('top', overhang.name, retained_insert.name, 'Local adapter-to-cDNA seal')
+    joined.note('top', 'The adapter body and the opposite end remain unassigned.')
     ligated = g.product('truseq_ligated', 'Representative adapter-ligated cDNA', K.MOLECULAR,
                         state=joined, inferred=True, source=finishing)
     g.react('library_prep', 'INFERRED — ligate adapters to the dA-tailed cDNA',
@@ -225,7 +233,7 @@ def protocol_graph():
             source=finishing)
     pcr_mix = g.input('truseq_pcr_mix', 'Reference TruSeq PCR Master Mix catalytic contribution',
                       K.CATALYST, inferred=True, source=finishing)
-    _, ligated_dt, recovered_interval = recovered.state.segments
+    _, ligated_dt, recovered_interval = recovered.state.strands['top'].segs
     amplified_view = Scene.duplex(
         [ligated_dt, recovered_interval],
         label='INFERRED — representative daughter with the retained ligation boundary',
@@ -240,8 +248,11 @@ def protocol_graph():
     g.react('truseq_pcr', 'INFERRED — enrich recovered adapter-bearing cDNA',
             S.PCR, ((recovered, R.TEMPLATE), (forward, R.STRUCTURAL),
                     (reverse, R.STRUCTURAL), (pcr_mix, R.CATALYST)), (amplified,),
-            geometry=PCRGeometry.unavailable(recovered.state, reason='The guide identifies both primer roles. '
-                                             'Study primer orders and occupied contacts remain open.'),
+            geometry=PCRGeometry.unavailable(
+                recovered.state, reason='The recovered duplex supplies the local dA/dT seal. '
+                'The Stranded mRNA guide identifies the cocktail and enrichment operation, '
+                'but does not assign an ordered primer interval to this precursor. The study '
+                'kit discrepancy also leaves the opposite adapter and occupied ends unresolved.'),
             source=finishing)
     library = clean(g, 'truseq_pcr_cleanup', amplified,
                     'INFERRED — recover the amplified library with AMPure XP',

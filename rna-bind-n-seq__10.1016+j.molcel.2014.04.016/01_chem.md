@@ -62,7 +62,8 @@ The historical SuperScript III instructions cited in §1.3 still need version-sp
 The defining supplement prints the N40 RNA’s two fixed flanks and the
 RP1 and indexed RPI orders. If reverse transcription reaches the RNA’s
 5′ flank, RP1 pairs to its complement on the first-strand cDNA. Copying
-through the RT primer then provides the 21-base RPI contact. The private
+through the RT primer then provides the 21-base RPI contact. The
+remaining distal position differs between the printed RT and RPI primers. The private
 view checks both contacts in order and leaves the selected sample index
 unassigned. RPI1 is transcribed as `CGTGAT`, as printed in the
 supplement. Actual full-length occupancy, sequencing primer placement,

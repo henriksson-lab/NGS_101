@@ -6612,3 +6612,12 @@ at its actual split. Type a QC aliquot from the modeled allocation and check
 that its retained counterpart still feeds the production branch. For the
 rest of the batch, prioritize nearby source and molecular gates that a
 bounded check of the selected original can resolve.
+
+### Checkpoint 12240 verify primer contacts on retained precursors
+
+Revisit protocols where the final named gate includes uncertain library
+geometry. For each unresolved PCR, inspect the actual retained precursor and
+the reviewed primer stock. Add a verified regional or single-strand contact
+only where the source and retained material establish it. Record the
+specific missing contact or kit identity when the published method warrants
+only an amplification step.
