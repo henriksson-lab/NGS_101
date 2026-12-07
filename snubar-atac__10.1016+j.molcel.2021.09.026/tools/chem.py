@@ -16,7 +16,12 @@ from protocol_graph import ProtocolGraph
 from protocol_graph import StepKind
 
 DEFINITION = SimpleNamespace(
-    caveat="The separate ATAC and SBO libraries retain their own PCR templates and read plans; the reaction graph also builds the separate SBO barcode library from the printed SBO, TruSeq RPIX and P5 oligos and the spiked custom Read 1 and I5 index primers. The 16-bp cell barcode junctions (P5 directly to N16 directly to the 14-nt Nextera S5 tail), the 8-bp ATAC i7 index and the 50/8/16/50 read lengths follow the authors' Figure S1A and Methods S1 step 10; the 10x CG000168 Rev A guide supports the default ATAC library continuation. The CG000209 Rev D original remains open. Methods S1 names no Index 1 or Read 2 primer for the SBO library, whose RPIX i7 index is 6 nt while Index 1 runs 8 cycles, so those acquired mixed-run reads retain an unresolved SBO priming assignment. Individual 18-base sample barcodes are listed in Table S1; the model keeps the generic N18 window.",
+    caveat=("Figure S1A and Methods S1 step 10 support the ATAC cell-barcode and index layout. "
+            "The 10x CG000168 Rev A guide supports the ATAC library continuation. "
+            "The cited CG000209 Rev D original remains open. The SBO RPIX index is six bases "
+            "within an eight-cycle mixed-run Index 1 read, and the Methods leave its primer "
+            "assignment open. Table S1 lists the 18-base sample barcodes represented here "
+            "as a variable interval."),
     title='SNuBar-ATAC — oligo sample multiplexing for scATAC',
     doi='10.1016/j.molcel.2021.09.026',
     source_label='Wang et al., Molecular Cell (2021)',
@@ -149,7 +154,11 @@ ATAC_FINAL, ATAC_SEQ_PRIMERS = atac_library()
 SPEC = SimpleNamespace(
     TITLE=DEFINITION.title, NOTES="01_snubar_atac.html",
     SOURCE='<a href="https://doi.org/10.1016/j.molcel.2021.09.026">Wang et al. 2021</a>; Figure S1A and Methods S1.',
-    SUMMARY=DEFINITION.summary, CAVEAT=DEFINITION.caveat,
+    SUMMARY=("The ATAC mates map genomic accessibility. Both libraries use Index 2 "
+             "for the cell barcode. In the separate SBO library, custom Read 1 supplies "
+             "the sample barcode and UMI. The mixed run acquires 50/8/16/50 cycles "
+             "in R1/i7/i5/R2 order. The SBO sites for i7 and Read 2 remain unassigned."),
+    CAVEAT=DEFINITION.caveat,
     FINAL_LIBRARY=ATAC_FINAL, SEQ_PRIMERS=ATAC_SEQ_PRIMERS,
     FINAL_CAPTION=DEFINITION.sequencing, SEQUENCING_INTRO=DEFINITION.sequencing,
     SEQUENCING_ENDING=DEFINITION.sequencing, SEQUENCING_UNAVAILABLE="",

@@ -20,7 +20,10 @@ seg=Segment
 TITLE = "10x Chromium Single Cell Multiome ATAC + Gene Expression"
 NOTES = "01_multiome.html"
 SOURCE = 'Commercial protocol: 10x Genomics <a href="https://www.10xgenomics.com/support/instruments/chromium-x-series/chromium-next-gem-single-cell-multiome-atac-plus-gene-expression-reagent-kits-user-guide">CG000338 Rev G</a>.'
-SUMMARY = "Nuclei are tagmented before GEM formation. Inside each GEM, one gel-bead barcode is transferred to both accessible-DNA fragments and poly(A)-derived cDNA, yielding linked ATAC and gene-expression libraries from the same nucleus."
+SUMMARY = ("The two libraries share a 16-base GEM barcode. In gene expression, Read 1 "
+           "gives the barcode and a 12-base UMI, and Read 2 gives the transcript. In ATAC, "
+           "both mates map accessible DNA, Index 1 gives the sample index, and Index 2 "
+           "gives the GEM barcode after an 8-base spacer in the standard recipe.")
 CAVEAT = ("CG000338 RevG prints both gel-bead structures and complete final-library layouts. "
           "Selected barcode/UMI/index values stay variable. Full physical transposon, TSO, "
           "preamp/cDNA/index primer and adaptor structures and the ATAC barcode-joining "

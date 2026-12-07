@@ -42,21 +42,21 @@ def render() -> str:
         '<p class="caveat">The published isolation method names E14 mESC DNA as the '
         'positive control. The whole-genome amplification method names human genomic DNA.</p>',
         AnnotationSlot.INTRO,
-        '<h2>Library preparation</h2>', AnnotationSlot.BEFORE_WORKFLOW,
-        main,
-        '<h2>Final sequencing library</h2>',
-        panel(duplex_rows(library, label="F5C2 library", unpaired=unpaired), caption=chem.FINAL_CAPTION),
+        f'<p class="research-notes"><a href="{chem.NOTES}">Research notes</a></p>',
         '<h2>Sequencing readout</h2>',
         '<p>Each pool was sequenced across two HiSeq rapid-run lanes. The paper reports '
         '100-base single-end reads and 30 initial dark cycles. Whether those cycles count '
         'toward the 100 bases remains unresolved. Exact read-primer sites and index acquisition '
         'are unassigned.</p>',
         sp.read_spec_table(chem.READ_SPECS), AnnotationSlot.SEQUENCING,
+        '<h2>Library preparation</h2>', AnnotationSlot.BEFORE_WORKFLOW,
+        main,
         '<details><summary>Supporting reactions, materials and index-arm reference</summary>',
+        '<h2>Final sequencing library</h2>',
+        panel(duplex_rows(library, label="F5C2 library", unpaired=unpaired), caption=chem.FINAL_CAPTION),
         support_heading, supporting_markup, AnnotationSlot.AFTER_WORKFLOW,
         '<p>The displayed TruSeq HT branch uses the F5C2 index pair and inferred outer arms. '
         'Exact WGA4 adapter and primer sequences and the retention of original ends remain open.</p>',
-        f'<p class="research-notes"><a href="{chem.NOTES}">Research notes</a></p>',
         '</details>',
         '</div>',
     ])

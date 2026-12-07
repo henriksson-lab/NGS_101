@@ -15,8 +15,12 @@ TITLE='ChIPmentation — bead-bound ChIP DNA tagmentation'
 NOTES='01_chipmentation.html'
 SOURCE='<a href="https://doi.org/10.1038/nmeth.3542">Schmidl et al., Nature Methods2015</a>, ChIPmentation and amplification Methods, Supplementary Note ChIP version 2, and Supplementary Table 2.'
 TDE_GUIDE = 'https://abcdocz.com/doc/262800/nextera-dna-sample-preparation-guide-%C2%AE'
-SUMMARY='The selected K562 H3K4me1 route uses ChIP version 2. Bead-bound chromatin is tagmented for 10 minutes at 37 °C. ChIP washes and DNA recovery precede nick translation and indexed PCR. A separate qPCR aliquot determines the enrichment cycle count.'
-CAVEAT='Selected bead-bound route is distinct from55°C5min purified-ChIP-DNA tagmentation. Native Nextera loaded strands, gaps and exact customATAC primer member/width remain unassigned; The cited ATAC-seq primer table supports the two common 3′ primer-borne segments shown in the representative amplified product. Exact index members and native first-copy pairing remain open. Main Methods explicitly preactivates KAPA98°C45s for successful first-step nick translation. This establishes the operation, not a9nt gap or complete native extension geometry. The24-cycleqPCR assay is not final enrichment cycle count. Source sequencingTable2 contains differing SR/PE runs; no universal index mask inferred.'
+SUMMARY=('The selected K562 H3K4me1 sample has a single 50-base genomic read on HiSeq 2000. '
+         'ChIP version 2 tags the bead-bound chromatin before recovering DNA for indexed PCR. '
+         'A separate qPCR aliquot selects the enrichment cycle count.')
+CAVEAT=('The cited ATAC-seq primers support the two inferred intervals in the amplified product. '
+        'The native tag sequence, nick-translation register and study index remain unassigned. '
+        'Supplementary Table 2 lists single-end and paired-end runs. The readout follows the selected single-end deposit.')
 SAMPLE=feature('chipmentation_sample','sample_index','unknown',note='Native customNextera index count/member/width unassigned')
 # The cited ATAC table prints these common terminal primer segments.
 # Their placement represents one compatible product of the cited primer family.

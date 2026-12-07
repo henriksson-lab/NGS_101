@@ -7079,3 +7079,13 @@ their physical register. Apply the same check to already documented
 adapter and primer contacts while continuing the ranked first-reading
 queue. Prioritize user-reported pages and gaps whose original methods
 are already available.
+
+### Checkpoint 13020 trace recovered material into the readout
+
+When opening the readout before the workflow, compare the named DNA or RNA
+region with the retained material in the preceding step. The fastGRO
+reference now carries the same local cDNA joins through PCR and library
+recovery. Reuse those graph states where the source supports inheritance.
+Prioritize remaining reports with missing primer or adapter sequence
+alongside the next ranked first-view pages. Keep the cited-methods review
+ahead of any raw-read analysis.

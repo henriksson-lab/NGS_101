@@ -14,9 +14,10 @@ TITLE = "ChAR-seq — chromatin-associated RNA sequencing"
 NOTES = "01_char-seq.html"
 SOURCE = ('Defining source: <a href="https://doi.org/10.7554/eLife.27024">'
           'Bell et al., <i>eLife</i> (2018)</a>, Figure 1—figure supplement 1 and caption.')
-SUMMARY = ("A pre-adenylated, desthiobiotinylated DNA bridge first captures an RNA 3′ end. "
-           "DpnII then opens the bridge's DNA-facing end and cuts nearby genomic DNA, "
-           "creating a directional RNA–DNA chimera.")
+SUMMARY = ("The 2018 experiment uses one 152-base read across an RNA–DNA chimera. "
+           "Analysis keeps reads with a complete bridge and mapped sequence from both sides, "
+           "then uses bridge polarity to distinguish the RNA-derived and genomic intervals. "
+           "Index acquisition is unassigned.")
 CAVEAT = ("<b>Published bridge variants:</b> <a href=\"https://cdn.elifesciences.org/articles/27024/elife-27024-fig1-figsupp1-v2.jpg\">"
           "Bell et al. 2018 Figure 1—figure supplement 1</a> "
           "draws 5′-App-AAAAAAACCGGCGTCCAAGGATCTAG-3′-Sp3 paired with "

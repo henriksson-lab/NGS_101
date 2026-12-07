@@ -122,16 +122,18 @@ def sequencing(protocol: str, graph) -> str:
 
 def render_page(protocol: str, out: Path, *, graph_factory=None) -> None:
     graph = graph_factory() if graph_factory else N.protocol_graph(protocol)
+    sequencing_markup = [render_annotations(graph, AnnotationSlot.SEQUENCING), sequencing(protocol, graph)]
+    show_readout_first = protocol == N.SCNOME
     lib_steps = nome_library_steps() if protocol == N.SCNOME else cool_priming() + '<h3>(5) Indexed PCR on the beads</h3>' + final_panel(N.SCCOOL)
     html = "\n".join([
         head(f"{protocol} library chemistry"), preamble(protocol),
         render_annotations(graph, AnnotationSlot.INTRO),
+        *(sequencing_markup if show_readout_first else ()),
         '<h2>Library preparation</h2>',
         render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
         protocol_graph_panels(graph, cls="long"),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        render_annotations(graph, AnnotationSlot.SEQUENCING),
-        sequencing(protocol, graph),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=show_readout_first),
+        *(() if show_readout_first else sequencing_markup),
         '<details><summary>Oligo orders and molecular reference diagrams</summary>',
         oligos(protocol), mark_and_convert(), lib_steps, '</details></div>',
     ])

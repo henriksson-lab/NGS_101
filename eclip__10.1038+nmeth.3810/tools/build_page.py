@@ -8,10 +8,10 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import eclip as M
 import seqprimers as sp
-from chemdraw import duplex_rows, panel
+from chemdraw import duplex_rows, panel, protocol_graph_panels
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import WorkflowSection, assemble_page, sequencing_limitation
+from protocol_views import assemble_page, sequencing_limitation
 
 OUT = HERE.parent / "eclip.html"
 
@@ -25,12 +25,13 @@ def render(protocol) -> str:
         f'<h1>{protocol.TITLE}</h1>', info(protocol.SOURCE), info(protocol.SUMMARY),
         f'<p class="research-notes"><a href="{protocol.NOTES}">Research notes</a></p>',
         f'<div class="caveat">{protocol.CAVEAT}</div>', AnnotationSlot.INTRO,
-        '<h2>Library preparation</h2>', WorkflowSection('eCLIP library preparation'),
         '<h2>Sequencing readout</h2>', info(protocol.SEQUENCING_INTRO),
         sp.read_content_table(plan.library, plan.primers, plan.read_lengths,
                               plan.read_uses, plan.acquired_roles,
                               unassigned_roles=plan.unassigned_roles),
         sequencing_limitation(plan),
+        '<h2>Library preparation</h2>',
+        protocol_graph_panels(graph, collapse_precursors=True),
         '<details><summary>Library and sequencing-primer diagrams</summary>',
         panel(duplex_rows(plan.library, label="library", unpaired=unpaired), cls="long", caption=protocol.FINAL_CAPTION),
         sp.section(plan.library, plan.primers, required_roles=plan.required_roles,

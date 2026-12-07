@@ -284,7 +284,10 @@ def protocol_graph():
 
 
 def render_page():
+    import seqprimers as sp
+
     graph = protocol_graph()
+    plan = graph.sequencing["library"]
     return "\n".join((
         head(TITLE), '<main class="wrap" data-protocol-complete="true">', f'<h1>{TITLE}</h1>',
         f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>',
@@ -292,8 +295,15 @@ def render_page():
              'Selected human genomic CPD route. The separate deaminated-CPD and DpnI '
              'pilot routes are described in the notes. Native genomic positions and occupied '
              'adapter and index primer geometry remain open. Both printed adapter variants are retained.'),
-        protocol_graph_panels(graph, annotations=True),
-        info(READOUT), '</main>',
+        '<h2>Read layout</h2>',
+        sp.read_spec_table(
+            [sp.read_spec(role, plan.read_lengths[role],
+                          "Genomic mate. " + plan.read_uses[role], "include")
+             for role in plan.acquired_roles],
+            plan.limitation),
+        '<h2>Reaction workflow</h2>',
+        protocol_graph_panels(graph, annotations=True, collapse_precursors=True),
+        '</main>',
     ))
 
 

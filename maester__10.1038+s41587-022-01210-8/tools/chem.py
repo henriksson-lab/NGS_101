@@ -25,11 +25,12 @@ TITLE = "MAESTER — mitochondrial variant enrichment from scRNA-seq"
 NOTES = "01_maester.html"
 SOURCE = ('Defining source: <a href="https://doi.org/10.1038/s41587-022-01210-8">'
           'Miller et al., <i>Nature Biotechnology</i> (2022)</a>.')
-SUMMARY = ("Part of the 10x Genomics 3′ v3 full-length cDNA is split into 12 multiplex PCRs: tiled "
-           "mitochondrial primers carrying a common handle pair with an indexed P5 primer on the "
-           "10x Read 1 end, keeping each cell barcode and UMI. A second PCR adds the indexed P7 end. "
-           "The schematic shows the 10x branch; the Seq-Well/Drop-seq branch (biotinylated primers, "
-           "streptavidin capture, Nextera handle) uses different oligos.")
+SUMMARY = ("In the selected 10x 3′ v3 cDNA branch, the 28-cycle Read 1 retains the "
+           "16-base cell barcode and 12-base UMI. The 256-cycle Read 2 covers a targeted "
+           "mitochondrial transcript, with the first 24 bases trimmed before alignment. "
+           "Both sample indexes use eight cycles. Twelve PCR mixtures enrich different "
+           "mitochondrial targets before their products are pooled. The Seq-Well and Drop-seq "
+           "routes use a different preparation.")
 CAVEAT = ("The mitochondrial primer panel (65 primers in 12 mixes, Supplementary Table 3) is drawn as one "
           "named target-site region, not a single amplicon. The Read 2 sequencing primer is not printed; "
           "the Methods state only that no custom primer is needed on the NovaSeq forward-strand workflow.")

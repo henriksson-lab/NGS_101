@@ -59,7 +59,7 @@ SEQUENCING_ENDING = (
 SEQUENCING_UNAVAILABLE = 'No complete source-specific loaded run-primer set is declared; later comparator PCR-site architecture does not establish the actual2013 loaded oligos.'
 READ_SPECS = (
     sp.read_spec('Read 1', 'unassigned', 'reverse complement of nascent RNA, starting from its informative 3-prime end', 'include'),
-    sp.read_spec('Index 1 (i7)', '6 in later 2016 comparator', 'RPI-n sample index; historical selected member unassigned', 'demultiplex'),
+    sp.read_spec('Index 1 (i7)', 'unassigned', 'Six-base RPI-n in the later comparator; historical acquisition unassigned', 'undetermined'),
 )
 
 def oligos():

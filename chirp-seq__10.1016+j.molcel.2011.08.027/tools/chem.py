@@ -346,13 +346,13 @@ def render_page():
                "The historical 0801-0303 kit documents the primer family and supports the inferred primer bodies. "
                "Probe pool members, exact native adapter junctions and first-copy pairing remain open. "
                "The even pool was captured independently and compared after sequencing."),
-        '<h2>Library preparation</h2>',
-        protocol_graph_panels(graph),
         '<h2>Sequencing readout</h2>',
         sp.read_spec_table((
             sp.read_spec("Read 1", plan.read_lengths.get("Read 1"),
                          "DNA recovered from TERC-associated chromatin", "include"),)),
         f"<p>{plan.limitation}</p>",
+        '<h2>Library preparation</h2>',
+        protocol_graph_panels(graph, collapse_precursors=True),
         '<details><summary>Prepare the capture beads</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'capture_bead_aliquot')),
         '</details></main>',

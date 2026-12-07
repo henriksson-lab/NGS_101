@@ -20,6 +20,8 @@ TRUSEQ_GUIDE = (
 SUMMARY='MspI/TruSeq libraries undergo NaBH4 reduction or remain untreated, then bisulfite and KAPA Uracil+ PCR. 5fC becomes 5hmC then CMS in redBS, and U in ordinary BS; the difference in C readout estimates 5fC.'
 CAVEAT='Each path represents one independently prepared genomic library. The study repeated each path in four preparations and prepared four further oxBS libraries. The diagram shows local MspI ends and idealized base-class transformations. The displayed TruSeq ends are inferred from Illumina guide 15026486 Rev. C. The study kit edition and exact adapter and primer assignments remain open.'" The cited Meissner RRBS original also uses MspI, but its fragment bins and methylated-adapter preparation belong to the earlier assay. The Booth addendum identifies GSE56572 as the source for deposited method summaries and reads."
 INITIAL=('C','5mC','5hmC','5fC')
+REFERENCE_ADAPTER_DT = Segment('Reference adapter dT', 'T', inferred=True)
+REFERENCE_INSERT_DA = Segment('Reference insert terminal dA', 'A', inferred=True)
 @dataclass(frozen=True)
 class RedState:
  stage:str
@@ -34,14 +36,20 @@ class RedState:
   }[self.stage]
   sc=Scene()
   for n,(old,new) in enumerate(zip(INITIAL,values)):
-   sc.strand(str(n), [role('adapter-bearing end, sequence unassigned', inferred=True),
-                      role('genomic flank'),
+   strand = str(n)
+   sc.strand(strand, [role('adapter body, sequence unassigned', inferred=True),
+                      REFERENCE_ADAPTER_DT,
+                      role('left genomic flank'),
                       Segment('physical base '+new, new if new in {'U', 'T'} else 'C',
                               inferred=self.stage.endswith('_pcr')),
-                      role('genomic flank'),
-                      role('opposite adapter-bearing end, sequence unassigned', inferred=True)],
-             label=('INFERRED copy from ' if self.stage.endswith('_pcr') else '') + old + ' starting-base class')
-   sc.note(str(n),'Physicalproduct:'+new+(';reported'+('T' if new=='U' else 'C') if 'bisulfite' in self.stage else '')+';source idealizedpath,notquantitativeyield')
+                      role('right genomic flank'),
+                      REFERENCE_INSERT_DA,
+                      role('opposite adapter body, sequence unassigned', inferred=True)],
+             label=('INFERRED copy from ' if self.stage.endswith('_pcr') else 'INFERRED adapter ends — ')
+             + old + ' starting-base class')
+   sc.junction(strand, REFERENCE_ADAPTER_DT.name, 'left genomic flank', 'Conditional adapter-to-insert seal')
+   read_call = f" · reported {'T' if new == 'U' else 'C'}" if 'bisulfite' in self.stage else ''
+   sc.note(strand, f'Physical base class {new}{read_call}')
   if self.carryover:sc.note('0','Separatepreparationcomponents:'+self.carryover+';notcovalentlypartofDNA.')
   return sc.rows()
 FINAL_LIBRARY=Construct((role('unassembledgenomicTruSeqend'),role('genome-derivedPCRsequence;redBS/BSreadoutmappingabove'),role('unassembledoppositeTruSeqend')),name='redBS/BSgenomiclibraryroles')
@@ -91,7 +99,7 @@ def reference_end_view(base=None, *, both_ends=False):
     scene = Scene()
     top = Segment('Unassigned duplex body', 'XXX...XXX', placeholder=True)
     bottom = Segment('Opposite duplex strand', 'xxx...xxx', placeholder=True)
-    tail = [Segment('3′ d' + base, base, inferred=True)] if base else []
+    tail = [{'A': REFERENCE_INSERT_DA, 'T': REFERENCE_ADAPTER_DT}[base]] if base else []
     scene.strand('top', [top, *tail], mod3='OH')
     scene.anneal('bottom', [bottom, *tail] if both_ends else [bottom],
                  to='top', pair=(bottom.name, top.name), mod3='OH')
@@ -289,7 +297,8 @@ def protocol_graph():
 
 def render_page():
  from batch_page import render
- return render(sys.modules[__name__])
+ return render(sys.modules[__name__], compact_first_view=True, link_readout=True,
+               collapse_precursors=True)
 def selftest():
     from checks import Check
     graph = protocol_graph()
