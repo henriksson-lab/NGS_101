@@ -1,7 +1,7 @@
 """Vendor-revision-owned native molecular declaration."""
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from protocol_model import molecule, role
-from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
+from protocol_graph import DetailView, ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
 from pcr import PCRGeometry
 from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex,dA_tailed_scene
@@ -205,6 +205,22 @@ def protocol_graph():
  pol=g.input('q5u','Q5U source input-dependent4–14cycles §1.9',M.CATALYST)
  amp=pcr(g,'pcr',converted,example_index_windows(),
          'Q5U copying and index incorporation §1.9 (E3390 A1 example index windows)',f,r,pol)
+ conversion_view=Scene()
+ uracil=Segment('deaminated original dU','U')
+ adenine=Segment('first daughter dA','A')
+ thymine=Segment('sense daughter dT','T')
+ conversion_view.strand('converted original',(uracil,),label='Representative unmodified sample C after deamination')
+ conversion_view.anneal('first DNA copy',(adenine,),to='converted original',
+                         pair=(adenine.name,uracil.name),label='Copy on the dU-bearing original')
+ conversion_view.strand('sense DNA copy',(thymine,),label='Later ordinary-DNA copy of the dA-containing daughter')
+ conversion_view.anneal('paired DNA copy',(adenine,),to='sense DNA copy',
+                         pair=(adenine.name,thymine.name))
+ g.annotate(DetailView('pcr', 'C-to-U sample site copied into ordinary DNA',
+                       'E8015 v2.0 describes chemical conversion and Q5U PCR. The local view '
+                       'follows a representative unmodified sample cytosine into a dU-bearing original. '
+                       'Its dA copy provides the template for the later dT sense interval. '
+                       'This example supplies no primer contact or specific genomic site.',
+                       state=conversion_view))
  clean=recover(g,'pcr_cleanup',amp,'§1.10 0.8X72µl bead cleanup')
  qc_sample = g.product('library_qc_sample', 'Aliquot for library sizing and concentration measurement',
                        M.QC)

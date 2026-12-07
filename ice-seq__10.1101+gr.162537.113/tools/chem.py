@@ -6,7 +6,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
-from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from illumina import PE_PCR_PRIMER_2, PE_READ2_PRIMER, TRUSEQ_P5_FULL, TRUSEQ_READ1
@@ -22,10 +22,10 @@ SOURCE = "Sakurai et al., doi:10.1101/gr.162537.113, Methods: ICE-seq, Fig. 1B a
 PE_PREP = "Illumina RNA-Seq PE Sample Prep Protocol v3.6, §§4–7; conditional kit-reference steps"
 
 
-def recover_gel(graph, ident, template, label, material_kind=MaterialKind.MOLECULAR):
+def recover_gel(graph, ident, template, label, material_kind=MaterialKind.MOLECULAR, *, state=None):
     gel = graph.input(ident + "_gel", "2% agarose gel selection", MaterialKind.SELECTION)
     band = graph.product(ident + "_slice", "Excised 300-bp cDNA band in agarose",
-                         MaterialKind.MOLECULAR, state=template.state)
+                         MaterialKind.MOLECULAR, state=template.state if state is None else state)
     separated = graph.product(ident + "_remainder", "Other gel fractions", MaterialKind.WASTE)
     graph.react(ident, "Excise the 300-bp cDNA band", StepKind.SELECTION,
                 ((template, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (band, separated),
@@ -259,22 +259,30 @@ def protocol_graph():
                 changes_molecule=False, source=SOURCE)
     graph.declare_reviewed_scope((pcr_resuspension.id, "resuspend_before_pcr"), SOURCE)
     first_copy, second_copy = pe_reference_contacts(template.state)
-    forward = graph.input("forward", "Illumina paired-end PCR primer 1.0", MaterialKind.OLIGO,
+    forward = graph.input("forward", "1 µL Illumina paired-end PCR primer 1.0", MaterialKind.OLIGO,
                           state=second_copy.primer)
-    reverse = graph.input("reverse", "Illumina paired-end PCR primer 2.0", MaterialKind.OLIGO,
+    reverse = graph.input("reverse", "1 µL Illumina paired-end PCR primer 2.0", MaterialKind.OLIGO,
                           state=first_copy.primer)
     catalyst = graph.input("pcr_polymerase", "Phu polymerase from the study Supplementary Methods", MaterialKind.CATALYST)
     pcr_source = "Published ICE-seq Supplementary Methods, Preparation of cDNA for RNA-seq"
     pcr_buffer = graph.input("cloned_phu_buffer", "Cloned Phu PCR buffer", MaterialKind.CONDITION,
                              source=pcr_source)
-    pcr_nucleotides = graph.input("library_pcr_nucleotides", "Separately added PCR dNTPs",
+    pcr_nucleotides = graph.input("library_pcr_nucleotides", "0.5 µL separately added 25 mM dNTPs",
                                   MaterialKind.MOLECULAR, source=pcr_source)
-    pcr_program = graph.input("library_pcr_program", "Study 20-cycle PE library PCR",
+    pcr_program = graph.input("library_pcr_program", "98 °C for 30 s; 20 cycles at 98 °C for 10 s, 65 °C for 30 s and 72 °C for 30 s; 72 °C for 5 min",
                               MaterialKind.CONDITION, source=pcr_source)
     graph.declare_reviewed_scope((pcr_buffer.id, pcr_nucleotides.id, pcr_program.id), pcr_source)
     reference = second_copy.product("INFERRED — legacy PE reference amplicon")
+    reference_duplex = Scene.duplex(
+        reference.segments, label='INFERRED — legacy PE PCR duplex from successive copies',
+        unpaired=tuple(part.name + "'" for part in reference if part.is_role_token()),
+    )
+    pcr_mixture = MolecularState(
+        'Primer-bounded comparator duplex and possible original ligation products',
+        tuple(reference_duplex.rows()) + tuple(template.state.rows()),
+    )
     amplified = graph.product("pcr_product", "Amplified cDNA library mixture",
-                              MaterialKind.MOLECULAR, state=reference, inferred=True)
+                              MaterialKind.MOLECULAR, state=pcr_mixture, inferred=True)
     geometry = StrandPCRGeometry(
         template.state, (PCRStrandContact(
             "ligated", reverse.id, reverse.state, first_copy.anneal_nt,
@@ -305,7 +313,7 @@ def protocol_graph():
                 changes_molecule=False, source=SOURCE)
     graph.declare_reviewed_scope((post_pcr_recovery.id, "recover_and_concentrate_pcr"), SOURCE)
     library = recover_gel(graph, "after_pcr", concentrated, "Recover the amplified 300-bp library band",
-                          MaterialKind.LIBRARY)
+                          MaterialKind.LIBRARY, state=reference)
     qc_aliquot = graph.product("bioanalyzer_aliquot", "Analytical aliquot from the recovered 300-bp band",
                                MaterialKind.QC, state=library.state)
     sequencing_stock = graph.product("sequencing_stock", "Retained 300-bp library for Genome Analyzer II",

@@ -221,10 +221,27 @@ def graph_for_version(version=2,collection=False):
         g.annotate(DetailView('v1_preamplify', 'INFERRED — second v1 PCR copy',
                               second.statement, second.rows()))
         g.declare_reviewed_scope((forward.id, reverse.id, mix.id, 'v1_preamplify'), v1_source)
+        cleanup_source = 'Published PMC8713755 Materials and Methods line 117, v1 post-preamplification workup'
+        beads = g.input('v1_cleanup_beads', '1× AMPure bead allocation on the Bravo liquid handler',
+                        K.SELECTION, source=cleanup_source)
+        recovered = g.product('v1_clean_cdna', 'Purified v1 cDNA used for concentration measurement',
+                              K.MOLECULAR, state=endpoint.state)
+        discarded = g.product('v1_cleanup_discarded', 'Physically separated AMPure fractions', K.WASTE)
+        g.react('v1_cleanup', 'Recover v1 cDNA after preamplification',
+                S.CLEANUP, ((endpoint, R.TEMPLATE), (beads, R.SELECTION)), (recovered, discarded),
+                changes_molecule=False, source=cleanup_source)
+        g.discard(discarded, 'Excluded by AMPure workup; exact class-specific recovery remains open.')
+        endpoint = recovered
+        g.declare_reviewed_scope((beads.id, 'v1_cleanup'), cleanup_source)
     g.mark_terminal(Terminal(endpoint.id,Disposition.UNRESOLVED,'Remaining TSO/AP processing and source PCR/index/tagmentation branches, physical cleanup, DASH and acquired read plan unassembled. Whole-well 5′ end composition and occupancy remain unassigned.'))
     g.declare_reviewed_scope(['cell_rna','polya','atp','tail','oligo_dt','ssii','rt','tso','switch','rt_stop_heat','stop_rt','udg','udg_digestion_buffer','udg_temperature','udg_excision'],SOURCE)
     if version==2:g.declare_reviewed_scope(['capping_enzyme','cap_donors'],SOURCE)
-    g.add_source_item(SourceItem('unreviewed_remaining_preparation','Whole-well RNA end classes, cDNA/PCR/index branches, DASH and acquired read geometry','Published Methods123–133; SI Supplementary Protocol and TableS2'))
+    if version == 1:
+        source_gap = 'Downstream v1 quantification, indexing, cleanup and native read geometry'
+    else:
+        source_gap = 'v2 whole-well RNA end occupancy and loaded custom Read 1 primer identity'
+    g.add_source_item(SourceItem('unreviewed_remaining_preparation', source_gap,
+                                'Published Methods 115–133, Supplementary Protocol and Table S2'))
     if version==1:
         g.annotate(Highlight('tso','Source TSO notation: explicit dU table used',
             'Published main Methods117/PDFp6 prints UCGUCGGCAGCGUCAGUUGUAUCAACUCAGACAUrGrG+G, whereas SI TableS2p37 explicitly marks internal deoxyU as dU. Bare U in the main oligo string does not by itself specify RNA sugar and can abbreviate dU; no RNA-versus-DNA conflict or publication error is established. Local ordered residues follow the explicit TableS2 notation, without claiming an independently verified order sheet.'))
@@ -591,8 +608,8 @@ def render_page():
       '<h2>Per-well cDNA fluorescence measurement</h2>',
       workflow_panel(workflow_from_protocol_graph(graph, 'measured_picogreen_aliquots')),
       AnnotationSlot.AFTER_WORKFLOW,
-      '<h2>Smart-seq-total v1 through cDNA preamplification</h2>',
-      workflow_panel(workflow_from_protocol_graph(v1, 'v1_pcr_product')),
+      '<h2>Smart-seq-total v1 through amplified cDNA recovery</h2>',
+      workflow_panel(workflow_from_protocol_graph(v1, 'v1_clean_cdna')),
       render_annotations(v1, AnnotationSlot.AFTER_WORKFLOW),
       '</div>'))
 

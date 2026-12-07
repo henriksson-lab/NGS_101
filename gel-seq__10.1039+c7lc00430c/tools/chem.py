@@ -282,13 +282,16 @@ def protocol_graph():
             S.GENERIC, ((stock, R.TEMPLATE),), (poly, dntps, dye, mix_buffer),
             changes_molecule=False)
     water = g.input('qpcr_water', '2 µL nuclease-free water for qPCR', K.CONDITION, source=SOURCE)
+    represented_original = tcon.state.strands['population']
     amplified_view = Scene.duplex(
-        [Segment('Amplified transcript-derived DNA; terminal sequence unassigned',
-                 'XXXXXXXX', placeholder=True)],
-        label='Representative amplified cDNA duplex')
-    amplified_view.strand("possible carried RNA and original cDNA", [
-        role("Original RNA/cDNA preparation; recovery and pairing after PCR not established"),
-    ], label="Independent possible original-template material in the amplified reaction")
+        list(represented_original.segs),
+        label='INFERRED — productive daughter retaining the SMART-tagged random-primer interval')
+    amplified_view.note('top', 'The copied region includes the source-known SMART handle. '
+                               'The opposite end and complete primer-bounded length remain open.')
+    amplified_view.strand("possible carried original cDNA", represented_original.segs,
+                          label="Possible original first strand; pairing and recovery remain open")
+    amplified_view.strand("possible carried RNA", tcon.state.strands['paired strand'].segs,
+                          label="Possible retained RNA; occupancy after PCR remains open")
     amplified=g.product('amplified_cdna','Amplified cDNA plus unassigned original RNA and reaction-material fractions',
                         K.MOLECULAR, state=amplified_view)
     monitor = g.input('qpcr_monitoring',

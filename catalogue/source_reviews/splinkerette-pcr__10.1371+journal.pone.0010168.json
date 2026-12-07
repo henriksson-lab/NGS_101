@@ -26,10 +26,18 @@
       "id": "insertion_workbook",
       "role": "supplement",
       "locator": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0010168.s001&type=supplementary",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Downloaded but not inspected. Not used for the explicitly synthetic locus; remains pending for a complete source review.",
-      "reason": "No study-specific insertion reconstruction or absence claim; this example uses explicitly invented template DNA."
+      "inspection_scope": "Published Results and Table S1, P{neoFRT}80B 5′ BstYI and BglII rows.",
+      "reason": "Both rows map to 80D1 with the same reported direction and share a 196-base uninterrupted sequence after removing spreadsheet whitespace. The table reports recovered products. The illustrative page input remains synthetic.",
+      "source_version": "Published PLOS Table S1, pone.0010168.s001.xls, sheet Final Report",
+      "pass_1": {
+        "reviewer": "checkpoint_11700_source_reader",
+        "date": "2026-12-07",
+        "locations": "Published Results and Table S1, P{neoFRT}80B 5′ BstYI and BglII rows.",
+        "finding": "Both rows map to 80D1 with the same reported direction and share a 196-base uninterrupted sequence after removing spreadsheet whitespace. The table reports recovered products. The illustrative page input remains synthetic."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

@@ -179,33 +179,51 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/bid-seq__10.1038+s41587-022-01505-w/s41587-022-01505-w_supp_41587_2022_1505_MOESM17_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10017504.1/41587_2022_1505_MOESM17_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Figure 4 source data for mammalian pseudouridine counts, fractions, and tissue comparisons; outside the production library reagent specification.",
+      "pass_1": {
+        "reviewer": "checkpoint_11700_source_a",
+        "date": "2026-12-07",
+        "locations": "Figure 4a–g worksheet titles and headers",
+        "finding": "Figure 4 source data for mammalian pseudouridine counts, fractions, and tissue comparisons; outside the production library reagent specification."
+      },
+      "pass_2": null,
+      "source_version": "Published figure-source-data XLSX"
     },
     {
       "id": "deferred_original_10",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/bid-seq__10.1038+s41587-022-01505-w/s41587-022-01505-w_supp_41587_2022_1505_MOESM18_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10017504.1/41587_2022_1505_MOESM18_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Figure 5 analysis and validation source data for TRUB1 target and control comparisons; outside the production library reagent specification.",
+      "pass_1": {
+        "reviewer": "checkpoint_11700_source_a",
+        "date": "2026-12-07",
+        "locations": "Figure 5a–c worksheet titles and headers",
+        "finding": "Figure 5 analysis and validation source data for TRUB1 target and control comparisons; outside the production library reagent specification."
+      },
+      "pass_2": null,
+      "source_version": "Published figure-source-data XLSX"
     },
     {
       "id": "deferred_original_11",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/bid-seq__10.1038+s41587-022-01505-w/s41587-022-01505-w_supp_41587_2022_1505_MOESM19_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10017504.1/41587_2022_1505_MOESM19_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Figure 6 source data on mammalian pseudouridine fractions and annotated tissue sites; sequence windows identify analytes in the figure rather than library reagent orders.",
+      "pass_1": {
+        "reviewer": "checkpoint_11700_source_a",
+        "date": "2026-12-07",
+        "locations": "Figure 6a, 6b and 6d worksheet titles and headers",
+        "finding": "Figure 6 source data on mammalian pseudouridine fractions and annotated tissue sites; sequence windows identify analytes in the figure rather than library reagent orders."
+      },
+      "pass_2": null,
+      "source_version": "Published figure-source-data XLSX"
     },
     {
       "id": "deferred_original_12",

@@ -88,8 +88,16 @@
       "id": "upload_20261022_1232542_arnold_sm_revision1_pdf",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/starr-seq__10.1126+science.1232542/1232542.arnold.sm.revision1.pdf",
-      "availability": "available",
-      "relevance": "relevant"
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Corrected publisher Supplementary Materials revision 1",
+      "pass_1": {
+        "reviewer": "checkpoint_11700_source_a",
+        "date": "2026-12-07",
+        "locations": "Corrected Supplementary Materials printed p. 8, Drosophila reporter sequencing PCR and intervening AMPure recovery",
+        "finding": "The printed reporter PCR primer pair is assigned to the first PCR, followed by physical AMPure recovery and transfer into E7335L indexing PCR. The corrected Supplementary Materials do not resolve the reported forward-primer mismatch or assign the indexing primer member."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [

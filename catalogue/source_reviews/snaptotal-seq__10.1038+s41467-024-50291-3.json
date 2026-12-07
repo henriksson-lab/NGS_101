@@ -46,7 +46,7 @@
       "locator": "Original publisher MOESM1-17 supplements in local bundle",
       "availability": "available",
       "relevance": "relevant",
-      "reason": "MOESM1–3, MOESM13–17 are tracked individually. MOESM4–12 remain deferred in the current inventory."
+      "reason": "MOESM1–6 and MOESM13–17 are tracked individually. MOESM7–12 remain deferred in the current inventory."
     },
     {
       "id": "predecessor",
@@ -193,6 +193,57 @@
       },
       "pass_2": null,
       "source_version": "Published PMC Cloud original verified against manifest MD5"
+    },
+    {
+      "id": "publisher_moesm4_11700",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/snaptotal-seq__10.1038+s41467-024-50291-3/s41467-024-50291-3_supp_41467_2024_50291_MOESM4_ESM.xlsx",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11251146.1/41467_2024_50291_MOESM4_ESM.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Published supplementary XLSX",
+      "reason": "HEK293T cell-cycle differential gene expression, with exon and intron FDR columns. The workbook is a downstream analysis table outside the production library source scope.",
+      "pass_1": {
+        "reviewer": "checkpoint_11700_source_a",
+        "date": "2026-12-07",
+        "locations": "Table S1, Supplementary Data 1; worksheet title and column headings",
+        "finding": "HEK293T cell-cycle differential gene expression, with exon and intron FDR columns. The workbook is a downstream analysis table outside the production library source scope."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "publisher_moesm5_11700",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/snaptotal-seq__10.1038+s41467-024-50291-3/s41467-024-50291-3_supp_41467_2024_50291_MOESM5_ESM.xlsx",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11251146.1/41467_2024_50291_MOESM5_ESM.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Published supplementary XLSX",
+      "reason": "Stage-wise HEK293T differential-expression effect sizes. The workbook is a downstream analysis table outside the production library source scope.",
+      "pass_1": {
+        "reviewer": "checkpoint_11700_source_a",
+        "date": "2026-12-07",
+        "locations": "Table S2, Supplementary Data 2; worksheet title and column headings",
+        "finding": "Stage-wise HEK293T differential-expression effect sizes. The workbook is a downstream analysis table outside the production library source scope."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "publisher_moesm6_11700",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/snaptotal-seq__10.1038+s41467-024-50291-3/s41467-024-50291-3_supp_41467_2024_50291_MOESM6_ESM.xlsx",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11251146.1/41467_2024_50291_MOESM6_ESM.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Published supplementary XLSX",
+      "reason": "Assignments of genes to Type I and Type II cell-cycle modules. The workbook is a downstream analysis table outside the production library source scope.",
+      "pass_1": {
+        "reviewer": "checkpoint_11700_source_a",
+        "date": "2026-12-07",
+        "locations": "Table S3, Supplementary Data 3; worksheet title and column headings",
+        "finding": "Assignments of genes to Type I and Type II cell-cycle modules. The workbook is a downstream analysis table outside the production library source scope."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

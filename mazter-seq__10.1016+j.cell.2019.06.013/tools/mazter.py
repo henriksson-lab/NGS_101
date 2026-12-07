@@ -10,9 +10,10 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, revcomp,
+from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from page import head, info
+from illumina import P7, TRUSEQ_READ2
 import seqprimers
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (DepositedReadLayout, ProtocolGraph, MaterialKind as K, InputRole as R,
@@ -301,8 +302,17 @@ def protocol_graph():
     adapted = cleanup('adapted_clean', adapted, 'Purified dual-adapter cDNA population')
     forward = g.input('pcr_f', 'Published library PCR primer F', K.OLIGO,
                       state=Construct([Segment('PCR F', PCR_F)]), source=OLIGO_SOURCE)
+    if not (PCR_R.startswith(P7) and PCR_R.endswith(TRUSEQ_READ2)):
+        raise ValueError('The published PCR R must bound the internal index-like interval')
+    reference_index = PCR_R[len(P7):-len(TRUSEQ_READ2)]
     reverse = g.input('pcr_r', 'Published library PCR primer R', K.OLIGO,
-                      state=Construct([Segment('PCR R', PCR_R)]), source=OLIGO_SOURCE)
+                      state=Construct((
+                          Segment('PCR R outer P7', P7),
+                          Segment('PCR R internal index-like interval', reference_index, inferred=True,
+                                  feature=feature('mazter.pcr_r_example_index', 'sample_index', 'fixed'),
+                                  note='Internal interval in the published oligo. Sample identity and acquisition remain unassigned.'),
+                          Segment('PCR R priming region', TRUSEQ_READ2),
+                      )), source=OLIGO_SOURCE)
     kapa = g.input('kapa', 'KAPA HiFi HotStart ReadyMix KK2601', K.CATALYST)
     f_copy = PrimerExtension(adapted_construct, forward.state, len(DNA_ADAPTER),
                              'PCR F pairs to the published 5ILL adapter body on the cDNA.',

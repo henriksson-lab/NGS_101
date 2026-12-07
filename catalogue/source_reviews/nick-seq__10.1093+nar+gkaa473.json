@@ -82,7 +82,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/nick-seq__10.1093+nar+gkaa473/nar_gkaa473_supp_gkaa473_supplemental_files.zip",
       "availability": "available",
       "relevance": "relevant",
-      "reason": "Published ZIP members 2 and 3 inspected and tracked individually. The earlier Table 5 inspection covers the untreated control tab. Remaining Table 4 and 6 scopes and unchecked Table 5 tabs remain open; the archive is not marked fully read.",
+      "reason": "Members 2 and 3 have prior scoped reviews. Table 5 has untreated-control, treated genomic, and Genome-CDS header review. Table 6 has untreated/treated plasmid header review. Table 4 is outside this DH10B check and remains open in the archive inventory.",
       "inspection_scope": "Original ZIP member names checked against Supporting Information DOCX Table 2–6 captions. These are identified as genomic or plasmid site result tables; full sheets remain unread."
     },
     {
@@ -126,6 +126,38 @@
       "pass_2": null,
       "source_version": "Published supplement verified against manifest",
       "reason": "The selected laboratory E. coli Table 3 reports mapped nick-site coordinate and coverage results from a separate validation. It does not specify the library adapter and primer inventories."
+    },
+    {
+      "id": "native_table5_remaining_headers",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/nick-seq__10.1093+nar+gkaa473/nar_gkaa473_supp_gkaa473_supplemental_files.zip!/Cao et al Supplementary Table 5 2020 4-16.xlsx",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7337925.1/gkaa473_supplemental_files.zip",
+      "relevance": "relevant",
+      "availability": "read",
+      "inspection_scope": "Table 5 sheets S5-0.2mM-EndoIV and Genome-CDS, section titles and field headers.",
+      "reason": "The treated genomic sheet tabulates site and coverage results. Genome-CDS is a separate genome and gene-annotation summary. These inspected fields do not assign a physical PCR oligo or template contact.",
+      "pass_1": {
+        "reviewer": "checkpoint_11700_source_reader",
+        "date": "2026-12-07",
+        "locations": "Table 5 sheets S5-0.2mM-EndoIV and Genome-CDS, section titles and field headers.",
+        "finding": "The treated genomic sheet tabulates site and coverage results. Genome-CDS is a separate genome and gene-annotation summary. These inspected fields do not assign a physical PCR oligo or template contact."
+      }
+    },
+    {
+      "id": "native_table6_headers",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/nick-seq__10.1093+nar+gkaa473/nar_gkaa473_supp_gkaa473_supplemental_files.zip!/Cao et al Supplementary Table 6 2020 4-16.xlsx",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7337925.1/gkaa473_supplemental_files.zip",
+      "relevance": "relevant",
+      "availability": "read",
+      "inspection_scope": "Table 6 sheets S5-0mM-EndoIV-SK and S5-0.2mM-EndoIV-SK, section titles and field headers.",
+      "reason": "The untreated and treated tabs describe plasmid AP-site position, coverage and strand results. The audited host-independent laboratory preparation uses E. coli DH10B according to the defining Methods. These result headers do not describe the reaction oligos or PCR geometry.",
+      "pass_1": {
+        "reviewer": "checkpoint_11700_source_reader",
+        "date": "2026-12-07",
+        "locations": "Table 6 sheets S5-0mM-EndoIV-SK and S5-0.2mM-EndoIV-SK, section titles and field headers.",
+        "finding": "The untreated and treated tabs describe plasmid AP-site position, coverage and strand results. The audited host-independent laboratory preparation uses E. coli DH10B according to the defining Methods. These result headers do not describe the reaction oligos or PCR geometry."
+      }
     }
   ],
   "linked_information": {

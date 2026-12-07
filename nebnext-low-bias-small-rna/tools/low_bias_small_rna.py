@@ -1,7 +1,7 @@
 """Vendor-revision-owned native molecular declaration."""
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from protocol_model import molecule, role
-from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
+from protocol_graph import DetailView, ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
 from copy import deepcopy
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -70,8 +70,8 @@ INPUT.ligation_end('molecule', INPUT.strands['molecule'].segs[0].name,
                    kind='single-strand', polarity='3-prime', owner='substrate',
                    text='Eligible RNA 3′ hydroxyl')
 INPUT.note('molecule','Native RNA supplies the known 3′ hydroxyl; the first adapter contact remains open.')
-LEFT=role('native LV UDI end A; i5 member/physicalwidth/placement unassigned',molecular_feature=I5)
-RIGHT=role('native LV UDI end B; i7 member/physicalwidth/placement unassigned',molecular_feature=I7)
+LEFT=role('native LV UDI end A; exemplar i5 width eight, member/placement unassigned',molecular_feature=I5)
+RIGHT=role('native LV UDI end B; exemplar i7 width eight, member/placement unassigned',molecular_feature=I7)
 FINAL_LIBRARY = endpoint("Low-bias Small RNA 8A library, Read 1 strand orientation", (
     Segment("Read 2 read-through interval on the opposite strand",
             revcomp(MANUAL_TRIM["Read 2"]), inferred=True),
@@ -173,6 +173,15 @@ def protocol_graph():
  pol = g.input('polymerase', '25 µL NEBNext Ultra II Q5 PCR Master Mix',
                M.CATALYST, source=SOURCE + ' §7.1')
  amp=pcr(g,'pcr',selected,FINAL_LIBRARY,'INFERRED read-through intervals — amplify size-selected cDNA with LV UDI primers (9–22 cycles by input, §7)',f,r,pol)
+ for name, value in (('i5 forward-workflow', 'CCTTTCAC'), ('i7 expected read', 'TCTTGTTT')):
+  indexed = Segment('E3390 A1 ' + name, value,
+                    feature=feature('low_bias_e3390_a1_' + name[:2], 'sample_index', 'fixed'))
+  index_reference = Scene.duplex([indexed], label=indexed.name)
+  g.annotate(DetailView('pcr', 'LV UDI Set 2A reference ' + name,
+                        'E3420 v2.0 §7.1 uses one premixed pair. E3390 v2.0 Table 3.1 '
+                        'defines this eight-base interval for example well A1. Native primer '
+                        'contacts and the actual selected well remain open.',
+                        state=index_reference))
  b=g.input('post_first_beads','selected§8A 60µl1.2X beads',M.SELECTION)
  sup=g.product('post_supernatant','retained short-library supernatant',M.MOLECULAR,state=amp.state)
  large2=g.product('post_large','discarded large-fragment first beads',M.WASTE)

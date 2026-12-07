@@ -68,7 +68,8 @@
       "locator": "https://doi.org/10.1038/s41596-025-01145-9",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Detailed 2025 Nature Protocols original text remains unavailable in named bundle; local supplement primer table is available."
+      "reason": "PMC13675511 indexes the DOI-matched 2025 follow-on. PMC article/PDF returned a browser verification gate and the publisher route did not expose the detailed procedure. The local oligo table supports a scoped design comparison and leaves the main procedure open.",
+      "additional_original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13675511/"
     },
     {
       "id": "later_oligo_table",
@@ -222,6 +223,22 @@
         "date": "2026-10-16",
         "locations": "2023 original MOESM5 extracted workbook Fig4a through Fig4e-g sheet headings lines 1,400,816,964,1364,1683,2006 and adjacent headers",
         "finding": "The seven sheets contain gene fold changes, adjusted P values and figure-result tables; no protocol oligos."
+      }
+    },
+    {
+      "id": "later_oligo_shared_arms",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/spatial-atac-rna-seq__10.1038+s41586-023-05795-1/s41596-025-01145-9_41596_2025_1145_MOESM2_ESM.xlsx",
+      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41596-025-01145-9/MediaObjects/41596_2025_1145_MOESM2_ESM.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "later_protocol",
+      "source_version": "Publisher MOESM2, 2025 follow-on, checksum verified against manifest.",
+      "pass_1": {
+        "reviewer": "checkpoint_11700_source_reader",
+        "date": "2026-12-07",
+        "locations": "Sheet1 General primers and the full Barcode B family, rows Barcode B-1 through B-100.",
+        "finding": "All 100 B oligos begin with PCR Primer 1, all seven N701–N707 oligos end with that arm, and the TSO begins with PCR Primer 2. This confirms shared sequence arms across the 2025 workbook, with no transfer of study-level stock assignments or procedural equivalence to the defining 2023 preparation."
       }
     }
   ],

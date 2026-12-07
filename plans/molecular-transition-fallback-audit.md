@@ -6336,3 +6336,20 @@ establish a native contact, remove an unsupported handoff, or let a
 disabled protocol clear its publication checks. Keep existing reference
 comparisons as scoped evidence. When an original can only supply another
 comparison for the same unresolved preparation, move to the next candidate.
+
+The sequencing-path inventory also reaches diagnostic steps that affect
+selection while carrying the eventual library template through unchanged.
+Before prioritizing a PCR fallback, identify which product reaches the
+library and whether the PCR creates, modifies, or merely coexists with it.
+Check the source's supplement inventory before opening files. A result
+table or device drawing can settle its own review disposition while
+leaving the production PCR evidence open.
+
+### Checkpoint 11720 reassess disabled protocols close to publication
+
+Start with disabled graphs that show a sequence in a visible reaction and
+report a single remaining source item. Read the underlying requirement
+and check which parts of the production route it covers. A single item
+can represent several missing originals or molecular relations. Promote
+only after the whole requirement is accounted for and the graph, rendered
+page, catalogue entry and public index all pass their checks.

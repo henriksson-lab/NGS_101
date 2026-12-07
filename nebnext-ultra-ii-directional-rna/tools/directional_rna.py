@@ -2,7 +2,7 @@
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from protocol_model import molecule, role
 from protocol_graph import DetailView, ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex,blunt_duplex_scene,dA_tailed_scene
 import illumina as il
@@ -10,9 +10,9 @@ import seqprimers as sp
 SEQ_PRIMERS=()
 ACQUIRED_ROLES=()
 SEQUENCING_INTRO=''
-SEQUENCING_UNAVAILABLE='The E7335 Index 1 example has no acquired run or native first-cycle primer landing assignment.'
+SEQUENCING_UNAVAILABLE='The E7335 Index 1 example has no acquired run. Its first-strand contact and the reciprocal daughter contact apply to the represented reagent choice.'
 SEQUENCING_ENDING=SEQUENCING_UNAVAILABLE
-CAVEAT='This reference uses the separately sold E7335 single-index oligos. Index 1 is the illustrated vendor option. No sequencing run is assigned. The ligation view shows a local compatible end; the full loop-to-insert assembly and first-copy pairing are open.'
+CAVEAT='This reference uses the separately sold E7335 single-index oligos. Index 1 is the illustrated vendor option. No sequencing run is assigned. The ligation view shows a local compatible end; the full loop-to-insert assembly and the extent of native USER cleavage remain open.'
 SHOW_READ_CONTENT=False
 I5=feature('sample_i5','sample_index','unknown')
 I7=feature('sample_i7','sample_index','unknown')
@@ -26,12 +26,32 @@ def recover(g,key,template,label,state=None,kind=M.MOLECULAR):
  g.discard(waste,'Physical non-retained fraction; complete species-specific depletion is not inferred.')
  return kept
 
-def pcr(g,key,template,state,label,forward,reverse,polymerase,symmetric=False):
+def pcr(g,key,template,state,label,forward,reverse,polymerase):
  product=g.product(key+'_product',label+' product',M.MOLECULAR,state=state)
  residual=g.product(key+'_residual','original-template and other co-carried molecular classes; recovery unassigned',M.MOLECULAR,state=template.state)
  inputs=[(template,I.TEMPLATE),(forward,I.STRUCTURAL),(polymerase,I.CATALYST)]
  if reverse is not None:inputs.insert(2,(reverse,I.STRUCTURAL))
- g.react(key,label,K.PCR,inputs,(product,residual),geometry=PCRGeometry.unavailable(template.state,reason='Actual incoming native precursor is shown; first-cycle/end geometry remains unvalidated. Completed library is a separate output.',symmetric_species=symmetric))
+ first_strand = Construct(template.state.strands['firstDNA'].segs,
+                          name='Retained USER-treated first-strand class')
+ leading_arm, _, d_a, trailing_arm = first_strand
+ first_copy = PrimerExtension(
+     first_strand, REVERSE, len(d_a.top + trailing_arm.top),
+     'The last bases of Index Primer 1 pair to the opened adapter arm and the adjacent '
+     'ligation-derived dA on the representative retained first strand.',
+ )
+ opposite = PrimerExtension(
+     first_copy.product('Copy made by E7335 Index Primer 1'), UNIVERSAL, len(leading_arm.top),
+     'The universal primer pairs with the copied Read 1 arm on the Index 1 daughter '
+     'if the first copying reaction reaches that arm.',
+ )
+ geometry = StrandPCRGeometry(
+     template.state,
+     (PCRStrandContact('firstDNA', reverse.id, REVERSE, first_copy.anneal_nt),),
+     first_copy.statement,
+ )
+ g.react(key,label,K.PCR,inputs,(product,residual),geometry=geometry)
+ g.annotate(DetailView(key, 'INFERRED — universal primer on the first PCR daughter',
+                       opposite.statement, state=opposite.rows()))
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'PCR does not chemically erase original templates or physically purify co-carried polymers; later recovery is unassigned.'))
  return product
 

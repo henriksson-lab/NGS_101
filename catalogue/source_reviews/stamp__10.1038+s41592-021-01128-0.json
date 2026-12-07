@@ -142,12 +142,18 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_41592_2021_1128_MOESM9_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-021-01128-0/MediaObjects/41592_2021_1128_MOESM9_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11700_source_reader",
+        "date": "2026-12-07",
+        "locations": "Manifest duplicate mapping, cached original MD5 73ca98d46fcf474ed817db127690f725, Table_S7 sheet header.",
+        "finding": "The publisher and manuscript filenames identify the same workbook. Table_S7 contains HEK293T and NPC gene ranks, fold changes and significance values downstream of sequencing."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Uninspected original or manifest access barrier; no irrelevance or missing-information conclusion. Published supersession of any preprint pending identity check, never active chemistry authority."
+      "source_version": "Publisher MOESM9, MD5-identical to PMC8148648.1 NIHMS1688158 Supplementary Table 8",
+      "reason": "The publisher and manuscript filenames identify the same workbook. Table_S7 contains HEK293T and NPC gene ranks, fold changes and significance values downstream of sequencing.",
+      "inspection_scope": "Manifest duplicate mapping, cached original MD5 73ca98d46fcf474ed817db127690f725, Table_S7 sheet header."
     },
     {
       "id": "source_11",

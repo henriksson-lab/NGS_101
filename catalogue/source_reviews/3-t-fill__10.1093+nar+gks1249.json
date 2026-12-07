@@ -190,6 +190,21 @@
         "finding": "Positive sample metadata ties the existing paired-end example to the YPGal replicate 2 slot, the reported reverse-side GCCTAA(T) tag and HiSeq 2000. It does not disclose where the historical V2 sequencing primer lands."
       },
       "pass_2": null
+    },
+    {
+      "id": "illumina_2009_cluster_inventory",
+      "role": "vendor",
+      "locator": "https://www.illumina.com/content/dam/illumina-marketing/documents/products/guides/2009_product_guide_dna_sequencing.pdf#page=7",
+      "source_version": "Illumina DNA Sequencing product guide, February 2009, printed p. 60",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11700_source_reader",
+        "date": "2026-12-07",
+        "locations": "Printed p. 60, Standard Cluster Generation Kit v2 GD-203-2001 component table.",
+        "finding": "The inventory identifies a Genomic Sequencing Primer in the Standard Cluster Generation Kit v2. It does not give an oligo order or establish the exact V2 stock used in the cBot T-fill study."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

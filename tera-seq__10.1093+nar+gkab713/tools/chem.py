@@ -447,12 +447,15 @@ def protocol_graph_for(mode='both'):
                            source=motor_source)
     motor_buffer = g.input('motor_adapter_buffer', 'Source 1× NEB Quick ligation buffer', K.CONDITION,
                            source=motor_source)
+    motor_conditions = g.input('motor_adapter_incubation',
+                               'Native sequencing adapter ligation at 30 °C for 15 min',
+                               K.CONDITION, source=motor_source)
     motor_product = g.product('motor_adapter_product',
                               'Motor-adapter-associated native RNA/cDNA and reaction companions',
                               K.MOLECULAR, state=motor_in_library)
     g.react('motor_adapter', 'Attach sequencing adapter to the RTA-bearing hybrid (30 °C, 15 min)',
             S.LIGATION, ((x, R.TEMPLATE), (motor, R.STRUCTURAL), (motor_ligase, R.CATALYST),
-                         (motor_buffer, R.CONDITION)), (motor_product,),
+                         (motor_buffer, R.CONDITION), (motor_conditions, R.CONDITION)), (motor_product,),
             geometry=geometry, source=motor_source)
     x = motor_product
     cleanup_source = ('Published TERA-seq Methods lines 65, 69–73; ONT RNA002 '
@@ -548,7 +551,8 @@ def protocol_graph_for(mode='both'):
         g.declare_reviewed_scope(('rta_ligation_reagent','rta_ligation','rt_components',
                                   'rt_reagent','rt','rt_clean_beads','rt_clean','rt_elute_condition','rt_elute'),
                                  'Published TERA3/5TERA3 handoff (JATS lines 69–71), shared ligation and RT Methods (line 65), and Supplementary Table S1.')
-        g.declare_reviewed_scope(('sequencing_adapter','motor_adapter_reagent','motor_adapter_buffer','motor_adapter',
+        g.declare_reviewed_scope(('sequencing_adapter','motor_adapter_reagent','motor_adapter_buffer',
+                                  motor_conditions.id,'motor_adapter',
                                   'qubit','qubit_dna_hs',
                                   'qubit_assay','identity','library'),
                                  'Published TERA3/5TERA3 handoff and common sequencing Methods (JATS lines 65, 69–73). This scope identifies the operation and run, with historical motor chemistry open.')

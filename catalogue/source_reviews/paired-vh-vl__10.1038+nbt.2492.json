@@ -22,9 +22,18 @@
       "id": "supplementary_data",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/paired-vh-vl__10.1038+nbt.2492/nbt.2492_41587_2013_BFnbt2492_MOESM36_ESM.zip",
-      "availability": "available",
-      "relevance": "relevant",
-      "inspection_scope": "Repertoire-result archive identified by fetch manifest, not treated as primer authority or independently read. Bundle scraper scanned extracted result tables except one>10MB file; no absence inference."
+      "availability": "read",
+      "relevance": "not_relevant",
+      "inspection_scope": "Archive member names and first-line schema of both IgG+B-cell replicate outputs. Individual sequence records were outside this scope.",
+      "source_version": "Published MOESM36 supplement archive, IgG+B-cell replicate 1 and 2 processed tables",
+      "reason": "The two files contain reported heavy–light junction calls, counts and annotations. They do not specify physical library primers or raw acquisition geometry.",
+      "pass_1": {
+        "reviewer": "checkpoint_11700_source_reader",
+        "date": "2026-12-07",
+        "locations": "Archive member names and first-line schema of both IgG+B-cell replicate outputs. Individual sequence records were outside this scope.",
+        "finding": "The two files contain reported heavy–light junction calls, counts and annotations. They do not specify physical library primers or raw acquisition geometry."
+      },
+      "pass_2": null
     },
     {
       "id": "ippo2012",

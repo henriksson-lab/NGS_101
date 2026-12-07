@@ -1,5 +1,5 @@
 """Vendor-revision-owned native molecular declaration."""
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from protocol_model import molecule, role
 from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
 from protocol_graph import DetailView
@@ -55,7 +55,7 @@ SOURCE='Shin et al. NatureProtocols2024 doi:10.1038/s41596-024-01021-y; publishe
 SUMMARY='Acrydite-linked oligo(dT) captures RNA independently of sterically retained genomicDNA. Actual matrix-bound switched cDNA survives detection-PCR sorting; free WTA daughters enter the separately bounded NexteraXT stage.'
 CAVEAT='SourceSmart-seq2 alternatives, calibration reactions and bulk/single-cell allocations are distinct from the selected single-cellSmart3 experiment. NativeRNA, genomicDNA, marker-PCR products, matrix originals and possible internal cDNA classes have unresolved recovery unless a physical separation is specified. Illumina Nextera XT reference 15031942 v07 documents the kit workflow. The guide revision and index stocks used in the selected experiment remain unassigned.'
 UMI=feature('find_umi','umi','random')
-DT=(Segment('matrix spacer','TTTTTT'),Segment('Smart3 DT handle','ACGAGCATCAGCAGCATACGA'),Segment('oligo dT','T'*30),Segment('V anchor','V',placeholder=True))
+DT=(Segment('matrix spacer','TTTTTT'),Segment('Smart3 DT handle','ACGAGCATCAGCAGCATACGA'),Segment('oligo dT','T'*30),Segment('V anchor','V',bottom='B',placeholder=True))
 TSO=(Segment('Smart3 TSO handle','AGAGACAGATTGCGCAATG'),Segment('Smart3 UMI','N'*8,placeholder=True,feature=UMI),Segment('physical terminal riboguanosines','GGG',note='rGrGrG, RNA residues'))
 FWD='TCGTCGGCAGCGTCAGATGTGTATAAGAGACAGATTGCGCAATG'
 REV='ACGAGCATCAGCAGCATACG'
@@ -69,11 +69,16 @@ def captured(switched=False):
  sc=population(('genome',(role('sterically retained genomicDNA'),),'independent genome'),('RNA',(role('captured polyA RNA and possible RNA-derived fragments'),),'independent RNA'),('cDNA',dna,'5′matrix-linked actual ss cDNA; not free WTA product'))
  sc.strands['cDNA'].mod5='acrydite covalently linked to agarose'
  return sc
-def amplified():
- sc=population(('daughter',(Segment('forward WTA primer-derived end',FWD),Segment('normalDNA UMI copy','N'*8,placeholder=True,feature=UMI),Segment('normalDNA copied terminalTSO riboguanosines','GGG'),role('sense transcript WTA daughter insert'),Segment('copied V anchor','B',placeholder=True),Segment('copied oligo dT','A'*30),role('copied nativeDT primer junction; retained fixedbase context unassigned'),Segment('reverse WTA end',revcomp(REV))),'free double-stranded WTA class; exact end/junction pairing not reconstructed'),('residual',(role('matrix-linked originals, RNA/genome, detection products and other cDNA; partition unresolved'),),'independent residual molecular populations'))
- parts=sc.strands['daughter'].segs
- bottom=complement_segments(parts)
- sc.anneal('daughter complement',bottom,to='daughter',pair=(bottom[-1].name,parts[0].name),unpaired=tuple(p.name for p in bottom if p.is_role_token()),label='free WTA opposite DNA strand; native unknown junctions unpaired')
+def amplified(top, bottom):
+ sc = population(
+     ('daughter', top.segments, top.name),
+     ('residual', (role('matrix-linked originals, RNA/genome, detection products and other cDNA; partition unresolved'),),
+      'independent residual molecular populations'),
+ )
+ sc.anneal('daughter complement', bottom.segments, to='daughter',
+           pair=(bottom.segments[0].name, top.segments[-1].name),
+           unpaired=tuple(part.name for part in bottom if part.is_role_token()),
+           label=bottom.name)
  return sc
 READ_SPECS=(sp.read_spec('Sequencing output',None,'Native selected-cell transcriptomes; source kit/read acquisition remains unassigned','include'),)
 def oligos():
@@ -130,8 +135,6 @@ def protocol_graph():
      'switch handle on matrix-linked first-strand cDNA. The reverse primer requires '
      'a reciprocal daughter copy. Matrix recovery and full amplification remain unresolved.',
  )
- x=pcr(g,'wta',x,amplified(),'Amplify actual matrix-linked ss cDNA into free WTA daughters',f,v,pol,
-       geometry=founding_contact, companions=((other,I.STRUCTURAL),(cycles,I.CONDITION)))
  first_extension, = founding_contact.bindings()
  reverse_contact = PrimerExtension(
      first_extension.product('Representative free first WTA copy'),
@@ -140,6 +143,15 @@ def protocol_graph():
      'The copied matrix oligo(dT) handle supplies this reverse-primer contact '
      'after forward extension reaches the handle.',
  )
+ reverse_copy = reverse_contact.product('Representative free reverse-initiated WTA strand')
+ completing_contact = PrimerExtension(
+     reverse_copy, f.state, len(FWD),
+     'The completed reverse-initiated strand carries the complement of the full forward primer.',
+ )
+ daughter = completing_contact.product('Representative free forward-initiated WTA strand')
+ x = pcr(g, 'wta', x, amplified(daughter, reverse_copy),
+         'Amplify actual matrix-linked ss cDNA into free WTA daughters', f, v, pol,
+         geometry=founding_contact, companions=((other,I.STRUCTURAL),(cycles,I.CONDITION)))
  g.annotate(DetailView('wta', 'INFERRED — reverse-primer contact on a first copy',
                        reverse_contact.statement, state=reverse_contact))
  x=recover(g,'wta_cleanup',x,'0.8XAMPureXP;elute20µl; matrix/original class partition unassigned')

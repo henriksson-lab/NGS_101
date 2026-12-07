@@ -100,6 +100,15 @@ Only representative successful PCR complexes are expanded; reagent concentration
 whole-vessel population growth, mispriming, yields and end accessibility under
 competing conformations are not predicted.
 
+## Reported junction evidence
+
+Published Table S1 reports independent 5′ reads for the P{neoFRT}80B line after
+BstYI and BglII digestion. Both map to 80D1 in the same reported orientation.
+The two workbook entries share 196 consecutive bases after spreadsheet
+whitespace is removed. This comparison concerns recovered sequence, while
+the drawing uses an illustrative template.
+[Published Table S1](https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0010168.s001&type=supplementary)
+
 ## Method ancestry
 
 🟢 Protocol S1 explicitly says the four adapter/adapter-primer oligos derive

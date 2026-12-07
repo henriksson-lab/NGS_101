@@ -255,22 +255,28 @@ def protocol_graph():
             [(clean_cdna, R.TEMPLATE), (column, R.SELECTION)], [purified_cdna, column_waste],
             changes_molecule=False)
     g.discard(column_waste, "Excluded by QIAquick purification.")
-    reporter_interval = Segment("Reporter-derived cDNA interval", "XXXX...XXXX", placeholder=True)
-    reporter_amplicon = Scene.duplex(
-        [role("Unassigned first-PCR primer boundary", inferred=True), reporter_interval,
-         role("Unassigned opposite primer boundary", inferred=True)],
-        on=reporter_interval.name, unpaired=("Unassigned first-PCR primer boundary'",
-                                             "Unassigned opposite primer boundary'"),
-        label="INFERRED — internal duplex in the selected Drosophila reporter readout amplicon",
-    )
     ngs_polymerase = g.input("ngs_polymerase", "KAPA HiFi HotStart ReadyMix", K.CATALYST)
     for branch, template, fseq in (("rna", purified_cdna, REPORTER_F), ("input", plasmids, INPUT_F)):
         forward = g.input(branch + "_f", branch + " published first-PCR forward", K.OLIGO,
             state=primer(branch + " first-PCR forward", fseq))
         reverse = g.input(branch + "_r", branch + " published first-PCR reverse", K.OLIGO,
             state=primer(branch + " first-PCR reverse", REPORTER_R))
-        amplified = g.product(branch + "_amplicon", branch + " first-PCR product; exact span unassigned", K.MOLECULAR,
-            state=(input_amplicon() if branch == "input" else reporter_amplicon))
+        if branch == "rna":
+            # The known reverse-primer end belongs to an amplified daughter. The
+            # original splice-primer conflict leaves the opposite end unresolved.
+            reverse_end = Segment("Published first-PCR reverse primer-derived end",
+                                  reverse.state.top(), inferred=True)
+            interval = Segment("Reporter-derived cDNA interval", "XXXX...XXXX", placeholder=True)
+            opposite = role("Opposite primer boundary unresolved at the splice junction", inferred=True)
+            amplicon = Scene.duplex(
+                [reverse_end, interval, opposite], on=reverse_end.name,
+                unpaired=(opposite.name + "'",),
+                label="INFERRED — retained reverse-primer interval in a reporter-PCR daughter",
+            )
+        else:
+            amplicon = input_amplicon()
+        amplified = g.product(branch + "_amplicon", branch + " first-PCR product; exact span unassigned",
+                              K.MOLECULAR, state=amplicon)
         g.react(branch + "_pcr", branch + " reporter-specific first PCR", S.PCR,
             [(template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (ngs_polymerase, R.CATALYST)], [amplified],
             geometry=(input_pcr_geometry() if branch == "input" else PCRGeometry.unavailable(cdna_scene,
@@ -290,10 +296,13 @@ def protocol_graph():
         state = unknown(branch + " source sequenced-library family; final adapters and index architecture unassigned")
         library = g.product(branch + ("_indexed" if branch == "rna" else "_library"),
                             branch + " indexed DNA", K.LIBRARY, state=state)
+        index_limit = ("SOM p8 names NEBNext Multiplex Oligos E7335L. Historical component "
+                       "sequences, index assignments and occupied indexing contacts remain unassigned.")
+        if branch == "rna":
+            index_limit += " The recovered reporter-PCR daughter carries the depicted reverse-primer-derived end."
         g.react(branch + "_index_pcr", branch + " NEBNext second PCR", S.PCR,
             [(amplified, R.TEMPLATE), (f2, R.STRUCTURAL), (r2, R.STRUCTURAL), (ngs_polymerase, R.CATALYST)], [library],
-            geometry=PCRGeometry.unavailable(amplified.state,
-                reason="SOM p8 names NEBNext Multiplex Oligos E7335L; historical component sequences, index assignments and exact template geometry remain unassigned."))
+            geometry=PCRGeometry.unavailable(amplified.state, reason=index_limit))
         if branch == "rna":
             final_source = "Arnold et al., corrected Supplementary Methods p. 8, reporter-library workup"
             indexed_beads = g.input("reporter_indexed_cleanup", "AMPure XP post-index cleanup",

@@ -339,12 +339,12 @@ def protocol_graph():
            state=conditional_fill_contact(rt_state, primed=False))
     fill_source = 'Main Methods, The 3′T-fill reaction, and Figure 1b'
     fill_stock = g.input('fill_solution', 'Published cBot T-fill solution', K.MOLECULAR)
-    sequencing_primer = g.product('seq_primer', 'Illumina Genomic DNA Sequencing primer V2',
+    sequencing_primer = g.product('seq_primer', '0.8 µL of 100 µM Illumina Genomic DNA Sequencing primer V2',
                                   K.OLIGO)
-    dttp = g.product('fill_dttp', 'Unlabelled dTTP', K.MOLECULAR)
-    phusion_fill = g.product('fill_phusion', 'Non-hot-start Phusion polymerase', K.CATALYST)
-    taq_fill = g.product('fill_taq', 'Taq polymerase E', K.CATALYST)
-    fill_buffer = g.product('fill_buffer', 'Aqueous Phusion HF buffer', K.CONDITION)
+    dttp = g.product('fill_dttp', '3 µL of 10 mM unlabelled dTTP', K.MOLECULAR)
+    phusion_fill = g.product('fill_phusion', '3 µL non-hot-start Phusion polymerase at 2 U/µL', K.CATALYST)
+    taq_fill = g.product('fill_taq', '2 µL Taq polymerase E at 5 U/µL', K.CATALYST)
+    fill_buffer = g.product('fill_buffer', '20 µL 5× Phusion HF buffer with 101 µL added water', K.CONDITION)
     primer_environment = g.product(
         'fill_template', 'Surface-bound template in the replacement T-fill solution',
         K.MOLECULAR, state=x.state, inferred=True)

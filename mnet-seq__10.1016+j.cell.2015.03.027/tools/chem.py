@@ -9,7 +9,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, MolecularState, Workflow, workflow_panel, revcomp
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, AnnotationSlot, DetailView, Disposition, Terminal
-from protocol_model import role
+from protocol_model import Drawing, role
 
 TITLE="mNET-seq — mammalian native elongating transcript sequencing"
 NOTES="01_mnet_seq.html"
@@ -230,15 +230,29 @@ def protocol_graph():
         Segment("Complementary kit-family RA5", revcomp(il.TRUSEQ_SMALL_RNA_RA5),
                 inferred=True),
     ), name="Conditional kit-family first-strand cDNA")
-    rp1_contact = PrimerExtension(
-        reference, Construct((Segment("RP1 contact window", ra5_contact, inferred=True),)),
-        len(ra5_contact),
-        "The current Illumina TruSeq Small RNA oligo table gives the RP1 3′ window "
-        "that pairs with the RA5-derived part of this first-strand reference. The 2015 "
-        "primer order, full occupied product, and indexed opposite contact are unassigned.",
+    rp1_reference = Construct((
+        Segment("RP1 flow-cell tail", il.P5, inferred=True),
+        Segment("RP1 3′ contact", ra5_contact, inferred=True),
+    ), name="Reference RP1")
+    rp1_contact = PrimerExtension(reference, rp1_reference, len(ra5_contact),
+                                  "Reference RP1 pairs within the copied RA5 interval.")
+    rpi_reference = Construct((
+        Segment("RPI flow-cell tail", il.P7, inferred=True),
+        Segment("Reference sample index", "N" * 6, placeholder=True, inferred=True,
+                feature=FINAL_LIBRARY.segments[2].feature),
+        Segment("RPI 3′ arm", il.TRUSEQ_SMALL_RNA_PCR_ARM, inferred=True),
+    ), name="Reference RPI family")
+    rpi_contact = PrimerExtension(
+        rp1_contact.product("RP1 daughter carrying the copied RTP interval"),
+        rpi_reference, len(RA3.top), "The RPI 3′ arm pairs to the copied RTP interval.",
     )
-    g.annotate(DetailView("library_pcr", "INFERRED — RP1 on a kit-family cDNA reference",
-                          rp1_contact.statement, state=rp1_contact.rows()))
+    g.annotate(DetailView(
+        "library_pcr", "INFERRED — RP1 and RPI contacts on successive kit-family copies",
+        "The current Illumina family sequences give an RP1 contact on the copied RA5 "
+        "interval and an RPI contact on its daughter. The 2015 primer orders and selected "
+        "index remain unassigned.",
+        state=Drawing(tuple(rp1_contact.rows() + rpi_contact.rows())),
+    ))
     gel_source = "Illumina TruSeq Small RNA guide 15004197 Rev. C, Purify cDNA Construct"
     gel=g.input("library_gel","TruSeq-family gel purification and cDNA elution",
                 MaterialKind.SELECTION,source=gel_source)
