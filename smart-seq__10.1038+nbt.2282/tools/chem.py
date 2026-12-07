@@ -9,7 +9,11 @@ import nextera as nx
 TITLE = 'SMART-seq — original Tn5 branch'
 NOTES = '01_smart-seq.html'
 SOURCE = 'Ramskold et al. 2012, doi:10.1038/nbt.2282, PMC3467340 Methods and published Supplementary Table 1.'
-SUMMARY = 'Original SMART cDNA synthesis followed by the modified Epicentre Nextera preparation; the alternative PE ligation route is outside this selected branch.'
+SUMMARY = ("The walkthrough starts with oligo(dT)-primed first-strand cDNA. Template "
+           "switching adds the opposite amplification handle before the modified "
+           "Epicentre Nextera preparation. The selected human UHR sample was sequenced "
+           "on GAIIx with one 50-base read. Run-primer landing and native index acquisition "
+           "remain unassigned.")
 CAVEAT = "Native unassigned oligos and adapter geometry remain role tokens; a later protocol's sequence does not establish the original reagent."
 SEQ_PRIMERS = ()
 ACQUIRED_ROLES = ()

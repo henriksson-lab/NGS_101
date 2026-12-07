@@ -70,16 +70,24 @@ SEQ_PRIMERS=(sp.NEXTERA["R2"],)
 TITLE="sci-Plex — nuclear hashing before combinatorial RNA indexing"
 NOTES="01_sci-plex.html"
 SOURCE='<a href="https://doi.org/10.1126/science.aax6234">Srivatsan et al., <i>Science</i> 367:45–51 (2020)</a>; hash oligos from the authors\' IDT order forms (github.com/cole-trapnell-lab/sci-plex).'
-SUMMARY="Each treated sample is lysed in the presence of a well-specific polyadenylated ssDNA hash oligo and the nuclei are fixed. Pooled nuclei then undergo sci-RNA-seq (two-level in the barnyard pilot, sci-RNA-seq3 in the 188-compound screen), so hash oligos and endogenous mRNAs receive the same combinatorial cell indexes."
+SUMMARY=("The two-level pilot starts with the recovered fixed nuclei, which already "
+         "carry sample-specific polyadenylated hash oligos from lysis. The first "
+         "RT primer supplies both the UMI and RT-well barcode. The parser extracts "
+         "these from Read 1 FASTQ bases 1–8 and 9–18, keeping the PCR well in the "
+         "demultiplexed filename. Total acquired cycles and Read 1 primer placement "
+         "remain open. The three-level screen is a separate workflow.")
 CAVEAT="The reaction graph follows the two-level pilot and draws the source-supported first-index handoff. Exact study RT primer and index oligos and outer PCR arms remain unassembled. The displayed endpoint represents one hash-derived sequence class."
 FINAL_CAPTION="Hash-derived molecule: the right-hand arm is the reverse complement of the order-form hash oligo, so its Nextera Read 2 handle supplies the Read 2 site without tagmentation. Bracketed regions are version-specific sci-RNA-seq parts that are not drawn. Transcript-derived molecules share the left-hand arm but are not drawn."
 SEQUENCING_INTRO="The released two-level workflow takes the eight-base UMI and ten-base RT well barcode from Read 1. Read 2 enters the hash-derived molecule from the modeled Nextera handle. The PCR well combination is supplied to the parser in the demultiplexed file name. The physical Read 1 primer and acquired index cycles remain open."
 SHOW_READ_CONTENT=False
+_HASH_READ_PREFIX = sp.locate(FINAL_LIBRARY, SEQ_PRIMERS[0], n=10).reads
 READ_SPECS=(
     sp.read_spec("Read 1",None,"Two-level author parser: UMI at FASTQ bases 1–8 and RT well barcode at bases 9–18. Total acquisition length and primer contact are unassigned.","extract"),
     sp.read_spec("Index 1 (i7)",None,"P7-side sci-RNA-seq arm; acquisition, primer, index content and cycles unassigned","undetermined"),
     sp.read_spec("Index 2 (i5)",None,"P5-side sci-RNA-seq arm; acquisition, primer, index content and cycles unassigned","undetermined"),
-    sp.read_spec("Read 2",None,"The author parser takes bases 1–10 as the candidate hash and checks for AAAA at bases 12–15. Transcript-derived mates carry cDNA.","extract_then_include"),
+    sp.read_spec("Read 2",None,f"The modeled example starts with {_HASH_READ_PREFIX}. The author parser "
+                 "takes FASTQ bases 1–10 as the candidate hash and checks for AAAA at "
+                 "bases 12–15. Transcript-derived mates carry cDNA.","extract_then_include"),
 )
 
 

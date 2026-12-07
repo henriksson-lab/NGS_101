@@ -4,6 +4,7 @@ from __future__ import annotations
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from circular import CircularizationGeometry
 import illumina as il
+import seqprimers as sp
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import closed_circle, molecule, role
@@ -11,7 +12,10 @@ from protocol_model import closed_circle, molecule, role
 TITLE = 'DM-tRNA-seq (DM-TGIRT-seq)'
 DOI = '10.1038/nmeth.3478'
 CITATION = 'Zheng et al., Nature Methods (2015)'
-SUMMARY = 'Wild-type and D135S AlkB demethylation precedes TGIRT template switching, RNA hydrolysis, single-stranded cDNA circularization and indexed PCR.'
+SUMMARY = ("The walkthrough starts with AlkB-demethylated tRNA, then follows TGIRT "
+           "copying, circularization and indexed PCR. The resulting libraries were "
+           "sequenced on an Illumina HiSeq. The printed PCR-primer contacts do not "
+           "establish native sequencing landings, acquired cycles or sample-index width.")
 NOTES = '01_dm_trna_seq.html'
 SOURCE = 'Zheng et al., Nature Methods (2015); <a href="https://doi.org/10.1038/nmeth.3478">doi:10.1038/nmeth.3478</a>.'
 CAVEAT = ('INFERRED — The complementary DNA starter below is a minimal reconstruction: '
@@ -28,6 +32,12 @@ SEQUENCING_UNAVAILABLE = 'This model does not declare an exact circular-template
 SEQUENCING_INTRO = ''
 SEQ_PRIMERS = ()
 READ_LENGTHS = None
+READ_SPECS = (
+    sp.read_spec("Sequencing output", "unassigned",
+                 "Indexed tRNA-derived cDNA on an Illumina HiSeq", "include"),
+)
+READ_SPECS_NOTE = ("The study names the sequencer. The loaded run primers, acquired "
+                   "cycles and physical barcode width remain unassigned.")
 FINAL_CAPTION = 'Role-level library after the source-published PCR. Index width, selected barcode and complete product assembly are unassigned model data.'
 
 RNA_SEQUENCE = 'AGAUCGGAAGAGCACACGUCUAGUUCUACAGUCCGACGAUC'

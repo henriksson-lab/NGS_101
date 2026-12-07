@@ -7,7 +7,12 @@ import seqprimers as sp
 TITLE='CoTECH — source component-qualified joint chromatin/RNA libraries'
 NOTES='01_cotech.html'
 SOURCE='<a href="https://doi.org/10.1038/s41592-021-01129-z">Xiong et al., Nature Methods2021</a>; published Supplementary Table 1 and Extended Data Fig. 1; <a href="https://doi.org/10.21203/rs.3.pex-1300/v1">Luo et al. CoTECH protocol v1</a>.'
-SUMMARY='Published Table1 establishes barcoded pA–Tn5 transfer strands, barcoded oligo(dT), TSO and DNA/RNA library-primer families. The authors’ protocol orders targeted tagmentation before reverse transcription. Shared preamplification details and physical branch recovery remain bounded.'
+SUMMARY=("The walkthrough starts with barcoded pA–Tn5 fragments and native RNA in the "
+         "same well. Barcoded oligo(dT) adds a separate well identifier and an eight-base "
+         "UMI during RNA copying. Published Extended Data Fig. 1 reports 150-base "
+         "paired reads for both library branches. DNA uses a TruSeq readout, while RNA "
+         "uses both Nextera and TruSeq primers. Individual primer landings, acquired "
+         "index cycles and physical branch recovery remain open.")
 CAVEAT='INFERRED molecular relationships — the authors’ CoTECH v1 procedure orders targeted tagmentation before reverse transcription. The full shared processing and branch recovery remain bounded. Verified printed oligos are distinct from unassigned enzyme conditions, loading assignments and first-cycle products. Conditional DNA/RNA branch input classes retain both modalities; their physical allocation is unassigned and primer selectivity does not physically purify modalities. No source absence or validated complete protocol is asserted.'
 RTBC=feature('cotech_round1_rt','cell_barcode','whitelist',whitelist='published96RTbarcodes')
 T5BC=feature('cotech_round1_t5','cell_barcode','whitelist',whitelist='publishedPA-T5family')
@@ -22,8 +27,8 @@ SEQUENCING_ENDING=SEQUENCING_INTRO
 READ_SPECS = (
     sp.read_spec('Read 1', 150, 'Published paired-end library read; native landing unassigned', 'include'),
     sp.read_spec('Read 2', 150, 'Published paired-end library read; native landing unassigned', 'include'),
-    sp.read_spec('Index 1 (i7)', None, 'Index acquisition and selected member unassigned', 'undetermined'),
-    sp.read_spec('Index 2 (i5)', None, 'Index acquisition and selected member unassigned', 'undetermined'),
+    sp.read_spec('Index 1 (i7)', 'unassigned', 'Index acquisition and selected member unassigned', 'undetermined'),
+    sp.read_spec('Index 2 (i5)', 'unassigned', 'Index acquisition and selected member unassigned', 'undetermined'),
 )
 OLIGOS=(('Mosaic-A_primer (MEA)', 'TCGTCGGCAGCGTCAGATGTGTATAAGAGACAG'), ('common annealing primer', '5Phos/CTGTCTCTTATACACATCT'), ('TSO', 'AAGCAGTGGTATCAACGCAGAGTACATrGrG+G'), ('IS primer', 'AAGCAGTGGTATCAACGCAGAGT'), ('P2 primer', 'GTGACTGGAGTTCAGACGTGTGCTCTTCCGATC'), ('connector A', 'TCGTCGGCAGCGTCTCCACGC'), ('connector B', 'GTCTCGTGGGCTCGGCTGTCC'), ('Truseq 1st round forward primer', 'ACACTCTTTCCCTACACGACGCTCTTCCGATCTTCGTCGGCAGCGTCTCCACGC'), ('Truseq 1st round reverse primer', 'GACTGGAGTTCAGACGTGTGCTCTTCCGATCTGTCTCGTGGGCTCGGCTGTCCC'), ('T5-1 (one of 24 PA-T5 barcode primers)', 'TCGTCGGCAGCGTCTCCACGCTATAGCCTGCGATCGAGGACGGCAGATGTGTATAAGAGACAG'), ('T7-1 (one of 25 PA-T7 barcode primers)', 'GTCTCGTGGGCTCGGCTGTCCCTGTCCCGAGTAATCACCGTCTCCGCCTCAGATGTGTATAAGAGACAG'), ('RT-barcode_01 (one of 96 barcoded oligo dT)', 'TCAGACGTGTGCTCTTCCGATCTAACGTGATDDDDDDDDttttttttttttttttttttttttt'))
 T5=OLIGOS[9][1]

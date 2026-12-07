@@ -27,7 +27,9 @@ SOURCE = 'Defining preprint: <a href="https://doi.org/10.1101/2024.02.12.579864"
 TABLES = SOURCE + " Additional file 5 Tables S3–S4"
 XT_GUIDE = "Illumina 16S Metagenomic Sequencing Library Preparation Guide 15044223 Rev. B, pp. 10–11 and 23"
 
-SUMMARY = "Each cell is fragmented with one of 96 i5/i7-barcoded Tn5 transposome combinations. Ninety-six gap-filled reactions are pooled, then TET oxidation and pyridine–borane reduction make both 5mC and 5hmC read as T."
+SUMMARY = ("The genomic reads report both 5mC and 5hmC as T after conversion. "
+           "The opening pool already carries the two cell barcodes installed by "
+           "Tn5 in each well before gap filling and pooling.")
 CAVEAT = ("Transposome oligos and the four custom sequencing primers are drawn from Additional file 5 Tables S3–S4. "
           "The outer P5/P7 ends and the 8-nt Nextera XT sample indices come from the Nextera XT Index Kit (FC-131-1001), whose documented index family is separate from the Tn5 barcodes; "
           "the compatible primer landing is inferred from the source Tn5 handles. Study index members remain unassigned. The 8-cycle index-read lengths are inferred from the 8-nt Tn5 barcodes; the paper states only 120-bp paired-end reads.")
@@ -122,7 +124,7 @@ SEQ_PRIMERS = (
     sp.custom("Index 2 (i5)", "custom Index 2 (Table S4)", INDEX2_PRIMER, TABLES),
     sp.custom("Read 2", "custom Read 2 (Table S4)", READ2_PRIMER, TABLES),
 )
-READ_LENGTHS = {"Read 1": 120, "Index 1 (i7)": 8, "Index 2 (i5)": 8, "Read 2": 120}
+READ_LENGTHS = {"Read 1": 120, "Read 2": 120}
 READ_USES = {"Read 1": "include", "Read 2": "include",
              "Index 1 (i7)": "extract_and_demultiplex", "Index 2 (i5)": "extract_and_demultiplex"}
 SHOW_READ_CONTENT = True
@@ -147,7 +149,7 @@ FINAL_CAPTION = ("Table S3 transposon arms flank the insert; Nextera XT PCR adds
                  "In the reads, 5mC and 5hmC appear as T.")
 SEQUENCING_INTRO = ("The four Table S4 custom primers land on the C15/D15 connector plus mosaic end. Read 1 and Read 2 (120 bp each, published) start in the insert; "
                     "the custom index primers read the Tn5 i7 and i5 cell barcodes, not the Nextera XT sample indices further out. "
-                    "Index-read cycles are not published; 8 is inferred from the barcode length. "
+                    "The physical cellular barcodes are eight bases long. The index-read cycle counts remain unassigned. "
                     "After acquisition, BBMap demultiplexes the reads and fastp filters and trims them before BWA mapping. "
                     "The published analysis excludes 10 bases at the start or end for methylation calling.")
 
@@ -267,7 +269,7 @@ def library_back_end(g: ProtocolGraph, template, library: Construct, reviewed: l
     g.react("size_select", "Purify and select 500–700 bp", StepKind.SELECTION,
             ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (final, rejected))
     g.discard(rejected, "removed by bead purification and double-sided size selection")
-    g.sequence(final, SequencingPlan(library=library, primers=SEQ_PRIMERS,
+    g.sequence(final, SequencingPlan(library=final.state, primers=SEQ_PRIMERS,
                                      acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
                                      read_lengths=READ_LENGTHS, read_uses=READ_USES))
     g.declare_reviewed_scope([

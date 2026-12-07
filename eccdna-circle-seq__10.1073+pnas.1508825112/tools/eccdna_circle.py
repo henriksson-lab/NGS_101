@@ -13,7 +13,11 @@ SOURCE='Defining source: <a href="https://doi.org/10.1073/pnas.1508825112">Møll
 NOTI_REFERENCE = '<a href="https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0012478_FastDigest_NotI_50uL_UG.pdf">FastDigest NotI product information</a>'
 NOTI = RestrictionEnzyme("NotI", "GCGGCCGC", 2, 6)
 NOTI_EXAMPLE = Digest(NOTI, "X" * 12, "X" * 12)
-SUMMARY="Native extrachromosomal circles are column-enriched after alkaline lysis, survive NotI/exonuclease treatment as uncut-circle subsets through130h of Plasmid-Safe exonuclease depletion of linear DNA, are amplified by phi29 (REPLI-g Mini) rolling-circle amplification, then sonicated and indexed on an Apollo 324 robot for single-end Illumina sequencing."
+SUMMARY = ("The study reports single-end 141-base reads and separately identifies "
+           "215-base reads for S2, Z4 and R1. The six-base library barcode is a "
+           "physical component; its read role and cycles remain open. The opening "
+           "circles pre-exist in the input. The first column enrichment is shown in "
+           "the full preparation, and the open view traces the subsequent linear-DNA depletion.")
 CAVEAT="The protocol enriches pre-existing eccDNA; it does not circularize genomic DNA during library preparation, and the drawn circle is one strand of a representative native double-stranded circle. Spiked pBR322, pUC19 and pUG72 circles travel with the eccDNA as internal detection standards. The NotI view shows a representative susceptible chromosomal site. Qiagen specifies a protected random-hexamer primer class for REPLI-g; individual priming sites and reagent revision remain open. Møller et al. state only that the Apollo 324 system added adapters and 6-base barcode index labels; adapter bases, joining chemistry, index placement and library PCR remain unassigned in this bounded source scope, so Apollo324 finishing remains an explicit boundary. "
 # Native circles pre-exist: no arbitrary DNA sequence or ssDNA closure is supplied.
 CIRCLE = Drawing(tuple(circle_rows(Construct([role("native eccDNA unit; sequence unassigned")]), "native circle strand (representative)")))

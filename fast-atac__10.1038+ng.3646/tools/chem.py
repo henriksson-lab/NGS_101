@@ -36,7 +36,11 @@ VARIANT = SimpleNamespace(
 TITLE = VARIANT.title
 NOTES = "01_fast_atac.html"
 SOURCE = VARIANT.source
-SUMMARY = VARIANT.summary
+SUMMARY = ("The reported NextSeq run uses 76/8/8/76 cycles. Read 1 and Read 2 enter "
+           "accessible genomic DNA from opposite mosaic ends. Both index reads cover "
+           "the eight-base sample indexes; the adjacent fixed primer bases are outside "
+           "those reads. The opening DNA carries the selected S5/S7 ends from the "
+           "earlier digitonin/Tn5 step, shown in the full preparation.")
 CAVEAT = VARIANT.caveat
 def final_library():
     # Fast-ATAC cites the2015 single-cell Ad1/Ad2 dual-index primer family;

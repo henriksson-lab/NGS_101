@@ -324,21 +324,40 @@ def render_page(protocol: str, out: Path | None = None, *,
     """Render one page; a protocol whose oligos are not the two-level T5/T7 set
     supplies its own Key-oligos markup (and any preamble caveat)."""
     graph = graph_factory() if graph_factory else protocol_graph(protocol)
-    body = "<h2>Library generation</h2>\n" + protocol_graph_panels(graph)
     if oligo_html is None and protocol == S.SCI3:
         raise ValueError("sci-ATAC-seq3 supplies its Table S7 oligo list")
     olig = (oligo_html if oligo_html is not None
             else two_oligos(protocol, pcr_n=pcr_n, inferred=inferred))
+    intro = [head(f"{protocol} library chemistry"),
+             preamble(protocol, complete=True, source=source, caveat=caveat),
+             AnnotationSlot.INTRO]
     if protocol == S.SCI15:
         readout = PrimerBindingSection(
-            "sequencing_library", "Sequencing", "MiSeq v2 custom readout", after_html="</div>")
+            "sequencing_library", "Sequencing readout", "MiSeq v2 custom readout",
+            intro_html="The study acquired paired 51-base reads. The 300-cycle label "
+                       "identifies the cartridge, while the actual index-cycle counts are "
+                       "unassigned. In the represented first-three-experiment layout, "
+                       "Index 1 starts with Tn5 i7 and traverses 27 fixed bases before "
+                       "PCR i7. The inferred Index 2 route starts at PCR i5 and traverses "
+                       "21 fixed bases before Tn5 i5. These are physical intervals.",
+        )
+        rendered = assemble_page(graph, [
+            *intro, '<p><a href="#seq-primers">Sequencing readout</a></p>', readout,
+            info("The walkthrough starts with pooled nuclei after indexed tagmentation. Transposase "
+                 "adapters supply the first well identity and indexed PCR supplies "
+                 "the second after pooling and redistribution."),
+            "<h2>Library generation</h2>",
+            protocol_graph_panels(graph, first_view=(("cleaned_pcr_pool", "round1_pool"),)),
+            '<details><summary>Supporting reaction annotations</summary>',
+            AnnotationSlot.AFTER_WORKFLOW, '</details>',
+            '<details><summary>Oligo orders</summary>', olig, '</details></div>',
+        ])
     else:
+        body = "<h2>Library generation</h2>\n" + protocol_graph_panels(graph)
         readout = sequencing(protocol, final_library=final_library, read_rows=read_rows, primers=primers)
-    rendered = assemble_page(graph, [
-        head(f"{protocol} library chemistry"),
-        preamble(protocol, complete=True, source=source, caveat=caveat), AnnotationSlot.INTRO,
-        olig, body, AnnotationSlot.AFTER_WORKFLOW,
-        readout])
+        rendered = assemble_page(graph, [
+            *intro, olig, body, AnnotationSlot.AFTER_WORKFLOW, readout,
+        ])
     if out is not None:
         out.write_text(rendered, encoding="utf-8")
         print(f"wrote {out}  ({out.stat().st_size:,} bytes)")

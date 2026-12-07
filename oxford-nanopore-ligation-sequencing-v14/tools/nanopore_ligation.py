@@ -38,7 +38,12 @@ for _strand in ADAPTER_END.scenes[1].strands.values():
         _part.inferred = True
 TITLE = "Oxford Nanopore ligation sequencing V14 — SQK-LSK114"
 NOTES = "01_nanopore-ligation-v14.html"
-SUMMARY = "Repair and end-prepare genomic DNA, recover it on AMPure beads, ligate Ligation Adapter, recover the adapted library, and sequence with a nanopore motor."
+SUMMARY = ("In the kit guide, DNA enters the pore by motor-associated adapter capture. "
+           "Variable-length signals are basecalled after acquisition. The guide "
+           "assigns no fixed first base, acquired length or strand-entry polarity. "
+           "The opening recovered duplex carries the 3′ dA from the earlier end-prep "
+           "reaction, shown in the full preparation. The later published dT adapter "
+           "reference checks a local contact only.")
 CAVEAT = ("The workflow is GDE_9161_v114_revAC_24Sep2025; the disclosed DNA strands are "
           "a separately dated reference from CHTD_500_v1_revAV_24July2026. These DNA strands and their end arrangement are a later-reference conditional "
           "assignment, not proof of the2025 reagent lot or its complete motor-bearing assembly. The graph draws the "
@@ -46,6 +51,8 @@ CAVEAT = ("The workflow is GDE_9161_v114_revAC_24Sep2025; the disclosed DNA stra
           "attachment and strand-entry polarity remain unassigned in this scope.")
 FINAL_LIBRARY = None
 SEQ_PRIMERS = ()
+SEQUENCING_MECHANISM = "nanopore_motor"
+MOTOR_ADAPTER_NAME = "Ligation Adapter"
 SEQUENCING_ENDING = "A motor-associated adapter captures DNA at a nanopore; no synthesis sequencing primer is used. Strand-entry polarity and read length remain molecule-dependent and unassigned here. Flow Cell Tether is supplied during flow-cell priming; no covalent DNA/tether connection is assigned."
 SOURCE = ('Commercial protocol: Oxford Nanopore '
           '<a href="https://nanoporetech.com/resources/technique/whole-genome-sequencing/document/genomic-dna-by-ligation-sqk-lsk114">GDE_9161_v114 Rev AC</a>; later DNA-component reference: <a href="https://nanoporetech.com/document/chemistry-technical-document">CHTD_500 v1 revAV, section15</a>.')

@@ -17,9 +17,9 @@ TITLE = "ddRAD-seq — double-digest RAD sequencing"
 NOTES = "01_ddrad-seq.html"
 SOURCE = ('Defining source: <a href="https://doi.org/10.1371/journal.pone.0037135">'
           'Peterson et al., <i>PLOS ONE</i> (2012)</a>.')
-SUMMARY = ("Digest genomic DNA with two enzymes, ligate end-selective adapters carrying "
-           "an inline sample barcode, pool and size-select, then add the Illumina outer "
-           "adapter and a second sample index by PCR.")
+SUMMARY = ("Read 1 starts with the inline sample barcode and the EcoRI end. The opening DNA "
+           "already carries distinct EcoRI and MspI ends from the double digest. Adapter "
+           "ligation, size selection and PCR produce the represented P1–insert–P2 library.")
 CAVEAT = ("The displayed GCATG inline barcode and ATCACG i7 are examples from published "
           "Sequences S1. This graph follows the route without optional biotin-P2 capture; "
           "same-end products are not physically removed at digestion. Protocol S1 says "
@@ -154,6 +154,9 @@ def final_library() -> tuple[Construct, tuple]:
     problems = sp.verify(lib, primers, required_roles=tuple(p.role for p in primers))
     if problems:
         raise ValueError("invalid ddRAD-seq endpoint: " + "; ".join(problems))
+    for primer, prefix in zip(primers, (INLINE + ECORI.overhang, I7, MSPI.overhang), strict=True):
+        if not sp.locate(lib, primer, n=len(prefix)).reads.startswith(prefix):
+            raise ValueError(f"{primer.role} must start at the expected barcode or restriction remnant")
     return lib, primers
 
 
@@ -161,8 +164,10 @@ FINAL_LIBRARY, SEQ_PRIMERS = final_library()
 FINAL_CAPTION = ("A P1–insert–P2 molecule after PCR. Read 1 encounters the inline barcode "
                  "before the EcoRI-associated genomic end; Index 1 reports i7, and Read 2 "
                  "enters from the MspI-associated end.")
-SEQUENCING_INTRO = ("Standard TruSeq Read 1, Index 1 and Read 2 primers bind. Demultiplexing "
-                    "uses the inline P1 barcode together with the optional six-base i7.")
+SEQUENCING_INTRO = ("The representative Read 1 starts with GCATG and the EcoRI remnant AATT. "
+                    "The compatible opposite read enters through the MspI remnant CG. "
+                    "The ATCACG i7 example is a six-base physical index. Separate i7 and "
+                    "Read 2 acquisition remain unassigned for the selected library.")
 
 
 def sections():
@@ -322,7 +327,7 @@ def protocol_graph():
     graph.declare_reviewed_scope(("post_pcr_beads", "post_pcr_cleanup", "allocate_bioanalyzer",
                                   "checked_library"), finish_source)
     graph.sequence(ready, SequencingPlan(
-        library=FINAL_LIBRARY,
+        library=ready.state,
         primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1",),
         unassigned_roles=("Index 1 (i7)", "Read 2"),

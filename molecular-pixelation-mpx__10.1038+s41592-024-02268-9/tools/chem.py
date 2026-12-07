@@ -1,4 +1,5 @@
 """MPX source-qualified selected preparation, with explicit molecular limits."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -12,7 +13,9 @@ from circular import CircularizationGeometry
 from pcr import PCRGeometry
 TITLE='Molecular Pixelation selected main-article route'
 AUTHORITY='PublishedPMC11166577 main85/183–239 and SI MOESM1 Steps1–4/Appendix1. Third original MOESM3 administrative header only; chemistry unused. Capped pass, not a complete source audit.'
-READOUT='SourceNextSeq2000PE44+78,0.65nM/15percentPhiX. Eight-nucleotide sample indexes named but exact index-read masks/primer landing unassembled. AOC UMI, protein identity and two DNA-pixel UPIs have different meanings; UPIs identify molecular neighborhoods, not predetermined cell barcodes. Pixelator spatial inference and filtering are computational, not physical removal.'
+READOUT = ("The reported NextSeq 2000 run used 44 Read 1 cycles and 78 Read 2 cycles. "
+           "The PCR orders contain eight-base sample indexes. The index-read mask, "
+           "occupied sequencing primers and raw positions of all reporter fields remain unassigned.")
 SOURCE_DIFFERENCES='Publishedmain209/213/217 uses30min AOC staining,15000cells and30min USER; publishedSI1 Steps2/3 uses45min AOC staining,20000cells and15min USER. This graph selects main values; SI-only PCR cleanup allocation is separately identified. No claim of a corrected recipe or experimental equivalence.'
 
 def unknown_state():
@@ -63,7 +66,8 @@ def protocol_graph():
         g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(out,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Source stock remaining outside selected reaction.'));x=out
     def qc(key,label):
         nonlocal x
-        out=g.product(key+'_kept','Production stock after independent analytical allocation',K.MOLECULAR);q=g.product(key+'_qc',label,K.QC)
+        out=g.product(key+'_kept','Production stock after independent analytical allocation',
+                      K.MOLECULAR,state=x.state);q=g.product(key+'_qc',label,K.QC,state=x.state)
         g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(out,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Actual source analytical allocation not returned to production.'));x=out
     op('fix','Main1percentPFA/PBS15minRT',S.CROSS_LINKING,'SourcePFA','Sourcefixedcells; exactcrosslinksunassembled')
     wash('fix_wash','MainonePBSwash')
@@ -178,10 +182,18 @@ def protocol_graph():
     qc('qubit','MainQubitHS analytical aliquot')
     phix=g.input('phix','SourcePhiXDNAsequencinglibrary15percentphysicalspike; actualmass/volumeunassigned',K.MOLECULAR)
     diluent=g.input('loading_buffer','Main0.65nMloading; sourcebufferandexacttransferunassigned',K.CONDITION)
-    mixture=g.product('loading_mixture','SourcephysicalMPX+PhiXsequencingmixture; PhiXDNAretainedinloadedmaterial',K.MOLECULAR)
+    mixed_view = deepcopy(x.state)
+    mixed_view.strand("PhiX", [role("PhiX library DNA")], label="Independent PhiX spike-in")
+    mixture=g.product('loading_mixture','SourcephysicalMPX+PhiXsequencingmixture; PhiXDNAretainedinloadedmaterial',
+                      K.MOLECULAR,state=mixed_view)
     g.react('dilute','Mainphysical15percentPhiXspikeandloadingdilution',S.GENERIC,((x,R.TEMPLATE),(phix,R.SPIKE_IN),(diluent,R.CONDITION)),(mixture,),changes_molecule=False);x=mixture
-    lib=g.product('library','SourceMPXNGSlibrary; complete molecular and read-primer geometry unresolved',K.LIBRARY)
-    g.react('interface','Source library interface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=READOUT))
+    lib=g.product('library','SourceMPXNGSlibrary; complete molecular and read-primer geometry unresolved',
+                  K.LIBRARY,state=x.state)
+    g.react('interface','Source library interface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    g.sequence(lib, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
+                                  read_lengths={"Read 1": 44, "Read 2": 78},
+                                  read_uses={"Read 1": "include", "Read 2": "include"},
+                                  limitation=READOUT))
     g.add_source_item(SourceItem('selected',AUTHORITY,'Sourcesreadwithin3originalcap; no complete source/absence review.'))
     g.add_source_item(SourceItem('differences',SOURCE_DIFFERENCES,'Publishedmain and SI differing instructions preserved explicitly.'))
     g.cover_source_item(SourceCoverage('selected','modelled','library'))
@@ -366,21 +378,50 @@ def molecular_walkthroughs(graph):
 
 PAGE_FILE = 'molecular_pixelation.html'
 def render_page():
-    from page import head,info,table
-    from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
-    g=protocol_graph().require_publishable()
-    return assemble_page(g,[head('Molecular pixelation'),'<div class="wrap" data-protocol-complete="true"><h1>Molecular pixelation</h1>',
-      '<p>Antibody–oligo conjugates label cell-surface proteins. Two successive DNA-pixel reactions copy neighborhood identifiers onto the reporters, producing sequencing reads used to reconstruct protein organization.</p>',
-      info('Source: <a href="https://doi.org/10.1038/s41592-024-02268-9">Molecular pixelation: spatial proteomics of single cells by sequencing</a>, published main and Supplementary Protocol. This page selects the main-article fixed-cell route. Antibody conjugates are prepared stocks; CD3 capping, rituximab and uropod perturbations are separate experiments.'),
-      '<h2>Published instruction differences</h2>',info(SOURCE_DIFFERENCES),
-      '<h2>Molecular components</h2><p>The antibody cocktail contains 80 conjugates. Each independent A/B pixel factory circularizes source template/padlock oligos, treats linear substrates with exonucleases, allocates circle preparation to phi29 RCA and treats remaining free nucleotides with rSAP. The assay then uses selected portions of these pixel stocks; it does not circularize the cells or consume every prepared stock in full.</p>',
-      '<p>Protein identifiers, antibody-oligo UMIs, pixel UPIs and eight-base sample indexes have distinct meanings. UPIs describe molecular neighborhoods, not predetermined cell barcodes. Selected literal pixel, gap-fill, PCR and BC1 orders from published Table S5 are shown below. The pixel-template ends are checked on their printed splints. Reporter complexes, reporter junctions and final PCR geometry remain unassembled.</p>',
-      '<h2>Step by step</h2><p>INFERRED — the two pixel-factory diagrams show literal source oligos and a computed repeat excerpt. Reporter diagrams separate retained and newly acquired components; they do not claim assembled occupied complexes, exact gap-fill junctions or a complete final amplicon.</p>',
-      *(workflow_panel(w,caption=caption)for w,caption in zip(molecular_walkthroughs(g),('Independent A-pixel reagent factory','Independent B-pixel reagent factory','Cell-bound reporter: two successive neighborhood-labeling reactions'))),
-      '<h2>Published gap-fill and indexing oligos</h2>',table(('Oligo','Source order, 5′ to 3′'),tuple(GFP_ORDERS.items())+tuple(PCR_ORDERS.items())),
-      '<p>Table S5 also gives the pixel orders above and the BC1 example. /5Phos/ denotes the separate 5′ phosphate column; BC1 carries 3′ Azido-PEG4. mU denotes the source 2′-O-methyl uridines, and * marks source phosphorothioate linkages. Index values remain study-specific.</p>',
-      '<h2>Preparation and reads</h2><p>Fix, block and stain cells, then stabilize bound conjugates with secondary antibody. Hybridize A pixels, perform gap filling and ligation, cleave A pixels with USER and wash. Repeat hybridization and gap filling with B pixels. Count cells and allocate fewer than 1,000 to the lambda-exonuclease/PCR branch. Purify the selected PCR portion twice and quantify before physical PhiX addition.</p>',
-      info('The source sequence run is NextSeq 2000 paired-end 44 + 78 cycles with 15% PhiX. Full read/index masks remain unresolved. SI Step 4 supplies the separately qualified 30-of-40-µl PCR cleanup allocation. Pixelator graph reconstruction and filtering are computational, not additional physical purification.'),PlanLimitationSection('library'),
-      '<details><summary>Full preparation, pixel factories and chemistry warnings</summary>',WorkflowSection('Source-qualified main-article preparation'),'</details>',
-      '<p><a href="01_mpx.html">Source notes and model limits</a></p></div>'])
+    import seqprimers as sp
+    from chemdraw import protocol_graph_panels
+    from page import head, info, table
+    from protocol_views import assemble_page
+
+    graph = protocol_graph().require_publishable()
+    plan = graph.sequencing["library"]
+    references = molecular_walkthroughs(graph)
+    captions = (
+        "Independent A-pixel reagent factory",
+        "Independent B-pixel reagent factory",
+        "Conditional reporter intermediates and reaction conditions",
+    )
+    return assemble_page(graph, [
+        head("Molecular pixelation"),
+        '<div class="wrap" data-protocol-complete="true"><h1>Molecular pixelation</h1>',
+        '<p class="research-notes"><a href="01_mpx.html">Research notes</a></p>',
+        info('<a href="https://doi.org/10.1038/s41592-024-02268-9">Molecular pixelation: spatial proteomics of single cells by sequencing</a>. '
+             'This page follows the main article’s fixed-cell assay.'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table(
+            [sp.read_spec(role, plan.read_lengths[role],
+                          "One mate of the antibody reporter read pair. Field positions remain unassigned.",
+                          plan.read_uses[role]) for role in plan.acquired_roles],
+            plan.limitation,
+        ),
+        info("The antibody reporter supplies protein identity and a molecular UMI. The A and B "
+             "pixel UPIs connect neighboring reporters. Pixelator uses these relationships to reconstruct "
+             "molecular neighborhoods."),
+        '<h2>From the selected reporter pool to the library</h2>',
+        info("Two successive pixel reactions place A and B neighborhood identifiers on the "
+             "cell-bound reporters before the opening sample enters exonuclease treatment. "
+             "The molecule diagrams show represented components. Exact reporter joins remain unassigned."),
+        protocol_graph_panels(graph, first_view=(("ampure2_eluate", "ex_input_used"),)),
+        '<h2>Published instruction differences</h2>', info(SOURCE_DIFFERENCES),
+        *(f'<details><summary>{caption}</summary>{workflow_panel(workflow, caption=caption)}</details>'
+          for workflow, caption in zip(references, captions, strict=True)),
+        '<details><summary>Published gap-fill and indexing oligos</summary>',
+        table(("Oligo", "Source order, 5′ to 3′"), tuple(GFP_ORDERS.items()) + tuple(PCR_ORDERS.items())),
+        '<p>Table S5 supplies the pixel orders and the BC1 example. The /5Phos/ column denotes '
+        'a 5′ phosphate, BC1 carries 3′ Azido-PEG4, mU denotes 2′-O-methyl uridine, and * denotes a '
+        'phosphorothioate bond. Index values vary by sample.</p>',
+        '</details>', '</div>',
+    ])
+
+
 if __name__=='__main__':selftest()

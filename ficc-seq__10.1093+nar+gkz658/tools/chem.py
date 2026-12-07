@@ -30,7 +30,6 @@ class B:
 
 from adapter_ligation import AdapterLigationGeometry
 from illumina import P5,P7,TRUSEQ_READ1
-from chemdraw import MolecularState,Workflow,workflow_panel
 from protocol_model import closed_circle,role
 from circular import CircularizationGeometry
 from dataclasses import replace
@@ -347,56 +346,48 @@ def molecular_class(kind):
     return sc.rows()
 
 
-def molecular_walkthrough(pcr_geometry):
-    w=Workflow(MolecularState('INFERRED — native RNA before 5FU treatment',tuple(molecular_class('input'))),track_graph=False)
-    def step(title,kind,note):w.react(title,molecular_class(kind),name=title,note=note)
-    step('1 · Trap endogenous TRMT2A on fluorouridine-containing RNA','trap',
-         'Selected HEK293 route: 100 µM 5-fluorouracil for 24 h. Cellular FUTP incorporation allows the methyltransferase to form a catalytic covalent intermediate and transfer methyl; normal enzyme release then fails. This is not UV crosslinking, a purified-enzyme addition or an engineered TRMT2A mutant recipe. Exact incorporated sites and trapping yield remain unassigned.')
-    step('2 · Fragment RNA and immunocapture the covalent complexes','trap',
-         'Lyse in 0.8 ml buffer at 4°C for 30 min. Treat with Turbo DNase and RNaseI (1:200) at 37°C for 3 min, then ice 5 min and clarify. Capture with 5 µg anti-TRMT2A on 100 µl ProteinG beads for 2 h at 4°C; wash in lysis and PNK buffers. Limited RNaseI digestion trims RNA; antibody capture is distinct from the covalent catalytic adduct.')
-    step('3 · Dephosphorylate RNA 3′ ends; ligate preadenylated L3','ligated',
-         'PNK in the source pH6.5 buffer, 37°C 20 min, then wash. Ligate L3 with T4 RNA ligase and PEG400 overnight at 16°C. The L3 donor has a 5′ adenylated phosphate and an additional physical 3′ ddC nucleotide. The intended RNA–L3 join is inferred in an unresolved occupied RNA context; full end conversion and ligation yield are not asserted. The source listed additions total 12 µl; no unlisted water is supplied.')
-    step('4 · Radiolabel RNA 5′ ends and isolate the RNP membrane region','labelled',
-         'Fresh PNK and gamma-32P-ATP, 37°C 5 min, then remove supernatant. Heat-elute in NuPAGE buffer at 70°C 5 min; resolve 4–12% Bis-Tris gel, transfer to nitrocellulose and locate/excise radioactive RNP regions. The phosphate labels guide physical selection; they are not molecular barcodes.')
-    step('5 · Proteolyze the selected complexes and recover peptide-bearing RNA','peptide',
-         'Proteinase K 200 µg in 200 µl, 37°C 20 min, then 200 µl 7 M urea mix and a further 20 min. Phenol/chloroform extraction, precipitation and water resuspension recover RNA. Protein degradation does not establish removal of the covalent peptide–RNA remnant that can stall RT.')
-    step('6 · INFERRED — source primer adds split UMI and sample code during RT','rt',
-         'Anneal the 5′-phosphorylated NN–XXXX–NNN RT primer with dNTPs at 65°C 5 min / ice 5 min. SuperScriptII programme: 25°C 5 min, 42°C 20 min, 50°C 40 min, 80°C 5 min. N2+N3 are five random deduplication bases; X4 is a fixed sample code, whose selected value remains unassigned. Catalytic-crosslink truncation is interpreted under the FICC-specific source analysis, not a universal UV-iCLIP offset.')
-    step('7 · Select 70–150-nt cDNA and circularize with CircLigaseII','circle',
-         'Precipitate cDNA and run 6% TBE-urea gel after 70°C denaturation; excise 70–150-nt cDNA and recover. CircLigaseII reaction: 8 µl total, 60°C 1 h. The circular reference class preserves primer feature identities and an unknown copied-RNA interval. The source gel extraction prints 400 ml TE while later collecting into 1.5-ml tubes; executed volume remains unresolved.')
-    step('8 · Anneal the BamHI oligo to the known primer-derived window','bamhi',
-         'Add 26 µl water, 3 µl FastDigest buffer and 1 µl 10 µM BamHI oligo; 95°C 2 min, then 70 steps cooling by 1°C. The separate cropped duplex is a local view of the same primer-derived site; it is not a second molecule added to the circle inventory. Its 23-bp core is computed, while the oligo AAAA tail is not forced to pair with incompatible flanks.')
-    step('9 · BamHI linearization; recover and allocate half the stock to PCR','linear',
-         'FastDigest BamHI 2 µl, 37°C 30 min, then source precipitation and resuspension in 20 µl. Select 10 µl for PCR and keep the remaining stock explicit. The cleavage product is represented as a class because whole occupied circle/cut products and remnant-oligo fates remain unassembled.')
-    w.react('INFERRED — P5 contact on the retained linear cDNA', pcr_geometry.rows(),
-            name='One primer bound to its supported incoming site', note=pcr_geometry.statement)
-    step('10 · P5/P3 PCR and final library-band selection', 'library',
-         '40 µl Accuprime PCR, 25 cycles after 94°C 2 min: 94°C 15 s / 65°C 30 s / 68°C 30 s, then 68°C 3 min. Use the exact source P5 and custom P3 orders shown below. Select the 150–200-nt final library on 6% TBE gel; source again prints 400 ml TE for extraction, left unresolved. The boundary diagram does not establish a complete primer-landing or read-cycle map.')
-    step('11 · Sequence single-end 50 cycles on HiSeq4000','library',
-         'Recovered library is physically allocated for sequencing. Source UMI deduplication and four-base sample demultiplexing are computational interpretations, not further wet-lab ligations or physical molecule removal. Exact identifier cycle spans and selected sample code remain unassigned without a complete assembled read geometry.')
-    return w
-
-
 def render_page():
-    from page import head,info
-    from chemdraw import panel
-    from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
-    g=protocol_graph().require_publishable()
-    parts=[head('FICC-Seq'),'<div class="wrap" data-protocol-complete="true"><h1>FICC-Seq</h1>',
-      '<p>Fluorouracil-induced catalytic crosslinking captures RNA substrates of endogenous TRMT2A. Metabolically incorporated fluorouridine traps the enzyme–RNA catalytic intermediate; reverse transcription can stop at the recovered peptide–RNA crosslink.</p>',
-      info('Source: <a href="https://doi.org/10.1093/nar/gkz658">FICC-Seq: a method for enzyme-specified profiling of methyl-5-uridine in cellular RNA</a>, published article and Supplementary Methods. This schematic selects endogenous TRMT2A in HEK293 cells treated with 100 µM 5-fluorouracil for 24 hours. HAP1, mutant miCLIP, UV-iCLIP and LC–MS comparisons are separate branches; their recipes are not substituted here.'),
-      '<h2>Source volume ambiguity</h2>',info('The Supplementary Methods print “400ml TE buffer” twice: after the 70–150-nt cDNA gel and after the final 150–200-nt library gel. Each extraction subsequently collects flow-through into a 1.5-ml tube. The model preserves 400 ml as printed and leaves the executed volume unresolved; it does not silently replace it with 400 µl. The listed ligation additions total 12 µl, with no extra water invented.'),
-      '<h2>Step by step</h2><p>INFERRED — the molecular classes below explain changes in RNA association, terminal handles, cDNA topology and primer-derived features. Exact occupied RNA/adduct/ligation/circle products remain unassembled. Literal source oligos and checked local pairing are shown separately below.</p>',
-      workflow_panel(molecular_walkthrough(g.steps['pcr'].geometry),caption='Endogenous TRMT2A catalytic trapping through cDNA circularization, BamHI opening and library PCR'),
-      AnnotationSlot.AFTER_WORKFLOW,
-      '<h2>Known oligos and identifiers</h2><p>The preadenylated L3 adapter ends in an additional physical ddC nucleotide. The 5′-phosphorylated RT primer carries a split five-base UMI (N2 + N3) and a fixed four-base sample code (X4). The actual sample-code value is unassigned. The BamHI oligo pairs with a known local RT-derived window; a complete occupied circle is not inferred.</p>']
-    for name,caption in [('l3','Source L3 adapter: 5′ adenylation and terminal physical ddC.'),('rt','Source RT primer: N2–X4–N3 identifier arrangement and 5′ phosphate.'),('bamhi','Source BamHI annealing oligo; its terminal AAAA is retained.'),('p5','Source P5 amplification primer.'),('p3','Source custom P3 amplification primer.')]:
-        parts.append(panel(oligo_scene(name).rows(),caption=caption))
-    parts += [panel(rt_primer_reference().rows(), caption='INFERRED — contiguous local RT primer pairing on L3.'),
-      panel(local_bamhi_interface().rows(),caption='Known local 23-bp BamHI-oligo pairing; whole circle, remote flanks and occupied products remain unassembled.'),
-      '<h2>Preparation and reads</h2><p>Trim lysate RNA and capture endogenous TRMT2A complexes on antibody beads. Dephosphorylate RNA 3′ ends, ligate L3 and radiolabel 5′ ends with fresh PNK and gamma-32P-ATP. Resolve the complexes, transfer to nitrocellulose and excise the radioactive region. Proteolyze, recover RNA and reverse transcribe with the source primer. Select 70–150-nt cDNA, circularize, anneal the BamHI oligo and linearize. Use 10 µl of the 20-µl stock for PCR, select the 150–200-nt library band and allocate material for sequencing.</p>',
-      info('Intracellular 5FU metabolism, adduct occupancy, peptide remnants, complete RNA/cDNA/circle structures, ligation junctions, yields and primer landing remain unresolved. The local duplex checks complementarity only. The source library is sequenced single-end for 50 cycles on HiSeq 4000; exact identifier cycle spans and read orientation are not computed from a complete construct. Computational duplicate removal does not physically purify the preparation.'),PlanLimitationSection('library'),
-      '<details><summary>Full preparation and chemistry warnings</summary>',WorkflowSection('Published endogenous TRMT2A preparation'),'</details>',
-      '<p><a href="01_ficc-seq.html">Source notes and model limits</a></p></div>']
-    return assemble_page(g,parts)
+    from page import head, info
+    from chemdraw import panel, protocol_graph_panels
+    from protocol_views import assemble_page
+    from seqprimers import read_spec, read_spec_table
+
+    graph = protocol_graph().require_publishable()
+    plan = graph.sequencing["library"]
+    parts = [
+        head('FICC-Seq'), '<div class="wrap" data-protocol-complete="true"><h1>FICC-Seq</h1>',
+        info('Source: <a href="https://doi.org/10.1093/nar/gkz658">FICC-Seq published article and '
+             'Supplementary Methods</a>. Selected endogenous TRMT2A in HEK293 cells. The mutant, '
+             'UV-iCLIP and LC–MS comparisons remain separate.'),
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((read_spec("Read 1", plan.read_lengths["Read 1"],
+                                   "Crosslink-derived cDNA. Processing uses inline UMI and sample code.",
+                                   plan.read_uses["Read 1"]),),
+                        plan.limitation),
+        info('The RT primer physically contains a split five-base UMI (N2 + N3) and a '
+             'four-base sample-code window (X4). These widths describe the primer architecture. '
+             'Actual identifier cycle positions and the selected sample code remain unassigned.'),
+        '<h2>Library preparation</h2>',
+        info('The view starts at size-purified first-strand cDNA. Earlier fluorouridine '
+             'incorporation traps endogenous TRMT2A during catalysis. The source RT primer '
+             'adds the identifiers, and the peptide–RNA crosslink can stop the copy. '
+             'The local BamHI contact and P5 copying are represented through the retained '
+             'library before loading. Whole-circle occupancy and sequencing primer entry remain unresolved.'),
+        info('Source volume ambiguity: the Supplementary Methods print 400 ml TE for both '
+             'gel extractions, followed by collection in a 1.5-ml tube. The executed volume '
+             'remains unassigned.'),
+        protocol_graph_panels(graph, first_view=(("library_precip_kept", "size_precip_kept"),)),
+        '<details><summary>Supporting molecular views and oligo orders</summary>',
+        AnnotationSlot.AFTER_WORKFLOW,
+    ]
+    for name in ('l3', 'rt', 'bamhi', 'p5', 'p3'):
+        parts.append(panel(oligo_scene(name).rows(), caption=f"Source {name.upper()} oligo"))
+    parts.extend((
+        panel(rt_primer_reference().rows(), caption='INFERRED — contiguous local RT primer pairing on L3.'),
+        panel(local_bamhi_interface().rows(), caption='Known local 23-bp pairing to the BamHI oligo.'),
+        '</details>',
+        '<p><a href="01_ficc-seq.html">Source notes and model limits</a></p></div>',
+    ))
+    return assemble_page(graph, parts)
+
 if __name__=='__main__':selftest()

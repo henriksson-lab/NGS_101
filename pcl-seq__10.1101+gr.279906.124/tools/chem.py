@@ -390,15 +390,33 @@ def selftest():
 PAGE_FILE = 'pcl_seq.html'
 def render_page():
     from page import head,info
-    from chemdraw import panel
-    from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
+    import seqprimers as sp
+    from chemdraw import panel, protocol_graph_panels
+    from protocol_views import assemble_page
     g=protocol_graph().require_publishable()
     parts=[head('PCL-seq'),'<div class="wrap" data-protocol-complete="true"><h1>PCL-seq</h1>',
       '<p>Photocleavable RT primers mark RNA-derived cDNA in tissue. Illumination of a chosen region exposes a ligatable end, allowing a biotinylated adapter to select its cDNA before amplification and tagmentation.</p>',
       info('Source: <a href="https://doi.org/10.1101/gr.279906.124">Published PCL-seq study</a>, fresh-frozen Methods and Supplemental Table 2. This page selects fresh-frozen tissue; FFPE pretreatment and optional immunofluorescence experiments are separate branches.'),
       '<h2>Source concentration wording</h2>',info('Published Methods195 and199 each print 0.3 M dNTPs in the amplification recipe. The model retains that literal value without silently changing it to mM. Methods167 also prints 50% dextran sulfate in the hybridization buffer. Executed formulation and concentration conventions remain unresolved; current vendor kit formulations are not substituted.'),
       info('INFERRED reference molecules below use source primer ends and unassigned RNA/switch intervals; they do not establish complete occupied tissue products or initial Tn5 integration geometry.'),
-      '<h2 id="preparation">Preparation, molecule by molecule</h2>',workflow_panel(walkthrough(g)),
+      '<h2>Read layout</h2>',
+      sp.read_spec_table((sp.read_spec(
+          'Sequencing output', None,
+          'Transcript-derived cDNA with a seven-base RT UMI and separate seven-base sample/ROI codes',
+          'include'),),
+          'The lengths describe stored identifiers. Acquired read and index cycles, start sites '
+          'and native primer landings remain unassigned.'),
+      info('Fresh-frozen Library preparation Methods names NovaSeq at Novogene. Supplemental '
+           'Figure 2B describes preparation for HiSeq 1500. The page follows the route-specific '
+           'Methods. Sample-code correction is computational.'),
+      '<h2 id="preparation">From amplified cDNA to the retained library</h2>',
+      info('The opening amplified cDNA copies the RT-primer UMI and the biotinylated adapter’s '
+           'sample or ROI code. Reverse transcription, region-specific adapter ligation, '
+           'capture and amplification are shown in the full preparation.'),
+      protocol_graph_panels(g, collapse_precursors=True,
+                            first_view=(('index_clean_kept', 'wta_clean_kept'),)),
+      '<details><summary>Oligo orders and molecular references</summary>',
+      workflow_panel(walkthrough(g)),
       '<h2>Known primers and adapter interface</h2><p>The RT primer has seven UMI bases, a separate V position and a poly-T/VN anchor. The photocleavable cap is source-declared; its complete chemical ordering is unassembled. The biotin adapters carry seven-base sample/ROI codes. These differ from the later P7/S5 sequencing indexes.</p>']
     for name in ('rt','linker','block','adapter1','adapter2','tso','ispcr','p7','s5'):
         parts.append(panel(inventory(name).rows(),caption='Source '+name+' ordering; full occupied molecules remain unassembled.'))
@@ -408,9 +426,7 @@ def render_page():
       panel(tn5_inventory().rows(),caption='Source Tn5A DNA inventory with 5′-phosphorylated short mosaic end; enzyme and DNA are components of one loaded source stock.'),
       '<h2>Preparation and reads</h2><p>Hybridize the RT primer before adding enzyme, reverse transcribe and block uncaged background handles. Illuminate the ROI, remove cleaved caps and ligate the source adapter through the linker. Collect the initial lysate and three washes from the same slide, reverse crosslinks overnight, and capture biotin-bearing cDNA. Continue extension/template switching on beads, amplify, quantify, tagment and index-amplify before cleanup and sequencing.</p>',
       info('The TSO is a template-switch acceptor, not a new RNA-priming oligo. The same preloaded Tn5 stock supplies enzyme and adapter DNA. Complete occupied RNA/cDNA products, background-blocking and initial Tn5 geometry, actual index values and read masks remain unresolved. The conditional references check primer landing only on their explicitly inferred end structures. Literal U/T linker bases are preserved without assigning their full sugar partition.'),
-      info('Published sequencing platform wording differs. Fresh-frozen Library preparation Methods names NovaSeq at Novogene. Supplemental Figure 2B describes preparation for HiSeq 1500. The model follows the route-specific Methods for its sequencing label. The precise run and index masks remain open.'),
-      '<p>Computational RNA/UMI and sample-code processing does not physically purify the library.</p>',PlanLimitationSection('library'),
-      '<details><summary>Full preparation and chemistry warnings</summary>',WorkflowSection('Published fresh-frozen tissue preparation'),'</details>',
+      '</details>',
       '<p><a href="01_pcl-seq.html">Source notes and model limits</a></p></div>']
     return assemble_page(g,parts)
 if __name__=='__main__':selftest()

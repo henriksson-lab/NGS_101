@@ -7,6 +7,10 @@ import chem
 from chem import protocol_graph
 from batch_page import render
 OUT=HERE.parent/'smart-seq.html'
-if __name__=="__main__":
-    OUT.write_text(render(chem),encoding="utf-8")
+if __name__ == "__main__":
+    page = render(
+        chem, compact_first_view=True, link_readout=True,
+        first_view=(("indexed", "first"),),
+    )
+    OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}")

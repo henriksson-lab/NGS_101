@@ -6,4 +6,7 @@ import chem
 from batch_page import render
 OUT=H.parent/"drip-seq.html"
 if __name__ == "__main__":
-    OUT.write_text(render(chem),encoding="utf-8"); print(f"wrote {OUT}")
+    OUT.write_text(render(chem, compact_first_view=True, link_readout=True,
+                          first_view=(("sequencing_library", "extracted_nucleic_acid"),)),
+                   encoding="utf-8")
+    print(f"wrote {OUT}")

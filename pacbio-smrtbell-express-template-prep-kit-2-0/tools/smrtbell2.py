@@ -17,9 +17,12 @@ SOURCE = ('Commercial defining source: PacBio procedure <b>101-693-800 Version 0
           '“Preparing gDNA Libraries Using the SMRTbell Express Template Preparation Kit 2.0”; '
           '<a href="https://www.pacb.com/wp-content/uploads/SMRTbell-Express-TPK-2.0-Overview-Large-Insert-gDNA-Library-Prep-Customer-Training.pdf">'
           'PacBio training PN 101-742-500 Version 01</a>, pp. 7 and 9.')
-SUMMARY = ("Remove overhangs and repair sheared long DNA, dA-tail it, then ligate a "
-           "hairpin adapter to both ends to make a closed template for repeated "
-           "polymerase passes.")
+SUMMARY = ("In the guide layout, the polymerase traverses a closed template and can read "
+           "both strands repeatedly. Consensus processing combines those passes. The "
+           "guide does not supply an observed pass count or read length. The opening "
+           "repaired insert gained its 3′ dA during end preparation, shown in the full "
+           "workflow. Hairpin ligation encloses those ends before the conditional "
+           "local primer contact is shown.")
 PRIMER_EVIDENCE = (
     '<a href="https://www.pacb.com/wp-content/uploads/SMRTbell-Express-TPK-2.0-Overview-Multiplexed-Microbial-Library-Prep-Customer-Training.pdf#page=14">'
     'PacBio Express 2.0 multiplexed microbial training</a>, pp. 12–14.')

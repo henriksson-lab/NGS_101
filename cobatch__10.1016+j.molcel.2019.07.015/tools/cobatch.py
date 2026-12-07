@@ -110,7 +110,15 @@ def split_overrun(role):
  immediately 3' of S5 (Read 1) or S7 (Read 2); an inference, not a declared primer."""
  outer,barcode=(T5_OUTER,T5_BARCODES[0]) if role=="Read 1" else (T7_OUTER,T7_BARCODES[0])
  return GEO_SPLIT_CYCLES[role]-len(outer)-len(barcode)
-READ_SPECS=(sp.read_spec("Read 1",150,"chromatin read; first 21 cycles used for cell splitting (GEO GSM3705255); exact entry unresolved","extract"),sp.read_spec("Read 2",150,"paired chromatin read; first 27 cycles used for cell splitting (GEO GSM3705255); exact entry unresolved","extract"))
+READ_SPECS = (
+    sp.read_spec("Read 1", 150, "Chromatin read after removal of the first 21 bases for cell splitting",
+                 "extract_then_include"),
+    sp.read_spec("Read 2", 150, "Opposite chromatin read after removal of the first 27 bases for cell splitting",
+                 "extract_then_include"),
+)
+READ_SPECS_NOTE = ("The article reports 150-base paired reads. GEO GSM3705255 reports "
+                   "the processing cuts. Those intervals include the inline T5/T7 barcode "
+                   "context. Exact primer occupancy, inline offsets and index-read cycles remain unassigned.")
 READ_LENGTHS={"Read 1":150,"Read 2":150}
 SHOW_READ_CONTENT=True
 
@@ -252,9 +260,9 @@ def protocol_graph():
              (loaded,), changes_molecule=False, source=finishing_source)
  graph.declare_reviewed_scope((platform.id, "present_library", loaded.id), finishing_source)
  graph.sequence(loaded,SequencingPlan(
-     library=FINAL_LIBRARY,primers=SEQ_PRIMERS,
+     library=loaded.state,primers=SEQ_PRIMERS,
      acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,
-     read_uses={"Read 1":"include","Read 2":"include"},
+     read_uses={"Read 1":"extract_then_include","Read 2":"extract_then_include"},
      limitation=SEQUENCING_UNAVAILABLE))
  graph.annotate(SourceDiscrepancy(
      "polymerase", "KAPA master-mix catalogue code in the Key Resources Table",

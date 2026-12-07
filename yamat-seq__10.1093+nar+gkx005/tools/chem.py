@@ -10,7 +10,9 @@ import seqprimers as sp
 TITLE='YAMAT-seq — Y-shaped adapter mature-tRNA sequencing'
 NOTES='01_yamat_seq.html'
 SOURCE='Shigematsu et al., Nucleic Acids Research (2017); <a href="https://doi.org/10.1093/nar/gkx005">doi:10.1093/nar/gkx005</a>, Methods and Results Y-adapter description.'
-SUMMARY='Deacylate mature tRNAs, anneal discriminator-matched Y adapters, seal both nicks with Rnl2, reverse-transcribe, amplify and select the mature-tRNA library by native PAGE.'
+SUMMARY = ("The view starts with recovered tRNA. Earlier deacylation leaves the tRNA "
+           "3′ end available for discriminator-matched Y-adapter ligation. The view ends "
+           "at the retained native-PAGE eluate before clone-check sampling and loading.")
 CAVEAT=('Published discrepancy: Methods, “Y-shaped adapter design”, specifies Y-3′-AD '
         '5′-/5Phos/GTATCCAGTTGGAATTCTCGGGTGCCAAGG/3ddC/-3′; Results, Y-AD description, '
         'instead says its 3′ end is OH. The model uses the explicit Methods ordering specification; '
@@ -22,7 +24,11 @@ SEQ_PRIMERS=()
 SEQUENCING_ENDING=('The defining experiment used 100-nt single-read HiSeq2500 sequencing after PhiX clustering. '
                     'The selected kit members, native index width and library sequencing-primer landing remain unassigned in this source pass.')
 SHOW_READ_CONTENT=False
-READ_SPECS = (sp.read_spec('Read 1', 100, 'Source 100-nt single-read acquisition', 'include'),)
+READ_SPECS = (sp.read_spec("Read 1", 100, "Mature-tRNA-derived cDNA from the HiSeq 2500 run",
+                          "include"),)
+READ_SPECS_NOTE = ("The reported 100 bases describe single-read acquisition. Conditional TruSeq "
+                   "Small RNA primer contacts shown in the preparation explain compatible copying. "
+                   "They leave sequencing-primer entry, selected index member and index width unassigned.")
 ACQUIRED_ROLES=('Read 1',)
 READ_LENGTHS={'Read 1':100}
 Y3_SEQUENCE='GTATCCAGTTGGAATTCTCGGGTGCCAAGG'

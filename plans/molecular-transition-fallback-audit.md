@@ -7206,3 +7206,13 @@ orientation, including adjoining fixed bases. Distinguish the physical
 identifier from the bases consumed or extracted during processing. When
 only the local geometry is known, retain that checked interval beside the
 reported output and leave the rest of the run layout unassigned.
+
+### Checkpoint 13280 distinguish recommended settings from observed runs
+
+The 10x 5′ v1 figure establishes where its recommended Read 1 stops.
+The same construct contains fixed bases beyond that boundary. Keep
+recommended and minimum cycles qualified, and report acquired roles
+only where the run source establishes them. For processed reads that
+exclude technical bases, record the raw layout and the processing boundary
+separately. Continue checking source-supported local contacts before
+expanding an inferred library drawing.

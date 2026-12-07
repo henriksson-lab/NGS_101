@@ -18,15 +18,12 @@ SOURCE=('Defining source: <a href="https://doi.org/10.1016/j.molcel.2012.01.017"
 MEDIP_REFERENCE = ("Ginno et al. 2012, Genome-wide R-loop profiling, citing "
                    "Weber et al. 2005, doi:10.1038/ng1598, Methods: MeDIP. "
                    "DRIP substitutes S9.6 and omits denaturation.")
-SUMMARY=("Gentle nucleic-acid extraction and restriction digestion preserve RNA:DNA hybrids "
-         "for S9.6 immunoprecipitation. The captured material is sonicated, size-selected "
-         "and ligated to barcoded Illumina adaptors for DNA-fragment sequencing.")
-CAVEAT=("The RNA:DNA hybrid is retained through immunoprecipitation. Its subsequent RNA fate "
-        "and complete DNA-library end processing, adaptor/index layout and read mask remain "
-        "unassigned in this2012 model. Published supplements are available, with only a bounded "
-        "scope inspected. The EcoRI recognition duplex represents a local digest substrate "
-        "at an unspecified genomic locus. The later2019 protocol is separate and supplies "
-        "no2012 reaction steps.")
+SUMMARY = ("The view starts with extracted nucleic acid that retains RNA:DNA hybrids. "
+           "Restriction digestion and S9.6 capture precede sonication. The earlier "
+           "restriction-enzyme contact does not assign the later sonicated library ends.")
+CAVEAT = ("Immunoprecipitation retains the RNA:DNA hybrid. Its subsequent RNA fate "
+          "and final library ends and index remain unassigned. The EcoRI example is a "
+          "local digest substrate at an unspecified locus. The 2019 workflow is separate.")
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()
 FINAL_CAPTION="2012 barcoded-adaptor DNA library; molecular ends and lengths remain unassigned."
@@ -35,6 +32,9 @@ SEQUENCING_INTRO=("The2012 Methods report Illumina GAIIx and HiSeq sequencing. E
 READ_LENGTHS=None
 SEQUENCING_ENDING=SEQUENCING_INTRO
 READ_SPECS=(sp.read_spec("Sequencing output",None,"hybrid-associated DNA; read and index roles unassigned","include"),)
+READ_SPECS_NOTE = ("The source reports barcoded Illumina adaptors, with physical barcode "
+                   "width and acquired index roles unassigned. The EcoRI recognition duplex "
+                   "belongs to the earlier restriction reaction, upstream of sonication.")
 SEQUENCING_UNAVAILABLE=""  # No fictitious final Construct is supplied to the primer diagram.
 
 

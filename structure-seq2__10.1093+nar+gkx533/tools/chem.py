@@ -80,7 +80,9 @@ SS2_SEQ_PRIMERS = (
 TITLE = 'Structure-seq2 — low-bias in-vivo RNA structure probing'
 NOTES = '01_structure_seq2.html'
 SOURCE = 'Ritchey et al., Nucleic Acids Research (2017); <a href="https://doi.org/10.1093/nar/gkx533">doi:10.1093/nar/gkx533</a>.'
-SUMMARY = 'Random-primed DMS-stop cDNA receives a degenerate hairpin adapter by T4 DNA ligase; PAGE or biotin–streptavidin purification removes the primer–adapter by-product.'
+SUMMARY = ("The custom sequencing primer enters at the cDNA insert. The opening gel-recovered "
+           "cDNA derives from random-primed reverse transcription on DMS-treated RNA. It "
+           "retains stops that report the probed RNA structure.")
 CAVEAT = ('This graph follows the PAGE purification branch. The biotin/streptavidin variation '
           'and the original Structure-seq comparison libraries are separate experimental variants. '
           'INFERRED — the ligation drawing represents one compatible cDNA and donor pairing; '
@@ -96,7 +98,9 @@ SHOW_READ_CONTENT = False
 READ_SPECS = (sp.read_spec('Read 1',150,'Custom-primer cDNA sequence','include'),sp.read_spec('Index 1 (i7)','unassigned','Sample barcode; actual index acquisition length is unassigned','demultiplex'))
 READ_SPECS_NOTE = 'Figure S1 shows an index primer. The six-base barcode in the drawn library is a representative physical member of the stated six-to-eight-base family; it does not establish an acquired six-cycle index read.'
 READ_USES = {'Read 1': 'include', 'Index 1 (i7)': 'demultiplex'}
-SEQUENCING_INTRO = 'The custom primer and standard multiplexing-index primer both land on source-exact PCR-derived sites.'
+SEQUENCING_INTRO = ("The custom Read 1 primer physically bypasses the common 22-base region "
+                    "and begins at the insert. This primer position is distinct from adapter "
+                    "trimming after acquisition. The representative sample index is six bases.")
 SEQUENCING_ENDING = ''
 SEQUENCING_UNAVAILABLE = ''
 
@@ -217,7 +221,7 @@ def protocol_graph():
                 'The indexed primer contacts the copied RT handle on the retained first copy. '
                 'Complete product classes and the selected index remain unassigned.'))
     final=_purify(g,library,'final_page','Denaturing PAGE 220-600 nt; exclude residual amplified by-product and primer dimers',MaterialKind.LIBRARY)
-    g.sequence(final,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=ACQUIRED_ROLES,read_lengths=READ_LENGTHS,read_uses=READ_USES))
+    g.sequence(final,SequencingPlan(library=final.state,primers=SEQ_PRIMERS,acquired_roles=ACQUIRED_ROLES,read_lengths=READ_LENGTHS,read_uses=READ_USES))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     return g.require_publishable()
 

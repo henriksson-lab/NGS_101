@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import illumina as il
+import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, panel, protocol_graph_panels, revcomp
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry, PCRPrimer
@@ -189,20 +190,45 @@ def protocol_graph():
     return g.require_publishable()
 
 def render_page():
-    from protocol_views import assemble_page,WorkflowSection,OligoSection,OligoEntry
-    return assemble_page(protocol_graph(),(head('scID-seq — single-cell protein reporters'),'<div class="wrap" data-protocol-complete="true"><h1>scID-seq</h1>',
-        '<p class="research-notes"><a href="01_scid_seq.html">Research notes</a></p>',info('<a href="https://doi.org/10.1016/j.isci.2018.11.009">Published scID-seq article, TransparentMethods and TableS1</a>'),
-        '<h2>Three amplification stages preserve cell and protein identity</h2>',
-        '<p>The selected branch starts with fixed, immunostained cells already sorted into wells. INFERRED — the Actin example uses sequence placement from the matching ID-seq FLD0001 tract. DTT releases the antibody reporters. Fifteen amplification cycles precede five cycles that add a well barcode. Products are pooled per plate, oil and free primers are removed, then five further cycles add plate identity.</p>',
-        info('ILLUSTRATIVE EXAMPLE — two invented symbolic well classes show this operation. The source sorts into96-well plates; this view does not claim two experimental cells,96 occupied wells, specific well/plate sequences or an actual study plate. BulkRNA/ChIP validation libraries and upstream staining/conjugation are outside this post-sort graph.'),
-        '<h2>What the known sequences establish</h2>',
-        OligoSection('Source amplification primer orders',(
-            OligoEntry('Forward',(Segment('Forward',FORWARD),)),OligoEntry('Reverse',(Segment('Reverse',REVERSE),)),OligoEntry('Fw_long',(Segment('Fw_long',FW_LONG),)))),
-        panel(identity_components().rows(),caption='Separate source identity components: Actinbarcode1,15-baseUMI and well/plate identity. The reaction illustrates inferred placement of the Actin tract using the matching ID-seq FLD0001 reporter. The inferred PCR2 and PCR3 products show the identifier intervals without assigning particular members.'),
-        '<h2>Stock and read boundaries</h2>',
-        '<p>Each source well has1 µL releasebuffer under7 µL Vapor-lock. PCR1 adds4 µL enzyme/dNTP/buffer/primer mix. PCR2 adds1 µL buffer/primer mix and uses carried enzyme/nucleotides; it does not receive an invented fresh fullPCR mix. All illustrated well products enter the plate pool before oil removal and QIAquick/ExoI cleanup. FreshPCR3reaction supplies remain partly unassigned in the inspected20 µL recipe.</p>',
-        '<p>The source checks an expected185 bp library by agarose/BioAnalyzer and sequences on NextSeq500. The cited ID-seq workbook specifies a 10-base well interval and a six-base plate index in the primer family. Read lengths, loaded sequencing primers and actual chosen indices remain unassigned. Final analytical material and a selected loading aliquot have explicit retained/untransferred counterparts.</p>',
-        WorkflowSection('Full illustrated post-sort preparation and molecular limits'),'</div>'))
+    from protocol_views import assemble_page, OligoEntry, OligoSection
+    graph = protocol_graph()
+    orders = OligoSection("Source amplification primer orders", (
+        OligoEntry("Forward", (Segment("Forward", FORWARD),)),
+        OligoEntry("Reverse", (Segment("Reverse", REVERSE),)),
+        OligoEntry("Fw_long", (Segment("Fw_long", FW_LONG),)),
+    ))
+    readout = sp.read_spec_table([
+        sp.read_spec("Sequencing output", "unassigned",
+                     "NextSeq 500 antibody DNA reporters. Processing identifies the antibody, "
+                     "15-base UMI and well anchor.", "extract"),
+    ], "The predecessor workbook reports physical 10-base well and six-base plate "
+       "identifier regions. Those widths do not assign instrument cycles, loaded "
+       "sequencing primers or chosen study indexes.")
+    return assemble_page(graph, (
+        head("scID-seq — single-cell protein reporters"),
+        '<div class="wrap" data-protocol-complete="true"><h1>scID-seq</h1>',
+        '<p class="research-notes"><a href="01_scid_seq.html">Research notes</a></p>',
+        info('<a href="https://doi.org/10.1016/j.isci.2018.11.009">Published scID-seq article, Transparent Methods and Table S1</a>'),
+        '<p><a href="#sequencing-readout">Sequencing readout</a></p>',
+        '<h2 id="sequencing-readout">Sequencing readout</h2>', readout,
+        info("The walkthrough starts with DTT-released reporters from fixed, immunostained "
+             "cells sorted into wells. The antibody barcode and UMI come from the reporter. "
+             "Separate amplification stages add the well barcode and then plate identity. "
+             "The Actin placement is inferred from the matching ID-seq FLD0001 tract; "
+             "the two displayed well classes are symbolic."),
+        '<h2>Post-sort library preparation</h2>',
+        protocol_graph_panels(graph, first_view=(("final_cleanup_kept", "a_released"),)),
+        '<details><summary>Oligo orders and identity reference</summary>', orders,
+        panel(identity_components().rows(), caption="Source antibody and UMI identity components "
+              "and distinct well/plate regions. Individual study members remain open."),
+        '</details>',
+        '<details><summary>Stock and fragment checks</summary>',
+        info("PCR2 uses carried enzyme and nucleotides with the added buffer/primer mix. "
+             "Fresh PCR3 reaction supplies remain partly unassigned in the inspected recipe. "
+             "The source checks an expected 185-bp library by agarose or BioAnalyzer."),
+        '</details></div>',
+    ))
+
 
 def selftest():
     from checks import Check
