@@ -132,9 +132,26 @@ def original_preparation_graph():
                   S.END_REPAIR,reagent="T4 PNK",
                   state=end_selection("OH","2′,3′-dialdehyde",cyclic_5prime="",other_5prime=""))
     kit_input = clean(graph,"original_kit_input",repaired,"Recover PNK-treated RNA by phenol–chloroform purification")
-    graph.mark_terminal(Terminal(kit_input.id,Disposition.UNRESOLVED,
-                                 "The original study assigns TruSeq Small RNA downstream. The archived kit "
-                                 "revision and exact complete native library and read geometry remain open."))
+    kit = graph.input('original_truseq_kit', 'Reported Illumina TruSeq Small RNA Sample Prep kit',
+                      K.CONDITION, source=ORIGINAL_SOURCE)
+    amplified = graph.product('original_amplified', 'Amplified cDNA from the 2015 kit preparation',
+                              K.LIBRARY)
+    graph.react('original_library_preparation', 'Prepare the reported TruSeq Small RNA library',
+                S.MAGIC, ((kit_input, R.TEMPLATE), (kit, R.CONDITION)), (amplified,),
+                source=ORIGINAL_SOURCE,
+                reason='The defining Methods specify directional adapter ligation, cDNA '
+                       'synthesis and PCR. The kit revision, ordered stocks and contacts remain open.')
+    hiseq = graph.input('original_hiseq', 'Illumina HiSeq 2000', K.CONDITION,
+                        source=ORIGINAL_SOURCE)
+    sequenced = graph.product('original_sequencing_library', 'Reported BT-474 library at acquisition',
+                              K.LIBRARY)
+    graph.react('original_submit_library', 'Submit amplified cDNA to the reported sequencer',
+                S.GENERIC, ((amplified, R.TEMPLATE), (hiseq, R.CONDITION)), (sequenced,),
+                changes_molecule=False, source=ORIGINAL_SOURCE)
+    graph.sequence(sequenced, SequencingPlan(
+        limitation='The 2015 paper reports the HiSeq 2000 and a computational 3′ adapter '
+                   'trimming interval. Physical adapter bodies, acquired roles and cycle mask remain open.',
+    ))
     return graph
 
 
@@ -150,7 +167,7 @@ def render_page():
         '<h2>2015 BT-474 input preparation</h2>',
         info('The 2015 paper prints 35–50 nt in Methods and 30–50 nt in Results. '
              'The original preparation diagram uses the procedural Methods window.'),
-        workflow_panel(workflow_from_protocol_graph(original_preparation_graph(), "original_kit_input_kept")),
+        workflow_panel(workflow_from_protocol_graph(original_preparation_graph(), "original_sequencing_library")),
         '<h2>2016 detailed procedure</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, "library")),
         info(graph.sequencing["library"].limitation),

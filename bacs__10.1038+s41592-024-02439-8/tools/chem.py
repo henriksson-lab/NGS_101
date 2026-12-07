@@ -1,4 +1,5 @@
 """Private BACS preview of the human untreated-control cDNA library handoff."""
+from dataclasses import replace
 from pathlib import Path
 import sys
 
@@ -168,15 +169,20 @@ def protocol_graph():
                 StepKind.GENERIC, ((master_mix, InputRole.TEMPLATE),), (q5, q5_nts, q5_buffer),
                 changes_molecule=False, source=q5_source)
     retained_strand, = recovered.state.strands.values()
-    retained_umi = next(segment for segment in retained_strand.segs if segment.feature == UMI.feature)
+    copied_window = [
+        replace(segment, top="XXXXXXXX", inferred=True) if segment.is_role_token()
+        else replace(segment, inferred=True)
+        for segment in retained_strand.segs
+    ]
     product_view = Scene.duplex(
-        (Segment("Unassigned library arm", "XXXX", placeholder=True),
-         Segment("HeLa RNA-derived cDNA window", "XXXXXXXX", placeholder=True),
-         retained_umi, Segment("Unassigned library arm at UMI end", "XXXX", placeholder=True)),
-        label="INFERRED — representative amplified cDNA and UMI interval",
+        [Segment("Unassigned left library arm", "XXXX", placeholder=True),
+         *copied_window,
+         Segment("Unassigned right library arm", "XXXX", placeholder=True)],
+        label="INFERRED — representative full copy of the retained adapter-bearing cDNA",
     )
-    product_view.note("top", "The source adds dual indexes by PCR and processes a six-base UMI. "
-                            "Placeholder arm and insert widths are symbolic. Primer-derived ends and index locations remain open.")
+    product_view.note("top", "This conditional copy preserves the RT and ligated adapter "
+                             "sequences. The six-base UMI stays next to the retained adapter. "
+                             "Placeholder widths, full index arms and native PCR contacts remain open.")
     indexed = graph.product("indexed_cdna", "Dual-indexed control cDNA", MaterialKind.MOLECULAR,
                             state=product_view, inferred=True, source=SOURCE)
     graph.react("index_pcr", "Amplify with a unique dual-index pair for 10–12 cycles",

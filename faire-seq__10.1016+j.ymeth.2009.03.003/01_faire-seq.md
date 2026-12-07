@@ -184,3 +184,10 @@ The main FAIRE methods describe optional agarose sizing after purification. The 
 
 
 The source GAII handoff now follows the amplified library as a separate step. The associated Methods describe the reported GAII readout, while the named one-page cultured-cell supplement remains unavailable. [Associated Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC2710428/)
+
+The two primer-copy views track the conditional GAII library from the
+gel-recovered precursor. The first-copy detail shows the co-present
+parental DNA. The acquisition diagram uses the same amplified
+representative sequence carried to the Genome Analyzer II. The separate
+cultured-cell attachment remains inaccessible through the routes
+checked.

@@ -97,28 +97,26 @@ def post_digest_figure(abasic):
     return scene
 
 
-def post_pcr_reference(digest):
-    """Conditional copy of the Figure 1B surviving strand."""
-    retained = digest.strands['intact strand'].segs[1]
+def copied_figure_interval(retained, label):
+    """Draw the copied local interval while leaving the adapter geometry unspecified."""
     return Scene.duplex([
         Segment('Adapter interval', 'N', placeholder=True),
         Segment(retained.name, retained.top, inferred=True),
         Segment('Opposite adapter interval', 'N', placeholder=True),
-    ], label='INFERRED — product if the intact strand can seed amplification')
+    ], label=label)
 
 
 @dataclass(frozen=True)
 class ExcisionState:
     stage: str
     def __post_init__(self):
-        if self.stage not in {'input','abasic','pre_library'}:
+        if self.stage not in {'input','abasic'}:
             raise ValueError('unsupported Excision-seq state')
     def rows(self):
         if self.stage == 'input':
             return molecule('source uracil-containing DNA class', (role('genomic flank'),Segment('embedded deoxyuridine base symbol','U'),role('genomic flank'))).rows()
-        if self.stage == 'abasic':
-            return mixture(('abasic DNA', (role('genomic flank'),role('abasic DNA site; scaffold/end chemistry unassigned'),role('genomic flank'))),('excised nucleobase', (role('free uracil nucleobase; not a DNA polymer'),))).rows()
-        return mixture(('source amplicon library roles',(role('unassembled source adapter end'),role('genomic fragment derived from excision-associated boundary'),role('opposite unassembled end'))),('unassigned carryover',(role('nonamplified DNA and reaction components; final workup not reconstructed'),))).rows()
+        return mixture(('abasic DNA', (role('genomic flank'),role('abasic DNA site; scaffold/end chemistry unassigned'),role('genomic flank'))),('excised nucleobase', (role('free uracil nucleobase; not a DNA polymer'),))).rows()
+
 
 def protocol_graph():
     g = ProtocolGraph(TITLE,authority='Published PMC4158761 Results/Figure1 and Methods; detailed recipes deferred')
@@ -176,7 +174,14 @@ def protocol_graph():
                 "the study adapter-facing ends and the occupied junctions remain open.",
                 tailed.state, pre_adapter.state))
     pre_recipe = g.input('pre_recipe','Predigestion PCR and library workup, stocks unresolved',K.CONDITION)
-    pre_library = g.product('pre_output','source predigestion library plus unassigned physical carryover',K.LIBRARY,state=ExcisionState('pre_library'))
+    retained_example = next(part for part in pre_ligated.state.strands['selected strand'].segs
+                            if part.name == repaired_region.name)
+    copied_interval = copied_figure_interval(retained_example,
+                                             'INFERRED — copied predigestion Figure 1A interval')
+    copied_interval.strand('carryover', (role('Possible nonamplified DNA and reaction components'),),
+                           label='Physical workup after amplification unassigned')
+    pre_library = g.product('pre_output', 'Source predigestion library and possible carryover',
+                            K.LIBRARY, state=copied_interval, inferred=True)
     pre_forward = g.input('pre_pcr_forward', 'Forward amplification primer role, sequence unresolved', K.OLIGO)
     pre_reverse = g.input('pre_pcr_reverse', 'Reverse amplification primer role, sequence unresolved', K.OLIGO)
     pre_polymerase = g.input('pre_pcr_polymerase', 'Source PCR polymerase, identity unresolved', K.CATALYST)
@@ -230,7 +235,10 @@ def protocol_graph():
         'cut strand loses continuity between its two adapter intervals.',
         interrupted.state))
     amplification = g.input('post_pcr_recipe','source PCR and library workup, exact primers/conditions unassembled',K.CONDITION)
-    post_product = post_pcr_reference(interrupted.state)
+    retained = interrupted.state.strands['intact strand'].segs[1]
+    post_product = copied_figure_interval(
+        retained, 'INFERRED — product if the intact strand can seed amplification',
+    )
     post_product.strand('carryover', (role('Possible broken DNA and other reaction components'),),
                         label='Physical carryover in the amplification mixture')
     post_library = g.product('post_output','Amplicons from intact strands plus unassigned physical carryover',

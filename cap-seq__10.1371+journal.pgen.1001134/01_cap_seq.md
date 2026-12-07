@@ -189,3 +189,28 @@ stock identifier, so the exact study strand and loaded sequencing primer
 assignments remain open. No reads were sampled in this check.
 
 [2008 preparation guide](https://doczz.net/doc/7675532/preparing-samples-for-paired-end-sequencing) · [December 2008 oligo circular](https://www.seqanswers.com/filedata/fetch?id=303239#page=2)
+
+
+The paper specifies hg18 (NCBI36) for human reads and mm9 (NCBIm37)
+for mouse reads. The GSM535953 record identifies human blood and gives
+a mouse assembly in its alignment field. The model uses the human
+sample identity and leaves the assembly used in that processing
+record unresolved. [GEO sample record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM535953)
+
+
+### Bounded public read screen
+
+After checking the defining Methods and the cited Skene library
+procedure, we screened the first 10,000 spots in SRR040502 and
+SRR040506 with `fastq-dump -X 10000 --stdout`. Both runs are
+single-end deposits for SRX019589, human blood GSM535953. The sampled
+reads were 72 and 54 bases, respectively. The GEO alignment field
+specifies the MAQ score filter and gives no trimming step.
+
+The exact legacy PE donor body with one upstream A,
+`AGATCGGAAGAGCGGTTCAGCAGGAATGCCGAG`, appeared in 1,277 sampled
+SRR040506 reads at several offsets. No exact matches appeared in the
+sampled SRR040502 reads. This supports a sequenced interval from the
+54-base run. The complete ordered adapter, the identity of the
+upstream A, native covalent junctions and occupied primer sites remain
+open. [Run records](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR040502%2CSRR040506)

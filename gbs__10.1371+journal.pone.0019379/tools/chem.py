@@ -5,6 +5,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 import illumina as il
+import seqprimers as sp
 from chemdraw import Scene, Segment, Construct, complement_segments, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
 from protocol_model import molecule, role
@@ -14,6 +15,11 @@ from protocol_views import render_annotations
 from page import head, info
 PAGE_FILE = 'gbs.html'
 SOURCE = 'Elshire et al.2011 DOI10.1371/journal.pone.0019379;published PMC3087801 Methods83/96–109 and Discussion195–203;published TextS1/TableS1.'
+PE1_REFERENCE = sp.custom(
+    'Read 1', 'Historical PE1 sequencing primer', il.TRUSEQ_READ1,
+    'Elshire et al. Discussion, PE1; Illumina Adapter Sequences, obsolete Paired End DNA oligos',
+    min_anneal=len(il.TRUSEQ_READ1),
+)
 BARCODE = 'CTCC'  # Published TableS1 first member;no experimental sample/well assignment.
 COMMON = 'C' + il.PE_READ2_ARM
 FWD = il.NEBNEXT_UNIVERSAL_PRIMER
@@ -241,14 +247,24 @@ def protocol_graph():
             S.GENERIC, ((lib,R.TEMPLATE),(analyzer,R.CONDITION)), (loaded,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((analyzer.id, 'load_channel', loaded.id), run_source)
-    g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':86},
-        read_uses={'Read 1': 'extract_then_include'}, limitation='Source GenomeAnalyzerII single-end86nt,inline4–8nt sample tags,no separate index read. Homotypic limited-readout classes are not transformed into heterotypic molecules;actual flowcell behavior and full primer landing unassembled. Computational64nt truncation/polyA padding is not physical DNA processing.'))
+    landing = sp.locate(loaded.state, PE1_REFERENCE)
+    if landing is None or landing.free5 or not landing.reads.startswith(BARCODE):
+        raise ValueError('The PE1 reference must enter the selected inline barcode')
+    g.sequence(loaded, SequencingPlan(
+        library=loaded.state, primers=(PE1_REFERENCE,), acquired_roles=('Read 1',),
+        read_lengths={'Read 1': 86}, read_uses={'Read 1': 'extract_then_include'},
+        limitation='The source reports 86-base single-end GAII reads and names PE1. The period '
+                   'reference places that primer immediately upstream of the example inline '
+                   'barcode in the heterotypic amplicon. The loaded primer stock and native '
+                   'flow-cell occupancy remain open. The 64-base analysis boundary is downstream.',
+    ))
     g.declare_reviewed_scope(('digest_reagent','digest_buffer','digest_step','ligation_supply','ligation_components','ligate','inactivate_reagent','inactivate_step','pool_aliquot_split','other_samples','pool_samples','pool_cleanup_procedure','pool_cleanup_step','pcr_aliquot_split','forward','reverse','taq_mix','pcr_components','fill_recessed_ends','amplify','pcr_cleanup_procedure','pcr_cleanup_step','experion_allocate','loading_allocate','assessment'),SOURCE+' MainMethods105–109/Discussion197; literal inspected operational subset, not complete source geometry or readout coverage.')
     g.add_source_item(SourceItem('readout','Historical flowcell/Solexa and complete nicked-library/read-primer geometry','Source discussion197–203 distinguishes original nicked inputs,selected PCR descendants and homotypic flowcell limitations;exact molecular recovery/cluster growth not predicted.'))
     return g
 
 def render_page():
     graph = protocol_graph()
+    plan = graph.sequencing['loaded_library']
     return '\n'.join([
         head('GBS'), '<main class="wrap"><h1>GBS</h1>',
         '<p><a href="01_gbs.html">Research notes</a></p>', info(SOURCE),
@@ -258,8 +274,11 @@ def render_page():
              'The graph leaves the other products and residual precursor populations unresolved.'),
         panel(barcode_adapter().rows(), caption='Published CTCC barcode-adapter component'),
         panel(common_adapter().rows(), caption='Source common-adapter component'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        sp.diagram(plan.library, plan.primers,
+                   caption='INFERRED — PE1 contact on the retained heterotypic reference'),
+        info(plan.limitation),
         '</main>',
     ])
 

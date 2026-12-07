@@ -229,3 +229,10 @@ The PCR checks the printed forward primer on the linker-I tract
 of the retained conditional ligated strand. The reverse primer
 contact remains a reference on the later daughter. Native sealing
 and complete Solexa cycle counts remain open.
+
+The private schematic now derives its conditional Solexa amplicon
+directly from the linker-bearing strand retained in the reaction graph.
+The product, PAGE-recovered DNA and sequencing-primer placement use
+that same sequence model. Figure S11 supports the end-trimming stage,
+while the native linker junctions and acquired cycle allocation remain
+open.

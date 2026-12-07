@@ -184,8 +184,9 @@ def pcr_reference_copies(template=None):
     return forward, reverse
 
 
-def amplicon_reference():
-    forward, _ = pcr_reference_copies()
+def amplicon_reference(forward=None):
+    if forward is None:
+        forward, _ = pcr_reference_copies()
     # Make the inferred assignment visible across the conditional product.
     library = Construct([
         replace(part, name=TAG_REGION if part.placeholder else part.name, inferred=True)
@@ -318,9 +319,10 @@ def protocol_graph():
                          K.CATALYST)
     g.annotate(DetailView(adapted.id, 'INFERRED — linker II contact on the first daughter',
                           later_contact.statement, state=later_contact.rows()))
+    amplicon = amplicon_reference(first_contact)
     amplified = g.product('amplified', 'Linker-PCR products with a conditional amplicon view', K.MOLECULAR,
-                          state=Scene.duplex(list(FINAL_LIBRARY), label=FINAL_LIBRARY.name),
-                          chemical_state=FINAL_LIBRARY, inferred=True)
+                          state=Scene.duplex(list(amplicon), label=amplicon.name),
+                          chemical_state=amplicon, inferred=True)
     g.react('pcr', 'INFERRED — selected product of PCR with the printed linker-specific primers',
             S.PCR, ((adapted,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
                     (polymerase,R.CATALYST),(pcr,R.CONDITION)), (amplified,),

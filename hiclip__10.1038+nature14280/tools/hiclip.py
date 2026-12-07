@@ -5,9 +5,9 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Segment, Scene, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
-from protocol_graph import AnnotationSlot, Highlight, SourceClaim, SourceDiscrepancy, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from protocol_graph import AnnotationSlot, DetailView, Highlight, SourceClaim, SourceDiscrepancy, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from circular import CircularizationGeometry, circularize_ssdna
-from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from restriction import RestrictionEnzyme
 import illumina as il
 import seqprimers as sp
@@ -571,6 +571,24 @@ def protocol_graph():
         'solexa_mix', 'solexa_components', 'pcr_supermix', 'pcr_supermix_inventory',
         'pcr_water', 'library_pcr', 'library',
     ), SOURCE)
+    reference = Construct(submitted.state.strands['top'].segs,
+                          name='Selected daughter duplex retained at submission')
+    read1 = sp.TRUSEQ['R1']
+    contact = sp.locate(reference, read1, n=9, min_anneal=len(read1.seq))
+    if contact is None:
+        raise ValueError('Illumina reference Read 1 no longer pairs with the selected daughter duplex')
+    barcode, = (span for span in sp.feature_spans(reference, (read1,), {'Read 1': 196})
+                if span.feature.role == 'inline_barcode')
+    g.annotate(DetailView(
+        'submit_hiclip_library', 'INFERRED — standard Read 1 on the retained reference',
+        f'The standard primer compatibility view places the sample barcode at cycles '
+        f'{barcode.cycles}. The 2015 manuscript specifies positions 3–6. The actual '
+        f'primer and sequencing start remain unresolved.',
+        state=PCRGeometry.single_contact(
+            reference, PCRPrimer(read1.name, read1.seq, len(read1.seq)),
+            strand=contact.strand, statement='Standard Illumina compatibility only.',
+        ).rows(),
+    ))
     g.add_source_item(SourceItem(
         'unreviewed_final_vor', 'Final published hiCLIP Methods and local library geometry',
         'The accessible Nature article preview gives the final article identity and figure captions. '
@@ -587,12 +605,6 @@ def render_page():
     _, second = pcr_initial_copies(graph.materials['pcr_allocation'].state,
                                       graph.materials['p5_solexa'].state,
                                       graph.materials['p3_solexa'].state)
-    reference = Construct(graph.materials['library'].state.strands['top'].segs,
-                          name='Selected daughter duplex')
-    read1 = sp.TRUSEQ['R1']
-    contact = sp.locate(reference, read1, n=9, min_anneal=len(read1.seq))
-    if contact is None:
-        raise ValueError('Illumina reference Read 1 no longer pairs with the selected daughter duplex')
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_hiclip.html">Research notes</a></p>',
@@ -613,11 +625,7 @@ def render_page():
              'use inline positions 3–6 for the experimental barcode and positions 1–2 and '
              '7–9 for the random barcode. The instrument discrepancy and read mask remain open.'),
         panel(second.rows(), caption='INFERRED — P3Solexa contact on the first copy'),
-        sp.diagram(reference, (read1,), caption='INFERRED — standard Illumina Read 1 compatibility'),
-        info(f'The conditional 33-base contact reads {contact.reads.upper()} first. This gives a '
-             'three-base random window before the sample barcode on the modeled duplex. The '
-             'manuscript describes a two-base random window before the barcode in the study reads. '
-             'The compatibility view leaves the loaded primer and sequencing start unresolved.'),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
 

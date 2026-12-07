@@ -5950,3 +5950,19 @@ prioritize a concrete graph or source blocker. For the second,
 look for supported sequence in the retained reaction path. For
 the third, establish a source-backed molecular route before
 building a preview.
+
+
+### Checkpoint 11080 inspect the remaining graph blockers directly
+
+The disabled-graph inventory found 71 entries with one reported
+publication problem and an existing preview that passes the sequence
+gate. Read each remaining source item and its original before
+considering restoration. One reported problem can describe several
+unresolved parts of the preparation. Compare run metadata to the
+defining paper before using deposited reads.
+
+The same inventory found no disabled entry with both a passing default
+graph and a passing visible-sequence gate on an existing preview.
+Nine default graphs passed while their visible-sequence checks failed.
+Rebuild those private previews and trace a source-supported sequence
+through the selected reaction before considering a status change.

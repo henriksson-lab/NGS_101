@@ -9,7 +9,7 @@ from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,InputRole a
 from protocol_model import molecule,role
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 import seqprimers as sp
 from page import head, info, caveat, table
 from protocol_views import PlanLimitationSection, assemble_page
@@ -369,6 +369,22 @@ def protocol_graph():
  amplicons=g.product('library_amplicons','Indexed DNA before the final bead cleanup',K.MOLECULAR,state=library_state, chemical_state=index_metadata)
  program=g.input('indexed_pcr_program','11–13 cycles for the indexed library PCR',K.CONDITION,source=GEO_METHOD)
  g.react('pcr','Amplify both adapter-2-ligated classes for sequencing',S.PCR,((cleaned,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),(conditions,R.CONDITION),(program,R.CONDITION)),(amplicons,),geometry=PCRGeometry.unavailable(cleaned.state,reason='Both adapter-2-ligated classes remain in the PCR input. Exact primer orders and binding sites await the SI Appendix.'),source=GEO_METHOD)
+ for strand, label in (('stalled', 'lesion-stalled'), ('unblocked', 'full-length')):
+     retained_strand = cleaned.state.scene().strands[strand]
+     reference = PrimerExtension(
+         Construct(retained_strand.segs, name=f'Retained {label} strand with Ad2'),
+         Construct([AD2_SPLINT], name='Ad2-complementary reference'),
+         len(AD2_SPLINT),
+         'The fixed Ad2 splint body is a sequence reference. Its matching active '
+         'primer provides a conditional local contact. The blocked splint is a ligation '
+         'reagent and supplies no PCR activity.',
+         template_mod3=retained_strand.mod3,
+     )
+     g.annotate(DetailView(
+         'pcr', f'INFERRED — Ad2-side reference contact on the {label} class',
+         reference.statement + ' The selected NEBNext primer orders remain open.',
+         state=reference,
+     ))
  g.declare_reviewed_scope((program.id,),GEO_METHOD)
  after_waste=g.product('after_pcr_waste','Unretained cleanup material; composition unassigned',K.WASTE)
  g.react('clean_after_pcr','Recover indexed DNA with HighPrep PCR beads',S.CLEANUP,

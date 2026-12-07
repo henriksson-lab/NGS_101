@@ -251,8 +251,18 @@ def protocol_graph():
     copied=g.product('pcr','Selected RAD duplex within PCR products and accompanying material',
                      K.MOLECULAR,state=duplex,inferred=True)
     g.react('amplify','P1-initiated copying creates complementary P2 reverse-primer site before selective amplification;not guaranteed background elimination',S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(nts,R.STRUCTURAL),(other,R.STRUCTURAL),(water,R.STRUCTURAL),(program,R.CONDITION)),(copied,),geometry=p1_contact)
-    dna = cleanup('final_gel', copied, 'Excise and recover the reported 300–700 bp gel fraction',
-                  drawing=duplex)
+    final_selector = g.input('final_gel_selector', 'Final preparative agarose size window', K.SELECTION,
+                             source=SOURCE)
+    final_slice = g.product('final_gel_slice', 'Excised 300–700 bp gel slice',
+                            K.MOLECULAR, state=copied.state, inferred=True)
+    off_size = g.product('final_gel_excluded', 'Material outside the retained gel window', K.WASTE)
+    g.react('final_excision', 'Excise the 300–700 bp region after preparative PCR', S.SELECTION,
+            ((copied, R.TEMPLATE), (final_selector, R.SELECTION)), (final_slice, off_size),
+            changes_molecule=False, source=SOURCE)
+    g.discard(off_size, 'Outside the selected preparative gel fraction.')
+    g.declare_reviewed_scope((final_selector.id, 'final_excision'), SOURCE + ' Methods, RAD library preparation')
+    dna = cleanup('final_gel', final_slice, 'Recover DNA from the excised gel slice',
+                  drawing=final_slice.state)
     dilution = g.input('final_dilution', 'Dilution to 10 nM; diluent and volume unassigned', K.CONDITION)
     lib = g.product('library', 'Diluted RAD library; representative amplified duplex',
                     K.LIBRARY, state=dna.state, inferred=True)
@@ -285,7 +295,7 @@ def protocol_graph():
 def render_page():
     graph = protocol_graph()
     first, second = selective_pcr_reference()
-    daughter = first.product()
+    daughter = graph.sequencing['solexa_submitted'].library
     read1 = sp.locate(daughter, GENOMIC_PRIMER_REFERENCE)
     barcode = next(s for s in daughter if s.feature == INDEX)
     barcode_spans = sp.feature_spans(daughter, (GENOMIC_PRIMER_REFERENCE,),

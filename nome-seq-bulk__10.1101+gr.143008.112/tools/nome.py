@@ -313,8 +313,16 @@ def protocol_graph():
                          'Appendix A, Cluster Generation, pp. 71–72; period comparator')
     denaturant = g.input('cluster_denaturant', 'Reference library denaturation condition',
                          K.CONDITION, inferred=True, source=cluster_reference)
-    strands = tuple(g.product(f'cluster_input_strand_{i}', f'Single-stranded library class {i}',
-                              K.MOLECULAR, inferred=True) for i in (1, 2))
+    strands = []
+    for index, suffix in enumerate(('', '_opposite'), start=1):
+        separated = Scene()
+        for lineage in ('unmarked', 'marked'):
+            original = selected.state.strands[lineage + suffix]
+            separated.strand(lineage, original.segs, rev=original.rev,
+                             label='INFERRED single-stranded product from ' + lineage + ' DNA')
+        strands.append(g.product(f'cluster_input_strand_{index}',
+                                 f'Single-stranded library class {index}',
+                                 K.MOLECULAR, state=separated, inferred=True))
     g.react('denature_cluster_input', 'INFERRED — denature the library for flow-cell loading',
             S.STRAND_SEPARATION, ((selected, R.TEMPLATE), (denaturant, R.CONDITION)),
             strands, source=cluster_reference)

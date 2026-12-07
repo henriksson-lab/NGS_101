@@ -48,7 +48,10 @@ SEQUENCING_ENDING = (
     'Human blood sample GSM535953 was deposited as five single-end Genome Analyzer runs. '
     'The archived reads have a fixed deposited length within each run. The loaded primer, '
     'instrument cycle mask and index acquisition remain open. A mapping score of at least '
-    '30 is a computational filter.'
+    '30 is a computational filter. A screen of the first 10,000 spots per run found '
+    'an exact match to the legacy PE donor body preceded by A in 1,277 reads of SRR040506. '
+    'The same screen found no match in SRR040502. This identifies a sequenced interval '
+    'in the 54-base run. Native adapter stock and occupied primer sites remain open.'
 )
 
 PE_DONOR = "GATCGGAAGAGCGGTTCAGCAGGAATGCCGAG"
@@ -363,6 +366,16 @@ def protocol_graph():
          K.GENERIC, ((captured, I.TEMPLATE), (analyzer, I.CONDITION)), (submitted,),
          changes_molecule=False, source=run_source)
  g.declare_reviewed_scope((analyzer.id, "start_genome_analyzer", submitted.id), run_source)
+ g.annotate(SourceDiscrepancy(
+     "start_genome_analyzer", "Reference genome for the human blood deposit",
+     (SourceClaim("Illingworth et al. Methods, PMC2944787 line 226",
+                  "Human reads mapped to hg18 (NCBI36); mouse reads to mm9 (NCBIm37)."),
+      SourceClaim("GEO GSM535953 Organism and Data processing",
+                  "Homo sapiens blood; the alignment field names mouse NCBIm37.")),
+     "The selected library follows the human identity of GSM535953. Its readout records "
+     "the MAQ score filter without assigning an assembly to the deposited records.",
+     "The sample organism is listed independently of the alignment text.",
+     "The assembly actually used for the GEO processing record remains open."))
  g.sequence(submitted, SequencingPlan(
      acquired_roles=("Read 1",),
      deposited_reads=tuple(

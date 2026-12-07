@@ -312,6 +312,19 @@
         "Historical study primer and adapter orders, occupied sites and complete sequence-ready assembly."
       ],
       "verification": "Protocol suite, preview, scoped chemistry and duplex pairing checks passed."
+    },
+    {
+      "round": "checkpoint-11080",
+      "reviewer": "primary-curator",
+      "date": "2026-12-07",
+      "scope": "Blood CAP-seq read-through screen after checking the defining Methods and cited Skene library source.",
+      "locations": "PMC2944787 JATS 224–226; Skene Supplemental Experimental Procedures pp. 5–6; GSM535953 SOFT organism and processing; SRR040502 and SRR040506 RunInfo and first 10,000 SRA spots each.",
+      "findings": "Single-end 72-base and 54-base subsets verified. Exact AGATCGGAAGAGCGGTTCAGCAGGAATGCCGAG matches occurred in 1,277 SRR040506 reads and zero SRR040502 reads. The interval contains the legacy PE donor body. The study stock, preceding A chemistry and physical seals are unassigned.",
+      "documents": 3,
+      "oligo_scraper": "Ran on external source bundle.",
+      "deferred": [
+        "Complete study adapter order, occupied PCR sites and actual processing assembly."
+      ]
     }
   ],
   "checkpoint_3520": {

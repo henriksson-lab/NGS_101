@@ -359,7 +359,8 @@ def pnk_reference_panel():
 def nr801_rl3_reference_panel():
     """Local positive end chemistry in the candidate guide's section 7."""
     insert = role('Guide RNA with an eligible 3′ hydroxyl')
-    adapter = role('RL3 order unresolved')
+    adapter = Segment('RL3 pairing region', 'XXXXXXXX', placeholder=True, inferred=True,
+                      note='Schematic span; ordered bases and length remain unassigned.')
     before = Scene()
     before.strand('RNA', [insert], mod3='OH')
     before.strand('RL3', [adapter], mod5='App')
@@ -376,7 +377,17 @@ def nr801_rl3_reference_panel():
                    name='Candidate guide’s 3′ adapted RNA',
                    note='Section 7 depicts App on RL3. The study kit revision, actual post-PNK '
                         'ends, occupied junction and complete RL3 order remain unresolved.')
-    return workflow_panel(workflow, caption='NR801 Version 7.1 RL3 reference')
+    primer_bound = Scene()
+    primer_bound.strand('3′ adapted RNA', [insert, adapter])
+    primer_side = Segment('Guide RT-primer contact', 'XXXXXXXX', placeholder=True, inferred=True)
+    primer_bound.anneal('RT primer', [primer_side], to='3′ adapted RNA',
+                        pair=(primer_side.name, adapter.name),
+                        label='INFERRED — RT primer facing the RNA insert')
+    workflow.react('INFERRED — add the RT primer at the RL3 end', primer_bound.rows(),
+                   name='Candidate guide’s primed RNA',
+                   note='FAQ 3 locates the RT-primer contact on RL3 and places primer '
+                        'addition before RL5 ligation. Pairing span and actual study stock remain open.')
+    return workflow_panel(workflow, caption='NR801 Version 7.1 RL3 ligation and RT-primer reference')
 
 
 def nr801_library_reference():

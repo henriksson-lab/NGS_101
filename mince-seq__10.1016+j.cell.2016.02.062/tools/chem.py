@@ -3,14 +3,15 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
-from illumina import TRUSEQ_READ1
+from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from illumina import TRUSEQ_P5_FULL, TRUSEQ_READ1
 from protocol_model import role
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from page import head, info
 from adapter_ligation import reported_adapter_end
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
+from protocol_views import render_annotations
 
 def mixture(*species):
     sc = Scene()
@@ -36,6 +37,7 @@ def render_page():
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
+    parts.append(render_annotations(g, AnnotationSlot.AFTER_WORKFLOW))
     for branch, (sample, runs) in PULSE_ARCHIVE.items():
         links = ', '.join(f'<a href="https://www.ebi.ac.uk/ena/browser/api/xml/{run}">{run}</a>'
                           for run in runs)
@@ -277,6 +279,25 @@ def protocol_graph():
         g.sequence(clustered, SequencingPlan(
             acquired_roles=('Read 1','Read 2'), read_lengths={'Read 1':25,'Read 2':25},
             limitation=ARCHIVE_NOTE + ' Physical primer landing and index acquisition remain open.'))
+    retained = g.materials['input_post_ligation'].state.strands['local legacy PE interval']
+    handle = retained.segs[0]
+    complementary = Construct([
+        Segment('Unassigned MNase-derived template interval', 'XXXXXXXX', placeholder=True),
+        Segment('Complementary legacy PE window', revcomp(handle.top), inferred=True),
+    ], name='Conditional opposite strand of the legacy PE interval')
+    primer = Construct([Segment('PE PCR Primer 1.0', TRUSEQ_P5_FULL, inferred=True)],
+                       name='Legacy Illumina PE PCR Primer 1.0')
+    contact = PrimerExtension(
+        complementary, primer, len(handle),
+        'The legacy Illumina primer matches the complementary reference interval.',
+    )
+    g.annotate(DetailView(
+        'input_library_pcr', 'INFERRED — legacy forward PCR-primer contact',
+        'Illumina Adapter Sequences v00, Paired End DNA oligonucleotides, gives this '
+        'primer. The local match applies to the two legacy adapter comparisons. '
+        'The actual MINCE-seq primer orders and native second contact remain open.',
+        state=contact,
+    ))
     g.declare_reviewed_scope(reviewed, SOURCE)
     g.add_source_item(SourceItem('library_geometry','Exact source-specific library geometry',
                                  'The 2011 Henikoff SI Experimental Procedures (' + HENIKOFF_SI + ') and study-specific '

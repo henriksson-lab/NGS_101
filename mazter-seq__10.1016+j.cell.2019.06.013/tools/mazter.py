@@ -446,13 +446,17 @@ def render_page():
     graph = protocol_graph()
     duplex = graph.materials['submitted_library'].chemical_state
     roles = graph.sequencing['submitted_library'].acquired_roles
+    index_reference = seqprimers.TRUSEQ['I1']
+    reference_roles = (*roles, index_reference.role)
     read_primers = tuple(replace(primer, min_anneal=len(primer.seq))
-                         for primer in seqprimers.standard_primers(duplex, roles))
+                         for primer in (*seqprimers.standard_primers(duplex, roles), index_reference))
     read_reference = seqprimers.section(
         duplex, read_primers, heading='INFERRED — standard TruSeq read primer contacts',
         intro='These standard reference primers pair across their full lengths on the '
-              'selected PCR duplex. The run primer stocks, cycle counts and index acquisition '
-              'remain open.', required_roles=roles, show_read_content=False,
+              'selected PCR duplex. The index-primer row describes a compatible reference '
+              'contact on the PCR R-derived arm. The run primer stocks, cycle counts and '
+              'whether a separate index read was acquired remain open.',
+        required_roles=reference_roles, show_read_content=False,
     )
     from protocol_views import deposited_read_layouts, sequencing_limitation
     qc_panels = ''.join(

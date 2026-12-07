@@ -49,6 +49,38 @@
         "finding": "Positive source preparation/component facts;no whole-source absence conclusion."
       },
       "pass_2": null
+    },
+    {
+      "id": "bentley_2008_sequencing",
+      "role": "predecessor",
+      "locator": "https://proteome.gs.washington.edu/classes/Genome372/Readings/nature07517.pdf",
+      "original": "https://proteome.gs.washington.edu/classes/Genome372/Readings/nature07517.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Nature 456:53–59, DOI 10.1038/nature07517",
+      "pass_1": {
+        "reviewer": "checkpoint_11080_source_reader",
+        "date": "2026-12-07",
+        "locations": "DNA sequencing using reversible terminators, p. 53, and Figure 1b,c on p. 54",
+        "finding": "The cited method depicts surface initiation, bridge copying, cluster linearization and single-strand priming. The GBS source identifies PE1 and its own read configuration. Bentley’s paired-end branch and read counts do not supply the GBS run settings."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "illumina_legacy_pe1",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm",
+      "original": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina Adapter Sequences #1000000002694 v22, Obsolete Paired End DNA",
+      "pass_1": {
+        "reviewer": "checkpoint_11080_source_reader",
+        "date": "2026-12-07",
+        "locations": "PE Read 1 Sequencing Primer and neighboring PE PCR Primer 1.0/2.0 entries",
+        "finding": "The vendor table prints PE1 and matches both GBS PCR primer bodies. The exact PE1 reference fits the GBS CTCC example barcode-side arm. The table does not specify the study’s primer lot or the native surface occupancy."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -65,7 +97,7 @@
   "pending_linked_targets": [
     {
       "locator": "https://doi.org/10.1038/nature07517",
-      "scope": "Source Bentley2008 sequencing predecessor;historical acquired primer/flowcell behavior not reconstructed"
+      "scope": "Main DNA sequencing section and Figure 1b,c inspected. Linked Supplementary Methods and the exact historical GBS run stock and occupancy remain outstanding."
     },
     {
       "locator": "Source historical Qiagen/NEB/Illumina product guides,main96–109",

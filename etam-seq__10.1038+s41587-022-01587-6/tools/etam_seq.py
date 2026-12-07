@@ -1,4 +1,5 @@
 """eTAM-seq selected chemical/copying paths with independent RNA and reported-base identity."""
+from copy import deepcopy
 from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
@@ -318,8 +319,14 @@ def graph_for_control(control):
         for segment in copied
     )
     product = Scene.duplex(body, label='INFERRED — copied reference interval; index ends unassigned')
+    pcr_preparation = deepcopy(product)
+    parent = cleaned.state.strands['cDNA']
+    pcr_preparation.strand(
+        'retained first strand', parent.segs, mod3=parent.mod3,
+        label='Original cDNA with C3 block, separate from the newly copied duplex',
+    )
     amplified = g.product('amplified', 'Indexed PCR preparation with one conditional copied interval',
-                          MaterialKind.MOLECULAR, state=product, inferred=True)
+                          MaterialKind.MOLECULAR, state=pcr_preparation, inferred=True)
     cycle_program = g.input('library_cycle_program', 'Typically 10–11 cycles in the accepted manuscript',
                             MaterialKind.CONDITION)
     g.react('library_pcr', 'Amplify the cleaned adapter-ligated cDNA',
@@ -343,12 +350,18 @@ def graph_for_control(control):
     beads = g.input('library_beads', 'AMPure XP A63882', MaterialKind.SELECTION,
                     source=finishing_source)
     library = g.product('clean_library', 'Purified indexed library preparation',
-                        MaterialKind.LIBRARY,state=amplified.state)
+                        MaterialKind.LIBRARY, state=product)
     library_waste = g.product('library_waste', 'Separated AMPure cleanup fractions', MaterialKind.WASTE)
     g.react('library_cleanup', 'Purify library PCR products with AMPure XP', StepKind.CLEANUP,
             ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (library, library_waste),
             source=finishing_source)
     g.discard(library_waste, 'Source physical AMPure cleanup.')
+    g.annotate(DetailView(
+        'library_cleanup', 'INFERRED — copied library interval after bead cleanup',
+        'The copied duplex remains the selected library view. Recovery of the old '
+        'C3-blocked strand and other PCR companions is unassigned.',
+        state=product,
+    ))
     matched_sample = control == 'FTO-'
     paired_layout = ('Read 1', 'Read 2') if matched_sample else ()
     acquisition_source = (

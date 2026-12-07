@@ -11,6 +11,7 @@ from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry, circularize_ssdna
 from illumina import TRUSEQ_P5_FULL, PE_PCR_PRIMER_2
+import seqprimers as sp
 from protocol_graph import AnnotationSlot,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,SourceClaim,SourceDiscrepancy
 PAGE_FILE = 'ceu-seq.html'
 TITLE = 'CeU-seq — probe chemistry and cDNA linearization'
@@ -353,6 +354,24 @@ def add_linearization(graph, prepared):
                 S.GENERIC, ((retained, R.TEMPLATE), (hiseq, R.CONDITION)), (loaded,),
                 changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope((hiseq.id, 'submit_ceu_library', loaded.id), acquisition_source)
+    read_reference = Construct(loaded.state.strands['top'].segs,
+                               name='Retained conditional CeU-seq duplex')
+    read_primer = sp.TRUSEQ['R1']
+    reference_read = PrimerExtension(
+        read_reference, Construct([Segment('TruSeq Read 1 reference', read_primer.seq,
+                                           inferred=True)]),
+        len(read_primer.seq),
+        'The standard Read 1 reference pairs to the copied P5-side region. '
+        'The study instrument primer order remains unresolved.',
+    )
+    barcode, = sp.feature_spans(read_reference, (read_primer,), {'Read 1': 50})
+    graph.annotate(DetailView(
+        'submit_ceu_library', 'INFERRED — Read 1 reference and inline barcode',
+        reference_read.statement + f' The compatible read would encounter the inline '
+        f'sample barcode at cycles {barcode.cycles}, followed by the two source '
+        f'preprocessing bases. This reference leaves actual sequencing occupancy open.',
+        state=reference_read,
+    ))
     graph.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'extract_then_include'},

@@ -23,7 +23,8 @@ def mixture(*species):
 
 def cleanup(g, ident, source, x, state, *, library=False):
     condition = g.input(ident + '_condition', source, K.CONDITION)
-    out = g.product(ident + '_dna', 'recovered DNA', K.LIBRARY if library else K.MOLECULAR, state=state)
+    out = g.product(ident + '_dna', 'recovered DNA', K.LIBRARY if library else K.MOLECULAR,
+                    state=state, chemical_state=x.chemical_state)
     waste = g.product(ident + '_waste', 'physically removed fractions', K.WASTE)
     g.react(ident, source, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (out, waste))
     g.discard(waste, 'Actual source-described physical separation; no complete-purity assumption.')
@@ -350,31 +351,6 @@ def protocol_graph():
     g.react('allocate_preparative_pcr', 'Divide the selected size fraction among eight PCR tubes',
             S.SPLIT, ((production, R.TEMPLATE),), aliquots, changes_molecule=False,
             source=prep_source)
-    copied_state = BisulfiteState('copied', adapters=True, debris=True)
-    amplified_tubes = []
-    for tube, aliquot in enumerate(aliquots, start=1):
-        reaction = 'pcr' if tube == 1 else f'pcr_tube_{tube}'
-        amplified = g.product(f'amplified_tube_{tube}', f'Copied RRBS library in tube {tube}',
-                              K.MOLECULAR, state=copied_state)
-        g.react(reaction, f'Preparative PCR tube {tube} copies U-derived sequence as T', S.PCR,
-                ((aliquot, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-                 (pcr, R.CONDITION), (selected_cycles, R.CONDITION), (pcr_enzyme, R.CATALYST),
-                 (pcr_nt, R.STRUCTURAL), (pcr_buffer, R.CONDITION)),
-                (amplified,), geometry=PCRGeometry.unavailable(
-                    aliquot.state, reason='Each preparative tube receives selected converted material from the production stock. '
-                                          'Historical kit-family primers provide a comparison. The actual protected adapter '
-                                          'configuration, occupied contacts and first product remain open.'),
-                source=prep_source)
-        g.declare_reviewed_scope((reaction,), prep_source)
-        amplified_tubes.append(amplified)
-    amplified = g.product('amplified', 'Preparative PCR products of the selected size fraction',
-                          K.MOLECULAR, state=copied_state, inferred=True, source=prep_source)
-    g.react('pool_preparative_pcr', 'INFERRED — collect the eight preparative PCR products for purification',
-            S.POOL, tuple((product, R.TEMPLATE) for product in amplified_tubes), (amplified,),
-            changes_molecule=False, source=prep_source,
-            reason='The source describes eight reactions and purification of their products. '
-                   'The point at which the tubes were combined remains open.')
-    g.declare_reviewed_scope(('allocate_preparative_pcr', 'pool_preparative_pcr'), prep_source)
     reference_template = Construct([
         Segment('Candidate methylated long adapter arm', ADAPTER_LONG, inferred=True),
         Segment('Unknown genomic flank', 'XXXX', placeholder=True),
@@ -395,6 +371,32 @@ def protocol_graph():
         len(ADAPTER_LONG),
         'A complete copy of the opposite long arm creates the 33-base contact for primer 1.1.',
     )
+    full_copy = forward_copy.product('Conditional RRBS PCR strand with both primer-derived regions')
+    copied_state = BisulfiteState('copied', adapters=True, debris=True)
+    amplified_tubes = []
+    for tube, aliquot in enumerate(aliquots, start=1):
+        reaction = 'pcr' if tube == 1 else f'pcr_tube_{tube}'
+        amplified = g.product(f'amplified_tube_{tube}', f'Copied RRBS library in tube {tube}',
+                              K.MOLECULAR, state=copied_state, chemical_state=full_copy)
+        g.react(reaction, f'Preparative PCR tube {tube} copies U-derived sequence as T', S.PCR,
+                ((aliquot, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                 (pcr, R.CONDITION), (selected_cycles, R.CONDITION), (pcr_enzyme, R.CATALYST),
+                 (pcr_nt, R.STRUCTURAL), (pcr_buffer, R.CONDITION)),
+                (amplified,), geometry=PCRGeometry.unavailable(
+                    aliquot.state, reason='Each preparative tube receives selected converted material from the production stock. '
+                                          'Historical kit-family primers provide a comparison. The actual protected adapter '
+                                          'configuration, occupied contacts and first product remain open.'),
+                source=prep_source)
+        g.declare_reviewed_scope((reaction,), prep_source)
+        amplified_tubes.append(amplified)
+    amplified = g.product('amplified', 'Preparative PCR products of the selected size fraction',
+                          K.MOLECULAR, state=copied_state, chemical_state=full_copy, inferred=True, source=prep_source)
+    g.react('pool_preparative_pcr', 'INFERRED — collect the eight preparative PCR products for purification',
+            S.POOL, tuple((product, R.TEMPLATE) for product in amplified_tubes), (amplified,),
+            changes_molecule=False, source=prep_source,
+            reason='The source describes eight reactions and purification of their products. '
+                   'The point at which the tubes were combined remains open.')
+    g.declare_reviewed_scope(('allocate_preparative_pcr', 'pool_preparative_pcr'), prep_source)
     g.annotate(DetailView(
         'pcr', 'INFERRED — primer 2.1 on a retained methylated adapter junction',
         reverse_copy.statement + ' The representative genomic U lies outside the contact.',
@@ -406,9 +408,6 @@ def protocol_graph():
         'template. The study stock and native copy extent remain unassigned.',
         forward_copy.rows(),
     ))
-    full_copy = forward_copy.product('Conditional RRBS PCR strand with both primer-derived regions')
-    full_duplex = Scene.duplex(
-        list(full_copy), label='INFERRED — full legacy-primer reference duplex')
     read1_reference = sp.custom(
         'Read 1', 'Genome Analyzer genomic DNA sequencing primer', il.TRUSEQ_READ1,
         'Illumina December 2008 Genome Analyzer oligonucleotide letter, p. 1',
@@ -420,16 +419,16 @@ def protocol_graph():
     purified = cleanup(g, 'pcr_cleanup', 'QIAquick purification of PCR products', amplified, BisulfiteState('copied', adapters=True))
     final_gel = g.input('final_nusieve_gel', '4% NuSieve 3:1 agarose preparative gel', K.SELECTION)
     resolved = g.product('final_resolved_library', 'Amplified RRBS DNA separated on the preparative gel',
-                         K.MOLECULAR, state=purified.state)
+                         K.MOLECULAR, state=purified.state, chemical_state=purified.chemical_state)
     g.react('run_final_preparative_gel', 'Resolve the purified PCR products on preparative agarose',
             S.GENERIC, ((purified, R.TEMPLATE), (final_gel, R.SELECTION)), (resolved,),
             changes_molecule=False, source='Published Online Methods, MspI RRBS library construction')
     g.declare_reviewed_scope((final_gel.id, 'run_final_preparative_gel'), g.authority)
     dye=g.input('sybr_green','Actual source SYBR-green stain for final selected agarose gel; amount/carryover unassigned',K.MOLECULAR)
-    stained=g.product('stained_library','Source PCR products in SYBR-green-stained gel; dye carryover unquantified',K.MOLECULAR,state=BisulfiteState('copied',adapters=True,debris=True))
+    stained=g.product('stained_library','Source PCR products in SYBR-green-stained gel; dye carryover unquantified',K.MOLECULAR,state=BisulfiteState('copied', adapters=True, debris=True), chemical_state=resolved.chemical_state)
     g.react('stain_final_gel','Source SYBR-green staining before band excision/recovery',S.BINDING,((resolved,R.TEMPLATE),(dye,R.STRUCTURAL)),(stained,),changes_molecule=False)
     observed = g.product('final_observed_gel', 'SYBR-green-stained library gel with size windows located',
-                         K.MOLECULAR, state=stained.state)
+                         K.MOLECULAR, state=stained.state, chemical_state=stained.chemical_state)
     band_location = g.product('final_band_location', 'Location of the selected size window on the stained gel',
                               K.CONDITION)
     g.react('locate_final_size_window', 'Locate the selected size interval in the stained gel',
@@ -437,7 +436,7 @@ def protocol_graph():
             changes_molecule=False, source=fraction_source)
     g.declare_reviewed_scope(('locate_final_size_window',), fraction_source)
     gel_slice = g.product('final_gel_slice', 'Excised slice from one reported size class',
-                          K.MOLECULAR, state=stained.state)
+                          K.MOLECULAR, state=stained.state, chemical_state=stained.chemical_state)
     rest_of_gel = g.product('other_final_gel', 'Gel outside the selected slice', K.WASTE)
     bands = g.input('final_bands', 'One of the separately excised 130–210 bp or 210–310 bp windows',
                     K.SELECTION, source='Published Online Methods, MspI RRBS library construction')
@@ -460,13 +459,14 @@ def protocol_graph():
         f'The Genome Analyzer comparator primer has a full {len(read1_reference.seq)}-base '
         'contact and starts reading the adjacent genomic flank. The library gel selects the '
         'study size class. Actual historical adapter stock and instrument primer remain open.',
-        full_duplex,
+        Scene.duplex(list(library.chemical_state),
+                     label='INFERRED — full legacy-primer reference duplex'),
     ))
     acquisition_source = "Study sample GSM278888; matched SRA experiment SRX000295"
     analyzer = g.input('genome_analyzer', 'Illumina Genome Analyzer for the selected MEF runs',
                        K.CONDITION, source=acquisition_source)
     submitted = g.product('submitted_library', 'Selected MEF library at single-end acquisition',
-                          K.LIBRARY, state=library.state)
+                          K.LIBRARY, state=library.state, chemical_state=library.chemical_state)
     g.react('submit_library', 'Send the recovered library to Genome Analyzer acquisition',
             S.GENERIC, ((library, R.TEMPLATE), (analyzer, R.CONDITION)),
             (submitted,), changes_molecule=False, source=acquisition_source)

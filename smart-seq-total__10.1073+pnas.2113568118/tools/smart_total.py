@@ -450,7 +450,7 @@ def full_v2_graph():
     x=select('index_template',x,'Actual1.5ul diluted cDNA selected per occupied well,0.3ng calculated template')
     x=pcr('index_pcr',x,'Per-well source direct-index4ul PCR:95°C3min;10cycles98°C20s/62°C15s/72°C5min;72°C5min','GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAGTC','',True)
     # Explicit actual eight-plate collection boundary, not a physical split of one pooled molecule.
-    plates=tuple(g.product('plate_'+str(i),'Distinct per-well indexed reaction products belonging to actual plate '+str(i)+'; occupied well count/index assignments unassigned',K.MOLECULAR) for i in range(1,9))
+    plates=tuple(g.product('plate_'+str(i),'Distinct per-well indexed reaction products belonging to actual plate '+str(i)+'; occupied well count/index assignments unassigned',K.MOLECULAR, state=x.state, inferred=True) for i in range(1,9))
     g.react('plate_array', 'Identify the eight existing plate groups in the indexed well collection',
             S.GENERIC, ((x,R.TEMPLATE),), plates, changes_molecule=False, source=SOURCE)
     finished=[]
@@ -458,13 +458,13 @@ def full_v2_graph():
         key='plate'+str(i)
         p=select(key+'_contributions',p,'Selected per-well library contributions for actual within-plate pool; amounts unassigned')
         example_well = g.product(key+'_example_well', 'Selected library contribution from one well',
-                                 K.MOLECULAR)
+                                 K.MOLECULAR, state=p.state, inferred=True)
         peer_wells = g.product(key+'_peer_wells', 'Selected contributions from the other wells on the same plate',
                                K.MOLECULAR)
         g.react(key+'_pool_inventory', 'Identify distinct same-plate inputs to pooling',
                 S.GENERIC, ((p,R.TEMPLATE),), (example_well,peer_wells), changes_molecule=False)
         pooled_plate = g.product(key+'_pool_product', 'Physical within-plate library pool',
-                                  K.MOLECULAR)
+                                  K.MOLECULAR, state=example_well.state, inferred=True)
         g.react(key+'_pool', 'Pool indexed well contributions using the Mosquito liquid handler',
                 S.POOL, ((example_well,R.TEMPLATE),(peer_wells,R.TEMPLATE)),
                 (pooled_plate,), changes_molecule=False, source=SOURCE)
@@ -514,6 +514,14 @@ def full_v2_graph():
         contribution = select(key+'_pool_aliquot', normalized,
                               'Equal-volume contribution from plate '+str(i)+'; volume unassigned')
         finished.append(contribution)
+    example_pool = g.materials['plate1_pool_cleanup_kept']
+    g.annotate(DetailView(
+        example_pool.id, 'INFERRED — one pre-DASH IndexAmp-derived interval',
+        'The per-well example identifies one molecular interval in this pool. '
+        'Completed index sequences and other well occupancies remain unassigned. '
+        'Retention of the interval through DASH depends on whether the insert is targeted.',
+        state=example_pool.state,
+    ))
     pool = g.product('eight_plate_pool', 'Physical pool of equal volumes from eight plate pools', K.LIBRARY)
     g.react('eight_plate_pooling', 'Mix the eight normalized plate-pool aliquots', S.POOL,
             tuple((p, R.TEMPLATE) for p in finished), (pool,), changes_molecule=False, source=SOURCE)

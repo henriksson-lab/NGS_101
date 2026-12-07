@@ -350,8 +350,18 @@ def protocol_graph():
             (second, *(stock for stock, _ in second_ports)),
             source=pcr_source)
     program=g.input('pcr_thermal_program','Thirty bulk amplification cycles',K.CONDITION)
+    library_regions = Scene()
+    for name in ('retained first daughter', 'candidate second copy'):
+        primer_region = second.state.strands[name].segs[:2]
+        library_regions.strand(
+            name, [*primer_region, role('Remaining library sequence and pairing open', inferred=True)],
+            label='INFERRED — regional primer-derived end of one representative library class',
+        )
+    library_regions.strand('other molecules', [
+        role('Original templates, incomplete copies and other retained species'),
+    ], label='Separate reaction populations')
     amplified=g.product('amplified','Source library PCR products plus unassigned residual classes',
-                        K.MOLECULAR,state=EndHistory('library'))
+                        K.MOLECULAR,state=library_regions,inferred=True)
     g.react('pcr','Continue bulk amplification after both initiation cycles', S.PCR,
             ((second,R.TEMPLATE), *second_ports, (program,R.CONDITION)), (amplified,),
             geometry=PCRGeometry.unavailable(

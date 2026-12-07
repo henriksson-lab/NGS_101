@@ -194,3 +194,10 @@ template aliquots through amplification. The products are shown entering
 a shared cleanup, with the point of pooling marked as inferred. The
 two insert-size fractions remain separate.
 [Final Online Methods](https://www.whba1990.org/uploads/4/0/1/1/4011882/dna_methylation_4.pdf#page=6)
+
+The preparative PCR products now carry the conditional legacy-primer
+duplex through pooling, purification, gel selection and library
+submission. This model carries the same inferred sequence into the
+recovered band while retaining the source's converted-base classes.
+The production kit revision and native read-primer assignment remain
+open.

@@ -202,6 +202,16 @@ def protocol_graph():
         contact.statement + " The sequence comes from the earlier Super SMART manual "
         "PT3656-1. The FLEP-seq study stock remains unassigned.",
         state=contact.rows()))
+    reciprocal = PrimerExtension(
+        contact.product("Conditional first PCR copy"), reference_primer, len(SMART_HANDLE),
+        "The same comparator matches the copy of the linker-binding RT primer's 5′ handle. "
+        "Both contacts are compatible with symmetric use in this reference; the study order "
+        "and switch junction remain unresolved.",
+    )
+    graph.annotate(DetailView(
+        production.id, "INFERRED — same primer reference on the opposite first copy",
+        reciprocal.statement, state=reciprocal,
+    ))
     primer = graph.input("cdna_pcr_primer", "Inferred SMARTer PCR Primer II A species",
                          MaterialKind.OLIGO, inferred=True, source=SMARTER_REFERENCE)
     pilot_polymerase = graph.input("pilot_polymerase", "Pilot PCR polymerase; formulation unassigned",

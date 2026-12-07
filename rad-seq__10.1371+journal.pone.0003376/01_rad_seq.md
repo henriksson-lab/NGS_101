@@ -135,3 +135,5 @@ barcode-plus-26-base trimming remains an analysis boundary.
 ### Checkpoint 4360
 
 The gel-recovered representative library precedes dilution and separate submission to the Genome Analyzer. The loaded historical primer and run cycles remain unresolved.
+
+The second gel selection follows PCR and separates the 300–700 bp slice from the out-of-range material before MinElute recovery. The Solexa regional primer view uses the same submitted material from the graph. See Baird et al., Methods, “Library Preparation and Sequencing.” SRA001825.1 identifies the submission. A matching original run could not be verified and no reads were sampled in this review.

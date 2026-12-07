@@ -4,7 +4,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Construct, Scene, Segment, complement_segments, panel
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
 from protocol_model import role, molecule
 from adapter_ligation import AdapterLigationGeometry
 from endprep import dA_tail_only, dA_tailed_scene
@@ -29,9 +29,11 @@ def cleanup(g, ident, source, x, state, *, library=False):
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
+    from protocol_views import render_annotations
     import html
     g = protocol_graph()
     terminal = next(iter(g.sequencing))
+    plan = g.sequencing[terminal]
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p class="research-notes"><a href="' + NOTES + '">Research notes</a></p>',
              info(SOURCE), info(SUMMARY), info('Private partial source model. ' + CAVEAT)]
@@ -40,14 +42,15 @@ def render_page():
     parts.extend(['<h2>Source-qualified preparation</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
     for title, content in globals().get('TOPOLOGY_PANELS', ()):
         parts.extend(['<h2>' + html.escape(title) + '</h2>', content])
-    sc = Scene(); sc.strand('final', list(FINAL_LIBRARY), label='source library roles')
+    parts.append(render_annotations(g, AnnotationSlot.AFTER_WORKFLOW))
+    sc = Scene(); sc.strand('final', list(plan.library), label='conditional GAII library')
     parts.extend([panel(sc.rows(), caption=FINAL_CAPTION), '<h2>Sequencing boundary</h2>',
                   '<p>' + html.escape(SEQUENCING_UNAVAILABLE) + '</p>',
-                  sp.section(FINAL_LIBRARY, SEQ_PRIMERS,
+                  sp.section(plan.library, plan.primers,
                              heading='INFERRED — legacy GAII genomic read primer on the kit reference',
                              intro='The listed primer starts the read inside the representative '
                                    'genomic insert. The study run primer remains unverified.',
-                             required_roles=('Read 1',), read_lengths={'Read 1': 36}),
+                             required_roles=plan.acquired_roles, read_lengths=plan.read_lengths),
                   '<p>' + html.escape(SEQUENCING_ENDING) + '</p>', '</main>'])
     return '\n'.join(parts)
 
@@ -416,12 +419,21 @@ def protocol_graph():
             source=OLIGO_SOURCE,
             reason='Only one strand is drawn. Both polarities remain in the PCR mixture.')
     reverse_dna = reverse_copy.product('Representative reverse-primer copy')
-    first = g.product('first_reference_copy', reverse_dna.name, K.MOLECULAR,
-                      state=reverse_dna, inferred=True, source=OLIGO_SOURCE)
+    first_copy_view = Scene()
+    first_copy_view.strand('retained input strand', list(reverse_copy.template),
+                           label='INFERRED — parental strand in the PCR mixture')
+    first_copy_view.strand('selected daughter', list(reverse_dna),
+                           label='INFERRED — reverse-primer daughter in the same mixture')
+    first = g.product('first_reference_copy', 'Selected reverse-primer copy in the PCR mixture',
+                      K.MOLECULAR, state=reverse_dna, inferred=True, source=OLIGO_SOURCE)
     g.react('copy_reverse', 'INFERRED — copy the selected ligated strand with primer 2.1',
             S.EXTENSION, ((denatured,R.TEMPLATE),(reverse,R.STRUCTURAL),(pfu,R.CATALYST),
              (dntps,R.STRUCTURAL),(buffer,R.CONDITION)),
             (first,), geometry=reverse_copy, source=OLIGO_SOURCE)
+    g.annotate(DetailView(first.id, 'INFERRED — parental strand and first daughter',
+                          'The daughter proceeds to the second copying view. Denaturation and '
+                          'primer extension leave the parental DNA in the same PCR mixture.',
+                          state=first_copy_view))
     daughter = g.product('second_reference_copy', 'Representative daughter duplex with both primer sites',
                          K.MOLECULAR, state=Scene.duplex(list(daughter_reference)),
                          chemical_state=daughter_reference, inferred=True, source=OLIGO_SOURCE)
@@ -453,7 +465,7 @@ def protocol_graph():
             source=acquisition_source)
     g.declare_reviewed_scope((instrument.id, 'ga2_acquisition', loaded.id), acquisition_source)
     g.sequence(loaded, SequencingPlan(
-        library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
+        library=loaded.state, primers=SEQ_PRIMERS,
         limitation=SEQUENCING_UNAVAILABLE + ' The reported analysis extends each aligned 36-base '
                                             'read to 200 bases in software before F-seq density estimation. '
                                             'This extension does not add acquired bases or identify a mate read.',

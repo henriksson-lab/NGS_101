@@ -149,3 +149,5 @@ The model depicts the known terminal base of each representative TdT-generated t
 ### Checkpoint 4000 source follow-up
 
 The published library Methods distinguish the initial denaturation, two initiation cycles with different annealing temperatures, and the following 30 bulk cycles. The graph supplies their program separately from the Tiangen Taq enzyme and keeps one PCR with both anchored primers. Exact first-cycle template ends and native primer occupancy remain open. [Published Methods, Library construction](https://pmc.ncbi.nlm.nih.gov/articles/PMC6925131/)
+
+The regional bulk-PCR output retains the reported P5G10 and P7T12 primer ends from the two modeled initiation states as separate views, with the remaining retained populations shown independently. The native paired product geometry and applied run primer and trimming details remain open. See defining Methods, “Preparation of SSiNGLe-Illumina libraries,” PMC6925131, and Figure 1.
