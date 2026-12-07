@@ -97,6 +97,16 @@ def library_adapter_scene():
     return scene
 
 
+def mark_retained_bridge_biotin(scene):
+    """Keep the internal Table 23 label on retained physical bridge strands."""
+    overlap_length = len(BIO_TOP) - len(BLOCK_BOTTOM)
+    site = overlap_length - 1
+    scene.mark('top', f'Bridge overlap base {site}', 'First bridge biotin-dT')
+    scene.mark('bottom', f"Bridge overlap base {overlap_length - site + 1}'",
+               'Opposed bridge biotin-dT')
+    return scene
+
+
 def adapted_contact_scene(adapter, tailed):
     """Use both physical contact strands and both supplied Y-adapter arms."""
     hi = adapter.strands['hi'].segs
@@ -111,7 +121,7 @@ def adapted_contact_scene(adapter, tailed):
     for name, interior in (('top', top), ('bottom', bottom)):
         scene.junction(name, hi[-1].name, interior[0].name, 'ligation')
         scene.junction(name, interior[-1].name, lo[0].name, 'ligation')
-    return scene
+    return mark_retained_bridge_biotin(scene)
 
 
 def bridge(blocker=False):
@@ -155,12 +165,9 @@ def closed_bridge_contact():
     view = Scene.duplex((left, Segment('First genomic dA', 'A', inferred=True), left_core,
                          *center, right_core, Segment('Opposed bridge dT', 'T', inferred=True), right),
                         label='INFERRED — representative sealed two-bridge contact')
-    probe_index = len(overhang) - 2
-    view.mark('top', center[probe_index].name, 'First bridge biotin-dT')
-    view.mark('bottom', center[-probe_index-1].name + "'", 'Opposed bridge biotin-dT')
     view.junction('top', center[-1].name, right_core.name, 'Proximity ligation')
     view.junction('bottom', center[0].name + "'", left_core.name + "'", 'Proximity ligation')
-    return view
+    return mark_retained_bridge_biotin(view)
 
 
 def oligos():
@@ -357,14 +364,15 @@ def protocol_graph():
     repaired = treatment(
         g, 'library_repair', 'Repair sheared contacts to blunt ends', S.END_REPAIR,
         recovered, 'Fermentas End Repair mix', K.CATALYST, R.CATALYST,
-        blunt_duplex_scene(Construct(recovered.state.strands['top'].segs), label='Blunt library contact DNA'))
+        mark_retained_bridge_biotin(blunt_duplex_scene(
+            Construct(recovered.state.strands['top'].segs), label='Blunt library contact DNA')))
     recovered=cleanup(g,'library_repair_clean','0.5%SDS stop and source bead recovery',repaired,repaired.state)
     klenow = g.input('library_a_tail_reagent', 'Klenow fragment (exo−)', K.CATALYST)
     datp = g.input('library_a_tail_datp', 'dATP for the sequencing-library dA ends', K.MOLECULAR)
     tail_buffer = g.input('library_a_tail_buffer', 'NEBuffer 2', K.CONDITION)
     retained_contact = Construct(recovered.state.strands["top"].segs)
     tailed = g.product('library_a_tail_product', 'dA-tailed sequencing-library precursor',
-                       K.MOLECULAR, state=library_tailed_scene(retained_contact))
+                       K.MOLECULAR, state=mark_retained_bridge_biotin(library_tailed_scene(retained_contact)))
     g.react('library_a_tail', 'Install the sequencing-library dA ends',
             S.TAILING, ((recovered, R.TEMPLATE), (klenow, R.CATALYST),
                         (datp, R.STRUCTURAL), (tail_buffer, R.CONDITION)),

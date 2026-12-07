@@ -69,16 +69,14 @@ def copied_insert(selected):
     ]
 
 
-def tagged_copy(selected, *, terminal_tagged=False):
+def primer_initiated_copy(selected):
     parts = [
         Segment("5′ synthesis tag", "N", placeholder=True, inferred=True),
         Segment("random hexamer", "N" * 6, placeholder=True),
         *copied_insert(selected),
     ]
-    if terminal_tagged:
-        parts.append(Segment("3′ terminal tag", "N", placeholder=True, inferred=True))
     sc = Scene()
-    sc.strand("copy", parts, label="INFERRED — EpiGnome copied strand")
+    sc.strand("copy", parts, label="INFERRED — EpiGnome copied strand", mod3="OH")
     return sc
 
 
@@ -86,14 +84,22 @@ def prepare_epignome(g, key, template, selected):
     primer = g.input(key + "_random_primer", "5′-tagged random hexamer", K.OLIGO)
     polymerase = g.input(key + "_copy_polymerase", "Uracil-tolerant DNA synthesis enzyme", K.CATALYST)
     copied = g.product(key + "_copied", "Representative 5′-tagged DNA copy of treated input",
-                       K.MOLECULAR, state=tagged_copy(selected), inferred=True, source=EPIGNOME)
+                       K.MOLECULAR, state=primer_initiated_copy(selected), inferred=True, source=EPIGNOME)
     g.react(key + "_random_copy", "INFERRED — copy single-stranded treated DNA from tagged hexamers",
             S.EXTENSION, ((template, R.TEMPLATE), (primer, R.STRUCTURAL),
                           (polymerase, R.CATALYST)), (copied,))
-    tto = g.input(key + "_tto", "EpiGnome terminal-tagging oligo with blocked 3′ end", K.OLIGO)
+    tto_view = Scene()
+    tto_view.strand("TTO", (Segment("Unassigned TTO sequence", "[TTO]", placeholder=True),),
+                    mod3="block")
+    tto = g.input(key + "_tto", "EpiGnome terminal-tagging oligo with blocked 3′ end",
+                  K.OLIGO, state=tto_view, source=EPIGNOME)
+    retained = copied.state.strands["copy"]
+    terminal = Segment("3′ terminal tag", "N", placeholder=True, inferred=True)
+    tagged_view = Scene()
+    tagged_view.strand("copy", (*retained.segs, terminal), label="INFERRED — same DNA copy with two tags")
+    tagged_view.junction("copy", retained.segs[-1].name, terminal.name, "Source-scoped 3′ tag boundary")
     tagged = g.product(key + "_tagged", "Representative DNA copy carrying a tag at each end",
-                       K.MOLECULAR, state=tagged_copy(selected, terminal_tagged=True),
-                       inferred=True, source=EPIGNOME)
+                       K.MOLECULAR, state=tagged_view, inferred=True, source=EPIGNOME)
     g.react(key + "_terminal_tag", "INFERRED — tag the 3′ end of the new DNA strand",
             S.MAGIC, ((copied, R.TEMPLATE), (tto, R.STRUCTURAL)), (tagged,),
             reason="The historical vendor figure establishes terminal tagging and strand polarity. "
@@ -105,7 +111,7 @@ def prepare_epignome(g, key, template, selected):
     amplicon = Scene.duplex([
         Segment("P5 flow-cell interval", P5, inferred=True),
         Segment("Unresolved P5-side library interval", "N" * 8, placeholder=True),
-        *copied_insert(selected),
+        *tagged.state.strands["copy"].segs[2:-1],
         Segment("Unresolved P7-side library interval", "N" * 8, placeholder=True),
         Segment("P7 complement flow-cell interval", P7_RC, inferred=True),
     ], label="INFERRED — PCR duplex in the first-copy orientation")

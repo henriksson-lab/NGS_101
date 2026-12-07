@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
@@ -193,7 +193,16 @@ def protocol_graph():
                     label='INFERRED — one locally ligated Y-F strand')
     junction.junction('joined DNA', dA.name, y_forward[0].name,
                       'Selected fragment 3′ hydroxyl to Y-F 5′ phosphate')
-    junction.note('joined DNA', 'The opposite strand seal and native contact classes remain open.')
+    paired_end = complement_segments([insert_end])
+    y_reverse = ya.state.strands['Y-R'].segs
+    junction.anneal('opposing DNA', [*y_reverse, *paired_end], to='joined DNA',
+                    pair=(y_reverse[-1].name, dA.name),
+                    unpaired=('reverse arm', 'forward arm'),
+                    label='INFERRED — reciprocal strand at the compatible Y contact')
+    junction.junction('opposing DNA', y_reverse[-1].name, paired_end[0].name,
+                      'Conditional Y-R dT to genomic 5′ seal')
+    junction.note('joined DNA', 'Both seals are shown for the compatible local class. '
+                  'Actual ligation occupancy and the other fragment end remain open.')
     lig=g.input('quick_ligase','SourceQuickDNA ligase',K.CATALYST)
     y=g.product('adapter_ligated','SourceYadaptedselectedDNA plus possible blockerDNA/freeadapters/reagents untilwash',
                 K.MOLECULAR,state=junction,inferred=True)

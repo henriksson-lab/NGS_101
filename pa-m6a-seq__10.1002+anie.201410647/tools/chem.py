@@ -52,18 +52,26 @@ def kit_adapter(end, polarity):
     return scene
 
 
-def ligated_rna(*, five_prime_adapter=False):
-    body = region("protected RNA fragment")
-    adapter3 = region("3′ RNA adapter region")
-    parts = [body, adapter3]
-    if five_prime_adapter:
-        adapter5 = region("5′ RNA adapter region")
-        parts.insert(0, adapter5)
+def three_prime_ligation(substrate, adapter):
+    retained = next(iter(substrate.strands.values()))
+    body, = retained.segs
+    adapter3, = adapter.strands["adapter"].segs
     scene = Scene()
-    scene.strand("RNA", parts, mod5="" if five_prime_adapter else "P")
-    scene.mark("RNA", body.name, "3′ adapter junction", through=adapter3.name)
-    if five_prime_adapter:
-        scene.mark("RNA", adapter5.name, "5′ adapter junction", through=body.name)
+    scene.strand("RNA", (body, adapter3), mod5=retained.mod5)
+    scene.junction("RNA", body.name, adapter3.name, "3′ adapter junction")
+    scene.ligation_end("RNA", body.name, kind="single-strand", polarity="5-prime",
+                       owner="substrate", text="Retained RNA 5′ monophosphate")
+    return scene
+
+
+def five_prime_ligation(substrate, adapter):
+    retained = substrate.strands["RNA"]
+    body, adapter3 = retained.segs
+    adapter5, = adapter.strands["adapter"].segs
+    scene = Scene()
+    scene.strand("RNA", (adapter5, *retained.segs), mod3=retained.mod3)
+    scene.junction("RNA", adapter5.name, body.name, "5′ adapter junction")
+    scene.junction("RNA", body.name, adapter3.name, "Retained 3′ adapter junction")
     return scene
 
 
@@ -84,7 +92,7 @@ def build_library(b):
             statement="Kit-family adapter 5′ end ligated to the recovered RNA 3′ hydroxyl. "
                       "Actual adapter bases and chemical activation are unassigned.",
         ),
-        state=ligated_rna(), product="RNA bearing the kit-family 3′ adapter",
+        state=three_prime_ligation(b.x.state, adapter3), product="RNA bearing the kit-family 3′ adapter",
     )
     b.op(
         "ligate5", "TruSeq Small RNA family: ligate the adapter to the RNA 5′ end",
@@ -98,12 +106,15 @@ def build_library(b):
             statement="Kit-family adapter 3′ end ligated to the RNA 5′ phosphate. "
                       "Actual adapter bases and end modifications are unassigned.",
         ),
-        state=ligated_rna(five_prime_adapter=True), product="RNA bearing both kit-family adapters",
+        state=five_prime_ligation(b.x.state, adapter5), product="RNA bearing both kit-family adapters",
     )
     original = next(iter(b.x.state.strands.values()))
     cdna = Scene()
     cdna.strand("retained adapted RNA", original.segs, mod3=original.mod3,
                 label="RNA template retained through cDNA copying; occupancy unassigned")
+    upstream, body, downstream = original.segs
+    cdna.junction("retained adapted RNA", upstream.name, body.name, "Retained 5′ adapter junction")
+    cdna.junction("retained adapted RNA", body.name, downstream.name, "Retained 3′ adapter junction")
     cdna.strand("cDNA", [
         region("3′ adapter-derived cDNA"),
         region("protected RNA-derived cDNA"),

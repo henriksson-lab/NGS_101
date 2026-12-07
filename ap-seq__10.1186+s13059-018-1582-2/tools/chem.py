@@ -265,6 +265,10 @@ def protocol_graph():
                 local_product, insert_region.name, d_a.name,
                 label='INFERRED — guide-compatible sealed dA/dT contacts',
             )
+            adapted_state.junction('bottom', d_a.name + "'", insert_region.name + "'",
+                                   'Conditional opposite seal at the right end')
+            adapted_state.junction('bottom', d_t.name + "'", adapter_left.name + "'",
+                                   'Conditional opposite seal at the left end')
             adapted_state.note('top', 'The local reference joins the dA-tailed insert and '
                                'compatible dT adapters. Study adapter bodies, index sequences '
                                'and actual sealing remain unassigned.')

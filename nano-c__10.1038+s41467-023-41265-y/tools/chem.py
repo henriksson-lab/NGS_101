@@ -40,20 +40,20 @@ def sbfi_product_references():
                               inferred=True)
 
     bead = Scene()
-    bead.strand('linker', [upstream, top_overhang], label='INFERRED biotin-bearing side')
+    bead.strand('linker', [upstream, top_overhang], label='INFERRED biotin-bearing side', mod3='OH')
     bead.anneal('linker complement',
                 [Segment('linker complement', revcomp(upstream.top), inferred=True)],
-                to='linker', pair=('linker complement', upstream.name))
+                to='linker', pair=('linker complement', upstream.name), mod5='P')
     bead.overhang('linker', top_overhang.name, polarity=enzyme.end)
     bead.note('linker', 'The source linker begins with a biotinylated T.')
 
     released = Scene()
-    released.strand('promoter', [promoter], label='INFERRED — promoter-bearing released DNA')
+    released.strand('promoter', [promoter], label='INFERRED — promoter-bearing released DNA', mod5='P')
     released.anneal('promoter complement',
                     [Segment('promoter complement', revcomp(promoter.top), inferred=True),
                      bottom_overhang],
                     to='promoter', pair=('promoter complement', promoter.name),
-                    unpaired=(bottom_overhang.name,))
+                    unpaired=(bottom_overhang.name,), mod3='OH')
     released.overhang('promoter complement', bottom_overhang.name, polarity=enzyme.end)
     released.note('promoter', 'The endogenous DNA continues beyond the local 3-prime edge.')
     return released, bead
@@ -357,7 +357,7 @@ def protocol_graph():
         'pp. 6–8, RTA ligation, RT-mixture addition, hybrid recovery and RMX ligation. '
         'Scope covers reference stock contributions and the carry-through of the first '
         'adapter-associated preparation. The exact study guide revision remains open.')
-    g.add_source_item(SourceItem('probe_modification','Data4A72 firstbasebiotinylated; B75/B76wholeprobes/T7/SbfI/targetarmsknown.','No5primebiotinlinkerchemistryinvented. binding_scene inferredtargetdefault; occupiedwholeDNAproductsandSbfIendsunassembled.'))
+    g.add_source_item(SourceItem('probe_modification','Data4A72 firstbasebiotinylated; B75/B76wholeprobes/T7/SbfI/targetarmsknown.','No5primebiotinlinkerchemistryinvented. binding_scene inferredtargetdefault; The local inferred SbfI ends are separate from unresolved whole DNA products and distal termini.'))
     g.add_source_item(SourceItem('source_quantities','Main231printedBSA10ugul;239recipe50.5ul;243IVT31ul.','Retainactualvalueswithoutnormalizingorpublicationerrorclaim.55→53.5,11→10and28.5fromunknownrepairedstockexplicit.'))
     return g
 

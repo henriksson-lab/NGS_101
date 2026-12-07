@@ -6,6 +6,7 @@ from dataclasses import dataclass,replace
 from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
+from endprep import blunt_duplex_scene
 from protocol_model import closed_circle, role
 from pcr import PCRGeometry, PCRPrimer
 from page import head,info
@@ -218,9 +219,14 @@ def prepare_smrtbell(graph, library_input):
                 (damage_repaired,), source=SMRTBELL_GUIDE)
     repair = graph.input('smrtbell_repair_mix', 'Kit 1.0 End Repair Mix',
                          K.CATALYST, inferred=True, source=SMRTBELL_GUIDE)
-    blunt = Scene.duplex([Segment('Representative duplex insert', 'N' * 24, placeholder=True,
-                                   note='Insert sequence and length unresolved')],
-                         label='Representative blunt end-repaired insert')
+    insert = Segment('Representative duplex insert', 'N' * 24, placeholder=True,
+                     note='Insert sequence and length unresolved')
+    blunt = blunt_duplex_scene(Construct([insert]), label='Representative blunt end-repaired insert')
+    for strand in ('top', 'bottom'):
+        blunt.ligation_end(strand, blunt.strands[strand].segs[-1].name,
+                           kind='blunt', polarity='3-prime', owner='substrate')
+    blunt.note('top', 'Blunt duplex geometry follows the kit-family reference. '
+                      'The study-specific 5′ terminal chemistry remains unassigned.')
     repaired = graph.product('smrtbell_repaired', 'End-repaired template population',
                              K.MOLECULAR, state=blunt, inferred=True)
     graph.react('smrtbell_repair', 'INFERRED — polish the fragment ends for blunt ligation',

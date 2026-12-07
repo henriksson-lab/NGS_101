@@ -6647,3 +6647,11 @@ Identify whether the step changes the retained molecule, changes its
 mixture, or allocates a different physical fraction. Carry known geometry
 through compatible operations and leave the unsupported conversion or
 composition as a specific remaining limit.
+
+### Checkpoint 12320 preserve known termini on partially assigned molecules
+
+Prioritize retained DNA for which the source establishes strand count, end
+polarity, phosphorylation or a local junction. Keep these properties
+through the next documented workup or reaction. Where only some bases are
+known, draw the occupied interval or physical end with the actual retained
+substrate and leave the rest as paired or unpaired unknown sequence.

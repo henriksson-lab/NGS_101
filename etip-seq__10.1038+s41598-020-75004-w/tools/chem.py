@@ -329,11 +329,17 @@ def preparation_graph(branch='b'):
                        K.QC, state=ad.state, chemical_state=ADAPTOR_CHEMICAL_STATE.copy())
         used=g.product('adaptor_ligation_stock','Source1.5uMadaptorligationallocation; amountunassigned',K.OLIGO,state=ad.state,chemical_state=ADAPTOR_CHEMICAL_STATE.copy());rest=g.product('adaptor_remainder','Actualuntransferredadaptorstock; amountunassigned',K.OLIGO,state=ad.state,chemical_state=ADAPTOR_CHEMICAL_STATE.copy())
         g.react('adaptor_allocations','ActualPAGEQC/adaptorligationallocation/remainder, amountsunassigned',S.SPLIT,((ad,R.TEMPLATE),),(aq,used,rest));g.mark_terminal(Terminal(aq.id,Disposition.QC,'ActualsourcePAGEannealingcheck'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Noinventedadaptorstockvolume'))
-        joined_insert = adaptor_scene('joining', phosphorylated=False)
+        joined_insert = Scene()
+        stock_top = used.state.strands['top'].segs
+        joining_end, paired_core, _ = used.state.strands['bottom'].segs
+        joined_insert.strand('top', stock_top, label='Retained adaptor interval on the first ligation product')
+        joined_insert.anneal('bottom', (joining_end, paired_core), to='top',
+                             pair=('core_rc', 'core'))
+        joined_insert.ligation_end('bottom', joining_end.name, kind='cohesive',
+                                   polarity='5-prime', owner='adapter')
         joined_insert.note('bottom',
-                           'This adaptor interval comes from the source first-ligated DNA class. '
-                           'The DNA-facing seal lies outside the view. The distal GGCC overhang '
-                           'is retained for the later PNK and second ligation.')
+                           'The DNA-facing dT and seal are outside this crop. The distal GGCC '
+                           'overhang remains exposed for PNK and the second ligation.')
         # Only the later PNK product has an assigned 5′ phosphate.
         b.op('first_ligation','Source1.5uMadaptor/12000UT4ligase/5percentPEG/22C6h',ports=((used,R.STRUCTURAL),b.cat('first_t4ligase','Actual12000UT4DNAligasefirstreaction'),b.inp('first_ligation_conditions','Source5percentPEG8000/NEBbuffer/PIC')),kind=S.LIGATION,state=joined_insert,geometry=AdapterLigationGeometry.known('cohesive',b.x.state,used.state,statement='SourceDNA3A/sourceadapterbottom3T class known; actualgenomicends/Poccupancy/sealedwholejunctionunassembled'))
         phosphorylated_end = deepcopy(b.x.state)

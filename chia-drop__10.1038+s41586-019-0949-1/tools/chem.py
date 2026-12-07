@@ -318,9 +318,12 @@ def _chia_graph(spec):
     insert = Construct(represented_copy.segs,
                        name="Representative barcoded duplex with unknown genomic insert")
     duplex = EndPreparedDuplex(insert, five_prime_phosphate=None)
+    tailed_view = dA_tailed_scene(duplex, label=insert.name)
+    for end in tailed_view.overhangs:
+        tailed_view.strands[end.strand].mod3 = "OH"
+        tailed_view.note(end.strand, "The fragment 5′ phosphate state is open.")
     tailed = graph.product("tailed", "Barcoded DNA duplex with two 3′ dA overhangs",
-                           MaterialKind.MOLECULAR,
-                           state=dA_tailed_scene(duplex, label=insert.name), chemical_state=duplex)
+                           MaterialKind.MOLECULAR, state=tailed_view, chemical_state=duplex)
     graph.react("end_repair", "Repair and A-tail purified barcoded DNA",
                 StepKind.END_REPAIR,
                 ((recovered, InputRole.TEMPLATE), (end_enzyme, InputRole.CATALYST),
@@ -365,12 +368,13 @@ def _chia_graph(spec):
     sealed.strand("top", [*retained_insert, tail, local_complement],
                   label="INFERRED local ligation product")
     sealed.anneal("bottom", [donor_body, donor_tip, *retained_bottom], to="top",
-                  pair=(donor_contact.first, recipient_contact.first), label="local complement")
+                  pair=(donor_contact.first, recipient_contact.first), label="local complement",
+                  mod3=ready.strands["bottom"].mod3)
     sealed.junction("top", tail.name, local_complement.name, "conditional 3′ dA–adapter join")
     sealed.junction("bottom", donor_tip.name, opposite_insert_name,
                     "conditional adapter dT–fragment join")
     sealed.overhang("bottom", opposite_tail.name, polarity="3-prime", owner="substrate",
-                    text="Opposite 3′ dA in this one-junction view")
+                    text="Opposite dA with a free 3′ hydroxyl in this one-junction view")
     ligated = graph.product("ligated", "Adapter-ligated barcoded DNA",
                             MaterialKind.MOLECULAR, state=sealed, inferred=True)
     graph.react("adapter_ligation", "INFERRED local A:T end for library-adapter ligation",

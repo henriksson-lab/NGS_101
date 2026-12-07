@@ -92,6 +92,8 @@ def rt_duplex(extended=False):
 def released_cdna():
     scene = Scene()
     scene.strand('cDNA', CDNA_FIRST_STRAND, label='Recovered first-strand cDNA', mod3='OH')
+    scene.ligation_end('cDNA', CDNA_BODY.name, kind='single-strand',
+                       polarity='3-prime', owner='substrate', text='3′ hydroxyl acceptor')
     return scene
 
 
@@ -261,10 +263,13 @@ def graph_for_control(control):
                            MaterialKind.MOLECULAR, source=ligation_reference)
     ligation_incubation = g.input('cdna_ligation_incubation', 'Source 25 °C overnight',
                                   MaterialKind.CONDITION)
+    retained_cdna = purified.state.strands['cDNA']
+    supplied_adapter = adapter.state.strands['adapter']
     ligated_scene = Scene()
-    ligated_scene.strand('cDNA', (*CDNA_FIRST_STRAND, *CDNA_ADAPTER_SEGMENTS),
-                         label='Adapter-ligated first-strand cDNA', mod3='C3 block')
-    ligated_scene.junction('cDNA', CDNA_BODY.name, CDNA_ADAPTER_SEGMENTS[0].name,
+    ligated_scene.strand('cDNA', (*retained_cdna.segs, *supplied_adapter.segs),
+                         label='Adapter-ligated first-strand cDNA',
+                         mod5=retained_cdna.mod5, mod3=supplied_adapter.mod3)
+    ligated_scene.junction('cDNA', retained_cdna.segs[-1].name, supplied_adapter.segs[0].name,
                            'cDNA 3′ end to adapter 5′ end')
     ligation_mixture = deepcopy(ligated_scene)
     ligation_mixture.strand(
@@ -326,12 +331,19 @@ def graph_for_control(control):
         for segment in copied
     )
     product = Scene.duplex(body, label='INFERRED — copied reference interval; index ends unassigned')
+    umi_id = supplied_adapter.segs[0].feature.id
+    umi_index = next(i for i, segment in enumerate(body)
+                     if segment.feature and segment.feature.id == umi_id)
+    product.junction('top', body[umi_index - 1].name, body[umi_index].name,
+                     'Copied cDNA–adapter boundary')
     pcr_preparation = deepcopy(product)
     parent = cleaned.state.strands['cDNA']
     pcr_preparation.strand(
         'retained first strand', parent.segs, mod3=parent.mod3,
         label='Original cDNA with C3 block, separate from the newly copied duplex',
     )
+    pcr_preparation.junction('retained first strand', retained_cdna.segs[-1].name,
+                             supplied_adapter.segs[0].name, 'Original cDNA–adapter seal')
     amplified = g.product('amplified', 'Indexed PCR preparation with one conditional copied interval',
                           MaterialKind.MOLECULAR, state=pcr_preparation, inferred=True)
     cycle_program = g.input('library_cycle_program', 'Typically 10–11 cycles in the accepted manuscript',

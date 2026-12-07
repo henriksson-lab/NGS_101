@@ -4,6 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Row, Scene,Segment,revcomp,feature, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
+from endprep import blunt_duplex_scene
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
 class B:
@@ -224,9 +225,12 @@ def protocol_graph():
                              adapter_source)
     # End-It and Fast-Link act in the same source reaction. This represents
     # a ligation-ready intermediate, with no separate physical workup implied.
-    repaired = Scene.duplex(
-        fragments.strands['top'].segs,
-        label='Representative blunt, 5′-phosphorylated chromatin DNA', mod5='P', mod3='OH')
+    repaired = blunt_duplex_scene(
+        Construct(b.x.state.strands['top'].segs), five_prime_phosphates=(True, True),
+        label='Representative blunt, 5′-phosphorylated chromatin DNA',
+    )
+    for strand in repaired.strands.values():
+        strand.mod3 = 'OH'
     repaired.ligation_end('top', 'nucleosome-associated DNA',
                           kind='blunt', polarity='5-prime', owner='substrate',
                           text='Blunt chromatin 5′ phosphate')

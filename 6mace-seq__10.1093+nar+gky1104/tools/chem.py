@@ -155,7 +155,12 @@ def protocol_graph():
     current=product
     current=cleanup(g,'fill_wash','Actual source sequential bead washes after fill',current,current.state)
     reagent=g.input('pnk2_reagent','Second T4PNK then source bead washes',K.CATALYST)
-    product=g.product('pnk2_product','Second T4PNK then source bead washes',K.MOLECULAR,state=molecule('source product classes',(role('rephosphorylated captured DNA population'),)))
+    phosphorylated = deepcopy(current.state)
+    phosphorylated.note('PG161-genome', 'The original PG161 distal phosphate stays on this selected strand. '
+                        'The second kinase treatment targets available 5′ ends; the other genomic '
+                        'terminus and the fraction phosphorylated remain unassigned.')
+    product=g.product('pnk2_product','Second T4PNK then source bead washes',K.MOLECULAR,
+                      state=phosphorylated,inferred=True)
     g.react('pnk2','Second T4PNK',S.PHOSPHORYLATION,((current,R.TEMPLATE),(reagent,R.CATALYST)),(product,))
     current=product
     current=cleanup(g,'pnk2_wash','Actual source sequential bead washes after pnk2',current,current.state)

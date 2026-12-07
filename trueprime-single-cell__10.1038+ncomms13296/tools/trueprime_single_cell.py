@@ -125,8 +125,14 @@ def add_reported_sequencing(graph, amplified, *, authority: str):
                 StepKind.FRAGMENTATION,
                 ((precipitated, InputRole.TEMPLATE), (condition, InputRole.CONDITION)),
                 (fragments,), source=seq_src)
+    library_view = Scene.duplex(
+        fragments.state.strands["top"].segs,
+        label="INFERRED — retained amplified DNA interior in the library",
+    )
+    library_view.note("top", "Library-facing junctions are outside the assigned window. "
+                      "The vendor kit and occupied ends remain unresolved.")
     library = graph.product("sequencing_library", "NEBNext library with unresolved kit identity",
-                            MaterialKind.LIBRARY, state=fragments.state, inferred=True, source=seq_src)
+                            MaterialKind.LIBRARY, state=library_view, inferred=True, source=seq_src)
     graph.react("library_prep", "Prepare the reported NEBNext sequencing library",
                 StepKind.MAGIC, ((fragments, InputRole.TEMPLATE),), (library,),
                 reason="The selected Picher Methods name NEBNext at GATC Biotech. Deleye et al. "

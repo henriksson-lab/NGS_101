@@ -153,14 +153,18 @@ class APHistory:
     representative_copy: Construct | None = None
     forward_copy: Construct | None = None
     def __post_init__(self):
-        if self.stage not in {'input','hips','biotin','p7','captured','cold','hot_eluent','bead_residue','second_bound','supernatant','primed','copied','p5_ligated','library'}:
+        if self.stage not in {'input','hips','biotin','p7','sap','captured','cold','hot_eluent','bead_residue','second_bound','supernatant','primed','copied','p5_ligated','library'}:
             raise ValueError('unsupported snAP-seq stage')
     def rows(self):
         sc=Scene()
-        if self.stage in {'input','hips','biotin','p7','captured','cold'}:
+        if self.stage in {'input','hips','biotin','p7','sap','captured','cold'}:
             for key,label in [('ap','AP-site DNA'),('offtarget','possible competing aldehyde classes such as5-fU;5-fC reaction condition-dependent')]:
                 sc.strand(key,[role(label+(';HIPS-conjugated' if self.stage=='hips' else ';HIPS/CuAAC-biotin conjugate' if self.stage not in {'input','hips'} else ';reaction state unassigned'))],label=label)
             if self.stage not in {'cold'}:sc.strand('complement',[role('independent complementary DNA strands; association geometry unassigned')],label='other DNA strands, not covalent appendages')
+            if self.stage in {'sap', 'captured', 'cold'}:
+                sc.note('ap', 'SAP-treated external 5′ end class: accessible phosphates become 5′ OH. '
+                        'The occupied terminus and its strand are unassigned.')
+
         elif self.stage=='bead_residue':
             sc.strand('residue',[role('bead-retained biotin/tag-bearing AP-cleavage residue and other retained material; exact chemistry unassembled')],label='physical bead-associated products')
         elif self.stage=='second_bound':
@@ -253,7 +257,7 @@ def protocol_graph():
         'annealing establish P7 3′ dT. Ultra II kit-family instructions support the '
         'inferred complementary 3′ dA genomic ends. The sealed junction remains open.'))
     sap=g.input('sap','3U SAP/CutSmart,37C30min',K.CATALYST)
-    dephos=g.product('dephosphorylated','SAP-treated preparation before AP-specific hot cleavage',K.MOLECULAR,state=adapted.state)
+    dephos=g.product('dephosphorylated','SAP-treated preparation before AP-specific hot cleavage',K.MOLECULAR,state=APHistory('sap'))
     g.react('dephosphorylate','Dephosphorylate source preparation',S.DEPHOSPHORYLATION,((adapted,R.TEMPLATE),(sap,R.CATALYST)),(dephos,))
     recovered_beads=cleanup(g,'p7_clean','Retain SAP-treated DNA with 1.4× AMPure XP',
                             dephos,dephos.state)

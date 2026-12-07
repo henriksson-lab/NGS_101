@@ -80,7 +80,7 @@ def protocol_graph():
     adapter_view.strand('methylated adapter end',
                         (role('ATDBio adapter body unresolved'), Segment('terminal dT', 'T', inferred=True)),
                         label='Representative 3′ end from the cited adapter chemistry')
-    adapter_view.ligation_end('methylated adapter end', 'terminal dT', kind='cohesive',
+    adapter_end = adapter_view.ligation_end('methylated adapter end', 'terminal dT', kind='cohesive',
                               polarity='3-prime', owner='adapter',
                               text='Inferred dT overhang complementary to the source dA tail')
     adapter = g.input('methylated_adapter', 'Preannealed ATDBio Illumina genomic adapters: all source cytosines supplied as5mC; exact adapter orders unassigned', K.ADAPTER, state=adapter_view)
@@ -88,6 +88,7 @@ def protocol_graph():
     ligase = g.input('ligase', 'Actual2000UT4DNA ligase;16°C16–20h', K.CATALYST)
     adapter_stem = Segment('Unknown paired adapter stem window', 'XXX...XXX', placeholder=True)
     retained_insert, paired_tail = dna.state.strands['top'].segs
+    shown_tail, = (end for end in dna.state.overhangs if end.strand == 'top')
     local_seal = Scene.duplex(
         (retained_insert, paired_tail, adapter_stem),
         label='INFERRED — one sealed dA/dT junction on a representative ligated fragment',
@@ -100,7 +101,7 @@ def protocol_graph():
         K.MOLECULAR, state=local_seal, inferred=True,
     )
     boundary = AdapterLigationGeometry.known(
-        'cohesive', dna.state, adapter.state,
+        'cohesive', dna.state, adapter.state, contact_pairs=((adapter_end, shown_tail),),
         statement=('Brinkman et al. use a dA-tailed substrate and preannealed methylated Illumina '
                    'genomic adapters. Smith et al. (2009), End Repair and Adapter Ligation of DNA '
                    'Fragments, describes the corresponding adapter 3′ dT overhang. This local '

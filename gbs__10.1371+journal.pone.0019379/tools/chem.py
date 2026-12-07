@@ -179,7 +179,16 @@ def protocol_graph():
     ligation_buffer=g.product('ligation_buffer','Other copresent ligation-buffer constituents; exact formulation unreviewed',K.MOLECULAR)
     g.react('ligation_components','Expose copresent components of actual added ligation solution; no extra doses',S.GENERIC,((ligation_supply,R.STRUCTURAL),),(ligase,atp,ligation_buffer),changes_molecule=False)
     nicked=g.product('nicked','Source mixture:heterotypic and both homotypic partially ligated classes,free adapters/ligase/unligated DNA retained',K.MOLECULAR,state=nicked_adapter_junction('barcode'),inferred=True)
-    geometry=AdapterLigationGeometry.known('cohesive',barcode_adapter(),common_adapter(),cut.state,statement='Source5primeCWG cohesive ends;all adapter5prime ends areOH. Selected ligation joins genomic5P to adapter3OH and leaves opposite adapter5OH junction unsealed;this is not a fully sealed duplex product.')
+    genomic_end, = cut.state.overhangs
+    barcode_end, = b.state.overhangs
+    common_end, = c.state.overhangs
+    geometry = AdapterLigationGeometry.known(
+        'cohesive', b.state, c.state, cut.state,
+        contact_pairs=((barcode_end, genomic_end), (common_end, genomic_end)),
+        statement='The selected CAG members of both adapter stocks can contact the same compatible '
+                  'genomic end class in alternative products. The genomic 5′ P seals with the '
+                  'adapter 3′ OH. The opposite adapter 5′ OH remains at an unsealed nick.',
+    )
     # One physical mixture supplies substrate and already-present structural adapters.
     # Reusing its identifier in two roles does not introduce a second copy or aliquot.
     g.react('ligate','INFERRED — representative barcode junction of the source single-well ligation',S.LIGATION,((cut,R.TEMPLATE),(cut,R.STRUCTURAL),(ligase,R.CATALYST),(atp,R.STRUCTURAL),(ligation_buffer,R.STRUCTURAL)),(nicked,),geometry=geometry)

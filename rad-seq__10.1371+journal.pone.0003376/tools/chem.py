@@ -163,8 +163,8 @@ def protocol_graph():
         reject=g.product(key+'_reject','Physically excluded fractions;composition unassigned',K.WASTE)
         g.react(key+'_step',label,S.CLEANUP,((material,R.TEMPLATE),(procedure,R.SELECTION)),(keep,reject))
         g.discard(reject,'Source actual physical separation,not perfect depletion.');return keep
-    def with_retained_p1(scene):
-        p1_interval = Construct(p1_genomic_end(joined=True).strands['bottom'].segs,
+    def with_retained_p1(scene, source, strand='Retained P1 end'):
+        p1_interval = Construct(source.strands[strand].segs,
                                 name='P1-bearing strand retained in the selected class')
         scene.strand('Retained P1 end', p1_interval.segments, label=p1_interval.name)
         scene.note('Retained P1 end', 'Separate view of the retained P1-bearing end. '
@@ -180,7 +180,7 @@ def protocol_graph():
             buffer=g.input('p1_supplement','Actual1ul10xEcoRIbuffer and5ulwater; separate source supply allocations, packagingunassigned',K.MOLECULAR)
             additions=((atp,R.STRUCTURAL),(buffer,R.STRUCTURAL))
         selected = (p1_genomic_end(joined=True) if published
-                    else with_retained_p1(p2_joined_region()))
+                    else with_retained_p1(p2_joined_region(), material.state))
         product=g.product(key+'_mixture','Selected ligated DNA and possible companion material',K.MOLECULAR,
                           state=selected, inferred=True)
         geometry=AdapterLigationGeometry.known(
@@ -209,7 +209,7 @@ def protocol_graph():
                      K.MOLECULAR,state=pool_view)
     g.react('sample_pool','Source physical pooling after P1 tagging',S.POOL,
             ((dna,R.TEMPLATE),(additional,R.TEMPLATE)),(pooled,),changes_molecule=False,source=SOURCE)
-    sheared_view = p1_genomic_end(joined=True)
+    sheared_view = deepcopy(dna.state)
     sheared_view.strand('other fragments', [
         Segment('Fragments from the same pool, with or without a retained P1 end',
                 '[other genomic fragments]', placeholder=True)
@@ -226,7 +226,7 @@ def protocol_graph():
     )
     distal_end.note('top', 'The kit reference supports blunt DNA and a 5′ phosphate at the repaired end.')
     polished = g.product('blunt_mixture', 'End-polished mixture with a selected blunt distal duplex',
-                         K.MOLECULAR, state=with_retained_p1(distal_end), inferred=True)
+                         K.MOLECULAR, state=with_retained_p1(distal_end, dna.state, strand='bottom'), inferred=True)
     g.react('blunt', 'INFERRED — polish the sheared distal DNA end', S.END_REPAIR,
             ((dna, R.TEMPLATE), (blunt_mix, R.CATALYST)), (polished,),
             source=SOURCE + ' End-class reference: NEB E1201 Product Information.',
@@ -238,7 +238,7 @@ def protocol_graph():
     klenow=g.input('a_tail_reagent','Source Klenow exo-minus, 15 U',K.CATALYST)
     tail_temperature=g.input('a_tail_temperature','Source 37°C incubation; duration unassigned',K.CONDITION)
     tailed=g.product('a_tail_mixture','Selected distal dA-tailed end and accompanying material',
-                     K.MOLECULAR,state=with_retained_p1(p2_prepared_end()),inferred=True)
+                     K.MOLECULAR,state=with_retained_p1(p2_prepared_end(), dna.state),inferred=True)
     g.react('a_tail','INFERRED — add the distal dA before P2 ligation',S.TAILING,
             ((dna,R.TEMPLATE),(klenow,R.CATALYST),(adenine,R.STRUCTURAL),
              (tail_temperature,R.CONDITION)),(tailed,))

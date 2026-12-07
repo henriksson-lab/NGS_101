@@ -1,4 +1,5 @@
 """Private G4access Raji library preparation from size-selected DNA."""
+from dataclasses import replace
 from pathlib import Path
 import sys
 
@@ -148,6 +149,9 @@ def protocol_graph():
                   "bodies and any requirement for USER opening remain unresolved.")
     adapter = graph.input("adapter", "Study Illumina-compatible ligation adapter; stock unassigned",
                           MaterialKind.ADAPTER, source=ARTICLE, inferred=True, state=geometry.scenes[0])
+    donor, = adapter.state.overhangs
+    recipient = next(end for end in product.state.overhangs if end.strand == "top")
+    geometry = replace(geometry, contact_pairs=((donor, recipient),))
     ligation_mix = graph.input("ligation_mix", "Conditional E7645S Ligation Master Mix",
                                MaterialKind.MOLECULAR, inferred=True, source=KIT)
     ligase = graph.product("ligase", "Catalytic contribution in the Ligation Master Mix",
@@ -213,12 +217,17 @@ def protocol_graph():
                           MaterialKind.OLIGO)
     reverse = graph.input("reverse", "PCR reverse primer contribution; stock unassigned",
                           MaterialKind.OLIGO)
+    copied_join = [replace(part, inferred=True)
+                   for part in recovered.state.strands["joined DNA"].segs]
     library_view = Scene.duplex(
-        [Segment("Left adapter-derived region", "N" * 8, placeholder=True),
-         insert.segments[0],
-         Segment("Right adapter-derived region", "N" * 8, placeholder=True)],
-        label="Representative amplified duplex; sequence, length and ends unresolved",
+        [Segment("Unassigned opposite library interval", "N" * 8, placeholder=True),
+         *copied_join],
+        label="INFERRED — duplex carrying the modeled ligation interval after copying",
     )
+    library_view.junction("top", dA.name, adapter_window.name,
+                          "Copied compatible ligation boundary")
+    library_view.note("top", "The A:T pair is retained in this selected copy. "
+                             "The opposite adapter, primer occupancy and product length remain open.")
     amplified = graph.product("amplified", "Amplified DNA and PCR reaction companions",
                               MaterialKind.MOLECULAR, state=library_view)
     graph.react("pcr", "Amplify the recovered adapter-ligated DNA (eight cycles)", StepKind.PCR,

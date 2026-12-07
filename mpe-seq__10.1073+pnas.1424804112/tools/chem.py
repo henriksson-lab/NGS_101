@@ -16,10 +16,15 @@ TITLE = "MPE-seq — library preparation from recovered chromatin DNA"
 SOURCE = "Ishii et al., PNAS 2015, Preparation of Sequencing Libraries; correction 10.1073/pnas.1916397116"
 
 
-def fragment(*, tailed=False):
+def fragment(previous=None):
     """Selected duplex with unknown insert and, after tailing, opposing 3′ dA overhangs."""
-    insert = Segment("genomic insert", "N" * 20, placeholder=True)
-    opposite = Segment("opposite genomic strand", "N" * 20, placeholder=True)
+    tailed = previous is not None
+    if tailed:
+        insert, = previous.strands["top"].segs
+        opposite, = previous.strands["bottom"].segs
+    else:
+        insert = Segment("genomic insert", "N" * 20, placeholder=True)
+        opposite = Segment("opposite genomic strand", "N" * 20, placeholder=True)
     tail = Segment("3′ dA overhang", "A")
     scene = Scene()
     scene.strand("top", [insert, tail] if tailed else [insert], label="Repaired DNA fragment", mod5="P")
@@ -91,7 +96,7 @@ def protocol_graph():
     klenow = graph.input("klenow", "Klenow exo− polymerase", MaterialKind.CATALYST)
     datp = graph.input("datp", "dATP", MaterialKind.MOLECULAR)
     tailed = graph.product("tailed", "Representative dA-tailed duplex fragment",
-                           MaterialKind.MOLECULAR, state=fragment(tailed=True))
+                           MaterialKind.MOLECULAR, state=fragment(recovered.state))
     graph.react("tail", "Add opposite 3′ dA overhangs", StepKind.TAILING,
                 ((recovered, InputRole.TEMPLATE), (klenow, InputRole.CATALYST),
                  (datp, InputRole.STRUCTURAL)), (tailed,))
@@ -107,7 +112,7 @@ def protocol_graph():
     ligase = graph.input("ligase", "Quick T4 DNA Ligase in Quick ligase buffer", MaterialKind.CATALYST)
     adapted_dna = Scene.duplex([
         Segment("Adapter-derived arm A", "N" * 8, placeholder=True),
-        Segment("Genomic insert", "N" * 20, placeholder=True),
+        adapter_input.state.strands["top"].segs[0],
         Segment("Adapter-derived arm B", "N" * 8, placeholder=True),
     ], label="Representative adapter-bearing fragment region")
     ligated = graph.product("ligated", "Selected adapter-ligated DNA", MaterialKind.MOLECULAR,

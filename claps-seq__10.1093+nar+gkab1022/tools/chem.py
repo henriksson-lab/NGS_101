@@ -1,4 +1,5 @@
 """Private CLAPS-seq: independent source-owned adapters and genomic preparation."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -47,20 +48,15 @@ def ad2_end():
     s.ligation_end('top','ad2_stem',kind='splinted',polarity='5-prime',owner='adapter',text='SourceAD2top5P/duplex stem; N5pool splint member unassigned')
     s.ligation_end('substrate','extension_end5',kind='splinted',polarity='3-prime',owner='substrate',text='Nascent extension3OH; selected matched terminal bases conditional, whole product unassembled');return s
 
-def ad1_product(*, primer_bound=False):
+def ad1_product(substrate, adapter):
     """Check the selected AD1T junction and full extension-primer footprint."""
     s = Scene()
     s.strand('Ad1-tagged template', [
-        Segment('fragment', '[source fragment]', placeholder=True),
-        Segment('dA', 'A', inferred=True),
-        Segment('AD1T', AD1T, inferred=True),
-    ], label='INFERRED selected Ad1-tagged template', mod3='SpC3')
-    s.junction('Ad1-tagged template', 'dA', 'AD1T')
-    if primer_bound:
-        s.anneal('Extension Primer', [
-            Segment('5′ T and landing body', EXTENSION[:-1], inferred=True),
-            Segment('3′ terminal T', EXTENSION[-1], inferred=True),
-        ], to='Ad1-tagged template', pair=('3′ terminal T', 'dA'))
+        *substrate.strands['top'].segs,
+        *adapter.strands['top'].segs,
+    ], label='INFERRED selected Ad1-tagged template', mod3=adapter.strands['top'].mod3)
+    s.junction('Ad1-tagged template', substrate.strands['top'].segs[-1].name,
+               adapter.strands['top'].segs[0].name)
     return s
 
 
@@ -186,9 +182,9 @@ def protocol_graph():
         ('endprep_recovery', 'endprep_recovery_condition', 'tailing_enzyme', 'tailing_buffer',
          'add_da', 'post_tailing_recovery', 'post_tailing_recovery_condition'),
         endprep_source)
-    op('ligate1','SourceAd1100pmolperugDNA/NEBNextT4QuickLigase4Covernight',S.LIGATION,((prepared[1],R.STRUCTURAL),inp('quickligase','SourceNEBNextT4QuickLigase')),ad1_geometry(x.state), state=ad1_product())
+    op('ligate1','SourceAd1100pmolperugDNA/NEBNextT4QuickLigase4Covernight',S.LIGATION,((prepared[1],R.STRUCTURAL),inp('quickligase','SourceNEBNextT4QuickLigase')),ad1_geometry(x.state), state=ad1_product(x.state, prepared[1].state))
     clean('ad1_clean','Source0.7xFragSelectbeads/elute15ul.1xTE',state=x.state)
-    op('capture','Source5ulC1beads+10ugsalmonDNAinbindingbuffer4C1h',S.AFFINITY_CAPTURE,(inp('c1','SourceMyOneStreptavidinC1',K.SELECTION,R.SELECTION),inp('salmon','Source10ugsalmonspermDNAphysicalblockingstock',K.MOLECULAR,R.STRUCTURAL),cond('capture_buffer','Source.5MNaCl/5mMMgCl2/Tris8/EDTA/Tween/CA630')))
+    op('capture','Source5ulC1beads+10ugsalmonDNAinbindingbuffer4C1h',S.AFFINITY_CAPTURE,(inp('c1','SourceMyOneStreptavidinC1',K.SELECTION,R.SELECTION),inp('salmon','Source10ugsalmonspermDNAphysicalblockingstock',K.MOLECULAR,R.STRUCTURAL),cond('capture_buffer','Source.5MNaCl/5mMMgCl2/Tris8/EDTA/Tween/CA630')),state=x.state)
     capture_washes=('1× B&W buffer','1× B&W buffer','Wash Buffer II','Wash Buffer II',
                     'Wash Buffer III','Wash Buffer III','1× TE','0.1× TE')
     for number, buffer in enumerate(capture_washes, start=1):
@@ -202,8 +198,14 @@ def protocol_graph():
     x=resuspended
     primer_scene=Scene();primer_scene.strand('primer',[Segment('source_whole',EXTENSION)])
     p=g.input('extension_primer','Source30pmol '+EXTENSION,K.OLIGO,state=primer_scene,chemical_state={'source_ordering':EXTENSION})
+    primer_bound = deepcopy(x.state)
+    priming_tail = primer_bound.strands['Ad1-tagged template'].segs[1]
+    primer_bound.anneal('Extension Primer', [
+        Segment('5′ T and landing body', EXTENSION[:-1], inferred=True),
+        Segment('3′ terminal T', EXTENSION[-1], inferred=True),
+    ], to='Ad1-tagged template', pair=('3′ terminal T', priming_tail.name))
     op('primer_anneal','Anneal Extension Primer to bead-bound biotinylated DNA',
-       S.HYBRIDIZATION,((p,R.STRUCTURAL),),state=ad1_product(primer_bound=True))
+       S.HYBRIDIZATION,((p,R.STRUCTURAL),),state=primer_bound)
     template = g.product('extension_template', 'Bead-bound DNA with the primer annealed',
                          K.MOLECULAR, state=x.state)
     retained_primer = g.product('retained_extension_primer',
