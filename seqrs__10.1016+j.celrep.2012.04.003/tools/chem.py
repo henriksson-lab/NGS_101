@@ -40,7 +40,7 @@ def render_page():
 TITLE='SEQRS — associated-manuscript iterative RNA selection'
 SOURCE='Associated accepted manuscript PMC3375920 Approach58–60,Methods132–142,Fig1caption384–390; actual chemistry supplement gated'
 LIMIT='Private incomplete source graph. Associated manuscript operations explicitly version-qualified; full published equivalence and TableS1 polymers/read primer remain unreviewed. Random20nt RNA is binding analyte, six-base sample index identifies selected libraries. No predicted affinity, purity or successful retention of every RNA.'
-ENDPOINT='pool_product'
+ENDPOINT='submitted_pool'
 @dataclass(frozen=True)
 class RoundSample:
     completed:int=0
@@ -134,7 +134,21 @@ def protocol_graph():
     pooled=g.product('pool_product','Approximately equal allocated barcoded DNA libraries; actual round/sample membership unassigned',K.LIBRARY)
     g.react('pool','Source concentration-guided multiplex pooling after unresolved batch allocation',S.POOL,((allocated,R.TEMPLATE),(allocated_other,R.TEMPLATE),
             *((result,R.CONDITION) for result in concentration_results)),(pooled,))
-    end(g,pooled,'Associated source3pmol pool onIlluminaHiSeq2000 with custom primer; exact read cycles, index members/primer landing unreviewed. Random binding RNA sequences are not molecular identifiers.')
+    selected = g.product('sequencing_aliquot', 'Source 3 pmol of pooled DNA for sequencing',
+                         K.LIBRARY, state=pooled.state)
+    rest = g.product('untransferred_pool_stock', 'Untransferred pooled library stock',
+                     K.MOLECULAR, state=pooled.state)
+    g.react('allocate_sequencing_pool', 'Select the reported aliquot for HiSeq acquisition',
+            S.SPLIT, ((pooled,R.TEMPLATE),), (selected, rest),
+            changes_molecule=False, source=SOURCE)
+    g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
+                             'Untransferred pool quantity and fate remain open.'))
+    instrument = g.input('hiseq_2000', 'Illumina HiSeq 2000', K.CONDITION, source=SOURCE)
+    submitted = g.product('submitted_pool', 'The selected pool aliquot at sequencing', K.LIBRARY)
+    g.react('submit_pool', 'Submit the selected pool for custom-primer sequencing',
+            S.GENERIC, ((selected,R.TEMPLATE),(instrument,R.CONDITION)), (submitted,),
+            changes_molecule=False, source=SOURCE)
+    end(g,submitted,'Associated source reports HiSeq 2000 sequencing with a custom primer. Exact cycles, index members and native primer contacts remain open.')
     return incomplete(g)
 def selftest():
     from checks import Check

@@ -34,3 +34,9 @@ cell line, so the model leaves acquisition for the specific fixed-cell
 reporter route unassigned. The metadata request for PRJNA1185922 timed
 out in this pass. No reads were sampled.
 [ENA project PRJNA1221128](https://www.ebi.ac.uk/ena/browser/view/PRJNA1221128)
+
+On the representative complete-copy path, RPcel extends past the
+TP molecular ID and copies the BP-derived FP142s interval. FP142s can
+then pair on that daughter strand. The inferred two-primer duplex
+retains the molecular ID in the 5 ng provider input view. The exact
+native reporter junctions and Sangon library additions remain open.

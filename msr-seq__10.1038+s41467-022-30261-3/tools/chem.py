@@ -292,6 +292,7 @@ def protocol_graph():
         },
         limitation='The baseline study acquired paired-end reads. After demultiplexing, the authors '
                    'aligned one mate per pair, the barcode-leading read, usually Read 2. '
+                   'Demultiplexing uses sample-specific barcode lengths and mate assignments. '
                    'The distinct human rRNA modification analysis reports 100-base paired reads '
                    'and processing of both mates. Exact baseline cycles, sample-specific mate '
                    'assignment and primer landing remain open.'))

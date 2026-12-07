@@ -5897,3 +5897,11 @@ both. Carry reviewed representative library intervals into pooling and
 sequencing submission while leaving the actual index assignments open.
 Render the handoff so the visible preparation reaches its documented
 sequencing endpoint.
+
+### Checkpoint 10980 derive selected products through reciprocal primer contacts
+
+Where the source supports one primer contact on a retained reporter,
+compute the reciprocal contact on the actual first copy. Carry the
+resulting conditional product into the measured provider aliquot. Keep
+the provider assembly and run requirements explicit. Recheck figure
+locators when source descriptions differ across a paper.

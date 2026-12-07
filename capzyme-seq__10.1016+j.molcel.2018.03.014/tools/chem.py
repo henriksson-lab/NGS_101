@@ -152,11 +152,19 @@ def protocol_graph():
                         "Ethanol precipitation and water resuspension")
     others = graph.input("other_indexed_libraries", "Other indexed libraries reported in the sequencing pool",
                          MaterialKind.LIBRARY)
-    loaded = graph.product("library_pool", "Reported pool for high-output NextSeq sequencing",
-                           MaterialKind.LIBRARY, state=recovered.state, inferred=True)
-    graph.react("pool_libraries", "Pool indexed libraries for high-output NextSeq sequencing", StepKind.POOL,
-                ((recovered, InputRole.TEMPLATE), (others, InputRole.TEMPLATE)), (loaded,),
+    pool = graph.product("pooled_dna", "Reported pool of indexed CapZyme DNA libraries",
+                         MaterialKind.LIBRARY, state=recovered.state, inferred=True)
+    graph.react("pool_libraries", "Pool indexed libraries", StepKind.POOL,
+                ((recovered, InputRole.TEMPLATE), (others, InputRole.TEMPLATE)), (pool,),
                 changes_molecule=False, source=downstream)
+    platform = graph.input("nextseq", "Illumina NextSeq high-output mode",
+                           MaterialKind.CONDITION, source=downstream)
+    loaded = graph.product("library_pool", "Reported pool submitted for high-output NextSeq sequencing",
+                           MaterialKind.LIBRARY, state=pool.state, inferred=True)
+    graph.react("submit_pool", "Submit the indexed pool using the custom s1115 read primer",
+                StepKind.GENERIC, ((pool, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=downstream)
+    graph.declare_reviewed_scope((platform.id, "submit_pool"), downstream)
     graph.sequence(loaded, SequencingPlan(
         library=sequencing_reference(), primers=(S1115,),
         acquired_roles=("Read 1",),

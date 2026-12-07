@@ -1,3 +1,4 @@
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -17,9 +18,9 @@ def operations(g):
             z=g.input(key+'_reagent',reagent,reagent_kind);inputs.append((z,reagent_role))
         y=g.product(key+'_product',label+'; preparation includes unremoved reaction components',K.MOLECULAR,state=state)
         g.react(key,label,kind,tuple(inputs)+tuple(extra),(y,),changes_molecule=kind is not S.GENERIC,reason='Source-positive operational interface; named supplemental chemistry and complete molecular inventory/geometry remain unreviewed.' if kind is S.MAGIC else '');return y
-    def clean(key,x,label):
+    def clean(key,x,label,*,state=None):
         z=g.input(key+'_selection',label,K.SELECTION)
-        y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR)
+        y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR,state=state)
         w=g.product(key+'_removed','Physically removed fractions: '+label,K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
     return op,clean
@@ -150,10 +151,17 @@ def protein_graph(protein_present=True):
     g.react('ivt_anneal', 'Anneal the T7 oligo to form the promoter duplex', S.HYBRIDIZATION,
             ((template, R.TEMPLATE), (t7_oligo, R.STRUCTURAL), (thermal, R.CONDITION)),
             (annealed,), source=ivt_source)
+    transcript = Scene()
+    transcript.strand('RNA', [Segment('Source RNA pool', '[RNA pool]', placeholder=True)])
+    ivt_state = deepcopy(promoter)
+    ivt_state.strand('RNA', transcript.strands['RNA'].segs,
+                     label='Newly transcribed RNA beside the parental DNA')
     x = op('ivt', annealed, 'Transcribe the random RNA pool with T7 RNA polymerase',
            'T7 RNA polymerase from Ampliscribe or HiScribe; selected kit and conditions unassigned',
-           kind=S.TRANSCRIPTION, reagent_kind=K.CATALYST, reagent_role=R.CATALYST)
-    x = clean('ivt_gel', x, 'Recover transcribed RNA from a 6% TBE–urea polyacrylamide gel')
+           kind=S.TRANSCRIPTION, reagent_kind=K.CATALYST, reagent_role=R.CATALYST,
+           state=ivt_state)
+    x = clean('ivt_gel', x, 'Recover transcribed RNA from a 6% TBE–urea polyacrylamide gel',
+              state=transcript)
     input_control,selected=split(g,'input_allocate',x,('0.5 pmol input RNA comparator','RNA allocated to the selected binding condition'))
     buffer=g.input('binding_buffer','Actual source binding-buffer allocation; formula and stockvolume unreviewed',K.MOLECULAR)
     inhibitor=g.input('rnase_inhibitor','Actual source40U Superasin contribution in binding conditions',K.MOLECULAR)

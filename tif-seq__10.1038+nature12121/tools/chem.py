@@ -277,8 +277,10 @@ def protocol_graph():
     x = cap_ligation(g, x, cap)
     x = clean(g, 'rna_column', x, 'RNeasy column purification')
     x = assess_rna_integrity(g, x)
-    a = g.product('aliquot_a', 'Separate RNA aliquot for A barcode branch', K.MOLECULAR)
-    b = g.product('aliquot_b', 'Separate RNA aliquot for B barcode branch', K.MOLECULAR)
+    a = g.product('aliquot_a', 'Separate RNA aliquot for A barcode branch',
+                  K.MOLECULAR, state=x.state, chemical_state=x.chemical_state)
+    b = g.product('aliquot_b', 'Separate RNA aliquot for B barcode branch',
+                  K.MOLECULAR, state=x.state, chemical_state=x.chemical_state)
     g.react('split_barcodes', 'Physical RNA split before separate RT and PCR', S.SPLIT, ((x,R.TEMPLATE),),(a,b))
     a,b = branch(g,'a',a),branch(g,'b',b)
     a=op(g,'noti_a',a,'PublishedSI NotIcohesiveendgeneration in A preparation beforepooling',S.DIGESTION,reagent='SourceNotI; exactconditions/workupnotassignedacrossmainversions',product='NotIdigestedAclassesplusfreeendpieces/uncutDNA/reagents; intermediateworkupunassembled',state=matched_amplicon('a',cut=True))

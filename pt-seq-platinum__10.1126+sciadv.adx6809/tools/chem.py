@@ -301,8 +301,9 @@ def protocol_graph():
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
         limitation='The published instrument alternatives are not assigned to a specimen here. '
-                   'Historical primer and index contacts remain open. SbfI filtering is '
-                   'performed on acquired reads. The second adapter NN6 window has no '
+                   'Historical primer and index contacts remain open. During paired-read '
+                   'processing, Trim Galore trims reads and the analysis excludes reads with '
+                   'a 5′ SbfI site before alignment. The second adapter NN6 window has no '
                    'assigned identifier role in this genomic library.'))
     g.add_source_item(SourceItem('pending','HistoricalE7546/E7595modules/completeadapterligationandprimerlanding/readgeometry;sourcecitedIP/dedicationpredecessors','Main/SI/TableS1selectedscope read;no fullsource/absenceaudit/publicpromotion.'))
     return g

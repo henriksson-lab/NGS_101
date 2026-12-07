@@ -5,7 +5,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp
 from endprep import dA_tail_only, dA_tailed_scene
 from illumina import P7,TRUSEQ_READ1
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import (AnnotationSlot, Disposition, InputRole as R, MaterialKind as K,
+                            ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy,
+                            SourceItem, StepKind as S, Terminal)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 FORWARD=TRUSEQ_READ1[:22]
@@ -70,7 +72,7 @@ def protocol_graph():
         for y,(_,desc,disp)in zip(yy,branches):
             if disp is not None:g.mark_terminal(Terminal(y.id,disp,desc))
         x=yy[0];return yy
-    op('etoposide','SourceMethods3.1:20uMetoposide37C20min; Figure5caption5min is a different source statement',S.CHEMICAL_CONVERSION,(inp('etoposide_condition','Sourceetoposidetreatment; actual accessibleTop2associatedbreakclasses unassembled'),),product='Source treatedcells; heterogeneous DNA/protein complexes, not a pure set of all genomic SSBs')
+    op('etoposide','Etoposide treatment of HCT116 cells as reported in Methods §3.1',S.CHEMICAL_CONVERSION,(inp('etoposide_condition','Sourceetoposidetreatment; actual accessibleTop2associatedbreakclasses unassembled'),),product='Source treatedcells; heterogeneous DNA/protein complexes, not a pure set of all genomic SSBs')
     clean('cell_wash','SourcetwiceicecoldPBS')
     op('lyse', 'Lyse the washed cells in SDS buffer', S.GENERIC,
        (inp('lysis_conditions', '10 mL of 10 mM Tris pH 8, 100 mM EDTA and 0.5% SDS'),),
@@ -145,9 +147,28 @@ def protocol_graph():
     recover_gel_band('post_pcr_gel', '2.5% agarose gel', 'the 220–500 bp region',
                      'QIAGEN gel extraction kit')
     split('load_aliquot','Sourceclusterloadingallocation; amountunassigned',[('selected','ActualGenomeAnalyzerloadingaliquot',None),('remainder','Untransferredsourcepurifiedlibrarystock; fateunassigned',Disposition.UNRESOLVED)])
-    lib=g.product('library','SelectedSSB-Seq2014productionlibrary',K.LIBRARY,state=x.state);g.react('load','SourceIlluminaGenomeAnalyzerclustergeneration/sequencing',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    run_source = 'Published PMC4139894 §3.5, Preparation of DNA Libraries for Sequencing'
+    sequencer = g.input('genome_analyzer', 'Illumina Genome Analyzer', K.CONDITION,
+                        source=run_source)
+    lib = g.product('library', 'Selected SSB-seq library for cluster generation and sequencing',
+                    K.LIBRARY, state=x.state)
+    g.react('load', 'Submit the recovered DNA to the Genome Analyzer',
+            S.GENERIC, ((x, R.TEMPLATE), (sequencer, R.CONDITION)), (lib,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((sequencer.id, 'load', lib.id), run_source)
     g.sequence(lib,SequencingPlan(limitation='Published Methods §3.7 aligns 36 bp reads to hg19 with Bowtie 2 and removes redundant reads computationally. Physical run cycles, primer contacts, index structure and any UMI remain unassigned. DIGlabelpatchesnotbaseexactbreakpositions. SeparateDSBTdT/biotin/S1route anddTTPnegativecontrolnotmerged.'))
-    g.add_source_item(SourceItem('source_variant','MainMethods3.1 etoposide20min versusFigure5caption5min; graphselectsMethods, intendedperfigureexperiment unresolved.','PublishedPMC4139894main94/92; no silentdose reconciliation.'));return g
+    g.annotate(SourceDiscrepancy(
+        'etoposide', 'Etoposide exposure in Methods and the Figure 4 example',
+        (SourceClaim('Published Methods §3.1', '20 µM etoposide for 20 min at 37 °C.'),
+         SourceClaim('Published Figure 4 caption', '20 µM etoposide for 5 min.')),
+        'Use the Methods exposure for the selected preparation.',
+        'Figure 4 describes the example tracks. Its exposure is recorded separately.',
+        'The source does not establish which exposure applies to every sequenced sample.'))
+    g.add_source_item(SourceItem(
+        'source_variant', 'Exposure assignment and historical sequencing library contacts',
+        'Published Methods §3.1 and Figure 4 print different exposure times. '
+        'The historical adapter and native PCR and sequencing contacts also remain open.'))
+    return g
 
 PAGE_FILE = 'ssb-seq.html'
 
@@ -155,6 +176,7 @@ PAGE_FILE = 'ssb-seq.html'
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
+    from protocol_views import render_annotations, sequencing_limitation
 
     graph = protocol_graph()
     title = 'SSB-seq library preparation'
@@ -165,6 +187,8 @@ def render_page():
         '<p><a href="01_ssb-seq.html">Research notes</a></p>',
         info('This preview starts with purified human DNA. INFERRED — the selected product carries the printed PCR primer-derived ends. Occupied precursor sites and historical adapter strands remain open.'),
         workflow_panel(workflow),
+        sequencing_limitation(graph.sequencing['library']),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
 

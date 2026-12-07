@@ -66,13 +66,16 @@ def protocol_graph():
         genomic_duplex, five_prime_phosphates=(True, True),
         label='Representative end-repaired ChIP DNA')
     dna = operation('repair', 'Source T4 DNA polymerase, Klenow and PNK end repair', S.END_REPAIR, dna, 'Actual6UT4DNApolymerase/2.5UKlenow/20UPNK catalyst contributions; stockcount unassigned',additional=((repair_nt,R.STRUCTURAL),)+repair_buffer, state=repaired)
-    dna = recover('repair_cleanup', dna, 'Phenol:chloroform:isoamyl alcohol extraction and ethanol precipitation',molecular_reagent=True)
+    dna = recover('repair_extract', dna, 'Recover aqueous DNA after phenol/chloroform/isoamyl alcohol extraction',
+                  molecular_reagent=True)
+    dna = recover('repair_cleanup', dna, 'Recover end-repaired DNA by ethanol precipitation', molecular_reagent=True)
     tail_nt=g.input('tail_datp','Actual0.5mM dATP molecular contribution',K.MOLECULAR)
     tail_buffer=g.input('tail_buffer','Actual1xNEBBuffer2',K.CONDITION)
     tailed = dA_tailed_scene(repair_and_dA_tail(genomic_duplex),
                              label='Representative dA-tailed ChIP DNA')
     dna = operation('a_tail', 'Source exo-minus Klenow adenylation', S.TAILING, dna, 'Actual10UKlenowexo-minus catalyst',additional=((tail_nt,R.STRUCTURAL),(tail_buffer,R.CONDITION)), state=tailed)
-    dna = recover('tail_cleanup', dna, 'Phenol extraction and ethanol precipitation',molecular_reagent=True)
+    dna = recover('tail_extract', dna, 'Recover aqueous DNA after phenol extraction', molecular_reagent=True)
+    dna = recover('tail_cleanup', dna, 'Recover dA-tailed DNA by ethanol precipitation', molecular_reagent=True)
     adapter_view = Scene()
     adapter_view.strand('methylated adapter end',
                         (role('ATDBio adapter body unresolved'), Segment('terminal dT', 'T', inferred=True)),
@@ -103,7 +106,8 @@ def protocol_graph():
                    'Fragments, describes the corresponding adapter 3′ dT overhang. This local '
                    'inference supports a local seal and leaves full ATDBio strand orders and distal geometry unresolved.'))
     g.react('ligate', 'INFERRED dA/dT contact — ligate methylated adapters before bisulfite treatment', S.LIGATION, ((dna, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST))+ligation_buffer, (ligated,), geometry=boundary)
-    dna = recover('ligation_cleanup', ligated, 'Phenol extraction and ethanol precipitation',molecular_reagent=True)
+    dna = recover('ligation_extract', ligated, 'Recover aqueous DNA after phenol extraction', molecular_reagent=True)
+    dna = recover('ligation_cleanup', dna, 'Recover ligated DNA by ethanol precipitation', molecular_reagent=True)
     carrier = g.input('carrier', 'Source50ng sheared/dephosphorylated E.coli K12 DNA carrier; no assumed adapter or experimental barcode', K.MOLECULAR)
     before_conversion = deepcopy(dna.state)
     before_conversion.strand('carrier', (role('Separate sheared carrier DNA'),))
@@ -306,7 +310,9 @@ def selftest():
     c = Check(); g = protocol_graph()
     c('Low and high preparations have separate sequencing endpoints', set(g.sequencing), {'low_submitted', 'high_submitted'})
     c('Carrier is a spike-in, not an adapter or barcode', g.steps['add_carrier'].inputs[1].role, R.SPIKE_IN)
-    c('Methylated adapter is installed before carrier and conversion', g.steps['ligation_cleanup_step'].inputs[0].material, 'ligated')
+    c('Methylated adapter is installed before extraction and carrier addition',
+      (g.steps['ligation_extract_step'].inputs[0].material, g.steps['add_carrier'].inputs[0].material),
+      ('ligated', 'ligation_cleanup'))
     c('Analytical pre-PCR is not preparative bisulfite template', g.steps['low_bisulfite'].inputs[0].material, 'low_pre_qc_retained')
     c('Postconversion QC remains distinct from preparative PCR', g.steps['high_pcr_split'].inputs[0].material, 'high_post_qc_retained')
     c('Stored backup has an explicit nonsequencing fate', g.terminals['low_backup'].disposition, Disposition.STORED)

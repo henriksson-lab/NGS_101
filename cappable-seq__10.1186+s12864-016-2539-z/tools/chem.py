@@ -52,7 +52,13 @@ def aliquot(g,key,x,label):
 
 def finish(g, x):
     lib=g.product('library','Source physical sequencing preparation; complete molecular endpoints unassembled',K.LIBRARY,state=x.state)
-    g.react('interface','Sequencing interface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    acquisition = 'Published PMC4782308, RNA sequencing library prep, line 178'
+    platform = g.input('miseq', 'Illumina MiSeq with v3 reagent kit', K.CONDITION,
+                       source=acquisition)
+    g.react('interface', 'Submit the E. coli MG1655 library to the MiSeq', S.GENERIC,
+            ((x, R.TEMPLATE), (platform, R.CONDITION)), (lib,),
+            changes_molecule=False, source=acquisition)
+    g.declare_reviewed_scope((platform.id, 'interface'), acquisition)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
         read_lengths={'Read 1': 100},

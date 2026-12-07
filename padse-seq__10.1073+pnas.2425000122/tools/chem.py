@@ -1,3 +1,4 @@
+from dataclasses import replace
 """Private PADSE-seq fixed-cell~30nmHER2/proximityprotein reporter preparation."""
 from pathlib import Path
 import sys
@@ -18,7 +19,8 @@ class B:
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def split(self,key,label,branches):
-        yy=tuple(self.g.product(key+'_'+name,txt,K.MOLECULAR)for name,txt,disp in branches);self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),yy)
+        yy=tuple(self.g.product(key+'_'+name,txt,K.MOLECULAR,state=self.x.state)
+                 for name,txt,disp in branches);self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),yy)
         for y,(_,txt,disp)in zip(yy,branches):
             if disp is not None:self.g.mark_terminal(Terminal(y.id,disp,txt))
         self.x=yy[0];return yy
@@ -26,7 +28,7 @@ class B:
         y=self.g.product(key+'_kept','Source retained physical fraction; recovery/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated wash/workup fraction',K.WASTE);self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Source separated workup; no perfect specificity/yield.');self.x=y
 
 from chemdraw import feature
-from pcr import PCRStrandContact, StrandPCRGeometry
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 SP='CTT'+'A'*9+'GCTGAGGCTGAGGCTGAGGCACATCTTC'
 BP={'her1':'CTTCAGTTAACCAAATAAACAACAGTCTTTAAACGTACGAGTCTTTATGTGCCTCAGCCAAAA','epcam':'ATATGTATAACCAAATAAACAACAGTCTTTAACTTCGTGAGTCTTTATGTGCCTCAGCCAAAA','pdl1':'TAAATTGCAACCAAATAAACAACAGTCTTTAAAACAGTGAGTCTTTATGTGCCTCAGCCAAAA'}
 ASSORI='ATGTGCCTCAGCCTCAGCCTCAGCAAAA'
@@ -107,7 +109,7 @@ def protocol_graph():
         raise ValueError('The source reporters no longer contain the modeled primer intervals')
     reporter.strand('SDA reporter', (
         Segment('FP142s interval in the BP-derived region', FP, inferred=True),
-        Segment('remaining protein-ID region and junction', '[BP-derived region]', placeholder=True),
+        Segment('remaining protein-ID region and junction', 'XXXXXXXX', placeholder=True),
         Segment('copied TP molecular ID', 'N' * 30, placeholder=True, inferred=True,
                 feature=MOLECULAR_ID),
         Segment('complementary RPcel interval', revcomp(RP), inferred=True),
@@ -125,18 +127,29 @@ def protocol_graph():
     reverse_order = Construct([Segment('RPcel', RP)], name='Published RPcel order')
     reverse = b.stock('pcr_rp', 'Source RPcel at 100 nM', K.OLIGO, R.STRUCTURAL,
                       state=reverse_order)
+    forward_order = Construct([Segment('FP142s', FP)], name='Published FP142s order')
     forward = b.stock('pcr_fp', 'Source FP142s at 100 nM', K.OLIGO, R.STRUCTURAL,
-                      state=literal(FP))
+                      state=forward_order)
     contact = StrandPCRGeometry(
         b.x.state, (PCRStrandContact('SDA reporter', reverse[0].id, reverse_order, len(RP)),),
         'On the retained representative complete-copy reporter, RPcel pairs to its '
         'TP-derived complement. The forward site requires the opposite copy. '
         'Native reporter distributions and whole product boundaries remain open.')
-    b.op('pcr', 'INFERRED — check the RPcel contact in source reporter PCR', S.PCR,
+    first_copy, = contact.bindings()
+    reciprocal = PrimerExtension(
+        first_copy.product('Selected first RPcel extension'),
+        forward_order, len(FP),
+        'On a complete RPcel copy, FP142s pairs to the BP-derived interval.')
+    selected_product = Scene.duplex(
+        [replace(part, inferred=True) for part in reciprocal.product()],
+        label='INFERRED — selected PCR duplex retaining the TP molecular ID')
+    selected_product.note('top', 'The shown class requires both extensions to traverse '
+                          'the represented reporter. Native insert and junction boundaries remain open.')
+    b.op('pcr', 'INFERRED — amplify the selected reporter class', S.PCR,
          (reverse, forward, b.stock('taq', 'Source 1 U HotStart Taq DNA polymerase'),
           b.stock('pcr_nt', 'Source 500 nM dNTP addition', K.MOLECULAR, R.STRUCTURAL),
           b.cond('pcr_conditions', '95 °C 10 min; 30 × (95 °C 15 s, 60 °C 30 s, '
-                 '72 °C 20 s); 72 °C 5 min')), geometry=contact)
+                 '72 °C 20 s); 72 °C 5 min')), geometry=contact, state=selected_product)
     b.split('outsource_aliquot','Source5ngconvertedPCRDNAselectedforSangon',[('selected','Source5ngPCRDNAforsequencingprovider',None),('rest','UntransferredPCRstock; mass/fateunassigned',Disposition.UNRESOLVED)])
     b.op('provider_library','SourceSangonBiotechlibrarypreparation/NGS; exactplatform/recipe/rununassigned',S.MAGIC,(b.stock('provider_preparation','Actualoutsourcedsequencinglibraryconstructionmolecularpreparation; exactstock/adapter/indexendsunassembled',K.MOLECULAR,R.STRUCTURAL),),product='Sourceproductionsequencinglibrary; wholeadapted/indexedproductsunassembled')
     provider_source = ('Published PMC12012555 SI Appendix pp. 3–4, PCR of SDA products '
@@ -179,6 +192,10 @@ def selftest():
     from storage import sources_root
     import re
     c=Check();g=protocol_graph();c('AzideisnotthreeNnucleotides',sum(len(x.top)for x in literal(SP,True).strands['source'].segs),len(SP));c('Fourconjugatefactoryremainders',sum(k.endswith('_assay_aliquot_rest')for k in g.terminals),4);c('UseactualconjugatedHER2aliquot',any(p.material=='her2_assay_aliquot_selected'for p in g.steps['her2_recognition'].inputs),True);c('TPnt30retained',TP.count('N'),30);c('Source3OHBPprimersco-retainednotnewstock',any(p.material=='retained_bp_primers'and p.role==R.STRUCTURAL for p in g.steps['sda'].inputs),True);c('Initialnick5UandSDA10Useparatestocks',g.producer_of('sda_product').id,'sda');c('SDAactualnucleotides',any(p.material=='sda_nt'and p.role==R.STRUCTURAL for p in g.steps['sda'].inputs),True);c('Collectedsupernatantnotcellstock',g.steps['heat_stop'].inputs[0].material,'sda_supernatant');c('PCRactualNTcontribution',any(p.material=='pcr_nt'and p.role==R.STRUCTURAL for p in g.steps['pcr'].inputs),True);c('Provideronly5ngaliquot',g.steps['provider_library'].inputs[0].material,'outsource_aliquot_selected');c('Surfacefateunresolved',g.terminals['surface_residual'].disposition,Disposition.UNRESOLVED)
+    provider_input = g.materials['outsource_aliquot_selected'].state
+    c('The selected provider aliquot retains the copied molecular ID',
+      [len(part) for part in provider_input.strands['top'].segs if part.feature == MOLECULAR_ID],
+      [30])
     p=sources_root()/Path(__file__).resolve().parents[1].name/'pnas.2425000122_supp_pnas.2425000122.sapp.pdf.txt'
     if have(c,Source(p,'https://doi.org/10.1073/pnas.2425000122')):
         t=re.sub(r'\s+','',p.read_text())

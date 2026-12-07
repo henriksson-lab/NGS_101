@@ -170,10 +170,13 @@ def protocol_graph():
                            source=qc_source)
     measured = graph.product("bioanalyzer_measured", "Assayed library sample",
                              MaterialKind.QC, state=qc.state)
+    profile = graph.product("bioanalyzer_profile", "Library quality and quantity assessment",
+                            MaterialKind.QC)
     graph.react("assess_library", "Assess library size and quantity",
                 StepKind.GENERIC, ((qc, InputRole.TEMPLATE), (analyzer, InputRole.CONDITION)),
-                (measured,), changes_molecule=False, source=qc_source)
+                (measured, profile), changes_molecule=False, source=qc_source)
     graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate analytical sample."))
+    graph.mark_terminal(Terminal(profile.id, Disposition.QC, "Analytical measurement."))
     other_libraries = graph.input("other_barcoded_libraries", "Other independently barcoded libraries",
                                   MaterialKind.LIBRARY, primary=True)
     pool = graph.product("pool", "Pooled barcoded libraries (selected duplex shown)", MaterialKind.LIBRARY,
