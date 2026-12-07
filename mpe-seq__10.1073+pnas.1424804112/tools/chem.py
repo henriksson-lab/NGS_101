@@ -217,6 +217,23 @@ def protocol_graph():
         "qpcr_split", "qpcr_forward", "qpcr_reverse", "qpcr_enzyme", "estimate_concentration",
         "allocate_pcr_input", "pcr", "post_pcr_column", "post_pcr",
     ), SOURCE + ", Preparation of Sequencing Libraries, analytical qPCR and preparative PCR")
+    graph.declare_reviewed_scope(
+        ('digested_dna',),
+        SOURCE + ', published Methods, Digestion with MPE-Fe(II), and SI Cell Culture and Isolation of Nuclei.')
+    graph.declare_reviewed_scope(
+        ('allocate', 'end_it', 'end_repair', 'post_repair', 'post_repair_column', 'post_repair_elution_buffer'),
+        SOURCE + ', published SI, Preparation of Sequencing Libraries, 100 ng input and End-It/MinElute workup.')
+    graph.declare_reviewed_scope(
+        ('klenow', 'datp', 'tail', 'post_tail', 'post_tail_column', 'post_tail_elution_buffer'),
+        SOURCE + ', published SI, Preparation of Sequencing Libraries, Klenow dA-tailing and MinElute workup.')
+    graph.declare_reviewed_scope(
+        ('adapter', 'ligase', 'ligate', 'post_ligation', 'post_ligation_column',
+         'post_ligation_elution_buffer', 'initial_gel_elution_buffer'),
+        SOURCE + ', published SI, Preparation of Sequencing Libraries, named TruSeq and Quick Ligase '
+        'inputs, MinElute workup and QIAquick gel recovery; exact adapter and seal remain open.')
+    graph.declare_reviewed_scope(
+        ('post_pcr_elution_buffer', 'final_gel_elution_buffer'),
+        SOURCE + ', published SI, Preparation of Sequencing Libraries, post-PCR and final gel Buffer EB elutions.')
     graph.add_source_item(SourceItem(
         "remaining_library", "Versioned End-It and TruSeq specifics and downstream library geometry",
         "The published SI names the TruSeq primer mix without assigning the library oligo orders. Relevant originals are the matching study-era TruSeq and qPCR stock instructions. The exact adapter and the acquired read structure remain open.",

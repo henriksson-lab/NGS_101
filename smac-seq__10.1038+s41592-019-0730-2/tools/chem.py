@@ -136,6 +136,27 @@ def protocol_graph_for(variant='yeast_combined'):
                    'The Methods describe acquisition for up to 48 hours. The Tombo and '
                    'Albacore stages interpret the signal computationally.',
     ))
+    if variant == 'yeast_combined':
+        g.declare_reviewed_scope(
+            ('cells', 'cell_wash_conditions', 'cell_wash', 'spheroplast_conditions',
+             'spheroplast', 'spheroplast_wash_conditions', 'spheroplast_wash',
+             'lysis_conditions', 'lysis', 'nuclei_wash_conditions', 'nuclei_wash',
+             'gc_a_conditions', 'gc_a', 'replenish_conditions', 'replenish',
+             'cpg_conditions', 'cpg', 'stop_conditions', 'stop'),
+            'PMC7968351 Methods, yeast SMAC-seq, JATS lines 140–146; cell preparation, '
+            'separate treatment additions and stop. Molecular occupancy remains open.')
+    else:
+        g.declare_reviewed_scope(
+            ('cells', 'lysis_conditions', 'lysis', 'nuclei_wash_conditions', 'nuclei_wash',
+             'a_only_conditions', 'a_only', 'stop_conditions', 'stop'),
+            'PMC7968351 Methods, GM12878 experiments, JATS line 162; native human preparation.')
+    g.declare_reviewed_scope(('hmw_conditions', 'hmw', 'kit'),
+        'PMC7968351 Methods, High molecular weight DNA isolation and sequencing library preparation, '
+        'JATS lines 148–150 and 168; named MagAttract and SQK-LSK108 preparation boundaries.')
+    g.declare_reviewed_scope(
+        ('kit_end_prep_conditions', 'kit_end_prep', 'kit_adapter', 'kit_ligase'),
+        guide + '; read as a same-kit comparison for end preparation and AMX addition. '
+        'The exact native genomic procedure remains unresolved.')
     g.add_source_item(SourceItem('pending','Historical MagAttract and exact genomic SQK-LSK108 guide; remaining publication supplements','Published Methods and same-kit ONT control end preparation checked; full source inventory and exact product geometry remain open.'))
     return g
 

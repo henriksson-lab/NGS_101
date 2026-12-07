@@ -191,7 +191,16 @@ def protocol_graph():
     g.react("submit_library", "Submit the recovered small-RNA pool to the NextSeq",
             S.GENERIC, ((recovered, R.TEMPLATE), (platform, R.CONDITION)), (loaded,),
             changes_molecule=False, source=ARTICLE)
-    g.declare_reviewed_scope((treated.id, 'pool', 'gel_select', 'ethanol_recover',
+    g.declare_reviewed_scope(
+        ('adapter3', 'ligase3', 'ligate3', 'rt_primer', 'anneal_rt',
+         'adapter5', 'ligase5', 'ligate5', 'rt', 'reverse_transcribe',
+         'forward', 'reverse', 'pcr_mix', 'pcr_first_copy', 'pcr'),
+        MANUAL + ' rev. 9, pp. 7–12 and 31. Kit-family sequence and operation reference only. '
+        'The local PCR copy models one compatible template. The exact human study kit lot, '
+        'RT conditions, and index remain unassigned.',
+    )
+    g.declare_reviewed_scope((treated.id, 'other_libraries', 'pool', 'gel', 'gel_select',
+                              'ethanol', 'ethanol_recover',
                               platform.id, 'submit_library', loaded.id),
                              ARTICLE + ' published Methods, Small RNA library preparation, p. 3')
     g.sequence(loaded, SequencingPlan(

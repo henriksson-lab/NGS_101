@@ -310,6 +310,36 @@ def protocol_graph():
         'Brinkman Methods150 delegates FFPE conversion; QIAGEN EpiTect Bisulfite Handbook '
         '09/2009, pp.28–30, FFPE steps 6–18. Exact study handbook edition unassigned.',
     )
+    g.declare_reviewed_scope(
+        ('chromatin', 'chip_reagent', 'chip'),
+        'Published PMC3371717 Methods line 140, H3K27me3 ChIP; Denissov procedure still governs workup.')
+    g.declare_reviewed_scope(
+        ('chip_allocation', 'repair_nt', 'repair_buffer_stock', 'repair_buffer_components',
+         'repair_reagent', 'repair', 'repair_extract_procedure', 'repair_extract_step',
+         'repair_cleanup_procedure', 'repair_cleanup_step'),
+        'Published PMC3371717 Methods line 144, ChIP DNA input, end repair and solvent/ethanol recovery.')
+    g.declare_reviewed_scope(
+        ('tail_datp', 'tail_buffer', 'a_tail_reagent', 'a_tail', 'tail_extract_procedure',
+         'tail_extract_step', 'tail_cleanup_procedure', 'tail_cleanup_step',
+         'methylated_adapter', 'ligation_buffer_stock', 'ligation_buffer_components',
+         'ligase', 'ligate', 'ligation_extract_procedure', 'ligation_extract_step',
+         'ligation_cleanup_procedure', 'ligation_cleanup_step', 'carrier', 'add_carrier'),
+        'Published PMC3371717 Methods lines 144–146, dA tailing, methylated adapter stock, '
+        'ligation workup and carrier addition; exact methylated adapter orders remain open.')
+    for branch in ('low', 'high'):
+        g.declare_reviewed_scope(
+            tuple(branch + suffix for suffix in (
+                '_pre_qc', '_pre_qc_supplies', '_pre_qc_components', '_pre_qc_amplify',
+                '_pre_qc_gel', '_pre_qc_run_gel')),
+            'Published PMC3371717 Methods line 148, pre-conversion diagnostic PCRs and their gel.')
+        g.declare_reviewed_scope(
+            tuple(branch + suffix for suffix in (
+                '_bisulfite', '_bisulfite_reagent', '_bisulfite_repeat', '_bisulfite_repeat_reagent',
+                '_post_qc', '_post_qc_supplies', '_post_qc_components', '_post_qc_amplify',
+                '_post_qc_gel', '_post_qc_run_gel', '_pcr_split', '_lpx1', '_lpx2', '_pcr_nt',
+                '_pcr_buffer', '_polymerase', '_amplify')),
+            'Published PMC3371717 Methods line 150, repeated FFPE treatment, diagnostic cycle '
+            'selection, preparative amplification and stored remainder; exact LPX orders remain open.')
     g.add_source_item(SourceItem('predecessors', 'Remaining directly cited originals and historical kit geometry',
                                  'The scoped Gu 2010 comparator confirms distinct cycle-selection and '
                                  'production PCR. Local ChIP-BS conditions and stock assignments control. '

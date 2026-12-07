@@ -343,6 +343,29 @@ def protocol_graph():
         },
         limitation=READOUT,
     ))
+    g.declare_reviewed_scope(
+        ('input', 'shear_stock', 'shear', 'shear_clean_condition', 'shear_clean'),
+        'Published Methyl-CODEC Methods, PMC12135180 line 77, NA12878 DNA, Covaris and AMPure workup.')
+    g.declare_reviewed_scope(
+        ('end_clean_condition', 'end_clean', 'ligate_stock', 'ligate_oligo_0', 'ligate',
+         'ligation_clean_condition', 'ligation_clean'),
+        'Published Supplementary Methods, End-repair/dA-tailing and ligation, and Table S1, '
+        'kit reagents, quadruplex oligos and cleanup; native seals remain open.')
+    g.declare_reviewed_scope(
+        ('copy', 'copy_buffer', 'copy_nt_components', 'copy_nt_mix', 'copy_stock',
+         'copy_clean_condition', 'copy_clean'),
+        'Published Methods, PMC12135180 line 87, Phi29 strand-displacing extension and cleanup.')
+    g.declare_reviewed_scope(
+        ('protect', 'protect_bgt', 'protect_conditions', 'protect_stock', 'stop', 'stop_stock',
+         'oxidation_clean_condition', 'oxidation_clean', 'denature', 'denature_stock',
+         'deaminate', 'deaminate_stock', 'converted_clean_condition', 'converted_clean'),
+        'Published Supplementary Methods, enzymatic methyl conversion, TET2/BGT, '
+        'formamide and APOBEC with their specified workups.')
+    g.declare_reviewed_scope(
+        ('pcr_primer_mix', 'pcr_primer_components', 'pcr_stock', 'pcr',
+         'pcr_clean_first', 'pcr_clean_first_condition', 'pcr_clean', 'pcr_clean_condition'),
+        'Published Methods, PMC12135180 line 95 and Supplementary Methods, Library amplification; '
+        'Roche KR0408 v8.17 pp. 1–2 and 5 for KK2623 primer roles. Exact occupied contacts remain open.')
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
     return g
 

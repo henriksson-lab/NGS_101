@@ -126,6 +126,15 @@ def protocol_graph():
     graph.react('quench_tn5', 'Inactivate Tn5 with SDS before same-well barcoding',
                 StepKind.QUENCHING, ((product, InputRole.TEMPLATE), (quench, InputRole.CONDITION)),
                 (quenched,), source=SOURCE, changes_molecule=False)
+    graph.declare_reviewed_scope(
+        ('cell', 'lysis_buffer', 'oligo_dt', 'ercc', 'lyse', 'transfer', 'fractionate'),
+        SOURCE + ', DNTR-seq nuclear separation, p. e2; freeze/thaw, retained nucleus and cytosolic transfer.')
+    graph.declare_reviewed_scope(
+        ('proteinase_k', 'release_dna', 'proteinase_heat', 'inactivate_proteinase',
+         'loaded_tn5', 'identify_loaded_components', 'tagmentation_buffer', 'tagment',
+         'tn5_quench', 'quench_tn5'),
+        SOURCE + ', DNTR-seq whole genome sequencing, p. e2; proteinase treatment, '
+        'preloaded Tn5, buffer and SDS inactivation. Key Resources Table supplies the adapter orders.')
     rna_source = SOURCE + ', DNTR-seq mRNA libraries, baseline SmartScribe route'
     annealing = graph.input('mrna_primer_heat', '72 °C for 3 minutes', MaterialKind.CONDITION,
                             source=rna_source)

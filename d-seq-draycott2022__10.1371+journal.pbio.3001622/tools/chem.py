@@ -194,6 +194,22 @@ def protocol_graph():
                 'demultiplexed reads are adapter-trimmed, deduplicated with the UMI, and UMI-trimmed '
                 'before mapping. The strand-specific read end is called on uniquely mapped reads. '
                 'The reported RT stops 1 nt downstream of D are the measured readout. ' + NOTICE))
+ g.declare_reviewed_scope(
+     ('zinc_condition', 'fragment', 'fragment_precip_condition', 'fragment_precip',
+      'bh4', 'reduce', 'acid', 'quench', 'reduce_precip_condition', 'reduce_precip',
+      'cip', 'pnk', 'end_process', 'rna_select_gel', 'rna_select',
+      'rna_gel_elute_condition', 'rna_gel_elute', 'rna_precip_condition', 'rna_precip'),
+     'Published D-seq Methods, PMC9129914 line 160, yeast RNA fragmentation through gel recovery. '
+     'The Methods window is preserved and the distinct Figure 1D window remains documented.',
+ )
+ g.declare_reviewed_scope(
+     ('cdna_aliquot', 'cdna_linker', 'linker_anneal_condition', 'linker_prepare',
+      'cdna_ligase', 'cdna_lig_condition', 'cdna_ligate',
+      'pcr_forward', 'pcr_reverse', 'phusion', 'pcr',
+      'pcr_gel_gel', 'pcr_precip_condition', 'other_libraries'),
+     'Published D-seq Methods, PMC9129914 line 160, cDNA recovery, linker attachment and PCR. '
+     'The complete linker and primer orders are still unassigned.',
+ )
  g.add_source_item(SourceItem('pending', 'Whole adapter/RT/PCR ends, junctions, purification and read layout',
                               'Selected published main Methods and dataset identity GEO GSE175549 / BioProject PRJNA732699. Remaining procedural sources and the selected run layout are open.'))
  return g

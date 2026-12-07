@@ -439,6 +439,24 @@ def graph_for_cleanup(short_fragments=None):
             'library-preparation steps.'
         ),
     ))
+    g.declare_reviewed_scope(
+        ('target_rna', 'carrier_rna', 'mix'),
+        'Published SLIC-CAGE Methods, PMC6280763 lines 177 and 181–185, supplied carrier and yeast RNA blend.')
+    g.declare_reviewed_scope(
+        ('whole_f', 'whole_r', 'whole_kapa', 'whole_qpcr',
+         'carrier_f', 'carrier_r', 'carrier_kapa', 'carrier_qpcr'),
+        'Published Methods, PMC6280763 line 191 and Tables S6–S7, separate first diagnostic assays.')
+    g.declare_reviewed_scope(
+        ('second_bioanalyzer', 'measure_optional_size'),
+        'Published Methods, PMC6280763 line 197, fragment sizing for the below-300-bp decision.')
+    if short_fragments is not False:
+        g.declare_reviewed_scope(
+            ('optional_size',),
+            'Published Methods, PMC6280763 line 197, conditional cleanup when fragments below 300 bp remain.')
+    g.declare_reviewed_scope(
+        ('final_whole_f', 'final_whole_r', 'final_whole_kapa', 'final_whole_qpcr',
+         'final_carrier_f', 'final_carrier_r', 'final_carrier_kapa', 'final_carrier_qpcr'),
+        'Published Methods, PMC6280763 lines 191 and 199 and Tables S6–S7, final diagnostic assays.')
     g.add_source_item(SourceItem('pending','Remaining Murata 2014 preparation sections and full carrier, cap, RT and library geometry','Publishedchild explicitly inherits named2014component with local pooling/drying exceptions; no whole recipe imported. Additional source records/code/results remain uninspected, not declared irrelevant or chemically absent.'))
     return g
 def protocol_graph():return graph_for_cleanup()

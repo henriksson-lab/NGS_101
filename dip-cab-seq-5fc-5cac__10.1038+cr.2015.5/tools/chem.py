@@ -180,6 +180,31 @@ def graph_for_target(target='5fC'):
                    "Exact sequencing primer placement and index acquisition remain unresolved. "
                    "Protected-versus-BS unconverted-rate comparison is a computational call.",
     ))
+    immunoprecipitation = ('Published DIP-CAB-seq Supplementary Methods, pp. S3–S4 '
+                            'antibody assay and p. S6 genomic application; Figure S1A.')
+    for number in range(4):
+        prefix = f'ip{number}'
+        g.declare_reviewed_scope(
+            tuple(prefix + suffix for suffix in (
+                '_antibody', '_bind', '_beads', '_capture', '_wash_condition',
+                '_wash', '_pk_stock', '_pk', '_organic_condition', '_organic',
+                '_precipitate_condition', '_precipitate')),
+            immunoprecipitation)
+    g.declare_reviewed_scope(('genomic', 'allocate_ip', 'combine', 'divide'), immunoprecipitation)
+    conversion = ('Published DIP-CAB-seq Supplementary Methods, p. S4 Selective '
+                  'Protection and Sodium Bisulfite Treatment and Figure S1A. '
+                  'The named MethylCode stock and study exceptions are supported. '
+                  'Complete reagent formulation and molecular conversion remain open.')
+    g.declare_reviewed_scope(
+        ('protect_stock', 'protect', 'protect_cleanup_condition', 'protect_cleanup',
+         'traditional_bs_stock', 'traditional_bs', 'cab_bs_stock', 'cab_bs'), conversion)
+    if target == '5caC':
+        g.declare_reviewed_scope(('activate_stock', 'activate', 'exchange_condition', 'exchange'),
+                                 conversion)
+    g.declare_reviewed_scope(
+        ('bs_allocate', 'cab_allocate', 'matched_input'),
+        'Published DIP-CAB-seq Supplementary Methods, pp. S6–S7, genomic DNA '
+        'library preparation and genotype-matched nonenriched input.')
     g.add_source_item(SourceItem(
         'pending', 'Historical EpiGnome oligos, MethylCode details and cited CAB-seq originals',
         'The published main text and Figure 1A caption confirm enrichment before CAB-seq. '

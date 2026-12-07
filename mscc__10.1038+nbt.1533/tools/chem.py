@@ -247,6 +247,23 @@ def graph_for_channel(channel='hpaii'):
     if channel=='hpaii':
         selected=g.product('pcr_input','Sourceapproximately80%gel-purifiedDNAforPCR',K.MOLECULAR,state=x.state);rest=g.product('gel_remainder','Sourceotherapproximately20%gel-purifiedDNA, laterfateunassigned',K.MOLECULAR,state=x.state);g.react('allocate_pcr','Source80%PCRallocationandindependentremainder',S.SPLIT,((x,R.TEMPLATE),),(selected,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Notinferredstoredordiscarded.'))
         x=unknown_pcr(g,'pcr',selected,'SourceiProof8cycles98C10s/67C15s/72C15s;98C30sinitial/72C5minfinal','Source iProof high-fidelity DNA polymerase');x=cleanup(g,'qiaquick',x,'SourceQIAquickPCRcleanup')
+    g.declare_reviewed_scope(
+        ('ethanol_a_condition', 'ethanol_a', 'bst_stock', 'bst',
+         'ethanol_bst_condition', 'ethanol_bst', 'mmei_stock', 'mmei',
+         'adapter_b', 'b_ligase', 'ligate_b', 'page_condition', 'page'),
+        adapter_source + ', JATS lines 153–161; successive precipitations, Bst copying, '
+        'MmeI digestion, B ligation and PAGE. MspI and inverse routes inherit this scoped workup.')
+    if channel == 'hpaii':
+        g.declare_reviewed_scope(
+            ('allocate_pcr', 'pcr_f', 'pcr_r', 'pcr_enzyme', 'pcr_dntps', 'pcr_buffer',
+             'pcr', 'qiaquick_condition', 'qiaquick'),
+            adapter_source + ', JATS line 157; adapter-matching primer roles, PCR and final cleanup.')
+    elif channel == 'inverse':
+        g.declare_reviewed_scope(
+            ('hpa_initial_stock', 'hpa_initial', 'mask_stock', 'mask',
+             'mask_extraction_condition', 'mask_extraction',
+             'mask_cleanup_condition', 'mask_cleanup'),
+            adapter_source + ', JATS line 161; HpaII preparation and phosphatase workup before MspI.')
     run_source = 'Published MSCC sequencing and read placement, PMC3566772 line 165, and Table S7'
     instrument = g.input('genome_analyzer', 'Illumina Genome Analyzer', K.CONDITION,
                          source=run_source)

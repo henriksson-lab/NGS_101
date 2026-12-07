@@ -88,7 +88,7 @@ TITLE='Xdrop — TP53 detection, sorting and droplet MDA'
 NOTE='01_xdrop.html'
 SOURCE='Published DOI10.1002/humu.24063; canonical PMCCloudPDF, Methods2.1,2.5–2.9,Results3.2/3.4; original renderedp1672 verified'
 SMRTBELL_GUIDE = (
-    'PacBio Template Preparation and Sequencing Guide, 2015, pp. 17–24, '
+    'PacBio Template Preparation and Sequencing Guide, 2015, pp. 17–28, '
     'and SMRTbell Template Prep Kit 1.0 insert PN 100-222-300 rev. 02'
 )
 LIMIT='The TP53 workflow follows enriched Jurkat DNA into the reported 1 µg SMRTbell preparation input. The inferred kit-family steps show a compatible blunt-hairpin topology and enrichment for closed templates. Exact 5 kb procedure revision, oligo and loading details, and full dMDA formulation remain open. The TP53 detector contact drawing uses the reference sequence; the study-sample template remains unresolved.'
@@ -240,8 +240,20 @@ def prepare_smrtbell(graph, library_input):
     graph.react('smrtbell_exonuclease', 'INFERRED — digest molecules with accessible ends',
                 S.DIGESTION, ((ligated, R.TEMPLATE), (nucleases, R.CATALYST)),
                 (treated,), source=SMRTBELL_GUIDE)
-    return cleanup(graph, 'smrtbell_cleanup', treated, 'Library enriched for closed SMRTbell templates',
-                   'Kit-family post-exonuclease bead cleanup', circle)
+    recovered = cleanup(graph, 'smrtbell_cleanup', treated,
+                        'Library enriched for closed SMRTbell templates',
+                        'Kit-family post-exonuclease bead cleanup', circle)
+    graph.declare_reviewed_scope(
+        ('smrtbell_damage_mix', 'smrtbell_damage_repair', 'smrtbell_repair_mix',
+         'smrtbell_repair', 'smrtbell_repair_cleanup_selection', 'smrtbell_repair_cleanup'),
+        SMRTBELL_GUIDE + '; Repair DNA Damage, Repair Ends and Purify the DNA. '
+        'Kit-family operation scope only for the study’s Jurkat 5 kb preparation.')
+    graph.declare_reviewed_scope(
+        ('smrtbell_hairpin', 'smrtbell_ligase', 'smrtbell_ligation', 'smrtbell_exonucleases',
+         'smrtbell_exonuclease', 'smrtbell_cleanup_selection', 'smrtbell_cleanup'),
+        SMRTBELL_GUIDE + '; blunt adapter ligation, exonuclease treatment, and post-ligation '
+        'AMPure PB purification. Exact study workups and reagent versions remain open.')
+    return recovered
 
 
 def smrtbell_topology(duplex=None):

@@ -331,6 +331,35 @@ def protocol_graph():
             S.GENERIC, ((pool, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((instrument.id, 'load', lib.id), run_source)
+    g.declare_reviewed_scope(
+        ('source', 'input_qc', 'input_nano_assay', 'input_nano_measure', 'input_integrity_assay',
+         'input_integrity_measure', 'deacyl_conditions', 'deacylate', 'one_ug'),
+        'Published PMC7428014, Fig. 1 HEK293 material and Methods line 189, input and deacylation.')
+    g.declare_reviewed_scope(
+        ('ad3', 'ad5_a', 'ad5_c', 'ad5_g', 'ad5_u', 'adapter_anneal', 'adapter_hyb_conditions',
+         'heated_components', 'capture_ligation', 'rnl2', 'rnl2_conditions', 'glycoblue_lig',
+         'lig_precip', 'lig_precip_condition'),
+        'Published PMC7428014 Fig. 1, Methods line 189 and Supplementary Data 1 QuantM oligos, '
+        'splint assembly, ligation and recovery. The printed U/T variant discrepancy remains open.')
+    g.declare_reviewed_scope(
+        ('rt_primer', 'rt_anneal', 'rt_anneal_conditions', 'rt', 'rna_hydrolyze', 'naoh',
+         'glycoblue_rt', 'post_rt_precip', 'post_rt_precip_condition', 'sybr_gold', 'page_condition',
+         'glycoblue_extract', 'extract_cdna', 'extract_cdna_condition'),
+        'Published PMC7428014 Methods line 189 and Supplementary Data 1, RT primer, synthesis, '
+        'RNA hydrolysis, PAGE and cDNA precipitation.')
+    g.declare_reviewed_scope(
+        ('circle', 'circligase', 'circle_conditions', 'circle_heat_stop', 'circle_stop_condition',
+         'glycoblue_circle', 'circle_precip', 'circle_precip_condition',
+         'q5_master', 'pcr_forward', 'pcr_reverse', 'pcr'),
+        'Published PMC7428014 Methods line 189 and Supplementary Data 1, circularization, '
+        'recovery and HEK293 library amplification; commercial stock internals remain open.')
+    g.declare_reviewed_scope(
+        ('agarose_gel', 'agarose', 'final_extract', 'final_extract_condition',
+         'glycoblue_final', 'final_precipitation', 'final_precipitation_condition', 'final_qc',
+         'qubit_library_instrument', 'qubit_library_measurement', 'bioanalyzer_library_instrument',
+         'bioanalyzer_library_measurement', 'quantification_assay', 'measure_for_pool',
+         'pool_aliquot', 'other_library_aliquots', 'pool'),
+        'Published PMC7428014 Methods line 189, final gel, recovery, QC and qPCR-directed multiplexing.')
     g.sequence(lib, SequencingPlan(
         read_lengths={'Read 1': 110},
         acquired_roles=('Read 1',),

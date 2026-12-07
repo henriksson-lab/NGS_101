@@ -134,6 +134,19 @@ def protocol_graph():
         limitation='The published DAP-seq Methods report HiSeq 2500 single-read sequencing. '
                    'Native primer landing and index acquisition remain open.',
     ))
+    g.declare_reviewed_scope(
+        ('source', 'extraction_preparation', 'extraction_conditions', 'extract',
+         'fragment_conditions', 'fragment', 'ligation_preparation', 'adapter_ligate',
+         'dna_binding_conditions', 'dna_capture', 'dna_wash_condition', 'dna_wash',
+         'elution_conditions', 'elute', 'indexed_forward', 'indexed_polymerase', 'index_pcr'),
+        'Associated PMC4907330 DAP-seq and ChIP-seq Experiments, Methods Summary. '
+        'This supports the operation order for native Arabidopsis DNA and the indexed PCR role. '
+        'Exact reagents, contacts, and counterpart adapter remain open.',
+    )
+    g.declare_reviewed_scope(
+        ('truncated_truseq', 'indexed_reverse'),
+        CORRECTION + ' Corrected printed Adaptor B and index-primer family only.',
+    )
     g.add_source_item(SourceItem('unavailable_sources','Actual Supplemental Experimental Procedures PDFs mmc1/mmc5 remain unavailable.','The published correction supplies Adaptor B and the index primer, with the opposite strand, full ligation geometry and final source coverage still open.'));return g
 
 PAGE_FILE = 'dap-seq.html'

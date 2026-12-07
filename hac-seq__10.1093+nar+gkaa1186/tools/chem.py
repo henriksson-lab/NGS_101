@@ -318,6 +318,28 @@ def graph_for_group(group):
   x=cleanup(g,'aniline_ethanol',x,'Sourceethanolprecipitationafteraniline,redissolveH2O; no perfect removal of blocked5primefragments')
  if group=='HAC':x=demethylate(g,'post_hac_alkb',x,'SourceHAC namedgroup post-cleavageAlkB;Fig2A onlyHAC hasthisstage')
  used,rest=split(g,'library_allocation',x,('100 ng recovered RNA fragments for the named NEBNext small-RNA library kit','Untransferred treated RNA stock; amount and fate unassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'The Methods assign the library allocation separately for each treated preparation.'))
+ library_source = 'Published HAC-seq Methods and Figure 2A, PMC7969016 lines 85 and 107.'
+ g.declare_reviewed_scope(
+     ('fragment_allocation', 'fragment_stock', 'fragment', 'fragment_ethanol_condition',
+      'fragment_ethanol', 'dephosphorylate_stock', 'dephosphorylate',
+      'rephosphorylate_stock', 'rephosphorylate', 'library_allocation'),
+     library_source + ' The paper supplies the operation order and RNA allocations. '
+     'The detailed vendor primer and end populations remain open.',
+ )
+ if group in {'HAC', 'DM-HAC'}:
+  g.declare_reviewed_scope(
+      ('hydrazine_stock', 'hydrazine', 'hydrazine_ethanol_condition', 'hydrazine_ethanol',
+       'aniline_stock', 'aniline', 'aniline_ethanol_condition', 'aniline_ethanol'),
+      library_source + ' The paper identifies both recovery stages. Exact blocked ends remain open.',
+  )
+ if group == 'HAC':
+  g.declare_reviewed_scope(
+      ('post_hac_alkb_alkb', 'post_hac_alkb_alkb_d135s', 'post_hac_alkb_rnase_inhibitor',
+       'post_hac_alkb_buffer', 'post_hac_alkb', 'post_hac_alkb_edta', 'post_hac_alkb_stop',
+       'post_hac_alkb_phenol_condition', 'post_hac_alkb_phenol'),
+      'Published HAC-seq Methods, Demethylation and HAC-seq, PMC7969016 lines 77 and 85. '
+      'This scope covers the named post-cleavage treatment and workup for the HAC group.',
+  )
  template_region=Segment('RNA insert','[RNA insert]',placeholder=True)
  ligated3,parts=ligate_library_adapter(g,used,group,(template_region,),add_five_prime=False)
  rt=g.input('kit_rt_primer','Source kit RT primer; sequence and landing unassigned',K.OLIGO)

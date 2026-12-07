@@ -222,5 +222,19 @@ def protocol_graph():
     g.sequence(submission, SequencingPlan(acquisition='unspecified', limitation=READOUT))
     # Display terminal aliases are physical material IDs, not new molecular transformations.
     g.declare_reviewed_scope(('target_inventory','calcium','mnase','yeast_spike','stop_buffer','stop_rnase','stop_mnase','release_condition','stop_rna_release'),'Associated manuscript PMC6870988 main Methods162 and detailed steps208–216. One STOP stock is represented by copresent components; no extra dosing or exact RNA/product geometry is claimed.')
+    g.declare_reviewed_scope(
+        ('cells', 'cell_wash_condition', 'cell_wash_step', 'immobilize_stock', 'immobilize',
+         'magnetic_transfer_condition', 'magnetic_transfer_step', 'permeabilize_stock',
+         'permeabilize', 'target_stock', 'target', 'target_washes_condition', 'target_washes_step'),
+        'PMC6870988 detailed MapR protocol, cell collection through target binding and Dig-wash '
+        'steps, JATS lines 172–206. Scope is the use of prepared reagent in host cells.')
+    g.declare_reviewed_scope(
+        ('supernatant_condition', 'supernatant_step', 'proteolyze_stock', 'proteolyze',
+         'organic_condition', 'organic_step', 'ethanol_condition', 'ethanol_step'),
+        'PMC6870988 detailed MapR release and recovery steps, JATS lines 220–239. '
+        'This record covers the physical transfers and workups; the unresolved Proteinase K wording stays qualified.')
+    g.declare_reviewed_scope(('end_repair_stock', 'end_repair'),
+        'PMC6870988 Library Preparation and Sequencing, text line 168, names End-It repair before dA tailing; '
+        'exact stock and molecular product occupancy stay open.')
     g.add_source_item(SourceItem('pending_originals','Historical MapR custom adapter and run construction','Skene 2018 was checked for the delegated CUT&RUN context. MapR describes its own custom adapter library steps. The printed EMSA oligos belong to a separate binding assay. They cannot establish a library adapter or primer. Exact study oligos and run geometry remain open.'))
     return g

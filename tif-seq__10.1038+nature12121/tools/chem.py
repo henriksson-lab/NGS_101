@@ -537,6 +537,24 @@ def protocol_graph():
                               'nebnext_adapter', 'nebnext', 'adapted_bead_cleanup_condition',
                               'adapted_bead_cleanup', 'library_egel', 'select_library_band',
                               'size_condition', 'size'), SOURCE)
+    g.declare_reviewed_scope(
+        ('total_rna', 'sap_reagent', 'sap', 'sap_clean_condition', 'sap_clean', 'tap_reagent', 'tap',
+         'tap_clean_condition', 'tap_clean', 'cap_oligo', 'cap_ligation', 'rna_column_condition',
+         'rna_column', 'split_barcodes'),
+        'Published TIF-seq SI cap-ligation workflow and Table 2; associated manuscript '
+        'PMC3705217, TIF-Seq method lines 230–246, corroborates conditions and branch allocation.')
+    for key in ('a', 'b'):
+        g.declare_reviewed_scope(
+            ('rt_' + key, 'rt_' + key + '_copy_reagent', 'rt_' + key + '_copy',
+             'rnase_' + key + '_reagent', 'rnase_' + key, 'cdna_' + key + '_condition', 'cdna_' + key,
+             'bio_' + key, 'amp_' + key, 'pcr_' + key + '_reagent', 'pcr_' + key,
+             'pcr_clean_' + key + '_condition', 'pcr_clean_' + key),
+            'Published TIF-seq SI Table 2 for the matching tube orders; associated '
+            'manuscript PMC3705217 lines 245–267 for RT, RNA removal, amplification and recovery.')
+        g.declare_reviewed_scope(
+            ('noti_' + key, 'noti_' + key + '_reagent'),
+            'Published TIF-seq SI, NotI treatment of the separate A/B preparations; exact '
+            'branch conditions are kept unresolved because the manuscript changes pooling order.')
     return finish(g, x, 'Physical TIF-seq junction-fragment library',
                   'The published Methods and supplement state HiSeq 2000 paired-end '
                   '105-base reads. Three runs from the YPD examples GSM956493 and GSM956499 '

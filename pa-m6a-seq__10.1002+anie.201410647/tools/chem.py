@@ -240,6 +240,25 @@ def protocol_graph():
     prior=b.x;b.x=g.input('igg_control_input','Actualseparate4SU-mRNAparallelIgGvalidationpreparation, originalallocationunassembled',K.MOLECULAR,primary=True)
     b.op('igg_control','Sourceparallel normalrabbitIgGIP/same365UVtreatmentvalidation',inputs=(b.stock('normal_igg','ActualnormalrabbitIgGcontrolselectionstock',K.SELECTION,R.SELECTION),b.cond('igg_conditions','SourceFigure1aparallelvalidation; detectionworkup/amountsnotinstantiated')),product_kind=K.QC)
     g.mark_terminal(Terminal(b.x.id,Disposition.QC,'SourceparallelIgGvalidationboundary; nozero-backgroundclaimorproductionlibrarymerge.'));b.x=prior
+    g.declare_reviewed_scope(
+        ('four_su', 'label_conditions', 'label_4su', 'rna_extract_stock', 'extract_rna',
+         'oligodt_beads', 'polya_capture', 'mrna_recovery_stock', 'mrna_recover',
+         'anti_m6a', 'ip_conditions', 'm6a_ip', 'uv_365', 'uv', 't1', 'rnase_t1',
+         'end_stock', 'end_process', 'pk', 'pk_digest', 'trizol', 'pk_rna_workup'),
+        'Published PA-m6A-seq pp. 1587–1588, Scheme 1 and human HeLa method, corroborated '
+        'by PMC4396828 lines 141–150. The source supplies order, intended RNA ends and kit family.',
+    )
+    g.declare_reviewed_scope(
+        ('igg_control_input', 'normal_igg', 'igg_conditions', 'igg_control'),
+        'Published PA-m6A-seq Figure 1a and accompanying text. This parallel validation '
+        'does not establish the composition of the retained library.',
+    )
+    g.declare_reviewed_scope(
+        ('adapter3', 'ligase3', 'ligate3', 'adapter5', 'ligase5', 'ligate5',
+         'rt_primer', 'rt_enzyme', 'reverse_transcribe', 'pcr_common', 'pcr_indexed',
+         'pcr_polymerase', 'library_pcr', 'kit_page', 'library_size_selection'),
+        KIT_GUIDE + '. Conditional kit-family process and product reference.',
+    )
     g.add_source_item(SourceItem(
         'source_limits', 'Published English issue article read from a full-text mirror. '
         'The linked Wiley supporting information and associated PMC supplementary PDF remain inaccessible.',

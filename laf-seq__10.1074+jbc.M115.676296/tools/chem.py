@@ -64,7 +64,7 @@ def protocol_graph():
                  pair=(contact.name, adapter_segment.name), unpaired=(rest.name,), mod3="biotin")
     ready.ligation_end("P1", adapter_segment.name, kind="splinted",
                         polarity="3-prime", owner="adapter")
-    table_source = "You et al., published LAF-Seq Methods and Table 1, PMC4645595."
+    table_source = "Li, Ko and Li, published LAF-Seq Methods and Table 1, PMC4645595."
     adapter = graph.input("p1_adapter", "P1 adapter for the 5′ end ligation",
                           MaterialKind.ADAPTER, state=Construct([adapter_segment]), source=table_source)
     splint_state = Scene()
@@ -183,6 +183,27 @@ def protocol_graph():
                          state=production.state, chemical_state=production.chemical_state)
     graph.react("pool_libraries", "Pool the barcoded libraries", StepKind.POOL,
                 ((production, InputRole.TEMPLATE), (other_libraries, InputRole.TEMPLATE)), (pool,))
+    graph.declare_reviewed_scope(
+        ("rc_a1_ligated_dna",),
+        "Li, Ko and Li, published PMC4645595, Library Construction, Table 1 and Figure 3. "
+        "The illustrated RC-A1-bearing strand is a conditional input to P1 ligation.",
+    )
+    graph.declare_reviewed_scope(
+        ("p1_adapter", "p1_splint", "t7_ligase", "ligate_p1", "second_capture_beads",
+         "capture_and_wash", "release_buffer", "recover_ligated_dna", "sample_ligation_qc"),
+        "Published PMC4645595, Library Construction, line 1268, Table 1 and Figure 3. "
+        "Native occupied splint contact and recovery distributions remain open.",
+    )
+    graph.declare_reviewed_scope(
+        ("primer_a", "primer_p1", "polymerase", "first_copy", "opposite_copy", "amplify"),
+        "Published PMC4645595, Library Construction, line 1270 and Table 1. The source defines "
+        "the PCR stocks and cycle range. The modeled first two copies are representative.",
+    )
+    graph.declare_reviewed_scope(
+        ("allocate_qc", "bioanalyzer", "assess_library", "other_barcoded_libraries", "pool_libraries"),
+        "Published PMC4645595, Library Construction, line 1270. Bioanalyzer precedes pooling. "
+        "The aliquot and individual pool contributions remain unassigned.",
+    )
     particle_guide = "Ion PGM Template OT2 200 guide MAN0007220 Rev. B.0, chapter 3 reference"
     particle_stock = graph.input("one_touch", "Reference Ion Sphere particle stock",
                                  MaterialKind.SELECTION, inferred=True, source=particle_guide)

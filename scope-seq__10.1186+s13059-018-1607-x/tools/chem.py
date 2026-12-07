@@ -357,6 +357,67 @@ def protocol_graph():
                    'Read 2': 'Align the transcript-derived sequence.',
                    'Index 1': 'Identify the indexed regional library.'},
         limitation='SourceNextSeq50021R1/66R2/8I1 customRead1 '+READ1+';12ntcellbarcodeandUMIexistenceexplicit, UMIlength/fullbeadsequence/wholelandingunassembled. TechnicalDNAlookupisnotsecondbiologicalmodality. Optical/celllinking/computationalfiltersnotphysicaldiscard.'))
+    g.declare_reviewed_scope(
+        ('other_lookup_preparation', 'other_lookup127', 'lookup_pool128',
+         'lookup_spri_condition', 'lookup_spri', 'lookup_gel', 'lookup_gel_run',
+         'sybr', 'lookup_stain', 'lookup_page_condition', 'lookup_page',
+         'lookup_qc', 'lookup_phix', 'lookup_phix_mix'),
+        'Published Additional file 1, Supplementary Methods line 6, bead-free DNA '
+        'library construction, sequencing and analysis, and Figure S2. This records '
+        'the physical post-PCR transfers and distinguishes the selected lookup window.')
+    g.declare_reviewed_scope(
+        ('cells', 'green_dye', 'orange_dye', 'live_stain', 'microwells_condition',
+         'microwells', 'bead_aliquot', 'bead_load', 'lysis_stock', 'lysis_capture',
+         'unseal_wash_condition', 'unseal_wash', 'maxima', 'rt_nt', 'rt_conditions',
+         'tso', 'rt', 'protect_wash_condition', 'protect_wash', 'exoi_enzyme', 'exoi',
+         'exoi_wash_condition', 'exoi_wash', 'exoi_alkaline_rinse_condition',
+         'exoi_alkaline_rinse'),
+        'Published Additional file 1, Supplementary Methods line 8, cell and bead '
+        'loading through post-RT microwell washes. The source establishes these '
+        'operations and the TSO role; its exact study strand remains unassigned.')
+    g.declare_reviewed_scope(
+        ('regions', 'extract_conditions', 'region_extract',
+         'region_alkaline_wash_condition', 'region_alkaline_wash',
+         'region_sds_wash_condition', 'region_sds_wash', 'region_tween_wash_condition',
+         'region_tween_wash', 'region_wash_condition', 'region_wash', 'region_two_pcr',
+         'region_pcr_stock0', 'region_primer0', 'region_pcr0', 'region_pcr_stock1',
+         'region_primer1', 'region_pcr1', 'region_pool', 'region_spri_condition',
+         'region_spri', 'tag_aliquot', 'index_p5', 'region_i7', 'regional_index_pcr',
+         'index_spri1_condition', 'index_spri1', 'index_spri2_condition', 'index_spri2',
+         'other_region_preparation', 'other_region_libraries', 'rna_pool',
+         'rna_phix', 'rna_phix_mix'),
+        'Published Additional file 1, Supplementary Methods line 8, separate device '
+        'regions through pooled cellular RNA library, Figure S4 and Additional file '
+        '4 Table S2. The source supplies the allocation, stock roles and order. '
+        'Native primer contacts and regional index assignment remain open.')
+    bead_source = ('Published Additional file 1, Supplementary Methods line 4, '
+                   'production of dual-barcoded mRNA capture beads and Figure 1A–C.')
+    g.declare_reviewed_scope(('source',), bead_source)
+    for round_number in (1, 2):
+        suffix = str(round_number)
+        g.declare_reviewed_scope(
+            tuple(prefix + suffix for prefix in (
+                'sonicate_lookup', 'factory_conditions', 'incubate_lookup', 'lookup_cold',
+                'release', 'lookup_transfer', 'lookup_bead_wash', 'ligate_optical',
+                'obo_round', 'rnl', 'ligbuffer', 'stop_factory', 'stop',
+                'bead_pool_inputs', 'pool_factory', 'factory_wash'))
+            + (f'lookup_bead_wash{suffix}_condition', f'factory_wash{suffix}_condition'),
+            bead_source)
+    for cycle in range(1, 13):
+        g.declare_reviewed_scope(
+            (f'protect{cycle}',),
+            'Published Additional file 1, Supplementary Methods line 8, '
+            'unlabeled OBO-complement treatment. Full unlabeled orders are unassigned.')
+        g.declare_reviewed_scope(
+            (f'cy5probe{cycle}', f'optical{cycle}', f'optical_strip{cycle}',
+             f'optical_strip{cycle}_condition'),
+            'Published Additional file 1, Supplementary Methods line 99, sequential '
+            'fluorescence hybridization. Additional file 4 Table S2 identifies the '
+            'optical probe families. Native occupancy remains open.')
+    g.declare_reviewed_scope(
+        ('protect', 'capture_components'),
+        'Published Additional file 1, Supplementary Methods line 8. The graph '
+        'represents the source bead-bound capture system and unlabeled complement treatment.')
     g.add_source_item(SourceItem('unassembled','Fullcommercialcaptureoligo/TSO/junctions/readprimerlanding/history-specificstockformulationsunassembled.','Source3originalcapclosed, noabsenceorfamilyrecipeinheritance.'));return g
 
 PAGE_FILE = 'scope-seq.html'

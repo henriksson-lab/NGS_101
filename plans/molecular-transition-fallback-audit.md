@@ -6577,3 +6577,12 @@ primer contact or acquisition fact that can close a model or inventory
 gate. Record any newly identified source dependency before considering
 public reads. Preserve the outstanding checks on source identity, scope
 and publication when the reviewed facts resolve only part of the gate.
+
+### Checkpoint 12160 attach reviewed methods to the exact graph operations
+
+Prioritize source-rich disabled graphs with many uncovered inputs or steps.
+Re-read the original sections for the selected route and document which
+operations and inputs they establish. Record contradictory printed values,
+unchecked source alternatives and unverified geometry as distinct remaining
+limits. Recheck the production and visible-sequence gates after the
+inventory repair, and preserve the publication hold if either stays open.

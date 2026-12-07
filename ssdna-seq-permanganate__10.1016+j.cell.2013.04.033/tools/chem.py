@@ -173,13 +173,17 @@ def protocol_graph():
             S.GENERIC, ((library, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
             changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((instrument.id, 'submit_ssdna_library', submitted.id), acquisition_source)
+    g.declare_reviewed_scope(
+        (prep.id, 'library_boundary'),
+        acquisition_source + '; the original shows Illumina library preparation after '
+        'streptavidin selection. Coverage is limited to this transfer and preparation boundary. '
+        'The delegated library reagent identity, chemistry and biotin-tail fate remain open.')
     g.sequence(submitted, SequencingPlan(
         acquisition='unspecified',
         limitation='The published study reports Illumina sequencing of the selected genomic fragments. '
                    'The associated manuscript leaves the assay-specific GEO series as a placeholder. '
                    'Acquired read layout, cycle allocation and occupied primer sites remain open.'))
-    # Literal main-supported inputs/operations; unread workups and library
-    # construction are deliberately outside this source inventory.
+    # Literal main-supported inputs and operations. The exact workup and native library chemistry remain open.
     g.declare_reviewed_scope(('cells','permanganate_reagent','permanganate_environment','permanganate','blocking_tdt','cordycepin','block_original_ends','mungbean_reagent','mungbean','tagging_tdt','biotin_nucleotides','biotin_tail','sonicate_reagent','sonicate','streptavidin','capture'),'Associated manuscript PMC3684982 Results104–106. Selected operational classes only; exact molecular ends, doses, recovery and Illumina producer remain unreviewed.')
     g.add_source_item(SourceItem('gated_original_si','Original2013ExtendedExperimentalProcedures/figures and tables','https://pmc.ncbi.nlm.nih.gov/articles/instance/3684982/bin/NIHMS472536-supplement-01.pdf ; actual preparing-download gate. Companion02.xls also gated.'))
     return g
