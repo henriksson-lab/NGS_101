@@ -21,7 +21,11 @@ cited Kasinathan source specifies TruSeq, and the cited Henikoff source
 names Illumina PE-930-1001. Illumina's October 2015 oligo reference
 (1000000002694 v00, *Oligonucleotide Sequences for Paired End (PE) DNA*
 and *TruSeq Universal Adapter*) shows the same 33-base interval in both
-families. The June 2016 KAPA Hyper Prep data sheet (KR0961 v5.16), checked
+families. The same Illumina reference prints different PE and Multiplexing
+Read 2 primers on pp. 30–31. Their common 13-base 3′ suffix supports the
+complementary window on the opposite arm of the representative PCR product.
+The model leaves its physical register relative to the insert unresolved.
+The June 2016 KAPA Hyper Prep data sheet (KR0961 v5.16), checked
 at *Adapter Design*, *Library Amplification* and the kit workflow, supports
 the A-tailing/ligation and amplification route and permits user-selected
 adapters. The December 2015 KAPA technical data sheet (KR0961 v4.15,

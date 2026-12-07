@@ -13,9 +13,10 @@ NOTES = '01_scmt-seq.html'
 SOURCE = ('Hu et al., Genome Biology (2016), '
           '<a href="https://doi.org/10.1186/s13059-016-0950-z">doi:10.1186/s13059-016-0950-z</a>; '
           'published PMC4858893 Methods205,215,219.')
-SUMMARY = ('Physically pipetted nucleus and cytosol enter separate scRRBS and Smart2-seq branches. '
-           'SuperScript III is the study-specific RT substitution; methylome PCR has two rounds, '
-           '20 then 12 cycles, followed by 180–500 bp PAGE.')
+SUMMARY = ('The cytosolic library reports transcript abundance. The nuclear scRRBS library '
+           'reports genomic methylation through C/T calls after bisulfite conversion and PCR. '
+           'The two libraries come from the same cell. Read and index cycles remain unassigned. '
+           'The nuclear Methods name HiSeq 2500; GEO sample GSM2026504 names HiSeq 2000.')
 SMART_SOURCE = ('Hu et al. Methods, Smart2-seq with SuperScript III substitution; '
                 'cited Picelli et al. 2014 doi:10.1038/nprot.2014.006, Reagent Setup and steps 12–14.')
 RRBS_SOURCE = "Guo et al. 2015, doi:10.1038/nprot.2015.039, Materials, Table 1 and steps 16–20 and 24–31"

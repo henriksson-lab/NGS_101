@@ -13,7 +13,9 @@ NOTES = "01_visium.html"
 SOURCE = ('Commercial protocol: 10x Genomics <a href="https://cdn.10xgenomics.com/image/upload/v1660261286/support-documents/CG000239_Visium_Spatial_Gene_Expression_User_Guide_Rev_F.pdf">CG000239 Rev F</a>. '
           'The <a href="https://cdn.10xgenomics.com/raw/upload/v1655151898/support/in-line%20documents/Dual_Index_Kit_TT_Set_A.json">Dual Index TT Set A table</a> publishes the 96 well-specific i7/i5 pairs.')
 
-SUMMARY = "Array-bound oligo-dT captures local RNA, installing spatial barcode and UMI before second-strand synthesis, release and dual-index library construction."
+SUMMARY = ("Array-bound oligo-dT captures local RNA. In the Rev F readout, Read 1 uses "
+           "28 cycles for the 16-base spot barcode and 12-base UMI, both index reads use "
+           "10 cycles, and Read 2 uses 90 cycles for the transcript.")
 CAVEAT = ("INFERRED — KOH-released strand identity: the guide prints both cDNA strands but does not "
           "establish the slide attachment chemistry. The model follows transfer of the complementary "
           "second strand. Printed oligo/library patterns are known; individual spot, UMI and index "

@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-#!/usr/bin/env python3
 from pathlib import Path
 import sys
 
@@ -12,5 +11,5 @@ from multimodal_page import render
 OUT = HERE.parent / "scnmt-seq.html"
 
 if __name__ == "__main__":
-    OUT.write_text(render(M), encoding="utf-8")
+    OUT.write_text(render(M, compact_first_view=True), encoding="utf-8")
     print(f"wrote {OUT}")

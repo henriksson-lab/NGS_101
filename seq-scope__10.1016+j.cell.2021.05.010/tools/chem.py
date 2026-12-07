@@ -32,7 +32,13 @@ FINAL_LIBRARY, SEQ_PRIMERS = sc.final_library()
 TITLE = 'Seq-Scope — flow-cell spatial transcriptomics'
 NOTES = '01_seq_scope.html'
 SOURCE = AUTHORITY
-SUMMARY = 'Selected published HDMI-DraI20 liver/colon route: decode DNA clusters as a spatial array, capture RNA, retain original first-strand DNA on the array and recover independently copied second-strand DNA for indexed library PCR.'
+SUMMARY = (
+    "In the selected HDMI-DraI20 route, the first run reads the flow-cell cluster "
+    "barcodes in 25 cycles to map capture sites. The expression library uses paired "
+    "reads. The first 20 bases of Read 1 give the spatial barcode. The first nine "
+    "bases of Read 2 give the random-primer UMI, followed by transcript-derived "
+    "sequence. The selected run's exact mate lengths and i7 acquisition are unassigned."
+)
 CAVEAT = 'On-instrument bridge amplification/linearization remains an explicit gap. Native RNA, anchored DNA, SBS daughters, copied second strands and original primers remain separate populations. The final library is derived from printed primers, not used as the incoming PCR template. HDMI32 and EcoRI/UMI-array alternatives are not expanded in this graph. RNA hydrolysis and DNA exonuclease digestion do not themselves constitute physical removal.'
 FINAL_CAPTION = 'Printed-oligo-derived final library reference: HDMI20 is spatial identity, N9 is random-primer-derived UMI, and the 8-mer i7 is a sample index. Original primer phosphorothioate bonds stay on native primer lineages; copying their bases does not copy their chemical bonds.'
 SEQUENCING_INTRO = SEQUENCING

@@ -9,10 +9,10 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import chem
 import seqprimers as sp
 from batch_page import oligo_rows
-from chemdraw import duplex_rows, panel
+from chemdraw import duplex_rows, panel, protocol_graph_panels
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import WorkflowSection, assemble_page
+from protocol_views import assemble_page
 
 OUT = HERE.parent / "uda-seq.html"
 
@@ -32,10 +32,10 @@ def render() -> str:
         f'<h1>{chem.TITLE}</h1>', info(chem.SOURCE), info(chem.SUMMARY),
         f'<p class="research-notes"><a href="{chem.NOTES}">Research notes</a></p>',
         f'<div class="caveat">{chem.CAVEAT}</div>', AnnotationSlot.INTRO,
-        AnnotationSlot.BEFORE_WORKFLOW,
-        '<h2>Library preparation</h2>', WorkflowSection('UDA-seq Multiome preparation'),
         '<h2>Sequencing readout</h2>', info(chem.SEQ_LIMIT), *readouts,
-        AnnotationSlot.SEQUENCING,
+        AnnotationSlot.SEQUENCING, AnnotationSlot.BEFORE_WORKFLOW,
+        '<h2>Library preparation</h2>',
+        protocol_graph_panels(graph, collapse_precursors=True),
         '<details><summary>Bead oligo and supporting molecular diagrams</summary>',
         AnnotationSlot.AFTER_WORKFLOW, *references, '</details>',
         '<details><summary>Key oligo orders</summary><seq>',

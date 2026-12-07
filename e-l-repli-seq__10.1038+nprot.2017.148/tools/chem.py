@@ -459,7 +459,10 @@ OLIGOS = (
 SPEC = SimpleNamespace(
     TITLE=d.title, NOTES="01_el_repli_seq.html",
     SOURCE=f'Defining source: <a href="https://doi.org/{d.doi}">{d.citation}</a>.',
-    SUMMARY=d.summary, CAVEAT=d.caveat, FINAL_LIBRARY=FINAL_LIBRARY,
+    SUMMARY=(d.summary + " Step 81 recommends 50-base single-end genomic reads. "
+             "Normalized early/late coverage reports replication timing. The libraries "
+             "carry both sample indexes and the index-read schedule is unassigned."),
+    CAVEAT=d.caveat, FINAL_LIBRARY=FINAL_LIBRARY,
     SEQ_PRIMERS=SEQ_PRIMERS, FINAL_CAPTION=d.sequencing,
     SEQUENCING_INTRO=d.sequencing,
     SEQUENCING_ENDING=d.sequencing,

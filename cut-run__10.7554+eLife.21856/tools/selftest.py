@@ -22,4 +22,14 @@ if have(c,source,label="original eLife v3 methods and appendices"):
     graph=M.protocol_graph()
     c("optional pellet DNA reaches QC, rather than physical discard",graph.terminals["pellet_qc"].disposition,Disposition.QC)
     c("unassigned source index acquisition is not replaced by a generic eight-cycle run",set(M.READ_LENGTHS),{"Read 1","Read 2"})
+oligo_reference = Source(root/"source_pdf_0e2cac27971822d1f0f0.pdf.txt",
+                        "Illumina Adapter Sequences 1000000002694 v00 pp. 30–31")
+if have(c, oligo_reference, label="legacy PE and TruSeq multiplexing oligo reference"):
+    text = oligo_reference.path.read_text()
+    legacy = re.search(r"PE Read 2 Sequencing Primer\n5' ([ACGT]+)", text)[1]
+    multiplex = re.search(r"Multiplexing Read 2 Sequencing Primer\n5' ([ACGT]+)", text)[1]
+    c("the two different source primers share the modeled distal suffix",
+      (legacy.endswith(M.READ2_COMMON_SUFFIX), multiplex.endswith(M.READ2_COMMON_SUFFIX),
+       legacy[-len(M.READ2_COMMON_SUFFIX)-1] != multiplex[-len(M.READ2_COMMON_SUFFIX)-1]),
+      (True, True, True))
 c.report()

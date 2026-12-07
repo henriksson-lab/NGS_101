@@ -24,17 +24,17 @@ def render() -> str:
         '<p>Antibody-tethered MNase releases chromatin fragments. This workflow '
         'follows the soluble yeast DNA from recovery into library preparation.</p>',
         info(S.SOURCE),
-        '<p class="caveat">The amplified strand shows an inferred Illumina Read 1 '
-        'adapter interval. Exact 2017 adapter stocks, junctions and primer '
+        '<p class="caveat">The amplified strand shows intervals shared by the two '
+        'cited Illumina preparation families. Exact 2017 adapter stocks, junctions and primer '
         'contacts remain unassigned.</p>',
         render_annotations(graph, AnnotationSlot.INTRO),
         render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
-        '<h2>Library preparation</h2>',
-        protocol_graph_panels(graph),
         '<h2>Sequencing readout</h2>',
         sp.read_spec_table(S.READ_SPECS[:2]),
         '<p>The source reports paired-end acquisition on HiSeq 2500. '
         'Loaded primer sites and index acquisition remain unassigned.</p>',
+        '<h2>Library preparation</h2>',
+        protocol_graph_panels(graph, collapse_precursors=True),
         '<details><summary>Extraction variants and acquisition comparisons</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</details>',

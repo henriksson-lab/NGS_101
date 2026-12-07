@@ -318,8 +318,8 @@ def selftest():
 
 PAGE_FILE = 'chem_seq.html'
 def render_page():
-    from page import head, info, table
-    from protocol_views import PrimerBindingSection, WorkflowSection, assemble_page, render_annotations
+    from page import head, info
+    from protocol_views import PrimerBindingSection, WorkflowSection, assemble_page
 
     graph = protocol_graph().require_publishable()
     adapter = graph.materials["ngs_finishing_inventory"].state
@@ -335,14 +335,14 @@ def render_page():
              'Anders et al. author manuscript</a>. <inf>Inferred</inf> library geometry follows '
              'the cited Solexa preparation and the legacy Illumina orders below. The exact study '
              'stocks and final published Methods remain open.'),
-        render_annotations(graph, AnnotationSlot.INTRO),
-        WorkflowSection("Capture, DNA recovery and library preparation"),
+        AnnotationSlot.INTRO,
         '<h2>Sequencing readout</h2>',
-        table(("Read", "Deposited length", "Content"),
-              (("Read 1", "40 bases on average", "Captured chromatin DNA"),)),
-        '<p>The matched 20-minute sample was sequenced single-end on HiSeq 2000. '
-        'The inferred Solexa primer enters the genomic insert. Exact loaded primer and '
-        'index acquisition remain unassigned.</p>',
+        sp.read_spec_table(
+            [sp.read_spec("Read 1", "40 bases on average in the deposit", "Captured chromatin DNA", "include")],
+            'The matched sample was sequenced single-end on HiSeq 2000. '
+            'The inferred Solexa primer enters the genomic insert. The exact loaded primer and '
+            'index acquisition remain unassigned.'),
+        WorkflowSection("Capture, DNA recovery and library preparation"),
         '<details><summary>Conditional primer sites and Solexa oligo orders</summary>',
         f'<p>The <a href="{OLIGO_URL}">Illumina legacy genomic DNA reference</a> supplies these '
         "orders. Their use in the selected Chem-seq sample is inferred.</p>",

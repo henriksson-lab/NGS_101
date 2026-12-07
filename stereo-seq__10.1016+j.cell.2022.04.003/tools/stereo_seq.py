@@ -4,6 +4,7 @@ from dataclasses import replace
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
+import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry, circularize_ssdna
@@ -14,7 +15,10 @@ from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, Pr
 TITLE="Stereo-seq"
 NOTES="01_stereo-seq.html"
 SOURCE='Defining source: <a href="https://doi.org/10.1016/j.cell.2022.04.003">Chen et al., <i>Cell</i> (2022)</a>.'
-SUMMARY="Spatially indexed DNA nanoballs are arrayed and decoded before receiving a UMI and oligo-dT capture sequence. Tissue mRNA is reverse-transcribed on this surface; released cDNA retains the coordinate identifier and is converted to a DNBSEQ library."
+SUMMARY = ("The first sequencing run maps coordinate identifiers (CIDs) on the capture array. "
+           "In the expression run, Read 1 bases 1–25 give the CID and bases 26–35 give "
+           "the molecular identifier (MID). Read 2 gives the captured transcript. "
+           "Sample-specific cycle counts remain open.")
 CAVEAT=("The published Cell STAR Methods print the chip, capture, template-switch, "
         "cDNA-PCR, library-PCR and read-primer oligos listed below. Its Key Resources "
         "Table DNB oligo1 (local text lines 1365–1369) has TTGAACT, while bioRxiv v3 "
@@ -35,6 +39,14 @@ UMI_FEATURE=feature("molecular_identifier","umi","random")
 SEQ_PRIMERS=()
 FINAL_LIBRARY=None
 SEQUENCING_ENDING="The article reports DNB generation and prints library-splint, MDA and read-primer bases. It assigns CID to Read 1 bases 1–25 and MID to bases 26–35; Read 2 is cDNA. Sample-specific run lengths refer to its Table S1, which remains under review. The terminal splint pairing supports the selected sequencing-library circle reference. Native initiation and the source-matched Tn5 junction remain unresolved."
+# Published Cell STAR Methods, Stereo-seq raw data processing, lines 1748–1755.
+READ_SPECS = (
+    sp.read_spec("Read 1", "unassigned", "Bases 1–25: CID; bases 26–35: MID", "extract"),
+    sp.read_spec("Read 2", "unassigned", "Transcript-derived cDNA", "include"),
+)
+READ_SPECS_NOTE = ("The printed base positions describe the expression read, separate from "
+                   "the first-run array decoding. Total acquired cycles are sample-specific.")
+
 
 
 CID_PRECURSOR=("TGTGAGCCAAGGAGTTGNAACTGCTGACGTACTGAGAGGCATGGCGACCTTATCAG"+

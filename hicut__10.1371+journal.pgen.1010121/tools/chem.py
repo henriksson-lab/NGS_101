@@ -358,19 +358,30 @@ PAGE_FILE = 'hicut.html'
 
 
 def render_page():
-    from chemdraw import protocol_graph_panels
     from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import WorkflowSection, assemble_page
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
-    return '\n'.join((
+    plan = graph.sequencing['library']
+    readout = read_spec_table(tuple(
+        read_spec(role, plan.read_lengths[role],
+                  'Genomic mate aligned independently to hg19 for contact calling', 'include')
+        for role in plan.acquired_roles
+    ), plan.limitation)
+    return assemble_page(graph, (
         head('HiCuT'),
         '<main class="wrap" data-protocol-complete="true"><h1>HiCuT</h1>',
         '<p><a href="01_hicut.html">Research notes</a></p>',
+        AnnotationSlot.INTRO,
         info('The printed indexing primer stocks carry through fill-in and '
              'cycling in the same mixture. Their occupied sites and the complete library '
              'remain unresolved.'),
-        protocol_graph_panels(graph, annotations=True),
-        '</main>',
+        '<h2>Sequencing readout</h2>', readout,
+        '<h2>Library preparation</h2>', WorkflowSection('HiCuT library preparation'),
+        '<details><summary>Supporting adapter and primer diagrams</summary>',
+        AnnotationSlot.AFTER_WORKFLOW, '</details></main>',
     ))
 
 

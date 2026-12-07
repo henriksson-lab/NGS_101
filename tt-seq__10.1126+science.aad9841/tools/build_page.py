@@ -33,13 +33,14 @@ def render() -> str:
         'The workflow follows the recovered cDNA and its adaptor-bearing product '
         'classes. Exact kit oligos, PCR contacts and loaded sequencing primers '
         'remain unassigned.</p>',
+        f'<p><a href="{S.NOTES}">Research notes</a></p>',
         render_annotations(graph, AnnotationSlot.INTRO),
         render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
-        '<h2>Library preparation</h2>',
-        protocol_graph_panels(graph),
         '<h2>Sequencing readout</h2>',
         sp.read_spec_table(reads),
         sequencing_limitation(plan),
+        '<h2>Library preparation</h2>',
+        protocol_graph_panels(graph),
         '<details><summary>Conditional Illumina geometry and preparation sources</summary>',
         info(S.CAPTURE_SOURCE), info(S.KIT_SOURCE), info(S.KIT_WORKFLOW),
         panel(duplex_rows(S.FINAL_LIBRARY, label="Illumina reference"),
@@ -48,7 +49,6 @@ def render() -> str:
                    required_roles=plan.required_roles, show_read_content=False),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</details>',
-        f'<p><a href="{S.NOTES}">Research notes</a></p>',
         '</div>',
     ])
 

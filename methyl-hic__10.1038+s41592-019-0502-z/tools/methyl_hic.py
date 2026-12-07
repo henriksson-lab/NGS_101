@@ -13,7 +13,9 @@ import seqprimers as sp
 TITLE='Methyl-HiC — bulk chromatin contacts and DNA methylation'
 NOTES='01_methyl-hic.html'
 SOURCE='<a href="https://doi.org/10.1038/s41592-019-0502-z">Li et al., Nature Methods2019</a>, Methods Methyl-HiC and published MOESM1 bulk protocol. Single-cell Adaptase and WGBS controls are distinct routes.'
-SUMMARY='DpnII overhang fill-in, proximity ligation, recovery and sonication precede streptavidin capture. Native adapter ligation comes before physical bisulfite conversion and uracil-tolerant PCR.'
+SUMMARY = ('Paired reads map the genomic contact and report CpG methylation through '
+           'C/T calls in the amplified library. The bulk preparation references a '
+           '2×100 setting. Actual read lengths and index acquisition remain unassigned.')
 CAVEAT='The compatible 3′ dT adapter end is inferred from bulk dA-tailing. Native indexed adapter strands, methylation/protection and PCR-primer sequences remain unassigned; no canonical TruSeq shell or8nt index is substituted. The main article names DpnII and published MOESM1 Biotin Fill-in step1 likewise says inactivateDpnII; the older MboI wording was not this published original and is not an active source conflict. Bulk conversion recovery remains a real source boundary: main Methods say purified convertedDNA, whereas MOESM1 pools column eluate and beads before PCR. The graph retains mixed original/copy/lambda classes with exact component recovery unassigned. Source conversion does not turn the physical pre-PCR U substrate directly into T, and PCR does not copy biotin/methylation modifications.'
 DIGEST=Digest(DPNII,'X'*16,'X'*16)
 FILLED=DIGEST.fill_in(biotin_base='A')

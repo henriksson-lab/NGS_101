@@ -7068,3 +7068,14 @@ readout uses a shorter diagram or summary. For directly linked readouts,
 check that the link precedes the workflow and reaches a unique visible
 destination. Preserve separate acquisition sections when a preparation
 has distinct modalities.
+
+### Checkpoint 13000 look for sequence evidence while reviewing the readout
+
+When a workflow shows one read-facing interval and leaves its mate empty,
+check whether the same original explicitly specifies both. Nm-seq's
+published trimming method distinguishes the two read orientations.
+Show them as separate regional evidence unless a source establishes
+their physical register. Apply the same check to already documented
+adapter and primer contacts while continuing the ranked first-reading
+queue. Prioritize user-reported pages and gaps whose original methods
+are already available.

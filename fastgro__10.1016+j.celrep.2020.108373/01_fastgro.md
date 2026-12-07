@@ -78,8 +78,10 @@ synthesis, dUTP-marked second-strand synthesis and cDNA recovery. The
 study already fragments RNA by sonication, so the graph does not assign
 an additional guide fragmentation treatment. The recovered cDNA passes through
 end preparation and dA tailing, hairpin ligation, USER treatment, cleanup,
-index PCR and final recovery. The ligation view shows a local family-reference
-junction. The study's occupied junctions and primer contacts remain unresolved.
+index PCR and final recovery. The representative indexed copy now carries
+the retained cDNA interval and both local adapter–insert junctions into
+library recovery. The study's occupied junctions, distal amplicon ends
+and primer contacts remain unresolved.
 No public reads were sampled.
 
 ## Separation and precipitation of run-on RNA

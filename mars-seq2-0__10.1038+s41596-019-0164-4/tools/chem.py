@@ -167,11 +167,17 @@ SEQ_PRIMERS=sp.TRUSEQ["R1"],sp.TRUSEQ["R2"]
 FINAL_CAPTION="Representative PCR daughter derived from the first P7- and P5-initiated copies of RT2 cDNA."
 SEQUENCING_ENDING=READ_LIMIT
 SEQUENCING_INTRO=READ_LIMIT
-READ_SPECS=(sp.read_spec("Read 1",75 if IS_MARS2 else "unassigned",str(RANDOM_NT)+"adapter random bases+4-base pool barcode then transcript","extract_then_include"),sp.read_spec("Read 2",15 if IS_MARS2 else "unassigned",str(WELL_NT)+"well barcode+"+str(UMI_NT)+"UMI","extract"))
-if IS_MARS2:
- READ_SPECS+= (sp.read_spec("Index 1 (i7)","not acquired","source procedure explicitly no indices","not_applicable"),sp.read_spec("Index 2 (i5)","not acquired","source procedure explicitly no indices","not_applicable"))
-else:
- READ_SPECS+= (sp.read_spec("Index 1 (i7)","unassigned","acquisition not assigned; inlinepool does not establish instrument cycles","undetermined"),sp.read_spec("Index 2 (i5)","unassigned","acquisition not assigned","undetermined"))
+SHOW_READ_CONTENT = False
+READ_SPECS_NOTE = ("Published Table 2 and Procedure step 62 define the inline pool barcode and "
+                   "selected run. The separate primer-placement view tests compatibility; "
+                   "the study does not identify the loaded sequencing primer oligos.")
+READ_SPECS = (
+    sp.read_spec("Read 1", 75, f"{RANDOM_NT} random adapter bases, then the 4-base inline "
+                 "pool barcode and transcript", "extract_then_include"),
+    sp.read_spec("Read 2", 15, f"{WELL_NT}-base well barcode and {UMI_NT}-base UMI", "extract"),
+    sp.read_spec("Index 1 (i7)", "not acquired", "No index reads in step 62", "not_applicable"),
+    sp.read_spec("Index 2 (i5)", "not acquired", "No index reads in step 62", "not_applicable"),
+)
 def oligos():
  yield oligo("native RT1",rt_parts())
  yield oligo("representative ix1 pool adapter",adapter_parts(),mods="/5Phos/ … /3SpC3/")

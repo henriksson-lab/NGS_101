@@ -1,13 +1,14 @@
 """Source-owned CUT&RUN 2017 soluble-yeast branch."""
 from __future__ import annotations
 import sys
+from os.path import commonprefix
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, complement_segments
+from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from illumina import TRUSEQ_READ1
+from illumina import PE_READ2_PRIMER, TRUSEQ_READ1, TRUSEQ_READ2
 from pcr import PCRGeometry
 from protocol_graph import (AnnotationSlot, Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
@@ -47,12 +48,16 @@ RELEASED_DNA=state("released CUT&RUN DNA","target-associated fragments, soluble 
 LIGATED_LIBRARY=state("adapter-ligated CUT&RUN DNA","unassembled ligation adapter region",
                       "released CUT&RUN fragment","unassembled opposite ligation adapter region")
 READ1_INTERVAL = Segment("Shared Illumina Read 1 adapter interval", TRUSEQ_READ1, inferred=True)
+READ2_COMMON_SUFFIX = commonprefix((PE_READ2_PRIMER[::-1], TRUSEQ_READ2[::-1]))[::-1]
+READ2_OTHER_STRAND = Segment("Complement of the shared Read 2 primer suffix",
+                             revcomp(READ2_COMMON_SUFFIX), inferred=True)
 FINAL_LIBRARY = Construct([
     role("unassigned outer arm"), READ1_INTERVAL,
     role("released CUT&RUN fragment and unassigned junctions"),
-    role("unassigned opposite adapter region"),
+    role("unassigned opposite adapter-to-insert boundary"), READ2_OTHER_STRAND,
+    role("unassigned opposite outer arm"),
 ], name="Amplified CUT&RUN library")
-FINAL_CAPTION = "INFERRED — shared Read 1 adapter interval in the 2017 library copy. Exact insert boundaries, primer stocks and indexes remain open."
+FINAL_CAPTION = "INFERRED — shared comparator intervals on the two read-facing arms. Exact boundaries, primer stocks and indexes remain open."
 
 
 def protocol_graph() -> ProtocolGraph:
@@ -350,12 +355,19 @@ def protocol_graph() -> ProtocolGraph:
     final = Construct([
         role("unassigned outer arm"), READ1_INTERVAL,
         role("unassigned adapter-to-insert boundary"), carried_fragment,
-        role("unassigned opposite adapter region"),
+        role("unassigned opposite adapter-to-insert boundary"), READ2_OTHER_STRAND,
+        role("unassigned opposite outer arm"),
     ], name=FINAL_LIBRARY.name)
     library=graph.product("cut_run_library",final.name,MaterialKind.LIBRARY,state=final)
-    graph.react("library_pcr",f"INFERRED Read 1 interval — amplify the soluble-branch library ({LIBRARY_MIN_PCR_CYCLES} or more cycles; no size-selection)",StepKind.PCR,
+    run_source = "Skene and Henikoff, eLife v3, Library preparation, sequencing and data processing"
+    amplification_program = graph.input(
+        "library_amplification_cycles", f"At least {LIBRARY_MIN_PCR_CYCLES} amplification cycles for this soluble branch",
+        MaterialKind.CONDITION, source=run_source)
+    graph.declare_reviewed_scope((amplification_program.id,), run_source)
+    graph.react("library_pcr","INFERRED — amplify the soluble-branch library",StepKind.PCR,
                 ((retained_precursor,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
-                 (nucleotides,InputRole.NUCLEOTIDES),(pcr_buffer,InputRole.CONDITION)),(library,),
+                 (nucleotides,InputRole.NUCLEOTIDES),(pcr_buffer,InputRole.CONDITION),
+                 (amplification_program,InputRole.CONDITION)),(library,),
                 geometry=PCRGeometry.unavailable(retained_precursor.state,
                     reason="The cited adapter families share the depicted interval in their amplified library products. The exact ordered PCR primers and first-copy pairing remain open."))
     cleanup_source = "KAPA Hyper Prep KR0961 v5.16, section 5, conditional workup"
@@ -369,7 +381,6 @@ def protocol_graph() -> ProtocolGraph:
                 (purified,rejected), changes_molecule=False, source=cleanup_source)
     graph.discard(rejected, "Separated during the referenced kit workup.")
     graph.declare_reviewed_scope(("kit_pcr_cleanup","purify_kit_library",purified.id), cleanup_source)
-    run_source = "Skene and Henikoff, eLife v3, Library preparation, sequencing and data processing"
     instrument = graph.input("hiseq_2500", "Illumina HiSeq 2500 paired-end run",
                              MaterialKind.CONDITION, source=run_source)
     submitted = graph.product("submitted_cut_run_library", "Soluble-branch library submitted for sequencing",

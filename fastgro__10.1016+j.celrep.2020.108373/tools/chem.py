@@ -3,7 +3,7 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, bases_pair, feature, MolecularState, Workflow, workflow_panel, complement_segments
+from chemdraw import Construct, Scene, Segment, bases_pair, MolecularState, Workflow, workflow_panel, complement_segments
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from illumina import NEBNEXT_HAIRPIN_MODEL
@@ -267,11 +267,10 @@ def protocol_graph():
     g.react('kit_primer_components', 'Identify separately supplied universal and index primer roles',
             S.GENERIC, ((index_stock, R.TEMPLATE),), (forward, reverse), changes_molecule=False,
             source=primer_source)
-    indexed_duplex = Scene.duplex(
-        [Segment('Indexed amplification product with unassembled ends and insert',
-                 'XXXXXXXX', placeholder=True)],
-        label='Selected indexed DNA duplex',
-    )
+    copied_region = b.x.state.strands['top'].segs
+    indexed_duplex = Scene.duplex(copied_region, label='INFERRED — copied adapter–cDNA region')
+    indexed_duplex.note('top', 'The copied region retains both local stems and their insert joins. '
+                        'Distal PCR primer contributions and the index member remain open.')
     pcr_program = g.input(
         'kit_pcr_program',
         'Reference E7760 program: 98 °C for 30 s, then cycles of 98 °C for 10 s '
@@ -384,12 +383,6 @@ def molecular_class(kind):
         if kind=='runon':rna.append(role('run-on RNA extension containing 4-thiouridine',inferred=True))
         sc.strand('rna',rna,label='INFERRED extended RNA'if kind=='runon'else'INFERRED nascent RNA')
         return sc.rows()
-    if kind=='library':
-        dna=[role('historical directional-kit end / sample index',molecular_feature=feature('fastgro.sample','sample_index','unknown'),inferred=True),
-             role('cDNA copied from enriched run-on RNA',inferred=True),role('other historical library end',inferred=True)]
-        other=complement_segments(dna);sc.strand('dna',dna,label='INFERRED cDNA library')
-        sc.anneal('other',other,to='dna',pair=(other[-1].name,dna[0].name),unpaired=tuple(x.name for x in other),label='DNA complement class')
-        return sc.rows()
     rna=[role('run-on RNA fragment containing incorporated 4-thiouridine',inferred=True)]
     state={'isolated':'Extracted labelled RNA; no genomic DNA–RNA covalent join',
            'fragmented':'Sonicated RNA population; positions and end chemistry unassembled',
@@ -444,8 +437,11 @@ def molecular_walkthrough(graph):
             name='INFERRED — USER-treated directional cDNA',
             note='The named kit workflow treats the ligated library with USER and retains the recovered '
                  'adapter-bearing cDNA for subsequent PCR. Native adapter-arm sequences remain open.')
-    step('12 · Amplify the indexed library and sequence on NextSeq500','library',
-         'The NEB kit documents USER loop opening and indexing PCR after ligation. No exact index value, completed amplicon, run cycles or primer landing is assigned. Loading and untransferred library stock remain separate physical fates.')
+    w.react('INFERRED — amplify the adapter-bearing library',
+            graph.materials['library_finish_product'].state.rows(),
+            name='Conditional copied adapter–cDNA region',
+            note='The named kit reference copies the local retained region. Exact index, distal '
+                 'amplicon ends, primer contacts and read cycles remain open.')
     return w
 
 PAGE_FILE = 'fastgro.html'
@@ -453,7 +449,8 @@ PAGE_FILE = 'fastgro.html'
 def render_page():
     from chemdraw import workflow_from_protocol_graph
     from page import head, caveat, table
-    from protocol_views import assemble_page, WorkflowSection, PlanLimitationSection
+    from protocol_views import assemble_page, WorkflowSection
+    from seqprimers import unresolved_read_content_table
     from chemistry_validation import check_graph, Status
 
     graph = protocol_graph().require_publishable()
@@ -466,13 +463,12 @@ def render_page():
         '<a href="https://doi.org/10.1016/j.celrep.2020.108373">Barbieri et al. (2020)</a>.</p>',
         caveat('The named directional kit supplies the inferred cDNA and adapter contacts. '
                'Historical primer sites, sample indexes and acquired read lengths remain open.'),
-        '<h2>Library preparation</h2>',
-        workflow_panel(molecular_walkthrough(graph),
-                       caption='Standard HPDP-biotin route with a prepared RNA spike-in'),
         '<h2>Sequencing readout</h2>',
         '<p>The published preparation uses a barcoded directional RNA library and NextSeq 500. '
         'Read cycles and index acquisition remain unassigned.</p>',
-        PlanLimitationSection('library'),
+        '<details><summary>Read settings</summary>',
+        unresolved_read_content_table(None, graph.sequencing['library'].limitation, declared_only=True),
+        '</details>',
         '<h2>Published Methods and detailed-protocol differences</h2>',
         caveat('The article uses freezing buffer at pH 8.3 and 2×10⁷ nuclei per 100 µL. '
                'The cited protocols.io export ID32136 gives pH 8 and 2×10⁷ per 10 µL in step 8. '
@@ -481,6 +477,9 @@ def render_page():
                'ethanol for run-on RNA recovery. The export and TRIzol LS guide specify '
                'isopropanol. The diagrams follow the article. Its freezing-buffer EDTA '
                'notation and the export’s second DTT-release schedule remain unresolved.'),
+        '<h2>Library preparation</h2>',
+        workflow_panel(molecular_walkthrough(graph),
+                       caption='Standard HPDP-biotin route with a prepared RNA spike-in'),
         '<details><summary>Run-on buffer, RNA quality checks and supporting diagrams</summary>',
         table(('Component', 'Concentration in the added run-on buffer'), (
             ('ATP, GTP and 4-thio-UTP', '500 µM each'), ('CTP', '2 µM'),

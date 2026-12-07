@@ -16,9 +16,9 @@ NOTES = '01_scnmt-seq.html'
 SOURCE = ('Clark et al., Nature Communications (2018), '
           '<a href="https://doi.org/10.1038/s41467-018-03149-4">doi:10.1038/s41467-018-03149-4</a>; '
           'published PMC5823944 Methods136–144 and interpretation Results.')
-SUMMARY = ('M.CviPI marks accessible GpC before RNA capture; separate Smart-seq2/Nextera XT '
-           'and native 6NF-based bisulfite-DNA branches retain matching plate-well identity. '
-           'This graph selects the EL16 paired125-base cohort.')
+SUMMARY = ('The selected EL16 cohort uses paired-end 125-base reads for both branches. '
+           'RNA reads report transcript sequence. Bisulfite-DNA reads report methylation '
+           'and GpC accessibility. The branches retain matching plate-well identity.')
 CAVEAT = ('The capture panel shows a representative paired oligo-dT/poly(A) interval. '
           'Native tail length and duplex occupancy remain variable. The source names 6NF for both DNA synthesis stages. Its native sequence, handle and '
           'tail width remain unassigned; the earlier borrowed N9 scBS-seq scaffold is removed. '
