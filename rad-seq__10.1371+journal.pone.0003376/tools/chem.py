@@ -189,7 +189,7 @@ def protocol_graph():
             statement='The source P1 and representative SbfI substrate carry opposing 3′ TGCA ends.' if published else
                       'Both P2 oligos pair over a 24-base stem. Its 3′ T pairs with the genomic 3′ dA.')
         g.react(key,'INFERRED — representative SbfI end and P1 junction. '+label if published else 'INFERRED — functional ligase inventory for source P2 joining atRT',S.LIGATION,((material,R.TEMPLATE),(adapter,R.STRUCTURAL),(enzyme,R.CATALYST))+additions,(product,),geometry=geometry);return product
-    dna=g.input('dna','Source genomic DNA;sample origins/quantity not treated as separate protocol entries',K.MOLECULAR,primary=True)
+    dna=g.input('dna','Source threespine stickleback genomic DNA; selected SbfI route',K.MOLECULAR,primary=True)
     dna=op('digest','Source SbfI digest37°C15min;EcoRI is a separate source adapter branch',S.DIGESTION,dna,'Source SbfI;actual genomic fragment sequences not assigned',drawing=p1_genomic_end())
     dna=op('digest_inactivation','Source65°C20min heat inactivation',S.THERMAL_TREATMENT,dna,'Source heat treatment;not physical enzyme removal',drawing=dna.state)
     p1=g.input('p1','Source SbfI P1 adapter,structured4nt sample index and phosphorylated bottom',K.ADAPTER,state=p1_scene())
@@ -316,7 +316,12 @@ def protocol_graph():
                    'The defining Methods cite SRA submission ' + RUN_ARCHIVE + '.'))
     g.declare_reviewed_scope(('dna','digest_reagent','digest','digest_inactivation_reagent','digest_inactivation','p1','p1_atp','p1_supplement','p1_ligate_ligase','p1_ligate','ligation_inactivation_reagent','ligation_inactivation','other_samples','sample_pool','shear_reagent','shear','first_gel_procedure','first_gel_step','blunt_reagent','blunt','blunt_cleanup_procedure','blunt_cleanup_step','adenine_supply','a_tail_reagent','a_tail_temperature','a_tail','tail_cleanup_procedure','tail_cleanup_step','p2','p2_ligate','p2_cleanup_procedure','p2_cleanup_step','pcr_split','pcr_primer_mix','primer_components','pcr_mastermix','pcr_components','pcr_water','pcr_program','amplify','final_gel_procedure','final_gel_step','final_dilution','dilute','library'),SOURCE+' Literal main141 operational scope; whole Y-product/kit/readout obligations unfulfilled.')
     g.declare_reviewed_scope(('p2_ligate_ligase',),SOURCE+' Inferred functional ligase requirement for reported P2 joining; no historical enzyme identity/dose asserted.')
-    g.add_source_item(SourceItem('historical_readout','Historical Solexa and Phusion procedures for the selected preparation','Baird Methods identify the Solexa platform, Phusion master mix, 18 cycles and the SRA submission. The reported barcode-plus-26-base input is a processing boundary. The original acquisition configuration or a matching run in SRA001825.1 is still needed. The accession identifies the study submission; no matched run-level acquisition record was retrieved.'))
+    g.add_source_item(SourceItem(
+        'historical_readout', 'Native Solexa read configuration for the selected stickleback library',
+        'Baird Methods already specify the library amplification reagents and cycling. The '
+        'barcode-plus-26-base length is a downstream processing boundary. A run-level '
+        'acquisition configuration or matched run assignment from legacy submission '
+        'SRA001825.1 remains unverified.'))
     return g
 
 

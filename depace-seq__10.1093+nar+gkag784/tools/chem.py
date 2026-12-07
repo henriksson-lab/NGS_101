@@ -238,7 +238,19 @@ def protocol_graph():
          'r_ligation_cleanup_condition', 'r_ligation_cleanup_step',
          'r_pcr_forward', 'r_pcr_reverse', 'r_pcr_supplies', 'r_pcr_inventory', 'r_pcr'),
         'Published DEPACE-seq R-library Methods, PMC13443447 line 106; R-PCR program only.')
-    g.add_source_item(SourceItem('pending_assembly','Unreviewed source/assembly boundary','Exact modified P5/P7/rhP5 assembly, exact molecular partition through sequential L/R release and full read geometry remain model work. The exact study revision of the inspected ND607 kit manual is unassigned.'))
+    g.add_source_item(SourceItem(
+        'native_terminal_assembly', 'Native P5, P7 and rhP5 molecular occupancy',
+        'The original specifies custom oligos and the ND607 kit family. The selected kit '
+        'revision, occupied adapter and activation register, and complete native assembly remain open.'))
+    g.add_source_item(SourceItem(
+        'capture_strand_partition', 'Native strand and end partition at L and R elution',
+        'The original establishes sequential collection of the alkaline eluate and residual '
+        'bead-associated formamide eluate. Precise molecular assignment and carryover between '
+        'the two populations remain unresolved.'))
+    g.add_source_item(SourceItem(
+        'native_read_geometry', 'Native selected-platform read and index geometry',
+        'The Methods describe acquisition platform alternatives. Exact sample allocation, '
+        'occupied read primers and index acquisition remain open.'))
     return g
 
 def downstream_state(label):

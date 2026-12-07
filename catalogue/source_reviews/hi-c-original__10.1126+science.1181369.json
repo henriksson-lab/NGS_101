@@ -154,5 +154,10 @@
     "assessment": "The original supplement was readable at the author-hosted route in this pass. It names the adapter family and PCR primer products and distinguishes trial from retained production bead stock, purification and the comparison aliquots. These source-backed roles already appear in the graph.",
     "open": "Exact adapter oligo orders, occupied ligation junctions and complete acquisition geometry remain unresolved. The separate publisher and PMC download routes did not return this PDF body.",
     "verification": "No molecular or publication-status change. Rebuilt and tested the existing native graph and checked the source-record schema."
+  },
+  "checkpoint_12560_publication_check": {
+    "source_scope": "Lieberman-Aiden et al. Science original and combined author article plus printed SOM reproduced by UCLA, SOM Biotin pull-down and Paired End sequencing and Read alignment. Direct NIHMS figures attachment retried.",
+    "assessment": "Verify independent trial PCR, production PE workflow and paired 76-base alignment support. Carry the actual sheared regional contact through end repair. Separate residual native library occupancy from lane-program and sequencing geometry.",
+    "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
   }
 }

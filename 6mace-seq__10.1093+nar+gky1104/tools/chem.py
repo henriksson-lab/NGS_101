@@ -104,12 +104,16 @@ def protocol_graph():
     crosslink_program=g.input('crosslink_program','Source antibody incubation overnight4C, split50ul UV aliquots and254nm6x0.15J/cm2',K.CONDITION)
     g.react('crosslink','Anti6mA incubation then254nmUV6x0.15J/cm2',S.CHEMICAL_CONVERSION,((current,R.TEMPLATE),(reagent,R.STRUCTURAL),(crosslink_program,R.CONDITION)),(product,))
     current=product
-    reagent=g.input('capture_reagent','ProteinA bead binding and source sequential buffer washes',K.SELECTION)
-    product=g.product('capture_product','ProteinA bead binding and source sequential buffer washes',K.MOLECULAR,state=molecule('source product classes',(role('bead-associated DNA-antibody complexes and possible nonspecific DNA'),)))
-    other=g.product('capture_other','physically separated source flowthrough/washes; partition unquantified',K.WASTE)
-    g.react('capture','ProteinA bead binding and source sequential buffer washes',S.AFFINITY_CAPTURE,((current,R.TEMPLATE),(reagent,R.SELECTION)),(product,other))
-    g.discard(other,'Actual source isolation/washes; no perfect specificity asserted.')
-    current=product
+    reagent=g.input('capture_reagent','BSA-blocked Protein A Dynabeads',K.SELECTION)
+    product=g.product('capture_product','DNA–antibody complexes associated with Protein A beads',K.MOLECULAR,state=molecule('source product classes',(role('bead-associated DNA-antibody complexes and possible nonspecific DNA'),)))
+    other=g.product('capture_other','Separated capture flow-through; partition unquantified',K.WASTE)
+    g.react('capture','Capture DNA–antibody complexes on Protein A beads',S.AFFINITY_CAPTURE,((current,R.TEMPLATE),(reagent,R.SELECTION)),(product,other))
+    g.discard(other,'Flow-through outside the bead-associated preparation.')
+    current = cleanup(g, 'capture_wash',
+                      'Wash captured DNA sequentially with buffers 1–3, TE and Tris',
+                      product, product.state)
+    g.declare_reviewed_scope(('capture_wash_condition', 'capture_wash_step'),
+                             'Published 6mACE-seq library Methods, PMC6294517 line 84')
     reagent=g.input('endrepair_reagent','T4DNA polymerase12C30min then source bead washes',K.CATALYST)
     core = Construct([Segment('Genomic duplex', 'N' * 12, placeholder=True,
                               note='Schematic width')], name='Representative captured genomic DNA')

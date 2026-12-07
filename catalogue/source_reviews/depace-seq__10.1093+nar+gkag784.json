@@ -69,5 +69,10 @@
       "oligo_scraper": "Mandatory cached-bundle scraper completed during closed preflight. ActualDePACETableS1p17/p18 images checked; rhP5wholemodifiedMain106 source fixture passes. No zero-hit absence inference.",
       "verification": "10focusedchecksPASS; existingDePACEprivatebuilder andtemporarym1Agraph renderPASS; combinedguard5exact0failed0exempt6unassembledinputs; no fullPCR/P7 geometry implied, chemistry36unresolved0contradictory/pairing0. Fullmolecular/sourcecompleteness notclaimed."
     }
-  ]
+  ],
+  "checkpoint_12560_publication_check": {
+    "source_scope": "Published PMC13443447 Methods lines 96 and 102–108; historical ND607 manufacturer reference scope.",
+    "assessment": "The source specifies P5 attachment, sequential L then R physical release, and downstream library work. Three distinct residual findings remain: exact adapter and activation occupancy, molecular partition between releases, and selected run assignment.",
+    "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
+  }
 }

@@ -335,10 +335,11 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         'unreviewed_original_si', 'Original SI Text and Table S5 Solexa orders',
         'The published Methods delegates the detailed library procedure and orders to '
-        'SI Text and Table S5. The linked PMC supplement could not be inspected: ' + SUPPLEMENT
-        + '. The Edinburgh version-of-record mirror ends with the main article and likewise '
-        'delegates oligo orders to Table S5. Later thesis or study orders leave the exact '
-        '2009 Solexa stock assignments open.'))
+        'SI Text and Table S5. The PMC associated-data listing identifies the combined '
+        'supplement PDF, but the linked file could not be inspected: ' + SUPPLEMENT
+        + '. Figure 1 and the Edinburgh version-of-record mirror support the preparation '
+        'overview. The native Solexa adapter and primer orders, and the detailed operations '
+        'delegated to that original, remain open.'))
     return g
 
 def render_page():

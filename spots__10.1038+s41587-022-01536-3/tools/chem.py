@@ -3,7 +3,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
-                            SourceItem, SequencingPlan, Terminal, Disposition, DetailView, AnnotationSlot)
+                            SourceItem, SequencingPlan, Terminal, Disposition, DetailView, Highlight, AnnotationSlot)
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head,info
@@ -261,7 +261,15 @@ def protocol_graph():
     g.react('stain','Antibody staining90min4C;polyT blocker limits ADT capture during staining',S.BINDING,((x,R.TEMPLATE),(antibodies,R.STRUCTURAL),(block,R.STRUCTURAL)),(stained,))
     x = clean('stain_wash', stained, 'Wash the stained wells four times in Wash Buffer')
     x = clean('stain_ssc_rinse', x, 'Remove the slide from the holder and rinse with 20 dips in 3× SSC')
-    x=op('image',x,'Fluorescence imaging;optional coverslip removed in SSC',kind=S.GENERIC)
+    x = op('image', x, 'Image the stained slide and its fiducial frame', kind=S.GENERIC)
+    imaging_source = 'Published SPOTS MOESM1 Library Preparation Workflow, Tissue staining and imaging'
+    x = clean('after_image_rinse', x, 'Remount the slide and rinse each well with 1× SSC',
+              kept_label='Imaged slide kept wet before permeabilization', source=imaging_source)
+    g.declare_reviewed_scope(('after_image_rinse_selection', 'after_image_rinse'), imaging_source)
+    g.annotate(Highlight('after_image_rinse', 'Coverslip handling when used during imaging',
+                          'The supplement calls for detaching the optional coverslip by gravity '
+                          'in 1× SSC before remounting. The post-imaging well rinse applies to the '
+                          'retained slide. Keep it wet before permeabilization.'))
     perm_time = g.input('permeabilize_time', 'Incubation time selected by tissue optimization',
                        K.CONDITION)
     x = op('permeabilize', x, 'Permeabilize tissue on the slide with the enzyme mixture',

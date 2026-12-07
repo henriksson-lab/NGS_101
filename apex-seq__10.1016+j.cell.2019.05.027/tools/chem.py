@@ -1,4 +1,4 @@
-"""Protocol-owned source-qualified partial population graph, no finished marker."""
+"""APEX-seq cytosolic poly(A) library preparation."""
 from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
@@ -7,7 +7,7 @@ from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, wo
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceCoverage,SourceItem,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
 
 def clean(g,key,x,procedure,retained='source-recovered preparation; exact molecular partition/carryover unquantified', *, kind=K.MOLECULAR, state=None):
     condition=g.input(key+'_condition',procedure,K.CONDITION)
@@ -33,6 +33,7 @@ STRANDED_GUIDE = ('https://crtp.ccr.cancer.gov/wp-content/uploads/fsgc-protocols
 V2_GUIDE = ('https://dnatech.ucdavis.edu/sites/g/files/gdvnsk15531/files/inline-files/'
             '004.TruSeq_RNA_SamplePrep_v2_Guide_15026495_A.pdf')
 SOURCE = 'Fazal et al. 2019, published Cell STAR Methods, associated manuscript and studied TruSeq manuals.'
+CYTOSOL_SAMPLE = 'GSE116008, GSM3206960 and GSM3206961, NES (Cytosol) Target 1 and 2'
 
 
 def poly_a_state(bound):
@@ -63,13 +64,38 @@ class SelectedDirectRNA:
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
-    cells=g.input('cells','Source HEK293T cells expressing location-specific APEX2; construct/compartment branch explicit but not sequence-assembled',K.BIOLOGICAL,primary=True)
+    cells = g.input('cells', 'HEK293T cells from the NES-targeted cytosol preparation',
+                    K.BIOLOGICAL, primary=True, source=CYTOSOL_SAMPLE)
     loaded=op(g,'load_bp',cells,'BP500µM30min37°C',S.MAGIC,reagent='source biotinphenol/media',reason='Source exposure known; intracellular distribution/association unassembled.',molecular=True)
     tagged=op(g,'label',loaded,'APEX2/H2O2final1mM1min direct RNA-labeling population',S.CHEMICAL_CONVERSION,reagent='Actual source H2O2 oxidant; APEX2 already in input cells, no fresh freeperoxidase',molecular=True,product='Selected covalent RNA/phenol-biotin adduct classes plus labeled proteins/unlabeled/background molecules; no perfect specificity')
     retained=clean(g,'replace_medium',tagged,'Source aspiration/replacement oflabelingmedium beforequench;retaincellularpreparation')
     quenched=op(g,'quench',retained,'Replace media with Trolox5mM/ascorbate10mM/azide10mMquench',S.QUENCHING,reagent='Actual source Trolox/ascorbate/azide quenchsolution',molecular=True)
     washed=clean(g,'cell_wash',quenched,'Source threeTrolox/ascorbateDPBS washes and harvest/pellet300g4min')
-    rna=clean(g,'rna_extract',washed,'Source RNeasyPlusMini extraction with gDNAeliminator/RWTsubstitution; exact kit internals opaque','Source RNA preparation with direct RNA label and possible residual background; exact recovered polymers unassembled')
+    extraction_source = 'Published STAR Methods, RNA extraction for RT-qPCR or RNA-seq; QIAGEN HB-0574-002, steps 1–8'
+    lysed = op(g, 'rna_lysis', washed, 'Lyse the recovered cells for RNA isolation', S.EXTRACTION,
+               reagent='RNeasy Plus lysis buffer with the reported β-mercaptoethanol addition')
+    passed_dna_column = clean(g, 'remove_gdna', lysed,
+                              'Retain the RNA-containing gDNA Eliminator flow-through')
+    conditioned = op(g, 'condition_rna_binding', passed_dna_column,
+                     'INFERRED — add the guide’s ethanol binding condition', S.GENERIC,
+                     reagent='RNeasy guide ethanol addition', changes_molecule=False)
+    bound_rna = clean(g, 'bind_rna', conditioned, 'Bind the recovered RNA to the RNeasy column')
+    rinsed_rna = clean(g, 'wash_rna_rwt', bound_rna, 'Wash the column with RWT substituted for RW1')
+    washed_rna = clean(g, 'wash_rna_rpe', rinsed_rna, 'INFERRED — complete the column washes with RPE')
+    rna_eluate = clean(g, 'rna_extract', washed_rna, 'Recover extracted RNA in RNase-free water')
+    rna_qc = g.product('extracted_rna_qc', 'Analytical aliquot of the extracted RNA', K.QC)
+    rna = g.product('extracted_rna', 'RNA meeting the reported integrity requirement for enrichment',
+                    K.MOLECULAR, state=rna_eluate.state)
+    g.react('allocate_extracted_rna', 'Separate the RNA integrity assay from the retained sample',
+            S.SPLIT, ((rna_eluate, R.TEMPLATE),), (rna_qc, rna),
+            changes_molecule=False, source=extraction_source)
+    g.mark_terminal(Terminal(
+        rna_qc.id, Disposition.QC, 'Bioanalyzer RNA Pico. The source advances RNA with RIN above 8.5.'))
+    g.declare_reviewed_scope(
+        ('rna_lysis', 'rna_lysis_stock', 'remove_gdna', 'remove_gdna_condition',
+         'condition_rna_binding', 'condition_rna_binding_stock', 'bind_rna', 'bind_rna_condition',
+         'wash_rna_rwt', 'wash_rna_rwt_condition', 'wash_rna_rpe', 'wash_rna_rpe_condition',
+         'allocate_extracted_rna'), extraction_source)
     beads = g.input('streptavidin', 'Pierce streptavidin magnetic bead stock', K.MOLECULAR)
     prepared = beads
     for number, buffer in enumerate(('B&W', 'B&W', 'B&W', 'Solution A', 'Solution A', 'Solution B'), 1):
@@ -97,7 +123,28 @@ def protocol_graph():
     suspended = op(g, 'resuspend_capture', washed_beads, 'Resuspend the washed beads in water',
                    S.GENERIC, reagent='54 µL water', changes_molecule=False)
     digested=op(g,'proteinase',suspended,'ProteinaseK/sarcosine42°C1h then55°C1h',S.DEPROTEINIZATION,reagent='source ProteinaseK20mg/ml10µl plus digestionbuffer/Ribolock',catalyst=True,product='RNA-containing preparation with directRNA adducts, digested bead-associated proteins and other remnants; no automatic physical disposal or RNA-adduct reversal')
-    purified=clean(g,'rna_cleanup',digested,'Source RNA Clean&Concentrator-5 purification')
+    cleanup_ref = 'Zymo RNA Clean & Concentrator-5 v2.2.1, p. 3, steps 1–7; kit-family reference'
+    conditioned = op(g, 'zymo_binding_buffer', digested, 'Add RNA Binding Buffer',
+                     S.GENERIC, reagent='Reference RNA Binding Buffer', changes_molecule=False)
+    conditioned = op(g, 'zymo_ethanol', conditioned, 'Add ethanol to the conditioned sample',
+                     S.GENERIC, reagent='Reference ethanol', changes_molecule=False)
+    column = clean(g, 'zymo_bind', conditioned, 'Load Zymo-Spin IC column and remove flow-through',
+                   'RNA retained on the Zymo-Spin IC column')
+    for key, label in (
+        ('zymo_prep_wash', 'Wash with RNA Prep Buffer'),
+        ('zymo_first_wash', 'Wash with RNA Wash Buffer'),
+        ('zymo_final_wash', 'Repeat RNA Wash Buffer wash and clear residual buffer'),
+    ):
+        column = clean(g, key, column, label, 'Retained RNA-bearing column')
+    purified = clean(g, 'rna_cleanup', column, 'Elute RNA into a fresh tube with nuclease-free water',
+                     'Recovered RNA eluate for poly(A) selection')
+    g.declare_reviewed_scope((
+        'zymo_binding_buffer', 'zymo_binding_buffer_stock', 'zymo_ethanol',
+        'zymo_ethanol_stock', 'zymo_bind', 'zymo_bind_condition',
+        'zymo_prep_wash', 'zymo_prep_wash_condition', 'zymo_first_wash',
+        'zymo_first_wash_condition', 'zymo_final_wash', 'zymo_final_wash_condition',
+        'rna_cleanup', 'rna_cleanup_condition',
+    ), cleanup_ref)
     oligo_dt = g.input('poly_a_beads', 'TruSeq oligo(dT) RNA purification beads', K.SELECTION)
     selected_rna = g.product('poly_a_bound', 'Bead-bound polyadenylated RNA',
                              K.MOLECULAR, state=poly_a_state(bound=True))
@@ -106,7 +153,7 @@ def protocol_graph():
             S.AFFINITY_CAPTURE, ((purified, R.TEMPLATE), (oligo_dt, R.SELECTION)),
             (selected_rna, selection_waste))
     g.discard(selection_waste, 'Unbound and wash fractions of the RNA-selection step.')
-    stranded_copies = 'Illumina TruSeq Stranded mRNA guide 15031047 Rev. E, pp. 19–27; conditional Methods route'
+    stranded_copies = 'Illumina TruSeq Stranded mRNA guide 15031047 Rev. E, pp. 19–27; kit family confirmed for the selected cytosol samples'
     elution_stock = g.input('poly_a_elution_buffer', 'Reference Fragment, Prime, Finish Mix',
                             K.MOLECULAR, inferred=True, source=stranded_copies)
     hexamers = g.product('stranded_random_primers', 'Random hexamer component from the same mix',
@@ -188,7 +235,7 @@ def protocol_graph():
     g.react('adenylate', 'INFERRED — add one dA to each cDNA 3′ end', S.TAILING,
             ((duplex, R.TEMPLATE), (tailing, R.CATALYST)), (tailed,),
             source='Illumina 15031047 Rev. E and 15026495 Rev. A, adenylation sections')
-    finishing = 'Illumina TruSeq Stranded mRNA 15031047 Rev. E, pp. 28–40; conditional Methods-named route'
+    finishing = 'Illumina TruSeq Stranded mRNA 15031047 Rev. E, pp. 28–40; reference settings within the confirmed kit family'
     adapter_body = Segment('Unassigned TruSeq adapter region', 'XXXXXXXX', placeholder=True)
     overhang = Segment('Adapter 3′ dT', 'T', inferred=True)
     adapter_view = Scene()
@@ -261,8 +308,8 @@ def protocol_graph():
             geometry=PCRGeometry.unavailable(
                 recovered.state, reason='The recovered duplex supplies the local dA/dT seal. '
                 'The Stranded mRNA guide identifies the cocktail and enrichment operation, '
-                'but does not assign an ordered primer interval to this precursor. The study '
-                'kit discrepancy also leaves the opposite adapter and occupied ends unresolved.'),
+                'but does not assign an ordered primer interval to this precursor. '
+                'The opposite adapter and occupied ends remain unresolved.'),
             source=finishing)
     library = clean(g, 'truseq_pcr_cleanup', amplified,
                     'INFERRED — recover the amplified library with AMPure XP',
@@ -275,10 +322,11 @@ def protocol_graph():
         (SourceClaim('Cell STAR Methods, APEX-seq library preparation',
                      'TruSeq Stranded mRNA; libraries described as stranded.'),
          SourceClaim('Cell Key Resources Table, Critical Commercial Assays',
-                     'TruSeq RNA Sample Preparation v2, RS-122-2001.')),
-        'The schematic shows shared oligo(dT) selection, inferred cDNA ends and conditional finishing from the Methods-named guide.',
-        'Both Illumina manuals document oligo(dT) selection and dA addition to blunt cDNA before ligation.',
-        'The exact kit used, its reagents and finished molecular structure remain unresolved.'))
+                     'TruSeq RNA Sample Preparation v2, RS-122-2001.'),
+         SourceClaim(CYTOSOL_SAMPLE, 'The sample records specify TruSeq Stranded mRNA with poly(A) selection.')),
+        'Use the TruSeq Stranded mRNA route for the selected cytosol libraries.',
+        'The individual cytosol target records agree with STAR Methods and also report the separate MiSeq quality check.',
+        'The study kit revision, actual adapter and index orders, occupied contacts and full library geometry remain unassigned.'))
     qc_source = 'Published Cell STAR Methods, APEX-seq library preparation'
     qa = g.product('miseq_qa', 'Separate library aliquot for MiSeq QC', K.LIBRARY,
                    state=library.state)
@@ -310,17 +358,26 @@ def protocol_graph():
             'Read 2': 'Trim barcode and primer sequence, then align jointly to GRCh38 with STAR.',
         },
         limitation='Published STAR Methods use greater than 80% unique reads as the MiSeq QC criterion, followed by HiSeq 4000 paired-end 2 × 75. This preview follows the poly(A)-selected library. The mitochondrial total-RNA arm omits poly(A) selection. Exact library, index and primer geometry remain open.'))
-    g.declare_reviewed_scope(('cells','load_bp_stock','load_bp','label_stock','label_conditions','label','replace_medium_condition','replace_medium','quench_stock','quench_conditions','quench','cell_wash_condition','cell_wash','rna_extract_condition','rna_extract','streptavidin','capture_salt','capture','resuspend_capture_stock','resuspend_capture','proteinase_stock','proteinase','rna_cleanup_condition','rna_cleanup','miseq_allocate','miseq_instrument','miseq_qc','loading_allocate'),SOURCE)
+    g.declare_reviewed_scope(('cells','load_bp_stock','load_bp','label_stock','label_conditions','label','replace_medium_condition','replace_medium','quench_stock','quench_conditions','quench','cell_wash_condition','cell_wash','rna_extract_condition','rna_extract','streptavidin','capture_salt','capture','resuspend_capture_stock','resuspend_capture','proteinase_stock','proteinase','miseq_allocate','miseq_instrument','miseq_qc','loading_allocate'),SOURCE)
     g.declare_reviewed_scope((instrument.id,), qc_source)
     g.declare_reviewed_scope(('poly_a_beads', 'select_poly_a',
                              'adenylation_mix',
                              'adenylate', 'library_prep', 'loaded_library'),
                              SOURCE)
-    g.add_source_item(SourceItem('pending_kit',
-        'Which named TruSeq workflow was used and applicable historical workup documents',
-        'STAR Methods and the Key Resources Table disagree on the TruSeq kit family. '
-        'The Table S1 references near the MITO and ERM RT-qPCR procedures apply to their '
-        'analytical primers. They do not assign the production HiSeq library kit.'))
+    g.add_source_item(SourceItem('selected_kit',
+        'TruSeq kit family for the selected cytosol preparation',
+        'The cytosol target records and the published Methods identify the Stranded mRNA route. '
+        'Manufacturer settings and molecule examples retain their reference scope.'))
+    g.cover_source_item(SourceCoverage('selected_kit', 'modelled', 'library_prep'))
+    g.add_source_item(SourceItem(
+        'rna_cleanup_workup', 'RNA Clean & Concentrator-5 procedure after Proteinase K',
+        'The published Methods identify the kit. The vendor instructions supply a kit-family '
+        'workup; the study SKU, revision and any optional DNase treatment are unassigned.'))
+    g.cover_source_item(SourceCoverage('rna_cleanup_workup', 'modelled', 'rna_cleanup'))
+    g.add_source_item(SourceItem(
+        'native_library_geometry', 'Native adapter, index and primer placement',
+        'Published kit and sample records support the selected library family and run layout. '
+        'The physical study adapter/index assembly and primer contacts remain unresolved.'))
     return g
 
 def render_page():
@@ -332,11 +389,11 @@ def render_page():
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_apex_seq.html">Research notes</a></p>',
-        info(f'Private preview of the mammalian poly(A) route from the '
+        info(f'Poly(A)-selected NES cytosol preparation from the '
              f'<a href="{PUBLISHED}">published article</a>. '
              'Poly(A) selection shows an illustrative local duplex. '
              'Full bead-oligo and RNA-tail lengths are unassigned. The blunt and dA-tailed '
-             'cDNA ends are inferred from the two candidate kit manuals.'),
+             'cDNA ends follow the cited kit-family reference.'),
         render_annotations(graph, AnnotationSlot.INTRO),
         workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),
         f'<p><a href="{STRANDED_GUIDE}">TruSeq Stranded mRNA guide</a> · '
@@ -355,8 +412,9 @@ def selftest():
     c('selected G-adduct relation cannot silently relabel C as G',bad,True)
     c('unlabeled molecule need not be labeled merely because G-rich',SelectedDirectRNA('GGGG').guanine_adducts,frozenset())
     graph = protocol_graph()
-    c('The conflicting historical kit source remains required', graph.publication_problems(),
-      ["authoritative source item 'pending_kit' is not accounted for"])
+    c('Selected cytosol workflow retains the native library geometry finding',
+      graph.publication_problems(),
+      ["authoritative source item 'native_library_geometry' is not accounted for"])
     c('MiSeq QA material is separate from main library stock',
       graph.terminals['miseq_result'].disposition, Disposition.QC)
     c.report()

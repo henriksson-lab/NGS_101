@@ -310,9 +310,11 @@ def protocol_graph():
     g.add_source_item(SourceItem('library_geometry','Exact source-specific library geometry',
                                  'The MINCE Supplementary Information assigns cluster generation and paired-end '
                                  'cycles explicitly. The Results cite Henikoff 2011 for the 25–500 bp library method. '
-                                 'The 2011 SI Experimental Procedures (' + HENIKOFF_SI + ') remain unavailable '
-                                 'for checking the detailed preparation. Study-specific adapter, primer and '
-                                 'index assignments remain open.'))
+                                 'Henikoff’s main Experimental Procedures identifies Illumina PE-930-1001 '
+                                 'and the deviations used for short fragments, including AMPure cleanup '
+                                 'after ligation and PCR. The 2011 SI Experimental Procedures (' + HENIKOFF_SI
+                                 + ') remain unavailable. Exact study adapter and primer orders, occupied '
+                                 'contacts and index assignments remain open.'))
     return g
 
 def selftest():

@@ -559,8 +559,14 @@ def protocol_graph():
         'converted_recover', 'index_pcr_primer_f', 'index_pcr_primer_r', 'index_pcr_reagent',
         'index_pcr_magnesium', 'index_pcr', 'dna_qc',
     ), 'Published Additional file 1, Bisulfite conversion, library amplification and sequencing')
-    g.add_source_item(SourceItem('pending','Remaining predecessor and vendor methods and study-specific library geometry',
-                                 'Historical MagMAX, IDT Stubby, TruSeq and Zymo methods and exact DNA/RNA oligo, end and read geometry remain open.'))
+    g.add_source_item(SourceItem(
+        'pending', 'Outstanding DNA and RNA library assemblies and study stock assignments',
+        'Additional file 1 supplies distinct DNA and RNA preparation routes. The reviewed IDT '
+        'NGS-10178-QR 11/2019 supports the Stubby ligation family. Zymo D5006 v2.1.5 '
+        'supports the conversion cleanup context, with bead release governed by the study. '
+        'The exact methylated Stubby and truncated TruSeq-compatible primer orders, native '
+        'DNA/RNA contacts and acquisition geometry remain open. The study-era MagMAX '
+        'procedural scope also remains open.'))
     return g
 
 def render_page():

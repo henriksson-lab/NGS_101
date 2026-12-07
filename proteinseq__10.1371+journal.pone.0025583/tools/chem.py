@@ -30,7 +30,14 @@ def end(g, x, limitation):
                                  read_uses={'Read 1': 'extract_then_include'}, limitation=limitation))
 def incomplete(g):
     g.declare_reviewed_scope(tuple(g.materials)+tuple(g.steps),SOURCE)
-    g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
+    g.add_source_item(SourceItem(
+        'unassembled', 'Production reporter continuity and sequenced library contacts',
+        'Main Methods separates universal PCR, sample indexing and enrichment. Published '
+        'Table S8 assigns the indexing and enrichment orders. Table S7 belongs to the '
+        'separate multiplex qPCR endpoint. Native NGS universal primer assignment, '
+        'complete retained reporter strands and occupied GAIIx contacts remain open, '
+        'along with unassigned study pools and delegated reagent preparation.'))
+    return g
 
 
 from protocol_graph import Terminal,Disposition

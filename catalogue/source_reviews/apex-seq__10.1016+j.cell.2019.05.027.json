@@ -3,6 +3,44 @@
   "status": "blocked",
   "source_checklist": [
     {
+      "id": "nes_cytosol_target_geo_metadata",
+      "role": "other",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE116nnn/GSE116008/soft/GSE116008_family.soft.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official GSE116008 family SOFT; GSM3206960 and GSM3206961",
+      "pass_1": {
+        "reviewer": "checkpoint_12560_implementation",
+        "date": "2026-12-07",
+        "locations": "NES (Cytosol) Target 1 and 2, sample extract protocol, instrument and SRA relation",
+        "finding": "Both records name TruSeq Stranded mRNA, poly(A) selection and separate MiSeq QC. They corroborate the Methods assignment for these selected samples, with HiSeq 4000 paired 75-base production."
+      },
+      "pass_2": {
+        "reviewer": "checkpoint_12560_independent_reader",
+        "date": "2026-12-07",
+        "locations": "Same selected GEO records, published STAR Methods and manufacturer reference",
+        "finding": "Confirmed kit family and read configuration. The selected records do not establish adapter orders, the exact kit revision or native contacts. Zymo RNA Clean & Concentrator-5 remains a separate required source."
+      }
+    },
+    {
+      "id": "rneasy_plus_mini_cultured_cells",
+      "role": "vendor",
+      "locator": "https://www.qiagen.com/en-US/resources/download/Protocols/rneasy-plus-mini-kit-en",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "QIAGEN RNeasy Plus Mini Quick-Start Protocol HB-0574-002, March 2016, kit 74136",
+      "inspection_scope": "Steps 1\u20138, cultured cell lysis, gDNA Eliminator flow-through, ethanol, membrane binding, wash and elution. The study substitutes RWT for RW1 and requires extracted RNA integrity assessment before streptavidin enrichment."
+    },
+    {
+      "id": "zymo_rna_cleanup_reference",
+      "role": "vendor",
+      "locator": "https://digitalassets.avantorsciences.com/adaptivemedia/rendition?clid=SAPDAM&id=0db09cef8e53e53ad7e8cdc55e42c2fcbfe2eee8&prid=original&vid=8372d42d2fb275d282dd041873d5366a76ad4340",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Zymo RNA Clean & Concentrator-5 v2.2.1, R1013\u2013R1016",
+      "inspection_scope": "Page 3 steps 1\u20137 cover conditioning, column retention, three washes and elution. Page 4 identifies optional DNase routes. The article identifies the kit family but does not assign one SKU, revision or optional branch."
+    },
+    {
       "id": "source_1",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6786773/bin/NIHMS1531987-supplement-1.xlsx",

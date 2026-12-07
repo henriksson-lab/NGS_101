@@ -174,11 +174,14 @@ def graph_for_condition(condition='K+'):
             ((fragments,R.TEMPLATE),(pnk,R.CATALYST)),(end_ready,))
     a3=g.input("adapter3","5′ rApp, 3′ C3-blocked DNA3′ adapter",K.ADAPTER,state=adapter_scene("3"))
     lig=g.input("ligase3","T4 RNA ligase 2 K227Q",K.CATALYST)
+    ligation_buffer = g.input("ligate3_buffer", "T4 RNA ligase buffer", K.CONDITION, source=SOURCE)
+    peg = g.input("ligate3_peg", "PEG 8000 for RNA adapter ligation", K.CONDITION, source=SOURCE)
     linked3_state=linked_strand("RNA joined to DNA3′ adapter", (RNA_INSERT,A3_PART),
                                 (RNA_INSERT.name,A3_PART.name),mod3="C3 spacer")
     linked3=g.product("linked3","RNA ligation mixture, selected linked strand shown",K.MOLECULAR,state=linked3_state)
     g.react("ligate3","Ligate the preadenylated adapter to the RNA 3′ end",S.LIGATION,
-            ((end_ready,R.TEMPLATE),(a3,R.STRUCTURAL),(lig,R.CATALYST)),(linked3,),
+            ((end_ready,R.TEMPLATE),(a3,R.STRUCTURAL),(lig,R.CATALYST),
+             (ligation_buffer,R.CONDITION),(peg,R.CONDITION)),(linked3,),
             geometry=ligation_ready("3"))
     cleaned=clean(g,"ligate3_cleanup",linked3,"Clean and concentrate adapter-ligated RNA",state=linked3.state)
     aliquots = {
@@ -424,7 +427,7 @@ def graph_for_condition(condition='K+'):
     g.declare_reviewed_scope((
        "cells", "extract_reagent", "extract", "enrich_reagent", "enrich", "fragmentation_buffer",
        "fragment", "fragment_cleanup_reagent", "fragment_cleanup", "pnk", "dephosphorylate",
-       "adapter3", "ligase3", "ligate3", "ligate3_cleanup_reagent", "ligate3_cleanup",
+       "adapter3", "ligase3", ligation_buffer.id, peg.id, "ligate3", "ligate3_cleanup_reagent", "ligate3_cleanup",
        "allocate_folding_conditions", "fold_condition", "fold", "rt_primer", "rt_enzyme", "rt", "naoh", "hydrolysis_conditions",
        "hydrolyze_rna", "first_cdna_gel_reagent", "first_cdna_gel", "first_cdna_gel_extract_reagent",
        "first_cdna_gel_extract", "adapter5", "ligase5", "ligase5_buffer", "ligase5_temperature", "ligate5",

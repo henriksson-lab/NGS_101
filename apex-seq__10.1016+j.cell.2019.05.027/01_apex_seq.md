@@ -58,3 +58,23 @@ the published disagreement with the RNA v2 kit visible.
 [Illumina guide 15031047 Rev. E, pp. 19–27](https://crtp.ccr.cancer.gov/wp-content/uploads/fsgc-protocols/truseq-stranded-mrna-sample-prep-guide-15031047-e.pdf)
 
 The conditional TruSeq Stranded mRNA route stops ligation before two separate AMPure XP recoveries. The first recovery eluate enters the second recovery. The second recovery feeds the PCR. This follows the Add STL and Clean Up ALP sections of the manufacturer’s Rev. E reference. The Methods/Key Resources Table kit conflict remains open. [Illumina TruSeq Stranded mRNA guide](https://crtp.ccr.cancer.gov/wp-content/uploads/fsgc-protocols/truseq-stranded-mrna-sample-prep-guide-15031047-e.pdf).
+
+The official NES cytosol target records identify TruSeq Stranded mRNA for
+both selected replicates. This supports the kit family named in STAR
+Methods and the separate MiSeq quality check followed by HiSeq 4000 paired
+75-base sequencing. The schematic displays the different kit name printed
+in the Key Resources Table. Study kit revision and native oligo contacts
+remain open. [Target 1](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3206960) ·
+[Target 2](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3206961)
+
+The RNeasy Plus Mini guide supports retention of the gDNA Eliminator
+flow-through before binding RNA to a separate column. The model uses the
+study's RWT substitution and separates RNA integrity assessment from the
+material entering enrichment. The later Zymo RNA cleanup of the
+Proteinase K preparation follows the reviewed kit-family reference.
+[RNeasy Plus Mini Quick-Start Protocol](https://www.qiagen.com/en-US/resources/download/Protocols/rneasy-plus-mini-kit-en)
+
+Zymo’s manual v2.2.1 gives the binding-buffer and ethanol conditioning,
+column retention, separate prep and wash buffer passes, and water elution.
+The study names the kit family. The exact SKU, manual revision and use of
+optional DNase treatment remain unassigned. [Zymo manual, p. 3](https://digitalassets.avantorsciences.com/adaptivemedia/rendition?clid=SAPDAM&id=0db09cef8e53e53ad7e8cdc55e42c2fcbfe2eee8&prid=original&vid=8372d42d2fb275d282dd041873d5366a76ad4340)

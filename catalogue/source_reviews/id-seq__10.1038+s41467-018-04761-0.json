@@ -133,5 +133,10 @@
     "corrections": "First digestion receives its own 1× PFU buffer and the second digestion consumes its fresh 1 µL Exonuclease I addition after PCR2 cleanup.",
     "deferred": "Full released reporter and historical native primer/cycle geometry remain unassembled.",
     "verification": "13 checks and private build passed."
+  },
+  "checkpoint_12560_publication_check": {
+    "source_scope": "Published PMC6008431 Methods sample barcoding (lines 136–142), Supplementary Notes 1–2 and Data 3 FLD0001 entries; referenced 2016 producer publication scope.",
+    "assessment": "Distinguish historical production/modified ends after DTT from the downstream selected well, plate, primer and run. The previously documented inline/plate distinction is supported by the exact published producer and PCR descriptions.",
+    "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
   }
 }

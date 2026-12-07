@@ -3,6 +3,16 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "li_peng_yi_2017_protocol_chapter",
+      "role": "other",
+      "locator": "https://doi.org/10.1007/978-1-4939-6807-7_16",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "The original authors' 2017 methods chapter is a plausible later comparison. PubMed 28349465 identifies the chapter and describes m1A immunoprecipitation and RT stalling. The full Springer chapter did not open during the checkpoint 12560 check, and applicability to GSM1906563 remains unverified.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
       "id": "source_1",
       "role": "defining",
       "locator": "https://doi.org/10.1038/nchembio.2040",

@@ -321,7 +321,16 @@ def protocol_graph():
         'producer_klenow', 'produce_dna', 'producer_tailing_clean_selection',
         'producer_tailing_clean',
     ), PRODUCER_SOURCE + '; ID-seq 2018 Supplementary Data 3 production template and primers.')
-    g.add_source_item(SourceItem('unassembled_source','Remaining source and full reporter/read assembly',LIMIT))
+    g.add_source_item(SourceItem(
+        'native_released_reporter', 'Native producer modifications and DTT-released ends',
+        'The published predecessor and the 2018 workbook support the FLD0001 reference '
+        'producer duplex. The study does not assign that example to the selected well or '
+        'establish the complete modified ends after cleavage and recovery.'))
+    g.add_source_item(SourceItem(
+        'native_well_plate_and_run', 'Study-specific well, plate and run-primer assignment',
+        'The article and supplement distinguish PCR1 inline well identity from the PCR2 '
+        'plate index. The reconstructed example does not identify the selected index stock, '
+        'complete native primer occupancy or exact sequencer cycle and index orientation.'))
     return g
 
 REVIEWED_TARGETS=tuple("""production_templates dbco_tco dna_environment dna_functionalize dna_functionalize_product antibody_family tetrazine_linker bbs antibody_functionalize antibody_functionalize_product conjugation_buffer conjugate conjugated quench_reagent quench_condition conjugate_quench conjugate_quench_product conjugate_pool conjugate_pool_product conjugate_affinity_selection conjugate_affinity conjugate_affinity_kept conjugate_affinity_waste conjugate_citrate neutralization_tris conjugate_neutralize conjugate_elute conjugate_eluate zeba_1_selection zeba_1 zeba_1_kept zeba_1_waste zeba_2_selection zeba_2 zeba_2_kept zeba_2_waste conjugate_qc_allocate conjugate_qc conjugate_stock cells pfa fix_condition fix fix_product cell_block_mix cell_block cell_block_product stain stained stain_wash_selection stain_wash stain_wash_kept stain_wash_waste well_array first_well other_wells
@@ -358,7 +367,10 @@ def selftest():
         c('Published forward transcription',FORWARD in source,True)
     else:c.skip('Published Data3 transcriptions','External original unavailable')
     production_binding_reference()
-    c('Required fullassembly source item remains unmet',g.publication_problems(),["authoritative source item 'unassembled_source' is not accounted for"])
+    c('Required fullassembly source item remains unmet',g.publication_problems(),[
+        "authoritative source item 'native_released_reporter' is not accounted for",
+        "authoritative source item 'native_well_plate_and_run' is not accounted for",
+    ])
     c('Actualplateindex remains unassigned',g.materials['plate_reverse'].state,None)
     c('ReleaseDNA is physically produced',g.producer_of('a_released').id,'a_release')
     c('Collected DNA and residual cells stay distinct',g.terminals['a_cell_residual'].disposition,Disposition.UNRESOLVED)

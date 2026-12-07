@@ -267,6 +267,17 @@ def protocol_graph():
  g.react('precipitate', 'Recover CAP DNA by ethanol precipitation', K.CLEANUP,
          ((concentrated, I.TEMPLATE), (precip, I.SELECTION)), (recovered, sup), source=source)
  g.discard(sup, 'Precipitation supernatant; class-specific purity and recovery unassigned.')
+ sample_source = "GEO GSM535953, h_Blood_CXXC_M, Extracted molecule and extraction protocol"
+ pre_pcr_column = g.input("blood_pre_pcr_column", "MiniElute cleanup named for blood CAP DNA",
+                          M.SELECTION, source=sample_source)
+ pcr_template = g.product("blood_pcr_template", "MiniElute-recovered adapter-bearing blood CAP DNA",
+                          M.MOLECULAR, state=recovered.state, source=sample_source)
+ column_exclusions = g.product("blood_pre_pcr_exclusions", "Excluded pre-PCR column fractions", M.WASTE)
+ g.react("blood_pre_pcr_cleanup", "Recover the selected blood CAP DNA by pre-PCR MiniElute",
+         K.CLEANUP, ((recovered, I.TEMPLATE), (pre_pcr_column, I.SELECTION)),
+         (pcr_template, column_exclusions), changes_molecule=False, source=sample_source)
+ g.discard(column_exclusions, "Physical MiniElute workup fractions; molecular recovery remains unassigned.")
+ g.declare_reviewed_scope((pre_pcr_column.id, "blood_pre_pcr_cleanup"), sample_source)
  primer_a = g.input("primer_a", "Adapter-complementary PCR primer at end A", M.OLIGO)
  primer_b = g.input("primer_b", "Adapter-complementary PCR primer at end B", M.OLIGO)
  premix = g.input("pcr_premix", "One Phusion 2× premix from the cited Solexa preparation",
@@ -281,22 +292,22 @@ def protocol_graph():
  g.react("pcr_premix_components", "Identify components of the same PCR premix", K.GENERIC,
          ((premix, I.TEMPLATE),), (polymerase, nucleotides, conditions),
          changes_molecule=False, source=source)
- genomic_interval = recovered.state.strands["DNA"].segs[1]
+ genomic_interval = pcr_template.state.strands["DNA"].segs[1]
  first_copy, second_copy = legacy_pe_reference_copies(genomic_interval)
  amplified_reference = second_copy.product("INFERRED — legacy PE reference amplicon")
  library_view = Scene.duplex(list(amplified_reference), label=amplified_reference.name)
  amplified_view = Scene.duplex(list(amplified_reference), label=amplified_reference.name)
  amplified_view.strand("reference founding copy", first_copy.product().segments,
                        label="INFERRED — first copy on the legacy PE reference")
- amplified_view.strand("original CAP template", recovered.state.strands["DNA"].segs,
+ amplified_view.strand("original CAP template", pcr_template.state.strands["DNA"].segs,
                        label="Representative original adapter-bearing strand in the PCR mixture")
  amplified = g.product("amplified", "CAP PCR mixture with a conditional amplified strand pair",
                        M.MOLECULAR, state=amplified_view, chemical_state=amplified_reference, inferred=True)
  g.react("library_pcr", "INFERRED product view — amplify the recovered adapter-ligated DNA", K.PCR,
-         ((recovered, I.TEMPLATE), (primer_a, I.STRUCTURAL), (primer_b, I.STRUCTURAL),
+         ((pcr_template, I.TEMPLATE), (primer_a, I.STRUCTURAL), (primer_b, I.STRUCTURAL),
           (polymerase, I.CATALYST), (nucleotides, I.STRUCTURAL),
           (conditions, I.CONDITION), (cycle_program, I.CONDITION)), (amplified,),
-         geometry=PCRGeometry.unavailable(recovered.state,
+         geometry=PCRGeometry.unavailable(pcr_template.state,
                                           reason="The recovered CAP adapter DNA is the PCR template. "
                                                  "The legacy PE Primer 2 contact requires the sealed dA-adapter junction. "
                                                  "Primer 1 is shown on a complementary daughter. "
@@ -338,7 +349,7 @@ def protocol_graph():
  g.declare_reviewed_scope(("pcr_cleanup_column", "pcr_binding_buffer", "bind_pcr",
                            "pcr_wash_buffer", "wash_pcr", "pcr_elution_buffer", "purify_pcr"),
                           qiaquick)
- gel_source = "GEO GSM535953, h_Blood_CXXC_M, Extracted molecule and extraction protocol"
+ gel_source = sample_source
  gel = g.input("gel", "Gel selection of approximately 250 bp including adapters and primer sequences",
                M.SELECTION, source=gel_source)
  selected = g.product("gel_slice",  "Excised gel containing the selected library fraction",
@@ -354,7 +365,7 @@ def protocol_graph():
                   "QIAquick after PCR and gel selection above 200 bp"),
       SourceClaim("GEO GSM535953, blood sample extraction protocol",
                   "MiniElute before PCR and a gel band around 250 bp")),
-     "The graph uses the sample's gel band and labels the post-PCR QIAquick steps as a cited-method reference.",
+     "The graph uses the sample's pre-PCR MiniElute and gel band. It labels the post-PCR QIAquick steps as a cited-method reference.",
      "The sample record is specific to the blood library. The defining article specifies adapter addition before CAP enrichment.",
      "The relationship between the sample's pre-PCR column and the cited post-PCR cleanup remains open."))
  g.discard(excluded, "Only the selected slice enters extraction.")

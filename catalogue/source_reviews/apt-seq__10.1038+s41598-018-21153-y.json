@@ -134,5 +134,10 @@
     "Complete bead, cDNA/aptamer product, end geometry and sequencing primer/run declarations",
     "Remaining source-linked chemistry originals and independent review",
     "Exact source-linked manufacturer instructions and study-specific molecular assemblies beyond the scoped Drop-seq indexing and recovery pass."
-  ]
+  ],
+  "checkpoint_12560_publication_check": {
+    "source_scope": "Published PMC5811598 Methods line 99 and Supplementary Tables 1–2; cited Macosko and Drop-seq v3.1 index-PCR and recovery scope.",
+    "assessment": "Selected cells are Ramos and 3T3. Published scope assigns joint DNA aptamer and RNA processing, departure from standard Drop-seq, and paired MiSeq v3 acquisition. The exact occupied native library and the study-specific cycle and primer mask are independent open questions.",
+    "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
+  }
 }

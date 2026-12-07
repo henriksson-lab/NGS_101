@@ -175,16 +175,20 @@ def protein_graph(protein_present=True):
     x = clean('ivt_gel', x, 'Recover transcribed RNA from a 6% TBE–urea polyacrylamide gel',
               state=transcript)
     input_control,selected=split(g,'input_allocate',x,('0.5 pmol input RNA comparator','RNA allocated to the selected binding condition'))
-    buffer=g.input('binding_buffer','Actual source binding-buffer allocation; formula and stockvolume unreviewed',K.MOLECULAR)
+    buffer = g.input('binding_buffer',
+                     'Published binding buffer with Tris, KCl, MgCl₂, Tween, BSA, DTT and poly I/C',
+                     K.CONDITION, source=SOURCE)
     inhibitor=g.input('rnase_inhibitor','Actual source40U Superasin contribution in binding conditions',K.MOLECULAR)
     if protein_present:
         p=g.input('protein','SourceCELF1 purified afterGST-SBPexpression/GSTcleavage;SBPcaptureassociationnoncovalent',K.MOLECULAR)
-        p=op('equilibrate',p,'Sourceproteinconditionequilibrated30minRT;concentrationunassigned',extra=((buffer,R.STRUCTURAL),))
+        p=op('equilibrate',p,'Sourceproteinconditionequilibrated30minRT;concentrationunassigned',extra=((buffer,R.CONDITION),))
         x=join(g,'bind',(selected,p,inhibitor),'SourceRNA1µM+40USuperasin,1hRT;sourceCELF1route,notRBFOX37°Ccondition', state=selected.state)
-    else:x=op('bind',selected,'Sourcezeroproteincontrolcondition;RNA1µM/1hRT plusbuffer/inhibitor,notfictionalproteininput',extra=((inhibitor,R.STRUCTURAL),(buffer,R.STRUCTURAL)), state=selected.state)
+    else:x=op('bind',selected,'Sourcezeroproteincontrolcondition;RNA1µM/1hRT plusbuffer/inhibitor,notfictionalproteininput',extra=((inhibitor,R.STRUCTURAL),(buffer,R.CONDITION)), state=selected.state)
     bead_stock = g.input('streptavidin', 'Streptavidin magnetic bead stock', K.MOLECULAR)
     washed_beads = clean('prepare_beads', bead_stock, 'Wash the streptavidin beads three times')
-    bead_buffer = g.input('bead_binding_buffer', 'Binding buffer for bead equilibration', K.CONDITION)
+    bead_buffer = g.input('bead_binding_buffer',
+                          'Separate aliquot of the published binding buffer for bead equilibration',
+                          K.CONDITION, source=SOURCE)
     beads = g.product('equilibrated_beads', 'Prepared 1 mg streptavidin bead contribution',
                       K.MOLECULAR)
     g.react('equilibrate_beads', 'Equilibrate the cleaned beads in binding buffer for capture',

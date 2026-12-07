@@ -296,7 +296,17 @@ def protocol_graph():
         ('primer_universal', 'primer_index', 'primer_ntr_f', 'primer_ntr_r', 'q5', 'pcr'),
         'Published BL-Hi-C Supplementary Methods §10 and PCR primer orders pp. 10–11. '
         'The representative index-primer contact is the only assigned occupied site.')
-    g.add_source_item(SourceItem('pending','Fixationnumericformulation/fulljunction/end/readgeometry and unreviewed sourcealternatives','PublishedSIp12values internally incompatible aswritten; no silentvolume repair. Sourceone-stepS1/overhangenzymevariants outside selectedHaeIII/two-stepS2 route; privateincomplete.'))
+    g.add_source_item(SourceItem(
+        'fixation_formulation', 'Selected-route fixation and quench formulation',
+        'Published Supplementary Methods §2b–c provide incompatible stock additions, '
+        'working volume and nominal final concentrations. The graph preserves the '
+        'reported operations without choosing a corrected formulation.'))
+    g.add_source_item(SourceItem(
+        'native_s2_library_geometry', 'Native S2 library joins and acquisition sites',
+        'The selected HaeIII/two-step S2 workflow and local contacts follow the original. '
+        'Exact occupied junctions, complete final-library end assembly and acquisition '
+        'primers remain open. The separately described S1 and overhang-enzyme routes '
+        'do not define this preparation.'))
     return g
 
 PAGE_FILE = 'bl-hi-c.html'

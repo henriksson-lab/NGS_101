@@ -28,7 +28,17 @@ def incomplete(g):
                               'index_mix', 'index_pcr', 'library_cleanup_selection',
                               'library_cleanup', 'library_cleanup_kept'), DROPSEQ_REFERENCE +
                              '; pp. 18–19, neutralization, PCR, and bead recovery.')
-    g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
+    g.add_source_item(SourceItem(
+        'native_joint_library_occupancy', 'Native joint aptamer and transcript library contacts',
+        'The defining joint processing and the scoped Drop-seq originals supply the '
+        'distinct DNA aptamer and RNA paths, indexing and bead workup. Native occupied '
+        'products and exact stock members for both families remain unresolved.'))
+    g.add_source_item(SourceItem(
+        'native_miseq_acquisition', 'Study-specific MiSeq v3 acquisition mask',
+        'The Methods report paired-end MiSeq v3 sequencing. The cited Drop-seq run '
+        'and its reagent examples do not assign this selected study cycles, exact '
+        'run primers or sample-index acquisition.'))
+    return g
 
 from dataclasses import dataclass
 import nextera as nx

@@ -6758,3 +6758,13 @@ scope is modeled and verified. Keep run-specific unknowns, conditional
 contacts and other preparation branches visible at their actual scope.
 Require independent review and a fresh public-contract check before
 any catalogue restoration.
+
+### Checkpoint 12560 check the strongest restoration candidates against current evidence
+
+Use fresh graph and visible-sequence results to find disabled entries
+with a modeled route and a single, narrow remaining source finding.
+Read the exact named original and its applicable delegates before deciding
+whether the source finding covers a missing operation or records a
+run-specific uncertainty. Resolve the physical gate first. On restoration,
+verify catalogue status, reviewed search facets, the public link and the
+rendered output together.

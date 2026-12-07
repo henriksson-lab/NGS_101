@@ -273,7 +273,14 @@ def protocol_graph():
     # Literal source input/operation inventory; no coverage from graph calls.
     g.declare_reviewed_scope(('cells','wcna_pk','wcna_lysis_buffer','wcna_lysis','wcna_salt_reagents','wcna_salt',
                               'wcna_ethanol_reagents','wcna_ethanol','wcna_reagents','wcna','covaris','sonicate','rnase_i','rnase_i_digest','pre_ip_cleanup_reagents','pre_ip_cleanup','allocate_input','s96','bind_antibody','beads','capture','proteinase_k','proteolysis','ip_release_reagents','ip_release','second_buffer','second_dutp','second_bsa','second_rnase_h','second_polymerase','second_ligase','second_strand','polish_mix','polish','second_cleanup_reagents','second_cleanup','repair_polymerase','repair_pnk','repair_dntps','repair_buffer','end_repair','repair_cleanup_reagents','repair_cleanup','tail_mix','a_step','tail_cleanup_reagents','tail_cleanup','truseq_adapters','quick_ligase','adapter_ligation_buffer','adapter_ligation','ligation_cleanup_reagents','ligation_cleanup','forward','reverse','ung_enzyme','ung','heat','ung_heat','phusion','pcr','final_cleanup_reagents','final_cleanup','final_allocations','loading_selection','multiplex_partners','library_handoff','library'),SOURCE)
-    g.add_source_item(SourceItem('unreviewed_geometry','Historical buffers,adapter/primer/UNG-product geometry and cited precursor method','SI1 directional library protocol, steps 4–5, identifies the Shared Facility TruSeq adapter, the recovered 20 µL eluate, and separate forward and reverse stocks. Actual adapter arms and both primer orders are unassigned. Reference 49 uses different Illumina kit families and establishes only the directional selection principle.'))
+    g.add_source_item(SourceItem(
+        'unreviewed_geometry', 'Native Shared Facility adapter, UNG and read geometry',
+        'Additional file 1 identifies the recovered adapter-ligated eluate and separately '
+        'supplied forward and reverse stocks. Table S4 assigns study index members to '
+        'the printed RDIP and input sample groups. The terminal parenthetical base in '
+        'each row does not establish a physical read cycle. Exact adapter arms, both primer '
+        'orders, the occupied nicked product and acquisition contacts remain open. '
+        'Reference 49 establishes directionality using different Illumina kit families.'))
     return g
 
 

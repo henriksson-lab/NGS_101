@@ -380,7 +380,8 @@ def protocol_graph():
     current=product
     repair = g.input('repair_enzymes', 'T4 DNA polymerase, T4 polynucleotide kinase and Klenow', K.CATALYST)
     repair_nts = g.input('repair_nts', 'Source end-repair dNTP mix', K.MOLECULAR)
-    insert = selected_contact_insert()
+    insert = Construct(current.state.strands['top'].segs,
+                       name='Internal contact of the retained sheared fragment')
     blunt = g.product('blunt', 'Blunt end-repaired Hi-C DNA', K.MOLECULAR,
                      state=mark_contact(Scene.duplex(list(insert), mod5='p')))
     g.react('repair', 'Repair and phosphorylate the sheared fragment ends', S.END_REPAIR,
@@ -397,12 +398,21 @@ def protocol_graph():
                       tailed, tailed.state)
     reagent=g.input('capture_reagent','Source streptavidin selection',K.SELECTION)
     product=g.product('output','Source streptavidin-selected biotin-containing DNA',
-                      K.MOLECULAR,state=tailed.state)
+                      K.MOLECULAR,state=current.state)
     other=g.product('capture_other','physically separated source flowthrough/washes; partition unquantified',K.WASTE)
     g.react('capture','Source streptavidin selection',S.AFFINITY_CAPTURE,((current,R.TEMPLATE),(reagent,R.SELECTION)),(product,other))
     g.discard(other,'Actual source isolation/washes; no perfect specificity asserted.')
     finish_library(g, product)
     # Reviewed original methods inventory for the represented portion of the route.
     g.declare_reviewed_scope(('dna','fix_reagent','fix_conditions','fix','digest_reagent','digest','fill_reagent','fill_polymerase','fill','join_reagent','join','purify_product_condition','purify_product_step','strip_enzyme','strip_nts','strip_terminal_biotin','strip_cleanup_condition','strip_cleanup_step','shear_reagent','shear','repair_enzymes','repair_nts','repair','repair_cleanup_condition','repair_cleanup_step','tail_polymerase','datp','tail','gel_selection_condition','gel_selection_step','capture_reagent','capture'),g.authority)
-    g.add_source_item(SourceItem('pending_assembly','Study-specific library assembly and acquisition','The author-hosted Science supporting text establishes the paired-end preparation. The associated NIHMS attachment is a separate access route. Occupied adapter junctions, complete PCR products and sequencing-primer contacts remain open.'))
+    g.add_source_item(SourceItem(
+        'native_paired_end_assembly', 'Native adapter seals and occupied production PCR',
+        'Science SOM Section I establishes on-bead paired-end adapter ligation, PE1.0/PE2.0 '
+        'and cycle-choice PCR on a separate trial aliquot. Occupied native junctions '
+        'and the complete study-specific products remain open.'))
+    g.add_source_item(SourceItem(
+        'native_paired_end_acquisition', 'Native paired sequencing primer and lane programming',
+        'The Science article and SOM Section II establish two GM06990 lanes and paired '
+        '76-base alignment inputs. The instrument mask and actual occupied run primers '
+        'remain open.'))
     return g

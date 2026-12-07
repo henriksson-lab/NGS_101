@@ -160,5 +160,10 @@
     "assessment": "Preserves the P1-side strand as a regional view of selected retained material and directly binds the printed P1-forward primer there. The P2-facing site remains a conditional first-copy consequence.",
     "open": "Continuous path across both ends, P2 ligase details and native PCR occupancy remain unresolved.",
     "verification": "Focused selftest and private workflow rendering passed."
+  },
+  "checkpoint_12560_publication_check": {
+    "source_scope": "Baird et al. Baird PMC2557064 Methods Isolation of RAD markers, stickleback mapping and SbfI preparation. SRA001825 legacy NCBI and ENA record routes retried.",
+    "assessment": "The original two systems are threespine stickleback and Neurospora; selected SbfI route is stickleback. Narrow the gate to missing native Solexa run assignment/program. The source explicitly specifies PCR and downstream trimming.",
+    "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
   }
 }

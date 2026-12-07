@@ -369,7 +369,13 @@ def protocol_graph():
     g.declare_reviewed_scope(('post_qa_library', 'pool_aliquot', 'loaded_pool'),
                              'Published Methods Part III; indexed RNA libraries feed analytical QA, '
                              'equimolar pooling and PE50 followed by index acquisition.')
-    g.add_source_item(SourceItem('pending_library','Study-specific kit implementation and full polymer/read assembly','Published Methods536/540'))
+    g.add_source_item(SourceItem(
+        'pending_library', 'Native TruSeq v2 stock assignments and acquisition geometry',
+        'Published Methods Part III supplies the Ribo-Zero Gold retained supernatant, '
+        'TruSeq v2 handoff at Incubate RFP, and HiSeq 2500 paired 50-cycle acquisition '
+        'followed by indexing. The reviewed TruSeq v2 Rev. F guide and Illumina adapter '
+        'table support the representative ligation and sequencing contacts. Actual '
+        'study adapter/index members, native occupied contacts and the index recipe remain open.'))
     return g
 
 def render_page():

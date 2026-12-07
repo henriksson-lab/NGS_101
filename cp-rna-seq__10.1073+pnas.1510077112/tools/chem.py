@@ -390,7 +390,16 @@ def protocol_graph():
     pellet = clean(g, 'final_precipitation', eluate,
                    'Recover the cDNA pellet by precipitation (step 70 names ethanol; '
                    'the referenced step 23 names isopropanol)')
-    dried = clean(g, 'final_pellet_wash', pellet, 'Wash the pellet with 70% ethanol and dry it')
+    washed = clean(g, 'final_pellet_wash', pellet, 'Wash the retained cDNA pellet with 70% ethanol')
+    dry_source = 'Honda, Morichika and Kirino 2016, accepted manuscript PMC4852555, steps 25–26 and 70'
+    concentrator = g.input('final_pellet_concentrator', 'Vacuum centrifuge concentrator',
+                           K.CONDITION, source=dry_source)
+    dried = g.product('final_dried_cdna', 'Retained cDNA pellet after drying',
+                      K.MOLECULAR, state=washed.state)
+    g.react('final_pellet_dry', 'Dry the washed pellet before resuspension', S.GENERIC,
+            ((washed, R.TEMPLATE), (concentrator, R.CONDITION)), (dried,),
+            changes_molecule=False, source=dry_source)
+    g.declare_reviewed_scope((concentrator.id, 'final_pellet_dry'), dry_source)
     water = g.input('final_resuspension_water', '10 µL nuclease-free water', K.CONDITION)
     x = g.product('resuspended_cdna', 'Resuspended cDNA for library quality assessment',
                   K.MOLECULAR, state=dried.state)
