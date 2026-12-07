@@ -32,7 +32,7 @@ def known_ends():
     return sc
 
 
-def cdna_class(*,adapted=False,debris=False,ligation_ready=False):
+def cdna_class(*,adapted=False,debris=False,ligation_ready=False,template_retained=False):
     parts=[Segment('RA3-derived RT handle',RT_BODY,'r2',inferred=True),
            Segment('random priming hexamer','N'*6,placeholder=True,inferred=True,note='Primer-derived degeneracy; not a UMI'),
            role('RNA-derived cDNA to RT stop',inferred=True)]
@@ -44,6 +44,11 @@ def cdna_class(*,adapted=False,debris=False,ligation_ready=False):
     if ligation_ready:
         sc.ligation_end('cdna', 'RNA-derived cDNA to RT stop', kind='single-strand',
                         polarity='3-prime', owner='substrate')
+    if template_retained:
+        sc.strand('parent RNA', [role('RNA template', inferred=True)],
+                  label='Copresent before RNA digestion')
+        sc.strand('free RT primer', list(inventory('rt').strands['rt'].segs),
+                  label='Possible unincorporated RT primer')
     if debris:sc.strand('debris',[role('RNA cleavage products / free oligos',inferred=True)],label='Copresent until physical cleanup')
     return sc
 
@@ -86,7 +91,7 @@ def walkthrough(arm):
     add('1 · Supply the RA3-handle random-hexamer RT primer',inventory('rt'),
         'Whole source primer; no fragmentation in Method1',
         'Allocate2µg total RNA to this library; where used add100ng of the source in-vitro RNA spike pool. High and low are separate physical preparations, not sequential treatments of the same cDNA. The primer is the reverse complement of TruSeq small-RNA RA3 followed by a primingN6; N6 is not an identifier/UMI. Specific priming sites and spike-mixture composition remain unassigned in this model.')
-    add('2 · AMV RT at '+('1mM' if arm=='high' else '0.004mM')+' dNTP',cdna_class(),
+    add('2 · AMV RT at '+('1mM' if arm=='high' else '0.004mM')+' dNTP',cdna_class(template_retained=True),
         'INFERRED — primer-derived cDNA end class; exact stops unassigned',
         '20µl reaction,0.5U/µl AMV,42°C30min. Concentrations are source-stated; per-base-versus-total convention remains unassigned. '+
         ('This is the high-dNTP processivity comparison, not a guarantee of complete readthrough at every modified or structured site.' if arm=='high' else
@@ -117,14 +122,15 @@ def protocol_graph():
     arms={a:g.product(a+'_rna','Source2ugRNAallocatedfor'+a+'dNTPMethod1library',K.MOLECULAR)for a in ('high','low')};rem=g.product('rna_remainder','UntransferredRNAstock;amountunassigned',K.MOLECULAR);g.react('allocate','Sourcehigh/lowlibraryallocations',S.SPLIT,((stock,R.TEMPLATE),),(*arms.values(),rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Untransferredstock; source storage/fate unassigned'))
     for arm,x in arms.items():
         def key(k):return arm+'_'+k
-        def clean(k,label):
+        def clean(k,label,*,state=None):
             nonlocal x
-            b=g.input(key(k+'_condition'),label,K.CONDITION);y=g.product(key(k+'_kept'),'SourcephysicallyretainedDNApreparation;yield/carryoverunassigned',K.MOLECULAR,state=x.state);w=g.product(key(k+'_waste'),'Actualsourcewash/gel/cleanupunretainedfraction',K.WASTE);g.react(key(k),label,S.CLEANUP,((x,R.TEMPLATE),(b,R.CONDITION)),(y,w));g.discard(w,'Physicalfractionnotperfectmolecularselectivity');x=y
+            b=g.input(key(k+'_condition'),label,K.CONDITION);y=g.product(key(k+'_kept'),'SourcephysicallyretainedDNApreparation;yield/carryoverunassigned',K.MOLECULAR,state=x.state if state is None else state);w=g.product(key(k+'_waste'),'Actualsourcewash/gel/cleanupunretainedfraction',K.WASTE);g.react(key(k),label,S.CLEANUP,((x,R.TEMPLATE),(b,R.CONDITION)),(y,w));g.discard(w,'Physicalfractionnotperfectmolecularselectivity');x=y
         spike=g.input(key('spike'),'Source100nginvitroRNAspikepoolwhereused;selectedspike-containingcase,wholemixturecompositionunassembled',K.MOLECULAR);y=g.product(key('spiked'),'SourcebiologicalRNAplusstudysyntheticRNAcontribution',K.MOLECULAR);g.react(key('spike_mix'),'Source100ngspikeallocation',S.GENERIC,((x,R.TEMPLATE),(spike,R.SPIKE_IN)),(y,),changes_molecule=False);x=y
-        primer=g.input(key('rt_primer'),'SourceRA3reversecomplement/randomhexamerRTprimer',K.OLIGO,state=inventory('rt'));enz=g.input(key('amv'),'SourceAMVRT.5Uul/20ulRT',K.CATALYST);nts=g.input(key('dntps'),'Source'+('1mM'if arm=='high'else'.004mM')+'finaldNTPasstated;per-base-versus-totalconventionunassigned',K.MOLECULAR);b=g.input(key('rt_buffer'),'Source42C30min;RTbuffer/primerconcentrationunassigned',K.CONDITION);y=g.product(key('rt_product'),'SourcecDNApopulation/RNA/freeprimerreaction;lowdNTPstopsnotperfectsite-specificconversion',K.MOLECULAR);g.react(key('rt'),'Sourcehigh/lowdNTPRT',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(nts,R.STRUCTURAL),(enz,R.CATALYST),(b,R.CONDITION)),(y,));x=y
-        heat=g.input(key('rt_heat'),'Source95C10minAMVinactivation',K.CONDITION);y=g.product(key('rt_stopped'),'SourceheatedRTmixture',K.MOLECULAR);g.react(key('rt_stop'),'SourceRTenzymeheatstop',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(heat,R.CONDITION)),(y,));x=y
-        rnases=g.input(key('rnases'),'Source1ulRNaseH+1ulRNaseCocktail37C30min',K.CATALYST);y=g.product(key('rna_digested'),'SourcecDNAandRNAcleavage/freeprimercompanionsbeforephysicalcleanup',K.MOLECULAR);g.react(key('digest_rna'),'SourceRNAtemplateenzymaticdegradation',S.DIGESTION,((x,R.TEMPLATE),(rnases,R.CATALYST)),(y,));x=y
-        clean('ampure','SourceAMPureXPrecoverscDNA/removesexcessprimer;notperfectselection')
+        primer=g.input(key('rt_primer'),'SourceRA3reversecomplement/randomhexamerRTprimer',K.OLIGO,state=inventory('rt'));enz=g.input(key('amv'),'SourceAMVRT.5Uul/20ulRT',K.CATALYST);nts=g.input(key('dntps'),'Source'+('1mM'if arm=='high'else'.004mM')+'finaldNTPasstated;per-base-versus-totalconventionunassigned',K.MOLECULAR);b=g.input(key('rt_buffer'),'Source42C30min;RTbuffer/primerconcentrationunassigned',K.CONDITION);y=g.product(key('rt_product'),'SourcecDNApopulation/RNA/freeprimerreaction;lowdNTPstopsnotperfectsite-specificconversion',K.MOLECULAR,state=cdna_class(template_retained=True));g.react(key('rt'),'Sourcehigh/lowdNTPRT',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(nts,R.STRUCTURAL),(enz,R.CATALYST),(b,R.CONDITION)),(y,));x=y
+        heat=g.input(key('rt_heat'),'Source95C10minAMVinactivation',K.CONDITION);y=g.product(key('rt_stopped'),'SourceheatedRTmixture',K.MOLECULAR,state=x.state);g.react(key('rt_stop'),'SourceRTenzymeheatstop',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(heat,R.CONDITION)),(y,));x=y
+        rnases=g.input(key('rnases'),'Source1ulRNaseH+1ulRNaseCocktail37C30min',K.CATALYST);y=g.product(key('rna_digested'),'SourcecDNAandRNAcleavage/freeprimercompanionsbeforephysicalcleanup',K.MOLECULAR,state=cdna_class(debris=True));g.react(key('digest_rna'),'SourceRNAtemplateenzymaticdegradation',S.DIGESTION,((x,R.TEMPLATE),(rnases,R.CATALYST)),(y,));x=y
+        clean('ampure', 'Recover cDNA and separate excess oligos with AMPure XP',
+              state=cdna_class())
         clean('gel','Source10percentTBEureaPAGE70–300ntslice')
         elute=g.input(key('diffusion'),'SourceTE10mMTris/1mMEDTA37C16hmoderateshake',K.CONDITION);eluate=g.product(key('gel_eluate'),'Recovered soluble cDNA; one selected RT-derived end class shown',K.MOLECULAR,state=cdna_class(ligation_ready=True));res=g.product(key('gel_residue'),'Remaininggelslice/unrecoveredDNA;laterfateunassigned',K.MOLECULAR);g.react(key('diffuse'),'SourcepassivegelDNArecovery',S.EXTRACTION,((x,R.TEMPLATE),(elute,R.CONDITION)),(eluate,res));g.mark_terminal(Terminal(res.id,Disposition.UNRESOLVED,'Sourcegelrecoverydoesnotestablishcompleterecovery'));x=eluate;clean('precipitate','Sourceethanolprecipitation')
         donor = Scene()

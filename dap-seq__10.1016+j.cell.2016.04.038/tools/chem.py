@@ -100,7 +100,7 @@ def protocol_graph():
                          K.CATALYST, source=pcr_source)
     indexed_view = Scene.duplex(
         [replace(part, inferred=True) for part in corrected_index_parts()] + [
-            Segment('Recovered Arabidopsis DNA interval', 'X' * 24, placeholder=True),
+            *eluted.state.strands['top'].segs,
             Segment('Opposite library arm', 'X' * 8, placeholder=True),
         ],
         label='INFERRED — product interval with the corrected primer-derived arm')

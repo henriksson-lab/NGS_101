@@ -358,6 +358,15 @@ def graph_for_direction(direction='reverse'):
     amplification_mixture.strand('RNA-derived material',
                             [role('Possible adapted RNA and thermal fragments')],
                             label='Separate population; integrity and physical fate unassigned')
+    retained_copy = first_strand.strands['selected first-strand cDNA']
+    amplification_mixture.strand(
+        'possible original cDNA', retained_copy.segs,
+        label='Possible original cDNA from the RT mixture',
+    )
+    pcr_source = 'Associated PMC3560312 Methods, 3′READS, line 131'
+    cycles = g.input('pcr_cycles', '12 Phusion PCR cycles in the associated Methods',
+                     K.CONDITION, source=pcr_source)
+    g.declare_reviewed_scope((cycles.id,), pcr_source)
     y = g.product('pcr_product', 'Amplification mixture containing DNA copies and carried material',
                   K.MOLECULAR, state=amplification_mixture)
     geometry = PCRGeometry.unavailable(
@@ -367,8 +376,8 @@ def graph_for_direction(direction='reverse'):
                'their downstream PCR primer sites remain unresolved.',
     )
     g.react('pcr', 'Amplify cDNA with Phusion for 12 cycles', S.PCR,
-            ((x, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (cat, R.CATALYST)),
-            (y,), geometry=geometry)
+            ((x, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (cat, R.CATALYST),
+             (cycles, R.CONDITION)), (y,), geometry=geometry, source=pcr_source)
     retained_five_adapter = z.state.strands['selected ligation product'].segs[0]
     adapter_dna = retained_five_adapter.top.replace('U', 'T')
     if direction == 'reverse':

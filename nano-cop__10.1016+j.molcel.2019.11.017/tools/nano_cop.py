@@ -419,7 +419,7 @@ def selected_graph():
             S.GENERIC,((load,R.TEMPLATE),(flow,R.CONDITION)),(on_flowcell,),changes_molecule=False)
     g.sequence(on_flowcell, SequencingPlan(
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Variable-length native RNA read'},
+        read_uses={'Read 1': 'Variable-length native RNA read from the RNA 3′ end toward its 5′ end'},
         limitation='The study reports 48 hours of MinKNOW direct RNA acquisition on FLO-MIN106. '
                    'Historical kit assignment and exact native read-start chemistry remain open.',
     ))
@@ -455,7 +455,7 @@ def render_page():
         state_panel('motor_rna', 'Ligate the sequencing adapter with its preloaded motor to the '
                     'cleaned preparation. The reactive ends remain unassigned.'),
         '<h2>Read setup</h2><p>FLO-MIN106; 48 hours using MinKNOW direct RNA defaults. The pore '
-        'reads the native RNA. The cDNA provides support.</p>',
+        'reads the native RNA from its 3′ end toward its 5′ end. The cDNA provides support.</p>',
         WorkflowSection('Selected poly(I) native-RNA reaction workflow'), '</main>'))
 
 _prefix_selftest=selftest

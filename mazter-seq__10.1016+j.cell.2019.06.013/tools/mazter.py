@@ -130,11 +130,19 @@ def protocol_graph():
     denatured = g.product('denatured', 'Heat-treated mRNA; subsequent structure and cleavage probabilities unassigned', K.MOLECULAR)
     g.react('denature', 'Heat-denature before MazF', S.THERMAL_TREATMENT,
             ((rna, R.TEMPLATE), (heat, R.CONDITION)), (denatured,))
-    mazf = g.input('mazf', 'Takara 2415A MazF, 20 U; source buffer, DMSO and RNase inhibitor', K.CATALYST)
+    digestion_source = 'Published MAZTER-seq STAR Methods, MazF digestion, p. e3'
+    mazf = g.input('mazf', 'Takara 2415A MazF, 20 U', K.CATALYST, source=digestion_source)
+    digestion_buffer = g.input('mazf_buffer', 'Source 5× digestion buffer', K.CONDITION,
+                               source=digestion_source)
+    dmso = g.input('mazf_dmso', 'Source DMSO supplement', K.CONDITION, source=digestion_source)
+    inhibitor = g.input('mazf_rnase_inhibitor', 'Source NEB M0314L RNase inhibitor', K.CONDITION,
+                        source=digestion_source)
     digest = g.product('digest', 'Cleaved plus uncut/protected RNA population', K.MOLECULAR,
                        state=selected_event_scene())
     g.react('cleave', '37°C for 30 min; one ACA event shown, not a complete digest prediction', S.DIGESTION,
-            ((denatured, R.TEMPLATE), (mazf, R.CATALYST)), (digest,))
+            ((denatured, R.TEMPLATE), (mazf, R.CATALYST), (digestion_buffer, R.CONDITION),
+             (dmso, R.CONDITION), (inhibitor, R.CONDITION)), (digest,), source=digestion_source)
+    g.declare_reviewed_scope((digestion_buffer.id, dmso.id, inhibitor.id), digestion_source)
 
     def cleanup(identifier, template, label):
         retained = g.product(identifier, label, K.MOLECULAR, state=template.state,

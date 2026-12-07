@@ -376,7 +376,7 @@ def graph_for_scope(targeted=False):
         others=g.input('other_capture_libraries','Actualotherindexedlibrarycontributions tosourcecapturepool; amount/membershipunassigned',K.MOLECULAR)
         pooled=g.product('capture_pool','ActualpooledindexedlibrariesforTwistcapture',K.MOLECULAR)
         g.react('capture_pooling','Sourceactualcapturepool withdistinctlibrarycontributions',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(pooled,));x=pooled
-        x=op(g,'target_capture',x,'Source200–300ngindexedlibrary pool thenTwistHumanCoreExome102025 enrichment',reagent='HistoricalTwistcapturekit; actual molecularselection/primergeometry unreviewed',
+        x=op(g,'target_capture',x,'Source200–300ngindexedlibrary pool thenTwistHumanCoreExome102025 enrichment',reagent='Twist PN 102025 exome capture stock with biotinylated DNA probes (SDS-001045 rev. 1.0, §§1, 3); exact probe orders and occupied contacts open',
              state=linked_library_state(amplified=True, duplex=False))
         capture_source = "Published Methyl-SNP-seq Methods, targeted sequencing, PMC9808626 line 158"
         target_mix = g.input('target_pcr_mix', 'NEBNext Q5 Master Mix M0544 for postcapture PCR',

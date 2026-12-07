@@ -47,6 +47,21 @@
         "finding": "DistinctCoRECell3/transposonCell2libraryoperationroutesandrunoptionssource-qualified;notinventedCell1same-chambersplit."
       },
       "pass_2": null
+    },
+    {
+      "id": "adey_2010_transposase",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1186/gb-2010-11-12-r119",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Genome Biology 11:R119 (2010)",
+      "pass_1": {
+        "reviewer": "checkpoint_11540_f",
+        "date": "2026-12-07",
+        "locations": "Methods, Transposase-based library preparation and Low input transposase-based library preparation; SISSOR Appendix I.4",
+        "finding": "Adey reports Epicentre Nextera and multiple human low-input/preparation variants with distinct recovery and PCR. The citation establishes the tagmentation method; study-specific SISSOR end treatment, polymer and amplification assignments require its local procedure and actual stock."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -63,7 +78,7 @@
   "pending_linked_targets": [
     {
       "locator": "Adey etal2010GenomeBiology11:R119,mainRef22",
-      "scope": "Actualtagmentationpredecessor;historicalpolymer/primerandversionunreviewed."
+      "scope": "Adey Methods read. Historical SISSOR chemistry and exact Nextera stock, polymers, primers and occupied contacts remain open."
     }
   ],
   "open_questions": [
@@ -145,6 +160,6 @@
   "final_library_size_recovery_review": {
     "locations": "Published SISSOR SI Appendix §§ I.3–I.5, cached text twin lines 119–160; bundle scraped. Direct originals Peters et al. 2012 Methods Summary and Adey et al. 2010 Fig. 1 and Low input transposase-based library preparation.",
     "finding": "Both routes now separate the 300–700 bp selection from extraction. The transposon route additionally keeps AMPure recovery after PAGE verification separate from the final size selection.",
-    "gate": "Both routes retain the single uncovered historical_geometry item. Peters Supplementary Methods remain unread; Adey establishes the referenced chemistry but not native SISSOR primer/index orders, assignments or occupied contacts."
+    "gate": "Both routes retain the single uncovered historical_geometry item. Peters Supplementary Methods were subsequently read. Adey establishes the referenced chemistry; native SISSOR primer/index orders, assignments and occupied contacts remain open."
   }
 }

@@ -105,12 +105,14 @@ def _state(label, *parts):
     return molecule(label, tuple(role(part) for part in parts))
 
 
-def _cleanup(graph, prefix, template, reagent):
-    beads = graph.input(prefix + "_beads", reagent, MaterialKind.SELECTION)
-    kept = graph.product(prefix + "_kept", "cleaned DNA fraction", MaterialKind.MOLECULAR, state=template.state)
+def _cleanup(graph, prefix, template, reagent, *, source=None):
+    beads = graph.input(prefix + "_beads", reagent, MaterialKind.SELECTION, source=source)
+    kept = graph.product(prefix + "_kept", "cleaned DNA fraction", MaterialKind.MOLECULAR,
+                         state=template.state, chemical_state=template.chemical_state)
     removed = graph.product(prefix + "_removed", "cleanup removed fraction", MaterialKind.WASTE)
     graph.react(prefix, "Clean DNA using " + reagent, StepKind.CLEANUP,
-                ((template, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (kept, removed))
+                ((template, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (kept, removed),
+                changes_molecule=False, source=source)
     graph.discard(removed, "is separated from the source DNA fraction during bead cleanup")
     return kept
 
@@ -145,7 +147,10 @@ def protocol_graph():
                              state=first_strand_pool(reference))
     graph.react("template_switch", "Template-switch in the source reverse-transcription reaction", StepKind.TEMPLATE_SWITCHING,
                 ((first, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL), (rtase, InputRole.CATALYST)), (switched,))
-    clean_first = _cleanup(graph, "rna_clean", switched, "Agencourt RNAClean XP")
+    clean_first = _cleanup(
+        graph, "rna_clean", switched, "Agencourt RNAClean XP first-strand capture and recovery",
+        source="Plessy et al. Supplementary Methods, CAGEscan reverse-transcription, pp. 16–17. ""Historical wash and elution volumes unassigned.",
+    )
     sampling = graph.input("first_sampling_rule", "source 30-µL first-strand pool: 1.2-µL pilot and 3-µL production aliquots", MaterialKind.CONDITION)
     pilot1 = graph.product("pilot1", "1.2-µL first-strand pilot aliquot", MaterialKind.MOLECULAR, state=clean_first.state)
     production1 = graph.product("production1", "3-µL first-strand production aliquot", MaterialKind.MOLECULAR, state=tuple(clean_first.state.rows()), chemical_state=reference)

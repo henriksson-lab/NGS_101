@@ -6263,3 +6263,10 @@ Also inspect the source review’s pending linked targets before
 clearing the cited-method prerequisite for public-read analysis.
 A linked supplement can remain unread after its parent article
 has been checked.
+
+### Checkpoint 11540 follow original-linked targets
+
+Use the checklist export alongside pending linked targets. Prioritize a
+delegated library preparation or instrument method with a resolvable
+locator and a specific effect on the selected molecular route. Record
+inspection or concrete access failure against the applicable original.

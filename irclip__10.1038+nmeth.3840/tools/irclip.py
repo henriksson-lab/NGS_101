@@ -292,10 +292,13 @@ def protocol_graph():
         Segment("RNA degradation products and possible residual template", "[RNA products]",
                 placeholder=True),
     ])
+    elution_companions.note("RNA-derived material",
+                            "The source heats the resuspended streptavidin beads with the RNA–cDNA material.")
     eluate=g.product('cdna_eluate','INFERRED cDNA backbone in RNA-degradation/elution mixture',MaterialKind.MOLECULAR,
-                     chemical_state=SpacerMixture(linear,('RNA degradation products','P3short; occupancy unassigned')),
+                     chemical_state=SpacerMixture(linear,('RNA degradation products', 'P3short; occupancy unassigned',
+                                                               'resuspended streptavidin beads')),
                      state=Drawing((*linear.rows(), *elution_companions.rows())),inferred=True)
-    g.react('release_cdna','Source RNA degradation/cDNA elution; do not assign debris to waste',
+    g.react('release_cdna', 'Heat the resuspended streptavidin beads for RNA degradation and cDNA elution',
             StepKind.CHEMICAL_CONVERSION,((captured,InputRole.TEMPLATE),(p3,InputRole.STRUCTURAL),
                                         (heat,InputRole.CONDITION)),(eluate,))
     circligase=g.input('circligase','CircLigase II',MaterialKind.CATALYST)

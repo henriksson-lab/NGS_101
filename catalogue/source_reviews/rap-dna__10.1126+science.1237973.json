@@ -69,6 +69,19 @@
       "inspection_scope": "P. 7 RAP DNA sequencing, with RAP RNA sequencing checked for scope. Table S6 identified; Table S5 primers belong to RNA.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "deposited_table_s6",
+      "role": "supplement",
+      "locator": "https://authors.library.caltech.edu/records/amcs7-wre05/files/1237973s6.xlsx?download=1",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11540_source_reader",
+        "date": "2026-12-07",
+        "locations": "CaltechAUTHORS DOI 10.1126/science.1237973, attached 1237973s6.xlsx, Sheet1 headers and Female ES cells rows; Supporting Materials pp. 3–4 and 7",
+        "finding": "The workbook matches the repository MD5 and provides paired-read counts by sample rather than per-run oligo, cycle or platform metadata. It calls the female ES group F1 1-2, as does the Supporting Materials analytical paragraph. The cell-line and differentiation paragraphs use F1 2-1. The graph follows the explicit specimen description; the exact worksheet correspondence remains open."
+      }
     }
   ],
   "linked_information": {
@@ -97,7 +110,7 @@
     },
     {
       "locator": "https://authors.library.caltech.edu/records/amcs7-wre05/files/Engreitz.SM.pdf?download=1",
-      "scope": "Now verified in the validated CaltechAUTHORS cache. Table S6 study run detail and other local library provenance remain open."
+      "scope": "The deposited PDF and Table S6 workbook were inspected. Table S6 gives per-sample paired-read counts. Run-specific oligo, cycle and platform provenance are unresolved."
     }
   ],
   "open_questions": [

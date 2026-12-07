@@ -433,6 +433,12 @@ def protocol_graph():
     enzyme = g.input("pcr_reagent", "Phusion Hot Start DNA polymerase", K.CATALYST, source=finishing_source)
     nucleotides = g.input("pcr_dntps", "PCR dNTP stock", K.MOLECULAR, source=finishing_source)
     buffer = g.input("pcr_buffer", "Phusion PCR buffer", K.CONDITION, source=finishing_source)
+    pcr_program = g.input(
+        "finishing_pcr_program",
+        "November 2010 reference: 98 °C for 1 min; 16–20 cycles of 98 °C for 15 s, "
+        "60 °C for 30 s and 72 °C for 30 s; 72 °C for 10 min, then 4 °C hold",
+        K.CONDITION, source=finishing_source, inferred=True)
+    g.declare_reviewed_scope((pcr_program.id,), finishing_source)
     conditional_copy = reverse_extension.product("Conditional full PCR copy")
     duplex_parts = [
         Segment(part.name, "N" * 12, placeholder=True, inferred=True)
@@ -444,7 +450,8 @@ def protocol_graph():
                           K.MOLECULAR, state=duplex_view, inferred=True)
     g.react("pcr", "Amplify the cDNA library with the named Solexa primers", S.PCR,
             ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-             (enzyme, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION)),
+             (enzyme, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION),
+             (pcr_program, R.CONDITION)),
             (amplified,), source=finishing_source,
             geometry=PCRGeometry.unavailable(
                 x.state, reason="The recovered cDNA includes the RT primer. The extent of "

@@ -48,6 +48,13 @@
         "locations": "Actual v22 CD section 21090–21170 and 21205–21244 after mandatory full-bundle scraper",
         "finding": "Full source adapter arms and 8-nt D-index families agree with the local conditional reference. Does not assign historical member/revision or physical acquisition workflow."
       },
+      "linked_endpoint": "https://support.illumina.com/downloads/illumina-customer-sequence-letter.html",
+      "current_locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/CDIndexes.htm",
+      "link_review": {
+        "date": "2026-12-07",
+        "locations": "Official download landing page redirect and current TruSeq DNA and RNA CD Indexes section of 1000000002694 v22",
+        "finding": "The old customer-letter URL now redirects to the adapter-guide landing page. The current CD section agrees with the checked v22 PDF for both adapter templates and distinguishes i5 sample-sheet orientations. This resolves the current destination, while the link no longer identifies the exact edition available when the 2017 workflow guide was issued."
+      },
       "discovered_from": "guide"
     },
     {
@@ -68,6 +75,21 @@
         "date": "2026-10-16",
         "locations": "Actual recovered original pooling HTML 135–259 after mandatory full-bundle scraper",
         "finding": "Compatible UD/CD/single families confirmed; body does not establish historical member assignment. Sibling/supporting documents remain separate scope."
+      },
+      "discovered_from": "guide"
+    },
+    {
+      "id": "historical_pooling_v01",
+      "role": "linked_material",
+      "locator": "https://manualzz.com/doc/11583367/illumina-pooling-truseq-library-prep-guide",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina TruSeq Library Prep Pooling Guide 15042173 v01, November 2015, mirrored text",
+      "pass_1": {
+        "reviewer": "checkpoint_11540_source_reader",
+        "date": "2026-12-07",
+        "locations": "Title, Revision History, Introduction, Adapter Plate and Table 14, Adapter Plate Pooling Guidelines",
+        "finding": "The historical part number matches the guide annotation. The indexed mirror text was readable online, while the repository fetcher received HTTP 403 from the mirror. Its HT plate guidance covers both single- and dual-indexed recipes on compatible older instrument configurations. The annotation does not specify a revision. The publisher endpoint returned 404 and the workflow body separately names 1000000041074, so the v01 mirror is a historical reference and supplies no study-specific instrument or read mask."
       },
       "discovered_from": "guide"
     },
@@ -198,17 +220,12 @@
     {
       "source": "guide",
       "locator": "http://support.illumina.com/downloads/truseq-library-prep-pooling-guide-15042173.html",
-      "question": "Actual pooling annotation target differs from current document number named in workflow text; retrieve/establish version identity before equating guides."
+      "question": "Official annotation returns HTTP 404. The matching document number 15042173 v01 was read from a mirror and recorded separately. Exact served revision remains unverified, and the workflow text names a different guide."
     },
     {
       "source": "guide",
       "locator": "http://support.illumina.com/downloads/illumina_experiment_manager_user_guide_15031335.html; http://support.illumina.com/downloads/iem_truseq_dna_rna_chip_quick_reference_card_15037152.html",
       "question": "Planning/sample-sheet scope requires actual original inspection; no inherited acquisition assignment."
-    },
-    {
-      "source": "guide",
-      "locator": "https://support.illumina.com/downloads/illumina-customer-sequence-letter.html",
-      "question": "Actual linked sequence-letter original may bear on adapter/primer declarations; not yet opened."
     },
     {
       "source": "guide",

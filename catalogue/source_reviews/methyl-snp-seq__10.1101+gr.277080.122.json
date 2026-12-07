@@ -215,6 +215,36 @@
         "finding": "The study prints Library Quant Primer Mix and E7603 for postcapture PCR. The manufacturer assigns E7603 to one individual i501 primer of the E7600S set. Removed the unsupported decomposition of E7603 as a two-primer stock and retained two unassigned functional primer roles plus the independently specified Q5 stock and the visible discrepancy."
       },
       "pass_2": null
+    },
+    {
+      "id": "twist_sds_001045",
+      "role": "vendor",
+      "locator": "https://www.twistbioscience.com/content/dam/twistbioscience/resources/2020-11/SDS-001045%20Twist%20Human%20Core%20Exome%20Kit%20.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "SDS-001045 rev. 1.0",
+      "pass_1": {
+        "reviewer": "checkpoint_11540_f",
+        "date": "2026-12-07",
+        "locations": "Sections 1 and 3",
+        "finding": "The product list explicitly includes PN 102025 and identifies the exome probe material as biotinylated DNA. This identifies the capture stock type, without identifying study panel oligos, the use-guide revision or occupied geometry."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "twist_doc001006_comparator",
+      "role": "vendor",
+      "locator": "https://dev.twistbioscience.com/sites/default/files/resources/2018-09/Twist_NGS%20Exome_16-2_DOC-001006_Rev3.0_May2018%29.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "DOC-001006 rev. 3.0, May 2018",
+      "pass_1": {
+        "reviewer": "checkpoint_11540_f",
+        "date": "2026-12-07",
+        "locations": "Kit inventory, Steps 5–7 and Appendix C",
+        "finding": "The older complete kit guide lists PN 100254 / 100257 and variant-specific blocker substitutions for custom libraries. It cannot establish the study PN 102025 use-guide revision or replace the source-reported NEB postcapture PCR."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -239,7 +269,7 @@
     },
     {
       "locator": "Main160TwistHumanCoreExome102025 guide andNEBM0544/E7603",
-      "scope": "Optionaltargetedsourceknownoperation, internalcapture/primergeometry unreviewed."
+      "scope": "Exact PN 102025 confirmed as biotinylated DNA probe panel in the original SDS. Period comparator guide covers different part numbers; exact study instructions and native capture geometry remain open. NEB postcapture primer discrepancy is recorded separately."
     },
     {
       "locator": "SupplementalProtocol commands linked Read_Processing/README.pdf GitHuboriginal",

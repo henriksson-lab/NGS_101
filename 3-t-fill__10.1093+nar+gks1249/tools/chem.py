@@ -111,6 +111,11 @@ def extend_fill_contact(primed):
     result.anneal('priming strand', [primer, extension], to='cluster template',
                   pair=(primer.name, target.name),
                   label='INFERRED — compatible legacy primer after fill')
+    result.mark('cluster template', 'Complement of the V anchor',
+                'First non-A base in this conditional template')
+    result.note('priming strand', 'The same strand carries the original primer and the new '
+                'unlabelled dT. Figure 1B starts sequencing after this fill. Native V2 order, '
+                'precise register and any residual fill products remain open.')
     return result
 
 
@@ -420,7 +425,9 @@ def protocol_graph():
     g.declare_reviewed_scope(
         ('pe1', 'pe2'), 'Published Main Methods and Illumina document 1000000002694 v01 p. 34, PE DNA')
     g.add_source_item(SourceItem('pending', 'Historical genomic sequencing primer V2 and remaining read geometry',
-                               'Exact sequencing primer and acquisition geometry remain open.'));return g
+                               'The yeast source names genomic DNA sequencing primer V2 for cBot fill-in. The later '
+                               'human TIF-Seq2 application of 3′T-fill gives local RT and PCR orders but does '
+                               'not establish the original yeast V2 stock, site or acquisition geometry.'));return g
 
 
 def render_page():

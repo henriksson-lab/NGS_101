@@ -78,12 +78,15 @@ def single_strand(reference):
     sc.strand(reference.name, list(reference))
     return sc
 
-def converted_anchor_projection():
+def converted_anchor_projection(incoming):
     a, b = adapter('a'), adapter('b')
-    protected_a = a.converted()[:len(S5)]
+    transferred_arm = incoming.strands['transferred'].segs[0]
+    if transferred_arm.top != a.sequence:
+        raise ValueError('The carried transferred ME-A arm must match the Table S3 adapter')
+    protected_a = transferred_arm.top[:len(S5)]
     # Every C in the complementary end is newly copied with repair 5-mdCTP.
     protected_b_copy = revcomp(b.sequence[:len(S7)])
-    if (protected_a, protected_b_copy) != (S5, revcomp(S7)):
+    if protected_a != a.converted()[:len(S5)] or (protected_a, protected_b_copy) != (S5, revcomp(S7)):
         raise ValueError('The selected protected intervals must retain the Table S3 primer sites')
     return Construct([
         Segment('retained A anchor', protected_a, inferred=True),
@@ -237,7 +240,7 @@ def protocol_graph():
                   'INFERRED — retain treated DNA on the kit column and wash')
     desulf_buffer = g.input('bisulfite_desulf_buffer', 'Kit desulfonation buffer', K.CONDITION,
                             inferred=True)
-    converted = converted_anchor_projection()
+    converted = converted_anchor_projection(conversion_input.state)
     desulfonated = g.product('desulfonated', 'Column-bound converted DNA with a representative '
                              'single-strand anchor projection', K.MOLECULAR,
                              state=single_strand(converted), chemical_state=converted,

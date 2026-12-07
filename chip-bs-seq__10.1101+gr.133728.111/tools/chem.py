@@ -209,10 +209,18 @@ def protocol_graph():
         enzyme = g.input(branch + '_polymerase', 'Source1.25UPfuTurboCx Hotstart per25ul preparative reaction; cycle count chosen from analytical gels, not universally22', K.CATALYST)
         pcr_source = 'Published PMC3371717 Methods, ChIP-BS post-bisulfite amplification, line 150'
         pcr_products = []
-        amplified_region = Scene.duplex([
-            Segment('Copied converted insert and unassigned primer-derived ends',
-                    'XXXXXXXX', placeholder=True),
-        ], label='Selected amplified duplex in a preparation with residual material')
+        retained = pcr_input.state.strands['retained converted strand']
+        amplified_region = Scene.duplex(
+            list(retained.segs[1:]),
+            label='INFERRED — internal copied dA-to-adapter interval of a preparative amplicon',
+        )
+        amplified_region.note('top', 'The inherited seal is internal to this interval. LPX-derived '
+                              'ends and the quantities of copies and residual material remain open.')
+        amplified_region.junction('top', paired_tail.name, adapter_stem.name,
+                                  'Copied position of the original dA-to-adapter seal')
+        amplified_region.strand(
+            'residual material', (role('Possible converted template, carrier and primer material'),),
+        )
         extra_inputs = ((f, R.STRUCTURAL), (r, R.STRUCTURAL), (enzyme, R.CATALYST),
                         (nts, R.STRUCTURAL), (buffer, R.CONDITION), (cycles, R.CONDITION))
         for suffix, template, label in (

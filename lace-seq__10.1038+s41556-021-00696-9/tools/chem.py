@@ -249,10 +249,16 @@ def protocol_graph():
                            unpaired=tuple(part.name for part in p7_daughter if part.is_role_token()))
     final_pcr = graph.product("final_pcr_product", "Indexed PCR reaction products",
                               MaterialKind.MOLECULAR, state=indexed_product, inferred=True)
+    cycle_source = 'Cited LACE-seq Protocol Exchange v1, low-input step 50'
+    program = graph.input(
+        "library_pcr_program",
+        "94 °C for 3 min; 8–12 cycles of 94 °C for 15 s, 62 °C for 30 s and 72 °C for 30 s; 72 °C for 10 min",
+        MaterialKind.CONDITION, source=cycle_source)
+    graph.declare_reviewed_scope((program.id,), cycle_source)
     graph.react("library_pcr", "Amplify with P7 and the P5 index primer", StepKind.PCR,
                 ((final_cdna, InputRole.TEMPLATE), (p7_primer, InputRole.STRUCTURAL),
-                 (p5_primer, InputRole.STRUCTURAL), (pfx, InputRole.CATALYST)),
-                (final_pcr,), geometry=StrandPCRGeometry(
+                 (p5_primer, InputRole.STRUCTURAL), (pfx, InputRole.CATALYST),
+                 (program, InputRole.CONDITION)), (final_pcr,), source=cycle_source, geometry=StrandPCRGeometry(
                     final_cdna.state, (PCRStrandContact(
                         "final cDNA", p5_primer.id, indexed, len(TRUSEQ_READ1),
                     ),),

@@ -321,6 +321,12 @@ def render_page():
             'INFERRED — the later kit guide supports the terminal end class; study barcoded adapters, '
             'occupied seals and PCR contacts remain open.'
         ),
+        info(
+            'The deposited Supporting Materials identify the female ES cell line as F1 2-1 '
+            'in the cell-line and differentiation sections. The data-analysis text and '
+            'Table S6 use F1 1-2. This schematic follows the explicit cell-line description. '
+            'The naming discrepancy leaves the exact correspondence to the Table S6 rows open.'
+        ),
         '<h2>Prepare the Xist capture probes</h2>', workflow_panel(probe_workflow),
         '<h2>Prepare the recovered DNA library</h2>', workflow_panel(workflow), '</main>',
     ))

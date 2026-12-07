@@ -62,3 +62,12 @@ and Science supplementary route still did not yield an inspectable
 procedure. The private graph records that exact source blocker.
 
 The deposited 2013 Supporting Materials, p. 7, identify the NEB ChIP-Seq Library Prep Master Mix Set, barcoded adaptors, 10–16 cycle PCR and multiplexed HiSeq PE25. The graph now uses a conditional E6240 reference for end repair and dA-tailing before barcoded adaptor ligation. The native kit revision, adaptor/primer orders and occupied contacts remain open. The RNA sequencing recovery recipe is described separately in the supplement. [Original 2013 Supporting Materials](https://authors.library.caltech.edu/records/amcs7-wre05/files/Engreitz.SM.pdf?download=1) · [NEB E6240 reference](https://www.neb.com/en-us/protocols/protocol-for-nebnext-chip-seq-sample-prep-master-mix-set-1-e6240)
+
+The study’s [deposited Supporting Materials](https://authors.library.caltech.edu/records/amcs7-wre05/files/Engreitz.SM.pdf?download=1)
+identify the differentiating female ES line as F1 2-1 in the cell-line and
+differentiation sections. The data-analysis text and
+[Table S6](https://authors.library.caltech.edu/records/amcs7-wre05/files/1237973s6.xlsx?download=1)
+use F1 1-2. The schematic uses F1 2-1 from the explicit specimen
+description. Table S6 gives per-sample paired-read counts. The exact
+correspondence between those worksheet rows and the model’s specimen
+remains open.

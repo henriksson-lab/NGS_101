@@ -84,6 +84,17 @@
       "inspection_scope": "Edwards defining paper Methods Paired-end library preparation and SOLiD System 2 4415134 Rev. A pp. 4–6, DNA capture, Nick-Translation, and Library Amplification steps 1–4.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "publisher_dc1_index",
+      "role": "supplement",
+      "locator": "https://genome.cshlp.org/content/suppl/2010/04/16/gr.101535.109.DC1",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "source_version": "Publisher Supplemental Material link printed at the end of the Advance Online PDF",
+      "pass_1": null,
+      "pass_2": null,
+      "reason": "Publisher supplement URL returned an inaccessible page in browser retrieval."
     }
   ],
   "linked_information": {
@@ -202,6 +213,10 @@
     {
       "locator": "https://genome.cshlp.org/content/20/7/972.full.pdf",
       "scope": "Publisher final pagination version and actual linked supplementary files remain to be reconciled; standard retrieval gated."
+    },
+    {
+      "locator": "https://genome.cshlp.org/content/suppl/2010/04/16/gr.101535.109.DC1",
+      "scope": "Actual publisher supplement index printed on early-online PDF, linked page unavailable in browser retrieval. Exact attachments and procedural scope remain open."
     }
   ],
   "open_questions": [
