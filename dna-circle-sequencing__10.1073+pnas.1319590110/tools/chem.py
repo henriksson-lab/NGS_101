@@ -25,10 +25,10 @@ def selected_reference(template,primer,copies,*,five_prime_phosphate,three_prime
     circle=circularize_ssdna(c,five_prime_phosphate=five_prime_phosphate,three_prime_oh=three_prime_oh)
     return SelectedRCAReference(rolling_circle(circle,primer,copies=copies))
 
-def separated_strand(label):
-    scene=Scene()
-    scene.strand(label,[Segment('unknown genomic span','N'*20,placeholder=True,inferred=True)],
-                 mod5='p',label=label)
+def separated_strand(label, duplex, strand):
+    incoming = duplex.strands[strand]
+    scene = Scene()
+    scene.strand(label, incoming.segs, mod5=incoming.mod5, label=label)
     return scene
 
 
@@ -51,12 +51,24 @@ def protocol_graph():
     x=g.input('genomic','Source extractedS288C yeastgDNA; reference sequence/cut coordinates unassigned',K.MOLECULAR,primary=True)
     shear=g.input('shearing','Source shearing conditions unassigned in inspected main',K.CONDITION);y=g.product('sheared','Fragmented genomicDNA plus all fragments; no exact boundaries predicted',K.MOLECULAR);g.react('shear','Source genomicDNA shearing',S.FRAGMENTATION,((x,R.TEMPLATE),(shear,R.CONDITION)),(y,))
     gel=g.input('gel','Source1.5percentlowmeltingagarose/narrow150bpslice; full extraction workup unreviewed',K.SELECTION);x=g.product('selected','Source physically selected DNA fraction; no perfect length cutoff or purity assertion',K.MOLECULAR);w=g.product('outside_slice','Actual material outside selected gel slice',K.WASTE);g.react('gel_select','Source narrow150bp nominal slice',S.SELECTION,((y,R.TEMPLATE),(gel,R.SELECTION)),(x,w));g.discard(w,'Physical gel selection, not computationally deleted reads.')
-    e=g.input('phosphorylation_stock','Source phosphorylation catalyst/buffer; identity and exact end populations unreviewed',K.CATALYST);y=g.product('phosphorylated','Source phosphorylated DNA and reagent/partial-conversion classes; full end inventory unassembled',K.MOLECULAR);g.react('phosphorylate','Source DNA phosphorylation',S.PHOSPHORYLATION,((x,R.TEMPLATE),(e,R.CATALYST)),(y,))
-    heat=g.input('denature_condition','Source DNA denaturation conditions',K.CONDITION)
-    top=g.product('denature_top','Original top-strand class in the denatured preparation',
-                  K.MOLECULAR,state=separated_strand('Original top strand'))
-    bottom=g.product('denature_bottom','Original bottom-strand class in the same preparation',
-                     K.MOLECULAR,state=separated_strand('Original bottom strand'))
+    e = g.input('phosphorylation_stock', 'DNA phosphorylation stock; composition unassigned',
+                K.CATALYST)
+    end_source = 'Published PNAS Circle Sequencing, Materials and Methods lines 499–504'
+    span = Segment('unknown genomic span', 'N' * 20, placeholder=True, inferred=True)
+    duplex = Scene()
+    duplex.strand('top', [span], mod5='p')
+    duplex.anneal('bottom', [span], to='top', pair=(span.name, span.name), mod5='p')
+    y = g.product('phosphorylated', 'Representative phosphorylated duplex and other reaction classes',
+                  K.MOLECULAR, state=duplex, inferred=True, source=end_source)
+    g.react('phosphorylate', 'INFERRED end view — phosphorylate the selected yeast DNA',
+            S.PHOSPHORYLATION, ((x, R.TEMPLATE), (e, R.CATALYST)), (y,),
+            source=end_source, reason='The Methods specify phosphorylation. The duplex '
+            'represents the selected ligation-competent class; exact termini and occupancy are open.')
+    heat = g.input('denature_condition', 'Source DNA denaturation conditions', K.CONDITION)
+    top = g.product('denature_top', 'Original top-strand class in the denatured preparation',
+                    K.MOLECULAR, state=separated_strand('Original top strand', duplex, 'top'))
+    bottom = g.product('denature_bottom', 'Original bottom-strand class in the same preparation',
+                       K.MOLECULAR, state=separated_strand('Original bottom strand', duplex, 'bottom'))
     remaining=g.product('denature_remaining','Residual duplex and reaction companions',
                          K.MOLECULAR)
     g.react('denature','INFERRED — expose both original phosphorylated strands in one preparation',
@@ -99,7 +111,7 @@ def protocol_graph():
             ((survivors, R.TEMPLATE), (primer, R.STRUCTURAL), (conditions, R.CONDITION)),
             (y,), source=recovery_source,
             reason='Random priming does not assign a unique occupied template position.')
-    g.declare_reviewed_scope(('circle', 'digest_linear', 'random_primers', 'anneal'),
+    g.declare_reviewed_scope(('phosphorylate', 'denature', 'circle', 'digest_linear', 'random_primers', 'anneal'),
                              recovery_source)
     pol=g.input('phi29','SourcePhi29DNApolymerase',K.CATALYST);ppase=g.input('pyrophosphatase','Sourceinorganicpyrophosphatase',K.CATALYST);glyco=g.input('glycosylases','MainselectedUDG+Fpg; earlier/noenzyme comparator remains separate; excision is not faithful base repair',K.CATALYST);mix=g.input('rca_mix','Source reaction buffer and BSA; exact composition unreviewed',K.CONDITION);nts=g.input('rca_dntps','Source dNTPs',K.MOLECULAR)
     x=g.product('rca_mixture','Source tandemcopy ss/dsDNA products, original circles/otherDNA, primers and reagent/lesion-processing remnants; no copy-number/yield/independent-error guarantee',K.MOLECULAR,state=concatemer_population())

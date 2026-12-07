@@ -141,12 +141,21 @@ def protocol_graph():
                    state=Scene.duplex(list(insert), label="Blunt phosphorylated duplex", mod5="p"))
  g.react("repair_ends", "Phosphorylate and repair fragment ends", K.END_REPAIR,
          ((fragments, I.TEMPLATE), (repair, I.CATALYST)), (blunt,))
- repair_workup = g.input("repair_workup", "Cited MAP heat inactivation and ethanol precipitation", M.CONDITION)
+ stop_source = 'Cited Skene et al. 2010 Supplementary Methods, Methyl-Specific DNA Chromatography'
+ heat = g.input("end_prep_heat", "Reference 75 °C for 20 min", M.CONDITION,
+                inferred=True, source=stop_source)
+ stopped_repair = g.product("stopped_repair", "Blunt DNA in the heat-inactivated repair mixture",
+                            M.MOLECULAR, state=blunt.state)
+ g.react("stop_repair", "INFERRED — heat-inactivate repair enzymes before precipitation",
+         K.THERMAL_TREATMENT, ((blunt, I.TEMPLATE), (heat, I.CONDITION)), (stopped_repair,),
+         changes_molecule=False, source=stop_source)
+ repair_workup = g.input("repair_workup", "Cited MAP ethanol precipitation", M.CONDITION)
  recovered_blunt = g.product("recovered_blunt", "End-repaired duplex recovered by ethanol precipitation",
-                              M.MOLECULAR, state=blunt.state)
+                              M.MOLECULAR, state=stopped_repair.state)
  repair_waste = g.product("repair_waste", "Removed end-repair workup fraction", M.WASTE)
- g.react("recover_blunt", "Stop the end-repair enzymes and recover the DNA", K.CLEANUP,
-         ((blunt, I.TEMPLATE), (repair_workup, I.CONDITION)), (recovered_blunt, repair_waste), source=source)
+ g.react("recover_blunt", "Recover the heat-treated DNA by ethanol precipitation", K.CLEANUP,
+         ((stopped_repair, I.TEMPLATE), (repair_workup, I.CONDITION)),
+         (recovered_blunt, repair_waste), source=source)
  g.discard(repair_waste, "Separated during the cited MAP precipitation.")
  klenow = g.input("klenow", "Klenow fragment (3′–5′ exo−)", M.CATALYST)
  datp = g.input("tail_datp", "dATP supplied in the cited MAP tailing reaction", M.MOLECULAR)
@@ -157,13 +166,19 @@ def protocol_graph():
  g.react("a_tail", "INFERRED — representative 3′ dA-tailed duplex before ligation", K.TAILING,
          ((recovered_blunt, I.TEMPLATE), (klenow, I.CATALYST), (datp, I.STRUCTURAL),
           (tail_buffer, I.CONDITION)), (tailed,))
- tail_workup = g.input("tail_workup", "Heat inactivation and ethanol precipitation from the cited MAP method",
+ stopped_tail = g.product("stopped_tail", "A-tailed DNA in heat-inactivated Klenow mixture",
+                          M.MOLECULAR, state=tailed.state, chemical_state=duplex)
+ g.react("stop_tail", "INFERRED — heat-inactivate Klenow before precipitation",
+         K.THERMAL_TREATMENT, ((tailed, I.TEMPLATE), (heat, I.CONDITION)), (stopped_tail,),
+         changes_molecule=False, source=stop_source)
+ g.declare_reviewed_scope((heat.id, "stop_repair", "stop_tail"), stop_source)
+ tail_workup = g.input("tail_workup", "Ethanol precipitation from the cited MAP method",
                        M.CONDITION)
  clean_tail = g.product("clean_tail", "Recovered dA-tailed duplex", M.MOLECULAR,
                         state=tailed.state, chemical_state=duplex)
  removed_tail = g.product("tail_waste", "Removed dA-tailing workup fraction", M.WASTE)
- g.react("recover_tailed", "Stop the tailing enzymes and recover the DNA",
-         K.CLEANUP, ((tailed, I.TEMPLATE), (tail_workup, I.CONDITION)),
+ g.react("recover_tailed", "Recover the heat-treated A-tailed DNA",
+         K.CLEANUP, ((stopped_tail, I.TEMPLATE), (tail_workup, I.CONDITION)),
          (clean_tail, removed_tail), source=source)
  g.discard(removed_tail, "Physically separated by the MAP preparation’s precipitation.")
  end_geometry = reported_adapter_end(

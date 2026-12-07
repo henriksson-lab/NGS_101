@@ -1,5 +1,6 @@
 """Holo-seq: source-local post-library carrier-DNA digestion branches."""
 from dataclasses import dataclass
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -231,9 +232,13 @@ def full_mrna_graph():
     poly = g.product('polya_selected', 'Bead-selected cellular and poly(A) carrier RNA', K.MOLECULAR,
                      state=capture, inferred=True, source=capture_source)
     sup = g.product('polya_supernatant', 'Nonretained RNA/carrier supernatant', K.MOLECULAR)
+    binding_water = g.input('polya_binding_water', 'Water added to the single-cell binding mixture',
+                            K.CONDITION, source=capture_source)
     g.react('polya_capture', 'INFERRED contact — bind poly(A) RNA to oligo(dT)25 beads',
-            S.BINDING, ((lysate, R.TEMPLATE), (beads, R.SELECTION)), (poly, sup),
+            S.BINDING, ((lysate, R.TEMPLATE), (beads, R.SELECTION), (binding_water, R.CONDITION)),
+            (poly, sup),
             source=capture_source)
+    g.declare_reviewed_scope((binding_water.id,), capture_source)
     g.mark_terminal(Terminal(sup.id, Disposition.UNRESOLVED,
                              'Outside the selected mRNA route; dual small-RNA preparation is separate.'))
     priming=inp('fragment_mix','Actual8ul First-Strand Buffer/random-primer mix; source recipe4ul5xbuffer+1ul random primers+5ulwater preparation, selected8ul only',K.MOLECULAR)
@@ -249,9 +254,11 @@ def full_mrna_graph():
     frag=op('fragment','Heat the elution mixture to release and fragment selected mRNA', elution_mix,
             ((heat, R.CONDITION),),S.FRAGMENTATION,
             state=regions('after source 94 °C fragmentation','selected mRNA fragments','poly(A) carrier RNA fragments','random primer pool'))
+    primed_view = deepcopy(frag.state)
+    primed_view.note('0', 'Selected RNA can carry annealed primers. Exact register and carrier occupancy remain unassigned.')
     primed=op('random_prime','Anneal the co-present random primers for first-strand synthesis',
               frag,((random,R.STRUCTURAL),),S.HYBRIDIZATION,
-              state=regions('representative primed substrate','RNA fragment with random primer binding region unassigned'))
+              state=primed_view)
 
     recovery_source = ('Published Additional file 4, Fragmentation and Priming / First Strand '
                        'cDNA Synthesis; corroborating NEB E7530 v10.1 §§1.2.37–1.2.39')

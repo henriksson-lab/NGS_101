@@ -67,9 +67,7 @@ def bead_inventory():
     return sc
 
 
-def transcriptome_end_prep():
-    fragment = Segment("cDNA fragment", "N" * 25, placeholder=True,
-                       note="Schematic width; insert and identifier intervals not drawn")
+def transcriptome_end_prep(fragment):
     tail = Segment("3′ dA", "A", inferred=True)
     sc = Scene()
     sc.strand("cDNA strand", [fragment, tail])
@@ -111,21 +109,28 @@ def variant_graph(variant):
         scar=g.product('scar_half','Half amplified whole-cDNA mixture retained unfragmented for targeted RFP',K.MOLECULAR,
                        state=scar_template('Unfragmented RFP cDNA contribution'))
         g.react('library_split','Source half-and-half material allocation;not modality purification',S.SPLIT,((amplified,R.TEMPLATE),),(gene,scar))
-        frag=inp('gene_fragmentation','Historical source transcriptome fragmentation reagents unassembled')
-        gene=op('gene_fragment',gene,'Fragment transcriptome branch only',S.FRAGMENTATION,((frag,R.CATALYST),))
+        frag = inp('gene_fragmentation', 'Guide Covaris acoustic shearing reference', K.CONDITION)
+        retained_interval = Segment('Host transcriptome cDNA fragment', 'N' * 25,
+                                    placeholder=True, note='Schematic width; actual fragment ends unassigned')
+        sheared = Scene.duplex((retained_interval,), label='Representative host transcriptome fragment')
+        gene = op('gene_fragment', gene, 'Fragment transcriptome cDNA only',
+                  S.FRAGMENTATION, ((frag, R.CONDITION),), state=sheared)
         gene = clean('gene_size_selection', gene, 'INFERRED — size-select the sheared transcriptome cDNA per ' + GUIDE)
-        end_repair = inp('gene_end_prep_enzyme', 'PN-120233 End Repair and A-tailing Mix; ' + GUIDE)
+        end_repair = inp('gene_end_prep_enzyme', 'Reference End Repair and A-tailing Enzyme, PN-220047')
+        end_buffer = inp('gene_end_prep_buffer', 'Reference End Repair and A-tailing Buffer, PN-220046', K.CONDITION)
         prep = g.product('gene_end_prep_product', 'Representative dA-tailed transcriptome cDNA duplex',
-                         K.MOLECULAR, state=transcriptome_end_prep(), source=GUIDE)
+                         K.MOLECULAR, state=transcriptome_end_prep(gene.state.strands['top'].segs[0]),
+                         source=GUIDE)
         g.react('gene_end_prep', 'INFERRED — repair fragmented cDNA ends and add 3′ dA',
-                S.END_REPAIR, ((gene, R.TEMPLATE), (end_repair, R.CATALYST)), (prep,))
+                S.END_REPAIR, ((gene, R.TEMPLATE), (end_repair, R.CATALYST), (end_buffer, R.CONDITION)),
+                (prep,), source=GUIDE)
         r1_stock = Scene()
         r1_stock.strand('R1 adapter stock', [role('Historical R1 adapter; strand ends unresolved')])
-        adapter = inp('gene_r1_adapter', 'PN-120233 R1 Adaptor Mix', K.ADAPTER, r1_stock)
-        ligase = inp('gene_ligase', 'DNA ligase in the Rev B adaptor ligation mix')
+        adapter = inp('gene_r1_adapter', 'Reference R1 Adaptor Mix, PN-220064', K.ADAPTER, r1_stock)
+        ligase = inp('gene_ligase', 'Reference DNA Ligase, PN-220049')
         ligated_view = Scene()
         ligated_view.strand('adapter-bearing fragment', [role('R1 adapter region'),
-            role('Fragmented transcriptome cDNA'), role('Opposite adapter region unresolved')])
+            prep.state.strands['cDNA strand'].segs[0], role('Opposite adapter region unresolved')])
         ligated = op('gene_ligate', prep, 'INFERRED — attach R1 adapters to the prepared cDNA', S.LIGATION,
                      ((adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
                      AdapterLigationGeometry.unavailable(
@@ -208,7 +213,7 @@ def variant_graph(variant):
     g.add_source_item(SourceItem('unassembled_source','Historical kit/final-version/whole strand and read geometry',LIMIT));return g
 
 REVIEWED_INPUT_STEPS={
-    'single_cell':('cells','bead','encapsulate','lysis_reagents','cell_lysis','rt_enzyme','capture_rt','pool_cdna','wta_reagents','initial_amplification','library_split','gene_fragmentation','gene_fragment','gene_size_selection_selection','gene_size_selection','gene_end_prep_enzyme','gene_end_prep','gene_r1_adapter','gene_ligase','gene_ligate','gene_ligation_clean1_selection','gene_ligation_clean1','gene_ligation_clean2_selection','gene_ligation_clean2','gene_si_primer','gene_index_primer','gene_index_pcr_polymerase','gene_index_pcr','gene_pcr_clean1_selection','gene_pcr_clean1','gene_pcr_clean2_selection','gene_pcr_clean2','gene_library','rfp_f1','rfp_f2','scar_reverse','scar_pcr1_polymerase','scar_pcr1','scar_pcr2_polymerase','scar_pcr2'),
+    'single_cell':('cells','bead','encapsulate','lysis_reagents','cell_lysis','rt_enzyme','capture_rt','pool_cdna','wta_reagents','initial_amplification','library_split','gene_fragmentation','gene_fragment','gene_size_selection_selection','gene_size_selection','gene_end_prep_enzyme','gene_end_prep_buffer','gene_end_prep','gene_r1_adapter','gene_ligase','gene_ligate','gene_ligation_clean1_selection','gene_ligation_clean1','gene_ligation_clean2_selection','gene_ligation_clean2','gene_si_primer','gene_index_primer','gene_index_pcr_polymerase','gene_index_pcr','gene_pcr_clean1_selection','gene_pcr_clean1','gene_pcr_clean2_selection','gene_pcr_clean2','gene_library','rfp_f1','rfp_f2','scar_reverse','scar_pcr1_polymerase','scar_pcr1','scar_pcr2_polymerase','scar_pcr2'),
     'bulk_dna':('bulk_reverse','a_sample','a_alkali','a_lysis','a_tris','a_neutralize','a_aliquot','a_bulk_forward','a_bulk_pcr_polymerase','a_bulk_pcr','b_sample','b_alkali','b_lysis','b_tris','b_neutralize','b_aliquot','b_bulk_forward','b_bulk_pcr_polymerase','b_bulk_pcr','bulk_pooling','bulk_ampure_selection','bulk_ampure','adapter_pcr_forward','adapter_pcr_reverse','bulk_adapter_pcr_polymerase','bulk_adapter_pcr'),
     'bulk_rna':('bulk_reverse','a_sample','a_trizol','a_rna_isolation','a_rna_recovery_selection','a_rna_recovery','a_polyt','a_ssii','a_rt_dntps','a_rt','a_bulk_forward','a_bulk_pcr_polymerase','a_bulk_pcr','b_sample','b_trizol','b_rna_isolation','b_rna_recovery_selection','b_rna_recovery','b_polyt','b_ssii','b_rt_dntps','b_rt','b_bulk_forward','b_bulk_pcr_polymerase','b_bulk_pcr','bulk_pooling','bulk_ampure_selection','bulk_ampure','adapter_pcr_forward','adapter_pcr_reverse','bulk_adapter_pcr_polymerase','bulk_adapter_pcr'),
 }

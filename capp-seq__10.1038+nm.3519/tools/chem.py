@@ -88,7 +88,25 @@ SOURCE='Version-qualified PMC4016134 author manuscript Methods128–146 and publ
 def graph_for_replicates(replicates):
  if type(replicates)is not int or not 4<=replicates<=6:raise ValueError('Source4–6parallelpostcapturePCRreactions only')
  g=ProtocolGraph('CAPP-Seq — original source-qualified low-input plasmaDNA preparation',authority=SOURCE,representation='published_instance')
- x=g.input('plasma_dna','Source7–32ng extracted plasmaDNA; no further fragmentation; sample assignment uncurated',K.MOLECULAR,primary=True)
+ extraction_source = 'Associated PMC4016134 author manuscript, Plasma DNA extraction, line 132'
+ plasma = g.input('plasma_dna', 'Extracted human plasma DNA', K.MOLECULAR,
+                  state=scene('endogenous plasma DNA'), primary=True, source=extraction_source)
+ x = g.product('plasma_library_input', 'Retained plasma DNA for library preparation (source input 7–32 ng)',
+               K.MOLECULAR, state=plasma.state, source=extraction_source)
+ aliquot = g.product('plasma_quant_aliquot', 'Analytical aliquot for plasma DNA qPCR',
+                     K.QC, state=plasma.state)
+ g.react('allocate_plasma_dna', 'Reserve plasma DNA for quantification',
+         S.SPLIT, ((plasma, R.TEMPLATE),), (x, aliquot),
+         changes_molecule=False, source=extraction_source)
+ assay = g.input('plasma_qpcr_assay', 'SYBR Green qPCR with human genomic DNA standard curve',
+                 K.CONDITION, source=extraction_source)
+ measured = g.product('plasma_quant_result', 'Analytical qPCR material', K.QC)
+ g.react('quantify_plasma_dna', 'Measure plasma DNA concentration',
+         S.GENERIC, ((aliquot, R.TEMPLATE), (assay, R.CONDITION)), (measured,),
+         changes_molecule=False, source=extraction_source)
+ g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Quantification material outside library preparation.'))
+ g.declare_reviewed_scope(('plasma_dna', 'allocate_plasma_dna', 'plasma_qpcr_assay',
+                           'quantify_plasma_dna'), extraction_source)
  source = "CAPP-Seq Methods and Supplementary Methods A3–A4; cited Fisher 2011 Figure 2"
  insert = Segment("Plasma DNA insert", "X" * 24, placeholder=True)
  blunt = Scene.duplex([insert], label="Representative blunt plasma DNA")

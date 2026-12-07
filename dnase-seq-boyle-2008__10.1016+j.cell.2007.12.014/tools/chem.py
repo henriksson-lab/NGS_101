@@ -282,9 +282,17 @@ def protocol_graph():
     linker2 = g.input('linker2', 'phosphorylated/NN linker II oligos as printed', K.OLIGO, state=linker_ii())
     ligation2 = g.input('ligation2_condition', 'Linker II ligation activity; enzyme, conditions and workup unresolved',
                         K.CATALYST)
-    forward_copy, _ = pcr_reference_copies()
+    *_, genomic_overhang = retained.state.strands['linker-directed strand'].segs
+    opposite_tag, opposite_site, opposite_linker = retained.state.strands['opposite strand'].segs
+    linker_ii_core, _ = linker2.state.strands['bottom'].segs
+    selected_tag = replace(opposite_tag, name=TAG_REGION,
+                           top=revcomp(genomic_overhang.top) + opposite_tag.top)
+    linker_i_core = Segment('Linker I bottom', opposite_site.top + opposite_linker.top,
+                           inferred=True)
+    conditional_seal = (replace(linker_ii_core, name='Linker II bottom core', inferred=True),
+                        selected_tag, linker_i_core)
     sealed_reference = Scene()
-    sealed_reference.strand('conditional ligated strand', list(forward_copy.template),
+    sealed_reference.strand('conditional ligated strand', conditional_seal,
                             label='INFERRED — linker II–tag–linker I reference strand')
     i_core = Segment('Opposite linker I paired core', revcomp(LINKER_I_BOTTOM), inferred=True)
     i_prefix = Segment('Opposite linker I biotin-bearing prefix',

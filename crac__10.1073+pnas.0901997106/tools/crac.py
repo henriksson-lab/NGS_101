@@ -256,7 +256,18 @@ def protocol_graph():
     g.react('proteolyze','Source proteinaseK treatment',S.DEPROTEINIZATION,((selected,R.TEMPLATE),(pk,R.CATALYST)),(release,))
     ready=g.product('recovered_rna','Source recovered RNA for RT; exact SI extraction/workup unassembled',K.MOLECULAR,
                     state=release.state)
-    g.react('rna_recovery','Unassembled original RNA-recovery procedure',S.MAGIC,((release,R.TEMPLATE),),(ready,),reason='Main reports recovered RNA; gated SI determines exact extraction/cleanup and remnant fate.')
+    rna_source = SOURCE + ' Fig. 1C and Results, excision of radiolabelled membrane bands.'
+    recovery = g.input('rna_fraction_recovery', 'Recovery of released RNA from the excised membrane preparation',
+                       K.CONDITION, source=rna_source)
+    remaining_matrix = g.product('remaining_membrane_matrix', 'Remaining membrane and proteolysis material',
+                                 K.MOLECULAR)
+    g.react('rna_recovery', 'Recover the released RNA fraction for reverse transcription',
+            S.EXTRACTION, ((release,R.TEMPLATE), (recovery,R.CONDITION)), (ready, remaining_matrix),
+            changes_molecule=False, source=rna_source,
+            reason='Exact extraction chemistry, recovery and peptide carryover remain unassigned.')
+    g.mark_terminal(Terminal(remaining_matrix.id, Disposition.UNRESOLVED,
+                             'Material outside the recovered RNA; exact partition is open.'))
+    g.declare_reviewed_scope((recovery.id,), rna_source)
     primer_state = Scene()
     primer_state.strand('Candidate RT primer', [RT_PRIMER])
     primer=g.input('rt_primer','Candidate miRCat33 RT primer; study assignment inferred',K.OLIGO,

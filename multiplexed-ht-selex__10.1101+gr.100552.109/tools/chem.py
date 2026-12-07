@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 
 from chemdraw import Scene, Segment, complement_segments, feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind
+from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind
 from protocol_model import role
 
 PAGE_FILE = 'chem.html'
@@ -60,12 +60,27 @@ def protocol_graph(*, gel_extract=False):
     graph.react('cleanup', method, StepKind.CLEANUP,
                 ((pooled, InputRole.TEMPLATE), (cleaner, InputRole.SELECTION)), (cleaned, reject))
     graph.discard(reject, 'Physical cleanup rejects; composition and yield are unassigned.')
-    graph.sequence(cleaned, SequencingPlan(acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'include'}, limitation='Illumina Genome Analyzer mk.2 with a custom '
+    platform = graph.input('instrument', 'Illumina Genome Analyzer mk.2', MaterialKind.CONDITION,
+                           source=SOURCE)
+    qc = graph.product('concentration_qc', 'Analytical material for NanoDrop concentration',
+                       MaterialKind.QC)
+    retained = graph.product('measured_pool', 'Multiplexed pool retained after analytical allocation',
+                             MaterialKind.LIBRARY, state=cleaned.state)
+    graph.react('analysis_allocation', 'Separate the analytical contribution from the sequencing pool',
+                StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (qc, retained), changes_molecule=False)
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC, 'Source concentration measurement.'))
+    submitted = graph.product('submitted_pool', 'Pool supplied at the reported 3 pM',
+                              MaterialKind.LIBRARY, state=retained.state)
+    graph.react('submit', 'Submit the retained barcoded pool for sequencing',
+                StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False)
+    graph.sequence(submitted, SequencingPlan(acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Read the inline sample barcode and checksum, then the ligand and common-sequence check.'}, limitation='Illumina Genome Analyzer mk.2 with a custom '
         'SELEX sequencing primer. The insert read carries the barcode/checksum, ligand and '
         'a common-sequence check. Primer sequence and total acquired cycles remain open.'))
     graph.declare_reviewed_scope(('well_1', 'well_2', 'pooled', 'pool', 'cleanup_reagent',
-                                  'cleaned', 'cleanup_reject', 'cleanup'), SOURCE)
+                                  'cleaned', 'cleanup_reject', 'cleanup', 'analysis_allocation', 'instrument',
+                                  'submit', 'submitted_pool'), SOURCE)
     graph.add_source_item(SourceItem('table_s3', 'Native ligand, partially nested primer series and sequencing primer',
                                      SUPPLEMENT))
     graph.add_source_item(SourceItem('cleanup_manual', 'Historical MinElute procedure for the selected cleanup route',
@@ -81,9 +96,9 @@ def render_page():
              'The barcode examples illustrate in-read multiplexing; the study’s actual lane '
              'assignments, ligand flanks and native primer sequences remain open.'),
         '<h2>Direct PCR-product purification</h2>',
-        workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'cleaned')),
+        workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'submitted_pool')),
         '<h2>Gel extraction if additional bands are present</h2>',
-        workflow_panel(workflow_from_protocol_graph(protocol_graph(gel_extract=True), 'cleaned')),
+        workflow_panel(workflow_from_protocol_graph(protocol_graph(gel_extract=True), 'submitted_pool')),
         '</main>'))
 
 

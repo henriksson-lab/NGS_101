@@ -6663,3 +6663,12 @@ during copied-strand assembly, independent branch allocation or pooling.
 Trace each assignment from the source-qualified stock through its actual
 daughter or retained original. Keep exact identifier roles and unresolved
 members distinct, and align publication notes with the modeled state.
+
+### Checkpoint 12360 revisit less recently updated catalogue entries
+
+Prioritize entries with little recent implementation work and a concrete
+source or model gap. Investigate the original before changing a graph.
+Where a note-only record has enough published evidence for the selected
+route, implement and verify a source-qualified schematic. For an existing
+graph, target the earliest missing physical material transition or a named
+source dependency that can be resolved. Preserve the publication gates.

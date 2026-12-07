@@ -133,7 +133,53 @@ def protocol_graph():
  ad=g.input('adapter','Sourceunindexedadapterduplex,topterminalPSbond/bottom5phosphate',K.ADAPTER,state=inv.scene(),chemical_state=inv);e=g.input('ligase','2000UT4DNAligase/ATPbuffer25C1h;sourceadapterannealing85→20Cthen4Cseparatestockconditioning',K.CATALYST);y=g.product('ligated','Source adapter-ended DNA with companion ligation products',K.MOLECULAR,state=library);g.react('ligation','Sourcesingle-adapterligation',S.LIGATION,((x,R.TEMPLATE),(ad,R.STRUCTURAL),(e,R.CATALYST)),(y,),geometry=reported_adapter_end('OSadapter',kind='cohesive',polarity='3-prime',terminal_sequence='T',substrate_scenes=(x.state,ad.state),statement='PublishedSITableactualterminalPS-T/bottom5P andmain3A-tailedDNA;fullselectedgenomicjunctionunassembled.'))
  x=cleanup(g,'postlig_cleanup',y,'SourceFermentasPCRpurification');x=library_pcr(g,x,inv)
  x=cleanup(g,'postpcr_cleanup',x,'SourceFermentasPCRpurification');x=assay(g,'library_quant',x,'Sourceconcentrationassay;method/amountunassigned')
- lawn=g.input('flowcell','IndependentsourceIlluminaGAIIxflowcellC/Dsurfaceprimers;C2deoxyU/D8oxoG/surfacechemistryunassembled',K.MOLECULAR,primary=True);probes=g.input('capture_oligos','Sourcecolumn-synthesizedOSSeq366target40meroligopool;actualmembersunreviewed;notUMIs',K.OLIGO);st=g.input('flowcell_conditions','Sourceoligostock95C5min;100nM30ul/lane96→40C18min;Illuminav4extension/wash/denature',K.CONDITION);modified=g.product('modified_lawn','ExtendedimmobilizedDprimer-probes plusremainingC/Dlawn;removedtemplateoligosnotincorporatedasDNA',K.MOLECULAR);removed=g.product('probe_templates_removed','Physicallywashedsourcecaptureoligotemplates/inactivecomplementarystrands',K.WASTE);g.react('modify_lawn','Source Dprimer extension fromhybridizedcaptureoligo then templatewash',S.MAGIC,((lawn,R.TEMPLATE),(probes,R.STRUCTURAL),(st,R.CONDITION)),(modified,removed),reason='Actualsourceanneal/extension/denature sequence;surfaceoligo8oxoG/deoxyU andcompletegeometrynotassembled.');g.discard(removed,'Sourceoriginalcapturetemplateandsecondstrandwashedoffflowcell;newcovalentDextensionretained.')
+ surface_source = 'Associated PMC4336783 Methods line 84, flow-cell primer modification'
+ lawn = g.input('flowcell', 'GAIIx flow cell with immobilized C and D primers',
+                K.MOLECULAR, primary=True, source=surface_source)
+ probes = g.input('capture_oligos', 'Column-synthesized OS-Seq-366 probe-template pool',
+                  K.OLIGO, source=surface_source)
+ denature = g.input('probe_denaturation_condition', '95 °C for five minutes',
+                     K.CONDITION, source=surface_source)
+ opened = g.product('denatured_probe_stock', 'Probe stock with coding and inactive strands',
+                    K.MOLECULAR)
+ g.react('denature_probe_stock', 'Heat-denature the oligonucleotide pool', S.THERMAL_TREATMENT,
+         ((probes, R.TEMPLATE), (denature, R.CONDITION)), (opened,), source=surface_source)
+ diluent = g.input('probe_hybridization_buffer', '4× hybridization buffer stock containing SSC and Tween',
+                   K.CONDITION, source=surface_source)
+ diluted_probes = g.product('diluted_probe_stock', 'Probe pool diluted to 100 nM',
+                            K.MOLECULAR)
+ g.react('dilute_probe_stock', 'Dilute the denatured probe stock',
+         S.GENERIC, ((opened, R.TEMPLATE), (diluent, R.CONDITION)), (diluted_probes,),
+         changes_molecule=False, source=surface_source)
+ probe_ramp = g.input('flowcell_conditions', 'Lane loading and 96 °C to 40 °C annealing ramp',
+                     K.CONDITION, source=surface_source)
+ annealed_probes = g.product('annealed_surface_probes',
+                            'Template oligos hybridized to immobilized D primers with companions',
+                            K.MOLECULAR)
+ g.react('anneal_surface_probes', 'Anneal diluted probe templates to immobilized D primers',
+         S.HYBRIDIZATION, ((lawn, R.TEMPLATE), (diluted_probes, R.STRUCTURAL),
+                           (probe_ramp, R.CONDITION)), (annealed_probes,), source=surface_source)
+ extension_enzyme = g.input('surface_extension_enzyme', 'Polymerase in the historical Illumina v4 reagents',
+                            K.CATALYST, source=surface_source)
+ extended_probes = g.product('extended_surface_probes', 'Immobilized D-primer copies before template removal',
+                            K.MOLECULAR)
+ g.react('modify_lawn', 'Extend occupied D primers on the surface', S.EXTENSION,
+         ((annealed_probes, R.TEMPLATE), (extension_enzyme, R.CATALYST)),
+         (extended_probes,), source=surface_source)
+ strip = g.input('surface_strip_conditions', 'Historical Illumina v4 denaturation and wash',
+                 K.CONDITION, source=surface_source)
+ modified = g.product('modified_lawn', 'Extended immobilized D primers and remaining C/D lawn',
+                      K.MOLECULAR)
+ removed = g.product('probe_templates_removed', 'Original probe templates and inactive strands in the wash',
+                     K.WASTE)
+ g.react('clean_modified_lawn', 'Denature and remove the untethered oligonucleotides',
+         S.CLEANUP, ((extended_probes, R.TEMPLATE), (strip, R.CONDITION)),
+         (modified, removed), source=surface_source)
+ g.discard(removed, 'Untethered material washed from the flow cell.')
+ g.declare_reviewed_scope(
+  (lawn.id, probes.id, denature.id, 'denature_probe_stock', diluent.id, 'dilute_probe_stock',
+   probe_ramp.id, 'anneal_surface_probes', extension_enzyme.id, 'modify_lawn',
+   strip.id, 'clean_modified_lawn'), surface_source)
  selected, rest = split(g, 'capture_input', x,
                         ('22.5 µL genomic library aliquot', 'Unused library stock'))
  g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, 'Unused library amount and fate remain open.'))

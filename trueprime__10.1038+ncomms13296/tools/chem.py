@@ -77,20 +77,30 @@ def add_amplification(graph, template, *, authority: str, duration: str):
                  (buffer, InputRole.CONDITION), (dntps, InputRole.STRUCTURAL),
                  (primpol, InputRole.CATALYST), (phi29, InputRole.CATALYST)),
                 (combined,), changes_molecule=False, source=authority)
+    primed_view = Scene()
+    for name, strand in combined.state.strands.items():
+        primed_view.strand(name, strand.segs, label="Retained original genomic template class")
+    primed_view.strand("nascent primer", (role("De novo DNA primer with unassigned sequence"),),
+                       label="New primer in selected template-bearing fraction")
+    primed_view.note("nascent primer", "Exact occupied genomic register and primer length remain open.")
     primed = graph.product(
         "primed", "templates bearing de novo short DNA primers",
-        MaterialKind.MOLECULAR, state=priming_view(),
+        MaterialKind.MOLECULAR, state=primed_view,
     )
     graph.react("prime", "Synthesize short DNA primers directly from dNTPs",
                 StepKind.EXTENSION,
                 ((combined, InputRole.TEMPLATE), (primpol, InputRole.CATALYST),
                  (dntps, InputRole.STRUCTURAL)),
                 (primed,), source=authority)
+    amplified_view = Scene()
+    for name in combined.state.strands:
+        amplified_view.strand(name, primed.state.strands[name].segs,
+                              label="Original genomic template class within the reaction")
+    amplified_view.strand("new copies", (role("Longer genomic copies and displaced strands"),),
+                          label="Selected newly synthesized product class")
     amplified = graph.product(
         "amplified", "branched multiple-displacement WGA product",
-        MaterialKind.MOLECULAR,
-        state=molecule("TruePrime-amplified genomic DNA", (
-            role("long genomic copies"), role("displaced single strands"))),
+        MaterialKind.MOLECULAR, state=amplified_view,
     )
     graph.react("amplify", f"Reprime and extend by strand displacement at 30 °C for {duration}",
                 StepKind.EXTENSION,

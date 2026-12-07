@@ -9,7 +9,7 @@ from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import (InputRole as R, MaterialKind as K, ProtocolGraph,
                             Disposition, SequencingPlan, SourceItem, StepKind as S, Terminal)
-from protocol_model import closed_circle, molecule, role
+from protocol_model import Drawing, closed_circle, molecule, role
 
 
 PAGE_FILE = "bridge-capture.html"
@@ -42,7 +42,9 @@ def protocol_graph():
                    state=molecule("Left probe", left_parts))
     right = g.input("right_probe", "Right target probe", K.OLIGO,
                     state=molecule("Right probe", right_parts))
-    bridge = g.input("bridge", "Bridge oligomer supplies the restriction-site region", K.OLIGO)
+    bridge_state = molecule("Bridge oligomer", (role("unassigned bridge sequence"),))
+    bridge = g.input("bridge", "Bridge oligomer supplies the restriction-site region", K.OLIGO,
+                     state=bridge_state)
     annealed = g.product("annealed_probe_pair", "One annealed left probe, bridge and right probe complex",
                          K.MOLECULAR)
     g.react("assemble_panel", "Anneal the left and right probes with the bridge in a well",
@@ -67,13 +69,15 @@ def protocol_graph():
     ligase = g.input("ligase", "DNA ligase", K.CATALYST)
     circle_parts = (*left_parts, role("copied genomic gap"), *right_parts,
                     role("copied bridge gap"))
-    circle = g.product("circle", "Covalently closed capture strand", K.MOLECULAR,
-                       state=closed_circle("Capture strand", circle_parts))
+    circle_state = closed_circle("Capture strand", circle_parts)
+    bridge_primed_state = Drawing((*circle_state.rows(), *bridge_state.rows()))
+    circle = g.product("circle", "Covalently closed capture strand with its associated bridge",
+                       K.MOLECULAR, state=bridge_primed_state)
     g.react("seal", "Seal the two joins to close the capture strand", S.NICK_SEALING,
             ((filled, R.TEMPLATE), (ligase, R.CATALYST)), (circle,))
 
     exo = g.input("exonuclease", "Exonuclease treatment", K.CATALYST)
-    cleaned_circle = g.product("clean_circle", "Circular capture strand after digestion",
+    cleaned_circle = g.product("clean_circle", "Surviving circular capture construct with associated bridge",
                                K.MOLECULAR, state=circle.state)
     digested = g.product("linear_waste", "Digested linear material", K.WASTE)
     g.react("remove_linear", "Remove residual linear DNA by exonuclease digestion", S.DIGESTION,
@@ -85,7 +89,10 @@ def protocol_graph():
                            K.MOLECULAR, state=molecule("Repeated capture units",
                                                       (role("successive capture-unit copies"),)))
     g.react("copy_circle", "Extend from the bridge around the circle repeatedly", S.EXTENSION,
-            ((cleaned_circle, R.TEMPLATE), (rca_pol, R.CATALYST)), (concatemer,))
+            ((cleaned_circle, R.TEMPLATE), (rca_pol, R.CATALYST)), (concatemer,),
+            source=SOURCE + "; Figure 1B step 4 and Results (page 56)",
+            reason="The original bridge oligomer primes from its own 3′ end within the retained "
+                   "construct. The precise contact and exonuclease protection are unassigned.")
     enzyme = g.input("restriction_enzyme", "Study restriction endonuclease", K.CATALYST)
     # RCA reads the capture circle in its complementary orientation.
     # Cleavage is within the copied bridge region; the exact register is open.

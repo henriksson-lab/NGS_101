@@ -169,16 +169,30 @@ def protocol_graph():
     g.react('lysis', 'Disrupt the washed cells in lysis buffer with a bead beater',
             S.EXTRACTION, ((washed, R.TEMPLATE), (lysis_buffer, R.CONDITION),
                            (glass_beads, R.CONDITION)), (lysed,), source=lysis_scope)
-    flush = g.input('lysis_flush', 'Fresh lysis buffer for flushing sample remaining on the beads',
-                    K.CONDITION)
-    recovered = g.product('recovered_lysate', 'Recovered initial drain and buffer flush for sonication',
+    drained = g.product('initial_drain', 'First lysate drain in the ice-cooled receiver',
+                        K.MOLECULAR, state=lysed.state)
+    wet_beads = g.product('wet_lysis_beads', 'Glass beads with remaining lysate after drainage',
                           K.MOLECULAR, state=lysed.state)
-    residual = g.product('lysis_bead_remainder', 'Beads and undrained material in the lysis tube',
+    drain_tubes = g.input('cold_drain_receiver', 'Perforated lysis tube and cold lysate receiver',
+                          K.CONDITION, source=lysis_scope)
+    g.react('drain_lysate', 'Drain the perforated bead tube into the cold receiver',
+            S.EXTRACTION, ((lysed, R.TEMPLATE), (drain_tubes, R.CONDITION)), (drained, wet_beads),
+            changes_molecule=False, source=lysis_scope)
+    flush = g.input('lysis_flush', 'Fresh lysis buffer to flush sample remaining on the beads',
+                    K.CONDITION)
+    rinsed = g.product('flushed_lysate', 'Lysate recovered in the bead flush',
+                        K.MOLECULAR, state=wet_beads.state)
+    residual = g.product('lysis_bead_remainder', 'Beads and undrained material after the flush',
                          K.WASTE)
-    g.react('recover_lysate', 'Drain the bead tube into the cold receiver and flush the beads',
-            S.EXTRACTION, ((lysed, R.TEMPLATE), (flush, R.CONDITION)), (recovered, residual),
-            source=lysis_scope)
+    g.react('flush_lysis_beads', 'Recover additional lysate by flushing the bead tube',
+            S.EXTRACTION, ((wet_beads, R.TEMPLATE), (flush, R.CONDITION)),
+            (rinsed, residual), changes_molecule=False, source=lysis_scope)
     g.discard(residual, 'Excluded from the drained lysate transferred to sonication.')
+    recovered = g.product('recovered_lysate', 'Recovered initial drain and buffer flush for sonication',
+                          K.MOLECULAR, state=drained.state)
+    g.react('recover_lysate', 'Combine the first lysate drain and subsequent flush',
+            S.POOL, ((drained, R.TEMPLATE), (rinsed, R.TEMPLATE)), (recovered,),
+            changes_molecule=False, source=lysis_scope)
     sonic = g.input('sonication', 'Bioruptor high: 15 min, 30s on/off, 4C; source alternative kept separate', K.CONDITION)
     tube_rule = g.input('sonication_tube_rule', '300 µL lysate per 1.5 mL tube', K.CONDITION)
     sonication_input = g.product('sonication_input', 'Representative 300 µL lysate tube',
@@ -208,7 +222,7 @@ def protocol_graph():
             S.GENERIC, ((qc, R.TEMPLATE), (gel_conditions, R.CONDITION)), (sized,),
             changes_molecule=False, source=lysis_scope)
     g.mark_terminal(Terminal(sized.id, Disposition.QC, 'Separate analytical sample.'))
-    g.declare_reviewed_scope(('lysis_buffer', 'lysis_beads', 'lysis_flush', 'recover_lysate',
+    g.declare_reviewed_scope(('lysis_buffer', 'lysis_beads', 'cold_drain_receiver', 'drain_lysate', 'lysis_flush', 'flush_lysis_beads', 'recover_lysate',
                               'allocate_sonication_qc', 'sonication_qc_gel', 'measure_sonication_qc'),
                              lysis_scope)
     fraction_state = mixture(

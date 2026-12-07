@@ -113,17 +113,21 @@ def protocol_graph():
             (continued,), changes_molecule=False, source=chase_source)
     g.declare_reviewed_scope((fresh_medium.id, 'transfer_chase'), chase_source)
     x = continued
+    workup_source = 'Associated D-NAscent manuscript PMC7617212, Yeast cell cycle experiments, line 106'
     x = cleanup(g, 'extract', 'Recover genomic DNA by phenol–chloroform extraction',
                 x, pop('Recovered genomic DNA containing BrdU and possible carryover'))
     rnase = g.input('workup_rnase', 'Source RNase A; dose and timing unassigned', K.CATALYST)
     pk = g.input('workup_pk', 'Source proteinase K; dose and timing unassigned', K.CATALYST)
     digested = g.product('workup_digested', 'DNA and RNA/protein digestion products before precipitation',
-                         K.MOLECULAR, state=x.state)
+                         K.MOLECULAR, state=pop('Genomic DNA plus RNA/protein digest products and possible remnants'))
     g.react('workup_digest', 'Treat extracted DNA with RNase A and proteinase K',
             S.DIGESTION, ((x, R.TEMPLATE), (rnase, R.CATALYST), (pk, R.CATALYST)),
-            (digested,), source='Published Methods. Enzyme order and overlap are unassigned.')
+            (digested,), source=workup_source,
+            reason='Enzyme order and overlap are unassigned.')
     x = cleanup(g, 'workup_precipitate', 'Recover DNA by ethanol precipitation', digested,
-                digested.state)
+                pop('Precipitated genomic DNA containing BrdU and possible carryover'))
+    g.declare_reviewed_scope(('extract', 'workup_rnase', 'workup_pk', 'workup_digest',
+                              'workup_precipitate'), workup_source)
     end_repair=g.input('repair_stock','NEBNext End Repair Module E6050',K.CATALYST)
     nick_repair=g.input('nick_repair_stock','NEBNext FFPE Repair Mix M6630 for the genomic input',K.CATALYST)
     body = Segment('BrdU-bearing genomic duplex', 'N' * 24, placeholder=True)

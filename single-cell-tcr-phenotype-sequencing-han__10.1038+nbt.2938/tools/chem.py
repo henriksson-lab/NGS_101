@@ -55,12 +55,11 @@ def barcode_components():
         for name,part in (('plate barcode','plate'),('row barcode','row'),('column barcode','column'))]
 
 
-def gata3_first_product():
-    forward, reverse = GATA3_FIRST
+def gata3_first_product(forward, reverse):
     scene = Scene.duplex([
-        Segment('GATA3 first-PCR primer A', forward),
+        forward,
         Segment('GATA3 cDNA interior', 'X' * 24, placeholder=True),
-        Segment('GATA3 first-PCR primer B copy', revcomp(reverse), inferred=True),
+        Segment('GATA3 first-PCR primer B copy', revcomp(reverse.top), inferred=True),
     ], label='Selected GATA3 first-PCR duplex')
     scene.strand('TCR and other phenotype products', [
         Segment('Other first-round amplicons', '[TCR and other phenotype amplicon classes]',
@@ -100,13 +99,22 @@ def protocol_graph():
     v=g.input('rt_forward','TCR V-region primers, 0.06 µM each in the first reaction',K.OLIGO,
               source=CORRIGENDUM)
     r=g.input('rt_reverse','TCR C-region primers, 0.3 µM each in the first reaction',K.OLIGO)
-    phenotype_f=g.input('rt_phenotype_forward','Phenotype forward primers, 0.1 µM each',K.OLIGO)
-    phenotype_r=g.input('rt_phenotype_reverse','Phenotype reverse primers, 0.1 µM each',K.OLIGO)
+    phenotype_views = []
+    for direction, order in zip(('forward', 'reverse'), GATA3_FIRST):
+        primer_view = Scene()
+        primer_view.strand('GATA3 ordering', (Segment(f'GATA3 {direction} primer', order),),
+                           label=f'Selected Table 2 GATA3 {direction} component')
+        phenotype_views.append(primer_view)
+    phenotype_f = g.input('rt_phenotype_forward', 'Phenotype forward primers, 0.1 µM each',
+                           K.OLIGO, state=phenotype_views[0])
+    phenotype_r = g.input('rt_phenotype_reverse', 'Phenotype reverse primers, 0.1 µM each',
+                           K.OLIGO, state=phenotype_views[1])
     rt=g.input('rt_enzyme','Qiagen OneStep RT-PCR enzyme mix',K.CATALYST)
     cdna=g.product('cdna','First-strand TCR and phenotype cDNA in original well',K.MOLECULAR,
                    state=unknown_template('unassigned cell transcript-derived cDNA'))
     carried_primers = tuple(
-        g.product(primer.id+'_carried', primer.label+' carried into PCR in the same well', K.OLIGO)
+        g.product(primer.id+'_carried', primer.label+' carried into PCR in the same well',
+                  K.OLIGO, state=primer.state)
         for primer in (v,r,phenotype_f,phenotype_r)
     )
     carried_mix = g.product('rt_mix_carried','OneStep enzyme mix carried into PCR',K.CATALYST)
@@ -115,7 +123,8 @@ def protocol_graph():
                                   (phenotype_f,R.STRUCTURAL),(phenotype_r,R.STRUCTURAL),
                                   (rt,R.CATALYST)),(cdna,*carried_primers,carried_mix))
     first=g.product('first','Multiplex first-PCR products in original well',K.MOLECULAR,
-                    state=gata3_first_product(), inferred=True)
+                    state=gata3_first_product(*(primer.state.strands['GATA3 ordering'].segs[0]
+                                                 for primer in carried_primers[2:])), inferred=True)
     g.react('first_pcr','INFERRED — selected phenotyping product from the first multiplex PCR (25 cycles)',S.PCR,
         ((cdna,R.TEMPLATE),*((primer,R.STRUCTURAL) for primer in carried_primers),
          (carried_mix,R.CATALYST)),(first,),

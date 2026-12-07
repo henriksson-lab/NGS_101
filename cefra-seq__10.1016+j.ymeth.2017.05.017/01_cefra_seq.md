@@ -4,7 +4,7 @@ Lefebvre et al.(2017), *CeFra-seq: Systematic mapping of RNA subcellular distrib
 
 🟢 Primary publisher-index/PubMed title, abstract and limited procedure overview identify the named fractionation-plus-RNAseq method. This is discovery-level identity/overview evidence, not a full chemical-source review. The source manifest marks the defining DOI for manual retrieval because the open full text was unavailable. Normal web access to the actual publisher article URL returned HTTP403. The source bundle and its scraper results cannot establish whether the defining paper reports oligos.
 
-The defining abstract lists nuclear, cytosolic, endomembrane, cytoplasmic-insoluble and extracellular extracts, but the actual complete preparative original was not obtained in this pass. No protocol graph, reaction conditions, molecular partition/cleanup recipe, full library construction or read geometry is invented from general fractionation knowledge or abstracts. This entry remains uncollected for chemistry coverage.
+The defining abstract lists nuclear, cytosolic, endomembrane, cytoplasmic-insoluble and extracellular extracts, but the actual complete preparative original was not obtained in this pass. The private preview follows the later linked ENCODE sample-preparation document from K562 homogenate through cytosolic RNA recovery. The defining 2017 library construction, exact kit option and read geometry remain open.
 
 ## Bounded library follow-up
 

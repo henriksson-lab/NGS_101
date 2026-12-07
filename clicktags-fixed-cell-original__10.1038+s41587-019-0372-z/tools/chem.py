@@ -63,12 +63,12 @@ SOURCE_FILE='s41587-019-0372-z_41587_2019_372_MOESM4_ESM.xlsx.txt'
 HANDLE=nx.ADAPTOR_S5[:23]
 TAG='AGCAGTTA'
 BC21=HANDLE+TAG+'CAGB'+'A'*25
-BC41_TAG = 'GGTAATGT'
-BC41 = HANDLE + BC41_TAG + 'CAGB' + 'A' * 25
+BC42_TAG = 'TAAGCCAC'
+BC42 = HANDLE + BC42_TAG + 'CAGB' + 'A' * 25
 TAG_REVERSE_PRIMER = ('CAAGCAGAAGACGGCATACGAGATCTAAACGGGTGACTGGAGTTCAGACGTGTGCTCTTCCG'
                       'ATCTATGGGATTCGTCGGCAGC')
 TAG_FORWARD_PRIMER = 'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGAT'
-TRANSCRIBED = ('/5AmMC6/' + BC21, BC41 + '/3AmMO/', TAG_FORWARD_PRIMER, TAG_REVERSE_PRIMER)
+TRANSCRIBED = ('/5AmMC6/' + BC21, BC42 + '/3AmMO/', TAG_FORWARD_PRIMER, TAG_REVERSE_PRIMER)
 CHROMIUM_V2_GUIDE = (
     'Chromium Single Cell 3′ Reagent Kits v2 User Guide, CG00052 Rev D, §§3.1–3.2'
 )
@@ -145,18 +145,20 @@ def add_transcriptome_handoff(graph):
                                  CHROMIUM_V2_GUIDE + "; study modification and scope from " + authority)
 
 def add_clicktag_recovery(graph, supernatant, authority):
+    human_tag_scope = ('Published Supplementary Table 1, human one-tag sample 2; '
+                       'MOESM4 sheet1 REAP_BC42_v4; source-author Example 5 for recovery')
     template = Construct([
         role('Chromium-derived region and remainder of copied ClickTag'),
-        Segment('Complement of BC41 sample tag', revcomp(BC41_TAG), inferred=True,
-                feature=feature('clicktags.bc41', 'sample_index', 'fixed')),
+        Segment('Complement of BC42 sample tag', revcomp(BC42_TAG), inferred=True,
+                feature=feature('clicktags.bc42', 'sample_index', 'fixed')),
         Segment('Complement of copied ClickTag handle', revcomp(HANDLE), inferred=True),
-    ], name='Selected BC41-derived duplex from the recovered short fraction')
+    ], name='Representative BC42-derived duplex for the human one-tag input cohort')
     recovered = cleanup(graph, 'recover_short_tags', supernatant,
                         'Recover short ClickTag products from the supernatant',
                         'SPRI recovery, ethanol washes and water elution', state=template)
     assay_source = 'US20190276818A1, Example 5, Multiplexed scRNA-Seq Proof of Concept.'
     retained = graph.product('retained_short_tags', 'Recovered short tags retained for amplification',
-                             K.MOLECULAR, state=recovered.state, inferred=True)
+                             K.MOLECULAR, state=recovered.state, inferred=True, source=human_tag_scope)
     aliquot = graph.product('short_tag_qc', 'Reference aliquot for Qubit quantification', K.QC,
                             inferred=True)
     graph.react('allocate_short_tag_qc', 'INFERRED from Example 5 — reserve short-tag QC material',
@@ -180,7 +182,7 @@ def add_clicktag_recovery(graph, supernatant, authority):
         retained.state, PCRPrimer('Staggered P7+A1.2', TAG_REVERSE_PRIMER, anneal_nt=11),
         strand='top', statement='The selected supplementary primer pairs to the copied ClickTag '
                                 'handle. Its actual use and the Chromium-side primer site remain open.')
-    graph.annotate(DetailView(retained.id, 'INFERRED — P7+A1.2 contact on the BC41 reference',
+    graph.annotate(DetailView(retained.id, 'INFERRED — P7+A1.2 contact on the BC42 reference',
                               reference.statement, state=reference.rows()))
     geometry = PCRGeometry.unavailable(
         retained.state, reason='The actual retained precursor and occupied tag-PCR sites remain unresolved.')
@@ -189,7 +191,7 @@ def add_clicktag_recovery(graph, supernatant, authority):
         [Segment('unassigned Chromium-side region', 'X' * 8, placeholder=True),
          selected_tag,
          Segment('unassigned indexed library arm', 'X' * 8, placeholder=True)],
-        label='INFERRED — PCR daughter for the selected BC41 reference')
+        label='INFERRED — PCR daughter for the selected BC42 reference')
     daughter.note('top', 'The tag interval follows the retained reference. The native '
                          'primer boundaries and selected library index remain open.')
     products = graph.product('amplified_clicktag', 'ClickTag amplification reaction',

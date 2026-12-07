@@ -17,7 +17,7 @@ def operations(g):
         g.react(key,label,kind,inputs,(y,),changes_molecule=False);return y
     def clean(key,x,label):
         z=g.input(key+'_selection',label,K.SELECTION)
-        y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR)
+        y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR,state=x.state)
         w=g.product(key+'_removed','Physically removed fractions: '+label,K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
     return op,clean
@@ -90,13 +90,14 @@ def protocol_graph():
     tf1=g.input('tf1','Source eGFP-tagged dimerizing TF1; full protein/association not instantiated',K.MOLECULAR,chemical_state=ReporterInventory('TF1','eGFP'))
     tf2=g.input('tf2','Source mCherry-tagged TF2 partner; full protein/association not instantiated',K.MOLECULAR,chemical_state=ReporterInventory('TF2','mCherry'))
     x=join(g,'load',(x,dna,tf1,tf2),'Fig5a Step2: introduce tagged partners and labelled DNA; bound/unbound species coexist')
-    x=op('trap',x,'Fig5a Step3: source complexes trapped under flexible PDMS membrane; selected surviving association class only','Source control microvalves/button; no occupancy or guaranteed co-binding prediction')
-    x=op('observe',x,'Source fluorescent on-chip dimer readout; observation does not ligate DNA or alter reporter identity')
+    x=op('trap',x,'Fig5a Step3: trap a selected bait-bearing class under the PDMS membrane',
+         'Source control microvalves/button; no occupancy or guaranteed co-binding prediction',state=dna.state)
+    x=op('observe',x,'Observe the fluorescent on-chip signal without altering bait DNA',state=x.state)
     x=clean('wash',x,'Fig5a Step4: wash outside-button unbound molecules and molecular complexes; retain source membrane-protected preparation')
     release = g.input('proteinase_k', 'Protocol Exchange step 3.5 Proteinase K', K.CATALYST)
     release_buffer = g.input('release_buffer', 'Protocol Exchange step 3.5 TE', K.CONDITION)
     eluate = g.product('released_dna', 'DNA collected from the chip outlet after proteolytic release',
-                       K.MOLECULAR, state=bait)
+                       K.MOLECULAR, state=x.state)
     g.react('library_boundary', 'Release protected DNA from the recovered complexes',
             S.EXTRACTION, ((x, R.TEMPLATE), (release, R.CATALYST), (release_buffer, R.CONDITION)),
             (eluate,))
@@ -109,7 +110,11 @@ def protocol_graph():
     nucleotides = g.input('pcr_dntps', 'Protocol Exchange PCR dNTP mix', K.MOLECULAR)
     buffer = g.input('pcr_buffer', 'Separate KAPA HF buffer addition', K.CONDITION)
     water = g.input('pcr_water', 'Water added to the reported final PCR volume', K.CONDITION)
-    amplified = g.product('amplified_dna', 'PCR-amplified DNA recovered from the chip', K.MOLECULAR)
+    retained_bait = eluate.state.strands['top']
+    copied_bait = Scene.duplex(retained_bait.segs, label='Representative copy of the recovered bait interior')
+    copied_bait.note('top', 'Both bait identifiers are copied. Complete GA2seq PCR ends remain unassigned.')
+    amplified = g.product('amplified_dna', 'PCR-amplified DNA recovered from the chip',
+                          K.MOLECULAR, state=copied_bait)
     g.react('amplify', 'Amplify the chip eluate with the GA2seq primer pair', S.PCR,
             ((eluate, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (polymerase, R.CATALYST), (nucleotides, R.STRUCTURAL),
@@ -118,7 +123,7 @@ def protocol_graph():
                 eluate.state, reason='Table 6 gives the bait arms and the Cy5 primer. The GA2seq '
                             'primer orders, outer amplicon regions and exact contacts remain open.'))
     cleaned = clean('minelute', amplified, 'Recover the purified PCR library by MinElute')
-    library = g.product('library', 'Purified SMiLE-seq DNA library contribution', K.LIBRARY)
+    library = g.product('library', 'Purified SMiLE-seq DNA library contribution', K.LIBRARY, state=cleaned.state)
     g.react('library_handoff', 'Supply cleaned DNA to the sequencing pool', S.GENERIC,
             ((cleaned, R.TEMPLATE),), (library,), changes_molecule=False)
     end(g, library, 'The companion method names HiSeq or NextSeq 500. Original-study cycle counts, '

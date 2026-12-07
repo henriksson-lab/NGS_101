@@ -86,7 +86,7 @@
   "open_questions": [
     "Original chemical adduct/end/strand/full-library geometry and source-linked procedure/readout remain unassembled; no missing-information claim."
   ],
-  "conclusion": "Defining 2017 preparation remains source-blocked and notes-only. Later companion and conditional kit precursor checked separately; no complete 2017 molecular graph or accepted absence.",
+  "conclusion": "The defining 2017 library remains source-blocked. A separate private graph covers the 2018 ENCODE K562 cytosolic recovery through extracted RNA.",
   "bounded_checks": [
     {
       "round": "post-6200",
@@ -157,6 +157,20 @@
         "2017 Methods full workflow and exact ENCODE preparation attachment body; chemistry identity by experiment."
       ],
       "verification": "Source review schema validated; notes-only model has no local suite."
+    },
+    {
+      "round": "12360",
+      "reviewer": "audit_12360_less_recent_source_models",
+      "date": "2026-12-07",
+      "documents": 1,
+      "scope": "Later ENCODE K562 cytosolic preparation only.",
+      "locations": "ENCODE Lécuyer lab December 2018 attachment, overview and fractionation protocol.",
+      "findings": "The private graph covers the K562 cytosolic supernatant, independent aliquots and RNA recovery. The defining 2017 kit and preparation remain under review.",
+      "deferred": [
+        "Full 2017 defining preparation, exact native library kit option, oligos and acquired read geometry."
+      ],
+      "oligo_scraper": "The cached ENCODE source bundle returned no candidate oligo strings. No absence conclusion.",
+      "verification": "Private preview, focused graph checks and pairing lint passed."
     }
   ],
   "checkpoint_6020_publication_check": {

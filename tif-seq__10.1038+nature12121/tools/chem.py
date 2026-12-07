@@ -264,13 +264,26 @@ def branch(g, key, x):
 def protocol_graph():
     g = ProtocolGraph('TIF-seq — selected original2013 path, AM main qualified', authority=SOURCE, representation='published_instance')
     x = g.input('total_rna', 'Source DNA-free total yeast RNA plus capped/polyadenylated spike-ins', K.MOLECULAR, primary=True)
-    x = op(g, 'sap', x, 'SAP dephosphorylates non-capped RNA37C30min', S.DEPHOSPHORYLATION, reagent='Shrimp alkaline phosphatase/RNase inhibitor', product='RNA classes with exposed noncapped ends dephosphorylated; capped RNA retained; no purity claim')
-    x = clean(g, 'sap_clean', x, 'Double phenol extraction/ethanol precipitation')
+    cap_source = 'Published Supplementary Information MOESM98, cap selection workflow'
+    sap_state = Scene()
+    sap_state.strand('capped RNA', [Segment('Capped transcript', '[RNA body]', placeholder=True)],
+                     mod5='cap', label='Representative capped RNA class')
+    sap_state.strand('noncapped RNA',
+                     [Segment('Noncapped RNA', '[RNA fragment]', placeholder=True)],
+                     mod5='OH', label='Representative SAP-dephosphorylated class')
+    x = op(g, 'sap', x, 'SAP dephosphorylates noncapped RNA at 37 °C for 30 min', S.DEPHOSPHORYLATION,
+           reagent='Shrimp alkaline phosphatase/RNase inhibitor',
+           product='RNA classes with exposed noncapped ends dephosphorylated; capped RNA retained',
+           state=sap_state)
+    x = clean(g, 'sap_clean', x, 'Double phenol extraction/ethanol precipitation', source=cap_source)
     decapped = Scene()
-    transcript = Segment("Formerly capped transcript", "[RNA body]", placeholder=True)
+    transcript = x.state.strands["capped RNA"].segs[0]
     decapped.strand("target", [transcript], label="Selected decapped RNA class", mod5="phosphate")
     decapped.ligation_end("target", transcript.name, kind="single-strand", polarity="5-prime",
                           owner="substrate", text="TAP-exposed RNA 5′ P")
+    residual = x.state.strands['noncapped RNA']
+    decapped.strand('noncapped RNA', residual.segs, mod5=residual.mod5,
+                    label='SAP-dephosphorylated class carried into TAP')
     x = op(g, 'tap', x, 'TAP decapping37C1h', S.END_REPAIR, reagent='Tobacco acid pyrophosphatase',
            product='Formerly capped RNA5prime phosphate classes plus original RNA/cleavage/reagent remnants',
            state=decapped)

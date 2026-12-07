@@ -109,17 +109,29 @@ def adapter_scene(with_rna=False, *, sealed=False, copied=False, retained=None):
 
 def protocol_graph():
     b=B('DRAP3R selectedtotalRNApolyUdirectRNApreparation',AUTHORITY,'Actual20–25ugtotalRNA; cellculture/organism/perturbationoutsideboundary');g=b.g
-    polya=g.product('polya_bound','ActualfirstDynabeadsoligodTretainedpolyAfraction, separateDRScomparatorpossible',K.MOLECULAR);non=g.product('non_polya','ActualfirstpulldownSUPERNATANTnonpolyAfraction',K.MOLECULAR)
-    g.react('polya_subtract','SourceDynabeadsmRNApurification retainfirstsupernatant',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('polya_beads','ActualsourceDynabeadsmRNApurificationstock',K.SELECTION,R.SELECTION)),(polya,non));g.mark_terminal(Terminal(polya.id,Disposition.UNRESOLVED,'RetainedpolyAstocknotdiscardedbydefault; separate300ngDRSrouteoutsidegraph.'));b.x=non
+    subtraction_source = 'Published DRAP3R library preparation, PMC12775064 JATS line 204'
+    rna_body = Segment('native host RNA interval', '[RNA]', placeholder=True)
+    depleted_rna = Scene()
+    depleted_rna.strand('RNA', [rna_body], label='Selected RNA in the unbound fraction')
+    polya = g.product('polya_bound', 'First Dynabeads-bound poly(A) RNA fraction', K.MOLECULAR)
+    non = g.product('non_polya', 'RNA recovered in the first pull-down supernatant',
+                    K.MOLECULAR, state=depleted_rna, source=subtraction_source)
+    beads = b.stock('polya_beads', 'Dynabeads mRNA Purification Kit',
+                    K.SELECTION, R.SELECTION, source=subtraction_source)
+    g.react('polya_subtract', 'Retain the first supernatant after oligo(dT) bead pull-down',
+            S.AFFINITY_CAPTURE, ((b.x, R.TEMPLATE), beads), (polya, non),
+            source=subtraction_source)
+    g.declare_reviewed_scope(('polya_subtract', 'polya_beads'), subtraction_source)
+    g.mark_terminal(Terminal(polya.id, Disposition.UNRESOLVED,
+                             'Bead-bound material stays outside this library.'))
+    b.x = non
     b.clean('non_polya_precip','SourceethanolprecipitateactualnonpolyAsupernatantRNA')
     b.aliquot('ribominus_input','Source10ugselectedRNAforRiboMinus','Actual10ugnonpolyARNA','UntransferrednonpolyARN Astock')
     depletion_source = 'Published DRAP3R library preparation, PMC12775064 PDF lines 781–786'
     depletion_stock = b.stock('ribominus_stock', 'Invitrogen RiboMinus Transcriptome Isolation Kit',
                               K.SELECTION, R.SELECTION, source=depletion_source)
-    depleted_rna = Scene()
-    depleted_rna.strand('RNA', [Segment('retained native RNA', '[RNA]', placeholder=True)])
     depleted = g.product('ribominus_product', 'Retained poly(A)- and rRNA-depleted RNA fraction',
-                         K.MOLECULAR, state=depleted_rna, source=depletion_source)
+                         K.MOLECULAR, state=b.x.state, source=depletion_source)
     excluded = g.product('ribominus_excluded', 'Material excluded by the rRNA depletion',
                          K.WASTE, source=depletion_source)
     g.react('ribominus', 'Retain the RNA fraction after RiboMinus depletion', S.SELECTION,

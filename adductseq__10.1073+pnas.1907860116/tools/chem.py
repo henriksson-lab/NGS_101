@@ -41,6 +41,16 @@ def protocol_graph():
     graph = ProtocolGraph(TITLE, authority=SOURCE)
     genomic = graph.input("genomic_dna", "Isolated human genomic DNA",
                           MaterialKind.MOLECULAR, state=material_state("Isolated DNA"), primary=True)
+    user_mix = graph.input("user_mix", "USER enzyme mix from Figure 1A",
+                           MaterialKind.CATALYST, source=SOURCE)
+    pretreated = graph.product("user_pretreated_dna", "DNA with pre-existing and USER-generated nicks",
+                               MaterialKind.MOLECULAR,
+                               state=material_state("Background nick classes before phosphate removal"))
+    graph.react("incise_background_damage", "Generate background nicks before phosphatase treatment",
+                StepKind.DIGESTION, ((genomic, InputRole.TEMPLATE), (user_mix, InputRole.CATALYST)),
+                (pretreated,), source=SOURCE)
+    graph.declare_reviewed_scope((user_mix.id, "incise_background_damage"),
+                                  SOURCE + ", Figure 1A. Exact end inventory remains open.")
     phosphatase = graph.input("background_phosphatase",
                               "Background-end dephosphorylation reagent; formulation unresolved",
                               MaterialKind.CATALYST, source=SOURCE)
@@ -48,7 +58,7 @@ def protocol_graph():
                            MaterialKind.MOLECULAR, state=material_state("Background ends treated"))
     graph.react("suppress_background_ends", "Dephosphorylate pre-existing nicks and shear breaks",
                 StepKind.DEPHOSPHORYLATION,
-                ((genomic, InputRole.TEMPLATE), (phosphatase, InputRole.CATALYST)),
+                ((pretreated, InputRole.TEMPLATE), (phosphatase, InputRole.CATALYST)),
                 (source,), source=SOURCE)
     nuclease = graph.input("endonuclease", "T4 endonuclease V", MaterialKind.CATALYST)
     nicked = graph.product("nicked", "Lesion-derived nicks and remaining genomic DNA",
