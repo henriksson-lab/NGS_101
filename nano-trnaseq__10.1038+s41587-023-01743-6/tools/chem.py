@@ -322,8 +322,14 @@ def protocol_graph():
        state=native_rta_contact(copied=True, motor=True, paired=False))
     clean('rmx_cleanup', 'Source2xRNACleanXP/RT10min;two150ulWSB washes/elute20ulELB10min',
           recovered_state=x.state)
-    op('loading_mix', 'Source add17.5ulwater+37.5ulvortexedRRB; keepice',
-       (inp('loading_supplies', 'Actual17.5ulwater/37.5ulRRB'),), kind=S.GENERIC, state=x.state)
+    loading_source = 'Published Nano-tRNAseq Methods, PMC10791586 line 206'
+    op('loading_mix', 'Prepare the recovered RNA library for loading',
+       (inp('loading_water', '17.5 µL nuclease-free water'),
+        inp('loading_supplies', '37.5 µL vortexed RRB')),
+       kind=S.GENERIC, state=x.state, source=loading_source)
+    op('hold_loading_mix', 'Hold the prepared loading mixture on ice',
+       (inp('loading_ice', 'Ice hold until loading'),),
+       kind=S.THERMAL_TREATMENT, state=x.state, source=loading_source)
     flow_cell = g.input('flow_cell', 'MinION FLO-MIN106 flow cell', K.CONDITION)
     checked = g.product('flow_cell_checked', 'Flow cell after the pore-availability check', K.CONDITION)
     g.react('check_flow_cell', 'Check the flow cell in MinKNOW', S.GENERIC,
@@ -403,7 +409,8 @@ SOURCE_TARGETS=(
  ('Samepublishedmain206/TableS25B7:B8: actualRTAoligos/stock/allocation,15ulRTAreaction thenONE25ulRTmaster addedwithoutcleanup, subsequentRNAClean. Exact source oligos provide an inferred nick-adjacent poly(A)/T register and RTA B priming path.',
   ('rta_a','rta_b','rta_ligation_rnasin','rta_conditions','rta_anneal','rta_allocation','rta_ligase','rta_buffer','rta_ligate','rt_master','rt_components','protective_rt','rt_stop_program','rt_inactivation','rt_cleanup_conditions','rt_cleanup')),
  ('Samepublishedmain206: historicalRNA002 RMX/actual fresh3ulligase/cleanup20ulELB/water+RRB/loading. RMXwholebody/mods and readlanding unassembled; not a newer kitrecipe.',
-  ('rmx','rmx_ligase','rmx_buffer','rmx_ligate','rmx_cleanup_conditions','rmx_cleanup','loading_supplies','loading_mix','flow_cell','check_flow_cell')),
+  ('rmx','rmx_ligase','rmx_buffer','rmx_ligate','rmx_cleanup_conditions','rmx_cleanup',
+   'loading_water','loading_supplies','loading_mix','loading_ice','hold_loading_mix','flow_cell','check_flow_cell')),
  ('ONT SQK-RNA002 DRS_9080_v2_revR (14 Aug 2019), Priming and loading the SpotON flow cell. '
   'Reference for the delegated loading procedure. The paper does not identify a revision or a measured loading volume.',
   ('flush_mix','allocate_flush','first_prime_flow_cell','prime_flow_cell','load')),

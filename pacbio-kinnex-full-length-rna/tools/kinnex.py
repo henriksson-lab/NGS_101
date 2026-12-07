@@ -455,16 +455,45 @@ def protocol_graph():
                 (bound,), source=SOURCE + " (section 7.6–7.12)")
     binding_beads = graph.input("post_binding_beads", "1× SMRTbell cleanup beads after binding",
                                 MaterialKind.CONDITION)
-    cleaned = graph.product("sequencing_library", "Purified polymerase-bound library in Loading Buffer",
+    cleaned = graph.product("post_binding_eluate", "Purified polymerase-bound library in Loading Buffer",
                             MaterialKind.LIBRARY, state=library.state, inferred=True)
     _bead_cleanup(graph, "post_binding_cleanup", "Remove excess polymerase and elute in Loading Buffer",
                   bound, binding_beads, cleaned, "103-238-700 Rev09 section 7.13–7.22.")
+    loading_source = "PacBio 103-238-700 Rev09 sections 7.23–7.24"
+    aliquot = graph.product("bound_library_qc", "1 µL polymerase-bound library QC aliquot",
+                            MaterialKind.QC, state=cleaned.state)
+    retained = graph.product("bound_library_retained", "Polymerase-bound library retained for loading",
+                             MaterialKind.LIBRARY, state=cleaned.state, inferred=True)
+    graph.react("allocate_bound_library_qc", "Withdraw a separate library aliquot for quantification",
+                StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (aliquot, retained),
+                source=loading_source, changes_molecule=False)
+    qubit = graph.input("bound_library_qubit", "Qubit fluorometer with 1× dsDNA HS kit",
+                        MaterialKind.CONDITION, source=loading_source)
+    measured = graph.product("bound_library_qc_measured", "Assayed aliquot", MaterialKind.QC)
+    concentration = graph.product("bound_library_concentration", "Measured DNA concentration",
+                                  MaterialKind.CONDITION)
+    graph.react("quantify_bound_library", "Measure DNA concentration in the QC aliquot",
+                StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (qubit, InputRole.CONDITION)),
+                (measured, concentration), source=loading_source, changes_molecule=False)
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Independent analytical aliquot."))
+    calculator = graph.input("loading_calculator", "SMRT Link v13.3 or higher Loading Calculator",
+                             MaterialKind.CONDITION, source=loading_source)
+    prepared = graph.product("sequencing_library", "Library prepared for the sequencing reagent plate",
+                             MaterialKind.LIBRARY, state=retained.state, inferred=True)
+    graph.react("prepare_plate_input", "Prepare the retained stock for plate loading",
+                StepKind.GENERIC,
+                ((retained, InputRole.TEMPLATE), (concentration, InputRole.CONDITION),
+                 (calculator, InputRole.CONDITION)),
+                (prepared,), source=loading_source, changes_molecule=False)
+    graph.declare_reviewed_scope(("allocate_bound_library_qc", qubit.id,
+                                  "quantify_bound_library", calculator.id,
+                                  "prepare_plate_input", prepared.id), loading_source)
     plan = smrtbell_sequencing_plan(
         SMRTBELL, smrtbell_circuit(SMRTBELL),
         limitation="Rev09 section 7 names the Kinnex sequencing primer. Its bases and binding "
                    "site remain unresolved. The application note describes HiFi consensus reads "
                    "from the array and computational segmentation into individual cDNA reads.")
-    graph.sequence(cleaned, replace(
+    graph.sequence(prepared, replace(
         plan, read_uses={"Polymerase read": "Yes — derive HiFi consensus, then segment cDNA reads"}))
     reviewed.extend((
         "array_volume", "array_input", "pool_remainder", "select_array_input",
@@ -473,7 +502,7 @@ def protocol_graph():
         "nuclease", "remove_incomplete", "digested", "final_beads", "final_cleanup",
         "library", "sequencing_primer", "annealing_buffer", "anneal_sequencing_primer",
         "sequencing_polymerase", "bind_sequencing_polymerase", "post_binding_beads",
-        "post_binding_cleanup", "sequencing_library"))
+        "post_binding_cleanup", "post_binding_eluate"))
     graph.annotate(Highlight(
         "amplified_cdna_clean", "Kit-defined cDNA handoff into segmentation PCR",
         "PacBio 103-238-700 Rev09 uses Iso-Seq Express 2.0 reagents in its own steps 2–3 "

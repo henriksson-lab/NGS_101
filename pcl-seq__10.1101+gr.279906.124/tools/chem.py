@@ -306,7 +306,17 @@ def protocol_graph():
     clean('tag_clean','Source1xAMPure')
     op('index_pcr','INFERRED — amplify the paired P7xx/S5xx reference in the published 15-cycle program',S.PCR,'KAPAHIFIKK2602/1xbuffer/printed.3MdNTP/.2mMMgCl2/.2uMP7/.2uMS5/1UulHiFi','Sourceindexedfragmentlibrary',('p7','s5'))
     clean('index_clean','SourceAMPure,ratio/elutionunassigned')
-    lib=g.product('library','SourcePCL-seqNGSlibrary;wholeprimer/readgeometryunassembled',K.LIBRARY);g.react('interface','PhysicalNGSlibraryidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=READOUT));g.add_source_item(SourceItem('scope',AUTHORITY,'Wholeoligosverified;reactiongeometryandlinked-sourceauditincomplete.Noabsenceclaim.'))
+    acquisition_source = 'Published PCL-seq PMC12401048, sequencing library construction, JATS line 199'
+    novaseq = g.input('novaseq', 'Illumina NovaSeq at Novogene', K.CONDITION,
+                      source=acquisition_source)
+    lib = g.product('library','Recovered indexed PCL-seq library for sequencing',
+                    K.LIBRARY, state=x.state, inferred=x.inferred)
+    g.react('interface','Present recovered indexed cDNA for NovaSeq sequencing',S.GENERIC,
+            ((x,R.TEMPLATE),(novaseq,R.CONDITION)),(lib,),changes_molecule=False,
+            source=acquisition_source)
+    g.declare_reviewed_scope((novaseq.id,), acquisition_source)
+    g.sequence(lib,SequencingPlan(limitation=READOUT))
+    g.add_source_item(SourceItem('scope',AUTHORITY,'Wholeoligosverified;reactiongeometryandlinked-sourceauditincomplete.Noabsenceclaim.'))
     g.cover_source_item(SourceCoverage('scope','modelled','library'))
     g.declare_reviewed_scope(REVIEWED_INPUTS, AUTHORITY+' Selected actual molecular supplies and prepared-stock boundaries; unknown whole oligos remain unassembled.')
     g.declare_reviewed_scope(REVIEWED_OPERATIONS, AUTHORITY+' Actual selected physical preparation, allocations, QC and sequencing contribution; no assertion of complete occupied products or yield.')

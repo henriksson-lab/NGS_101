@@ -5529,3 +5529,10 @@ treatment and into the retained physical fraction. Keep the representative
 interval visible while leaving whole ends, incomplete products and recovery
 open. Distinguish catalyst inactivation and product digestion from physical
 cleanup when the source separates those operations.
+
+### Checkpoint 10000 trace recovered library stock into loading
+
+Check the interval from final cleanup to acquisition for source-reported
+elution, separate analytical portions, preparation of the loading mix and
+any hold before loading. Preserve the molecular state of the retained stock
+and confine instrument-reference steps to the documented revision and scope.

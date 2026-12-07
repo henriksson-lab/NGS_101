@@ -29,7 +29,9 @@ class T:
   self.x=r if qc else y;return y
  def library(self,k,label,platform,reads):
   y=self.g.product(k+'_library',label+'; whole library ends/primerlanding unassembled',K.LIBRARY,state=self.x.state)
-  self.g.react(k+'_loading','Actual sequencing loading contribution',S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False)
+  instrument=self.g.input(k+'_sequencer', platform, K.CONDITION)
+  self.g.react(k+'_loading','Actual sequencing loading contribution',S.GENERIC,
+               ((self.x,R.TEMPLATE),(instrument,R.CONDITION)),(y,),changes_molecule=False)
   self.g.sequence(y,SequencingPlan(acquired_roles=tuple(reads), read_lengths=reads,limitation=platform+'; source run lengths only; whole adapter/index/primerlanding geometry unassembled.'));return y
 
 RAO_END_PREP = ("Rao et al. 2014, Extended Experimental Procedures pp. S32–S33, "
@@ -272,7 +274,7 @@ SOURCE_TARGETS=(
  ('Same publishedMethods143:5ulC1/200ulprewash/50ulbindingbuffer/RT15mincapture/repeatedTWB55C2minwash. Whole capture occupancy unassembled.',
   ('c1_raw','c1_prewash_conditions','c1_prewash','c1_binding_buffer','c1_resuspend','biotin_capture','capture_wash_first_condition','capture_wash_first','capture_wash_condition','capture_wash')),
  ('Same publishedMethods143: endrepair/dAtail/adapteraddition/13–19cyclesPCR/0.55–0.75xbeads/Qubit/NovaSeqPE150. End repair and dA tailing follow the explicit delegation to Rao Extended Experimental Procedures steps 42–51. HiCoP primer pair and adapter identities remain open.',
-  ('repair_mix','end_repair','repair_wash_condition','repair_wash','tail_enzyme','tail_datp','a_tail','tail_wash_condition','tail_wash','adapters','adapter_ligation_supplies','adapter_ligation','pcr_supplies','pcr_inventory','pcr','size_beads','size_select','library_qc','loading_allocation','hicop_loading','hicop_library')),
+  ('repair_mix','end_repair','repair_wash_condition','repair_wash','tail_enzyme','tail_datp','a_tail','tail_wash_condition','tail_wash','adapters','adapter_ligation_supplies','adapter_ligation','pcr_supplies','pcr_inventory','pcr','size_beads','size_select','library_qc','loading_allocation','hicop_loading','hicop_sequencer','hicop_library')),
 )
 
 def _publication_coverage(g):

@@ -269,14 +269,23 @@ def protocol_graph():
                              'The residual matrix lies outside the recovered library.'))
     g.declare_reviewed_scope(('library_gel_cassette', 'library_gel', 'library_gel_recovery_conditions', 'load'), EGEL)
     sequencing_source = 'Published ChIP-DIP Supplementary Information, Sequencing'
+    selected = g.product('joint_loading_selected', 'Recovered genomic and reporter DNA allocated to the same run',
+                         K.MOLECULAR, state=recovered.state)
+    reserve = g.product('joint_loading_remainder', 'Untransferred recovered stock, amount unassigned',
+                        K.MOLECULAR, state=recovered.state)
+    g.react('joint_loading_allocation', 'Allocate recovered DNA for the paired sequencing run',
+            S.SPLIT, ((recovered, R.TEMPLATE),), (selected, reserve),
+            source=sequencing_source, changes_molecule=False)
+    g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
+                             'The fraction of extracted DNA allocated to this run is unassigned.'))
     run = g.input('joint_run_context', 'Source 300-cycle Illumina sequencing context',
                   K.CONDITION, source=sequencing_source)
     lib = g.product('joint_library', 'Recovered genomic and reporter libraries for the same run',
                     K.LIBRARY, state=recovered.state)
     g.react('submit_library', 'Submit both recovered DNA classes for paired sequencing',
-            S.GENERIC, ((recovered, R.TEMPLATE), (run, R.CONDITION)),
+            S.GENERIC, ((selected, R.TEMPLATE), (run, R.CONDITION)),
             (lib,), source=sequencing_source, changes_molecule=False)
-    g.declare_reviewed_scope((run.id, 'submit_library'), sequencing_source)
+    g.declare_reviewed_scope((run.id, 'joint_loading_allocation', 'submit_library'), sequencing_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 100, 'Read 2': 200},
         read_uses={

@@ -396,12 +396,21 @@ def protocol_graph():
     acquisition_source = "Schwalb et al. 2016, supplementary Methods, aad9841-Schwalb-SM.pdf pp. 2–3"
     hiseq = graph.input('hiseq_1500', 'Illumina HiSeq 1500', MaterialKind.CONDITION,
                         source=acquisition_source)
+    load_input = graph.product('library_loading_input', 'Library contribution for acquisition',
+                               MaterialKind.MOLECULAR, state=stock.state)
+    rest = graph.product('library_stock_remainder', 'Any library stock outside the loading contribution',
+                         MaterialKind.LIBRARY, state=stock.state)
+    graph.react('allocate_library_load', 'Select the library contribution for the HiSeq run',
+                StepKind.SPLIT, ((stock, InputRole.TEMPLATE),), (load_input, rest),
+                changes_molecule=False, source=acquisition_source)
+    graph.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
+                                 'The original does not assign a remaining amount or fate.'))
     library = graph.product('library', 'Retained library presented for sequencing',
-                            MaterialKind.LIBRARY, state=stock.state)
+                            MaterialKind.LIBRARY, state=load_input.state)
     graph.react('load_library', 'Present the retained library for paired-end and index acquisition',
-                StepKind.GENERIC, ((stock, InputRole.TEMPLATE), (hiseq, InputRole.CONDITION)),
+                StepKind.GENERIC, ((load_input, InputRole.TEMPLATE), (hiseq, InputRole.CONDITION)),
                 (library,), changes_molecule=False, source=acquisition_source)
-    graph.declare_reviewed_scope((hiseq.id, 'load_library'), acquisition_source)
+    graph.declare_reviewed_scope((hiseq.id, 'allocate_library_load', 'load_library'), acquisition_source)
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
                                           primers=tuple(SEQ_PRIMERS),
                                           acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),

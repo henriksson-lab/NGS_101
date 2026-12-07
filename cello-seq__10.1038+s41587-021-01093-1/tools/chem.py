@@ -424,7 +424,25 @@ def protocol_graph() -> ProtocolGraph:
                 ((adapted_families, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
                 (library, waste), changes_molecule=False, source=ont_source)
     graph.discard(waste, "Separated post-ligation fractions. Wash-buffer choice and insert-size effects remain unassigned.")
-    graph.sequence(library, SequencingPlan(
+    load_input = graph.product("ont_loading_input", "Selected post-cleanup sequencing contribution",
+                               MaterialKind.MOLECULAR, state=library.state, inferred=True)
+    rest = graph.product("ont_library_remainder", "Any library stock outside the loading contribution",
+                         MaterialKind.LIBRARY, state=library.state, inferred=True)
+    graph.react("allocate_ont_load", "Select the recovered library contribution for the MinION run",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (load_input, rest),
+                changes_molecule=False, source=ont_source)
+    graph.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
+                                 "The article gives the amount submitted to kit preparation, "
+                                 "with the final load and any residual amount unassigned."))
+    flowcell = graph.input("ont_flowcell", "One MinION R9.4.1 flow cell",
+                           MaterialKind.CONDITION, source=ont_source)
+    loaded = graph.product("ont_loaded_library", "Mouse two-cell blastomere library at acquisition",
+                           MaterialKind.LIBRARY, state=load_input.state, inferred=True)
+    graph.react("load_ont", "Present the selected adapter-ligated cDNA for native nanopore sequencing",
+                StepKind.GENERIC, ((load_input, InputRole.TEMPLATE), (flowcell, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=ont_source)
+    graph.declare_reviewed_scope(("allocate_ont_load", flowcell.id, "load_ont", loaded.id), ont_source)
+    graph.sequence(loaded, SequencingPlan(
         limitation="This graph follows the mouse two-cell blastomere SQK-LSK109 library "
                    "sequenced on a MinION R9.4.1 flow cell. SQK-LSK110 applies to the "
                    "separate mESC route. Exact adapter bases and optional workups are unassigned.",

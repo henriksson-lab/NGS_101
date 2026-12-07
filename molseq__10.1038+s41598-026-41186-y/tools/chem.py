@@ -232,13 +232,13 @@ def protocol_graph():
     pcr('enrich','Source5primeenrichmentPCR, not unbiased wholetranscriptome molecule recovery',ENRICH_FORWARD,ENRICH_REVERSE,
         state=reference_scene('enriched'))
     clean('enrich_clean','Source0.8xAMPureXP')
-    pcr('index_pcr','Source furtherPCR addsP5/i5/P7/i7; actual index identities/wholeprimers unassembled')
+    pcr('index_pcr','Source furtherPCR addsP5/i5/P7/i7; actual index identities/wholeprimers unassembled', state=indexed_library_reference())
     clean('index_clean','Source0.8xAMPureXP')
-    used=g.product('load_selected','Actual selected libraryloading contribution; amountunassigned',K.MOLECULAR)
-    rest=g.product('load_remainder','Untransferred preparedlibrary stock; amountunassigned',K.MOLECULAR)
+    used=g.product('load_selected','Actual selected libraryloading contribution; amountunassigned',K.MOLECULAR,state=x.state)
+    rest=g.product('load_remainder','Untransferred preparedlibrary stock; amountunassigned',K.MOLECULAR,state=x.state)
     g.react('loading_allocation','Select physical sequencing contribution without whole-stock assumption',S.SPLIT,((x,R.TEMPLATE),),(used,rest),changes_molecule=False)
     g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Untransferred productionstock'));x=used
-    lib=g.product('library','SourceMOLseqsequencingpreparation; full molecules/read cycle mapping unassembled',K.LIBRARY)
+    lib=g.product('library','SourceMOLseqsequencingpreparation; full molecules/read cycle mapping unassembled',K.LIBRARY,state=x.state)
     g.react('load','SourceMiSeqloading',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
@@ -344,6 +344,10 @@ def reference_scene(stage):
     return Scene.duplex(list(con),unpaired=tuple(seg.name+"'" for seg in con if seg.is_role_token()),label='INFERRED — '+stage+' primer-arm reference')
 
 
+def indexed_library_reference():
+    final_parts=[role('P5-side junction',inferred=True),role('unassigned i5 index',inferred=True,molecular_feature=feature('molseq.reference.i5','sample_index','unknown')),*list(primer_reference('enriched')),role('unassigned i7 index',inferred=True,molecular_feature=feature('molseq.reference.i7','sample_index','unknown')),role('P7-side junction',inferred=True)]
+    return Scene.duplex(final_parts,unpaired=tuple(seg.name+"'" for seg in final_parts if seg.is_role_token()),label='INFERRED — indexed DNA-library reference')
+
 def walkthrough(graph):
     initial=Scene();initial.strand('rna',[role('RNA in plated U2OS/MEF cells; sequence unassigned')],label='Fixed adjacent cell populations')
     w=Workflow(MolecularState('0 · Source U2OS/MEF preparation',tuple(initial.rows())),track_graph=False)
@@ -367,8 +371,7 @@ def walkthrough(graph):
     add('6 · Tagment; select barcode-side molecules by custom 5′enrichment PCR',graph.materials['enrich_product'].state,
         'INFERRED — one tag-retaining copied-end reference; cut sites unassigned',
         'The source names NexteraXT FC-131-1024, followed by a custom forward primer composed of the exact Nextera Read1 arm plus SmartSeq3 and a Nextera Read2 reverse primer. The3′SmartSeq3 portion selects tag-bearing material; its5′Nextera arm is initially an overhang. The reference shows a later bounded product class, not a complete first Tn5 integration/gap-fill reaction or all fragment fates. Purify again with0.8×AMPureXP.')
-    final_parts=[role('P5-side junction',inferred=True),role('unassigned i5 index',inferred=True,molecular_feature=feature('molseq.reference.i5','sample_index','unknown')),*list(primer_reference('enriched')),role('unassigned i7 index',inferred=True,molecular_feature=feature('molseq.reference.i7','sample_index','unknown')),role('P7-side junction',inferred=True)]
-    final=Scene.duplex(final_parts,unpaired=tuple(seg.name+"'" for seg in final_parts if seg.is_role_token()),label='INFERRED — indexed DNA-library reference')
+    final=graph.materials['index_clean_kept'].state
     add('7 · Add P5/i5/P7/i7 by a further source PCR; clean',final,
         'INFERRED — final index-primer bodies and members remain unassigned',
         'The main reports index-adding PCR after enrichment and another0.8×AMPure cleanup. Exact loaded index-primer polymers, members and run masks are not filled from a current Nextera kit. Those unassembled outer arms do not turn the N20 RT window into a sample index or UMI.')

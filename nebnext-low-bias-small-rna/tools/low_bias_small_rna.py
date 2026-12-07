@@ -163,8 +163,27 @@ def protocol_graph():
  large2=g.product('post_large','discarded large-fragment first beads',M.WASTE)
  g.react('post_first_bind','INFERRED library intervals — retain supernatant and discard large-fragment beads §8A.6',K.SELECTION,((amp,I.TEMPLATE),(b,I.SELECTION)),(sup,large2),changes_molecule=False)
  g.discard(large2,'Physically discarded1.2X first-bind beads; no complete class depletion asserted.')
- final=recover(g,'post_second_bind',sup,'INFERRED library intervals — add 40 µL 0.8× beads, discard supernatant and washes, then elute 15 µL short-library product §8A.7–17')
+ wash_source = SOURCE + ' §8A.7–14'
+ second_beads = g.input('post_second_bind_selection', '40 µL (0.8×) purification beads; two 80% ethanol washes',
+                        M.SELECTION, source=wash_source)
+ washed_beads = g.product('post_second_bind_kept', 'Short-library DNA retained on washed beads',
+                          M.MOLECULAR, state=sup.state)
+ washes = g.product('post_second_bind_waste', 'Second-bind supernatant and ethanol washes', M.WASTE)
+ g.react('post_second_bind', 'Bind short-library DNA and wash the retained beads', K.SELECTION,
+         ((sup,I.TEMPLATE),(second_beads,I.SELECTION)), (washed_beads,washes),
+         changes_molecule=False,source=wash_source)
+ g.discard(washes,'Discarded supernatant and washes; residual DNA is unassigned.')
+ elution_source = SOURCE + ' §8A.15–17'
+ te = g.input('post_elution_te', '17 µL 0.1× TE', M.CONDITION, source=elution_source)
+ final = g.product('post_elution_transfer', '15 µL cleared eluate transferred to a new PCR tube',
+                   M.MOLECULAR, state=washed_beads.state)
+ residual = g.product('post_elution_residual', 'Beads and untransferred fraction', M.MOLECULAR)
+ g.react('post_library_elution', 'Elute the prepared library and transfer the cleared supernatant',
+         K.EXTRACTION, ((washed_beads,I.TEMPLATE),(te,I.CONDITION)), (final,residual),
+         changes_molecule=False,source=elution_source)
+ g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,
+                          'The amount of DNA remaining with the beads is unassigned.'))
  sequence(g,final,FINAL_LIBRARY)
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('rna','heat','denature','adapter3','ligase3','ligation3_buffer','ligate3','adapter_processing','process_adapter','adapter5','splint','ligase5','ligation5_atp','ligation5_enhancer','ligate5','generated_rt_primer','rt','rt_copy','rt_beads1','rt_first_bind','rt_second_bind_selection','rt_second_bind','forward','reverse','polymerase','pcr','post_first_beads','post_first_bind','post_second_bind_selection','post_second_bind','allocate_library_qc','optional_qc_diluent','prepare_library_qc','library_qc_analyzer','measure_library_qc','library')
+REVIEWED=('rna','heat','denature','adapter3','ligase3','ligation3_buffer','ligate3','adapter_processing','process_adapter','adapter5','splint','ligase5','ligation5_atp','ligation5_enhancer','ligate5','generated_rt_primer','rt','rt_copy','rt_beads1','rt_first_bind','rt_second_bind_selection','rt_second_bind','forward','reverse','polymerase','pcr','post_first_beads','post_first_bind','post_second_bind_selection','post_second_bind','post_elution_te','post_library_elution','allocate_library_qc','optional_qc_diluent','prepare_library_qc','library_qc_analyzer','measure_library_qc','library')

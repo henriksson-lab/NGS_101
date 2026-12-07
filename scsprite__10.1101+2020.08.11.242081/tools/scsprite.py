@@ -460,28 +460,35 @@ def protocol_graph():
  graph.react("dilute_for_gel", "Dilute each amplified library before gel loading",
              StepKind.GENERIC, ((amplified,InputRole.TEMPLATE),(gel_dilution,InputRole.CONDITION)),
              (diluted,),changes_molecule=False,source=dilution_source)
- gel=graph.input("gel_selection","1% E-gel, excise the 300–1,000 bp interval",MaterialKind.SELECTION)
+ gel=graph.input("gel_selection","1% agarose E-gel",MaterialKind.SELECTION,source=dilution_source)
+ excision=graph.input("gel_excision_interval","300–1,000 bp interval defined by the separate E-Gel ladder",
+                     MaterialKind.CONDITION,source=dilution_source)
  selected=graph.product("gel_slice","Excised 300–1,000 bp agarose fraction",
                         MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
  gel_waste=graph.product("gel_waste","Gel material outside the selected interval",MaterialKind.WASTE)
  graph.react("gel_select","Run the E-gel and excise the desired interval",StepKind.SELECTION,
-             ((diluted,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(selected,gel_waste),
-             changes_molecule=False)
+             ((diluted,InputRole.TEMPLATE),(gel,InputRole.SELECTION),
+              (excision,InputRole.CONDITION)),(selected,gel_waste),
+             changes_molecule=False,source=dilution_source)
  graph.discard(gel_waste,"Left outside the excised interval.")
  kit=graph.input("gel_purification_kit","Zymo Gel Purification Kit D4002",MaterialKind.SELECTION)
+ water=graph.input("gel_elution_water","20 µL water for eluting the gel-purified DNA",
+                   MaterialKind.CONDITION,source=dilution_source)
  eluate=graph.product("gel_library_eluate","Recovered six-tag library eluate",MaterialKind.LIBRARY,
-                     state=FINAL_LIBRARY)
+                     state=selected.state)
  residue=graph.product("gel_extraction_waste","Material excluded from the column eluate",MaterialKind.WASTE)
  graph.react("extract_gel_library","Purify the gel fraction on a column and elute in water",
-             StepKind.CLEANUP,((selected,InputRole.TEMPLATE),(kit,InputRole.SELECTION)),
-             (eluate,residue),changes_molecule=False)
+             StepKind.CLEANUP,((selected,InputRole.TEMPLATE),(kit,InputRole.SELECTION),
+                               (water,InputRole.CONDITION)),
+             (eluate,residue),changes_molecule=False,source=dilution_source)
  graph.discard(residue,"Excluded from the recovered library eluate.")
  qc_source=PUBLISHED + ", Library preparation."
- concentration=graph.product("qubit_aliquot","Library aliquot for Qubit dsDNA HS",MaterialKind.QC)
+ concentration=graph.product("qubit_aliquot","Library aliquot for Qubit dsDNA HS",MaterialKind.QC,
+                             state=eluate.state)
  sizing=graph.product("tapestation_aliquot","Library aliquot for High Sensitivity D1000 ScreenTape",
-                      MaterialKind.QC)
+                      MaterialKind.QC,state=eluate.state)
  retained=graph.product("library_after_qc_allocation","Library retained for sequencing",
-                        MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+                        MaterialKind.LIBRARY,state=eluate.state)
  graph.react("allocate_library_qc","Allocate separate concentration and size assessments",
              StepKind.SPLIT,((eluate,InputRole.TEMPLATE),),(concentration,sizing,retained),
              changes_molecule=False,source=qc_source)
