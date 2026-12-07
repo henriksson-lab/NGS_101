@@ -34,6 +34,7 @@ class B:
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
     def pcr(self, key, label, forward, reverse, **kw):
         chemicals = kw.pop('primer_chemicals', {})
+        reverse_contact = kw.pop('reverse_contact', False)
         source = ('Published scComplete-seq Library preparation; Roche KR0368 v13.19 '
                   'distinguishes KAPA HiFi PCR kit components from ReadyMix options')
         reagents = self.g.input(key+'_stock', 'KAPA HiFi PCR reagent; exact configuration unresolved',
@@ -41,7 +42,7 @@ class B:
         f = self.g.input(key+'_f', 'Separately supplied library forward primer', K.OLIGO,
                          state=forward, chemical_state=chemicals.get('f'))
         r = self.g.input(key+'_r', 'Separately supplied indexed reverse primer', K.OLIGO,
-                         state=reverse, chemical_state=chemicals.get('r'))
+                         state=reverse, chemical_state=reverse if reverse_contact else chemicals.get('r'))
         enzyme = self.g.product(key+'_enzyme', 'KAPA HiFi polymerase contribution', K.CATALYST)
         nt = self.g.product(key+'_nt', 'PCR nucleotide contribution; source packaging unresolved', K.MOLECULAR)
         buffer = self.g.product(key+'_buffer', 'PCR buffer contribution; source formulation unresolved', K.CONDITION)
@@ -49,10 +50,17 @@ class B:
                      ((reagents, R.TEMPLATE),), (enzyme, nt, buffer), changes_molecule=False, source=source)
         inputs = ((f, R.STRUCTURAL), (r, R.STRUCTURAL), (enzyme, R.CATALYST),
                   (nt, R.STRUCTURAL), (buffer, R.CONDITION))
-        return self.op(key, label, S.PCR, inputs, source=source,
-                       geometry=PCRGeometry.unavailable(
-                           self.x.state or unknown_scene(), reason='The source names separately supplied '
-                           'forward and reverse primers. Occupied sites on the selected input remain open.'), **kw)
+        geometry = PCRGeometry.unavailable(
+            self.x.state or unknown_scene(), reason='The source names separately supplied '
+            'forward and reverse primers. Occupied sites on the selected input remain open.')
+        if reverse_contact:
+            geometry = StrandPCRGeometry(
+                self.x.state, (PCRStrandContact('small preamp copy', r.id, reverse, len(SHORT_R_TAIL)),),
+                'Table S2 fixes the reverse primer 3′ arm. The selected RNA-derived preamp '
+                'class carries a complement of the preamp reverse oligo when it was copied. '
+                'The other site and the actual index member remain open.',
+            )
+        return self.op(key, label, S.PCR, inputs, source=source, geometry=geometry, **kw)
 
 def unknown_scene():
     s=Scene();s.strand('unassembled',[Segment('whole source preparation unassembled','[unassembled]',placeholder=True)]);return s
@@ -172,16 +180,22 @@ def protocol_graph():
         '63 °C for 20 s and 72 °C for 1 min, then 72 °C for 1 min',
         K.CONDITION, source=preamp_source,
     )
+    preamp_copies = Scene()
+    preamp_copies.strand('small preamp copy', [
+        Segment('RNA-derived copied interval', 'X' * 12, placeholder=True),
+        Segment('Complement of the preamp reverse primer', revcomp(PRE_R), inferred=True),
+    ], label='INFERRED — RNA-derived class if the incorporated preamp primer was copied')
+    preamp_copies.strand('other products', [role('parallel ADT, HTO and incomplete copies')])
     b.op('preamp','INFERRED — checked reverse-primer contact in the source 12-cycle preamplification',
          S.PCR, ((f,R.STRUCTURAL),(r,R.STRUCTURAL),(h,R.STRUCTURAL),(e,R.CATALYST),
                  (nt,R.STRUCTURAL),(buf,R.CONDITION),(program,R.CONDITION)),
          product='Amplified RNA cDNA, ADT and HTO libraries carried together before the four-way allocation',
-         geometry=selected_contact, source=preamp_source)
+         geometry=selected_contact, state=preamp_copies, source=preamp_source)
     g.declare_reviewed_scope(
         ('recover', 'recover_condition', 'udg_input', 'udg_enzyme', 'udg_buffer', 'udg',
          'preamp_stock', 'preamp_components', program.id, 'preamp'), preamp_source,
     )
-    sm=g.product('small_aliquot','Actual25ulsmallcDNAbranch',K.MOLECULAR);lg=g.product('large_aliquot','Actual25ullargeRNA/ADT/HTObranch',K.MOLECULAR);st1=g.product('stored1','Actual25ulstoredaliquot1',K.MOLECULAR);st2=g.product('stored2','Actual25ulstoredaliquot2',K.MOLECULAR)
+    sm=g.product('small_aliquot','Actual25ulsmallcDNAbranch',K.MOLECULAR,state=preamp_copies);lg=g.product('large_aliquot','Actual25ullargeRNA/ADT/HTObranch',K.MOLECULAR);st1=g.product('stored1','Actual25ulstoredaliquot1',K.MOLECULAR);st2=g.product('stored2','Actual25ulstoredaliquot2',K.MOLECULAR)
     g.react('four_aliquots','Source100ulamplifiedpreparation dividedintofourequal25ulaliquots',S.SPLIT,((b.x,R.TEMPLATE),),(sm,lg,st1,st2));g.mark_terminal(Terminal(st1.id,Disposition.STORED,'Source −20 °C long-term storage'));g.mark_terminal(Terminal(st2.id,Disposition.STORED,'Source −20 °C long-term storage'))
     b.x=lg
     large=g.product('large_fraction','Source.6xpelletlargecDNA',K.MOLECULAR);sn=g.product('protein_supernatant','Actual.6xsupernatantcontinuesto2xselection',K.MOLECULAR)
@@ -195,7 +209,11 @@ def protocol_graph():
         if name=='small':b.clean('small_select','Source1xSPRIretainedsmallcDNA, notlargefraction fragmentation')
         chem={'f':{'source_ordering':SOURCE_ORDERINGS['libF'],'PS_last_two_bonds':True},'r':{'source_ordering':SOURCE_ORDERINGS['HTOr'if name=='hto'else'shortR']}}
         if name=='hto':chem['r']['PS_last_two_bonds']=True
-        b.pcr(name+'_pcr',f'Source1xKAPAHiFi/1uMeachwholeprimer;95C3min/{cycles}cycles98C20s/'+program,oligo(LIB_F),indexed_scene(tail),primer_chemicals=chem,
+        reverse = indexed_scene(tail)
+        if name == 'small':
+            reverse = Construct(reverse.strands['reverse'].segs, name='Table S2 small-fraction reverse')
+        b.pcr(name+'_pcr',f'Source1xKAPAHiFi/1uMeachwholeprimer;95C3min/{cycles}cycles98C20s/'+program,
+              oligo(LIB_F), reverse, primer_chemicals=chem, reverse_contact=name=='small',
               state=small_library_product() if name=='small' else None)
         finished.append((name,b.x))
     b.x=large

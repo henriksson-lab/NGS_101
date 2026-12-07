@@ -187,10 +187,12 @@ def protocol_graph():
           ('forward', 'reverse', 'mix'), ('Forward primer', 'Reverse primer', 'PCR mix'), components)
   )
   return carried
- def amp(key,label,x,state,fwd,rev,pol,conditions=(),carried=()):
+ def amp(key,label,x,state,fwd,rev,pol,conditions=(),carried=(),geometry=None):
   out=g.product(key+'_out',label,M.MOLECULAR,state=state,inferred=True)
   rest=g.product(key+'_originals','original templates/nonselected molecular classes',M.MOLECULAR,state=x.state)
-  g.react(key,label,K.PCR,((x,I.TEMPLATE),(fwd,I.STRUCTURAL),(rev,I.STRUCTURAL),(pol,I.CATALYST),*tuple((c,I.CONDITION) for c in conditions)),(out,rest,*carried),geometry=PCRGeometry.unavailable(x.state,reason='Actual incoming native ss/gapped source material shown; complete first-cycle/native end geometry unassigned. A conditional completed-product reference is a separate output.'))
+  if geometry is None:
+   geometry=PCRGeometry.unavailable(x.state,reason='Actual incoming native ss/gapped source material shown; complete first-cycle/native end geometry unassigned. A conditional completed-product reference is a separate output.')
+  g.react(key,label,K.PCR,((x,I.TEMPLATE),(fwd,I.STRUCTURAL),(rev,I.STRUCTURAL),(pol,I.CATALYST),*tuple((c,I.CONDITION) for c in conditions)),(out,rest,*carried),geometry=geometry)
   unresolved(rest,'PCR does not erase original templates or physically remove co-carried molecular classes; later recovery unassigned.');return out
  tissue=g.input('tissue','fresh-frozen tissue section',M.BIOLOGICAL,state=native_state(),primary=True)
  fix=inp('fixative','0.2% formaldehyde5min;glycine quench')
@@ -231,8 +233,8 @@ def protocol_graph():
  cdna=g.product('rna_bound','biotinylated original cDNA-enriched bead fraction',M.MOLECULAR,state=native_state(2,tagged=False,rt=True,rna_only=True))
  g.react('separate','Affinity enrich original biotinylated cDNA; retainDNA supernatant',K.AFFINITY_CAPTURE,((x,I.TEMPLATE),(strept,I.SELECTION)),(dna,cdna))
  dna=recover('dna_cleanup','DNA supernatantZymoDCC-5;elute20µl',dna)
- p5=inp('dna_p5','source P5PCR primer;N501 conditional reference',M.OLIGO,ss('Table4N501 reference',[Segment('N501',N501)]),inferred=True)
- p7=inp('dna_p7','source indexed i7PCR primer;N701 conditional reference',M.OLIGO,ss('Table4N701 reference',[Segment('N701',N701)]),inferred=True)
+ p5=inp('dna_p5','source P5PCR primer;N501 conditional reference',M.OLIGO,Construct([Segment('N501',N501)],name='Table 4 N501 reference'),inferred=True)
+ p7=inp('dna_p7','source indexed i7PCR primer;N701 conditional reference',M.OLIGO,Construct([Segment('N701',N701)],name='Table 4 N701 reference'),inferred=True)
  pol=inp('dna_pol','NEBNextMasterMix;source assay-specific PCR programme',M.CATALYST)
  dna_components = (p5, p7, pol)
 
@@ -269,8 +271,13 @@ def protocol_graph():
          changes_molecule=False,source=SOURCE)
  g.mark_terminal(Terminal(measurement.id,Disposition.QC,
                           'Analytical products remain separate from the 45 µL production fraction.'))
+ dna_continuation=StrandPCRGeometry(rest.state, (
+  PCRStrandContact('bottom',remaining_components[0].id,p5.state,len(N501)),
+  PCRStrandContact('top',remaining_components[1].id,p7.state,len(N701)),
+ ), 'Both source-printed reference primers pair on the representative daughters already in the retained '
+    '45 µL production mix. The native sample index assignments and first-cycle genomic contacts remain open.')
  dna=amp('dna_additional','INFERRED — continue the retained production PCR for the selected cycles',
-         rest,dna_copies(),*remaining_components,conditions=(threshold,))
+         rest,rest.state,*remaining_components,conditions=(threshold,),geometry=dna_continuation)
  dna=recover('dna_final_cleanup','1.3×AMPureXP' if CUTTAG else '1×AMPureXP',dna)
  library=g.product('dna_library','INFERRED representative nativeDNA library',M.LIBRARY,state=dna.state,inferred=True)
  _measure_and_present_library(g, 'dna', dna, library, 'retain_dna')
@@ -350,8 +357,13 @@ def protocol_graph():
  g.react('rna_add_dye','Add SYBR Green to the retained PCR solution',K.GENERIC,
          ((free,I.TEMPLATE),(dye,I.CONDITION),*pcr_ports(solution_components)),
          (monitored,*monitored_components),changes_molecule=False)
- cdna=amp('rna_more_pcr','Continue the existing PCR to the onset of the qPCR plateau',
-          monitored,rna_copies(),*monitored_components)
+ rna_continuation=StrandPCRGeometry(monitored.state, (
+  PCRStrandContact('bottom',monitored_components[0].id,p1_reference,opposite.anneal_nt),
+  PCRStrandContact('top',monitored_components[1].id,p2_reference,extension.anneal_nt),
+ ), 'The carried primers pair to the retained bead-free daughter strands in the same PCR. '
+    'Companion material remains separate and the full native template population is unresolved.')
+ cdna=amp('rna_more_pcr','INFERRED — continue the existing PCR to the onset of the qPCR plateau',
+          monitored,monitored.state,*monitored_components,geometry=rna_continuation)
  cdna=recover('rna_preamp_cleanup','0.8×AMPureXP;elute20µl',cdna)
  mass=inp('rna_1ng_rule','1ng selected cDNA input intoXT')
  aliquot=g.product('rna_1ng','1ng forXT',M.MOLECULAR,state=cdna.state);excess=g.product('rna_preamp_rest','remainingpreampnotallocated',M.MOLECULAR,state=cdna.state)

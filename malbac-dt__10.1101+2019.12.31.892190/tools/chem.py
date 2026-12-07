@@ -119,7 +119,14 @@ def protocol_graph():
                       MaterialKind.MOLECULAR,state=malbac_state)
         g.react(key+'_malbac','Original subsequent PCR: printed Goto13 seventeen times' if key=='original' else 'Automated15PCRcycles',StepKind.PCR,((looped,InputRole.TEMPLATE),(random,InputRole.STRUCTURAL),(common,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(looped.state,reason='Actual incoming looping-cycle population (original) or Exomix-treated cDNA (automated). Native primer/copy/loop geometry unassigned; no completed duplex substituted.'))
         tru2=g.input(key+'_tru2','Tru2-Gn-RT12column members original; one Tru2-G-RT automated; native species unassigned',MaterialKind.OLIGO)
-        finished=g.product(key+'_finished','Tru2-completed cDNA population',MaterialKind.MOLECULAR,state=state('Tru2-primer-derived',outer=True,rna=True,other=True))
+        finished_state = state('Tru2-primer-derived', outer=True, rna=True, other=True)
+        if key == 'original':
+            retained = amp.state.strands["retained first strand candidate"]
+            finished_state.strand(
+                "retained first strand candidate", retained.segs,
+                label="INFERRED — possible retained RT-An first strand after Tru2 PCR",
+            )
+        finished=g.product(key+'_finished','Tru2-completed cDNA population',MaterialKind.MOLECULAR,state=finished_state)
         g.react(key+'_tru2_pcr','Add source Tru2 primer and amplify5morecycles',StepKind.PCR,((amp,InputRole.TEMPLATE),(tru2,InputRole.STRUCTURAL),(common,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(finished,),geometry=PCRGeometry.unavailable(amp.state,reason='Actual incoming MALBAC cDNA population retained. Native Tru2/GAT binding and first-copy assembly are unassigned; completed product is not the template.'))
         recovered = g.product(key + '_recovered', 'cDNA recovered for the source kit',
                               MaterialKind.MOLECULAR, state=finished.state, inferred=key == 'automated')

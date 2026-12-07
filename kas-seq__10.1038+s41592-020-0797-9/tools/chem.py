@@ -4,13 +4,13 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
-from chemdraw import Construct, Scene, Segment, complement_segments, feature
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_model import molecule, role
 from protocol_graph import InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, StepKind as S, Terminal, Disposition
 import seqprimers as sp
-from illumina import TRUSEQ_READ1
+from illumina import TRUSEQ_READ1, TRUSEQ_READ2
 PAGE_FILE='kas-seq.html'
 TITLE='KAS-seq — reversible guanine tagging and DNA enrichment'
 NOTES='01_kas-seq.html'
@@ -24,7 +24,7 @@ CAVEAT=('INFERRED — the displayed guanine represents a possible accessible sit
 'The graph follows the published Supplementary Protocol: bulk click input2µg and RNaseA15min; low-input D4074 and Tn5 15027865. '
 'The associated accepted-manuscript Methods instead describes1µg/5min, D4068 and10527865. Those source/version differences are not silently merged. '
 'The published correction changes the synthetic-oligo characterization concentration from100mM to100µM; live-cell5mM N3-kethoxal is unchanged. '
-'The bulk completion view shows an inferred P5-side arm from Swift v2.0. Exact historical kit internals, index assignments and low-input adapters remain open.')
+'The bulk completion view shows inferred insert-facing arms from Swift v2.0. Exact historical kit internals, index assignments and low-input adapters remain open.')
 
 @dataclass(frozen=True)
 class TaggedDNA:
@@ -63,8 +63,9 @@ BULK_LIBRARY = Construct((
     Segment('fixed P5-side arm shared by Swift v2.0 LT and HT', TRUSEQ_READ1, inferred=True),
     role('human genomic DNA from selected fraction', inferred=True),
     role('Adaptase-added tail; sequence and length unassigned', inferred=True),
-    role('opposite Swift library end; index sequence unassigned', inferred=True),
-), name='INFERRED bulk KAS library arm; regional Swift 30024 reference')
+    Segment('fixed insert-facing arm at the opposite Swift end', revcomp(TRUSEQ_READ2[:-1]), inferred=True),
+    role('outer opposite Swift end; index sequence unassigned', inferred=True),
+), name='INFERRED bulk KAS library arms; regional Swift 30024 reference')
 LOW_LIBRARY=Construct((role('unassembled Tn5/i5-primer-derived arm'),Segment('i5 index; length and bases unassigned','[i5 index]',placeholder=True,feature=feature('kas_low_i5','sample_index','unknown')),role('genomic DNA from selected fraction'),Segment('i7 index; length and bases unassigned','[i7 index]',placeholder=True,feature=feature('kas_low_i7','sample_index','unknown')),role('unassembled i7-primer-derived arm')),name='low-input KAS library; adapter/index members unresolved')
 FINAL_LIBRARY=Construct((role('branch-specific unassembled library end'),role('genomic DNA from input or enriched fraction'),role('branch-specific unassembled opposite end')),name='role-only KAS library overview')
 FINAL_CAPTION='Role-only overview; bulk Swift and low-input Tn5 endpoints are kept separate in the graph. No shared adapter architecture is asserted.'
@@ -191,8 +192,14 @@ def _bulk_library(g,prefix,dna,cycles):
                                                       clean.state, adapter[0].state))
  prepared=_cleanup(g,prefix+'_swift_ligation_cleanup',ligated,
                    'Swift reference — recover adaptor-bearing DNA by bead cleanup')
- primers=(stock('swift_p5','P5-side PCR primer contribution, member unassigned',K.OLIGO,R.STRUCTURAL),
-          stock('swift_p7','P7-side PCR primer contribution, member unassigned',K.OLIGO,R.STRUCTURAL))
+ p5_arm = molecule('Shared Swift v2.0 P5-side primer interval',
+                   (Segment('Fixed insert-facing P5-side arm', TRUSEQ_READ1, inferred=True),))
+ p7_arm = molecule('Shared Swift v2.0 P7-side primer interval',
+                   (Segment('Fixed insert-facing P7-side arm', TRUSEQ_READ2[:-1], inferred=True),))
+ primers=(stock('swift_p5','P5-side primer interval; indexing option unassigned',
+                K.OLIGO,R.STRUCTURAL,state=p5_arm),
+          stock('swift_p7','P7-side primer interval; index member unassigned',
+                K.OLIGO,R.STRUCTURAL,state=p7_arm))
  polymerase=stock('swift_pcr_mix','Reference Enzyme R3 in the Indexing PCR mix',K.CATALYST,R.CATALYST)
  pcr_buffer=stock('swift_pcr_buffer','Reference Buffer R1 in the Indexing PCR mix',K.CONDITION,R.CONDITION)
  pcr_reagent=stock('swift_pcr_reagent','Reference Reagent R2 in the Indexing PCR mix; composition unresolved',
@@ -205,7 +212,7 @@ def _bulk_library(g,prefix,dna,cycles):
                      state=indexed_reference,inferred=True)
  g.react(prefix+'_library_prep','Amplify the bulk library for '+cycles+' PCR cycles',S.PCR,
          ((prepared,R.TEMPLATE),*primers,polymerase,pcr_buffer,pcr_reagent),(amplified,),
-         geometry=PCRGeometry.unavailable(prepared.state, reason='Actual Swift primer members and full binding sites remain open.'))
+         geometry=PCRGeometry.unavailable(prepared.state, reason='Swift v2.0 Appendix D supplies fixed insert-facing arms for both sides. The actual TruSeq indexing option, native precursor ends and occupied sites remain open.'))
  library=_cleanup(g,prefix+'_swift_pcr_cleanup',amplified,
                   'Swift reference — recover the indexed DNA library',output_kind=K.LIBRARY)
  g.declare_reviewed_scope(tuple(prefix+'_'+suffix for suffix in (
@@ -388,8 +395,8 @@ def walkthrough(g,branch):
       'Guide reference for the second truncated adaptor',
       'The guide places this ligation after extension and before indexing PCR. Exact adaptor sequences and the covalent junction remain open.')
   add('11 · INFERRED — amplify and recover the indexed bulk library', 'bulk_enriched_swift_pcr_cleanup_dna',
-      'Guide reference for the common P5-side arm',
-      'The published KAS protocol specifies 7–8 cycles for input and 12–14 for enriched material. The guide supports the conditional common arm without establishing the selected index stock or complete library sequence.')
+      'Guide reference for both fixed insert-facing arms',
+      'The published KAS protocol specifies 7–8 cycles for input and 12–14 for enriched material. The guide supplies the shared insert-facing intervals. The selected index stock and complete library sequence remain unassigned.')
   add('12 · Sequence input and enriched libraries separately','bulk_enriched_swift_pcr_cleanup_dna',
       'Genomic sequence of enriched fragments, not direct adduct calls',
       'The published protocol specifies single-end Illumina sequencing, aiming at 30 million reads per sample. The associated manuscript specifies NextSeq500 single-end80 bp; that qualified context is not inherited by the low-input branch. Actual loaded run primers/index masks remain unassembled. Extending aligned reads to 150 bp during analysis does not mean 150 sequenced bases.')
@@ -418,14 +425,14 @@ def render_page():
  from protocol_views import assemble_page,WorkflowSection
  g=protocol_graph()
  return assemble_page(g,(head(TITLE),'<main class="wrap" data-protocol-complete="true"><h1>'+TITLE+'</h1><p>'+SUMMARY+'</p><p>'+SOURCE+' · <a href="01_kas-seq.html">Research note and detailed source differences</a></p>',
- caveat('<strong>INFERRED — representative genomic site.</strong> Every guanine-bearing drawing is a possible accessible site, not a known genomic coordinate or complete labeling of all guanines. Reads report the genomic sequence of enriched fragments; they do not directly locate the adduct. Capture is not assumed exclusive to transcription or PolII. The bulk library step shows the inferred fixed arm common to the Swift indexing options. Exact bulk index assignments and low-input loaded-Tn5/index oligos remain unassembled.'),
+ caveat('<strong>INFERRED — representative genomic site.</strong> Every guanine-bearing drawing is a possible accessible site, not a known genomic coordinate or complete labeling of all guanines. Reads report the genomic sequence of enriched fragments; they do not directly locate the adduct. Capture is not assumed exclusive to transcription or PolII. The bulk library step shows the inferred fixed arms common to the Swift indexing options. Exact bulk index assignments and low-input loaded-Tn5/index oligos remain unassembled.'),
  '<h2 id="preparation">Bulk preparation, molecule by molecule</h2>',workflow_panel(walkthrough(g,'bulk')),
  '<h2>Low-input preparation: tagmentation and on-bead amplification</h2>',workflow_panel(walkthrough(g,'low')),
  '<h2>Distinct library branches</h2>',table(('Branch','Physical preparation and read setup'),(('Bulk input and enriched DNA','Heat both at 95°C for 10 min; enriched DNA is transferred as supernatant while residual C1 beads remain separate. Use Swift30024: 7–8 PCR cycles for input, 12–14 for enriched DNA; 200–500 bp library. Associated accepted-manuscript readout: NextSeq500, single-end 80 bp.'),('Low-input input and enriched DNA','Carry retained beads directly to the source PCR; do not insert bulk heat elution. Each reaction uses 25 µl UltraIIQ5 master mix with its co-present polymerase/nucleotide/buffer components, plus source i5/i7 primer allocations. Fifteen cycles follow the initial 72°C/95°C steps. Remove beads after PCR; MinElute cleanup gives a 200–600 bp library. Published protocol: single-end sequencing, cycle count unassigned.'))),
  '<p>Input controls and enriched libraries remain separate. Selected DNA transfers and sequencing portions retain explicit stock remainders; no physical pooling is invented.</p>',
  '<h2>Correction and source-version differences</h2><p>The published correction replaces 100 mM with 100 µM for a synthetic DNA oligo in an in-vitro characterization assay. It does not change the live-cell 5 mM labeling condition. The preparation below follows the published Supplementary Protocol; complete equivalence to the article-associated accepted manuscript is not asserted.</p>',
  table(('Item','Published Supplementary Protocol','Associated accepted manuscript'),(('Bulk click input / RNase A','2 µg /15 min','1 µg /5 min'),('Low-input extraction kit','D4074','D4068'),('Low-input Tn5 identifier','15027865; buffer15027866','10527865'),('Low-input input/capture allocation','5 µl of55 µl /50 µl','No separate volume assignment in the inspected paragraph'))),
- '<p>The bulk workflow uses heat-deprotected genomic DNA and the named Swift kit. The displayed fixed arm comes from the kit guide. Full historical adapter stocks, primer/index members and sequencing-primer landing sites remain unassembled. Four matched DMSO-control HEK293 runs average 83 deposited bases per read, alongside the Methods’ 80-base acquisition description. The 150-base extension belongs to downstream alignment processing.</p>',
+ '<p>The bulk workflow uses heat-deprotected genomic DNA and the named Swift kit. The displayed fixed arms come from the kit guide. Full historical adapter stocks, primer/index members and sequencing-primer landing sites remain unassembled. Four matched DMSO-control HEK293 runs average 83 deposited bases per read, alongside the Methods’ 80-base acquisition description. The 150-base extension belongs to downstream alignment processing.</p>',
  '<details><summary>Full molecular workflow, physical fractions and unresolved chemistry</summary>',WorkflowSection('INFERRED representative-site views — source-qualified bulk and low-input workflows'),'</details></main>'))
 
 

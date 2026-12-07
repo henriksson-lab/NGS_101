@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
-from chemdraw import Construct, Row, Scene, Segment, complement_segments, MolecularState, Workflow, panel, workflow_panel
+from chemdraw import Construct, Row, Scene, Segment, complement_segments, MolecularState, Workflow, panel, revcomp, workflow_panel
 from circular import CircularizationGeometry
 from pcr import PCRGeometry
 from page import head, info, table
@@ -334,6 +334,14 @@ def render_page():
         name = f"PSD2 primer {number}"
         scene.strand(name, [Segment(name, sequence)], label=name)
         primer_figures.append(panel(scene.rows(), caption=f"Published example {name}; exact circle landing unassigned"))
+    forward, reverse = PSD2_PRIMERS
+    interior = role("PSD2-anchored amplicon interior; sequence and span unresolved", inferred=True)
+    selected_product = Scene.duplex((
+        Segment("Forward primer contribution", forward),
+        interior,
+        Segment("Complement of reverse primer contribution", revcomp(reverse)),
+    ), label="INFERRED — local termini of a product copied from the published PSD2 pair",
+        unpaired=(interior.name + "'",))
     return assemble_page(g,(head(TITLE),'<div class="wrap" data-protocol-complete="true">',
         '<h1>'+TITLE+'</h1><p class="research-notes"><a href="01_tla.html">Research notes</a></p>',
         info('<a href="https://doi.org/10.1038/nbt.2959">de Vree et al., Nature Biotechnology (2014)</a>'),
@@ -343,6 +351,9 @@ def render_page():
         "<p>Crosslinking preserves proximity before DNA is digested and ligated. NspI trimming and a second ligation produce circular chimeric template classes. Outward primers on an anchor-containing fragment amplify across the circle; the resulting products undergo a separate, unassigned Illumina library preparation.</p>",
         workflow_panel(walkthrough(g)),
         '<h2>Published example primer pair</h2>', *primer_figures,
+        panel(selected_product.rows(), caption="INFERRED — the exact primer-derived ends of a "
+              "completed two-primer product follow from the published orders. The occupied "
+              "circle and intervening sequence remain unassigned."),
         table(("Source operation","Scope"),(("First and second ligation","Distinct Roche ligase additions: 20U then 100U, separated by de-crosslinking and purification."),("PCR array","One 200µl setup with 800ng template is divided into eight 25µl reactions, then pooled. Component views expose the same aliquots, not fresh reagent additions."),("Diagnostics","Undigested/digested, first-ligation and second-digest aliquots plus Qubit measurement remain analytical. Optional failed-control retries are outside this selected continuation."),("Readout","Paired-end acquisition on source-named Illumina platforms; exact cycle counts, indexes and priming geometry remain unassigned."))),
         '<details><summary>Full source preparation and unresolved chemistry</summary>',
         WorkflowSection("Proximity ligation and inverse-PCR library construction"),'</details>',

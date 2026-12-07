@@ -6395,3 +6395,13 @@ once, then use that check wherever the graph carries that class into
 independently allocated reactions. Preserve distinct sample, well and
 branch choices. Report both the protocols improved and the affected
 reaction paths.
+
+### Checkpoint 11820 verify pooling and the next molecular input
+
+Review sequencing-path pools fed by repeated production reactions.
+Use the transferred products to derive the pool view and keep any
+untransferred material explicit. Trace the selected pool into the next
+reaction and check whether it retains an established primer contact,
+end, or identifier. If the source supports only a local or conditional
+view, record what that view establishes and which evidence is still
+needed for the physical pool.

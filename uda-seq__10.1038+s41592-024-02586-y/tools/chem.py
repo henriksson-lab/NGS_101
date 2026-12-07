@@ -432,11 +432,15 @@ def protocol_graph():
     g.react("split_modalities","Take 40 µL each for ATAC and cDNA enrichment",StepKind.SPLIT,
             ((pooled,InputRole.TEMPLATE),),(atac_in,rna_in),changes_molecule=False)
 
+    partial_p5 = g.input(
+        "enrichment_partial_p5", "Partial P5 primer named for downstream enrichment and library PCR",
+        O, source="Published Multiome sc-ATAC/cDNA enrichment and sc-RNA library Methods",
+    )
     kapa=g.input("kapa","KAPA HiFi HotStart ReadyMix",MaterialKind.CATALYST)
     p7=g.input("p7_primer","P7 primer",O,state=(seg("P7 primer",P7_PRIMER,"p7"),))
     atac_amp=g.product("atac_amplified","amplified ATAC library",MaterialKind.MOLECULAR,inferred=True,source=KIT)
     _pcr(g,"atac_pcr","ATAC enrichment with Partial P5 and P7 primer (98 °C 45 s, 7–9 × 98 °C 20 s / "
-         "67 °C 30 s / 72 °C 20 s, 72 °C 1 min)",atac_in,(p5,p7),kapa,atac_amp,
+         "67 °C 30 s / 72 °C 20 s, 72 °C 1 min)",atac_in,(partial_p5,p7),kapa,atac_amp,
          "Methods name a 'Partial P5' primer absent from Supplementary Table 7; exact post-indexing PCR precursor and effective primer identity remain unresolved.")
     atac_lib=g.product("atac_library",ATAC.name,MaterialKind.LIBRARY,state=ATAC,inferred=True,source=KIT)
     atac_size_waste=g.product("atac_size_waste","fragments outside 0.5–1.4× XP",MaterialKind.WASTE)
@@ -449,7 +453,7 @@ def protocol_graph():
                     state=(seg("Bio-Partial TSO (5′ biotin)",PARTIAL_TSO,"tso"),))
     biotin_cdna=g.product("biotin_cdna","5′-biotinylated amplified cDNA",MaterialKind.MOLECULAR,inferred=True,source=KIT)
     _pcr(g,"cdna_bio_pcr","cDNA enrichment with Partial P5 and Bio-Tso/ISPCR (98 °C 3 min, 4–5 × "
-         "98 °C 15 s / 63 °C 20 s / 72 °C 1 min)",rna_in,(p5,bio_tso),kapa,biotin_cdna,
+         "98 °C 15 s / 63 °C 20 s / 72 °C 1 min)",rna_in,(partial_p5,bio_tso),kapa,biotin_cdna,
          "The TSO-side 10x template end and the Methods 'Partial P5' identity are not disclosed.")
     c1=g.input("streptavidin_c1","Dynabeads MyOne Streptavidin C1 (B&W buffer, RT 60 min)",MaterialKind.SELECTION)
     captured=g.product("captured_cdna","streptavidin-captured cDNA",MaterialKind.MOLECULAR,inferred=True,source=KIT)
@@ -459,7 +463,7 @@ def protocol_graph():
     g.discard(unbound,"removed with supernatant and B&W/EB washes")
     cdna_amp=g.product("cdna_amplified","on-bead amplified cDNA",MaterialKind.MOLECULAR,inferred=True,source=KIT)
     _pcr(g,"cdna_pcr","On-bead cDNA amplification with Partial P5 and Tso/ISPCR (4–5 cycles)",
-         captured,(p5,tso),kapa,cdna_amp,"As for the biotinylated enrichment PCR.")
+         captured,(partial_p5,tso),kapa,cdna_amp,"As for the biotinylated enrichment PCR.")
     cdna=g.product("cdna","purified cDNA (0.6× XP, 40 µL EB)",MaterialKind.MOLECULAR,inferred=True,source=KIT)
     _cleanup(g,"cdna_cleanup","0.6× XP cleanup",cdna_amp,cdna,"0.6× XP supernatant")
 
@@ -491,7 +495,7 @@ def protocol_graph():
                 state=tuple(nextera_i7_index_primer("sample")))
     rna_amp=g.product("rna_amplified","amplified RNA library",MaterialKind.MOLECULAR,inferred=True,source=KIT)
     _pcr(g,"rna_pcr","Library PCR with Partial P5 and Nextare-i7 index primer (72 °C 5 min, 98 °C 45 s, "
-         "8–9 × 98 °C 20 s / 60 °C 30 s / 72 °C 1 min, 72 °C 5 min)",recovered_fragments,(p5,i7s),q5,rna_amp,
+         "8–9 × 98 °C 20 s / 60 °C 30 s / 72 °C 1 min, 72 °C 5 min)",recovered_fragments,(partial_p5,i7s),q5,rna_amp,
          "Methods name a 'Partial P5' primer absent from Supplementary Table 7.")
     rna_lib=g.product("rna_library",RNA.name,MaterialKind.LIBRARY,state=RNA,inferred=True,source=KIT)
     rna_size_waste=g.product("rna_size_waste","fragments outside 0.6–0.8× XP",MaterialKind.WASTE)
@@ -505,7 +509,7 @@ def protocol_graph():
                     "'Partial P5', 'Partial TSO/IS', 'Bio-Tso/ISPCR', 'Tso/ISPCR' and 'TN5_R2_index'"),
         SourceClaim("Supplementary Table 7, primer summary",
                     "only 'P5 primer' AATGATACGGCGACCACCGAGA, 'Partial TSO', 'Bio-Partial TSO' and 'Tn5-bottom_Read2N'")),
-        model_choice="The Table 7 P5 primer stands for 'Partial P5', Partial TSO for TSO/IS primers, and Tn5-bottom_Read2N for TN5_R2_index.",
+        model_choice="The Table 7 P5 order is retained in well indexing. The later Partial P5 supply remains separately identified by the Methods; the disclosed TSO and adapter variants remain source-labelled.",
         evidence="Table 7 is the only printed oligo list and the Methods cite it for every primer.",
         uncertainty="Whether 'Partial P5' is a distinct, unprinted oligo is not resolved from the inspected sources."))
     g.annotate(Highlight("truseq_i5","Truseq-i5 primer as printed",

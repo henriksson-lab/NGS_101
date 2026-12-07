@@ -4,7 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Row, Scene,Segment,revcomp,feature, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
@@ -135,22 +135,6 @@ def pcr1_reverse_contact(retained_cdna):
     return PrimerExtension(
         forward_copy, reverse, len(RT_PRIMER_ARM),
         'PCR1_rev pairs with the complement of the RT-primer arm after forward extension.',
-    )
-
-
-def pcr2_contacts(retained_scene, forward_primer, reverse_primer):
-    """Reference contacts on the two PCR1 strands after full-length copying."""
-    reverse_strand = Construct(retained_scene.strands['top'].segs, name='Retained PCR1 reference strand')
-    pcr1_forward = Construct([Segment('PCR1_for', TRUSEQ_READ1)])
-    forward_strand = PrimerExtension(
-        reverse_strand, pcr1_forward, len(TRUSEQ_READ1),
-        'Conditional PCR1 forward copy across the completed PCR1 reverse strand.',
-    ).product()
-    return (
-        PrimerExtension(reverse_strand, forward_primer, len(TRUSEQ_READ1),
-                        'PCR2_for pairs through SBS3 and carries the upstream P5 sequence.'),
-        PrimerExtension(forward_strand, reverse_primer, len(TRUSEQ_READ2),
-                        'PCR2_rev pairs through SBS12 and carries index 2 and P7.'),
     )
 
 
@@ -411,22 +395,20 @@ def protocol_graph():
         b.split(name+'_pcr2_input','Actual 2–40 ng from PCR1 DNA stock',
                 'Actual 2–40 ng PCR2 input','Untransferred PCR1 stock; fate unassigned',
                 state=pcr1_view)
-        pcr2_forward = Scene()
-        pcr2_forward.strand('forward', [
+        pcr2_forward = Construct((
             Segment('P5 and linker', P5[:-4]),
             Segment('SBS3 annealing arm', TRUSEQ_READ1),
-        ], label='Table S2 PCR2_for')
-        pcr2_reverse = Scene()
-        pcr2_reverse.strand('reverse', [
+        ), name='Table S2 PCR2_for')
+        pcr2_reverse = Construct((
             Segment('P7', P7),
             Segment('Index 2', 'CTACCAGG', feature=feature(
                 'mint.assay.' + name, 'feature_barcode', 'whitelist',
                 whitelist='Published Supplemental Information Table S2, footnote b')),
             Segment('SBS12 annealing arm', TRUSEQ_READ2),
-        ], label='Table S2 PCR2_rev example; assay-specific member unassigned')
+        ), name='Table S2 PCR2_rev example; assay-specific member unassigned')
         retained_pcr1 = b.x.state
-        assay_index = pcr2_reverse.strands['reverse'].segs[1]
-        forward_prefix = pcr2_forward.strands['forward'].segs[0]
+        assay_index = pcr2_reverse.segments[1]
+        forward_prefix = pcr2_forward.segments[0]
         amplified_pcr2 = Scene.duplex([
             Segment('Source PCR2_for outer P5 region', forward_prefix.top, inferred=True),
             Segment('Unassigned sequence before the sample barcode', 'N' * 8, placeholder=True),
@@ -439,30 +421,26 @@ def protocol_graph():
         amplified_pcr2.note('top', 'Both identifier roles are source-reported. '
                                    'The shown P5 region follows PCR2_for incorporation. The assay member, other '
                                    'outer intervals and intervening span remain unresolved.')
-        b.op(name + '_pcr2', 'PCR2, up to 12 cycles (usually eight)', S.PCR, (
-            *pcr_mix_ports[2],
-            b.stock(name + '_pcr2_forward', 'Table S2 forward primer',
-                    K.OLIGO, R.STRUCTURAL, state=pcr2_forward),
-            b.stock(name + '_pcr2_reverse', 'Table S2 assay-indexed reverse primer family',
-                    K.OLIGO, R.STRUCTURAL, state=pcr2_reverse),
-        ), state=amplified_pcr2, geometry=PCRGeometry.unavailable(
-            b.x.state,
-            reason='PCR2 consumes an aliquot of the cleaned PCR1 product. Its conditional '
-                   'SBS3/SBS12 reference is derived from PCR1; the actual starting strand '
-                   'coverage and occupied sites remain open.'))
+        forward = b.stock(name + '_pcr2_forward', 'Table S2 forward primer',
+                          K.OLIGO, R.STRUCTURAL, state=pcr2_forward)
+        reverse = b.stock(name + '_pcr2_reverse', 'Table S2 assay-indexed reverse primer family',
+                          K.OLIGO, R.STRUCTURAL, state=pcr2_reverse)
+        geometry = StrandPCRGeometry(
+            retained_pcr1,
+            (PCRStrandContact('top', forward[0].id, pcr2_forward,
+                              len(TRUSEQ_READ1)),
+             PCRStrandContact('bottom', reverse[0].id, pcr2_reverse,
+                              len(TRUSEQ_READ2))),
+            'The terminal sites are checked on the retained representative PCR1 duplex, '
+            'conditional on PCR1 founder and reciprocal copying. The native fraction '
+            'carrying both arms and the assay-index member remain unresolved.',
+        )
+        b.op(name + '_pcr2', 'INFERRED — PCR2, up to 12 cycles (usually eight)', S.PCR,
+             (*pcr_mix_ports[2], forward, reverse), state=amplified_pcr2, geometry=geometry)
         g.declare_reviewed_scope(tuple(name + suffix for suffix in (
             '_pcr1_for', '_pcr1_rev', '_pcrmix1', '_pcr1', '_postpcr1_condition', '_postpcr1',
             '_pcr2_input', '_pcrmix2', '_pcr2_forward', '_pcr2_reverse', '_pcr2',
         )), 'Published library amplification Methods and Supplemental Information Table S2')
-        for side, contact in zip(('forward', 'reverse'), pcr2_contacts(
-            retained_pcr1, Construct(pcr2_forward.strands['forward'].segs),
-            Construct(pcr2_reverse.strands['reverse'].segs),
-        ), strict=True):
-            g.annotate(DetailView(
-                name + '_pcr2', 'INFERRED — PCR2 ' + side + ' contact',
-                contact.statement + ' The checked strand is derived from the retained PCR1 reference through cleanup and allocation. '
-                'Native occupancy and the selected index remain open.', contact.rows(),
-            ))
         cleanup_source = 'Published Library construction Methods, double SPRI after PCR2'
         first_ratio = g.input(name + '_postpcr2_upper_condition', '0.6× SPRI upper cutoff', K.SELECTION)
         soluble = g.product(name + '_postpcr2_soluble', 'First SPRI supernatant carried into lower cutoff',
@@ -547,7 +525,7 @@ def selftest():
         for direction, suffix in (('forward', 'for'), ('reverse', 'rev')):
             # Separate sequence continuations from the adjacent role text.
             label = 'PCR2_' + suffix
-            body = ''.join(seg.top for seg in g.materials['h3_pcr2_' + direction].state.strands[direction].segs)
+            body = g.materials['h3_pcr2_' + direction].state.top()
             printed = re.search(
                 r'^([ACGT]{35,})[^\n]*\n' + label + r'\n(?:[a-z]\n|\(index[^\n]*\n)*([ACGT]{15,})',
                 table.read_text(), re.M)

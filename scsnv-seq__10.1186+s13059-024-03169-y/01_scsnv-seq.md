@@ -110,3 +110,13 @@ primer site remain unassigned.
 ### Endogenous transcriptome library preparation
 
 Cooper et al., Methods, sends the 10x 5′ HT transcriptome library to the manufacturer's workflow after the amplified cDNA size split. 🟢 [10x Genomics CG000513 Rev C, Step 5, 5′ Gene Expression Library Construction](https://cdn.10xgenomics.com/image/upload/v1673041249/support-documents/CG000513_ChromiumNextGEMSingleCell5__HT_v2_CSP_CRISPR_UserGuide_RevC.pdf#page=26) shows enzymatic fragmentation, end repair and A-tailing of amplified mRNA-derived cDNA before size selection, adapter ligation and sample-index PCR. 🟡 The schematic applies this kit-family evidence to the retained long fraction and draws a representative duplex with opposed 3′ dA overhangs. The historical guide revision used by the study, native adapter and primer structures, and acquired read and index cycles remain unassigned.
+
+### Endogenous gene-expression index PCR
+
+The rendered gene-expression diagram in CG000513 Rev C, p. 134, prints
+24-base and 21-base terminal arms for the forward and reverse Dual Index TT
+Set A primers, respectively. Their 10-base index members come from one
+PN-3000431 well. The schematic shows these guide-qualified primer
+contributions on the endogenous cDNA product. The exact study well,
+ligation-ready adapter order, and occupied precursor contacts remain open.
+[10x Genomics CG000513 Rev C, p. 134](https://cdn.10xgenomics.com/image/upload/v1673041249/support-documents/CG000513_ChromiumNextGEMSingleCell5__HT_v2_CSP_CRISPR_UserGuide_RevC.pdf#page=134)

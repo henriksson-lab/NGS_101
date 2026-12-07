@@ -330,7 +330,9 @@ def _tri_c_graph(definition, final: Construct,
                                   MaterialKind.CONDITION, source=PROTEX)
     pcr_cleanup = graph.input("post_capture_ampure", "AMPure XP for post-capture PCR cleanup",
                               MaterialKind.SELECTION, source=PROTEX)
-    replicate_scope = ["post_capture_ampure", capture_program.id]
+    primer_mix = graph.input("post_lm_primer_mix", "Reconstituted NimbleGen Post-LM-PCR oligos 1 and 2",
+                             MaterialKind.MOLECULAR, source=PROTEX)
+    replicate_scope = ["post_capture_ampure", capture_program.id, primer_mix.id]
     current = pooled
     for n, hours in ((1, "64-72 h"), (2, "24 h")):
         probes = graph.input(f"capture_oligo_round{n}",
@@ -396,8 +398,6 @@ def _tri_c_graph(definition, final: Construct,
             cleanup_id = f"post_capture_cleanup_round{n}_replicate{replicate}"
             mix = graph.input(pcr_id + "_mix", "25 µl KAPA HiFi HotStart ReadyMix",
                               MaterialKind.MOLECULAR, source=PROTEX)
-            primers = graph.input(pcr_id + "_oligos", "5 µl combined NimbleGen Post-LM-PCR Oligos 1 and 2",
-                                  MaterialKind.MOLECULAR, source=PROTEX)
             enzyme = graph.product(pcr_id + "_enzyme", "Polymerase in this ReadyMix aliquot",
                                    MaterialKind.CATALYST)
             mix_components = graph.product(pcr_id + "_mix_components",
@@ -410,10 +410,10 @@ def _tri_c_graph(definition, final: Construct,
             graph.react(mix_inventory, "Identify co-present ReadyMix contributions",
                         StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (enzyme, mix_components),
                         changes_molecule=False, source=PROTEX)
-            graph.react(primer_inventory, "Identify both oligos in the supplied primer mixture",
-                        StepKind.GENERIC, ((primers, InputRole.TEMPLATE),), (oligo_1, oligo_2),
+            graph.react(primer_inventory, "Identify the two oligo contributions in the 5 µl reaction allocation",
+                        StepKind.GENERIC, ((primer_mix, InputRole.TEMPLATE),), (oligo_1, oligo_2),
                         changes_molecule=False, source=PROTEX)
-            replicate_scope.extend((mix.id, primers.id, mix_inventory, primer_inventory))
+            replicate_scope.extend((mix.id, mix_inventory, primer_inventory))
             state = post_pcr_state(capture_round=n)
             product = graph.product(f"{pcr_id}_product", f"Round {n} PCR product {replicate}",
                                     MaterialKind.MOLECULAR, state=state, source=PROTEX)
@@ -423,8 +423,9 @@ def _tri_c_graph(definition, final: Construct,
                          (oligo_2, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST),
                          (mix_components, InputRole.STRUCTURAL), (capture_program, InputRole.CONDITION)),
                         (product,), geometry=PCRGeometry.unavailable(
-                            aliquot.state, reason="Table 5 names Post-LM-PCR Oligos 1 and 2. "
-                                                  "Their ordered bases and occupied primer sites remain open."),
+                            aliquot.state, reason="Steps 80.4 and Table 5 identify a combined reconstituted "
+                                                  "primer supply. The two oligo orders and their occupied "
+                                                  "sites on the retained captured library remain open."),
                         source=PROTEX)
             recovered = graph.product(f"{cleanup_id}_kept", f"Purified PCR replicate {replicate}",
                                       MaterialKind.MOLECULAR, state=state, source=PROTEX)

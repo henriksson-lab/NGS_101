@@ -115,9 +115,9 @@ def terminal_adapter_index_view():
     return indexes
 
 
-def oriented_pool_state():
+def oriented_pool_state(inserts):
     pool = Scene()
-    for mix, insert in zip(KINNEX_PRIMER_MIXES, INSERTS, strict=True):
+    for mix, insert in zip(KINNEX_PRIMER_MIXES, inserts, strict=True):
         interior = insert.get("full-length cDNA")
         opposite_interior, = complement_segments((interior,))
         pool.strand(mix, list(insert), label=f'Unjoined PCR product, mix {mix}')
@@ -230,7 +230,7 @@ def protocol_graph():
                              MaterialKind.CONDITION)
     cdna_clean = graph.product("amplified_cdna_clean",
                                "size-enriched barcoded cDNA (selected guide permits equal-mass pooling)",
-                               MaterialKind.MOLECULAR, state=INSERTS[0], inferred=True,
+                               MaterialKind.MOLECULAR, state=amplified.state, inferred=True,
                                source=amplified.source)
     _bead_cleanup(graph, "cdna_cleanup", "Purify amplified cDNA with 0.9X beads",
                   amplified, cdna_beads, cdna_clean,
@@ -320,7 +320,9 @@ def protocol_graph():
                     reason="Outputs describe components co-present in one tube. Priming roles are inferred.")
         product = graph.product(
             f"oriented_{i}", f"orientation-specific Kinnex PCR product {i}",
-            MaterialKind.MOLECULAR, state=INSERTS[i - 1], inferred=True,
+            MaterialKind.MOLECULAR,
+            state=Construct(list(template.state), name=f"orientation-specific Kinnex product {i}"),
+            inferred=True,
             source=SOURCE + " (segmentation-junction bases unverified)")
         step_id = f"orientation_pcr_{i}"
         graph.react(
@@ -349,7 +351,8 @@ def protocol_graph():
         oriented.append(transfer)
         reviewed.extend((primer_mix.id, setup, step_id, allocate))
     pooled = graph.product("pooled_products", "equal-volume pool of eight oriented products",
-                           MaterialKind.MOLECULAR, state=oriented_pool_state())
+                           MaterialKind.MOLECULAR,
+                           state=oriented_pool_state(transfer.state for transfer in oriented))
     graph.react("pool_eight", "Pool exactly 23 µL of each of the eight oriented products",
                 StepKind.POOL, tuple((x, InputRole.TEMPLATE) for x in oriented), (pooled,),
                 changes_molecule=False, source=SOURCE + " (step 4.2)")

@@ -21,10 +21,19 @@ STEPS = (("Digest and ligate", "Process fixed chromatin with a compatible restri
 READOUT = "Reads spanning proximity-ligated contacts support diploid haplotype reconstruction; exact acquired run layout is deferred to detailed-source review."
 JUNCTION_CAPTION = "Dip-C retains ligation products without a biotin-selected fill junction. ** marks ligation."
 LIBRARY_CAPTION = "A representative contact molecule after META. Original Figure 1A explicitly permits linear and circular ligation products; this drawing illustrates one product. The 39-base META prefix is a read boundary. The physical lengths and sequences of the outer arms remain unresolved."
-LIBRARY_CAVEAT = "INFERRED — primary-layer review confirms META and omission of biotin pulldown, while the 2021 detailed protocol identifies the 39-base META read prefix. The exact MboI/sorting implementation remains open. Those legacy model details and the physical library shell remain unassigned to original detailed methods. Functional library exclusion is not evidence of physical removal of every off-product."
+LIBRARY_CAVEAT = (
+    "INFERRED — the defining article establishes META and omission of biotin pulldown. "
+    "The 2021 detailed protocol identifies the 39-base META read prefix. Exact MboI and sorting "
+    "implementation, native outer library strands and off-product fates remain open. "
+    'The related <a href="https://patents.google.com/patent/WO2018217912A1/en">META disclosure</a> '
+    "depicts two separate single-cycle primer-family additions before final amplification in Example X "
+    "and Figure 8. Example XI identifies META-C applied to chromatin contacts. Correspondence with the "
+    "exact Science preparation remains unresolved."
+)
 SEQUENCING_UNAVAILABLE = "Exact study primers, transposon strands and acquisition geometry remain unassembled pending original supplementary/detailed methods. No publication-wide absence is established by this main-article pass."
 def contact_product(): return WORKFLOW.junction()
 META_READ_PREFIX_NT = 39
+META_PATENT = "WO2018217912A1, shared priority US 62/509,981, Examples X–XI and Figure 8"
 def meta_tagged_contact(parts):
     return Construct([
         Segment("left META end", "[META END]", "me", placeholder=True, inferred=True),
@@ -123,7 +132,9 @@ def protocol_graph() -> ProtocolGraph:
                     precursor.state, reason=(
                         "The first PCR consumes META-tagged genomic DNA. " if stage == 1 else
                         "This PCR consumes the preparation after the preceding primer-removal step. "
-                    ) + "Round-specific primer orders and occupied contacts remain unresolved."))
+                    ) + "Round-specific primer orders and occupied contacts remain unresolved. "
+                    + META_PATENT + " identifies a staged single-copy comparator. Applicability to "
+                    "the full 2018 preparation remains open."))
         if stage == 3:
             library = product
             continue

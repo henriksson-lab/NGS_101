@@ -109,3 +109,11 @@ daughter contains its portion of the PCR reagents through oil
 exchange. The overlap-extension stage uses polymerase carried from
 copying in that same daughter. The native overlap sequence and
 complete contributing strands remain open.
+
+### Published SOE analysis reagents
+
+The published Droplet SOE-PCR Methods give a 20-base P5, a 24-base P7 and a
+FAM-conjugated 3Taq1 probe. The probe targets the reported shared interval.
+The printed probe, the computational filter motif, and the production PCR
+footprints remain separately scoped.
+[Published Methods, Droplet SOE-PCR and Droplet formation](https://pmc.ncbi.nlm.nih.gov/articles/PMC5349531/)

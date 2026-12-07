@@ -234,15 +234,25 @@ def protocol_graph():
             changes_molecule=False, source=recovery_source)
     g.mark_terminal(Terminal(genomic_stock.id, Disposition.UNRESOLVED,
                              'Genomic stock outside the source PCR aliquot.'))
-    tf = g.input("target_f", "cell_line_for_3", K.OLIGO, state=Construct((bp("target forward", TARGET_F),)))
-    tr = g.input("target_r", "P2A_cell_line_rev", K.OLIGO, state=Construct((bp("target reverse", TARGET_R),)))
+    target_source = "Published DIMPLE Methods, genomic DNA for sequencing, PMC9951526 line 159; Table S3"
+    tf = g.input("target_f", "cell_line_for_3 at 0.25 µM", K.OLIGO,
+                 state=Construct((bp("target forward", TARGET_F),)), source=target_source)
+    tr = g.input("target_r", "P2A_cell_line_rev at 0.25 µM", K.OLIGO,
+                 state=Construct((bp("target reverse", TARGET_R),)), source=target_source)
+    target_enzyme = g.input("target_enzyme", "PrimeSTAR GXL for the selected sequencing-enrichment PCR",
+                           K.CATALYST, source=target_source)
+    target_program = g.input("target_program", "18 enrichment cycles with reported 56 °C primer Tm",
+                            K.CONDITION, source=target_source)
     target = Construct((bp("forward primer-written end", TARGET_F), role("enriched Kir2.1 variant-bearing region"),
                         bp("reverse primer-written end", revcomp(TARGET_R))), "target-enriched amplicon family")
     enriched = g.product("target_amplicon", target.name, K.MOLECULAR, state=target)
-    g.react("enrich_target", "Amplify the source Kir2.1 genomic target", S.PCR,
-            [(target_aliquot, R.TEMPLATE), (tf, R.STRUCTURAL), (tr, R.STRUCTURAL), (polymerase, R.CATALYST)], [enriched],
-            geometry=PCRGeometry.unavailable(genomic.state,
-                reason="Written target primers are source-exact; their complete genomic coordinates and recovered target genotypes remain unassigned."))
+    g.react("enrich_target", "Amplify the source Kir2.1 genomic target for sequencing", S.PCR,
+            [(target_aliquot, R.TEMPLATE), (tf, R.STRUCTURAL), (tr, R.STRUCTURAL),
+             (target_enzyme, R.CATALYST), (target_program, R.CONDITION)], [enriched], source=target_source,
+            geometry=PCRGeometry.unavailable(target_aliquot.state,
+                reason="The exact sequencing-enrichment orders supply the expected daughter boundaries. "
+                       "The selected genomic input and copied interval remain sequence-unresolved."))
+    g.declare_reviewed_scope((target_enzyme.id, target_program.id), target_source)
     clean = g.product("target_clean", "gel-isolated target amplicons", K.MOLECULAR, state=target)
     target_waste = g.product("target_waste", "unselected target-PCR material", K.WASTE)
     g.react("target_select", "Gel-isolate the enriched target", S.SELECTION,

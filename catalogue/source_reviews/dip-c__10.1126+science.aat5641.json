@@ -36,6 +36,21 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Author supplement workbooks are manual in MANIFEST and their content is uninspected."
+    },
+    {
+      "id": "meta_wo2018217912a1",
+      "role": "other",
+      "locator": "https://patents.google.com/patent/WO2018217912A1/en",
+      "source_version": "Published WO2018217912A1, shared priority US 62/509,981 cited by the original Science article",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11800_source_reader",
+        "date": "2026-12-07",
+        "locations": "Application priority; Example X and Figure 8; Example XI; claims 28–30.",
+        "finding": "The separate-strand example describes two single-cycle primer-family additions before final PCR. Example XI identifies META-C applied to chromatin-contact DNA, with no established assignment of Example X's exact assembly to the original Science experiment. The original paper supplement remains required."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

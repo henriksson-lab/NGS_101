@@ -9,7 +9,7 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -185,13 +185,13 @@ def _clean(g,key,template,label):
  return keep
 
 
-def _pcr(g,key,template,state,label,forward=None,reverse=None,enzyme_label="native kitPCR polymerase; identity unassigned"):
+def _pcr(g,key,template,state,label,forward=None,reverse=None,enzyme_label="native kitPCR polymerase; identity unassigned", *, geometry=None):
  f=forward or g.input(key+"_forward","nativePCR primerA; selectedstrand unassigned",MaterialKind.OLIGO)
  r=reverse or g.input(key+"_reverse","nativePCR primerB; relationship unassigned",MaterialKind.OLIGO)
  enzyme=g.input(key+"_polymerase",enzyme_label,MaterialKind.CATALYST)
  product=g.product(key+"_product",label+" products",MaterialKind.MOLECULAR,state=state)
  other=g.product(key+"_residual","co-carried RNA/other polymers; class-specific recovery unassigned",MaterialKind.MOLECULAR,state=template.state)
- g.react(key,label,StepKind.PCR,((template,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST)),(product,other),geometry=PCRGeometry.unavailable(template.state,reason="Actual preceding mixed/native state is the PCRtemplate. Complete first-cycle/nativeend and primerlanding geometry unassigned; endpoint is separate."))
+ g.react(key,label,StepKind.PCR,((template,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST)),(product,other),geometry=geometry or PCRGeometry.unavailable(template.state,reason="Actual preceding mixed/native state is the PCRtemplate. Complete first-cycle/nativeend and primerlanding geometry unassigned; endpoint is separate."))
  g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,"PCR eligibility is not physical modality purification; co-carriedclass fate remains unassigned."))
  return product
 
@@ -242,6 +242,29 @@ def _gex_ligate(g, prefix, selected, adapter_source):
                              (ligase, InputRole.CATALYST)), (adapted,),
          geometry=AdapterLigationGeometry.known("cohesive", ready, statement=adapter_source))
  return adapted
+
+
+def _gex_index_pcr(g, key, template, output, label, source):
+ index = feature("slidetags." + key + ".i7", "sample_index", "unknown")
+ arm = il.TRUSEQ_READ2[:20]
+ primer = Construct((Segment("P7", il.P7),
+                     Segment("Unassigned i7 member", "N" * 10, placeholder=True, feature=index),
+                     Segment("TT Set A reverse 3′ arm", arm)))
+ stock = g.input(key + "_tt_set_a", "Selected Dual Index TT Set A well",
+                 MaterialKind.MOLECULAR, source=source)
+ forward = g.product(key + "_forward", "Forward primer from the selected well",
+                     MaterialKind.OLIGO)
+ reverse = g.product(key + "_reverse", "Reverse primer from the same well",
+                     MaterialKind.OLIGO, state=primer)
+ inventory = key + "_primer_inventory"
+ g.react(inventory, "Identify primer contributions of the same index well", StepKind.GENERIC,
+         ((stock, InputRole.TEMPLATE),), (forward, reverse), changes_molecule=False, source=source)
+ g.declare_reviewed_scope((stock.id, inventory), source)
+ geometry = StrandPCRGeometry(
+     template.state, (PCRStrandContact("adapted_fragment", reverse.id, primer, len(arm)),),
+     "The TT Set A reverse 3′ arm pairs to the long PN-2000094 strand in the retained "
+     "ligation view. The distal contact, full copy and actual index member remain open.")
+ return _pcr(g, key, template, output, label, forward, reverse, geometry=geometry)
 
 
 def protocol_graph():
@@ -320,7 +343,9 @@ def protocol_graph():
   adapted = _gex_ligate(g, prefix, selected, "CG000317 Rev C §3.3 and Appendix p. 72")
   washed = _clean(g, prefix+"_post_ligation", adapted, "CG000317 Rev C §3.4: SPRIselect after ligation")
   rna_endpoint = RNA if design == "tags" else SLAC_RNA
-  rna = _pcr(g, prefix+"_index_pcr", washed, rna_endpoint, "CG000317 Rev C §3.5: sample indexing PCR")
+  rna = _gex_index_pcr(g, prefix+"_index_pcr", washed, rna_endpoint,
+                       "CG000317 Rev C §3.5: sample indexing PCR",
+                       "CG000317 Rev C Appendix p. 72, TT Set A and PN-2000094")
   rna = _clean(g, prefix+"_post_pcr", rna, "CG000317 Rev C §3.6: double-sided SPRIselect")
   _library(g, design+"_rna_library", rna, rna_endpoint)
   short=_clean(g,design+"_supernatant_cleanup",short,"Source cleaned spatialtag supernatant; nativecleanupimplementation unassigned")
@@ -445,7 +470,9 @@ def protocol_graph():
  adapted = _gex_ligate(g, "multi_gex", selected,
                         "CG000338 Rev F §7.3 names PN-2000094. CG000317 Rev C Appendix p. 72 prints both strands of that part.")
  adapted=_clean(g,"multi_gex_ligation_spri",adapted,"CG338§7.4 SPRIafterligation")
- indexed=_pcr(g,"multi_gex_index_pcr",adapted,MULTI_RNA,"CG338§7.5 nativeGEXindexPCR")
+ indexed = _gex_index_pcr(g, "multi_gex_index_pcr", adapted, MULTI_RNA,
+                          "CG000338 Rev F §7.5: Multiome GEX indexing PCR",
+                          "CG000338 Rev F §7.5 names TT Set A; CG000317 Rev C p. 72 prints its reverse arm")
  indexed=_clean(g,"multi_gex_final_spri",indexed,"CG338§7.6 doublesidedSPRIafterindexPCR")
  _library(g,"multi_rna_library",indexed,MULTI_RNA)
  short=_clean(g,"multi_tag_supernatant_cleanup",short,"Sourcecleaned4.3spatialtag supernatant; nativecleanupimplementationunassigned")

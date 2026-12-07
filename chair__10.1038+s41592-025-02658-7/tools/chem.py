@@ -17,7 +17,7 @@ from copy import deepcopy
 from chemdraw import Construct, Scene, Segment, complement, feature, revcomp
 from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Terminal, Disposition)
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_model import molecule, role
@@ -149,7 +149,7 @@ def gem_state():
     return molecule("GEM products", (CELL, role("transposed ChAIR DNA"), role("cDNA")))
 
 
-def _pcr(g, ident, label, template, primer_supply, hifi, out, *, source=None):
+def _pcr(g, ident, label, template, primer_supply, hifi, out, *, source=None, reverse=None):
     """Preserve the protocol's separate additions and its combined primer stocks."""
     source = source or "Published ChAIR Supplementary Information, DNA and RNA library construction"
     if isinstance(primer_supply, tuple):
@@ -163,19 +163,26 @@ def _pcr(g, ident, label, template, primer_supply, hifi, out, *, source=None):
                         MaterialKind.MOLECULAR, source=source)
         a, b = (
             g.product(f"{ident}_primer_{position}", f"Primer component {position} of {primer_supply}",
-                      MaterialKind.OLIGO)
+                      MaterialKind.OLIGO, state=reverse if position == 2 else None)
             for position in (1, 2)
         )
         g.react(ident + "_primer_components", "Identify the components of the supplied primer stock",
                 StepKind.GENERIC, ((stock, InputRole.TEMPLATE),), (a, b),
                 changes_molecule=False, source=source)
         supply_description = primer_supply
+    if reverse is None:
+        geometry = PCRGeometry.unavailable(template.state, reason=(
+            supply_description + " comes from a 10x kit. The kit revision, ordered "
+            "primer sequences and occupied precursor sites remain unassigned."))
+    else:
+        geometry = StrandPCRGeometry(
+            template.state, (PCRStrandContact("retained GEX strand", b.id, reverse, 20),),
+            "The TT Set A reverse arm pairs on the retained guide-reference Read 2 tract. "
+            "The historical study revision, distal contact and well remain open.")
     g.react(ident, label, StepKind.PCR,
             ((template, InputRole.TEMPLATE), (a, InputRole.STRUCTURAL),
              (b, InputRole.STRUCTURAL), (hifi, InputRole.CATALYST)), (out,),
-            source=source, geometry=PCRGeometry.unavailable(template.state, reason=(
-                supply_description + " comes from a 10x kit. The kit revision, ordered "
-                "primer sequences and occupied precursor sites remain unassigned.")))
+            source=source, geometry=geometry)
 
 
 def protocol_graph():
@@ -514,9 +521,16 @@ def protocol_graph():
     gex_index_source = "ChAIR Supplementary Information, step 81; Multiome CG000338 Rev G §7.5"
     gex_polymerase = g.input("gex_index_polymerase", "Guide GEX Amp Mix PN-2000047/2000131",
                              MaterialKind.CATALYST, source=gex_index_source, inferred=True)
-    _pcr(g, "gex_index_pcr", "Amplify with GEX sample-index primers", recovered,
+    # CG000317 Rev C Appendix §3.5 prints the matching TT Set A reverse primer family.
+    gex_reverse = Construct((
+        Segment("P7", il.P7),
+        Segment("Unassigned TT Set A i7", "N" * 10, placeholder=True,
+                feature=feature("chair.gex.i7", "sample_index", "unknown")),
+        Segment("TT Set A reverse 3′ arm", il.TRUSEQ_READ2[:20]),
+    ))
+    _pcr(g, "gex_index_pcr", "INFERRED — amplify with GEX sample-index primers", recovered,
          "one well of Dual Index Plate TT Set A (guide PN-3000431)", gex_polymerase,
-         indexed, source=gex_index_source)
+         indexed, source=gex_index_source + "; CG000317 Rev C Appendix §3.5", reverse=gex_reverse)
     indexed_sup = gex_cleanup("gex_index_upper", "Retain the 0.6× SPRI supernatant after index PCR",
                               indexed, waste_label="Excluded first bead-bound fraction")
     rna_lib = gex_cleanup("gex_index_cleanup",

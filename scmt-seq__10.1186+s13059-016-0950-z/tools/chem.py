@@ -3,7 +3,7 @@ from chemdraw import complement_segments, Construct, Scene, Segment, revcomp
 from protocol_model import molecule, role
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import reported_adapter_end
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind,
                             SequencingPlan, Terminal, Disposition)
 from rt import SMART_HANDLE
@@ -371,6 +371,20 @@ def protocol_graph():
                         pair=(copied_complement.name, copied_core.name))
     for name, strand in recovered.state.strands.items():
         round1_state.strand(name, strand.segs, label='Possible original converted strand; transfer unassigned')
+    reference = delegated_rrbs_contacts()
+    # The Guo comparison is a separate strand class within this regional view.
+    # Preserve the study's unresolved amplicon and original converted strands above.
+    comparator = reference.template.segments
+    round1_state.strand(
+        "Guo 2015 reference strand", comparator,
+        label="INFERRED — conditional Guo comparator compatible with a first-round daughter",
+    )
+    comparator_opposite = complement_segments(comparator)
+    round1_state.anneal(
+        "Guo 2015 reference complement", comparator_opposite,
+        to="Guo 2015 reference strand", pair=(comparator_opposite[-1].name, comparator[0].name),
+        unpaired=tuple(part.name for part in comparator_opposite if part.is_role_token()),
+    )
     round1 = g.product('round1', 'first-round DNA amplicons; second-round handoff unassigned',
                        MaterialKind.MOLECULAR, state=round1_state)
     g.react('dna_pcr1', 'First methylome PCR:20 cycles', StepKind.PCR,
@@ -381,8 +395,12 @@ def protocol_graph():
                 reason="The recovered input comprises bisulfite-converted single strands. "
                        "The Guo 2015 duplex illustration does not establish a first-copy contact "
                        "on this preparation."))
-    second_f = g.input('second_f', 'second-round PCR primer A; relation to round1 primer unassigned', MaterialKind.OLIGO)
-    second_r = g.input('second_r', 'second-round PCR primer B; relation to round1 primer unassigned', MaterialKind.OLIGO)
+    qp1 = Construct([Segment('Guo 2015 QP1', reference.forward.sequence, inferred=True)])
+    qp2 = Construct([Segment('Guo 2015 QP2', reference.reverse.sequence, inferred=True)])
+    second_f = g.input('second_f', 'Second-round primer A, shown as a Guo QP1 comparator',
+                       MaterialKind.OLIGO, state=qp1, inferred=True, source=RRBS_SOURCE)
+    second_r = g.input('second_r', 'Second-round primer B, shown as a Guo QP2 comparator',
+                       MaterialKind.OLIGO, state=qp2, inferred=True, source=RRBS_SOURCE)
     second_pol = g.input('second_pol', 'Second-round methylome PCR polymerase; study stock unassigned',
                          MaterialKind.CATALYST)
     g.declare_reviewed_scope((second_pol.id,),
@@ -396,11 +414,14 @@ def protocol_graph():
     g.react('dna_pcr2', 'Second methylome PCR:12 cycles; inter-round handling unassigned', StepKind.PCR,
             ((round1, InputRole.TEMPLATE), (second_f, InputRole.STRUCTURAL),
              (second_r, InputRole.STRUCTURAL), (second_pol, InputRole.CATALYST)), (round2,),
-            geometry=PCRGeometry.unavailable(
-                round1.state,
-                reason="The representative paired first-round product feeds this reaction. Study primer occupancy and "
-                       "inter-round handling remain unresolved. The Guo reference uses separate polymerase formulations."))
-    reference = delegated_rrbs_contacts()
+            geometry=StrandPCRGeometry(
+                round1.state, (
+                    PCRStrandContact('Guo 2015 reference complement', second_f.id, qp1, len(qp1)),
+                    PCRStrandContact('Guo 2015 reference strand', second_r.id, qp2, len(qp2)),
+                ), "Both published primers for the cited Guo second round pair on the incoming comparator. "
+                   "The modified study preparation's actual primer stocks, binding sites and inter-round "
+                   "handling remain unresolved.",
+            ))
     g.annotate(DetailView(round1.id, "INFERRED — QP1 and QP2 contacts on the cited RRBS reference",
                           reference.statement, state=reference.rows()))
     page = g.input('page', 'PAGE selection of180–500bp', MaterialKind.SELECTION)

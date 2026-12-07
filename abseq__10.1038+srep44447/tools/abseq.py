@@ -38,6 +38,10 @@ def primer_scene():
     sc=Scene()
     sc.strand('p5',[Segment('source P5 primer',P5_PRIMER)],label='P5 primer')
     sc.strand('p7',[Segment('source P7 primer',P7_PRIMER)],label='P7 primer')
+    sc.strand('analytical probe',[Segment('source 3Taq1 sequence',PROBE_3TAQ1)],
+              label='FAM-conjugated analytical 3Taq1 probe')
+    sc.note('analytical probe', 'Reported target is shared homology. Label attachment site and '
+                               'exact occupied interval are unresolved.')
     return sc
 
 
@@ -286,7 +290,7 @@ def render_page():
         'The nominal span comes from the reported contributor and product lengths. '
         'The paper also uses eight-N barcode notation. Exact overlap sequence and barcode width remain open.</p>',
         '<h2>Preparation</h2><ol><li>Block and stain Jurkat/Raji cells with purified antibody–DNA complexes, then wash away unbound material.</li><li>Lyse in proteinase-K droplets, heat-inactivate the protease and separately prepare a dilute clonal-barcode emulsion.</li><li>Merge lysate, barcode and reagent droplets; mix and split each mother droplet into four actual portions before 11 cycles of SOE-PCR.</li><li>Break the emulsion, recover DNA, digest unlinked ssDNA with ExoI and carry out source-positive bulk PCR with its detailed supplies left unassigned.</li><li>Allocate Qubit/Bioanalyzer/qPCR material and sequence a 15 pM library contribution on MiSeq v2: single-read 50 cycles.</li></ol>',
-        '<h2>Known components</h2>',panel(identity_components().rows(),caption='Source identity components displayed separately; CD3/CD19 alternatives and random eight-base UMI do not reconstruct full tag order'),panel(primer_scene().rows(),caption='Source-written20-base P5 and P7 primers for SOE analysis; no full library or bulk-PCR primer identity is inferred'),
+        '<h2>Known components</h2>',panel(identity_components().rows(),caption='Source identity components displayed separately; CD3/CD19 alternatives and random eight-base UMI do not reconstruct full tag order'),panel(primer_scene().rows(),caption='Printed P5 and P7 primers for SOE analysis (20 and 24 bases). Native occupied sites and bulk-PCR primer orders remain open.'),
         '<h2>Read and source limits</h2><p>The single 50-cycle read carries antibody/cell/UMI information, but exact cycle spans and full primer landing remain unresolved. The FAM 3Taq1 probe and bioinformatic filtering motif are different reported sequences; neither is silently used to reconstruct a shared overlap. PCR/NGS barcode clustering is computational filtering, not a physical molecular separation.</p>',
         AnnotationSlot.BEFORE_WORKFLOW,WorkflowSection('Source-qualified productive-lineage preparation'),'</main>'))
 

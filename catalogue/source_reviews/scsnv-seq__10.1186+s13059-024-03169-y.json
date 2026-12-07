@@ -184,6 +184,15 @@
         "finding": "The period guide identifies amplified full-length cDNA entering fragmentation and the later dual-index PCR. This does not assign individual study index members or full guide equivalence."
       },
       "availability": "read"
+    },
+    {
+      "id": "chromium_cg000513_rev_c_endogenous_gex",
+      "role": "vendor",
+      "locator": "https://cdn.10xgenomics.com/image/upload/v1673041249/support-documents/CG000513_ChromiumNextGEMSingleCell5__HT_v2_CSP_CRISPR_UserGuide_RevC.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "10x Genomics CG000513 Rev C, Chromium Next GEM Single Cell 5′ HT Reagent Kits v2 (Dual Index).",
+      "inspection_scope": "Defining published PMC10789043 Methods identifies the 5′ HT kit and delegates cDNA preparation. Read CG000513 p. 100 (Step 5.5) and the upper endogenous GEX diagram of rendered p. 134. It identifies PN-3000431 TT Set A, both partial primer arms and the indexed product. Study well, ligation-ready adapter strands and occupied pre-PCR footprints remain open. Other panels were outside review scope."
     }
   ],
   "linked_information": {

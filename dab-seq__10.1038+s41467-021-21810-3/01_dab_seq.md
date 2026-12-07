@@ -170,3 +170,13 @@ indexing reaction. Each recovery pair now separates the pre-PCR Qubit
 aliquot from the DNA stock used for this allocation. The later
 post-indexing library QC remains a distinct operation.
 [Detailed protocol v2, step 27](https://doi.org/10.17504/protocols.io.bn4ymgxw)
+
+### Antibody P7 contact in the library PCR
+
+The captured complementary tag goes into the antibody PCR as part of the
+selected bead suspension. All four printed antibody P7 members have the same
+19-base terminal footprint on that strand. The PCR view checks the footprint
+against the selected template after denaturation. The capture probe overlaps
+the site before heating. Its occupancy during PCR, the opposing P5 contact,
+and the selected index member remain open.
+[Published Methods and Supplementary Table 6](https://pmc.ncbi.nlm.nih.gov/articles/PMC7952600/)

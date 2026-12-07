@@ -450,8 +450,18 @@ def protocol_graph() -> ProtocolGraph:
 
     forward = graph.input("pcr_forward", "published Illumina F PCR primer",
                           MaterialKind.OLIGO, state=Construct([Segment("Illumina F", PCR_FORWARD)]))
-    reverse = graph.input("pcr_reverse", "barcoded Illumina R; printed right-arm junction unresolved",
-                          MaterialKind.OLIGO)
+    reverse_prefix, barcode_token, reverse_arm = PCR_REVERSE_WRITTEN.partition("[10 bp barcode]")
+    if not barcode_token:
+        raise ValueError("The published Illumina R order must retain its 10-base barcode window")
+    reverse_order = Construct([
+        Segment("P7 sequence in Illumina R", reverse_prefix),
+        Segment("Unassigned 10-base PCR sample barcode", "N" * 10, placeholder=True,
+                feature=feature("pcr_sample_index", "sample_index", "unknown")),
+        Segment("Printed Illumina R terminal arm", reverse_arm),
+    ], name="Supplementary Protocol barcoded Illumina R")
+    reverse = graph.input("pcr_reverse", "Exact printed barcoded Illumina R family",
+                          MaterialKind.OLIGO, state=reverse_order,
+                          source=source + " Supplementary Protocol, Buffers and Materials, Primers")
     polymerase = graph.input("pcr_polymerase", "KAPA Hi-Fi library-PCR master mix",
                              MaterialKind.MOLECULAR)
     pcr_source = source + " Supplementary Protocol §§12.16 and 13.1–13.3"
@@ -489,7 +499,10 @@ def protocol_graph() -> ProtocolGraph:
         graph.react(pcr_id, f"Amplify the bead suspension in tube {n}",
                     StepKind.PCR, ((aliquot, InputRole.TEMPLATE), *tube_inputs[n-1]),
                     (library,), source=pcr_source, geometry=PCRGeometry.unavailable(
-                        aliquot.state, reason="Complete native bead-bound contacts remain unresolved."))
+                        aliquot.state, reason=(
+                            "Both printed primer orders are carried into this tube. The reverse order's terminal "
+                            "GCT and the separate loaded Y-adapter stock leave its native bead-bound contact "
+                            "unresolved. The compatible downstream library view is conditional.")))
         libraries.append(library)
     pooled = graph.product("pooled_pcr_library", "Combined products from the three PCR reactions",
                            MaterialKind.LIBRARY, state=final)

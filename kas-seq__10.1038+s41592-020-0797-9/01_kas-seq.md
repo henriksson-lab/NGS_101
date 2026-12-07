@@ -152,3 +152,12 @@ extension. No reads were sampled.
 
 
 The bulk supplementary procedure directs both the heated control and the transferred heat eluate to ice before library preparation. The graph shows that cooling for each preparation and carries each DNA population into its own reference Swift route. [Published article and Supplementary Protocol](https://doi.org/10.1038/s41592-020-0797-9)
+
+### Shared Swift indexing arms
+
+Swift 30024 v2.0 Appendix D prints the same insert-facing interval at the
+opposite end for the LT and HT configurations. The bulk indexing views retain
+this interval alongside the previously shown P5-side arm. The truncated
+adapter strands, exact primer contacts, selected configuration and index
+members remain open.
+[Swift 30024 v2.0, pp. 18–19](https://www.genetargetsolutions.com.au/wp-content/uploads/2019/07/Accel-NGS-Methyl-Seq-DNA-Library-Kit-Manual.pdf#page=18)

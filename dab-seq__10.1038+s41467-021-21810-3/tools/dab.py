@@ -6,7 +6,7 @@ import illumina as il
 from chemdraw import (Construct, Scene, Segment, feature, complement_segments, revcomp,
                      panel, protocol_graph_panels)
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, Terminal, Disposition
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from page import head, info
 
 PAGE_FILE='dab.html'
@@ -48,21 +48,6 @@ def capture_binding():
         pair=('capture probe',"5prime prefix'"),label='capture oligo',mod5='biotin',mod3='C6 spacer')
     sc.note('probe','Probe anneals to the synthesized complementary tag strand after denaturation; it is not a PCR primer')
     return sc
-
-def antibody_p7_binding():
-    footprint = AB_P7_INDEX1[-19:]
-    prefix, *rest = tag().segments
-    if prefix.top[:-1] != footprint:
-        raise ValueError('Antibody P7 must match the source tag prefix through its 3′ end')
-    region = [Segment('P7 footprint on ordered tag',footprint), Segment('remaining prefix base',prefix.top[-1]), *rest]
-    scene = Scene()
-    scene.strand('copied_tag',complement_segments(region),label='representative complementary tag strand')
-    scene.anneal('antibody_p7',[Segment('P7 3′ footprint',footprint)],
-                 to='copied_tag',pair=('P7 3′ footprint',"P7 footprint on ordered tag'"))
-    scene.note('antibody_p7','Conditional local footprint after denaturation. The capture probe '
-               'and PCR primer share this region; the view shows only the PCR landing.')
-    return scene
-
 
 def dna_library_template():
     scene = Scene()
@@ -274,16 +259,25 @@ def protocol_graph():
                 )
                 product_view.note('selected antibody tag interval',
                                   'The source amplifies the captured tag before cleanup. '
-                                  'The capture probe, occupied primer sites and complete index arms are open.')
+                                  'The opposing P5 contact, actual selected indexes and complete product remain open.')
             product=g.product(key+'_pcr_product','Indexed '+assay+'PCRproduct for source recoverypair '+pair,
                               K.MOLECULAR,state=product_view)
-            geometry_limit = 'Whole intermediate, opposing primer positions and selected index assignments remain unassembled.'
+            geometry = PCRGeometry.unavailable(
+                template.state,
+                reason='Whole intermediate, opposing primer positions and selected index assignments remain open.')
             if assay == 'antibody':
-                geometry_limit = ('The conditional antibody P7 footprint is shown in the primer reference panel. '
-                                  'Its opposing P5 contact, complete copied tag and selected index members remain unresolved.')
+                geometry = StrandPCRGeometry(
+                    template.state,
+                    (PCRStrandContact('copied_tag', primer.id, primer.state,
+                                      len(TAG_PREFIX) - 1),),
+                    'After PCR denaturation, the fixed antibody P7 3′ arm can prime the '
+                    'captured complementary tag. The initial capture probe overlaps this '
+                    'site. Its occupancy during PCR, the opposing P5 contact and the '
+                    'selected index member remain open.',
+                )
             g.react(key+'_library_pcr','Source'+str(cycles)+'cycle '+assay+'libraryPCR',S.PCR,
                 ((template,R.TEMPLATE),(p5,R.STRUCTURAL),(primer,R.STRUCTURAL),(libenz,R.CATALYST),(libnts,R.STRUCTURAL),(libbuf,R.CONDITION),(programs[assay],R.CONDITION)),(product,),
-                geometry=PCRGeometry.unavailable(template.state,reason=geometry_limit))
+                geometry=geometry)
             lib=_cleanup(g,key+'_final_cleanup',product,'Actual0.7xAMPureXP; elute12uLwater','Source12uL '+assay+'library eluate',K.LIBRARY)
             qc_source = 'Demaree et al. 2021, published library QC and sequencing, PMC7952600 JATS line 168'
             size_aliquot = g.product(key + '_size_aliquot', 'Bioanalyzer High Sensitivity DNA aliquot',
@@ -368,7 +362,6 @@ def render_page():
         '<h2>Known source interfaces and primer references</h2>',
         panel(runx_binding().rows(),caption='Source RUNX1_4 core binds tag 3′ site; whole cell-barcoded primer is unassembled. Source PS bonds remain in the recorded oligo; matching core does not establish full amplicon.'),
         panel(capture_binding().rows(),caption='Source5biotin/3C6capture probe binds the complementary tagcopy. It is not a PCR primer and its blocking modification is preserved.'),
-        panel(antibody_p7_binding().rows(),caption='Conditional 19-base antibody P7 footprint on a representative PCR-copied tag.'),
         OligoSection('Printed library-primer Index1 references',(
             OligoEntry('P5Index1 reference',(Segment('P5Index1',P5_INDEX1),)),
             OligoEntry('AntibodyP7Index1 reference',(Segment('AbP7Index1',AB_P7_INDEX1,note=AB_P7_INDEX1_WRITTEN),),mods='source last three phosphorothioate bonds; raw ordering in notes'),

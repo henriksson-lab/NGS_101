@@ -97,3 +97,12 @@ the pooled PCR products as a separate DNA handoff to that procedure.
 The displayed duplex is an interior region. The fragmentation method,
 breakpoints, terminal geometry and selected Illumina library kit are
 unresolved.
+
+### PSD2 primer-derived product ends
+
+The exact orders in Supplementary Table 2 give the terminal regions expected
+if both printed PSD2 primers copy successfully. One displayed end carries the
+forward oligo and the other carries the reverse-complement of the opposing
+oligo on that same strand. The circle’s occupied sites, captured fragments,
+and intervening product sequence remain unassigned.
+[Published article and Supplementary Table 2](https://doi.org/10.1038/nbt.2959)

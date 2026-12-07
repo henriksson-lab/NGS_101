@@ -7,7 +7,7 @@ from protocol_model import role,closed_circle
 from restriction import DPNII, RestrictionEnzyme
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 from circular import CircularizationGeometry
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, StrandPCRGeometry
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
@@ -35,6 +35,12 @@ ORDERS={'FWD': 'CAGATGTTTTCAGCTGTGACTGAT',
  'gRNA_A_template': 'AAGCTAATACGACTCACTATAGGTTTTCTTTTCACCTTCCCTGGTTTTAGAGCTAGAAATAGCAAG',
  'gRNA_B_template': 'AAGCTAATACGACTCACTATAGGGCAGAGGCTCGTTAATGTGTGTTTTAGAGCTAGAAATAGCAAG',
  'gRNA_VP_template': 'AAGCTAATACGACTCACTATAGGGTGGAGAACTGACTCCGCCTGTTTTAGAGCTAGAAATAGCAAG'}
+# UCSC mm9 chr7:111009710–111009745 in zero-based half-open coordinates.
+# This window ends before the DpnII site at the right boundary of the HS2 fragment.
+HS2_REV_REFERENCE = 'CCTCTGCCCTTGGACAGTGGTACTGCAATAATTGA'
+HS2_REV_CONTACT = ('The printed HS2 reverse primer matches one contiguous site in the mouse '
+                   'reference viewpoint. The selected regional template carries that interval. '
+                   'Forward-primer occupancy and complete native concatemers remain open.')
 AUTHORITY='Publishedauthor-institute2018mainMethods1602–1653/1670–1682;publishedSI1S1/S5p12;actualTable2MOESM4ZIP/XMLHS2C4:G4.3originals, no regular4C/2019companionrecipe inherited.'
 def scene(label,seq=None):
     s=Scene();s.strand('source',[Segment(label,seq or'[whole source oligo unassembled]',placeholder=seq is None)]);return s
@@ -93,10 +99,15 @@ def protocol_graph():
                  'XXXXXXXX', placeholder=True)],
         label='Representative PCR duplex class',
     )
+    forward = Construct([Segment('HS2 forward', ORDERS['FWD'])], name='HS2 forward primer')
+    reverse = Construct([Segment('HS2 reverse', ORDERS['REV'])], name='HS2 reverse primer')
     for i,start in enumerate(aliquots):
         key='pcr'+str(i);b.x=start
-        ins=components(b,key,'Actualone25ulsourcePhireIIPCRpreparation; enzyme/NT/bufferdosesunassembled',[('f',K.OLIGO,R.STRUCTURAL,'ActualHS2forwardprimer',scene('HS2forward',ORDERS['FWD'])),('r',K.OLIGO,R.STRUCTURAL,'ActualHS2reverseprimer',scene('HS2reverse',ORDERS['REV'])),('enzyme',K.CATALYST,R.CATALYST,'ActualPhireII',None),('nt',K.MOLECULAR,R.STRUCTURAL,'Same-PCRdNTPcomponents, sourceamountsunassembled',None),('buffer',K.CONDITION,R.CONDITION,'Same-PCRbuffer, fullformulationunassembled',None)])
-        b.op(key,'98C30s/31cycles98C10s57C20s72C90s/72C5min',S.PCR,ins,geometry=PCRGeometry.unavailable(start.state,reason='SourceHS2wholeprimersknown, actualconcatemertemplates/occupiedlanding/productsunassembled.'), state=amplicon_state);products.append(b.x)
+        ins=components(b,key,'Actualone25ulsourcePhireIIPCRpreparation; enzyme/NT/bufferdosesunassembled',[('f',K.OLIGO,R.STRUCTURAL,'ActualHS2forwardprimer',forward),('r',K.OLIGO,R.STRUCTURAL,'ActualHS2reverseprimer',reverse),('enzyme',K.CATALYST,R.CATALYST,'ActualPhireII',None),('nt',K.MOLECULAR,R.STRUCTURAL,'Same-PCRdNTPcomponents, sourceamountsunassembled',None),('buffer',K.CONDITION,R.CONDITION,'Same-PCRbuffer, fullformulationunassembled',None)])
+        contact = PCRStrandContact('top', key + '_r', reverse, len(reverse))
+        geometry = StrandPCRGeometry(start.state, (contact,), HS2_REV_CONTACT)
+        products.append(b.op(key,'98C30s/31cycles98C10s57C20s72C90s/72C5min',
+                             S.PCR,ins,geometry=geometry,state=amplicon_state))
     pool = g.product('pcr_pool', 'Pool of all 96 PCR preparations',
                      K.MOLECULAR,state=amplicon_state)
     g.react('pool96','Pool the independent native PCR products',S.POOL,
@@ -204,6 +215,7 @@ def class_scene(kind):
             role('other ONT end; unresolved',inferred=True)]
     elif kind=='linearized':
         parts=[role('VP-cut to FWD interval',inferred=True)]+contact_parts()+[
+            Segment('Mouse HS2 reverse-primer window', revcomp(HS2_REV_REFERENCE), inferred=True),
             role('REV to VP-cut interval',inferred=True)]
     else:parts=contact_parts()
     bottom=complement_segments(parts);sc.strand('top',parts,label='INFERRED contact DNA')
@@ -212,7 +224,7 @@ def class_scene(kind):
     if kind == 'concatemer':
         sc.junction('top', 'viewpoint end toward contacts', 'first DpnII ligation junction',
                     'new phosphodiester bond on the reference strand')
-    if kind=='linearized':sc.note('bottom','Representative reopened contact template. Other products and uncut circles may persist; local primer occupancy remains open.')
+    if kind=='linearized':sc.note('bottom','Representative reopened contact template. The mouse HS2 reverse-primer window is shown. Other products and uncut circles may persist.')
     return sc
 
 
@@ -254,8 +266,11 @@ def render_page():
     return assemble_page(g,[head('MC-4C'),'<main class="wrap" data-protocol-complete="true"><h1>MC-4C</h1><p>Long-read multi-contact chromatin libraries with viewpoint-specific amplification and Cas9 depletion of uninformative template classes.</p><p><a href="https://doi.org/10.1038/s41588-018-0161-5">Defining published article</a> · <a href="01_mc-4c.html">Research note</a></p>',
       caveat('Selected published fetal-liver HS2 preparation, beginning with prepared crosslinked chromatin. Regular4C base conditions, occupied genomic contact molecules, complete guideRNA bodies, whole PCR products and historical ONT adapters/kit-flowcell assignment remain unassembled. Partial DNA guide-template primers below are not reconstructed functional guideRNAs. The workflow records source operations and actual stocks, not complete reaction validation or perfect Cas9 depletion.'),
       '<h2>Step by step: contacts → circles → viewpoint-spanning reads</h2>',
-      '<p>The visible workflow distinguishes a multi-contact concatemer, a secondary-digest circle, Cas9-opened template and the bounded PCR product. Its bracketed regions are inferred molecular classes, not measured genomic coordinates. Exact source primer boundaries are shown only where amplification contributes those primers.</p>',
+      '<p>The visible workflow distinguishes a multi-contact concatemer, a secondary-digest circle, Cas9-opened template and the bounded PCR product. Bracketed regions denote unresolved molecular intervals.</p>',
       workflow_panel(molecular_walkthrough(),caption='MC-4C selected HS2 route: proximity ligation, circularization, Cas9 opening, inverse PCR and long-read library boundary'),
+      '<h2>HS2 reverse-primer contact</h2>',
+      '<p>The <a href="https://github.com/aallahyar/MC-4C_Processed-Datasets/blob/d04613670c559a2a62d6f7161a09397eff710b2d/MC4C_LVR-HS2_run-info.txt">authors’ fetal-liver HS2 run record</a> identifies the mm9 viewpoint. The printed reverse primer matches a contiguous mouse reference window within that viewpoint. The graph checks this contact on the selected representative template in each of the 96 allocations. Exact occupied native sites and the complete joined molecules remain open.</p>',
+      panel(g.steps['pcr0'].geometry.bindings()[0].rows()),
       '<h2>Source HS2 primer inventory</h2>',table(('DNA oligo','Whole source ordering'),tuple((name,ORDERS[name])for name in ('FWD','REV','gRNA_A_template','gRNA_VP_template','gRNA_B_template'))),
       '<h2>Read setup and scope</h2><p>The source lists SQK-NSK007, SQK-LSK108 or SQK-LSK208 and R9/R9.4/R9.5 flow cells according to the run. Exact kit-to-flowcell assignment and primer landing remain unassembled; no current ONT constructor is substituted.</p><p>Primary/secondary contact classification, validity filtering and far-cis/trans-fragment fingerprints are computational analyses. They do not physically remove molecules and are not synthetic UMIs. Supplementary Figure5 compares ligation-derived contact classes; it is not an extra wet cleanup.</p>',
       '<details><summary>Complete source preparation, all96PCRs and unresolved transitions</summary>',WorkflowSection('Actual physical preparation and fractions'),PlanLimitationSection('library'),'</details></main>'])

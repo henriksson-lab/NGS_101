@@ -213,18 +213,36 @@ def protocol_graph():
              selected.state, adapter.state),
          source=GEX_SOURCE)
  ligated_clean=gex_cleanup("rna_post_ligation","Recover adapter-ligated cDNA",ligated)
- i5=g.input("rna_i5","GEX sample-index primer at the i5 end; member unassigned",MaterialKind.OLIGO)
- i7=g.input("rna_i7","GEX sample-index primer at the i7 end; member unassigned",MaterialKind.OLIGO)
- index_mix=g.input("rna_index_mix","GEX sample-index PCR mix",MaterialKind.CATALYST)
+ # CG000513 Rev C, p. 134 (rendered diagram), Step 5.5 GEX panels.
+ i5_index=Segment("TT Set A i5 member", "N"*10, placeholder=True,
+                  feature=feature("scsnv.gex.i5","sample_index","unknown"))
+ i7_index=Segment("TT Set A i7 member", "N"*10, placeholder=True,
+                  feature=feature("scsnv.gex.i7","sample_index","unknown"))
+ i5_order=Construct((Segment("P5",il.P5), i5_index,
+                     Segment("Partial Read 1 arm",il.TRUSEQ_READ1[:24])))
+ i7_order=Construct((Segment("P7",il.P7), i7_index,
+                     Segment("Partial Read 2 arm",il.TRUSEQ_READ2[:21])))
+ index_pair=g.input("rna_index_pair","Guide-reference Dual Index Plate TT Set A well (PN-3000431)",
+                    MaterialKind.MOLECULAR,inferred=True,source=GEX_SOURCE)
+ i5=g.product("rna_i5","Forward GEX sample-index primer; well unassigned",
+              MaterialKind.OLIGO,state=i5_order,inferred=True)
+ i7=g.product("rna_i7","Reverse GEX sample-index primer; well unassigned",
+              MaterialKind.OLIGO,state=i7_order,inferred=True)
+ g.react("rna_index_pair_components","Expose the two primers from the same reference index well",
+         StepKind.GENERIC,((index_pair,InputRole.STRUCTURAL),),(i5,i7),
+         changes_molecule=False,source=GEX_SOURCE)
+ index_mix=g.input("rna_index_mix","Guide-reference Amp Mix (PN-2000047)",
+                   MaterialKind.CATALYST,inferred=True,source=GEX_SOURCE)
  indexed_view = Scene()
- indexed_view.strand("indexed GEX strand", (*RNA.segments[:3], fragment, RNA.segments[-1]),
-                     label="Representative indexed endogenous cDNA")
+ indexed_view.strand("indexed GEX strand", (*i5_order, CB(), UMI(), fragment, *complement_segments(i7_order.segments)),
+                     label="INFERRED — guide index arms on the representative endogenous cDNA")
  paired_core, = complement_segments((fragment,))
  indexed_view.anneal("GEX duplex core", (paired_core,), to="indexed GEX strand",
                      pair=(paired_core.name, fragment.name))
  indexed_view.note("indexed GEX strand",
                    "The paired endogenous cDNA interval follows the selected ligated template. "
-                   "Full primer-derived arms and base-resolved barcode geometry remain open.")
+                   "The diagram shows guide-reported primer contributions around schematic cDNA. "
+                   "The complete native precursor and exact annealing footprints remain open.")
  indexed=g.product("rna_indexed","Indexed transcriptome library",MaterialKind.MOLECULAR,state=indexed_view,inferred=True)
  g.react("rna_index_pcr","INFERRED — amplify and index the transcriptome library",StepKind.PCR,
          ((ligated_clean,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),(i7,InputRole.STRUCTURAL),
@@ -257,7 +275,7 @@ def protocol_graph():
  g.sequence(dna,SequencingPlan(library=GENO,limitation="Distinct MissionBio DNA-cell identities, computationally linked to Chromium clonal descendants via vector identifiers; read/index geometry unassigned."))
  g.sequence(rna,SequencingPlan(library=RNA,limitation="Published NovaSeq 6000 acquisition for the Chromium 5′ HT transcriptome library. Native read and index cycle allocation remains unassigned."))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
- g.declare_reviewed_scope(("rna_prep","rna_fragment","rna_prepared","gex_spri","rna_size_select","rna_adapter","rna_ligase","rna_ligate","rna_post_ligation","rna_i5","rna_i7","rna_index_mix","rna_index_pcr","rna_final_cleanup",rna.id),GEX_SOURCE)
+ g.declare_reviewed_scope(("rna_prep","rna_fragment","rna_prepared","gex_spri","rna_size_select","rna_adapter","rna_ligase","rna_ligate","rna_post_ligation","rna_index_pair","rna_index_pair_components","rna_i5","rna_i7","rna_index_mix","rna_index_pcr","rna_final_cleanup",rna.id),GEX_SOURCE)
  return g.require_publishable()
 
 REVIEWED=("expanded","sample_populations","partition_condition","partition","guide_rt_primer","puro_rt_primer","rt","bead","rt_capture","cdna_forward","cdna_reverse","cdna_polymerase","cdna_pcr","spri","fractionate","split_small","guide_first_forward","guide_first_reverse","guide_polymerase","guide_first_pcr","guide_nested_forward","guide_nested_reverse","guide_nested_pcr","guide_library","puro_first_forward","puro_first_reverse","puro_polymerase","puro_first_pcr","puro_nested_forward","puro_nested_reverse","puro_nested_pcr","puro_library","tapestri_kit","tapestri_construct","genotype_library")

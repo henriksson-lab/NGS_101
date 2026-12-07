@@ -4,7 +4,7 @@ from copy import deepcopy
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from protocol_model import molecule,role
-from pcr import PCRGeometry,PCRPrimer,PrimerExtension
+from pcr import PCRGeometry,PCRPrimer,PCRStrandContact,PrimerExtension,StrandPCRGeometry
 from protocol_graph import DetailView,InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Terminal,Disposition,Highlight,SourceClaim,SourceDiscrepancy
 import illumina as il
 import seqprimers as sp
@@ -135,7 +135,7 @@ def rna_reference_adapter_views(body, a_tail):
     adapter.overhang("opposite adapter arm", d_t.name, polarity="3-prime", owner="adapter")
 
     product = Scene()
-    product.strand("joined fragment", [body, a_tail, paired],
+    product.strand("joined fragment", [body, a_tail, paired, overhanging],
                    label="INFERRED — representative adapter–cDNA junction")
     product.anneal("joined opposite strand", [opposite, d_t, body], to="joined fragment",
                    pair=(body.name, body.name))
@@ -235,7 +235,20 @@ def rna_finish(g,key,template,final):
     lp=g.input(key+"_lib_pol","source Chromiumlibrary PCR reagents; formulation/cycle count unassigned",MaterialKind.CATALYST)
     indexed = g.product(key + "_indexed" if key == "rna" else key + "_library", final.name,
                         MaterialKind.MOLECULAR if key == "rna" else MaterialKind.LIBRARY, state=final)
-    g.react(key+"_library_pcr","Complete source RNA-library PCR",StepKind.PCR,((ligated,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(i7,InputRole.STRUCTURAL),(lp,InputRole.CATALYST)),(indexed,),geometry=PCRGeometry.unavailable(ligated.state,reason="Actual pre-index adapter-ligated fragments retained; source primer-derived endpoint does not establish native first-cycle assembly."))
+    adapter_arm = ligated.state.strands["joined fragment"].segs[-2:]
+    named_read2_arm = "".join(part.top for part in adapter_arm)
+    paired_bases = len(i7.state.segments[-1]) - 1
+    if revcomp(i7.state.top()[-paired_bases:]) not in named_read2_arm:
+        raise ValueError("The Rev A stock drawing must support the partial i7 primer contact")
+    local_geometry = StrandPCRGeometry(
+        ligated.state, (
+            PCRStrandContact("joined fragment", i7.id, i7.state, paired_bases),
+        ), "The source i7 order pairs by its final 20 bases to the retained Rev A stock-based Read 2 arm. "
+           "The guide product-only distal C, actual OAK adapter and opposite first-cycle contact remain open.",
+    )
+    g.react(key+"_library_pcr","INFERRED — amplify the RNA-library reference",StepKind.PCR,
+            ((ligated,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(i7,InputRole.STRUCTURAL),
+             (lp,InputRole.CATALYST)),(indexed,),geometry=local_geometry)
     library = indexed
     if key == "rna":
         assay = g.product("rna_final_qc", "RNA-only sublibrary analytical material", MaterialKind.QC)
