@@ -105,3 +105,9 @@ The local curator-written review target tuple is independent of graph contents. 
 ## PA-F and PA-R preamplification handoff
 
 The original Supplementary Table 1 prints the Anchor-FokI-GH, PA-F and PA-R oligos. PA-F matches the round-3 Read-2 arm, while PA-R matches the start of the Anchor handle. In the illustrated native DNA class, PA-F first copies the Anchor-extension strand. This produces the paired intermediate that supports both opposing PCR sites. PA-F addition is shared across the initial and later copying events, and the published preamplification mix contributes fresh polymerase. The same outer handles apply to RNA-derived classes in the mixture. The exact poly(C)/Anchor pairing register and incomplete products remain unresolved. The selected program follows the article’s 11 cycles with 65 °C annealing. The cited Protocol Exchange v1 recipe instead gives 10 cycles with 62 °C annealing.
+
+The RNA branch’s selected Tn5-N5 adapter carries the interval shared by
+Adaptor A and N5XX in Supplementary Table 1. The local PCR view checks
+that N5XX pairs with the complementary interval of an eligible first copy
+after the initial 72 °C hold. The complete gap geometry, opposing contact
+and occupancy across the recovered mixture remain open.

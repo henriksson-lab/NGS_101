@@ -138,16 +138,30 @@ def protocol_graph():
     g.react('xt_pcr_mix_components', 'Identify the polymerase in the Nextera PCR Master Mix',
             StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (pol, remaining_mix),
             source=pcr_source, changes_molecule=False)
+    founding_source = ("Hayashi et al. Methods, PMC5809388 line 182; "
+                       "Illumina Nextera XT 15031942 v03, Amplify Libraries")
+    primer_and_mix = ((f, InputRole.STRUCTURAL), (r, InputRole.STRUCTURAL),
+                      (pol, InputRole.CATALYST), (remaining_mix, InputRole.STRUCTURAL))
+    carried = tuple(
+        (g.product(item.id + "_carried", item.label + " in the same PCR tube", item.kind,
+                   state=item.state), port)
+        for item, port in primer_and_mix
+    )
+    founding = g.product('xt_founding_mixture', 'Tag-derived cDNA after the guide initial extension hold',
+                         MaterialKind.MOLECULAR, state=stopped.state, inferred=True)
+    g.react('xt_initial_hold', 'INFERRED — initial extension in the assembled Nextera XT PCR',
+            StepKind.EXTENSION, ((stopped, InputRole.TEMPLATE), *primer_and_mix),
+            (founding, *(item for item, _ in carried)), source=founding_source)
+    g.declare_reviewed_scope(('xt_initial_hold',), founding_source)
     amp = g.product('amplified_library', 'standard plate indexed library', MaterialKind.MOLECULAR,
                     state=FINAL_LIBRARY, inferred=True)
     g.react('index_pcr', 'INFERRED adapter interval — complete XT library in 13 cycles', StepKind.PCR,
-            ((stopped, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL), (r, InputRole.STRUCTURAL),
-             (pol, InputRole.CATALYST), (remaining_mix, InputRole.STRUCTURAL)), (amp,),
+            ((founding, InputRole.TEMPLATE), *carried), (amp,),
             source=pcr_source, geometry=PCRGeometry.unavailable(
-                stopped.state,
-                reason='The retained, neutralized reaction contains the tagged strands. The mosaic '
-                       'end is assigned regionally; historical PCR oligo members and exact first-cycle '
-                       'geometry remain open.'))
+                founding.state,
+                reason='The guide opening hold uses the neutralized tagged material and already added '
+                       'primer and master-mix stocks. The first copied region, actual occupied '
+                       'primer sites and historical index members remain open.'))
     g.declare_reviewed_scope(('xt_pcr_mix', 'xt_pcr_mix_components'), pcr_source)
     library=cleanup(g,'post_pcr',amp,'1.2×AMPureXP;24µlTE elution',library=True)
     qc_source = "Published Hayashi et al. Methods, Sequencing, PMC5809388 JATS line 202"

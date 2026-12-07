@@ -231,6 +231,14 @@ def protocol_graph():
             (PCRStrandContact('top', p5.id, contact.primer, contact.anneal_nt),),
             contact.statement + ' The opposite primer has no established initial landing '
                                 'on the short native Read 2 arm.'))
+    founder = contact.product("Representative first copy initiated by Multiplexing PCR Primer 1.0")
+    founder_view = Scene()
+    founder_view.strand("founder strand", list(founder), label=founder.name)
+    g.annotate(DetailView(amplified.id, "INFERRED — one first copy from the ligated genomic strand",
+                          "The primer body is incorporated into this daughter. The copied "
+                          "opposite segment follows the retained ligation precursor; this one "
+                          "copy does not establish a completed indexed duplex.",
+                          state=founder_view))
     selector=g.input("size_selection","2%E-gel,160–300bp",MaterialKind.SELECTION)
     selected=g.product("selected_amplicons","160–300bp first-PCR fraction",MaterialKind.MOLECULAR,state=amplified.state)
     rejected=g.product("rejected_sizes","first E-gel off-size DNA",MaterialKind.WASTE)

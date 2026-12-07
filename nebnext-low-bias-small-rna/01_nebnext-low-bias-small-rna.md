@@ -43,3 +43,8 @@ size distribution and concentration after purification. The graph now
 shows the analytical sample separately from the retained sequencing
 library. The analytical volume and executed sequencing plan remain
 unassigned. [NEB E3420 manual, §9](https://www.neb.com/en/-/media/nebus/files/manuals/manuale3420.pdf)
+
+E3420 §§6.18–6.19 and 7.1 distinguish the 22 µL bead elution from the
+20 µL cleared cDNA transferred to PCR. The UDI pair and master mix are
+added directly to that recovered fraction. The first-copy primer
+footprints remain unassigned.

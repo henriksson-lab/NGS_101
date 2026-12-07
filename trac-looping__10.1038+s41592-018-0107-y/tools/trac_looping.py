@@ -10,8 +10,8 @@ import seqprimers as sp
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp,
                       annotation_rows, oligo)
 from circular import CircularizationGeometry, ClosedCircle
-from pcr import PCRGeometry
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from pcr import PCRGeometry, PCRPrimer
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind, Terminal)
 from protocol_model import molecule, role
 
@@ -289,6 +289,17 @@ def protocol_graph():
                 ((rca, InputRole.TEMPLATE),), (aliquot, reserve),
                 changes_molecule=False, source=pcr_source)
     graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED, "Remaining stock outside the PCR aliquot."))
+    # Crop from repeat 1's forward arm to repeat 2's reverse contact.
+    rca_window = Construct(aliquot.state.strands["top"].segs[2:6],
+                           name="One selected adjacent-repeat window on the RCA strand")
+    window_pcr = PCRGeometry.exact(
+        rca_window,
+        PCRPrimer("N501", N501, len(nx.READ1_PRIMER)),
+        PCRPrimer("N701", N701, len(nx.READ2_PRIMER)),
+        statement="The source oligos face inward across the copied circle closure in "
+                  "this selected window. Additional repeated sites occur on intact RCA strands.")
+    graph.annotate(DetailView(aliquot.id, "INFERRED — N501 and N701 on one adjacent-repeat window",
+                              window_pcr.statement, state=window_pcr.rows()))
     graph.declare_reviewed_scope((mix.id, water.id, "index_pcr_inventory", "sample_rca"), pcr_source)
     library = graph.product("amplified_library", FINAL_LIBRARY.name,
                             MaterialKind.MOLECULAR, state=FINAL_LIBRARY)

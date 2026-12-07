@@ -401,3 +401,9 @@ duplex. The derived bounded product matches the bead-oriented
 amplicon and preserves the three bead barcode blocks and UMI, with
 the upstream T7 prefix outside the product. Native HYi5/HYi7
 first-cycle contacts on the later adapter-ligated DNA remain open.
+
+The guide-compatible local ligation interval now carries through the
+30 µL eluate to the assembled indexing reaction. The HYi5 arm is checked
+against a conditional complementary copy of the opened NEBNext adapter.
+That contact leaves study-specific opening, founding copying and the
+opposite HYi7 site unresolved.

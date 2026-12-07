@@ -275,10 +275,21 @@ def prepare_original_preamp(graph, substrate, forward, reverse, polymerase):
     for key, geometry, primer, product, state, caption in stages:
         result = graph.product(key + "_product", product.name, MaterialKind.MOLECULAR,
                                state=state, chemical_state=product, inferred=True)
+        retained_forward = graph.product(key + "_retained_forward", forward.label,
+                                         forward.kind, state=forward.state)
+        retained_reverse = graph.product(key + "_retained_reverse", reverse.label,
+                                         reverse.kind, state=reverse.state)
+        retained_polymerase = graph.product(key + "_retained_polymerase", polymerase.label,
+                                            polymerase.kind)
+        selected = reverse if primer.id == "preamp_reverse" else forward
+        peer = forward if selected is reverse else reverse
         graph.react(key, "INFERRED within preamp — " + caption, StepKind.EXTENSION,
-                    ((substrate, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
-                     (polymerase, InputRole.CATALYST)), (result,), geometry=geometry)
+                    ((substrate, InputRole.TEMPLATE), (selected, InputRole.STRUCTURAL),
+                     (peer, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                    (result, retained_forward, retained_reverse, retained_polymerase),
+                    geometry=geometry)
         substrate = result
+        forward, reverse, polymerase = retained_forward, retained_reverse, retained_polymerase
     paired = graph.product("completed_preamp_duplex", top.name, MaterialKind.MOLECULAR,
                            state=duplex, chemical_state=top, inferred=True)
     view = "identify_completed_preamp_duplex"
@@ -290,7 +301,7 @@ def prepare_original_preamp(graph, substrate, forward, reverse, polymerase):
                                  statement="The published Table S12 primers face inward "
                                            "after the representative founding copies.")
     reviewed = tuple(key for stage in stages for key in (stage[0], stage[0] + "_product"))
-    return paired, duplex, geometry, (*reviewed, view, paired.id)
+    return paired, duplex, geometry, (forward, reverse, polymerase), (*reviewed, view, paired.id)
 
 
 def graph_for(protocol: str):
@@ -442,8 +453,9 @@ def graph_for(protocol: str):
         source=source+(" Supplementary Table S3" if protocol=="microSPLiT" else " Supplementary Table S12"))
     preamp_pol=graph.input("preamp_polymerase","cDNA PCR polymerase",MaterialKind.CATALYST)
     if original:
-        preamp_input, preamp_state, preamp_geometry, preamp_scope = prepare_original_preamp(
+        preamp_input, preamp_state, preamp_geometry, stocks, preamp_scope = prepare_original_preamp(
             graph, switched, preamp_fwd, preamp_rev, preamp_pol)
+        preamp_fwd, preamp_rev, preamp_pol = stocks
     else:
         preamp_input = switched
         preamp_state = barcoded_first_strand(protocol, 3)

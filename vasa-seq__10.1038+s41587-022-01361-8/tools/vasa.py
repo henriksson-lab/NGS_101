@@ -13,6 +13,7 @@ drawn page prints reconstructions of all of them; it is not used.
 from __future__ import annotations
 
 import sys
+from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
 
@@ -22,6 +23,7 @@ from chemdraw import Construct, Scene, Segment, feature, revcomp
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3
 import nextera as nx
 from pcr import PCRGeometry, PrimerExtension
+from protocol_model import role
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 
@@ -630,17 +632,39 @@ def protocol_graph() -> ProtocolGraph:
         program = graph.input(f"{fmt}_pcr_program", programs[fmt], MaterialKind.CONDITION,
                               source=recovery_source)
         reviewed.extend((pcr_mix.id, water.id, program.id, f"{fmt}_pcr_mix_inventory"))
+        pcr_inputs = ((primer_forward, InputRole.STRUCTURAL), (primer_reverse, InputRole.STRUCTURAL),
+                      (pcr_polymerase, InputRole.CATALYST), (components, InputRole.STRUCTURAL),
+                      (water, InputRole.CONDITION))
+        cycling_template = aliquot
         if fmt == "drop":
             final = drop_library(aliquot.chemical_state)
+            initial_program = graph.input("drop_founder_program", "98 °C for 2 min; then two cycles of 98 °C for 20 s, 55 °C for 30 s and 72 °C for 40 s",
+                                          MaterialKind.CONDITION, source=recovery_source)
+            founder_state = deepcopy(aliquot.state)
+            founder_state.strand("founding copy class", (
+                role("Possible early primer extension products; exact boundaries unassigned"),
+            ), label="Alongside retained source cDNA")
+            founded = graph.product("drop_founding_mixture", "Mixed cDNA preparation after the first two PCR cycles",
+                                    MaterialKind.MOLECULAR, state=founder_state)
+            carried = tuple(
+                (graph.product(item.id + "_carried", item.label + " in the same PCR tube",
+                               item.kind, state=item.state), port)
+                for item, port in pcr_inputs
+            )
+            graph.react("drop_founder_cycles", "Run the first two VASA-drop cycles",
+                        StepKind.PCR, ((aliquot, InputRole.TEMPLATE), *pcr_inputs,
+                                       (initial_program, InputRole.CONDITION)),
+                        (founded, *(item for item, _ in carried)), source=recovery_source,
+                        geometry=PCRGeometry.unavailable(aliquot.state, reason=pcr_geometry_limit))
+            graph.declare_reviewed_scope((initial_program.id, "drop_founder_cycles"), recovery_source)
+            pcr_inputs = carried
+            cycling_template = founded
         library = graph.product(f"{fmt}_library", final.name, MaterialKind.LIBRARY,
                                 state=final, inferred=True, source=unresolved)
         graph.react(f"{fmt}_pcr", f"PCR-complete the VASA-{fmt} library", StepKind.PCR,
-                    ((aliquot, InputRole.TEMPLATE), (primer_forward, InputRole.STRUCTURAL),
-                     (primer_reverse, InputRole.STRUCTURAL),
-                     (pcr_polymerase, InputRole.CATALYST), (components, InputRole.STRUCTURAL),
-                     (water, InputRole.CONDITION), (program, InputRole.CONDITION)), (library,),
-                    geometry=PCRGeometry.unavailable(
-                        aliquot.state, reason=pcr_geometry_limit), source=primer_source)
+                    ((cycling_template, InputRole.TEMPLATE), *pcr_inputs, (program, InputRole.CONDITION)),
+                    (library,), geometry=PCRGeometry.unavailable(
+                        cycling_template.state, reason=pcr_geometry_limit), source=primer_source)
         for cleanup_round in (1, 2):
             cleanup_id = f"{fmt}_pcr_cleanup_{cleanup_round}"
             cleanup_beads = graph.input(f"{cleanup_id}_beads", "AMPure XP for 0.8× cleanup",

@@ -41,10 +41,11 @@ def preamp_core(empty):
 def preamp_state(stage):
     sc=Scene()
     core=preamp_core(stage in ('emptySS','emptyamp'))
+    first_strand = [role('RT-primer-side 5′ boundary'), *complement_segments(core),
+                    role('template-switch-side 3′ boundary')]
     if stage in ('SS','emptySS'):
-        parts=[role('RT-primer-side 5′ boundary'),*complement_segments(core),
-               role('template-switch-side 3′ boundary')]
-        sc.strand('daughter',parts,label='first-strand cDNA, Figure 3b core in reverse complement')
+        sc.strand('daughter', first_strand,
+                  label='first-strand cDNA, Figure 3b core in reverse complement')
     else:
         parts=[role('indexed PCR end, native extent unassigned'),*core,
                role('other indexed PCR end, native extent unassigned')]
@@ -54,6 +55,8 @@ def preamp_state(stage):
                   pair=("TSO-derived footprint'",'TSO-derived footprint'),
                   unpaired=tuple(segment.name for segment in complement if segment.is_role_token()),
                   label='complementary pre-amplification strand')
+        sc.strand('original RT template', first_strand,
+                  label='Possible original first-strand cDNA; PCR does not consume it')
     return sc
 
 
@@ -190,7 +193,7 @@ def protocol_graph():
     rev_primer = graph.input('index_pcr_reverse', '0.5 µM P7-side indexed PCR primer (unique dual index)', MaterialKind.OLIGO, inferred=True, source=source + ' (native orderingsequence unassigned in inspectedscope)')
     pre_library = graph.product('pre_library', 'pre-amplified barcoded cDNA', MaterialKind.LIBRARY, state=native_state('amplified'))
     empty_amplicon = graph.product('empty_amplicon', 'pre-amplified empty-adaptor amplicon (ACAGG target)', MaterialKind.LIBRARY, state=native_state('emptyamp'))
-    graph.react('pre_amplify', 'Pre-amplify to dsDNA: 6 cycles, 98/60/72 °C (Supplementary Table 8)', StepKind.PCR, ((selected, InputRole.TEMPLATE), (residual_empty, InputRole.TEMPLATE), (fwd_primer, InputRole.STRUCTURAL), (rev_primer, InputRole.STRUCTURAL), (q5, InputRole.CATALYST)), (pre_library, empty_amplicon), geometry=PCRGeometry.unavailable(pcr_input(selected.state, residual_empty.state), reason='Gel-recovered cDNA and co-recovered empty species supply separate molecular populations in one PCR. Supplementary Figure 3b identifies their internal amplicon intervals; ordered primers and first-copy landing boundaries remain open.'))
+    graph.react('pre_amplify', 'Pre-amplify to dsDNA: 6 cycles, 98/60/72 °C (Supplementary Table 8)', StepKind.PCR, ((selected, InputRole.TEMPLATE), (residual_empty, InputRole.TEMPLATE), (fwd_primer, InputRole.STRUCTURAL), (rev_primer, InputRole.STRUCTURAL), (q5, InputRole.CATALYST)), (pre_library, empty_amplicon), geometry=PCRGeometry.unavailable(pcr_input(selected.state, residual_empty.state), reason='Gel-recovered cDNA and co-recovered empty species supply separate molecular populations in one PCR. Supplementary Figure 3b identifies their internal amplicon intervals; the duplex sense strand copies the retained first-strand core and keeps the same barcode and UMI feature identities. Ordered primers and first-copy landing boundaries remain open.'))
     clean_rule=graph.input('preamp_clean_rule','NativeprePCR cleanup referenced ascleanedPCR reaction; reagent/ratio unassigned',MaterialKind.SELECTION)
     clean_pre=graph.product('cleaned_pre_library','recoveredpreampnascentcopies class; samephysicalpoolasemptyclass',MaterialKind.LIBRARY,state=pre_library.state)
     clean_empty=graph.product('cleaned_empty_amplicon','co-recoveredemptyamplicons; samephysicalpool, notpurifiedbranch',MaterialKind.LIBRARY,state=empty_amplicon.state)

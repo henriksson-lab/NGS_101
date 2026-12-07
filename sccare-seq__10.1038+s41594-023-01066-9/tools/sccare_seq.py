@@ -9,7 +9,7 @@ import nextera as nx
 import seqprimers as sp
 from assembly_geometry import pcr_product
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo, revcomp
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 
@@ -112,6 +112,7 @@ CAVEAT = ("Step order, enzymes and conditions come from the published article's 
           "GATC (derived from MboI specificity, not printed). The role of the LIANTI carrier ssDNA in "
           "the lysis buffer is not explained. Pre-amplification uses the printed common (N7-PreA), DNA "
           "(N5-PreA) and RNA (A5-PreA) primers together; Extended Data Fig. 1a shows the intended DNA/Common and RNA/Common pairs. "
+          "A5-PreA has a checked local contact on the retained second-strand cDNA class. "
           "The indexing steps show inferred "
           "duplex products of preamplification with checked primer landings; each PCR still receives a mixed aliquot. "
           "The Tn5 preparation text says the transposase was loaded with an 'annealed barcoded "
@@ -236,7 +237,7 @@ def protocol_graph():
     dna_pre = g.product("preamp_dna", "DNA primer N5-PreA", MaterialKind.OLIGO,
                         state=Construct([Segment("N5-PreA", DNA_PRIMER)]), source=src_t1)
     rna_pre = g.product("preamp_rna", "RNA primer A5-PreA", MaterialKind.OLIGO,
-                        state=Construct([Segment("A5-PreA", RNA_PRIMER)]), source=src_t1)
+                        state=Construct([Segment("A5-PreA", RNA_PRIMER)], name="A5-PreA"), source=src_t1)
     g.react("preamp_primer_inventory", "Identify the three oligos in one premix",
             StepKind.GENERIC, ((primer_mix, InputRole.TEMPLATE),), (common, dna_pre, rna_pre),
             changes_molecule=False, source=pre_source)
@@ -258,7 +259,11 @@ def protocol_graph():
                      MaterialKind.MOLECULAR)
     g.react("preamplify", "Pre-amplify each well with the three-primer mix", StepKind.PCR, ((tagged, InputRole.TEMPLATE), (twaste, InputRole.TEMPLATE), (common, InputRole.STRUCTURAL), (dna_pre, InputRole.STRUCTURAL), (rna_pre, InputRole.STRUCTURAL), (pre_pol, InputRole.CATALYST),
             (q5_components, InputRole.STRUCTURAL), (program, InputRole.CONDITION)), (pre, excess),
-            geometry=PCRGeometry.unavailable(tagged.state, reason="Extended Data Fig. 1a shows intended N5-PreA/N7-PreA and A5-PreA/N7-PreA pairs in one well. The native tagged landing duplexes before the first PCR extension remain unassigned."))
+            geometry=StrandPCRGeometry(
+                tagged.state, (PCRStrandContact("second", rna_pre.id, rna_pre.state, len(RT_HANDLE)),),
+                "Supplementary Table 1 A5-PreA pairs to the copied RT handle on the retained cDNA "
+                "second strand. The common N7 contact, DNA-side contacts and complete founding products "
+                "remain unresolved.", template_id=tagged.id))
     exo = g.input("exo_i", "Exonuclease I 2 µl of 5 U/µl, 37 °C 60 min, 80 °C 20 min", MaterialKind.CATALYST)
     cleaned = g.product("exo_treated", "pre-amplified library with excess primers degraded", MaterialKind.MOLECULAR, state=pre_state)
     spent = g.product("degraded_primers", "ExoI-degraded pre-amplification primers", MaterialKind.MOLECULAR)

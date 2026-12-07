@@ -211,10 +211,11 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
     final = final_library(protocol)
     recovered_interval = None
     if not sci:
+        copy = bead_extension.product("INFERRED first bead-primer copy")
         recovered_interval = Scene.duplex(
-            [*bead_published_segments(), _s("ME", nx.ME, "me"),
-             _s("genomic interval", "XXXX...XXXX", placeholder=True)],
-            label="INFERRED — selected bead-end interval from the copied Table 6 oligo",
+            list(copy),
+            label="INFERRED — recovered droplet amplicon interval derived from the first bead copy",
+            unpaired=tuple(part.name + "'" for part in copy if part.is_role_token()),
         )
     amplicons = graph.product("droplet_amplicons", "bead-barcoded s5/s7 amplicons in droplets",
                               MaterialKind.MOLECULAR, state=recovered_interval, inferred=True,
@@ -235,7 +236,6 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
         graph.annotate(DetailView("gap_fill", "INFERRED — copied bead-primer site",
                                   "The selected fill-in makes the complement of the transferred "
                                   "s5 sequence. Primer occupancy remains conditional.", state=duplex))
-        copy = bead_extension.product("INFERRED first bead-primer copy")
         precursor = Scene()
         parent_parts = filled.state.strands["selected template"].segs
         precursor.strand("co-retained input", parent_parts,
@@ -248,6 +248,13 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
                     StepKind.EXTENSION,((filled,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
                                         (polymerase,InputRole.CATALYST)),(cycle_template,),
                     geometry=bead_extension)
+        n7_candidate = PrimerExtension(
+            copy, Construct(index.state, name="Supplementary Table 6 N7xx reference"),
+            len(nx.S7),
+            "The first bead daughter carries a copied s7 complement opposite its bead barcode. "
+            "The Table 6 N7xx architecture fits that site; the actual kit primer member remains open.")
+        graph.annotate(DetailView(cycle_template.id, "INFERRED — opposing N7xx site on the first bead copy",
+                                  n7_candidate.statement, state=n7_candidate.rows()))
         cycle_geometry = StrandPCRGeometry(
             precursor,
             (PCRStrandContact("co-retained input", bead.id, bead.state, len(nx.S5)),),
@@ -300,7 +307,7 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
                 ((clean1, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL),
                  (rev, InputRole.STRUCTURAL), (second_pol, InputRole.CATALYST)),
                 (amplified,), source=METHODS, geometry=PCRGeometry.unavailable(
-                    clean1.state, reason="The Guide names a single ATAC Primer Mix for this PCR on AMPure-recovered droplet amplicons. The drawn interval is the retained bead-barcode side of the selected class. The individual primer sequences and their founding contacts on the recovered population remain unassigned."))
+                    clean1.state, reason="The Guide names a single ATAC Primer Mix for this PCR on AMPure-recovered droplet amplicons. The drawn retained interval follows the first bead copy through its opposing s7-complement site. The individual primer sequences and their founding contacts on the recovered population remain unassigned."))
     library = graph.product("library", final.name, MaterialKind.LIBRARY, inferred=True,
                             source=SOURCE + " (bead/P5 arm unresolved from checked sources)")
     purified = graph.product("purified_library", "Indexed library after AMPure recovery",

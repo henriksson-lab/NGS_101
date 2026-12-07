@@ -89,3 +89,9 @@ manufacturer. The regional adapter-bearing strand and other tagged
 classes remain in that mixture through neutralization and into PCR.
 Study-specific end occupancy and individual fragment recovery are
 unassigned.
+
+The standard plate procedure follows the Nextera XT kit with its stated
+13 amplification cycles. The guide's initial extension hold receives
+the neutralized tagmentation material and the indexing stocks. The
+diagram carries this mixture into cycling in the same tube. Actual
+copied boundaries and occupied primer sites remain open.

@@ -73,3 +73,7 @@ Mix 3 for full-length adapters from the separate indexed primers for
 N321/N322. The study identifies the kit and a working adapter but leaves
 the adapter and primer choices open. The workflow shows the two primer
 roles as views of the selected contribution, with neither contact assigned.
+
+The ND607-family local ligation reference carries the barcode and UMI
+lineage through size selection into the kit PCR. Contact with either of
+the alternative primer stocks requires the study’s actual adapter option.

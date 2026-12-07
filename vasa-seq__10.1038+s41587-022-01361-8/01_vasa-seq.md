@@ -412,3 +412,8 @@ distinct bead-barcode features and the UFI. The published RTP docks
 on RA3, and its modeled copy retains all three identifiers through
 RNA digestion, bead recovery and allocation to indexing PCR. The
 bead linker and final PCR contacts remain open.
+
+The VASA-drop final PCR runs its first two cycles at the published 55 °C
+annealing setting before the remaining 65 °C cycles. The same primer and
+enzyme mixture carries over. Occupied sites on the original first strand
+and the boundaries of early products remain unassigned.

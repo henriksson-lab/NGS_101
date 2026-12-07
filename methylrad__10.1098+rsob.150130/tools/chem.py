@@ -1,4 +1,5 @@
 """Source-local MethylRAD standard-library preparation, with unassembled products."""
+from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
 import sys
@@ -177,9 +178,17 @@ def protocol_graph():
     ligase = g.product('ligase', 'Actual800U T4 DNA ligase NEB in same10ul master', K.CATALYST)
     g.react('master_components', 'Copresent source master components; not physical separation or extra doses',
             S.GENERIC, ((master, R.TEMPLATE),), (a1, a2, atp, ligase), changes_molecule=False)
+    ligation_mixture = deepcopy(digest_stock.state)
+    ligation_mixture.note("top", "Tracked restriction-tag core within the ligation mixture. "
+                          "Adapter occupancy at either end and the free-stock distribution are unresolved.")
+    ligation_mixture.strand(
+        "co-carried ligation species",
+        (role("potential adapter-bearing DNA, unligated DNA and unincorporated adapters"),),
+        label="Other ligation-mixture species and occupancies unassigned")
     operate('ligate', 'Source cohesive adapter ligation4C6–12h', S.LIGATION,
             ((a1, R.STRUCTURAL), (a2, R.STRUCTURAL), (atp, R.STRUCTURAL), (ligase, R.CATALYST),
              condition('ligation_temperature', '4C6–12h; annealing/end phosphorylation not added by assumption')),
+            state=ligation_mixture,
             geometry=AdapterLigationGeometry.known(
                 'cohesive', digest_stock.state, a1.state, a2.state,
                 statement='Table S5 and overview 2.1 support the four-base 5′ adapter ends. '

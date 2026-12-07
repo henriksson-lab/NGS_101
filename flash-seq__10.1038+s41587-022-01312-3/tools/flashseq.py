@@ -167,6 +167,23 @@ def protocol_graph():
                  (retained_rt, InputRole.CATALYST), (retained_dt, InputRole.STRUCTURAL),
                  (retained_kapa, InputRole.CATALYST)),
                 (switched, pcr_tso, pcr_dt, pcr_kapa), source=mix_source)
+    heat_source = "Hahaut et al. published Methods, RT-PCR reaction for FS and FS-LA"
+    activation = graph.input("preamp_initial_heat", "Initial 98 °C hold for 3 min",
+                             MaterialKind.CONDITION, source=heat_source)
+    heated = graph.product("heated_switched_cdna", "Switched first-strand cDNA after the initial heat hold",
+                           MaterialKind.MOLECULAR, state=switched.state, inferred=True)
+    heated_tso = graph.product("heated_tso", pcr_tso.label, pcr_tso.kind, state=pcr_tso.state)
+    heated_dt = graph.product("heated_dt", pcr_dt.label, pcr_dt.kind, state=pcr_dt.state)
+    heated_kapa = graph.product("heated_kapa", pcr_kapa.label, pcr_kapa.kind)
+    graph.react("preamp_initial_denaturation", "Apply the initial high-temperature hold before cycling",
+                StepKind.THERMAL_TREATMENT,
+                ((switched, InputRole.TEMPLATE), (pcr_tso, InputRole.STRUCTURAL),
+                 (pcr_dt, InputRole.STRUCTURAL), (pcr_kapa, InputRole.CATALYST),
+                 (activation, InputRole.CONDITION)),
+                (heated, heated_tso, heated_dt, heated_kapa), source=heat_source, changes_molecule=False,
+                reason="The source performs the hold in the combined RT-PCR vessel. The primer and "
+                       "polymerase stocks remain available to cycling without new additions.")
+    graph.declare_reviewed_scope((activation.id,), heat_source)
     preamp = amplified_cdna()
     amplified = graph.product("amplified", "Semi-suppressive amplified FS cDNA", MaterialKind.MOLECULAR, state=preamp)
     geometry = PCRGeometry.exact(preamp,
@@ -174,10 +191,10 @@ def protocol_graph():
         PCRPrimer("FS dT30VN", RT_SEQUENCE, anneal_nt=len(RT_SEQUENCE)),
         statement="Source Fig.1 uses FS TSO and FS-dT for amplification and crosses out ISPCR. Sites are checked on a primer-derived product reference; this does not prove RNA-primer extension or the complete first-cycle mechanism.")
     graph.react("preamp", "Semi-suppressive PCR in the same vessel; no separate ISPCR addition", StepKind.PCR,
-                ((switched, InputRole.TEMPLATE), (pcr_tso, InputRole.STRUCTURAL),
-                 (pcr_dt, InputRole.STRUCTURAL), (pcr_kapa, InputRole.CATALYST)), (amplified,),
+                ((heated, InputRole.TEMPLATE), (heated_tso, InputRole.STRUCTURAL),
+                 (heated_dt, InputRole.STRUCTURAL), (heated_kapa, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(
-                    switched.state, reason="The actual first strand precedes creation of both duplex "
+                    heated.state, reason="The actual first strand precedes creation of both duplex "
                     "contacts. The FS TSO DNA handle is shown as a copied interval. The junction "
                     "across the RNA G tail and earliest primer placements remain unresolved."))
     known_arm = Scene()

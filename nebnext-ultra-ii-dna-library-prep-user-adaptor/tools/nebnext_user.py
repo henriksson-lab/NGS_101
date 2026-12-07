@@ -11,7 +11,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature, re
 from dumbbell import Dumbbell, OpenedDumbbell
 from endprep import blunt_duplex_scene, dA_tailed_scene, repair_and_dA_tail
 from adapter_ligation import reported_adapter_end
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind, Terminal)
 from topology import HairpinTopology
@@ -211,19 +211,53 @@ def protocol_graph():
                     opened,"0.9X SPRIselect or NEBNext Sample Purification Beads",
                     "ligation supernatant (excess adaptor, reagents, small fragments)",
                     "purified USER-opened adaptor-ligated DNA")
+    denaturation_source = "NEB E7103/E7645 v7.0_9/22, §4 PCR Enrichment"
+    heat = graph.input("initial_pcr_heat", "Initial PCR denaturation at 98 °C for 30 s",
+                       MaterialKind.CONDITION, source=denaturation_source)
+    opened_structure = opened.state
+    insert = opened_structure.closed.insert
+    strand_view = Scene()
+    for name, left, payload, right in (
+        ("opened upper strand", opened_structure.left, insert, opened_structure.right),
+        ("opened lower strand", opened_structure.right, complement_segments(tuple(insert)),
+         opened_structure.left),
+    ):
+        strand_view.strand(
+            name, [seg("5′ adapter arm", left.right_arm, "r1"), *payload,
+                   seg("insert dA", opened_structure.closed.insert_overhang),
+                   seg("3′ adapter arm", right.left_arm, "r2")],
+            label="Strand released from a USER-opened adapter molecule")
+    separated = graph.product("denatured_opened_adaptor",
+                              "Opened adapter strands after initial heat denaturation",
+                              MaterialKind.MOLECULAR, state=strand_view, inferred=True,
+                              source=denaturation_source)
     i5=graph.input("i5_primer","NEBNext i501 PCR primer",MaterialKind.OLIGO,state=i5_primer())
     i7=graph.input("i7_primer","NEBNext i701 PCR primer",MaterialKind.OLIGO,state=i7_primer())
     polymerase=graph.input("pcr_polymerase","NEBNext Ultra II Q5 Master Mix",MaterialKind.CATALYST)
+    retained_i5 = graph.product("retained_i5", i5.label, i5.kind, state=i5.state)
+    retained_i7 = graph.product("retained_i7", i7.label, i7.kind, state=i7.state)
+    retained_polymerase = graph.product("retained_pcr_polymerase", polymerase.label, polymerase.kind)
+    graph.react("denature_opened_adaptor", "Separate the USER-opened strands before PCR cycling",
+                StepKind.THERMAL_TREATMENT,
+                ((opened, InputRole.TEMPLATE), (heat, InputRole.CONDITION),
+                 (i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL),
+                 (polymerase, InputRole.CATALYST)),
+                (separated, retained_i5, retained_i7, retained_polymerase),
+                changes_molecule=False, source=denaturation_source)
+    graph.declare_reviewed_scope((heat.id, "denature_opened_adaptor"), denaturation_source)
     final=final_library()
     amplified=graph.product("amplified","PCR-amplified dual-index library",MaterialKind.MOLECULAR,state=final)
-    graph.react("index_pcr","Complete the opened adaptor and install dual indexes (98 °C 30 s; 3–15 cycles 98 °C 10 s / 65 °C 75 s; 65 °C 5 min)",
+    graph.react("index_pcr","Complete the opened adaptor and install dual indexes (3–15 cycles 98 °C 10 s / 65 °C 75 s; 65 °C 5 min)",
                 StepKind.PCR,
-                ((opened,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
-                 (i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
-                geometry=PCRGeometry.unavailable(
-                    opened.state, reason="The recovered USER-opened library enters this reaction. "
-                    "i701 contacts the opened strand across the dA junction. The i501 example "
-                    "is on a copied arm; the complete founding-cycle duplex remains unresolved."),
+                ((separated,InputRole.TEMPLATE),(retained_i5,InputRole.STRUCTURAL),
+                 (retained_i7,InputRole.STRUCTURAL),(retained_polymerase,InputRole.CATALYST)),(amplified,),
+                geometry=StrandPCRGeometry(
+                    separated.state,
+                    (PCRStrandContact("opened upper strand", retained_i7.id, retained_i7.state,
+                                      len(opened_structure.right.left_arm)
+                                      + len(opened_structure.closed.insert_overhang)),),
+                    "The i701 contact spans the retained opened adapter arm and insert dA. "
+                    "The i501 reference requires a copied arm; full founding-cycle geometry remains open."),
                 source=SOURCE)
     graph.annotate(DetailView("index_pcr", "INFERRED — native-arm and copied-arm contacts",
                               "i701 crosses the dA junction on the representative opened strand. "

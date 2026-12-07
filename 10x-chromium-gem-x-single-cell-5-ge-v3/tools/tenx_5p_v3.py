@@ -9,7 +9,7 @@ import sys as _sys
 from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 from protocol_handoff import export_material
@@ -120,23 +120,20 @@ def protocol_graph():
                                    MaterialKind.CONDITION, source=primer_stock_source)
     graph.declare_reviewed_scope((preamp_programme.id,), primer_stock_source)
     amplified = graph.product("amplified", "amplified cDNA", MaterialKind.MOLECULAR, state=amplified_cdna(), inferred=True)
+    founding_contact = StrandPCRGeometry(
+        recovered.state, (PCRStrandContact("switched", pf.id, forward, len(forward)),),
+        "If the catalog-linked PN-2000089 sequence is retained in the current stock, "
+        "the forward primer pairs to the copied bead-TSO end of the inferred first strand. "
+        "The complete current-kit cDNA ends remain unverified.")
     graph.react("preamp", "INFERRED — amplify 35 µL of recovered cDNA with 65 µL reaction mix (§2.2)", StepKind.PCR,
                 ((recovered, InputRole.TEMPLATE), (pf, InputRole.STRUCTURAL), (pr, InputRole.STRUCTURAL), (pol, InputRole.CATALYST),
                  (amp_other, InputRole.STRUCTURAL),(preamp_programme, InputRole.CONDITION)),
-                (amplified,), source=primer_stock_source, geometry=PCRGeometry.unavailable(recovered.state,
-                    reason="PN-2000089 primer sequences are catalog-linked; complete current-kit cDNA ends are not established in this model."))
-    recovered_strand = Construct(recovered.state.strands["switched"].segs,
-                                 name="Representative SILANE-recovered first strand")
-    first_copy = PrimerExtension(
-        recovered_strand, forward, len(forward),
-        "The catalog-linked forward primer contacts the copied bead-TSO end of the inferred first strand.",
-    )
+                (amplified,), source=primer_stock_source, geometry=founding_contact)
+    first_copy, = founding_contact.bindings()
     second_copy = PrimerExtension(
         first_copy.product("Representative completed first PCR copy"), reverse, len(reverse),
         "The catalog-linked reverse primer contacts the RT-primer-derived region on the completed first copy.",
     )
-    graph.annotate(DetailView("preamp", "INFERRED — first PCR copy from the SILANE eluate",
-                              first_copy.statement, state=first_copy.rows()))
     graph.annotate(DetailView("preamp", "INFERRED — primer contact on the first PCR copy",
                               second_copy.statement, state=second_copy.rows()))
     cleaned = cleanup(graph, amplified, "cdna_cleanup", "SPRIselect 0.6X cDNA cleanup (§2.3)",

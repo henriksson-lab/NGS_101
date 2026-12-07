@@ -218,8 +218,18 @@ def protocol_graph():
     # The final PCR row marks amplicon boundaries. Only show the binding footprint here.
     g.annotate(DetailView(conversion_input.id, "INFERRED — 3NGAT24 binding windows on the WTA duplex",
                           conversion_geometry.statement, state=conversion_geometry.rows()[:-1]))
+    first_conversion = PrimerExtension(
+        conversion_input.state, CONVERSION_PRIMER, len(THREE_N_GAT24) - 3,
+        "One member of the 3NGAT24 pool extends a retained WTA strand from the "
+        "shared GAT24 footprint. Its three 5′ bases enter this founder copy; their "
+        "identity and the reciprocal founder copy remain unassigned.",
+    )
+    founder = first_conversion.product("Representative first 3NGAT24 copy")
+    conversion_state = duplex_products("post-3NGAT24 conversion")
+    conversion_state.strand("conversion founder", list(founder),
+                            label="INFERRED — one first 3NGAT24 daughter in the conversion reaction")
     converted = g.product("converted", "3NGAT24 converted duplex target population",
-                          MaterialKind.MOLECULAR, state=duplex_products("post-3NGAT24 conversion"))
+                          MaterialKind.MOLECULAR, state=conversion_state, inferred=True)
     conversion_source = "Published MATQ-seq MOESM227 supplementary protocol step 8"
     conversion_vent = g.input("conversion_deep_vent", "Fresh Deep Vent exo− polymerase for conversion",
                               MaterialKind.CATALYST,source=conversion_source)
@@ -229,6 +239,8 @@ def protocol_graph():
             StepKind.PCR, ((conversion_input, InputRole.TEMPLATE), (forward_role, InputRole.STRUCTURAL),
                            (reverse_role, InputRole.STRUCTURAL),
                            (conversion_vent, InputRole.CATALYST)), (converted,), geometry=conversion_geometry)
+    g.annotate(DetailView(converted.id, "INFERRED — first 3NGAT24 daughter from the retained WTA duplex",
+                          first_conversion.statement, state=first_conversion.rows()))
     cb=g.input("conversion_beads","1.2×AMPureXP",MaterialKind.SELECTION)
     amplified=g.product("amplified","purified converted MATQ cDNA",MaterialKind.MOLECULAR,state=converted.state)
     cwater=g.product("conversion_waste","AMPure supernatant/washes",MaterialKind.WASTE)

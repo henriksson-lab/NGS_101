@@ -40,10 +40,12 @@ def tagged_scene():
 def extended_scene():
     sc = Scene()
     sc.strand('DNA', [
-        Segment('transferred B adaptor', nx.ADAPTOR_S7, inferred=True),
+        Segment('transferred A adaptor', nx.ADAPTOR_S5, inferred=True),
         role('transcript-derived cDNA'),
-        Segment('copied A adaptor', revcomp(nx.ADAPTOR_S5), inferred=True),
-    ], label='INFERRED — representative gap-extended cDNA')
+        Segment('copied B adaptor', revcomp(nx.ADAPTOR_S7), inferred=True),
+    ], label='INFERRED — Fig. S2 selected cDNA route')
+    sc.mark('DNA', 'copied B adaptor', 'Copied Read 2–ME region exposes a P7-side template')
+    sc.mark('DNA', 'transferred A adaptor', 'Read 1–ME region carried from cDNA tagmentation')
     sc.strand('RNA', [role('residual RNA and RNA-transfer products')],
               label='RNA retained in reaction; fate unassigned')
     return sc
@@ -74,7 +76,7 @@ def protocol_graph():
  opposite=g.input('opposite_primer','Vazyme TD202 opposite indexed common primer; member unassigned',MaterialKind.OLIGO)
  amp=g.product('amplified','PCR library before purification',MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  residual=g.product('residual','RNA and non-amplified molecular products; physical partition unassigned',MaterialKind.MOLECULAR)
- g.react('index_pcr','12 cycles for selected 200-ng input',StepKind.PCR,((extended,InputRole.TEMPLATE),(primers,InputRole.STRUCTURAL),(opposite,InputRole.STRUCTURAL),(carried_q5,InputRole.CATALYST)),(amp,residual),geometry=PCRGeometry.unavailable(extended.state,reason='PCR takes the gap-extension mixture with its retained Q5 and both regional adaptor-derived cDNA ends. Exact TD202 strands and initial contacts are unassigned.'),source=SOURCE)
+ g.react('index_pcr','12 cycles for selected 200-ng input',StepKind.PCR,((extended,InputRole.TEMPLATE),(primers,InputRole.STRUCTURAL),(opposite,InputRole.STRUCTURAL),(carried_q5,InputRole.CATALYST)),(amp,residual),geometry=PCRGeometry.unavailable(extended.state,reason='PCR takes the gap-extension mixture with its retained Q5 and both regional adaptor-derived cDNA ends. Fig. S2 identifies the opposing Read 2–ME arm copied onto the selected original cDNA before indexing. Exact TD202 strands and occupied contact bases remain unassigned.'),source=SOURCE)
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,reason='Non-amplification does not demonstrate physical removal.'))
  beads=g.input('clean_beads','VAHTS DNA Clean Beads',MaterialKind.CONDITION)
  library=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)

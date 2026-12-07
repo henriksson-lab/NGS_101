@@ -18,7 +18,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, MolecularState, Row, Scene, Segment, complement_segments, feature, revcomp
 from dataclasses import dataclass,replace
 from protocol_model import molecule,role
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SourceClaim,
                             SourceDiscrepancy, StepKind, SequencingPlan, Disposition, Terminal, Highlight)
 
@@ -574,7 +574,12 @@ def protocol_graph():
             g.react("ligate_p5","Ligate sourceP5adapter",StepKind.LIGATION,((cut,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),(tagged,),geometry=p5_foki_geometry())
             tagged=cleanup(g,"dna_ligation_cleanup",tagged,"1.25×SPRI;30µlwater")
         else:
-            adapter=g.input("n5_transposome","sourceTn5-N5 loadedadapter; complete nativecompositionunassigned",MaterialKind.ADAPTER)
+            n5_region = Scene()
+            n5_region.strand("Adaptor A transferred strand", (
+                Segment("N5 PCR footprint", nx.S5), Segment("N5 mosaic end", nx.ME),
+            ), label="Published Adaptor A strand; loading complex incomplete")
+            adapter = g.input("n5_transposome", "Source Tn5-N5 loaded adapter",
+                              MaterialKind.ADAPTER, state=n5_region, source=SOURCE + " Supplementary Table 1")
             enzyme=g.input("rna_tn5","sourceTn5-N5;37°C30min",MaterialKind.CATALYST)
             tagged=g.product("rna_tagged","pre-indexN5taggedRNA targetclasses plusbackground",MaterialKind.MOLECULAR,state=branch_population(kind,"newN5end; native strand/gaps/fragmentextent unassigned"))
             tagged.state.strand("other Tn5 products", [role("other RNA-branch Tn5 end classes")],
@@ -601,6 +606,10 @@ def protocol_graph():
         filled_view = branch_population(kind, "adapter-derived end after initial extension; occupied geometry open")
         if kind == "RNA":
             filled_view.strand("other Tn5 products", [role("co-carried RNA-branch Tn5 end classes")])
+            filled_view.strand("N5 copied region", (
+                role("Adjacent cDNA and exact gap boundary; unassigned"),
+                Segment("Copy of N5 adapter PCR footprint", revcomp(nx.S5), inferred=True),
+            ), label="INFERRED — eligible N5-tagged RNA-branch first copy")
         filled = g.product(prefix + "_initial_extension_product", "Mixed preparation after initial extension",
                            MaterialKind.MOLECULAR, state=filled_view, inferred=True)
         carried = tuple(
@@ -613,12 +622,21 @@ def protocol_graph():
                 (filled, *(item for item, _ in carried)), source=pcr_source)
         amp = g.product(prefix + "_amplified", "Conditional " + prefix + " library endpoint",
                         MaterialKind.MOLECULAR, state=final, inferred=True)
+        geometry = PCRGeometry.unavailable(
+            filled.state, reason="The recovered mixed preparation passes through the first extension "
+            "hold in the same indexing mixture. The complete contacts and copied boundaries remain open.")
+        if kind == "RNA":
+            n5 = carried[0][0]
+            geometry = StrandPCRGeometry(
+                filled.state,
+                (PCRStrandContact("N5 copied region", n5.id, n5.state, len(nx.S5)),),
+                "Supplementary Table 1 prints the shared adaptor A and N5XX interval. "
+                "The local contact is restricted to the eligible complementary copy after "
+                "the 72 °C hold. The opposite contact and extent of native copying remain open.",
+            )
         g.react(prefix + "_pcr", "INFERRED native assembly — amplify the initially extended preparation",
-                StepKind.PCR, ((filled, InputRole.TEMPLATE), *carried),
-                (amp,), geometry=PCRGeometry.unavailable(
-                    filled.state, reason="The recovered mixed preparation passes through the first "
-                    "extension hold in the same indexing mixture. The complete native contacts and "
-                    "copied boundaries remain open."))
+                StepKind.PCR, ((filled, InputRole.TEMPLATE), *carried), (amp,),
+                geometry=geometry, source=pcr_source)
         lib=cleanup(g,prefix+"_final_cleanup",amp,"0.9×SPRI",library=True)
         sequencer = g.input(prefix + "_sequencer", "Illumina NextSeq 550 or NovaSeq 6000",
                             MaterialKind.CONDITION, source=pcr_source)

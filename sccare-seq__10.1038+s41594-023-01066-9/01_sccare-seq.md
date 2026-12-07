@@ -130,3 +130,9 @@ product geometries. Native tagmentation gap and first-cycle geometry, insert
 sequence and size, and class-specific recovery remain unassigned.
 
 Both recovered scHi-C and scRNA-seq libraries enter separate Qubit 4 and quantitative real-time PCR measurements. The graph follows each unassayed stock to sequencing. The original does not assign the aliquot volumes or sample-specific acquisition cycles. [Published Methods, Quantification and sequencing](https://doi.org/10.1038/s41594-023-01066-9)
+
+Supplementary Table 1 prints both the RT handle and A5-PreA. The latter's
+3′ tract pairs to the copied RT handle on the retained cDNA second
+strand. The RNA-side contact is checked on the actual mixed preamplification
+input. The other primer contacts and complete founding products remain
+unassigned.

@@ -7,9 +7,9 @@ import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from adapter_ligation import reported_adapter_end
 from assembly_geometry import pcr_product
-from endprep import dA_tailed_scene,repair_and_dA_tail
+from endprep import dA_tailed_scene, ligation_product_scene, repair_and_dA_tail
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import (Disposition, Terminal, InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind)
+from protocol_graph import (DetailView, Disposition, Terminal, InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind)
 
 UMI_FEATURE = feature("umi", "umi", "random")
 I5_FEATURE = feature("sample_index_i5", "sample_index", "fixed")
@@ -269,8 +269,16 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(prep_waste, "Excluded physical fractions; composition and recovery unassigned.")
     adapter=graph.input("nebnext_hairpin","NEBNext hairpin adapter",MaterialKind.ADAPTER)
     ligase=graph.input("ligase","DNA ligase",MaterialKind.CATALYST)
+    body = seg("Fragmented cDNA interval", "X" * 36, placeholder=True)
+    tail = seg("cDNA-derived dA", "A", inferred=True)
+    junction = ligation_product_scene(
+        Construct((seg("Opposing adapter window", "X" * 12, placeholder=True),
+                   seg("Opposed adapter dT", "T", inferred=True), body, tail,
+                   seg("Hairpin proximal arm", "X" * 12, placeholder=True))),
+        body.name, tail.name, label="INFERRED — guide-compatible local ligation interval",
+    )
     ligated=graph.product("hairpin_ligated","NEBNext-hairpin-ligated HyDrop fragments",
-                          MaterialKind.MOLECULAR)
+                          MaterialKind.MOLECULAR, state=junction, inferred=True)
     graph.react("adapter_ligation","Ligate the NEBNext hairpin adapter",StepKind.LIGATION,
                 ((eluate,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
                  (ligase,InputRole.CATALYST)),(ligated,),
@@ -282,7 +290,7 @@ def protocol_graph() -> ProtocolGraph:
     recovery_mix = graph.input("post_ligation_beads", "EB and 0.8× AMPure after adapter ligation",
                                MaterialKind.SELECTION, source=recovery_source)
     recovered = graph.product("post_ligation_eluate", "30 µL recovered adapter-ligated DNA",
-                              MaterialKind.MOLECULAR)
+                              MaterialKind.MOLECULAR, state=ligated.state)
     excluded_ligation = graph.product("post_ligation_waste", "Excluded supernatant and wash fractions",
                                       MaterialKind.WASTE)
     graph.react("post_ligation_cleanup", "Recover the ligation product before indexing PCR",
@@ -314,6 +322,20 @@ def protocol_graph() -> ProtocolGraph:
                     assembled.state,
                     reason="The published route takes the entire bead-purified ligation eluate into PCR. "
                            "Its occupied primer sites and any hairpin-opening treatment remain unassigned."))
+    opened_reference = Construct((
+        seg("Adjacent copyable cDNA", "X" * 24, placeholder=True),
+        seg("Complement of the guide opened Read 1 arm", revcomp(il.NEBNEXT_ARM_READ1), inferred=True),
+    ), name="Conditional complementary strand of an opened NEBNext adapter")
+    reference_contact = PrimerExtension(
+        opened_reference, Construct(hyi5_primer()), len(HYI5_READ1_ARM),
+        "The printed HYi5 3′ arm can prime the copied complement of the opened NEBNext Read 1 arm.",
+    )
+    graph.annotate(DetailView(
+        "library_pcr", "INFERRED — HYi5 reference after opening and first adapter copy",
+        reference_contact.statement + " This comparison requires both opening and copying. "
+        "Native opening, the founding contact and HYi7 geometry remain unresolved.",
+        state=reference_contact,
+    ))
     beads = graph.input("final_ampure_beads", "0.8× AMPure beads", MaterialKind.SELECTION)
     library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final)
     excluded = graph.product("final_ampure_excluded", "Final bead cleanup supernatant and washes",

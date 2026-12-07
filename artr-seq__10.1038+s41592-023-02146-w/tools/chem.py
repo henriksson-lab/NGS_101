@@ -35,21 +35,17 @@ from pcr import PCRGeometry, PrimerExtension
 from illumina import NEBNEXT_UNIVERSAL_PRIMER, TRUSEQ_READ1,TRUSEQ_READ2
 AUTHORITY='PublishedPMC10864177 Strategy/Methods186–246/ExtendedData1selectedRTaseandbiotinNTcontext pluspublishedSI1MOESM1actualTables1–3p3. Standard40kHepG2PTBP1branch; noTn5/CLIP/lowinput/tissue/controlrecipeinheritance. Twooriginals; partialnotabsenceaudit.'
 RT_ARM=TRUSEQ_READ2[-21:];ADAPTER_FIXED=revcomp(TRUSEQ_READ1[-18:])+'GT'
-def vendor_pcr_extensions():
-    """Conditional contacts for the named E7335S example, not a sample assignment."""
-    precursor = Construct([
-        Segment('RT primer handle', RT_ARM),
-        Segment('random priming segment', 'N' * 10, placeholder=True),
-        Segment('copied RNA sequence', 'N' * 24, placeholder=True),
-        *oligo_scene('adapter').strands['oligo'].segs,
-    ], name='Reference adapter-ligated ARTR cDNA')
+def vendor_pcr_extensions(native_precursor):
+    """Check the named E7335S example on the carried library substrate."""
+    strand = native_precursor.strands["cDNA"]
+    precursor = Construct(strand.segs, name="Recovered adapter-ligated ARTR cDNA")
     forward = Construct([Segment('Universal PCR Primer', NEBNEXT_UNIVERSAL_PRIMER)],
                         name='E7335S universal forward primer')
     width = max(n for n in range(1, len(ADAPTER_FIXED) + 1)
                 if revcomp(NEBNEXT_UNIVERSAL_PRIMER[-n:]) in ADAPTER_FIXED)
     first = PrimerExtension(precursor, forward, width,
                             'The universal primer pairs with the written cDNA adapter.',
-                            template_mod3='SpC3')
+                            template_mod3=strand.mod3)
     reverse = Construct([Segment('i7 PCR primer contact arm', TRUSEQ_READ2)],
                         name='E7335S reverse-primer arm')
     second = PrimerExtension(first.product(), reverse, len(RT_ARM),
@@ -174,8 +170,10 @@ def protocol_graph():
     pcrmaster=g.input('pcr_master','ActualNEBNextUltraIIQ5MasterMixcontribution, final1xin40ul; stockvolumeunassigned',K.MOLECULAR);enz=g.product('pcr_enzyme','SameactualQ5masterDNApolymerasecomponent',K.CATALYST);pn=g.product('pcr_nt','SameactualmasterdNTPcomponent',K.MOLECULAR);pb=g.product('pcr_buffer','Sameactualmasterbuffercomponent',K.CONDITION);g.react('pcr_components','Namedactualmastercomponents, nofreshseparateenzyme/NTadditions',S.GENERIC,((pcrmaster,R.TEMPLATE),),(enz,pn,pb),changes_molecule=False)
     primer_inventory=g.input('pcr_primer_inventory','Actual.5uMIlluminasequencingprimeraggregate supplies; sourceE7335Sisexample, stockcount/packaging/wholeorders/indexvaluesunassembled',K.MOLECULAR)
     pf=g.product('pcr_forward','ActualPCRforward-roleprimerclass; wholeorder/unassignedspeciescount',K.OLIGO);pr=g.product('pcr_reverse','ActualPCRreverse-roleprimerclass; wholeorder/unassignedspeciescount',K.OLIGO);g.react('pcr_primer_components','Aggregateactualprimersuppliesdecomposedintoforward/reversefunctionalclasses; noprovenpremixornewextraaddition',S.GENERIC,((primer_inventory,R.TEMPLATE),),(pf,pr),changes_molecule=False)
-    contacts = vendor_pcr_extensions()
-    reference_duplex = Scene.duplex(contacts[-1].product().segments,
+    contacts = vendor_pcr_extensions(b.x.state)
+    copied = contacts[-1].product().segments
+    reference_duplex = Scene.duplex(copied,
+                                   unpaired=tuple(part.name + "'" for part in copied if part.is_role_token()),
                                    label='INFERRED — selected E7335S reference duplex')
     retained_umi = next(segment for segment in b.x.state.strands['cDNA'].segs
                         if segment.feature is not None and segment.feature.role == 'umi')
@@ -195,7 +193,7 @@ def protocol_graph():
                               state=extension.rows()))
     g.annotate(DetailView(
         b.x.id, 'INFERRED — library example using E7335S',
-        'The vendor-derived example illustrates the product if the reported example primers '
+        'The vendor-derived example copies the carried cDNA if the reported example primers '
         'were used. The study does not identify the selected primer pair.',
         state=reference_duplex,
     ))

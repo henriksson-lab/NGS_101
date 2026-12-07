@@ -160,7 +160,20 @@ def protocol_graph():
  large=g.product('large_rt','discarded first-bind large-fragment beads',M.WASTE)
  g.react('rt_first_bind','Bind large products; retain supernatant §6.6',K.SELECTION,((copied,I.TEMPLATE),(rt_debris,I.TEMPLATE),(beads1,I.SELECTION)),(short,large),changes_molecule=False)
  g.discard(large,'Physically discarded first beads carrying unwanted large fragments.')
- selected=recover(g,'rt_second_bind',short,'§6.7–6.17 add53µl1X beads+40µl isopropanol; retain boundcDNA; discard supernatant/washes')
+ bound=recover(g,'rt_second_bind',short,'§6.7–6.17 add53µl1X beads+40µl isopropanol; retain boundcDNA; discard supernatant/washes')
+ elution_source = SOURCE + ' §§6.18–6.19 and 7.1'
+ eluent = g.input('rt_eluent', '22 µL 0.1× TE for bead elution', M.CONDITION,
+                  source=elution_source)
+ selected = g.product('rt_eluate', '20 µL cleared size-selected cDNA transferred to the PCR tube',
+                      M.MOLECULAR, state=bound.state)
+ retained_beads = g.product('rt_elution_residual', 'Remaining bead suspension and non-transferred material',
+                            M.MOLECULAR)
+ g.react('elute_size_selected_cdna', 'Elute the bead-bound cDNA and transfer 20 µL',
+         K.CLEANUP, ((bound,I.TEMPLATE),(eluent,I.CONDITION)),
+         (selected,retained_beads), changes_molecule=False, source=elution_source)
+ g.mark_terminal(Terminal(retained_beads.id, Disposition.UNRESOLVED,
+                          'Non-transferred material; recovery and later disposition remain unassigned.'))
+ g.declare_reviewed_scope((eluent.id,'elute_size_selected_cdna'),elution_source)
  primer_source = SOURCE + " §7.1, NEBNext LV UDI Primer Pair"
  pair = g.input('lv_udi_primer_pair', '5 µL of the supplied LV UDI Primer Pair for the selected well',
                 M.MOLECULAR, source=primer_source)

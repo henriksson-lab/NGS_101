@@ -7,7 +7,7 @@ from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKi
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from copy import deepcopy
-from chemdraw import Scene,Segment,complement_segments,MolecularState,Workflow,workflow_panel
+from chemdraw import Scene,Segment,complement_segments,MolecularState,Workflow,workflow_panel, revcomp
 from protocol_model import role
 from restriction import MBOI
 
@@ -50,10 +50,6 @@ def finishing_scene(stage, body=None):
  if stage == "tailed":
   top = (*body, Segment("top 3′ dA", "A", inferred=True))
   bottom = (*other, Segment("bottom 3′ dA", "A", inferred=True))
- elif stage == "amplified":
-  top = (role("unassigned adapter arm A", inferred=True), *body,
-         role("unassigned adapter arm B", inferred=True))
-  bottom = complement_segments(top)
  else:
   top, bottom = body, other
  scene = Scene()
@@ -62,11 +58,7 @@ def finishing_scene(stage, body=None):
  scene.anneal("bottom", bottom, to="top", pair=(other[1].name, core.name),
               unpaired=tuple(part.name for part in bottom if part.is_role_token()),
               label="opposing strand", mod5=end_mark)
- if stage != "amplified":
-  scene.mark("top", core.name, "Internal biotin-bearing contact region")
- if stage == "amplified":
-  scene.note("top", "Selected product carries the internal filled contact junction. "
-             "The occupied primer sites and complete library ends remain open.")
+ scene.mark("top", core.name, "Internal biotin-bearing contact region")
  if stage == "fragmented":
   scene.note("top", "Selected interval that retains a contact. Sonication breakpoints lie outside the view.")
  if stage == "tailed":
@@ -216,7 +208,21 @@ def protocol_graph():
  g.react('pcr_inventory','ActualPCRcomponents inventory;notnewindependentadditions',S.GENERIC,((pcr,R.TEMPLATE),),(f,r,cat,nt,buff),changes_molecule=False)
  cycle_program=g.input('hicop_pcr_cycles','13–19 amplification cycles; sample-specific count open',
                        K.CONDITION,source=ligation_source)
- b.op('pcr','Source13–19cyclesPCRwithIlluminaprimers',((f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buff,R.STRUCTURAL),(cycle_program,R.CONDITION)),kind=S.PCR,state=finishing_scene('amplified', contact_body),geometry=PCRGeometry.unavailable(b.x.state,reason='The ligated HiCoP linker-library substrate enters the 13–19-cycle PCR. '
+ copied_contact = Scene()
+ parent_top = b.x.state.strands["top"].segs
+ parent_bottom = b.x.state.strands["bottom"].segs
+ copied_left = Segment("copied opposite dA", revcomp(parent_bottom[-2].top), inferred=True)
+ copied_top = (parent_top[0], copied_left, *parent_top[1:])
+ core = contact_body[1]
+ copied_contact.strand("top", copied_top,
+                       label="INFERRED — adapter-bearing amplification product")
+ opposite = complement_segments(copied_top)
+ copied_contact.anneal("bottom", opposite, to="top", pair=(core.name + "'", core.name),
+                       unpaired=tuple(part.name for part in opposite if part.is_role_token()),
+                       label="Inferred complementary copy")
+ copied_contact.note("top", "The end-prep dA and the complement of the opposite dA "
+                     "lie inside the selected copy. Complete terminal arms remain unresolved.")
+ b.op('pcr','Source13–19cyclesPCRwithIlluminaprimers',((f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buff,R.STRUCTURAL),(cycle_program,R.CONDITION)),kind=S.PCR,state=copied_contact,geometry=PCRGeometry.unavailable(b.x.state,reason='The ligated HiCoP linker-library substrate enters the 13–19-cycle PCR. '
                        'The selected Illumina primer and adaptor bodies remain unresolved. '
                        'Rao step 60 is a distinct preparation rather than an assignment of these sites.'),
       source='Published HiCoP Methods, HiCoP procedure line 143')

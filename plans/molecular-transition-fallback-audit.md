@@ -6446,3 +6446,12 @@ Use the cited original to place handling steps that affect which molecules
 are carried forward. Keep an unresolved boundary when the reaction order
 or native primer footprint is still open, and state what evidence would
 allow a stronger check.
+
+### Checkpoint 11920 follow the checked copy into indexing
+
+Start where a production reaction checks one local primer contact but
+the indexed library is still introduced as an independent reference.
+Trace the source-supported interval and identifiers into the next
+cleanup, sampling or PCR. Verify the indexing contact on the retained
+input if the source identifies it. Keep the actual acquisition cycles
+and physical index geometry separate when only one is established.

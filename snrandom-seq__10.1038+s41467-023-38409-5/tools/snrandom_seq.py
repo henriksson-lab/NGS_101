@@ -5,7 +5,7 @@ ROOT=Path(__file__).resolve().parents[2]; sys.path[:0]=[str(ROOT/'lib')]
 from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
 from protocol_model import role
 from adapter_ligation import reported_adapter_end
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 import seqprimers as sp
@@ -195,7 +195,20 @@ def protocol_graph():
                  MaterialKind.ADAPTER,state=geometry.scenes[0],source=adapter_source,inferred=True)
  ligase=g.input('ligase','Vazyme Rapid DNA Ligase kit role',MaterialKind.CATALYST,
                 source=adapter_source,inferred=True)
- adapted=g.product('adapted','adapter-ligated DNA',MaterialKind.MOLECULAR,state=native_duplex([role('native adapter end A'),*barcode_parts(),role('barcoded cDNA fragment'),role('native adapter end B')],label='ligation product; exact junction unassigned'))
+ barcodes = barcode_parts()
+ junction_insert = Segment('Selected cDNA insert; bases and length unknown', 'X' * 12,
+                           placeholder=True, inferred=True)
+ junction_a = Segment('Insert-derived dA', 'A', inferred=True)
+ junction = ligation_product_scene(
+     Construct((
+         Segment('Opposite adapter window', 'X' * 8, placeholder=True, inferred=True),
+         Segment('Adapter-derived dT', 'T', inferred=True),
+         *barcodes, junction_insert, junction_a,
+         Segment('Guide-compatible adapter window', 'X' * 8, placeholder=True, inferred=True),
+     )),
+     barcodes[0].name, junction_a.name, label='INFERRED — ND607-family local ligation ends',
+ )
+ adapted=g.product('adapted','adapter-ligated DNA',MaterialKind.MOLECULAR,state=junction, inferred=True)
  g.react('ligate_adapter','INFERRED adapter tip — 20°C15min adapter ligation',StepKind.LIGATION,
          ((repaired,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
          (adapted,),geometry=geometry,source=adapter_source)
