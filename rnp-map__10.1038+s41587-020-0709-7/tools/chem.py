@@ -119,10 +119,13 @@ def protocol_graph():
                 ((tagged, InputRole.TEMPLATE), (cooling, InputRole.CONDITION)),
                 (cooled,), changes_molecule=False, source=SOURCE)
     nt_buffer = graph.input("nt_buffer", "Nextera XT Neutralize Tagment Buffer", MaterialKind.CONDITION)
+    nt_hold = graph.input("nt_hold", "Five-minute neutralization hold at 23 °C",
+                          MaterialKind.CONDITION, source=SOURCE)
     neutralized = graph.product("neutralized_dna", "Whole neutralized tagmentation mixture",
                                 MaterialKind.MOLECULAR, state=tagged.state)
     graph.react("neutralize", "Neutralize tagmentation before PCR", StepKind.QUENCHING,
-                ((cooled, InputRole.TEMPLATE), (nt_buffer, InputRole.CONDITION)), (neutralized,),
+                ((cooled, InputRole.TEMPLATE), (nt_buffer, InputRole.CONDITION),
+                 (nt_hold, InputRole.CONDITION)), (neutralized,),
                 changes_molecule=False)
     master = graph.input("pcr_master", "Nextera PCR Master Mix", MaterialKind.CATALYST)
     fwd = graph.input("forward_index", "Selected forward indexing primer", MaterialKind.OLIGO)
@@ -197,11 +200,14 @@ def protocol_graph():
     graph.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), run_source)
     graph.sequence(submitted, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 300, "Read 2": 300},
-        limitation="Total cytoplasmic RNA on MiSeq. Exact sequencing-primer landing remains open."))
+        read_uses={role: "Align the MaP cDNA sequence and count mutations."
+                   for role in ("Read 1", "Read 2")},
+        limitation="Total cytoplasmic RNA on MiSeq. The study combined multiple runs. "
+                   "Exact sequencing-primer landing and acquired index roles remain open."))
     graph.declare_reviewed_scope(
         ("buffer_exchanged_cdna", "cdna_dilution_water", "dilute_cdna", "second_strand_mix", "second_strand_buffer", "second_strand", second_strand_hold.id, "spri", elution.id, "recover_duplex",
          "allocate_duplex", "tagment_mix", "tagment_mix_roles", "tagment_buffer", "tagment",
-         "tagment_cooling", "cool_tagmentation", "cooled_tagged_dna", "nt_buffer",
+         "tagment_cooling", "cool_tagmentation", "cooled_tagged_dna", "nt_buffer", nt_hold.id,
          "neutralize", "pcr_master", "forward_index", "reverse_index", "initial_extension", "pcr",
          "final_beads", "library_cleanup", "library", "allocate_sizing", "bioanalyzer",
          "measure_size", "sequencing_library"),
@@ -213,13 +219,19 @@ def protocol_graph():
                                      "and aliquots. These matches do not identify the study stock."))
     graph.add_source_item(SourceItem("nextera_xt", "Tagmentation, neutralization, and indexing geometry",
                                      "Published Methods lines 2569–2579 identify Amplicon Tagment Mix and "
-                                     "forward/reverse Nextera XT indexing primers. The exact study-era "
-                                     "guide revision, index set and occupied sequence contacts remain open. The Illumina adapter table supports the shared Nextera XT mosaic end. The gene-specific primer orders in Supplementary Table 3 belong to the separate targeted library preparation."))
+                                     "forward/reverse Nextera XT indexing primers. The February 2018 "
+                                     "Illumina guide 15031942 v03 confirms the kit's reagent names "
+                                     "and lists multiple index kit sets. The actual study set, occupied "
+                                     "contacts and acquisition settings remain open. Table 3 primer orders "
+                                     "belong to the separate targeted preparation."))
     return graph
 
 
 def render_page():
+    from seqprimers import read_spec, read_spec_table
+
     graph = protocol_graph()
+    plan = graph.sequencing["submitted_library"]
     return "\n".join([
         head("RNP-MaP"), '<main class="wrap"><h1>RNP-MaP</h1>',
         '<p><a href="01_identity.html">Research notes</a></p>',
@@ -228,9 +240,14 @@ def render_page():
              'The shared Nextera XT mosaic end is inferred from the named stock and the '
              '<a href="https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm">'
              'Illumina adapter sequence table</a>. Exact compatible index assignments remain open.'),
+        '<h2>Sequencing readout</h2>',
+        read_spec_table(
+            (read_spec(role, plan.read_lengths[role], plan.read_uses[role], "include")
+             for role in plan.acquired_roles),
+            plan.limitation,
+        ),
+        '<h2>Cytoplasmic library preparation</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, "submitted_library")),
-        info("The study uses the selected duplex eluate for Nextera XT tagmentation. "
-             "Targeted short-RNA amplicons and Xist/XIST capture use distinct library paths."),
         "</main>",
     ])
 

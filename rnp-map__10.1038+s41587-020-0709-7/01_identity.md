@@ -32,6 +32,12 @@ stocks for the initial hold and later cycles. The study's selected kit
 revision and physical primer contacts remain open.
 [Illumina Nextera XT guide, Rev. C](https://hahana.soest.hawaii.edu/cmoreserver/summercourse/2015/documents/Metagenomics_06-22/nextera_xt_sample_preparation_guide_15031942_c.pdf)
 
+The February 2018 15031942 v03 guide confirms the name Neutralize
+Tagment Buffer and distinguishes several indexing sets. The study's
+Methods supply the post-cooling neutralization hold. The guide leaves
+the authors' exact index members, primer occupancy, and kit version open.
+[Illumina Nextera XT guide, v03](https://genome.med.harvard.edu/documents/libraryPrep/IlluminaNexteraXTProtocol.pdf)
+
 The directly named Nextera XT Amplicon Tagment Mix supports a regional view of its common mosaic-end interval. The Illumina table prints this interval on both Nextera XT adapter families. The private model retains it through the thermal hold and maps it into the regional indexed duplex. The actual index members, opposite end and complete primer footprints remain open. [Illumina Adapter Sequences, Nextera XT](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm).
 
 The cytoplasmic library preview derives its local indexed duplex from

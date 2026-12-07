@@ -14,7 +14,6 @@ from protocol_graph import (Disposition, InputRole as R, MaterialKind as K,
 from protocol_model import closed_circle, role
 from protocol_views import WorkflowSection, assemble_page
 from page import head, info
-import seqprimers as sp
 
 PAGE_FILE = "moclo.html"
 TITLE = "MoClo — modular DNA assembly"
@@ -231,14 +230,12 @@ def render_page() -> str:
         head(TITLE), '<div class="wrap">',
         f"<h1>{TITLE}</h1>", '<p class="research-notes"><a href="01_moclo.html">Research notes</a></p>',
         info('<a href="https://doi.org/10.1371/journal.pone.0016765">Weber et al., PLoS ONE (2011)</a>'),
+        '<p>The illustrated endpoint is an assembled level 2 DNA construct.</p>',
         info("From sequenced level 0 modules to a level 2 construct. Part bodies and vector backbones are role placeholders, without asserted sequences or lengths. The two TU choices illustrate the published cytosolic and secreted part architectures; they do not name experimental clones. Restriction cleavage and sealing are drawn separately within the one-pot reactions. Checks establish the supplied cohesive-end and product relations, not complete vector digestion, clone genotype or library coverage."),
         WorkflowSection("Molecular assembly", paths=(
             ("tu1_released", ()), ("tu2_released", ()),
             ("linker_cut", ()), ("selected_construct", ("tu1_release",)),
         )),
-        "<h2>Readout</h2>", info("The output is assembled DNA. The paper uses clone examination and expression demonstrations; this construction scope assigns no NGS library or run."),
-        sp.read_spec_table([sp.read_spec("Sequencing output", None,
-            "Not applicable to this construct-assembly scope", "not_applicable")]),
         "</div>",
     ))
 

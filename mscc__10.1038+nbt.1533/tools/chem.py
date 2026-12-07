@@ -68,20 +68,31 @@ PAGE_FILE = 'mscc.html'
 
 
 def render_page():
+    import seqprimers as sp
     from page import head, info
 
     graph = protocol_graph()
-    title = 'MSCC — private HpaII library schematic'
+    plan = graph.sequencing['library']
+    title = 'MSCC — HpaII restriction-tag library'
     return '\n'.join((
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_chemistry.html">Research notes</a></p>',
+        info('Private preview of the HpaII channel from PGP1 lymphocyte DNA.'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table((sp.read_spec('Sequencing output', None,
+                                        'Adapter-derived sequence and an 18–19-base genomic tag',
+                                        'include'),), plan.limitation),
+        '<h2>Make the genomic tag and attach the second adapter</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'ligate_b_product',
+                                                    stop_steps={'ligate_a'})),
         info('The article reports an Adapter B 3′ NN overhang. The patent prose says 5′, '
              'while its ordered strands and drawing place NN at 3′. The schematic '
-             'uses the article polarity and shows the patent duplex as a reference. '
-             'The occupied junction, exact study stock and read geometry remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+             'uses the article polarity. The occupied junction and exact stock remain open.'),
+        '<details><summary>Full HpaII library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')), '</details>',
+        '<details><summary>Conditional Adapter B patent reference</summary>',
         panel(patent_adapter_b().rows(), caption='INFERRED — Adapter B patent duplex reference'),
-        '</main>',
+        '</details>', '</main>',
     ))
 
 
@@ -288,7 +299,8 @@ def graph_for_channel(channel='hpaii'):
     g.declare_reviewed_scope((instrument.id, 'library_identity', lib.id), run_source)
     g.sequence(lib, SequencingPlan(acquisition='unspecified',
         limitation='Published Illumina Genome Analyzer acquisition includes adapter-derived bases '
-                   'and an 18–19-base genomic tag. The reported MSCC technical replicates used two '
+                   'and an 18–19-base genomic tag. The article cites submission SRA008183. '
+                   'The reported MSCC technical replicates used two '
                    'lanes and one lane, respectively. Tags are matched to candidate human hg18 '
                    'CCGG tags after sequencing. Read cycles, mate structure and exact primer '
                    'geometry remain unresolved.'))
@@ -300,7 +312,9 @@ def graph_for_channel(channel='hpaii'):
     g.add_source_item(SourceItem(
         'genome_analyzer_run', 'Native Genome Analyzer acquisition configuration',
         'The native lane report and the 18–19-base mapped genomic tags do not establish the '
-        'acquired read length, cycle mask, mate structure or exact occupied run-primer sites.'))
+        'acquired read length, cycle mask, mate structure or exact occupied run-primer sites. '
+        'The version of record cites submission SRA008183. The run-to-channel assignment '
+        'remains open after a public metadata lookup.'))
     return g
 def protocol_graph():return graph_for_channel()
 def selftest():

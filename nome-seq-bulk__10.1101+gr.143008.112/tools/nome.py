@@ -20,7 +20,7 @@ from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
 PAGE_FILE = 'nome-seq.html'
 SOURCE = ('Kelly et al.2012 DOI10.1101/gr.143008.112; published PMC3514679 '
           'Results JATS63/75 and Methods119–135; selected IMR90 branch')
-READ1_CYCLES = 76
+REPORTED_READ1_BASES = 76
 ZYMO_WORKUP = "Zymo EZ DNA Methylation Kit D5001/D5002 manual v1.2.2, Protocol steps 6–12"
 ZYMO_CHEMISTRY = "Zymo bisulfite chemistry poster, Figure 2"
 LISTER_TAIL_REFERENCE = ('Ecker lab MethylC-seq library preparation v1, citing Lister et al. 2009, '
@@ -364,8 +364,8 @@ def protocol_graph():
             S.GENERIC, ((clustered, R.TEMPLATE), (hiseq, R.CONDITION)), (loaded,),
             changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((hiseq.id, 'imr90_acquisition', loaded.id), acquisition_source)
-    g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':READ1_CYCLES},
-                                     limitation='The defining Methods report HiSeq 2000 single-end 76 for IMR90. '
+    g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',), read_uses={'Read 1': 'include'},
+                                     limitation=f'The defining Methods report HiSeq 2000 single-end {REPORTED_READ1_BASES} for IMR90. '
                                      'The matching GSM1001125 record links SRX186031 with HiSeq 2000 single-end '
                                      'runs SRR567398–SRR567410, whose reported average spot lengths are 95 or '
                                      '105 bases. These archives leave the original cycle mask and primer '
@@ -396,34 +396,44 @@ def protocol_graph():
 
 
 def render_page():
+    import seqprimers as sp
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations
 
     graph = protocol_graph()
-    return ('<!doctype html><html lang="en">' + head('NOMe-seq — source-limited bulk model') +
-            '<main class="wrap"><h1>NOMe-seq — bulk IMR90 branch</h1>' +
-            '<p><a href="01_nome-seq.html">Research notes</a></p>' +
-            info('Private incomplete model. Conditional methylation/base classes, not a prediction of nucleosome occupancy or conversion efficiency. '
-                 'The GCG letters illustrate a context class from the source rather than an '
-                 'assigned native insert. GCG origin is ambiguous, and the source reports CCG off-target marking. '
-                 'The published Methods describe fragmentation to about 200 bp for a library starting '
-                 'with 5 µg. IMR90 GEO GSM1001125 records Covaris to about 150 bp before 5 µg end repair. '
-                 'The sequence drawing leaves the fragment length symbolic. '
-                 'INFERRED — the Zymo reference shows in-column desulphonation before the recovered '
-                 'DNA enters PCR. Study kit edition and historical library geometry remain open.') +
-            workflow_panel(workflow_from_protocol_graph(graph, 'imr90_acquisition_library')) +
-            render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW) +
-            info('The 2011 Illumina genomic DNA oligo letter specifies a Read 1 primer body. '
-                 'The local reference uses its complementary template footprint. The study '
-                 'primer, matching stock and exact landing remain open.') +
-            panel(illumina_read1_reference().rows(),
-                  caption='INFERRED — conditional Illumina genomic DNA sequencing contact') +
-            '<p>For IMR90 the aligned read passes through MAQ bisulfite alignment to hg18, '
-            'mapping-quality filtering and duplicate-start exclusion. The directional calls '
-            'use the bisulfite C/T strand for conversion and the opposite genotype G strand '
-            'to check variants. GCH accessibility, HCG/CCG caveats and GCG exclusion '
-            'are computational interpretation. '
-            'Source IMR90 uses single-end76. Glioblastoma libraries have separate paired-end50/100 schedules.</p></main></html>')
+    plan = graph.sequencing['imr90_acquisition_library']
+    return '\n'.join((
+        head('NOMe-seq — bulk IMR90 branch'),
+        '<main class="wrap"><h1>NOMe-seq — bulk IMR90 branch</h1>',
+        '<p><a href="01_nome-seq.html">Research notes</a></p>',
+        info('Private preview. GCH accessibility and HCG methylation are inferred from '
+             'base calls in the same bisulfite sequence. GCG has ambiguous origin and CCG can '
+             'include off-target marking. The diagram uses representative context classes.'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table(
+            (sp.read_spec('Read 1', None,
+                          'Bisulfite-treated genomic insert for conversion and genotype calls',
+                          plan.read_uses['Read 1']),), plan.limitation),
+        info('IMR90 reads undergo MAQ bisulfite alignment to hg18, mapping-quality filtering and '
+             'duplicate-start exclusion. The C/T strand supplies conversion states. The genotype '
+             'G strand supplies variant checks.'),
+        '<h2>Ligate methylated adapters before bisulfite treatment</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'sulphonated', stop_steps={'repair'})),
+        '<h2>Copy the converted bases by PCR</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'workup'})),
+        info('Published Methods give approximately 200 bp for fragmentation. The matching '
+             'GSM1001125 sample describes approximately 150 bp. The model uses a symbolic length.'),
+        '<details><summary>Full IMR90 preparation and conditional cluster generation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'imr90_acquisition_library')), '</details>',
+        '<details><summary>Conditional legacy sequencing primer footprint</summary>',
+        panel(illumina_read1_reference().rows(),
+              caption='INFERRED — conditional Illumina genomic DNA sequencing contact'),
+        info('The 2011 Illumina genomic DNA oligo letter specifies the Read 1 primer body. '
+             'The local reference uses its complementary footprint. The study stock and '
+             'exact landing remain open.'), '</details>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '</main>',
+    ))
 
 
 def selftest():

@@ -17,8 +17,8 @@ from protocol_graph import (AnnotationSlot, DetailView, Disposition, ProtocolGra
 from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
-from page import head, info
-from protocol_views import render_annotations
+from page import head, info, table
+from protocol_views import render_annotations, sequencing_limitation
 from protocol_model import role
 
 PAGE_FILE = 'reap.html'
@@ -480,21 +480,36 @@ def protocol_graph():
 def render_page():
     lib = protein_library()
     graph = protocol_graph()
+    plan = graph.sequencing['protein_library']
     return '\n'.join([head('REAP-seq — partial protein model'),'<div class="wrap"><h1>REAP-seq</h1>',
         '<p class="research-notes"><a href="01_reap_seq.html">Research notes</a></p>',
-        info('INFERRED — Protein strand coordinates reconstructed from published Supplementary Table 7. The original assay orders antibody labeling and v1 droplet processing before the 0.6× SPRI split of recovered DNA. The retained cDNA proceeds through amplification, Covaris shearing and two-sided SPRI size selection. RNA-library ligation, indexing and cleanup follow the cited v1 reference as conditional steps. The study-selected RNA index and acquisition remain unresolved. Exact PCR primer polarity and i5 instrument orientation require further source review.'),
+        '<h2>Sequencing readout: protein library</h2>',
+        table(('Read', 'Cycles', 'Reported content'), (
+            ('Read 1', '26 minimum', '14-base cell barcode followed by 12 bases of P7 read-through removed during processing.'),
+            ('Index 1 (i7)', '8', 'Antibody barcode from the custom sequencing primer.'),
+            ('Index 2 (i5)', '8', 'Sample index from the standard Illumina i5 read.'),
+            ('Read 2', '10', 'UMI for counting reporter molecules.'),
+        )),
+        sequencing_limitation(plan),
+        panel(Scene.duplex(list(lib)).rows(), cls='long',
+              caption='INFERRED — protein-library strand reconstruction from Table 7. PCR primer polarity remains open.'),
+        info('The library split sends the antibody reporter fraction into protein-library PCR. '
+             'The cDNA branch follows the cited Chromium v1 RNA-library reference. The study-selected RNA index and acquisition remain open.'),
         info('Published discrepancy: Online Methods, Antibody DNA barcode conjugations, prints a '
              'poly(dT) reporter tail paired with bead poly(dT). Supplementary Methods, Overview and '
              'Fig. 2, describe a poly(dA) reporter. The model uses the complementary '
              'poly(dA) reporter and poly(dT) bead primer shown in the supplement.'),
-        panel(Scene.duplex(list(lib)).rows(),cls='long',caption='INFERRED — protein-library strand reconstruction from Table 7; PCR polarity unresolved.'),
+        '<h2>Protein library preparation after the molecular split</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'protein_library', stop_steps={'spri_split'})),
+        '<details><summary>Full protein preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'protein_library')), '</details>',
+        '<details><summary>Separate RNA library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'rna_post_index_2_retained')),
-        workflow_panel(workflow_from_protocol_graph(graph, 'protein_library')),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        info('Supplementary Table 7 gives 26 cycles as the minimum for Read 1. '
-             'The diagram shows that minimum, including 12 bases of P7 read-through '
-             'that are trimmed after acquisition.'),
+        '</details>',
+        '<details><summary>Primer placement and reconstruction details</summary>',
         sp.section(lib,PRIMERS,read_lengths=LENGTHS,unplaced_reads=(I5,)),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
         '</div>'])
 
 def selftest():

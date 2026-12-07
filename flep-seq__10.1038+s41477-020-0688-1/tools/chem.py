@@ -446,8 +446,9 @@ def protocol_graph():
                 (loaded,), changes_molecule=False, source=ONT_REFERENCE)
     graph.sequence(loaded, SequencingPlan(
         acquired_roles=("Nanopore strand",),
-        read_uses={"Nanopore strand": "Map full-length cDNA and use the RNA 3′ adapter and poly(A) signal "
-                            "to distinguish elongating from polyadenylated transcripts"},
+        read_uses={"Nanopore strand": "Map splicing and use the RNA 3′ linker to orient the cDNA read. "
+                   "The library can be read from either end. PolyAcaller estimates native poly(A) "
+                   "from the raw signal at the corresponding poly(A) or poly(T) interval."},
         limitation="Study MinION sequencing of cDNA. Native read lengths vary. Full motor-adapter geometry, "
                    "study-specific loading conditions and flow-cell model remain open."))
     graph.declare_reviewed_scope((repair.id, repair_buffer.id, enzymes.id, end_prep_buffer.id,
@@ -490,6 +491,11 @@ def render_page():
         head("FLEP-seq"), '<main class="wrap"><h1>FLEP-seq</h1>',
         '<p><a href="01_flep_seq.html">Research notes</a></p>',
         info(SOURCE),
+        "<h2>MinION sequencing readout</h2>",
+        unresolved_read_content_table(None, plan.limitation, acquired_roles=plan.acquired_roles,
+                                      declared_only=True, read_uses=plan.read_uses),
+        info("The mapped RNA 3′ boundary helps locate RNA polymerase II on elongating transcripts. "
+             "The linked 3′ end and native poly(A) signal distinguish those reads from polyadenylated transcripts."),
         info("Private preview of the MinION route. INFERRED — the representative adapter end derives from the named checklist. The displayed switch handle "
              "is from the historical SMARTer kit manual. The RNA body, any native poly(A), "
              "and the switch junction are symbolic."),
@@ -497,17 +503,21 @@ def render_page():
              'truncated T4 RNA ligase 2 and identifies K227Q separately. The exact study '
              f'variant remains open. <a href="{NEB_LIGASE}">NEB M0242 specifications</a> · '
              f'<a href="{NEB_LINKER}">NEB S1315 linker</a>'),
-        workflow_panel(workflow_from_protocol_graph(graph, "minion_loaded")),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        "<h2>RNA quantification before library construction</h2>",
-        workflow_panel(workflow_from_protocol_graph(graph, "plant_rna_qc_measured",
+        "<h2>Preserve and copy the native RNA 3′ end</h2>",
+        workflow_panel(workflow_from_protocol_graph(graph, "switched_cdna",
                                                     stop_steps={"allocate_plant_rna_qc"})),
-        "<h2>Pilot PCR and quality control</h2>",
-        workflow_panel(workflow_from_protocol_graph(graph, "pilot_qc", stop_steps={"allocate_cdna"})),
-        info("The defining Methods reports purified double-stranded cDNA as input to distinct MinION and Sequel II library preparations. The 2018 MinION checklist supports the inferred preparation, cleanup and buffer priming before loading through the separate SpotON sample port. The exact study revision, complete motor-adapter assembly and Sequel II route remain under review."),
-        "<h2>MinION readout</h2>",
-        unresolved_read_content_table(None, plan.limitation, acquired_roles=plan.acquired_roles,
-                                      declared_only=True, read_uses=plan.read_uses),
+        "<details><summary>Full cDNA preparation and MinION library assembly</summary>",
+        workflow_panel(workflow_from_protocol_graph(graph, "minion_loaded")),
+        "</details>",
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        "<details><summary>Independent RNA and pilot cDNA quality checks</summary>",
+        "<h3>RNA quantification before library construction</h3>",
+        workflow_panel(workflow_from_protocol_graph(graph, "plant_rna_qc_measured",
+                                                    stop_steps={"allocate_plant_rna_qc"}), reference=True),
+        "<h3>Pilot PCR and quality control</h3>",
+        workflow_panel(workflow_from_protocol_graph(graph, "pilot_qc", stop_steps={"allocate_cdna"}),
+                       reference=True),
+        "</details>",
         "</main>",
     ])
 

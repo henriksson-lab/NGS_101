@@ -160,22 +160,25 @@ def deamination_rounds(graph, bound_rna, sample, scope):
 
 def render_page():
     from page import head, info
-    from protocol_views import deposited_read_layouts, render_annotations, sequencing_limitation
+    from protocol_views import deposited_read_layouts, render_annotations
+    from seqprimers import read_spec, read_spec_table
     graph = protocol_graph()
+    plan = graph.sequencing['submitted_library']
     preview = workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library'))
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         info('Partial workflow from prepared bead-bound RNA through sequencing submission.'),
         '<h2>Sequencing readout</h2>',
-        info('Transcriptome-wide libraries were sequenced on Illumina NovaSeq. The manuscript '
-             'extracts the first six Read 2 bases after adapter trimming as a UMI. '
-             'The analysis uses Read 2 sequences longer than 39 nt before mapping and deduplication. '
+        read_spec_table((
+            read_spec('Read 1', None, plan.read_uses['Read 1'], 'not_used'),
+            read_spec('Read 2', None, plan.read_uses['Read 2'], 'extract_then_include'),
+        ), plan.limitation),
+        info('Transcriptome-wide libraries were sequenced on Illumina NovaSeq. '
              f'<a href="{REPORTING_SUMMARY}">Published Reporting Summary</a>.'),
         info('Source: ' + SOURCE + '.'),
-        sequencing_limitation(graph.sequencing['submitted_library']),
-        deposited_read_layouts(graph.sequencing['submitted_library']),
+        deposited_read_layouts(plan),
         '<h2>Selected library preparation</h2>', preview,
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '<p><a href="01_etam_seq.html">Research notes and remaining source review</a></p></main>',
     ))
 
@@ -446,12 +449,12 @@ def graph_for_control(control):
     g.sequence(submitted, SequencingPlan(
         acquired_roles=paired_layout, acquisition='declared' if matched_sample else 'unspecified',
         deposited_reads=deposited_reads,
-        read_uses={'Read 1': 'Read the cDNA insert.',
-                   'Read 2': 'Trim adapters, extract the six-base UMI, and analyze the remaining read.'},
-        limitation=acquisition_source + 'The published data processing assigns the UMI to '
-                   'the first six Read 2 bases after adapter trimming. The longer-than-39-base '
-                   'rule applies to Read 2 after barcode extraction, not to the programmed run. '
-                   'The Reporting Summary assigns MiSeq to the separate amplicon deep-sequencing assay. '
+        read_uses={**({'Read 1': 'Deposited mate. The manuscript analysis uses Read 2.'}
+                      if matched_sample else {}),
+                   'Read 2': 'Trim adapters, extract the first six bases as a UMI, and analyze '
+                             'remaining sequences longer than 39 bases.'},
+        limitation=acquisition_source + 'The Reporting Summary assigns MiSeq to the separate '
+                   'amplicon deep-sequencing assay. The analysis uses the processed insert length. '
                    'Exact NovaSeq cycles, index acquisitions, historical primer orders and binding sites remain unresolved.'))
     if matched_sample:
         footprint = next(n for n in range(len(RNA_ADAPTER_BASES), 0, -1)
@@ -492,7 +495,9 @@ def graph_for_control(control):
     g.add_source_item(SourceItem(
         'historical_index_primer_orders', 'Historical E6440S ordered primers and actual well',
         'Native PCR contacts require version-matched historical primer orders and study well assignment. '
-        'The locally paired references do not establish either.'))
+        'The locally paired references do not establish either. NEB instruction manual '
+        'v11.0 (June 2026) covers the E6440S family and a plate format transition, '
+        'so this edition is only a comparator for the 2022 preparation.'))
     g.add_source_item(SourceItem(
         'native_acquisition_mask', 'Native sequencing and index acquisition',
         'The selected HeLa FTO-minus replicate matches GSM6463599 and SRX17085463. '

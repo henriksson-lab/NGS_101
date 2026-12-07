@@ -57,3 +57,12 @@ The matching MmeI partner ends, exact study lots and sealed junction
 remain open.
 [Published Methods](https://arep.med.harvard.edu/pdf/Ball_09r.pdf#page=7)
 · [Patent adapter orders and duplex drawing](https://patents.google.com/patent/US20100273164A1/en)
+
+## Original read archive locator
+
+The published Accession numbers paragraph gives SRA008183. The NCBI RunInfo
+and ENA read-run endpoints did not verify individual native MSCC runs or
+channel assignments for that legacy submission. The 18–19-base value
+describes the genomic tag within a read. Raw cycle count and read-primer
+placement remain open. No reads were sampled.
+[Published article, p. 367](https://arep.med.harvard.edu/pdf/Ball_09r.pdf#page=7)

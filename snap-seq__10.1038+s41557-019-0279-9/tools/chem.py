@@ -33,7 +33,14 @@ def render_page():
     g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             info('Private incomplete model. ' + CAVEAT)]
+             '<h2>Sequencing readout</h2>', info(READOUT),
+             deposited_read_layouts(g.sequencing['library_loading']),
+             info('Private incomplete model. ' + CAVEAT),
+             '<h2>From the recovered AP products to the selected library</h2>',
+             workflow_panel(workflow_from_protocol_graph(
+                 g, 'library_loading', stop_steps={'negative_selection'},
+             )),
+             '<details><summary>Full HeLa preparation, source oligos and analytical routes</summary>']
     if callable(globals().get('oligos')):
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
@@ -44,8 +51,7 @@ def render_page():
                   )),
                   '<h3>Separate reference wells</h3>',
                   workflow_panel(workflow_from_protocol_graph(g, 'qa_standard_curve')),
-                  render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
-                  info(READOUT), deposited_read_layouts(g.sequencing['library_loading']), '</main>'])
+                  '</details>', render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), '</main>'])
     return '\n'.join(parts)
 
 def selftest():
@@ -504,6 +510,8 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         'published_procedure', 'Version-of-record human workflow',
         'The associated manuscript and published supplement support the selected human route. '
+        'The publisher landing page confirms E-MTAB-7152 and exposes the supplement, '
+        'which refers back to the article Methods for the full selected preparation. '
         'The version-of-record procedural text remains unverified.'))
     g.add_source_item(SourceItem(
         'historical_ultra_ii_assembly', 'Historical Ultra II stock and occupied library contacts',

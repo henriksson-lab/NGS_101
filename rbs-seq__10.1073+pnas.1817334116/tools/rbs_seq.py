@@ -54,6 +54,7 @@ def render_page():
                          plan.read_uses[role]) for role in plan.acquired_roles),
             'The SI describes paired 101-cycle sequencing. Primer contacts and index '
             'acquisition remain unresolved.'),
+        render_annotations(graph, AnnotationSlot.INTRO),
         f'<p>The SI names the v1.5 3′ adapter. The <a href="{LEGACY_OLIGOS}">'
         'Illumina v1.5 table</a> gives ATCTCGTATGCCGTCTTCTGCTTG; the study’s '
         'first trimming string begins TGGAATTCTCGGGTGCCAAGG. The two strings '
@@ -70,7 +71,6 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, 'library_qc_assayed',
                                                     stop_steps={'library_qc_allocate'}), reference=True),
         '</details>',
-        render_annotations(graph, AnnotationSlot.INTRO),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         info('The poly(A) analysis trims adapter sequence before Novoalign mapping against '
              'standard and bisulfite hg19 indexes that include scaffolds and splice junctions. '
@@ -579,6 +579,7 @@ def graph_for_sample(fraction='polyA',bs=True):
             'The readout keeps the published paired 101-cycle layout and records both platform claims.',
             'The matched poly(A) archive reports two reads and averages 202 deposited bases per spot.',
             'The original instrument assignment and index acquisition remain open.',
+            slot=AnnotationSlot.INTRO,
         ))
     g.sequence(final, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                                     read_lengths={'Read 1': 101, 'Read 2': 101},
@@ -602,7 +603,10 @@ def graph_for_sample(fraction='polyA',bs=True):
         'revision nor the barcode, pairing site or exact recipe of the selected library. '))
     g.add_source_item(SourceItem(
         'unreviewed_library_geometry', 'Historical library adapter, primer and read geometry',
-        'Published main and SI; directly cited historical library procedures and kit components.'))
+        'The legacy Illumina table and SI processing strings support selected candidate '
+        'contacts but leave the complete native ligation product, occupied sequencing '
+        'primers and index acquisition open. The primary SRR5058078 run pages at NCBI '
+        'and ENA were inaccessible in this pass. The mirrored platform discrepancy remains.'))
     return g
 
 # Independent curator inventory: actual two desulfonation and six precipitation source tubes.

@@ -26,26 +26,39 @@ def cleanup(g, ident, source, template, state, *, kind=K.MOLECULAR):
 
 def render_page():
     import html
-    from protocol_views import render_annotations
+    from page import table
+    from protocol_views import render_annotations, sequencing_limitation
 
     g = protocol_graph()
+    endpoint = 'library_loading'
+    plan = g.sequencing[endpoint]
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
+             '<h2>Sequencing readout</h2>',
+             table(('Read', 'Reported cycles', 'Break-calling use'), (
+                 ('Read 1', str(plan.read_lengths['Read 1']), 'Check the 10-G prefix and align the mate.'),
+                 ('Read 2', str(plan.read_lengths['Read 2']), 'Check the 12-T prefix and call the break at the first base after it.'),
+             )),
+             sequencing_limitation(plan),
+             info(f'<a href="{GEO_EXAMPLE}">K562 sample metadata, GSM4126144</a>'),
              info('Private incomplete model. ' + CAVEAT)]
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
-    for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
     parts.extend([
-        '<h2>Final library concentration check</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            g, 'library_qa', stop_steps={'library_qa_allocate'})),
-        '<h2>Local linear-extension primer contact</h2>',
+        '<h2>Mark native DNA ends and build the library</h2>',
+        workflow_panel(workflow_from_protocol_graph(g, endpoint, stop_steps={'dna_allocate'})),
+        '<details><summary>Full K562 library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(g, endpoint)), '</details>',
+        '<details><summary>Source oligos and reference primer contacts</summary>', *oligos(),
         panel(linear_primer_contact().rows(),
-              caption='INFERRED — the terminal ribothymidines can pair in a local polyA window. '
+              caption='INFERRED — the terminal ribothymidines pair in a local poly(A) window. '
                       'Tail length, cap position and full primer register remain open.'),
         render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
-        info(READOUT), '</main>',
+        '</details>',
+        '<details><summary>Parallel no-MNase DNA quality check</summary>',
+        workflow_panel(workflow_from_protocol_graph(g, 'hmw_dna_clean'), reference=True), '</details>',
+        '<details><summary>Final library concentration check</summary>',
+        workflow_panel(workflow_from_protocol_graph(
+            g, 'library_qa', stop_steps={'library_qa_allocate'}), reference=True),
+        '</details></main>',
     ])
     return '\n'.join(parts)
 
@@ -64,14 +77,6 @@ NOTES='01_ssingle-illumina.html'
 SOURCE='<a href="https://doi.org/10.1038/s41467-019-13602-7">Cao et al. (2019)</a>; published PMC6925131 principle77/rationale93 and preparationMethods203–223.'
 CAVEAT='Selected K562 native-break Illumina route, including source cell-line SDS permeabilization. Optional SAP/nicking controls, PBMC handling and Helicos/SMS route are excluded. Native accessible3OH can include SSBs,DSBs and repair products; MNase-created3P is a distinct non-tailing class. Free dT50-rT3 primer has terminal RNA residues, whereas an extended product has a DNA3OH. Tail lengths, population yields, full RNA/DNA copying topology and final run/index assembly remain unassigned.'
 GEO_EXAMPLE = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4126144'
-READOUT = ('The paper specifies 150-base paired-end reads. The analysis retains pairs with a '
-           'G10 prefix on Read 1 and a T12 prefix on Read 2, using the first base after T12 '
-           'as the break coordinate. <a href="' + GEO_EXAMPLE + '">GEO GSM4126144</a> '
-           'confirms that read handling and identifies HiSeq X Ten for one K562 preparation. '
-           'Its paired SRA run SRR10298718 averages 278 bases per spot. The archive '
-           'record does not explain the difference from the paper’s reported acquisition. '
-           'Exact primer contacts and index cycles remain open.')
-PREVIEWS=(('Selected Illumina preparation','library_loading'), ('Parallel no-MNase DNA quality check','hmw_dna_clean'))
 P5G10=il.NEBNEXT_UNIVERSAL_PRIMER+'G'*10+'HN'
 P7T12=il.P7+'CGTGAT'+il.TRUSEQ_READ2+'T'*12+'VN'
 SOURCE_OLIGO_EXCEPTIONS={'linear_primer':'Defining source specifies oligo-d(T)50-r(T)3 in prose, not a literal53T sequence. Model retains53physical thymine nucleotides with50deoxy/3ribo sugars; exactsourceprose, backbonewidth and sugarblocks checked locally. Narrow quantified mixed-sugar transcription exception, not replacement ofrTbyDNA-TorRNA-U.'}

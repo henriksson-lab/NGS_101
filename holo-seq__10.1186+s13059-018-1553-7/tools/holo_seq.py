@@ -439,6 +439,7 @@ def full_mrna_graph():
     g.declare_reviewed_scope((instrument.id,'mrna_submit',loaded.id),run_source)
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Map transcript-derived sequence for the mRNA expression analysis.'},
         limitation='NCBI PRJNA492821 HCC_dual_mRNA_1–32 describe single-end HiSeq 2500 deposits '
                    'averaging 50 bases per spot. The article’s 50-base raw-read processing statement '
                    'applies to the small-RNA branch. The selected mRNA instrument recipe, '
@@ -450,7 +451,8 @@ def full_mrna_graph():
     g.add_source_item(SourceItem(
         'native_holo_mrna_kit', 'Historical mRNA E7490/E7530 preparation and ordered stocks',
         'Main Methods and Additional file 4 define the selected mRNA route and NotI cleanup. '
-        'The inspected May 2020 E7530 v10.1 guide is a later comparator; the historical '
+        'The May 2020 E7530 v10.1 guide records changes to adapter dilution, primer '
+        'concentration and eligible multiplex families across prior revisions. The historical '
         'procedure revision and exact study stock remain unassigned.'))
     g.add_source_item(SourceItem(
         'native_holo_pcr_occupancy', 'Native PCR footprints after NotI carrier removal',
@@ -471,16 +473,21 @@ def render_page():
     from page import head,info
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from protocol_views import assemble_page, render_annotations
+    from seqprimers import read_spec, read_spec_table
     graph = protocol_graph()
+    plan = graph.sequencing['mrna_library_loaded']
     return assemble_page(graph,(head('Holo-seq'),'<div class="wrap"><h1>Holo-seq</h1>',
       '<p class="research-notes"><a href="01_holo_seq.html">Research notes</a></p>',
-      '<p>Single-cell RNA is mixed with carrier RNA, selected on oligo(dT) beads, fragmented and converted to double-stranded cDNA. Adaptor ligation and USER treatment precede NotI digestion. Cleanup, sixteen-cycle indexed PCR and final purification produce the mRNA sequencing library.</p>',
+      '<p>The selected human HCC library measures mRNA abundance after depletion of carrier-derived DNA.</p>',
+      '<h2>Sequencing readout</h2>',
+      read_spec_table((read_spec('Read 1', None, plan.read_uses['Read 1'], 'include'),),
+                      plan.limitation),
+      '<h2>mRNA library preparation</h2>',
       info('Private preview of the selected mRNA / NotI route. The inferred E7337A reference shows compatible hairpin joints before USER opening. The actual study adaptor stock, index orders and read placements remain unresolved. NotI can also cut susceptible cellular cDNA.'),
-      '<h2>Oligos and readout</h2><p>The selected recipe names bead-bound oligo(dT)25, random primers, NEBNext adaptor and i7/index plus universal/i5 primers. Their whole historical orders are unassembled here. The separate captured-library experiment’s degenerate primers are not substituted. Deep sequencing is declared for the finished DNA library; read cycles remain unassigned.</p>',
-      '<h2>Published branch boundaries</h2><p>The mRNA route uses sixteen PCR cycles. The separate small-RNA comparison does not set the mRNA cycle count. Source carrier mixture polyA-minus:polyA-plus1:20 wording is retained without inversion.</p>',
       workflow_panel(workflow_from_protocol_graph(graph, 'mrna_library_loaded')),
       AnnotationSlot.AFTER_WORKFLOW,
-      '<h2>Separate small-RNA source comparison</h2>',
-      render_annotations(graph_for_branch('small'), AnnotationSlot.INTRO), '</div>'))
+      '<details><summary>Separate small-RNA source comparison</summary>',
+      render_annotations(graph_for_branch('small'), AnnotationSlot.INTRO),
+      '</details></div>'), collapse_detail_views=True)
 
 if __name__=='__main__':selftest()

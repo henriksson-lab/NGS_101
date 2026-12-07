@@ -28,16 +28,28 @@ def cleanup(g, ident, source, template, state, *, kind=K.MOLECULAR, inferred=Fal
 
 def render_page():
     import html
+    from page import table
+    from protocol_views import sequencing_limitation
+
     g = protocol_graph()
+    endpoint = 'flow_cell_library'
+    plan = g.sequencing[endpoint]
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             info('Private incomplete model. ' + CAVEAT)]
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
-    for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    plan = g.sequencing['flow_cell_library']
-    parts.extend([info(READOUT), info(plan.read_uses['Read 1']), info(plan.limitation), '</main>'])
+             '<h2>Sequencing readout</h2>',
+             table(('Signal in the nanopore strand', 'Interpretation'), (
+                 ('CpG 5mC outside GCG', 'Endogenous CpG methylation.'),
+                 ('GpC 5mC outside GCG', 'Introduced methylation marks accessible DNA.'),
+                 ('GCG 5mC', 'Either origin is possible. Exclude these sites from origin assignment.'),
+             )),
+             sequencing_limitation(plan),
+             info('Private incomplete model. ' + CAVEAT),
+             '<h2>DNA methylation and library preparation</h2>',
+             workflow_panel(workflow_from_protocol_graph(g, 'marked', stop_steps={'nuclei_pellet_step'})),
+             workflow_panel(workflow_from_protocol_graph(g, endpoint, stop_steps={'shear'})),
+             '<details><summary>Full native DNA preparation</summary>',
+             workflow_panel(workflow_from_protocol_graph(g, endpoint)),
+             '</details></main>']
     return '\n'.join(parts)
 
 def selftest():
@@ -89,12 +101,6 @@ ACQUISITION = (
     "shearing target is a preparation setting and native read lengths vary. GM12878 "
     "samples 8 and 9 used a separate 20 kb preparation with short-fragment removal."
 )
-READOUT = (
-    "Unamplified nanopore molecules retain methylated cytosines. Nanopolish "
-    "dual-context calls and accessibility, footprint and phasing analyses are computational. "
-    + ACQUISITION
-)
-PREVIEWS=(('Selected approximately 10 kb native methylation route','flow_cell_library'),)
 @dataclass(frozen=True)
 class MethylatedDNA:
     sequence:str

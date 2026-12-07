@@ -188,6 +188,12 @@ The source-named M0544 master mix supplies the polymerase, dNTPs and magnesium-c
 
 ### Deposited mate lengths and conditional PCR contacts
 
+The NEB E6440S-family manual v11.0 (June 2026) describes a later
+plate-format transition. The manual establishes the catalogue family.
+The historical edition and actual well used for the HeLa library
+remain open.
+[Manufacturer E6440S-family manual, v11.0](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale6440_e6442_e6444_e6446_e6448.pdf?hash=97633F1AA8DDCA5D97954A3D0F8A9B23&rev=7d50c085040f468fb40edc49c240cb87&sc_lang=en-us#page=1)
+
 The SRA experiment XML lists 60-base first mates and 160-base second mates for
 both runs of the selected HeLa FTO-minus replicate. Each mate has zero
 reported length variation. These are deposited read lengths. The instrument

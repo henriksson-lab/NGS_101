@@ -17,7 +17,7 @@ from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_model import molecule, role
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
-                            StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan)
+                            StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan, DepositedReadLayout)
 
 PAGE_FILE = 'm6a-ref-seq.html'
 SOURCE = ('Zhang et al.2019, DOI10.1126/sciadv.aax0250; published Methods '
@@ -375,6 +375,10 @@ def add_library_boundary(graph, arm, recovered):
     graph.declare_reviewed_scope((device.id, arm + '_submit_library', loading.id), run_source)
     graph.sequence(loading, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
+        deposited_reads=(DepositedReadLayout(
+            run, (('Read 1', 150), ('Read 2', 150)), f'https://www.ncbi.nlm.nih.gov/sra/{run}'
+        ),),
+        read_uses={'Read 1': 'include', 'Read 2': 'include'},
         limitation=f'HEK293T replicate 1 ({sample}, {run}) has two 150-base deposited mates '
                    'on HiSeq X Ten. Run-cycle settings, loaded primer contacts and index '
                    'acquisition remain open.',
@@ -457,7 +461,7 @@ def nr801_library_reference(insert=None):
 
 
 def render_page():
-    from protocol_views import sequencing_limitation
+    from protocol_views import deposited_read_layouts
 
     g = protocol_graph()
     reference = Construct(g.materials['minus_loading'].state.strands['NR801/N813 guide strand'].segs,
@@ -477,6 +481,12 @@ def render_page():
     return ('<!doctype html><html lang="en">' + head('m6A-REF-seq — source-limited prefixes') +
             '<main class="wrap"><h1>m6A-REF-seq</h1>' +
             '<p><a href="01_m6a-ref-seq.html">Research notes</a></p>' +
+            '<h2>Sequencing readout</h2>' +
+            '<p>Both mates supply RNA alignments. The analysis distinguishes terminal '
+            'ACA motifs from internal ACA motifs in matched minus- and plus-FTO libraries. '
+            'Instrument cycles and index acquisition remain open.</p>' +
+            deposited_read_layouts(g.sequencing['minus_loading'], 'Minus FTO') +
+            deposited_read_layouts(g.sequencing['plus_loading'], 'Plus FTO') +
             info('Private incomplete model. Figure 2B shows an 18S rRNA example, used here '
                  'as an observed reference window. The protocol starts with purified mRNA, '
                  'and the selected cleavage example carries no recovery or abundance estimate. '
@@ -486,10 +496,13 @@ def render_page():
                  'oligos and read geometry remain unresolved.') +
             f'<p><a href="{MAZF_ENDS_SOURCE}">MazF terminal chemistry</a> · '
             f'<a href="{NR801_CANDIDATE}">NR801 candidate manual</a></p>' +
-            '<h2>Minus FTO</h2>' + workflow_panel(workflow_from_protocol_graph(g, 'minus_loading')) +
-            sequencing_limitation(g.sequencing['minus_loading']) +
-            '<h2>Plus FTO</h2>' + workflow_panel(workflow_from_protocol_graph(g, 'plus_loading')) +
-            sequencing_limitation(g.sequencing['plus_loading']) +
+            '<h2>Minus-FTO library preparation</h2>' +
+            workflow_panel(workflow_from_protocol_graph(g, 'minus_loading',
+                                                        stop_steps={'minus_denature'})) +
+            '<details><summary>Full minus-FTO route and matched plus-FTO library</summary>' +
+            workflow_panel(workflow_from_protocol_graph(g, 'minus_loading')) +
+            workflow_panel(workflow_from_protocol_graph(g, 'plus_loading')) +
+            '</details><details><summary>Historical kit and enzyme references</summary>' +
             '<h2>Conditional T4 PNK reference</h2>' + pnk_reference_panel() +
             f'<p><a href="{PNK_SHEET}">Vazyme N102 v21.1 sheet</a> · '
             f'<a href="{PNK_MECHANISM}">T4 PNK cyclic phosphate mechanism</a></p>' +
@@ -499,9 +512,7 @@ def render_page():
                   caption='Manufacturer FAQ 1 and a representative N813 guide index. The '
                           'study index and kit revision remain open.') +
             f'<p><a href="{NR801_INDEX_GUIDE}">Vazyme N813 index guide v8.1</a></p>' +
-            primer_reference +
-            '<p>Read-through/terminal ACA counting, RNAfold filters and FTO-associated candidate selection '
-            'are computational interpretation, not physical RNA removal. The separate ChpBK assays are not modeled as a sequencing branch.</p></main></html>')
+            primer_reference + '</details></main></html>')
 
 
 def selftest():

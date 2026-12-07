@@ -36,16 +36,33 @@ def cleanup(g, ident, source, template, state):
 
 def render_page():
     import html
+    from seqprimers import read_spec, read_spec_table
     g = protocol_graph()
+    plan = g.sequencing['l_library']
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
+             '<h2>Sequencing readout</h2>',
+             read_spec_table((
+                 read_spec('Read 1', plan.read_lengths['Read 1'], 'Cleavage-proximal alignment for the genomic AP-site call', 'include'),
+                 read_spec('Read 2', plan.read_lengths['Read 2'], 'Second acquired mate', 'not_used'),
+             ), 'The genomic AP-site caller uses filtered Read 1 from each library. '
+                'Acquisition is paired on HiSeq 2000 or DNBSEQ-T7. The sample-specific platform remains open.'),
+             info(READOUT),
+             info('The Methods define forward alignments by the orientation of Read 1. '
+                  'The <a href="https://doi.org/10.5281/zenodo.21493391">deposited v2 script</a> '
+                  'selects its forward group by the mate-reverse flag. The diagram follows the '
+                  'Methods for the coordinate interpretation. The effect of that filter difference '
+                  'on the reported calls remains open.'),
              info('Private incomplete model. ' + CAVEAT),
+             '<h2>Left library: from enriched DNA to the first released fraction</h2>',
+             workflow_panel(workflow_from_protocol_graph(g, 'l_library', stop_steps={'capture'})),
+             '<details><summary>Full Left preparation, residual-pellet Right route and oligo orders</summary>',
              info(f'<a href="{ND607_URL}">Vazyme ND607 manual</a>. {ND607_SCOPE}.')]
     if callable(globals().get('oligos')):
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), '</main>'])
+    parts.extend(['</details>', '</main>'])
     return '\n'.join(parts)
 
 def selftest():
@@ -76,7 +93,9 @@ TITLE='DEPACE-seq'
 NOTES='01_depace-seq.html'
 SOURCE='<a href="https://doi.org/10.1093/nar/gkag784">Defining article</a>; Published main Methods94–120; SI Adapter preparationp7, genomic control validationpp13–14, rendered TableS1pp17–18. Conditional cleavage chemistry from <a href="https://doi.org/10.1186/1472-6750-11-80">Dobosy et al., Figure 1</a>.'
 CAVEAT='INFERRED — ND607 end preparation and the printed adapters support the selected P5 junction. The local rhP5 alignment and products after a compatible RNase H2 cut are shown. Actual occupancy and cleavage on the R-library preparation remain open. Selected published main genomic route. PAB conjugates AP sites; cleavage does not remove fragments from the tube. SI control experiments use NEB/NextSeq conditions and do not replace main VAHTS/HiSeq-or-DNBSEQ recipe. Left/right release identity and exact adduct-bearing end geometry require further assembly; no ideal molecular partition assumed.'
-READOUT='Main HiSeq2000 or DNBSEQ-T7 PE150. Left/right libraries are physically separate; their mapped coordinate intersection is computational. One-library putative AP calls are a separate analysis branch.'
+READOUT = ('The analysis pairs Left-forward with Right-reverse alignments for negative-strand '
+           'AP calls and Left-reverse with Right-forward for positive-strand calls. '
+           'One-library putative calls have a separate analysis path.')
 PREVIEWS=(("L-library route","l_library"),("Sequential residual-pellet R-library route","r_library"))
 
 def protocol_graph():
@@ -212,7 +231,9 @@ def protocol_graph():
     for library in (left, right):
         g.sequence(library, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
+            read_uses={'Read 1': 'include', 'Read 2': 'not_used'},
             limitation='Main Methods reports paired-end 150 bp on HiSeq 2000 or DNBSEQ-T7. '
+                       'The genomic AP-site caller uses only filtered Read 1 alignments. '
                        'The platform allocation, primer landing and index acquisition remain open.'))
     g.declare_reviewed_scope(('dna','shear_reagent','shear','label_reagent','label_conditions','label','end_repair_kit','end_repair','capture_reagent','capture_blocker','capture','rhp5','r_extension_enzymes','r_extension_dntps','r_activation_extension'),SOURCE)
     g.declare_reviewed_scope((

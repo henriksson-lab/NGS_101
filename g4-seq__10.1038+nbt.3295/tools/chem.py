@@ -27,15 +27,23 @@ def cleanup(g, ident, source, template, state):
 
 def render_page():
     import html
+    from page import table
     g = protocol_graph()
+    plan = g.sequencing['library']
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             info('Private incomplete model. ' + CAVEAT)]
+             '<h2>Sequencing readout</h2>',
+             table(('Read', 'Role'), [(read, plan.read_uses[read]) for read in plan.acquired_roles]),
+             info(READOUT),
+             info('Private incomplete model. ' + CAVEAT),
+             '<h2>Two reads of the retained DNA template</h2>',
+             workflow_panel(workflow_from_protocol_graph(g, 'library', stop_steps={'denature_library'})),
+             '<details><summary>Full preparation and source oligos</summary>']
     if callable(globals().get('oligos')):
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), '</main>'])
+    parts.extend(['</details>', '</main>'])
     return '\n'.join(parts)
 
 def selftest():
@@ -174,6 +182,10 @@ def graph_for_condition(condition='Na++PDS'):
     run_scope = (' Published Supplementary Table 1 reports two technical replicates per '
                  'K⁺ or PDS condition on the Illumina HiSeq 2500 in Rapid Run mode.')
     g.sequence(final, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+                                    read_uses={
+                                        'Read 1': 'Sequence the retained template under sodium conditions',
+                                        'Read 2': 'Sequence the same template again after the reset, under the selected stabilizing condition',
+                                    },
                                     limitation=READOUT + run_scope + example_scope))
     g.declare_reviewed_scope((
         'genomic_dna', 'library_boundary_reagent', 'library_boundary', 'flowcell_boundary_reagent',

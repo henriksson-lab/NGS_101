@@ -139,3 +139,9 @@ Additional file 2 contains mouse and human NotI-site inventories, mapping statis
 Published Additional file 4 routes bead-retained poly(A) RNA from the dual assay through the same mRNA library construction. NCBI RunInfo for PRJNA492821 identifies 32 human HCC mRNA runs as single-end HiSeq 2500. The first is HCC_dual_mRNA_1, SRX4732818/SRR7895276. Each averages 50 deposited bases per spot. The graph records the deposited biological read, with instrument cycles, index acquisition and the occupied primer site open. [Published detailed protocol](https://doi.org/10.1186/s13059-018-1553-7) [NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA492821)
 
 The selected mRNA PCR now consumes the explicit sixteen-cycle program from Additional file 4. The post-PCR handoff retains a local insert–adaptor reference window copied from the preceding conditional post-NotI state. Exact historical indexed ends and occupied primer sites remain open.
+
+The May 2020 E7530 manual identifies changes to adapter dilution in v3.0,
+oligo concentrations in v4.0, and the supported multiplex kits in v5.0
+and v8.0. Its tables give a comparison for the kit family. The 2018
+study's procedure revision and ordered adaptor and PCR stocks remain open.
+[Manufacturer E7530 v10.1, revision history](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7530.pdf?hash=DB47CB277C42E13EA3AA9492F7FFC585&rev=071d46347b5c4d1aa116f27abd8f1d22#page=32)

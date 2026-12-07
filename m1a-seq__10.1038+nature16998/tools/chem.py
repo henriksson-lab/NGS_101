@@ -383,26 +383,39 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
         'Associated manuscript Methods line 160 and published Supplementary Note 2 identify '
         'the preparation. Nature workbook MOESM123 lists analyzed HepG2 and HeLa mutations. '
         'It does not assign physical adapter or index stock to the selected library.'))
-    g.add_source_item(SourceItem('pending_vor','Final published Methods applicability','https://doi.org/10.1038/nature16998'))
+    g.add_source_item(SourceItem(
+        'pending_vor', 'Final published Methods applicability',
+        'The publisher PDF route returned the subscription preview. Its accession section '
+        'confirms GSE70485. The final library and sequencing Methods still require review.'))
     return g
 
 def protocol_graph():return graph_for_branch()
 
 
 def render_page():
+    import seqprimers as sp
+
     graph = protocol_graph()
+    plan = graph.sequencing['run_input']
     return '\n'.join((
-        head('m1A-seq'),
-        '<main class="wrap"><h1>m1A-seq</h1>',
+        head('m1A-seq'), '<main class="wrap"><h1>m1A-seq</h1>',
         '<p><a href="01_m1a_seq.html">Research notes</a></p>',
-        info('Private schematic based on the associated accepted manuscript and published '
-             'supplement. INFERRED — the later NEBNext E7530 comparator shows a representative '
-             'cDNA cleanup, end preparation and adapter workup. Final Methods applicability, study-specific '
-             'adapter and amplification geometry remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'run_input')),
-        '<h2>Reported acquisition and processing</h2>',
-        info(graph.sequencing['run_input'].limitation),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        info('Private preview of the HeLa immunoprecipitated RNA library, using the '
+             'associated manuscript and a conditional NEBNext E7530 kit reference.'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table(
+            (sp.read_spec('Read 1', None,
+                          'RNA-derived cDNA for comparison of immunoprecipitated and input alignments',
+                          'include'),), plan.limitation),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '<h2>Prepare the cDNA ends and open the adapter</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'opened_cdna',
+                                                    stop_steps={'purify_cdna'})),
+        '<h2>Copy the adapter-bearing library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'enriched_cdna',
+                                                    stop_steps={'enrichment_cleanup'})),
+        '<details><summary>Full selected HeLa preparation and cluster handoff</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'run_input')), '</details>',
         '</main>',
     ))
 

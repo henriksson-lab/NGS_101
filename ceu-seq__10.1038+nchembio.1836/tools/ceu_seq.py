@@ -416,18 +416,24 @@ def add_linearization(graph, prepared):
 def render_page():
     from page import head, info
     from protocol_views import render_annotations
+
     graph = protocol_graph()
+    plan = graph.sequencing['loaded_cdna']
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        info('Private partial preview. The inferred bases show the local BamHI '
-             'recognition duplex and the two cDNA ends of the reported circular-library '
-             'opening with the published cut oligo. The workflow begins with prepared poly(A) RNA. '
-             'Native PCR contacts and the full sequencing library remain open. The sample record '
-             'reports a 50-base single-end protocol. The <a href="' + RUNINFO +
-             '">linked archive run SRR1663494</a> averages 51 bases per spot.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_cdna')),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '<p><a href="01_ceu_seq.html">Research notes and remaining source review</a></p></main>',
+        '<p><a href="01_ceu_seq.html">Research notes</a></p>',
+        info('Private preview of the wild-type RNA pulldown library.'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table((sp.read_spec('Read 1', None,
+                                        'Four-base sample barcode, two trimmed bases and RNA-derived sequence',
+                                        plan.read_uses['Read 1']),), plan.limitation),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '<h2>Open the cDNA circle and recover the amplified library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'purified_cdna',
+                                                    stop_steps={'recover_circle'})),
+        '<details><summary>Full selected pulldown, cDNA and sequencing preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_cdna')), '</details>',
+        '</main>',
     ))
 
 

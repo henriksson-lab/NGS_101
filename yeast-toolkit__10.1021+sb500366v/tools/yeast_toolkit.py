@@ -16,7 +16,6 @@ from protocol_graph import (Disposition, InputRole as R, MaterialKind as K,
 from protocol_model import closed_circle, role
 from protocol_views import WorkflowSection, assemble_page
 from page import head, info
-import seqprimers as sp
 
 PAGE_FILE = "yeast_toolkit.html"
 TITLE = "Yeast Toolkit — direct cassette assembly"
@@ -148,6 +147,7 @@ def render_page():
         info('<a href="https://doi.org/10.1021/sb500366v">Lee et al., ACS Synthetic Biology (2015)</a>; '
              '<a href="https://doi.org/10.1021/sb500366v.s001">published assembly supplement</a> and '
              '<a href="https://doi.org/10.1021/sb500366v.s002">sequence archive</a>.'),
+        '<p>The illustrated endpoint is an assembled DNA cassette. Connector barcodes identify assembly components.</p>',
         info("Direct assembly from one primary part of each Type. The selected workbook parts illustrate the source architecture; no particular experimental clone is asserted. Part bodies and unexpanded barcodes retain their declared roles and lengths. Checks establish the supplied cohesive ends and circular product, with symbolic cores remaining conditional; they do not establish complete plasmid digestion, clone genotype, expression or pool coverage. Part entry, the retained-BsaI GFP cassette-vector branch and multigene BsmBI assembly remain outside this schematic."),
         info("The author-hosted article copy specifies T7 DNA ligase, but its exact publication-version identity is unverified. Ligase identity remains unassigned in this published-SI-scoped model pending that check; this is an open source question, not a claim of non-disclosure."),
         info("Published discrepancy: SI Figure S16B shows Type 6 boundaries TGGC…GCTG (the right end is printed on the complementary strand as CGAC), whereas Figure S16A, its text and overview Figure S6 give TACA…GAGT. This model uses TACA…GAGT, independently supported by BsaI cuts in the published pYTK074 sequence. Panel B is not used to assign the boundary; the authors' intended correction to that panel is unconfirmed."),
@@ -155,10 +155,6 @@ def render_page():
             ("type1_fragment", ()), ("remainders", ("release",)),
             ("selected_construct", ("release",)),
         )),
-        "<h2>Readout</h2>",
-        info("The output is constructed DNA. Connector barcodes identify assembly components and are distinct from sample-sheet indexes. No NGS preparation or run is assigned to this scope."),
-        sp.read_spec_table([sp.read_spec("Sequencing output", None,
-            "Not applicable to this construct-assembly scope", "not_applicable")]),
         "</div>",
     ))
 

@@ -7334,3 +7334,16 @@ reverse adapter exposed a verifier false positive. The linter now reads
 the Scene's explicit sequence bounds, so an amino-modification label
 beside a longer partner cannot be parsed as sequence. The declared stem
 contact is still checked.
+
+### Checkpoint 13460 distinguish analysis filters from acquisition
+
+When the paper and its deposited analysis script describe different
+read or flag assignments, record the exact locations and preserve the
+discrepancy next to the readout. Assign acquired roles from the acquisition
+evidence. Qualify how each role is used for the selected analysis and
+leave any effect of a differing filter unquantified unless assessed.
+Review the 20 disabled entries against their specific source obligations.
+The [construct follow-up](../catalogue/curation_rounds/2026-12-08-first-reading-13460.tsv)
+removes the two sequencing tables supplied directly by construct-page
+builders. All 33 construct outputs now pass the no-sequencing check using
+the assembled pages and those two rebuilt endpoints.

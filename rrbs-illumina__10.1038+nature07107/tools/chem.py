@@ -54,16 +54,9 @@ def render_page():
     assert not g.publishable
     return assemble_page(g,(head(TITLE),'<main class="wrap"><h1>'+html.escape(TITLE)+'</h1>',
         info('PRIVATE SOURCE-SCOPE HOLD — this page is not a published complete protocol.'),info(SOURCE),'<p>'+SUMMARY+'</p>',info(CAVEAT),AnnotationSlot.INTRO,
-        '<h2>Source-supported preparation</h2><p>'+'MspI-selected mouse genomic fractions are A-extended, ligated to methylated adapters, bisulfite treated, PCR copied and gel recovered. Then-current Illumina documentation supports the inferred 3′ dA/dT adapter junction and PCR primer bodies. Chemical U precedes copied/read T; the diagram is a source idealization, not a conversion-efficiency model.'+'</p>',
-        '<h2>Readout and limits</h2><p>Source Illumina 1G 36-base 5′ end reads. '
-        'Historical kit-family oligos resolve a representative ligation-ready adapter. '
-        'The period EpiTect handbook supports the spin-column workup. Exact occupied '
-        'strands, study stock revisions and physical run-primer sites remain open.</p>',
+        '<h2>Sequencing readout</h2><p>Illumina 1G reads 36 bases from an MspI fragment end. '
+        'Exact occupied strands, study stock revisions and physical run-primer sites remain open.</p>',
         sp.read_spec_table(READ_SPECS, SEQUENCING_ENDING),
-        info(f'<a href="{EPITECT_GUIDE}">QIAGEN EpiTect Bisulfite Handbook, April 2006</a>.'),
-        info(f'<a href="{ILLUMINA_GUIDE}">Illumina genomic DNA prep Rev. A</a> and '
-             f'<a href="{ILLUMINA_2008_OLIGOS}">Illumina December 2008 oligonucleotide letter, p. 1</a>. '
-             'Oligonucleotide sequences © 2007-2012 Illumina, Inc. All rights reserved.'),
         '<h2>Representative adapter and library preparation</h2>',
         workflow_panel(workflow_from_protocol_graph(
             g, 'final_dna', stop_steps={'end_cleanup'})),
@@ -73,6 +66,12 @@ def render_page():
         '<details><summary>Analytical PCR and selection of preparative cycles</summary>',
         workflow_panel(workflow_from_protocol_graph(
             g, 'assessed_titration_products', stop_steps={'pcr_allocation'}), reference=True),
+        '</details>',
+        '<details><summary>Historical kit documents</summary>',
+        info(f'<a href="{EPITECT_GUIDE}">QIAGEN EpiTect Bisulfite Handbook, April 2006</a>.'),
+        info(f'<a href="{ILLUMINA_GUIDE}">Illumina genomic DNA prep Rev. A</a> and '
+             f'<a href="{ILLUMINA_2008_OLIGOS}">Illumina December 2008 oligonucleotide letter, p. 1</a>. '
+             'Oligonucleotide sequences © 2007-2012 Illumina, Inc. All rights reserved.'),
         '</details>',
         '<p><a href="'+NOTES+'">Research notes and remaining sources</a></p></main>'))
 
@@ -188,7 +187,9 @@ SEQUENCING_UNAVAILABLE = (
     'published Methods. The exact adapter, loaded primer and index architecture remain open.'
 )
 SEQUENCING_ENDING = 'Residual C is replaced by T in the alignment copy, which maps against similarly converted 36-base MspI fragment ends. The original C/T calls supply methylation estimates. The model does not establish perfect conversion or distinguish every modified cytosine.'
-READ_SPECS = (sp.read_spec('Read 1', 36, 'bisulfite-derived genomic copy', 'include'),)
+READ_SPECS = (sp.read_spec('Read 1', 36,
+                         'C-poor bisulfite-derived strand from an MspI fragment end',
+                         'include'),)
 
 
 def mspi_views():
@@ -574,8 +575,9 @@ def protocol_graph():
         'Actual primer stock and complete converted template contacts remain open.'))
     g.add_source_item(SourceItem(
         'native_ga_run_priming', 'Native Genome Analyzer run primer and acquisition geometry',
-        'Supplementary Figure S1 describes 36-base mapped MspI fragment reads and GEO supports '
-        'single-end deposition. The vendor primer comparison does not establish native loading.'))
+        'The final Online Methods describe 36-base MspI reference ends and sequence the '
+        'C-poor strand. GEO supports single-end deposition. The vendor primer comparison '
+        'does not establish native loading.'))
     return g
 
 ADDITIONAL_SOURCE_INVENTORY=('repair_nucleotides','ligation_catalysts','bisulfite_reactive','pcr_catalysts','pcr_nucleotides','sybr_green','stain_final_gel')

@@ -353,13 +353,20 @@ def production_binding_reference():
 def render_page():
     g=protocol_graph()
     from protocol_views import deposited_read_layouts
+    plan = g.sequencing['loaded_pkis_library']
     def inventory(x):
         sc=Scene();sc.strand('oligo',x.segments,label=x.name);return sc.rows()
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',info(LIMIT),'<p><a href="01_id_seq.html">Research notes</a></p>',
-        info('Actualphysicalproducerextended, but required fullreporter/readassembly sourceitem remains unmet. No complete-protocol marker or publication promotion.'),panel(production_binding_reference().rows(),caption='Known source reference relation:19bp anchor match and one unpaired5′T on production reverse primer; the initial oligo template is distinct from the filled PCR duplex and the later azido-dA tails.'),workflow_panel(workflow_from_protocol_graph(g,'loaded_pkis_library')),render_annotations(g,AnnotationSlot.AFTER_WORKFLOW),
-        deposited_read_layouts(g.sequencing['loaded_pkis_library']),
-        info(g.sequencing['loaded_pkis_library'].limitation), panel(inventory(production_template()),caption='Verbatim production-template component example FLD0001; not manufactured dsDNA geometry'),
-        panel(inventory(well_primer()),caption='Source well-primer FLD0151 inventory; source-field orientation preserved'),'</main>'])
+        '<h2>Sequencing readout</h2>', info(plan.limitation), deposited_read_layouts(plan),
+        '<h2>From released reporters to the selected library</h2>',
+        workflow_panel(workflow_from_protocol_graph(g, 'loaded_pkis_library', stop_steps={'a_release'})),
+        render_annotations(g, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '<details><summary>Full preparation and source component examples</summary>',
+        workflow_panel(workflow_from_protocol_graph(g, 'loaded_pkis_library')),
+        panel(production_binding_reference().rows(), caption='Published production-template reference contact'),
+        panel(inventory(production_template()), caption='Published FLD0001 production-template component'),
+        panel(inventory(well_primer()), caption='Published FLD0151 well primer in source-field orientation'),
+        '</details></main>'])
 
 def selftest():
     from checks import Check

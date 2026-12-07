@@ -237,15 +237,34 @@ def protocol_graph():
 
 
 def render_page():
+    import seqprimers as sp
+
     graph = protocol_graph()
-    return "".join((
-        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        info(SOURCE), '<p><a href="01_dream.html">Research notes</a></p>',
-        info("Private preview follows both gel fractions through independent amplification and recovery. Study-specific adapter orders and sequencing-primer geometry remain open."),
-        workflow_panel(workflow_from_protocol_graph(graph, "short_loaded_library")),
-        workflow_panel(workflow_from_protocol_graph(graph, "long_loaded_library")),
-        info(graph.sequencing["long_loaded_library"].limitation),
-        "</main>",
+    plan = graph.sequencing['short_loaded_library']
+    smai_signature = SMAI.right_top.removesuffix('N')
+    xmai_signature = XMAI.right_top.removesuffix('N')
+    return "\n".join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        '<p><a href="01_dream.html">Research notes</a></p>', info(SOURCE),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table(
+            (sp.read_spec(role, plan.read_lengths[role],
+                          'One end of the selected restriction fragment', plan.read_uses[role])
+             for role in plan.acquired_roles), plan.limitation),
+        info(f'Analysis distinguishes the SmaI signature {smai_signature} and '
+             f'the XmaI signature {xmai_signature} at the mapped restriction sites.'),
+        '<h2>Generate the two restriction-end signatures and attach adapters</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'adapted_dna',
+                                                    stop_steps={'add_methylation_standards'})),
+        info('The two gel fractions are amplified independently. The reported paired-end '
+             'or barcoded TruSeq choices leave the stock and native PCR contacts open.'),
+        '<details><summary>Amplification and recovery of the 250–350 bp fraction</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'short_loaded_library',
+                                                    stop_steps={'select_gel_slices'})), '</details>',
+        '<details><summary>Amplification and recovery of the 350–500 bp fraction</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'long_loaded_library',
+                                                    stop_steps={'select_gel_slices'})), '</details>',
+        '</main>',
     ))
 
 
