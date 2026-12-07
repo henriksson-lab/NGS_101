@@ -364,7 +364,16 @@ def protocol_graph():
         'The source reverse primer places its 3′ end on the retained P7-bottom interval. '
         'The opposite native end and complete product remain unresolved.',
     )
-    library=g.product('library','source amplified library roles',K.LIBRARY,state=APHistory('library', local_reverse.product()), inferred=True)
+    reverse_daughter = local_reverse.product('Conditional reverse-primer daughter')
+    forward_reference = PrimerExtension(
+        reverse_daughter,
+        Construct(next(iter(forward.state.strands.values())).segs, name='Published forward PCR primer'),
+        len(PCR_FORWARD),
+        'The full forward primer pairs on the daughter computed from the conditional '
+        'reverse copy. This does not establish a second contact on the original precursor.',
+    )
+    library=g.product('library','source amplified library roles',K.LIBRARY,
+                      state=APHistory('library', reverse_daughter), inferred=True)
     g.react('pcr', 'Amplify the recovered P5-bearing DNA', S.PCR,
             ((clean, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (q5, R.CATALYST), (q5nts, R.STRUCTURAL), (q5buffer, R.CONDITION)),
@@ -373,6 +382,8 @@ def protocol_graph():
                 (PCRStrandContact('sealed original', reverse.id, reverse_primer,
                                   local_reverse.anneal_nt),),
                 local_reverse.statement))
+    g.annotate(DetailView('pcr', 'INFERRED — forward primer on the conditional daughter',
+                          forward_reference.statement, state=forward_reference))
     qa=g.product('library_qa','Actual KAPA library-quantification analytical allocation; amountunassigned',K.QC,state=library.state)
     stock=g.product('library_stock','Actual source library stock after analytical allocation',K.LIBRARY,state=library.state)
     g.react('qa_allocate','Actual quantitative QA allocation separate from production stock',S.SPLIT,((library,R.TEMPLATE),),(qa,stock))

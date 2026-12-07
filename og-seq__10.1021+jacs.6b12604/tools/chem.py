@@ -69,7 +69,7 @@ EXTENSION_CONTACT = Segment("3′ truncated adapter contact window", "XXXXXXXX",
 EXTENSION_PRIMER = complement_segments((EXTENSION_CONTACT,))[0]
 KIT_SCOPE = (
     'denaturation', 'denature', 'adaptase_mix', 'adaptase', 'extension_mix',
-    'extension_primer', 'extension_buffer', 'extension_y1', 'extension_w2', 'extension_te', 'extension',
+    'extension_buffer', 'extension_y1', 'extension_w2', 'extension_te', 'extension',
     'extension_cleanup_condition', 'extension_cleanup_step', 'ligation_mix', 'ligation_enzyme', 'ligation_buffer', 'ligation_te', 'ligate_second',
     'ligation_cleanup_condition', 'ligation_cleanup_step', 'index_reagents', 'index_components',
     'index_forward', 'index_reverse', 'pcr_enzyme', 'pcr_w2', 'pcr_buffer', 'index_pcr',
@@ -93,7 +93,8 @@ def _extension_duplex(*, ligated=False, incoming=None):
     scene.anneal("extension copy", (EXTENSION_PRIMER, tail_copy, genomic_copy),
                  to="recovered genomic strand", pair=(EXTENSION_PRIMER.name, EXTENSION_CONTACT.name),
                  label="Primer-derived strand copying the tail and genomic interval")
-    scene.note("extension copy", "Lengths and sequences are symbolic. The primer is paired locally "
+    scene.note("extension copy", "Lengths and sequences are symbolic. The modeled primer belongs to the "
+               "guide's extension mixture and pairs locally "
                "at the truncated 3′ adapter. The genomic 5′ register remains unassigned.")
     if ligated:
         scene.junction("recovered genomic strand", SECOND_STUB.name, genomic_end.name,
@@ -118,8 +119,6 @@ def swift_library(g, template):
                   R.CATALYST, (INSERT, TAIL, FIRST_STUB))
     extended_state = _extension_duplex()
     extension = g.input('extension_mix', 'Swift Extension Enzyme W4', K.CATALYST)
-    primer = g.input('extension_primer', 'Regional primer contribution within the extension mix; stock assignment unverified',
-                     K.OLIGO, state=mixture(('Regional extension primer', (EXTENSION_PRIMER,))))
     reagent_y1 = g.input('extension_y1', 'Swift Reagent Y1; formulation and primer assignment open',
                          K.MOLECULAR, source=KIT_SOURCE)
     reagent_w2 = g.input('extension_w2', 'Swift Reagent W2; formulation unassigned',
@@ -131,7 +130,7 @@ def swift_library(g, template):
     extended = g.product('extension_product', 'source extension mixture', K.MOLECULAR,
                          state=extended_state)
     g.react('extension', 'INFERRED contact — extend from the truncated 3′ adapter',
-            S.EXTENSION, ((ready, R.TEMPLATE), (primer, R.STRUCTURAL),
+            S.EXTENSION, ((ready, R.TEMPLATE),
                           (extension, R.CATALYST), (reagent_y1, R.STRUCTURAL),
                           (reagent_w2, R.STRUCTURAL), (dilution, R.CONDITION),
                           (buffer, R.CONDITION)), (extended,),
@@ -139,7 +138,7 @@ def swift_library(g, template):
     ready = cleanup(g, 'extension_cleanup', 'Post-extension SPRI cleanup', extended, extended.state)
 
     adapter_view = mixture(('Swift second adapter stock', (role('adapter strands and ends unassigned'),)))
-    adapter = g.input('ligation_mix', 'Swift second adapter contribution in the Ligation mixture',
+    adapter = g.input('ligation_mix', 'Swift Reagent B2, candidate second-adapter contribution in the reference ligation',
                       K.ADAPTER, state=adapter_view, source=KIT_SOURCE)
     ligase = g.input('ligation_enzyme', 'Swift Ligation Enzyme B3', K.CATALYST, source=KIT_SOURCE)
     buffer = g.input('ligation_buffer', 'Swift Buffer B1 in the ligation mix',

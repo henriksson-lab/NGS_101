@@ -36,8 +36,13 @@ def prepare_library_rna(graph, transcript):
         scene = Scene()
         scene.strand('RNA', (transcript,), mod5=ends[0], mod3=ends[1])
         treated = graph.product(key + '_treated', label, MaterialKind.MOLECULAR, state=scene)
-        graph.react(key, label, kind,
-                    ((current, InputRole.TEMPLATE), (enzyme, InputRole.CATALYST)), (treated,))
+        inputs = [(current, InputRole.TEMPLATE), (enzyme, InputRole.CATALYST)]
+        if key == 'kinase':
+            atp = graph.input('kinase_atp', 'ATP phosphate donor; amount unreported',
+                              MaterialKind.MOLECULAR,
+                              source='GEO GSM2459873, Extraction protocol, names free ATP removed after PNK')
+            inputs.append((atp, InputRole.STRUCTURAL))
+        graph.react(key, label, kind, inputs, (treated,))
         current = graph.product(key + '_recovered', 'RNA recovered by phenol extraction',
                                 MaterialKind.MOLECULAR, state=scene)
         waste = graph.product(key + '_extract_waste', 'Separated extraction fractions',
@@ -279,7 +284,7 @@ def protocol_graph():
     )
     graph.declare_reviewed_scope(
         ("purified_ip_rna", "dnase_enzyme", "dnase", "phenol_workup", "dnase_extract",
-         "phosphatase_enzyme", "phosphatase", "phosphatase_extract", "kinase_enzyme", "kinase",
+         "phosphatase_enzyme", "phosphatase", "phosphatase_extract", "kinase_enzyme", "kinase_atp", "kinase",
          "kinase_extract", "initial_urea_page", "size_select_rna", "recover_initial_rna"),
         "Authors' HEK293T replicate 1 preparation, GEO GSM2459873, Extraction protocol",
     )

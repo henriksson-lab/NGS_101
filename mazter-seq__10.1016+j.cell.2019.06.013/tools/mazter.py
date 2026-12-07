@@ -186,14 +186,25 @@ def protocol_graph():
         return eluate
 
     clean_rna = cleanup_rna('clean_rna', digest, 'Purified RNA including both fragments and uncut molecules', '1')
-    repair = g.input('repair_enzymes', 'FastAP, T4 PNK and Turbo DNase in source FastAP/PNK buffer mixture', K.CATALYST)
+    repair_source = 'Published STAR Methods, RNA barcoding, p. e3'
+    phosphatase = g.input('repair_fastap', 'FastAP thermosensitive alkaline phosphatase',
+                          K.CATALYST, source=repair_source)
+    kinase = g.input('repair_pnk', 'T4 polynucleotide kinase',
+                     K.CATALYST, source=repair_source)
+    dnase = g.input('repair_dnase', 'Turbo DNase',
+                    K.CATALYST, source=repair_source)
+    repair_buffer = g.input('repair_buffer', 'FastAP and T4 PNK buffers in the same reaction',
+                            K.CONDITION, source=repair_source)
     repaired = g.product('repaired', 'Dephosphorylated RNA with a selected 3′ hydroxyl acceptor; other termini unassigned',
                          K.MOLECULAR, state=single_strand_view('repaired RNA', 'selected RNA fragment', mod3='OH'),
                          chemical_state={'selected_three_prime': 'OH', 'five_prime': 'unassigned'})
     repaired.state.ligation_end('repaired RNA', 'selected RNA fragment', kind='single-strand',
                                 polarity='3-prime', owner='substrate')
     g.react('repair', 'End-repair RNA to expose a selected 3′ acceptor before ligation', S.END_REPAIR,
-            ((clean_rna, R.TEMPLATE), (repair, R.CATALYST)), (repaired,))
+            ((clean_rna, R.TEMPLATE), (phosphatase, R.CATALYST), (kinase, R.CATALYST),
+             (dnase, R.CATALYST), (repair_buffer, R.CONDITION)), (repaired,),
+            source=repair_source)
+    g.declare_reviewed_scope((phosphatase.id, kinase.id, dnase.id, repair_buffer.id), repair_source)
     repaired = cleanup_rna('repair_clean', repaired, 'Purified end-repaired RNA', '1')
     rna_adapter = Scene()
     rna_adapter.strand('3ILL stock', [*rna_adapter_prefix(), Segment('3ILL fixed RNA', RNA_ADAPTER_TAIL)],
@@ -386,7 +397,7 @@ def protocol_graph():
         limitation='The published route used paired-end NextSeq 500 sequencing. Instrument cycle '
                    'counts, loaded primer stocks and index acquisition remain open.'))
     g.declare_reviewed_scope(('total_rna', 'polya_selection', 'select_mrna', 'heat', 'denature',
-                             'mazf', 'cleave', 'clean_rna_cleanup', 'repair_enzymes', 'repair',
+                             'mazf', 'cleave', 'clean_rna_cleanup', 'repair',
                              'repair_clean_cleanup', 'rna_adapter', 'preligation_heat', 'preligation_denature', 'rna_ligase', 'rna_ligation',
                              'rna_ligation_clean_cleanup', 'other_barcoded_rna', 'pool',
                              'rt_primer', 'rt', 'reverse_transcribe', 'exosap', 'digest_primers',

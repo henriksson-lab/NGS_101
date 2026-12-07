@@ -167,6 +167,15 @@ def bamhi_reopened_cdna(cdna):
                 label='INFERRED — selected cDNA reopened at the designed BamHI site')
     view.junction('reopened cDNA', parts[-1].name, parts[0].name,
                   'Former CircLigase junction')
+    oligo_cut = CUT_OLIGO.index(BAMHI.site) + BAMHI.top_cut
+    view.strand('Cut_oligo 5′ fragment',
+                [Segment('Cleaved Cut_oligo 5′ segment', CUT_OLIGO[:oligo_cut], inferred=True)],
+                label='INFERRED — companion 5′ Cut_oligo fragment', mod3='OH')
+    view.strand('Cut_oligo 3′ fragment',
+                [Segment('Cleaved Cut_oligo 3′ segment', CUT_OLIGO[oligo_cut:], inferred=True)],
+                label='INFERRED — companion 3′ Cut_oligo fragment', mod5='P')
+    view.note('Cut_oligo 3′ fragment', 'Shown as separate strands to identify the products. '
+              'Residual pairing and carryover through ethanol recovery remain open.')
     return view
 
 
@@ -416,7 +425,8 @@ def protocol_graph():
                    S.DIGESTION, annealed, ((bamhi, R.CATALYST),),
                    state=bamhi_reopened_cdna(cDNA_body),
                    reason='The derived strand assumes cleavage at the Cut_oligo-paired site. '
-                          'Other circles, Cut_oligo fragments and carryover remain unresolved.')
+                          'It also displays the two companion fragments from the occupied '
+                          'Cut_oligo. Other circles and physical carryover remain unresolved.')
     heat = g.input('bamhi_heat_condition', '80 °C for 10 min', K.CONDITION)
     stopped = stage('stop_bamhi', 'Heat-inactivate BamHI before ethanol precipitation',
                     S.QUENCHING, linear, ((heat,R.CONDITION),), state=linear.state)

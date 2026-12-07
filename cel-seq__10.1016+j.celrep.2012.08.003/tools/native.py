@@ -230,12 +230,25 @@ def protocol_graph():
                           "Published Supplementary Protocol mmc4, aRNA fragmentation pp. 6–7")
  arna=clean("arna_column","Ambion aRNA column/washes/two warm elutions",arna,
             recovered_arna_state(arna.state))
- qc=out("arna_qc_sample","Bioanalyzer aRNA quality and yield sample",None,MaterialKind.QC)
- recovered=out("arna_after_qc","Purified aRNA stock remaining after QC sampling",arna.state)
- g.react("arna_qc","Sample the recovered RNA for Bioanalyzer QC",StepKind.SPLIT,
-         ((arna,InputRole.TEMPLATE),),(qc,recovered),changes_molecule=False)
- g.mark_terminal(Terminal(qc.id,Disposition.QC,"Analytical sample; volume unassigned."))
- g.declare_reviewed_scope(("arna_qc",),SOURCE)
+ qc_source = "Published Supplementary Protocol mmc4, Check aRNA amount and quality"
+ qc = out("arna_qc_sample", "Analytical aliquot of recovered aRNA", arna.state)
+ recovered = out("arna_after_qc", "Purified aRNA stock remaining after QC sampling", arna.state)
+ g.react("arna_qc", "Allocate a recovered RNA aliquot for Bioanalyzer QC", StepKind.SPLIT,
+         ((arna, InputRole.TEMPLATE),), (qc, recovered), changes_molecule=False, source=qc_source)
+ qc_heat = inp("arna_qc_heat", "70 °C for 2 minutes", MaterialKind.CONDITION)
+ heated = op("heat_arna_qc", "Heat the analytical aliquot before loading", StepKind.THERMAL_TREATMENT,
+             ((qc, InputRole.TEMPLATE), (qc_heat, InputRole.CONDITION)), qc.state)
+ qc_chip = inp("arna_qc_chip", "Bioanalyzer RNA Pico chip", MaterialKind.CONDITION)
+ assayed = out("arna_qc_assayed", "Bioanalyzer aRNA size and quantity assay", None, MaterialKind.QC)
+ g.react("load_arna_qc", "Load 1 µL of heated aliquot onto the Bioanalyzer chip", StepKind.GENERIC,
+         ((heated, InputRole.ANALYTE), (qc_chip, InputRole.CONDITION)), (assayed,),
+         changes_molecule=False, source=qc_source)
+ g.mark_terminal(Terminal(assayed.id, Disposition.QC, "Analytical output outside the library path."))
+ g.annotate(DetailView("arna_qc", "Separate aRNA quality check",
+                       qc_source + " heats the analytical aliquot at " + qc_heat.label
+                       + " and loads 1 µL onto the RNA Pico chip. The retained library stock "
+                         "continues separately into end preparation.", state=heated.state))
+ g.declare_reviewed_scope(("arna_qc", qc_heat.id, "heat_arna_qc", qc_chip.id, "load_arna_qc"), qc_source)
  arna=recovered
  phosphatase=inp("phosphatase","Antarctic phosphatase37°C30min;65°C5min")
  arna=op("dephosphorylate","Phosphatase treatment of fragmented RNA",StepKind.DEPHOSPHORYLATION,((arna,InputRole.TEMPLATE),(phosphatase,InputRole.CATALYST)),arna.state)

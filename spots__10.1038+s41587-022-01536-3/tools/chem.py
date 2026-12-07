@@ -159,10 +159,12 @@ def gex_library(g, gene_beads, clean):
     guide = 'Published SPOTS workflow; CG000239 Rev B, §§4.3–5.7 comparator'
     cdna = clean('gex_cdna_elute', gene_beads,
                  'INFERRED — wash the retained GEX beads and transfer the cDNA eluate', source=guide)
-    qc = g.product('gex_cdna_qc', 'cDNA quantification aliquot', K.QC, inferred=True)
+    qc = g.product('gex_cdna_qc', 'cDNA quantification aliquot', K.QC,
+                   state=cdna.state, inferred=True)
     allocated = g.product('gex_cdna_input', 'Selected cDNA for library construction',
-                          K.MOLECULAR, inferred=True)
-    stock = g.product('gex_cdna_remainder', 'Untransferred recovered cDNA', K.MOLECULAR)
+                          K.MOLECULAR, state=cdna.state, inferred=True)
+    stock = g.product('gex_cdna_remainder', 'Untransferred recovered cDNA', K.MOLECULAR,
+                      state=cdna.state)
     g.react('gex_cdna_allocate', 'INFERRED — allocate cDNA for QC and library construction',
             S.SPLIT, ((cdna, R.TEMPLATE),), (qc, allocated, stock), source=guide)
     g.mark_terminal(Terminal(qc.id, Disposition.QC, 'The guide uses cDNA QC before library preparation.'))
@@ -459,7 +461,13 @@ def protocol_graph():
     g.react('bind_spots_cdna','Incubate the amplified dual-library reaction with SPRI beads',
             S.BINDING,((x,R.TEMPLATE),(sel,R.SELECTION)),(mixed,),source=separation_source)
     magnet = g.input('size_separation_magnet','High-position magnet',K.SELECTION,source=separation_source)
-    gene=g.product('gene_beads','Bead fraction enriched for >300bp RNA-derived cDNA',K.MOLECULAR)
+    gene_region = Scene.duplex([
+        Segment('Selected GEX duplex interior', 'X' * 24, placeholder=True),
+    ], label='Bead-retained RNA-derived cDNA duplex interval')
+    gene_region.note('top', 'This class shows a paired interior. The cDNA handles, ends, and '
+                     'molecular composition of the retained fraction remain open.')
+    gene=g.product('gene_beads','Bead fraction enriched for >300bp RNA-derived cDNA',
+                   K.MOLECULAR, state=gene_region, source=separation_source)
     adt=g.product('adt_supernatant','Retained supernatant enriched for ~180bp antibody products;contains soluble reagents',K.MOLECULAR,state=adt_precursor(),inferred=True,source=SOURCE)
     g.react('size_separate', 'Retain the magnetic bead fraction and transfer the clear supernatant',
             S.CLEANUP, ((mixed, R.TEMPLATE), (magnet, R.SELECTION)), (gene, adt),

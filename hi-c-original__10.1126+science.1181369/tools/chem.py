@@ -10,7 +10,7 @@ from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole 
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import PE_PCR_PRIMER_2, STEM, TRUSEQ_P5_FULL, TRUSEQ_READ1
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from restriction import Digest, RestrictionEnzyme
 from page import head, info
 
@@ -191,7 +191,32 @@ def finish_library(g, captured):
                 statement='The original supplement names Illumina Paired End adapters. '
                           'The historical adapter orders give a 3′ dT opposite the insert dA. '
                           'The product view selects a sealed end. Native occupancy remains unassigned.'))
+    wash_source = 'Original SOM, Biotin pull-down and Paired End sequencing, lines 76–78'
     washed = cleanup(g, 'adapter_wash', 'Wash away non-ligated adapters', adapted, adapted.state)
+    transfer_buffer = g.input('adapter_transfer_buffer', 'Tween Wash Buffer for new-tube transfer',
+                              K.CONDITION, source=wash_source)
+    transferred = g.product('transferred_library_beads', 'DNA-bearing beads in the new tube',
+                            K.MOLECULAR, state=washed.state)
+    g.react('transfer_library_beads', 'Transfer the retained beads in fresh wash buffer',
+            S.GENERIC, ((washed, R.TEMPLATE), (transfer_buffer, R.CONDITION)), (transferred,),
+            changes_molecule=False, source=wash_source)
+    washed = cleanup(g, 'adapter_bb_wash', 'Recover beads after the binding-buffer wash',
+                     transferred, transferred.state)
+    washed = cleanup(g, 'adapter_neb_wash', 'Recover beads after the NEBuffer 2 washes',
+                     washed, washed.state)
+    suspension = g.input('adapter_pcr_resuspension', 'NEBuffer 2 for the final bead suspension',
+                         K.CONDITION, source=wash_source)
+    suspended = g.product('pcr_bead_suspension', 'Adapter-bearing beads resuspended for trial and production PCR',
+                          K.MOLECULAR, state=washed.state)
+    g.react('resuspend_library_beads', 'Resuspend the washed library beads for PCR allocation',
+            S.GENERIC, ((washed, R.TEMPLATE), (suspension, R.CONDITION)), (suspended,),
+            changes_molecule=False, source=wash_source)
+    g.declare_reviewed_scope((
+        transfer_buffer.id, 'transfer_library_beads', 'adapter_bb_wash_condition',
+        'adapter_bb_wash_step', 'adapter_neb_wash_condition', 'adapter_neb_wash_step',
+        suspension.id, 'resuspend_library_beads',
+    ), wash_source)
+    washed = suspended
     trials = tuple(g.product(f'trial_template_{cycles}', f'Bead-bound aliquot for the {cycles}-cycle trial',
                              K.MOLECULAR, state=washed.state) for cycles in (9, 12, 15, 18))
     bulk = g.product('production_template', 'Remaining bead-bound adaptor-ligated library',
@@ -213,16 +238,23 @@ def finish_library(g, captured):
     )
     g.annotate(DetailView(washed.id, 'INFERRED — PE2.0 on the retained one-end reference',
                           first.statement, state=first.rows()))
-    unresolved = PCRGeometry.unavailable(
+    pcr_source = 'Lieberman-Aiden et al., Supporting Online Material, Biotin pull-down and Paired End sequencing'
+    extension_profile = g.input('trial_thermal_profile', 'Source trial PCR thermal profile',
+                                K.CONDITION, source=pcr_source)
+    g.declare_reviewed_scope((extension_profile.id,), pcr_source)
+    geometry = StrandPCRGeometry(
         washed.state,
-        reason='The named primer orders are known. Actual occupied precursor contacts '
-               'and first-cycle geometry remain open.')
+        (PCRStrandContact('bottom', reverse.id, reverse.state, first.anneal_nt),),
+        'PE2.0 matches the adapter and adjoining dA in the retained period-reference end. '
+        'The reciprocal contact, complete copied product and actual occupied study geometry remain open.',
+    )
     trial_products = []
     for cycles, aliquot in zip((9, 12, 15, 18), trials, strict=True):
         trial = g.product(f'trial_pcr_{cycles}_product', f'{cycles}-cycle diagnostic PCR product', K.QC)
         g.react(f'trial_pcr_{cycles}', f'Amplify the independent {cycles}-cycle test aliquot',
                 S.PCR, ((aliquot, R.TEMPLATE), (forward, R.STRUCTURAL),
-                        (reverse, R.STRUCTURAL), (pol, R.CATALYST)), (trial,), geometry=unresolved)
+                        (reverse, R.STRUCTURAL), (pol, R.CATALYST),
+                        (extension_profile, R.CONDITION)), (trial,), geometry=geometry, source=pcr_source)
         trial_products.append(trial)
     trial_gel = g.input('trial_page', 'Diagnostic polyacrylamide gel', K.SELECTION)
     analysed = g.product('trial_gel_material', 'Analysed DNA from separate diagnostic lanes', K.QC)
@@ -241,7 +273,7 @@ def finish_library(g, captured):
                           K.MOLECULAR, state=amplified_duplex)
     g.react('production_pcr', 'Amplify the retained on-bead DNA at the selected cycle count',
             S.PCR, ((bulk, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-                    (pol, R.CATALYST), (programme, R.CONDITION)), (amplified,), geometry=unresolved)
+                    (pol, R.CATALYST), (programme, R.CONDITION)), (amplified,), geometry=geometry, source=pcr_source)
     retained = g.product('production_retained', 'Production library retained for purification',
                          K.MOLECULAR, state=amplified.state)
     qc = g.product('before_ampure_qc', 'Pre-cleanup production PCR gel aliquot',

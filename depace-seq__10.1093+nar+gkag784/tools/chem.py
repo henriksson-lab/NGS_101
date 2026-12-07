@@ -104,9 +104,15 @@ def protocol_graph():
     current = source_ligation(g, 'p5', 'INFERRED — attach custom P5 at 20 °C for 3 h as reported',
                              prepared, p5_scene())
     current=cleanup(g,'p5_cleanup','Main1xVAHTS DNA Clean Beads after P5 ligation',current,current.state)
-    reagent=g.input('cleave_reagent','EndoIV37C30min at source PAB-labelled sites',K.CATALYST)
+    cleavage_source = 'Published DEPACE-seq Methods, PMC13443447, Endonuclease IV treatment'
+    reagent=g.input('cleave_reagent','Source Endonuclease IV',K.CATALYST,source=cleavage_source)
+    cleavage_buffer=g.input('cleavage_buffer','Endonuclease IV reaction buffer, 1× final',
+                            K.CONDITION,source=cleavage_source)
     product=g.product('cleave_product','EndoIV37C30min at source PAB-labelled sites',K.MOLECULAR,state=molecule('source product classes',(role('source free3′OH cleavage class and corresponding PAB-associated end fragments, complementary DNA and possible uncleaved DNA; all retained'),)))
-    g.react('cleave','EndoIV37C30min at source PAB-labelled sites',S.DIGESTION,((current,R.TEMPLATE),(reagent,R.CATALYST)),(product,))
+    g.react('cleave','Endonuclease IV cleavage at PAB-labelled sites',
+            S.DIGESTION,((current,R.TEMPLATE),(reagent,R.CATALYST),(cleavage_buffer,R.CONDITION)),
+            (product,),source=cleavage_source)
+    g.declare_reviewed_scope((cleavage_buffer.id,),cleavage_source)
     current=product
     current=cleanup(g,'cleave_clean_product','Source Zymo-Spin cleanup after EndoIV',current,molecule('recovered DNA',(role('recovered cleaved/uncleaved DNA population; fragment recovery unquantified'),)))
     reagent=g.input('capture_reagent','Prewashed streptavidin beads, binding buffer and six source washes',K.SELECTION)

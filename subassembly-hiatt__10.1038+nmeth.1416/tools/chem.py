@@ -188,8 +188,23 @@ def protocol_graph():
     g.sequence(pair_library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 36, 'Read 2': 36},
         limitation='Published Step 8d tag-pairing run, with Ad1_seq and Ad2_seq. Gel QC is reported; actual cleanup and primer landing remain unresolved.'))
-    # Concatemerization is intermolecular joining, not a source circularization recipe.
-    main=op('concatemerize',main,'Step9 blunt-ligate phosphorylatedPCR products into high-molecular-weight concatemers',S.LIGATION,((main,R.STRUCTURAL),(ligase,R.CATALYST)),unknown_geometry('The existing PCR-product population supplies both ligating partners;no new primer or adapter is added. Heterogeneous full concatemer end/strand population unassembled.'))
+    # The lake-sediment library forms an intermolecular blunt joint within its PCR pool.
+    concatemer_buffer = reagent('concatemer_ligation_buffer', 'NEB Quick Ligation Buffer', K.CONDITION)
+    left = Segment('First pool fragment', 'X' * 12, placeholder=True)
+    right = Segment('Second pool fragment', 'X' * 12, placeholder=True)
+    joined = Scene.duplex((left, right), label='Selected blunt joint between two PCR products')
+    joined.junction('top', left.name, right.name, 'Blunt ligation')
+    joined.junction('bottom', left.name + "'", right.name + "'", 'Opposite blunt ligation')
+    joined.note('top', 'The joined intervals illustrate the reported intermolecular class. '
+                'Insert bases, orientation distribution and concatemer length are unassigned.')
+    main = op('concatemerize', main,
+              'Step 9: blunt-ligate products from the same PCR pool',
+              S.LIGATION, ((main, R.STRUCTURAL), (ligase, R.CATALYST),
+                           (concatemer_buffer, R.CONDITION)),
+              unknown_geometry('The existing PCR-product pool supplies both partners. '
+                               'The selected blunt junction does not assign individual inserts or ends.'),
+              state=joined)
+    g.declare_reviewed_scope((concatemer_buffer.id,), 'Published Supplementary Protocol 2, Step 9, lake-sediment reaction')
     main=op('reshear',main,'Step10 Bioruptor fragmentation of concatemers',S.FRAGMENTATION,((shear,R.CONDITION),));main=clean('reshear_cleanup',main,'QIAquick purification')
     main=op('repair2',main,'Step11 End-It end repair',S.END_REPAIR,((repair,R.CATALYST),));main=clean('repair2_cleanup',main,'QIAquick purification')
     main=op('atail2',main,'Step12 Taq3primeA tailing',S.TAILING,((taq,R.CATALYST),(datp,R.STRUCTURAL)));main=clean('atail2_cleanup',main,'QIAquick purification')

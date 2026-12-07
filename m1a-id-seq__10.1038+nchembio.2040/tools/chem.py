@@ -136,8 +136,16 @@ def protocol_graph():
 def library_graph(name, accession):
     g = ProtocolGraph(TITLE, authority=SOURCE, representation='published_instance')
     source = 'Author-deposited RNA library preparation and run metadata, ' + accession
-    precursor = g.input(name + '_deposited_rna', 'RNA supplied to reported ' + name + ' library preparation',
-                        K.MOLECULAR, primary=True, source=source)
+    condition = (
+        'Untreated wild-type HEK293T immunoprecipitated RNA'
+        if name == 'native' else 'Demethylated wild-type HEK293T immunoprecipitated RNA'
+    )
+    rna = Scene()
+    rna.strand('submitted RNA class', [
+        Segment('IP RNA population', '[immunoprecipitated transcript fragments]', placeholder=True),
+    ], label=condition)
+    precursor = g.input(name + '_deposited_rna', condition,
+                        K.MOLECULAR, state=rna, primary=True, source=source)
     modules = g.input(name + '_library_modules', 'NEB library modules with unresolved exact kit',
                       K.CONDITION, source=source)
     library = g.product(name + '_sequencing_library', 'Reported ' + name + ' sequencing library',

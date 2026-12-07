@@ -1,4 +1,5 @@
 """Protocol-owned source-limited model; no finished-publication marker."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
@@ -242,9 +243,14 @@ def protocol_graph():
              Segment('Copied MNase fragment and opposite end', 'X' * 24, placeholder=True)],
             label='INFERRED — amplified reference duplex at the legacy adapter boundary',
         )
-        amplicon.note('top', 'The study-specific opposite adapter, exact primers and cycles remain open.')
-        amplified = g.product(branch+'_amplified', 'Representative amplified legacy library',
-                               K.MOLECULAR, state=amplicon, inferred=True, source=HENIKOFF_PCR)
+        amplicon.note('top', 'The study-specific opposite adapter, exact primers and cycles remain open. '
+                     'The recovered view shows one amplified class. Original-template recovery is unassigned.')
+        mixture_after_pcr = deepcopy(amplicon)
+        original = clean.state.strands['local legacy PE interval']
+        mixture_after_pcr.strand('original template', original.segs,
+                                 label='Co-present original template interval; full duplex unassigned')
+        amplified = g.product(branch+'_amplified', 'Reference PCR mixture with copied and original DNA',
+                               K.MOLECULAR, state=mixture_after_pcr, inferred=True, source=HENIKOFF_PCR)
         pcr_id = branch+'_library_pcr'
         pcr_conditions = g.input(
             branch+'_library_pcr_conditions',
@@ -257,7 +263,7 @@ def protocol_graph():
                  (pcr_conditions,R.CONDITION)),(amplified,), source=HENIKOFF_PCR,
                 geometry=PCRGeometry.unavailable(clean.state, reason='Native primer contacts and complete template ends remain open.'))
         cleaned = cleanup(g, branch+'_post_pcr', 'INFERRED reference — AMPure cleanup after PCR',
-                          amplified, amplified.state)
+                          amplified, amplicon)
         library = g.product('library_'+branch, 'Source '+branch+' sequencing library',
                             K.LIBRARY,state=cleaned.state,inferred=True,source=SOURCE)
         finish = branch+'_library_ready'

@@ -195,6 +195,9 @@ def protocol_graph():
         [Segment('New genomic DNA copy', 'X' * 24, placeholder=True)],
         label='Representative duplex interior after directional library amplification',
     )
+    original = x.state.scene().strands['original']
+    copied.strand('retained original template', original.segs,
+                  label='INFERRED — original DNA carried into the directional PCR mixture')
     copied.strand('assigned index interval', index_state.strands['index_component'].segs,
                   label='Separate view of the source IMR-90 RDIP adapter index')
     copied.note('top', 'This view preserves the copied duplex and the reported index interval. '

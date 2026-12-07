@@ -118,3 +118,5 @@ The original Supporting Online Material calls for AMPure purification of product
 
 
 The private preview now follows the production fraction through the paired-end handoff after both independent comparison gel allocations. The original Supporting Online Material establishes the paired acquisition. Exact occupied primer contacts remain open.
+
+The original supporting method separates the post-ligation bead transfer, binding-buffer and NEBuffer 2 washes, and final suspension before allocating the trial and production PCRs. Both PCR paths now show the checked regional PE2.0 contact on the retained adapter-bearing strand. The reciprocal PE1.0 contact and native paired assembly remain open. [Science Supporting Online Material, Biotin pull-down and Paired End sequencing](https://www.aidenlab.org/papers/Science.Genome.Folding.Supplemental.pdf#page=5).

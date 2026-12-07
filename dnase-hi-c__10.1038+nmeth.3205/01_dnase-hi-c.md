@@ -153,3 +153,5 @@ and the selected read length. Index acquisition, biotin placement
 and the physical strand-end geometry remain outside this check.
 [GEO sample GSM1370434](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1370434)
 · [ENA experiment SRX520273](https://www.ebi.ac.uk/ena/browser/view/SRX520273)
+
+The whole-genome library now gives each parallel PCR allocation the source 9–11-cycle program. The targeted-library precursor uses a separate 8- or 9-cycle route with truncated primers. The selected whole-genome route retains its original HiSeq 2000 paired 101-base handoff.

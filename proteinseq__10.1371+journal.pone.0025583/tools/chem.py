@@ -267,16 +267,21 @@ def protocol_graph():
     g.react('enrich_mix_inventory', 'Identify the co-present enrichment-mix contributions',
             S.GENERIC, ((enrich_stock,R.TEMPLATE),), (ef,er,enrich_mix,enrich_nt,enrich_buffer),
             changes_molecule=False, source=enrich_source)
-    y = g.product('enrich_product', 'Enrichment PCR products and residual material', K.MOLECULAR)
-    g.react('enrich', 'Amplify the indexed aliquot for three cycles', S.PCR,
+    enrich_program = g.input(
+        'enrich_program', '95°C for 10 min, then 3 cycles of 95°C for 15 s, '
+        '65°C for 30 s and 72°C for 30 s', K.CONDITION, source=enrich_source,
+    )
+    y = g.product('enrich_product', 'Enrichment PCR products and residual material', K.MOLECULAR,
+                  state=enriched_template, inferred=True, source=enrich_source)
+    g.react('enrich', 'INFERRED — amplify the indexed aliquot for three cycles', S.PCR,
             ((x, R.TEMPLATE), (ef, R.STRUCTURAL), (er, R.STRUCTURAL),
              (enrich_mix, R.CATALYST), (enrich_nt, R.STRUCTURAL),
-                    (enrich_buffer, R.CONDITION)), (y,),
+                    (enrich_buffer, R.CONDITION), (enrich_program, R.CONDITION)), (y,),
             geometry=PCRGeometry.unavailable(
                 x.state, reason='The incoming preparation includes newly extended indexing strands. '
                 'Its occupied enrichment primer sites and complete complementary copies are unverified.'))
     x = y
-    x=clean('gfx',x,'GFX column purification; retained DNA eluate')
+    x=clean('gfx',x,'GFX column purification; retained DNA eluate', state=x.state)
     egel = g.input('egel_selection', '2% size-selection E-gel with a 50 bp ladder', K.SELECTION)
     selected = g.product('egel_kept', 'Recovered 199 bp indexed library fraction for qPCR and pooling',
                          K.MOLECULAR)

@@ -6080,3 +6080,19 @@ remains unavailable, while the publisher page scans expose the relevant
 Methods. An accessible device drawing remains unread until its
 geometry can be inspected. Record the retrieval and reading state
 of each original separately from the molecular claims it supports.
+
+### Checkpoint 11200 inspect the template entering the unresolved contact
+
+For a conditional adapter or PCR footprint, trace what enters the
+actual reaction and where the evidence stops. Preserve template
+molecules in the PCR mixture, and describe recovery limits on any
+selected product view. Independent input branches can share a
+reference sequence without establishing the selected native adapters,
+primer occupancy, or index for either branch.
+
+For the next published-page pass, prioritize source-backed production
+paths that contain both unavailable PCR and adapter ligation geometry.
+A static call-site inventory finds 39 documented protocols with both
+constructors in protocol-owned code. This is a candidate list. Trace
+each call to its rendered and selected route, since some belong to
+conditional comparisons, alternate branches or inactive helpers.

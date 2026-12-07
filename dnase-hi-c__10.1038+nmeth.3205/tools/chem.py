@@ -447,6 +447,9 @@ def protocol_graph():
                      K.MOLECULAR, state=selected.state)
     g.react('allocate_pcr', 'Distribute the bead-bound preparation across about ten 100-µL reactions',
             S.SPLIT, ((selected, R.TEMPLATE),), (aliquot, rest), source=amplification_source)
+    whole_genome_program = g.input('whole_genome_pcr_program', 'Whole-genome DNase Hi-C 9–11-cycle range',
+                                   K.CONDITION, source=amplification_source)
+    g.declare_reviewed_scope((whole_genome_program.id,), amplification_source)
     products = []
     for key, precursor, label, output_label in (
         ('pcr', aliquot, 'Amplify the representative aliquot for 9–11 cycles', 'Representative aliquot products'),
@@ -456,7 +459,8 @@ def protocol_graph():
                               K.MOLECULAR, state=daughter, inferred=True)
         g.react(key, label, S.PCR,
                 ((precursor, R.TEMPLATE), (forward, R.STRUCTURAL),
-                 (reverse, R.STRUCTURAL), (kapa, R.CATALYST)), (amplified,),
+                 (reverse, R.STRUCTURAL), (kapa, R.CATALYST),
+                 (whole_genome_program, R.CONDITION)), (amplified,), source=amplification_source,
                 geometry=StrandPCRGeometry(
                     precursor.state,
                     (PCRStrandContact('top', reverse.id, reverse.state, first.anneal_nt),),

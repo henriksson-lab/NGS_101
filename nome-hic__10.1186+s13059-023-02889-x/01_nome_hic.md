@@ -145,3 +145,5 @@ the specific kit lot. Native input primer contacts and other historical
 library components remain open.
 
 The final DNA library now has separate qPCR and BioAnalyzer 2000 analytical routes. The retained library feeds the balancing pool. Analytical aliquot volumes and qPCR formulation remain open. [Fu et al., NOMe-HiC Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10018866/)
+
+The converted-DNA PCR now has the 10–15-cycle program as a separate input. A distinct handoff carries the balanced library pool to the reported HiSeq X Ten or NovaSeq 6000 paired 150-base acquisition. Platform choice for an individual sample, its balancing stock, and the indexing chemistry remain open.

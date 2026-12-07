@@ -76,6 +76,23 @@ def aptamer_pcr_contact():
     return scene
 
 
+def mixed_amp_reference(tagmented=False):
+    """Show the source-qualified contributions without assigning complete library ends."""
+    scene = Scene()
+    scene.strand('Aptamer amplicon', [
+        Segment('Primer-derived Nextera tail', APT_EXTENSION, inferred=True),
+        Segment('Primer-derived aptamer flank', APT_HANDLE, inferred=True),
+        Segment('Continuing aptamer-derived DNA', '[aptamer-derived DNA]', placeholder=True),
+    ], label='Selected aptamer PCR descendant; full duplex and opposite end open')
+    if tagmented:
+        scene.note('Aptamer amplicon', 'The authors expect short aptamer amplicons to escape tagmentation. This view follows that class; occupancy is unmeasured.')
+    scene.strand('Transcript-derived DNA', [
+        Segment('Transcript-derived sequence', '[cDNA fragment]' if tagmented else '[cDNA amplicon]', placeholder=True),
+    ], label='Separate transcript-derived class; native adapter junctions open' if tagmented
+       else 'Separate transcript cDNA amplicon class in the same preparation')
+    return scene
+
+
 def bead_reference_parts():
     return [
         Segment('Bead-side dT spacer', 'T' * 7, inferred=True),
@@ -132,7 +149,7 @@ def protocol_graph():
             source='Methods 99: template switching on transcript cDNA and DNA-dependent aptamer copying.')
     primer=g.input('aptamer_primer','Published TC/TD/TE Nextera-tailed aptamer primer',K.OLIGO,state=Construct([Segment('source Nextera overhang',APT_EXTENSION),Segment('source aptamer binding flank',APT_HANDLE)]))
     smart=g.input('smart','Published DropSeq smartPCRprimer',K.OLIGO,state=Construct([Segment('smartPCR',SMART)]))
-    product=g.product('mixed_amp','Co-amplified transcript andaptamerDNA population;stillone physical mixture',K.MOLECULAR)
+    product=g.product('mixed_amp','Co-amplified transcript andaptamerDNA population;stillone physical mixture',K.MOLECULAR, state=mixed_amp_reference(), inferred=True)
     supplies=g.input('pcr_supplies','Actual source13cycle jointPCR supply inventory; enzyme identity/dose, thermal recipe and stock packaging unassembled',K.MOLECULAR)
     polymerase=g.product('pcr_polymerase','Polymerase functional component ofsameactualPCRsupplies; identity unassembled',K.CATALYST)
     nucleotides=g.product('pcr_nucleotides','Nucleotide functional component ofsameactualPCRsupplies; dose/packaging unassembled',K.MOLECULAR)
@@ -140,7 +157,7 @@ def protocol_graph():
     program = g.input('preamplification_program', '13 cycles for the joint library PCR',
                       K.CONDITION, source='Published Apt-seq Methods line 99')
     g.declare_reviewed_scope((program.id,), 'Published Apt-seq Methods line 99')
-    g.react('preamplify','Joint PCR with the aptamer-specific and smart primers',S.PCR,((copied,R.TEMPLATE),(primer,R.STRUCTURAL),(smart,R.STRUCTURAL),(polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL),(program,R.CONDITION)),(product,),geometry=PCRGeometry.unavailable(copied.state,reason='Methods identify the two copied substrate classes and joint primer pool; full occupied products and primer sites remain open.'))
+    g.react('preamplify','INFERRED — joint PCR with the aptamer-specific and SMART primers',S.PCR,((copied,R.TEMPLATE),(primer,R.STRUCTURAL),(smart,R.STRUCTURAL),(polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL),(program,R.CONDITION)),(product,),geometry=PCRGeometry.unavailable(copied.state,reason='Methods identify the two copied substrate classes and joint primer pool; full occupied products and primer sites remain open.'))
     g.annotate(DetailView(
         'preamplify', 'INFERRED — aptamer-specific primer on the copied flank',
         'Supplementary Tables 1 and 2 give the shared TD05 flank and the ordered PCR primer. '
@@ -156,8 +173,9 @@ def protocol_graph():
     g.react('nextera_inventory', 'Identify the enzyme and loaded adapter in the Nextera reagent',
             S.GENERIC, ((nextera_stock, R.TEMPLATE),), (transposase, adapter),
             changes_molecule=False, source=tagmentation_source)
-    x = g.product('nextera_product', 'Mixed preparation after Nextera treatment', K.MOLECULAR)
-    g.react('nextera', 'Treat the co-amplified preparation with Nextera', S.TAGMENTATION,
+    x = g.product('nextera_product', 'Mixed preparation after Nextera treatment', K.MOLECULAR,
+                  state=mixed_amp_reference(tagmented=True), inferred=True)
+    g.react('nextera', 'INFERRED — follow the expected short aptamer class through Nextera treatment', S.TAGMENTATION,
             ((product,R.TEMPLATE), (adapter,R.STRUCTURAL), (transposase,R.CATALYST)), (x,),
             source=tagmentation_source)
     g.declare_reviewed_scope((nextera_stock.id, 'nextera_inventory'), tagmentation_source)

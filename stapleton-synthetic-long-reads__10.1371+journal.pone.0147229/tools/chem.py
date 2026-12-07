@@ -240,12 +240,24 @@ def variant_graph(variant):
     stop=inp('edta','0.5MEDTA quench',K.CONDITION)
     x=op('stop_fragmentase',x,'Quench fragmentase',S.QUENCHING,((stop,R.CONDITION),), state=x.state)
     x=clean('fragment_cleanup',x,'0.8×AMPure cleanup')
-    ecoli=inp('ecoli_ligase','E.coliDNAligase20C20min');x=op('nick_repair',x,'Source E.coliDNA ligase treatment',S.NICK_SEALING,((ecoli,R.CATALYST),))
-    fill=inp('biotin_fill_reagents','T4 DNA polymerase and Klenow')
-    biotin_dctp=inp('biotin_dctp','Source biotin-dCTP molecular supply',K.MOLECULAR)
-    x=op('biotin_fill',x,'Initial biotin-dCTP-only treatment',S.END_REPAIR,
-         ((fill,R.CATALYST),(biotin_dctp,R.STRUCTURAL)))
-    dntp=inp('remaining_dntps','Then50uMdGTP,dTTP,dATP20C15min',K.MOLECULAR);x=op('complete_fill',x,'Add remaining three nucleotides;prior T4/Klenow enzymes retained,no fresh enzyme addition',S.END_REPAIR,((dntp,R.STRUCTURAL),(fill,R.CATALYST)));x=clean('fill_cleanup',x,'1×AMPure cleanup')
+    ecoli = inp('ecoli_ligase', 'Source E. coli DNA ligase for nick sealing')
+    nick_buffer = inp('nick_repair_buffer', 'Source NEB Buffer 2 for the nick-sealing mixture', K.CONDITION)
+    x = op('nick_repair', x, 'Treat the fragmented duplexes with DNA ligase', S.NICK_SEALING,
+           ((ecoli, R.CATALYST), (nick_buffer, R.CONDITION)), state=x.state)
+    fill = inp('biotin_fill_reagents', 'T4 DNA polymerase and Klenow fragment')
+    biotin_dctp = inp('biotin_dctp', 'Source biotin-dCTP molecular supply', K.MOLECULAR)
+    initial_fill = op('biotin_fill', x, 'Initial biotin-dCTP-only end treatment', S.END_REPAIR,
+                      ((fill, R.CATALYST), (biotin_dctp, R.STRUCTURAL)), state=x.state)
+    repaired = Scene.duplex([Segment('Selected paired interior after end fill', 'N' * 24,
+                                     placeholder=True)],
+                            label='Duplex after staged fill-in')
+    repaired.note('top', 'Biotin-dC incorporation sites and the termini of individual products '
+                  'are unassigned.')
+    dntp = inp('remaining_dntps', 'Source dGTP, dTTP and dATP added to the same mixture', K.MOLECULAR)
+    x = op('complete_fill', initial_fill, 'Add remaining three nucleotides to the same fill-in mixture',
+           S.END_REPAIR, ((dntp, R.STRUCTURAL), (fill, R.CATALYST)), state=repaired)
+    g.declare_reviewed_scope((nick_buffer.id,), 'Published Methods: post-USER fragmentation and end repair')
+    x = clean('fill_cleanup', x, '1× AMPure cleanup')
     ligase=inp('circle_ligase','T4DNAligase,1ng/uL,roomtemperature16–48h')
     x=op('circularize',x,'Source intramolecular dsDNA circularization;heterogeneous products retained',S.CIRCULARIZATION,((ligase,R.CATALYST),),CircularizationGeometry.known('double-strand intramolecular ligation',statement='Published mainMethods specifies T4DNA ligase on preceding end-treated DNA;exact heterogeneous closure coordinates/unreacted molecules remain unassembled.'))
     t5=inp('t5','T5exonuclease37C60min');x=op('t5_digest',x,'Digest accessible linear DNA;no complete purity assumed',S.DIGESTION,((t5,R.CATALYST),));x=clean('circle_column',x,'Zymo column purification')

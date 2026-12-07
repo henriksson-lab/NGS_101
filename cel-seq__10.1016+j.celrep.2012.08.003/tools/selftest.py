@@ -38,6 +38,10 @@ c("the copied RNA retains the V ambiguity and the DNA template shows its complem
 c("possible primer-derived carryover remains separate from the released RNA",
   (scene.strands["prior primer products"].segs, scene.strands["prior primer products"].partner),
   (incoming.strands["primer remnants"].segs, None))
+c("aRNA heat treatment uses only the analytical aliquot",
+  (graph.steps["heat_arna_qc"].inputs[0].material,
+   graph.steps["dephosphorylate"].inputs[0].material),
+  ("arna_qc_sample", "arna_after_qc"))
 ligation = graph.steps["ligate_adapter"]
 recovered = graph.materials[ligation.inputs[0].material].state.strands["aRNA"]
 joined = graph.materials[ligation.outputs[0]].state.strands["tagged RNA"]

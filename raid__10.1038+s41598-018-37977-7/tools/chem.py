@@ -203,15 +203,33 @@ def protocol_graph():
     well=g.product('well','One source collected-cell well; mineral oil remains until aqueous transfer',K.MOLECULAR)
     other=g.product('other_cells','Other source cells/collection fractions',K.MOLECULAR)
     g.react('sort','Physically collect cells into separate barcode wells',S.SELECTION,((washed,R.TEMPLATE),(sort,R.SELECTION)),(well,other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Other wells/nonselected material not represented as discarded or a covalent pool'))
-    dtt=g.input('dtt','Source DTT reverse-crosslinking additive;25°C45min then65°C5min',K.CONDITION)
+    release_source = 'Published RAID Detailed Protocol, reverse crosslinking and first-strand synthesis'
+    dtt=g.input('dtt','Source DTT reducing reagent',K.MOLECULAR,source=release_source)
+    release_heat=g.input('release_heat','Source 25 °C for 45 min, then 65 °C for 5 min',
+                         K.CONDITION,source=release_source)
     released=g.product('released','Released endogenousRNA and reporterRNA with reduced RNA-side linker; reduced protein/fixative material remains',K.MOLECULAR,chemical_state={'reporter':Reporter().pcp().tco().conjugate().reduce(),'RNA_classes':'endogenous and synthetic RNA remain physically distinct'})
-    g.react('release','Reduce source crosslinks and SS-containing ARC connection',S.CHEMICAL_CONVERSION,((well,R.TEMPLATE),(dtt,R.CONDITION)),(released,))
+    g.react('release','Reduce source crosslinks and the disulfide-containing reporter connection',
+            S.CHEMICAL_CONVERSION,((well,R.TEMPLATE),(dtt,R.STRUCTURAL),(release_heat,R.CONDITION)),
+            (released,),source=release_source)
+    g.declare_reviewed_scope((release_heat.id,), release_source)
     primer_source = ("Published Detailed Protocol p. 8 and Supplementary Table 1, Plate Specs, "
                      "Plate 1 A01 CelSeq-dTV1")
     primers = g.input('rt_primers', 'Published Plate 1 A01 CelSeq-dTV1 RT oligo',
                       K.OLIGO, state=Construct(example_cell_primer()), source=primer_source)
     rt=g.input('rt','MaximaHminus source reverse transcriptase',K.CATALYST)
-    cdna=g.product('firststrand','Gene/ARC first strands; original RNA and reaction species still coexist',K.MOLECULAR)
+    first_strands = Scene()
+    for product_name, template_class in (
+        ('transcript cDNA', 'endogenous RNA-derived DNA'),
+        ('reporter cDNA', 'reporter RNA-derived DNA'),
+    ):
+        first_strands.strand(product_name, [
+            *primers.state.segments, Segment(template_class, 'X' * 16, placeholder=True),
+        ], label='INFERRED — representative ' + product_name)
+    first_strands.strand('parental RNA', [
+        Segment('uncleaved templates', '[original transcript and reporter RNA classes]', placeholder=True),
+    ])
+    cdna=g.product('firststrand','Gene and reporter cDNA plus original RNA',
+                   K.MOLECULAR,state=first_strands,inferred=True)
     g.react('first_rt','Source first-strand synthesis links source cell identity without fusing RNA species',S.REVERSE_TRANSCRIPTION,((released,R.TEMPLATE),(primers,R.STRUCTURAL),(rt,R.CATALYST)),(cdna,))
     comp=g.input('compensation','Printed barcode-compensation primer',K.OLIGO,state=Construct([Segment('compensation',COMPENSATION)]))
     prepared=g.product('prepared','First-strand reaction with compensation primer added/annealed; exact substrate geometry unassembled',K.MOLECULAR)

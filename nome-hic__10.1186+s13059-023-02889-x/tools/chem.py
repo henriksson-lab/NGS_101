@@ -478,11 +478,14 @@ def protocol_graph():
                   label='Possible co-carried converted template; recovery unassigned')
     amplified=g.product('index_pcr_product','DNA library and reaction companions, including possible converted parents',
                         K.LIBRARY,state=copied)
+    program = g.input('index_pcr_program', 'Reported 10–15-cycle DNA indexing program',
+                      K.CONDITION, source=pcr_source)
+    g.declare_reviewed_scope((program.id,), pcr_source)
     g.react('index_pcr','Source 10–15-cycle truncated TruSeq-compatible indexing PCR',
             S.PCR,((dna,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
                    (polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL),
                    (buffer,R.CONDITION),(magnesium,R.CONDITION),
-                   (primer_concentration,R.CONDITION)),(amplified,),
+                   (primer_concentration,R.CONDITION),(program,R.CONDITION)),(amplified,),
             geometry=PCRGeometry.unavailable(
                 dna.state,reason='The recovered converted DNA is the PCR substrate. Exact methylated '
                                  'stubby and truncated primer sequences and landing footprints remain open.'))
@@ -509,10 +512,19 @@ def protocol_graph():
         'balancing_library', 'Separately prepared RNA-seq or PhiX balancing library',
         K.LIBRARY,
     )
-    load = g.product('dna_sequencing_pool', 'Multiplexed NOMe-HiC DNA sequencing pool',
+    pool = g.product('dna_balanced_pool', 'Multiplexed NOMe-HiC DNA pool before sequencing',
                      K.LIBRARY, state=dna.state)
     g.react('balance_dna_pool', 'Combine the DNA library and the selected balancing library',
-            S.POOL, ((dna, R.TEMPLATE), (balancing_library, R.TEMPLATE)), (load,))
+            S.POOL, ((dna, R.TEMPLATE), (balancing_library, R.TEMPLATE)), (pool,))
+    acquisition_source = 'Fu et al. published main Methods and Additional file 1, Library amplification and sequencing'
+    instrument = g.input('dna_sequencing_platform', 'Illumina HiSeq X Ten or NovaSeq 6000',
+                         K.CONDITION, source=acquisition_source)
+    load = g.product('dna_sequencing_pool', 'Balanced NOMe-HiC DNA sequencing pool at acquisition',
+                     K.LIBRARY, state=pool.state)
+    g.react('submit_dna_pool', 'Submit the balanced DNA pool for paired-end acquisition',
+            S.GENERIC, ((pool, R.TEMPLATE), (instrument, R.CONDITION)), (load,),
+            changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope((instrument.id, 'submit_dna_pool'), acquisition_source)
     g.sequence(load, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},

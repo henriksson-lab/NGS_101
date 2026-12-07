@@ -169,7 +169,7 @@ def render_page():
              'The original preparation diagram uses the procedural Methods window.'),
         workflow_panel(workflow_from_protocol_graph(original_preparation_graph(), "original_sequencing_library")),
         '<h2>2016 detailed procedure</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, "library")),
+        workflow_panel(workflow_from_protocol_graph(graph, "library"), reference=True),
         info(graph.sequencing["library"].limitation),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), "</main>",
     ))
@@ -295,14 +295,33 @@ def protocol_graph():
     comparator = g.input('native_page_negative_control',
                          'Separately prepared negative-control cDNA for band selection',
                          K.MOLECULAR)
+    page_source = 'Honda, Morichika and Kirino 2016, accepted manuscript PMC4852555, steps 60–66'
+    resolved = g.product('native_page_resolved', 'Amplified cDNA in the resolved native gel',
+                         K.MOLECULAR, state=x.state)
+    dye = g.input('native_page_loading_dye', 'Loading dye added to the amplified cDNA samples',
+                  K.CONDITION, source=page_source)
+    g.react('run_native_page', 'Resolve cDNA alongside marker and negative-control lanes',
+            S.GENERIC, ((x, R.TEMPLATE), (page, R.SELECTION), (dye, R.CONDITION),
+                        (marker, R.STRUCTURAL), (comparator, R.STRUCTURAL)),
+            (resolved,), changes_molecule=False, source=page_source)
+    stain = g.input('native_page_stain', 'SYBR Gold staining solution',
+                    K.MOLECULAR, source=page_source)
+    stained = g.product('native_page_stained', 'Stained native gel with resolved cDNA',
+                        K.MOLECULAR, state=resolved.state)
+    g.react('stain_native_page', 'Stain the resolved cDNA gel',
+            S.BINDING, ((resolved, R.TEMPLATE), (stain, R.STRUCTURAL)), (stained,),
+            changes_molecule=False, source=page_source)
+    visual = g.input('native_page_visual', 'Gel image and blue-light transillumination',
+                     K.CONDITION, source=page_source)
     band = g.product('native_page_kept', 'Excised target cDNA-containing gel pieces',
-                     K.MOLECULAR, state=x.state)
+                     K.MOLECULAR, state=stained.state)
     other_bands = g.product('native_page_waste', 'Gel regions outside the chosen bands', K.WASTE)
-    g.react('native_page', 'Resolve PCR products and excise the target cDNA bands',
-            S.SELECTION, ((x, R.TEMPLATE), (page, R.SELECTION), (marker, R.STRUCTURAL),
-                          (comparator, R.STRUCTURAL)), (band, other_bands),
-            changes_molecule=False)
+    g.react('native_page', 'Use the negative-control lane to locate and excise the target cDNA bands',
+            S.SELECTION, ((stained, R.TEMPLATE), (page, R.SELECTION), (visual, R.CONDITION)),
+            (band, other_bands), changes_molecule=False, source=page_source)
     g.discard(other_bands, 'Outside the selected gel pieces.')
+    g.declare_reviewed_scope((dye.id, 'run_native_page', stain.id, 'stain_native_page', visual.id),
+                             page_source)
     water = g.input('gel_elution_water', 'Nuclease-free water for overnight elution from crushed gel',
                     K.CONDITION)
     slurry = g.product('gel_eluate_slurry', 'Eluted cDNA in the presence of crushed gel',
