@@ -6795,3 +6795,12 @@ specific stock, precursor, or procedural section that constrains the
 next reaction. Confirm which parts of an inherited recipe apply before
 making a graph change. Keep precise locators for deferred originals
 and verify any uncovered contact against the product that uses it.
+
+### Checkpoint 12640 reopen older unresolved fallback cases
+
+Use the most recent checkpoint per protocol to identify fallbacks that
+have received less recent review. Confirm the live model and eligible
+source route before selecting a candidate. Prefer evidence that narrows
+an unavailable operation to a specific physical contact or a verified
+material transition. Rerun the affected schematic and keep genuinely
+unresolved native inputs as explicit publication findings.

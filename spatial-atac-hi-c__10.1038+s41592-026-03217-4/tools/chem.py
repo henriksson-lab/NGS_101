@@ -148,9 +148,12 @@ def protocol_graph():
     q5buffer=g.product('q5_buffer','Copresent reactionbuffer component of SAME25ulmastermix, completeformulationunassembled',K.CONDITION)
     g.react('q5_components','Expose copresent enzyme/nucleotide/buffer in ONE25ulstock, not physical fractions or fresh additions',S.GENERIC,((q5stock,R.TEMPLATE),),(q5enzyme,q5nt,q5buffer),changes_molecule=False)
     pcr_source = 'Published PMC13645645 Methods, spatial-ATAC-Hi-C, line 279'
+    water = g.input('pcr_water', '10 µL water added to the on-bead PCR',
+                    K.CONDITION, source=pcr_source)
     pcr_supplies = ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-                    (q5enzyme, R.CATALYST), (q5nt, R.STRUCTURAL), (q5buffer, R.CONDITION))
-    hold = g.input('opening_hold', 'Initial 72 °C hold in the assembled PCR', K.CONDITION,
+                    (q5enzyme, R.CATALYST), (q5nt, R.STRUCTURAL), (q5buffer, R.CONDITION),
+                    (water, R.CONDITION))
+    hold = g.input('opening_hold', 'Initial 72 °C hold for five minutes in the assembled PCR', K.CONDITION,
                    source=pcr_source)
     held_view = bead_pcr_precursor(after_hold=True)
     begun = g.product('after_opening_hold', 'Bead-bound DNA preparation after the opening hold',
@@ -163,7 +166,7 @@ def protocol_graph():
     g.react('initial_extension', 'Hold the selected bead-bound preparation at 72 °C before cycling',
             S.EXTENSION, ((template, R.TEMPLATE), *pcr_supplies, (hold, R.CONDITION)),
             (begun, *(material for material, _ in carried)), source=pcr_source)
-    g.declare_reviewed_scope(('opening_hold', 'initial_extension',
+    g.declare_reviewed_scope((water.id, 'opening_hold', 'initial_extension',
                               *(material.id for material, _ in carried)), pcr_source)
     b.x = begun
     b.op(

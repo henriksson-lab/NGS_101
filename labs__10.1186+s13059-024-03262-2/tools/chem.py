@@ -237,7 +237,15 @@ def protocol_graph():
     reverse=g.product('rna_pcr_reverse','reverse functional component of the primer pair',K.OLIGO)
     g.react('rna_pcr_primer_inventory','Track the pair of primer components',S.GENERIC,
             ((primers,R.TEMPLATE),),(forward,reverse),changes_molecule=False,source=RNA_KIT)
-    polymerase=g.input('rna_pcr_polymerase','KAPA HiFi HotStart ReadyMix',K.CATALYST,source=RNA_KIT)
+    ready_mix = g.input('rna_pcr_readymix', 'KAPA HiFi HotStart ReadyMix',
+                        K.MOLECULAR, source=RNA_KIT)
+    polymerase = g.product('rna_pcr_polymerase', 'Uracil-sensitive polymerase from that ReadyMix',
+                           K.CATALYST)
+    dntps = g.product('rna_pcr_dntps', 'Nucleotides from that ReadyMix', K.MOLECULAR)
+    buffer = g.product('rna_pcr_buffer', 'Buffer from that ReadyMix', K.CONDITION)
+    g.react('rna_pcr_mix_inventory', 'Identify the co-present PCR ReadyMix components',
+            S.GENERIC, ((ready_mix, R.TEMPLATE),), (polymerase, dntps, buffer),
+            source=RNA_KIT, changes_molecule=False)
     amplified_view = Scene.duplex([
         Segment("Adapter-derived arm A", "X" * 10, placeholder=True),
         Segment("DNA copied from first-strand cDNA", "X" * 36, placeholder=True),
@@ -249,11 +257,16 @@ def protocol_graph():
     amplified=g.product('rna_pcr_product','DNA copies derived from the first cDNA strand',
                         K.MOLECULAR,state=amplified_view,source=RNA_KIT)
     g.react('rna_pcr','Amplify adapter-ligated cDNA; suppress the dUTP-marked strand',
-            S.PCR,((x,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST)),(amplified,),
+            S.PCR,((x,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),
+                   (dntps,R.STRUCTURAL),(buffer,R.CONDITION)),(amplified,),
             geometry=PCRGeometry.unavailable(
-                x.state,reason="KK8541 accepts separately chosen adapters and custom primers. "
+                x.state,reason="The recovered adapter-ligated duplex carries a dUTP-marked second strand. "
+                               "The vendor ReadyMix favors copying the unmarked first strand. "
+                               "KK8541 accepts separately chosen adapters and custom primers. "
                                "The adapter selection, PCR primer footprints and cycles for LABS remain open."),
             source=RNA_KIT)
+    g.declare_reviewed_scope((ready_mix.id, 'rna_pcr_mix_inventory', primers.id, 'rna_pcr_primer_inventory', 'rna_pcr'),
+                             RNA_KIT + ', step 9; scoped stock roles and strand-selective PCR only')
     x=amplified
     clean('rna_pcr_cleanup','Post-amplification bead cleanup (1× in vendor guide)')
     library=g.product('library','Source sequencing preparation; exact adapter geometry unassigned',

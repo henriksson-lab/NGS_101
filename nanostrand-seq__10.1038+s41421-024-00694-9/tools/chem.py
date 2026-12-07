@@ -194,14 +194,15 @@ def protocol_graph():
     g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical aliquot.'))
     others = g.input('other_cell_amplicons', 'Other separately prepared cell amplicons with distinct barcode pairs',
                      K.MOLECULAR, primary=True)
-    pool = g.product('pool_product', 'Equal-amount pooled cell amplicons', K.MOLECULAR)
+    pool = g.product('pool_product', 'Equal-amount pool; drawing follows one barcode pair',
+                     K.MOLECULAR, state=retained.state)
     g.react('pool', 'Pool purified cell amplicons in equal amounts', S.POOL,
             ((retained, R.TEMPLATE), (others, R.TEMPLATE), (estimate, R.CONDITION)), (pool,))
     g.declare_reviewed_scope(('quant', qubit.id, 'quant_measure', 'pool'),
                              AUTHORITY + ' Methods 194, amplification, quantification and pooling.')
     x = pool
-    clean('long_clean1','Source0.7xAMPure first long-fragment selection')
-    clean('long_clean2','Source0.7xAMPure second long-fragment selection')
+    clean('long_clean1', 'First 0.7× AMPure long-fragment recovery', state=x.state)
+    clean('long_clean2', 'Second 0.7× AMPure long-fragment recovery', state=x.state)
     qc('size_qc','Separate source representative Bioanalyzer sizeQC; not recoveryinto production')
     split('ont_aliquot','Source~1ug pooled amplicon input for ONT kit','Unselected pooled amplicon mass/fate unassigned')
     ont_guide = ('Oxford Nanopore SQK-LSK109 GDE_9063_v109_revAJ_14Aug2019, '
@@ -212,8 +213,8 @@ def protocol_graph():
                          inferred=True, source=ont_guide)
     end_mix = g.input('ont_end_prep_mix', 'Reference NEBNext Ultra II End Repair/dA-Tailing Module',
                       K.CATALYST, inferred=True, source=ont_guide)
-    guide_insert = Construct([Segment('Selected duplex amplicon interval', 'N' * 24,
-                                      placeholder=True, note='Length and bases are unassigned')])
+    guide_insert = Construct(x.state.strands['top'].segs,
+                             name='Selected barcode-bearing amplicon carried from the pool')
     prepared_reference = dA_tailed_scene(EndPreparedDuplex(
         guide_insert, five_prime_phosphates=(None, None), overhang_inferred=True))
     end_prepared = g.product('ont_end_prepped', 'Guide-reference end preparation of the selected long pooled amplicons',

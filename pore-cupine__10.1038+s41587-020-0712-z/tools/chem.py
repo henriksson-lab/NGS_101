@@ -78,16 +78,23 @@ def protocol_graph():
                'Its body contains no correction to the selected library preparation.'))
     g.add_source_item(SourceItem('publisher_correction','Published PublisherCorrection10.1038/s41587-021-00889-5 actual body713: initially attached ReportingSummary belonged to another paper.','Use current main caption only for selected preparation; corrected summary not read or inherited.'))
     g.add_source_item(SourceItem('selected_scope','Published main ExtendedData4f–i caption: NAI-N3 100mM5min and25min comparison with Bioanalyzer/mapping/readlength results.','Model selects source5min condition; no inference of complete adduct occupancy, RNA ends, library recipe or modification-to-signal specificity. Unmodified and25min comparisons are not pooled into this branch.'))
+    selected_rna = Scene()
+    selected_rna.strand('selected RNA', [
+        Segment('Tetrahymena RNA body', '[Tetrahymena RNA sequence]', placeholder=True),
+        Segment('receiving 3′ terminal interval', '[3′ terminal bases]', placeholder=True),
+    ], label='Selected probed Tetrahymena RNA')
     b.op(
         'probe', 'Chemically modify the selected RNA with NAI-N3',
         S.CHEMICAL_CONVERSION,
         inputs=(b.stock('nai_n3', 'NAI-N3 molecular contributor'),
                 b.cond('probe_conditions', 'Source 100 mM NAI-N3 for five minutes')),
         product='Chemically probed Tetrahymena RNA with an unresolved distribution of adducts',
+        state=selected_rna,
     )
-    qc = g.product('bioanalyzer_aliquot', 'RNA supplied to analytical sizing', K.QC)
+    qc = g.product('bioanalyzer_aliquot', 'RNA supplied to analytical sizing', K.QC,
+                   state=b.x.state)
     production = g.product('probed_rna_stock', 'Probed RNA retained for native library construction',
-                           K.MOLECULAR)
+                           K.MOLECULAR, state=b.x.state)
     g.react('bioanalyzer', 'Allocate RNA for sizing while retaining the library preparation',
             S.SPLIT, ((b.x, R.TEMPLATE),), (qc, production), changes_molecule=False)
     analyzer = g.input('bioanalyzer_instrument', 'Bioanalyzer sizing instrument', K.CONDITION)
@@ -104,10 +111,8 @@ def protocol_graph():
     column = g.input('rna_column', 'RNA purification column reported for the Tetrahymena NAI-N3 deposit',
                      K.SELECTION)
     rna_region = Scene()
-    rna_region.strand('recovered RNA', [
-        Segment('Tetrahymena RNA body', '[recovered RNA sequence]', placeholder=True),
-        Segment('receiving 3′ terminal interval', '[3′ terminal bases]', placeholder=True),
-    ], label='Selected column-purified RNA')
+    rna_region.strand('recovered RNA', production.state.strands['selected RNA'].segs,
+                      label='Selected column-purified RNA')
     rna_region.ligation_end('recovered RNA', 'receiving 3′ terminal interval',
                             kind='single-strand', polarity='3-prime', owner='substrate',
                             text='Source-assigned receiving end; terminal chemistry and bases unassigned')

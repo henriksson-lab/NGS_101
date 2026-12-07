@@ -87,8 +87,8 @@ def primer_derived_cdna():
     return scene
 
 
-def inferred_well_index_contact():
-    contact = rt_primer().strands['well_rt'].segs[0]
+def inferred_well_index_contact(retained):
+    contact = retained.strands['spatial copy'].segs[0]
     primer = pcr_index_primer().strands['indexing_primer'].segs
     read_arm = primer[-1].top
     if not read_arm.endswith(contact.top):
@@ -109,6 +109,8 @@ PAGE_FILE = "xyzeq.html"
 
 def render_page():
     title = "XYZeq — private tissue workflow preview"
+    graph = protocol_graph()
+    retained = graph.materials['second_rt_product'].state
     return "\n".join((
         head(title), '<main class="wrap">', f"<h1>{title}</h1>",
         '<p><a href="01_xyzeq.html">Research notes</a></p>',
@@ -116,8 +118,8 @@ def render_page():
              "INFERRED — the displayed indexing contact requires a complementary handle copy. "
              "The workflow follows the retained barcode end on representative well-indexed "
              "and tagmented molecules. Other PCR contacts and the second RT products remain unresolved."),
-        panel(inferred_well_index_contact().rows(), caption="INFERRED — conditional well-index primer contact"),
-        workflow_panel(workflow_from_protocol_graph(protocol_graph(), "library")),
+        panel(inferred_well_index_contact(retained).rows(), caption="INFERRED — conditional well-index primer contact"),
+        workflow_panel(workflow_from_protocol_graph(graph, "library")),
         "</main>",
     ))
 
@@ -189,7 +191,9 @@ def protocol_graph():
  rp2=g.input('second_rt_primer','Source second RT primer(s), exact identities/geometry unassembled',K.OLIGO);e2=g.input('second_rt_catalyst','Source second RT enzyme/mix; identity unassembled',K.CATALYST);x=g.product('second_rt_product','Second RT preparation retaining original sorted material/reagents; complete product unassembled',K.MOLECULAR,state=sorted_cells.state,inferred=True);g.react('rt2','Source second RT42C1.5h in plate wells; full mix/lysis/template-switch chemistry unassembled',S.REVERSE_TRANSCRIPTION,((sorted_cells,R.TEMPLATE),(rp2,R.STRUCTURAL),(e2,R.CATALYST)),(x,))
  x=pcr(g,'well_index_pcr',x,'Source2xKapaHotStartReadyMix PCR with P5-i5-R1 indexing primer; companion primer/program unassembled',(('Main222 indexing primer; i5 identifies PCR well',pcr_index_primer()),('Source companion PCR primer not assembled',None)),
        state=barcode_end(),
-       reason='The second RT products and their occupied PCR sites remain unresolved.',
+       reason='The carried first-strand view retains a handle that matches the indexing primer in the same orientation. '
+              'The local reference requires a complementary daughter from the actual retained RT preparation. '
+              'The source does not establish that daughter or the opposing primer contact.',
        mix_label='2× KAPA HotStart ReadyMix for PCR-well indexing')
  other_wells = g.input('other_indexed_wells', 'Independently indexed PCR products from other wells',
                        K.MOLECULAR, primary=True)

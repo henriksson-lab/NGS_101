@@ -127,15 +127,30 @@ def protocol_graph():
             S.GENERIC, ((loaded,R.TEMPLATE),), (transposase,adapter), changes_molecule=False,
             source=finish_source)
     tagged = g.product('tagmented_cdna', 'Tagmented cDNA preparation; exact ends unassigned',
-                       K.MOLECULAR)
+                       K.MOLECULAR, state=unknown_scene())
     g.react('tagmentation', 'Tagment the recovered cDNA', S.TAGMENTATION,
             ((x,R.TEMPLATE),(transposase,R.CATALYST),(adapter,R.STRUCTURAL)), (tagged,),
             source=finish_source)
-    x = opaque(g, 'library_finishing', 'Amplify the tagmented cDNA for sequencing', tagged,
-               (add(g, 'library_amplification_stock',
-                    'Nextera library amplification supplies; exact primer and index stocks open'),))
+    finishing_stock = g.input(
+        'library_amplification_stock', 'Nextera library PCR supplies with unresolved kit edition',
+        K.MOLECULAR, source=finish_source)
+    polymerase = g.product('finishing_polymerase', 'Source library amplification catalyst', K.CATALYST)
+    forward = g.product('finishing_forward', 'Primer contribution for one tagmented end', K.OLIGO)
+    reverse = g.product('finishing_reverse', 'Primer contribution for the other tagmented end', K.OLIGO)
+    g.react('library_pcr_inventory', 'Identify the catalyst and primer roles of the library PCR',
+            S.GENERIC, ((finishing_stock, R.TEMPLATE),), (polymerase, forward, reverse),
+            changes_molecule=False, source=finish_source)
+    x = g.product('library_finishing_product', 'Amplified tagmentation library',
+                  K.MOLECULAR)
+    g.react('library_finishing', 'PCR-amplify the tagmented cDNA for sequencing',
+            S.PCR, ((tagged, R.TEMPLATE), (polymerase, R.CATALYST),
+                    (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL)), (x,),
+            geometry=PCRGeometry.unavailable(
+                tagged.state, reason='The Methods identify Nextera finishing. '
+                'The edition, primer orders and occupied contacts on the tagmented DNA remain open.'),
+            source=finish_source)
     g.declare_reviewed_scope((loaded.id, 'tagment_inventory', 'tagmentation',
-                              'library_amplification_stock', 'library_finishing'), finish_source)
+                              'library_amplification_stock', 'library_pcr_inventory', 'library_finishing'), finish_source)
     run_source = 'Published Supplemental Methods, DropSeq and Constellation-Seq of DropSeq libraries'
     instrument = g.input('nextseq', 'Illumina NextSeq sequencing', K.CONDITION,
                          source=run_source)

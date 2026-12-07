@@ -100,14 +100,13 @@ def ae_ligation_substrate():
     return view
 
 
-def as_ligation_substrate():
+def as_ligation_substrate(repaired):
     view = Scene()
-    insert = Segment('Selected terminal interval of the AE-bearing tag', 'XXX...XXX',
-                     placeholder=True)
-    complement = Segment('Complementary tag interval', 'xxx...xxx', placeholder=True)
+    insert, = repaired.strands['top'].segs
+    opposite, = repaired.strands['bottom'].segs
     tail = Segment('Source 3′ dA tail', 'A')
     view.strand('tag', (insert, tail), label='Selected insert end')
-    view.anneal('opposite', (complement,), to='tag', pair=(complement.name, insert.name))
+    view.anneal('opposite', (opposite,), to='tag', pair=(opposite.name, insert.name))
     view.ligation_end('tag', tail.name, kind='cohesive', polarity='3-prime', owner='substrate')
     return view
 
@@ -183,7 +182,7 @@ def graph_for_channel(channel='hpaii'):
     repaired_end = blunt_duplex_scene(selected_tag_end,
         label='INFERRED — flush local end before terminal dA addition')
     x=op(g,'repair',x,'Sourcefragmentend-repair,sourceantiadapterdimerizationpurpose',S.END_REPAIR,reagent='Sourceend-repaircatalyticcomponentidentity/geometryunreviewed',catalyst=True,product='SelectedrepairedDNAendsandallDNA/offproducts/remnants;exactrepairchemistryunassembled',state=repaired_end)
-    x=op(g,'a_tail',x,'Sourcesingle3dAtailing',S.TAILING,reagent='SourcedA-tailingcatalyticcomponentidentityunreviewed',catalyst=True,product='Selected3dA-endedDNAplusunprocessedDNA/remnants',state=as_ligation_substrate())
+    x=op(g,'a_tail',x,'Sourcesingle3dAtailing',S.TAILING,reagent='SourcedA-tailingcatalyticcomponentidentityunreviewed',catalyst=True,product='Selected3dA-endedDNAplusunprocessedDNA/remnants',state=as_ligation_substrate(x.state))
     a=adapter(g,'as')
     as_joined = Scene()
     as_core = a.state.strands['as2'].segs[0]

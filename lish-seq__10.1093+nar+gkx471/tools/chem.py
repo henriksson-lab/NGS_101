@@ -145,7 +145,11 @@ def protocol_graph():
     split('clarify','Source20,000g15min4C; collectclearedsupernatant','Sourceclearedsupernatant','Actualpellet/insolublefraction; laterfateunassigned', state=released)
     wash('concentrate','SourceOligoClean&Concentratorcolumn purification; manufacturerinternalprotocolunassembled', state=released)
     pcr('preamp','Source20ulHerculaseII95C2min;20cycles95C20s/59C30s/72C30s;72C3min; routinePlusbranch',OF,OR,
-        'TableS3OF is identical to right-probe3prime tail, whereas an opposed primer would require its reverse complement. Source printed OF retained; exact effective production primer/geometry unresolved. DNA copies of RNA2 must be distinguished from original chimeric templates.')
+        'The retained reporter named in Table S1 has the Table S3 OF sequence on its exposed '
+        '3′ right-probe tail. The printed OF therefore does not pair there in the orientation '
+        'drawn by Figure S4. Its reverse complement would pair locally on the retained reporter, '
+        'without establishing that the study used that order. The actual founding copy is unresolved; '
+        'its copied DNA interval represents two internal RNA residues in the original reporter.')
     split('index_input','Source2ulpreampselectedinto20ulindexPCR','Actual2ulpreampaliquot','Remainingnominal18ulpreampstock; exactfateunassigned')
     reference = index_reference_geometry()
     g.annotate(DetailView(x.id, 'INFERRED — indexing contacts on a full reporter copy',

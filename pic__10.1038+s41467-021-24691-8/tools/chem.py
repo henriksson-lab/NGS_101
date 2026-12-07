@@ -43,7 +43,12 @@ def pcr(g, key, template, label):
     reverse = Construct(reverse_stock.strands['RNA PCR primer2'].segs, name='Source RNA PCR2')
     p1 = g.input(key + '_p0', forward.name, K.OLIGO, state=forward)
     p2 = g.input(key + '_p1', reverse.name, K.OLIGO, state=reverse_stock, chemical_state=reverse)
-    enzyme = g.input(key + '_enzyme', label + ' source catalyst', K.CATALYST)
+    source = 'Published PMC8292322, Methods, cDNA library preparation, line 172'
+    enzyme = g.input(key + '_enzyme', 'Catalyst in 22.5 µL Phusion High-Fidelity PCR Master Mix',
+                     K.CATALYST, source=source)
+    water = g.input(key + '_water', '9.9 µL water added to the 9 µL RT allocation',
+                    K.CONDITION, source=source)
+    g.declare_reviewed_scope((water.id,), source)
     geometry = StrandPCRGeometry(
         template.state, (PCRStrandContact('RT copy', p1.id, forward, len(pcr1_contact())),),
         'INFERRED — RNA PCR1 can prime on the retained representative randomhexRT copy '
@@ -57,8 +62,8 @@ def pcr(g, key, template, label):
     product = g.product(key + '_product', 'New DNA copies plus original DNA/free primers/reagents',
                         K.MOLECULAR, state=amplicon_reference(), inferred=True)
     g.react(key, label, S.PCR, ((template, R.TEMPLATE), (p1, R.STRUCTURAL),
-                               (p2, R.STRUCTURAL), (enzyme, R.CATALYST)),
-            (product,), geometry=geometry)
+                               (p2, R.STRUCTURAL), (enzyme, R.CATALYST), (water, R.CONDITION)),
+            (product,), geometry=geometry, source=source)
     g.annotate(DetailView(key, 'INFERRED — RNA PCR2 on the selected first daughter',
                           opposite.statement, state=opposite))
     return product

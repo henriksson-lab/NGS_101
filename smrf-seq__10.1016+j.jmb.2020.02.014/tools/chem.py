@@ -149,7 +149,7 @@ def graph_for_branch(direct=False,enriched=False):
     if direct:
         current=cleanup(g,'pellet','Source approximately30000cells pelleted and resuspended in1mlDPBS',current,current.state)
         lysate = op(g, 'direct_lysis', 'Lyse the resuspended cells with M-Digestion buffer',
-                    S.GENERIC, current, current.state, '1× final M-Digestion buffer')
+                    S.EXTRACTION, current, current.state, "1× final M-Digestion buffer in Zymo D5020 Procedure B")
         current = op(g, 'direct_proteolysis', 'Digest lysate proteins before direct conversion',
                      S.DEPROTEINIZATION, lysate, lysate.state,
                      'Kit proteinase K, 25 min at 37 °C', K.CATALYST, R.CATALYST)

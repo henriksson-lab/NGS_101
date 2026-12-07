@@ -150,9 +150,28 @@ def protocol_graph():
     cc=g.input('capture_condition','Source40ulDNA+40ul2xbufferRT15min;magnet2–3min',K.CONDITION)
     g.react('capture','Source biotin-DNA capture',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION),(cc,R.CONDITION)),(bound,unbound));g.discard(unbound,'Appendix explicitly removes/discards capture supernatant; specificity not idealized.');x=bound
     clean('capture_wash','Source three200ul1xwashbuffer magnetic washes; retained beadassociatedpreparation')
-    elcond=g.input('formamide','Source Appendix20ul95percentformamide/10mMEDTApH8.2,65C5min;main10uldiffers',K.CONDITION)
-    released=g.product('formamide_eluate','Source transferred DNA-containing supernatant after noncovalent biotin/streptavidin elution; no covalent biotin-cleavage claim',K.MOLECULAR);spent=g.product('spent_beads','Source co-separated beads/residualDNA; laterfateunassigned',K.MOLECULAR)
-    g.react('release','Source magnetic separation and supernatanttransfer afterformamide incubation',S.CLEANUP,((x,R.TEMPLATE),(elcond,R.CONDITION)),(released,spent));g.mark_terminal(Terminal(spent.id,Disposition.UNRESOLVED,'No perfect DNArelease asserted.'));x=released
+    release_source = 'Published MASD-seq supplementary protocol, Part I §4, item 5'
+    elcond = g.input('formamide', '20 µL Appendix formamide/EDTA elution buffer',
+                     K.CONDITION, source=release_source)
+    elution_hold = g.input('formamide_incubation', 'Five-minute elution at 65 °C',
+                           K.CONDITION, source=release_source)
+    eluted_mix = g.product('formamide_mixture', 'Released DNA in the bead-containing mixture',
+                           K.MOLECULAR)
+    g.react('elute_from_capture', 'Release captured DNA in the formamide mixture',
+            S.EXTRACTION, ((x, R.TEMPLATE), (elcond, R.CONDITION), (elution_hold, R.CONDITION)),
+            (eluted_mix,), changes_molecule=False, source=release_source)
+    magnet = g.input('elution_magnet', 'Magnetic separation after the elution hold',
+                     K.SELECTION, source=release_source)
+    released = g.product('formamide_eluate', 'Transferred DNA-containing supernatant',
+                         K.MOLECULAR)
+    spent = g.product('spent_beads', 'Source co-separated beads and residual material', K.MOLECULAR)
+    g.react('release', 'Transfer the eluate after magnetic separation', S.CLEANUP,
+            ((eluted_mix, R.TEMPLATE), (magnet, R.SELECTION)), (released, spent),
+            source=release_source, changes_molecule=False)
+    g.mark_terminal(Terminal(spent.id, Disposition.UNRESOLVED, 'The bead fraction remains outside the retained eluate.'))
+    g.declare_reviewed_scope((elcond.id, elution_hold.id, 'elute_from_capture', magnet.id, 'release'),
+                             release_source)
+    x = released
     clean('release_clean','Source60ulAMPure/elute28ulwater')
     split('oxidation_aliquot','Source27ulof28ulDNA into45uloxidationmix','Untransferred1ul eluate; fate unassigned')
     op('protect','Source oxidation/protection45ulplus5ulfresh1:1000Feactive reagent;37C1h',S.CHEMICAL_CONVERSION,'Source EM-seqE7125 TET2/βGT protection chemistry; buffer5ul/S1ul/reagent1ul/enzyme1 10ul/enzyme2 1ul; exact kit mappingunreviewed','Source protectedoxidized5mCpG/5hmCpG derivatives and residualunconvertedDNA; no preserved endogenous methylation measurementclaim')

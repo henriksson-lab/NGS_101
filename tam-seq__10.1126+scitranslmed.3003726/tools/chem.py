@@ -142,7 +142,18 @@ def protocol_graph():
  g=ProtocolGraph('TAm-Seq — source SI bidirectional sample-indexed libraries',authority=SOURCE,representation='published_instance')
  x=g.input('input_dna','Source extracted fragmented plasmaDNA; amount/sample identity unassigned',K.MOLECULAR,primary=True)
  x=pcr(g,'preamplification',x,'Source10ul,50nM each targetprimer,FastStartHiFi;95C10min then15cycles95C15s/60C4min',('Source CS1-tagged forward target primer pool','Source CS2-tagged reverse target primer pool'))
- x=op(g,'exo_sap',x,'4ulExoSAPit,37C15min then80C15min',S.DIGESTION,'Source ExoSAPit; primer/dNTP hydrolysis products retained')
+ exo_source = 'Forshew et al., Supplementary Methods, Preamplification for TAm-Seq, p. SI 2'
+ x=op(g,'exo_sap',x,'Incubate the preamplification reaction with ExoSAP-IT at 37 °C',
+      S.DIGESTION,'Source 4 µL ExoSAP-IT, Affymetrix')
+ heat=g.input('exo_sap_heat_condition','Source 80 °C for 15 minutes after the 37 °C incubation',
+              K.CONDITION, source=exo_source)
+ heated=g.product('exo_sap_heated','Heat-treated preparation with retained preamplification DNA',
+                  K.MOLECULAR,state=x.state)
+ g.react('heat_exo_sap','Heat the same ExoSAP-IT-treated preparation before dilution',
+         S.THERMAL_TREATMENT,((x,R.TEMPLATE),(heat,R.CONDITION)),(heated,),
+         changes_molecule=False,source=exo_source)
+ g.declare_reviewed_scope((heat.id,'heat_exo_sap'),exo_source)
+ x=heated
  x=op(g,'dilute5',x,'Source fivefold dilution in PCR-grade water',S.GENERIC,'PCR-gradewater')
  used,rest=split(g,'access_input',x,('Source1ul diluted preparation plus4ul pre-sample mastermix','Unused preamplified preparation; exact amount/fate unassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Unused source stock not silently consumed.'))
  st=g.input('ifc_conditions','Source IFCAXcontroller/individual targetprimerpairs; exact chamberoccupancy/unusedvolume unassigned',K.CONDITION)
@@ -224,7 +235,7 @@ def render_page():
 def selftest():
  from checks import Check,Source,have
  from storage import sources_root
- c=Check();g=protocol_graph();c('Actualtwo1ultransfersretainstock','two_plate_inputs_2' in g.terminals,True);c('ExoSAPbeforefivefolddilution',g.steps['dilute5'].inputs[0].material,'exo_sap_product');c('OrientationPCRsremainindependent',g.steps['barcode_forward'].inputs[0].material!=g.steps['barcode_reverse'].inputs[0].material,True);c('Analyticalprepoolassaysseparate',all('bioanalyzer_'+n+'_1' in g.terminals for n in ('forward','reverse')),True);c('Noacceptedfullgeometry',bool(g.publication_problems()),True)
+ c=Check();g=protocol_graph();c('Actualtwo1ultransfersretainstock','two_plate_inputs_2' in g.terminals,True);c('ExoSAP heat treatment precedes the fivefold dilution',g.steps['dilute5'].inputs[0].material,'exo_sap_heated');c('OrientationPCRsremainindependent',g.steps['barcode_forward'].inputs[0].material!=g.steps['barcode_reverse'].inputs[0].material,True);c('Analyticalprepoolassaysseparate',all('bioanalyzer_'+n+'_1' in g.terminals for n in ('forward','reverse')),True);c('Noacceptedfullgeometry',bool(g.publication_problems()),True)
  for n in ('forward','reverse'):
   c('Actualsourceprimerbuilds '+n,bool(barcode_primer(n,True)),True)
   reference = indexed_reference(n)

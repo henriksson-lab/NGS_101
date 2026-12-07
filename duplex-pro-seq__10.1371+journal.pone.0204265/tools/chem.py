@@ -108,6 +108,30 @@ def protocol_graph():
     copy_source = 'Published Duplex Pro-Seq Methods, PMC6168144 lines 200–204.'
     copies = qc('copy_quant','Separate COG5/ALB qPCR input-copy assay',
                 'Measured genomic copies for selecting the droplet input',copy_source)
+    recipe_source = 'Published Duplex Pro-Seq Methods, PMC6168144 lines 204–208.'
+    primer_labels = (
+        'Gene-specific index1 forward primer 25 nM; sequence unassigned',
+        'Gene-specific index2 forward primer 25 nM; sequence unassigned',
+        'Gene-specificreverse50nM, exact sequence unassigned',
+        'Source universalreverse400nM, literal in note',
+        'Source200nM two-arm5primePEGSp9-linked universal primer; literal orientation in note',
+    )
+    primers = tuple(g.input(f'pcr_oligo_{i}', label, K.OLIGO,
+                            state=inventory_state(label), chemical_state=inventory_chemistry(label),
+                            source=recipe_source)
+                    for i, label in enumerate(primer_labels))
+    polymerase = g.input('pcr_stock', 'Q5 Hot Start polymerase, 0.02 U/µL in the reaction', K.CATALYST, source=recipe_source)
+    conditions = g.input('droplet_recipe', 'Q5 buffer and RDT stabilizer, with water to 40 µL',
+                         K.CONDITION, source=recipe_source)
+    nucleotides = g.input('droplet_dntps', '0.2 mM dNTPs in the droplet reaction',
+                          K.MOLECULAR, source=recipe_source)
+    prepared = g.product('droplet_ready', 'Undenatured plasma DNA with premixed PCR reagents',
+                         K.MOLECULAR, state=x.state)
+    g.react('assemble_droplet_mix', 'Mix plasma DNA and PCR reagents before partitioning', S.GENERIC,
+            ((x, R.TEMPLATE), (copies, R.CONDITION), (polymerase, R.CATALYST),
+             (conditions, R.CONDITION), (nucleotides, R.STRUCTURAL),
+             *((primer, R.STRUCTURAL) for primer in primers)),
+            (prepared,), changes_molecule=False, source=recipe_source)
     dropletizer = g.input('partition_stock', 'RainDrop Source with ThunderBolts consumables',
                          K.CONDITION)
     targeted = g.product('partition_targeted', 'Droplets containing target duplex DNA',
@@ -115,7 +139,7 @@ def protocol_graph():
     other = g.product('partition_other', 'Droplets without target duplex DNA; background may remain',
                       K.MOLECULAR)
     g.react('partition', 'Partition the undenatured preparation into droplets',
-            S.PARTITION, ((x,R.TEMPLATE),(dropletizer,R.CONDITION),(copies,R.CONDITION)),
+            S.PARTITION, ((prepared,R.TEMPLATE),(dropletizer,R.CONDITION)),
             (targeted,other), changes_molecule=False,source=copy_source)
     # Both classes remain in the physical emulsion and enter PCR together.
     compartment_scene = Scene.duplex(
@@ -127,10 +151,31 @@ def protocol_graph():
     compartment_scene.blank(before='other droplet')
     x = g.product('partition_product', 'Physical emulsion of both droplet classes',
                   K.MOLECULAR, state=compartment_scene)
-    g.react('carry_emulsion', 'Carry both compartment classes into one cycling program',
-            S.GENERIC, ((targeted,R.TEMPLATE),(other,R.TEMPLATE)), (x,),
-            changes_molecule=False)
-    op('pcr','Q5dropletPCR98C30s;38x98C10s/60C30s/72C30s;1C/s;4Chold',S.PCR,'Q5HotStart0.02Uul/dNTP0.2mM/Q5buffer/RDTstabilizer','PEG-linked two-primer complexes plus unlinked strands, unamplified background and reaction components; no guarantee each complex contains both original senses',('Gene-specific index1 forward primer 25 nM; sequence unassigned','Gene-specific index2 forward primer 25 nM; sequence unassigned','Gene-specificreverse50nM, exact sequence unassigned','Source universalreverse400nM, literal in note','Source200nM two-arm5primePEGSp9-linked universal primer; literal orientation in note'), state=linked_product_view())
+    carried_primers = tuple(g.product(f'emulsified_primer_{i}', primer.label, K.OLIGO,
+                                      state=primer.state, chemical_state=primer.chemical_state)
+                            for i, primer in enumerate(primers))
+    carried_polymerase = g.product('emulsified_polymerase', 'Q5 already present in droplets', K.CATALYST)
+    carried_dntps = g.product('emulsified_dntps', 'dNTPs already present in droplets', K.MOLECULAR)
+    g.react('carry_emulsion', 'Track the reaction components already present in both droplet classes',
+            S.GENERIC, ((targeted,R.TEMPLATE),(other,R.TEMPLATE)),
+            (x, carried_polymerase, carried_dntps, *carried_primers),
+            changes_molecule=False, source=recipe_source)
+    cycled = g.product('pcr_product', 'PEG-linked complexes, unlinked strands and co-present material',
+                       K.MOLECULAR, state=linked_product_view())
+    cycling = g.input('droplet_cycling', '98 °C for 30 s; 38 cycles of 98 °C for 10 s, '
+                      '60 °C for 30 s and 72 °C for 30 s; 4 °C hold',
+                      K.CONDITION, source=recipe_source)
+    g.react('pcr', 'Run the source 38-cycle droplet PCR', S.PCR,
+            ((x, R.TEMPLATE), (carried_polymerase, R.CATALYST),
+             (carried_dntps, R.STRUCTURAL), (cycling, R.CONDITION),
+             *((primer, R.STRUCTURAL) for primer in carried_primers)),
+            (cycled,), geometry=PCRGeometry.unavailable(
+                x.state, reason='Native gene-specific contacts are unassigned. The universal '
+                'linked primers act on tag-bearing daughter molecules after target-specific copying.'),
+            source=recipe_source)
+    g.declare_reviewed_scope(('assemble_droplet_mix', 'droplet_recipe', 'droplet_dntps',
+                              'carry_emulsion', cycling.id, 'pcr'), recipe_source)
+    x = cycled
     g.annotate(DetailView(
         'pcr', 'INFERRED — linking contacts after target-specific copying',
         'The S2 caption assigns different linking sequences to the two target-forward primers. '
@@ -248,7 +293,9 @@ def selftest():
       ('partition_targeted','partition_other'))
     c('PCR geometry points to the actual compartment view',
       g.steps['pcr'].geometry.template is g.materials['partition_product'].state, True)
-    c('Duplex retained before droplet PCR',g.steps['pcr'].inputs[0].material,'partition_product')
+    c('The premixed reaction is partitioned before droplet PCR',
+      tuple(g.steps[key].inputs[0].material for key in ('partition', 'pcr')),
+      ('droplet_ready', 'partition_product'))
     c('Unlinked digestion follows emulsion removal',g.steps['unlinked_digest'].inputs[0].material,'post_break_kept')
     c('Cleanup follows nuclease heat inactivation',
       (g.steps['digest_inactivate'].inputs[0].material, g.steps['digest_clean'].inputs[0].material),

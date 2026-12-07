@@ -214,6 +214,15 @@ def protocol_graph():
  tagged = g.product('xt_tagged','Tagmented Seq-Well cDNA preparation',K.MOLECULAR,state=tagged_view)
  g.react('nextera_xt','Tagment the selected 900 pg cDNA preparation',S.TAGMENTATION,
          ((used,R.TEMPLATE),(transposase,R.CATALYST),(adapters,R.STRUCTURAL)),(tagged,),source=SOURCE)
+ stop_source = 'Illumina Nextera XT 15031942 Rev. C, Tagment DNA'
+ neutralizer = g.input('xt_neutralizer', 'Guide Neutralize Tagment Buffer (NT)', K.CONDITION,
+                       inferred=True, source=stop_source)
+ neutralized = g.product('xt_neutralized', 'Retained library fragments after guide neutralization',
+                          K.MOLECULAR, state=tagged.state, inferred=True, source=stop_source)
+ g.react('xt_neutralize', 'INFERRED — stop tagmentation before library amplification',
+         S.QUENCHING, ((tagged, R.TEMPLATE), (neutralizer, R.CONDITION)),
+         (neutralized,), changes_molecule=False, source=stop_source)
+ g.declare_reviewed_scope((neutralizer.id, 'xt_neutralize'), stop_source)
  forward = g.input('xt_forward','Nextera XT library PCR forward primer role',K.OLIGO)
  reverse = g.input('xt_reverse','Nextera XT library PCR reverse primer role',K.OLIGO)
  pcr_reference = 'Illumina Nextera XT 15031942 Rev. C, Library Amplification'
@@ -228,10 +237,13 @@ def protocol_graph():
          source=pcr_reference)
  amplified = g.product('xt_indexed','Amplified Nextera XT library preparation',K.MOLECULAR)
  g.react('xt_index','Amplify the tagmented library',S.PCR,
-         ((tagged,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(enzyme,R.CATALYST),(components,R.STRUCTURAL)),(amplified,),
+         ((neutralized,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(enzyme,R.CATALYST),(components,R.STRUCTURAL)),(amplified,),
          geometry=PCRGeometry.unavailable(
-             tagged.state, reason='The study names Nextera XT tagmentation and its amplified final library. '
-                    'The original primer orders, fragment ends and primer contacts remain open.'),
+             neutralized.state, reason='The study names Nextera XT tagmentation and its amplified final library. '
+                    'The 900 pg aliquot comes from cleaned Seq-Well WTA cDNA. It supplies '
+                    'tagmented fragments to indexing before the two final bead cleanups and '
+                    'three-array pool. The legacy Nextera XT reference does not identify the '
+                    'native adapter occupancy, selected index members or exact contacts.'),
          source=SOURCE)
  x=cleanup(g,'final_clean',amplified,'Source first final library AMPure XP cleanup, 0.6×')
  x=cleanup(g,'final_clean2',x,'Source second final library AMPure XP cleanup, 0.8×')

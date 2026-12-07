@@ -7,12 +7,12 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Construct,Scene,Segment,revcomp,feature
 from illumina import TRUSEQ_SMALL_RNA_RA3, INDEX2_PRIMER_RC, INDEX1_PRIMER
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry,PrimerExtension
 from protocol_graph import (ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,
-    Terminal,Disposition,SequencingPlan,SourceItem)
+    Terminal,Disposition,SequencingPlan,SourceItem,DetailView)
 
 AUTHORITY='PublishedPMC10484733Methods119/Data127/Results+actualPDFp2–4; publishedSIoriginalp13TableS1. Closedtwo-originalpass.'
 SI_RNA_ARM=INDEX2_PRIMER_RC[:19]
@@ -256,6 +256,14 @@ def protocol_graph():
         if part.top.startswith('[') else part
         for part in x.state.strands['ligated cDNA'].segs
     ]
+    fixed_arm_reference = PrimerExtension(
+        Construct(copied_parts, name='Selected SI-qualified adapter-ligated cDNA'),
+        Construct([Segment('Complement of the Table S1 DNA5 fixed arm', revcomp(DNA_ARM),
+                           inferred=True)]),
+        len(DNA_ARM),
+        'A complementary reference matches the retained DNA5 fixed interval at the '
+        '3′ end of the SI-qualified cDNA. Native NEB primer order and occupancy remain open.',
+    )
     copied_view = Scene.duplex(copied_parts, label='INFERRED — copied interval of the Table S1 reference')
     copied_view.note('top', 'The illustrated duplex retains the adapter-associated regions and the unknown insert. '
                      'Study-specific primer additions and complete termini remain unassigned.')
@@ -263,6 +271,8 @@ def protocol_graph():
        ((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pe,R.CATALYST),(pn,R.STRUCTURAL),
         (pc,R.CONDITION),(cycles,R.CONDITION)), state=copied_view,
        geometry=PCRGeometry.unavailable(x.state,reason='The retained post-ligation cDNA supplies the production PCR after the analytical aliquot is removed. Table S1 supports the arm classes in the single-strand reference. The NEB primer orders and first-copy contact remain unassigned.'))
+    g.annotate(DetailView('pcr', 'INFERRED — complementary footprint on the retained DNA5 reference',
+                          fixed_arm_reference.statement, state=fixed_arm_reference.rows()))
     clean('library_clean','SelectedsourceNEBNextSamplePurificationBeads; lowmeltingagarosealternativeexcluded',state=x.state)
     run_source = 'Published PMC10484733 Methods, Preprocessing of SLIC-seq data'
     platform = g.input('hiseq_x_ten', 'Illumina HiSeq X Ten', K.CONDITION, source=run_source)

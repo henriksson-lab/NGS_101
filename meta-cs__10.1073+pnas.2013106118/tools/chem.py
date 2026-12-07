@@ -91,13 +91,29 @@ def protocol_graph():
        state=paired_tagging_products())
     op('exo2','Add1ulExoI37C30min/80C20min',S.DIGESTION,'ExonucleaseI','Source doublytagged strand preparations plus primer fragments/reagents',state=x.state)
     amplified_state = Scene()
-    amplified_state.strand(
-        "production_libraries",
-        [Segment("amplified tagged genomic library", "[amplified tagged genomic library]",
-                 placeholder=True)],
-        label="Amplified META-CS DNA; historical outer primer intervals unassigned",
-    )
-    op('pcr','Add19ulQ5mix;98C20s;10cycles diploid/11haploid98C10s72C2min;72C2minfinal',S.PCR,'Q5polymerase0.2ul/buffer/GCenhancer/dNTP','Source amplified libraries; no fragment recovery/duplex fidelity guarantee',('NEBMultiplexUniversalPrimer5ul exacthistoricalidentityunassembled','NEBIndexPrimer5ulE7335S/E7500S/E7710S/E7730S exactidentityunassembled'), state=amplified_state)
+    for left in (1, 2):
+        template = x.state.strands[f'original-side strand {left}']
+        # The paired core is established before PCR. The 5′ Adp2 arm is
+        # outside this regional view because exact primer occupancy is open.
+        _, *core = template.segs
+        first = Segment('Unassigned amplified left end', 'XXX', placeholder=True)
+        last = Segment('Unassigned amplified right end', 'XXX', placeholder=True)
+        copied = [first, *core, last]
+        name = f'Library class {left}'
+        amplified_state.strand(name, copied,
+                               label='INFERRED — representative amplified tagged genomic region')
+        partner = complement_segments(copied, suffix=' PCR complement')
+        amplified_state.anneal(name + ' opposite', partner, to=name,
+                              pair=('genomic fragment PCR complement', 'genomic fragment'),
+                              label='Copied tagged genomic interval')
+    op('pcr','INFERRED — amplify tagged genomic material with the source Q5 mix',S.PCR,
+       '19 µL Q5 mix with 0.2 µL polymerase, buffer, GC enhancer and dNTPs; '
+       '98 °C for 20 s, 10 cycles (11 for haploid) of 98 °C for 10 s and 72 °C for 2 min, '
+       'then 72 °C for 2 min',
+       'Amplified regional tag classes; exact outer primers and molecular recovery remain open',
+       ('NEBMultiplexUniversalPrimer5ul exacthistoricalidentityunassembled',
+        'NEBIndexPrimer5ulE7335S/E7500S/E7710S/E7730S exactidentityunassembled'),
+       state=amplified_state)
     clean('column','DCC5columncleanup')
     qc('bioanalyzer','SourceBioanalyzer amplificationefficiency QC')
     other=g.input('other_cells','Other independently prepared single-cell libraries; identities/masses unassigned',K.LIBRARY,primary=True);pool=g.product('cell_pool','Physicalsource single-cell library pool',K.MOLECULAR,state=x.state);g.react('pool_cells','Sourcepool BEFORE sizefractionation',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,));x=pool

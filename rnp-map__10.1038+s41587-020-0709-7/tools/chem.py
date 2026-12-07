@@ -56,6 +56,8 @@ def protocol_graph():
                 (diluted,), changes_molecule=False)
     enzymes = graph.input("second_strand_mix", "NEBNext Second Strand Synthesis Enzyme Mix", MaterialKind.CATALYST)
     buffer = graph.input("second_strand_buffer", "Second Strand Synthesis Reaction Buffer", MaterialKind.CONDITION)
+    second_strand_hold = graph.input("second_strand_hold", "16 °C for 2.5 h",
+                                     MaterialKind.CONDITION, source=SOURCE)
     duplex_state = Scene.duplex(
         (Segment("Unassigned cDNA insert", "X" * 24, placeholder=True),),
         label="Representative duplex in the second-strand reaction",
@@ -63,16 +65,20 @@ def protocol_graph():
     duplex = graph.product("duplex_cdna", "Second-strand synthesis products", MaterialKind.MOLECULAR,
                            state=duplex_state)
     graph.react("second_strand", "Convert buffer-exchanged cDNA to double-stranded DNA", StepKind.EXTENSION,
-                ((diluted, InputRole.TEMPLATE), (enzymes, InputRole.CATALYST), (buffer, InputRole.CONDITION)),
+                ((diluted, InputRole.TEMPLATE), (enzymes, InputRole.CATALYST), (buffer, InputRole.CONDITION),
+                 (second_strand_hold, InputRole.CONDITION)),
                 (duplex,))
-    beads = graph.input("spri", "SPRI cleanup that favors longer dsDNA products", MaterialKind.CONDITION)
+    beads = graph.input("spri", "0.8× SPRI favoring longer duplex products", MaterialKind.SELECTION)
+    elution = graph.input("duplex_elution", "15 µL nuclease-free water for duplex recovery",
+                          MaterialKind.CONDITION, source=SOURCE)
     recovered = graph.product(
         "recovered_duplex", "Eluted dsDNA used for cytoplasmic-library fragmentation", MaterialKind.MOLECULAR,
         state=duplex_state,
     )
     separated = graph.product("cleanup_remainder", "Physically separated SPRI fraction", MaterialKind.WASTE)
     graph.react("recover_duplex", "Recover the longer-enriched duplex fraction", StepKind.CLEANUP,
-                ((duplex, InputRole.TEMPLATE), (beads, InputRole.CONDITION)), (recovered, separated))
+                ((duplex, InputRole.TEMPLATE), (beads, InputRole.SELECTION),
+                 (elution, InputRole.CONDITION)), (recovered, separated))
     graph.discard(separated, "The selected eluate proceeds. Fractional recovery and depletion are unquantified.")
     selected = graph.product("selected_duplex", "Cytoplasmic dsDNA aliquot for tagmentation",
                              MaterialKind.MOLECULAR, state=recovered.state)
@@ -189,7 +195,7 @@ def protocol_graph():
         acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 300, "Read 2": 300},
         limitation="Total cytoplasmic RNA on MiSeq. Exact sequencing-primer landing remains open."))
     graph.declare_reviewed_scope(
-        ("buffer_exchanged_cdna", "cdna_dilution_water", "dilute_cdna", "second_strand_mix", "second_strand_buffer", "second_strand", "spri", "recover_duplex",
+        ("buffer_exchanged_cdna", "cdna_dilution_water", "dilute_cdna", "second_strand_mix", "second_strand_buffer", "second_strand", second_strand_hold.id, "spri", elution.id, "recover_duplex",
          "allocate_duplex", "tagment_mix", "tagment_mix_roles", "tagment_buffer", "tagment",
          "tagment_cooling", "cool_tagmentation", "cooled_tagged_dna", "nt_buffer",
          "neutralize", "pcr_master", "forward_index", "reverse_index", "initial_extension", "pcr",

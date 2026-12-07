@@ -161,7 +161,23 @@ def protocol_graph():
     b.op('sds_stop','Source1ul.4%SDS55C7min',S.QUENCHING,(b.cond('sds','Source1ul.4%SDS'),))
     gapfill_view = Scene()
     gapfill_view.strand("preamp precursor", [role("gap-filled tagmented cDNA; native ends unresolved")])
-    b.op('gapfill','SourceBst3.0/Q5gapfill72C15min80C5min',inputs=(b.cat('bst','Source1ul8UulBst3.0'),b.stock('gap_q5','Actual1xQ5mastermix enzyme+nucleotides, whole occupiedpolymerization geometry unassembled')),state=gapfill_view)
+    gap_source = 'Published RAG-seq 3.0 Methods, Tagmentation and preamplification'
+    gap_mix = g.input('gap_q5', 'Q5 High-Fidelity Master Mix (M0494L) for gap filling',
+                      K.MOLECULAR, source=gap_source)
+    gap_enzyme = g.product('gap_q5_enzyme', 'Polymerase contribution in the gap-fill mix', K.CATALYST)
+    gap_nts = g.product('gap_q5_nts', 'Nucleotide contribution in the gap-fill mix', K.MOLECULAR)
+    g.react('gap_mix_components', 'Identify the co-present gap-fill mix components',
+            S.GENERIC, ((gap_mix, R.TEMPLATE),), (gap_enzyme, gap_nts),
+            changes_molecule=False, source=gap_source)
+    b.op('gapfill', 'Fill gaps and extend the tagmented fragments',
+         S.EXTENSION, (b.cat('bst', 'Separate Bst 3.0 DNA polymerase (M0374M) addition'),
+                       (gap_enzyme, R.CATALYST), (gap_nts, R.STRUCTURAL)),
+         state=gapfill_view, source=gap_source,
+         reason='The Methods name the two preparations. Occupied polymerization footprints remain open.')
+    b.op('finish_gapfill', 'Terminate the gap-fill reaction before adding the preamplification mix',
+         S.THERMAL_TREATMENT, (b.cond('gap_stop', 'Source 80 °C for 5 minutes'),),
+         state=b.x.state, source=gap_source, changes_molecule=False)
+    g.declare_reviewed_scope(('gap_mix_components', 'gap_stop', 'finish_gapfill'), gap_source)
     b.pcr('preamp','Sourcefresh3ul2xQ5/4.5pmoleachT7customB+customP5;2low40+2at60+n11singlecell, incrementalextension',oligo(T7_CUSTOM),oligo(CUSTOM_P5))
     # Source guides are a prepared pool; guide-target-only table does not specify complete sgRNA.
     guides=g.input('guide_pool','Actualequal-pooledT7IVTsgRNAstocks forTableS3 27rRNA targets; whole scaffolds/provenance intermediates unassembled',K.OLIGO)

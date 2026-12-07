@@ -198,15 +198,21 @@ def protocol_graph(*, gel_purification=True):
     p7_forward = inp('adapter_p7_forward', 'P7 forward primer (0.4 µM)', K.OLIGO, R.STRUCTURAL)
     p5_reverse = inp('adapter_p5_reverse', 'P5 reverse primer (0.4 µM)', K.OLIGO, R.STRUCTURAL)
     adapter_mix = inp('adapter_pcr_readymix', '1× KAPA HiFi HotStart ReadyMix')
+    adapter_source = 'Published PMC12365068 single-cell library preparation Methods line 176'
+    program = inp('adapter_pcr_program', 'Source ten-cycle adapter addition program',
+                  K.CONDITION, R.CONDITION, source=adapter_source)
     library_view = Scene.duplex(x.state.strands['top'].segs,
                                label='INFERRED — retained reporter interval after adapter PCR')
     library_view.note('top', 'Both appended primer-derived ends and their junctions are unassigned.')
     adapter_product = g.product('adapter_pcr_product', 'Illumina adapter PCR product',
                                 K.MOLECULAR, state=library_view, inferred=True)
     g.react('adapter_pcr', 'Illumina adapter addition PCR (10 cycles)', S.PCR,
-            ((x, R.TEMPLATE), p7_forward, p5_reverse, adapter_mix), (adapter_product,),
+            ((x, R.TEMPLATE), p7_forward, p5_reverse, adapter_mix, program), (adapter_product,),
             geometry=PCRGeometry.unavailable(
-                x.state, reason='The source names P7 forward and P5 reverse. Complete primer orders and their sites on the pooled round 3 product remain unassigned.'))
+                x.state, reason='The source names P7 forward and P5 reverse. The actual purified round 3 duplex enters this reaction. Complete primer orders and their occupied sites remain unassigned.'))
+    g.declare_reviewed_scope(
+        (program[0].id, p7_forward[0].id, p5_reverse[0].id, adapter_mix[0].id, 'adapter_pcr'),
+        adapter_source + '; reported reagent roles and program, native binding sites open')
     x = adapter_product
     clean('final_clean', '0.8× AMPure XP cleanup of the adapter PCR product', state=x.state)
     lib = g.product('library', 'Illumina-compatible HybriSeq DNA reporter library',

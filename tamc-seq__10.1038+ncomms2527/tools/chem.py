@@ -75,8 +75,15 @@ def legacy_adapter_contact():
 
 
 def unknown_pcr(g,key,x,label,reagent):
-    f=g.input(key+'_f','Historical genomic library forward PCR role; order unassigned',K.OLIGO);r=g.input(key+'_r','Historical genomic library reverse PCR role; order unassigned',K.OLIGO);cat=g.input(key+'_enzyme',reagent,K.CATALYST);y=g.product(key+'_product','SourcePCRcopiesplusoriginaltemplates/unextendedprimersandreactionremnants; exactbackbonesunassembled',K.MOLECULAR)
-    g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state, reason='The 200–350 bp gel-selected ligation fraction supplies PCR. The source does not identify a PCR primer order or an index-bearing primer. The inferred local adapter view does not locate a founding contact.'));return y
+    guide = 'Illumina ChIP-Seq Sample Prep Kit 11257047 Rev. A, PCR section'
+    f = g.input(key + '_f', 'Guide PCR Primer 1.1 role; native order unassigned',
+                K.OLIGO, inferred=True, source=guide)
+    r = g.input(key + '_r', 'Guide PCR Primer 2.1 role; native order unassigned',
+                K.OLIGO, inferred=True, source=guide)
+    cat = g.input(key + '_enzyme', reagent, K.CATALYST)
+    y = g.product(key + '_product', 'Amplified DNA and unresolved reaction companions',
+                  K.MOLECULAR)
+    g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state, reason='The 200–350 bp gel-selected ligation fraction supplies PCR. The reviewed guide identifies Primer 1.1 and Primer 2.1 roles. The study names the historical ChIP-Seq workflow and uses 18 cycles. The native stock order, index identity and founding contacts remain unresolved.'));return y
 
 SOURCE='AssociatedPMC3679896 Methods136–156/Fig1 andpublishedSI MOESM327S14lines481–493; DOI10.1038/ncomms2527. SourcegenomicTAmCcaptureandHiScanSE51route.'
 @dataclass(frozen=True)
