@@ -5624,3 +5624,10 @@ source of each loading condition in the graph inventory.
 Use archive metadata at the scope explicitly supported by the matched
 sample. Keep source-reported acquisition and computational processing
 distinct from unresolved cycle masks and adapter geometry.
+
+### Checkpoint 10260 revisit outstanding molecular and source gates
+
+For the next follow-up pass, prioritize source evidence that could
+resolve an unread reaction, missing visible sequence or uncertain
+product. Scope existing handoffs to the source-reported recovered stock
+and record the exact original needed before further reconstruction.

@@ -180,7 +180,6 @@ def protocol_graph():
     g.react('pool', 'Pool indexed libraries for multiplexed sequencing', S.POOL,
             ((b.x, R.TEMPLATE), (other, R.TEMPLATE)), (pool,))
     b.x = pool
-    b.split('loading','Actualloadingaliquotfrompreparedpool; amountunassigned','Selectedpooledloadingaliquot','Untransferredpreparedsequencingpool')
     library = g.product('library', 'SSC initial SMASH sequencing library', K.LIBRARY, state=b.x.state)
     sequencing_source = 'Published SMASH Methods, PMC4889966 line 120, SSC families'
     instrument = g.input('ssc_hiseq', 'Illumina HiSeq 2000 for SSC-family libraries',
@@ -257,7 +256,7 @@ def selftest():
     c('AnalysisQCexcludedfromproduction',
       (g.terminals['library_qc_result'].disposition, g.materials['library_qc_result'].kind),
       (Disposition.QC,K.QC))
-    c('Onlyloadingaliquotsequenced',g.steps['load'].inputs[0].material,'loading_selected')
+    c('Sequencing consumes the pooled library', g.steps['load'].inputs[0].material, 'pool_product')
     c('Wholeadapterunassembled',g.materials['adapter'].state.strands['source'].segs[0].placeholder,True)
     c('PCRforwardandreversecomefromoneaggregateinventory',g.producer_of('pcr_forward').id==g.producer_of('pcr_reverse').id=='pcr_primer_parts',True)
     c('PCRstepistypedwithunassembledgeometry',g.steps['pcr'].kind,S.PCR)

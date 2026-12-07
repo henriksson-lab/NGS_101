@@ -9,8 +9,8 @@ from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
 from page import head, info
 from pcr import PCRGeometry
 from protocol_model import molecule, role
-from protocol_views import render_annotations
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from protocol_views import deposited_read_layouts, render_annotations
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan,DepositedReadLayout
 BOTTOM_AS_PRINTED_3_TO_5='GGTTACCGCGGCCCGGAAAGAAATACAAAAACCGCAGAACCAGT'
 BOTTOM_5_TO_3=BOTTOM_AS_PRINTED_3_TO_5[::-1]
 TOP='TGACCAATGGCGCCGGGCCTTTCTTTATGTTTTTGGCGTCTTGG'
@@ -130,7 +130,8 @@ def add_library_handoff(graph):
     graph.discard(remainder, 'Outside the recovered sequencing library.')
     graph.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
-        read_lengths={'Read 1': 101, 'Read 2': 101},
+        deposited_reads=(DepositedReadLayout('SRR29432925', (('Read 1', 101), ('Read 2', 101)),
+                                             'https://www.ncbi.nlm.nih.gov/sra/SRR29432925'),),
         limitation='The matched SRR29432925 archive reports 101 bases in each mate. '
         'The sample narrative reports 150 cycles each. Primer placement and the acquisition mask remain unresolved.',
     ))
@@ -157,6 +158,7 @@ def render_page():
              'The sample record does not identify a kit lot or establish primer placement.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'hek_library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        deposited_read_layouts(graph.sequencing['hek_library']),
         info(PLATFORM_NOTE), '</main>',
     ])
 
@@ -180,7 +182,7 @@ def selftest():
       g.steps['hek_capture'].inputs[0].material,'hek_adapter_mix')
     c('The washed bead precursor receives the retained capture fraction',
       g.steps['hek_wash'].inputs[0].material,'hek_bound')
-    c('HEK-1 archived read lengths', g.sequencing['hek_library'].read_lengths,
-      {'Read 1': 101, 'Read 2': 101})
+    c('HEK-1 archived read lengths', g.sequencing['hek_library'].deposited_reads[0].reads,
+      (('Read 1', 101), ('Read 2', 101)))
     c('Componentisnotcompleteprotocol',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

@@ -282,6 +282,9 @@ def protocol_graph():
         product='Amplified production library; whole indexed products and read masks unassembled',
         state=amplified_state,
     )
+    g.declare_reviewed_scope(
+        ('sticky_ligase', 'ligate2', 'ad2_clean_condition', 'ad2_clean', 'pcr_polymerase', 'pcr'),
+        pcr_source)
     g.annotate(DetailView(
         'pcr', 'INFERRED — E7335 universal primer on an AD2T reference',
         'NEB E7335 manual v8.0_6/24 p. 5 and published Table S1 support this local '

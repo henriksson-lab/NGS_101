@@ -2,7 +2,7 @@
 from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, feature
 from protocol_model import role
-from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
@@ -150,22 +150,16 @@ def protocol_graph():
   erat=g.input(key+'_erat','KAPA HyperPrep end-repair/A-tailing reagents; individual enzymes unassigned',MaterialKind.CATALYST)
   core = Construct([Segment(key + ' genomic duplex interval', 'XXXX', placeholder=True,
                             note='Schematic span; original biotin may remain')], name=key + ' genomic duplex')
-  blunt_state = blunt_duplex_scene(core, label='Representative blunt duplex; intermediate 5′ groups unassigned')
-  if is_carrier:
-   blunt_state.strand('glycogen', [role('independent glycogen carrier; retention unassigned')],
-                      label='carbohydrate polymer')
-  repaired = g.product(key + '_repaired', 'Blunt-ended ' + key + ' DNA',
-                       MaterialKind.MOLECULAR, state=blunt_state, source=SOURCE)
-  g.react(key + '_end_repair', 'Blunt-end source DNA', StepKind.END_REPAIR,
-          ((template, InputRole.TEMPLATE), (erat, InputRole.CATALYST)), (repaired,), source=SOURCE)
   da = EndPreparedDuplex(core, five_prime_phosphate=True, three_prime_overhang='A',
                          overhang_inferred=True)
   tail_state = dA_tailed_scene(da, label='INFERRED — kit-reference 5′ phosphates and two 3′ dA tails')
   if is_carrier:tail_state.strand('glycogen',[role('independent glycogen carrier; retention through endprep/ligation unassigned')],label='carbohydrate polymer; never a DNA segment')
   tailed = g.product(key+'_tailed', 'A-tailed '+key+' DNA with kit-reference terminal geometry',
                      MaterialKind.MOLECULAR, state=tail_state, inferred=True, source=guide)
-  g.react(key+'_a_tail', 'Add source 3′ dA tails to the end-repaired DNA', StepKind.TAILING,
-          ((repaired,InputRole.TEMPLATE),(erat,InputRole.CATALYST)),(tailed,),source=guide)
+  g.react(key + '_end_repair', 'INFERRED — end repair and A-tailing in one kit reaction',
+          StepKind.END_REPAIR,
+          ((template, InputRole.TEMPLATE), (erat, InputRole.CATALYST)), (tailed,), source=guide)
+  g.declare_reviewed_scope((erat.id, key + '_end_repair'), guide)
   stock=Scene()
   stock.strand('indexed adapter stock',[role('6-nt index and unresolved adapter ends',
                                             molecular_feature=SAMPLE_INDEX)])
@@ -260,5 +254,5 @@ def protocol_graph():
  g.declare_reviewed_scope(REVIEWED + qc_scope,SOURCE)
  return g.require_publishable()
 
-REVIEWED=('rnase_a','digest_rna','dna_extract_again_selection','dna_extract_again','dna_precipitate_selection','dna_precipitate','cells','peroxidase_quench','quench_peroxidase','wash_quench_selection','wash_quench','antibody','immunostain','wash_stain_selection','wash_stain','hrp','tyramide','label','wash_label_selection','wash_label','reversal','release','dna_extract_selection','dna_extract','sonication','sonicate','split_input','beads','capture','wash_capture_selection','wash_capture','capture_release','release_pulldown','pulldown_extraction_solvent','extract_pulldown','glycogen','pulldown_precipitation','recover_pulldown','input_erat','input_end_repair','input_a_tail','input_adapters','input_ligase','input_ligate','input_forward','input_reverse','input_polymerase','input_pcr','input_library','pulldown_erat','pulldown_end_repair','pulldown_a_tail','pulldown_adapters','pulldown_ligase','pulldown_ligate','pulldown_forward','pulldown_reverse','pulldown_polymerase','pulldown_pcr','pulldown_library')
+REVIEWED=('rnase_a','digest_rna','dna_extract_again_selection','dna_extract_again','dna_precipitate_selection','dna_precipitate','cells','peroxidase_quench','quench_peroxidase','wash_quench_selection','wash_quench','antibody','immunostain','wash_stain_selection','wash_stain','hrp','tyramide','label','wash_label_selection','wash_label','reversal','release','dna_extract_selection','dna_extract','sonication','sonicate','split_input','beads','capture','wash_capture_selection','wash_capture','capture_release','release_pulldown','pulldown_extraction_solvent','extract_pulldown','glycogen','pulldown_precipitation','recover_pulldown','input_adapters','input_ligase','input_ligate','input_forward','input_reverse','input_polymerase','input_pcr','input_library','pulldown_adapters','pulldown_ligase','pulldown_ligate','pulldown_forward','pulldown_reverse','pulldown_polymerase','pulldown_pcr','pulldown_library')
 SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},protocol_graph=protocol_graph,oligos=lambda:())

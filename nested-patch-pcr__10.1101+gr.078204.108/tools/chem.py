@@ -200,8 +200,17 @@ def protocol_graph():
     graph.react("pool", "Quantify and pool equal DNA quantities from the two cleaned samples",
                 S.POOL, ((normal, R.TEMPLATE), (tumor, R.TEMPLATE),
                          (normal_result, R.CONDITION), (tumor_result, R.CONDITION)), (library,))
-    graph.sequence(library, SequencingPlan(
-        limitation="Figure 2 places the sample barcode at the beginning of each read. "
+    acquisition = "Published Methods, Universal PCR amplification; Figure 2"
+    platform = graph.input("roche_454_flx", "Roche 454 FLX at Cogenics",
+                           K.CONDITION, source=acquisition)
+    submitted = graph.product("submitted_library", "Barcoded pool submitted to Cogenics",
+                              K.LIBRARY, state=library.state)
+    graph.react("submit_pool", "Submit the quantified and pooled library to Cogenics",
+                S.GENERIC, ((library, R.TEMPLATE), (platform, R.CONDITION)),
+                (submitted,), changes_molecule=False, source=acquisition)
+    graph.declare_reviewed_scope((platform.id, "submit_pool", submitted.id), acquisition)
+    graph.sequence(submitted, SequencingPlan(
+        limitation="Figure 2 places a sample barcode at the start of reads from either 454 end. "
                    "Exact loading and run parameters remain open."))
     graph.add_source_item(SourceItem(
         "supplement", "Original Supplemental Material 1 oligo list remains open",
@@ -233,7 +242,7 @@ def render_page():
         info('The patent reports primers for the matching tumor/normal experiment. '
              'Its printed normal rows leave the six-base barcode specified by the article unresolved. '
              'The original supplementary oligo table remains open.'),
-        '<p>The two cleaned products are quantified and pooled in equal quantities for 454 FLX.</p>',
+        '<p>The two cleaned products are quantified and pooled in equal quantities for submission to Cogenics on 454 FLX.</p>',
         '</main></body></html>',
     ))
 

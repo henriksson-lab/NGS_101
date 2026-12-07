@@ -316,9 +316,11 @@ def protocol_graph():
     g.mark_terminal(Terminal(checked.id, Disposition.QC, 'Assay details and aliquot unassigned.'))
     lib = g.product('library', 'Selected cP-RNA-seq preparation for Illumina sequencing',
                     K.LIBRARY, state=retained.state, inferred=True)
+    platform = g.input('illumina_platform', 'Illumina next-generation sequencing',
+                       K.CONDITION, source=procedure + ' step 72')
     g.react('library_identity', 'Submit the retained library for Illumina sequencing',
-            S.GENERIC, ((retained,R.TEMPLATE),), (lib,), changes_molecule=False,
-            source=procedure + ' step 72')
+            S.GENERIC, ((retained, R.TEMPLATE), (platform, R.CONDITION)), (lib,),
+            changes_molecule=False, source=procedure + ' step 72')
     g.sequence(lib, SequencingPlan(limitation='The 2016 procedure sends the recovered library to '
         'Illumina after quality assessment and gives no run mask. Its separate biochemical '
         'validation uses total RNA. The defining 2015 experiment reports HiSeq 2000 and '
@@ -345,7 +347,7 @@ def protocol_graph():
                               'gel_recovery','final_precipitation_condition','final_precipitation',
                               'final_pellet_wash_condition','final_pellet_wash',
                               'final_resuspension_water','final_resuspension',
-                              'library_identity','library'), procedure + ' steps 60–72, referring to 21–26.')
+                              'illumina_platform','library_identity','library'), procedure + ' steps 60–72, referring to 21–26.')
     g.add_source_item(SourceItem(
         'pending', '2015 SI Appendix and run geometry; historical TruSeq primer-to-product geometry',
         'Published 2015 Materials and Methods (PMC4517238 lines 323–327) establish the '

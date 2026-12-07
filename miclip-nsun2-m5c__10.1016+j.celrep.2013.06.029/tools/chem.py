@@ -221,9 +221,14 @@ def protocol_graph():
        kind=S.PCR, product='Amplified miCLIP library population; complete products unresolved',
        geometry=PCRGeometry.unavailable(x.state,reason='The opened reference uses the cited iCLIP handle. Actual miCLIP primer orders, occupied contacts and full products remain open.'))
     split('gel_qc','ActualsourcepostPCRgel/EtBranalyticalallocation; amountunassigned',qc=True)
-    split('loading','ActualGA2sequencingallocation; volumeunassigned')
-    lib=g.product('library','SourceNSUN2miCLIPNGSlibrary; wholeconstruct/readlayoutunassembled',K.LIBRARY)
-    g.react('load','SourceIlluminaGA2; cycles/loadingdetailsunassembled',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    run_source = 'Published miCLIP Supplementary Experimental Procedures (mmc9), miCLIP'
+    device = g.input('ga2', 'Illumina GA2', K.CONDITION, source=run_source)
+    lib = g.product('library', 'NSUN2 miCLIP library at sequencing submission', K.LIBRARY,
+                    state=x.state)
+    g.react('load', 'Submit the retained library to the GA2', S.GENERIC,
+            ((x, R.TEMPLATE), (device, R.CONDITION)), (lib,), changes_molecule=False,
+            source=run_source)
+    g.declare_reviewed_scope((device.id, 'load', lib.id), run_source)
     g.sequence(lib,SequencingPlan(acquisition='unspecified',limitation='The 2013 workflow reports five random UMI bases and the GA2 platform. Barcode-based duplicate handling and mapping tRNA stop positions are downstream computations. Complete primer landings, cycle counts and the original RT order remain unresolved.'))
     g.add_source_item(SourceItem('version_boundary','2013Methods158/mmc9five-random cDNA tracing; cited2010publishedSI2098–2121three-random+two-experiment.', 'Differentmethodversions, no publication-errorclaim or silentthree-for-five replacement; wholepredecessorprimer/catalystrecipesnotinherited.'))
     g.add_source_item(SourceItem('chemical_scope','Main86/Fig1: Cys321attacksRNAcytosinering; C271Aimpairsrelease; noUV.', 'Qualitative protein/peptide–RNAclassonly; Ala271isnotdeclarednucleophile, peptideisnotnucleotide, preciseatoms/methylationoccupancyunassembled.'))

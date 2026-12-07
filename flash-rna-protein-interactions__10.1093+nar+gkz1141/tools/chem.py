@@ -17,7 +17,7 @@ CIRCLIGASE_GUIDE = (
     "manual_CircLigase-II-ssDNA-Ligase.pdf"
 )
 XF2_V1 = "https://www.protocols.io/view/flash-zv9f696.pdf"
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DepositedReadLayout,SourceItem,SequencingPlan,Terminal,Disposition
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -179,13 +179,20 @@ def protocol_graph():
          product='Source production PCR reaction, including library products')
     b.clean('ampure_first','Actual1.5xAMPurecleanup');b.clean('ampure_second','Actualsecond1.5xAMPurecleanup/elute10mMTris8/.1percentTween')
     b.aliquot('library_qc','ActualQubitDNAHS/BioanalyzerHSQCaliquot; amountunassigned',qc=True)
-    b.aliquot('loading','Actuallibrarysubmittedforsequencing; loadingallocationunassigned')
-    library = g.product('library', 'FLASH XF2 sequencing library', K.LIBRARY)
-    g.react('load', 'Select library for paired-end sequencing', S.GENERIC,
-            ((b.x, R.TEMPLATE),), (library,), changes_molecule=False)
+    acquisition = 'QKI-A XF2 replicate A sample GSM3323934 / SRR7657635'
+    instrument = g.input('nextseq_500', 'NextSeq 500', K.CONDITION, source=acquisition)
+    library = g.product('library', 'FLASH XF2 sequencing library', K.LIBRARY, state=b.x.state)
+    g.react('load', 'Submit retained library for paired-end sequencing', S.GENERIC,
+            ((b.x, R.TEMPLATE), (instrument, R.CONDITION)), (library,),
+            changes_molecule=False, source=acquisition)
+    g.declare_reviewed_scope((instrument.id, 'load', library.id), acquisition)
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
-        read_lengths={'Read 1': 75, 'Read 2': 75},
+        deposited_reads=(DepositedReadLayout(
+            'SRR7657635', (('Read 1', 75), ('Read 2', 75)),
+            'https://www.ncbi.nlm.nih.gov/sra/SRR7657635'),),
+        read_uses={'Read 1': 'Clip 13 bases from the 3′ end before paired alignment.',
+                   'Read 2': 'Supply the second mate for paired alignment.'},
         limitation='GSM3323934 / SRR7657635 records two 75-base archived mates on a NextSeq 500 '
                    'for QKI-A XF2 replicate A. The published processing Methods describe clipping 13 bases '
                    'from the 3′ end of the first mate. The physical cycle mask and native primer contacts remain open.',
@@ -193,6 +200,8 @@ def protocol_graph():
     return g
 
 def render_page():
+    from protocol_views import deposited_read_layouts
+
     graph = protocol_graph()
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
@@ -213,6 +222,7 @@ def render_page():
              'The article specifies a universal P5 and barcoded P3. The exact study stocks '
              'and how its index read was configured remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        deposited_read_layouts(graph.sequencing['library']),
         f'<p><a href="{CIRCLIGASE_GUIDE}">Lucigen CircLigase II manual</a></p>',
         '</main>',
     ))

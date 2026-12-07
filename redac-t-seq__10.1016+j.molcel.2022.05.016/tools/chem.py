@@ -131,13 +131,12 @@ def protocol_graph():
     others=g.input('other_biological_library_contributions','Otheractualbiologicalreplicatelibrarycontributions; source2biologicalreplicatesmentioned, exactpools/stocks/volumesunassembled',K.MOLECULAR)
     pool=g.product('multiplexed_library_pool','ActualHiSeqmultiplexedlibrarypool; ratiosandreplicateallocationsunassigned',K.MOLECULAR)
     g.react('multiplex','Sourcephysicalmultiplexingofpreparedlibraries, noequimolarassumption',S.POOL,tuple((x,R.TEMPLATE)for x in contributions)+((others,R.TEMPLATE),),(pool,));b.x=pool
-    b.aliquot('loading','ActualHiSeqloadingallocation; amountunassigned')
     acquisition_source = 'Associated RedaC:T-seq STAR Methods, PMC9361928 JATS line 231'
     instrument = g.input('hiseq_2500', 'HiSeq 2500 with TruSeq V4.0 chemistry',
                          K.CONDITION, source=acquisition_source)
     lib = g.product('library', 'Multiplexed RNA-derived DNA library on the HiSeq 2500',
                     K.LIBRARY, state=b.x.state)
-    g.react('load', 'Submit the allocated multiplexed library for paired-end acquisition',
+    g.react('load', 'Submit the multiplexed library for paired-end acquisition',
             S.GENERIC, ((b.x, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
             changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((instrument.id, 'load'), acquisition_source)

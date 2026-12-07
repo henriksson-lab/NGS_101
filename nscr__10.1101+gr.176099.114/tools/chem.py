@@ -334,6 +334,8 @@ def experiment_graph(experiment):
     g.sequence(final, SequencingPlan(
         acquired_roles=reads,
         read_lengths={read: cycles for read in reads},
+        read_uses={read: 'Align to the mouse mm9 reference for coverage profiles and peak calling.'
+                   for read in reads},
         limitation=f'The published Results identify {sequencing_mode} mode, and the Methods '
                    'specify paired-end cycles on HiSeq 2000. '
                    'Historical primer-binding sites and index acquisition remain open.'))

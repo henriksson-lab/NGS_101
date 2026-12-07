@@ -231,10 +231,16 @@ def preparation_graph(branch='b'):
             b.cleanup(prefix+'_ampure', 'Purify the PCR products with AMPure XP; ratio and elution volume unassigned',
                       state=b.x.state)
         b.allocate(prefix+'_bioanalyzer','ActualBioAnalyzerQCaliquot; amountunassigned','ActualanalyticalQCcontribution','SourcepostQCproductionstock',qc=True)
-        b.allocate(prefix+'_loading','Actuallibraryallocationforsequencing; amountunassigned','Actualsequencingallocation','Untransferredlibrary stock/fateunassigned')
         lib=g.product(prefix+'_library','ActualsourceHiSeq2000PE100libraryclass; wholeduplex/index/readlandingunassembled',
                       K.LIBRARY, state=b.x.state)
-        g.react(prefix+'_load','SourceHiSeq2000pairedend100bpeach',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
+        run_source = 'Published PMC7596052 Methods, eTIPa/eTIPb sequencing, lines 170 and 176'
+        instrument = g.input(prefix + '_hiseq_2000', 'Illumina HiSeq 2000',
+                             K.CONDITION, source=run_source)
+        submit = prefix + '_load'
+        g.react(submit, 'Submit library for paired-end sequencing', S.GENERIC,
+                ((b.x, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
+                changes_molecule=False, source=run_source)
+        g.declare_reviewed_scope((instrument.id, submit, lib.id), run_source)
         g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1':100,'Read 2':100},limitation='SourceHiSeq2000PE100; historicaladapter/index/wholeprimers/readlandingunassembled; UMI meaning not assigned in selected model. Mappingfilters computationalonly.'))
     if branch=='a':
         p1=g.product('p1','ActualTEST500-retainedbeadP1; mostlycovalentG, notpure',K.MOLECULAR);p2=g.product('p2','ActualTEST500releasedP2 includingTandresealedG, notpure',K.MOLECULAR)

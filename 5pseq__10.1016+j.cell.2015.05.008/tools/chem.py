@@ -302,14 +302,13 @@ def protocol_graph():
     g.discard(excluded, 'Physical size selection excludes the other fractions.')
     g.declare_reviewed_scope((beads.id, 'library_size_selection'), size_source)
     b.x = retained
-    b.split('loading','ActualsourceIlluminasequencingloadingallocation, amountunassigned','Selectednative5PSeqloadingaliquot','Untransferredfinishednative5PSeqlibrarystock, amount/fateunassigned')
     sequencer = g.input('hiseq_2000', 'Illumina HiSeq 2000', K.CONDITION, source=size_source)
     lib = g.product('native_library', 'Native 5PSeq library allocated for acquisition',
                     K.LIBRARY, state=b.x.state)
-    g.react('library_load', 'Submit the selected native library to the HiSeq 2000',
+    g.react('library_load', 'Submit the recovered native library to the HiSeq 2000',
             S.GENERIC, ((b.x, R.TEMPLATE), (sequencer, R.CONDITION)), (lib,),
             changes_molecule=False, source=size_source)
-    g.declare_reviewed_scope((sequencer.id, 'library_load'), size_source)
+    g.declare_reviewed_scope((sequencer.id, 'library_load', lib.id), size_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         deposited_reads=(DepositedReadLayout(
@@ -333,7 +332,6 @@ def protocol_graph():
          "library_phusion", "library_pcr"),
         TABLE_S2,
     )
-    g.declare_reviewed_scope(("loading", "native_library"), size_source)
     return g
 
 
@@ -393,7 +391,7 @@ def render_page():
 def selftest():
     from checks import Check
     c=Check();g=protocol_graph()
-    c('NativeinputretainsactualtotalRNAmixture',g.steps['native_ligation'].inputs[0].material,'source');c('Productionhasnocapenzymes',all('control'not in x.material for x in g.steps['native_ligation'].inputs),True);c('PolyAafterdirectnativeendligation',g.steps['poly_a_enrich'].inputs[0].material,'native_ligation_product');c('RNAfragmentationafterenrichment',g.steps['fragment'].inputs[0].material,'polya_enriched');c('RandomRTusesactualfragmentedRNA',g.steps['random_rt'].inputs[0].material,'fragment_product');c('Capture uses recovered second-strand cDNA',g.steps['streptavidin_capture'].inputs[0].material,'second_strand_cleanup_kept');c('Libraryusesretainedcapturefraction',g.steps['bound_cdna_wash'].inputs[0].material,'streptavidin_bound');c('CapcontrolTAPfollowsCIP',control_graph(cap_only=True).steps['cap_control_tap'].inputs[0].material,'cap_control_cip_product');c('CompositeTAPbypassesCIP',control_graph(cap_only=False).steps['composite_control_tap'].inputs[0].material,'composite_control_rna');c('Sequencingusesselectedloadingaliquot',g.steps['library_load'].inputs[0].material,'loading_selected');c('Onlynativebranchsequencinginstantiated',set(g.sequencing),{'native_library'});c('Native graph has complete source inventory and connectivity',g.publication_problems(),[])
+    c('NativeinputretainsactualtotalRNAmixture',g.steps['native_ligation'].inputs[0].material,'source');c('Productionhasnocapenzymes',all('control'not in x.material for x in g.steps['native_ligation'].inputs),True);c('PolyAafterdirectnativeendligation',g.steps['poly_a_enrich'].inputs[0].material,'native_ligation_product');c('RNAfragmentationafterenrichment',g.steps['fragment'].inputs[0].material,'polya_enriched');c('RandomRTusesactualfragmentedRNA',g.steps['random_rt'].inputs[0].material,'fragment_product');c('Capture uses recovered second-strand cDNA',g.steps['streptavidin_capture'].inputs[0].material,'second_strand_cleanup_kept');c('Libraryusesretainedcapturefraction',g.steps['bound_cdna_wash'].inputs[0].material,'streptavidin_bound');c('CapcontrolTAPfollowsCIP',control_graph(cap_only=True).steps['cap_control_tap'].inputs[0].material,'cap_control_cip_product');c('CompositeTAPbypassesCIP',control_graph(cap_only=False).steps['composite_control_tap'].inputs[0].material,'composite_control_rna');c('Sequencing uses the recovered size-selected library',g.steps['library_load'].inputs[0].material,'library_size_selection_kept');c('Onlynativebranchsequencinginstantiated',set(g.sequencing),{'native_library'});c('Native graph has complete source inventory and connectivity',g.publication_problems(),[])
     for step_id, retained in (('add_a', 'post_end_repair_wash_kept'),
                               ('library_ligation', 'post_da_wash_kept')):
         c(f'{step_id} receives the washed bead-bound preparation',
