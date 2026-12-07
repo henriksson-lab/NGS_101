@@ -198,21 +198,40 @@ def protocol_graph():
                 ((phosphorylated[0], R.TEMPLATE), (phosphorylated[1], R.STRUCTURAL),
                  (anneal_conditions, R.CONDITION)), (h,))
         tops.append(h)
-    linker_source = 'Published DLO Hi-C Supplementary Figures 2a and 3a–c'
+    linker_source = ('Published DLO Hi-C Supplementary Figures 2a and 3a–c and '
+                     'GSM2386378 Extraction protocol')
     hindiii = g.input('hindiii', 'HindIII restriction enzyme', K.CATALYST, source=linker_source)
     t7 = g.input('half_linker_ligase', 'T7 DNA ligase for half-linker attachment',
                  K.CATALYST, source=linker_source)
-    linked = g.product('half_linked', 'Half-linker-bearing chromatin and co-present unligated material',
-                       K.MOLECULAR)
-    g.react('digest_half_ligate', 'Simultaneous HindIII digestion and half-linker ligation',
-            S.MAGIC, ((x, R.TEMPLATE), (tops[0], R.STRUCTURAL), (tops[1], R.STRUCTURAL),
-                      (hindiii, R.CATALYST), (t7, R.CATALYST)), (linked,), source=linker_source,
-            reason='The figure specifies both enzymes in the combined operation. '
-                   'The preparation and allocation of A and B within that operation remain open.')
+    tubes = tuple(g.product(f'chromatin_{label.lower()}', f'Chromatin allocated to linker {label}',
+                            K.MOLECULAR, state=x.state) for label in ('A', 'B'))
+    g.react('allocate_half_linkers', 'Divide the chromatin between the two half-linker tubes',
+            S.SPLIT, ((x, R.TEMPLATE),), tubes, changes_molecule=False, source=linker_source)
+    linked_tubes = []
+    for label, substrate, linker in zip(('A', 'B'), tubes, tops):
+        key = label.lower()
+        linked = g.product(f'half_linked_{key}',
+                           f'Tube {label} chromatin and its independent ligation companions',
+                           K.MOLECULAR)
+        g.react(f'digest_half_ligate_{key}',
+                f'Generate and ligate genomic ends with half-linker {label}',
+                S.MAGIC, ((substrate, R.TEMPLATE), (linker, R.STRUCTURAL),
+                          (hindiii, R.CATALYST), (t7, R.CATALYST)), (linked,),
+                source=linker_source,
+                reason='The source reports simultaneous digestion and ligation in this tube. '
+                       'Exact occupied products and unligated material remain open.')
+        linked_tubes.append(linked)
     mixed=g.product('pellet','Sourcecentrifugedlinker-bearingchromatinpellet;purityandA/Bcompositionunquantified',K.MOLECULAR);sup=g.product('supernatant','Actualsourceexcludedexcess-linkersupernatantwithpossiblecompanions',K.WASTE)
-    g.react('spin','Sourcecentrifugationremovesexcesslinkersbeforenextligation',S.CLEANUP,((linked,R.TEMPLATE),),(mixed,sup));g.discard(sup,'Sourcephysicallyexcludedfraction;notallunligatedDNAassumedremoved.')
+    g.react('spin', 'Recover linker-bearing chromatin and combine both tube contributions',
+            S.CLEANUP, tuple((linked, R.TEMPLATE) for linked in linked_tubes),
+            (mixed, sup), source=linker_source,
+            reason='Both centrifugation and mixing precede in-gel ligation. '
+                   'Their relative order for this sample remains open.')
+    g.discard(sup, 'Source physically excluded fraction; unligated carryover remains open.')
     g.declare_reviewed_scope(('cells', 'fix_egs', 'fix_fa', 'double_crosslink',
-                              hindiii.id, t7.id, 'digest_half_ligate', 'spin'), linker_source)
+                              hindiii.id, t7.id, 'allocate_half_linkers',
+                              'digest_half_ligate_a', 'digest_half_ligate_b', 'spin'),
+                             linker_source)
     matrix = g.input('ligation_gel', 'Gel matrix for the in-gel proximity ligation', K.CONDITION)
     embedded = g.product('embedded_contact_chromatin', 'Retained linker-bearing chromatin in gel',
                          K.MOLECULAR, state=mixed.state)
@@ -258,10 +277,19 @@ def protocol_graph():
     g.mark_terminal(Terminal(assay.id, Disposition.QC,
                              'Analytical material; exact cut products and assay timing remain open.'))
     g.declare_reviewed_scope(('early_qc', restriction.id, 'early_qc_digest'), qc_source)
-    x = retained
+    acquisition_source = 'Author-deposited K562 GSM2386378, library preparation and platform.'
+    sequencer = g.input('hiseq2000', 'Illumina HiSeq 2000', K.CONDITION,
+                        source=acquisition_source)
+    x = g.product('submitted_library', 'Selected K562 DLO Hi-C library at acquisition',
+                  K.LIBRARY, state=retained.state)
+    g.react('submit', 'Submit the retained K562 library for sequencing',
+            S.GENERIC, ((retained, R.TEMPLATE), (sequencer, R.CONDITION)), (x,),
+            changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope((sequencer.id, 'submit', x.id), acquisition_source)
     g.sequence(x, SequencingPlan(
         acquisition='unspecified',
-        limitation='The published supplement distinguishes restriction-based DLO Hi-C QC '
+        limitation='GSM2386378 reports the K562 library on HiSeq 2000. '
+                   'The published supplement distinguishes restriction-based DLO Hi-C QC '
                    'from the original Hi-C test-sequencing comparator. Single-end 100 and '
                    '150 cycle settings in its cost table are projections. Hong et al. '
                    '2020 report paired-end 2 × 150 acquisition for GSE89663 test data, '
@@ -272,9 +300,10 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         'pending', 'Defining Methods and occupied sequencing-library geometry',
         'Published Supplementary Figure 2 identifies the study adapter and PCR primer orders. '
-        'The full defining Methods, study-library primer occupancy, complete sealed products '
-        'and original acquisition settings remain open. The publisher preview establishes '
-        'article identity and captions, without supplying that procedural scope.'))
+        'The defining PDF request returned a subscription preview. GSM2386378 '
+        'provides the separate half-linker tubes and instrument, but its linked '
+        'SRX2336880 run record was inaccessible. Complete sealed products, primer '
+        'occupancy and exact acquisition settings remain open.'))
     return g
 
 PAGE_FILE = 'dlo-hi-c.html'
@@ -286,7 +315,7 @@ def render_page():
     from page import head, info
     from protocol_graph import AnnotationSlot
     from protocol_views import assemble_page
-    from seqprimers import unresolved_read_content_table
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     title = 'DLO Hi-C K562 HindIII library'
@@ -300,20 +329,21 @@ def render_page():
     ]
     for endpoint, plan in graph.sequencing.items():
         parts.extend((
+            '<h2>Sequencing readout</h2>',
+            read_spec_table((
+                read_spec('Sequencing output', None,
+                          'Classify the linker and map the two genomic tags as a contact.',
+                          'include'),
+            ), plan.limitation),
             '<h2>' + html.escape(graph.materials[endpoint].label) + '</h2>',
             workflow_panel(workflow_from_protocol_graph(graph, endpoint)),
-            unresolved_read_content_table(
-                plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
-                declared_only=True, read_uses=plan.read_uses,
-                read_length_basis=plan.read_length_basis,
-            ),
         ))
     parts.extend((
         AnnotationSlot.AFTER_WORKFLOW,
         AnnotationSlot.SEQUENCING,
         '<p><a href="01_dlo_hi_c.html">Research notes and remaining sources</a></p></main>',
     ))
-    return assemble_page(graph, parts)
+    return assemble_page(graph, parts, collapse_detail_views=True)
 
 
 def selftest():
@@ -325,6 +355,13 @@ def selftest():
     c('selectedcontactcorederivesfromtwoactualhalves',ContactTagClass('A','B').linker_top,revcomp(HALVES['A'])+HALVES['B'])
     c('allselectedcoresremain40bp',{len(x.linker_top) for x in classes},{40})
     c('sourcehalvesbothphosphorylated',tuple(x.mod5 for x in half_linker().strands.values()),('P','P'))
+    c('Each source tube receives one prepared half-linker',
+      tuple(tuple(port.material for port in g.steps[step].inputs if port.role == R.STRUCTURAL)
+            for step in ('digest_half_ligate_a', 'digest_half_ligate_b')),
+      (('half_a',), ('half_b',)))
+    c('Both source tubes contribute before in-gel ligation',
+      tuple(port.material for port in g.steps['spin'].inputs),
+      ('half_linked_a', 'half_linked_b'))
     c('MmeIremaindersreachphysicalPAGE',g.steps['page'].inputs[0].material,'mmei_product')
     c('restrictionQCnotsequencingsubstrate',g.terminals['early_qc_assay'].disposition,Disposition.QC)
     c('Both actual adapters derive from same source inventory',g.producer_of('sequencing_adapter_1').id==g.producer_of('sequencing_adapter_2').id=='sequencing_adapter_components',True)

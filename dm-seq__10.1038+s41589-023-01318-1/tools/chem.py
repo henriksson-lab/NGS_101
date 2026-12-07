@@ -137,19 +137,29 @@ def deaminated_template():
 
 
 def render_page():
+    from seqprimers import read_spec, read_spec_table
+
     title = "DM-Seq — private optimized GBM preview"
     graph = protocol_graph()
+    plan = graph.sequencing["submitted_gbm_library"]
     return "\n".join((
         head(title), '<main class="wrap">', f"<h1>{title}</h1>",
         '<p><a href="01_dm_seq.html">Research notes</a></p>',
         info("The new copy retains the published methylated v2 primer. The joined "
              "genomic sequence, custom adapter-side ligation geometry and final PCR remain unresolved."),
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((
+            read_spec("Read 1", plan.read_lengths["Read 1"],
+                      plan.read_uses["Read 1"], "include"),
+        ), plan.limitation),
+        '<h2>Library preparation</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, "submitted_gbm_library")),
-        "<h2>Analytical qPCR for the indexing cycle count</h2>",
+        "<details><summary>Analytical qPCR for the indexing cycle count</summary>",
         info("The detailed guide uses a separate aliquot to estimate the half-maximum cycle. "
              "The resulting decision informs indexing of the retained sample."),
         workflow_panel(workflow_from_protocol_graph(
-            graph, "qpcr_result", stop_steps={"qpcr"})),
+            graph, "qpcr_result", stop_steps={"qpcr"}), reference=True),
+        "</details>",
         "</main>",
     ))
 
@@ -320,6 +330,7 @@ def graph_for_branch(branch='optimized_gbm'):
         x = submitted
         plan = SequencingPlan(
             acquired_roles=('Read 1',), read_lengths={'Read 1': 75},
+            read_uses={'Read 1': 'Trim and align human genomic reads for CpG methylation analysis.'},
             limitation='GBM Illumina NextSeq High Output v2.5, 75 bp single-end. The '
                        'study names both indexing-primer families, with no GBM acquisition '
                        'cycles for either index specified in Glioblastoma bioinformatics. '
@@ -330,7 +341,12 @@ def graph_for_branch(branch='optimized_gbm'):
         plan = SequencingPlan(limitation='Commercial APOBEC comparison for Extended Data 7 and 8. '
                               'The supplement kit list does not identify a sample run. '+limitation)
     g.sequence(x, plan)
-    g.add_source_item(SourceItem('pending','Historical5pyCadapterfulloligos/ACEA3Aconditions/indexprimeroriginals','Exactlinkedreagents/primer geometryunreviewed; sourcevolumeallocation/copystrandfateslimitedasnote. NogeneralEM-seqorTAPSrecipeimported.'))
+    g.add_source_item(SourceItem(
+        'pending', 'Native 5pyC adapter and indexing geometry, and delegated ACE-seq method',
+        'The version of record names custom IDT xGen adapters and delegates its '
+        'A3A deamination to Wang et al. ACE-seq, reference 42. The applicable '
+        'preparation scope, full custom orders, occupied contacts and sample index '
+        'acquisition remain open.'))
     return g
 
 def protocol_graph():return graph_for_branch()

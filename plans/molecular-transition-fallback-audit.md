@@ -7367,3 +7367,42 @@ records twenty rebuilt previews. There are no publication restorations
 in this round. The bulk NOMe-seq CI failure was a stale computed fact in
 the research note. Rebuild the notes of touched protocols when editing
 model constants or rendered read assignments.
+
+### Checkpoint 13500 separate inventory coverage from unresolved molecular geometry
+
+For private graphs with many findings, group the fixes by the exact paper
+or vendor sections that establish each reaction. Clear inventory findings
+for source-backed operations and named stock roles. Preserve independent
+holds for unknown kit editions, occupied contacts and unexplained assembly.
+At a pooled or split transition, show only the supported relations and
+keep each molecular population visually distinct. A related archive pair
+supports a readout only within its verified sample and preparation scope.
+
+The [checkpoint ledger](../catalogue/curation_rounds/2026-12-08-disabled-source-13500.tsv)
+records twenty verified private previews. Each still has a source or
+graph hold for publication.
+
+### Resume the first-reading audit from the assembled catalogue
+
+The deployed scMNase-seq page confirms the first-reading restart. The
+paired-end readout comes before the five open reactions. The revised
+walkthrough extends through the reported size selection so it reaches the
+library in the readout. Digestion and recovery, extra molecular diagrams,
+bench conditions and other outcomes remain folded. The adapter reference
+and its source limits belong beside the affected drawing. See the
+[rendered comparison](../catalogue/curation_rounds/2026-12-08-first-reading-scmnase-seq.tsv).
+
+Of 508 public entries, 440 have a rendered first-reading record. Review
+the remaining 68 in batches of twenty, putting user reports first. Reopen
+a prior record when the assembled first view has materially changed or
+it fails the updated criteria. Keep chemistry and source work in the
+same audit, but track it separately from first-reading sign-off.
+
+Use the ranking to select pages, then read the assembled page with all
+disclosures closed. Verify the visible read assignments, follow the
+retained molecule from its starting material to the displayed endpoint,
+and record which supplementary sections were folded. Each open reaction
+must explain a molecular change, a required contact, or a selection that
+affects the endpoint. A construct-only page explains its constructed
+product. Check any site-added sections and keep consequential source
+limits beside the affected readout or diagram.

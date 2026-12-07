@@ -45,3 +45,17 @@ the RNA-first adapter and primer assignments, and the complete library
 and run geometry remain open.
 [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4177037/)
 [Authors' RAP guide, pp. 29–31](https://guttmanlab.caltech.edu/wp-content/uploads/2021/07/RAPDNARNA.pdf)
+
+### Guide-scoped AMT library finishing
+
+The 141018 guide §§8.1.1 and 8.1.7 prints both PCR primers and describes
+post-ligation recovery, PCR and two post-PCR bead cleanups. The 3′ arm of
+the guide's example barcoded primer pairs to the disclosed 3Tr3 body on the
+ligated cDNA. The schematic uses that local footprint and carries the
+amplified cDNA through the reported recoveries. Exact native primer
+occupancy, index member and full copied library remain open.
+[Authors' guide, pp. 29 and 31–32](https://guttmanlab.caltech.edu/wp-content/uploads/2021/07/RAPDNARNA.pdf)
+
+The 2014 article's “Analysis of 5′ Splice Sites” section uses the mapped
+5′ base of the second mate to compare AMT-associated cDNA termination
+with splice sites. [2014 published article mirror](https://guttmanlab.caltech.edu/wp-content/uploads/2021/08/1-s2.0-S0092867414010502-main_Engreitz.pdf)

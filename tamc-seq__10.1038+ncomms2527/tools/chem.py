@@ -206,7 +206,7 @@ def protocol_graph():
                           K.CONDITION, source=run_source)
     clustered = g.product('clustered_library', 'Flow cell with separate genomic and PhiX clusters',
                           K.LIBRARY)
-    g.react('cluster', 'Generate clusters from the sample-lane loading mixture', S.GENERIC,
+    g.react('cluster', 'Generate clusters from the sample-lane loading mixture', S.MAGIC,
             ((pooled,R.TEMPLATE), (cluster_kit,R.CONDITION)), (clustered,),
             reason='The study identifies the kit. Occupied flow-cell contacts and cluster strands remain unresolved.',
             source=run_source)
@@ -227,6 +227,30 @@ def protocol_graph():
                    'unenriched input remain independent. The analysis retains unique nonduplicate '
                    'matches to mm9 and computationally extends the 51-base tags to 200 bases for '
                    'bin counts. Historical primer contacts and physical fragment lengths remain open.'))
+    g.declare_reviewed_scope((
+        'genomic', 'block', 'block_gt', 'block_glucose', 'block_stock', 'block_clean',
+        'block_clean_condition', 'allocate', 'oxidize_trap', 'oxidize_trap_stock',
+        'trap_tet', 'trap_gt', 'trap_sugar', 'trap_clean', 'trap_clean_condition',
+        'click', 'click_linker', 'click_stock', 'click_clean', 'click_clean_condition',
+        'beads', 'capture', 'dtt', 'dtt_reductant', 'dtt_stock', 'separate', 'collect',
+        'desalt', 'desalt_condition', 'minelute', 'minelute_condition',
+    ), 'Associated PMC3679896 Methods, TAmC-Seq genomic labeling and release. '
+       'The kit-specific bead binding and wash geometry remains open.')
+    g.declare_reviewed_scope((
+        'library_allocate', 'library_endrepair', 'atail', 'ligate', 'size',
+        'size_condition', 'recover_selected_dna', 'pcr', 'bioanalyzer',
+    ), 'Associated PMC3679896 Methods, TAmC-Seq library generation, line 152. '
+       'Exact historical kit stocks and occupied positions remain open.')
+    g.declare_reviewed_scope(('library_endrepair_stock', 'atail_stock', 'ligase',
+                              'pcr_enzyme', 'pcr_f', 'pcr_r'),
+                             'Illumina ChIP Sample Preparation Guide 11257047, end repair, '
+                             'adenylation, adapter ligation and PCR sections. These are '
+                             'reference reagent roles for the study-named workflow.')
+    g.declare_reviewed_scope(('adapter',),
+                             'Source names Illumina Genomic DNA adapter mix. Illumina '
+                             'Genomic DNA oligo listing supplies the conditional strand reference.')
+    g.declare_reviewed_scope(('load_allocate', 'phix_spike', 'phix_pool'),
+                             'Associated PMC3679896 Methods, acquisition and PhiX controls, line 156.')
     g.add_source_item(SourceItem('pending','HistoricalC1capturemanualandIlluminagenomicChIPlibraryprotocol','Mainref26hmC-SeallabelingcomponentexplicitlycitedbutTAmCSIdisulfidelinker/DTT100mMlocalvaluescontrol; noexternalrecipeimportorequalfullprotocolclaim.'))
     return g
 
@@ -236,20 +260,33 @@ PAGE_FILE = 'tamc-seq.html'
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    plan = graph.sequencing['hiscan_library']
     workflow = workflow_from_protocol_graph(
         graph, 'hiscan_library', stop_steps=frozenset(('library_allocate',)),
     )
     return "\n".join((
         head('TAmC-Seq genomic library preparation'), '<main class="wrap"><h1>TAmC-Seq genomic library preparation</h1>',
         '<p><a href="01_tamc_seq.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((read_spec('Read 1', plan.read_lengths['Read 1'],
+                                   'Genomic tag from the selected 5mC-enriched fraction', 'include'),),
+                        plan.limitation),
+        '<h2>Library preparation from the enriched DNA</h2>',
         info(
             'Private downstream preview from the isolated affinity-enriched genomic DNA. INFERRED — the '
             'legacy Illumina Genomic DNA oligo listing supplies the conditional adapter interval. '
             'The exact historical stock and native seals remain open.'
         ),
-        workflow_panel(workflow), '</main>',
+        workflow_panel(workflow),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '<details><summary>Full labeling, enrichment and library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'hiscan_library')),
+        '</details></main>',
     ))
 
 

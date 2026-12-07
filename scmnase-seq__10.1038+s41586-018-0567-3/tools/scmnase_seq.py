@@ -259,10 +259,10 @@ def protocol_graph():
                           "The supplement names indexed PCR. These compatibility examples do not "
                           "identify study oligo orders or occupy a verified site on its precursor.",
                           state=primer_reference))
-    selector=g.input("size_selection","E-gel160–300bp fraction",MaterialKind.SELECTION)
+    selector=g.input("size_selection","E-gel 160–300 bp fraction",MaterialKind.SELECTION)
     library=g.product("library","size-selected scMNase library (conditional arms)",MaterialKind.LIBRARY,state=amplified.state,inferred=True,source=inferred_source)
     rejected=g.product("rejected_sizes","E-gel off-size DNA",MaterialKind.WASTE)
-    g.react("size_select","Select160–300bp library fragments by E-gel",StepKind.SELECTION,
+    g.react("size_select","Select 160–300 bp library fragments by E-gel",StepKind.SELECTION,
         ((amplified,InputRole.TEMPLATE),(selector,InputRole.SELECTION)),(library,rejected))
     g.discard(rejected,"off-size E-gel fractions are not recovered")
     instrument = g.input("hiseq_2500", "Illumina HiSeq 2500", MaterialKind.CONDITION,

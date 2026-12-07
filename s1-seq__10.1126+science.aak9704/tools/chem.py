@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
-from illumina import TRUSEQ_READ1, TRUSEQ_READ2
+from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
 from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
@@ -110,10 +110,24 @@ def protocol_graph():
         '2017 Science Fig. 1A caption reports in-plug ssDNA digestion. Mimitou and '
         'Keeney 2018 Fig. 1 identifies S1 nuclease and later T4 DNA polymerase polishing. '
         'The exact 2017 native end and polishing recipe remain open.')
+    polishing_polymerase = g.input('plug_t4_polymerase', 'T4 DNA polymerase for in-plug polishing',
+                                   K.CATALYST, source=STUDY_SAMPLE)
+    polishing_nts = g.input('plug_t4_nucleotides', 'Nucleotides for in-plug end polishing',
+                            K.MOLECULAR, source=STUDY_SAMPLE)
+    polished = g.product('polished_plug_dna', 'End-polished genomic DNA retained in the plug',
+                         K.MOLECULAR, state=processed)
+    g.react('polish_in_plug', 'Polish the processed DNA ends in the plug',
+            S.END_REPAIR, ((x, R.TEMPLATE), (polishing_polymerase, R.CATALYST),
+                           (polishing_nts, R.STRUCTURAL)),
+            (polished,), source=STUDY_SAMPLE)
+    g.declare_reviewed_scope((polishing_polymerase.id, polishing_nts.id, 'polish_in_plug'),
+                             STUDY_SAMPLE)
+    x = polished
     donor = adapter_stock(TRUSEQ_READ1, biotin=True)
     a = g.input('first_adapter', 'Published wt2.1 P5 adapter duplex', K.ADAPTER,
                 state=donor, source=STUDY_SAMPLE)
-    lig = g.input('first_ligase', 'Source first-adapter ligation reagents', K.CATALYST)
+    lig = g.input('first_ligase', 'T4 DNA ligase for the first adapter', K.CATALYST,
+                  source=STUDY_SAMPLE)
     y = g.product('first_ligated', 'First-adapter-bearing DNA and ligation companions',
                   K.MOLECULAR, state=first_tagged_fragment('Labeled genomic DNA before shearing'))
     g.react('first_ligation', 'Ligate the first adapter in the plug before sonication', S.LIGATION,
@@ -121,8 +135,8 @@ def protocol_graph():
             geometry=AdapterLigationGeometry.unavailable(
                 'The deposit provides the ordered adapter duplex. The selected genomic '
                 'end and its exact sealed junction remain unresolved.', x.state, a.state))
-    extraction = g.input('plug_extraction_conditions', 'Source plug extraction procedure; '
-                         'reagents and conditions unassigned', K.CONDITION)
+    extraction = g.input('plug_extraction_conditions', 'GELase extraction and recovery',
+                         K.CONDITION, source=STUDY_SAMPLE)
     x = g.product('extract_product', 'Recovered DNA preparation before sonication',
                   K.MOLECULAR, state=y.state)
     nonretained = g.product('plug_nonretained', 'Material outside the recovered DNA preparation; '
@@ -133,6 +147,7 @@ def protocol_graph():
     g.mark_terminal(Terminal(nonretained.id, Disposition.UNRESOLVED,
                              'Nonretained material outside the sequenced route'))
     x=op(g,'sonicate',x,'Shear the DNA after first-adapter ligation',S.FRAGMENTATION,
+         reagent='Covaris shearing of recovered adapter-bearing DNA',
          product='First-adapter-bearing fragments plus unlabelled DNA and other material',
          state=first_tagged_fragment())
     reference = 'Mimitou and Keeney 2018, S1-seq, §5.3 (on-bead reference)'
@@ -169,51 +184,126 @@ def protocol_graph():
     second_donor = adapter_stock(TRUSEQ_READ2[:-1], biotin=False)
     a = g.input('second_adapter', 'Published wt2.1 P7 adapter duplex', K.ADAPTER,
                 state=second_donor, source=STUDY_SAMPLE)
-    lig = g.input('second_ligase', 'Source second-adapter ligation reagents', K.CATALYST)
+    lig = g.input('second_ligase', 'T4 DNA ligase for the second adapter', K.CATALYST,
+                  source=STUDY_SAMPLE)
     y = g.product('second_ligated', 'Two-adapter DNA classes and ligation companions',
                   K.MOLECULAR, state=pcr_substrate())
     g.react('second_ligation','SourceoppositeendadapterligationAFTERfragmentpurification',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.unavailable(
                 'The deposit provides the ordered donor duplex. The retained fragment junction '
                 'at the sheared end remains unresolved.', x.state, second_donor))
-    f=g.input('forward','ActualsourceforwardPCRprimerclass,wholebodyunreviewed',K.OLIGO);r=g.input('reverse','ActualsourcereversePCRprimerclass,wholebodyunreviewed',K.OLIGO)
-    supplies=g.input('pcr_supplies','ActualsourcePCRsupplyinventory; identities/doses/stockpackaging behindgatedSI, notnamedfreshmastermix',K.MOLECULAR)
-    poly=g.product('polymerase','ActualsourcePCRcatalyticfunction, identityunreviewed',K.CATALYST);nt=g.product('pcr_nt','ActualPCRnucleotidefunction, identities/doses/provenanceunassembled',K.MOLECULAR);other=g.product('pcr_other','OtheractualsourcePCRsupplies',K.MOLECULAR)
-    g.react('pcr_components','ActualPCRsupplyfunctions, notcommercialpremixorindividualfreshdoseclaim',S.GENERIC,((supplies,R.TEMPLATE),),(poly,nt,other),changes_molecule=False)
+    forward_parts = (Segment('P5', P5), Segment('P5 universal primer 3′ arm', TRUSEQ_READ1))
+    reverse_arm = TRUSEQ_READ2[:22]
+    reverse_parts = (Segment('P7', P7),
+                     Segment('Sample index', 'N' * 6, placeholder=True),
+                     Segment('P7 indexed primer 3′ arm', reverse_arm))
+    forward_scene, reverse_scene = Scene(), Scene()
+    forward_scene.strand('P5 universal primer', forward_parts)
+    reverse_scene.strand('P7 indexed primer', reverse_parts)
+    reverse_scene.note('P7 indexed primer', 'The sample record illustrates index 1. '
+                       'The actual member for this library remains open.')
+    f = g.input('forward', 'P5 universal primer', K.OLIGO,
+                state=forward_scene, source=STUDY_SAMPLE)
+    r = g.input('reverse', 'P7 indexed primer', K.OLIGO,
+                state=reverse_scene, source=STUDY_SAMPLE)
+    poly = g.input('polymerase', 'Phusion HF DNA polymerase', K.CATALYST,
+                   source=STUDY_SAMPLE)
+    nt = g.input('pcr_nt', 'dNTPs for the PCR', K.MOLECULAR, source=STUDY_SAMPLE)
+    buffer = g.input('pcr_buffer', 'Phusion HF buffer', K.CONDITION, source=STUDY_SAMPLE)
+    program = g.input('pcr_program', '16-cycle amplification reported for wt2.1',
+                      K.CONDITION, source=STUDY_SAMPLE)
+    first = g.product('pcr_input_first', 'First aliquot of the adapter-ligated beads',
+                      K.MOLECULAR, state=y.state)
+    second = g.product('pcr_input_second', 'Second aliquot of the adapter-ligated beads',
+                       K.MOLECULAR, state=y.state)
+    g.react('allocate_library_pcr', 'Split the adapter-ligated beads between two PCRs',
+            S.SPLIT, ((y, R.TEMPLATE),), (first, second),
+            changes_molecule=False, source=STUDY_SAMPLE)
     _, genomic_interval, _ = y.state.strands['fragment'].segs
-    amplified = Scene.duplex([genomic_interval],
-                             label='INFERRED — copied genomic interval within a low-cycle PCR product')
-    amplified.note('top', 'The source does not establish the primer-derived ends of this selected copy.')
-    amplified.strand('PCR companions', [Segment('Remaining material',
-                        '[original templates, primers and other reaction material]', placeholder=True)])
-    out = g.product('amp', 'Low-cycle PCR copies and reaction companions',
-                    K.MOLECULAR, state=amplified, inferred=True)
-    g.react('pcr','SourcelowcyclelibraryPCR',S.PCR,((y,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(nt,R.STRUCTURAL),(other,R.STRUCTURAL)),(out,),geometry=PCRGeometry.unavailable(y.state, reason='Figure 1A places the first biotin adapter and the second adapter at opposite ends. The 2017 supplementary methods remain inaccessible, so exact adapter junctions and primer sites remain open.'))
-    loaded=g.product('loading_selected','ActualselectedlibraryDNAsequencing contribution; sourceamountunassigned',K.LIBRARY,state=out.state);rest=g.product('loading_remainder','UntransferredsourcePCRDNAstock; laterfateunassigned',K.MOLECULAR)
-    g.react('loading','SourceactualselectedDNA-librarycontribution, noentirestockconsumptionassumption',S.SPLIT,((out,R.TEMPLATE),),(loaded,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actualuntransferredstock.'))
+    amplified = Scene.duplex(
+        (*forward_parts, genomic_interval,
+         Segment('Complement of the P7 primer 3′ arm', revcomp(reverse_arm)),
+         replace(reverse_parts[1], name='Sample index complement'),
+         Segment('P7 complement', revcomp(P7))),
+        label='INFERRED — primer-derived ends on a selected amplified fragment',
+    )
+    amplified.note('top', 'The native ligation junctions and occupied primer sites remain open.')
+    products = []
+    for step, template in (('pcr', first), ('pcr_second', second)):
+        product = g.product(step + '_product', 'Library copies and PCR companions',
+                            K.MOLECULAR, state=amplified, inferred=True)
+        g.react(step, f'Amplify the {template.label.lower()}', S.PCR,
+                ((template, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
+                 (poly, R.CATALYST), (nt, R.STRUCTURAL), (buffer, R.CONDITION),
+                 (program, R.CONDITION)),
+                (product,), geometry=PCRGeometry.unavailable(
+                    template.state,
+                    reason='The sampled PCR primer orders are documented. Occupied sites on the '
+                           'retained DNA and exact adapter junctions remain open.'),
+                source=STUDY_SAMPLE)
+        products.append(product)
+    pooled = g.product('pcr_pool', 'Pooled PCR products from the same yeast sample',
+                       K.MOLECULAR, state=amplified, inferred=True)
+    g.react('pool_library_pcrs', 'Pool the two PCRs for the selected sample', S.POOL,
+            tuple((product, R.TEMPLATE) for product in products), (pooled,),
+            changes_molecule=False, source=STUDY_SAMPLE)
+    recovered = cleanup(g, 'precipitate_library', pooled, 'Precipitate and recover pooled PCR DNA')
+    selected = cleanup(g, 'select_library_band', recovered,
+                       'Excise and recover the source 200–600 bp native PAGE region')
+    out = cleanup(g, 'precipitate_selected_library', selected,
+                  'Filter the gel eluate and precipitate the selected library DNA')
+    g.declare_reviewed_scope(
+        (f.id, r.id, poly.id, nt.id, buffer.id, program.id, 'allocate_library_pcr',
+         'pcr', 'pcr_second', 'pool_library_pcrs', 'precipitate_library',
+         'precipitate_library_condition', 'select_library_band',
+         'select_library_band_condition', 'precipitate_selected_library',
+         'precipitate_selected_library_condition'),
+        STUDY_SAMPLE)
+    sequencing_source = 'Author-deposited S1-seq wt2.1 (GSM2263206), platform and acquisition.'
+    sequencer = g.input('hiseq2000', 'Illumina HiSeq 2000', K.CONDITION,
+                        source=sequencing_source)
+    loaded = g.product('loading_selected', 'Selected S1-seq library at acquisition',
+                       K.LIBRARY, state=out.state)
+    g.react('loading', 'Submit the low-cycle PCR library for sequencing',
+            S.GENERIC, ((out, R.TEMPLATE), (sequencer, R.CONDITION)), (loaded,),
+            changes_molecule=False, source=sequencing_source)
+    g.declare_reviewed_scope((sequencer.id, 'loading'), sequencing_source)
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
         read_uses={'Read 1': 'Trim the library adapter and map the processed endpoint to SacCer2.'},
         limitation='GSM2263206 reports 50-base single-end Illumina HiSeq 2000 acquisition. '
                    'Occupied sequencing and index contacts remain open.'))
-    g.declare_reviewed_scope(('first_adapter', 'second_adapter'), STUDY_SAMPLE)
+    g.declare_reviewed_scope(('first_adapter', 'second_adapter', 'first_ligase', 'second_ligase',
+                              'plug_extraction_conditions', 'sonicate_stock'), STUDY_SAMPLE)
     g.declare_reviewed_scope(('first_ligation', 'extract', 'sonicate', 'biotin_recover',
-                              'second_ligation', 'pcr', loaded.id),
+                              'second_ligation', loaded.id),
                              'Associated Science manuscript PMC5234563 Figure 1A caption, line 440')
     g.add_source_item(SourceItem(
         'gated_si', '2017 Supplemental_material.pdf (NIHMS841208)',
-        'The original supplementary Materials and Methods and Tables S1–2 could not be retrieved. '
-        'The 2018 chapter Fig. 1 identifies S1 nuclease and T4 DNA polymerase polishing. Its full chemistry has not been established for the 2017 run.'))
+        'The PMC attachment and Science supplement route did not return the original '
+        'Materials and Methods and Tables S1–2. The wt2.1 sample protocol independently '
+        'establishes the PCR reagents, example indexing primer, two PCRs and final gel '
+        'recovery. Native occupied contacts and study index acquisition remain open.'))
     return g
 
 PAGE_FILE = 's1-seq.html'
 
 
 def render_page():
+    from seqprimers import read_spec, read_spec_table
+
     graph = protocol_graph()
+    plan = graph.sequencing['loading_selected']
     return '\n'.join((
         head('S1-seq'), '<main class="wrap"><h1>S1-seq</h1>',
         '<p><a href="01_s1_seq.html">Research notes</a></p>',
-        info('Private schematic. ' + 'The selected meiotic yeast library view follows Figure 1A. The original methods supplement remains open, with both junctions and primer contacts still open. GSM2263206 supplies the ordered adapter duplexes. Inferred workup steps are identified in the workflow.'),
+        info('Private schematic of the selected meiotic yeast library. Figure 1A and '
+             'GSM2263206 supply the route, adapter orders and PCR roles. The original '
+             'methods supplement and occupied adapter and primer contacts remain open.'),
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', plan.read_lengths['Read 1'], plan.read_uses['Read 1'], 'include'),
+        ), plan.limitation),
+        '<h2>Library preparation</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')),
         '</main>',
     ))
@@ -229,7 +319,11 @@ def selftest():
     c('tailclassrequiresactualtail',bad,True)
     g=protocol_graph();c('Cell embedding precedes lysis', g.steps['plug_lysis'].inputs[0].material, 'embedded_cells')
     c('PCR consumes source supply nucleotidefunction',g.steps['pcr'].inputs[4].material,'pcr_nt')
-    c('FinalDNAstockremainder retained',g.terminals['loading_remainder'].disposition,Disposition.UNRESOLVED)
+    c('Both library PCRs contribute before physical gel selection',
+      tuple(port.material for port in g.steps['pool_library_pcrs'].inputs),
+      ('pcr_product', 'pcr_second_product'))
+    c('The recovered PAGE fraction supplies acquisition',
+      g.steps['loading'].inputs[0].material, 'precipitate_selected_library_kept')
     c('firstadapterprecedessonication',g.steps['sonicate'].inputs[0].material,'extract_product')
     c('Biotin selection retains an explicit nonselected fraction',
       g.terminals['biotin_nonselected'].disposition,Disposition.UNRESOLVED)

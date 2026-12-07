@@ -80,11 +80,11 @@ class NativeEndRNA:
 def native_first_cdna():
     sc = Scene()
     sc.strand("cDNA", [
-        role('RT primer 5′ adapter region', inferred=True),
+        Segment('RT primer 5′ adapter region', NATIVE_RT_ARM),
         Segment("Primer dT tract", "T" * 18, inferred=True),
         Segment("primer anchor V", "V", bottom="B", placeholder=True, inferred=True),
         role("variable cDNA copied toward RNA 5′ end", inferred=True),
-        role('Copied RNA 5′ adapter region', inferred=True),
+        Segment('Copied RNA 5′ adapter', revcomp(RNA_ADAPTER_DNA), inferred=True),
     ], label="representative first-strand cDNA")
     sc.strand("other", [role("original RNA and other retained species; recovery unassigned")])
     return sc
@@ -93,10 +93,37 @@ def native_first_cdna():
 # Defining Supplementary Figure 2 reports this Arabidopsis SBS signature.
 SBS_TAG = 'TCTTCTGTCAACTACTTCGG'
 
+RNA_ADAPTER_DNA = 'GTTCAGAGTTCTACAGTCCGAC'
+DNA_ADAPTER = 'TCGTATGCCGTCTTCTGCTTG'
+NATIVE_RT_ARM = 'CGAGCACAGAATTAATACGAC'
+
+# The 2009 Materials list supplies the distinct final primer orders.
+PARE_REFERENCE = 'https://doi.org/10.1038/nprot.2009.8'
+REFERENCE_P5 = 'AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA'
+REFERENCE_P7 = 'CAAGCAGAAGACGGCATACGA'
+
+
+def later_pcr_contacts():
+    sc = Scene()
+    forward_contact = Segment('P5 primer 3′ contact', REFERENCE_P5[-21:])
+    p5_tail = Segment('P5 primer 5′ tail', REFERENCE_P5[:-21])
+    adapter_contact = Segment('First 21 bases of copied RNA adapter', RNA_ADAPTER_DNA[:21])
+    p5_site = Segment('Complementary RNA-adapter copy', revcomp(adapter_contact.top))
+    sc.strand('P5 template', (p5_site,), label='Reference template strand at the RNA-derived adapter')
+    sc.anneal('P5 primer', (p5_tail, forward_contact), to='P5 template',
+              pair=(forward_contact.name, p5_site.name), label='Later source P5 primer')
+    sc.blank('P5 primer')
+    p7_site = Segment('Reference 3′ DNA adapter body', DNA_ADAPTER)
+    p7 = Segment('P7 primer 3′ contact', REFERENCE_P7)
+    sc.strand('P7 template', (p7_site,), label='Separate reference strand at the DNA adapter')
+    sc.anneal('P7 primer', (p7,), to='P7 template',
+              pair=(p7.name, p7_site.name), label='Later source P7 primer')
+    return sc
+
 
 def _tag_core():
     return [
-        Segment("Copied RNA-adapter region", "NNN...NNN", placeholder=True, inferred=True),
+        Segment("RNA-adapter-derived DNA", RNA_ADAPTER_DNA, inferred=True),
         Segment("duplex part of retained tag", SBS_TAG[:-2], inferred=True),
     ]
 
@@ -131,7 +158,7 @@ def _tag_adapter_geometry(retained_tag=None):
     recipient_end = sc.ligation_end("tag", recipient_tip.name, kind="cohesive",
                                      polarity="3-prime", owner="substrate")
     sc.anneal("adapter", [
-        Segment("3′ DNA adapter body", "NNN...NNN", placeholder=True, inferred=True),
+        Segment("Complementary 3′ DNA adapter body", revcomp(DNA_ADAPTER)),
         Segment("compatible degenerate adapter end", revcomp(recipient_tip.top), inferred=True),
     ], to="tag", pair=("compatible degenerate adapter end", recipient_tip.name),
         label="one compatible member of the 3′ DNA adapter pool")
@@ -140,11 +167,12 @@ def _tag_adapter_geometry(retained_tag=None):
     return AdapterLigationGeometry.known(
         "cohesive", sc, contact_pairs=((donor_end, recipient_end),),
         statement="A compatible 3′ dinucleotide overhang from the DNA adapter pool "
-                  "anneals to the inferred end of the published SBS example. The full stock order remains unassigned.")
+                  "anneals to the inferred end of the published SBS example. The original "
+                  "Methods supply the adapter body and NN pattern.")
 
 
 def _ligated_tag_scene(retained_tag=None):
-    adapter = Segment("Second DNA adapter region", "NNN...NNN", placeholder=True, inferred=True)
+    adapter = Segment("Second DNA adapter region", DNA_ADAPTER)
     if retained_tag is None:
         retained_tag = _mme_i_tag_scene()
     *core, overhang = retained_tag.strands['tag'].segs
@@ -179,7 +207,7 @@ def protocol_graph():
             S.SELECTION, ((x, R.TEMPLATE), (selection, R.SELECTION)), (kept, other),
             source='Published Supplementary Figure 1, step 1.')
     g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED, 'Nonretained material outside the library route'))
-    adapter = role('Published 5′ RNA adapter')
+    adapter = Segment('Published 5′ RNA adapter', RNA_ADAPTER_DNA.replace('T', 'U'))
     stock = Scene()
     stock.strand('adapter RNA', [adapter], mod3='OH')
     stock.ligation_end('adapter RNA', adapter.name, kind='single-strand', polarity='3-prime')
@@ -201,10 +229,10 @@ def protocol_graph():
                           'The printed RNA adapter contributes a 3′ hydroxyl.'))
     x = clean(g, 'rna_adapter_recovery', y, 'Recover ligated poly(A) RNA on oligo(dT) cellulose', state=y.state)
     rt_d_t = Segment('Anchored RT primer dT region', 'T' * 18)
-    primer_parts = [role('Unassigned 5′ RT-primer arm', inferred=True), rt_d_t,
-                    Segment('Unassigned V anchor', 'V', placeholder=True, inferred=True)]
+    primer_parts = [Segment('Published 5′ RT-primer arm', NATIVE_RT_ARM), rt_d_t,
+                    Segment('Unassigned V anchor', 'V', placeholder=True)]
     primer_view = Scene()
-    primer_view.strand('RT primer', primer_parts, label='Published dT18 with unresolved arm and anchor')
+    primer_view.strand('RT primer', primer_parts, label='Printed dT18 primer with an unassigned V member')
     rt_primer = g.input('rt_primer', 'Published anchored oligo(dT) RT primer', K.OLIGO,
                         state=primer_view, source=SOURCE)
     priming = Scene()
@@ -217,7 +245,7 @@ def protocol_graph():
                      'Retained 5′ adapter bond')
     priming.anneal('oligo(dT)', primer_parts,
                    to='mRNA', pair=(rt_d_t.name, tail.name),
-                   unpaired=('Unassigned 5′ RT-primer arm', 'Unassigned V anchor'))
+                   unpaired=('Published 5′ RT-primer arm', 'Unassigned V anchor'))
     primed = g.product('primed_rna', 'Representative oligo(dT)-primed RNA',
                         K.MOLECULAR, state=priming, inferred=True)
     retained_primer = g.product('rt_primer_carried', 'Same anchored RT primer in the RNA preparation',
@@ -231,8 +259,12 @@ def protocol_graph():
     g.react('rt', 'INFERRED — copy polyadenylated RNA with the anchored dT primer',
             S.REVERSE_TRANSCRIPTION, ((primed, R.TEMPLATE), (retained_primer, R.STRUCTURAL),
                                       (rt_enzyme, R.CATALYST)), (cdna,), source=SOURCE)
-    primers = tuple(g.input('short_pcr_'+key, 'Source '+key+' short PCR primer', K.OLIGO)
-                    for key in ('forward', 'reverse'))
+    primers = []
+    for key, order in (('forward', RNA_ADAPTER_DNA), ('reverse', NATIVE_RT_ARM)):
+        primer_view = Scene()
+        primer_view.strand(key, (Segment(key + ' primer body', order),))
+        primers.append(g.input('short_pcr_'+key, 'Printed '+key+' short PCR primer',
+                               K.OLIGO, state=primer_view, source=SOURCE))
     phusion = g.input('short_pcr_phusion', 'Phusion DNA polymerase', K.CATALYST)
     # Supplementary Figures 1 and 2 place the selected tag interval within
     # a duplex before MmeI cuts. This view does not assign the PCR ends.
@@ -267,13 +299,28 @@ def protocol_graph():
             source=gel_source, changes_molecule=False)
     g.discard(excluded, 'Only the recovered tag region enters adapter ligation.')
     x = tag
-    x=op(g,'dna_adapter',x,'INFERRED representative — ligate the degenerate-overhang DNA adapter',S.LIGATION,reagent='Source 3′ DNA adapter pool; exact body sequences unassigned',product='Adapter-ligated DNA and retained ligation companions after the MmeI gel recovery',
-         state=_ligated_tag_scene(x.state),geometry=_tag_adapter_geometry(x.state))
+    stock = Scene()
+    body = Segment('DNA adapter body', DNA_ADAPTER)
+    reciprocal_body, = complement_segments((body,))
+    overhang = Segment('Degenerate adapter overhang', 'NN', placeholder=True)
+    stock.strand('adapter top', (body,), mod5='p')
+    stock.anneal('adapter bottom', (reciprocal_body, overhang), to='adapter top',
+                 pair=(reciprocal_body.name, body.name))
+    stock.overhang('adapter bottom', overhang.name, polarity='3-prime', owner='adapter')
+    adapter_pool = g.input('dna_adapter_adapter', 'Printed 3′ DNA adapter pool', K.ADAPTER,
+                           state=stock, source=SOURCE)
+    ligase = g.input('dna_adapter_reagent', 'Source T4 DNA ligase', K.CATALYST, source=SOURCE)
+    adapted = g.product('dna_adapter_product', 'Adapter-ligated tag and reaction companions',
+                        K.MOLECULAR, state=_ligated_tag_scene(tag.state))
+    g.react('dna_adapter', 'INFERRED local contact — ligate the printed 3′ DNA adapter',
+            S.LIGATION, ((tag, R.TEMPLATE), (adapter_pool, R.STRUCTURAL), (ligase, R.CATALYST)),
+            (adapted,), geometry=_tag_adapter_geometry(tag.state), source=SOURCE)
+    x = adapted
     x = clean(g, 'adapter_gel', x, 'Gel-purify DNA after ligating the second adapter', state=x.state)
     copied_tag = deepcopy(x.state)
     copied_tag.note('top', 'The copied tag retains the selected junction. Exact final primer additions are unassigned.')
     x=op(g,'final_pcr',x,'Amplify the ligated tag library for 18 cycles',S.PCR,
-         reagent='Final PCR primer and polymerase orders remain unassigned',
+         reagent='Historical final PCR mixture; reagent identity unassigned',
          product='Amplified tag library with unquantified reaction companions',
          state=copied_tag)
     x=clean(g,'page',x,'Gel-purify the final tag library; recovery is unquantified', state=x.state)
@@ -310,23 +357,49 @@ def protocol_graph():
          'dna_adapter_reagent'),
         'German et al. 2008 published Supplementary Figures 1 and 2; native MmeI '
         'characterization PMC2582602 Figure 1. Regional register and compatible end only.')
-    g.add_source_item(SourceItem('pending','Definingpublishedmainandactualdetailedlibrary/oligoreagentsources','Main Methods orders and published Supplementary Figure 1 checked. Actual final PCR and read primer geometry, and final-version comparison remain open.'))
+    g.declare_reviewed_scope(('final_pcr', 'final_pcr_reagent', 'final_pcr_primer_f',
+                              'final_pcr_primer_r'),
+                             SOURCE + '; the reported final PCR supports the roles only.')
+    g.add_source_item(SourceItem('pending', '2008 native library and read geometry',
+        'The matched xrn4 record identifies the platform and processed tags. German et al. '
+        '2009, p. 358 Materials, supplies a later final primer and adapter reference. '
+        'Native 2008 stocks, occupied contacts, run geometry and final-version comparison remain open.'))
     return g
 
 PAGE_FILE = 'pare.html'
 
 def render_page():
+    from chemdraw import panel
+    from page import table
+    from protocol_views import sequencing_limitation
+
     graph = protocol_graph()
+    endpoint = 'sbs_library'
     return "\n".join((
         head("PARE"), '<main class="wrap"><h1>PARE</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
-        info('Private preview of the source library route. INFERRED — the displayed regional '
-             'MmeI product follows the reported cleavage register. The adapter orders remain on the source review list, and '
-             'full primer contacts remain open.'),
+        '<h2>Sequencing readout</h2>',
+        table(('Output', 'Reported use'), (
+            ('20-base PARE tag', 'Map the tag to the transcript or genome to identify a native RNA 5′ end.'),
+            ('30-base target signature', 'Add reference-derived flanks for comparison with small RNA sequences.'),
+        )),
+        sequencing_limitation(graph.sequencing[endpoint]),
+        info('The published Methods print the RNA and DNA adapters and an anchored dT18 RT primer. '
+             'Supplementary Figure 1 depicts T21. The workflow follows the printed Methods order. '
+             'Native final PCR and sequencing-primer contacts remain open.'),
         info("The 20-base SBS signature is printed in Supplementary Figure 2. "
              "The N20/N18 end positions and compatible adapter dinucleotide are inferred "
              "for this representative tag."),
-        workflow_panel(workflow_from_protocol_graph(graph, 'sbs_library')),
+        '<h2>Cut and adapt the 5′-end tag</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, endpoint, stop_steps={'pre_mme_i_gel'})),
+        '<details><summary>Full Arabidopsis preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, endpoint)), '</details>',
+        '<details><summary>Final PCR contacts in the later PARE protocol</summary>',
+        info(f'<a href="{PARE_REFERENCE}">German et al. 2009, Materials, p. 358</a> '
+             'prints both primers and both adjacent adapter regions. The contacts below '
+             'are inferred for that guide. The original 2008 library contacts remain open.'),
+        panel(later_pcr_contacts().rows(), caption='INFERRED — two independent primer contacts from the 2009 protocol'),
+        '</details>',
         '</main></body></html>',
     ))
 

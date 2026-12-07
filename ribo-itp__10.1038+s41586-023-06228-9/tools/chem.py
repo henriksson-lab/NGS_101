@@ -201,7 +201,7 @@ def graph_for_mode(mode='single_cell_mnase'):
     cdna=g.product('cdna_mix','SourcecDNApopulationwithUMIadapter plusoriginalRNA/markerDNA/unextendedprimers/remnants; fullTSO/primer/endgeometryunassembled',K.MOLECULAR,state=converted_footprint(),inferred=True)
     g.declare_reviewed_scope(('rt_primer', 'tso_stock', 'dilute_tso'),
                              library_source + '; Diagenode C05030001 SDS cover and kit guide.')
-    g.react('rt','INFERRED — reverse-transcribe and template-switch the tailed RNA',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(rt_cat,R.CATALYST),(rt_nts,R.STRUCTURAL),(rt_primer,R.STRUCTURAL),(diluted_tso,R.STRUCTURAL),(rt_buffer,R.CONDITION)),(cdna,),source='Ribo-ITP Methods; D-Plex C05030001 v2 steps 2–3 as a later guide for the named kit')
+    g.react('rt','INFERRED — reverse-transcribe and template-switch the tailed RNA',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(rt_cat,R.CATALYST),(rt_nts,R.NUCLEOTIDES),(rt_primer,R.STRUCTURAL),(diluted_tso,R.STRUCTURAL),(rt_buffer,R.CONDITION)),(cdna,),source='Ribo-ITP Methods; D-Plex C05030001 v2 steps 2–3 as a later guide for the named kit')
     amplified_half = g.product('cdna_half', 'Selected half of the cDNA reaction',
                                K.MOLECULAR, state=cdna.state)
     saved = g.product('cdna_remainder', 'Backup half of the cDNA reaction',
@@ -342,8 +342,8 @@ def graph_for_mode(mode='single_cell_mnase'):
             ((selected, R.TEMPLATE), (device, R.CONDITION)), (x,),
             changes_molecule=False, source=sequencing_source)
     g.declare_reviewed_scope((device.id, 'submit_library', x.id), sequencing_source)
-    limitation = ('Published NovaSeq 6000. The analysis extracts 12 UMI bases, drops four '
-                  'RT-derived positions and trims the reported 3′ adapter motif. Downstream '
+    limitation = ('Published NovaSeq 6000. The analysis extracts bases 1–12 as the UMI, drops '
+                  'RT-derived bases 13–16 and trims the reported 3′ adapter motif. Downstream '
                   'analysis uses 29–35 nt footprints after processing. Physical index, priming '
                   'and junction geometry remain open.')
     if mode == '100_cell_mnase':
@@ -407,13 +407,23 @@ PAGE_FILE = 'ribo-itp.html'
 
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from page import head, info
+    from page import head, info, table
+    from protocol_views import sequencing_limitation
 
     graph = protocol_graph()
-    workflow = workflow_from_protocol_graph(graph, 'sequencing_submission')
+    endpoint = 'sequencing_submission'
     return "\n".join((
         head('Ribo-ITP'), '<main class="wrap"><h1>Ribo-ITP</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        table(('Interval in the sequenced strand', 'Use in the published analysis'), (
+            ('Bases 1–12', 'Extract the UMI.'),
+            ('Bases 13–16', 'Discard four bases introduced during reverse transcription.'),
+            ('Insert after 3′ adapter trimming', 'Retain the 29–35 nt footprint window for downstream analysis.'),
+        )),
+        sequencing_limitation(graph.sequencing[endpoint]),
+        info('The 100-cell K562 reference has separate archived single-end runs with a mean of 100 bases per spot. '
+             'The selected single-cell instrument mask remains open.'),
         info('Selected single-cell MNase library. Supplementary Table 7 in the main article '
              'links to the MOESM9 workbook titled Supplementary Table 5. The model uses '
              'the fluorescent DNA marker rows from that linked workbook. Full native '
@@ -421,9 +431,12 @@ def render_page():
              'the buffer workbook MOESM8 as Supplementary Table 6, while the workbook calls '
              'itself Supplementary Table 4. The lysis step uses the workbook’s Ribo-ITP '
              'working solution row, distinct from its monosome-isolation buffer.'),
-        workflow_panel(workflow),
-        '<h2>Analytical profile used for pooling</h2>',
+        '<h2>Convert the recovered footprints into a DNA library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, endpoint, stop_steps={'itp'})),
+        '<details><summary>Full single-cell preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, endpoint)), '</details>',
+        '<details><summary>Analytical profile used for pooling</summary>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'bioanalyzer_aliquot', stop_steps={'assay_split'})),
-        '</main>',
+            graph, 'bioanalyzer_aliquot', stop_steps={'assay_split'}), reference=True),
+        '</details></main>',
     ))

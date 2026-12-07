@@ -68,3 +68,17 @@ degenerate adapter member. The exact full adapter and final PCR
 orders remain open. The publisher listing establishes the final
 article identity, and its available supplementary diagram remains
 the basis of the local end model. [Defining article](https://doi.org/10.1038/nbt1417)
+
+### Original adapter orders and later PCR reference
+
+The advance-online Methods' “Construction of libraries” section prints the
+RNA adapter, the anchored dT18 primer, both short-PCR primers and both
+strands of the degenerate 3′ DNA adapter. The graph now draws those orders,
+including the adapter top-strand phosphate and complementary bottom-strand
+3′ NN overhang. Supplementary Figure 1 depicts T21. The selected model follows
+the dT18 order in the Methods. [2008 published article mirror](https://www.academia.edu/13772754/Global_identification_of_microRNA_target_RNA_pairs_by_parallel_analysis_of_RNA_ends)
+
+The 2009 protocol's Materials section prints the final P5 and P7 primers.
+The reference view places their 3′ ends on the RNA-derived and DNA-derived
+adapter sequences, respectively. The exact final primers and sequencing
+configuration of the 2008 library remain open. [2009 detailed protocol](https://doi.org/10.1038/nprot.2009.8)

@@ -366,10 +366,16 @@ distinction does not waive source checks or establish that information is absent
   discrepancy visible. Use separate labelled disclosures for independent
   molecular workflows. Keep the actual read assignments visible even when
   their primer-site calculations are folded. A numbered bench procedure
-  cannot serve as the open molecular walkthrough. Verify the built page
-  with disclosures closed. Record where to find the readout, which retained
-  material the open workflow traces, and any consequential detail that
-  remains unresolved.
+  cannot serve as the open molecular walkthrough. Every open reaction
+  should explain a change to the retained molecule, a contact needed for
+  such a change, or a selection that determines what reaches sequencing.
+  Fold any molecular detail that interrupts this route under a label
+  describing its material or purpose. Review the assembled page with all
+  disclosures closed, including any sections added during the site build.
+  Record where to find the readout, which retained material the open
+  workflow traces from start to endpoint, and any consequential detail
+  that remains unresolved. A clean presentation score or earlier chemistry
+  sign-off does not substitute for this review.
 - **Keep unrelated molecules visibly separate in reaction states.** Use one
   single strand, duplex or molecular complex as the main view of each state.
   Pair aligned strands through `chemdraw.Scene.anneal()`, including a short

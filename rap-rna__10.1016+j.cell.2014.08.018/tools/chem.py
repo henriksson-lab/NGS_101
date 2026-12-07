@@ -3,10 +3,10 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import role
 
@@ -23,9 +23,9 @@ def probe_pool_member():
     ], label='One tagged ssDNA member of the probe pool')
     return sc
 
-def clean(g,key,x,label,*,library=False):
+def clean(g,key,x,label,*,library=False,state=None):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.LIBRARY if library else K.MOLECULAR)
+    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.LIBRARY if library else K.MOLECULAR,state=state)
     waste=g.product(key+'_waste','Actually separated cleanup fractions with unquantified molecular carryover',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,waste));g.discard(waste,'Source physical separation, not perfect molecular classification.');return kept
 
@@ -58,6 +58,9 @@ def qc_split(g,key,x,label):
 SOURCE='Associated accepted-manuscript PMC4177037 Methods137–163,overview69–91 andFig1caption403; finalpublicationapplicability unverified, actualSIgated. DOI10.1016/j.cell.2014.08.018.'
 RNA_LIBRARY_GUIDE = 'Authors’ 141018 RAP protocol, §§8.1.1 and 8.1.4–8.1.6'
 SECOND_ADAPTER_BODY = 'AGATCGGAAGAGCACACGTCTG'
+GUIDE_PCR_SOURCE = 'Authors’ 141018 RAP protocol, §§8.1.1 and 8.1.7, pp. 29 and 31–32'
+GUIDE_UNIVERSAL_PRIMER = 'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT'
+GUIDE_INDEXED_PRIMER = 'CAAGCAGAAGACGGCATACGAGATCCTGGTAGGTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT'
 
 def second_adapter_parts():
     return [Segment('3Tr3 adapter', SECOND_ADAPTER_BODY, inferred=True),
@@ -100,6 +103,53 @@ def ligate_second_adapter(g, copied):
                 statement='Figure 1A specifies the 3′ cDNA ligation. The author guide supplies the selected donor and acceptor geometry.'),
             source=RNA_LIBRARY_GUIDE)
     return product
+
+
+def finish_guide_library(graph, adapted):
+    """Follow the guide's final stages without assigning native study primer occupancy."""
+    recovered = clean(graph, 'guide_adapter_cleanup', adapted, 'INFERRED — recover the ligated cDNA',
+                      state=adapted.state)
+    universal = graph.input('guide_universal_primer', 'Guide universal PCR primer', K.OLIGO,
+                            state=Construct([Segment('Universal primer', GUIDE_UNIVERSAL_PRIMER)]),
+                            inferred=True, source=GUIDE_PCR_SOURCE)
+    example = Construct([Segment('Guide barcoded primer example', GUIDE_INDEXED_PRIMER)])
+    indexed = graph.input('guide_indexed_primer', 'Guide example barcoded PCR primer', K.OLIGO,
+                          state=example, inferred=True, source=GUIDE_PCR_SOURCE)
+    polymerase = graph.input('guide_pcr_polymerase', 'Polymerase in the guide NEBNext HiFi mix',
+                             K.CATALYST, inferred=True, source=GUIDE_PCR_SOURCE)
+    geometry = StrandPCRGeometry(
+        recovered.state,
+        (PCRStrandContact('cDNA', indexed.id, example, len(SECOND_ADAPTER_BODY)),),
+        'The barcoded primer’s 3′ end is complementary to the 3Tr3 body. The remaining '
+        'adapter end and universal primer contact on the actual library remain open.',
+    )
+    product_state = Scene()
+    product_state.strand('library core', (role('Selected amplified cDNA'),
+                                          Segment('Copied 3Tr3 interval', SECOND_ADAPTER_BODY, inferred=True),
+                                          role('Outer library end; physical sequence unresolved')),
+                         label='INFERRED — retained cDNA and 3Tr3 region of the amplified library')
+    amplified = graph.product('guide_pcr_product', 'Guide-scoped amplified cDNA library',
+                              K.MOLECULAR, state=product_state, inferred=True)
+    graph.react('guide_library_pcr', 'INFERRED — amplify the 3Tr3-ligated cDNA',
+                S.PCR, ((recovered, R.TEMPLATE), (universal, R.STRUCTURAL),
+                        (indexed, R.STRUCTURAL), (polymerase, R.CATALYST)),
+                (amplified,), geometry=geometry, source=GUIDE_PCR_SOURCE)
+    once = clean(graph, 'guide_first_post_pcr_cleanup', amplified,
+                 'INFERRED — first SPRI cleanup of the amplified library', state=product_state)
+    twice = clean(graph, 'guide_second_post_pcr_cleanup', once,
+                  'INFERRED — second SPRI cleanup and recovery', state=product_state)
+    library = graph.product('library_finish_product', 'Recovered RAP-RNA library for paired acquisition',
+                            K.LIBRARY, state=product_state, inferred=True)
+    graph.react('library_finish', 'Present the recovered guide-scoped library for paired sequencing',
+                S.GENERIC, ((twice, R.TEMPLATE),), (library,), changes_molecule=False,
+                source=GUIDE_PCR_SOURCE)
+    graph.declare_reviewed_scope((
+        'guide_adapter_cleanup_condition', 'guide_adapter_cleanup', universal.id, indexed.id,
+        polymerase.id, 'guide_library_pcr', 'guide_first_post_pcr_cleanup_condition',
+        'guide_first_post_pcr_cleanup', 'guide_second_post_pcr_cleanup_condition',
+        'guide_second_post_pcr_cleanup', 'library_finish', library.id,
+    ), GUIDE_PCR_SOURCE)
+    return library
 
 @dataclass(frozen=True)
 class CrosslinkedRNA:
@@ -191,24 +241,36 @@ def graph_for_branch(branch='amt',short_target=True):
         x=op(g,'proteinase',x,'SourceFAbranchesProteinaseKdigestion',S.DEPROTEINIZATION,reagent='SourceProteinaseK',product='RNA/probe/DNA/proteinremnantmixture; exactsourcecrosslinkreversalunassembled')
         x=clean(g,'recover_rna',x,'Sourceisolationofnucleicacids afterRNaseH/ProteinaseK')
     library_scope = 'Associated manuscript PMC4177037, Sequencing and Alignment, line 163'
-    finishing = g.input('library_finish_reagent', 'Study-specific downstream library assembly supplies',
-                        K.CONDITION, source=library_scope)
-    library = g.product('library_finish_product', 'Prepared RAP-RNA library for paired acquisition',
-                        K.LIBRARY, source=library_scope)
-    g.react('library_finish', 'Complete the library for paired acquisition', S.MAGIC,
-            ((x, R.TEMPLATE), (finishing, R.CONDITION)), (library,),
-            reason='The sequenced library is source-reported. Actual finishing geometry and '
-                   'the reagent identity remain open.',
-            source=library_scope)
+    if branch in {'amt', 'minus_amt'}:
+        library = finish_guide_library(g, x)
+    else:
+        finishing = g.input('library_finish_reagent', 'Study-specific downstream library assembly supplies',
+                            K.CONDITION, source=library_scope)
+        library = g.product('library_finish_product', 'Prepared RAP-RNA library for paired acquisition',
+                            K.LIBRARY, source=library_scope)
+        g.react('library_finish', 'Complete the library for paired acquisition', S.MAGIC,
+                ((x, R.TEMPLATE), (finishing, R.CONDITION)), (library,),
+                reason='The sequenced library is source-reported. Actual finishing geometry and '
+                       'the reagent identity remain open.',
+                source=library_scope)
+        g.declare_reviewed_scope(('library_finish', library.id), library_scope)
     paired_alignment = ('Filter reads aligning to abundant transcripts and repeat elements. Align '
                         'remaining RNA-library reads to mouse RefSeq and mm9 with TopHat.')
+    mate_uses = {'Read 1': paired_alignment, 'Read 2': paired_alignment}
+    if branch == 'amt':
+        mate_uses['Read 2'] += (' The 5′ mapped base of the second mate is the cDNA stop landmark '
+                                'used to compare with annotated 5′ splice sites.')
     g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
-        read_uses={'Read 1': paired_alignment, 'Read 2': paired_alignment},
+        read_uses=mate_uses,
         limitation='The associated manuscript reports read pairs. Sequencer, cycles, '
                    'and primer assignment remain open. AMT-associated cDNA stops report proximity. '
                    'Final published applicability remains open.'))
-    g.declare_reviewed_scope(('library_finish', library.id), library_scope)
-    g.add_source_item(SourceItem('pending','Published Supplemental Experimental Procedures, Tables S4/S5, remaining authors’ RAP guide sections, and Engreitz 2013 predecessor','The long-probe precursor and guide-scoped second cDNA adapter have been checked. Exact study tag sequences and complete library and acquisition geometry remain unresolved.'))
+    g.add_source_item(SourceItem(
+        'pending', 'Published Supplemental Experimental Procedures, Tables S4/S5 and remaining RAP originals',
+        'The authors’ guide supports a local 3Tr3 PCR contact in the selected AMT route, '
+        'with documented enrichment and recovery. The defining study member, full PCR geometry '
+        'and instrument settings remain open. The supplemental procedures, study tag tables '
+        'and scoped predecessor applicability still require review.'))
     return g
 
 def protocol_graph():
@@ -219,12 +281,28 @@ PAGE_FILE = 'rap-rna.html'
 
 
 def render_page():
+    from page import table
+    from protocol_views import sequencing_limitation
+
     graph = protocol_graph()
+    endpoint = 'library_finish_product'
     return "\n".join((
         head('RAP-RNA'), '<main class="wrap"><h1>RAP-RNA</h1>',
-        info('Private preview of native U1 RNA capture and AMT-associated cDNA readout. The authors’ 141018 guide supports the conditional second-adapter junction. Study-specific finishing and exact sequencer settings remain open.'),
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        table(('Mapped read', 'Reported use'), (
+            ('Paired reads', 'Identify mouse RNA regions recovered with the selected U1 RNA.'),
+            ('Read 2 mapped 5′ end', 'Locate the cDNA stop for comparison with annotated 5′ splice sites in the AMT experiment.'),
+        )),
+        sequencing_limitation(graph.sequencing[endpoint]),
+        info('Private preview of native U1 RNA capture and AMT-associated cDNA readout. '
+             'The authors’ later guide supports the conditional second-adapter contact, PCR and library recovery. '
+             'Study-specific primer occupancy and exact sequencer settings remain open.'),
         info(SOURCE),
-        workflow_panel(workflow_from_protocol_graph(graph, next(iter(graph.sequencing)))),
+        '<h2>Copy captured U1-associated RNA and attach the second adapter</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, endpoint, stop_steps={'capture'})),
+        '<details><summary>Full native U1 capture and preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, endpoint)), '</details>',
         "</main>",
     ))
 

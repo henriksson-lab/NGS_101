@@ -196,21 +196,25 @@ def graph_for_control(control='dms'):
     x=op(g,'quench',x,'Source ice and0.6Mbeta-mercaptoethanol/isoamylalcohol quench',S.QUENCHING,reagent='Actual source molecular quenching solution',molecular=True)
     if control=='stop':x=op(g,'postquench_dms',x,'Source STOPcontrol receivesDMS only after quencher addition',S.CHEMICAL_CONVERSION,reagent='Actual sourceDMS afterquencher; no assumed zero residual reaction',molecular=True)
     harvest_source = 'Published Mod-seq Materials and Methods, DMS probing (PMC3988572, line 98)'
+    extraction_source = harvest_source + '; Horsey et al. 2004, Analysis of RNA, p. 823'
     x = clean(g, 'harvest', x, 'Pellet yeast cells, wash with cold β-mercaptoethanol and repellet')
-    phenol = g.input('rna_extract_phenol', 'Source phenol extraction reagent', K.CONDITION,
-                     source=harvest_source)
+    phenol = g.input('rna_extract_phenol', 'Source phenol extraction reagent', K.MOLECULAR,
+                     source=extraction_source)
+    phase_separation = g.input('rna_extract_phase_separation', 'Recover the RNA-containing phase',
+                               K.CONDITION, source=extraction_source)
     aqueous = g.product('phenol_extracted_rna', 'RNA-containing fraction from the washed cell pellet',
                         K.MOLECULAR)
     other = g.product('phenol_other_fractions', 'Physically separated phenol extraction fractions',
                       K.MOLECULAR)
     g.react('extract_yeast_rna', 'Extract total RNA from the washed cell pellet',
-            S.EXTRACTION, ((x, R.TEMPLATE), (phenol, R.CONDITION)), (aqueous, other),
-            changes_molecule=False, source=harvest_source,
-            reason='Talkish et al. delegate the extraction details to Horsey et al. (2004).')
+            S.EXTRACTION, ((x, R.TEMPLATE), (phenol, R.STRUCTURAL),
+                           (phase_separation, R.CONDITION)), (aqueous, other),
+            changes_molecule=False, source=extraction_source)
     g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED,
                              'The study does not assign individual fractions or their later fates.'))
     x = clean(g, 'rna_recovery', aqueous, 'Ethanol-precipitate the extracted RNA and recover it in RNase-free water')
-    g.declare_reviewed_scope((phenol.id, 'extract_yeast_rna', 'rna_recovery'), harvest_source)
+    g.declare_reviewed_scope((phenol.id, phase_separation.id, 'extract_yeast_rna', 'rna_recovery'),
+                             extraction_source)
     x=op(g,'fragment',x,'Source3µgtotalRNA AmbionFragmentationReagents70°C3min',S.FRAGMENTATION,reagent='source historicalfragmentation reagents')
     x=clean(g,'fragment_cleanup',x,'SourceZymoRNAclean>17ntprotocol')
     inhibitor=g.input('end_rnase_inhibitor','Actual20U SUPERase-In in first PNK reaction',K.MOLECULAR)
@@ -375,28 +379,42 @@ def graph_for_control(control='dms'):
             changes_molecule=False,source=acquisition_source)
     g.declare_reviewed_scope(('allocate_library_qc','tapestation','assess_library_qc','other_libraries',
                               'pool_libraries','hiseq','load_pool'),acquisition_source)
-    g.sequence(loaded,SequencingPlan(acquisition='unspecified',limitation='Published Methods identifies HiSeq 2000; acquired cycles and primer geometry remain open. The computational 5′ adapter filter is separate from physical subtraction. '+CORRECTION))
+    g.sequence(loaded, SequencingPlan(acquisition='unspecified',
+        limitation='The published Methods identify HiSeq 2000. Acquired cycles and primer geometry remain open.'))
     g.declare_reviewed_scope(('end_rnase_inhibitor','dephosphorylate_reagent','dephosphorylate','end_atp','end_supplement','phosphorylate_reagent','phosphorylate','three_adapter','lig3_heat','lig3_coheat','rnl2','lig3','five_adapter','lig5_heat','lig5_linker_heat','rnl1','lig5','rna_capture_probe','rna_probe_conditions','rna_probe_anneal','capture_beads','rna_capture'),'Published archived main PMC3988572 Methods106–112. Literal inspected end-preparation, heating and capture scope only; whole junctions and historical/predecessor obligations not fulfilled.')
-    g.add_source_item(SourceItem('pending','Publisher supplemental package and unresolved historic kit chemistry', 'The native library method is described in the defining article. The package is cited for Mod-seeker analysis, and the Europe PMC archive exposes only figure aliases. The publisher archive and exact historical chemistry remain unresolved; the separate corrigendum was read. The defining article specifies phenol extraction and ethanol recovery. The delegated Horsey et al. (2004), DOI 10.1261/rna.5255804, subsection for the bench extraction remains unread.'))
+    g.add_source_item(SourceItem('pending','Publisher supplemental package and unresolved historic kit chemistry',
+        'The package is cited for Mod-seeker analysis, and the Europe PMC archive exposes only figure aliases. '
+        'The publisher archive and exact historical chemistry remain unresolved. The separate corrigendum was read.'))
     return g
 
 def protocol_graph():return graph_for_control()
 
 
 def render_page():
-    from page import head, info
+    from page import head, info, table
+    from protocol_views import sequencing_limitation
 
     graph = protocol_graph()
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_mod_seq.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        table(('Output', 'Reported use'), (
+            ('Mapped 5′ ends', 'Compare RT-stop positions in the DMS-treated and control libraries.'),
+            ('Reads containing the 5′ adapter', 'Exclude reads reporting RT that reached a random fragmentation end. The software filter follows physical library subtraction.'),
+        )),
+        sequencing_limitation(graph.sequencing['loaded_library_pool']),
         info('Private schematic of the selected DMS preparation. The circular DNA retains both '
              'C18 spacers. The reverse-primer view is conditional on the inferred first copy. See the '
              '<a href="https://doi.org/10.1261/rna.072405.119">published primer correction</a>.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library_pool')),
-        '<h2>Library assessment before pooling</h2>',
+        '<h2>Form the circular cDNA and amplify the library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library_pool', stop_steps={'cdna_size'})),
+        '<details><summary>Full yeast RNA and library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library_pool')), '</details>',
+        '<details><summary>Library assessment before pooling</summary>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'assessed_library_qc', stop_steps={'allocate_library_qc'})),
+            graph, 'assessed_library_qc', stop_steps={'allocate_library_qc'}), reference=True),
+        '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))

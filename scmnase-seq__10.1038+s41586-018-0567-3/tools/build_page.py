@@ -38,7 +38,7 @@ def sequencing(plan, lib) -> str:
         '<h2>Sequencing readout</h2>',
         f'<p>{html.escape(mates)} sequence opposite ends of each MNase-protected '
         'DNA fragment on HiSeq 2500. The indexed PCR adds a cell identifier. '
-        'The study’s exact adapter stock, index acquisition and run lengths remain unassigned.</p>',
+        'The study’s index acquisition and run lengths remain unassigned.</p>',
         sp.diagram(lib, S.SEQ_PRIMERS, caption="INFERRED — TruSeq reference library and read directions"),
         '<details><summary>Read settings and conditional TruSeq primer sites</summary>',
         sp.read_spec_table(read_specs, "Reported paired-end acquisition. Exact cycle counts are unassigned."),
@@ -56,10 +56,12 @@ def render() -> str:
         info('<a href="https://doi.org/10.1038/s41586-018-0567-3">Lai et al., <i>Nature</i> (2018)</a>.'),
         sequencing(graph.sequencing["submitted_library"], lib),
         '<h2>How the library is built</h2>',
-        '<p class="caveat">The inferred ligation junction uses the Illumina 1005709 adapter as a reference.</p>',
+        '<p class="caveat">The ligation drawing uses Illumina kit 1005709 as a conditional reference. '
+        'The paper cites Barski for ligation and the mESC archive cites Jin for library preparation. '
+        'The study’s exact universal adapter stock remains unassigned.</p>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, "indexed_amplicons", stop_steps=frozenset({"recover_dna"})),
-            caption="From recovered MNase-protected DNA to indexed library"),
+            graph, "library", stop_steps=frozenset({"recover_dna"})),
+            caption="From recovered MNase-protected DNA to the size-selected library"),
         '<details><summary>Digestion, recovery and full preparation workflow</summary>',
         protocol_graph_panels(graph, cls="long"),
         '</details>',
@@ -80,7 +82,7 @@ def render() -> str:
         '</seq>',
         '<p><a href="01_scmnase-seq.html">Research notes</a></p>',
         '</details>',
-        '<details><summary>Additional molecular diagrams</summary>',
+        '<details><summary>Adapter contacts and PCR reference diagrams</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</details>',
         '</div>',

@@ -37,6 +37,8 @@ page = render()
 first_view = measure(page)
 c("The sequencing readout precedes the visible, sequence-bearing walkthrough",
   (first_view["visible_steps_before_readout"], first_view["visible_sequence_gate"]), (0, True))
+c("Bench notes and other material outcomes are closed in the first view",
+  (first_view["visible_reaction_note_lists"], first_view["visible_material_outcomes"]), (0, 0))
 c("The site build uses the supplied read layout without adding a fallback",
   ensure_read_content(page, "Missing read layout") == page, True)
 c.report()

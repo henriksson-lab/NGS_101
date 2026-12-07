@@ -1387,10 +1387,12 @@ intermediate when preceding operations only explain its bench preparation.
 Place written procedures, reaction settings, repeated unchanged states,
 other material outcomes, detached molecular reference panels and detailed
 provenance in closed disclosures or research notes. Give independent
-molecular workflows separate labels and disclosures. Preserve the full graph
-and use its states for the shorter view. Keep the main molecular workflow
-and affected source discrepancies visible. The existing source, graph
-and sequence publication gates still apply.
+molecular workflows separate labels and disclosures. Each open reaction
+should explain a change on the retained route, a contact needed for that
+change, or a selection that determines the sequenced material. Preserve
+the full graph and use its states for the shorter view. Keep consequential
+source discrepancies next to the readout or diagram they affect. The
+existing source, graph and sequence publication gates still apply.
 
 Keep the experimental read assignments visible at the readout, including
 what a mate or index measures when known. Primer tables and compatibility
@@ -1398,8 +1400,9 @@ calculations may be folded. Where a reference provides the final-library
 drawing, label the reference at the drawing and state the experimental
 readout separately nearby.
 
-Restart presentation review from the rendered public pages with every
-disclosure closed. Check that the readout and its molecular explanation
-work as a first reading. Record the visible readout, the retained-molecule
-route, and any consequential limits. The advisory presentation audit ranks
-candidates for this human review.
+Restart presentation review from the assembled public pages with every
+disclosure closed. Check the readout and follow the visible route from
+its named starting material to the retained endpoint. Include any
+sections injected during site assembly. Record the readout location,
+the route and its consequential limits. The advisory presentation audit
+ranks candidates for this review.

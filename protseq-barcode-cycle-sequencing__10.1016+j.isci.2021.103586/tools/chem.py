@@ -22,13 +22,23 @@ def join(g,key,inputs,label):
     g.react(key,label,S.GENERIC,tuple((x,R.TEMPLATE if i==0 else R.STRUCTURAL) for i,x in enumerate(inputs)),(y,),changes_molecule=False);return y
 
 def render_page():
+    graph = protocol_graph()
     return (
         head(TITLE) + '<main class="wrap"><h1>' + TITLE + '</h1>' + info(LIMIT)
         + '<p><a href="01_chem.html">Research notes</a></p>'
-        + workflow_panel(workflow_from_protocol_graph(protocol_graph(), ENDPOINT))
+        + '<h2>Sequencing readout</h2>'
+        + info(graph.sequencing[ENDPOINT].limitation)
+        + info('The Results describe a 16-base bridge with 9 bases on the adapter side and 7 '
+               'on the binder side. The sequencing Methods list a 14-base 9/5 bridge. '
+               'This local comparison uses the printed 14-base order. The bridge used for '
+               'the selected six-cycle run remains unverified.')
+        + '<h2>Adapter addition to the retained chip barcodes</h2>'
+        + workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT, stop_steps={'cycle6_release_wash'}))
+        + '<details><summary>Full chip preparation, barcode cycles and restriction contact</summary>'
+        + workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT))
         + panel(restriction_site_reference().rows(),
                 caption='Restriction bridge contact on the Table S2 Binder 10 example')
-        + '</main>'
+        + '</details></main>'
     )
 
 from illumina import P5_RC
@@ -109,6 +119,8 @@ def protocol_graph():
     blockers=g.product('block_oligos','ActualsourceblockingDNAfunctions; fullbodiesunassembled',K.OLIGO);blockother=g.product('block_other','Otheractualblockingmaterial; fullrecipeunassembled',K.MOLECULAR)
     g.react('block_parts','Actualblockinginventoryfunctions, notextra freesupplies',S.GENERIC,((blocking,R.TEMPLATE),),(blockers,blockother),changes_molecule=False)
     x=join(g,'block',(x,blockers,blockother),'Sourceblocksurface/exposedDNA,37C15min; occupancyunassigned')
+    g.declare_reviewed_scope(('block_supplies', 'block_parts', 'block'),
+                             'Published PMC8717419 Methods, Foundation ligation and blocking, line 601.')
     bridge=g.input('universal_bridge','Sourceordered12actual5NitInd bridge stock, notN12/inosine; wholevisualpairingunassembled',K.OLIGO,state=UniversalBridge(),chemical_state=UniversalBridge())
     bridge_parts=aliquots('bridge_allocation',bridge,['Actualsource bridgeportion forround'+str(i) for i in range(1,7)],'Untransferredsamebridge stock; amountsunassigned')
     chip_chain = Scene()
@@ -138,13 +150,13 @@ def protocol_graph():
         conditions=g.input(name+'_digest_buffer','ActualsourceCutSmart/digestionconditions; noSpotTagspecificvolumeimport',K.CONDITION)
         digested=g.product(name+'_digest_product','CleavedbinderDNA plusretainedchipbarcodeclasses andsourcecompanions; no aminoacidremoval',K.MOLECULAR)
         g.react(name+'_digest','ActualEcoRI DNAcleavage, releasedDNA remainsuntilwash',S.DIGESTION,((x,R.TEMPLATE),(eco,R.CATALYST),(restriction,R.STRUCTURAL),(conditions,R.CONDITION)),(digested,));x=digested
-        x=clean(name+'_release_wash',x,'Sourceformamide/bufferwash physicallyremovesreleasedDNAclasses; retainedchainyieldunassigned',
+        x=clean(name+'_release_wash',x,'Recover the chip after binder release; selected DNA-cycle wash conditions remain open',
                 state=chip_chain)
         g.declare_reviewed_scope(
             tuple(name + suffix for suffix in (
                 '_binder', '_bridge', '_bsa_add', '_bind', '_wash_selection', '_wash',
                 '_ligase_stock', '_ligase_parts', '_ligate', '_ecori', '_restriction_bridge',
-                '_digest_buffer',
+                '_digest_buffer', '_release_wash_selection', '_release_wash',
             )), cycle_source)
     pairs=g.input('ngs_pair_supplies','Actualsource1.5ul2:1 1uMUniversalNGSadapter/bridgepreparation; exactconcentrationconventionunassigned',K.MOLECULAR)
     ad=g.product('ngs_adapter','Copresentknown5P universalNGSadaptor',K.OLIGO,state=adapter_scene());abr=g.product('ngs_bridge','CopresentknownNGSadapterbridge9/5',K.OLIGO,state=Construct([Segment('source bridge',NGS_BRIDGE)]))
@@ -195,8 +207,10 @@ def protocol_graph():
     g.mark_terminal(Terminal(loaded_control.id, Disposition.QC,
                              'Separate control; native acquisition for this run remains open.'))
     g.declare_reviewed_scope((instrument.id, ready.id), run_source)
-    end(g, ready, 'The acquisition concerns the demonstrated DNA barcode chain. '
-        'The selected run cycles, native primer contact and whole chain remain open.')
+    end(g, ready, 'The MiSeq reads the on-chip DNA barcode chain. The analysis truncates each '
+        'read at its first P7 sequence and counts the observed binder barcodes by cycle. '
+        'The Methods give a 45–600 cycle range across runs. Exact cycles for the selected '
+        'demonstration, primer contacts and whole-chain geometry remain open.')
     return incomplete(g)
 
 def adapter_scene():

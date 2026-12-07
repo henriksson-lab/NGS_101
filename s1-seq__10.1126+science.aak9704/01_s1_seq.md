@@ -78,3 +78,12 @@ NIHMS841208 supplement did not open from the candidate PMC Cloud path.
 The later authors’ method remains a separate reference for oligo orders
 until its applicability to the original library can be established.
 [Defining article](https://doi.org/10.1126/science.aak9704)
+
+The original wt2.1 deposit records Phusion HF, a universal P5 primer,
+an indexed P7 primer illustrated with index 1, and two PCRs pooled for
+final gel recovery. The preview shows the primer-derived regions and
+the recovered native PAGE fraction entering acquisition. The exact
+index member and occupied contacts remain unresolved. The original
+Science methods supplement remains open after retesting its publisher
+and PMC routes.
+[GEO source sample wt2.1](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2263206)

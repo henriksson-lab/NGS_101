@@ -432,15 +432,11 @@ def graph_for_scope(targeted=False):
         g.declare_reviewed_scope(('allocate_size_qc', screen.id, 'observe_size_profile'),
                                  sizing_source)
         x = qc_stock
-    read_uses = {}
+    read_uses = {'Read 1': 'include', 'Read 2': 'include'}
     if not targeted:
         # Supplemental code, Read_Processing/TrimRead.py, passes these two motifs to Trim Galore.
         read1_trim = "ATTATGATGATGATGATGAGTGTTAGGTTTGTTGTTGTTGTTGTGGT"
         read2_trim = "ACCACAACAACAACAACAAACCTAACACTCATCATCATCATCATAAT"
-        read_uses = {
-            'Read 1': 'Trim the reported Read 1 hairpin motif before alignment.',
-            'Read 2': 'Trim the reported reverse-complement hairpin motif before alignment.',
-        }
         hairpin_copy = HAIRPIN.replace("C", "T").replace("U", "T")
         if read1_trim[1:] != hairpin_copy or revcomp(read1_trim) != read2_trim:
             raise ValueError("The published trimming motifs must agree with the conditional hairpin copy")
@@ -466,10 +462,13 @@ def graph_for_scope(targeted=False):
             S.GENERIC, ((x, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), run_source)
+    sample_scope = ('GEO GSM6248714 identifies an independent targeted NA12878 library.' if targeted
+                    else 'GEO GSM6248710 identifies whole-genome NA12878 replicate 1, lane 1.')
     g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                                read_lengths={'Read 1':100, 'Read 2':100}, read_uses=read_uses,
-                               limitation='Human NovaSeq 6000. Exact primer landing, index acquisition '
-                                          'and paired-read geometry remain open. ' + NAME_BOUNDARY))
+                               limitation='Human NovaSeq 6000. ' + sample_scope + ' The native '
+                                          'sequencing-primer landing and index acquisition remain open. '
+                                          + NAME_BOUNDARY))
     g.add_source_item(SourceItem(
         'pending', 'Historical NEB adapter/end preparation and incision, Abcam revision and optional Twist capture',
         'The Abcam product-family workup is supported by a candidate booklet. The actual study revision '
@@ -480,30 +479,41 @@ def protocol_graph():return graph_for_scope()
 PAGE_FILE = 'methyl-snp-seq.html'
 
 def render_page():
+    import seqprimers as sp
     from protocol_views import render_annotations
 
     graph = protocol_graph()
+    plan = graph.sequencing['submitted_library']
     title = 'Methyl-SNP-seq'
     return "\n".join((
-        head(title), '<main class="wrap"><h1>' + title + '</h1>',
+        head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_methyl_snp.html">Research notes</a></p>',
-        info('Private preview. INFERRED — the displayed fold follows from the reported hairpin '
-             'order and the dA-tailed input. Exact ligation occupancy and later primer geometry '
-             'remain open.'),
-        info('Main Methods name the NEB E7536 methylated adapter. Supplemental Step 5 names '
-             'E7165 from E7140, confirmed as the EM-seq adapter by NEB. The schematic follows '
-             'Supplemental Step 5 and shows the dA-tailed substrate end. The adapter contacts '
-             'and the study stock remain unresolved.'),
-        info('Main Methods give Abcam ab117127 and Supplemental Step 6 prints ab11727. '
-             'The ab117127 booklet matches the named Fast Bisulfite Conversion Kit and supports '
-             'the inferred column workup. The study booklet revision remains open.'),
-        info('For the separate targeted route, Main Methods name Library Quant Primer Mix as E7603. '
-             'NEB PS-E7600S v1.0 identifies E7603 as the i501 primer. The targeted schematic retains '
-             'the amplification and leaves the primer stock and contacts unassigned.'),
-        info(NAME_BOUNDARY),
-        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '</main></body></html>',
+        info('Private preview of the human whole-genome library.'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table(
+            (sp.read_spec('Read 1', plan.read_lengths['Read 1'],
+                          'Converted original-strand sequence for methylation calls', 'include'),
+             sp.read_spec('Read 2', plan.read_lengths['Read 2'],
+                          'Protected copy for sequence comparison and variant calls', 'include')),
+            plan.limitation),
+        info('NA12878 processing trims both adapter families and removes cycle 100 from each mate. '
+             'A Read 1 T and Read 2 C at the same aligned position report an unmethylated C. '
+             'Two C calls support 5mC.'),
+        '<h2>Link the original strand and protect its copy</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'dumbbell_mix',
+                                                    stop_steps={'end_repair'})),
+        workflow_panel(workflow_from_protocol_graph(graph, 'nick_translate_product',
+                                                    stop_steps={'nick_allocation'})),
+        '<h2>Recover and copy the converted library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'pcr_product', stop_steps={'desulfonate'})),
+        info('Main Methods name NEB E7536 for the methylated adapter. Supplemental Step 5 '
+             'names E7165 from E7140. The drawing follows the latter at the dA-tailed end. '
+             'Main Methods name Abcam ab117127 and Supplemental Step 6 prints ab11727. '
+             'The ab117127 booklet supports the conditional column workup.'),
+        '<details><summary>Full whole-genome preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')), '</details>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '</main>',
     ))
 
 

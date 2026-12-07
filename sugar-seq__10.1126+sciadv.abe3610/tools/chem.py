@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Row, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, Disposition, Terminal, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head,info
 from illumina import P5, P7, TRUSEQ_READ1
@@ -16,7 +16,9 @@ def operations(g):
         if reagent:
             z=g.input(key+'_reagent',reagent,reagent_kind);inputs.append((z,reagent_role))
         y=g.product(key+'_product',label+'; preparation includes unremoved reaction components',output_kind,state=state)
-        g.react(key,label,kind,inputs,(y,));return y
+        reason = ('The paper names this kit operation. Its actual stock and molecular product '
+                  'boundaries remain unassigned.' if kind is S.MAGIC else '')
+        g.react(key,label,kind,inputs,(y,),reason=reason);return y
     def clean(key,x,label,*,output_kind=K.MOLECULAR):
         z=g.input(key+'_selection',label,K.SELECTION)
         y=g.product(key+'_kept','Physically retained source fraction: '+label,output_kind,state=x.state)
@@ -121,8 +123,8 @@ def protocol_graph():
                   K.MOLECULAR, state=washed.state)
     g.react('adjust_cell_loading', 'Count cells and adjust the suspension to about 1,000 cells/µL',
             S.GENERIC, ((washed, R.TEMPLATE),), (x,), changes_molecule=False)
-    x=op('gem',x,'Source Chromiumsingle-cell gel-beademulsioncapture/barcoding','Historical5prime VDJFeatureBarcodingkit;exactguide/revisionunreviewed')
-    x=op('capture_copy',x,'Source5primeGEX/TCR/featurecapture andcopying continuation;reporterDNAandRNAtemplateclasses distinct','HistoricalRTandcapturecomponents unassembled')
+    x=op('gem',x,'Chromium 5′ partition and capture handoff','Historical5prime VDJFeatureBarcodingkit;exactguide/revisionunreviewed',kind=S.MAGIC)
+    x=op('capture_copy',x,'Copy the captured transcript and reporter populations','HistoricalRTandcapturecomponents unassembled',kind=S.MAGIC)
     amplification_source = '10x CG000186 Rev A, §3.1, pp. 41–42; same-named kit comparator'
     primer_stock = g.input('preamp_primer_stock', 'SC5′ Feature cDNA Primers PN 2000119',
                            K.OLIGO, inferred=True, source=amplification_source)
@@ -148,7 +150,7 @@ def protocol_graph():
     )
     amplified = g.product('source_processing_product',
                           'Amplified cDNA and reporter products before separation', K.MOLECULAR,
-                          state=(*cdna_view.rows(), *feature_view.rows()), inferred=True)
+                          state=(*cdna_view.rows(), Row(), *feature_view.rows()), inferred=True)
     g.react('source_processing', 'INFERRED — co-amplify cDNA and reporter products before separation',
             S.PCR, ((x, R.TEMPLATE), (first_role, R.STRUCTURAL), (other_role, R.STRUCTURAL),
                     (amp_mix, R.CATALYST)), (amplified,), source=amplification_source,
@@ -171,14 +173,25 @@ def protocol_graph():
     g.react('library_allocation','Allocate purified cDNA to GEX and TCR preparations',
             S.SPLIT,((cdna,R.TEMPLATE),),(gene,tcr,unused),changes_molecule=False)
     g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Actual stock balance and fate unassigned.'))
-    gene=op('gex_library',gene,'Source5primegeneexpressionlibrarypreparation','Historicalmanufacturerlibraryreagents;unknownmoleculargeometry',output_kind=K.LIBRARY)
-    tcr=op('tcr_enrichment',tcr,'SourcemouseTcellVDJenrichment andTCRlibrarypreparation','ChromiumSingleCellVDJEnrichmentKit,mouseTcell;exacthistoricalrecipeunreviewed',output_kind=K.LIBRARY)
+    gene=op('gex_library',gene,'Prepare the gene-expression library','Historicalmanufacturerlibraryreagents;unknownmoleculargeometry',kind=S.MAGIC,output_kind=K.LIBRARY)
+    tcr=op('tcr_enrichment',tcr,'Enrich and prepare the mouse T-cell receptor library','ChromiumSingleCellVDJEnrichmentKit,mouseTcell;exacthistoricalrecipeunreviewed',kind=S.MAGIC,output_kind=K.LIBRARY)
     indexed_feature = feature_index_pcr(g, feature_input)
     f = clean('feature_post_index', indexed_feature,
               'INFERRED — Rev A §7.2 feature library cleanup: 1.2× SPRIselect, two ethanol washes, '
               'then transfer the Buffer EB eluate', output_kind=K.LIBRARY)
-    g.declare_reviewed_scope(('feature_post_index_selection', 'feature_post_index'),
+    g.declare_reviewed_scope(('feature_post_index_selection', 'feature_post_index', 'feature_post_index_kept'),
                              '10x CG000186 Rev A §7.2; comparator scope only')
+    g.declare_reviewed_scope(('preamp_primer_stock', 'preamp_primer_inventory', 'preamp_master_mix',
+                              'source_processing'), amplification_source)
+    g.declare_reviewed_scope(('fractionation_beads', 'library_fractionation', 'cdna_branch',
+                              'cdna_branch_selection', 'feature_branch', 'feature_branch_selection',
+                              'library_allocation'),
+                             '10x CG000186 Rev A §3.2 and published SUGAR-seq preparation; the '
+                             'fraction split uses the same-named comparator.')
+    g.declare_reviewed_scope(('gem', 'gem_reagent', 'capture_copy', 'capture_copy_reagent',
+                              'gex_library', 'gex_library_reagent', 'gex_library_product',
+                              'tcr_enrichment', 'tcr_enrichment_reagent', 'tcr_enrichment_product'),
+                             'Published SUGAR-seq Methods; named Chromium and enrichment steps only.')
     for x,label in ((gene,'Source5primeGEX'),(tcr,'SourceTCR'),(f,'CombinedsourceHTO/ADT')):
         end(g,x,label+' acquisitionexplicitlyreported;sequencer/readcycles/indexorientation/wholeprimersunassembledinselectedSUGARsource. NoRNAseq75SE orCRISPRscreenNextSeqrunborrowedfromseparatevalidationbranches.')
     return incomplete(g)
@@ -191,13 +204,22 @@ def render_page():
         'tag intervals, and leaves the exact library preparation and PCR contacts open.'
     )
     return ''.join((
-        head(TITLE), '<main class="wrap"><h1>', TITLE, '</h1>', info(LIMIT), discrepancy,
+        head(TITLE), '<main class="wrap"><h1>', TITLE, '</h1>', info(LIMIT),
+        '<h2>Sequencing readout</h2>',
+        '<p>The gene-expression library reports transcripts. The TCR library reports '
+        'receptor sequences. In the published combined feature library, antibody tags '
+        'identify proteins and the glycan reporter, and hashtags identify samples.</p>',
+        discrepancy,
         info('Reference 1 supplies antibody-staining and wash context. The SUGAR-seq Methods '
              'separately specify the 5′ Chromium kit and the combined feature library.'),
         '<p><a href="01_sugar.html">Research notes</a></p>',
+        '<h2>From the stained cells to the feature library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'feature_post_index_kept',
+                                                   stop_steps={'antibody_stain'})),
+        '<details><summary>Full feature, transcriptome and TCR preparations</summary>',
         *(workflow_panel(workflow_from_protocol_graph(graph, terminal))
           for terminal in ('gex_library_product', 'tcr_enrichment_product', 'feature_post_index_kept')),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>', render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '</main>',
     ))
 def selftest():

@@ -101,3 +101,11 @@ and directs readers to its supplementary methods. Mod-seq prints its own
 mixed-sugar linker and specifies its own end preparation.
 [Mod-seq supplements](https://rnajournal.cshlp.org/content/suppl/2014/03/03/rna.042218.113.DC1)
 · [Lau et al. reprint](https://bartellab.wi.mit.edu/publication_reprints/Lau_Science01.pdf)
+
+### Delegated yeast RNA extraction
+
+Horsey et al., “Analysis of RNA,” p. 823, confirms phenol extraction,
+ethanol precipitation and resuspension in RNase-free water. Mod-seq
+uses that recovery sequence before its own fragmentation. The subsequent
+sample-buffer addition and gel analysis in Horsey et al. are outside this
+handoff. [Horsey et al. article](https://doi.org/10.1261/rna.5255804)

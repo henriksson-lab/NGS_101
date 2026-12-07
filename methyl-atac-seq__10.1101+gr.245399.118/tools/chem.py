@@ -271,9 +271,17 @@ def protocol_graph():
         primer=index_primer(key)
         g.input(key,'Published '+key+' PCR primer family; exact study member unassigned',
                 K.OLIGO,state=single_strand(primer),chemical_state=primer)
-    pcr_nt=g.input('pcr_nt','Actual PCR nucleotide functional class; composition unreviewed, no repair 5-mdCTP inherited',K.MOLECULAR)
-    pcr_buffer=g.input('pcr_buffer','Actual PfuTurbo Cx reaction-buffer class; recipe unreviewed',K.CONDITION)
-    enzyme=g.input('pfu','Source PfuTurbo Cx',K.CATALYST)
+    pfu_source = 'Stratagene PfuTurbo Cx #600410 manual, 600410-12 Rev. A.01, Introduction and Quick Reference'
+    pcr_nt=g.input('pcr_nt','PCR dNTP stock class; exact study formulation remains open',
+                   K.MOLECULAR, source=pfu_source)
+    pcr_buffer=g.input('pcr_buffer','PfuTurbo Cx reaction-buffer class; study formulation remains open',
+                       K.CONDITION, source=pfu_source)
+    enzyme=g.input('pfu','PfuTurbo Cx polymerase capable of reading through template uracil',
+                   K.CATALYST, source=pfu_source)
+    g.declare_reviewed_scope((reagent.id, program.id, 'bisulfite', 'bisulfite_bind_condition',
+                              'bisulfite_bind', desulf_buffer.id, 'desulfonate', elution.id,
+                              'bisulfite_recover'), guide)
+    g.declare_reviewed_scope((pcr_nt.id, pcr_buffer.id, enzyme.id), pfu_source)
     pcr_reagents = (
         (g.materials['i5'], R.STRUCTURAL), (g.materials['i7'], R.STRUCTURAL),
         (enzyme, R.CATALYST), (pcr_nt, R.STRUCTURAL), (pcr_buffer, R.CONDITION),
@@ -331,9 +339,10 @@ def protocol_graph():
                    'open. fastp removes adapters and filters by quality and length after acquisition; '
                    'the nine-base exclusion at each end is computational.'))
     g.add_source_item(SourceItem(
-        'pending', 'Adey–Shendure assembly and historical Zymo D5030T/PfuTurbo Cx documentation',
-        'The cited assembly procedure and study-era kit and polymerase instructions remain open, '
-        'along with complete primer, end and acquisition geometry.',
+        'pending', 'Native assembly, library geometry and acquisition settings',
+        'The D5030T guide supports the conditional column workup and 600410-12 Rev. A.01 '
+        'supports uracil read-through by the named PfuTurbo Cx polymerase. The exact study '
+        'revisions, Adey–Shendure assembly, primer placements and index acquisition remain open.',
     ))
     return g
 
@@ -343,16 +352,26 @@ PAGE_FILE = 'methyl-atac-seq.html'
 
 
 def render_page():
+    import seqprimers as sp
+
     graph = protocol_graph()
+    plan = graph.sequencing['nextseq_library']
     return "\n".join((
         head('Methyl-ATAC-seq'), '<main class="wrap"><h1>Methyl-ATAC-seq</h1>',
-        info(
-            'Private preview of the parental HCT116 library. The source reports single-end NextSeq '
-            'acquisition. Historical conversion and PCR stocks, complete precursor geometry and the '
-            'index mask remain open.'
-        ),
-        workflow_panel(workflow_from_protocol_graph(graph, 'nextseq_library')),
-        "</main>",
+        '<p><a href="01_methyl_atac.html">Research notes</a></p>',
+        info('Private preview of the parental HCT116 library with methylated adapter arms.'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table((sp.read_spec('Read 1', f"{plan.read_lengths['Read 1']} reported",
+                                        'Bisulfite-treated accessible DNA for genomic position '
+                                        'and methylation calls', plan.read_uses['Read 1']),),
+                           plan.limitation),
+        '<h2>Preserve the adapter contacts through conversion and copying</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'converted_pool',
+                                                    stop_steps={'bisulfite_bind'})),
+        workflow_panel(workflow_from_protocol_graph(graph, 'amp', stop_steps={'bisulfite_recover'})),
+        '<details><summary>Full selected preparation and separate quality checks</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'nextseq_library')), '</details>',
+        '</main>',
     ))
 
 

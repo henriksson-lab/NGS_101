@@ -71,6 +71,8 @@ def graph_for_enrichment(enrichment='exo',attenuated=True):
                       'carryover in the same mixture', K.MOLECULAR)
         g.react('exov_heat', 'Heat-inactivate the last ExoV reaction', S.THERMAL_TREATMENT,
                 ((digested, R.TEMPLATE), (heat, R.CONDITION)), (x,))
+        g.declare_reviewed_scope(('exov', 'exov_parts', 'exov_supplies', 'exov_final_heat', 'exov_heat'),
+                                 'Published Circulome-seq Methods, ExoV treatment.')
     if enrichment in {'gradient','both'}:
         condition=g.input('gradient_condition','SourceCsCl1.55g/ml/ethidiumgradient500237g2.5h; separateplasmidreference tube',K.SELECTION);bottom=g.product('bottom_fraction','Sourcecollectedapproximateclosedcirclefraction; noabsolutecomposition/purityclaim',K.MOLECULAR);top=g.product('other_fractions','Actualothergradientfractionsincludinglinearandnicked/relaxedcircles; notallcirclescollected',K.MOLECULAR)
         g.react('gradient','Sourcebiophysicaltopologyfractionation',S.CLEANUP,((x,R.TEMPLATE),(condition,R.SELECTION)),(bottom,top));g.mark_terminal(Terminal(top.id,Disposition.UNRESOLVED,'Otherfractionsincludesrelaxed/nickedcircles; notforcedintopurelinearDNAwaste.'));x=bottom
@@ -133,6 +135,10 @@ def graph_for_enrichment(enrichment='exo',attenuated=True):
     loaded=g.product('loading_selected','ActualselectedsourceDNA-librarysequencingcontribution; amountunassigned',K.LIBRARY,state=x.state);rest=g.product('loading_remainder','UntransferredsourceDNAstock; fateunassigned',K.MOLECULAR)
     g.react('loading','ActualsourceDNA-libraryallocation afteranalyticalQA',S.SPLIT,((x,R.TEMPLATE),),(loaded,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actualuntransferredstock.'))
     g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation='Actualpaired-endreadmapping/9bpduplicationanalysisestablishedbyFig1andMethods; preciseplatform/run/adapter/readprimergeometryunreviewed. Computational9bp-circleevidenceisnotaperfectselectionorphysicaldiscardrule; sourceuntreatedgenomiccontrolsseparate.'))
+    g.declare_reviewed_scope(('genomic', 'pcr_supplies', 'pcr_parts', 'gapfill', 'library_pcr',
+                              'loading', 'loading_selected'),
+                             'Published Methods, Library preparation and low-input Nextera, and paired-read analysis. '
+                             'Kit geometry and exact selected loading conditions remain open.')
     g.add_source_item(SourceItem('pending','HistoricalNexteraXToligo/primer/kitoriginalandexovcleanupgeometry','PublishedsourceS1/S2supplementcaptionsread; otherdataZIPinventoriesnotchemicaldisclosure. NoRCAorCircleSeq/CIDERfamilyrecipeimported.'))
     return g
 
@@ -153,28 +159,37 @@ def render_page():
     parts = [
         head(title),
         '<main class="wrap"><h1>' + html.escape(title) + '</h1>',
+        '<h2>Sequencing readout</h2>',
+        info('The paired reads locate the candidate circle junction. The matching '
+             '<a href="https://www.encodeproject.org/ENCSR984FML/">ENCODE project</a> labels '
+             'ENCFF399GKD and ENCFF393LJC as paired WTexo files, with 76 bases per mate '
+             'and an Illumina MiSeq platform. The file names identify the enriched class. '
+             'The specific tagmentation branch and run cycles remain unassigned.'),
         info('Private preview. Source review and molecular verification are still open.'),
-        info('This preview follows the exonuclease-enriched nematode library. The acquired reads are paired, with the original instrument, cycle counts and occupied primer sites unresolved. The conditional Nextera XT reference does not identify the actual study stock.'),
+        info('This preview follows the exonuclease-enriched nematode library. The conditional '
+             'Nextera XT reference leaves the actual study stock and occupied primer sites open.'),
         AnnotationSlot.INTRO,
         AnnotationSlot.BEFORE_WORKFLOW,
     ]
 
     for endpoint, plan in graph.sequencing.items():
         parts.extend((
-            '<h2>' + html.escape(graph.materials[endpoint].label) + '</h2>',
-            workflow_panel(workflow_from_protocol_graph(graph, endpoint)),
             unresolved_read_content_table(
                 plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
                 declared_only=True, read_uses=plan.read_uses,
                 read_length_basis=plan.read_length_basis,
             ),
+            '<h2>From the enriched DNA to the paired library</h2>',
+            workflow_panel(workflow_from_protocol_graph(graph, endpoint, stop_steps={'exov_heat'})),
+            '<details><summary>Full enrichment and library preparation</summary>',
+            workflow_panel(workflow_from_protocol_graph(graph, endpoint)), '</details>',
         ))
     parts.extend((
         AnnotationSlot.AFTER_WORKFLOW,
         AnnotationSlot.SEQUENCING,
         '<p><a href="01_circulome_seq.html">Research notes and remaining sources</a></p></main>',
     ))
-    return assemble_page(graph, parts)
+    return assemble_page(graph, parts, collapse_detail_views=True)
 
 
 def selftest():

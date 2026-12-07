@@ -114,8 +114,10 @@ PAGE_FILE = 'top-seq.html'
 def render_page():
     from page import head, info
     from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    plan = graph.sequencing['proton_library']
     title = 'TOP-seq — private library schematic'
     return '\n'.join((
         head(title), f'<main class="wrap"><h1>{title}</h1>',
@@ -123,8 +125,13 @@ def render_page():
         info('Associated author manuscript. The A1/A2 placement is inferred from the printed '
              'sequences. The sealed junction, competing TO sequences, exact modifications '
              'and full PCR and sequencing geometry remain open.'),
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', None, plan.read_uses['Read 1'], 'include'),
+        ), plan.limitation),
+        '<h2>Human genomic library preparation</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'proton_library')),
-        *(render_annotations(graph, slot) for slot in AnnotationSlot),
+        *(render_annotations(graph, slot, collapse_detail_views=True) for slot in AnnotationSlot),
         '</main>',
     ))
 
@@ -238,12 +245,21 @@ def protocol_graph():
     g.declare_reviewed_scope((chip.id, 'submit_proton', submitted.id), run_source)
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Trim the retained human reads and align to hg19.'},
-        limitation='The published analysis uses the single-end Ion Proton readout. The '
-                   '80-nt filter and the 70/165-nt trimming windows apply after acquisition. '
-                   'The instrument run mask and primer geometry remain open.',
+        read_uses={'Read 1': 'Align the trimmed human reads to hg19 and compare their '
+                            'starts to the nearest CG.'},
+        limitation='The human library uses single-end Ion Proton sequencing. Human '
+                   'IMR90-4 R3 (GSM2419868, SRX2404555) corroborates the platform and processing. '
+                   'Analysis '
+                   'filters short reads and caps retained human reads at 165 nt after '
+                   'trimming. The physical run mask and primer geometry remain open.',
     ))
-    g.add_source_item(SourceItem('pending','ChemistrySI/table originals and source TO alternatives','Actual PMC gates in note; MethodsTO has extra leadingT versus table. LNA/PS and complete read geometry unresolved, no absence claim.'))
+    g.add_source_item(SourceItem(
+        'pending', 'Chemical supplement and native TOP oligo and acquisition records',
+        'The associated Methods and Key Resources table differ in the 5′ TO order. '
+        'The publisher supplement route and the linked SRX2404555 experiment did not '
+        'return an inspectable original. GSM2419868 is readable and corroborates the '
+        'human processing, while exact LNA/PS positions, occupied geometry and acquired '
+        'length remain open.'))
     return g
 
 def selftest():

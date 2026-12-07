@@ -105,3 +105,10 @@ classes, the actual index combination, or sequencing primer occupancy.
 ### Checkpoint 4040 source follow-up
 
 The eight matched parental and DKO methyl-ATAC runs are single-end NextSeq 500 with 76 mean deposited bases per spot. The nominal 75-base assay acquisition remains as published. Native primer placement, what produced the different aggregate length and index acquisition remain open. [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE126215)
+The named D5030T kit guide describes column recovery and on-column
+desulfonation before elution. The 600410-12 Rev. A.01 manual confirms that
+PfuTurbo Cx can copy through template uracil. These sources support the
+represented workup and catalyst role. Historical study revisions, precise
+primer placement and index cycles remain open.
+[Zymo D5030T guide](https://files.zymoresearch.com/protocols/_d5030t_d5030_d5031_ez_dna_methylation-lightning_kit.pdf) ·
+[Stratagene PfuTurbo Cx guide](https://www.agilent.com/cs/library/usermanuals/Public/600410-12_PfuTurboCxHotstart_Manual.pdf)

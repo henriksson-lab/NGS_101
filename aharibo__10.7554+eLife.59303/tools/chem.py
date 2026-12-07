@@ -237,12 +237,14 @@ def graph_for_scope(footprints=False,aha_present=True):
         sequencing_source = 'Published eLife v2 Methods, RNA sequencing and data analysis'
         core = g.input('rna_sequencing_core', 'NGS Core Facility, University of Trento',
                        K.CONDITION, source=sequencing_source)
+        instrument = g.input('rna_hiseq', 'Illumina HiSeq 2500 for the associated RNA library',
+                             K.CONDITION, source=sequencing_source)
         submitted = g.product('rna_library_submitted', 'QC-checked library sent to the HiSeq 2500 facility',
                               K.LIBRARY, state=x.state, inferred=True)
         g.react('submit_rna_library', 'Send the retained RNA-seq library to the sequencing facility',
-                S.GENERIC, ((x, R.TEMPLATE), (core, R.CONDITION)), (submitted,),
+                S.GENERIC, ((x, R.TEMPLATE), (core, R.CONDITION), (instrument, R.CONDITION)), (submitted,),
                 changes_molecule=False, source=sequencing_source)
-        g.declare_reviewed_scope(('rna_sequencing_core', 'submit_rna_library', submitted.id),
+        g.declare_reviewed_scope((core.id, instrument.id, 'submit_rna_library', submitted.id),
                                  sequencing_source)
         x = submitted
         acquisition=('Published RNA-seq Methods name HiSeq 2500. The archived GSE167865 samples '
@@ -250,7 +252,9 @@ def graph_for_scope(footprints=False,aha_present=True):
                      'mate layout, cycles, and kit-specific primer contacts remain open.')
     if footprints:
         plan = SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
-                              limitation=acquisition)
+            read_uses={'Read 1': 'Trim the source 5′ adapter and one further 5′ base after short-read '
+                                'filtering. Map surviving footprints to the mouse transcriptome.'},
+            limitation=acquisition)
     else:
         plan = SequencingPlan(acquisition='unspecified', limitation=acquisition)
     g.sequence(x, plan)
@@ -451,34 +455,45 @@ PAGE_FILE = 'aharibo.html'
 
 
 def render_page():
-    from page import head, info
+    from page import head, info, table
+    from protocol_views import sequencing_limitation
 
     rna = protocol_graph()
     footprints = graph_for_scope(footprints=True)
+    rna_endpoint = 'rna_library_submitted'
+    footprint_endpoint = 'footprint_submission'
     return '\n'.join((
         head('AHARIBO'), '<main class="wrap"><h1>AHARIBO</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        table(('Library', 'Reported use'), (
+            ('Associated RNA library', 'Sequence the RNA recovered with nascent-peptide-associated ribosomes.'),
+            ('Footprint library, Read 1 at 50 bases', footprints.sequencing[footprint_endpoint].read_uses['Read 1']),
+        )),
+        sequencing_limitation(rna.sequencing[rna_endpoint], 'associated RNA'),
+        sequencing_limitation(footprints.sequencing[footprint_endpoint], 'ribosome footprints'),
         info('Private schematic based on the published eLife Methods. The two workflows recover '
              'RNA associated with nascent peptides through capture of the labeled peptide. '
              'INFERRED — the RNA-seq kit diagram shows canonical P5 and P7 ends at the locations '
              'in Takara manual 022819 Figure 3. Exact ordered oligos, study indexes and primer '
              'occupancy remain open.'),
         '<h2>Associated RNA sequencing</h2>',
-        workflow_panel(workflow_from_protocol_graph(rna, 'rna_library_submitted')),
-        '<h3>Associated RNA library sizing and quantification</h3>',
+        workflow_panel(workflow_from_protocol_graph(rna, rna_endpoint, stop_steps={'library_allocate'})),
+        '<details><summary>Full associated RNA preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(rna, rna_endpoint)), '</details>',
+        '<details><summary>Associated RNA library sizing and quantification</summary>',
         *(workflow_panel(workflow_from_protocol_graph(
             rna, endpoint, stop_steps={'library_qc'}), reference=True)
           for endpoint in ('library_size_result', 'library_quantity_result')),
-        render_annotations(rna, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
+        '<details><summary>SMART-Seq Stranded reference</summary>',
         info('The SMART-Seq Stranded 634443 guide describes Read 1 as antisense to the source RNA. '
              'For paired acquisition, Read 2 is sense and begins with three adapter-derived '
              'nucleotides. The study reports HiSeq 2500 without its complete acquisition schedule.'),
-        '<h2>Ribosome footprints</h2>',
-        workflow_panel(workflow_from_protocol_graph(footprints, 'footprint_submission')),
-        info('The footprint libraries use RiboLace module 2 and a 50-base single-end HiSeq 2500 run. '
-             'The published processing removes the 5′ adapter, discards reads shorter than 20 bases, '
-             'and trims one more base from retained reads. Ordered adapters and primer placement remain open.'),
-        '</main>',
+        render_annotations(rna, AnnotationSlot.AFTER_WORKFLOW), '</details>',
+        '<details><summary>Separate ribosome-footprint preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(footprints, footprint_endpoint)),
+        '</details></main>',
     ))
 
 def protocol_graph():return graph_for_scope()

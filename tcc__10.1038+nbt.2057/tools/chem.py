@@ -324,16 +324,38 @@ def protocol_graph():
                              "Optional pilot and later fate are unassigned."))
     x = preparative_pcr(g, chosen)
     run_source = 'Corrected published TCC Supplementary Information, pp. 44–45'
-    matrix = g.input('preparative_gel', '2% low-range agarose gel with SYBR Safe visualization',
+    matrix = g.input('preparative_gel', '2% low-range agarose gel',
                      K.SELECTION, source=run_source)
+    separated = g.product('separated_library_gel', 'Library separated in preparative agarose',
+                          K.MOLECULAR, state=x.state)
+    g.react('separate_library_gel', 'Separate the PCR library by agarose electrophoresis',
+            S.GENERIC, ((x, R.TEMPLATE), (matrix, R.SELECTION)), (separated,),
+            changes_molecule=False, source=run_source)
+    stain = g.input('gel_stain', 'SYBR Safe', K.CONDITION, source=run_source)
+    stained = g.product('stained_library_gel', 'Stained preparative library gel',
+                        K.MOLECULAR, state=separated.state)
+    g.react('stain_library_gel', 'Stain the gel after electrophoresis',
+            S.GENERIC, ((separated, R.TEMPLATE), (stain, R.CONDITION)), (stained,),
+            changes_molecule=False, source=run_source)
+    imager = g.input('gel_imager', 'Bio-Rad Gel Doc 1000', K.CONDITION, source=run_source)
+    inspected = g.product('inspected_library_gel', 'Inspected sample gel before band excision',
+                          K.MOLECULAR, state=stained.state)
+    band_location = g.product('library_band_location', 'Observed 350–550 bp band region',
+                              K.SELECTION)
+    g.react('locate_library_band', 'Locate the target band region on the stained gel',
+            S.GENERIC, ((stained, R.TEMPLATE), (imager, R.CONDITION)),
+            (inspected, band_location), changes_molecule=False, source=run_source)
     excised = g.product('excised_library_band', 'Excised 350–550 bp TCC band',
                         K.MOLECULAR, state=x.state)
     rest = g.product('unselected_gel', 'Gel outside selected size interval', K.WASTE)
     g.react('select_library_band', 'Excise the target region of the stained TCC gel',
-            S.SELECTION, ((x, R.TEMPLATE), (matrix, R.SELECTION)), (excised, rest),
+            S.SELECTION, ((inspected, R.TEMPLATE), (band_location, R.SELECTION)), (excised, rest),
             changes_molecule=False, source=run_source)
     g.discard(rest, 'Gel regions left outside the extracted band.')
-    g.declare_reviewed_scope((matrix.id, 'select_library_band'), run_source)
+    g.declare_reviewed_scope(
+        (matrix.id, 'separate_library_gel', stain.id, 'stain_library_gel', imager.id,
+         'locate_library_band', 'select_library_band'),
+        run_source)
     x = cleanup(g, 'gel', excised, 'Extract the excised TCC band with QIAgel and elute in EB',
                 state=excised.state)
     g.declare_reviewed_scope(('gel_condition', 'gel'), run_source)
@@ -385,12 +407,26 @@ PAGE_FILE = 'tcc.html'
 
 
 def render_page():
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
+
     graph = protocol_graph()
+    plan = graph.sequencing['library']
     return '\n'.join((
         head('TCC'), '<main class="wrap"><h1>TCC</h1>',
         '<p><a href="01_chemistry.html">Research notes</a></p>',
         info('Private schematic. ' + 'This depicts the tethered HindIII path for human chromatin. The inferred filled contact and late library views are regional. Exact native junction populations and study PCR stocks remain open.'),
+        '<h2>Sequencing readout</h2>',
+        read_spec_table(
+            (read_spec(role, plan.read_lengths[role], plan.read_uses[role], 'include')
+             for role in plan.acquired_roles),
+            'Illumina GAIIx, paired 40-base reads. Exact run-primer footprints and '
+            'any index acquisition remain open.',
+        ),
+        '<h2>Library preparation</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '</main>',
     ))
 
@@ -409,6 +445,9 @@ def selftest():
     c('ExoIIIdebrisreachesshearingbeforecleanup',g.steps['shear'].inputs[0].material,'stop_exo_product')
     c('twoindependentbeadpreparationsretainphysicalwashes','prepare_t1' in g.steps and 'prepare_c1' in g.steps,True)
     c('prepPCRdoesnotconsumeentirebeadstock',{i.material for i in g.steps['pcr'].inputs if i.role==R.TEMPLATE},{'pcr_input'})
+    c('Band excision consumes the inspected gel and its visualization result',
+      tuple(port.material for port in g.steps['select_library_band'].inputs),
+      ('inspected_library_gel', 'library_band_location'))
     first, second = historical_pe_copying()
     c("historical PE2 copies from the adapter and junction dA",
       first.template.top()[first.site()[0]:first.site()[1]], "A" + PE_LIGATED_ARM)

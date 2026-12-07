@@ -174,34 +174,48 @@ def protocol_graph(enzyme="HpaII"):
     graph.declare_reviewed_scope(("gel", "select_gel", "gel_extraction", "recover_gel"), SOURCE)
     graph.declare_reviewed_scope((instrument.id, "submit_library", library.id), run_source)
     graph.sequence(library, SequencingPlan(
-        limitation="Illumina 1G Genome Analyzer. Actual sequencing-primer geometry and run "
-                   "cycles are unresolved. The 25-nt alignment setting is computational."))
+        limitation="Illumina 1G Genome Analyzer. The article cites submission SRA008154. "
+                   "Actual run cycles and primer geometry remain open. The 25-base alignment "
+                   "setting describes downstream processing."))
     graph.add_source_item(SourceItem(
         "supplement", "Original Supplemental Protocol 1 and historical Illumina kit",
-        "Supplemental Protocol 1 covers the HpaII/MspI route. Supplemental Protocol 2 belongs to meDIP-seq. Exact end processing, PCR contacts and acquired read geometry remain open."))
+        "Supplemental Protocol 1 covers the HpaII/MspI route. Supplemental Protocol 2 belongs to "
+        "meDIP-seq. Publisher supplement and legacy SRA008154 run access remain open, together "
+        "with native end processing, PCR contacts and the acquired read geometry."))
     return graph
 
 
 def render_page():
+    import seqprimers as sp
+
+    graph = protocol_graph('HpaII')
+    plan = graph.sequencing['sequencing_library']
     return "\n".join((
-        head("Methyl-seq"), '<main class="wrap"><h1>Methyl-seq</h1>',
+        head('Methyl-seq'), '<main class="wrap"><h1>Methyl-seq</h1>',
         '<p><a href="01_methyl_seq.html">Research notes</a></p>',
-        info("Private preview of the independent HpaII and MspI digest branches. "
-             "INFERRED — the displayed genomic ends follow each enzyme cleavage register."),
-        "<h2>HpaII digest library</h2>",
-        workflow_panel(workflow_from_protocol_graph(protocol_graph("HpaII"), "sequencing_library")),
-        "<h2>MspI digest library</h2>",
-        workflow_panel(workflow_from_protocol_graph(protocol_graph("MspI"), "sequencing_library")),
+        info('Private preview of the HpaII restriction library and separate MspI comparison.'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table((sp.read_spec('Sequencing output', None,
+                                        'Genomic restriction tag with the 5′ CGG HpaII-cut signature',
+                                        'include'),), plan.limitation),
+        '<h2>Make the HpaII restriction fragment and recover the library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'ligated',
+                                                    stop_steps={'allocate_digest_input'})),
+        info('Amplify the ligated material, select the reported gel interval and amplify the eluate.'),
+        '<details><summary>Full HpaII preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_library')), '</details>',
+        '<details><summary>Separate MspI digest library</summary>',
+        workflow_panel(workflow_from_protocol_graph(protocol_graph('MspI'), 'sequencing_library')),
+        '</details>',
+        '<details><summary>Conditional historical Illumina end preparation</summary>',
         info("The <a href='https://www.seqanswers.com/filedata/fetch?id=307372'>2007 Illumina "
-             "Genomic DNA guide</a>, part 11251892 Rev. A, uses blunting and dA-tailing "
-             "before ligation to a 3′ dT adapter. The study supplement is still needed "
-             "to confirm whether this sequence of end treatments applies to the "
-             "restriction fragments in Methyl-seq. "
+             "Genomic DNA guide</a>, part 11251892 Rev. A, places blunting and dA-tailing "
+             "before ligation to a 3′ dT adapter. Study-specific use of those steps remains open. "
              "<a href='https://genome.cshlp.org/content/suppl/2009/05/01/gr.088773.108.DC1'>"
-             "The publisher’s supplement link</a> is the source named for Protocol 1."),
+             "Publisher supplement locator</a>."),
         panel(illumina_end_prep_reference().rows(),
-              caption="INFERRED comparison — filled and dA-tailed DNA under the historical guide"),
-        '</main></body></html>',
+              caption='INFERRED comparison — filled and dA-tailed DNA under the historical guide'),
+        '</details>', '</main>',
     ))
 
 

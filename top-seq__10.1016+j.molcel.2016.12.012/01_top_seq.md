@@ -76,3 +76,8 @@ annealed stock into ligation and leaves the sealed junction open.
 The full printed EP base order pairs to the shared TO 3′ interval in both versions printed in the article. The private panel keeps the disputed TO 5′ end outside that contact and leaves the LNA assignments and genomic extension register open.
 
 Methods Step 2 places thermal inactivation of ligase before column recovery, so those operations now have separate states. The named ClaSeek K1351 guide concerns the independently prepared Ion PGM genomic comparator in this study. It does not specify the selected Ion Proton TOP library geometry. [ClaSeek Ion Torrent kit guide](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0012949_ClaSeek_Library_Preparation_Ion_Torrent_Comp_K1351_UG.pdf)
+
+The human IMR90-4 R3 sample reports Ion Proton and a 165-base maximum
+for the processed reads. The linked experiment is SRX2404555. The
+deposition does not assign physical cycles or primer occupancy.
+[Author-deposited human sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2419868)

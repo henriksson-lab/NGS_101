@@ -45,3 +45,9 @@ uses the modeled genomic duplex interior from the digest as the insert
 carried through adapter attachment and both PCRs. Its end treatment
 remains open pending Supplemental Protocol 1.
 [Brunner et al., library construction and primary analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC2694474/)
+The paper names SRA008154 for raw Methyl-seq data. NCBI RunInfo and ENA
+read-run queries did not recover a matched HpaII run during this pass. The
+25-base alignment setting and the 5′ CGG usable-read filter describe
+downstream processing. Run cycles and occupied primers remain open. No reads
+were sampled.
+[Published sequencing and primary analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC2694474/)

@@ -55,3 +55,11 @@ species remain open.
 ## Final-library restriction quality control
 
 Published Supplementary Table 6 identifies restriction digestion of the final library as the DLO Hi-C analytical QC step. The private graph separates the digested analytical aliquot from the library carried forward to sequencing. The enzyme identity, cut products and placement relative to sequencing are unresolved in this table. [Published article and supplements](https://www.nature.com/articles/s41588-018-0111-2).
+
+The selected K562 deposit describes separate chromatin aliquots for the
+two half-linker ligations, followed by mixing for in-gel proximity ligation.
+Supplementary Figure 3 shows centrifugation to remove excess linkers.
+The exact relative order of centrifugation and mixing remains open. GEO
+identifies Illumina HiSeq 2000 and links SRX2336880, whose exact run
+settings remain unverified.
+[K562 source sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2386378)

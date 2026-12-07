@@ -79,7 +79,8 @@ def protocol_graph():
     tagged = scene("Selected genomic DNA with a covalent 5hmC-derived biotin tag")
     tagged.note("preparation", "Native tag position and occupancy are unassigned.")
     x=op(g,'click',x,'Source cyclooctynebiotin compound1 copperfreeclick',S.CHEMICAL_CONVERSION,state=tagged,reagent='Actual source cyclooctyne-biotin compound1 molecular reactant; genomic dose and packaging unassembled',reagent_kind=K.MOLECULAR,reagent_role=R.STRUCTURAL,additional=((click_environment,R.CONDITION),),product='Selectedbiotin-N3-5gmCDNA plus unreactedDNA/freecompound1/enzyme/reagent mixture; no disulfide tag inferred from laterSMRTmethod')
-    capture_guide = 'Pierce Monomeric Avidin Kit, MAN0011221 Rev. B, p. 2; study revision open'
+    capture_guide = ('Pierce Monomeric Avidin Kit 20227, MAN0011221 Rev. B, '
+                     'pp. 1–2, kit-family reference; study revision open')
     for pass_number in (1, 2):
         avidin = g.input(f"avidin_{pass_number}", "Pierce Monomeric Avidin Kit", K.SELECTION)
         bound = g.product(f"avidin_bound_{pass_number}", "Washed resin with bound biotin-tagged DNA",
@@ -90,14 +91,31 @@ def protocol_graph():
                 S.AFFINITY_CAPTURE, ((x, R.TEMPLATE), (avidin, R.SELECTION)), (bound, washes),
                 source=capture_guide)
         g.discard(washes, "Separated during avidin enrichment; recovery and carryover unquantified.")
-        elution = g.input(f"avidin_elution_buffer_{pass_number}", "Biotin elution buffer",
-                          K.CONDITION, inferred=True)
+        elution = g.input(f"avidin_elution_buffer_{pass_number}", "Reference biotin elution buffer",
+                          K.MOLECULAR, source=capture_guide, inferred=True)
+        competitor = g.product(f"avidin_competitor_{pass_number}", "Free biotin in the elution stock",
+                               K.MOLECULAR, source=capture_guide, inferred=True)
+        buffer = g.product(f"avidin_elution_conditions_{pass_number}", "PBS from the same elution stock",
+                           K.CONDITION, source=capture_guide, inferred=True)
+        inventory = f"describe_avidin_elution_{pass_number}"
+        g.react(inventory, "Identify the free biotin and buffer in the reference elution stock",
+                S.GENERIC, ((elution, R.TEMPLATE),), (competitor, buffer),
+                changes_molecule=False, source=capture_guide)
         recovered = g.product(f"avidin_eluate_{pass_number}", "Biotin-tagged DNA in collected eluate",
                               K.MOLECULAR, state=bound.state, inferred=True)
-        g.react(f"avidin_release_{pass_number}",
+        remaining = g.product(f"avidin_residual_{pass_number}",
+                              "Resin outside the collected eluate with possible retained DNA",
+                              K.MOLECULAR, inferred=True)
+        release = f"avidin_release_{pass_number}"
+        g.react(release,
                 f"INFERRED — competitively elute DNA with biotin, pass {pass_number}",
-                S.EXTRACTION, ((bound, R.TEMPLATE), (elution, R.CONDITION)), (recovered,),
+                S.EXTRACTION, ((bound, R.TEMPLATE), (competitor, R.STRUCTURAL), (buffer, R.CONDITION)),
+                (recovered, remaining),
                 source=capture_guide)
+        g.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED,
+                                 "Column material outside the DNA eluate; later handling open."))
+        g.declare_reviewed_scope((avidin.id, f"avidin_capture_{pass_number}", elution.id,
+                                  inventory, release), capture_guide)
         x = recovered
     x = cleanup(g, "concentrate_eluate", x, "Concentrate eluate with a 10 kDa Amicon centrifugal filter")
     x = cleanup(g, "purify_eluate", x, "Purify concentrated eluate with the Qiagen DNA purification kit")
@@ -108,6 +126,9 @@ def protocol_graph():
             ((x, R.TEMPLATE),), (selected, remainder), changes_molecule=False)
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              "Online Methods gives no further transfer for material outside this aliquot."))
+    g.declare_reviewed_scope(("concentrate_eluate_condition", "concentrate_eluate",
+                              "purify_eluate_condition", "purify_eluate", "allocate_library"),
+                             SEQUENCING_METHOD)
     insert = Segment("Biotin-tagged original genomic insert", "N" * 24, placeholder=True)
     tag_scope = "Covalent 5hmC-derived tag retained on the original DNA. Genomic position and strand are unassigned."
     blunt = Scene()
@@ -159,6 +180,10 @@ def protocol_graph():
             ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
             (ligated,), geometry=ligation_geometry, source=GUIDE)
     x = cleanup(g, "ligation_cleanup", ligated, "MinElute cleanup of the ligation reaction")
+    g.declare_reviewed_scope(("prepare_ends_stock", "prepare_ends", "repair_cleanup_condition",
+                              "repair_cleanup", datp.id, "a_tail_stock", "a_tail",
+                              "tail_cleanup_condition", "tail_cleanup", adapter.id, ligase.id,
+                              "ligate_library", "ligation_cleanup_condition", "ligation_cleanup"), GUIDE)
     gel = g.input("library_gel", "Study gel selection of approximately 150–300 bp DNA",
                   K.SELECTION, source=SEQUENCING_METHOD)
     band = g.product("gel_band", "Selected post-ligation gel interval",
@@ -202,7 +227,12 @@ def protocol_graph():
             (amplified,), geometry=PCRGeometry.unavailable(
                 x.state,
                 reason="The matching Illumina stock IDs support the guide-reference primer orders. The native adapter junctions and occupied contacts remain unresolved."))
-    x = cleanup(g, "pcr_cleanup", amplified, "MinElute cleanup after PCR", state=amplicon)
+    cleaned_view = deepcopy(pcr_mixture)
+    cleaned_view.note("retained original template",
+                      "Possible carryover of the original template. MinElute partition is unassigned.")
+    x = cleanup(g, "pcr_cleanup", amplified, "MinElute cleanup after PCR", state=cleaned_view)
+    g.declare_reviewed_scope((polymerase.id, "amplify_library", "pcr_cleanup_condition", "pcr_cleanup"),
+                             f"{SEQUENCING_METHOD}; {GUIDE}. Native primer contacts remain open.")
     qc = g.product("bioanalyzer_sample", "Library aliquot for Bioanalyzer quantification",
                    K.QC, state=x.state)
     retained = g.product("retained_library", "Cleaned library retained for loading preparation",
@@ -257,22 +287,33 @@ def protocol_graph():
         "pending", "Historical kit workups and exact library oligos",
         "Online Methods prints 111257047 Rev. A. The vendor original with the matching title and revision "
         "is 11257047 Rev. A; the study-specific input and gel selection override its defaults. "
-        "The guide specifies individual terminal bases and primer stock names, but the study adapter and run-primer sequences remain unassigned. The historical Pierce Monomeric Avidin workup is a separate open dependency."))
+        "The study adapter and run-primer sequences remain open. The Pierce 20227 kit-family "
+        "guide supports competitive elution. Its exact study-era revision remains unverified."))
     return g
 
 def render_page():
+    import seqprimers as sp
+
     graph = protocol_graph()
+    plan = graph.sequencing['submitted_library']
     return "\n".join((
-        head("hmC-Seal"), '<main class="wrap"><h1>hmC-Seal</h1>',
+        head('hmC-Seal'), '<main class="wrap"><h1>hmC-Seal</h1>',
         '<p><a href="01_hmc_seal.html">Research notes</a></p>',
-        info("Private preview. INFERRED — end preparation follows the title-matching "
-             "Illumina guide 11257047 Rev. A. The study prints 111257047 Rev. A. "             "The historical study lot and exact primer geometry remain open."),
-        workflow_panel(workflow_from_protocol_graph(graph, "submitted_library")),
-        info(graph.sequencing["submitted_library"].limitation),
-        info('Reference only. Legacy single-end primer 2.1 matches the candidate adapter '
-             'and insert-derived dA. The study stock and native primer contact remain open.'),
+        info('Private preview of affinity-enriched mouse cerebellum DNA.'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table((sp.read_spec('Read 1', plan.read_lengths['Read 1'],
+                                        'Sequence from an affinity-enriched genomic DNA fragment',
+                                        'include'),), plan.limitation),
+        '<h2>Attach and copy the library adapters</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'amplified_library',
+                                                    stop_steps={'repair_cleanup'})),
+        info('The study prints Illumina guide 111257047 Rev. A. The title-matching '
+             '11257047 Rev. A supplies the conditional end-preparation reference.'),
+        '<details><summary>Full selected enrichment and sequencing preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')), '</details>',
+        '<details><summary>Conditional legacy sequencing primer footprint</summary>',
         panel(historical_primer_contact().rows(), caption='INFERRED — legacy primer 2.1 contact'),
-        '</main></body></html>',
+        '</details>', '</main>',
     ))
 
 
@@ -293,6 +334,8 @@ def selftest():
     c('Click contributor is a molecular reagent rather than enzyme or condition',(g.materials['click_stock'].kind,g.steps['click'].inputs[1].role),(K.MOLECULAR,R.STRUCTURAL))
     c('Second avidin round consumes the first eluate',g.steps['avidin_capture_2'].inputs[0].material,'avidin_eluate_1')
     c('Amplification uses post-ligation gel-selected DNA',g.steps['amplify_library'].inputs[0].material,'gel_select_kept')
+    c('MinElute cleanup retains possible original-template carryover',
+      'retained original template' in g.materials['pcr_cleanup_kept'].state.strands, True)
     c('Exact kit-source boundaries remain explicit',any("'pending'" in p for p in g.publication_problems()),True)
     c('source-limited graph remains unpublishable',bool(protocol_graph().publication_problems()),True)
     c.report()

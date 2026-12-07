@@ -25,24 +25,36 @@ def cleanup(g, ident, source, template, state):
     return out
 
 def render_page():
-    import html
-    g = protocol_graph()
-    parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
-             '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             info('Private incomplete model. ' + CAVEAT)]
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
-    for label, terminal in PREVIEWS:
-        # The input branches start at the corresponding aliquot once its split is visible above.
-        stops = {'preai_split', 'ai_input_allocation'} if terminal != 'library_output' else set()
-        parts.extend(['<h2>' + html.escape(label) + '</h2>',
-                      workflow_panel(workflow_from_protocol_graph(g, terminal, stop_steps=stops))])
-    parts.append(panel(
-        telp_anchor_contact().rows(),
-        caption='Cited TELP contact on the tail carried into the study’s on-bead extension',
+    import seqprimers as sp
+
+    graph = protocol_graph()
+    plan = graph.sequencing['library_output']
+    return '\n'.join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        '<p><a href="' + NOTES + '">Research notes</a></p>',
+        info('Private preview of the genome-wide mouse embryonic stem-cell library.'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table((sp.read_spec('Read 1', None,
+                                        'Genomic sequence with 5fC-derived C-to-T calls', 'include'),),
+                           plan.limitation),
+        info('The AI cyclized adduct remains on the original DNA. The T call comes from copying. '
+             'The associated Methods print 400 mM DBCO and the final Methods unit remains open.'),
+        '<h2>Prepare the enriched strand for sequencing</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'amp_output', stop_steps={'desalt_step'})),
+        '<details><summary>Full genome-wide capture library</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library_output')), '</details>',
+        '<details><summary>Separate pre-AI input library</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library_preai', stop_steps={'preai_split'})),
+        '</details>',
+        '<details><summary>Separate AI-treated input library</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library_ai', stop_steps={'ai_control'})),
+        '</details>',
+        '<details><summary>Cited TELP anchor reference</summary>',
+        panel(telp_anchor_contact().rows(),
+              caption='Cited TELP contact on the tail carried into the study’s on-bead extension'),
+        '</details>', '</main>',
     ))
-    parts.extend([info(READOUT), '</main>'])
-    return '\n'.join(parts)
+
 
 def pop(label):
     return mixture(('source DNA',(role(label),)),('other physical material',(role('other original DNA/RNA/protein or reaction remnants; exact partition and recovery unquantified'),)))
@@ -67,13 +79,6 @@ PAGE_FILE='fc-cet.html'
 TITLE='fC-CET'
 NOTES='01_fc-cet.html'
 SOURCE='AssociatedmanuscriptNIHMS714853 mainMethods93–131/Fig1e; publishedNature21September2015updateonlyauthoraffiliations; DOI10.1038/nmeth.3569.'
-CAVEAT='Physicalcyclized5fC-AI/tagremnant isdistinctfromPCRderivedTcall. MainprintsDBCO400mM; exactfinalVORunitapplicabilityunreviewed, notsilentlychangedtoµM. The TELP predecessor supplies the poly(C) attachment and anchor-primer footprint. The exact order of the modified MightyAmp extension and adapter ligation remains unassigned. Sourceupdatecorrectsaffiliations, notchemistry.'
-READOUT='SourceHiSeq2500, suggested single-end100bporlonger; suggestionnotfixedsourceacquiredcycleclaim. SourcepreAIinput,AIinput,pulldownoutput separatelysequencedwithsamerecipe; exactAIinputclicksamplingpointunassembled. ValidationMiSeq150amplicons/fCAB/MABseparatefromgenome-wideTELProute.'
-PREVIEWS=(
-    ('Genome-wide AI capture library', 'library_output'),
-    ('Pre-AI input library', 'library_preai'),
-    ('AI-treated input library', 'library_ai'),
-)
 @dataclass(frozen=True)
 class CyclizedDNA:
     reference:str
@@ -250,10 +255,11 @@ def protocol_graph():
                 changes_molecule=False, source=finish_source)
         g.declare_reviewed_scope(('qa_'+branch, analyzer.id, assay, sequencer.id,
                                   'load_'+branch, loaded.id), finish_source)
-        g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',),
+        g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',), read_uses={'Read 1': 'include'},
             limitation='Methods recommend single-end reads of at least 100 bases. GSE66144 '
                        'contains single-end HiSeq 2500 runs for the genome-wide mESC libraries, '
-                       'with 151 mean deposited bases per spot. Instrument cycle allocation '
+                       'with 151 mean deposited bases per spot. The archive processing '
+                       'description removes terminal poly(C) before alignment. Instrument cycle allocation '
                        'and occupied primer geometry remain open.'))
     g.declare_reviewed_scope(('dna','extract_pk','extract_sds','extract','organic_condition','organic_step','extract_precipitate_condition','extract_precipitate_step','fragment_stock','fragment','preai_split','ai_stock','ai_conditions','ai','ai_cleanup_condition','ai_cleanup_step','ai_input_allocation','ai_control','click_stock','click_conditions','click','click_cleanup_condition','click_cleanup_step','beads','capture','capture_wash_condition','capture_wash_step','capture_ssc_wash_condition','capture_ssc_wash_step','alkali_stock','alkali','dtt_stock','dtt_conditions','dtt','release_condition','collect','desalt_condition','desalt_step'),SOURCE+'; literal selectedextraction/adduct/capture/release targets only. TELP/fullsourceobligation notcovered.')
     g.add_source_item(SourceItem('telp_original', 'Peng et al. TELP tail and anchor footprint',

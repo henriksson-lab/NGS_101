@@ -12,7 +12,9 @@ def operations(g):
         if reagent:
             z=g.input(key+'_reagent',reagent,reagent_kind);inputs.append((z,reagent_role))
         y=g.product(key+'_product',label+'; preparation includes unremoved reaction components',output_kind,state=state)
-        g.react(key,label,kind,inputs,(y,));return y
+        reason = ('The source delegates this molecular workflow to the historical Multiome guide. '
+                  'The actual stock and product boundaries remain open.' if kind is S.MAGIC else '')
+        g.react(key,label,kind,inputs,(y,),reason=reason);return y
     def clean(key,x,label):
         z=g.input(key+'_selection',label,K.SELECTION)
         y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR,state=x.state)
@@ -106,13 +108,13 @@ def reporter_indexed_copy(which, precursor, geometry):
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE);op,clean=operations(g)
     cells=g.input('cells','Source protocol cell preparation;not assigned a particularacceptedmanuscript sample',K.BIOLOGICAL,primary=True)
-    x=op('fix',cells,'1.6%PFA2minRT;0.25Mglycine5minonice','Source fixation/quenchconditions')
+    x=op('fix',cells,'Fix cells and quench the fixative','Source fixation/quench conditions',kind=S.CROSS_LINKING)
     x=clean('fix_wash',x,'TwoPBS/3%BSA/0.1%Tweenwashes;retainpellet')
-    x=op('perm',x,'0.5%NP40isotonic lysis/permeabilization10minonice','PublishedSITris/NaCl/Mg/NP40/Tween/digitonin/RNaseinhibitor/DTT')
+    x=op('perm',x,'Permeabilize fixed cells','PublishedSITris/NaCl/Mg/NP40/Tween/digitonin/RNaseinhibitor/DTT',kind=S.PERMEABILIZATION)
     x=clean('perm_wash',x,'Source800gpelleting andwashbuffer/Tweenwashes')
     block=g.input('blocker','Published source randomDNAblock withactualterminalddC nucleotide',K.OLIGO,state=blocking_oligo().scene())
     blocked=g.product('blocked','Blockednuclei plusfree blocker/buffer components',K.MOLECULAR)
-    g.react('block','1mg/mlDNAblock30minRT;boilblock95C2minbeforebufferpreparation',S.GENERIC,((x,R.TEMPLATE),(block,R.STRUCTURAL)),(blocked,))
+    g.react('block','Apply the published oligo block',S.BINDING,((x,R.TEMPLATE),(block,R.STRUCTURAL)),(blocked,))
     x=clean('block_wash',blocked,'Tweenpelleting/twowashes;omitDTTsecondwash;no freshssDNAblockafterthisstep')
     coated={}
     for key in ('adt','hto_1','hto_2','hto_3','hto_4','hto_5'):
@@ -121,22 +123,22 @@ def protocol_graph():
         dna=g.input(key+'_oligo','Source '+key.upper()+' antibody-linkedDNA;distincthashmember,attachmentposition/chemistryunassembled',K.MOLECULAR,state=tag(which,member).scene())
         ssb=g.input(key+'_ssb','Source EcoSSB protein;no computed occupancy/resistanceguarantee',K.MOLECULAR)
         c=g.product(key+'_coated','Antibody-linkedDNA qualitativelyEcoSSB-associated;unboundSSB/bufferalso remain',K.MOLECULAR,state=ProteinAssociatedDNA(tag(which,member)).scene())
-        g.react(key+'_ssb_bind','Source antibody/EcoSSBpreincubation;addstainingbufferdirectly,NO intermediatepurification',S.GENERIC,((dna,R.TEMPLATE),(ssb,R.STRUCTURAL)),(c,));coated[key]=c
+        g.react(key+'_ssb_bind','Associate EcoSSB with the antibody reporter',S.BINDING,((dna,R.TEMPLATE),(ssb,R.STRUCTURAL)),(c,));coated[key]=c
     # Source5tubes carrydistincthasholigos,notfivecopiesofeveryoriginalnucleus.
     tubes=[g.product('tube_'+str(i),'Disjointsource nuclei aliquot '+str(i)+' fordistinctNPChash',K.MOLECULAR) for i in range(1,6)]
     g.react('hash_allocation','Split source nucleipopulationinto5tubes',S.SPLIT,((x,R.TEMPLATE),),tuple(tubes))
     washed=[]
     for i,tube in enumerate(tubes,1):
         y=g.product('hashed_'+str(i),'NPChashed nuclei aliquot '+str(i)+' plusunboundreagents',K.MOLECULAR)
-        g.react('hash_'+str(i),'Source distinctantiNPC/HTOstaining30minRT',S.GENERIC,((tube,R.TEMPLATE),(coated['hto_'+str(i)],R.STRUCTURAL)),(y,))
+        g.react('hash_'+str(i),'Bind a distinct anti-NPC hashtag antibody',S.BINDING,((tube,R.TEMPLATE),(coated['hto_'+str(i)],R.STRUCTURAL)),(y,))
         washed.append(clean('hash_wash_'+str(i),y,'Two stainingbuffer/Tweenwashes;retainhashednuclei'))
     x=g.product('hash_pool','PooledsourceNPChashednuclei;cellallocationsnotduplicated',K.MOLECULAR)
     g.react('pool_hashes','Poolwashedhashednuclei',S.POOL,tuple((y,R.TEMPLATE) for y in washed),(x,))
     y=g.product('tf_stained','TF-stainednuclei plusunboundantibody/reagents',K.MOLECULAR)
-    g.react('tf_stain','SourceTFantibodymix30minRT;protocolv1.0genericpanel',S.GENERIC,((x,R.TEMPLATE),(coated['adt'],R.STRUCTURAL)),(y,))
+    g.react('tf_stain','Bind transcription-factor antibody reporters',S.BINDING,((x,R.TEMPLATE),(coated['adt'],R.STRUCTURAL)),(y,))
     x=clean('tf_wash',y,'Two stainingbuffer/Tweenwashes;resuspend1xNucleibuffer,40umFlowmifilter')
-    x=op('tagment',x,'Source historicalMultiomeTn5transposition;do notimportcurrentkitrecipe','HistoricalMultiomeRevA componentsunreviewed')
-    x=op('multiome',x,'HistoricalMultiomepartitioning,RTandrecoverycontinuation;exactintermediatestepsunreviewed','SourceMultiomeRevA reagents')
+    x=op('tagment',x,'Historical Multiome tagmentation','HistoricalMultiomeRevA componentsunreviewed',kind=S.MAGIC)
+    x=op('multiome',x,'Historical Multiome partitioning, RT and recovery','SourceMultiomeRevA reagents',kind=S.MAGIC)
     pre_mix=g.input('preamp_primer_mix','Actual1ul20uM prepared ADT/HTO preamplification primer mixture',K.MOLECULAR)
     preadt=g.product('pre_adt','ADT primer component of same actual1ul mixture',K.OLIGO,state=Construct([Segment('sourceADTpreamp',PRE_ADT)]))
     prehto=g.product('pre_hto','HTO primer component of same actual1ul mixture',K.OLIGO,state=Construct([Segment('sourceHTOpreamp',PRE_HTO)]))
@@ -168,7 +170,7 @@ def protocol_graph():
     g.react('library_allocations','Separate manufacturerGEX/ATACcontinuationsand22uLreporterlibraryaliquots;geometryunassembled',S.SPLIT,((pre,R.TEMPLATE),),(gene,atac,adt,hto,remain))
     g.mark_terminal(Terminal(remain.id,Disposition.UNRESOLVED,'Exact totalpreampvolume/remainderfatenotassignedfrominspectedSI.'))
     for key,x in (('gene',gene),('atac',atac)):
-        y=op(key+'_library',x,'HistoricalMultiome'+key+'libraryconstruction andsourceQC','Historicalmanufacturerrecipeunreviewed',output_kind=K.LIBRARY)
+        y=op(key+'_library',x,'Historical Multiome '+key+' library construction','Historicalmanufacturerrecipeunreviewed',kind=S.MAGIC,output_kind=K.LIBRARY)
         end(g,y,'Sourceprotocolgenerates'+key+'sequencinglibrary;acceptedMSruncontextsconditional,notmergedwithpublishedSIrecipe.Exactprimergeometry/runlengthunassembled.')
     for which,x in (('adt',adt),('hto',hto)):
         primers=g.input(which+'_primer_mix','Actual3ul25uM prepared F+R primer mix for this source reporter PCR',K.MOLECULAR)
@@ -238,16 +240,20 @@ def protocol_graph():
         )
     g.declare_reviewed_scope(
         ('hash_allocation', 'pool_hashes', 'tf_stain', 'tf_wash', 'tf_wash_selection',
-         'tagment', 'multiome', 'library_allocations'),
+         'tagment', 'tagment_reagent', 'multiome', 'multiome_reagent', 'library_allocations',
+         'gene_library', 'gene_library_reagent', 'gene_library_product',
+         'atac_library', 'atac_library_reagent', 'atac_library_product'),
         'Published Supplementary Protocol v1.0, steps 6–10. Multiome stages are delegated '
         'and represented only at the source-stated handoff.',
     )
+    g.declare_reviewed_scope(('multiome_preamp_mix', 'multiome_preamp_primers', 'preamp'),
+                             'Published Supplementary Protocol v1.0 step 10 and 10x CG000338 Rev A §4.1.')
     for which in ('adt', 'hto'):
         g.declare_reviewed_scope(
             tuple(f'{which}_{step}' for step in (
                 'primer_mix', 'primer_components', 'master_mix', 'master_components', 'index_pcr',
                 'spri06', 'size06', 'take75', 'size12_bind', 'size12', 'size12_selection',
-                'size12_eluent', 'qc_allocation',
+                'size12_eluent', 'qc_allocation', 'production',
             )),
             'Published Supplementary Protocol v1.0, steps 10–11 and Appendix IV, reporter '
             'PCR, physical SPRI workflow and separate analytical assessment.',
@@ -260,12 +266,18 @@ def render_page():
     return "\n".join((
         head(TITLE), '<main class="wrap">', f"<h1>{TITLE}</h1>",
         info(LIMIT), '<p><a href="01_neat.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        '<p>The four libraries report RNA expression, accessible chromatin, antibody-derived '
+        'protein tags and sample hashtags. The printed reporter oligos carry a 12-base UMI '
+        'and a 36-base identity. Native read positions and cycles remain open.</p>',
         markup(graph),
         "<h2>Antibody-derived tags</h2>",
+        workflow_panel(workflow_from_protocol_graph(graph, "adt_production", stop_steps={'library_allocations'})),
+        '<details><summary>Full antibody reporter workflow and separate hashtag library</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "adt_production")),
         "<h2>Hashtag oligos</h2>",
         workflow_panel(workflow_from_protocol_graph(graph, "hto_production")),
-        "</main>",
+        "</details></main>",
     ))
 
 
