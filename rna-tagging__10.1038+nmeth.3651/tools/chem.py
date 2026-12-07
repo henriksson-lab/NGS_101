@@ -232,9 +232,10 @@ def graph_for_reaction_count(reaction_count=9):
                           rp1.statement + " The actual contact population and full amplicon remain open.",
                           state=rp1.rows()))
     reference_copy = rp1.product('Representative RP1 extension product')
-    pooled_reference = Scene()
-    pooled_reference.strand('conditional RP1 copy', list(reference_copy),
-                            label='INFERRED — selected copy from PCR; full opposing end unassigned')
+    pooled_reference = Scene.duplex(
+        list(reference_copy),
+        label='INFERRED — a duplex copied from the conditional RP1 product',
+    )
     amp=g.product('amp','Physically pooled independently amplified reactions and remnants; exact library geometry unassembled',K.MOLECULAR,state=pooled_reference,inferred=True)
     g.react('pcr_pool','Source pools individual PCR reactions before cleanup',S.POOL,tuple((p,R.TEMPLATE)for p in products),(amp,))
     amp = clean(g, 'size_first', amp, 'First 0.8:1 RNA Clean XP size selection of pooled PCR products', drawing=amp.state)

@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
-from pcr import PrimerExtension
+from pcr import PCRGeometry, PrimerExtension
 from page import head, info
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind,
                             ProtocolGraph, SourceItem, StepKind, Terminal)
@@ -197,9 +197,11 @@ def protocol_graph():
                      MaterialKind.CATALYST,inferred=True,source=primer_source)
     g.declare_reviewed_scope((enzyme.id,),primer_source)
     template = anchored
+    primers = []
     for direction, primer, footprint in (("forward",forward,len(ANCHOR_A)),
                                         ("reverse",reverse,len(RT_PRIMER))):
         stock = g.input("b1_" + direction,primer.name,MaterialKind.OLIGO,state=primer,source=primer_source)
+        primers.append((stock, InputRole.STRUCTURAL))
         copy = PrimerExtension(template.chemical_state,primer,footprint,
                                "Conditional B1 copy derived from the matched original Table 1 primer.",
                                template_mod3="C3 spacer" if direction == "forward" else "")
@@ -218,17 +220,25 @@ def protocol_graph():
     )
     amplified = g.product("b1_amplified", "B1 PCR-amplified cDNA", MaterialKind.MOLECULAR,
                           state=representative, inferred=True, source=gel_source)
-    g.react("b1_amplification", "Continue to the study B1 PCR-amplified cDNA",
-            StepKind.GENERIC, ((template, InputRole.TEMPLATE),), (amplified,),
-            source=gel_source,
-            reason="The drawn daughter is a conditional contact reference. The study's complete PCR product geometry remains unresolved.")
+    g.react("b1_amplification", "Continue amplification in the B1 preparation",
+            StepKind.PCR, ((template, InputRole.TEMPLATE), *primers,
+                           (enzyme, InputRole.CATALYST)), (amplified,),
+            geometry=PCRGeometry.unavailable(
+                template.state,
+                reason="The printed B1 orders support conditional precursor copies. "
+                       "The study's full cycling geometry and product mixture remain unresolved."),
+            source=gel_source)
     interval = g.input("b1_gel_window", "120–160 bp window on the amplified cDNA",
                        MaterialKind.SELECTION, source=gel_source)
     retained = g.product("b1_gel_retained", "Size-selected B1 cDNA for library preparation",
                          MaterialKind.MOLECULAR, state=amplified.state, inferred=True,
                          source=gel_source)
     excluded = g.product("b1_gel_excluded", "Off-window B1 DNA",
-                         MaterialKind.MOLECULAR, source=gel_source)
+                         MaterialKind.MOLECULAR, source=gel_source,
+                         state=Scene.duplex([
+                             Segment("Off-window amplified DNA interval", "X" * 24,
+                                     placeholder=True),
+                         ], label="Representative excluded duplex class"))
     g.react("b1_gel_select", "Select the B1 cDNA band from the agarose gel",
             StepKind.SELECTION, ((amplified, InputRole.TEMPLATE), (interval, InputRole.SELECTION)),
             (retained, excluded), source=gel_source, changes_molecule=False)

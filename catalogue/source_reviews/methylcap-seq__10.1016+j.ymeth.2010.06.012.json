@@ -69,6 +69,20 @@
   "conclusion": "Identity/accessonly;nofakegraphorchemistrycollectedcount. Actualdefiningoriginalaccessbarrier,notacceptedabsence.",
   "bounded_checks": [
     {
+      "round": "10860",
+      "reviewer": "checkpoint_10860_source_reader",
+      "date": "2026-12-07",
+      "documents": 1,
+      "scope": "Follow-up retrieval for the defining article and the historical comparator",
+      "locations": "Illumina ChIP-Seq Sample Prep Kit 11257047 Rev. A, ligation, gel selection and PCR.",
+      "findings": "The standard fetcher recovered and extracted the Illumina guide. The guide confirms the earlier browser review of adapter ligation, gel selection and the 1.1 and 2.1 enrichment primer labels.",
+      "oligo_scraper": "Reran on the recovered guide and checked the reported primer labels in the original.",
+      "deferred": [
+        "The publisher and article-in-press automated requests returned HTTP 403. The issue-version Methods and selected historical kit revision and oligo contacts remain open. No reads sampled."
+      ],
+      "verification": "Validated the local extraction and the tracked source-review schema."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-20",
       "reviewer": "dna_round20",
       "date": "2026-10-29",

@@ -306,24 +306,41 @@ def protocol_graph():
                 source=noti_workup_source)
         cleanup_id = 'noti_clean_' + key
         eluate = clean(g, cleanup_id, cooled, 'INFERRED — recover the digest on AMPure XP')
-        result = g.product('noti_yield_' + key, 'Reported DNA yield measurement for this digest', K.QC,
-                           inferred=True)
+        result = g.product('noti_yield_' + key, 'Reported DNA yield measurement for this digest',
+                           K.CONDITION, inferred=True)
+        sampled = g.product('noti_yield_sample_' + key, 'Separate analytical aliquot of the digest',
+                            K.MOLECULAR, state=eluate.state, inferred=True)
         measured = g.product('noti_quantified_' + key, 'Source DNA stock after yield assessment',
                              K.MOLECULAR, state=eluate.state, inferred=True)
         assay = g.input('noti_yield_condition_' + key, 'DNA quantification method left open', K.CONDITION)
+        allocation = 'sample_noti_yield_' + key
         assessment = 'assess_noti_yield_' + key
-        g.react(assessment, 'INFERRED — assess DNA yield in the recovered digest', S.GENERIC,
-                ((eluate, R.TEMPLATE), (assay, R.CONDITION)), (measured, result), changes_molecule=False,
+        g.react(allocation, 'INFERRED — reserve a sample for yield assessment', S.SPLIT,
+                ((eluate, R.TEMPLATE),), (measured, sampled), changes_molecule=False,
                 source=noti_workup_source)
-        g.mark_terminal(Terminal(result.id, Disposition.QC, 'The source reports a yield measurement.'))
-        recovered.append(measured)
+        assayed = g.product('noti_yield_assayed_' + key, 'Measured analytical material', K.QC)
+        g.react(assessment, 'INFERRED — assess DNA yield in the recovered digest', S.GENERIC,
+                ((sampled, R.ANALYTE), (assay, R.CONDITION)), (assayed, result),
+                changes_molecule=False, source=noti_workup_source)
+        g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'The analytical aliquot stays outside the pool.'))
+        recovered.append((measured, result))
         g.declare_reviewed_scope((heating.id, 'stop_noti_' + key, cleanup_id + '_condition',
-                                  cleanup_id, assay.id, assessment), noti_workup_source)
-    a, b = recovered
+                                  cleanup_id, assay.id, allocation, assessment), noti_workup_source)
+    (a, yield_a), (b, yield_b) = recovered
     pooled = g.product('pooled', 'Pooled separately barcoded A-A and B-B cDNA preparations',
                        K.MOLECULAR, state=Drawing((*a.state.rows(), Row(), *b.state.rows())))
     g.react('pool', 'Pool the separately digested sticky-ended preparations', S.POOL,
             ((a, R.TEMPLATE), (b, R.TEMPLATE)), (pooled,))
+    selected_digest = g.product('circularization_input', 'Reported 300–600 ng of digested cDNA',
+                                K.MOLECULAR, state=pooled.state, inferred=True)
+    unused_digest = g.product('unused_digest', 'Any unallocated pooled digest',
+                              K.MOLECULAR, state=pooled.state, inferred=True)
+    g.react('allocate_circularization', 'INFERRED — allocate digested cDNA for circularization', S.SPLIT,
+            ((pooled, R.TEMPLATE), (yield_a, R.CONDITION), (yield_b, R.CONDITION)),
+            (selected_digest, unused_digest), changes_molecule=False, source=noti_workup_source)
+    g.mark_terminal(Terminal(unused_digest.id, Disposition.UNRESOLVED,
+                             'Remaining amount and handling are unassigned.'))
+    g.declare_reviewed_scope(('allocate_circularization',), noti_workup_source)
     ligase = g.input('circle_reagent', 'Source T4 DNA ligase for dilute ligation', K.CATALYST)
     closed = []
     junction_fragments = []
@@ -352,7 +369,7 @@ def protocol_graph():
     circles = g.product('circle_product', 'Selected circular cDNA classes with linear and chimeric companions',
                         K.MOLECULAR, state=Drawing(tuple(closed)))
     g.react('circle', 'Circularize sticky-ended cDNA by dilute intramolecular ligation',
-            S.CIRCULARIZATION, ((pooled, R.TEMPLATE), (ligase, R.CATALYST)), (circles,),
+            S.CIRCULARIZATION, ((selected_digest, R.TEMPLATE), (ligase, R.CATALYST)), (circles,),
             geometry=CircularizationGeometry.known(
                 'double-strand intramolecular ligation',
                 statement='Published Supplementary Information specifies dilute intramolecular '

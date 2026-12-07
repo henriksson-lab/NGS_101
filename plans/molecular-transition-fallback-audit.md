@@ -5852,3 +5852,11 @@ When the source puts primer alignment and extension in one incubation,
 keep the actual stock contributions through both modeled stages. On
 sequencing endpoints, display processing rules separately from deposited
 read length and run cycles. Keep the remaining primer assignments explicit.
+
+### Checkpoint 10860 carry measured production allocations into library reactions
+
+When the original reports quantification before choosing a preparative
+input, follow the analytical sample and the separately retained stock.
+Use the reported allocation when it applies and leave unused material
+explicit. Record source downloads separately from source review and
+retain the unresolved historical reagent assignments.

@@ -33,7 +33,7 @@ def render_page():
         '<p><a href="01_niche-seq.html">Research notes</a></p>',
         info('The first-strand view follows the cited 2014 MARS-seq architecture. '
              'The local supplement, oligo assignments and downstream geometry remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library_at_acquisition')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
@@ -119,7 +119,15 @@ def protocol_graph():
             ((cdna, R.TEMPLATE), (stocks, R.STRUCTURAL)), (library,),
             reason='Jaitin2014 supplies the first-strand precursor type. Local collection and workup details, '
                    'the exact reaction oligos, pooling and downstream library geometry remain open.')
-    g.sequence(library, SequencingPlan(
+    run_source = 'GEO GSM2788364, SRA SRX3200876 and SRR6053937, uninfected sample AB1655.'
+    sequencer = g.input('nextseq_500', 'Illumina NextSeq 500', K.CONDITION, source=run_source)
+    submitted = g.product('library_at_acquisition', 'Selected niche-cell library at acquisition',
+                          K.LIBRARY, state=library.state)
+    g.react('load_library', 'Submit the niche-cell library to the NextSeq 500',
+            S.GENERIC, ((library, R.TEMPLATE), (sequencer, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((sequencer.id, 'load_library', submitted.id), run_source)
+    g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1',),
         limitation='GEO GSM2788364 identifies uninfected PA-GFP-positive lymph-node T-zone sample '
                    'AB1655 and links SRX3200876. Its NextSeq 500 run SRR6053937 is listed as '

@@ -310,10 +310,13 @@ def protocol_graph():
             S.SPLIT, ((x, R.TEMPLATE),), (qc_stock, retained),
             changes_molecule=False, source=procedure + ' step 72')
     checked = g.product('library_qc_result', 'Library quality check; assay and result unassigned', K.QC)
+    assayed = g.product('library_qc_assayed', 'Assayed library aliquot', K.QC,
+                        state=qc_stock.state, inferred=True)
     g.react('check_library_quality', 'Perform the reported library quality check', S.GENERIC,
-            ((qc_stock, R.TEMPLATE),), (checked,), changes_molecule=False,
+            ((qc_stock, R.TEMPLATE),), (checked, assayed), changes_molecule=False,
             source=procedure + ' step 72')
-    g.mark_terminal(Terminal(checked.id, Disposition.QC, 'Assay details and aliquot unassigned.'))
+    g.mark_terminal(Terminal(checked.id, Disposition.QC, 'Assay and result unassigned.'))
+    g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Separate analytical material.'))
     lib = g.product('library', 'Selected cP-RNA-seq preparation for Illumina sequencing',
                     K.LIBRARY, state=retained.state, inferred=True)
     platform = g.input('illumina_platform', 'Illumina next-generation sequencing',

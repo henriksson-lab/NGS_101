@@ -156,9 +156,24 @@ def protocol_graph():
     g.react('allocate_tev_northern', 'Separate the reported 2% analytical TEV-eluate aliquot',
             S.SPLIT, ((prior, R.TEMPLATE),), (production, northern),
             changes_molecule=False, source=qc_source)
-    g.mark_terminal(Terminal(northern.id, Disposition.QC,
-        'Figure 2B tracks U3 RNA in the TEV eluate; this analytical material is outside the production path.'))
-    g.declare_reviewed_scope(('allocate_tev_northern',), qc_source)
+    extraction = g.input('tev_northern_extraction', 'RNA extraction for the Northern assay',
+                         K.SELECTION, source=qc_source)
+    extracted = g.product('tev_northern_rna', 'RNA extracted from the TEV aliquot', K.MOLECULAR)
+    rejects = g.product('tev_northern_rejects', 'Other extraction fractions', K.WASTE)
+    g.react('extract_tev_assay_rna', 'Recover RNA from the analytical TEV eluate', S.CLEANUP,
+            ((northern, R.TEMPLATE), (extraction, R.SELECTION)), (extracted, rejects), source=qc_source)
+    g.discard(rejects, 'Material outside the recovered assay RNA.')
+    assay = g.input('tev_northern_assay', 'Northern analysis of U3 RNA', K.CONDITION,
+                    source=qc_source)
+    signal = g.product('tev_northern_signal', 'U3 Northern observation for the TEV eluate', K.QC)
+    assayed = g.product('tev_northern_assayed', 'Assayed RNA from the TEV eluate', K.QC)
+    g.react('read_tev_northern', 'Analyze the recovered RNA by Northern blot', S.GENERIC,
+            ((extracted, R.TEMPLATE), (assay, R.CONDITION)), (signal, assayed),
+            changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(signal.id, Disposition.QC, 'Figure 2B Northern signal.'))
+    g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Separate analytical RNA.'))
+    g.declare_reviewed_scope(('allocate_tev_northern', extraction.id, 'extract_tev_assay_rna',
+                              assay.id, 'read_tev_northern'), qc_source)
     rnase=g.input('rnases','Source RNaseA/T1 partial RNA digestion',K.CATALYST)
     dig=g.product('partial_digest','RNP-protected RNA fragments plus other cleaved/uncut RNA/protein material; no physical discard',K.MOLECULAR)
     g.react('trim_rna','Source partial RNA digestion before denaturing nickel capture',S.DIGESTION,((production,R.TEMPLATE),(rnase,R.CATALYST)),(dig,))
@@ -294,6 +309,9 @@ def render_page():
              'linker and RT-primer sequences and local first-strand product are inferred. '
              'The original Table S5 is required to verify the 2009 orders.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'solexa_library')),
+        '<h2>TEV eluate Northern analysis</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'tev_northern_signal', stop_steps={'allocate_tev_northern'})),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         f'<p>The <a href="{SUPPLEMENT}">linked original supplement</a> is required for '
         f'the Solexa oligos and detailed preparation. A <a href="{LINKER_ATTRIBUTION}">'

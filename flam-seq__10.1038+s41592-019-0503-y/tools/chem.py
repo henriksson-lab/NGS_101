@@ -393,7 +393,8 @@ def protocol_graph():
             S.SPLIT, ((x,R.TEMPLATE),), (aliquot,retained),
             source=recovery_source,changes_molecule=False)
     qubit = g.input('recovered_qubit', 'Qubit fluorometer', K.CONDITION, source=recovery_source)
-    measured = g.product('recovered_qc_measurement', 'Measured DNA aliquot', K.QC)
+    measured = g.product('recovered_qc_measurement', 'Measured DNA aliquot',
+                         K.QC, state=aliquot.state)
     estimate = g.product('recovered_dna_concentration', 'Recovered DNA concentration for Sample Setup',
                          K.CONDITION)
     g.react('measure_recovered_dna', 'Measure DNA concentration for the Sample Setup Module',
@@ -401,14 +402,23 @@ def protocol_graph():
             source=recovery_source,changes_molecule=False)
     g.mark_terminal(Terminal(measured.id,Disposition.QC,'Separate analytical aliquot.'))
     g.declare_reviewed_scope(('recovered_qc', qubit.id, 'measure_recovered_dna'), recovery_source)
-    x = retained
+    prepared = g.product('selected_loading_template', 'Template volume selected for the SMRT cell',
+                         K.MOLECULAR, state=retained.state)
+    remainder = g.product('untransferred_loading_stock', 'Untransferred template',
+                          K.MOLECULAR, state=retained.state)
+    g.react('allocate_loading_template', 'Select template with the Sample Setup estimate', S.SPLIT,
+            ((retained, R.TEMPLATE), (estimate, R.CONDITION)), (prepared, remainder),
+            changes_molecule=False, source=recovery_source)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             'Untransferred stock quantity and fate remain open.'))
+    x = prepared
     control=g.input('internal_control','SourceDILUTEDINTERNALCONTROL stock; actualidentity/amountunassigned',K.MOLECULAR)
     load_mix=g.input('load_mix','SourceDTT/SequelAdditive/SequelComplexDilutionBuffer',K.CONDITION)
     loaded = g.product('loaded_preparation', 'Prepared template and internal control mixed for the SMRT cell',
                        K.MOLECULAR, state=x.state)
     g.react('loading_pool', 'Make an 85 µL template and control mix per SMRT cell', S.POOL,
-            ((x, R.TEMPLATE), (control, R.TEMPLATE), (load_mix, R.CONDITION),
-             (estimate, R.CONDITION)), (loaded,), source=recovery_source)
+            ((x, R.TEMPLATE), (control, R.TEMPLATE), (load_mix, R.CONDITION)),
+            (loaded,), source=recovery_source)
     cell = g.input('smrt_cell_loading', 'Sequel SMRT Cell 1M v3; one 85 µL prepared mixture',
                    K.CONDITION)
     run_source = f'{setup_source}, steps 13–17'
@@ -422,7 +432,8 @@ def protocol_graph():
             S.GENERIC, ((loaded, R.TEMPLATE), (cell, R.CONDITION), (sequencer, R.CONDITION),
                         (run_design, R.CONDITION)),
             (library,), changes_molecule=False, source=run_source)
-    g.declare_reviewed_scope((control.id, load_mix.id, 'loading_pool'), recovery_source)
+    g.declare_reviewed_scope((control.id, load_mix.id, 'allocate_loading_template', 'loading_pool'),
+                             recovery_source)
     g.declare_reviewed_scope((cell.id, sequencer.id, run_design.id, 'load_smrt_cell', library.id),
                              run_source)
     g.sequence(library, SequencingPlan(

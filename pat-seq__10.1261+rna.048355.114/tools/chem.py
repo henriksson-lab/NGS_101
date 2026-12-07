@@ -402,11 +402,20 @@ def protocol_graph():
             S.GENERIC, ((aliquot, R.TEMPLATE), (gel, R.CONDITION)), (measured, intensity),
             changes_molecule=False)
     g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analyzed material outside the library pool.'))
+    contribution = g.product('selected_pool_aliquot', 'Library contribution selected by band intensity',
+                             K.MOLECULAR, state=retained.state, inferred=True)
+    remainder = g.product('untransferred_pool_stock', 'Untransferred PAT library stock',
+                          K.MOLECULAR, state=retained.state, inferred=True)
+    g.react('allocate_pool_contribution', 'Select a pooling contribution using the gel intensity',
+            S.SPLIT, ((retained, R.TEMPLATE), (intensity, R.CONDITION)),
+            (contribution, remainder), changes_molecule=False)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             'Untransferred amount and fate remain open.'))
     other = g.input('other_libraries', 'Other separately prepared PAT libraries for the same pool',
                     K.LIBRARY, primary=True)
     pool = g.product('pooled', 'Pooled PAT libraries', K.MOLECULAR, state=amplicon, inferred=True)
     g.react('pool', 'Pool indexed libraries using the separate gel measurements',
-            S.POOL, ((retained, R.TEMPLATE), (other, R.TEMPLATE), (intensity, R.CONDITION)),
+            S.POOL, ((contribution, R.TEMPLATE), (other, R.TEMPLATE)),
             (pool,), changes_molecule=False)
     facility = 'Published Supplemental Methods Step 7, final paragraph'
     cleanup_beads = g.input('facility_cleanup_condition',
@@ -466,7 +475,7 @@ def protocol_graph():
     ), 'Published Supplemental Methods Steps 1–6, Reagent list, and main Methods p. 1507')
     g.declare_reviewed_scope((
         'aliquot', 'universal', 'pcr_reagent', 'pcr_mix_inventory', 'pcr_dilution', 'pcr_program', 'pcr', 'agarose', 'agarose_assay_gel',
-        'measure_agarose', 'other_libraries', 'pool', 'facility_cleanup_condition',
+        'measure_agarose', 'allocate_pool_contribution', 'other_libraries', 'pool', 'facility_cleanup_condition',
         'facility_cleanup', 'quantify', 'facility_quantification_method', 'measure_cleaned_pool', 'library',
     ), 'Published Supplemental Methods Step 7 and main Methods p. 1507')
     g.declare_reviewed_scope(('index_primer',), 'Published Supplemental Methods Step 7; '
@@ -540,7 +549,11 @@ def selftest():
     c('Capture separates actual unbound fraction',g.terminals['capture_unbound'].disposition,Disposition.DISCARD)
     c('Unusedtwo-thirds retained explicitly',g.terminals['remaining_cdna'].disposition,Disposition.UNRESOLVED)
     c('PCR receives selected physicalaliquot',g.steps['pcr'].inputs[0].material,'pcr_input')
-    c('LibrarypoolusesproductionaftergelQCsplit',g.steps['pool'].inputs[0].material,'agarose_kept')
+    c('Library pool receives the gel-guided contribution', g.steps['pool'].inputs[0].material,
+      'selected_pool_aliquot')
+    c('Gel intensity guides allocation from production DNA',
+      tuple(item.material for item in g.steps['allocate_pool_contribution'].inputs),
+      ('agarose_kept', 'agarose_intensity'))
     c('Facilitycleanup followsphysicalpool',g.steps['facility_cleanup'].inputs[0].material,'pooled')
     c('Partialmodelcannotpublish',bool(g.publication_problems()),True)
     src=Source(sources_root()/'pat-seq__10.1261+rna.048355.114'/'rna.048355.114_supp_supp_048355.114_SuppMethods.docx.txt','get_sources --slugs pat-seq__10.1261+rna.048355.114')

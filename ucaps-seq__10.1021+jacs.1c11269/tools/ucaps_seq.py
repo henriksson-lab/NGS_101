@@ -212,8 +212,15 @@ def protocol_graph():
     stop_conditions = graph.input("stop_conditions", "Source reaction stop conditions", K.CONDITION)
     stopped = convert("stop", "Terminate the labeling reaction", trapped, S.QUENCHING,
                       ((stop_conditions, R.CONDITION),), state=trapped.state)
-    cleaned = cleanup("remove_free_udgx", "Remove free UdgX by bead and organic workup",
-                      stopped, state=stopped.state)
+    bead_recovered = cleanup("remove_free_udgx", "Recover DNA after the first FragSelect bead cleanup",
+                             stopped, state=stopped.state)
+    phenol_recovered = cleanup("udgx_phenol", "Recover the aqueous fraction after phenol extraction",
+                              bead_recovered, state=bead_recovered.state)
+    organic_recovered = cleanup("udgx_phenol_chloroform",
+                                "Recover the aqueous fraction after phenol/chloroform extraction",
+                                phenol_recovered, state=phenol_recovered.state)
+    cleaned = cleanup("udgx_precipitation", "Recover DNA by ethanol precipitation before capture",
+                      organic_recovered, state=organic_recovered.state)
     capture = graph.input("streptavidin", "Streptavidin C1 beads", K.SELECTION)
     bound = cleanup("retain_complex", "Retain the DNA–UdgX complexes on streptavidin beads",
                     cleaned, state=cleaned.state, extra=((capture, R.SELECTION),))
@@ -343,6 +350,7 @@ def protocol_graph():
         "sonication", "end_prep_mix", "ad1_ligase",
         "denaturation", "stop_conditions", "shear", "fragment_cleanup", "end_repair", "tail", "ad1", "ad1_ligation",
         "ad1_cleanup", "denature", "udgx", "capture_adduct", "stop", "remove_free_udgx",
+        "udgx_phenol", "udgx_phenol_chloroform", "udgx_precipitation",
         "streptavidin", "retain_complex", "o3p", "kapa", "extend", "unused_o3p", "exoi", "digest_primer",
         "extension_wash", "alkali", "release", "sh", "sh_beads", "sh_depletion",
         "extension_precip", "ad2", "ad2_ligase", "ad2_ligation", "pcr_allocation",
