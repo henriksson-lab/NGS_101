@@ -6519,3 +6519,14 @@ explicit, and keep conditional configurations and alternative adapter
 members separately scoped. For a degenerate end, show the selected class
 and retain the individual sequence as unresolved. Keep the compatibility
 result limited to the specified contact and the molecular precursor shown.
+
+### Checkpoint 12060 carry the checked strands into ligation products
+
+Start from cohesive reactions whose local contacts are already supported but
+whose displayed product or companion view rebuilds the substrate from
+independent placeholders. Derive the local product from the retained
+recipient and actual named adapter strands when the evidence supports the
+join. Keep separately drawn windows where they help explain a contact, and
+identify their source substrate. If the recipient or register remains
+unresolved, preserve the available precursor and donor in the reaction
+without assigning a full junction.

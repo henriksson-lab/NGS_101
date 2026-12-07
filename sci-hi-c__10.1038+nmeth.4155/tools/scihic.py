@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, MolecularState, Row, Scene, Segment, Workflow, feature, revcomp
+from chemdraw import Construct, MolecularState, Row, Scene, Segment, Workflow, complement_segments, feature, revcomp
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from pcr import PCRGeometry
 from protocol_graph import (DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -58,12 +58,16 @@ def contact_product():
 def bridge_adapter_geometry():
     """MKVII_F_1/MKVII_R_1: DpnII-compatible end, BC1 and EcoRI overhang."""
     sc = Scene()
+    barcode = Segment("BC1", BC1_EXAMPLE, "cbc",
+                      feature=feature("cell_bc1_a", "cell_barcode", "combinatorial",
+                                      group="cell_id", part="round 1, end A"))
+    core_tail = Segment("paired EcoRI G", BRIDGE_CORE[-1], "me")
     sc.strand("MKVII_F_1", [Segment("5′ GATC", "GATC", "me"),
-                             Segment("BC1 + EcoRI G", BRIDGE_CORE, "cbc"),
+                             barcode, core_tail,
                              Segment("3′ AATT", BRIDGE_ECORI_OVERHANG, "me")],
               mod3="internal biotin-dT in AATT")
-    sc.anneal("MKVII_R_1", [Segment("paired reverse", revcomp(BRIDGE_CORE), "cbc")],
-              to="MKVII_F_1", pair=("paired reverse", "BC1 + EcoRI G"))
+    reverse = complement_segments((barcode, core_tail))
+    sc.anneal("MKVII_R_1", reverse, to="MKVII_F_1", pair=(reverse[-1].name, barcode.name))
     sc.ligation_end("MKVII_F_1", "5′ GATC", kind="cohesive", polarity="5-prime",
                     owner="adapter", text="5′-GATC DpnII-compatible end")
     sc.mark("MKVII_F_1", "3′ AATT",
@@ -71,6 +75,59 @@ def bridge_adapter_geometry():
     return AdapterLigationGeometry.known(
         "cohesive", sc,
         statement="Ramani et al. Supplementary Spreadsheet 1 prints MKVII_F_1 and MKVII_R_1, including the 5′ GATC end, eight-base barcode and internal biotin-dT.")
+
+
+def dpnii_recipient():
+    """Representative 5′ DpnII terminus of the retained chromatin fragment."""
+    tip = Segment("DpnII 5′ GATC", DPNII.site, "me")
+    body = Segment("genomic flank", "X" * 20, placeholder=True)
+    opposite, = complement_segments((body,))
+    scene = Scene()
+    scene.strand("recipient", (tip, body), label="DpnII cut strand", mod5="phosphate")
+    scene.anneal("recipient opposite", (opposite,), to="recipient",
+                 pair=(opposite.name, body.name), label="DpnII recessed strand")
+    scene.overhang("recipient", tip.name, polarity="5-prime", owner="substrate")
+    return scene
+
+
+def other_bridge_stock():
+    scene = Scene()
+    scene.strand("other bridge", (Segment("5′ GATC", DPNII.site), Segment(
+        "well-dependent bridge", "[variable BC1 and bridge body]", placeholder=True),
+        Segment("3′ AATT", BRIDGE_ECORI_OVERHANG)),
+        label="Conserved ends across the other 95 distinct BC1 duplexes")
+    scene.overhang("other bridge", "5′ GATC", polarity="5-prime", owner="adapter")
+    return scene
+
+
+def bc1_contact(recipient, bridge, statement):
+    return AdapterLigationGeometry.known(
+        "cohesive", recipient, bridge,
+        contact_pairs=((bridge.overhangs[0], recipient.overhangs[0]),),
+        statement=statement)
+
+
+def a1_bridged_end(recipient, bridge):
+    """Seal the DpnII recipient 5′ end onto the A1 bridge's paired reverse strand."""
+    top = recipient.strands["recipient"]
+    opposite = recipient.strands["recipient opposite"]
+    donor = bridge.strands["MKVII_F_1"]
+    reverse = bridge.strands["MKVII_R_1"]
+    scene = Scene()
+    scene.strand("bridged recipient", (*reverse.segs, *top.segs),
+                 label="A1 bridge reverse joined to the original DpnII strand")
+    scene.anneal("A1 bridge forward", donor.segs, to="bridged recipient",
+                 pair=(donor.segs[1].name, reverse.segs[-1].name),
+                 mod3=donor.mod3, label="A1 barcode and retained biotin-dT")
+    scene.anneal("recipient opposite", opposite.segs, to="bridged recipient",
+                 pair=(opposite.segs[0].name, top.segs[-1].name),
+                 label="Recessed genomic strand at the other nick")
+    scene.junction("bridged recipient", reverse.segs[-1].name, top.segs[0].name,
+                   "BC1 bridge–genomic junction")
+    scene.mark("A1 bridge forward", donor.segs[-1].name,
+               "Distal 3′ AATT remains available for the proximity step")
+    scene.note("recipient opposite", "Reciprocal sealing is outside this representative nick view.")
+    return scene
 
 
 def y_adapter_geometry():
@@ -190,6 +247,7 @@ def protocol_graph() -> ProtocolGraph:
     dpnii = graph.input("dpnii", "DpnII restriction enzyme", MaterialKind.CATALYST)
     digested = graph.product("digested", "DpnII-digested nuclei",
                              MaterialKind.MOLECULAR,
+                             state=dpnii_recipient(),
                              chemical_state=Digest(DPNII, "X" * 18, "X" * 18))
     graph.react("digest", "Digest chromatin with DpnII", StepKind.DIGESTION,
                 ((nuclei, InputRole.TEMPLATE), (dpnii, InputRole.CATALYST)),
@@ -207,28 +265,21 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.PARTITION,
                 ((digested, InputRole.TEMPLATE), (first_plate, InputRole.CONDITION)),
                 (round1, other_round1), changes_molecule=False)
+    a1_bridge = bridge_adapter_geometry()
     bridge = graph.input("bridge_adapter", "A1 indexed biotinylated bridge duplex",
-                         MaterialKind.ADAPTER, state=(BRIDGE_F_A1, BRIDGE_R_A1),
+                         MaterialKind.ADAPTER, state=a1_bridge.scenes[0],
                          source=source + " Supplementary Data, MKVII_F_1/MKVII_R_1")
     bridge_ligase = graph.input("bridge_ligase", "T4 DNA ligase for bridge-adaptor ligation",
                                 MaterialKind.CATALYST)
-    bridged = graph.product("bridged", "first-round indexed restriction fragments",
-                            MaterialKind.MOLECULAR)
-    round1_end = indexed_end_geometry(1)
-    a1_bridge = bridge_adapter_geometry()
+    bridged = graph.product("bridged", "first-round A1 indexed restriction fragments",
+                            MaterialKind.MOLECULAR, state=a1_bridged_end(round1.state, bridge.state))
     graph.react("ligate_bridge", "Ligate biotinylated BC1 bridge adaptors",
                 StepKind.LIGATION,
                 ((round1, InputRole.TEMPLATE), (bridge, InputRole.STRUCTURAL),
                  (bridge_ligase, InputRole.CATALYST)), (bridged,),
-                geometry=AdapterLigationGeometry.known(
-                    "cohesive", *round1_end.scenes, contact_pairs=round1_end.contact_pairs,
-                    statement=a1_bridge.statement + " " + round1_end.statement))
-    graph.annotate(DetailView("ligate_bridge", "Representative A1 bridge stock",
-                              "The 5′ GATC face attaches to DpnII fragments. The bridge’s "
-                              "distal 3′ AATT is carried forward for the later proximity step.",
-                              state=a1_bridge.scenes[0]))
+                geometry=bc1_contact(round1.state, bridge.state, a1_bridge.statement))
     other_bridges = graph.input("other_bridges", "the other 95 indexed bridge duplexes",
-                                MaterialKind.ADAPTER, inferred=True,
+                                MaterialKind.ADAPTER, state=other_bridge_stock(), inferred=True,
                                 source=source + " Supplementary Data lists all 96 members")
     other_bridged = graph.product("other_bridged", "other first-round indexed fragments",
                                   MaterialKind.MOLECULAR)
@@ -237,12 +288,18 @@ def protocol_graph() -> ProtocolGraph:
                 ((other_round1, InputRole.TEMPLATE),
                  (other_bridges, InputRole.STRUCTURAL),
                  (bridge_ligase, InputRole.CATALYST)), (other_bridged,),
-                geometry=round1_end)
+                geometry=bc1_contact(other_round1.state, other_bridges.state,
+                    "The other BC1 duplexes carry the conserved 5′ GATC. Their distinct "
+                    "barcode-bearing regions and products remain separate from the A1 view."))
 
     pool_condition = graph.input("pool_condition", "pool intact first-round nuclei",
                                  MaterialKind.CONDITION)
+    mixed = deepcopy(bridged.state)
+    mixed.strand("other wells", (Segment("Other BC1-bearing ends", "[distinct well-specific products]",
+                                        placeholder=True),),
+                 label="Other 95 wells contribute independent indexed nuclei")
     pooled = graph.product("pooled_round1", "pooled BC1-tagged nuclei",
-                           MaterialKind.MOLECULAR, state=bridged.state)
+                           MaterialKind.MOLECULAR, state=mixed)
     graph.react("pool_round1", "Pool first-round wells before contact ligation",
                 StepKind.POOL,
                 ((bridged, InputRole.TEMPLATE),

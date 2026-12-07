@@ -1,8 +1,7 @@
 """Hu et al. 2016: native scMT-seq branches; unassigned inherited strands stay roles."""
 from chemdraw import complement_segments, Construct, Scene, Segment, revcomp
 from protocol_model import molecule, role
-from endprep import EndPreparedDuplex, dA_tailed_scene
-from adapter_ligation import reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind,
                             SequencingPlan, Terminal, Disposition)
@@ -75,23 +74,31 @@ def duplex(parts, label):
                         unpaired=tuple(part.name + "'" for part in parts if part.is_role_token()))
 
 
+DNA_IDENTITIES = ('nuclear genomic DNA', 'lambda DNA spike-in')
+
+
 def dna_population(stage):
     sc = Scene()
-    for identity in ('nuclear genomic DNA', 'lambda DNA spike-in'):
+    for identity in DNA_IDENTITIES:
         sc.strand(identity, [role(identity + ': ' + stage)], label=identity + '; independent population')
     return sc
 
 
-def prepared_dna_scenes():
-    scenes = []
-    for identity in ('nuclear genomic DNA', 'lambda DNA spike-in'):
-        insert = Construct([Segment(identity + ' end-repaired body', 'XXXX', placeholder=True,
-                                    note='Schematic span; insert sequence and length unassigned')], name=identity)
-        # False suppresses a phosphate drawing; the source has not assigned 5′ P status.
-        declared = EndPreparedDuplex(insert, five_prime_phosphate=False,
-                                     three_prime_overhang='A', overhang_inferred=False)
-        scenes.append(dA_tailed_scene(declared, label=identity + '; 5′ chemistry unassigned'))
-    return tuple(scenes)
+def prepared_dna_population():
+    prepared = Scene()
+    for identity in DNA_IDENTITIES:
+        body = Segment(identity + ' end-repaired body', 'XXXX', placeholder=True,
+                       note='Schematic span; insert sequence and length unassigned')
+        opposite, = complement_segments((body,))
+        top, bottom = identity + ' top', identity + ' bottom'
+        tail, opposite_tail = Segment('top 3′ dA', 'A'), Segment('bottom 3′ dA', 'A')
+        label = identity + '; 5′ chemistry unassigned'
+        prepared.strand(top, (body, tail), label=label)
+        prepared.anneal(bottom, (opposite, opposite_tail), to=top,
+                        pair=(opposite.name, body.name), label=label)
+        prepared.overhang(top, tail.name, polarity='3-prime', owner='substrate')
+        prepared.overhang(bottom, opposite_tail.name, polarity='3-prime', owner='substrate')
+    return prepared
 
 
 def converted_dna():
@@ -291,14 +298,13 @@ def protocol_graph():
             ((genome, InputRole.TEMPLATE), (lambda_dna, InputRole.SPIKE_IN),
              (mspi, InputRole.CATALYST)), (fragments,))
     prep = g.input('endprep', 'source-named end-repair/dA-tailing reagents; enzyme identities unassigned', MaterialKind.CATALYST)
-    prepared_scenes = prepared_dna_scenes()
     prepared = g.product('prepared', 'end-repaired and 3′-dA-tailed DNA', MaterialKind.MOLECULAR,
-                         state=tuple(row for scene in prepared_scenes for row in scene.rows()))
+                         state=prepared_dna_population())
     g.react('prepare_ends', 'End repair and dA tailing', StepKind.END_REPAIR,
             ((fragments, InputRole.TEMPLATE), (prep, InputRole.CATALYST)), (prepared,))
     adapter_geometry = reported_adapter_end(
         'scRRBS adapter', kind='cohesive', polarity='3-prime', terminal_sequence='T',
-        substrate_scenes=prepared_scenes, inferred=True,
+        inferred=True,
         statement='Both adapter options in the cited scRRBS method use a 3′ dT for the '
                   '3′ dA-tailed duplex. The study stock, physical adapter body, index and '
                   'sealed junction remain open.',
@@ -309,18 +315,23 @@ def protocol_graph():
     ligase = g.input('ligase', 'T4 DNA ligase in the cited scRRBS procedure',
                      MaterialKind.CATALYST, source=RRBS_SOURCE)
     joined = Scene()
-    for identity, end_view in zip(('nuclear genomic DNA', 'lambda DNA spike-in'), prepared_scenes, strict=True):
-        body, tail = end_view.strands['top'].segs
+    for identity in DNA_IDENTITIES:
+        body, tail = prepared.state.strands[identity + ' top'].segs
         adapter_arm = role(identity + ': source scRRBS adapter continuation', inferred=True)
         joined.strand(identity, (body, tail, adapter_arm),
                        label='INFERRED — representative strand of ' + identity)
         joined.junction(identity, tail.name, adapter_arm.name, 'Selected fragment–adapter bond')
     ligated = g.product('ligated', 'adapter-ligated genomic/lambda fragments', MaterialKind.MOLECULAR,
                         state=joined, inferred=True)
+    donor, = adapters.state.overhangs
+    recipient_ends = tuple(end for end in prepared.state.overhangs if end.strand.endswith(' top'))
+    ligation_geometry = AdapterLigationGeometry.known(
+        'cohesive', prepared.state, adapters.state, statement=adapter_geometry.statement,
+        contact_pairs=tuple((donor, end) for end in recipient_ends))
     g.react('ligate', 'INFERRED common adapter end — ligate scRRBS adaptors', StepKind.LIGATION,
             ((prepared, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
              (ligase, InputRole.CATALYST)), (ligated,),
-            geometry=adapter_geometry)
+            geometry=ligation_geometry)
     rrbs_end = Scene()
     indexed = Segment("Indexed 5′ end", "GATCGGAAGAGC", inferred=True)
     universal = Segment("Universal paired end", revcomp(indexed.top), inferred=True)

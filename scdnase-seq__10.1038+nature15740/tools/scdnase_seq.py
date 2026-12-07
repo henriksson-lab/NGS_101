@@ -63,19 +63,21 @@ def adapter_scene() -> Scene:
     return sc
 
 
-def ligated_fragment_scene(tailed=None) -> Scene:
-    """Track a representative two-adapter target through the ligation boundary."""
-    tailed = a_tailed_fragment_scene() if tailed is None else tailed
-    fragment, tail = tailed.strands["top"].segs
-    donor_long, donor_short = adapter_bottom(), adapter_top()
-    strand = [*donor_long, fragment, tail, *donor_short]
+def ligated_fragment_scene(tailed: Scene, adapter: Scene) -> Scene:
+    """Track both physical insert strands and the historical Y-adapter arms."""
+    donor_long = adapter.strands["bottom"].segs
+    donor_short = adapter.strands["top"].segs
+    top = tailed.strands["top"].segs
+    bottom = tailed.strands["bottom"].segs
     scene = Scene()
-    scene.strand("top", strand, label="Adapter-ligated genomic target")
-    scene.anneal("bottom", strand, to="top", pair=(fragment.name, fragment.name),
-                 label="", unpaired=("Read 1 arm", "unpaired Read 2 arm"))
-    for name in ("top", "bottom"):
-        scene.junction(name, "3' T", fragment.name, "ligation")
-        scene.junction(name, tail.name, "stem", "ligation")
+    scene.strand("top", [*donor_long, *top, *donor_short],
+                 label="Adapter-ligated genomic target")
+    scene.anneal("bottom", [*donor_long, *bottom, *donor_short], to="top",
+                 pair=(bottom[0].name, top[0].name), label="",
+                 unpaired=("Read 1 arm", "unpaired Read 2 arm"))
+    for name, insert in (("top", top), ("bottom", bottom)):
+        scene.junction(name, donor_long[-1].name, insert[0].name, "ligation")
+        scene.junction(name, insert[-1].name, donor_short[0].name, "ligation")
     return scene
 
 
@@ -212,11 +214,12 @@ def protocol_graph():
     adapters=g.input("adapters","obsolete Multiplexing kit adapter strands",MaterialKind.ADAPTER,state=adapter_scene())
     ligase=g.input("ligase","cited Illumina library DNA ligase",MaterialKind.CATALYST)
     ligated=g.product("ligated_fragments","adapter-ligated target fragments; carrier background unresolved",MaterialKind.MOLECULAR,
-        state=ligated_fragment_scene(tailed.state), inferred=True,
+        state=ligated_fragment_scene(tailed.state, adapters.state), inferred=True,
         source=source+"; inferred representative target only; carrier products unresolved")
     g.react("adapter_ligation","Ligate the Multiplexing adapter",StepKind.LIGATION,
         ((tailed,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
         (ligated,),geometry=AdapterLigationGeometry.known("cohesive", tailed.state, adapters.state,
+            contact_pairs=tuple((adapters.state.overhangs[0], end) for end in tailed.state.overhangs),
             statement="Vendor obsolete Multiplexing oligos have a3′T strand for the source-qualified end-preparation reference."))
     p5=g.input("p5_primer","Multiplexing PCR Primer1.0",MaterialKind.OLIGO,state=Construct(p5_primer()))
     p7=g.input("indexed_p7_primer","Multiplexing indexed primer architecture (six-base index)",MaterialKind.OLIGO,state=tuple(indexed_p7_primer()))

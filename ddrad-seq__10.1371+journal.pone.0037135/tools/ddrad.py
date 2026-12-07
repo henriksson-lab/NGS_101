@@ -51,12 +51,12 @@ def pcr_p1_contact(paired_end):
     )
 
 
-def native_p2_to_p1():
+def native_p2_to_p1(*, mspi=MSPI.overhang, ecori=ECORI.overhang):
     return Construct([
         Segment("P2.1 strand", P2_TOP),
-        Segment("MspI junction remnant", MSPI.overhang),
+        Segment("MspI junction remnant", mspi),
         Segment("Unknown restriction fragment", "X" * 34, placeholder=True),
-        Segment("EcoRI junction remnant", ECORI.overhang),
+        Segment("EcoRI junction remnant", ecori),
         Segment("Complementary P1 barcode", revcomp(INLINE), feature=INLINE_FEATURE),
         Segment("P1.2 primer site", il.INDEX2_PRIMER_RC),
     ], name="Representative ligated P2.1-to-P1.2 strand")
@@ -116,7 +116,7 @@ def oligos():
             f"P2.2: 5′-/5Phos/{P2_BOTTOM}-3′"]
 
 
-def adapter_geometry() -> AdapterLigationGeometry:
+def adapter_scenes():
     p1=Scene(); p1.strand("P1",[
         Segment("P1 EcoRI overhang",P1_END.written_overhang),
         Segment("P1 adapter body",P1_BOTTOM[len(P1_END.written_overhang):])],
@@ -129,9 +129,7 @@ def adapter_geometry() -> AdapterLigationGeometry:
         label="P2.2 adapter strand", mod5="p")
     p2.ligation_end("P2","P2 MspI overhang",kind="cohesive",polarity="5-prime",
                     owner="adapter",text="MspI-compatible 5-prime overhang")
-    return AdapterLigationGeometry.known(
-        "cohesive",p1,p2,
-        statement="The published P1 and P2 adapter overhangs are validated against the EcoRI and MspI cut-derived cohesive ends.")
+    return p1, p2
 
 
 def final_library() -> tuple[Construct, tuple]:
@@ -206,15 +204,26 @@ def protocol_graph():
                 StepKind.DIGESTION,
                 ((dna,InputRole.TEMPLATE),(ecori,InputRole.CATALYST),
                  (mspi,InputRole.CATALYST)),(compatible,))
+    p1, p2 = adapter_scenes()
     adapters=graph.input("adapters","barcoded P1 and P2 cohesive-end adapters",
-                         MaterialKind.ADAPTER,state=tuple(adapter_geometry().rows()))
+                         MaterialKind.ADAPTER,state=tuple([*p1.rows(), *p2.rows()]))
+    eco_end, msp_end = compatible.state.overhangs
+    geometry = AdapterLigationGeometry.known(
+        "cohesive", compatible.state, p1, p2,
+        contact_pairs=((p1.overhangs[0], eco_end), (p2.overhangs[0], msp_end)),
+        statement="The retained double-digest ends and the published adapters define the "
+                  "two contacts of the representative unlike-end class: EcoRI–P1 and MspI–P2. "
+                  "The digestion and ligation mixtures also include other fragment classes.")
     ligase=graph.input("ligase","T4 DNA ligase",MaterialKind.CATALYST)
-    native_template = ligated_precursor(_FIRST_COPY.template)
+    native_template = ligated_precursor(native_p2_to_p1(
+        mspi=compatible.state.strands[msp_end.strand].segs[0].top,
+        ecori=compatible.state.strands[eco_end.strand].segs[0].top,
+    ))
     ligated=graph.product("ligated","P1/P2-ligated fragments with possible same-end and free adapter classes",
                           MaterialKind.MOLECULAR,state=native_template)
     graph.react("ligate","Ligate end-selective P1 and P2 adapters",StepKind.LIGATION,
                 ((compatible,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),
-                 (ligase,InputRole.CATALYST)),(ligated,),geometry=adapter_geometry())
+                 (ligase,InputRole.CATALYST)),(ligated,),geometry=geometry)
     workup_source = SOURCE + ", Supporting Protocol S1, Adapter ligation step 4 and Pooling"
     heat_program = graph.input("ligase_heat_stop", "Post-ligation heat inactivation and return to room temperature",
                                MaterialKind.CONDITION, source=workup_source)

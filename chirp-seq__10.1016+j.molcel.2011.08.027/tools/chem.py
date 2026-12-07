@@ -8,7 +8,7 @@ from chemdraw import (Construct, Scene, Segment, protocol_graph_panels, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from illumina import P5, TRUSEQ_READ1
 from page import head, caveat
-from protocol_model import molecule, role
+from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from endprep import dA_tail_only, dA_tailed_scene
 from pcr import PCRGeometry
@@ -107,11 +107,24 @@ def add_library(graph, dna):
     donor_end = ready.ligation_end("adapter", "dT", kind="cohesive", polarity="3-prime")
     ligase = graph.input("ligation_catalyst", "Library ligation catalyst, kit identity open",
                           K.CATALYST, source=SAMPLE)
+    original_top = tailed_eluate.state.strands["top"].segs
+    original_bottom = tailed_eluate.state.strands["bottom"].segs
+    joined_view = Scene()
+    opposite_arm = role("Opposite adapter region")
+    local_arm = role("Arm opposite the source dT")
+    joined_view.strand("top", (opposite_arm, *original_top, local_arm),
+                       label="INFERRED selected adapter-flanked DNA strand")
+    joined_view.anneal("bottom", (donor.segs[-1], *original_bottom), to="top",
+                      pair=(original_bottom[0].name, original_top[0].name),
+                      unpaired=(original_bottom[0].name, original_bottom[-1].name),
+                      label="Local adapter dT and retained genomic partner")
+    joined_view.junction("top", original_top[-1].name, local_arm.name,
+                         "Representative adapter attachment after the retained dA")
+    joined_view.note("bottom", "Only the local adapter dT contact is resolved. "
+                     "Adapter bodies and native covalent seams remain unresolved.")
     adapted = graph.product(
         "adapted_dna", "Ligation mixture containing adapter-flanked DNA",
-        K.MOLECULAR, state=molecule("PCR precursor", (
-            role("adapter region"), role("captured genomic insert"), role("opposite adapter region"),
-        )))
+        K.MOLECULAR, state=joined_view, inferred=True)
     graph.react("adapter_ligation", "Ligate the library adapters", S.LIGATION,
                 ((tailed_eluate, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
                 (adapted,), source=SAMPLE, geometry=AdapterLigationGeometry.known(

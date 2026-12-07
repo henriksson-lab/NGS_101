@@ -108,14 +108,18 @@ READ1_PRIMER = sp.custom("Read 1", "Read1DropQuartz", READ1_DROPQUARTZ,
 SEQ_PRIMERS = (READ1_PRIMER, sp.TRUSEQ["I1"], sp.TRUSEQ["R2"])
 
 
+def rt_end_fragment(insert_nt: int = 36) -> list[Segment]:
+    """Representative sheared WTA fragment that retains the barcoded RT end."""
+    return [seg("gM primer", GM_PRIMER, "tso"), seg("AC", "AC"),
+            seg("cell barcode", V32_BARCODE, "cbc"),
+            seg("UMI", "N" * 8, "umi", placeholder=True),
+            seg("poly(T)", "T" * 24), seg("cDNA fragment", "X" * insert_nt, placeholder=True)]
+
+
 def selective_pcr_template(insert_nt: int = 36) -> Construct:
-    """Actual LT-strand ligation product; adapter is not copied onto the RT strand yet."""
-    rt_fragment=[seg("gM primer",GM_PRIMER,"tso"),seg("AC","AC"),
-                 seg("cell barcode",V32_BARCODE,"cbc"),
-                 seg("UMI","N"*8,"umi",placeholder=True),seg("poly(T)","T"*24),
-                 seg("cDNA fragment","X"*insert_nt,placeholder=True)]
-    return Construct([seg("native rYshapeP7LT06",RYSHAPE_P7_LT06,"p7"),
-                      *complement_segments(rt_fragment),seg("original opposite cDNA3′dA","A",note="source end-prep-added dA on original opposite strand; not copied adapter sequence")],
+    """Reference view of native LT-strand ligation before selective PCR."""
+    return Construct([*truncated_adapter_scene().strands["long"].segs,
+                      *complement_segments(rt_end_fragment(insert_nt)), seg("opposite dA", "A")],
                      name="native LT strand covalently ligated to opposite cDNA5′ end")
 
 
@@ -167,7 +171,7 @@ def role(name,text):
     return seg(name,"["+text+"]",placeholder=True)
 
 
-def native_state(stage):
+def native_state(stage, *, tailed=None, adapter=None):
     sc=Scene()
     if stage=="sample":
         sc.strand("rna",[role("RNA","cellular RNA; polyadenylated transcripts selected by primer")])
@@ -211,10 +215,26 @@ def native_state(stage):
                 sc = dA_tailed_scene(EndPreparedDuplex(Construct([body])),
                                      label="Eligible cDNA duplex with opposed 3′ dA ends")
             sc.note("top", "Interior and fragment length are unassigned.")
+            if stage == "tailed_fragments":
+                rt_end = rt_end_fragment()
+                opposite = complement_segments(rt_end)
+                sc.strand("rt_end", [*rt_end, seg("RT dA", "A")], mod5="p",
+                          label="Representative sheared WTA fragment retaining the complete RT end")
+                sc.anneal("rt_opposite", [*opposite, seg("opposite dA", "A")],
+                          to="rt_end", pair=(opposite[-1].name, rt_end[0].name), mod5="p",
+                          label="Complementary WTA strand of the same selected fragment")
+                for name, tail_name in (("rt_end", "RT dA"), ("rt_opposite", "opposite dA")):
+                    sc.overhang(name, tail_name, polarity="3-prime", owner="substrate")
     elif stage=="ligated":
-        sc.strand("native_ligated_opposite",list(selective_pcr_template()),label="actual LT3′T→opposite cDNA5′ ligation product; no copied adapter shell")
-        sc.strand("native_rt_end",[seg("upstream native LT strand",RYSHAPE_P7_LT06,"p7",note="native LT3′T ligated to RT-end fragment5′; lies outside internal gM selective-PCR boundary"),seg("gM",GM_PRIMER),seg("AC","AC"),seg("cell barcode",V32_BARCODE,"cbc"),seg("UMI","N"*8,"umi",placeholder=True),seg("dT24","T"*24),role("native body","RT-end cDNA fragment"),seg("3′A","A")],label="RT-end fragment with source LT strand upstream of gM; no copied adapter or P5-gMac extension")
-        sc.strand("short_adapter",[seg("short rYshapeP5",RYSHAPE_P5)],label="source short adapter strand; covalent5′-ligation status not assigned from absent phosphate notation")
+        donor = adapter.strands["long"].segs
+        for input_name, output_name, label in (
+                ("rt_end", "native_rt_end", "RT-end strand; gM remains internal to the LT ligation"),
+                ("rt_opposite", "native_ligated_opposite", "Opposite cDNA strand used for selective PCR")):
+            recipient = tailed.strands[input_name].segs
+            sc.strand(output_name, [*donor, *recipient], label=label)
+            sc.junction(output_name, donor[-1].name, recipient[0].name)
+        sc.strand("short_adapter", adapter.strands["short"].segs,
+                  label="Source short strand; covalent 5′ ligation is unassigned")
         sc.strand("nonselected",[role("nonselected","internal / tagging-end fragments, incompletely ligated RT-end classes and other adapter products; nonamplification is not removal")])
     elif stage=="library":
         parts=list(final_library());sc.strand("daughter",parts,label="library PCR daughter; primer-derived phosphorothioate bonds retained, no extra nucleotide")
@@ -321,8 +341,15 @@ def protocol_graph():
     mix=inp("endprep_mix","KAPA End repair & A-tailing Enzyme");tailed_frag=prod("tailed_fragments","native end-repaired3′A-tailed fragments","tailed_fragments")
     g.react("endprep","Source combined end-repair/A-tail mix;37°C60min then65°C30min",K.END_REPAIR,((current,R.TEMPLATE),(mix,R.CATALYST)),(tailed_frag,))
     adapter=inp("adapter","source truncated rYshapeP5/rYshapeP7LT06",M.ADAPTER,truncated_adapter_scene());ligase=inp("ligase","KAPA DNA ligase")
-    ligated=prod("ligated","native ligated precursor strands, not completed PCR product","ligated")
-    g.react("ligate","Adapter ligation20°C15min",K.LIGATION,((tailed_frag,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.known("cohesive", tailed_frag.state, adapter.state, statement="Source strand sequences give opposed adapter3′T / substrate3′A. Native variable-end ligation/fill extent is bounded independently from the eventual amplified endpoint."))
+    ligated=g.product("ligated", "Native LT-ligated precursor strands", M.MOLECULAR,
+                      state=native_state("ligated", tailed=tailed_frag.state, adapter=adapter.state))
+    lt_end = adapter.state.overhangs[0]
+    rt_ends = tuple(end for end in tailed_frag.state.overhangs
+                    if end.strand in ("rt_end", "rt_opposite"))
+    g.react("ligate","Adapter ligation20°C15min",K.LIGATION,((tailed_frag,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.known("cohesive", tailed_frag.state, adapter.state,
+        contact_pairs=tuple((lt_end, end) for end in rt_ends),
+        statement="The source LT strand provides 3′T at either 3′A end of the selected RT-end fragment. "
+                  "Other fragment classes and short-arm sealing remain unresolved."))
     current=cleanup("ligation_cleanup","18µl AMPureXP per22µl ligation;20µl water",ligated)
     pcr_input = g.product("ligation_pcr_input", "18 µL of recovered adapter-ligated cDNA",
                           M.MOLECULAR, state=current.state)

@@ -3,7 +3,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature, re
 from protocol_model import molecule, role
 from protocol_graph import DetailView, ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
 from pcr import PCRGeometry
-from adapter_ligation import reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from endprep import EndPreparedDuplex,dA_tailed_scene
 import seqprimers as sp
 SEQ_PRIMERS=()
@@ -114,22 +114,20 @@ def dA_scenes():
     )
 
 
-def sealed_junction():
-    """Represent one ligated sample end; both controls have the same end chemistry."""
+def sealed_junction(substrate, adapter_view, donor_end, recipient_end):
+    """Derive the conditional sealed sample region from the checked termini."""
+    sample_top = substrate.strands[recipient_end.strand].segs
+    sample_bottom = substrate.strands["bottom"].segs[:-1]
+    adapter_3_side, adapter_tip = adapter_view.strands[donor_end.strand].segs
+    adapter_5_side = role("EM adaptor opposite strand remains unassigned", inferred=True)
     sc = Scene()
-    sc.strand("top", [
-        Segment("fragment", "X" * 24, placeholder=True),
-        Segment("insert 3′ dA", "A"),
-        Segment("adapter 5′ side", "X" * 6, placeholder=True, inferred=True),
-    ], label="sample DNA to EM adaptor")
-    sc.anneal("bottom", [
-        Segment("adapter 3′ side", "X" * 6, placeholder=True, inferred=True),
-        Segment("inferred adapter 3′ dT", "T", inferred=True),
-        Segment("opposite fragment", "X" * 24, placeholder=True),
-    ], to="top", pair=("inferred adapter 3′ dT", "insert 3′ dA"),
-        label="EM adaptor to opposite sample strand")
-    sc.junction("top", "insert 3′ dA", "adapter 5′ side", "inferred seal")
-    sc.junction("bottom", "inferred adapter 3′ dT", "opposite fragment", "inferred seal")
+    sc.strand("top", [*sample_top, adapter_5_side], label="sample DNA to EM adaptor")
+    sc.anneal("bottom", [adapter_3_side, adapter_tip, *sample_bottom], to="top",
+              pair=(adapter_tip.name, recipient_end.first),
+              unpaired=(adapter_3_side.name, *(seg.name for seg in sample_bottom)),
+              label="EM adaptor to opposite sample strand")
+    sc.junction("top", recipient_end.first, adapter_5_side.name, "inferred seal")
+    sc.junction("bottom", adapter_tip.name, sample_bottom[0].name, "inferred seal")
     sc.note("top", "The three populations share the modeled end geometry. "
                    "Adapter footprints are symbolic.")
     return sc
@@ -156,18 +154,23 @@ def protocol_graph():
          (tailed,), source=end_source)
  adapter=g.input('adapter','native EM-seq adaptor E7165AVIAL; strands unassigned',M.ADAPTER)
  ligase=g.input('ligase','UltraII ligation mix/enhancer:20C15min',M.CATALYST)
+ statement = ('E8015 Figure 1 and §§1.2–1.3 describe direct addition of EM-seq '
+              'adaptor to repaired, dA-tailed DNA. The kit inventory identifies '
+              'E7165AVIAL. A compatible 3′ dT end is inferred; exact strands, '
+              'activation and cytosine protection remain unassigned.')
+ end_view, = reported_adapter_end(
+     'EM-seq adaptor E7165AVIAL', kind='cohesive', polarity='3-prime',
+     terminal_sequence='T', inferred=True, statement=statement).scenes
+ donor_end, = end_view.overhangs
+ sample = tailed_scenes[0]
+ recipient_end = next(end for end in sample.overhangs if end.strand == "top")
+ geometry = AdapterLigationGeometry.known(
+     'cohesive', sample, end_view, contact_pairs=((donor_end, recipient_end),),
+     statement=statement)
+ sealed_sample = sealed_junction(sample, end_view, donor_end, recipient_end)
  adapted = g.product(
      'adapted', 'native adaptor-ligated DNA', M.MOLECULAR, inferred=True,
-     state=tuple(sealed_junction().rows() +
-                 population('adapter-ligated insert', adapted=True).rows()))
- geometry = reported_adapter_end(
-     'EM-seq adaptor E7165AVIAL', kind='cohesive', polarity='3-prime',
-     terminal_sequence='T', inferred=True, substrate_scenes=(tailed_scenes[0],),
-     statement=('E8015 Figure 1 and §§1.2–1.3 describe direct addition of EM-seq '
-                'adaptor to repaired, dA-tailed DNA. The kit inventory identifies '
-                'E7165AVIAL. The incoming sample panel is the same dA-tailed view carried '
-                'in the reaction mixture. A compatible 3′ dT end is inferred; the exact strands, '
-                'activation and cytosine protection remain unassigned.'))
+     state=tuple(sealed_sample.rows() + population('adapter-ligated insert', adapted=True).rows()))
  g.react('ligate', 'INFERRED — Seal cohesive EM adaptor junctions §1.3', K.LIGATION,
          ((tailed, I.TEMPLATE), (adapter, I.STRUCTURAL), (ligase, I.CATALYST)),
          (adapted,), geometry=geometry)

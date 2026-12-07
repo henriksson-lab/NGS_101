@@ -80,29 +80,27 @@ def adapter_ligated_end(substrate, adapter):
 
 
 def reverse_primer():return Construct([Segment('sourceP7',il.P7),Segment('sourceB01physicalindex','CGTGAT',feature=INDEX),Segment('sourceannealingarm',il.TRUSEQ_READ2)])
-def selected_relinearization():
-    """Follow one adapter-bearing strand through fill, closure and G^GATCC cleavage."""
-    insert = (
-        Segment("retained 5′ stop base", "X", placeholder=True, inferred=True),
-        Segment("protected genomic DNA", "X" * 49, placeholder=True),
-    )
-    tail = Segment("retained dA", "A", inferred=True)
-    fill = (
-        Segment("copied adapter extension", revcomp("AGATC")),
-        Segment("copied UMI", "N" * 5, feature=UMI),
-        Segment("copied fixed anchor", revcomp("TCAG")),
-    )
-    site = U.index("GGATCC")
+def selected_relinearization(sealed):
+    """Carry the selected ligated strand through fill, closure and BamHI cleavage."""
+    *genomic, tail, u_strand = sealed.strands["u-bearing DNA"].segs
+    anchor, umi, extension, *_ = sealed.strands["b-bearing DNA"].segs
+    fill = tuple(complement_segments([anchor, umi, extension]))
+    filled = Construct([*genomic, tail, u_strand, *fill],
+                       name="Representative filled single strand")
+    stop = Segment("retained 5′ stop base", "X", placeholder=True, inferred=True)
+    insert = (stop, *genomic)
+    u_sequence = u_strand.top
+    site = u_sequence.index("GGATCC")
     cut = site + 1
     window = revcomp(CUT)
-    start = U.index(window)
+    start = u_sequence.index(window)
     if not start <= site < site + 6 <= start + len(window):
         raise ValueError("the printed cut oligo must cover the whole BamHI recognition site")
-    before = Segment("adapter before the cut window", U[:start])
-    binding = Segment("BamHI cut window", U[start:start + len(window)])
-    after = Segment("adapter after the cut window", U[start + len(window):])
+    before = Segment("adapter before the cut window", u_sequence[:start])
+    binding = Segment("BamHI cut window", u_sequence[start:start + len(window)])
+    after = Segment("adapter after the cut window", u_sequence[start + len(window):])
     precursor = Construct([*insert, tail, before, binding, after, *fill],
-                          name="Representative filled single strand")
+                          name="Representative strand with a resection boundary")
     circle = circularize_ssdna(precursor, five_prime_phosphate=True)
 
     hybrid = Scene()
@@ -111,13 +109,13 @@ def selected_relinearization():
                   pair=("Nex_cut_BamHI", binding.name))
     hybrid.note("circle window", "BamHI cleaves the retained strand at G^GATCC.")
 
-    opened = Construct([Segment("adapter after BamHI cleavage", U[cut:]), *fill,
-                        *insert, tail, Segment("adapter before BamHI cleavage", U[:cut])],
+    opened = Construct([Segment("adapter after BamHI cleavage", u_sequence[cut:]), *fill,
+                        *insert, tail, Segment("adapter before BamHI cleavage", u_sequence[:cut])],
                        name="Representative BamHI-opened library strand")
     cut_at = sum(len(part) for part in insert) + len(tail.top) + cut
     if opened.top() != precursor.top()[cut_at:] + precursor.top()[:cut_at]:
         raise ValueError("opening must rotate the entire retained strand at the BamHI cut")
-    return precursor, circle, hybrid, opened
+    return filled, precursor, circle, hybrid, opened
 
 
 def library_pcr_geometry(opened):
@@ -207,13 +205,13 @@ def protocol_graph():
             (y,), geometry=geom, source=adapter_source)
     x = cleanup(g, 'wash_ligate', y, 'Wash A–D and Tris pH 8 after ligation',
                 state=y.state)
-    precursor, circle, bound_window, linearized = selected_relinearization()
+    filled_strand, precursor, circle, bound_window, linearized = selected_relinearization(x.state)
     source_fill = 'Published Supplementary Protocol 1, Part C: 5′ overhang fill-in'
     polymerase = g.input('fill_stock', 'Source exonuclease-minus Klenow', K.CATALYST)
     bases = g.input('fill_nts', 'Source dNTP substrates for copying the adapter overhang', K.MOLECULAR)
     buffer = g.input('fill_buffer', 'Source NEB Buffer 2 and water', K.CONDITION)
     filled = g.product('fill_product', 'Selected filled adapter-bearing strand and reaction companions',
-                       K.MOLECULAR, state=precursor, inferred=True)
+                       K.MOLECULAR, state=filled_strand, inferred=True)
     g.react('fill', 'INFERRED — fill the 5′ adapter overhang on the ligated preparation',
             S.EXTENSION, ((x, R.TEMPLATE), (polymerase, R.CATALYST), (bases, R.STRUCTURAL),
                           (buffer, R.CONDITION)), (filled,), source=source_fill)

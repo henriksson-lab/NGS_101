@@ -346,20 +346,26 @@ def _chia_graph(spec):
     ligation_buffer = graph.input("multiplex_ligation_buffer", "Guide 16-reaction kit Ligation Buffer (PN-220109)", MaterialKind.CONDITION,
                                   source=ligation_guide, inferred=True)
     graph.declare_reviewed_scope((ligation_buffer.id,), ligation_guide)
-    # Show one successful local junction. The opposite adapter and distal
-    # adapter architecture remain outside this conditional view.
-    *retained_insert, tail = tailed.state.strands["top"].segs
-    retained_bottom = tailed.state.strands["bottom"].segs
+    ready = deepcopy(tailed.state)
+    recipient_contact = next(end for end in ready.overhangs
+                             if end.owner == "substrate" and end.strand == "top")
+    ready.anneal("v2 library adapter", adapter.state.strands["adapter"].segs,
+                 to=recipient_contact.strand, pair=(adapter_tip.name, recipient_contact.first),
+                 label="INFERRED complementary ligating end")
+    donor_contact = ready.ligation_end("v2 library adapter", adapter_tip.name, kind="cohesive",
+                                        polarity="3-prime", owner="adapter")
+    # Derive the selected product from the same strands used in the contact.
+    *retained_insert, tail = ready.strands[recipient_contact.strand].segs
+    retained_bottom = ready.strands["bottom"].segs
     opposite_tail = retained_bottom[-1]
-    donor_body, donor_tip = adapter.state.strands["adapter"].segs
+    donor_body, donor_tip = ready.strands[donor_contact.strand].segs
     local_complement = complement_segments([donor_body])[0]
-    insert_name = retained_insert[-1].name
     opposite_insert_name = retained_bottom[0].name
     sealed = Scene()
     sealed.strand("top", [*retained_insert, tail, local_complement],
                   label="INFERRED local ligation product")
     sealed.anneal("bottom", [donor_body, donor_tip, *retained_bottom], to="top",
-                  pair=(opposite_insert_name, insert_name), label="local complement")
+                  pair=(donor_contact.first, recipient_contact.first), label="local complement")
     sealed.junction("top", tail.name, local_complement.name, "conditional 3′ dA–adapter join")
     sealed.junction("bottom", donor_tip.name, opposite_insert_name,
                     "conditional adapter dT–fragment join")
@@ -367,14 +373,6 @@ def _chia_graph(spec):
                     text="Opposite 3′ dA in this one-junction view")
     ligated = graph.product("ligated", "Adapter-ligated barcoded DNA",
                             MaterialKind.MOLECULAR, state=sealed, inferred=True)
-    ready = deepcopy(tailed.state)
-    ready.anneal("v2 library adapter", adapter.state.strands["adapter"].segs,
-                 to="top", pair=(adapter_tip.name, tail.name),
-                 label="INFERRED complementary ligating end")
-    donor_contact = ready.ligation_end("v2 library adapter", adapter_tip.name, kind="cohesive",
-                                        polarity="3-prime", owner="adapter")
-    recipient_contact = next(end for end in ready.overhangs
-                             if end.owner == "substrate" and end.strand == "top")
     graph.react("adapter_ligation", "INFERRED local A:T end for library-adapter ligation",
                 StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST),

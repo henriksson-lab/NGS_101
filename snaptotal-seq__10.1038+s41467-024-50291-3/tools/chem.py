@@ -9,8 +9,8 @@ import illumina as il
 import seqprimers as sp
 from batch_ngs import seg
 from chemdraw import Construct, Scene, Segment, feature, revcomp
-from endprep import (ThreePrimeOverhangAdapter, cohesive_ligation_geometry,
-                     dA_tailed_scene, repair_and_dA_tail)
+from adapter_ligation import AdapterLigationGeometry
+from endprep import ThreePrimeOverhangAdapter, dA_tailed_scene, repair_and_dA_tail
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension, PCRStrandContact, StrandPCRGeometry
 from assembly_geometry import pcr_product
 from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -87,7 +87,7 @@ SEQUENCING_INTRO = ("Drawn for the standard-primer alternative. The original Nex
                     "Its first-five-base Read 2 UMI extraction describes the reported analysis. "
                     "The standard-primer alternative places its UMI at bases 44–48.")
 Y_ADAPTER = ThreePrimeOverhangAdapter("snapTotal-seq Y-adapter ligating stem",
-                                      "GCTCTTCCGATCT", "GATCGGAAGAGC")
+                                      TRUSEQ_P5_INDEX[-13:], Y_COMPLEMENT[:12])
 
 
 def oligos():
@@ -200,13 +200,23 @@ def protocol_graph():
     adapter = graph.input("y_adapter", "Y-shape adapter (Truseq-P5-index primer + P*-complement)",
                           MaterialKind.ADAPTER, state=(TRUSEQ_P5_INDEX, Y_COMPLEMENT))
     ligase = graph.input("ligase", "Quick Ligase", MaterialKind.CATALYST)
+    adapter_view = Scene()
+    donor_stem = Segment("Y-adapter index strand stem", Y_ADAPTER.core)
+    donor_tip = Segment("Y-adapter 3′ dT", Y_ADAPTER.overhang_3)
+    adapter_arm = Segment("Y-adapter complement stem", Y_ADAPTER.bottom)
+    adapter_flank = Segment("Y-adapter complement beyond the paired stem",
+                            Y_COMPLEMENT[len(Y_ADAPTER.bottom):])
+    adapter_view.strand("adapter top", [donor_stem, donor_tip])
+    adapter_view.anneal("adapter bottom", [adapter_arm, adapter_flank], to="adapter top",
+                       pair=(adapter_arm.name, donor_stem.name), unpaired=(adapter_flank.name,),
+                       mod5="phosphate")
+    donor_end = adapter_view.overhang("adapter top", donor_tip.name, polarity="3-prime")
+    recipient_end = next(end for end in tailed.state.overhangs if end.strand == "top")
+    insert_end = tailed.state.strands[recipient_end.strand].segs
     ligated_view = Scene()
-    fragment_end = Segment("Selected cDNA end", "[cDNA]", placeholder=True, inferred=True)
-    tail = Segment("Prepared 3′ dA", tailed_construct.three_prime_overhang, inferred=True)
-    opposing_stem = Segment("Y-adapter arm", Y_ADAPTER.bottom, inferred=True)
-    ligated_view.strand("ligation precursor", [fragment_end, tail, opposing_stem],
+    ligated_view.strand("ligation precursor", [*insert_end, adapter_arm, adapter_flank],
                        label="INFERRED — selected adapter-bearing cDNA strand")
-    ligated_view.junction("ligation precursor", tail.name, opposing_stem.name,
+    ligated_view.junction("ligation precursor", recipient_end.first, adapter_arm.name,
                           "Selected cDNA-to-Y-adapter bond")
     precursor = graph.product("adapter_ligated", "Y-adapter-ligated fragments",
                               MaterialKind.MOLECULAR, state=ligated_view)
@@ -214,8 +224,9 @@ def protocol_graph():
                 StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (precursor,),
-                geometry=cohesive_ligation_geometry(
-                    tailed_construct, Y_ADAPTER,
+                geometry=AdapterLigationGeometry.known(
+                    "cohesive", tailed.state, adapter_view,
+                    contact_pairs=((donor_end, recipient_end),),
                     statement="Supplementary Data 12 prints both Y-adapter strands; the "
                     "Truseq-P5-index strand ends in 3′-T and the complement carries P*."))
     ligation_workup_source = (

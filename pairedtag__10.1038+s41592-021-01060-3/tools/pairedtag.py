@@ -568,10 +568,29 @@ def protocol_graph():
         g.react("digest_"+prefix,"Digest source aliquot37°C60min",StepKind.DIGESTION,((template,InputRole.TEMPLATE),(enzyme,InputRole.CATALYST)),(cut,))
         cut=cleanup(g,prefix+"_digest_cleanup",cut,"1.25×SPRI;10µlelution")
         if kind=="DNA":
-            adapter=g.input("p5_adapter","sourceP5-FokI/P5c-NNDC duplex; literal variantslisted",MaterialKind.ADAPTER,state=p5_foki_geometry().scenes[0])
-            lig=g.input("adapter_ligase","T4DNAligase;4°C10min,10°C15min,16°C15min,25°C45min",MaterialKind.CATALYST)
-            tagged=g.product("dna_adapted","P5-adapter-ligated mixedDNApreparation",MaterialKind.MOLECULAR,state=branch_population(kind,"newP5-associated ligated end; nativejunction geometry unassigned"))
-            g.react("ligate_p5","Ligate sourceP5adapter",StepKind.LIGATION,((cut,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),(tagged,),geometry=p5_foki_geometry())
+            p5_stock = p5_foki_geometry()
+            adapter = g.input("p5_adapter", "Source P5-FokI/P5c-NNDC duplex",
+                              MaterialKind.ADAPTER, state=p5_stock.scenes[0],
+                              source=SOURCE + " Supplementary Table 1")
+            lig = g.input("adapter_ligase", "T4 DNA ligase (4 °C 10 min, 10 °C 15 min, 16 °C 15 min, 25 °C 45 min)",
+                          MaterialKind.CATALYST)
+            ligated = Scene()
+            target = cut.state.strands["target"]
+            new_end = role("P5-associated end; occupied junction unassigned", inferred=True)
+            ligated.strand("target", [*target.segs[:-1], new_end],
+                           label="Retained DNA target lineage after P5 ligation")
+            background = cut.state.strands["cleaved background"]
+            ligated.strand("cleaved background", background.segs, label=background.label)
+            tagged = g.product("dna_adapted", "P5-adapter-ligated mixed DNA preparation",
+                               MaterialKind.MOLECULAR, state=ligated)
+            g.react("ligate_p5", "Ligate source P5 adapter", StepKind.LIGATION,
+                    ((cut, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                     (lig, InputRole.CATALYST)), (tagged,),
+                    geometry=AdapterLigationGeometry.known(
+                        "cohesive", cut.state, adapter.state,
+                        statement=p5_stock.statement + " The actual retained precursor and donor "
+                                  "are shown. The recipient register and selected "
+                                  "four-base member are unassigned."))
             tagged=cleanup(g,"dna_ligation_cleanup",tagged,"1.25×SPRI;30µlwater")
         else:
             n5_region = Scene()

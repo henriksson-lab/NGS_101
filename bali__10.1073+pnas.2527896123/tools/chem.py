@@ -1,4 +1,5 @@
 """Published2026 BALI, selected single-digit RNA demonstration; source-qualified partial molecular graph."""
+from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
 import sys
@@ -131,21 +132,29 @@ def protocol_graph():
             ((cdna, R.TEMPLATE), (carried_tso, R.STRUCTURAL), (enzyme, R.CATALYST),
              (nts, R.STRUCTURAL), (buffer, R.CONDITION), (companions, R.STRUCTURAL)), (switched,))
     x = switched
-    wash('rt_wash','PBSonce/2xSSCtwice5min');op('stain','Draq5 1:1000in2xSSC10min',S.GENERIC,'SourceDraq5','Sourceimagedsection; histologyguidesROIselection');wash('stain_wash','Two2xSSC5minwashes')
+    wash('rt_wash','PBSonce/2xSSCtwice5min');op('stain','Draq5 1:1000in2xSSC10min',S.GENERIC,'SourceDraq5','Sourceimagedsection; histologyguidesROIselection',state=x.state);wash('stain_wash','Two2xSSC5minwashes')
     for region,pair in [('svz',('BL599','BL623')),('cortex',('BL601','BL624'))]:
         top=g.input(region+'_index_top',pair[0],K.OLIGO,state=inventory(pair[0]),chemical_state=chemistry(pair[0]));bottom=g.input(region+'_index_bottom',pair[1],K.OLIGO,state=inventory(pair[1]),chemical_state=chemistry(pair[1]))
         cond=g.input(region+'_anneal_condition','Sourceindexpair45uM2xSSC95C5min→65C5min→4C;.1Csecramps',K.CONDITION)
         ds=g.product(region+'_index_stock','Sourcepreannealedindexstock;wholewrittenstrands/12bppairedstem/7nt5primeoverhangknown',K.ADAPTER,state=paired_index(*pair))
         g.react(region+'_index_anneal','Sourceindexstockannealingbeforeligation',S.HYBRIDIZATION,((top,R.TEMPLATE),(bottom,R.STRUCTURAL),(cond,R.CONDITION)),(ds,))
-        used=g.product(region+'_index_used','Sourceindexstockaliquotforfinal3uM50ulligation;exactpreparedstockvolumeunassigned',K.ADAPTER,state=paired_index(*pair))
-        rest=g.product(region+'_index_rest','Untransferredsourcepairedindexstock;exactvolume/fateunassigned',K.ADAPTER,state=paired_index(*pair))
+        used=g.product(region+'_index_used','Sourceindexstockaliquotforfinal3uM50ulligation;exactpreparedstockvolumeunassigned',K.ADAPTER,state=ds.state)
+        rest=g.product(region+'_index_rest','Untransferredsourcepairedindexstock;exactvolume/fateunassigned',K.ADAPTER,state=ds.state)
         g.react(region+'_index_aliquot','Sourcepairedindexstockallocatedtochosenligation',S.SPLIT,((ds,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Indexstocknotconsumedinfullwithoutsourceallocation.'))
-        geometry=AdapterLigationGeometry.known('cohesive',paired_index(*pair),statement='PublishedSITableS2p32/sourceRNApairs:12bpCG+8ntcode+GCstem,top5primeGGTTATT7ntoverhang,bottom5deSBioTEG/6NUMI/PCRtail. Mainallows6or7ntinterfaces; completeRNA/cDNAsubstrateandsealedjunctionremainunassembled.')
-        op(region+'_uncage','SP5confocal30mW405nmmaxpower5minselectedROI;200ul2xSSC/coverslip',S.CHEMICAL_CONVERSION,'Sourceillumination','SourceROI5primephosphateexposed; nonilluminatedmaterialnotphysicallyremoved')
+        roi = 'SVZ' if region == 'svz' else 'Cortex'
+        op(region+'_uncage','SP5confocal30mW405nmmaxpower5minselectedROI;200ul2xSSC/coverslip',S.CHEMICAL_CONVERSION,'Sourceillumination','SourceROI5primephosphateexposed; nonilluminatedmaterialnotphysicallyremoved',
+           state=modify_roi(x.state, roi))
         wash(region+'_uncage_wash','2xSSCquick+5minwash then1xligasebuffer5min')
-        op(region+'_ligate','50ul3uMannealedindex/T4ligase100Uul25C30min',S.LIGATION,'SourceT4ligase/50mMTrisHCl7.4/10mMMgCl2/10mMDTT/1mMATP; pairannealed45uM2xSSC95C5min→65C5min→4C ramps.1Csec','SourceROIindex/UMI/handle-bearingcDNAplusunreactedclasses',retained_inputs=((used,R.STRUCTURAL),),adapter_geometry=geometry,state=population_scene('ligated', 'ligated' if region=='cortex' else 'caged'))
+        geometry = AdapterLigationGeometry.known(
+            'cohesive', used.state, x.state,
+            contact_pairs=((used.state.overhangs[0], x.state.overhangs[0]),),
+            statement='Supplementary Table S2 pairs the printed index 5′ overhang with the '
+                      'representative uncaged root. Main text allows 6- or 7-nt interfaces. '
+                      'Complete RNA/cDNA occupancy and other product classes remain unresolved.')
+        op(region+'_ligate','50ul3uMannealedindex/T4ligase100Uul25C30min',S.LIGATION,'SourceT4ligase/50mMTrisHCl7.4/10mMMgCl2/10mMDTT/1mMATP; pairannealed45uM2xSSC95C5min→65C5min→4C ramps.1Csec','SourceROIindex/UMI/handle-bearingcDNAplusunreactedclasses',retained_inputs=((used,R.STRUCTURAL),),adapter_geometry=geometry,
+           state=modify_roi(x.state, roi, index=used.state))
         wash(region+'_lig_wash','2xSSC+Draq510min→2xSSC+10percentEC5min→2xSSC5min')
-    lysate = population_scene('ligated', 'ligated')
+    lysate = deepcopy(x.state)
     lysate.strand('other_native_lysate', (role('Unbarcoded, partly processed, and other recovered species'),),
                   label='Possible co-recovered templates and lysate material')
     op('lysis','200ullysisbuffer60C~16h',S.MAGIC,'Sourceprinted.8Uml/RIPAbuffer; activecomponentidentity/typeunassignedinRNAparagraph','Sourcelysatecontainingbarcodedandunbarcodedmaterial;exactdissolutionchemistryunassembled',catalyst=False,magic_reason='PublishedRNAlysisparagraphgives.8Uml/RIPAwithoutenzymeidentity;sourceknownlysisboundaryopaque,noproteaseborrowedfromjointbranch.',state=lysate)
@@ -288,6 +297,31 @@ def pcr_input_scene(index_primer=None):
         ], to=copied, pair=('index primer footprint', 'copied spatial PCR arm'),
            unpaired=('P7', 'sampleindex', 'remaining Read 2 arm'), label=index_primer)
     return sc
+
+def modify_roi(precursor, region, *, index=None):
+    """Carry both retained ROI strands through one selected local reaction."""
+    scene = Scene()
+    for name in ('SVZ', 'Cortex'):
+        strand = precursor.strands[name]
+        if name != region:
+            scene.strand(name, strand.segs, label=strand.label, mod5=strand.mod5)
+            if strand.segs[0].name == 'upstreamphotocleavablecap':
+                scene.mark(name, strand.segs[0].name, '/iSpPC/ after TAA; protected root')
+            elif strand.mod5 == 'deSBioTEG':
+                scene.junction(name, 'bottomrightflank', 'ligation root', 'Conditional index–root join')
+            continue
+        if index is None:
+            exposed = strand.segs[1:]
+            scene.strand(name, exposed, label='INFERRED — uncaged '+name, mod5='5Phos')
+            scene.overhang(name, exposed[0].name, polarity='5-prime', owner='substrate')
+        else:
+            donor = index.strands['bottom']
+            attached = [replace(part, inferred=True) for part in donor.segs]
+            scene.strand(name, [*attached, *strand.segs], mod5=donor.mod5,
+                         label='INFERRED — representative '+name+' ligated cDNA')
+            scene.junction(name, attached[-1].name, strand.segs[0].name, 'Conditional index–root join')
+    return scene
+
 
 def population_scene(svz='caged',cortex='caged',*,amplified=False,annotate=False,switched=True):
     sc=Scene()

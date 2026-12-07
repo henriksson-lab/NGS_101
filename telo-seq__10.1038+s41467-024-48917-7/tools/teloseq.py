@@ -56,21 +56,14 @@ def oligos():
     return tuple(rows)
 
 
-def _s1_annealed_end():
-    """Show the telorette-core region after S1 annealing (Methods, Table 7)."""
-    core = Segment("telorette core", CORE, "r3")
-    telorette_side = Segment("Telorette portion toward chromosome", "[telorette continuation]",
-                              placeholder=True)
-    native_end = Segment("C-rich chromosome", "[native chromosome]", placeholder=True)
-    paired_s1 = Segment("S1 core complement", S1[:len(CORE)], "r2")
-    s1_extension = Segment("S1 3′ extension", S1_EXTENSION, "r2")
-    scene = Scene()
-    scene.strand("tagged chromosome", (core, telorette_side, native_end), label="C-rich strand", mod5="P")
-    scene.junction("tagged chromosome", telorette_side.name, native_end.name,
-                   "Previously sealed telorette–chromosome bond")
-    scene.anneal("S1", (paired_s1, s1_extension), to="tagged chromosome",
+def _s1_annealed_end(chromosome, splint):
+    """Anneal the supplied S1 to the retained telorette core (Table 7)."""
+    scene = deepcopy(chromosome)
+    core = scene.strands["tagged C-rich strand"].segs[0]
+    paired_s1 = Segment("S1 core complement", splint[:len(core.top)], "r2")
+    s1_extension = Segment("S1 3′ extension", splint[len(core.top):], "r2")
+    scene.anneal("S1", (paired_s1, s1_extension), to="tagged C-rich strand",
                  pair=(paired_s1.name, core.name), mod3="OH")
-    _draw_distal_end(scene, tailed=True)
     return scene
 
 
@@ -112,10 +105,11 @@ def _draw_distal_end(scene, *, tailed):
                  pair=(paired_site.name, site.name), mod5="phosphate")
 
 
-def _amii_contact_and_product(precursor=None):
+def _amii_contact_and_product(precursor):
     """Source Fig. 1A geometry with symbolic distal motor domains."""
-    ready = deepcopy(precursor) if precursor is not None else _s1_annealed_end()
-    core, telorette_side, native = ready.strands["tagged chromosome"].segs
+    ready = deepcopy(precursor)
+    tagged = ready.strands["tagged C-rich strand"].segs
+    core, telorette_arm, native = tagged[:3]
     splint_core, splint_extension = ready.strands["S1"].segs
     stem = Segment("AMII duplex window", "XXXXXX", placeholder=True)
     opposite_stem, = complement_segments((stem,))
@@ -129,17 +123,25 @@ def _amii_contact_and_product(precursor=None):
     splint_end = ready.overhang("S1", splint_extension.name, polarity="3-prime", owner="substrate")
 
     product = Scene()
-    product.strand("motor-adapted chromosome", (stem, amii_tip, core, telorette_side, native),
+    product.strand("motor-adapted chromosome", (stem, amii_tip, *tagged),
                    label="AMII attached to telorette-bearing C-rich strand")
+    product.anneal("G-rich strand", ready.strands["G-rich strand"].segs,
+                   to="motor-adapted chromosome", pair=("duplex telomere", "duplex telomere'"),
+                   unpaired=("subtelomere",))
     product.anneal("joined splint strand", (splint_core, splint_extension, opposite_stem),
                    to="motor-adapted chromosome", pair=(splint_core.name, core.name))
     product.junction("motor-adapted chromosome", amii_tip.name, core.name,
                      "sealed AMII–telorette junction")
-    product.junction("motor-adapted chromosome", telorette_side.name, native.name,
+    product.junction("motor-adapted chromosome", telorette_arm.name, native.name,
                      "Previously sealed telorette–chromosome bond")
     product.junction("joined splint strand", splint_extension.name, opposite_stem.name,
                      "sealed S1–AMII junction")
-    _draw_distal_end(product, tailed=True)
+    distal_top = ready.strands["distal top"]
+    distal_bottom = ready.strands["distal bottom"]
+    product.strand("distal top", distal_top.segs, label=distal_top.label, mod5=distal_top.mod5)
+    product.anneal("distal bottom", distal_bottom.segs, to="distal top",
+                   pair=(distal_bottom.segs[0].name, distal_top.segs[1].name),
+                   mod5=distal_bottom.mod5)
     geometry = AdapterLigationGeometry.known(
         "cohesive", ready, contact_pairs=((motor_end, splint_end),), statement=
         "Figure 1A depicts the S1 extension paired to the AMII cohesive end. The local AMII "
@@ -208,7 +210,7 @@ def protocol_graph() -> ProtocolGraph:
                     "1x v/v AMPure XP (Beckman Coulter A63881)","purified dA-tailed telorette-tagged DNA")
     s1=g.input("s1_splint","S1 splint oligo (Supplementary Table 7), 100 nM",MaterialKind.OLIGO,state=S1,source=TABLE7)
     salt=g.input("splint_salt","50 mM NaCl for splint annealing",MaterialKind.CONDITION, source=METHODS)
-    annealed=g.product("s1_annealed","S1 annealed to the telorette core",MaterialKind.MOLECULAR,state=_s1_annealed_end(),source=TABLE7)
+    annealed=g.product("s1_annealed","S1 annealed to the telorette core",MaterialKind.MOLECULAR,state=_s1_annealed_end(clean1.state, s1.state),source=TABLE7)
     g.react("anneal_s1","Anneal the S1 splint (50 °C 1 h)",StepKind.HYBRIDIZATION,
             ((clean1,InputRole.TEMPLATE),(s1,InputRole.STRUCTURAL),(salt,InputRole.CONDITION)),(annealed,))
     clean2=_cleanup(g,annealed,"ampure_05x","Purify with 0.5x AMPure XP; elute in 30 µL water (37 °C 15 min)",
@@ -247,7 +249,7 @@ def protocol_graph() -> ProtocolGraph:
 
 def panels():
     telorette = _telorette_geometry()
-    motor, _ = _amii_contact_and_product()
+    motor = protocol_graph().steps["ligate_motor"].geometry
     return [
         ("Representative annealed telorette", telorette.rows(), telorette.statement),
         ("Inferred S1–AMII cohesive contact", motor.rows(), motor.statement),

@@ -1,6 +1,7 @@
 """Telobait enrichment for PacBio HiFi (Tham et al. 2023)."""
 from __future__ import annotations
 import sys
+from dataclasses import replace
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 from adapter_ligation import AdapterLigationGeometry
@@ -186,21 +187,33 @@ def protocol_graph():
                          MaterialKind.MOLECULAR,state=dA_tailed_scene(end_product))
     graph.react("end_prep","Repair and dA-tail enriched telomere inserts",StepKind.END_REPAIR,
                 ((repaired,InputRole.TEMPLATE),(end_mix,InputRole.CATALYST)),(tailed,))
+    closed_molecule = replace(SMRTBELL, insert=end_product.insert,
+                              insert_overhang=end_product.three_prime_overhang,
+                              overhang_inferred=True)
+    hairpin_geometry = smrtbell_hairpin_geometry(
+        closed_molecule,
+        statement="Express 2.0 reference hairpin terminal geometry.")
+    hairpin_view, = hairpin_geometry.scenes
+    donor_end, = hairpin_view.overhangs
+    contact_pairs = tuple((donor_end, end) for end in tailed.state.overhangs)
     hairpins=graph.input("hairpins","T-overhang PacBio SMRTbell hairpin adapters",
-                         MaterialKind.ADAPTER,inferred=True,
+                         MaterialKind.ADAPTER,state=hairpin_view,inferred=True,
                          source=SOURCE+" (hairpin-body bases proprietary)")
     smrt_ligase=graph.input("smrt_ligase","SMRTbell ligase",MaterialKind.CATALYST)
-    circuit=smrtbell_circuit(SMRTBELL)
-    library=graph.product("library",SMRTBELL.name,MaterialKind.LIBRARY,state=circuit,
+    circuit=smrtbell_circuit(closed_molecule)
+    library=graph.product("library",closed_molecule.name,MaterialKind.LIBRARY,state=circuit,
                           inferred=True,source=SOURCE+" (hairpin-body bases proprietary)")
-    graph.react("ligate_hairpins","Ligate hairpins to both telomere-insert ends",
+    graph.react("ligate_hairpins","INFERRED — Ligate hairpins to both telomere-insert ends",
                 StepKind.LIGATION,
                 ((tailed,InputRole.TEMPLATE),(hairpins,InputRole.STRUCTURAL),
                  (smrt_ligase,InputRole.CATALYST)),(library,),
-                geometry=smrtbell_hairpin_geometry(
-                    SMRTBELL,statement="PacBio SMRTbell preparation ligates T-overhang hairpins to dA-tailed inserts."))
+                geometry=AdapterLigationGeometry.known(
+                    "cohesive", tailed.state, hairpin_view, contact_pairs=contact_pairs,
+                    statement="The inferred dT end of the kit-reference hairpin is checked "
+                              "against both dA ends of the retained telomere insert. "
+                              "The closed circuit retains that insert; hairpin bodies are symbolic."))
     graph.sequence(library,smrtbell_sequencing_plan(
-        SMRTBELL,circuit,
+        closed_molecule,circuit,
         limitation="The source names PacBio primer/polymerase entry but does not print the proprietary hairpin primer-site bases."))
     graph.annotate(Highlight(
         library.id, "Telobait anchors the telomere interval in a HiFi read",

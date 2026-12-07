@@ -3,6 +3,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
+from dataclasses import replace
+
 import illumina as il
 import seqprimers as sp
 from endprep import blunt_duplex_scene
@@ -82,6 +84,7 @@ def dT_tailed_fragment(body):
 
 def ligation_geometry(substrate, adapter):
     return AdapterLigationGeometry.known("cohesive", adapter, substrate,
+        contact_pairs=tuple((adapter.overhangs[0], end) for end in substrate.overhangs),
         statement="Corrected original SI ligates separately dA-tailed Y adapters to dT-tailed DNA. "
                   "Both one-base tails are unpaired in the recovered ligation-ready substrates.")
 
@@ -92,22 +95,30 @@ def central_segments():
             Segment("right fixed junction", revcomp(READ_SPACER)), tag("duplex tag β", TAG_BETA)]
 
 
-def ligated_y_scene():
-    """The two original DNA strands retain different non-complementary Y arms."""
-    middle = central_segments()
-    top = [Segment("left primer Y arm", PRIMER_STRAND[:-13]),
-           Segment("left paired core", CORE), *middle,
-           Segment("right paired core", revcomp(CORE)),
-           Segment("right template Y arm", revcomp(il.TRUSEQ_READ2)[13:])]
-    bottom = [Segment("opposite primer Y arm", PRIMER_STRAND[:-13]),
-              Segment("opposite left paired core", CORE), *complement_segments(middle),
-              Segment("opposite right paired core", revcomp(CORE)),
-              Segment("opposite template Y arm", revcomp(il.TRUSEQ_READ2)[13:])]
+def ligated_y_scene(substrate, adapter):
+    """Ligate copies of the physical Y stock at the two recovered insert ends."""
+    primer = adapter.strands["primer"].segs
+    template = adapter.strands["template"].segs
+    insert_top = substrate.strands["top"].segs
+    insert_bottom = substrate.strands["bottom"].segs
+
+    def product_strand(insert, left_tag, right_tag):
+        return [*(replace(part, feature=left_tag) if part.feature == TAG_ADAPTER else part
+                  for part in primer),
+                *insert,
+                *(replace(part, feature=right_tag) if part.feature == TAG_ADAPTER else part
+                  for part in template)]
+
     scene = Scene()
-    scene.strand("top", top, label="one original strand and adapters")
-    scene.anneal("bottom", bottom, to="top", pair=("genomic insert'", "genomic insert"),
-                 unpaired=("opposite primer Y arm", "opposite template Y arm"),
+    scene.strand("top", product_strand(insert_top, TAG_ALPHA, TAG_BETA),
+                 label="one original strand and adapters")
+    scene.anneal("bottom", product_strand(insert_bottom, TAG_BETA, TAG_ALPHA), to="top",
+                 pair=(insert_bottom[0].name, insert_top[0].name),
+                 unpaired=("primer Y arm", "template Y arm"),
                  label="complementary original strand and adapters")
+    for name, insert in (("top", insert_top), ("bottom", insert_bottom)):
+        scene.junction(name, primer[-1].name, insert[0].name)
+        scene.junction(name, insert[-1].name, template[0].name)
     scene.labels("top")
     return scene
 
@@ -221,7 +232,7 @@ def protocol_graph():
                                           "Purified dA-tailed Y-adapter stock resuspended to 50 µM")
     ligase = g.input("ligase", "T4 DNA ligase", MaterialKind.CATALYST)
     tagged = g.product("tagged", "Original duplex with ligated Y adapters", MaterialKind.MOLECULAR,
-                       state=ligated_y_scene())
+                       state=ligated_y_scene(t_clean.state, adapter_stock.state))
     g.react("ligate_tags", "Ligate dA adapters to dT-tailed fragment ends", StepKind.LIGATION,
             ((t_clean, InputRole.TEMPLATE), (adapter_stock, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
             (tagged,), geometry=ligation_geometry(t_clean.state, adapter_stock.state))

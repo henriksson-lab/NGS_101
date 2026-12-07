@@ -8,7 +8,8 @@ from chemdraw import Scene, Segment, Construct, MolecularState, feature, revcomp
 from protocol_model import role, molecule
 from protocol_handoff import declare_input_origin
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SourceCoverage, SequencingPlan
-from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from endprep import EndPreparedDuplex, dA_tailed_scene
+from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
 from page import head, info
 from protocol_views import PlanLimitationSection, WorkflowSection, assemble_page
@@ -93,6 +94,45 @@ def oligos():
             oligo('A1 top',[Segment('A1 top',A1_TOP)],five='5′-phosphate-',three='-dideoxy-3′'),
             oligo('A1 bottom',[Segment('A1 bottom',A1_BOTTOM)],five='5′-biotin-',three='-C3 phosphoramidite-3′'),
             oligo('Primer A',[Segment('Primer A',PRIMER_A)]),oligo('Primer trP1',[Segment('Primer trP1',PRIMER_TRP1)])]
+def trp1_duplex(top: Scene, bottom: Scene) -> Scene:
+    top_oligo = top.strands["oligo"]
+    bottom_oligo = bottom.strands["oligo"]
+    sequence = top_oligo.segs[0].top
+    opposite = bottom_oligo.segs[0].top
+    core, tail = Segment("trP1 core", sequence[:-1]), Segment("trP1 T", sequence[-1])
+    complement = Segment("trP1 bottom core", opposite[:-1])
+    blocked = Segment("trP1 terminal C", opposite[-1])
+    scene = Scene()
+    scene.strand("top", [core, tail], label="trP1 top; terminal phosphorothioate")
+    scene.anneal("bottom", [complement, blocked], to="top",
+                 pair=(complement.name, core.name), unpaired=(blocked.name,),
+                 label="trP1 bottom", mod5=bottom_oligo.mod5, mod3=bottom_oligo.mod3)
+    scene.overhang("top", tail.name, polarity="3-prime", owner="adapter")
+    return scene
+
+
+def trp1_joined_end(recipient: Scene, adapter: Scene) -> Scene:
+    """Track one selected fragment end and both supplied adaptor strands."""
+    top = recipient.strands["top"]
+    bottom = recipient.strands["bottom"]
+    donor_top = adapter.strands["top"]
+    donor_bottom = adapter.strands["bottom"]
+    scene = Scene()
+    scene.strand("parent", [*donor_top.segs, *top.segs], mod5=donor_top.mod5,
+                 label="INFERRED — adapter-to-genome strand")
+    scene.anneal("opposite", [*bottom.segs, *donor_bottom.segs], to="parent",
+                 pair=(donor_bottom.segs[0].name, donor_top.segs[0].name),
+                 mod5=bottom.mod5, mod3=donor_bottom.mod3,
+                 unpaired=(donor_bottom.segs[-1].name,),
+                 label="INFERRED — genome-to-adapter strand")
+    scene.junction("parent", donor_top.segs[-1].name, top.segs[0].name)
+    scene.junction("opposite", bottom.segs[-1].name, donor_bottom.segs[0].name)
+    scene.overhang("parent", top.segs[-1].name, polarity="3-prime",
+                   owner="substrate", text="Untouched distal dA in this one-end view")
+    scene.note("parent", "The source phosphorothioate bond remains immediately before the adapter T.")
+    return scene
+
+
 def a1_ligation_geometry(substrate=None):
     scene = Scene()
     core = Segment('A1 pairing core', A1_TOP[:A1_COPY_END])
@@ -186,14 +226,27 @@ def protocol_graph():
     g.react('shear','Sonicate genomic DNA',S.FRAGMENTATION,((dna,R.TEMPLATE),(sonic,R.CONDITION)),(cut,))
     clean=cleanup(g,'fragment_clean','Ethanol precipitation and1.2xAMPure selection',cut,cut.state)
     repair=g.input('end_modules','NEBNext End Repair and dA-Tailing Modules; exact internal recipe deferred',K.CATALYST)
-    tailed=g.product('tailed','source end-repaired and A-tailed DNA',K.MOLECULAR,state=LesionState('a_tail'))
+    tailed=g.product('tailed','source end-repaired and A-tailed DNA',K.MOLECULAR,state=dA_tailed_scene(EndPreparedDuplex(
+     Construct([Segment("Genomic duplex interval", "N" * 12, placeholder=True,
+                        note="Display width only; genomic sequence and length vary")]),
+     five_prime_phosphate=True)))
     g.react('end_processing','Source sequential end repair and dA tailing',S.END_REPAIR,((clean,R.TEMPLATE),(repair,R.CATALYST)),(tailed,))
     top=g.input('trp1_top','source trP1-top; terminal phosphorothioate-T',K.OLIGO,state=reagent('trP1 top',TRP1_TOP,mod3='terminal phosphorothioate linkage'))
     bottom=g.input('trp1_bottom','source5-phosphate/trP1-bottom3-dideoxy oligo',K.OLIGO,state=reagent('trP1 bottom',TRP1_BOTTOM,mod5='phosphate',mod3='dideoxy'))
+    duplex = g.product('trp1_duplex', 'Source trP1 duplex adapter', K.ADAPTER,
+                       state=trp1_duplex(top.state, bottom.state), inferred=True)
+    g.react('assemble_trp1', 'Represent pairing of the two supplied trP1 oligos', S.HYBRIDIZATION,
+            ((top,R.TEMPLATE),(bottom,R.STRUCTURAL)), (duplex,))
     lig1=g.input('lig1','NEBNext Quick Ligation,16C16h',K.CATALYST)
-    adapted=g.product('trp1_ligated','trP1-bearing source DNA',K.MOLECULAR,state=molecule('adapter-bearing source DNA',(role('source trP1 duplex-bearing genomic DNA; full junction unassembled'),)))
-    geometry=reported_adapter_end('source trP1 T-overhang end',kind='cohesive',polarity='3-prime',terminal_sequence='T',body_sequence=TRP1_TOP[:-1],statement='Source explicitly states T overhang and opposing5-prime phosphate. Full duplex/junction assembly is not inferred from this one strand.')
-    g.react('ligate_trp1','Ligate source trP1 adapter',S.LIGATION,((tailed,R.TEMPLATE),(top,R.STRUCTURAL),(bottom,R.STRUCTURAL),(lig1,R.CATALYST)),(adapted,),geometry=geometry)
+    adapted=g.product('trp1_ligated','INFERRED — trP1-bearing source DNA',K.MOLECULAR,
+                      state=trp1_joined_end(tailed.state, duplex.state), inferred=True)
+    geometry=AdapterLigationGeometry.known(
+        'cohesive', duplex.state, tailed.state,
+        contact_pairs=((duplex.state.overhangs[0], tailed.state.overhangs[1]),),
+        statement='Source trP1 duplex has a single 3′T overhang and a facing 5′ phosphate. '
+                  'The retained genomic 3′dA pairs here; the blocked distal adapter C remains unpaired.')
+    g.react('ligate_trp1','Ligate source trP1 adapter',S.LIGATION,
+            ((tailed,R.TEMPLATE),(duplex,R.STRUCTURAL),(lig1,R.CATALYST)),(adapted,),geometry=geometry)
     ready=cleanup(g,'trp1_clean','AMPure cleanup after trP1 ligation',adapted,adapted.state)
     tdt=g.input('tdt','Source TdT enzyme,37C2h; supply packaging unassigned',K.CATALYST)
     ddatp=g.input('ddatp','Source dideoxyATP molecular substrate for end blocking; dose/stock packaging unassigned',K.MOLECULAR)
@@ -302,7 +355,7 @@ def protocol_graph():
     g.sequence(loaded, SequencingPlan(
         library=LIBRARY, acquired_roles=('Read 1',),
         read_uses={'Read 1': 'extract_then_include'}, limitation=READOUT))
-    g.declare_reviewed_scope(('dna','sonication','shear','fragment_clean_condition','fragment_clean_step','end_modules','end_processing','trp1_top','trp1_bottom','lig1','ligate_trp1','trp1_clean_condition','trp1_clean_step','tdt','ddatp','block_old_ends','block_clean_condition','block_clean_step','endov','endov_digest','endov_clean_condition','endov_clean_step','ape1','make_3oh','ape_clean_condition','ape_clean_step','sap','dephosphorylate','sap_heat','stop_sap','sap_clean_condition','sap_clean_step','denaturation','denature','a1_top','a1_bottom','lig2','ligate_a1','beads','capture','naoh','release','primer_a','copy_polymerase','copy','copy_clean_condition','copy_clean_step','primer_trp1','pcr_condition','pcr','library_condition','library_step','library'),g.authority)
+    g.declare_reviewed_scope(('dna','sonication','shear','fragment_clean_condition','fragment_clean_step','end_modules','end_processing','trp1_top','trp1_bottom','assemble_trp1','lig1','ligate_trp1','trp1_clean_condition','trp1_clean_step','tdt','ddatp','block_old_ends','block_clean_condition','block_clean_step','endov','endov_digest','endov_clean_condition','endov_clean_step','ape1','make_3oh','ape_clean_condition','ape_clean_step','sap','dephosphorylate','sap_heat','stop_sap','sap_clean_condition','sap_clean_step','denaturation','denature','a1_top','a1_bottom','lig2','ligate_a1','beads','capture','naoh','release','primer_a','copy_polymerase','copy','copy_clean_condition','copy_clean_step','primer_trp1','pcr_condition','pcr','library_condition','library_step','library'),g.authority)
     g.add_source_item(SourceItem(
         'companion_protocol', 'EndoSeq adapter architecture and strand capture',
         'Ding et al. doi:10.1038/nprot.2015.099, Table 1 and steps 32–72; '

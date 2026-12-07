@@ -58,13 +58,13 @@ def _adapter_scene() -> Scene:
     return sc
 
 
-def _one_end_tailed_scene() -> Scene:
+def _one_end_tailed_scene(precursor: Scene) -> Scene:
     """Copied DNA: 5′ handle overhang at one end, a single 3′ dA at the other."""
-    copy = _copy_segments()
+    copy = precursor.strands["copy"]
     sc = Scene()
-    sc.strand("copy", [*copy, Segment("3-prime dA", "A")],
+    sc.strand("copy", [*copy.segs, Segment("3-prime dA", "A")],
               label="tailed-N9 copy strand", mod5="/invddt/")
-    template = complement_segments(copy[1:])
+    template = precursor.strands["template"].segs
     sc.anneal("template", template, to="copy",
               pair=("R-loop DNA-derived insert'", "R-loop DNA-derived insert"),
               label="captured template DNA", unpaired=("R-loop DNA-derived insert'",))
@@ -73,30 +73,29 @@ def _one_end_tailed_scene() -> Scene:
     return sc
 
 
-def rchip_adapter_geometry() -> AdapterLigationGeometry:
+def rchip_adapter_geometry(tailed: Scene, adapter: Scene) -> AdapterLigationGeometry:
     """Authors' 2019 R-ChIP protocol, Table 1 and steps 61–73: one-ended adapter geometry."""
     return AdapterLigationGeometry.known(
-        "cohesive", _one_end_tailed_scene(), _adapter_scene(),
+        "cohesive", tailed, adapter,
+        contact_pairs=((adapter.overhangs[0], tailed.overhangs[0]),),
         statement="Table 1 of the authors’ 2019 protocol prints both adapter strands; "
                   "their 12-base antiparallel overlap leaves a 3′-T end compatible "
                   "with the single dA-tailed end of the copied DNA; the tailed-N9 "
                   "5′ overhang leaves the other end unligatable (Methods, 2017).")
 
 
-def _ligated_scene() -> Scene:
-    copy = _copy_segments()
+def _ligated_scene(tailed: Scene, adapter: Scene) -> Scene:
+    copy = tailed.strands["copy"]
+    oligo_a = adapter.strands["oligo A"].segs
+    oligo_b = adapter.strands["oligo B"].segs
     sc = Scene()
-    sc.strand("copy", [*copy, Segment("3-prime dA", "A"), _a_core(), _a_tail()],
-              label="ligated copy strand", mod5="/invddt/")
-    sc.anneal("template", complement_segments(copy[1:]), to="copy",
+    sc.strand("copy", [*copy.segs, *oligo_a], label="ligated copy strand", mod5=copy.mod5)
+    sc.anneal("template", tailed.strands["template"].segs, to="copy",
               pair=("R-loop DNA-derived insert'", "R-loop DNA-derived insert"),
               label="captured template DNA", unpaired=("R-loop DNA-derived insert'",))
-    sc.anneal("oligo B", [Segment("B 5-prime tail", OLIGO_B[:8]),
-                            Segment("B paired core", OLIGO_B[8:20]),
-                            Segment("B 3-prime T", OLIGO_B[20:])],
-              to="copy", pair=("B paired core", "oligo A paired core"),
+    sc.anneal("oligo B", oligo_b, to="copy", pair=("B paired core", "oligo A paired core"),
               label="adapter oligo B", unpaired=("B 5-prime tail",))
-    sc.junction("copy", "3-prime dA", "oligo A paired core", "adapter ligation")
+    sc.junction("copy", copy.segs[-1].name, oligo_a[0].name, "adapter ligation")
     sc.note("template", "B 3′-T / template 5′ nick: sealing needs a 5′-phosphorylated template end (not stated)")
     return sc
 
@@ -210,7 +209,7 @@ SPEC.oligos = lambda: (
 
 
 def adapter_geometry():
-    return rchip_adapter_geometry()
+    return protocol_graph().steps["adapter_ligation"].geometry
 
 
 def _cleanup(graph,key,template,reagent):
@@ -263,13 +262,13 @@ def _hybrid_graph(definition, final: Construct) -> ProtocolGraph:
     graph.react('random_primer_copy', 'Extend the tailed N9 primer on the captured DNA', StepKind.EXTENSION, ((single, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)), (primed,))
     primed = _cleanup(graph, 'extension_cleanup', primed, 'PureLinkPCRMicroKit;20µl eluate (Step64)')
     tailing = graph.input('a_tailing_enzyme', 'Klenow fragment (3′→5′ exo−), dATP, 37 °C 30 min', MaterialKind.CATALYST)
-    tailed = graph.product('one_end_da_tailed', 'one-end dA-tailed copied DNA', MaterialKind.MOLECULAR, state=_one_end_tailed_scene())
+    tailed = graph.product('one_end_da_tailed', 'one-end dA-tailed copied DNA', MaterialKind.MOLECULAR, state=_one_end_tailed_scene(primed.state))
     graph.react('da_tail', 'Add one 3-prime dA to the unobstructed end', StepKind.TAILING, ((primed, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)), (tailed,))
     tailed = _cleanup(graph, 'tailing_cleanup', tailed, 'PureLinkPCRMicroKit;13µl eluate (Step67)')
     adapter = graph.input('illumina_adapter', 'annealed oligo A/B adapter (Table 1)', MaterialKind.ADAPTER, state=_adapter_scene())
     ligase = graph.input('dna_ligase', 'T4 DNA ligase, 2 h RT', MaterialKind.CATALYST)
-    tagged = graph.product('one_end_ligated_dna', 'one-end-adapter-ligated DNA', MaterialKind.MOLECULAR, state=_ligated_scene())
-    graph.react('adapter_ligation', 'Ligate the adapter to the dA-tailed end only', StepKind.LIGATION, ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (tagged,), geometry=rchip_adapter_geometry())
+    tagged = graph.product('one_end_ligated_dna', 'one-end-adapter-ligated DNA', MaterialKind.MOLECULAR, state=_ligated_scene(tailed.state, adapter.state))
+    graph.react('adapter_ligation', 'Ligate the adapter to the dA-tailed end only', StepKind.LIGATION, ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (tagged,), geometry=rchip_adapter_geometry(tailed.state, adapter.state))
     reviewed.extend(('denaturing_condition', 'denature', 'tailed_n9_primer', 'copy_polymerase', 'random_primer_copy', 'a_tailing_enzyme', 'da_tail', 'illumina_adapter', 'dna_ligase', 'adapter_ligation'))
     forward = graph.input('library_forward_primer', 'PCR primer (Table 1)', MaterialKind.OLIGO, state=_oligo('PCR primer', PCR_PRIMER))
     reverse_p = graph.input('library_reverse_primer', 'barcode primer (Table 1)', MaterialKind.OLIGO, state=_barcode_pcr_primer())

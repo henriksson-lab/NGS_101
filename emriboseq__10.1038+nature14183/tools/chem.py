@@ -5,6 +5,7 @@ import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 from chemdraw import Construct,Scene,Segment,oligo,revcomp,complement_segments
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
@@ -35,23 +36,26 @@ def trp1_scene():
  sc.anneal('bottom',[Segment('bottomcore',TRP1_BOTTOM[:-1]),Segment('blockedterminalC',TRP1_BOTTOM[-1])],to='top',pair=('bottomcore','trP1core'),label='trP1-bottom',mod5='5Phos',mod3='dideoxy',unpaired=('blockedterminalC',))
  sc.ligation_end('top','trP1T',kind='cohesive',polarity='3-prime',owner='adapter');return sc
 
-def trp1_joined_end():
- """Selected ligation at one end of the source dA-tailed genomic duplex."""
- genomic = Segment('genomic duplex interval', 'N' * 12, placeholder=True,
-                   note='Display width only; genomic sequence and length vary')
- adapter_core = Segment('trP1 core', TRP1_CORE)
- # The two original 3′ overhangs become the paired T:A junction.
- top = [adapter_core, Segment('adapter junction T', 'T'), genomic]
- bottom = [*complement_segments([genomic]), Segment('genomic junction A', 'A'),
-           Segment('trP1 bottom core', TRP1_BOTTOM[:-1]),
-           Segment('blocked terminal C', TRP1_BOTTOM[-1])]
- sc = Scene()
- sc.strand('parent', top, label='INFERRED — adapter-to-genome strand')
- sc.anneal('opposite', bottom, to='parent', pair=('trP1 bottom core', adapter_core.name),
-           mod3='dideoxy', label='INFERRED — genome-to-adapter strand')
- sc.note('parent', 'The adapter terminal T and genomic terminal A become a base pair. '
-         'The phosphorothioate bond remains immediately before the adapter T.')
- return sc
+def trp1_joined_end(recipient: Scene, adapter: Scene) -> Scene:
+    """Track one selected fragment end and both supplied adaptor strands."""
+    top = recipient.strands["top"]
+    bottom = recipient.strands["bottom"]
+    donor_top = adapter.strands["top"]
+    donor_bottom = adapter.strands["bottom"]
+    scene = Scene()
+    scene.strand("parent", [*donor_top.segs, *top.segs], mod5=donor_top.mod5,
+                 label="INFERRED — adapter-to-genome strand")
+    scene.anneal("opposite", [*bottom.segs, *donor_bottom.segs], to="parent",
+                 pair=(donor_bottom.segs[0].name, donor_top.segs[0].name),
+                 mod5=bottom.mod5, mod3=donor_bottom.mod3,
+                 unpaired=(donor_bottom.segs[-1].name,),
+                 label="INFERRED — genome-to-adapter strand")
+    scene.junction("parent", donor_top.segs[-1].name, top.segs[0].name)
+    scene.junction("opposite", bottom.segs[-1].name, donor_bottom.segs[0].name)
+    scene.overhang("parent", top.segs[-1].name, polarity="3-prime",
+                   owner="substrate", text="Untouched distal dA in this one-end view")
+    scene.note("parent", "The source phosphorothioate bond remains immediately before the adapter T.")
+    return scene
 
 
 def a_scene():
@@ -137,7 +141,10 @@ def protocol_graph():
  current=clean('fragment_cleanup',current,'Size-select the recovered DNA with 1.2 volumes of AMPure XP')
  current=allocation(g,'nanodrop_qc',current,'Actual NanoDrop analytical allocation before end preparation',qc=True)
  current=allocation(g,'endprep_input',current,'Actual up to 5 µg DNA selected for end preparation')
- current=op('endprep','NEBNext end repair and dA-tailing',S.END_REPAIR,current,'sourceNEBNextEndRepair/dA-Tailing',state('sourceA-tailedgenomicfragments'),rk=K.CATALYST,rr=R.CATALYST)
+ current=op('endprep','NEBNext end repair and dA-tailing',S.END_REPAIR,current,'sourceNEBNextEndRepair/dA-Tailing',dA_tailed_scene(EndPreparedDuplex(
+     Construct([Segment("Genomic duplex interval", "N" * 12, placeholder=True,
+                        note="Display width only; genomic sequence and length vary")]),
+     five_prime_phosphate=True)),rk=K.CATALYST,rr=R.CATALYST)
  current=clean('endprep_cleanup',current,'1.2xAMPure;subsequentbeadscaptureNaCl/PEG')
  top=g.input('trp1_top','trP1top;terminalbondphosphorothioate',K.OLIGO,state=Construct([Segment('trP1top',TRP1_TOP)]))
  bottom=g.input('trp1_bottom','trP1bottom;5Phos,3dideoxy',K.OLIGO,state=Construct([Segment('trP1bottom',TRP1_BOTTOM)]))
@@ -145,8 +152,11 @@ def protocol_graph():
  g.react('anneal_trp1','AnnealprintedtrP1pair;95C5min,gradualcooling',S.HYBRIDIZATION,((top,R.TEMPLATE),(bottom,R.STRUCTURAL)),(trp1,))
  ligase,ligation_other,ligation_buffer=inventory(g,'ligation_mix','Actual NEBNext Quick Ligation aggregate supplies; stock packaging unassigned','Other actual ligation molecular supplies; identities/doses unassembled')
  joined=g.product('trp1_ligated','INFERRED — one trP1-ligated genomic end',K.MOLECULAR,
-                  state=trp1_joined_end(),inferred=True)
- g.react('trp1_ligate','INFERRED — ligate trP1 before end blocking',S.LIGATION,((current,R.TEMPLATE),(trp1,R.STRUCTURAL),(ligase,R.CATALYST),(ligation_other,R.STRUCTURAL),(ligation_buffer,R.CONDITION)),(joined,),geometry=AdapterLigationGeometry.known('cohesive',trp1.state,statement='Source trP1top3-T;blockedbottomterminalCretainedasprinted;genomicsourceA-tailed.'))
+                  state=trp1_joined_end(current.state, trp1.state),inferred=True)
+ g.react('trp1_ligate','INFERRED — ligate trP1 before end blocking',S.LIGATION,((current,R.TEMPLATE),(trp1,R.STRUCTURAL),(ligase,R.CATALYST),(ligation_other,R.STRUCTURAL),(ligation_buffer,R.CONDITION)),(joined,),geometry=AdapterLigationGeometry.known(
+     'cohesive', trp1.state, current.state,
+     contact_pairs=((trp1.state.overhangs[0], current.state.overhangs[1]),),
+     statement='Source trP1 3′T pairs with the selected genomic 3′dA. The blocked bottom C is retained as printed.'))
  current=op('block','Block old free 3′ ends',S.TAILING,joined,'TdT/ddATP,20Uperµg,37C2h',nick_classes(),rk=K.CATALYST,rr=R.CATALYST)
  current=clean('block_cleanup',current,'AMPurepurification;removebeads',outstate=current.state)
  rnase_h2 = g.input('nick_reagent', 'Purified recombinant human RNase H2 heterotrimer', K.CATALYST,

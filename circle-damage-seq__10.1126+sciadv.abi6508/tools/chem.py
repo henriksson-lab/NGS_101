@@ -38,12 +38,14 @@ def adapter_inventory():
     return sc
 
 def adapter_end_geometry(substrate):
-    terminal = adapter_sequences()[0][-1]
+    left, right = adapter_sequences()[0].split("U")
     ready = deepcopy(substrate)
     substrate_end = next(end for end in ready.overhangs if end.strand == 'top')
     ready.anneal('printed T-ended adapter',
-                 [Segment('adapter flank', '[printed adapter flank]', placeholder=True),
-                  Segment('adapter dT', terminal, note='Source phosphorothioate bond before dT')],
+                 [Segment('printed 5′ adapter flank', left),
+                  Segment('source inner deoxyuridine', 'U'),
+                  Segment('printed 3′ adapter flank before terminal dT', right[:-1]),
+                  Segment('adapter dT', right[-1], note='Source phosphorothioate bond before dT')],
                  to=substrate_end.strand, pair=('adapter dT', substrate_end.first), mod5='P')
     donor_end = ready.ligation_end('printed T-ended adapter', 'adapter dT',
                                    kind='cohesive', polarity='3-prime')
@@ -68,17 +70,33 @@ def circular_region():
     return Drawing((*first.rows(), *second.rows()))
 
 
-def opened_adapter_region():
-    """Track only the printed flanks of the removed deoxyuridine."""
-    left, right = adapter_sequences()[0].split("U")
+def conditional_adapter_product(geometry):
+    """Show one possible seal to the 5′-phosphorylated T-variant adapter."""
+    ready = geometry.scenes[0]
+    donor, recipient = geometry.contact_pairs[0]
+    insert_end = ready.strands[recipient.strand].segs
+    adapter_parts = ready.strands[donor.strand].segs
+    sealed = Scene()
+    sealed.strand("selected strand", [*insert_end, *adapter_parts],
+                  label="INFERRED — one conditional 3′ dA-to-adapter 5′ seal")
+    sealed.junction("selected strand", recipient.first, adapter_parts[0].name,
+                    text="Conditional dA–adapter 5′ seal")
+    return sealed
+
+
+def opened_adapter_region(ligated):
+    """Carry the selected junction through removal of the adapter deoxyuridine."""
+    *retained, dU, right_arm, terminal = ligated.strands["selected strand"].segs
+    if dU.top != "U":
+        raise ValueError("the USER reference requires the printed internal deoxyuridine")
     scene = Scene()
-    scene.strand("left flank", [Segment("printed 5′ adapter flank", left)],
-                 label="Printed left flank of the excised dU")
-    scene.strand("right flank", [Segment("printed 3′ adapter flank, T variant", right)],
+    scene.strand("retained region", retained,
+                 label="INFERRED — conditional insert seal with printed left flank")
+    scene.junction("retained region", retained[-2].name, retained[-1].name,
+                   text="Conditional retained dA–adapter seal")
+    scene.strand("right flank", [right_arm, terminal],
                  label="Printed right flank of the excised dU, T variant")
-    scene.strand("fragment context", [role("Lesion-opened genomic DNA with adapter-derived arms")],
-                 label="Regional views above do not establish which arms remain paired on the fragment")
-    scene.note("right flank", "Regional adapter view based on NEB manual v6.1 Figure 1. Occupied arm pairing and C-ended product remain open.")
+    scene.note("right flank", "Occupied arm pairing and C-ended product remain open.")
     return scene
 
 
@@ -102,7 +120,7 @@ def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.MOLECULAR,primary=True,
               state=duplex_region("Genomic DNA", "genomic DNA including CPD sites"))
-    def op(key,label,kind,reagent,product,oligos=(),*,state=None):
+    def op(key,label,kind,reagent,product,oligos=(),*,state=None,geometry=None):
         nonlocal x
         enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.CIRCULARIZATION,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.CHEMICAL_CONVERSION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
@@ -117,7 +135,7 @@ def protocol_graph():
                           'fragments with T4 DNA ligase before linear-DNA digestion. '
                           'Genomic endpoints and molecule-specific closure remain open.',
             )
-        if kind==S.LIGATION:kw['geometry']=adapter_end_geometry(x.state)
+        if geometry is not None:kw['geometry']=geometry
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
@@ -176,16 +194,17 @@ def protocol_graph():
        state=Drawing(tuple(linearized.rows() + residual.rows())))
     op('quench','EDTA/Tris then70C10min',S.QUENCHING,'2ul0.5MEDTA/1ul1MTrispH8','Quenched cleavage mixture',state=x.state)
     clean('s1_clean','Source1.8xAMPure72ul/elute48ul; stated volume retained without reinterpretation')
-    insert = Construct([Segment('Unassigned lesion-opened duplex interval', 'XXXXXXXX', placeholder=True)])
+    insert = Construct(linearized.strands['top'].segs)
     tailed = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
                              label='Selected dA-tailed lesion-opened duplex')
     op('atail', 'Add dA to the double-strand cleaved DNA', S.TAILING,
        'Klenow exo-minus, dATP and NEBNext buffer; 37 °C for 30 min then 70 °C for 30 min',
        'Source dA-tailed DNA mixture', state=tailed)
-    op('adapter','20C15min; source states93ul although listed55+30+1+3=89ul',S.LIGATION,'UltraIILigationMasterMix30ul/Enhancer1ul', 'Adapter-ligated and unligated DNA mixture; source T/C adapter alternatives not resolved into one perfect junction',('Source1.5uM adapter3ul: both printed5P/deoxyU/terminalPS T-or-C inventories in note',),
-       state=molecule('Adapter-bearing fragment', (role('adapter region'), role('lesion-opened DNA'), role('opposite adapter region'))))
-    op('user','USER3U37C20min',S.DIGESTION,'USERenzyme','Source deoxyU-cleaved adapter mixture including cleavage fragments and unprocessed substrates',
-       state=opened_adapter_region())
+    geometry = adapter_end_geometry(x.state)
+    op('adapter','INFERRED local product — 20C15min; source states93ul although listed55+30+1+3=89ul',S.LIGATION,'UltraIILigationMasterMix30ul/Enhancer1ul', 'Adapter-ligated and unligated DNA mixture; source T/C adapter alternatives not resolved into one perfect junction',('Source1.5uM adapter3ul: both printed5P/deoxyU/terminalPS T-or-C inventories in note',),
+       state=conditional_adapter_product(geometry), geometry=geometry)
+    op('user','INFERRED regional product — USER3U37C20min',S.DIGESTION,'USERenzyme','Source deoxyU-cleaved adapter mixture including cleavage fragments and unprocessed substrates',
+       state=opened_adapter_region(x.state))
     clean('adapter_clean', 'Clean up the USER-treated library with 96 µl (1×) AMPure XP')
     size_beads = g.input('size_condition', '0.5× AMPure XP size selection for the 300–1000 bp class',
                          K.SELECTION)
