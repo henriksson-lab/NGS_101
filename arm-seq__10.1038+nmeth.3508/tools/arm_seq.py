@@ -79,7 +79,10 @@ def protocol_graph():
             template = product
         def cleanup(key,label,extras=(),*,source=None):
             nonlocal template
-            retained=g.product(prefix+key+'_kept','Actual retained '+label+' material; purity/recovery unassigned',MaterialKind.MOLECULAR)
+            retained = g.product(prefix + key + '_kept',
+                                 'Actual retained ' + label + ' material; purity/recovery unassigned',
+                                 MaterialKind.MOLECULAR, state=template.state,
+                                 inferred=template.inferred, chemical_state=template.chemical_state)
             waste=g.product(prefix+key+'_waste','Actual removed '+label+' fractions',MaterialKind.WASTE)
             g.react(prefix+key,label,StepKind.CLEANUP,((template,InputRole.TEMPLATE),)+tuple(extras),(retained,waste),source=source);g.discard(waste,'Physical source workup reject, not a quantitative recovery assertion');template=retained
         common=(reagent('iron','Actual 75 µM ferrous ammonium sulfate; molecular cofactor contribution'),reagent('akg','Actual 1 mM alpha-ketoglutarate'),reagent('ascorbate','Actual 2 mM sodium ascorbate'),reagent('bsa','Actual 50 µg/ml BSA carrier'),reagent('reaction_buffer','Actual fresh HEPES-KOH pH8 reaction buffer; 200 µl reaction,37°C100min',MaterialKind.CONDITION,InputRole.CONDITION))
@@ -226,11 +229,11 @@ def protocol_graph():
                 (reagent("library_column_material", "Source library column and concentration materials",
                          MaterialKind.SELECTION, InputRole.SELECTION),))
         aliquot = g.product(prefix + "analytical_library_aliquot",
-                            "Aliquot withdrawn from the concentrated library", MaterialKind.QC)
+                            "Aliquot withdrawn from the concentrated library", MaterialKind.QC, state=template.state, inferred=template.inferred)
         qa = g.product(prefix + "bioanalyzer_input", "Library dilution for BioAnalyzer",
-                       MaterialKind.QC)
+                       MaterialKind.QC, state=aliquot.state, inferred=aliquot.inferred)
         library = g.product(prefix + "qa_stock", "Concentrated library stock after the analytical withdrawal",
-                            MaterialKind.LIBRARY)
+                            MaterialKind.LIBRARY, state=template.state, inferred=template.inferred)
         g.react(prefix + "qa_allocate", "Withdraw a BioAnalyzer aliquot from the concentrated library",
                 StepKind.SPLIT, ((template, InputRole.TEMPLATE),), (aliquot, library), source=SOURCE)
         diluent = g.input(prefix + "bioanalyzer_diluent", "Analytical diluent, composition and amount unassigned",
@@ -344,6 +347,9 @@ def selftest():
        StepKind.REVERSE_TRANSCRIPTION, StepKind.PCR))
     c('Actual kit output is DNA library',g.materials['treated_kit_library'].kind,MaterialKind.LIBRARY)
     c('Actual analytical fractions terminate as QC',tuple(g.terminals[k+'qa_readout'].disposition for k in ('treated_','control_')),(Disposition.QC,Disposition.QC))
+    c('Both loading paths retain the gel-selected DNA state',
+      all(g.materials[prefix + 'loading'].state is g.materials[prefix + 'egel_kept'].state
+          is not None for prefix in ('treated_', 'control_')), True)
     c('Two actual DNA library sequencing outputs',len(g.sequencing),2)
     c('Run lengths remain unassigned',tuple(bool(p.read_lengths) for p in g.sequencing.values()),(False,False))
     c('Normal publication gate',g.publication_problems(),[])

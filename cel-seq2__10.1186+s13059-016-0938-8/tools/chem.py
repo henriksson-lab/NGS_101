@@ -16,7 +16,7 @@ from chemdraw import (Construct, Scene, Segment, complement_segments, feature, i
                       oligo, panel, protocol_graph_panels, revcomp, strand_row)
 from page import head, info, table
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 
 PROTOCOL = "CEL-Seq2"
@@ -44,8 +44,9 @@ SOURCE_OLIGO_EXCEPTIONS = {
 }
 
 
-def released_arna(coding: Construct) -> Scene:
-    coding_parts = list(coding)
+def released_arna(template: Scene) -> Scene:
+    coding = template.strands["top"]
+    coding_parts = coding.segs
     promoter_index = next(i for i, part in enumerate(coding_parts) if part.name == "T7 promoter")
     initial = coding_parts[promoter_index].top[-len(C.T7_TRANSCRIBED_G):]
     if initial != C.T7_TRANSCRIBED_G:
@@ -319,7 +320,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("identify_ivt_components", "Identify components of the prepared T7 mix",
                 StepKind.GENERIC, ((ivt_mix, InputRole.TEMPLATE),), (t7, ntps, buffer),
                 changes_molecule=False, source=ivt_scope)
-    arna_view = released_arna(clean_duplex.chemical_state)
+    arna_view = released_arna(clean_duplex.state)
     arna_view.strand("ERCC aRNA", [Segment("Separate ERCC-derived amplified RNA population",
                                          "[ERCC antisense RNA]", placeholder=True)],
                      label="Independent spike-in RNA copies")
@@ -333,10 +334,15 @@ def protocol_graph() -> ProtocolGraph:
                  (ntps, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION)),
                 (arna, copied_templates), source=ivt_scope)
     graph.declare_reviewed_scope(("ivt_master_mix", "identify_ivt_components", "ivt"), ivt_scope)
-    exosap = graph.input("exosap_it", "ExoSAP-IT (37 °C, 15 min)", MaterialKind.CATALYST)
-    treated_view = deepcopy(copied_templates.state)
+    aligned_view = deepcopy(copied_templates.state)
     for name, strand in arna.state.strands.items():
-        treated_view.strand(name, strand.segs, at=strand.col, label=strand.label)
+        aligned_view.strand(name, strand.segs, at=strand.col, label=strand.label)
+    graph.annotate(DetailView("ivt", "T7 transcript register and retained DNA",
+                              "The released RNA is aligned to the copied coding interval. "
+                              "The polymerase reads the opposite DNA strand.",
+                              state=aligned_view, slot=AnnotationSlot.BEFORE_WORKFLOW))
+    exosap = graph.input("exosap_it", "ExoSAP-IT (37 °C, 15 min)", MaterialKind.CATALYST)
+    treated_view = deepcopy(aligned_view)
     treated_view.strand("primer products", [Segment("Primer digestion products and possible remnants",
                                                    "[primer fragments]", placeholder=True)])
     treated = graph.product("exosap_arna", "aRNA, cDNA templates, primer digestion products and prior beads in the same reaction",
@@ -601,7 +607,6 @@ def readout() -> str:
 
 def render_page() -> str:
     from page_parts import oligos as family_oligos
-    from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations
 
     graph = protocol_graph()
@@ -626,5 +631,6 @@ def render_page() -> str:
                       f"<h1>{PROTOCOL} &mdash; barcoded 3' RNA-seq by T7 linear amplification</h1>",
                       info(source), caveat,
                       render_annotations(graph, AnnotationSlot.INTRO), family_oligos(PROTOCOL, DESIGN), pcr_oligos,
-                      "<h2>Library construction</h2>", protocol_graph_panels(graph),
+                      "<h2>Library construction</h2>", render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
+                      protocol_graph_panels(graph),
                       readout(), "</div>"))

@@ -5905,3 +5905,13 @@ compute the reciprocal contact on the actual first copy. Carry the
 resulting conditional product into the measured provider aliquot. Keep
 the provider assembly and run requirements explicit. Recheck figure
 locators when source descriptions differ across a paper.
+
+### Checkpoint 11000 inspect sparse molecular views on published pages
+
+Every current catalogue entry has appeared in a molecular-transition
+ledger. Use the presentation audit to prioritize published workflows
+with sparse sequence-bearing reactions, then locate the supported
+material where a view drops out of the selected route. Preserve the
+same modeled molecule through aliquoting and submission where the
+source supports that handoff. Keep the outstanding source and geometry
+requirements in the ledger.

@@ -359,11 +359,19 @@ def protocol_graph():
     g.discard(waste, 'The guide separates these fractions during magnetic cleanup.')
     b.x = purified
     g.declare_reviewed_scope(('xt_cleanup_beads', 'xt_cleanup'), cleanup_source)
-    selected=g.product('selected_loading','Actualselectedex-situsequencingloadingallocation; amountunassigned',K.MOLECULAR);rem=g.product('loading_remainder','Untransferredex-situlibrarystock; fateunassigned',K.MOLECULAR);g.react('loading_allocate','Actualsequencingallocationseparatefromwholestock',S.SPLIT,((b.x,R.TEMPLATE),),(selected,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Untransferredsequencingstockretained.'))
+    selected = g.product('selected_loading', 'Selected ex-situ sequencing aliquot; amount unassigned',
+                         K.MOLECULAR, state=b.x.state)
+    remainder = g.product('loading_remainder', 'Untransferred ex-situ library stock; fate unassigned',
+                          K.MOLECULAR, state=b.x.state)
+    g.react('loading_allocate', 'Allocate part of the purified ex-situ library for sequencing',
+            S.SPLIT, ((b.x, R.TEMPLATE),), (selected, remainder))
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             'Untransferred sequencing stock retained.'))
     run_source = "Alon et al., published supplementary Methods, Ex situ sequencing, p. 12"
     platform = g.input('nextseq_mid_output', 'Illumina NextSeq with NSQ 500 Mid Output Kit v2',
                        K.CONDITION, source=run_source)
-    lib = g.product('library', 'Selected ex-situ library for NextSeq 500', K.LIBRARY)
+    lib = g.product('library', 'Selected ex-situ library for NextSeq 500', K.LIBRARY,
+                    state=selected.state)
     g.react('load', 'Submit the 50 µm slice library for the reported paired-end run',
             S.GENERIC, ((selected, R.TEMPLATE),(platform, R.CONDITION)), (lib,),
             changes_molecule=False, source=run_source,
@@ -416,7 +424,10 @@ def selftest():
     c('Index PCR uses the neutralized fragments',
       g.steps['ex_situ_library'].inputs[0].material, 'xt_neutralize_product')
     c('Finalloadingallocationretainsstock',g.terminals['loading_remainder'].disposition,Disposition.UNRESOLVED)
-    c('NoexperimentalNGSkitinvented',g.materials['library'].state,None)
+    c('Both loading fractions and the submitted aliquot retain the purified library view',
+      tuple(g.materials[material].state for material in
+            ('selected_loading', 'loading_remainder', 'library')),
+      (g.materials['xt_purified'].state,) * 3)
     c('OpticalreadoutnotphysicalQCaliquot',any(t.disposition==Disposition.QC for t in g.terminals.values()),False)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'3a64da_132e82c78d884323a15c487cb07fbf01.pdf.txt'
     if have(c,Source(p,'https://doi.org/10.1126/science.aax2656')):

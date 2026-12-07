@@ -83,8 +83,8 @@ REVIEWED_SCOPE = (
 def indexed_fragment(index, *, clicked=False, copied=False, captured=False):
     """Regional library view with symbolic arms and an unplaced sample index."""
     label = "PCR copy of selected library DNA" if copied else "Representative indexed DNA fragment"
-    insert = Segment("insert", "[genomic DNA copy]" if copied else "XXXXXXXX",
-                     placeholder=True)
+    insert = Segment("genomic DNA copy" if copied else "genomic insert",
+                     "XXXXXXXX", placeholder=True)
     s = Scene()
     regions = [
         Segment("indexed end", "[indexed adapter]", placeholder=True, feature=index),
@@ -94,14 +94,12 @@ def indexed_fragment(index, *, clicked=False, copied=False, captured=False):
     if copied:
         regions = [P7_WINDOW, *regions, P5_WINDOW]
     s.strand("indexed DNA", regions, label=label)
-    s.junction('indexed DNA', 'indexed end', 'insert')
-    if not copied:
-        other, = complement_segments([insert])
-        s.anneal("insert complement", [other],
-                 to="indexed DNA", pair=(other.name, insert.name),
-                 label="Paired genomic insert interval")
-        s.note("insert complement", "Only the paired interval of the EdU-labeled genomic "
-               "insert is shown. Display width is schematic. Adapter pairing and ends are unresolved.")
+    s.junction('indexed DNA', 'indexed end', insert.name)
+    other, = complement_segments([insert])
+    s.anneal("insert complement", [other],
+             to="indexed DNA", pair=(other.name, insert.name),
+             label="Paired genomic insert interval")
+    s.note("insert complement", "Display width is schematic. Adapter pairing and ends remain unresolved.")
     if clicked:
         s.note("indexed DNA", "A representative EdU residue carries the biotin click label. "
                "Its position within the genomic insert remains unassigned.")

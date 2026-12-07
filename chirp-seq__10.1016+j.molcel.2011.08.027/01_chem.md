@@ -79,7 +79,7 @@ The selected GSM820431 preparation reports 15 PCR cycles followed by
 recovery around 250 bp. Pages 5–6 of the historical Illumina ChIP guide
 separate post-PCR MinElute cleanup, excision of the chosen agarose band,
 and QIAquick recovery of DNA from the slice. The workflow carries the
-representative amplified DNA through those kit-supported workups to
+representative amplified duplex through those kit-supported workups to
 the gel-recovered loading material. The specific cleanup conditions
 remain conditional. Page 7 shows a further enrichment in the kit
 reference, beyond the PCR and gel recovery reported for GSM820431.

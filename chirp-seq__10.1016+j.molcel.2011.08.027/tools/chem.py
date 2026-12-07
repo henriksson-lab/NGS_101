@@ -126,10 +126,11 @@ def add_library(graph, dna):
                           state=PCR_2_1_STOCK, inferred=True)
     amplified = graph.product(
         "amplified_library", "Amplified library with residual reaction components",
-        K.MOLECULAR, state=molecule("Representative amplified DNA", (
-            PCR_1_1, role("captured genomic insert and unassigned junctions"),
+        K.MOLECULAR, inferred=True, state=Scene.duplex((
+            PCR_1_1,
+            Segment("Captured genomic insert and unassigned junctions", "XXXXXXXX", placeholder=True),
             Segment("Opposite primer-derived arm", revcomp(PCR_2_1.top), inferred=True),
-        )))
+        ), label="INFERRED — representative amplified DNA duplex"))
     graph.react("library_pcr", "INFERRED — Amplify with genomic DNA kit primers for 15 cycles", S.PCR,
                 ((adapted_eluate, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                  (polymerase, R.CATALYST)), (amplified,), source=SAMPLE,
@@ -144,7 +145,7 @@ def add_library(graph, dna):
     excluded = graph.product("gel_excluded", "Material outside the recovered gel band", K.WASTE)
     graph.react("library_size_selection", "INFERRED arms — excise the approximately 250 bp band",
                 S.SELECTION, ((pcr_eluate, R.TEMPLATE), (gel, R.SELECTION)),
-                (selected_gel, excluded), source=SAMPLE)
+                (selected_gel, excluded), source=SAMPLE, changes_molecule=False)
     graph.discard(excluded, "Excluded by the reported gel-band selection.")
     recovered = reference_column_cleanup("library_gel_cleanup", selected_gel,
                                          "QIAquick Gel Extraction", 6)

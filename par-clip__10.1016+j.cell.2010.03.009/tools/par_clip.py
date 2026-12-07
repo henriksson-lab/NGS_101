@@ -50,16 +50,46 @@ def protocol_graph():
                          MaterialKind.MOLECULAR, state=rna('radiolabelled RNA'))
     g.react('radiolabel', 'PNK and radioactive ATP label complex-associated RNA', StepKind.PHOSPHORYLATION,
             ((dephos, InputRole.TEMPLATE), (pnk, InputRole.CATALYST), (atp, InputRole.STRUCTURAL)), (labelled,))
-    pk = g.input('proteinase_k', 'proteinase K', MaterialKind.CATALYST)
-    recovered = g.product('recovered_rna', 'RNA recovered after gel/electroelution and proteinase K extraction',
-                           MaterialKind.MOLECULAR, state=rna('recovered RNA'))
-    g.react('recover', 'SDS-PAGE, electroelution, proteinase K, acidic phenol/chloroform and precipitation',
-            StepKind.DEPROTEINIZATION, ((labelled, InputRole.TEMPLATE), (pk, InputRole.CATALYST)), (recovered,))
+    gel = g.input('complex_gel', 'SDS-PAGE separation', MaterialKind.SELECTION, source=SOURCE)
+    electroeluted = g.product('electroeluted_rnp', 'Electroeluted protein–RNA complexes',
+                               MaterialKind.MOLECULAR, state=labelled.state)
+    gel_reject = g.product('gel_reject', 'Gel material outside the electroeluate', MaterialKind.WASTE)
+    g.react('electroelute_complexes', 'Separate the complexes by SDS-PAGE and electroelute',
+            StepKind.CLEANUP, ((labelled, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
+            (electroeluted, gel_reject), changes_molecule=False, source=SOURCE)
+    g.discard(gel_reject, 'Material outside the transferred electroeluate.')
+
+    pk = g.input('proteinase_k', 'Proteinase K for the electroeluate', MaterialKind.CATALYST)
+    digest = g.product('digested_electroeluate', 'RNA and proteinase K digestion products',
+                       MaterialKind.MOLECULAR, state=rna('RNA retained during digestion'))
+    g.react('digest_electroeluate', 'Digest the electroeluate with proteinase K',
+            StepKind.DEPROTEINIZATION, ((electroeluted, InputRole.TEMPLATE), (pk, InputRole.CATALYST)),
+            (digest,), source=SOURCE)
+
+    solvent = g.input('acidic_phenol', 'Acidic phenol/chloroform', MaterialKind.CONDITION, source=SOURCE)
+    aqueous = g.product('aqueous_rna', 'RNA-bearing aqueous fraction',
+                        MaterialKind.MOLECULAR, state=digest.state)
+    phases = g.product('excluded_extraction_phases', 'Other extraction phases', MaterialKind.WASTE)
+    g.react('extract_rna', 'Transfer the RNA-bearing aqueous fraction', StepKind.EXTRACTION,
+            ((digest, InputRole.TEMPLATE), (solvent, InputRole.CONDITION)),
+            (aqueous, phases), changes_molecule=False, source=SOURCE)
+    g.discard(phases, 'Other phases remain outside the selected aqueous fraction.')
+
+    ethanol = g.input('rna_recovery_ethanol', 'Ethanol precipitation', MaterialKind.CONDITION, source=SOURCE)
+    recovered = g.product('recovered_rna', 'Precipitated RNA recovered for library preparation',
+                           MaterialKind.MOLECULAR, state=aqueous.state)
+    residue = g.product('rna_recovery_residue', 'Precipitation supernatant', MaterialKind.WASTE)
+    g.react('recover', 'Recover the RNA by ethanol precipitation', StepKind.CLEANUP,
+            ((aqueous, InputRole.TEMPLATE), (ethanol, InputRole.CONDITION)),
+            (recovered, residue), changes_molecule=False, source=SOURCE)
+    g.discard(residue, 'The precipitated RNA supplies the selected library preparation.')
     inherited_library_trace(g,recovered)
     g.declare_reviewed_scope(('rnase_t1_onbead',),SOURCE)
     g.declare_reviewed_scope(('labelled_cells','uv365','crosslink','rnase_t1','digest_rna','anti_flag',
                              'immunoprecipitate','cip','dephosphorylate','pnk','radioactive_atp',
-                             'radiolabel','proteinase_k','recover'), SOURCE)
+                             'radiolabel','complex_gel','electroelute_complexes','proteinase_k',
+                             'digest_electroeluate','acidic_phenol','extract_rna',
+                             'rna_recovery_ethanol','recover'), SOURCE)
     return g.require_publishable()
 
 

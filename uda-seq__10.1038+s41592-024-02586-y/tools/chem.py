@@ -321,13 +321,15 @@ def protocol_graph():
             source="Cited UDA Multiome protocols.io v1, steps 4.1–4.2")
     recovery=g.input("recovery_agent","125 µL recovery agent; oil removed; 120 µL PBS added",
                      MaterialKind.CONDITION)
-    released=g.product("released","released intact droplet-barcoded nuclei",MaterialKind.MOLECULAR)
+    released=g.product("released","released intact droplet-barcoded nuclei",MaterialKind.MOLECULAR,
+                       state=quenched.state, inferred=True, source=ATAC_KIT)
     oil=g.product("recovery_waste","recovery agent/partitioning oil phase",MaterialKind.WASTE)
     g.react("release","Break the emulsion and keep the aqueous phase with intact nuclei",
             StepKind.EXTRACTION,((quenched,InputRole.TEMPLATE),(recovery,InputRole.CONDITION)),
             (released,oil),changes_molecule=False)
     g.discard(oil,"pink oil phase removed from the bottom of the tube and discarded")
-    well=g.product("well","representative well (2 µL of nuclei)",MaterialKind.MOLECULAR)
+    well=g.product("well","representative well (2 µL of nuclei)",MaterialKind.MOLECULAR,
+                   state=released.state, inferred=True, source=ATAC_KIT)
     other=g.product("other_wells","other wells of the 96-well plate",MaterialKind.MOLECULAR)
     g.react("redistribute","Mix and dispense 2 µL per well into a 96-well plate",StepKind.SPLIT,
             ((released,InputRole.TEMPLATE),),(well,other),changes_molecule=False)
@@ -335,20 +337,25 @@ def protocol_graph():
         "each other well is processed identically with its own well-unique index primers; drawn once"))
 
     recovery_source = "Wang et al. published Methods, Release of cells from droplets and splitting"
-    pk=g.input("proteinase_k","Proteinase K and EB for each reallocated well",MaterialKind.CATALYST)
-    digested=g.product("digested","deproteinized well contents",MaterialKind.MOLECULAR)
-    g.react("deproteinize","Digest proteins in the reallocated well",StepKind.DEPROTEINIZATION,
-            ((well,InputRole.TEMPLATE),(pk,InputRole.CATALYST)),(digested,),source=recovery_source)
+    pk = g.input("proteinase_k", "Proteinase K (1 µL per well)", MaterialKind.CATALYST,
+                 source=recovery_source)
+    eb = g.input("well_digest_eb", "EB buffer (5 µL per well)", MaterialKind.CONDITION,
+                 source=recovery_source)
+    digested = g.product("digested", "Nucleic acids in the deproteinized well", MaterialKind.MOLECULAR,
+                         state=well.state, inferred=True, source=ATAC_KIT)
+    g.react("deproteinize", "Digest proteins in the reallocated well", StepKind.DEPROTEINIZATION,
+            ((well, InputRole.TEMPLATE), (pk, InputRole.CATALYST), (eb, InputRole.CONDITION)),
+            (digested,), source=recovery_source)
     pk_heat = g.input("proteinase_k_stop", "85 °C treatment followed by a cold hold",
                       MaterialKind.CONDITION, source=recovery_source)
     heat_treated = g.product("deproteinized_input", "Heat-treated well contents for SILANE recovery",
-                             MaterialKind.MOLECULAR, state=digested.state)
+                             MaterialKind.MOLECULAR, state=digested.state, inferred=True, source=ATAC_KIT)
     g.react("heat_well_digest", "Heat the digest before recovering nucleic acids",
             StepKind.THERMAL_TREATMENT,
             ((digested, InputRole.TEMPLATE), (pk_heat, InputRole.CONDITION)), (heat_treated,),
             changes_molecule=False, source=recovery_source)
     purified=g.product("purified","SILANE-purified nucleic acids (10 µL EB)",MaterialKind.MOLECULAR,
-                       state=precursor, inferred=True, source=ATAC_KIT)
+                       state=heat_treated.state, inferred=True, source=ATAC_KIT)
     _cleanup(g,"silane","Dynabeads SILANE purification",heat_treated,purified,"SILANE supernatant and washes")
 
     mix_source = "Published Methods, post-indexing PCR for both modalities; Table 7"

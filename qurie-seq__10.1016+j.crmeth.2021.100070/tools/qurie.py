@@ -154,13 +154,30 @@ def _branch_finish(g,prefix,template,p1,p2):
         return ((enzyme, R.CATALYST), (nts, R.STRUCTURAL),
                 (buffer, R.CONDITION), (water, R.CONDITION))
 
-    analytical = kapa_reaction('analytical', 10, 6.5)
-    production = kapa_reaction('production', 12.5, 0.5)
+    def primer_reaction(stage, volume):
+        key = prefix + '_' + stage
+        mix = g.input(key + '_pe_mix', f'{volume} µL of PE1/PE2 primer mix (5 µM each)',
+                      K.MOLECULAR, source=source)
+        components = tuple(
+            g.product(key + '_' + primer.id, primer.label + ' from this aliquot',
+                      K.OLIGO, state=primer.state, source=source)
+            for primer in (p1, p2)
+        )
+        g.react(key + '_pe_components', 'Identify the primer contributions in this aliquot',
+                S.GENERIC, ((mix, R.TEMPLATE), (p1, R.STRUCTURAL), (p2, R.STRUCTURAL)),
+                components, changes_molecule=False, source=source,
+                reason='The primer patterns describe the components of the stated mix.')
+        g.declare_reviewed_scope((mix.id, key + '_pe_components'), source)
+        return tuple((component, R.STRUCTURAL) for component in components)
+
+    analytical = (*kapa_reaction('analytical', 10, 6.5), *primer_reaction('analytical', 2))
+    production_volume = 2 if prefix == 'rna' else 2.5
+    production = (*kapa_reaction('production', 12.5, 0.5),
+                  *primer_reaction('production', production_volume))
     dye = g.input(prefix+'_evagreen', 'EvaGreen dye for analytical qPCR', K.CONDITION)
     assay_mix = g.product(prefix+'_qpcr_product', prefix+' analytical qPCR reaction', K.MOLECULAR)
     g.react(prefix+'_run_qpcr', 'Run '+prefix+' calibration qPCR with KAPA, PE1/PE2 and EvaGreen',
-            S.PCR, ((qc,R.TEMPLATE),(p1,R.STRUCTURAL),(p2,R.STRUCTURAL),
-                    *analytical,(dye,R.CONDITION)),
+            S.PCR, ((qc,R.TEMPLATE),*analytical,(dye,R.CONDITION)),
             (assay_mix,), geometry=PCRGeometry.unavailable(
                 qc.state, reason='The calibration aliquot has the same unresolved primer geometry as the production template.'))
     signal = g.product(prefix+'_qpcr_signal', prefix+' qPCR fluorescence assessment', K.QC)
@@ -173,7 +190,7 @@ def _branch_finish(g,prefix,template,p1,p2):
         'Defining STAR Methods, mRNA and protein library preparation, calibration qPCR.')
     amplified=g.product(prefix+'_amplified',prefix+' PE1/PE2-amplified library material',K.MOLECULAR)
     g.react(prefix+'_pcr','Amplify '+prefix+' branch with PE1/PE2',S.PCR,
-        ((reserve,R.TEMPLATE),(p1,R.STRUCTURAL),(p2,R.STRUCTURAL),*production,(cycles,R.CONDITION)),(amplified,),
+        ((reserve,R.TEMPLATE),*production,(cycles,R.CONDITION)),(amplified,),
         geometry=PCRGeometry.unavailable(
             reserve.state,
             reason="The purified first-strand contribution is shown. Both occupied "

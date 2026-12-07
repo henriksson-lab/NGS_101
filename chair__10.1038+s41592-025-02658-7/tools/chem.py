@@ -133,11 +133,16 @@ def oligos():
 
 
 def contact_state():
-    return molecule("bridge-linked contact junction", (
-        role("restriction fragment A"), role("biotinylated bridge linker"),
-        role("restriction fragment B")),
-        junctions=(("restriction fragment A", "biotinylated bridge linker", "T/A ligation"),
-                   ("biotinylated bridge linker", "restriction fragment B", "T/A ligation")))
+    junction = contact_junction()
+    scene = Scene.duplex([
+        Segment("restriction fragment A", "XXXXXXXX", placeholder=True),
+        Segment("bridge-adjacent dA", junction[:1], "insert"),
+        Segment("bridge linker top", junction[1:], "w1"),
+        Segment("restriction fragment B", "XXXXXXXX", placeholder=True),
+    ], label="Representative sealed contact in one bridge orientation")
+    scene.junction("top", "bridge-adjacent dA", "bridge linker top", "T/A ligation")
+    scene.junction("top", "bridge linker top", "restriction fragment B", "T/A ligation")
+    return scene
 
 
 def gem_state():
@@ -213,9 +218,23 @@ def protocol_graph():
     bottom = g.input("bridge_bottom", "bridge linker bottom oligo (5′Phos)",
                      MaterialKind.OLIGO,
                      state=(Segment("bridge linker bottom", BRIDGE_BOTTOM, "w1"),))
+    paired_length, top_tail, bottom_tail = bridge_linker_ends()
+    top_core = Segment("bridge top paired core", BRIDGE_TOP[:paired_length], "w1")
+    bottom_core = Segment("bridge bottom paired core", BRIDGE_BOTTOM[:paired_length], "w1")
+    linker_view = Scene()
+    linker_view.strand("bridge top", [top_core, Segment("top 3′ overhang", top_tail, "w1")],
+                       label="Bridge top 5′ phosphate; internal biotin-dT")
+    linker_view.anneal("bridge bottom",
+                       [bottom_core, Segment("bottom 3′ overhang", bottom_tail, "w1")],
+                       to="bridge top", pair=(bottom_core.name, top_core.name),
+                       label="Bridge bottom 5′ phosphate")
+    linker_view.ligation_end("bridge top", "top 3′ overhang", kind="cohesive",
+                             polarity="3-prime", owner="adapter")
+    linker_view.ligation_end("bridge bottom", "bottom 3′ overhang", kind="cohesive",
+                             polarity="3-prime", owner="adapter")
     linker = g.product("bridge_linker",
-                       "annealed bridge linker, 18 bp with 3′-T overhangs (computed)",
-                       MaterialKind.ADAPTER)
+                       f"annealed bridge linker, {paired_length} bp with 3′-T overhangs",
+                       MaterialKind.ADAPTER, state=linker_view)
     g.react("anneal_linker", "Anneal bridge-linker strands (95 °C, stepped ramp to 4 °C)",
             StepKind.HYBRIDIZATION, ((top, R), (bottom, S)), (linker,))
     ligase = g.input("t4_ligase", "T4 DNA ligase, NEB Quick ligation buffer", MaterialKind.CATALYST)

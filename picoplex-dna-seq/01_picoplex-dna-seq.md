@@ -23,7 +23,7 @@ Sections read (2026-10-17, text twin plus rendered pp. 3, 7 and 17): Product Des
 
 🟡 The manual credits the printed indexes to Illumina. The amplification step shows the well A1 D501/D701 example with inferred strand placement using the matching TruSeq CD index convention. The full PCR oligos and their landing sites remain open.
 
-🟢 **Pooling and cleanup.** 10 µL of each library is pooled, and 100 µL of the pool is purified once with 100 µL of AMPure XP (1:1). The beads are washed twice with 300 µL of 80% ethanol, dried at 37 °C and eluted in 50 µL of TE. The manual warns against QIAquick and other silica columns because they leave primers behind. Libraries are quantified by KAPA qPCR, calculated at 300 bp, or on a Bioanalyzer high-sensitivity chip.
+🟢 **Pooling and cleanup.** Equal-volume aliquots are pooled, typically 10 µL from each library. The manual gives −20 °C as an option for storing the remainder of each library. A 100 µL aliquot of the pool is purified with 100 µL of AMPure XP (1:1 in the example). The beads are washed twice with 300 µL of 80% ethanol, dried at 37 °C and eluted in 50 µL of TE. The manual warns against QIAquick and other silica columns because they leave primers behind. Libraries are quantified by KAPA qPCR, calculated at 300 bp, or on a Bioanalyzer high-sensitivity chip.
 
 ## Final library and reads
 

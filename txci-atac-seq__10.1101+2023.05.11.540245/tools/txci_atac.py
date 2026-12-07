@@ -307,7 +307,7 @@ def protocol_graph() -> ProtocolGraph:
                    state=tuple(p7_primer()))
     final=final_library()
     amplified=graph.product("amplified_library","sample-indexed library before size selection",
-                            MaterialKind.MOLECULAR,inferred=True,source=kit_source)
+                            MaterialKind.MOLECULAR,state=final,inferred=True,source=kit_source)
     graph.react("library_pcr","Add the lane index and complete flow-cell ends "
                 "(98 °C 45 s; 5 × 98 °C 20 s / 67 °C 30 s / 72 °C 20 s; 72 °C 1 min)",StepKind.PCR,
                 ((cleaned,InputRole.TEMPLATE),(primer_b,InputRole.STRUCTURAL),
@@ -329,7 +329,8 @@ def protocol_graph() -> ProtocolGraph:
     spri=graph.input("size_selection", "SPRIselect for the two successive additions",
                      MaterialKind.SELECTION, source=size_source)
     supernatant = graph.product("first_size_supernatant", "Supernatant retained from the first bead cut",
-                                MaterialKind.MOLECULAR)
+                                MaterialKind.MOLECULAR, state=amplified.state,
+                                inferred=True, source=kit_source)
     first_reject = graph.product("first_size_beads", "Bead-bound fraction excluded at the first cut",
                                  MaterialKind.WASTE)
     graph.react("size_select_upper", "Retain the first SPRIselect supernatant",
@@ -337,14 +338,15 @@ def protocol_graph() -> ProtocolGraph:
                 (supernatant, first_reject), changes_molecule=False, source=size_source)
     graph.discard(first_reject, "The first bead-bound fraction is outside the transferred supernatant.")
     selected = graph.product("size_selected", "Size-selected indexed txci-ATAC library",
-                             MaterialKind.MOLECULAR,state=final,inferred=True,source=kit_source)
+                             MaterialKind.MOLECULAR, state=supernatant.state,
+                             inferred=True, source=kit_source)
     size_waste=graph.product("size_excluded","Second supernatant and excluded wash fractions",
                              MaterialKind.WASTE)
     graph.react("size_select", "Wash and elute DNA retained on the second SPRIselect beads",
                 StepKind.CLEANUP, ((supernatant, InputRole.TEMPLATE),(spri, InputRole.SELECTION)),
                 (selected,size_waste), changes_molecule=False, source=size_source)
     graph.discard(size_waste, "The second bead-bound fraction supplies the retained library.")
-    library = graph.product("library", final.name, MaterialKind.LIBRARY,state=final,
+    library = graph.product("library", final.name, MaterialKind.LIBRARY,state=selected.state,
                             inferred=True,source=kit_source)
     quantified = graph.product("qubit_qc", "Qubit dsDNA HS analytical allocation",
                                MaterialKind.QC)

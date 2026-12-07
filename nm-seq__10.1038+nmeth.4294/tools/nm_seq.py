@@ -9,8 +9,10 @@ from chemdraw import Scene,Segment,MolecularState,Workflow,workflow_panel
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+from illumina import TRIM_SEEN_IN_READ1
 SOURCE='Dai et al.2017 DOI10.1038/nmeth.4294; published SupplementaryProtocol1 steps1–19 controls the selected preparation; associated manuscript NIHMS922173 supplies qualified mechanism/sequencing context, not final procedural equivalence.'
 PAGE_FILE='nm-seq.html'
+TRIM_SOURCE = 'Associated manuscript PMC5712428, Identification of Nm sites in the transcriptome, line 133'
 
 @dataclass(frozen=True)
 class EndPath:
@@ -141,7 +143,15 @@ def _finish_small_rna_kit(g, ligated, remainder, *, prefix, library_id):
             S.REVERSE_TRANSCRIPTION,
             ((adapted, R.TEMPLATE), (priming_component, R.STRUCTURAL), (polymerase, R.CATALYST)),
             (cdna,), source=finishing_guide)
-    library = g.product(library_id, 'Amplified DNA-library material from the named kit', K.LIBRARY)
+    library_view = Scene()
+    library_view.strand('read-oriented strand', (
+        Segment('Candidate Read 1 adapter interval', TRIM_SEEN_IN_READ1, inferred=True),
+    ), label='INFERRED — read-oriented regional DNA evidence')
+    library_view.note('read-oriented strand',
+                      'Associated manuscript Read 1 trimming target. Its exact physical '
+                      'boundary, occupancy and correspondence to a stock oligo are open.')
+    library = g.product(library_id, 'Amplified DNA-library material from the named kit',
+                        K.LIBRARY, state=library_view, source=TRIM_SOURCE, inferred=True)
     g.react(prefix + 'kit_pcr', 'INFERRED — amplify the first-strand preparation',
             S.PCR, ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL),
                     (reverse, R.STRUCTURAL), (pcr_mix, R.CATALYST)), (library,),
@@ -153,6 +163,7 @@ def _finish_small_rna_kit(g, ligated, remainder, *, prefix, library_id):
                               prefix + 'kit_anneal', prefix + 'kit_ligate5'), guide)
     g.declare_reviewed_scope((prefix + 'kit_finish_inventory', prefix + 'kit_reverse_transcription', prefix + 'kit_pcr'),
                              finishing_guide)
+    g.declare_reviewed_scope((library_id,), TRIM_SOURCE)
     return library
 
 
@@ -345,7 +356,7 @@ def render_page():
       '<p>The published protocol controls the preparation:20mMperiodate and30minPNK. Its section heading says5′phosphorylation, whileStep16calls the ATP/PNK reaction5′dephosphorylation. The model uses the heading and ATP-supported kinase direction; the printed wording difference is retained. The associated manuscript uses10mMperiodate in a synthetic-model assay and describes60minPNK for Nm-seq. These values are not imported into the selected supplementary route. Different experimental contexts and unreconciled versions are not declared errors in a reconciled final paper.</p>',
       '<h2>Known finishing stages, unassembled kit geometry</h2>',
       '<p>PublishedStep18purifies the PNKreaction and elutes8µL before Step19libraryconstruction with NEBNextE7330S. The3′ligation override is16°Covernight. The sequencing library is a source-positive DNA product; individual historical adapters, later RT/PCR/workups and whole-library geometry remain unassembled. The fluorescent synthetic ligation-control adapter is not substituted for sequencing reagents. Kit inventories are collections, not invented premixes.</p>',
-      '<p>The associated manuscript reports HiSeq2500 pairedreads with10pMtemplate. Raw cycle/index masks and exact runprimers remain unassigned. The associated manuscript separately reports untreated input libraries. Their independent kit workflow shows the reported overnight 3′ ligation and later guide-reference steps. Earlier control end handling, historical reagent identity and run grouping remain open. Enrichment and a read-end pileup do not directly establish modification stoichiometry, site identity, specificity or yield.</p>',
+      '<p>The associated manuscript reports HiSeq2500 pairedreads with10pMtemplate. The candidate Read 1 adapter interval is the associated manuscript’s trimming target in read orientation. Its physical position and complete oligo remain open. Raw cycle/index masks and exact runprimers remain unassigned. The associated manuscript separately reports untreated input libraries. Their independent kit workflow shows the reported overnight 3′ ligation and later guide-reference steps. Earlier control end handling, historical reagent identity and run grouping remain open. Enrichment and a read-end pileup do not directly establish modification stoichiometry, site identity, specificity or yield.</p>',
       '</div>'))
 
 def selftest():
@@ -369,6 +380,10 @@ def selftest():
     model_source=Source(sources_root()/'nm-seq__10.1038+nmeth.4294'/'nmeth.4294_PMC5712428.xml.txt','Associated manuscript, synthetic13-mer oxidation assay')
     if have(c,model_source,label='source model RNA transcription'):
         c('mechanism reference RNA is the source synthetic13-mer',MODEL_RNA in model_source.path.read_text(),True)
+        trim_method = next((line for line in model_source.path.read_text().splitlines()
+                            if 'removed from R1 (forward)' in line), '')
+        c('Read 1 interval matches the manuscript trim target',
+          TRIM_SEEN_IN_READ1 in ''.join(trim_method.split()), True)
     g=protocol_graph()
     c('eight rounds repair and final ninthOE preserves blocking',sum(k.startswith('dephosphorylate_')for k in g.steps),8)
     c('source post-PNK purification feeds actual ligation',[p.material for p in g.steps['ligation3'].inputs if p.role is R.TEMPLATE],['post_pnk_cleanup_rna'])

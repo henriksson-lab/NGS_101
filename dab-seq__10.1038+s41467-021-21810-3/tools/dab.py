@@ -145,7 +145,7 @@ def protocol_graph():
     probe=g.input('capture_probe','Actualsource /5Biosg/.../3C6/ probe supply;0.6uM in antibody fraction before denaturation',K.OLIGO,state=probe_scene)
     streptavidin=g.input('streptavidin','Actual10uLprewashedstreptavidinbeads perrecoverypool; prepared reagent interface, washdetails outside scope',K.SELECTION)
     capture_condition=g.input('capture_condition','Incubate with prewashed beads at room temperature for 15 minutes',K.CONDITION)
-    denature=g.input('denature','Source95C5min then snapcool on ice',K.CONDITION)
+    denature=g.input('denature','95 °C for 5 minutes',K.CONDITION)
     p5=g.input('p5','ActualsourcecustomP5primer family; sample memberunassigned',K.OLIGO,state=Construct((Segment('P5',il.P5),Segment('unassignedsourcei5member','N'*8,placeholder=True,feature=feature('dab.sample.i5','sample_index','unknown')),Segment('customP5arm',P5_ARM))))
     dp7=g.input('dna_p7','SourceNexteraP7N7XXprimer family; exact selectedmember unassigned',K.OLIGO)
     ap7=g.input('antibody_p7','ActualsourceantibodyP7family; samplememberunassigned, terminalPSbonds sourcequalified',K.OLIGO,state=Construct((Segment('P7',il.P7),Segment('unassignedsourceantibodyi7member','N'*8,placeholder=True,feature=feature('dab.sample.antibody.i7','sample_index','unknown')),Segment('AbP7arm',AB_P7_INDEX1[len(il.P7)+8:],note=AB_P7_INDEX1_WRITTEN))))
@@ -204,12 +204,25 @@ def protocol_graph():
         dna = measured_dna
         g.declare_reviewed_scope((pair + '_allocate_dna_input_qc',qubit.id,pair + '_measure_dna_input_qc'),
                                  dna_qc_scope)
-        premix=g.product(pair+'_probe_mix','Actualcopresent antibodyproduct/probe mixture before heat',K.MOLECULAR)
-        g.react(pair+'_add_probe','Add same sourcecaptureprobe before denaturation',S.GENERIC,((protein,R.TEMPLATE),(probe,R.STRUCTURAL)),(premix,),changes_molecule=False,reason='Source0.6uMprobe is added before95C; ensuinghybridization uses the same copresent reagent, not a fresh stock.')
-        single=g.product(pair+'_denatured','Denatured antibody/probe mixture',K.MOLECULAR)
-        g.react(pair+'_denature','Heat then snapcool actualprobe/product mixture',S.THERMAL_TREATMENT,((premix,R.TEMPLATE),(denature,R.CONDITION)),(single,))
-        hybrid=g.product(pair+'_hybrid','Sourcecapture interface on complementary tagcopy; wholebarcodedproduct unassembled',K.MOLECULAR,state=capture_binding())
-        g.react(pair+'_hybridize','Hybridize copresent captureprobe after snapcool',S.HYBRIDIZATION,((single,R.TEMPLATE),(probe,R.STRUCTURAL)),(hybrid,))
+        capture_source = 'Published Methods, single-cell DNA amplicon and antibody tag sequencing library preparation'
+        premix = g.product(pair + '_probe_mix', 'Antibody-fraction material after capture probe addition',
+                           K.MOLECULAR)
+        mixed_probe = g.product(pair + '_mixed_probe', 'Capture oligo present in this antibody fraction',
+                                K.OLIGO, state=probe.state)
+        g.react(pair + '_add_probe', 'Add capture probe to the retained antibody fraction', S.GENERIC,
+                ((protein, R.TEMPLATE), (probe, R.STRUCTURAL)), (premix, mixed_probe),
+                changes_molecule=False, source=capture_source)
+        single = g.product(pair + '_denatured', 'Denatured antibody products', K.MOLECULAR)
+        heated_probe = g.product(pair + '_heated_probe', 'Capture oligo carried through denaturation',
+                                 K.OLIGO, state=mixed_probe.state)
+        g.react(pair + '_denature', 'Heat the antibody products and capture probe', S.THERMAL_TREATMENT,
+                ((premix, R.TEMPLATE), (mixed_probe, R.STRUCTURAL), (denature, R.CONDITION)),
+                (single, heated_probe), source=capture_source)
+        hybrid = g.product(pair + '_hybrid', 'Capture interface on complementary tag copy',
+                           K.MOLECULAR, state=capture_binding())
+        g.react(pair + '_hybridize', 'Snap-cool for hybridization with the co-present capture probe',
+                S.HYBRIDIZATION, ((single, R.TEMPLATE), (heated_probe, R.STRUCTURAL)),
+                (hybrid,), source=capture_source)
         bound=g.product(pair+'_captured', 'Magnetically isolated bead-bound antibody products',
                         K.MOLECULAR, state=hybrid.state)
         reject=g.product(pair+'_capture_waste', 'Unbound antibody-fraction liquid',K.WASTE)

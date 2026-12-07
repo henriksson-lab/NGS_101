@@ -147,12 +147,31 @@ def _picoplex_graph(source: str) -> ProtocolGraph:
                        "complete primer sequences remain unassigned."))
     pool = g.product("pooled_libraries", "equal-volume pool of uniquely dual-indexed libraries",
                      MaterialKind.LIBRARY, state=PICOPLEX_LIBRARY, inferred=True)
+    pooling_source = MANUAL + ", Library Pooling for Purification, p. 12"
+    aliquot = g.product("well_a1_pool_aliquot", "Typical 10 µL aliquot of the example A1 library",
+                        MaterialKind.LIBRARY, state=library.state, inferred=True)
+    stored = g.product("well_a1_remainder", "Remaining example A1 library",
+                       MaterialKind.LIBRARY, state=library.state, inferred=True)
+    g.react("allocate_well_a1", "Take an aliquot from the example A1 library", StepKind.SPLIT,
+            ((library, InputRole.TEMPLATE),), (aliquot, stored),
+            changes_molecule=False, source=pooling_source)
+    g.mark_terminal(Terminal(stored.id, Disposition.STORED, "Manual storage option at −20 °C."))
     others = g.input("other_libraries",
-                     "other PicoPLEX libraries, each with a different dual-index pair (up to 48 in all)",
+                     "Equal-volume aliquots of other uniquely dual-indexed PicoPLEX libraries",
                      MaterialKind.LIBRARY, state=PICOPLEX_LIBRARY, inferred=True)
-    g.react("pool", "Pool 10 µL of each indexed library", StepKind.POOL,
-            ((library, InputRole.TEMPLATE), (others, InputRole.TEMPLATE)), (pool,),
-            changes_molecule=False)
+    g.react("pool", "Combine equal-volume aliquots of the indexed libraries", StepKind.POOL,
+            ((aliquot, InputRole.TEMPLATE), (others, InputRole.TEMPLATE)), (pool,),
+            changes_molecule=False, source=pooling_source)
+    cleanup_aliquot = g.product("cleanup_aliquot", "100 µL portion of the pool for purification",
+                                MaterialKind.LIBRARY, state=pool.state, inferred=True)
+    pool_remainder = g.product("pool_remainder", "Rest of the pool, if present",
+                               MaterialKind.LIBRARY, state=pool.state, inferred=True)
+    g.react("allocate_cleanup", "Take the pool aliquot for bead purification", StepKind.SPLIT,
+            ((pool, InputRole.TEMPLATE),), (cleanup_aliquot, pool_remainder),
+            changes_molecule=False, source=pooling_source)
+    g.mark_terminal(Terminal(pool_remainder.id, Disposition.UNRESOLVED,
+                             "Pool volume depends on the number of libraries combined."))
+    g.declare_reviewed_scope(("allocate_well_a1", "allocate_cleanup"), pooling_source)
     ampure = g.input("ampure", "AMPure XP 1:1 (100 µL + 100 µL pool), two 80% ethanol washes, "
                      "50 µL TE elution", MaterialKind.SELECTION)
     clean = g.product("purified_pool", "AMPure-purified pooled PicoPLEX library",
@@ -160,11 +179,12 @@ def _picoplex_graph(source: str) -> ProtocolGraph:
     waste = g.product("ampure_supernatant", "supernatant and washes with unincorporated primers",
                       MaterialKind.WASTE)
     g.react("ampure_cleanup", "Purify the pool on AMPure XP beads", StepKind.CLEANUP,
-            ((pool, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (clean, waste),
+            ((cleanup_aliquot, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (clean, waste),
             changes_molecule=False)
     g.discard(waste, "unincorporated primers and reagents removed with the bead supernatant")
     assay_source = MANUAL + ", Library Quantification, p. 14; KAPA KR0405 v8.17 Product Description."
-    sample = g.product("qpcr_aliquot", "Analytical aliquot from the purified pool", MaterialKind.QC)
+    sample = g.product("qpcr_aliquot", "Analytical aliquot from the purified pool",
+                       MaterialKind.QC, state=clean.state, inferred=True)
     retained = g.product("retained_library", "Purified pool retained for clustering",
                          MaterialKind.LIBRARY,state=clean.state,inferred=True)
     g.react("allocate_pool_qpcr", "Reserve a separate sample for the manual’s qPCR option",

@@ -303,8 +303,8 @@ def protocol_graph() -> ProtocolGraph:
                     statement="The cited KAPA Hyper Prep protocol specifies a duplex adapter "
                               "with a 3′ dT overhang complementary to the insert 3′ dA. "
                               "The inferred product shows one seal. The full stock and opposite backbone remain open."))
-    post_ligation_source = "KAPA Hyper Prep KR0961 v2.15, Post-ligation Cleanup; conditional kit workup"
-    post_ligation = graph.input("post_ligation_workup","Reference SPRI post-ligation cleanup supply",
+    post_ligation_source = "KAPA Hyper Prep KR0961 v5.16, section 3, conditional kit workup"
+    post_ligation = graph.input("post_ligation_workup","Reference KAPA Pure Beads for post-ligation cleanup",
                                 MaterialKind.SELECTION,source=post_ligation_source,inferred=True)
     retained_precursor = graph.product("retained_ligation_precursor","Conditional cleaned ligation product for PCR",
                                        MaterialKind.MOLECULAR,state=ligated.state,inferred=True)
@@ -313,10 +313,10 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("recover_ligation_precursor","INFERRED — recover the ligated precursor before amplification",
                 StepKind.CLEANUP,((ligated,InputRole.TEMPLATE),(post_ligation,InputRole.SELECTION)),
                 (retained_precursor,ligation_reject),changes_molecule=False,source=post_ligation_source,
-                reason="The guide lists a post-ligation cleanup before amplification. Study-specific bead ratio and recovery remain unassigned.")
+                reason="The June 2016 guide retains the bead-bound DNA before amplification. The study bead ratio, reagent identity and recovery remain unassigned.")
     graph.discard(ligation_reject,"Excluded in this reference workup.")
     graph.declare_reviewed_scope((post_ligation.id,"recover_ligation_precursor"),post_ligation_source)
-    primer_source = "KAPA Hyper Prep KR0961 v2.15, Library Amplification; conditional kit workup"
+    primer_source = "KAPA Hyper Prep KR0961 v5.16, section 4, conditional kit workup"
     primer_mix = graph.input("library_primer_mix", "KAPA Library Amplification Primer Mix reference",
                              MaterialKind.MOLECULAR, inferred=True, source=primer_source)
     forward = graph.product("library_forward_primer", "Forward PCR role in the reference mix",

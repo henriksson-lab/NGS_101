@@ -8,9 +8,9 @@ import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, annotation_rows
 from circular import CircularizationGeometry, circularize_ssdna, rolling_circle
 from page import head, info
-from protocol_graph import (AnnotationSlot, DetailStyle, DetailView, InputRole, MaterialKind,
+from protocol_graph import (AnnotationSlot, DetailStyle, DetailView, Disposition, InputRole, MaterialKind,
                             MolecularRelation, ProtocolGraph, SequencingPlan, SourceClaim,
-                            SourceDiscrepancy, StepKind)
+                            SourceDiscrepancy, StepKind, Terminal)
 from protocol_views import (OffsetPrimerSection, PlanLimitationSection, WorkflowSection,
                             assemble_page)
 from topology import CircularPrimerTopology
@@ -263,13 +263,19 @@ def protocol_graph() -> ProtocolGraph:
     rolony_product = graph.product(
         "rolony_product", "aminoallyl-bearing rolling-circle concatemer",
         MaterialKind.MOLECULAR, state=rolony(), chemical_state=RCA)
+    retained_circle = graph.product("retained_rca_circle", "Original cDNA circle retained in the specimen",
+                                    MaterialKind.MOLECULAR, state=washed_circle.state,
+                                    chemical_state=rca_ready.chemical_state)
     graph.react(
         "rolling_circle",
         "Amplify the cDNA circle into a tandem-repeat rolony (Phi29, 30 °C overnight)",
         StepKind.EXTENSION,
         ((rca_ready, InputRole.TEMPLATE), (phi29, InputRole.CATALYST),
          (aminoallyl_dutp, InputRole.STRUCTURAL)),
-        (rolony_product,), relations=(MolecularRelation.ROLLING_CIRCLE_COPY,))
+        (rolony_product, retained_circle), relations=(MolecularRelation.ROLLING_CIRCLE_COPY,))
+    graph.mark_terminal(Terminal(retained_circle.id, Disposition.UNRESOLVED,
+                                 "The template is copied during RCA. Its later association with "
+                                 "the rolony and fate in subsequent workup are unassigned."))
 
     finishing_source = "Lee et al. (2015), Nature Protocols, Procedure Steps 15–16"
     post_rca_pbs = graph.input("post_rca_pbs", "PBS for the pre-crosslink wash",

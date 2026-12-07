@@ -178,18 +178,26 @@ def preparation_graph(route='in_vivo'):
                        + "The exact orders and founding contacts remain open."))
     selection_source = sample if matched else "Marson et al. 2008, published Experimental Procedures, ChIP-seq, p. 530"
     window = "150–300 bp agarose band" if matched else "size-selected agarose band"
-    gel = g.input("library_size_gel", f"Recover DNA from the {window}", K.SELECTION,
+    gel = g.input("library_size_gel", f"Select DNA in the {window}", K.SELECTION,
                   source=selection_source)
-    library = g.product("library", "Representative size-selected DNA library", K.LIBRARY,
-                        state=amplified.state, inferred=True)
-    excluded = g.product("library_size_excluded", "Fractions outside the recovered gel band", K.WASTE)
-    g.react("library_size_selection", f"Recover amplified DNA from the {window}" if matched else
-            f"INFERRED — recover amplified DNA from the {window}",
-            S.CLEANUP, ((amplified, R.TEMPLATE), (gel, R.SELECTION)), (library, excluded),
+    selected_band = g.product("selected_library_band", "Agarose band containing the selected DNA",
+                              K.MOLECULAR, state=amplified.state, inferred=True)
+    excluded = g.product("library_size_excluded", "Fractions outside the selected gel band", K.WASTE)
+    g.react("library_size_selection", f"Isolate amplified DNA in the {window}" if matched else
+            f"INFERRED — isolate amplified DNA in the {window}",
+            S.SELECTION, ((amplified, R.TEMPLATE), (gel, R.SELECTION)), (selected_band, excluded),
             changes_molecule=False, source=selection_source)
-    g.discard(excluded, "Only the recovered band proceeds to sequencing.")
-    g.declare_reviewed_scope(("amplified_library", "library_size_gel", "library_size_selection"),
-                             selection_source)
+    g.discard(excluded, "Only the selected band proceeds to purification.")
+    library = g.product("library", "Representative purified size-selected DNA library", K.LIBRARY,
+                        state=selected_band.state, inferred=True)
+    recovery_waste = g.product("library_recovery_excluded", "Removed gel and purification fractions", K.WASTE)
+    g.react("library_band_recovery", "Purify DNA from the isolated band" if matched else
+            "INFERRED — purify DNA from the isolated band",
+            S.CLEANUP, ((selected_band, R.TEMPLATE),), (library, recovery_waste),
+            changes_molecule=False, source=selection_source)
+    g.discard(recovery_waste, "Gel purification waste; DNA recovery and its distribution are unassigned.")
+    g.declare_reviewed_scope(("amplified_library", "library_size_gel", "library_size_selection",
+                              "library_band_recovery"), selection_source)
     if matched:
         acquisition_source = "Original GEO GSM1078906 and SRA SRX226004/SRR675382"
         platform = g.input("hiseq_2000", "Illumina HiSeq 2000", K.CONDITION,

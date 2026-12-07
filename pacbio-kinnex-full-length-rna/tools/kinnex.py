@@ -382,9 +382,14 @@ def protocol_graph():
                                   MaterialKind.CATALYST, source=mix_source)
     ligase = graph.input("array_ligase", "Kinnex ligase", MaterialKind.CATALYST,
                           source=mix_source)
+    full_array_rows = tuple(dumbbell_rows(SMRTBELL))
+    partial_view = Scene()
+    partial_view.strand("partial arrays", [role("Unresolved partial array structure", 24)],
+                        label="Companion partial arrays before nuclease enrichment")
+    assembled_population = (*full_array_rows, *partial_view.rows())
     closed = graph.product(
         "closed_array", "Kinnex arrays with terminal adapters (full and partial arrays)",
-        MaterialKind.MOLECULAR, state=tuple(dumbbell_rows(SMRTBELL)), inferred=True,
+        MaterialKind.MOLECULAR, state=assembled_population, inferred=True,
         source=SOURCE + " (kit-defined index alternatives; whole adapter arms and junctions unresolved)")
     graph.react(
         "assemble_array", "INFERRED — 'Kinnex primer digestion/ligation' (45 °C 60 min) exposes "
@@ -404,7 +409,7 @@ def protocol_graph():
             array_input.state, assembly_components.state))
     repair = graph.input("repair", "DNA repair mix", MaterialKind.CATALYST)
     repaired = graph.product("repaired", "repaired Kinnex arrays",
-                             MaterialKind.MOLECULAR, state=tuple(dumbbell_rows(SMRTBELL)),
+                             MaterialKind.MOLECULAR, state=closed.state,
                              inferred=True, source=closed.source)
     graph.react("repair_array", "Add DNA repair mix directly and repair 45 °C 30 min",
                 StepKind.END_REPAIR,
@@ -413,7 +418,7 @@ def protocol_graph():
     array_beads = graph.input("array_beads", "1X SMRTbell cleanup beads (post-array)",
                               MaterialKind.CONDITION)
     repaired_clean = graph.product("repaired_clean", "purified Kinnex arrays",
-                                   MaterialKind.MOLECULAR, state=tuple(dumbbell_rows(SMRTBELL)),
+                                   MaterialKind.MOLECULAR, state=repaired.state,
                                    inferred=True, source=closed.source)
     _bead_cleanup(graph, "array_cleanup", "Purify arrays with 1X beads", repaired,
                   array_beads, repaired_clean, "103-238-700 Rev09 section 5.2: 60 µL beads.")
@@ -421,8 +426,8 @@ def protocol_graph():
     nuclease = graph.input("nuclease", "Nuclease mix", MaterialKind.CATALYST, source=nuclease_source)
     nuclease_buffer = graph.input("nuclease_buffer", "Nuclease buffer for the same treatment",
                                   MaterialKind.CONDITION, source=nuclease_source)
-    digested = graph.product("digested", "Nuclease-resistant full arrays",
-                             MaterialKind.MOLECULAR, state=repaired_clean.state,
+    digested = graph.product("digested", "Nuclease-treated fraction enriched for complete arrays",
+                             MaterialKind.MOLECULAR, state=full_array_rows,
                              inferred=True, source=closed.source)
     fragments = graph.product("partial_array_fragments", "Digestion products from partial arrays",
                               MaterialKind.MOLECULAR, source=nuclease_source)

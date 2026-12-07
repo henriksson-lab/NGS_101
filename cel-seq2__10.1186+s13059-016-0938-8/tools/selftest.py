@@ -29,6 +29,12 @@ check("vendor RP1/RPI1 face inward on CEL-Seq2 cDNA",
        geometry.reverse_hit.end - geometry.reverse_hit.start),
       ("bottom", "top", 16, 21))
 graph = chem.protocol_graph()
+register = next(view.state for view in graph.annotations if view.target == "ivt")
+rna = register.strands["aRNA"]
+coding = register.strands["top"]
+check("Released aRNA lines up with its coding DNA without being annealed",
+      (rna.span("copied poly(U)"), rna.partner),
+      (coding.span("oligo-dT"), None))
 first = graph.steps["rp1_first"].geometry
 second = graph.steps["rpi_copy"].geometry
 check("RP1 primes the physical randomhexRT strand",

@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition
-from chemdraw import Construct, Scene, Segment, feature
+from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from illumina import NEBNEXT_ARM_READ1, NEBNEXT_ARM_READ2, NEBNEXT_HAIRPIN_MODEL, NEBNEXT_UNIVERSAL_PRIMER, P7, TRUSEQ_READ2
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -378,10 +378,16 @@ def seq_graph():
         primer_views.mark(name, terminal.name, "Phosphorothioate linkage immediately 5′ of terminal T")
     forward = g.input("pcr_forward", "NEBNext forward primer role", K.OLIGO, source=VENDOR)
     reverse = g.input("pcr_reverse", "NEBNext reverse primer role", K.OLIGO, source=VENDOR)
-    library_state = Construct([
-        role("outer adapter arm"), READ1_INTERVAL, role("nascent RNA-derived cDNA and junctions"),
-        role("opposite adapter region"),
-    ], name="POINT-seq directionally amplified library")
+    copy_insert = Segment("Nascent RNA-derived cDNA", "XXXXXXXX", placeholder=True)
+    library_state = Scene()
+    library_state.strand("PCR copy", [
+        role("outer adapter arm"), READ1_INTERVAL, role("unresolved junction"),
+        copy_insert, role("opposite adapter region"),
+    ], label="POINT-seq directionally amplified library")
+    opposite_insert, = complement_segments([copy_insert])
+    library_state.anneal("insert complement", [opposite_insert], to="PCR copy",
+                         pair=(opposite_insert.name, copy_insert.name),
+                         label="Paired cDNA interior; adapter pairing and junctions unresolved")
     library = g.product("dna_library", "POINT-seq PCR-produced DNA library", K.LIBRARY,
                         state=library_state, inferred=True,
                         chemical_state={"polymer": "DNA class of source-reported RNA-seq PCR library"})

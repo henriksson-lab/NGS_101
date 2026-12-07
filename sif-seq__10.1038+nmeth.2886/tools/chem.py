@@ -82,14 +82,28 @@ def cloning_reference():
 def recovery_reference():
     return Construct([Segment('primer_derived_forward_end',F,inferred=True),Segment('unknown_integrated_amplicon','[integrated insert]',placeholder=True,inferred=True,note='WholeGateway/genomicjunctions notborrowedfromreferencevector'),Segment('primer_derived_reverse_end',revcomp(REV),inferred=True)],'INFERRED primer-derivedampliconends; wholeintegratedinsertunassembled')
 
-def initial_reverse_binding_scene():
-    s=Scene();s.strand('adapter_b_context',[Segment('source_b_prefix',B[:13],inferred=True),Segment('reverse_primer_window',B[13:],inferred=True)],mod5='BAC continuation')
-    s.anneal('attB2R',[Segment('source_reverse_primer',REV)],to='adapter_b_context',pair=('source_reverse_primer','reverse_primer_window'))
-    s.note('adapter_b_context','INFERRED ligatedtemplatecontextonly: wholeknownBsequence/Rprimerinterface, nofreeB5P orknownupstreamBACjunction. InitialYarmsarenotassumedalreadycopiedintofullduplex.')
-    return s
+def initial_reverse_binding_scene(ligated: Scene):
+    retained = ligated.strands['BAC–attB2 strand'].segs
+    core, arm = retained[-2:]
+    offset = len(core.top) + len(arm.top) - len(REV)
+    template = [
+        *retained[:-2],
+        Segment('source_b_prefix', core.top[:offset], inferred=True),
+        Segment('reverse_primer_window', core.top[offset:] + arm.top, inferred=True),
+    ]
+    scene = Scene()
+    scene.strand('BAC–attB2 strand', template, mod5='BAC continuation')
+    scene.anneal('attB2R', [Segment('source_reverse_primer', REV)],
+                 to='BAC–attB2 strand', pair=('source_reverse_primer', 'reverse_primer_window'))
+    return scene
 
-def cloning_pcr_geometry():
-    return PCRGeometry.unavailable(initial_reverse_binding_scene(),reason='SourcePCRcomplementsYadaptors. KnownlocalattB2Rinterfacecomputed; fullinitialtwo-primer/genomicgeometryunassembled. Do notclaimattB1Fsitealreadyexistsbeforeadaptercompletion.')
+
+def cloning_pcr_geometry(ligated: Scene):
+    return PCRGeometry.unavailable(
+        ligated, reason='The incoming material carries a source-derived local Y-adaptor junction. '
+        'The attB2R contact is shown separately on one denatured strand. Both occupied '
+        'first-cycle primer sites and the complete BAC template remain unresolved.')
+
 
 def completed_cloning_pcr_geometry():
     return PCRGeometry.exact(cloning_reference(),PCRPrimer('attB1F',F,anneal_nt=len(F)),PCRPrimer('attB2R',REV,anneal_nt=len(REV)),statement='INFERRED intendedcompleted-adaptorPCRreferenceonly: bothsourceprimerlandingscomputedafterYarmscopied. Not the actualinitialPCRsubstrate/first-cyclegeometry.')
@@ -234,7 +248,7 @@ def protocol_graph():
     b.allocation('clone_pcr_input','Actual5to10nglibraryDNAfor50ulPCR','Actual5to10ngPCRtemplateclass','UntransferredadaptedDNAstock')
     pfu=b.components('pfu_supplies','Actual50ulPfuUltraIIFusionHSPCRsuppliesaggregate; stockpackagingunassigned',[
         ('enzyme',K.CATALYST,R.CATALYST,'ActualPfuUltraIIFusionHSenzymeclass'),('nts',K.MOLECULAR,R.STRUCTURAL,'ActualPCRnucleotideclass; sourceindividualdosesunassigned'),('buffer',K.CONDITION,R.CONDITION,'ActualPCRbufferco-components')])
-    b.op('clone_pcr','INFERRED — intended completed-adaptor product view; source95C2min/20x95C20s65C20s72C15s/72C3min',ports=((primers[('forward','clone')],R.STRUCTURAL),(primers[('reverse','clone')],R.STRUCTURAL))+pfu,kind=S.PCR,geometry=cloning_pcr_geometry(),state=cloning_reference(),chemical_state={'reference_scope':'INFERRED intendedPCRclass; wholeinsert/offproductsunassigned','PCR_copy_modifications':'No automaticinheritanceoforiginaladaptorPSor5Pontoallnewstrands'})
+    b.op('clone_pcr','INFERRED — intended completed-adaptor product view; source95C2min/20x95C20s65C20s72C15s/72C3min',ports=((primers[('forward','clone')],R.STRUCTURAL),(primers[('reverse','clone')],R.STRUCTURAL))+pfu,kind=S.PCR,geometry=cloning_pcr_geometry(b.x.state),state=cloning_reference(),chemical_state={'reference_scope':'INFERRED intendedPCRclass; wholeinsert/offproductsunassigned','PCR_copy_modifications':'No automaticinheritanceoforiginaladaptorPSor5Pontoallnewstrands'})
     b.cleanup('clone_size','INFERRED — retained primer-end reference; source1percentagarose1to1.6kb/QIAquickelute25ul',preserve=True)
     b.allocation('bp_input','INFERRED — retained primer-end reference; actualupto100ngof25uleluateforBP','Actualupto100ngampliconlibrary','Untransferred25ulDNAeluatestock')
     donor=g.input('pdonr221','Actual200ngpDONR221; wholevectorunassembled',K.MOLECULAR)
@@ -341,10 +355,10 @@ def selftest():
     from storage import sources_root
     c=Check();g=protocol_graph()
     c('SourceadaptorAphysical43nt',len(A),43);c('SourceadaptorBphysical42nt',len(B),42)
-    c('Exact14bpcore',CORE_A,revcomp(CORE_B));adaptor_scene();cloning_pcr_geometry();completed_cloning_pcr_geometry()
+    c('Exact14bpcore',CORE_A,revcomp(CORE_B));adaptor_scene();completed_cloning_pcr_geometry()
     c('Sourceone3Toverhang',A[-1],'T');c('PSbeforeterminalT',SOURCE_ORDERS['adaptor_a'][-3:],'C*T')
     c('Knownprimerbodies29each',(len(F),len(REV)),(29,29))
-    c('SourceinitialYdoesnotinventtwo-primercompletedduplex',cloning_pcr_geometry().availability,'unavailable')
+    c('SourceinitialYdoesnotinventtwo-primercompletedduplex',g.steps['clone_pcr'].geometry.availability,'unavailable')
     c('Cloningreferenceuncertainbydefault',all(s.inferred for s in cloning_reference()),True)
     c('Recoveryreferenceuncertainbydefault',all(s.inferred for s in recovery_reference()),True)
     c('Actualadapterallocationpreservesstate',g.materials['adapter_use_selected'].state is not None,True)
@@ -389,6 +403,8 @@ def render_page():
       '<h2>From genomic fragments to reporter cells</h2><p>mNanog BAC RP24-73P7 fragments are size-selected, end-repaired, dA-tailed and ligated to the source Y-adaptor. PCR and BP/LR Gateway cloning place fragments into the H19-insulated reporter vector. Ten separately allocated ES-cell transfections undergo HAT/HT selection, then cells from the same library are pooled. An unsorted control is collected before YFP sorting.</p>',
       info('HAT selection enriches intended Hprt-restored classes; it does not establish every cell’s integration site or copy count. Whole BAC inserts, vector/genomic junctions and off-target products remain unresolved.'),oligos,
       '<h2>Y-adaptor interface</h2><p>The source 43/42-nt strands pair over a 14-bp core; their two 28-nt arms stay unpaired. A terminal 3′ T follows a phosphorothioate bond; the opposing strand has a 5′ phosphate. This local interface is distinct from an already completed two-primer PCR substrate.</p>',panel(adaptor_scene().rows(),caption='Source-known local Y-adaptor; heterogeneous BAC ligation products are not assigned.'),
+      panel(initial_reverse_binding_scene(g.materials['clone_pcr_input_selected'].state).rows(),
+            caption='INFERRED — local attB2R contact on the retained denatured BAC–attB2 strand.'),
       info('INFERRED — completed-adaptor and genomic recovery reference views describe intended primer-derived ends only. The ligation step shows the selected local dA/dT junctions. Complete inserts, occupied products and first-cycle PCR geometry remain open; original adaptor phosphorothioate bonds are not automatically assigned to newly copied PCR strands.'),
       '<h2>Insert recovery and readout</h2><p>Sorted and unsorted populations remain separate. Each supplies five genomic PCR reactions; products are pooled within each sample and AMPure-purified before PacBio RS sequencing. Selected DNA contributions and untransferred stocks are explicit. The two comparison libraries are not physically pooled together.</p>',
       info('The QIAamp DNA Mini workup uses the 2012 cultured-cell handbook as a conditional '
