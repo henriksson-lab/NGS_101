@@ -5611,3 +5611,10 @@ Check whether custom sequencing primers belong to a reported platform
 or to the exact selected specimen. Display platform-specific orders
 with their evidence scope and preserve uncertainty on the production
 handoff. Record related author workflow steps with their own provenance.
+
+### Checkpoint 10220 scope loading to the published instrument
+
+Check how the selected library reaches the reported instrument or chip.
+Keep source-supported acquisition facts separate from any conditional
+template preparation, primer selection or index cycles. Record the
+source of each loading condition in the graph inventory.

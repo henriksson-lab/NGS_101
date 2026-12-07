@@ -272,7 +272,8 @@ def protocol_graph():
             ((own, R.TEMPLATE), (others, R.TEMPLATE), (amount, R.CONDITION)),
             (pool,), changes_molecule=False, source=run_source)
     b.x = pool
-    b.aliquot('loading', 'Source 3–5 pM HiSeq loading allocation, volume unassigned')
+    cluster_input = g.input('cluster_input', 'Approximately 3–5 pM pooled DNA for cluster generation',
+                            K.CONDITION, source=run_source)
     device = g.input('hiseq', 'Illumina HiSeq', K.CONDITION, source=run_source)
     primer = g.input('hiseq_read_primer', 'Printed custom QTI-seq read primer', K.OLIGO,
                      state=Construct([Segment('Custom read primer', READ_PRIMER)]), source=run_source)
@@ -282,16 +283,16 @@ def protocol_graph():
         'remain open. The published Online Methods describe trimming 10 bases from the 3′ end '
         'and then removing a 3′ adenosine stretch before the 25–35-base filter. The '
         '12-base P-site offset is measured from the 5′ end of the uniquely mapped read.',
-        ((device, R.CONDITION), (primer, R.STRUCTURAL)), run_source,
+        ((device, R.CONDITION), (cluster_input, R.CONDITION), (primer, R.STRUCTURAL)), run_source,
     )
-    g.declare_reviewed_scope((device.id, primer.id), run_source)
+    g.declare_reviewed_scope((device.id, cluster_input.id, primer.id), run_source)
     g.annotate(DetailView(
         library.id, 'INFERRED — conditional custom HiSeq primer contact',
         'The reported read primer matches a representative qNTI201 extension through the retained '
         'RT-primer arm. The modeled register requires that APE1 reopening preserves that arm.',
         state=conditional_read_primer_view()))
     g.declare_reviewed_scope((
-        'bioanalyzer', 'measure_dna_amount', 'dna_amount_estimate', 'pool_input', 'other_barcoded_libraries', 'pool', 'loading',
+        'bioanalyzer', 'measure_dna_amount', 'dna_amount_estimate', 'pool_input', 'other_barcoded_libraries', 'pool',
         'library_load',
     ), 'Gao et al., final Online Methods, Deep sequencing, PDF p. 9.')
     return g

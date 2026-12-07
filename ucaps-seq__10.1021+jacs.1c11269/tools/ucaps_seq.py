@@ -326,7 +326,16 @@ def protocol_graph():
                 S.GENERIC, ((concentration_sample, R.TEMPLATE), (kit, R.CONDITION)),
                 (measurement,), changes_molecule=False, source=concentration_source)
     graph.mark_terminal(Terminal(measurement.id, Disposition.QC, 'The analytical sample is separate from sequencing.'))
-    graph.sequence(sequencing_stock, SequencingPlan(
+    run_source = 'Jiang et al., ACS Supporting Information, uCaps-seq library preparation, p. 11'
+    platform = graph.input('novaseq_6000', 'Illumina NovaSeq 6000 at Mingma Technologies',
+                           K.CONDITION, source=run_source)
+    submitted = graph.product('submitted_library', 'Purified uCaps-seq library submitted for sequencing',
+                              K.LIBRARY, state=sequencing_stock.state)
+    graph.react('submit_library', 'Submit the retained library to NovaSeq 6000', S.GENERIC,
+                ((sequencing_stock, R.TEMPLATE), (platform, R.CONDITION)), (submitted,),
+                changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope((platform.id, 'submit_library', submitted.id), run_source)
+    graph.sequence(submitted, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 150, "Read 2": 150},
         limitation="The supplement reports paired 150-base reads on NovaSeq 6000. The sample-index layout and exact primer sites remain open.",
     ))
@@ -357,7 +366,7 @@ def render_page():
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         info('Private schematic based on the ACS article and Supporting Information. '
              'The selected molecular views represent host DNA and the named oligo orders.'),
-        workflow_panel(workflow_from_protocol_graph(graph, "sequencing_stock")),
+        workflow_panel(workflow_from_protocol_graph(graph, "submitted_library")),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         info('The reported paired-end run uses 150 bases per mate. In the human branch, both '
              'mates are aligned to hg19 and must form a proper pair. The retained Read 1 start '

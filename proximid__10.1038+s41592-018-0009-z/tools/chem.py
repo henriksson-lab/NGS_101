@@ -152,7 +152,16 @@ def protocol_graph():
                 changes_molecule=False, source=delegate)
     graph.mark_terminal(Terminal(qubit.id, Disposition.QC, 'Delegate analytical concentration check.'))
     graph.mark_terminal(Terminal(bioanalyzer.id, Disposition.QC, 'Delegate analytical size check.'))
-    graph.sequence(library, SequencingPlan(limitation='ProximID reports HiSeq 2500 and '
+    run_source = 'Boisset et al. 2018, published Methods, single-cell RNA sequencing'
+    platform = graph.input('illumina_platforms', 'Reported HiSeq 2500 and NextSeq 500 instruments',
+                           K.CONDITION, source=run_source)
+    submitted = graph.product('submitted_library', 'Intestinal plate library at sequencing submission',
+                              K.LIBRARY, state=library.state)
+    graph.react('submit_library', 'Submit the retained library for sequencing',
+                S.GENERIC, ((library, R.TEMPLATE), (platform, R.CONDITION)), (submitted,),
+                changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope((platform.id, 'submit_library', submitted.id), run_source)
+    graph.sequence(submitted, SequencingPlan(limitation='ProximID reports HiSeq 2500 and '
                    'NextSeq 500 across libraries; this library’s assigned instrument, '
                    'cycles and primer binding sites remain open.'))
     graph.add_source_item(SourceItem(
@@ -170,7 +179,7 @@ def render_page():
         info('Private intestinal 384-well preview. The cited Muraro method supplies '
              'the capture tail and barcode widths. Study-specific orders and read '
              'geometry are still open. The bone marrow tube route uses a separate reference.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')),
         '</main>',
     ))
 

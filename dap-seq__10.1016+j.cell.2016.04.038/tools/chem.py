@@ -114,8 +114,6 @@ def protocol_graph():
                           'The corrected index primer’s terminal bases pair with phosphorylated '
                           'Adaptor B. This local reference leaves the actual eluted fragment and '
                           'selected index open.', state=corrected_index_contact()))
-    b.split('load_aliquot','Allocate the indexed DAP library for sequencing',
-            'Selected DAP sequencing aliquot','Library stock outside the sequencing allocation')
     run_source = 'Associated PMC4907330 DAP-seq Methods Summary, line 148'
     device = g.input('hiseq_2500', 'Illumina HiSeq 2500', K.CONDITION, source=run_source)
     lib = g.product('library', 'Native Arabidopsis DNA capture library submitted for sequencing',

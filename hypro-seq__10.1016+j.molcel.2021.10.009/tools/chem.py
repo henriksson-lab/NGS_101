@@ -266,7 +266,6 @@ def protocol_graph():
         '(reference assay identity only)',
     )
     b.x = pool
-    b.aliquot('loading','ActualNextSeqloadingallocation, amountunassigned')
     acquisition_source = 'Published Methods, RNA sequencing, PMC8791277 JATS line 632'
     instrument = g.input('nextseq_run', 'NextSeq 500 with NextSeq 500/550 v2.5 75-cycle kit',
                          K.CONDITION, source=acquisition_source)

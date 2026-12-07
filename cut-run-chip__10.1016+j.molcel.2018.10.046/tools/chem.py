@@ -212,8 +212,13 @@ def protocol_graph():
                               'fragment carried through the post-ligation bead cleanup.',
                               contact.rows()))
         library = g.product(name + '_library', name + ' sequencing library', K.LIBRARY, state=b.x.state)
-        g.react(name + '_load', 'Load the HiSeq 2500 library', S.GENERIC,
-                ((b.x, R.TEMPLATE),), (library,), changes_molecule=False)
+        run_source = 'Associated CUT&RUN.ChIP Methods, PMC6475595 JATS line 127'
+        sequencer = g.input(name + '_hiseq_2500', 'Illumina HiSeq 2500 at Fred Hutchinson',
+                            K.CONDITION, source=run_source)
+        g.react(name + '_load', 'Submit the recovered library for sequencing', S.GENERIC,
+                ((b.x, R.TEMPLATE), (sequencer, R.CONDITION)), (library,),
+                changes_molecule=False, source=run_source)
+        g.declare_reviewed_scope((sequencer.id, name + '_load', library.id), run_source)
         g.sequence(library, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': 25, 'Read 2': 25},

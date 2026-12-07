@@ -169,7 +169,7 @@ def render_page():
         info('The PCR1 contact is conditional on copying through both adapter-derived '
              'regions. Exact occupied contacts, assay index assignments and sequencing '
              'primer geometry remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'assay_library_pool')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_assay_library_pool')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
@@ -491,7 +491,16 @@ def protocol_graph():
                     K.LIBRARY,state=tuple(row for library in libraries for row in library.state.rows()))
     g.react('pool_assay_libraries','Pool assay-indexed libraries for paired-end sequencing',S.POOL,
             tuple((library,R.TEMPLATE) for library in libraries),(final,),changes_molecule=False)
-    g.sequence(final,SequencingPlan(acquired_roles=('Read 1', 'Index 1 (i7)', 'Read 2'),
+    run_source = 'Published MINT-ChIP sequencing analysis, PMC4707994 JATS line 184'
+    platform = g.input('illumina_platform', 'Illumina NextSeq 500 or HiSeq 2500',
+                       K.CONDITION, source=run_source)
+    submitted = g.product('submitted_assay_library_pool', 'Pooled assay libraries at sequencing',
+                          K.LIBRARY, state=final.state)
+    g.react('submit_pool', 'Submit the pooled assay libraries for paired-end sequencing',
+            S.GENERIC, ((final, R.TEMPLATE), (platform, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((platform.id, 'submit_pool', submitted.id), run_source)
+    g.sequence(submitted,SequencingPlan(acquired_roles=('Read 1', 'Index 1 (i7)', 'Read 2'),
         read_uses={
             'Read 1': 'First six bases identify the T7-adapter sample barcode and are trimmed '
                       'before paired-end alignment.',

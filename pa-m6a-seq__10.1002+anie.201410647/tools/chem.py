@@ -180,12 +180,11 @@ def build_library(b):
     )
     g.discard(excluded, "Only the recovered gel fraction continues in this kit-family route.")
     b.x = selected
-    b.aliquot("loading", "Allocate the preparation for sequencing", state=library)
     endpoint = g.product("library", "PA-m6A-seq sequencing library", K.LIBRARY, state=library)
     g.react("library_load", "Submit the prepared library for sequencing", S.GENERIC,
             ((b.x, R.TEMPLATE),), (endpoint,), changes_molecule=False)
     g.sequence(endpoint, SequencingPlan(
-        library=library, acquired_roles=("Read 1",), read_lengths={"Read 1": 50},
+        library=library, acquired_roles=("Read 1",),
         limitation="For the human anti-m6A replicate GSM1326565, NCBI SRR1168293 reports "
                    "a single 50-base archived read on an Illumina Genome Analyzer. Run "
                    "statistics leave the acquisition mask, loaded primers, kit revision and "

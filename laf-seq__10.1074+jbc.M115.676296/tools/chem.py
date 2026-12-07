@@ -235,12 +235,18 @@ def protocol_graph():
         "Ion PGM Template OT2 200 User Guide MAN0007220 Rev. B.0, chapters 3–4. "
         "Manufacturer reference only; study-specific occupied strand remains unresolved.",
     )
-    chip = graph.input("ion_318_chip", "Ion 318 chip", MaterialKind.MOLECULAR)
+    run_source = "Published PMC4645595, Experimental Procedures, sequencing library preparation"
+    chip = graph.input("ion_318_chip", "Ion 318 chip", MaterialKind.MOLECULAR,
+                       source=run_source)
+    device = graph.input("ion_pgm", "Ion Torrent Personal Genome Machine",
+                         MaterialKind.CONDITION, source=run_source)
     loaded = graph.product("loaded", "Template-bearing Ion Sphere particles on the Ion 318 chip",
                            MaterialKind.LIBRARY, state=selected_particles.state)
     graph.react("load", "Load the template-bearing particles onto the Ion 318 chip",
-                StepKind.GENERIC, ((selected_particles, InputRole.TEMPLATE), (chip, InputRole.STRUCTURAL)),
-                (loaded,), changes_molecule=False)
+                StepKind.GENERIC, ((selected_particles, InputRole.TEMPLATE),
+                                   (chip, InputRole.STRUCTURAL), (device, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope((chip.id, device.id, "load", loaded.id), run_source)
     graph.sequence(loaded, SequencingPlan(acquired_roles=("Read 1",),
                    limitation="Ion PGM acquisition begins at the RC-Ai-ligated end. The actual "
                               "physical sequencing primer and acquired length remain open."))

@@ -38,7 +38,7 @@ REVIEWED_SCOPE = (
     'qpcr_forward', 'qpcr_reverse', 'qpcr_master', 'qpcr_components',
     'cycle_qc_split', 'cycle_qc_measure', 'cycle_qc_decision', 'production_cycle_choice', 'pcr_transfer', 'q5_master',
     'q5_components', 'neb_universal', 'neb_index', 'pcr',
-    'final_transfer', 'load', 'library',
+    'final_transfer',
 )
 RNA_LINKER = INDEX2_PRIMER_RC[:19]
 RNA_LINKER_LENGTH = len(RNA_LINKER)
@@ -434,8 +434,13 @@ def protocol_graph():
     g.declare_reviewed_scope(('store_library', stored.id), cleanup_source)
     lib = g.product('library', 'Library at HiSeq X Ten acquisition; exact primer landing unresolved',
                     K.LIBRARY, state=stored.state)
+    run_source = 'Published m6A-ORL-Seq ESI, protocol 10, library sequencing'
+    device = g.input('hiseq_x_ten', 'Illumina HiSeq X Ten, paired-end acquisition',
+                     K.CONDITION, source=run_source)
     g.react('load', 'Submit the recovered library for HiSeq X Ten sequencing', S.GENERIC,
-            ((stored, R.TEMPLATE),), (lib,), changes_molecule=False)
+            ((stored, R.TEMPLATE), (device, R.CONDITION)), (lib,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((device.id, 'load', lib.id), run_source)
     g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
         read_uses={'Read 1': 'Paired reads undergo computational deduplication and trimming before mapping.',

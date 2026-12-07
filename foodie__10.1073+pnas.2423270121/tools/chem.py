@@ -227,12 +227,15 @@ def protocol_graph():
         ('size_bind_conditions', 'size_bind', 'size_wash_conditions', 'size_wash',
          'size_select_conditions', 'size_select'), size_source,
     )
-    selected=g.product('loading_aliquot','Actualselectedloadingfraction; volumeunassigned',
-                       K.MOLECULAR,state=x.state)
-    remaining=g.product('library_remainder','Untransferredpurifiedlibrarystock; actualfateunassigned',
-                        K.MOLECULAR,state=x.state)
-    g.react('loading_split','Sourcephysicalsequencerloadingallocation',S.SPLIT,((x,R.TEMPLATE),),(selected,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Sourceuntransferredstocknotautomaticallydiscardedorpooled.'));x=selected
-    lib=g.product('library','SelectedfreshbulkFOODIEIlluminalibrary',K.LIBRARY);g.react('load','SourcebulkFOODIEordinary2x150PEreadout',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    run_source = 'Published FOODIE Methods line 294, Library amplification'
+    platform = g.input('bulk_illumina_platform', 'Illumina paired-end platform, model unassigned',
+                       K.CONDITION, source=run_source)
+    lib = g.product('library', 'Size-selected ordinary bulk FOODIE library at submission',
+                    K.LIBRARY, state=x.state)
+    g.react('load', 'Submit the selected bulk library for paired-end sequencing', S.GENERIC,
+            ((x, R.TEMPLATE), (platform, R.CONDITION)), (lib,), changes_molecule=False,
+            source=run_source)
+    g.declare_reviewed_scope((platform.id, 'load', lib.id), run_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},

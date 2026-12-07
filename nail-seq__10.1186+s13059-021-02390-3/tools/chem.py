@@ -217,7 +217,13 @@ def protocol_graph():
                         'precursor, exact first-copy contacts and study cycle count remain open.'),
              state=amplicon)
         lib=g.product(name+'_library','Source'+name+' NAIL library, full molecules/loading allocationunassembled',K.LIBRARY,state=b.x.state)
-        g.react(name+'_load','Represent native HiSeq library contribution',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False,reason='Positive sourceHiSeqreadout; exactloadingaliquot/indexmask/wholeDNAunassembled.')
+        run_source = 'Published NAIL-seq Methods, library preparation of labeled ssDNA, line 183'
+        platform = g.input(name + '_hiseq', 'Illumina HiSeq, model unassigned', K.CONDITION,
+                           source=run_source)
+        g.react(name + '_load', 'Submit the amplified library to HiSeq', S.GENERIC,
+                ((b.x, R.TEMPLATE), (platform, R.CONDITION)), (lib,), changes_molecule=False,
+                source=run_source)
+        g.declare_reviewed_scope((platform.id, name + '_load', lib.id), run_source)
         g.sequence(lib, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': 150, 'Read 2': 150},

@@ -260,8 +260,12 @@ def protocol_graph():
         selected.append(b.aliquot(name+'_pool_input','Sourceactualindexedlibrarypoolallocation, volumeunassigned','Selected'+name+'librarypoolaliquot','Untransferred'+name+'librarystock'))
     pool=g.product('library_pool','ActualsourceindexedlargeRNA/smallRNA/ADT/HTOsequencingpool',K.MOLECULAR);g.react('pool','Sourcephysicalindexedfourlibrarypool, exactamounts/indexchoicesunassigned',S.POOL,tuple((x,R.TEMPLATE)for x in selected),(pool,));b.x=pool
     library = g.product('library', 'scComplete-seq selected PBMC four-library pool', K.LIBRARY)
-    g.react('library_load', 'Load the indexed pool for paired-end acquisition', S.GENERIC,
-            ((pool, R.TEMPLATE),), (library,), changes_molecule=False)
+    run_source = 'Published scComplete-seq Data processing, PMC12276002 JATS line 89'
+    sequencer = g.input('novaseq_6000', 'Illumina NovaSeq 6000', K.CONDITION, source=run_source)
+    g.react('library_load', 'Submit the indexed pool for paired-end acquisition', S.GENERIC,
+            ((pool, R.TEMPLATE), (sequencer, R.CONDITION)), (library,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((sequencer.id, 'library_load', library.id), run_source)
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},

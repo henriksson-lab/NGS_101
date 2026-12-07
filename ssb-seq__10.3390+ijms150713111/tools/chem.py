@@ -44,7 +44,9 @@ def protocol_graph():
         g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),inp(k+'_conditions',label)),(y,w));g.discard(w,'Source removed fractions, molecular recovery/carryover unassigned');x=y
     def split(k,label,branches):
         nonlocal x
-        yy=tuple(g.product(k+'_'+name,desc,K.MOLECULAR,state=x.state)for name,desc,disp in branches);g.react(k,label,S.SPLIT,((x,R.TEMPLATE),),yy)
+        yy = tuple(g.product(k + '_' + name, desc, K.QC if disp is Disposition.QC else K.MOLECULAR,
+                             state=x.state) for name, desc, disp in branches)
+        g.react(k, label, S.SPLIT, ((x, R.TEMPLATE),), yy)
         for y,(_,desc,disp)in zip(yy,branches):
             if disp is not None:g.mark_terminal(Terminal(y.id,disp,desc))
         x=yy[0];return yy
@@ -122,7 +124,7 @@ def protocol_graph():
     clean('post_pcr_gel','Source2.5percentagarose/220–500bpbandexcise/Qiagengelpurification')
     split('load_aliquot','Sourceclusterloadingallocation; amountunassigned',[('selected','ActualGenomeAnalyzerloadingaliquot',None),('remainder','Untransferredsourcepurifiedlibrarystock; fateunassigned',Disposition.UNRESOLVED)])
     lib=g.product('library','SelectedSSB-Seq2014productionlibrary',K.LIBRARY,state=x.state);g.react('load','SourceIlluminaGenomeAnalyzerclustergeneration/sequencing',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='Sourcealigned36bpreads; precisephysicalrunmask/primerlanding/indexstructure unassigned. NoUMI inferred fromcomputationalduplicate removal. DIGlabelpatchesnotbaseexactbreakpositions. SeparateDSBTdT/biotin/S1route anddTTPnegativecontrolnotmerged.'))
+    g.sequence(lib,SequencingPlan(limitation='Published Methods §3.7 aligns 36 bp reads to hg19 with Bowtie 2 and removes redundant reads computationally. Physical run cycles, primer contacts, index structure and any UMI remain unassigned. DIGlabelpatchesnotbaseexactbreakpositions. SeparateDSBTdT/biotin/S1route anddTTPnegativecontrolnotmerged.'))
     g.add_source_item(SourceItem('source_variant','MainMethods3.1 etoposide20min versusFigure5caption5min; graphselectsMethods, intendedperfigureexperiment unresolved.','PublishedPMC4139894main94/92; no silentdose reconciliation.'));return g
 
 PAGE_FILE = 'ssb-seq.html'

@@ -139,8 +139,13 @@ def protocol_graph():
         part=qc(g,name+'_qc','SourceQubit/TapeStationanalyticalaliquots,amountunassigned',part);chosen.append(aliquot(g,name+'_pool_input','Selected'+name+'libraryaliquotforactualNGSpool;volumeunassigned',part))
     pool=g.product('library_pool','ActualGEX+HTO+ADTselectedlibrarypool',K.MOLECULAR);g.react('pool_libraries','Sourcephysicalpoolthreeactuallibraryclasses; noassumedequimolarratio',S.POOL,tuple((x,R.TEMPLATE)for x in chosen),(pool,))
     library = g.product('library', 'Pooled gene-expression, HTO and ADT libraries', K.LIBRARY)
+    run_source = 'Published InCITE-seq Methods, gene expression and tag library sequencing'
+    platform = g.input('nextseq_500', 'Illumina NextSeq 500 with the reported 75-cycle kit',
+                       K.CONDITION, source=run_source)
     g.react('loading', 'Load the pooled libraries on the NextSeq 500', S.GENERIC,
-            ((pool, R.TEMPLATE),), (library,), changes_molecule=False)
+            ((pool, R.TEMPLATE), (platform, R.CONDITION)), (library,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((platform.id, 'loading', library.id), run_source)
     read_lengths = {'Read 1': 28, 'Index 1 (i7)': 8, 'Read 2': 55}
     g.sequence(library, SequencingPlan(
         acquired_roles=tuple(read_lengths), read_lengths=read_lengths,

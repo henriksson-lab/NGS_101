@@ -63,12 +63,7 @@ class B:
                           'The P7 index and flow-cell arm are the 5′ primer tail.')
             kw['state']=Construct(complement_segments(list(copy)),name='Inferred primer-derived RAG-seq library')
         return self.op(key,label,S.PCR,ins,geometry=geometry,**kw)
-    def finish(self,key,label,plan):
-        library = self.g.product(key, label, K.LIBRARY, state=self.x.state)
-        self.g.react(key + '_load', label, S.GENERIC, ((self.x, R.TEMPLATE),),
-                     (library,), changes_molecule=False)
-        self.g.sequence(library, plan)
-        return library
+
 
 def primer_contact_view(library, primer, label):
     hit = sp.locate(library, primer)
@@ -211,9 +206,15 @@ def protocol_graph():
     g.mark_terminal(Terminal(concentration.id, Disposition.UNRESOLVED,
                              'Numeric measurement and its use for loading are unassigned.'))
     g.declare_reviewed_scope((fluorometer.id, 'measure_qubit'), acquisition_source)
-    b.x = retained
-    b.aliquot('loading','SourceNovaSeqloadingallocation amountunassigned')
-    b.finish('library', 'RAG-seq 3.0 sequencing library', SequencingPlan(
+    sequencer = g.input('novaseq_6000', 'Illumina NovaSeq 6000', K.CONDITION,
+                        source=acquisition_source)
+    submitted = g.product('library', 'RAG-seq 3.0 sequencing library at acquisition',
+                          K.LIBRARY, state=retained.state)
+    g.react('library_load', 'Submit the quantified library for NovaSeq 6000 acquisition',
+            S.GENERIC, ((retained, R.TEMPLATE), (sequencer, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope((sequencer.id, 'library_load', submitted.id), acquisition_source)
+    g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         limitation='The published library protocol names NovaSeq 6000, and data processing '
                    'describes paired-end reads. Exact cycle counts, index acquisition and native primer contacts remain open.',

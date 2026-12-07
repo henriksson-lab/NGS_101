@@ -128,7 +128,7 @@ def protocol_graph():
     g.react('load', 'Submit the recovered library aliquot for Genome Analyzer cluster generation',
             S.GENERIC, ((b.x, R.TEMPLATE),), (lib,), changes_molecule=False,
             source='Published Methods §3.7, Library Preparation and Sequencing')
-    g.sequence(lib,SequencingPlan(limitation='Source3.7 aligned36bpreads; completephysicalrunmask/primerlanding/indexlayoutunassembled. TdTbiotin/S1classesnotbaseexactDSBcoordinates. Negative-labelcontrolnotmerged withproduction.'))
+    g.sequence(lib,SequencingPlan(limitation='Published Methods §3.7 aligns 36 bp reads to hg19 with Bowtie 2 and removes redundant reads computationally. Physical run cycles, primer contacts and index layout remain unassigned. TdTbiotin/S1classesnotbaseexactDSBcoordinates. Negative-labelcontrolnotmerged withproduction.'))
     g.add_source_item(SourceItem('source_discrepancy','Source3.4actualPDFp9literal200mLTE retained, intendedvolumeunresolved. Methods3.1ETO20min versusFig5caption5min bothretained.','No silentunit/dose repair; no fullsource/reaction/absenceaudit.'));return g
 
 PAGE_FILE = 'dsb-seq.html'

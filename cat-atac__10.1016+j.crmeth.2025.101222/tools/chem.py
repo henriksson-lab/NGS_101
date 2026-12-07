@@ -127,8 +127,7 @@ def protocol_graph():
          (forward, reverse, polymerase), geometry=PCRGeometry.unavailable(
              unknown_scene(), reason='Exact historical primer orders, assignments and contacts are open.'))
     b.clean('gex_post_pcr_cleanup', 'GEX double-sided cleanup after sample-index PCR')
-    b.split('gex_loading','SourceGEXsequencingallocation, amountunassigned','ActualGEXloadingaliquot','UntransferredGEXstock, fateunassigned')
-    gex_run_source = 'Published CAT-ATAC Methods, sequencing, PMC12859477'
+    gex_run_source = 'Published CAT-ATAC Methods, sequencing, PMC12859477 line 486'
     gex_device = g.input('gex_sequencer', 'Illumina NovaSeq X', K.CONDITION,
                          source=gex_run_source)
     glib = g.product('gex_library', 'Source CAT-ATAC GEX library', K.LIBRARY, state=b.x.state)
@@ -139,9 +138,9 @@ def protocol_graph():
     g.sequence(glib, SequencingPlan(
         acquired_roles=('Read 1', 'Index 1', 'Index 2', 'Read 2'),
         read_lengths={'Read 1': 28, 'Index 1': 10, 'Index 2': 10, 'Read 2': 90},
-        limitation='The study’s separate NovaSeq X GEX run matches the ordinary GEX cycles '
-                   'recommended by 10x CG000338 Rev. D, p. 70. The study guide revision, '
-                   'native primer contacts and sample indexes remain open.'))
+        limitation='The published Methods specify the separate NovaSeq X GEX run and its '
+                   'cycle counts. The study guide revision, native primer contacts and '
+                   'sample indexes remain open.'))
     b.x = atac
     atac_reference = '10x CG000338 Rev. B, ATAC library construction, steps 5.1–5.2'
     atac_primer_b = b.stock('atac_primer_b', 'Multiome ATAC SI-PCR Primer B',
