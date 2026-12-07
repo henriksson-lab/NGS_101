@@ -371,8 +371,16 @@ def protocol_graph() -> ProtocolGraph:
                 geometry=geometry,
                 source=hairpin_source)
     user = graph.input("user_enzyme", "USER enzyme", MaterialKind.CATALYST)
+    opened_view = _contact_interval("USER-opened contact", insert)
+    opened_arm = role("Retained hairpin-derived arm after USER; distal cut unassigned", inferred=True)
+    opened_view.strand("joined contact strand", [contact, tail, opened_arm],
+                       label="INFERRED — covalent contact-side region after hairpin opening")
+    opened_view.junction("joined contact strand", tail.name, opened_arm.name,
+                         "Retained contact-to-adaptor bond")
+    opened_view.note("joined contact strand", "USER opens the distal adapter loop. The represented "
+                     "contact-adaptor bond persists in the selected class. The exact cut end is open.")
     opened = graph.product("opened_library", "USER-opened adapter library",
-                           MaterialKind.MOLECULAR, state=_contact_interval("USER-opened contact", insert), source=hairpin_source)
+                           MaterialKind.MOLECULAR, state=opened_view, source=hairpin_source, inferred=True)
     graph.react("user_opening", "Open the hairpins with USER", StepKind.DIGESTION,
                 ((hairpin_ligated, InputRole.TEMPLATE), (user, InputRole.CATALYST)),
                 (opened,), source=hairpin_source)

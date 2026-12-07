@@ -22,7 +22,7 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/6588483/bin/NIHMS1526211-supplement-1.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Actual cited MethodS1 detailed protocol; PMC challenge/cooldown/notCloudTDM. No inferred disclosure or confirmed absence."
+      "reason": "Actual cited MethodS1 detailed protocol; PMC challenge/cooldown/notCloudTDM. No inferred disclosure or confirmed absence. Checkpoint 12500: exact NIHMS supplement basename, article-relative PMC route, Europe PMC article attachment and supplementaryFiles routes did not return a readable original. The University of Chicago dissertation Zhang_uchicago_0330D_14691.pdf documents related methods but has distinct document identity. No raw-data analysis."
     }
   ],
   "bounded_checks": [

@@ -52,22 +52,25 @@ def rt_duplex(template=None):
 
 
 
-def cdna_state(*, adapted=False):
+def cdna_state():
     scene = Scene()
     copied = Segment('RNA-derived cDNA', '[sequence and stop position unassigned]', placeholder=True)
-    linker = adapter('dna').strands['adapter'].segs if adapted else ()
-    scene.strand('cDNA', [Segment('Source RT primer', RT_PRIMER), copied, *linker],
-                 mod3='SpC3' if adapted else 'OH', label='Representative first-strand cDNA')
-    if adapted:
-        scene.junction('cDNA', copied.name, linker[0].name, 'cDNA 3′ adapter attachment')
-    else:
-        scene.ligation_end('cDNA', copied.name, kind='single-strand', polarity='3-prime',
-                           owner='substrate')
+    scene.strand('cDNA', [Segment('Source RT primer', RT_PRIMER), copied],
+                 mod3='OH', label='Representative first-strand cDNA')
+    scene.ligation_end('cDNA', copied.name, kind='single-strand', polarity='3-prime',
+                       owner='substrate')
     return scene
 
 
-def adapted_cdna():
-    return cdna_state(adapted=True)
+def adapted_cdna(retained, donor):
+    template = retained.strands['cDNA']
+    linker = donor.strands['adapter']
+    state = Scene()
+    state.strand('cDNA', [*template.segs, *linker.segs], mod3=linker.mod3,
+                 label='Representative 3′-adapted first-strand cDNA')
+    state.junction('cDNA', template.segs[-1].name, linker.segs[0].name,
+                   'cDNA 3′ adapter attachment')
+    return state
 
 def candidate_indexed_contact(retained):
     strand = retained.strands['cDNA']
@@ -167,7 +170,13 @@ def protocol_graph():
     op('dna_anneal','Source75C2min withcDNAlinker',S.HYBRIDIZATION,((ad,R.STRUCTURAL),),
        state=x.state)
     t=g.product('dna_template_component','Same-tube cDNA component',K.MOLECULAR,state=x.state);p=g.product('retained_dna_adapter','Same-tube retained cDNA adapter',K.ADAPTER,state=adapter('dna'));g.react('dna_components','Same-tube components not new stock',S.GENERIC,((x,R.TEMPLATE),),(t,p),changes_molecule=False);x=t
-    op('dna_ligate','Source2ulbuffer/10ul50percentPEG/2ul10mMATP/1ulRnl125C12h',S.LIGATION,((p,R.STRUCTURAL),inp('rnl1','SourceT4RNA ligase1 high concentration'),cond('atp','SourceATP/PEG/buffer')),AdapterLigationGeometry.known('single-strand',x.state,p.state,statement='Known cDNA3OH/adapter5P local interface; exact junction sequence remains open.'),state=adapted_cdna())
+    op('dna_ligate','Source2ulbuffer/10ul50percentPEG/2ul10mMATP/1ulRnl125C12h',S.LIGATION,((p,R.STRUCTURAL),inp('rnl1','SourceT4RNA ligase1 high concentration'),cond('atp','SourceATP/PEG/buffer')),AdapterLigationGeometry.known('single-strand',x.state,p.state,statement='Known cDNA3OH/adapter5P local interface; exact junction sequence remains open.'),state=adapted_cdna(x.state, p.state))
+    g.declare_reviewed_scope((
+        'rt_primer', 'rt_anneal_conditions', 'rt_anneal', 'rt_components', 'hiv_rt',
+        'rt_nt', 'rt_buffer', 'rt_rnaseout', 'rt', 'rt_stop_heat', 'rt_inactivate',
+        'cdna_clean_condition', 'cdna_clean', 'dna_adapter', 'dna_anneal',
+        'dna_components', 'rnl1', 'atp', 'dna_ligate',
+    ), 'Associated PMC6588483 Methods line 215, selected pulldown RT and cDNA 3′ ligation')
     first_copy = candidate_indexed_contact(x.state)
     second_copy = candidate_universal_contact(first_copy)
     g.annotate(DetailView(

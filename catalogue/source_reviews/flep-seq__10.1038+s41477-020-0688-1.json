@@ -8,7 +8,7 @@
       "locator": "https://www.pacb.com/wp-content/uploads/Procedure-Checklist-Iso-Seq-Template-Preparation-for-Sequel-Systems.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "The original manufacturer URL returned HTTP 404. The accessible version 02 and later Express checklist have distinct printed revisions. Jia et al. cite version 05 for pilot PCR optimization, which informs cycle choice for the selected MinION library. The unread exact original blocks sequencing-read analysis for that preparation. The checkpoint 12100 retry confirmed that the UC Davis mirror prints PN 101-070-200-02 on p. 13. It cannot resolve the cited Version 05."
+      "reason": "The original manufacturer URL returned HTTP 404. The accessible version 02 and later Express checklist have distinct printed revisions. Jia et al. cite version 05 for pilot PCR optimization, which informs cycle choice for the selected MinION library. The unread exact original blocks sequencing-read analysis for that preparation. The checkpoint 12100 retry confirmed that the UC Davis mirror prints PN 101-070-200-02 on p. 13. It cannot resolve the cited Version 05. Checkpoint 12500: exact vendor/PN search recovered independent papers that cite Version 05, including the institutional Nile rat publication, but no original checklist body. The archived Nature Plants Methods pp. 6–7 independently prints the v05 assignment to cycle optimization and distinguishes production PCR and LSK109 MinION prep."
     },
     {
       "id": "smarter_634926_pt4097_reference",

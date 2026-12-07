@@ -67,7 +67,7 @@ def amplify(graph, template, key, label, kind):
     polymerase = graph.input(key + "_enzyme", "PCR polymerase", K.CATALYST)
     state = template.state
     insert, = (segment for segment in state.strands["top"].segs
-               if segment.name == "Restriction-derived insert interval")
+               if segment.name == "Genomic duplex interval")
     daughter = Scene.duplex(
         [Segment("Unassigned left library arm", "X" * 8, placeholder=True),
          insert,
@@ -115,12 +115,15 @@ def protocol_graph(enzyme="HpaII"):
     adapter = graph.input("adapter", "Historical Illumina Library Construction Kit adapters",
                           K.ADAPTER, state=adapter_view, source=SOURCE)
     ligase = graph.input("ligase", "Library adaptor ligase", K.CATALYST)
+    interior, = (segment for segment in digest.state.strands["Top"].segs
+                 if segment.name == "Genomic duplex interval")
     adapted = Scene.duplex(
-        [Segment("Restriction-derived insert interval", "N" * 24, placeholder=True)],
+        [interior],
         label="Core duplex of the adapter-bearing DNA class",
     )
-    adapted.note("top", "Illumina library adapters are source-established. Their bodies, "
-                 "flanking junctions and the occupied genomic termini lie outside this view.")
+    adapted.note("top", "This interior comes from the modeled digest. The paper establishes "
+                 "Illumina adapters but leaves their bodies, flanking junctions and "
+                 "occupied genomic termini unresolved.")
     ligated = graph.product("ligated", "Adaptor-bearing fragment preparation",
                             K.MOLECULAR, state=adapted)
     graph.react("ligation", "Ligate library adapters", S.LIGATION,

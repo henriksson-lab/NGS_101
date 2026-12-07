@@ -157,6 +157,16 @@
         "Exact Dataset S3 bytes and cited original protocol revision."
       ],
       "oligo_scraper": "Ran bundle scraper; no source files available for HyPR or m7G-MAP. Directly consulted original tables where cached."
+    },
+    {
+      "round": "post-12500",
+      "reviewer": "protocol source audit",
+      "date": "2026-12-07",
+      "scope": "Bounded original inspection of host library material. No public reads sampled.",
+      "documents": 1,
+      "locations": "Cited protocols.io v1 page had no readable body; PNAS Dataset S3 and supplement endpoints did not return usable documents.",
+      "findings": "Preserve the allocated mixed premix through droplet generation and explicitly carry the known bead-primer strand into released droplet material. No new reagent sequence or indexing assignment.",
+      "deferred": ["Exact Protocols.io v1 body, Dataset S3 and published SI PDF."]
     }
   ],
   "linked_information": {

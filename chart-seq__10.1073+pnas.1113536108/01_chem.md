@@ -33,3 +33,10 @@ boundaries unverified. GSM833475 independently identifies the modified Illumina
 PE ChIP-seq preparation and Genome Analyzer IIx used for the selected replicate.
 [Companion mirror](https://paperzz.com/doc/7896279/rox2-chart-protocol_complete_111128) ·
 [GSM833475](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM833475)
+
+The authors' patent Example 2, Sequence Analysis, explicitly describes
+additional shearing after DNA isolation. The private preview follows that
+conditional handoff into library preparation. Example 2 distinguishes the
+RNase H probe modification from the earlier desthiobiotin probe design,
+while the specific R2.1b–R2.3b orders and library ligation remain open.
+[Simon et al., US10273529B2, Example 2](https://patents.google.com/patent/US10273529B2/en)

@@ -157,8 +157,10 @@ def variant_graph(variant):
     if variant.startswith('rna'):
         rna=g.input('rna','Source mRNA;upstream extraction outside graph',K.MOLECULAR,primary=True)
         rt=inp('rt12','Source barcoded oligo-dT Oligo12',K.OLIGO,RT12);tso=inp('tso13','Source mixed-sugar TSO Oligo13',K.OLIGO,TSO13)
-        enzyme=inp('rt_reagents','Source-cited full-length RT procedure[36];exact predecessor version/reagents not inspected')
-        x=op('rna_front',rna,'Source modified full-length RT/TSO procedure;products enter library quantification',S.REVERSE_TRANSCRIPTION,((rt,R.STRUCTURAL),(tso,R.STRUCTURAL),(enzyme,R.CATALYST)))
+        enzyme=inp('rt_reagents','SuperScript II in cited Picelli 2014 RT procedure; exact Stapleton formulation unassigned')
+        x=op('rna_front',rna,'Source modified Smart-seq2 reverse transcription and template switching',
+             S.REVERSE_TRANSCRIPTION,((rt,R.STRUCTURAL),(tso,R.STRUCTURAL),(enzyme,R.CATALYST)))
+
     else:
         sample = 'Source plant genomic DNA representative' if variant == 'dna_two_tube' else 'Source genomic DNA'
         dna=g.input('dna',sample,K.MOLECULAR,primary=True)

@@ -232,7 +232,7 @@ def protocol_graph():
         )
         product = g.product(f'pcr_{i}', 'PCR copies and reaction companions',
                             K.MOLECULAR, state=expected_duplex, inferred=True)
-        g.react(f'amplify_{i}', 'Amplify for 12–18 cycles and stop in the exponential phase', S.PCR,
+        g.react(f'amplify_{i}', 'Amplify and monitor with SYBR Green; stop during the exponential phase', S.PCR,
                 ((template, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
                  (enzyme, R.CATALYST), (dye, R.STRUCTURAL)), (product,),
                 geometry=founding, source=pcr_source)
@@ -271,13 +271,13 @@ def protocol_graph():
     eluent = g.input('pcr_elution_buffer', 'Reference NE elution buffer; study stock and volume unresolved',
                      K.CONDITION, source=cleanup_source)
     spent = g.product('pcr_cleanup_spent_column', 'Spent column membrane', K.WASTE)
-    g.react('library_boundary', 'Elute the cleaned PCR collection before sequencing',
+    g.react('library_boundary', 'Elute a representative cleaned PCR collection for quantification and sequencing',
             S.EXTRACTION, ((washed, R.TEMPLATE), (eluent, R.CONDITION)), (lib, spent),
             changes_molecule=False, source=cleanup_source)
     g.discard(spent, 'Separated membrane after elution.')
     g.sequence(lib, SequencingPlan(
         limitation='The published acknowledgments attribute some data to an Illumina HiSeq, '
-                   'but do not assign this library to that instrument. Exact run cycles and primer '
+                   'but do not assign this library to that instrument. The workbook ends with cleaned PCR products ready for quantification and sequencing. Exact run cycles and primer '
                    'contacts remain open. Parsing L5 and L3 barcodes and filtering PCR duplicates '
                    'are computational steps. The relation between seven RNA precursor positions '
                    'and processed hexamers is unresolved.'))

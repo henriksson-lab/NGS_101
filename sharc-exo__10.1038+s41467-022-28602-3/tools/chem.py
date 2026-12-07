@@ -309,11 +309,15 @@ def graph_for_branch(branch='vivo',trim=True):
     pn=g.product('pcr_nt','Actual PCR nucleotide class; composition/dose unreviewed',K.MOLECULAR)
     pb=g.product('pcr_buffer','Actual PCR buffer class; composition/dose unreviewed',K.CONDITION)
     g.react('pcr_components','Expose actual functional PCR supplies; not a documented master stock',S.GENERIC,((supplies,R.STRUCTURAL),),(pf,pr,pe,pn,pb),changes_molecule=False)
+    _, retained_cdna = stopped.chemical_state.linear
     amplified_duplex = Scene.duplex([
         Segment('First unassigned library interval', 'X' * 8, placeholder=True),
-        Segment('Copied cDNA interval; length unassigned', 'X' * 20, placeholder=True),
+        retained_cdna,
         Segment('Second unassigned library interval', 'X' * 8, placeholder=True),
-    ], label='Selected amplified DNA duplex')
+    ], label='Amplified copy of the retained cDNA interval',
+       unpaired=(retained_cdna.name + "'",))
+    amplified_duplex.note("top", "The insert derives from the closed cDNA class. Its native PCR "
+                          "primer contacts, copy boundaries and ligation-junction placement remain open.")
     library=g.product('pcr_product','Actual source amplified DNA library and reaction companions; complete assembly unreviewed',
                       K.LIBRARY,state=amplified_duplex)
     g.react('pcr_boundary','Source library PCR on circularized cDNA',S.PCR,((stopped,R.TEMPLATE),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pe,R.CATALYST),(pn,R.STRUCTURAL),(pb,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(stopped.state, reason='The heat-stopped circularization mixture enters PCR directly. The selected closed cDNA and '

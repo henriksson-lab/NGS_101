@@ -174,7 +174,7 @@
       "discovered_from": "source_2",
       "pass_1": null,
       "pass_2": null,
-      "reason": "The DOI resolver and version-specific Protocol Exchange and PDF routes did not return a readable original. Checkpoint 12100. The historically indexed Research Square PDF route and the independently identified exact DOI 10.21203/rs.2.10045/v1 yielded no readable body through the web reader. The published MOESM3 remains the positive source for the selected cleanup."
+      "reason": "The DOI resolver and version-specific Protocol Exchange and PDF routes did not return a readable original. Checkpoint 12100. The historically indexed Research Square PDF route and the independently identified exact DOI 10.21203/rs.2.10045/v1 yielded no readable body through the web reader. The published MOESM3 remains the positive source for the selected cleanup. Checkpoint 12500: exact DOI resolver, Research Square article, and publisher PDF did not return this protocol body. Authoritative university thesis Poly(A) Tail Regulation in the Nucleus §3.2.8 confirms the same DOI and gives its own later workflow. The thesis provides corroboration, not the original pex-398/v1 revision."
     },
     {
       "id": "clontech_pt3041_1_pr752244",

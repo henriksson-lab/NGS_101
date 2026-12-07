@@ -42,19 +42,33 @@
       "id": "smartseq2_detailed",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/nprot.2014.006",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "inspection_scope": "Methods RNAfront explicitly essentially asref36withmodifiedprimers;exact2014detailed RT original and reagent/version applicability not read. Retrieval deferred bycap,not an observed access failure.",
-      "reason": "Methods RNAfront explicitly essentially asref36withmodifiedprimers;exact2014detailed RT original and reagent/version applicability not read. Retrieval deferred bycap,not an observed access failure."
+      "inspection_scope": "Published Picelli et al. 2014 Nature Protocols 9 pp. 174–175, Steps 7–11, file nprot.2014.006.pdf in Smart-seq2 source cache.",
+      "reason": "Source covers dT priming and RT with template switching; Stapleton Methods line 204 replaces both primers with study Oligos 12 and 13. Only the RT operation is inherited; no standard primer, mixture transfer, downstream recipe or exact enzyme allocation assumed.",
+      "pass_1": {
+        "reviewer": "protocol source audit",
+        "date": "2026-12-07",
+        "locations": "Published Picelli et al. 2014 Nature Protocols 9 pp. 174–175, Steps 7–11, file nprot.2014.006.pdf in Smart-seq2 source cache.",
+        "finding": "Source covers dT priming and RT with template switching; Stapleton Methods line 204 replaces both primers with study Oligos 12 and 13. Only the RT operation is inherited; no standard primer, mixture transfer, downstream recipe or exact enzyme allocation assumed."
+      },
+      "pass_2": null
     },
     {
       "id": "smartseq2_defining",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/nmeth.2639",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "inspection_scope": "Results139 explicitly modifiesSmartseq2ref27 forbarcodedRT/secondstrand;definingoriginal notread inthissourcepass,no hiddenrecipeimport.",
-      "reason": "Results139 explicitly modifiesSmartseq2ref27 forbarcodedRT/secondstrand;definingoriginal notread inthissourcepass,no hiddenrecipeimport."
+      "inspection_scope": "Published Picelli et al. 2013 Nature Methods, Results Fig. 1 and Online Methods Reverse transcription at extracted lines 630–645, file nmeth.2639.pdf in Smart-seq2 source cache.",
+      "reason": "Source establishes Smart-seq2 RT and template-switch ancestry. Stapleton results line 139 describe a modified barcoded implementation; reference primer sequence or complete recipe cannot substitute for the study specification.",
+      "pass_1": {
+        "reviewer": "protocol source audit",
+        "date": "2026-12-07",
+        "locations": "Published Picelli et al. 2013 Nature Methods, Results Fig. 1 and Online Methods Reverse transcription at extracted lines 630–645, file nmeth.2639.pdf in Smart-seq2 source cache.",
+        "finding": "Source establishes Smart-seq2 RT and template-switch ancestry. Stapleton results line 139 describe a modified barcoded implementation; reference primer sequence or complete recipe cannot substitute for the study specification."
+      },
+      "pass_2": null
     },
     {
       "id": "s1_figure",

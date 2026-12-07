@@ -6727,3 +6727,13 @@ a local end or joining geometry. Carry an established substrate end
 through upstream repair or cleavage, and independently trace adapter
 attachment, selection and cleanup. Use conditional source comparisons
 where the molecule, donor, or kit revision remains unassigned.
+
+### Checkpoint 12500 test the exact source holds
+
+Prioritize source records that identify a specific unresolved original.
+Open the cited version, compare its contents with the publication
+blocker, and repair the actual reaction when the evidence supports it.
+For disabled entries, run a clean private preview and both publication
+gates before a status change. Where an original still cannot be reviewed,
+record the verified locator and the access outcome. Keep independent
+absence review and original-source requirements intact.

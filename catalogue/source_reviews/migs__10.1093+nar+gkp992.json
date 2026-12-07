@@ -168,6 +168,16 @@
       "deferred": [
         "Publisher Methods do not identify the complete occupied library geometry or loaded primer. The date-compatible kit guide supports the conditional steps, with historical lot and exact study assignment open."
       ]
+    },
+    {
+      "round": "post-12500",
+      "reviewer": "protocol source audit",
+      "date": "2026-12-07",
+      "scope": "Bounded original inspection of host library material. No public reads sampled.",
+      "documents": 1,
+      "locations": "MiGS published PMC2811030 Methods line 44, refs. 22 and 26; Lee et al. 2005 PMC1989680, J Biol Chem 280:40749–56, NCBI and publisher retried.",
+      "findings": "Separate source identification from actual procedural access. Publisher and PMC endpoints failed to expose Methods; matching reference 26 remains open. Carry the retained sonicated host DNA interval into affinity selection without assigning methylation pattern.",
+      "deferred": ["Lee et al. 2005 MBD expression methods and exact library primer occupancy."]
     }
   ],
   "conditional_legacy_full_copy_review": {

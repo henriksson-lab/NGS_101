@@ -174,6 +174,20 @@
   "conclusion": "Original eLife Figure 1 supplement and bioRxiv v1 supplementary PDF independently establish the short 2018 no-UMI bridge; the protocol model/page now use this original version. Two readers also checked preprint and result-only supplements. Exact internal desthiobiotin-TEG linkage and the chosen 2018 NEBNext kit revision/index member remain blocked because the figure lacks linkage detail and only later vendor manuals are locally available. No missing-information claim is accepted.",
   "bounded_checks": [
     {
+      "round": "post-12500",
+      "reviewer": "checkpoint_12500_source_reader",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Host contact library adapter and retained USER-opened material",
+      "locations": "Bell et al. eLife v2 and detailed Steps 22–25; E7335/E7500 v8.0_6/24 p. 3",
+      "findings": "USER opening leaves the previously assigned contact-to-adapter bond in the local retained class. The later NEB oligo manual corroborates loop opening while remaining distinct from the 2018 named kit scope.",
+      "oligo_scraper": "Defining cached bundle scanned as a locator; statements checked against the selected original.",
+      "deferred": [
+        "Historical adapter/index kit generation, exact ends, primer occupancy and index member."
+      ],
+      "verification": "Focused suite, normal preview, graph and visible-sequence gate review, pairing lint."
+    },
+    {
       "round": "2026-10-17-breadth-first-08",
       "reviewer": "root",
       "date": "2026-10-17",

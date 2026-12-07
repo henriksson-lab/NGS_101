@@ -180,12 +180,11 @@ def protocol_graph():
     library_source = 'Associated PMC4789492, Library production and sequencing, line 115'
     beads = g.input('insert_selection_condition', 'AMPure XP for the 250–600 bp insert selection',
                     K.SELECTION, source=library_source)
-    selected_view = Scene.duplex(
-        [copy_body], unpaired=(copy_body.name + "'",),
-        label='Paired insert in the retained size-selected adapter-bearing DNA',
-    )
-    selected_view.note('bottom', 'The selected dU-bearing copy retains unassigned dU positions. '
-                       'Its adapter ends and occupied bonds lie outside this view.')
+    selected_view = deepcopy(ligated.state)
+    selected_view.note('selected ligated DNA',
+                       'The 250–600 bp insert class proceeds to USER after adapter ligation. '
+                       'The bead selection does not assign individual adapter seals or '
+                       'exclude all companion molecules.')
     x = g.product('insert_selection', 'Retained ligated duplex selected for USER',
                   K.MOLECULAR, state=selected_view)
     excluded = g.product('insert_selection_waste', 'Material outside the retained size selection', K.WASTE)
@@ -251,7 +250,10 @@ def protocol_graph():
                    'paired NextSeq 500 routes. The graph does not assign one instrument '
                    'or cycle layout to the selected library. Exact sequencing contacts and '
                    'index acquisition remain open.'))
-    g.add_source_item(SourceItem('historical_assembly','Historical NEBNext Ultra adapter and primer assembly and final publication applicability','BioPrime guidance and Zhang adaptation scoped. NEBNext kit edition and exact sequences remain unresolved.'))
+    g.add_source_item(SourceItem('historical_assembly','Historical NEBNext Ultra adapter and primer assembly and final publication applicability','The Nature Protocols nprot.2015.116 PDF redirects to the subscription preview. '
+                          'The preview identifies Fig. 3 library preparation, but that image did not load. '
+                          'The Daigaku Methods support the selected ligated fraction and delayed USER. '
+                          'NEBNext edition, adapter order and occupied primer contacts remain unresolved.'))
     return g
 
 def selftest():

@@ -287,6 +287,15 @@ def protocol_graph():
             S.SELECTION, ((released, R.TEMPLATE), (page, R.SELECTION), (ladder, R.CONDITION)),
             (trimmed_gel, lower_gel), changes_molecule=False, source=SOURCE)
     g.discard(lower_gel, "The lower gel portion is removed before staining the retained gel.")
+    stain_source = "Published PAT-seq Supplemental Methods Step 6, post-run staining and excision"
+    stain = g.input("page_stain", "GelStar nucleic acid stain in 1× TBE",
+                    K.CONDITION, source=stain_source)
+    stained = g.product("page_stained", "Stained retained portion of the yeast cDNA gel",
+                        K.MOLECULAR, state=trimmed_gel.state, source=stain_source)
+    g.react("page_stain_retained", "Stain the retained gel portion before imaging",
+            S.GENERIC, ((trimmed_gel, R.TEMPLATE), (stain, R.CONDITION)),
+            (stained,), changes_molecule=False, source=stain_source)
+    g.declare_reviewed_scope((stain.id, "page_stain_retained"), stain_source)
     image = g.input("page_image", "Stained gel image printed at 1:1 scale for excision",
                     K.CONDITION, source=SOURCE)
     gel_slice = g.product("page_slice", "Excised 120–300-base yeast cDNA band",
@@ -295,7 +304,7 @@ def protocol_graph():
     blade = g.input("page_excision_blade", "Scalpel for excising the stained interval", K.SELECTION,
                     source=SOURCE)
     g.react("page", "Excise the 120–300-base yeast cDNA band", S.SELECTION,
-            ((trimmed_gel, R.TEMPLATE), (blade, R.SELECTION), (image, R.CONDITION)),
+            ((stained, R.TEMPLATE), (blade, R.SELECTION), (image, R.CONDITION)),
             (gel_slice, excluded),
             changes_molecule=False, source=SOURCE)
     g.discard(excluded, "Excluded during excision of the selected gel band")
@@ -467,7 +476,9 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         'page_reagent_delegate', 'Protocol Exchange 1889 gel reagent reference',
         'Supplementary Methods Step 6 links the exact legacy reagent page. Its contents '
-        'remain inaccessible. The local PAT-seq supplement establishes the gel workup shown.'))
+        'remain inaccessible. The PAT-seq supplement prints the gel formulation, '
+        'staining, yeast band excision and recovery used in this graph. The linked '
+        'page is introduced as additional reagent information.'))
     g.add_source_item(SourceItem(
         'splint_rt_identity', 'Chemical identity of the source rT residues',
         'The Supplementary Methods oligo list prints (rA)(rT)(rC)(rT). The local geometry '

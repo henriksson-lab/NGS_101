@@ -7,9 +7,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from chemdraw import workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_graph import (
-    Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal,
+    AnnotationSlot, Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal,
 )
 from protocol_model import molecule, role
+from protocol_views import render_annotations
 
 PAGE_FILE = "cefra-seq.html"
 TITLE = "CeFra-seq — ENCODE K562 cytosolic preparation"
@@ -35,7 +36,7 @@ def protocol_graph():
                                      "Separate pellet outside the selected cytosolic route."))
         homogenate = retained
 
-    centrifuge = graph.input("ultracentrifuge", "First ultracentrifugation of the clarified S-100 stock",
+    centrifuge = graph.input("ultracentrifuge", "Clarified S-100 stock at 100,000g for 1 hour at 4 °C",
                              MaterialKind.CONDITION, source=SOURCE)
     cytosol = graph.product("cytosol", "Recovered cytosolic supernatant", MaterialKind.MOLECULAR)
     insoluble = graph.product("pellet_for_further_fractionation", "Pellet reserved for membrane and insoluble fractions",
@@ -46,17 +47,17 @@ def protocol_graph():
     graph.mark_terminal(Terminal(insoluble.id, Disposition.UNRESOLVED,
                                  "Feeds a distinct documented fractionation outside this graph."))
 
-    aliquot = graph.product("selected_aliquot", "One cytosolic supernatant aliquot", MaterialKind.MOLECULAR)
+    aliquot = graph.product("selected_aliquot", "One 250 µL cytosolic supernatant aliquot", MaterialKind.MOLECULAR)
     peers = graph.product("other_aliquots", "Other independently handled cytosolic aliquots",
                           MaterialKind.MOLECULAR)
     graph.react("allocate", "Dispense independent cytosolic aliquots", StepKind.SPLIT,
                 ((cytosol, InputRole.TEMPLATE),), (aliquot, peers), changes_molecule=False, source=SOURCE)
     graph.mark_terminal(Terminal(peers.id, Disposition.UNRESOLVED, "Independent aliquots outside the selected route."))
-    trizol = graph.input("trizol_ls", "TRIzol LS formulated for liquid fractions",
+    trizol = graph.input("trizol_ls", "750 µL TRIzol LS for the 250 µL liquid fraction aliquot",
                          MaterialKind.CONDITION, source=SOURCE)
     stored = graph.product("stored_extract", "Cytosolic aliquot mixed with TRIzol LS and held at −80 °C",
                            MaterialKind.MOLECULAR)
-    graph.react("prepare_extract", "Treat the selected aliquot with TRIzol LS and hold it for recovery",
+    graph.react("prepare_extract", "Mix with TRIzol LS, hold 10 minutes at room temperature and freeze at −80 °C",
                 StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (trizol, InputRole.CONDITION)), (stored,),
                 changes_molecule=False, source=SOURCE)
     rna = graph.product("cytosolic_rna", "Extracted cytosolic RNA stock", MaterialKind.MOLECULAR,
@@ -79,8 +80,15 @@ def protocol_graph():
     graph.add_source_item(SourceItem(
         "defining_library", "Defining 2017 library construction and published sample assignment",
         "The 2018 ENCODE supplement describes the cytosolic physical preparation and two possible "
-        "library routes. The full 2017 Methods, exact ENCODE sample-specific selection, adapter "
-        "orders and delegated extraction and library originals remain open.",
+        "library routes. ENCODE ENCSR384ZXD assigns a poly(A)+ TruSeq cytosolic K562 comparison. "
+        "The original 2017 Methods could not be verified beyond its abstract and metadata. "
+        "Exact applicability to this worked extraction and adapter/read geometry remain open.",
+    ))
+    graph.annotate(Highlight(
+        "cytosolic_rna", "Separate ENCODE cytosolic dataset",
+        "ENCODE ENCSR384ZXD identifies a Lécuyer lab K562 cytosolic poly(A)+ library, "
+        "TruSeq chemical fragmentation, SPRI bead selection and reverse strand specificity. "
+        "The exact 2017 recipe and this extraction's match to its replicate library remain open.",
     ))
     return graph
 
@@ -91,7 +99,8 @@ def render_page():
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         info(f'<a href="{DOCUMENT}">ENCODE sample-preparation document</a>. Private partial workflow from Dounce homogenate to recovered RNA.'),
         '<p><a href="01_cefra_seq.html">Research notes</a></p>',
-        workflow_panel(workflow_from_protocol_graph(graph, "cytosolic_rna")), "</main>",
+        workflow_panel(workflow_from_protocol_graph(graph, "cytosolic_rna")),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), "</main>",
     ))
 
 

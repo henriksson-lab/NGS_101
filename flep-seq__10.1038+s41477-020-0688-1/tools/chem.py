@@ -225,7 +225,10 @@ def protocol_graph():
                  (pilot_polymerase, InputRole.CATALYST)), (pilot_product,),
                 geometry=PCRGeometry.unavailable(
                     pilot.state, symmetric_species=True, reason="Exact pilot primer contacts and "
-                    "cycle calibration are unresolved."), source=AMPLIFICATION_SOURCE)
+                    "cycle calibration are unresolved. The original cites PacBio PN 101-070-200 "
+                    "Version 05 for this pilot decision. The separate large-scale production "
+                    "PCR consumes the remaining cDNA, using the cycle setting from this assay."),
+                source=AMPLIFICATION_SOURCE)
     pilot_recovery_input = graph.product("pilot_recovery_input", "Pilot PCR products for gel recovery",
                                          MaterialKind.MOLECULAR, state=pilot_product.state)
     optimized_cycles = graph.product("optimized_cycles", "Cycle count selected from the pilot PCR",

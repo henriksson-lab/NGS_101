@@ -253,6 +253,18 @@
       "deferred": [
         "Readable exact Protocol Exchange v1 and actual cleanup, pooling and run assignments."
       ]
+    },
+    {
+      "round": "post-12500",
+      "reviewer": "protocol source audit",
+      "documents": 1,
+      "date": "2026-12-07",
+      "scope": "Bounded original inspection of ordinary host library preparation and exact linked dependency. No public reads sampled.",
+      "locations": "Published PMC7946914 Methods and Supplementary Data 1, RT to libraries lines 45–56. Exact Protocol Exchange v1 DOI and Research Square v1 page retried.",
+      "findings": "Workbook places real-time exponential phase decision before the named cleanup and describes readiness for quantification and sequencing afterward. Author analysis repository is computational and does not resolve the exact protocol revision or tube allocation.",
+      "deferred": [
+        "Readable exact Protocol Exchange v1 body, selected pool and acquisition assignment."
+      ]
     }
   ],
   "independent_implementation_recheck": {

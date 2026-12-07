@@ -47,10 +47,15 @@
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-021-01128-0/MediaObjects/41592_2021_1128_MOESM12_ESM.zip",
       "availability": "available",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_12500_source_scope",
+        "date": "2026-12-07",
+        "locations": "Published software ZIP central directory, environments, figure folders and python_scripts names; inspected existing environment and knownResultsNull extracts.",
+        "finding": "Published software ZIP central directory, environments, figure folders and python_scripts names; inspected existing environment and knownResultsNull extracts. Downstream edit analysis/figures only in reviewed files; no library stock identified in that scope. Archive code was not executed."
+      },
       "pass_2": null,
       "source_version": "Published publisher supplement bytes identified by the MANIFEST duplicate MD5 and verified against the cached NIHMS file.",
-      "reason": "Verified publisher/cache alias. This bounded scope establishes no native library reagent or formal relevance disposition.",
+      "reason": "Verified publisher/cache alias. This bounded scope establishes no native library reagent or formal relevance disposition. The reviewed results/computational scope supplies no matched downstream library-preparation authority.",
       "inspection_scope": "Earlier bounded pass checked the software directory and motif-null table."
     },
     {
@@ -60,10 +65,15 @@
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-021-01128-0/MediaObjects/41592_2021_1128_MOESM2_ESM.xlsx",
       "availability": "available",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_12500_source_scope",
+        "date": "2026-12-07",
+        "locations": "Published Supplementary Table 1, Control-STAMP sheet names and C-to-T site-call column headers.",
+        "finding": "Published Supplementary Table 1, Control-STAMP sheet names and C-to-T site-call column headers. This reviewed section is host sequencing output analysis and does not assign physical oligos."
+      },
       "pass_2": null,
       "source_version": "Published publisher supplement bytes identified by the MANIFEST duplicate MD5 and verified against the cached NIHMS file.",
-      "reason": "Verified publisher/cache alias. This bounded scope establishes no native library reagent or formal relevance disposition.",
+      "reason": "Verified publisher/cache alias. This bounded scope establishes no native library reagent or formal relevance disposition. The reviewed results/computational scope supplies no matched downstream library-preparation authority.",
       "inspection_scope": "Earlier bounded pass checked Control-STAMP sheet names and C-to-T site-call headers."
     },
     {
@@ -105,10 +115,15 @@
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-021-01128-0/MediaObjects/41592_2021_1128_MOESM6_ESM.xlsx",
       "availability": "available",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_12500_source_scope",
+        "date": "2026-12-07",
+        "locations": "Published Supplementary Table 5, control-STAMP_APA_isoforms and RBFOX2-STAMP_APA_isoforms sheets, headings and first rows.",
+        "finding": "Published Supplementary Table 5, control-STAMP_APA_isoforms and RBFOX2-STAMP_APA_isoforms sheets, headings and first rows. Reviewed host isoform results and identifier fields; no native primer or preparation assignment from these sections."
+      },
       "pass_2": null,
       "source_version": "Published publisher supplement bytes identified by the MANIFEST duplicate MD5 and verified against the cached NIHMS file.",
-      "reason": "Verified publisher/cache alias. This bounded scope establishes no native library reagent or formal relevance disposition.",
+      "reason": "Verified publisher/cache alias. This bounded scope establishes no native library reagent or formal relevance disposition. The reviewed results/computational scope supplies no matched downstream library-preparation authority.",
       "inspection_scope": "Read the host-readout workbook scope via the two APA sheets and their gene, bin and isoform headers."
     },
     {

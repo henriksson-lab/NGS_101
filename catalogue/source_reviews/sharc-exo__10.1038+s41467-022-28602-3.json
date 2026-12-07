@@ -722,6 +722,18 @@
         "Relevant full Byeon library-PCR methods; independent source relevance review and remaining MOESM3 members."
       ],
       "verification": "Local source membership and all four tabular row widths checked."
+    },
+    {
+      "round": "post-12500",
+      "reviewer": "protocol source audit",
+      "documents": 1,
+      "date": "2026-12-07",
+      "scope": "Bounded original inspection of ordinary host library preparation and exact linked dependency. No public reads sampled.",
+      "locations": "Published PMC8854666 Methods around line 217. Retried DOI 10.1038/s41588-021-00830-1 publisher Methods and NIHMS-matched PMC8825242 route.",
+      "findings": "Selected actual circular cDNA supplies the copied interval before native gel selection. Exact delegate remains inaccessible from these routes and no published joining/primer contacts were assigned.",
+      "deferred": [
+        "Full Byeon original applicable library section and evidence assigning native SHARC PCR contacts."
+      ]
     }
   ],
   "unlinked_page_adjudication": {

@@ -283,7 +283,7 @@ def protocol_graph():
     fragmented = g.product('fragmented', 'sonicated genomic fragments and reaction components', K.MOLECULAR, state=mixture(('genomic DNA', (role('sonicated genomic DNA'),)), ('buffer components', (role('independent sonication-buffer components'),))))
     g.react('shear', 'Sonicate genomic DNA', S.FRAGMENTATION, ((dna, R.TEMPLATE), (sonic, R.CONDITION)), (fragmented,))
     fragmented=qc_stock(g,'fragment_gel_qc',fragmented,'Source1percentagarose fragment-size QC; actual assay aliquot unassigned')
-    clean = cleanup(g, 'fragment_cleanup', 'QIAquick cleanup, source excludes fragments smaller than 100 bp; 5 µg per capture', fragmented, dna.state)
+    clean = cleanup(g, 'fragment_cleanup', 'QIAquick cleanup, source excludes fragments smaller than 100 bp; 5 µg per capture', fragmented, mixture(('genomic DNA', fragmented.state.strands['species_0'].segs)))
     clean=selected_stock(g,'capture_dna_aliquot',clean,'Source5µg purified genomicDNA selected per capture; transfer volume unassigned')
     beads = g.input('protein_g_beads', '41.7 µl/ml protein G magnetic bead slurry', K.SELECTION)
     antibody = g.input('antibody', '10 µg/ml anti-His RGS antibody', K.SELECTION)
@@ -300,7 +300,15 @@ def protocol_graph():
     g.discard(conjugate_waste, 'Source physical conjugate wash before DNA addition; no complete blocker removal or quantitative partition asserted.')
     washed_conjugates=selected_stock(g,'capture_bead_aliquot',washed_conjugates,'Source5ml physically washed/resuspended conjugate mixture per capture; source stock total unassigned',kind=K.SELECTION)
     capture_condition = g.input('capture_condition', '5 ml source conjugates per 5 µg fragmented DNA; overnight rotation at 4 °C', K.CONDITION)
-    captured = g.product('captured', 'bead-retained enriched DNA population', K.MOLECULAR, state=mixture(('retained genomic DNA', (role('MBD-affinity-enriched genomic DNA; methylation pattern unspecified'),)), ('possible blocking DNA carryover', (BLOCKER,)), ('source reagent species', (role('independent reagent-associated material; no complete-purity claim'),))))
+    capture_view = mixture(
+        ('retained genomic DNA', clean.state.strands['species_0'].segs),
+        ('possible blocking DNA carryover', (BLOCKER,)),
+        ('source reagent species', (role('independent reagent-associated material; no complete-purity claim'),)),
+    )
+    capture_view.note('species_0', 'The recovered sonicated input supplies this class. '
+                      'Affinity selection changes representation in the fraction without fixing a methylation pattern.')
+    captured = g.product('captured', 'bead-retained enriched DNA population', K.MOLECULAR,
+                         state=capture_view)
     flowthrough = g.product('flowthrough', 'Material outside the retained capture complex', K.WASTE)
     g.react('capture', 'Capture sheared genomic DNA by MBD affinity', S.AFFINITY_CAPTURE,
             ((clean, R.TEMPLATE), (washed_conjugates, R.SELECTION), (capture_condition, R.CONDITION)),

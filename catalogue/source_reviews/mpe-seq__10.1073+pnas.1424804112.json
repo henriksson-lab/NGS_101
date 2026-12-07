@@ -59,6 +59,20 @@
   "conclusion": "The published article and library-preparation Methods are readable and cached. The versioned End-It and TruSeq orders, qPCR reagents, occupied sites and actual sequencing geometry remain open.",
   "bounded_checks": [
     {
+      "round": "post-12500",
+      "reviewer": "checkpoint_12500_source_reader",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Benign mouse chromatin pre-PCR donor and recipient",
+      "locations": "Ishii et al. 2015 published SI, Preparation of Sequencing Libraries; Illumina TruSeq DNA Sample Preparation Guide 15026486 Rev. C",
+      "findings": "The period manufacturer guide does not establish an exact TruSeq order for the observed custom End-It/Klenow/Quick Ligase preparation. The actual retained substrate keeps opposite 3′ dA ends; inferred dT donor pairing remains only a compatibility view.",
+      "oligo_scraper": "Defining cached bundle scanned as a locator; statements checked against the selected original.",
+      "deferred": [
+        "Actual TruSeq stock, occupied junction and PCR order; visible sequence gate."
+      ],
+      "verification": "Focused suite, normal preview, graph and visible-sequence gate review, pairing lint."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-21",
       "reviewer": "dna_round21",
       "date": "2026-10-30",

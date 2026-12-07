@@ -5,11 +5,12 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from chemdraw import complement_segments, Scene, Segment, workflow_from_protocol_graph, workflow_panel
-from adapter_ligation import reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from page import head, info
 from pcr import PCRGeometry
 from protocol_model import role
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
+from protocol_views import render_annotations
+from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 
 PAGE_FILE = "mpe-seq.html"
 TITLE = "MPE-seq — library preparation from recovered chromatin DNA"
@@ -101,14 +102,16 @@ def protocol_graph():
                 ((recovered, InputRole.TEMPLATE), (klenow, InputRole.CATALYST),
                  (datp, InputRole.STRUCTURAL)), (tailed,))
     adapter_input = cleanup(graph, "post_tail", tailed, "Two 10 µL Buffer EB elutions")
-    geometry = reported_adapter_end(
+    comparison = reported_adapter_end(
         "TruSeq adapter compatibility reference", kind="cohesive", polarity="3-prime",
         terminal_sequence="T", substrate_scenes=(adapter_input.state,), inferred=True,
         statement="The source ligates TruSeq adapters to dA-tailed DNA. The inferred 3′ dT "
                   "shows the compatible end class. Native adapter stock and junction remain open.",
     )
+    adapter_stock = Scene()
+    adapter_stock.strand("TruSeq stock", [role("Historical donor order and terminal state unassigned")])
     adapter = graph.input("adapter", "TruSeq adapter, exact version unassigned", MaterialKind.ADAPTER,
-                          state=geometry.scenes[0])
+                          state=adapter_stock)
     ligase = graph.input("ligase", "Quick T4 DNA Ligase in Quick ligase buffer", MaterialKind.CATALYST)
     adapted_dna = Scene.duplex([
         Segment("Adapter-derived arm A", "N" * 8, placeholder=True),
@@ -120,7 +123,12 @@ def protocol_graph():
     graph.react("ligate", "INFERRED — attach TruSeq adapters to the dA-tailed fragment",
                 StepKind.LIGATION,
                 ((adapter_input, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST)), (ligated,), geometry=geometry)
+                 (ligase, InputRole.CATALYST)), (ligated,), geometry=AdapterLigationGeometry.unavailable(
+                     "The source names TruSeq adapter and Quick Ligase. The retained dA substrate "
+                     "is established by the reported Klenow tailing reaction. The exact TruSeq order, "
+                     "historical kit and sealed junction remain open.", adapter_input.state, adapter.state))
+    graph.annotate(DetailView("ligate", "INFERRED — compatible adapter-end comparison",
+                          comparison.statement, comparison))
     purified = cleanup(graph, "post_ligation", ligated, "Two 20 µL Buffer EB elutions")
     concentrated = graph.product("concentrated_ligated_dna", "Concentrated adapter-ligated DNA",
                                  MaterialKind.MOLECULAR, state=purified.state)
@@ -258,7 +266,7 @@ def protocol_graph():
         SOURCE + ', published SI, Preparation of Sequencing Libraries, post-PCR and final gel Buffer EB elutions.')
     graph.add_source_item(SourceItem(
         "remaining_library", "Versioned End-It and TruSeq specifics and downstream library geometry",
-        "The published SI names the TruSeq primer mix without assigning the library oligo orders. Relevant originals are the matching study-era TruSeq and qPCR stock instructions. The exact adapter and the acquired read structure remain open.",
+        "The published SI names the TruSeq primer mix without assigning the library oligo orders. Relevant originals are the matching study-era TruSeq and qPCR stock instructions. The period TruSeq DNA Sample Preparation Guide 15026486 Rev. C does not identify a kit from the custom End-It/Klenow/Quick Ligase workflow. The exact adapter and acquired read structure remain open.",
     ))
     return graph
 
@@ -276,6 +284,7 @@ def render_page():
                     info(SOURCE), '<p><a href="01_mpe_seq.html">Research notes</a></p>',
                     info("Private preview of the standard MPE-seq DNA library handoff."),
                     workflow_panel(workflow_from_protocol_graph(graph, "library")),
+                    render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
                     workflow_panel(workflow_from_protocol_graph(
                         graph, "qpcr_assayed", stop_steps={"qpcr_split"}),
                         caption="Analytical concentration measurement"), readout, "</main>"))

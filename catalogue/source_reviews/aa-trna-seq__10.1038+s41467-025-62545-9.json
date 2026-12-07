@@ -42,6 +42,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-12500",
+      "reviewer": "checkpoint_12500_source_reader",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Native yeast RLA ligation and WSB workup",
+      "locations": "Published PMC12368100 JATS 244; cited Benchling 1vXce4Gw exact URL; ONT DRS_9195_v4_revL_29June2026, Adapter ligation and clean-up",
+      "findings": "Benchling again redirects to sign-in. The study publishes RLA input amount, aliquot volume, ligase and 30-minute conditions. Its 1.8× bead recovery followed by WSB washing is now represented separately. The current guide uses 10 minutes and a different bead recovery; it supports reagent roles only.",
+      "oligo_scraper": "Defining cached bundle scanned as a locator; conclusions checked in source.",
+      "deferred": [
+        "Historical Benchling protocol and physical RLA contact/sequence; other source-inventory coverage."
+      ],
+      "verification": "Focused suite, private preview, publication graph and visible-sequence gate review, pairing lint."
+    },
+    {
       "round": "post-6700",
       "reviewer": "checkpoint_6700_source_reader",
       "date": "2026-12-06",

@@ -249,21 +249,29 @@ def protocol_graph():
         if key == 'tapestation':
             g.mark_terminal(Terminal(readout.id, Disposition.QC, 'Analytical size profile.'))
         x = remainder
-    aliquot('rla_input','Select the reported RLA input from the quantified RTA-ligated stock',
+    aliquot('rla_input','Select 50–400 fmol of the quantified RTA-ligated stock in 23 µL',
             conditions=((quantity,R.CONDITION),))
     rla_view = molecule('RNA004 RLA stock', (role('RLA strands and ends unassigned'),))
     rla=g.input('rla','Actual6ulONT RNA004 RLA; wholeadapter/geometryunassembled',K.ADAPTER,state=rla_view)
     motor_product = deepcopy(x.state)
     motor_product.note('selected ligated strand',
                        'RLA attached in the library reaction; receiving strand and contact unresolved.')
-    op('rla_ligate','Attach the source RNA004 RLA',S.LIGATION,
+    rla_source = 'Published aa-tRNA-seq, PMC12368100 JATS line 244'
+    op('rla_ligate','Attach the source RNA004 RLA at 25 °C for 30 min',S.LIGATION,
        geometry=AdapterLigationGeometry.unavailable(
            'The Methods use the cleaned RTA ligation product with RNA004 RLA stock. '
            'Their native ends and sealed junction remain open.', x.state, rla.state),
        state=motor_product,
        product='Selected motor-adapted native RNA library region with unresolved RLA contact',
-       inputs=((rla,R.STRUCTURAL),reagent('rla_ligase','Actual3ulT4DNAligase catalyst',K.CATALYST,R.CATALYST),reagent('rla_conditions','Actual8ulT4buffer')))
-    clean('final_cleanup','Source1.8xAMPure/ONTWSB washes; completeRNA004vendoroperationsunassembled')
+       inputs=((rla,R.STRUCTURAL),
+               reagent('rla_ligase','3 µL Watchmaker T4 DNA ligase, 600 U/µL',K.CATALYST,R.CATALYST),
+               reagent('rla_conditions','8 µL T4 DNA ligase buffer in the reported 40 µL reaction')),
+       source=rla_source)
+    clean('rla_bind_beads','Retain the ligated native RNA with 1.8× AMPure XP SPRI beads')
+    clean('final_cleanup','Wash the retained beads with RNA004 WSB and recover the library')
+    g.declare_reviewed_scope(('rla_input', rla.id, 'rla_ligase', 'rla_conditions',
+                              'rla_ligate', 'rla_bind_beads_conditions', 'rla_bind_beads',
+                              'final_cleanup_conditions', 'final_cleanup'), rla_source)
     lib=g.product('library','Source aa-tRNA direct RNA library; exact motor junction unassigned',
                   K.LIBRARY,state=x.state)
     acquisition_source = 'Published aa-tRNA-seq Sequencing, PMC12368100 JATS line 248'
@@ -287,7 +295,10 @@ def protocol_graph():
         'Published Methods link the exact Benchling protocol 1vXce4Gw.',
         'The authors’ publication repository identifies the linked version as fixed to January 2025. '
         'The cited Benchling link redirects to sign-in. Its contents and the historical RLA '
-        'structure and application remain open.',
+        'structure and application remain open. The cached ONT RNA004 guide '
+        'DRS_9195_v4_revL_29June2026 supports the RLA/WSB reagent roles. Its '
+        '10-minute incubation and bead dose differ from the study’s 30-minute '
+        'and 1.8× AMPure procedure; the graph applies the published study.',
     ))
     g.add_source_item(SourceItem('temperature','Publishedmainoriginalp11 literallystates18,000xg10min40C duringacidPCIextraction.','Preserve printed40C; intendedtemperatureunresolved, not silently normalizedto4C or a provenauthorerror.'))
     g.add_source_item(SourceItem('bridge_scope','Mainactivation182/Methodschemicalcapture andSIchemicalbridge: aminoacylesterretained plusamino-N–adapter-Pconnection.','Qualitative selectedclassonly; atommap/occupiedRNA/aminoacididentities/allproductsunassembled. UniversalNisstructuraldegeneracy, notUMI; internaladapterclassesnotcell/sampleidentifiers.'))

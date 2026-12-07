@@ -137,7 +137,8 @@ def protocol_graph():
     geometry = AdapterLigationGeometry.known(
         "single-strand", ends, statement="The selected RNA retains its Table S5 3′ adapter. The free 3′ end "
                   "of the Table S5 5′ adapter is the ligation acceptor for the selected RNA 5′ phosphate.")
-    adapted = Construct([fixed5,random5,transcript,random3,fixed3],name="Selected adapted RNA")
+    donor_parts = adapter.state.strands["molecule"].segs
+    adapted = Construct([*donor_parts, *retained_strand.segs], name="Selected adapted RNA")
     adapted_view = molecule("Second ligation product",tuple(adapted),junctions=(
         (random5.name,transcript.name,"5′ adapter ligation"),
         (transcript.name,random3.name,"3′ adapter ligation"),
@@ -305,7 +306,9 @@ def protocol_graph():
                                      "Published Table S5 orders and GSM2459873 extraction/processing "
                                      "are selected sources. The defining STAR Methods PDF and the "
                                      "complete later Methods protocol (10.1016/j.ymeth.2018.06.004) "
-                                     "remain unavailable. Native occupied product geometry and actual "
+                                     "remain unavailable. The same-study Mendeley v5 deposit labels "
+                                     "its content as autoradiography and refers back to STAR Methods. "
+                                     "Native occupied product geometry and actual "
                                      "study index assignments remain open."))
     return graph
 

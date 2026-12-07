@@ -89,6 +89,20 @@
   "conclusion": "The defining 2017 library remains source-blocked. A separate private graph covers the 2018 ENCODE K562 cytosolic recovery through extracted RNA.",
   "bounded_checks": [
     {
+      "round": "post-12500",
+      "reviewer": "checkpoint_12500_source_reader",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Cytosolic K562 source attachment and sample metadata",
+      "locations": "Lécuyer lab ENCODE supplement, pp. 6–7, steps 19–21 and 29; ENCODE ENCSR384ZXD https://www.encodeproject.org/experiments/ENCSR384ZXD/; defining 2017 DOI and author lab listing identity only",
+      "findings": "The physical preparation gives the first ultra spin and the 250 µL cytosolic transfer into 750 µL TRIzol LS. The separately identified K562 cytosolic ENCODE experiment confirms one available poly(A)+ TruSeq preparation with SPRI selection. The defining full methods and exact sample library match remain inaccessible.",
+      "oligo_scraper": "Defining cached bundle scanned as a locator; statements checked against the selected original.",
+      "deferred": [
+        "Defining Methods full text; exact ENCODE replicate procedural link and native library chemistry; visible sequence gate."
+      ],
+      "verification": "Focused suite, normal preview, graph and visible-sequence gate review, pairing lint."
+    },
+    {
       "round": "post-6200",
       "reviewer": "checkpoint_6200_source_reader",
       "date": "2026-12-06",

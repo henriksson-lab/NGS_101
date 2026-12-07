@@ -65,6 +65,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-12500",
+      "reviewer": "checkpoint_12500_source_reader",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Native host RNA/cDNA adapter sequence and directly cited eCLIP",
+      "locations": "Associated PMC5722686 JATS 178–180; exact NIHMS915125-supplement-2.pdf and publisher PII S1097276517307943 supplement route; Van Nostrand et al. 2016 PMC4887338 Methods",
+      "findings": "Both exact Methods S1 retrieval paths were inaccessible. The original eCLIP article corroborates the order of two adapter stages. Its on-bead linkage, RNA handling, AffinityScript and agarose recovery are distinct from the explicit m1A-MAP exceptions.",
+      "oligo_scraper": "Defining cached bundle scanned as a locator; conclusions checked in source.",
+      "deferred": [
+        "Methods S1, cited Li 2016 immunoprecipitation Online Methods, complete native geometry."
+      ],
+      "verification": "Focused suite, private preview, publication graph and visible-sequence gate review, pairing lint."
+    },
+    {
       "round": "post-7280",
       "reviewer": "checkpoint_7280_source_reader",
       "date": "2026-12-06",

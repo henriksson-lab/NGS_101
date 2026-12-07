@@ -38,3 +38,10 @@ The native digest drawing now includes the terminal `CGG` on each strand. The `C
 The 2007 Illumina *Preparing Samples for Sequencing Genomic DNA* guide, part 11251892 Rev. A, pp. 10–12, specifies fill-in and blunting, 3′ dA-tailing, and a 3′ dT adapter. A separate conditional drawing shows the end that the guide’s workflow would put into ligation and checks its A:T contact. The study names Illumina kit reagents but uses an initial PCR before gel extraction, unlike the guide’s standard order. The exact kit revision and applicability of the guide’s end treatment remain open. [Historical Illumina guide](https://www.seqanswers.com/filedata/fetch?id=307372)
 
 The [publisher’s supplemental-material landing for Protocol 1](https://genome.cshlp.org/content/suppl/2009/05/01/gr.088773.108.DC1) was located from the published article footer. It did not supply the original supplement on this pass. The actual ligation chemistry and primer contacts remain unresolved. No sequencing files were sampled.
+
+The cached version of record confirms that 100–350 bp describes the
+adapter-bearing products selected after the first PCR. The schematic now
+uses the modeled genomic duplex interior from the digest as the insert
+carried through adapter attachment and both PCRs. Its end treatment
+remains open pending Supplemental Protocol 1.
+[Brunner et al., library construction and primary analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC2694474/)

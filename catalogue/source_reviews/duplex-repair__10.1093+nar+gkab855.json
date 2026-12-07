@@ -238,6 +238,18 @@
       "deferred": [
         "Study-specific custom IDT duplex-UMI adapter and occupied PCR/index sites remain unassigned."
       ]
+    },
+    {
+      "round": "post-12500",
+      "reviewer": "protocol source audit",
+      "documents": 1,
+      "date": "2026-12-07",
+      "scope": "Bounded original inspection of ordinary host library preparation and exact linked dependency. No public reads sampled.",
+      "locations": "Published NAR gkab855 Methods, Duplex-Repair workflow and clinical library preparation; Supplementary conversion assay kept separate.",
+      "findings": "The publisher original confirms custom IDT adapters as a class. Derived both conditional deadenylation views and retained adapter-ligation interior from the actual dA-tailed substrate. No identified public supplier order or applicable conversion-assay oligos.",
+      "deferred": [
+        "Actual custom IDT stock, native ligation geometry and PCR footprints."
+      ]
     }
   ],
   "checkpoint_5540_scope": "Native human clinical library readout and supporting assay scope only. Retained disabled status pending exact historical adapter and readout geometry.",

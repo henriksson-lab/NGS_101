@@ -88,15 +88,14 @@ DDPCR_ASSAY_PRIMERS = ("CACTCTTTCCCTACACGACG", "AGTTCAGACGTGTGCTCTTC")
 DEADENYLASE_SOURCE = "https://www.neb.com/en-us/products/m0331-5-deadenylase"
 
 
-def _deadenylation_reference():
-    """Illustrate M0331 chemistry at a possible adenylated DNA end."""
-    local_duplex = Segment("local DNA end; strand sequence unassigned", "XXXXXXXX",
-                           placeholder=True, inferred=True)
-    before = Scene.duplex((local_duplex,), label="Possible DNA end bearing 5′ App")
+def _deadenylation_reference(tailed):
+    """Illustrate M0331 chemistry at one possible end of the actual tailed DNA."""
+    before = deepcopy(tailed)
     before.strands["top"].mod5 = "App"
-    after = Scene.duplex((local_duplex,), label="Local DNA after AMP release")
+    before.note("top", "Possible adenylated 5′ end during ligation, with the opposite terminal dA preserved.")
+    after = deepcopy(tailed)
     after.strands["top"].mod5 = "P"
-    after.note("top", "The terminal phosphate remains on the DNA.")
+    after.note("top", "AMP release leaves this terminal phosphate on the same tailed fragment.")
     return before, after
 
 
@@ -207,8 +206,8 @@ def protocol_graph():
     peg = graph.input("ligation_peg", "10% (w/v) PEG 8000 in the step 4 mix (55 µL), RT 1 h",
                       MaterialKind.CONDITION)
     precursor = Scene()
-    insert, = REPAIRED_INSERT
-    opposite, = complement_segments((insert,))
+    insert, _ = tailed.state.strands["top"].segs
+    opposite, _ = tailed.state.strands["bottom"].segs
     precursor.strand("ligated fragment", (final.segments[0], insert, final.segments[-1]),
                      label="Adapter-bearing clinical fragment before PCR")
     precursor.anneal("insert complement", (opposite,), to="ligated fragment",
@@ -232,7 +231,7 @@ def protocol_graph():
                     "if an adenylated DNA intermediate accumulates. Stock strands, intermediate "
                     "occupancy and sealed junctions remain open. The adapter-flank primers in the "
                     "supplement support a separate analytical ddPCR.", tailed.state, adapters.state))
-    before, after = _deadenylation_reference()
+    before, after = _deadenylation_reference(tailed.state)
     graph.annotate(DetailView("adapter_ligation", "INFERRED — DNA end before 5′-deadenylation",
         "NEB M0331 can remove AMP from 5′-adenylated DNA. This is a possible end within the "
         "ligation mixture; the study does not identify which strand carries the adduct.",

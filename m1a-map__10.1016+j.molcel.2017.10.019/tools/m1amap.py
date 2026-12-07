@@ -16,7 +16,7 @@ from chemdraw import Construct, Scene, Segment, feature, revcomp, complement, pa
 from page import head, info
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import role
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceItem
+from protocol_graph import Highlight, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceItem
 
 PAGE_FILE = 'm1a-map.html'
 SOURCE = ('Li et al.2017 DOI10.1016/j.molcel.2017.10.019; associated accepted '
@@ -358,8 +358,17 @@ def protocol_graph():
     g.declare_reviewed_scope(COMMON_TARGETS,SOURCE)
     for prefix in ('input_','minus_','plus_'):
         g.declare_reviewed_scope(tuple(prefix + k for k in LIBRARY_TARGETS), SOURCE)
+    g.annotate(Highlight(
+        'input_rna_ligation', 'Scope of the cited eCLIP library protocol',
+        'Van Nostrand et al. 2016, PMC4887338 Methods, establishes the RNA-first and '
+        'cDNA-second adapter framework. The defining m1A-MAP Methods specify recovered '
+        'RNA, soluble adapter digestion, TGIRT and 8% TBE gel recovery. The cited eCLIP '
+        'workflow uses on-bead capture, AffinityScript and agarose selection.',
+    ))
     g.add_source_item(SourceItem('detailed_source_and_geometry', 'Published MethodsS1, prior IP original and complete RNA/cDNA/PCR/read geometry',
                                 'Methods S1 is the detailed library source, NIHMS915125-supplement-2.pdf. '
+                                'The PMC attachment and publisher PII supplementary path were inaccessible '
+                                'on the latest check. '
                                 'The m1A immunoprecipitation separately follows Li et al. 2016, '
                                 'doi:10.1038/nchembio.2040. The associated manuscript alone '
                                 'does not establish the inherited steps or complete native geometry.'))

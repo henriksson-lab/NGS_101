@@ -72,6 +72,15 @@
       "inspection_scope": "Authors’ patent identifies R2.1–R2.3 with C18 spacers and desthiobiotin-TEG. GSM833475 names a distinct R2.1b–R2.3b set. Exact naming and modification equivalence remain unresolved; the patent is a comparator and supplies no native order assignment."
     },
     {
+      "id": "author_chart_example_2",
+      "role": "other",
+      "locator": "https://patents.google.com/patent/US10273529B2/en",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "US10273529B2, granted patent, Example 2",
+      "inspection_scope": "Capture Oligonucleotides, Nucleic Acid Analysis and Sequence Analysis. The RNase H probe has one spacer and biotin-TEG. Isolated CHART DNA is further sheared before sequencing. The original article supplement and lab companion remain unresolved, as do the exact replicate probe orders and modified PE ChIP-seq adapter chemistry."
+    },
+    {
       "id": "kingston_rox2_2011_companion",
       "role": "detailed_protocol",
       "locator": "https://paperzz.com/doc/7896279/rox2-chart-protocol_complete_111128",

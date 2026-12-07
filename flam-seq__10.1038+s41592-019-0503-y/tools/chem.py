@@ -178,6 +178,14 @@ def protocol_graph():
             (stopped_tail,), source=stop_source)
     g.declare_reviewed_scope((stop.id, ice.id, 'stop_gi_tail'), stop_source)
     x=clean(g,'gi_clean',stopped_tail,'Source1.8xRNAbeads/80percentEtOHtwice/elutesupernatant')
+    g.declare_reviewed_scope((
+        'total_rna', 'purification_beads', 'capture1', 'wash1_condition', 'wash1',
+        'elute1_reagent', 'elute1', 'rebind_inventory', 'rebind_buffer', 'rebind',
+        'capture2_condition', 'capture2', 'capture2wash_condition', 'capture2wash',
+        'elute2_reagent', 'elute2', 'rna_elute_condition', 'rna_elute', 'rna_qc',
+    ), 'Published Supplementary Protocol MOESM3, Poly(A)+ RNA preparation steps 1–16')
+    g.declare_reviewed_scope(('gi_tail_reagent', 'gi_tail', 'gi_clean_condition', 'gi_clean'),
+                             'Published Supplementary Protocol MOESM3, GI tailing steps 1–7')
     primer = Scene()
     primer.strand('rt1', rt1_segments())
     rt = g.input('rt1', 'Published RT primer 1; N10 function unassigned', K.OLIGO, state=primer)
@@ -200,6 +208,10 @@ def protocol_graph():
             (x,), source='MOESM3, cDNA synthesis steps 1–5')
     x=clean(g,'rt_clean',x,'Source0.6xDNAbeads/80percentEtOHtwice/elutesupernatant')
     x=qc(g,'cdna_qc',x,'Source optional1ul Bioanalyzer aliquot')
+    g.declare_reviewed_scope((
+        'rt1', 'iso_tso', 'rna_primer_preheat_reagent', 'rna_primer_preheat',
+        'rt_reagent', 'rt', 'rt_clean_condition', 'rt_clean', 'cdna_qc',
+    ), 'Published Supplementary Protocol MOESM3, cDNA synthesis steps 1–9 and oligo list')
     p = g.input('pcr_rv', 'Source Univ. RV Primer; identity relative to PCR primer 1 unresolved',
                 K.OLIGO, state=scene('pcr_rv', '[named source PCR primer]'))
     primer_guide = 'Clontech SMART PCR cDNA Synthesis Kit PT3041-1 (PR752244), p. 8'
@@ -228,22 +240,26 @@ def protocol_graph():
             changes_molecule=False, source=pcr_source)
     g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
                              'The source does not assign remaining stock, a dilution factor, or its water allocation.'))
-    retained_rt1 = pcr_template.state.strands['cdna'].segs[:-2]
-    copied = Scene.duplex(
-        [*retained_rt1, Segment('Unassigned copied cDNA interval', 'N' * 24, placeholder=True)],
-        label='INFERRED — copied RT1-side interval of the amplified library')
-    copied.note('top', 'The other end and exact occupied primer contacts remain unassigned.')
+    first_geometry = StrandPCRGeometry(
+        pcr_template.state,
+        (PCRStrandContact('switch-complete cDNA', q.id, iia_order, len(iia_order)),),
+        'The named vendor primer contacts the selected first-strand class if the '
+        'printed isoTSO handle was copied. The Univ. RV alias and full product remain unresolved.',
+        template_id=pcr_template.id)
+    derived = first_geometry.bindings()[0].product('Selected Primer II A copy')
+    copied = Scene()
+    copied.strand('II A-derived copy', derived.segments,
+                  label='INFERRED — sequence copied from the eligible switch-complete strand')
+    copied.strand('other PCR material', [
+        role('Other amplicons, possible original template and co-present oligos'),
+    ])
     amplified = g.product('pcr_product', 'Amplified dsDNA, original RNA and DNA, oligos and reagents',
                           K.MOLECULAR, state=copied, inferred=True)
     g.react('pcr', 'Amplify cDNA using the Advantage 2 PCR enzyme system', S.PCR,
             ((pcr_template, R.TEMPLATE), (p, R.STRUCTURAL), (q, R.STRUCTURAL), (buffer, R.CONDITION),
              (polymerase, R.CATALYST), (dntps, R.STRUCTURAL),
              (water, R.CONDITION)), (amplified,),
-            geometry=StrandPCRGeometry(
-                pcr_template.state,
-                (PCRStrandContact('switch-complete cDNA', q.id, iia_order, len(iia_order)),),
-                'The named vendor primer contacts the selected first-strand class if the '
-                'printed isoTSO handle was copied. The Univ. RV alias and full product remain unresolved.'),
+            geometry=first_geometry,
             source=pcr_source)
     g.declare_reviewed_scope(('allocate_pcr', 'pcr', 'pcr_rv', 'pcr_iia', 'pcr_buffer',
                               'pcr_polymerase', 'pcr_dntps', water.id), pcr_source)

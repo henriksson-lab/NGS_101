@@ -9,7 +9,7 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "inspection_scope": "Actualofficial2017mainPDFstandardextra-sourceattemptHTTP403; definingMethods/chemistrybodyunread. DirectScienceDirect2017pagealso403.",
-      "reason": "The author-lab publication list points to the same DOI without an alternate Methods file. The exact Cell PDF still did not open; the published supplements and sample-specific deposited record remain separately scoped.",
+      "reason": "The author-lab publication list points to the same DOI without an alternate Methods file. The exact Cell PDF still did not open; the published supplements and sample-specific deposited record remain separately scoped. Checkpoint 12500: exact study Mendeley DOI 10.17632/74kw2kwjz6.5 (11 April 2017) describes original autoradiography and directs reproducibility to STAR Methods; it supplies no alternate copy of the procedure. ScienceDirect exposed only the article preview.",
       "pass_1": null,
       "pass_2": null
     },
@@ -39,7 +39,7 @@
       "inspection_scope": "2017 publisher Supplementary Table S5; 2019 publisher abstract and article identity",
       "pass_1": null,
       "pass_2": null,
-      "reason": "The laboratory links to the publisher route, which did not open. The coauthor institution provides a DOI-matched abstract and citation for the 2019 follow-on, but not the complete Methods or ordering tables. The later workflow is not evidence of study-specific 2017 reagents.",
+      "reason": "The laboratory links to the publisher route, which did not open. The coauthor institution provides a DOI-matched abstract and citation for the 2019 follow-on, but not the complete Methods or ordering tables. The later workflow is not evidence of study-specific 2017 reagents. Checkpoint 12500: the authors’ topic bibliography and the publisher preview confirm the later DOI and Methods 152 pp. 3–11; no alternate original ordering table or complete protocol was verified.",
       "additional_original": "https://snu.elsevierpure.com/en/publications/fclip-seq-for-transcriptomic-footprinting-of-dsrna-binding-protei/"
     },
     {

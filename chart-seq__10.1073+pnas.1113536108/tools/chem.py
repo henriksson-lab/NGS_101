@@ -108,10 +108,22 @@ def protocol_graph():
     graph.discard(organic, "The later procedural reference carries forward the aqueous phase.")
     graph.declare_reviewed_scope(("reference_xlr", "reference_reverse_crosslinks", "reference_extraction",
                                   "reference_partition"), reference)
+    sequencing_reference = "US10273529B2, Example 2, Sequence Analysis"
+    shear = graph.input("reference_library_shear", "Further shearing of isolated CHART DNA",
+                        MaterialKind.CONDITION, source=sequencing_reference, inferred=True)
+    sheared = graph.product("reference_library_input", "Further-sheared CHART DNA for library preparation",
+                            MaterialKind.MOLECULAR, inferred=True)
+    graph.react("reference_shear_dna", "INFERRED — shear the isolated CHART DNA before library construction",
+                StepKind.FRAGMENTATION, ((recovered, InputRole.TEMPLATE), (shear, InputRole.CONDITION)),
+                (sheared,), source=sequencing_reference,
+                reason="The authors report additional shearing on isolated DNA. This follows the "
+                       "conditional purification view. Sample-specific settings and the subsequent "
+                       "modified Illumina PE ChIP-seq preparation remain unresolved.")
+    graph.declare_reviewed_scope((shear.id, "reference_shear_dna"), sequencing_reference)
     graph.mark_terminal(Terminal(
-        recovered.id, Disposition.UNRESOLVED,
-        "The later methods paper provides a conditional workup. The original 2011 roX2 "
-        "DNA purification and library geometry remain open pending its Supporting Information."))
+        sheared.id, Disposition.UNRESOLVED,
+        "The original 2011 roX2 DNA purification and library geometry remain open pending its "
+        "Supporting Information and the complete December 2011 laboratory companion."))
     graph.add_source_item(SourceItem(
         "supplement", "Original Supporting Information",
         "PNAS DCSupplemental for doi:10.1073/pnas.1113536108. The Results identify "
@@ -137,9 +149,9 @@ def render_page():
     return "\n".join((
         head("CHART-seq"), '<main class="wrap"><h1>CHART-seq</h1>',
         info("Private preview of the RNase H-eluted roX2 sample, GSM833475. The "
-             "final extraction steps show the later procedural reference. The "
+             "conditional recovery and DNA shearing use the later procedural and author references. The "
              "original capture oligo orders and sequencing library assembly remain open."),
-        workflow_panel(workflow_from_protocol_graph(graph, "reference_aqueous")),
+        workflow_panel(workflow_from_protocol_graph(graph, "reference_library_input")),
         info('The <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM833475">'
              'replicate 1 deposit</a> identifies a modified Illumina PE ChIP-seq preparation '
              'of genomic DNA on a Genome Analyzer IIx. The precise modifications, adapter '
@@ -160,8 +172,10 @@ def selftest():
           graph.steps["digest_hybrid_rna"].inputs[0].material, "rinsed_resin")
     check("Enzymatic elution and physical separation remain distinct",
           graph.steps["recover_eluate"].inputs[0].material, "digested")
-    check("Source-limited eluate leaves downstream library open",
-          graph.terminals["reference_aqueous"].disposition, Disposition.UNRESOLVED)
+    check("Conditional shearing consumes recovered DNA and leaves downstream library open",
+          (graph.steps["reference_shear_dna"].inputs[0].material,
+           graph.terminals["reference_library_input"].disposition),
+          ("reference_aqueous", Disposition.UNRESOLVED))
     check.report()
 
 

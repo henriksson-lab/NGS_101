@@ -19,8 +19,8 @@ def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation
 def cleanup(g,key,x,label):
  st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
 
-def split(g,key,x,labels):
- ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
+def split(g,key,x,labels,*,state=None):
+ ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=state) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
 
 def assay(g, key, x, label, *, source):
  retained = g.product(key + '_0', 'Retained preparation after analytical sampling',
@@ -172,19 +172,24 @@ def protocol_graph():
          source='Published HyPR-seq, Experimental Protocol, p. 33410, before Generation of emulsions.')
  used,rest=split(g,'cell_allocation',x,('Source2000cells for25ul emulsionPCR premix','Unused source ligated-cell stock; amount/fate unassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No implicit whole-cell-stock consumption.'))
  beads=g.input('beads','Source20000custom68mer photocleavable primer beads per25ul premix',K.OLIGO,state=bead_stock());idx=g.input('indexing_primer','Source500nM indexing primer from actualDatasetS3; whole body/samplevalue unreviewed',K.OLIGO,state=unknown('Source DatasetS3 indexing primer'))
- mix=g.input('evagreen','Source12.5ul2xEvaGreenSupermix plus buffers/water to25ul premix; catalyst and droplets oil components not fully assembled',K.CONDITION);premix=g.product('pcr_premix','Source25ul cells+beads+indexingprimer+PCRreagents physical mixture',K.MOLECULAR);g.react('premix','Source co-loaded cell/bead/PCR mixture before emulsification',S.GENERIC,((used,R.TEMPLATE),(beads,R.STRUCTURAL),(idx,R.STRUCTURAL),(mix,R.CONDITION)),(premix,),changes_molecule=False)
- used,rest=split(g,'cartridge_load',premix,('Source20ul25ul premix loaded to cartridge','Source untransferred5ul premix; subsequentfate unassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Loaded aliquot, not entire25ul source reaction.'))
+ mix=g.input('evagreen','Source12.5ul2xEvaGreenSupermix plus buffers/water to25ul premix; catalyst and droplets oil components not fully assembled',K.CONDITION);premix=g.product('pcr_premix','Source25ul cells+beads+indexingprimer+PCRreagents physical mixture',K.MOLECULAR,state=unknown("Co-loaded cell reporters, bead primer, soluble index primer and PCR reagent classes; exact co-occupancy unassigned"));g.react('premix' ,'Source co-loaded cell/bead/PCR mixture before emulsification',S.GENERIC,((used,R.TEMPLATE),(beads,R.STRUCTURAL),(idx,R.STRUCTURAL),(mix,R.CONDITION)),(premix,),changes_molecule=False)
+ used,rest=split(g,'cartridge_load',premix,('Source20ul25ul premix loaded to cartridge','Source untransferred5ul premix; subsequentfate unassigned'),state=premix.state);g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Loaded aliquot, not entire25ul source reaction.'))
  emulsion_source = 'Published HyPR-seq Methods, Droplet PCR, p. 33410'
  oil = g.input('droplet_oil', 'QX200 droplet generation oil', K.MOLECULAR, source=emulsion_source)
  droplets = g.product('generated_droplets', 'Emulsion containing the co-loaded reporters and bead primers',
-                      K.MOLECULAR)
+                      K.MOLECULAR,state=used.state)
  g.react('generate_droplets', 'Emulsify the loaded reporter PCR premix',
          S.GENERIC, ((used,R.TEMPLATE),(oil,R.STRUCTURAL)), (droplets,),
          changes_molecule=False, source=emulsion_source)
  uv = g.input('bead_primer_uv', 'Source 365 nm light exposure', K.CONDITION,
               source=emulsion_source)
+ released_view = Scene()
+ released_view.strand("co-loaded material", droplets.state.strands["preparation"].segs,
+                      label="Reporter and soluble index-primer classes remain in the emulsion")
+ released_view.strand("released bead primer", beads.state.strands["source custom68mer bead oligo"].segs,
+                      label="Reporter PCR primer after photocleavage; occupancy unresolved")
  released = g.product('primer_released_droplets', 'Emulsion after photocleavable primer release',
-                      K.MOLECULAR)
+                      K.MOLECULAR,state=released_view)
  g.react('release_bead_primers', 'Photocleave the bead-bound primers in the existing emulsion',
          S.CHEMICAL_CONVERSION, ((droplets,R.TEMPLATE),(uv,R.CONDITION)), (released,),
          source=emulsion_source)
