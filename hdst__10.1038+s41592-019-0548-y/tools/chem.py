@@ -70,8 +70,9 @@ def round2_ligation_geometry(substrate, stock, helper):
                  text="5′ phosphate adjacent to the bead-linked Bridge1 3′ end")
  return AdapterLigationGeometry.known("splinted",sc,statement="HDST Bead production states Bridge1 is 7 bases, the complementary splint is 14 bases and the donor is 5′ phosphorylated. The printed joined bridge fixes the nick after base 7.")
 
-def captured_scene():
- sc=bead_scene();sc.strand("RNA",[role("independent tissue poly(A)RNA; physical U")],label="hybridized RNA population; no covalent RNA–barcode fusion")
+def captured_scene(bead_state=None):
+ sc=bead_scene() if bead_state is None else deepcopy(bead_state)
+ sc.strand("RNA",[role("independent tissue poly(A)RNA; physical U")],label="hybridized RNA population; no covalent RNA–barcode fusion")
  return sc
 def cdna_parts():return [*capture_parts(released=True),role("extended antisense transcript cDNA")]
 def cdna_scene(duplex=False):
@@ -138,14 +139,23 @@ def protocol_graph():
      "The source specifies the complementary splint, donor 5′ phosphate and the joined Bridge3+4 "
      "sequence. The individual bridge lengths and exact nick position remain open.",
      bead.state,donor3.state,helper3.state)
- joined3 = bead_scene()
+ joined3 = Scene()
+ round2_bead = bead.state.strands["bead DNA"]
+ round3_donor = donor3.state.strands["pool3 donor"]
+ # The product supplies the combined Bridge3+4 interval but not its internal nick.
+ joined3.strand("bead DNA", [*round2_bead.segs[:-1], Segment("bridge3+4", B34),
+                            *round3_donor.segs[1:]], mod5=round2_bead.mod5, label=round2_bead.label)
+ joined3.junction("bead DNA", "bridge1", "bridge2", "Prior sealed Bridge1–Bridge2 bond")
+ joined3.note("bead DNA", "The printed combined Bridge3+4 lies between barcode2 and barcode3. "
+                          "The exact nick inside that interval remains unresolved.")
+
  joined3.strand("round 3 helper", [helper3_part],
                 label="Independent positioning oligo; post-ligation association unassigned")
  bead=op("ligate_round3","Split/pool and splint-ligate barcode3/capture tail",StepKind.LIGATION,((bead,InputRole.TEMPLATE),(donor3,InputRole.STRUCTURAL),(helper3,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),joined3,geometry=geo3)
  decode=inp("decoders","14cycles complementaryFAM/Cy3/dark decoder pools and stripping",MaterialKind.OLIGO)
- bead=op("decode","Load array and decode native bead identities; strip decoder pools",StepKind.HYBRIDIZATION,((bead,InputRole.TEMPLATE),(decode,InputRole.STRUCTURAL)),bead_scene())
+ bead=op("decode","Load array and decode native bead identities; strip decoder pools",StepKind.HYBRIDIZATION,((bead,InputRole.TEMPLATE),(decode,InputRole.STRUCTURAL)),bead.state)
  rna=inp("rna","independent tissue poly(A)RNA after fixation/H&E/permeabilization",MaterialKind.MOLECULAR)
- captured=op("capture","Capture tissue RNA by poly(dT) hybridization",StepKind.HYBRIDIZATION,((bead,InputRole.TEMPLATE),(rna,InputRole.STRUCTURAL)),captured_scene())
+ captured=op("capture","Capture tissue RNA by poly(dT) hybridization",StepKind.HYBRIDIZATION,((bead,InputRole.TEMPLATE),(rna,InputRole.STRUCTURAL)),captured_scene(bead.state))
  primer=inp("native_rt_primer","actual assembled bead capture primer; same molecular species",MaterialKind.OLIGO,Construct(capture_parts()))
  rt=inp("ssiii","SuperscriptIII+actinomycinD/RNaseOUT;42°Covernight")
  bound=bead_scene();bound.strands["bead DNA"].segs.append(role("extended antisense transcript cDNA"))

@@ -240,7 +240,7 @@ def protocol_graph():
                 'Retain the same C1 beads through the Tris wash before ligation',
                 state=detergent_washed.state)
     adapter_view = scene("Historical Illumina PE adapter stock; native strands unassigned")
-    adapter = g.input("adapter", "Historical Illumina paired-end adapters",
+    adapter = g.input("adapter", "Historical Illumina paired-end adapters, 3 µM in the ligation suspension",
                       K.ADAPTER, state=adapter_view)
     reference = deepcopy(x.state)
     donor_tip = Segment("Conditional paired-end adapter tip", "T", inferred=True)
@@ -264,6 +264,22 @@ def protocol_graph():
                          pair=(opposite[-1].name, top[0].name),
                          label='Paired genomic interval; ends unassigned')
     bead_contacts.note('top', 'One adapter region is indicated. Native adapter bodies, occupied ends and sealed junctions remain open.')
+    original_top = x.state.strands['top']
+    original_bottom = x.state.strands['bottom']
+    bead_contacts.strand('possible original top', original_top.segs,
+                         label='Possible unligated fragment left on the C1 beads',
+                         mod5=original_top.mod5)
+    bead_contacts.anneal(
+        'possible original bottom', original_bottom.segs, to='possible original top',
+        pair=(original_bottom.segs[-2].name, original_top.segs[0].name),
+        unpaired=tuple(part.name for part in original_bottom.segs if part.is_role_token()),
+        mod5=original_bottom.mod5)
+    bead_contacts.overhang('possible original top', original_top.segs[-1].name,
+                           polarity='3-prime', owner='substrate', text='3′ dA')
+    bead_contacts.overhang('possible original bottom', original_bottom.segs[-1].name,
+                           polarity='3-prime', owner='substrate', text='3′ dA')
+    bead_contacts.note('possible original top', 'Both original 3′ dA overhangs remain possible '
+                       'on bead-bound fragments that do not ligate. The source does not assign their recovery.')
     reaction_mix = deepcopy(bead_contacts)
     reaction_mix.strand("liquid", [Segment("Liquid fraction",
                         "[Ligation buffer and possible free adapter]", placeholder=True)])
@@ -282,8 +298,8 @@ def protocol_graph():
                           "The candidate 3′ dT illustrates pairing to a source-defined overhang. "
                           "The Illumina stock order and any sealed junction remain open.",
                           state=reference))
-    quenched = op(g, "stop_adapter", ligated, "Quench ligation with EDTA", S.QUENCHING,
-                  reagent="EDTA", state=reaction_mix)
+    quenched = op(g, "stop_adapter", ligated, "Quench the same ligation mixture before the bead washes", S.QUENCHING,
+                  reagent="6 µL of 0.5 M EDTA", state=reaction_mix)
     x = quenched
     for key, buffer in (("bw", "1× B&W"), ("te", "TE")):
         for repeat in (1, 2):

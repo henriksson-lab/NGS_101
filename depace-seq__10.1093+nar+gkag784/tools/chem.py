@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, complement_segments, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
+from protocol_graph import DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from pcr import PCRGeometry
@@ -142,7 +142,7 @@ def protocol_graph():
     denatured=g.product('l_denatured','denatured L-eluate DNA',K.MOLECULAR,state=left.state)
     g.react('l_denature','Denature L DNA before customP7 ligation',S.THERMAL_TREATMENT,((left,R.TEMPLATE),(heat,R.CONDITION)),(denatured,))
     left=source_ligation(g,'l_p7','L-P7 Instant Sticky-End ligase25Covernight',denatured,p7_scene())
-    left=cleanup(g,'l_ligation_cleanup','Main1xVAHTS DNA Clean Beads after L ligation',left,left.state)
+    left=cleanup(g,'l_ligation_cleanup','Main1xVAHTS DNA Clean Beads after L ligation',left,downstream_state('L adapter-ligation products retained by bead cleanup'))
     left=source_pcr(g,'l_pcr','Main VAHTSHiFi/i5/i7PCR15cycles',left)
     selected_left = cleanup(g, 'l_size_selected', 'Size-select L amplicons with VAHTS DNA Clean Beads',
                             left, left.state)
@@ -178,7 +178,7 @@ def protocol_graph():
         'r_extension_cleanup_condition', 'r_extension_cleanup_step',
     ), 'Published R-library Methods, PMC13443447 PDF lines 316–340.')
     right=source_ligation(g,'r_p7','R-P7 Instant Sticky-End ligase25Covernight',right,p7_scene())
-    right=cleanup(g,'r_ligation_cleanup','Main1xVAHTS DNA Clean Beads after R ligation',right,right.state)
+    right=cleanup(g,'r_ligation_cleanup','Main1xVAHTS DNA Clean Beads after R ligation',right,downstream_state('R adapter-ligation products retained by bead cleanup'))
     right=source_pcr(g,'r_pcr','Main R-PCR15cycles followsLcyclingprogram; exactRformulationunassigned',
                      right, product_id='r_library')
     for library in (left, right):
@@ -237,9 +237,13 @@ def source_ligation(g,ident,label,template,adapter):
                       "P5 duplex exposes a complementary dT and has a 5′-phosphorylated partner. "
                       "The diagram shows one compatible junction.")
     else:
-        state = downstream_state('source adapter-ligated DNA roles; exact junction assembly unreviewed')
         recipient = ('Denatured, column-recovered L eluate' if ident == 'l_p7'
                      else 'Column-recovered R primer-extension preparation')
+        state = mixture(
+            ('source adapter-ligated DNA', (role('P7-attached DNA; occupied junction unassigned'),)),
+            ('possible unchanged recipient', template.state.strands['s0'].segs),
+            ('other reaction material', (role('Possible free P7 adapter and other reagents'),)),
+        )
         geometry = AdapterLigationGeometry.unavailable(
             recipient + ' receives the separately prepared P7 adapter. '
             'The fixed P7 interval pairs in the supplied adapter. Its occupied degenerate '
@@ -251,6 +255,12 @@ def source_ligation(g,ident,label,template,adapter):
                                        (ligase, R.CATALYST)), (out,), geometry=geometry, source=source)
     if p7:
         g.declare_reviewed_scope((ligase.id, ident), source)
+        g.annotate(DetailView(
+            ident, 'Fixed P7 duplex interval and degenerate donor window',
+            'Supplementary Table S1 fixes the adapter stem and terminal modifications. '
+            'The degenerate window is shown free because neither the matching recipient '
+            'sequence nor the ligated register is assigned.',
+            state=donor.state))
     return out
 
 def source_pcr(g,ident,label,template,*,product_id=None):

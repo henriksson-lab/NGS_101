@@ -326,14 +326,30 @@ def protocol_graph() -> ProtocolGraph:
             StepKind.DIGESTION, ((captured, InputRole.TEMPLATE), (release_enzyme, InputRole.CATALYST)),
             (released, stub), source=PUBLISHED)
     g.discard(stub, "remains on the magnetically separated streptavidin beads")
+    recovery_source = PUBLISHED + " Supplementary Methods pp. 4–5, PvuI release and tagged DNA quantification."
+    assay_sample = g.product("released_telomere_assay", "Separate recovered tagged DNA assay aliquot",
+                             MaterialKind.QC, state=released.state)
+    sequencing_stock = g.product("released_telomere_stock", "Released tagged DNA retained for ONT end preparation",
+                                  MaterialKind.MOLECULAR, state=released.state)
+    g.react("allocate_telomere_quantification", "Separate an aliquot to quantify recovered tagged DNA",
+            StepKind.SPLIT, ((released, InputRole.TEMPLATE),), (assay_sample, sequencing_stock),
+            source=recovery_source, changes_molecule=False)
+    qubit = g.input("telomere_qubit", "Qubit dsDNA HS assay kit",
+                    MaterialKind.CONDITION, source=recovery_source)
+    readout = g.product("released_telomere_quantity", "Qubit measurement of recovered tagged DNA",
+                        MaterialKind.QC)
+    g.react("quantify_released_telomeres", "Measure recovered tagged DNA with Qubit",
+            StepKind.GENERIC, ((assay_sample, InputRole.TEMPLATE), (qubit, InputRole.CONDITION)),
+            (readout,), source=recovery_source, changes_molecule=False)
+    g.mark_terminal(Terminal(readout.id, Disposition.QC, "Independent analytical measurement."))
     end_prep = g.input("ont_end_prep", "SQK-LSK110 reference repair and end-prep enzyme mixes",
                        MaterialKind.CATALYST, source=ONT_SOURCE)
     end_prepared = g.product(
         "ont_end_prepared", "End-prepared PvuI eluate, representative TeloTag end",
-        MaterialKind.MOLECULAR, state=_released_telotag_end(released.state, end_prepared=True),
+        MaterialKind.MOLECULAR, state=_released_telotag_end(sequencing_stock.state, end_prepared=True),
         source=ONT_SOURCE, inferred=True)
     g.react("prepare_ont_ends", "INFERRED — repair and dA-tail the released DNA before ONT ligation",
-            StepKind.END_REPAIR, ((released, InputRole.TEMPLATE), (end_prep, InputRole.CATALYST)),
+            StepKind.END_REPAIR, ((sequencing_stock, InputRole.TEMPLATE), (end_prep, InputRole.CATALYST)),
             (end_prepared,), source=ONT_SOURCE)
     motor = g.input("motor_adapter", "SQK-LSK110 sequencing adapter stock (AMX-F in the guide)",
                     MaterialKind.ADAPTER,

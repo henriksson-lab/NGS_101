@@ -6217,3 +6217,11 @@ Include older protocols with a single fallback. A sole unresolved
 ligation or PCR can still block a connected sequence diagram.
 Compare its actual substrate with the cited reagent order before
 assigning ends, and verify the retained product through recovery.
+
+### Checkpoint 11440 trace ligation geometry and physical recovery
+
+Prioritize remaining ligation fallbacks. Check the actual donor
+and recipient orders, polarity and modifications before representing
+a selected bond. Carry known substrate ends through the reaction
+and workup when the seal remains unresolved. Compare kit revisions
+within their documented scope.

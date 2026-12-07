@@ -1,5 +1,6 @@
 """Molecular model for the original R2C2 full-length-cDNA protocol."""
 from __future__ import annotations
+from copy import deepcopy
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
@@ -176,11 +177,16 @@ def _rapid_finish(graph, concatemers):
     graph.react("rapid_mix_components", "Track the two contributions of the FRA stock",
                 StepKind.GENERIC, ((stock, InputRole.TEMPLATE),), (transposase, loaded_arms),
                 source=RAD_SOURCE, changes_molecule=False)
-    tagged_parts = (
-        role("transposase adapter attachment region", inferred=True),
-        role("contiguous interval of the repeated B-cell cDNA and splint", inferred=True),
+    recipient_region = role("transposase adapter attachment region", inferred=True)
+    concatemer = Construct(concatemers.state.strands["debranched concatemer"].segs)
+    retained_window = concatemer.slice("copy 1: splint junction", "copy 2: 7-nt TSO index")
+    tagged_state = molecule(
+        "Representative tagged fragment", (recipient_region,
+                                          role("unresolved distance from cut to the sampled interval", inferred=True),
+                                          *retained_window),
     )
-    tagged_state = molecule("Representative tagged fragment", tagged_parts)
+    tagged_state.note("molecule", "This example retains one internal repeat junction. "
+                      "Native tagmentation sites and the distance from the tag are unresolved.")
     prepared = graph.product(
         "rapid_tagged_concatemer", "RAD004 transposase-tagged B-cell concatemer fragment",
         MaterialKind.MOLECULAR, inferred=True, source=RAD_SOURCE,
@@ -189,13 +195,15 @@ def _rapid_finish(graph, concatemers):
                 StepKind.TAGMENTATION,
                 ((concatemers, InputRole.TEMPLATE), (transposase, InputRole.CATALYST),
                  (loaded_arms, InputRole.STRUCTURAL)), (prepared,), source=RAD_SOURCE)
+    rap_state = molecule("RAD004 Rapid Adapter stock",
+                         (role("RAP motor-bearing adapter", inferred=True),))
     rapid_adapter = graph.input("rapid_adapter", "RAD004 Rapid Adapter (RAP) with loaded motor",
-                               MaterialKind.ADAPTER, source=RAD_SOURCE)
-    motor_ready = Scene()
-    motor_ready.strand("tagged fragment", list(prepared.state.strands["molecule"].segs),
-                       label="Representative tagged B-cell concatemer fragment")
-    motor_ready.strand("motor adapter", [role("RAP motor-bearing adapter", inferred=True)],
+                               MaterialKind.ADAPTER, state=rap_state, source=RAD_SOURCE)
+    motor_ready = deepcopy(prepared.state)
+    motor_ready.strand("motor adapter", rapid_adapter.state.strands["molecule"].segs,
                        label="Associated RAP; attachment geometry unassigned")
+    motor_ready.note("motor adapter", "RAP acts at the carried FRA adapter region. "
+                     "The exact attachment register is unresolved.")
     library = graph.product(
         "sequencing_library", "RAD004 B-cell R2C2 library", MaterialKind.LIBRARY,
         state=motor_ready, inferred=True, source=RAD_SOURCE)

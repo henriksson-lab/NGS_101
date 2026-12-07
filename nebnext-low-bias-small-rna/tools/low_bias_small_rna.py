@@ -2,6 +2,7 @@
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from protocol_model import molecule, role
 from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
+from copy import deepcopy
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex,dA_tailed_scene
@@ -65,6 +66,9 @@ SUMMARY='Selected post-PCR8A route: native randomized-splint adapter ligations, 
 MANUAL_TRIM={'Read 1':'AGATCGGAAGAGCACACGTCTGAACTCCAGTCA','Read 2':'AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT'}
 INPUT=ss('eligible small RNA',(role('native smallRNA less than120nt'),))
 INPUT.strands['molecule'].mod5='p';INPUT.strands['molecule'].mod3='OH'
+INPUT.ligation_end('molecule', INPUT.strands['molecule'].segs[0].name,
+                   kind='single-strand', polarity='3-prime', owner='substrate',
+                   text='Eligible RNA 3′ hydroxyl')
 INPUT.note('molecule','Native RNA supplies the known 3′ hydroxyl; the first adapter contact remains open.')
 LEFT=role('native LV UDI end A; i5 member/physicalwidth/placement unassigned',molecular_feature=I5)
 RIGHT=role('native LV UDI end B; i7 member/physicalwidth/placement unassigned',molecular_feature=I7)
@@ -77,30 +81,32 @@ FINAL_LIBRARY = endpoint("Low-bias Small RNA 8A library, Read 1 strand orientati
 FINAL_CAPTION='INFERRED library intervals from the two manual-specified trimming sequences. The remaining adapter sequences and exact index member remain open.'
 READ_SPECS=(sp.read_spec('Sequencing output','recommendation:56','Vendor says single56-base read is typically sufficient; longer/paired-end possible. No executed read/index recipe assigned.','include'),)
 
-def rna_state(adapters=0):
- parts=[role('native smallRNA insert')]
- if adapters>=1:parts.append(role('native3-prime adapter; strand/end chemistry unassigned'))
- if adapters>=2:parts.insert(0,role('native5-prime adapter; randomized-splint junction unassigned'))
- sc=ss('source RNA substrate',parts)
- if not adapters:
-  sc.strands['molecule'].mod3='OH'
-  sc.ligation_end('molecule','native smallRNA insert',kind='single-strand',
-                  polarity='3-prime',owner='substrate',text='Eligible RNA 3′ hydroxyl')
- if adapters<2:
-  sc.strands['molecule'].mod5='p'
- if adapters==1:
-  sc.ligation_end('molecule','native smallRNA insert',kind='splinted',
-                  polarity='5-prime',owner='substrate',text='RNA 5′ phosphate')
-  sc.note('molecule','Source 3′-adapter ligation is shown at class level; exact bond and activation unassigned.')
- elif adapters==2:
-  sc.note('molecule','Both adapter linkages are source-positive; exact donor, acceptor and splint register unassigned.')
+def three_prime_product(substrate):
+ insert, = substrate.strands['molecule'].segs
+ adapter = role('native 3′ adapter; exact strand and bond unassigned')
+ sc = molecule('source RNA with linked 3′ adapter', (insert, adapter),
+               junctions=((insert.name, adapter.name, 'Reported 3′ attachment'),))
+ sc.strands['molecule'].mod5 = substrate.strands['molecule'].mod5
+ sc.ligation_end('molecule', insert.name, kind='splinted',
+                 polarity='5-prime', owner='substrate', text='RNA 5′ phosphate')
  return sc
 
-def cdna_state():
- sc=Scene()
- sc.strand('RNA',rna_state(2).strands['molecule'].segs,label='source RNA template class; native connectivity to modified3-adapter priming moiety unassigned')
+
+def dual_adapter_product(substrate):
+ insert, adapter3 = substrate.strands['molecule'].segs
+ adapter5 = role('native 5′ adapter; randomized-splint junction unassigned')
+ return molecule('source RNA with linked 5′ and 3′ adapter regions',
+                 (adapter5, insert, adapter3),
+                 junctions=((adapter5.name, insert.name, 'Reported 5′ attachment'),
+                            (insert.name, adapter3.name, 'Previously joined 3′ region')))
+
+
+def cdna_state(template):
+ sc = deepcopy(template)
+ sc.note('molecule', 'RNA template retained. Connectivity to the modified 3′ adapter priming moiety is unresolved.')
  sc.strand('cDNA',[role('generated3-adapter-derived RT primer'),role('antisense copy of smallRNA'),role('native copied5-adapter boundary')],label='ssDNA extension class; free/tethered primer topology unassigned; not completed library')
  return sc
+
 
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
@@ -114,7 +120,7 @@ def protocol_graph():
  buffer3=g.input('ligation3_buffer','NEBNext LB Ligation Reaction Buffer',M.CONDITION,source=SOURCE+' §2.2')
  ligation3_program=g.input('ligation3_program','25 °C for 30 min, then hold at 4 °C',M.CONDITION,
                            source=SOURCE+' §2.4')
- three=g.product('three','3-prime-adapter-ligated RNA',M.MOLECULAR,state=rna_state(1))
+ three=g.product('three','3-prime-adapter-ligated RNA',M.MOLECULAR,state=three_prime_product(melted.state))
  free=g.product('free_adapter','excess unligated3-prime adapter',M.MOLECULAR)
  g.react('ligate3','Ligate native3-prime adapter §2',K.LIGATION,((melted,I.TEMPLATE),(a3,I.STRUCTURAL),(l3,I.CATALYST),(buffer3,I.CONDITION),(ligation3_program,I.CONDITION)),(three,free),geometry=AdapterLigationGeometry.unavailable(
      'The template RNA 3′ hydroxyl is shown. Commercial adapter terminal chemistry and occupancy remain unresolved.',
@@ -130,7 +136,7 @@ def protocol_graph():
  l5=g.input('ligase5','NEBNext LB 5′ ligase',M.CATALYST)
  atp5=g.input('ligation5_atp','ATP for 5′ adapter ligation',M.MOLECULAR,source=SOURCE+' §4.2')
  enhancer5=g.input('ligation5_enhancer','NEBNext LB Ligation Enhancer',M.CONDITION,source=SOURCE+' §4.2')
- dual=g.product('dual','both adapters on target RNA',M.MOLECULAR,state=rna_state(2))
+ dual=g.product('dual','both adapters on target RNA',M.MOLECULAR,state=dual_adapter_product(processed.state))
  carried_debris=g.product('adapter_products_after_ligation','Processed excess adapter products remain in the ligation mixture',M.MOLECULAR)
  generated=g.product('generated_rt_primer','RT priming contribution modified from the previously ligated 3′ adapter in the same reaction; topology open',M.OLIGO,state=ss('native priming component; topology unassigned',(role('3-adapter-derived RT priming moiety; chemistry/connectivity unassigned'),)))
  g.react('ligate5','Ligate the 5′ adapter and generate the RT primer at 37 °C for 30 minutes (§4, Fig. 1)',K.LIGATION,((processed,I.TEMPLATE),(debris,I.TEMPLATE),(a5,I.STRUCTURAL),(splint,I.STRUCTURAL),
@@ -144,7 +150,7 @@ def protocol_graph():
  dtt = g.input('rt_dtt', '100 mM DTT stock', M.CONDITION, source=rt_source)
  rt_program = g.input('rt_program', '42 °C for 15 minutes, then 70 °C for 10 minutes',
                       M.CONDITION, source=rt_source)
- copied=g.product('copied','native RNA/ss-cDNA reaction',M.MOLECULAR,state=cdna_state())
+ copied=g.product('copied','native RNA/ss-cDNA reaction',M.MOLECULAR,state=cdna_state(dual.state))
  rt_debris=g.product('adapter_products_after_rt','Adapter-product fraction carried into the first bead separation',M.MOLECULAR)
  g.react('rt_copy','Reverse-transcribe from generated native RT primer §5',K.REVERSE_TRANSCRIPTION,((dual,I.TEMPLATE),(carried_debris,I.TEMPLATE),(generated,I.STRUCTURAL),
      (rt,I.CATALYST),(rt_buffer,I.CONDITION),(dtt,I.CONDITION),(rt_program,I.CONDITION)),

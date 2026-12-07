@@ -71,33 +71,46 @@ def protocol_graph():
                            MaterialKind.MOLECULAR, state=hybrid_view)
     retained_adapters = graph.product("retained_adapters", "Adapter component of the existing hybridization mix",
                                       MaterialKind.ADAPTER, state=adapters.state)
+    hybridization = graph.input(
+        "hybridization_conditions",
+        "Reference hybridization solution and thermal program (65 °C, then 16 °C)",
+        MaterialKind.CONDITION, source=KIT + ", p. 10", inferred=True)
     graph.react("hybridize", "Hybridize the prepared RNA with kit adapters",
                 StepKind.HYBRIDIZATION,
-                ((ready, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL)),
-                (hybrid, retained_adapters))
+                ((ready, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
+                 (hybridization, InputRole.CONDITION)),
+                (hybrid, retained_adapters), source=SOURCE + "; " + KIT + ", p. 10")
+    graph.declare_reviewed_scope((hybridization.id, "hybridize"), KIT + ", pp. 10 and 25")
     ligase = graph.input("ligase", "SOLiD kit ligation enzyme mix", MaterialKind.CATALYST)
     ligation_buffer = graph.input("ligation_buffer", "Reference SOLiD kit 2× ligation buffer",
                                   MaterialKind.CONDITION, inferred=True, source=KIT)
+    ligation_program = graph.input(
+        "ligation_conditions", "Reference ligation hold at 16 °C for 16 hours",
+        MaterialKind.CONDITION, source=KIT + ", p. 10", inferred=True)
     adapted_rna = Scene()
     adapted_rna.strand("Adapted RNA", (
         role("Kit-associated 5′ adapter region"),
-        role("Bisulfite-converted RNA fragment"),
+        *hybrid.state.strands["fragment"].segs,
         role("Kit-associated 3′ adapter region"),
     ), label="INFERRED — selected kit-adapted RNA template")
+    adapted_rna.strand("possible unligated RNA", hybrid.state.strands["fragment"].segs,
+                       label="Possible original RNA in the mixture carried into RT", mod5="p")
     adapted_rna.note("Adapted RNA", "Rev. F, pages 14 and 25, supports the adapted template class. "
                      "The exact mix and both occupied strand junctions remain unassigned.")
     ligated = graph.product("ligated", "RNA fragments with kit adapters",
                             MaterialKind.MOLECULAR, state=adapted_rna, inferred=True)
     graph.react("ligate", "Ligate adapters to the already fragmented RNA", StepKind.LIGATION,
                 ((hybrid, InputRole.TEMPLATE), (retained_adapters, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST), (ligation_buffer, InputRole.CONDITION)),
-                (ligated,),
+                 (ligase, InputRole.CATALYST), (ligation_buffer, InputRole.CONDITION),
+                 (ligation_program, InputRole.CONDITION)),
+                (ligated,), source=KIT + ", pp. 10–11",
                 geometry=AdapterLigationGeometry.unavailable(
                     "The Rev. F guide describes a degenerate single-stranded end on the reference "
                     "SOLiD adaptor mixes and adds ligase to the existing hybridization. The study "
                     "omits kit fragmentation and does not assign Mix A or B, so the actual "
                     "occupied adaptor ends and sealed junctions remain unresolved.",
                     hybrid.state, retained_adapters.state))
+    graph.declare_reviewed_scope((ligation_program.id, "ligate"), KIT + ", pp. 10 and 25")
 
     reverse_transcriptase = graph.input("rt_enzyme", "Reference ArrayScript reverse transcriptase",
                                         MaterialKind.CATALYST, inferred=True, source=KIT)

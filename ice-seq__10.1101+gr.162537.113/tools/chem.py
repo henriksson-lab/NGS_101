@@ -1,4 +1,5 @@
 """Private human-brain ICE-seq preview of the two library gel recoveries."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 
@@ -186,6 +187,8 @@ def protocol_graph():
     ligase = graph.input("ligate_adaptors_ligase", "DNA ligase", MaterialKind.CATALYST, source=PE_PREP)
     ligation_buffer = graph.input("ligate_adaptors_buffer", "Reference DNA ligase buffer",
                                   MaterialKind.CONDITION, source=PE_PREP)
+    hold = graph.input("ligate_adaptors_hold", "Reference ligation at room temperature for 15 minutes",
+                       MaterialKind.CONDITION, inferred=True, source=PE_PREP)
     insert_end, junction_base = tailed_clean.state.strands["top"].segs
     adapter_arm = Segment("legacy PE donor arm in the conditional ligated class",
                           LEGACY_PE_ADAPTER_DONOR, inferred=True)
@@ -210,14 +213,30 @@ def protocol_graph():
         "ligate_adaptors", "INFERRED end view — ligate the paired-end adapters",
         StepKind.LIGATION,
         ((tailed_clean, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-         (ligase, InputRole.CATALYST), (ligation_buffer, InputRole.CONDITION)), (adapted,),
+         (ligase, InputRole.CATALYST), (ligation_buffer, InputRole.CONDITION),
+         (hold, InputRole.CONDITION)), (adapted,),
         geometry=AdapterLigationGeometry.unavailable(
             "The historical guide identifies the PE adapter mix and dA-tailed precursor. "
             "The legacy ordering table yields the conditional complementary 3′ dT. "
             "Native stock and ligated junction remain open.", tailed_clean.state, adapter.state),
         source=PE_PREP,
     )
-    prep_scope.extend((adapter.id, ligase.id, ligation_buffer.id, "ligate_adaptors"))
+    conditional_contact = deepcopy(tailed_clean.state)
+    donor_tip = adapter_reference.strands["top"].segs[-1]
+    conditional_contact.anneal(
+        "legacy adapter tip", [donor_tip], to="top",
+        pair=(donor_tip.name, junction_base.name),
+        label="INFERRED — legacy PE 3′ dT at the recovered cDNA end",
+    )
+    conditional_contact.ligation_end(
+        "legacy adapter tip", donor_tip.name, kind="cohesive", polarity="3-prime", owner="adapter")
+    graph.annotate(DetailView(
+        "ligate_adaptors", "INFERRED — legacy PE adapter end on the retained cDNA",
+        "This conditional contact pairs the reference dT with the dA on the recovered "
+        "cDNA. Exact study stock and native sealing geometry remain unresolved.",
+        state=conditional_contact,
+    ))
+    prep_scope.extend((adapter.id, ligase.id, ligation_buffer.id, hold.id, "ligate_adaptors"))
     dna = prep_step("clean_adaptor_ligation", "Recover adapter-ligated cDNA before the first gel cut",
                     adapted, StepKind.CLEANUP,
                     (("column", "MinElute reference column", MaterialKind.SELECTION, InputRole.SELECTION),

@@ -119,9 +119,9 @@ def protocol_graph():
         linker3 = role(kind + " 3′ linker")
         adapter3_view = Scene()
         adapter3_view.strand("adapter", [linker3], label=kind + " 3′ linker stock")
+        enriched_view.ligation_end("substrate", "cap-enriched short RNA", kind="single-strand",
+                                   polarity="3-prime", owner="substrate", text="RNA 3′ hydroxyl")
         if prefix == "five":
-            enriched_view.ligation_end("substrate", "cap-enriched short RNA", kind="single-strand",
-                                       polarity="3-prime", owner="substrate", text="RNA 3′ hydroxyl")
             adapter3_view.ligation_end("adapter", linker3.name, kind="single-strand",
                                        polarity="5-prime", text="5′ phosphate or 5′ rApp, depending on kit")
             geometry3 = AdapterLigationGeometry.known(
@@ -129,9 +129,13 @@ def protocol_graph():
                 statement="Both historical Illumina small-RNA 3′ linkers join at their 5′ termini "
                           "to the RNA 3′ hydroxyl. The study stock and 5′ activation remain unassigned.")
         else:
-            geometry3 = AdapterLigationGeometry.unavailable(
-                "The custom 3′ linker is assigned to this sample. Its ordered strand and "
-                "modified ends remain open pending the supplement.", enriched_view, adapter3_view)
+            adapter3_view.ligation_end("adapter", linker3.name, kind="single-strand",
+                                       polarity="5-prime", text="5′ joining end; activation unassigned")
+            geometry3 = AdapterLigationGeometry.known(
+                "single-strand", enriched_view, adapter3_view,
+                statement="GSM463301 specifies 3′ linker ligation to the capped RNA. The "
+                          "regional view identifies the RNA 3′ and linker 5′ joining polarity. "
+                          "The ordered custom linker and activation chemistry remain open.")
         adapter3 = reagent('adapter3', kind + ' 3′ small-RNA linker; ordered strand unassigned',
                            MaterialKind.ADAPTER, scene=adapter3_view)
         ligase3 = reagent('ligase3', '3′-linker ligase; actual formulation unassigned', MaterialKind.CATALYST)
@@ -195,11 +199,13 @@ def protocol_graph():
             linker5_label = "Custom 5′ linker, ordered strand unassigned"
             linker5 = role("Custom 5′ linker; ordered strand and ends unassigned")
             adapter5_view = molecule("Custom 5′ linker stock", (linker5,))
-            geometry5 = AdapterLigationGeometry.unavailable(
-                "GSM463301 specifies phosphatase followed by TAP before the custom 5′ linker. "
-                "The substrate 5′ phosphate is shown. The custom linker's ordered strand, end chemistry "
-                "and presentation remain open pending the defining supplement.",
-                decapped.state, adapter5_view)
+            adapter5_view.ligation_end("molecule", linker5.name, kind="single-strand",
+                                       polarity="3-prime", owner="adapter", text="3′ joining end")
+            geometry5 = AdapterLigationGeometry.known(
+                "single-strand", decapped.state, adapter5_view,
+                statement="GSM463301 specifies TAP before the custom 5′ linker. The regional "
+                          "view joins the linker 3′ end to the TAP-exposed RNA 5′ phosphate. "
+                          "The ordered custom linker and its other terminus remain open.")
             linked = molecule("Custom two-linker RNA", (linker5, insert, linker3),
                               junctions=((linker5.name, insert.name, "5′ linker junction"),
                                          (insert.name, linker3.name, "retained 3′ linker junction")))

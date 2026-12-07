@@ -49,9 +49,10 @@ def _clean(g,key,template,label):
     return kept
 
 
-def end_classes(*, ligated=False):
+def end_classes(substrate=None):
     sc = Scene()
-    nm_parts = [role("RNA ending in Nm", inferred=True)]
+    ligated = substrate is not None
+    nm_parts = list(substrate.strands["nm"].segs) if ligated else [role("RNA ending in Nm", inferred=True)]
     if ligated:
         nm_parts.append(role("3′ adapter body", inferred=True))
     sc.strand("nm", nm_parts, mod5="phosphate",
@@ -60,8 +61,13 @@ def end_classes(*, ligated=False):
     if ligated:
         sc.junction("nm", nm_parts[0].name, nm_parts[1].name,
                     "INFERRED bond from the retained RNA 3′ end to the adapter 5′ end")
-    sc.strand("n", [role("shortened susceptible RNA", inferred=True)],
+    blocked = substrate.strands["n"] if ligated else None
+    sc.strand("n", blocked.segs if blocked else [role("shortened susceptible RNA", inferred=True)],
               label="Selected blocked end class", mod5="phosphate", mod3="phosphate")
+    if ligated:
+        candidate = substrate.strands["nm"]
+        sc.strand("unoccupied eligible RNA", candidate.segs, mod5=candidate.mod5,
+                  mod3=candidate.mod3, label="Possible unligated RNA with an eligible 3′ end")
     if not ligated:
         sc.ligation_end("nm", nm_parts[0].name, kind="single-strand", polarity="3-prime",
                         owner="substrate", text="Ligation-eligible RNA 3′ hydroxyl")
@@ -107,6 +113,9 @@ def _finish_small_rna_kit(g, ligated, remainder, *, prefix, library_id):
                               "Retained conditional RNA-to-3′ adapter junction")
         adapted_view.strand("n", blocked.segs, mod5=blocked.mod5, mod3=blocked.mod3,
                             label="Susceptible RNA class; ligation occupancy at 5′ is unassigned")
+        unoccupied = annealed.state.strands["unoccupied eligible RNA"]
+        adapted_view.strand("eligible without 3′ adaptor", unoccupied.segs, mod3=unoccupied.mod3,
+                            label="Possible RNA lacking its 3′ adapter; 5′ status unassigned")
     else:
         retained = next(iter(annealed.state.strands.values()))
         adapted_view.strand("retained control preparation", retained.segs,
@@ -242,7 +251,7 @@ def protocol_graph():
     g.react('kit_inventory', 'View co-present ligation supplies from the same kit collection', S.GENERIC,
             ((kit,R.TEMPLATE),), (adapter,ligase,remainder), changes_molecule=False)
     ligation_condition=g.input('ligation3_condition','PublishedStep19override:3prime-adapterligation overnight16C',K.CONDITION)
-    ligated=g.product('ligation3_mixture','Source3prime-ligated RNA classes plus nonproductive/copresent material; occupancy/yield unassigned',K.MOLECULAR,state=end_classes(ligated=True),inferred=True,source=SOURCE)
+    ligated=g.product('ligation3_mixture','Source3prime-ligated RNA classes plus nonproductive/copresent material; occupancy/yield unassigned',K.MOLECULAR,state=end_classes(kit_rna.state),inferred=True,source=SOURCE)
     geometry=AdapterLigationGeometry.unavailable(
         'The retained RNA contains the reported 3′ hydroxyl and 3′ phosphate classes. '
         'The historical adapter order and occupied junctions remain open.', kit_rna.state, adapter.state)

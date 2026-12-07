@@ -103,6 +103,10 @@ def ligate(g,key,x,label,adapter_label, *, state, reaction_additions):
     adapter = g.input(key+'_adapter', adapter_label, K.ADAPTER, state=donor, source=source)
     enzyme = g.input(key+'_enzyme', 'Workbook RNA Ligase I', K.CATALYST, source=source)
     conditions = g.input(key+'_conditions', reaction_additions, K.CONDITION, source=source)
+    recipient = x.state.strands['selected RNA']
+    state.strand('possible unchanged RNA', recipient.segs,
+                 label='Possible unligated on-bead RNA in this reaction',
+                 mod5=recipient.mod5, mod3=recipient.mod3)
     product = g.product(key+'_product','Selected adapted RNA among partially ligated and unligated material',
                         K.MOLECULAR, state=state, inferred=True)
     geometry = AdapterLigationGeometry.unavailable(

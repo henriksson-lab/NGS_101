@@ -98,7 +98,7 @@ def _cl78_geometry(adapter=None, acceptor=None):
     scenes = (adapter,) if acceptor is None else (adapter, acceptor)
     return AdapterLigationGeometry.known("single-strand", *scenes,statement="The protocol specifies CircLigase joining the input 3′-OH to the phosphorylated 5′ end of CL78; this is not a duplex overhang.")
 
-def _cl53_cl73_geometry():
+def _cl53_cl73_geometry(substrate=None):
     sc=Scene()
     sc.strand("CL73",[seg("CL73 paired region",CL73[:len(CL53)]),
                       seg("CL73 single-stranded tail",CL73[len(CL53):])],
@@ -107,21 +107,49 @@ def _cl53_cl73_geometry():
               label="CL53",mod3="ddC")
     sc.ligation_end("CL73","CL73 paired region",kind="blunt",owner="adapter",
                     text="blunt end: CL73 5′-p, CL53 3′-ddC")
-    return AdapterLigationGeometry.known("blunt",sc,statement="Reagent setup hybridizes CL53 and CL73 (95 °C 10 s, 0.1 °C/s to 14 °C); CL53 pairs with the 5′ end of 5′-phosphorylated CL73 (computed), giving a blunt end. The article states that only one adapter strand is ligatable while the other is blocked by a 3′ dideoxy modification, so CL73 is joined to the newly synthesized strand.")
+    scopes = (sc,) if substrate is None else (sc, substrate)
+    return AdapterLigationGeometry.known("blunt", *scopes, statement="Reagent setup hybridizes CL53 and CL73 (95 °C 10 s, 0.1 °C/s to 14 °C); CL53 pairs with the 5′ end of 5′-phosphorylated CL73 (computed), giving a blunt end. The article states that only one adapter strand is ligatable while the other is blocked by a 3′ dideoxy modification, so CL73 is joined to the newly synthesized strand.")
 
-def released_copy(*, show_primers=False):
+def _copied_insert(template, *, blunt):
+    parent = template.strands["adapted DNA"].segs
+    original, cl78, _ = parent
+    fragment = Segment("ancient DNA copy", "X" * 34, placeholder=True)
+    modeled_original = Segment(original.name, fragment.top, placeholder=True)
+    sc = Scene()
+    sc.strand("adapted DNA", [modeled_original, *parent[1:]], label="Bead-bound CL78 parent")
+    sc.junction("adapted DNA", original.name, cl78.name, "DNA–CL78 bond")
+    primer_tail = Segment("CL9 unpaired tail", CL9[:-len(CL78)])
+    footprint = Segment("CL9 bound footprint", CL9[-len(CL78):])
+    overhang = Segment("3′ overhang", "[overhang]", placeholder=True)
+    copied = [primer_tail, footprint, fragment]
+    if not blunt:
+        copied.append(overhang)
+    sc.anneal("CL9 copy", copied, to="adapted DNA",
+              pair=(footprint.name, cl78.name), label="New complementary DNA strand",
+              unpaired=(primer_tail.name, overhang.name), mod3="OH" if blunt else "")
+    if blunt:
+        sc.ligation_end("CL9 copy", fragment.name, kind="blunt", owner="substrate",
+                        text="Blunt genomic end, copy 3′ hydroxyl")
+    return sc
+
+
+def released_copy(*, show_primers=False, fragment=None, adapter=None):
     """Native released first copy and conditional indexing primer contacts."""
-    left, site, right = CL73.partition(revcomp(P5_INDEX_ARM))
+    sequence = CL73 if adapter is None else "".join(part.top for part in adapter)
+    left, site, right = sequence.partition(revcomp(P5_INDEX_ARM))
     if not site or not CL9.startswith(P7_INDEX_ARM):
         raise ValueError("Index-primer family arms must match CL73 and CL9")
-    fragments = [Segment("CL9", CL9), Segment("ancient DNA copy", "X" * 34, placeholder=True)]
+    if fragment is None:
+        fragment = Segment("ancient DNA copy", "X" * 34, placeholder=True)
+    fragments = [Segment("CL9", CL9), fragment]
     if left:
         fragments.append(Segment("CL73 leading bases", left))
     fragments.append(Segment("CL73 P5-primer site", site))
     if right:
         fragments.append(Segment("CL73 terminal bases", right, note="Source terminal phosphorothioate bonds"))
     sc = Scene()
-    sc.strand("released", fragments, label="Released CL9-primed copy with CL73")
+    sc.strand("released", fragments, label="CL9-primed copy with CL73")
+    sc.junction("released", fragment.name, fragments[2].name, "Copy–CL73 bond")
     if show_primers:
         sc.anneal("P5 family arm", [Segment("P5 family footprint", P5_INDEX_ARM)],
                   to="released", pair=("P5 family footprint", "CL73 P5-primer site"))
@@ -203,7 +231,7 @@ def protocol_graph():
     copy_polymerase=graph.input("copy_polymerase","Bst 2.0 DNA polymerase (24 U) in isothermal amplification buffer",
                                 MaterialKind.CATALYST,source=PROCEDURE+" Step 13")
     duplex=graph.product("copied_duplex","copied ancient-DNA duplex with 3′ overhangs",
-                         MaterialKind.MOLECULAR)
+                         MaterialKind.MOLECULAR, state=_copied_insert(captured.state, blunt=False))
     excess_primer=graph.product("excess_cl9","excess CL9, including primer bound to unligated adapter",
                                 MaterialKind.WASTE)
     graph.react("copy_strand","Anneal CL9 (65 °C 2 min, ice), extend with Bst 2.0 ramping 15→37 °C at 1 °C/min, 37 °C 5 min; stringency wash at 45 °C",
@@ -217,29 +245,36 @@ def protocol_graph():
     blunting=graph.input("overhang_removal","T4 DNA polymerase (5 U) in Buffer Tango with dNTPs",
                          MaterialKind.CATALYST,source=PROCEDURE+" Steps 16–17")
     blunt=graph.product("blunt_duplex","blunt-ended copied ancient-DNA duplex",
-                        MaterialKind.MOLECULAR)
+                        MaterialKind.MOLECULAR, state=_copied_insert(captured.state, blunt=True))
     graph.react("remove_overhang","Remove 3′ overhangs with T4 DNA polymerase (25 °C, 15 min); EDTA stop and washes",
                 StepKind.END_REPAIR,
                 ((duplex,InputRole.TEMPLATE),(blunting,InputRole.CATALYST)),(blunt,),
                 source=PROCEDURE+" Steps 16–19")
+    blunt_geometry = _cl53_cl73_geometry(blunt.state)
     second_adapter=graph.input("second_adapter","CL53/CL73 blunt double-stranded adapter (2.5 µM)",
-                               MaterialKind.ADAPTER,state=(CL53,CL73),source="Reagent setup; "+PROCEDURE+" Step 20")
+                               MaterialKind.ADAPTER,state=blunt_geometry.scenes[0],source="Reagent setup; "+PROCEDURE+" Step 20")
     ligase=graph.input("blunt_ligase","T4 DNA ligase (10 U) with 5% PEG-4000",MaterialKind.CATALYST,
                        source=PROCEDURE+" Step 21")
-    # No full-duplex state: before indexing PCR the molecule lacks P5/i5/i7/P7, and
-    # only CL73 (not CL53, 3′-ddC) is joined; drawing FINAL_LIBRARY here overstated it.
+    copied_strand = released_copy(fragment=blunt.state.strands["CL9 copy"].segs[-1],
+                                  adapter=second_adapter.state.strands["CL73"].segs)
+    copied_strand.note("released", "Bead-associated copy before heat release. "
+                        "The CL53 strand is blocked and has no covalent bond here.")
     dual=graph.product("dual_adapter","bead-bound dual-adapter duplex (CL73 joined to the copied strand)",
-                       MaterialKind.MOLECULAR)
+                       MaterialKind.MOLECULAR, state=copied_strand)
     excess_adapter=graph.product("excess_adapter","unligated CL53/CL73 adapter",MaterialKind.WASTE)
     graph.react("ligate_second","Blunt-ligate the second adapter (1 h, room temperature); washes A, stringency (45 °C), B",
                 StepKind.LIGATION,
                 ((blunt,InputRole.TEMPLATE),(second_adapter,InputRole.STRUCTURAL),
-                 (ligase,InputRole.CATALYST)),(dual,excess_adapter),geometry=_cl53_cl73_geometry(),
+                 (ligase,InputRole.CATALYST)),(dual,excess_adapter),geometry=blunt_geometry,
                 source=PROCEDURE+" Steps 20–23")
     graph.discard(excess_adapter,"washed away from the beads")
     release_heat=graph.input("release_heat","95 °C for 1 min in 25 µl TET buffer",MaterialKind.CONDITION,
                              source=PROCEDURE+" Steps 24–25")
-    released_view = released_copy()
+    released_view = Scene()
+    released_parts = dual.state.strands["released"].segs
+    released_view.strand("released", released_parts, label="Released CL9-primed copy with CL73")
+    released_view.junction("released", released_parts[1].name, released_parts[2].name,
+                           "Copy–CL73 bond")
     released_view.strand("co-carried original templates", [
         Segment("Original damaged DNA", "X" * 34, placeholder=True),
         Segment("CL78", CL78),

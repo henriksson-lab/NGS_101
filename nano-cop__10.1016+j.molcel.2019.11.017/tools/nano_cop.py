@@ -259,16 +259,18 @@ def c10_adapter_scene(*, acceptor=False, sealed=False, retained_rna=None):
     return scene
 
 
-def prepared_rna_scene(*, supportive_cdna=False, motor_attached=False, retained=None):
+def prepared_rna_scene(*, supportive_cdna=False, motor_donor=None, retained=None):
     from protocol_model import role
 
     scene = c10_adapter_scene(sealed=True) if retained is None else deepcopy(retained)
     if supportive_cdna:
         scene.strand('supportive cDNA', [role('RNA-templated cDNA; copied span unspecified')],
                      label='Supportive cDNA region; priming connectivity unassigned', rev=True)
-    if motor_attached:
-        scene.strand('sequencing adapter', [role('sequencing adapter with preloaded motor')],
-                     label='Attached motor-adapter component')
+    if motor_donor is not None:
+        adapter = motor_donor.strands['sequencing adapter']
+        scene.strand('sequencing adapter', adapter.segs, label='Attached motor-adapter component')
+        scene.component('sequencing adapter', adapter.segs[0].name, adapter.segs[-1].name,
+                        'Preloaded motor carried with this adapter')
         scene.note('sequencing adapter', 'Ligation into the prepared complex is reported; the reactive ends and exact joined strand are unassigned.')
     return scene
 
@@ -371,18 +373,24 @@ def selected_graph():
             ((joined, R.TEMPLATE), (ssiii, R.CATALYST), (rtsup, R.STRUCTURAL)),
             (supported,), source=NATIVE_PREP)
     x=clean('support_clean',supported,inp('first_xp','Actual first AgencourtRNACleanXP purification',K.SELECTION),'Source cleanup aftersupportiveRT')
-    loaded=inp('loaded_motor_adapter','Actual source sequencing-adapter preparation withpreloadedmotorprotein; RNA001/002 sampleassignment unassigned',K.ADAPTER)
     from chemdraw import Scene
     from protocol_model import role
     motor_donor = Scene()
-    motor_donor.strand('Preloaded motor-adapter reagent', [role('Sequencing adapter; terminal chemistry unassigned')])
-    ad=g.product('motor_adapter_component','Adapter component ofsameactualpreloadedstock; wholeordering unassembled',
+    adapter_region = role('Sequencing adapter; terminal chemistry unassigned')
+    motor_donor.strand('sequencing adapter', [adapter_region],
+                      label='Adapter component of the preloaded sequencing stock')
+    loaded_stock = deepcopy(motor_donor)
+    loaded_stock.component('sequencing adapter', adapter_region.name, adapter_region.name,
+                           'Preloaded motor carried with the adapter')
+    loaded=inp('loaded_motor_adapter','Actual source sequencing-adapter preparation with preloaded motor; RNA001/002 sample assignment unassigned',
+               K.ADAPTER, state=loaded_stock, source=NATIVE_PREP)
+    ad=g.product('motor_adapter_component','Adapter component of same actual preloaded stock; ordered strands unresolved',
                  K.ADAPTER, state=motor_donor, source=NATIVE_PREP)
     motor=g.product('motor_component','Copresent preloadedmotorprotein component ofsameactualstock; identity/stoichiometry unassembled',K.MOLECULAR)
     g.react('motor_inventory','Inventory components ofONEsourcepreloadedmotor-adapterstock, notfreshseparateproteinaddition',S.GENERIC,((loaded,R.TEMPLATE),),(ad,motor),changes_molecule=False)
     ms=inp('motor_ligation_supplies','Actual source motor-adapter ligation supplies; freshenzymeidentity/dose/packaging not assigned')
     prepared = g.product('motor_rna', 'Motor-adapter-ligated native RNA with supportive cDNA',
-                         K.MOLECULAR, state=prepared_rna_scene(motor_attached=True, retained=x.state),
+                         K.MOLECULAR, state=prepared_rna_scene(motor_donor=ad.state, retained=x.state),
                          chemical_state={'polymer': 'RNA', 'sequenced_polymer': 'RNA',
                                          'supporting_cDNA': 'copresent, not sequenced',
                                          'motor': 'preloaded protein; exact occupied junction unassigned'})

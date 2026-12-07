@@ -127,7 +127,8 @@ def protocol_graph() -> ProtocolGraph:
     g.discard(short,"removed by the size-selection kit")
     repair = g.input("kit_repair", "RevV FFPE repair and Ultra II end-preparation mixture",
                      MaterialKind.CATALYST, source=KIT_SOURCE)
-    genomic_window = Construct([Segment("tagged genomic fragment", "X" * 24, placeholder=True)])
+    retained_tagged_interval = large.state.strands["G-rich"].segs
+    genomic_window = Construct(retained_tagged_interval, name="Retained TeloTag-bearing duplex interval")
     end_prepared = dA_tailed_scene(
         EndPreparedDuplex(genomic_window, five_prime_phosphate=None, overhang_inferred=True),
         label="Representative kit-prepared tagged DNA with opposing 3′ dA")
@@ -163,18 +164,20 @@ def protocol_graph() -> ProtocolGraph:
                      state=barcode_stock, inferred=True, source=KIT_SOURCE)
     barcode_ligase = g.input("barcode_ligase", "RevV Blunt/TA Ligase Master Mix",
                             MaterialKind.CATALYST, source=KIT_SOURCE)
-    genomic_interval = barcode_portion.state.strands["top"].segs[0]
+    tagged_interval = barcode_portion.state.strands["top"].segs[:-1]
     barcoded_view = Scene()
     barcoded_view.strand("native-barcoded gDNA", [
         Segment("left ONT native barcode", "[ONT barcode]", "cbc", placeholder=True, feature=SAMPLE_INDEX),
-        genomic_interval,
+        *tagged_interval,
         Segment("right ONT native barcode", "[ONT barcode]", "cbc", placeholder=True, feature=SAMPLE_INDEX),
     ], label="Representative barcoded strand; ligation-facing ends unassigned")
-    complementary_interval, = complement_segments([genomic_interval])
-    barcoded_view.anneal("retained genomic complement", [complementary_interval],
+    complementary_interval = complement_segments(tagged_interval)
+    barcoded_view.anneal("retained genomic complement", complementary_interval,
                          to="native-barcoded gDNA",
-                         pair=(complementary_interval.name, genomic_interval.name),
-                         label="Paired genomic interior")
+                         pair=(complementary_interval[-1].name, tagged_interval[0].name),
+                         label="Paired chromosome and TeloTag interval")
+    barcoded_view.junction("retained genomic complement", "native 3′ telomere overhang'",
+                          "unassigned telomere sequence'", "Retained TeloTag–chromosome junction")
     barcoded=g.product("barcoded","native-barcoded tagged gDNA (1 µg input)",MaterialKind.MOLECULAR,
                        state=barcoded_view)
     g.react("native_barcode","Ligate native EXP-NBD104 barcodes to recovered end-prepared DNA",
@@ -223,13 +226,14 @@ def protocol_graph() -> ProtocolGraph:
     motor_ligase=g.input("motor_ligase","RevV Quick T4 DNA ligase",MaterialKind.CATALYST,source=KIT_SOURCE)
     motor_buffer=g.input("motor_buffer","RevV NEBNext Quick Ligation Reaction Buffer",MaterialKind.CONDITION,
                         source=KIT_SOURCE)
-    library=g.product("library","barcoded TeloTag nanopore library",MaterialKind.LIBRARY,state=nanopore_library())
+    library=g.product("library","barcoded TeloTag nanopore library with AMII; terminal junction unresolved",
+                      MaterialKind.LIBRARY,state=motor_portion.state, inferred=True)
     g.react("ligate_motor","Attach the motor-loaded nanopore sequencing adapter",StepKind.LIGATION,
             ((motor_portion,InputRole.TEMPLATE),(motor,InputRole.STRUCTURAL),(motor_ligase,InputRole.CATALYST),
              (motor_buffer,InputRole.CONDITION)),(library,),
             geometry=AdapterLigationGeometry.unavailable(
                 "The matching ONT workflow identifies AMII for the prepared barcoded DNA. "
-                "Historical stock termini, accepting strand and sealed junction remain open.",
+                "The internal TeloTag interval is retained. Historical stock termini, accepting strand and sealed junction remain open.",
                 motor_portion.state, motor.state), source=KIT_SOURCE)
     motor_cleanup = g.input("motor_cleanup", "AMPure XP cleanup with kit fragment buffer and EB elution",
                              MaterialKind.SELECTION)

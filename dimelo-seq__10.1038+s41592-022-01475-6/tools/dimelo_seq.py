@@ -6,7 +6,6 @@ from adapter_ligation import AdapterLigationGeometry
 from chromatin_epigenetics import dimelo_mark_rows
 from chemdraw import Construct, Scene, Segment
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from protocol_model import role
 from protocol_graph import (AnnotationSlot, Highlight, InputRole, MaterialKind,
                             Disposition, ProtocolGraph, SequencingPlan, StepKind, Terminal)
 
@@ -35,11 +34,12 @@ AMX_F_INTERVAL = Segment("LSK110 start-adapter interval", "GTACTTCGTTCAGTTACGTAT
                          inferred=True)
 
 
-def adapted_library():
-    scene = Scene()
-    scene.strand("adapter", [AMX_F_INTERVAL], label="Inferred AMX-F region")
-    scene.strand("native insert", [role("marked genomic DNA")],
-                 label="Native genomic DNA; molecular junction remains open")
+def adapted_library(recipient):
+    core = recipient.strands["top"].segs[:-1]
+    scene = Scene.duplex(core, label="Retained genomic duplex interval in the selected library")
+    scene.strand("adapter", [AMX_F_INTERVAL],
+                 label="Inferred internal AMX-F interval; attachment register unassigned")
+    scene.blank("adapter")
     return scene
 
 
@@ -137,7 +137,7 @@ def protocol_graph():
                                   MaterialKind.CONDITION, inferred=True, source=buffer_source)
     graph.declare_reviewed_scope((ligation_buffer.id,), buffer_source)
     library=graph.product("library","motor-adapted marked native-DNA library",
-                          MaterialKind.LIBRARY, state=adapted_library())
+                          MaterialKind.LIBRARY, state=adapted_library(ligation_input.state))
     geometry=AdapterLigationGeometry.unavailable(
         "The study uses AMX-F with the recovered unbarcoded DNA preparation. "
         "The inferred adapter interval is internal sequence evidence. The exact termini, "

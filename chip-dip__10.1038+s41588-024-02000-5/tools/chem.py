@@ -43,7 +43,7 @@ def antibody_scene():
         Segment('Antibody-ID identity barcode','TATTATGGT',feature=feature('chipdip.antibody_identity','feature_barcode','fixed',note='Antibody identity; not cell or sample identity')),
         Segment('Source i5 primer-binding region and spacer; exact functional boundary unassembled','AGATCGGAAGAGCGTCGTGTACACAGAGTC')],mod5='P',mod3='biotin');return sc
 
-def tagged_dna(*, indexed=False):
+def tagged_dna(dpm_state=None, *, indexed=False):
     """Native pre-PCR strands or the regional indexed read view."""
     sc = Scene()
     bead_tag = feature('chipdip.bead_tag', 'molecular_complex_barcode', 'combinatorial')
@@ -62,11 +62,22 @@ def tagged_dna(*, indexed=False):
         tag = Segment('shared split-pool barcode region', '[split-pool barcode]',
                       placeholder=True, feature=bead_tag)
         if not indexed and strand == 'antibody-ID DNA':
-            reporter = antibody_scene().strands['antibody_id'].segs
-            sc.strand(strand, [tag, *reporter], mod3='biotin',
+            reporter_strand = (dpm_state or antibody_scene()).strands['antibody_id']
+            reporter = reporter_strand.segs
+            sc.strand(strand, [tag, *reporter], mod3=reporter_strand.mod3,
                       label='Representative tagged antibody-ID PCR precursor')
             sc.junction(strand, tag.name, reporter[0].name,
                         'Odd ligation at the reporter 5′ end; tag member unassigned')
+            continue
+        if dpm_state is not None:
+            incoming = dpm_state.strands['DPM-tagged DNA']
+            sc.strand(strand, [*incoming.segs, tag],
+                      label='Representative DPM-tagged genomic DNA after split-and-pool')
+            core = dpm_state.strands['DPM-tagged DNA core complement'].segs
+            sc.anneal('retained genomic duplex core', core, to=strand,
+                      pair=(core[0].name, incoming.segs[0].name))
+            sc.note(strand, 'The same genomic core carries through barcoding. Individual tag orders '
+                    'and occupied junctions remain unresolved.')
             continue
         parts = [*insert, tag]
         if indexed:
@@ -196,7 +207,7 @@ def protocol_graph():
     ), geometry=AdapterLigationGeometry.unavailable(
         'Genomic and antibody-ID molecules on the same bead receive matching barcode sequences. '
         'The sequence members and occupied ends of the individual rounds remain open.',
-        b.x.state, tags), state=tagged_dna())
+        b.x.state, tags), state=tagged_dna(b.x.state))
     b.split('library_aliquot','Resuspend1mlPKbuffer; source selected.05–4percent bead aliquot','Actual chosen bead aliquot; unique library-index pair later','Actual remaining barcoded bead stock/other aliquots, no duplicated fullstock')
     b.op('deproteinize', 'Digest proteins in the selected aliquot', S.DEPROTEINIZATION,
          (b.stock('pk', 'Source Proteinase K'),), state=b.x.state)
@@ -206,7 +217,7 @@ def protocol_graph():
                              K.CONDITION, source=ZYMOSPIN)
     column = g.input('dna_spin_column', 'Source Zymo-Spin IC column', K.SELECTION, source=ZYMOSPIN)
     bound_dna = g.product('dna_column_bound', 'Column-retained genomic and antibody-ID DNA classes',
-                          K.MOLECULAR, state=tagged_dna(), inferred=True, source=ZYMOSPIN)
+                          K.MOLECULAR, state=b.x.state, inferred=True, source=ZYMOSPIN)
     load_filtrate = g.product('dna_column_filtrate', 'Separated column load filtrate',
                               K.WASTE, inferred=True, source=ZYMOSPIN)
     g.react('dna_column_bind', 'Bind DNA to the Zymo-Spin column using the reported 6× buffer',

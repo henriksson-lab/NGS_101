@@ -296,7 +296,10 @@ def graph_for_sample(fraction='polyA',bs=True):
             ((prior, R.TEMPLATE), (a3, R.STRUCTURAL), (a3_heat, R.CONDITION)), (a3_mix,a3_carried))
     lig2 = g.input('ligase2', 'Truncated T4 RNA ligase 2', K.CATALYST)
     mg = g.input('ligase2_mg', 'Added MgCl₂ from the source stock', K.MOLECULAR)
-    buf3 = g.input('ligase2_buffer', 'Truncated T4 RNA ligase 2 reaction buffer at 22 °C', K.CONDITION)
+    buf3 = g.input('ligase2_buffer', 'Truncated T4 RNA ligase 2 reaction buffer', K.CONDITION)
+    ligate3_hold = g.input('ligate3_hold', 'Hold at 22 °C for 1 hour, then place on ice',
+                           K.CONDITION, source=SOURCE)
+    scope.append(ligate3_hold.id)
     inhibitor = g.input('ligase2_rnase_inhibitor', 'RNase inhibitor added to the 3′ ligation',
                         K.CONDITION, source=SOURCE)
     scope.append(inhibitor.id)
@@ -306,12 +309,18 @@ def graph_for_sample(fraction='polyA',bs=True):
                             label='Selected 3′-adapted RNA class')
     previously_linked.junction('RNA and attached adapter', recipient3.name, adapter_region.name,
                                'Reported RNA–adapter bond')
+    previously_linked.strand('possible unligated RNA', a3_mix.state.strands['recipient RNA'].segs,
+                            label='Possible original RNA carried into the 5′ ligation', mod3='OH')
+    previously_linked.strand('possible free 3′ adapter',
+                            a3_carried.state.strands['3′ adapter stock'].segs,
+                            label='Possible free adapter in the same tube')
     linked3 = g.product('linked3', '3′ adapter-ligated RNA and residual substrates',
                         K.MOLECULAR, state=previously_linked)
     # The structural port identifies the same 3′ adapter already in the heated mix.
     g.react('ligate3', 'Add MgCl₂ and ligate the 3′ adapter after preheating', S.LIGATION,
             ((a3_mix, R.TEMPLATE), (a3_carried, R.STRUCTURAL), (lig2, R.CATALYST),
-             (mg, R.STRUCTURAL), (buf3, R.CONDITION), (inhibitor, R.CONDITION)), (linked3,),
+             (mg, R.STRUCTURAL), (buf3, R.CONDITION), (inhibitor, R.CONDITION),
+             (ligate3_hold, R.CONDITION)), (linked3,), source=SOURCE,
             geometry=AdapterLigationGeometry.unavailable(
                 'The recovered RNA 3′ end receives the co-heated adapter. The exact study '
                 'stock modifications and occupied junction remain unresolved.',

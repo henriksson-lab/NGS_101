@@ -52,11 +52,14 @@ def protocol_graph():
                          MaterialKind.CONDITION)
     inhibitor = g.input("rta_rnase_inhibitor", "Murine RNase inhibitor for RTA ligation",
                         MaterialKind.CONDITION)
+    rta_region = molecular_role("RTA; commercial bases and junction details unresolved")
+    adapted_view = molecule(
+        "regional native RNA–RTA product",
+        (*rna.state.strands["molecule"].segs, rta_region),
+        junctions=((POLY_A_WINDOW.name, rta_region.name, "Reported RNA–RTA attachment"),),
+    )
     adapted = g.product("adapted", "RTA-ligated native RNA", MaterialKind.MOLECULAR,
-                        state=molecule("regional native RNA–RTA product",
-                                       (molecular_role("RNA body"), POLY_A_WINDOW,
-                                        molecular_role("RTA; commercial bases and junction details unresolved"))),
-                        inferred=True, source=RTA_TARGET_SOURCE)
+                        state=adapted_view, inferred=True, source=RTA_TARGET_SOURCE)
     g.react("ligate_rta", "Ligate RTA to the 3′ poly(A) end",
             StepKind.LIGATION,
             ((rna, InputRole.TEMPLATE), (rta, InputRole.STRUCTURAL),
@@ -77,14 +80,8 @@ def protocol_graph():
     rt_buffer = g.input("rt_buffer", "5× Induro RT reaction buffer", MaterialKind.CONDITION)
     rt_water = g.input("rt_water", "Nuclease-free water in the reverse-transcription mix",
                        MaterialKind.CONDITION)
-    def native_hybrid_view():
-        view = Scene()
-        view.strand("adapted native RNA", [molecular_role("RNA body"), POLY_A_WINDOW,
-                                          molecular_role("RTA; attachment details unassigned")])
-        view.strand("stabilizing cDNA", [molecular_role("cDNA; copied span unassigned")], rev=True)
-        return view
-
-    hybrid_view = native_hybrid_view()
+    hybrid_view = deepcopy(rt_template.state)
+    hybrid_view.strand("stabilizing cDNA", [molecular_role("cDNA; copied span unassigned")], rev=True)
     hybrid = g.product("hybrid", "native RNA with stabilizing cDNA",
                        MaterialKind.MOLECULAR, state=hybrid_view)
     g.react("reverse_transcribe", "Synthesize the stabilizing cDNA, 60 °C 30 min then 70 °C 10 min",
@@ -110,7 +107,7 @@ def protocol_graph():
     rla_buffer = g.input("rla_ligation_buffer", "Fresh NEBNext Quick Ligation Reaction Buffer for RLA",
                          MaterialKind.CONDITION)
     ligation_view = deepcopy(rt_clean.state)
-    ligation_view.note("adapted native RNA", "RLA is ligated to the recovered hybrid. "
+    ligation_view.note("molecule", "RLA is ligated to the recovered hybrid. "
                        "The receiving strand and exact junction are unassigned.")
     ligated = g.product("ligated", "RLA-ligated RNA–cDNA hybrid", MaterialKind.MOLECULAR,
                         state=ligation_view, inferred=True, source=SOURCE)

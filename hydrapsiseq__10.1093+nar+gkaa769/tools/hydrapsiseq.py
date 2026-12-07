@@ -84,21 +84,39 @@ def three_prime_ligation_reference():
     )
 
 
-def three_prime_ligation_product(*, primed=False, five_prime=False):
+def three_prime_ligation_product(substrate, *, primed=False, five_prime=False):
     sc = Scene()
     adapter = Segment('3′ SR adapter family reference', SR_ADAPTER, inferred=True)
-    parts = [role('earlier RNA omitted'), UPSTREAM, adapter]
+    parts = [*substrate.strands['upstream'].segs, adapter]
     if five_prime:
         parts.insert(0, role('5′ adapter', inferred=True))
     sc.strand('ligated fragment', parts,
               label='INFERRED 3′-adaptor junction on the selected RNA fragment', mod3='NH₂')
     sc.junction('ligated fragment', UPSTREAM.name, adapter.name, 'RNA 3′ end–adapter junction')
+    downstream = substrate.strands['downstream']
+    downstream_parts = [*downstream.segs, adapter]
+    if five_prime:
+        downstream_parts.insert(0, role('5′ adapter', inferred=True))
+    sc.strand('downstream ligated fragment', downstream_parts,
+              mod5='' if five_prime else downstream.mod5, mod3='NH₂',
+              label='INFERRED — N+1 fragment if its other end also supplies a 3′ hydroxyl')
+    sc.junction('downstream ligated fragment', downstream.segs[-1].name, adapter.name,
+                'Conditional ligation at the unplaced downstream 3′ end')
+    if five_prime:
+        sc.junction('downstream ligated fragment', downstream_parts[0].name, downstream.segs[0].name,
+                    'Conditional 5′ adapter–N+1 RNA junction')
+    else:
+        sc.ligation_end('downstream ligated fragment', downstream.segs[0].name,
+                        kind='single-strand', polarity='5-prime', owner='substrate',
+                        text='N+1 RNA 5′ phosphate retained from cleavage')
     sc.strand('possible excess 3′ adapter', [
         role('Unincorporated 3′ adaptor and any associated primer; occupancy unassigned'),
     ], label='Separate reaction companion')
     if primed:
         primer = Segment('SR RT primer family reference', SR_RT_PRIMER, inferred=True)
         sc.anneal('SR RT primer', [primer], to='ligated fragment', pair=(primer.name, adapter.name))
+        sc.anneal('downstream SR RT primer', [primer], to='downstream ligated fragment',
+                  pair=(primer.name, adapter.name))
     return sc
 
 
@@ -254,7 +272,7 @@ def protocol_graph():
             StepKind.GENERIC,((kit,InputRole.TEMPLATE),),(adapter,ligase,buffer3,primer,other_kit),
             changes_molecule=False,source=guide)
     joined = g.product('kit_3prime_ligated','Representative adapter-ligated RNA and free adaptor',
-                       MaterialKind.MOLECULAR,state=three_prime_ligation_product(),inferred=True)
+                       MaterialKind.MOLECULAR,state=three_prime_ligation_product(extract.state),inferred=True)
     g.react('kit_3prime_ligation','INFERRED — ligate the 3′ adapter to the repaired RNA',
             StepKind.LIGATION,((extract,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
                               (ligase,InputRole.CATALYST),(buffer3,InputRole.CONDITION)),
@@ -267,7 +285,7 @@ def protocol_graph():
     g.annotate(DetailView("kit_3prime_ligation", "INFERRED — conditional NEB SR donor contact",
                           ref.statement, state=ref.scenes[0]))
     primed = g.product('kit_rt_primer_annealed','RNA–adapter mixture after addition of the RT primer',
-                       MaterialKind.MOLECULAR,state=three_prime_ligation_product(primed=True),inferred=True)
+                       MaterialKind.MOLECULAR,state=three_prime_ligation_product(extract.state, primed=True),inferred=True)
     carried_primer = g.product('kit_carried_rt_primer', 'RT primer retained from the annealing addition',
                                MaterialKind.OLIGO, state=primer.state, inferred=True)
     g.react('kit_anneal_rt_primer','INFERRED — anneal RT primer before 5′ adapter ligation',
@@ -292,14 +310,14 @@ def protocol_graph():
             changes_molecule=False, source=finishing_guide)
     adapted = g.product('kit_doubly_adapted', 'Doubly adapter-bearing RNA preparation',
                         MaterialKind.MOLECULAR,
-                        state=three_prime_ligation_product(primed=True, five_prime=True), inferred=True)
+                        state=three_prime_ligation_product(extract.state, primed=True, five_prime=True), inferred=True)
     g.react('kit_5prime_ligation', 'INFERRED — ligate the 5′ adapter to the primed preparation',
             StepKind.LIGATION, ((primed, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL),
                                 (ligase5, InputRole.CATALYST), (buffer5, InputRole.CONDITION)), (adapted,),
             geometry=AdapterLigationGeometry.unavailable(
-                'The guide specifies a 5′ ligation. Study-specific adapter and joined ends remain open.',
+                'The guide specifies a 5′ ligation. The N+1 RNA class carries its source 5′ phosphate into the conditional geometry. Exact adapter orders and study junctions remain open.',
                 primed.state, adapter5.state), source=finishing_guide)
-    conditional_rna = Construct(adapted.state.strands['ligated fragment'].segs,
+    conditional_rna = Construct(adapted.state.strands['downstream ligated fragment'].segs,
                                name='Conditional doubly adapted RNA')
     reference_copy = PrimerExtension(
         conditional_rna, carried_primer.state, len(SR_ADAPTER),
