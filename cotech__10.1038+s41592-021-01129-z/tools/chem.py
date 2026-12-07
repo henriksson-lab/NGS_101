@@ -131,17 +131,21 @@ def protocol_graph():
            ((x,I.TEMPLATE),(transposome,I.STRUCTURAL),(enzyme,I.CATALYST)),(pre,),source=branch_source)
    g.declare_reviewed_scope((transposome.id,enzyme.id,'rna_native_finish'),branch_source)
   else:
-   common_forward=g.input('dna_first_forward','First enrichment PCR, common forward adapter-primer role',M.OLIGO)
-   common_reverse=g.input('dna_first_reverse','First enrichment PCR, common reverse adapter-primer role',M.OLIGO)
+   primer_source = 'Xiong et al. Supplementary Table 1, Custom_primers rows 10–11'
+   common_forward = g.input('dna_first_forward','Published TruSeq first-round forward primer',M.OLIGO,
+                            state=Construct([Segment(OLIGOS[7][0],OLIGOS[7][1])]),source=primer_source)
+   common_reverse = g.input('dna_first_reverse','Published TruSeq first-round reverse primer',M.OLIGO,
+                            state=Construct([Segment(OLIGOS[8][0],OLIGOS[8][1])]),source=primer_source)
    common_polymerase=g.input('dna_first_polymerase','First enrichment PCR polymerase class',M.CATALYST)
    g.react('dna_native_finish','Amplify the DNA-directed preparation in the first enrichment PCR',K.PCR,
            ((x,I.TEMPLATE),(common_forward,I.STRUCTURAL),(common_reverse,I.STRUCTURAL),
             (common_polymerase,I.CATALYST)),(pre,),
            geometry=PCRGeometry.unavailable(x.state,reason='The source reports two enrichment rounds. '
-                                           'First-round native primer sites and complete input strands remain open.'),
+                                           'Supplementary Table 1 identifies both first-round oligos. Their 3′ portions include '
+                                           'the published connector families. Occupied native sites and complete input strands remain open.'),
            source=branch_source)
-   g.declare_reviewed_scope((common_forward.id,common_reverse.id,common_polymerase.id,
-                             'dna_native_finish'),branch_source)
+   g.declare_reviewed_scope((common_forward.id,common_reverse.id),primer_source)
+   g.declare_reviewed_scope((common_polymerase.id,'dna_native_finish'),branch_source)
   f=g.input(key+'_forward','native '+key+' forward-library primer assignment/member unverified',M.OLIGO);r=g.input(key+'_reverse','native '+key+' opposite-library primer assignment/member unverified',M.OLIGO);pol=g.input(key+'_polymerase','native '+key+' library PCRenzyme/cycling unverified',M.CATALYST)
   amp=g.product(key+'_library',lib.name,M.LIBRARY,state=mixed_state('native amplified/cocarried classes',True),inferred=True)
   g.react(key+'_pcr','INFERRED — native '+key+' library amplification relation',K.PCR,((pre,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(pre.state,reason=('The RNA index PCR uses the tagmented cDNA fraction. Primer contacts on the '

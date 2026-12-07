@@ -346,11 +346,17 @@ def protocol_graph():
             StepKind.GENERIC, ((preamp_pool, InputRole.TEMPLATE),), (pre_f, pre_r),
             changes_molecule=False, source=preamp_source)
     pre_pol=g.input("preamp_polymerase","25 µL Amp Mix PN-2000047",MaterialKind.CATALYST,source=preamp_source)
+    preamp_program=g.input(
+        "preamp_program", "98 °C for 3 min, then 8 cycles of 98 °C for 15 s, 63 °C for 20 s "
+        "and 72 °C for 1 min, then 72 °C for 1 min and hold at 4 °C",
+        MaterialKind.CONDITION, source=preamp_source,
+    )
+    g.declare_reviewed_scope((preamp_program.id,), preamp_source)
     preamp=g.product("preamplified","eight-cycle preamplified reporter mixture",MaterialKind.MOLECULAR,
         state=reporter_mixture(barcoded, protein_barcoded, amplified=True))
     g.react("preamp_pcr","Add 35 µL pre-amplification mix to the recovered aqueous phase and cycle eight times (§3.2)",StepKind.PCR,
         ((mixed,InputRole.TEMPLATE),(pre_f,InputRole.STRUCTURAL),(pre_r,InputRole.STRUCTURAL),
-         (pre_pol,InputRole.CATALYST)),(preamp,),geometry=PCRGeometry.unavailable(mixed.state,
+         (pre_pol,InputRole.CATALYST),(preamp_program,InputRole.CONDITION)),(preamp,),geometry=PCRGeometry.unavailable(mixed.state,
             reason="One Pre-Amp PrimersC pool PN-2000953 is named. The graph records two binding roles of that pool, not two separately established oligo species; physical sequences/sites and product ends remain unassigned."))
     spri=g.input("preamp_cleanup","SPRIselect1.8× (126µl to70µl sample),100µl elution (§3.3)",MaterialKind.SELECTION)
     cleaned=g.product("cleaned_reporters","purified preamplified reporter mixture",MaterialKind.MOLECULAR,state=preamp.state)
@@ -444,10 +450,24 @@ def protocol_graph():
     pooling = (READ2_SCOPE + " Rev C permits pooling based on cell numbers and "
                "required per-cell depth. Samples sharing an index require separate lanes.")
 
+    index_source = "CG000674 Rev C §§4.1 and 5.1, Sample Index PCR programs"
+    index_program=g.input(
+        "index_program", "98 °C for 45 s, then cycles of 98 °C for 20 s, 54 °C for 30 s "
+        "and 72 °C for 20 s, then 72 °C for 1 min and hold at 4 °C",
+        MaterialKind.CONDITION, source=index_source,
+    )
+    ge_cycles=g.input("gene_expression_cycle_basis",
+                      "Gene-expression cycle table uses cell type and targeted cell recovery",
+                      MaterialKind.CONDITION, source=index_source)
+    pr_cycles=g.input("protein_expression_cycle_basis",
+                      "Protein-expression cycle table uses targeted cell recovery",
+                      MaterialKind.CONDITION, source=index_source)
+    g.declare_reviewed_scope((index_program.id, ge_cycles.id, pr_cycles.id), index_source)
     ge_product=g.product("flex_pcr_product","TS-indexed gene-expression PCR product",MaterialKind.MOLECULAR,state=LIB)
     g.react("flex_pcr","Sample Index PCR with Dual Index TS SetA (§4.1)",StepKind.PCR,
         ((rna_input,InputRole.TEMPLATE),(ge_f,InputRole.STRUCTURAL),(ge_r,InputRole.STRUCTURAL),
-         (ge_pol,InputRole.CATALYST)),(ge_product,),geometry=PCRGeometry.unavailable(rna_input.state,
+         (ge_pol,InputRole.CATALYST),(index_program,InputRole.CONDITION),
+         (ge_cycles,InputRole.CONDITION)),(ge_product,),geometry=PCRGeometry.unavailable(rna_input.state,
             reason="Physical TS primers/preamp ends remain unassigned; completed SmallRNA Read2S sites do not supply the preceding template geometry."))
     ge_spri=g.input("flex_spri","SPRIselect1.0×,40µl final eluate (§4.2)",MaterialKind.SELECTION)
     ge_library=g.product("flex_library","Flex probe-derived gene-expression sequencing library",MaterialKind.LIBRARY,state=LIB,inferred=True)
@@ -464,7 +484,8 @@ def protocol_graph():
     pr_product=g.product("flex_protein_pcr_product","TN-indexed protein-expression PCR product",MaterialKind.MOLECULAR,state=PROTEIN_LIB)
     g.react("flex_protein_pcr","Sample Index PCR with Dual Index TN SetA (§5.1)",StepKind.PCR,
         ((protein_input,InputRole.TEMPLATE),(pr_f,InputRole.STRUCTURAL),(pr_r,InputRole.STRUCTURAL),
-         (pr_pol,InputRole.CATALYST)),(pr_product,),geometry=PCRGeometry.unavailable(protein_input.state,
+         (pr_pol,InputRole.CATALYST),(index_program,InputRole.CONDITION),
+         (pr_cycles,InputRole.CONDITION)),(pr_product,),geometry=PCRGeometry.unavailable(protein_input.state,
             reason="Physical TN primers and copied antibody/preamp ends remain unassigned. Final Nextera Read2 sites do not establish the preceding primer input geometry."))
     pr_spri=g.input("flex_protein_spri","SPRIselect1.0×,40µl final eluate (§5.2)",MaterialKind.SELECTION)
     pr_library=g.product("flex_protein_library","Flex antibody-derived protein-expression sequencing library",MaterialKind.LIBRARY,state=PROTEIN_LIB,inferred=True)

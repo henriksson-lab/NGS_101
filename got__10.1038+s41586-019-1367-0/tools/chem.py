@@ -17,11 +17,12 @@ def recover(g,key,template,label,state=None,kind=M.MOLECULAR):
  g.discard(waste,'Physical non-retained fraction; complete species-specific depletion is not inferred.')
  return kept
 
-def pcr(g,key,template,state,label,forward,reverse,polymerase,symmetric=False,geometry=None):
+def pcr(g,key,template,state,label,forward,reverse,polymerase,symmetric=False,geometry=None,*,program=None):
  product=g.product(key+'_product',label+' product',M.MOLECULAR,state=state)
  residual=g.product(key+'_residual','original-template and other co-carried molecular classes; recovery unassigned',M.MOLECULAR,state=template.state)
  inputs=[(template,I.TEMPLATE),(forward,I.STRUCTURAL),(polymerase,I.CATALYST)]
  if reverse is not None:inputs.insert(2,(reverse,I.STRUCTURAL))
+ if program is not None:inputs.append((program,I.CONDITION))
  g.react(key,label,K.PCR,inputs,(product,residual),geometry=geometry or PCRGeometry.unavailable(template.state,reason='Actual incoming native precursor is shown; first-cycle/end geometry remains unvalidated. Completed library is a separate output.',symmetric_species=symmetric))
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'PCR does not chemically erase original templates or physically purify co-carried polymers; later recovery is unassigned.'))
  return product
@@ -211,17 +212,22 @@ def protocol_graph():
          K.GENERIC, ((kapa, I.TEMPLATE),), (reamp_pol, reamp_components),
          changes_molecule=False, source=reamp_source)
  g.declare_reviewed_scope((kapa.id, "reamp_kapa_inventory"), reamp_source)
+ reamp_cycles=g.input("reamp_cycles","3–4 cycles on the 3′ v2 genotyping aliquot",M.CONDITION,source=reamp_source)
+ g.declare_reviewed_scope((reamp_cycles.id,),reamp_source)
  g.react("reamp", "Amplify the 3′ v2 genotyping aliquot for 3–4 additional cycles",
          K.PCR, ((genotype, I.TEMPLATE), (forward, I.STRUCTURAL),
                  (reverse, I.STRUCTURAL), (reamp_pol, I.CATALYST),
-                 (reamp_components, I.STRUCTURAL)), (reamp,),
+                 (reamp_components, I.STRUCTURAL),(reamp_cycles,I.CONDITION)), (reamp,),
          geometry=PCRGeometry.unavailable(genotype.state, reason="The study reuses the 10x "
                                           "primer mix. Native duplex species and first-cycle geometry remain unassigned."))
  x=recover(g,'reamp_cleanup',reamp,'Source cleanup after3′v2 aliquot reamplification; exact ratio unassigned')
  f=g.input('si_pcr','nativeSI-PCR forward; actual ordered strand unassigned',M.OLIGO)
  v=g.input('locus_primer','selected zero-stagger CALR reverse',M.OLIGO,state=STAGGER+CALR)
- pol=g.input('target_pol','native target-PCR reagents; CALR10cycles example; expression-dependent calibration',M.CATALYST)
- x=pcr(g,'target_pcr',x,targeted_duplex(),'Enrich actual native CALR-bearing cDNA with SI-PCR and target reverse',f,v,pol)
+ pol=g.input('target_pol','Native target PCR catalyst',M.CATALYST)
+ target_source=SOURCE+' Genotyping of Transcriptomes Methods, PMC6782071 JATS line 196'
+ target_cycles=g.input('target_cycles','10 cycles for the selected CALR example; source calibrates by locus expression',M.CONDITION,source=target_source)
+ g.declare_reviewed_scope((target_cycles.id,),target_source)
+ x=pcr(g,'target_pcr',x,targeted_duplex(),'Enrich actual native CALR-bearing cDNA with SI-PCR and target reverse',f,v,pol,program=target_cycles)
  x=recover(g,'target_cleanup',x,'SourceSPRI recovery removes unincorporated-primer fraction; complete depletion notasserted')
  fp=g.input('p5','sourceP5generic',M.OLIGO,state=P5)
  rp=g.input('rpi','sourceRPI-X; selected8baseindex member unassigned',M.OLIGO,state=mol('RPI-X',Segment('P7',illumina.P7),Segment('index','N'*8,placeholder=True,feature=INDEX),Segment('RPI3prime',RPI)))

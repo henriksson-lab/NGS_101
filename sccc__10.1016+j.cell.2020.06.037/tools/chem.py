@@ -197,19 +197,38 @@ def _sccc_graph(d, final):
         "Bio_Long_PB_LTR_3xPT (5′ phosphate, internal biotin-dT, three 3′ phosphorothioates)",
         MaterialKind.OLIGO,
         state=Construct((Segment("Bio_Long_PB_LTR_3xPT", "GCGTCAATTTTACGCAGACTATCTTTCTAG"),)))
-    junction_polymerase = graph.input("srt_enrich_polymerase", "Kapa HiFi HotStart ReadyMix, 20–22 cycles (98 °C 20 s / 67 °C 30 s / 72 °C 5 min)", MaterialKind.CATALYST)
+    junction_polymerase = graph.input("srt_enrich_polymerase", "Kapa HiFi HotStart ReadyMix", MaterialKind.CATALYST)
+    enrich_source = "Published Cell STAR Methods, single-cell self-reporting transcript amplification, JATS line 230"
+    junction_program = graph.input(
+        "srt_enrich_program", "98 °C for 3 min, then 20–22 cycles of 98 °C for 20 s, 67 °C "
+        "for 30 s and 72 °C for 5 min, then 72 °C for 10 min and hold at 4 °C",
+        MaterialKind.CONDITION, source=enrich_source,
+    )
     amplicon = graph.product("junction_amplicon", "phosphorylated internally biotinylated SRT amplicons", MaterialKind.MOLECULAR, state=junction.state)
-    graph.react("amplify_junction", "Amplify the SRT junction from 9 µl RT product with the two phosphorylated biotinylated primers; 0.6x AMPure clean-up", StepKind.PCR,
+    graph.react("amplify_junction", "Amplify the SRT junction from 9 µl RT product with the two phosphorylated biotinylated primers", StepKind.PCR,
                 ((junction, InputRole.TEMPLATE), (junction_forward, InputRole.STRUCTURAL),
-                 (junction_reverse, InputRole.STRUCTURAL), (junction_polymerase, InputRole.CATALYST)), (amplicon,),
+                 (junction_reverse, InputRole.STRUCTURAL), (junction_polymerase, InputRole.CATALYST),
+                 (junction_program, InputRole.CONDITION)), (amplicon,),
                 geometry=PCRGeometry.unavailable(junction.state, reason="Original Table S4 publishes both primers; their source-exact cDNA binding geometry has not yet been assembled in this graph."))
     reviewed.extend(("srt_enrich_forward", "srt_enrich_reverse", "srt_enrich_polymerase", "amplify_junction"))
+    cleanup_beads = graph.input("junction_enrich_cleanup_beads", "0.6× AMPure XP",
+                                MaterialKind.SELECTION, source=enrich_source)
+    purified_amplicon = graph.product("junction_enrich_eluate", "Recovered SRT amplicons",
+                                      MaterialKind.MOLECULAR, state=amplicon.state)
+    cleanup_waste = graph.product("junction_enrich_cleanup_waste", "Excluded PCR cleanup fractions",
+                                  MaterialKind.WASTE)
+    graph.react("junction_enrich_cleanup", "Recover amplified SRT cDNA before circularization",
+                StepKind.CLEANUP, ((amplicon, InputRole.TEMPLATE), (cleanup_beads, InputRole.SELECTION)),
+                (purified_amplicon, cleanup_waste), changes_molecule=False, source=enrich_source)
+    graph.discard(cleanup_waste, "Physical 0.6× bead cleanup fractions.")
+    graph.declare_reviewed_scope((junction_program.id, cleanup_beads.id, "junction_enrich_cleanup"),
+                                 enrich_source)
     circle_ligase = graph.input("circle_ligase", "Nextera Mate Pair Circularization Ligase, 1 nM final in Circularization Buffer (300 fmol DNA in 300 µl, 30 °C for 12–16 h)",
                                 MaterialKind.CATALYST)
     circle = graph.product("circle", "circular SRT amplicon", MaterialKind.MOLECULAR,
                            state=amplicon.state)
     graph.react("circularize", "Circularize the SRT amplicon", StepKind.CIRCULARIZATION,
-                ((amplicon, InputRole.TEMPLATE), (circle_ligase, InputRole.CATALYST)), (circle,),
+                ((purified_amplicon, InputRole.TEMPLATE), (circle_ligase, InputRole.CATALYST)), (circle,),
                 geometry=CircularizationGeometry.known(
                     "double-strand intramolecular ligation",
                     statement="The SRT branch circularizes its amplicon before exonuclease selection."))

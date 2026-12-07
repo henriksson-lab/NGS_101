@@ -252,16 +252,34 @@ def protocol_graph():
     d7=g.input("d7_primer","source D7xx_s",MaterialKind.OLIGO,state=primer_state("D7xx_s",D701S_P7,D701S_HANDLE,True),source=source)
     nextp=g.input("next_primer","source Next_nst_x v4",MaterialKind.OLIGO,state=primer_state("Next_nst_x",NEXT_NST_P7,NEXT_NST_HANDLE+NEXT_NST_SCAFFOLD,True),source=source)
     # Local source-defined PCRs have distinct conditions and explicit shared-pool inputs.
-    adt_pol=g.input("adt_polymerase","2×KAPA HiFi;100µl,SI/RPIx25pmol each;6–10cycles at60°C",MaterialKind.CATALYST)
+    def tag_pcr_mix(key, branch, temperature, cycles):
+        authority = f"Published March 2019 ECCITE-seq protocol, MOESM3, {branch} library preparation"
+        stock = g.input(key + "_polymerase", "2× KAPA HiFi PCR Master Mix supplied to the reaction",
+                        MaterialKind.MOLECULAR, source=authority)
+        enzyme = g.product(key + "_pcr_enzyme", "Polymerase in that master mix", MaterialKind.CATALYST)
+        other = g.product(key + "_pcr_other", "Other constituents of the same master mix",
+                          MaterialKind.MOLECULAR)
+        inventory = key + "_pcr_mix_inventory"
+        g.react(inventory, "Identify co-present master mix contributions", StepKind.GENERIC,
+                ((stock, InputRole.TEMPLATE),), (enzyme, other), changes_molecule=False, source=authority)
+        program = g.input(key + "_pcr_conditions",
+                          f"{cycles} cycles with {temperature} °C annealing. "
+                          "Both primers are supplied to the same reaction.",
+                          MaterialKind.CONDITION, source=authority)
+        g.declare_reviewed_scope((inventory, program.id), authority)
+        return ((enzyme, InputRole.CATALYST), (other, InputRole.STRUCTURAL),
+                (program, InputRole.CONDITION))
+
+    adt_mix = tag_pcr_mix("adt", "Protein-tag", 60, "6–10")
     adt_raw=g.product("adt_raw","15-base representative species in shared antibody PCR pool",MaterialKind.MOLECULAR,state=ADT)
     adt_short_raw=g.product("adt_short_raw","12-base representative species in same antibody PCR pool",MaterialKind.MOLECULAR,state=ADT_SHORT)
     g.react("adt_pcr","Protein-tag PCR: SI-PCR/RPIx; representative lengths coexist",StepKind.PCR,
-        ((adt_in,InputRole.TEMPLATE),(si,InputRole.STRUCTURAL),(rpi,InputRole.STRUCTURAL),(adt_pol,InputRole.CATALYST)),(adt_raw,adt_short_raw),
+        ((adt_in,InputRole.TEMPLATE),(si,InputRole.STRUCTURAL),(rpi,InputRole.STRUCTURAL),*adt_mix),(adt_raw,adt_short_raw),
         geometry=PCRGeometry.unavailable(adt_in.state,reason="Actual aliquot contains all short-product classes. Native pre-PCR ends are not reconstructed;15/12-base variants are species in one PCR, not physically separated by barcode length."),source=source)
-    hto_pol=g.input("hto_polymerase","2×KAPA HiFi;100µl,SI/D7xx_s25pmol each;8–12cycles at64°C",MaterialKind.CATALYST)
+    hto_mix = tag_pcr_mix("hto", "Hashtag", 64, "8–12")
     hto_raw=g.product("hto_raw","amplified hashtag library",MaterialKind.MOLECULAR,state=HTO)
     g.react("hto_pcr","Hashtag PCR with SI-PCR/D7xx_s",StepKind.PCR,
-        ((hto_in,InputRole.TEMPLATE),(si,InputRole.STRUCTURAL),(d7,InputRole.STRUCTURAL),(hto_pol,InputRole.CATALYST)),(hto_raw,),
+        ((hto_in,InputRole.TEMPLATE),(si,InputRole.STRUCTURAL),(d7,InputRole.STRUCTURAL),*hto_mix),(hto_raw,),
         geometry=PCRGeometry.unavailable(hto_in.state,reason="Actual mixed short-product aliquot; native hashtag first-cycle geometry unassigned."),source=source)
     for material, handle, barcode, identifier, primer_stock in (
         (adt_in, PROTEIN_TAG_HANDLE, ANTIBODY_LONG_BARCODE, ANTIBODY_FEATURE, rpi),

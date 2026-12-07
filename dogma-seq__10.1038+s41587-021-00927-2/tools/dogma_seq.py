@@ -330,10 +330,18 @@ def protocol_graph():
             StepKind.GENERIC, ((preamp_mix, InputRole.TEMPLATE),),
             (preamp_pol, preamp_components), changes_molecule=False, source=GUIDE + ", §4.1")
     g.declare_reviewed_scope((preamp_mix.id, "preamp_mix_inventory"), GUIDE + ", §4.1")
+    preamp_source = GUIDE + " §4.1, with the published ADT additive modification"
+    program = g.input(
+        "preamp_program", "72 °C for 5 min, then 98 °C for 3 min and 7 cycles of 98 °C "
+        "for 20 s, 63 °C for 30 s and 72 °C for 1 min, then 72 °C for 1 min and hold at 4 °C",
+        MaterialKind.CONDITION, source=preamp_source,
+    )
+    g.declare_reviewed_scope((program.id,), preamp_source)
     preamplified = g.product("preamplified", "Mixed post-PCR preparation", MaterialKind.MOLECULAR, state=pool)
     g.react("preamp", "Pre-amplify with spiked ADT additive", StepKind.PCR,
             ((recovered, InputRole.TEMPLATE), (preamp_primers, InputRole.STRUCTURAL), (additive, InputRole.STRUCTURAL),
-             (preamp_pol, InputRole.CATALYST), (preamp_components, InputRole.STRUCTURAL)), (preamplified,),
+             (preamp_pol, InputRole.CATALYST), (preamp_components, InputRole.STRUCTURAL),
+             (program, InputRole.CONDITION)), (preamplified,),
             geometry=PCRGeometry.unavailable(recovered.state, reason="Commercial pre-amplification primers are not printed; the pool has several precursor types."))
     tag_strand = Construct(adt_precursor().segments,
                            name="Representative captured TotalSeq-A cDNA strand before preamplification")

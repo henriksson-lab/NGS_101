@@ -6127,3 +6127,19 @@ reactions and records the step IDs for unavailable PCR or adapter
 ligation geometry. A conditional geometry attached to a production
 step still needs source review. Reusable reference helpers and
 condition-only analytical branches stay outside this inventory.
+
+### Checkpoint 11260 prioritize repeated PCR fallbacks
+
+Trace each PCR fallback to the retained input and selected output.
+Use source-supported local contacts when the retained material supplies
+their sites. When the geometry remains unavailable, distinguish the
+reagent assembly, thermal phases and transfers from unresolved product
+claims. Carry the original aliquot through those operations without
+assuming extra supplied doses.
+
+The two dedicated published passes reviewed 34 of the 39 protocols
+identified by the dual-fallback inventory. Continue to track the
+remainder alongside the repeated-PCR review. For a PCR fallback with
+intact aliquot provenance, distinguish a missing native priming
+contact from separately resolvable inputs, thermal programs and
+sample-to-run assignments.

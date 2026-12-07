@@ -392,15 +392,32 @@ def protocol_graph():
                              state=Construct([seg("P5 primer", REDEEM_P5, "p5")], name="ReDeeM P5"))
     mt_reverse = graph.input("mt_reverse", "P7 primer (Supplementary Data 1)", MaterialKind.OLIGO,
                              state=Construct([seg("P7 primer", REDEEM_P7, "p7")], name="ReDeeM P7"))
-    mt_polymerase = graph.input("mt_polymerase", "KAPA HiFi HotStart ReadyMix on beads, 3–5 cycles",
-                                MaterialKind.CATALYST)
+    capture_pcr_source = "Supplementary ReDeeM protocol MOESM3, step 32 and Table 5"
+    mt_mix = graph.input("mt_polymerase", "KAPA HiFi HotStart ReadyMix (KK2601)",
+                         MaterialKind.MOLECULAR, source=capture_pcr_source)
+    mt_enzyme = graph.product("mt_pcr_enzyme", "Polymerase in the post-capture ReadyMix",
+                              MaterialKind.CATALYST)
+    mt_mix_other = graph.product("mt_pcr_mix_other", "Other constituents of the same ReadyMix",
+                                 MaterialKind.MOLECULAR)
+    graph.react("mt_pcr_mix_inventory", "Identify co-present ReadyMix contributions",
+                StepKind.GENERIC, ((mt_mix, InputRole.TEMPLATE),),
+                (mt_enzyme, mt_mix_other), changes_molecule=False, source=capture_pcr_source)
+    mt_syb = graph.input("mt_pcr_syb", "SYBR fluorescence monitoring reagent",
+                         MaterialKind.CONDITION, source=capture_pcr_source)
+    mt_program = graph.input("mt_pcr_program", "Stop based on the amplification curve at 3–5 cycles",
+                             MaterialKind.CONDITION, source=capture_pcr_source)
+    graph.declare_reviewed_scope(("mt_pcr_mix_inventory", mt_syb.id, mt_program.id), capture_pcr_source)
     mt_amplified = graph.product("mt_amplified", "post-capture amplified mtDNA library",
                                  MaterialKind.MOLECULAR, state=MT_LIBRARY)
     graph.react("mt_pcr", "Post-capture P5/P7 PCR on the washed beads", StepKind.PCR,
                 ((captured, InputRole.TEMPLATE), (mt_forward, InputRole.STRUCTURAL),
-                 (mt_reverse, InputRole.STRUCTURAL), (mt_polymerase, InputRole.CATALYST)),
+                 (mt_reverse, InputRole.STRUCTURAL), (mt_enzyme, InputRole.CATALYST),
+                 (mt_mix_other, InputRole.STRUCTURAL), (mt_syb, InputRole.CONDITION),
+                 (mt_program, InputRole.CONDITION)),
                 (mt_amplified,), geometry=PCRGeometry.unavailable(
-                    captured.state, reason="Actualsingle-strand probe-bound indexedDNA retained. The P5 and P7 primers re-amplify the existing flow-cell ends; this compact model does not draw the bead-bound template duplex."))
+                    captured.state, reason="The washed beads carry captured indexed DNA. The primers "
+                    "re-amplify its flow-cell ends. Native strand occupancy after heating "
+                    "and the complete first-cycle geometry remain unassigned."), source=capture_pcr_source)
     peer_capture_pcrs = tuple(
         graph.input(f"mt_peer_pcr_{i}", f"Post-capture PCR product from parallel probe-set well {i}",
                     MaterialKind.MOLECULAR)

@@ -1,4 +1,6 @@
 """OAK source-owned fixed-carrier recovery and mixed-input aliquot graph."""
+from copy import deepcopy
+
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from protocol_model import molecule,role
@@ -158,6 +160,25 @@ def rna_finish(g,key,template,final):
     g.react(key+"_cdna_pcr","Amplify cDNA with source i5/TSO primers",StepKind.PCR,((template,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),(tso,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,),geometry=geometry)
     guide = ("OAK Methods, PMC11499997 JATS lines 191 and 200, and 10x Chromium Single Cell "
              "3′ v3 CG000183 Rev A, steps 3.1–3.4 and Appendix p. 54")
+    fragmentation_input = amplified
+    if key == "rna":
+        pooling_source = "OAK scRNA-Seq Methods, PMC11499997 JATS line 190"
+        peer = g.input("rna_peer_cdna", "Second amplified cDNA aliquot with independent i5",
+                       MaterialKind.MOLECULAR, source=pooling_source)
+        pooled_view = deepcopy(amplified.state)
+        pooled_view.strand("additional aliquot", [
+            role("independently amplified cDNA bearing a second aliquot i5. Bases unassigned")
+        ], label="Second cDNA aliquot")
+        fragmentation_input = g.product(
+            "rna_sub_library_cdna_pool", "cDNA from two aliquots for one sublibrary",
+            MaterialKind.MOLECULAR, state=pooled_view, source=pooling_source,
+        )
+        g.react("rna_pool_cdna", "Pool two amplified cDNA aliquots for one sublibrary",
+                StepKind.POOL, ((amplified, InputRole.TEMPLATE), (peer, InputRole.TEMPLATE)),
+                (fragmentation_input,), changes_molecule=False, source=pooling_source,
+                reason="The Methods permit pooling, typically two to four aliquots. "
+                       "The detail shows one constituent and leaves the other i5 unassigned.")
+        g.declare_reviewed_scope((peer.id, "rna_pool_cdna"), pooling_source)
     end_mix = g.input(key + "_fragmentation_mix", "Reference v3 fragmentation and end-conditioning mix",
                       MaterialKind.CATALYST, source=guide)
     body = Segment("symbolic RNA-derived cDNA duplex interval", "N" * 24, placeholder=True)
@@ -172,7 +193,7 @@ def rna_finish(g,key,template,final):
                           MaterialKind.MOLECULAR, state=view, inferred=True)
     g.react(key + "_fragment_and_prepare", "INFERRED — fragment, repair and dA-tail GEX cDNA",
             StepKind.FRAGMENTATION,
-            ((amplified, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)),
+            ((fragmentation_input, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)),
             (precursor,), source=guide)
     adapter_view, product_view = rna_reference_adapter_views(body, a_tail)
     adapter = g.input(key + "_reference_adapter", "Reference v3 adapter oligos PN 2000094",

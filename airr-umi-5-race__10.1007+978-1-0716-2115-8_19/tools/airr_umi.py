@@ -123,17 +123,27 @@ def protocol_graph():
     universal=graph.input("universal_primer","universal SMART PCR1 primer",
                           MaterialKind.OLIGO,inferred=True,
                           source=SOURCE+" (vendor sequence unavailable)")
-    constant=graph.input("constant_primer","chain-specific constant-region PCR1 primer pool",
+    constant=graph.input("constant_primer","One chain-specific constant-region PCR1 reverse primer",
                          MaterialKind.OLIGO,inferred=True,
                          source=SOURCE+" (vendor sequences unavailable)")
     polymerase=graph.input("pcr_polymerase","PrimeSTAR GXL DNA polymerase",
                            MaterialKind.CATALYST)
+    pcr_reagent_source = SOURCE + " Subheadings 3.4 and 3.5"
+    buffer = graph.input("pcr_buffer", "PrimeSTAR GXL PCR buffer added separately",
+                         MaterialKind.CONDITION, source=pcr_reagent_source)
+    dntps = graph.input("pcr_dntps", "dNTP mixture added separately", MaterialKind.MOLECULAR,
+                        source=pcr_reagent_source)
+    water = graph.input("pcr_water", "Nuclease-free reaction water", MaterialKind.CONDITION,
+                        source=pcr_reagent_source)
+    graph.declare_reviewed_scope((buffer.id, dntps.id, water.id), pcr_reagent_source)
+    pcr_mix = ((polymerase, InputRole.CATALYST), (buffer, InputRole.CONDITION),
+               (dntps, InputRole.STRUCTURAL), (water, InputRole.CONDITION))
     pcr1=graph.product("pcr1_product","chain-specific complete-V(D)J PCR1 amplicons",
                        MaterialKind.MOLECULAR, state=PCR1_TEMPLATE)
     graph.react("pcr1","PCR1 (18 cycles, one IgG/IgM/IgK/IgL reverse primer per reaction)",
                 StepKind.PCR,
                 ((switched,InputRole.TEMPLATE),(universal,InputRole.STRUCTURAL),
-                 (constant,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
+                 (constant,InputRole.STRUCTURAL),*pcr_mix),
                 (pcr1,),geometry=PCRGeometry.unavailable(
                     switched.state, reason="PCR1 uses the universal SMART handle and chain-specific "
                     "constant-region primer on the template-switched cDNA; exact sites remain open."))
@@ -148,7 +158,7 @@ def protocol_graph():
     nested_f=graph.input("nested_forward","indexed universal PCR2 forward primer",
                          MaterialKind.OLIGO,inferred=True,
                          source=SOURCE+" (vendor sequence unavailable)")
-    nested_r=graph.input("nested_reverse","semi-nested constant-region PCR2 reverse primer pool",
+    nested_r=graph.input("nested_reverse","One matching chain-specific indexed PCR2 reverse primer",
                          MaterialKind.OLIGO,inferred=True,
                          source=SOURCE+" (vendor sequences unavailable)")
     amplified=graph.product("pcr2_product","indexed PCR2 BCR amplicons",MaterialKind.MOLECULAR,
@@ -156,7 +166,7 @@ def protocol_graph():
                           source=SOURCE+" (adapter/primer bases not printed)")
     graph.react("pcr2","Semi-nested PCR2 adds P7/i7 (forward) and P5/i5 (reverse); 16–25 cycles per Table 1",StepKind.PCR,
                 ((aliquot,InputRole.TEMPLATE),(nested_f,InputRole.STRUCTURAL),
-                 (nested_r,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
+                 (nested_r,InputRole.STRUCTURAL),*pcr_mix),
                 (amplified,),geometry=PCRGeometry.unavailable(
                     aliquot.state, reason="The chapter gives the primer roles and index strings; the complete PCR2 oligos and sites remain open."))
     beads=graph.input("nucleomag","NucleoMag NGS beads: 25 µL then 10 µL to the supernatant",

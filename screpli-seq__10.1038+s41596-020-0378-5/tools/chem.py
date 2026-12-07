@@ -266,18 +266,25 @@ def protocol_graph():
                   K.GENERIC, ((stock, I.TEMPLATE),), (enzyme, other),
                   changes_molecule=False, source=scope)
             return enzyme, other
-        qenzyme, qother = mix_components("qpcr_mix", "KK2702 HiFi HotStart real-time PCR master mix",
-                                         AUTHORITY + "; Procedure Steps 66–68")
+        diagnostic_source = AUTHORITY + "; Procedure Steps 66–69"
+        qenzyme, qother = mix_components("qpcr_mix", "5.0 µL 2× KK2702 HiFi HotStart real-time PCR master mix",
+                                         diagnostic_source)
+        qprogramme = inp("qpcr_programme", "Real-time assay programme from Step 68",
+                         M.CONDITION, source=diagnostic_source)
         qc=prod("qpcr_product","Amplified analytical aliquot with its fluorescence trace","pcr",kind=M.QC)
         react("qpcr","Amplify the diagnostic aliquot and record the fluorescence trace",K.PCR,
               ((q,I.TEMPLATE),(qf,I.STRUCTURAL),(qr,I.STRUCTURAL),(qenzyme,I.CATALYST),
-               (qother,I.STRUCTURAL),(diagnostic_water,I.CONDITION)),(qc,),
-              geometry=PCRGeometry.unavailable(q.state,reason="Source catalogue footprints do not establish native first-cycle geometry."))
-        cycle_choice = prod("production_cycle_choice", "Production cycle count from standard 2 and the source minimum",
+               (qother,I.STRUCTURAL),(diagnostic_water,I.CONDITION),(qprogramme,I.CONDITION)),(qc,),
+              geometry=PCRGeometry.unavailable(q.state,reason="Source catalogue footprints do not establish native first-cycle geometry."),
+              source=diagnostic_source)
+        standard = inp("qpcr_standard", "Standard 2 fluorescence threshold measured in separate control wells",
+                       M.CONDITION, source=diagnostic_source)
+        cycle_choice = prod("production_cycle_choice",
+                            "Production cycle count from the Standard 2 threshold and the 5–7 cycle limits",
                             kind=M.CONDITION)
         assayed = prod("diagnostic_assayed", "Assayed diagnostic DNA", "pcr", kind=M.QC)
         react("interpret_qpcr", "Select the production cycles from the standard 2 threshold",
-              K.GENERIC, ((qc,I.TEMPLATE),), (assayed,cycle_choice), changes_molecule=False,
+              K.GENERIC, ((qc,I.TEMPLATE),(standard,I.CONDITION)), (assayed,cycle_choice), changes_molecule=False,
               source=AUTHORITY + "; Procedure Steps 68–71")
         g.mark_terminal(Terminal(assayed.id,Disposition.QC,
                                  "Physically separate diagnostic PCR aliquot; not returned to bulk library."))

@@ -166,6 +166,9 @@ def protocol_graph():
             (*exchanged, *exchanged_stocks, removed_oil), changes_molecule=False, source=exchange_source)
     g.discard(removed_oil, 'Separated external oil. The four aqueous droplet lineages continue.')
     g.declare_reviewed_scope(('soe_fc40_oil', 'exchange_soe_oil'), exchange_source)
+    cycling = g.input('soe_thermal_programme', 'Published 11-cycle SOE-PCR programme',
+                      K.CONDITION, source=exchange_source)
+    g.declare_reviewed_scope((cycling.id,), exchange_source)
     linked_daughters = []
     linked_view = linked_product_view()
     tag_view = inactive.state
@@ -185,8 +188,9 @@ def protocol_graph():
         barcode_copy = g.product(f'soe_barcode_{i}', f'Cell-barcode contributor in daughter {i}', K.MOLECULAR, state=barcode_view)
         g.react(f'soe_{i}', f'Begin SOE-PCR within daughter {i}', S.PCR,
                 ((daughter,R.TEMPLATE),(daughter_p5,R.STRUCTURAL),(daughter_p7,R.STRUCTURAL),
-                 (daughter_enzyme,R.CATALYST),(daughter_nt,R.STRUCTURAL)),
-                (antibody_copy, barcode_copy, residual_enzyme), geometry=PCRGeometry.unavailable(
+                 (daughter_enzyme,R.CATALYST),(daughter_nt,R.STRUCTURAL),(cycling,R.CONDITION)),
+                (antibody_copy, barcode_copy, residual_enzyme), source=exchange_source,
+                geometry=PCRGeometry.unavailable(
                     daughter.state, reason='Complete contributing strand orders and primer placements remain unresolved.'))
         linked = g.product(f'linked_{i}', f'Linked SOE products in daughter {i}', K.MOLECULAR,
                            state=linked_view, inferred=True)
@@ -223,9 +227,11 @@ def protocol_graph():
     bulk_r=g.input('bulk_reverse','Actual bulk reverse primer class; whole order unassigned for this stage',K.OLIGO)
     library=g.product('library','Bulk-amplified Abseq stock with the linked-product region shown',
                       K.LIBRARY,state=treated.state,inferred=True)
-    g.react('bulk_pcr','Second bulk PCR supplies sequencing input',S.PCR,
-        ((treated,R.TEMPLATE),(bulk_f,R.STRUCTURAL),(bulk_r,R.STRUCTURAL),(bulk_pol,R.CATALYST),(bulk_nt,R.STRUCTURAL),(bulk_buf,R.CONDITION)),(library,),
-        geometry=PCRGeometry.unavailable(treated.state,reason='Bulk-PCR strand architecture and conditions remain unassigned in this bounded pass.'))
+    bulk_source = 'Shahi et al., Published Results, Droplet microfluidic barcoding (PMC5349531 line 76)'
+    g.react('bulk_pcr','Amplify the Exonuclease I-treated linked DNA in bulk',S.PCR,
+        ((treated,R.TEMPLATE),(bulk_f,R.STRUCTURAL),(bulk_r,R.STRUCTURAL),(bulk_pol,R.CATALYST),(bulk_nt,R.STRUCTURAL),(bulk_buf,R.CONDITION)),(library,), source=bulk_source,
+        geometry=PCRGeometry.unavailable(treated.state,reason='The column-recovered and Exonuclease I-treated linked duplex region enters this second PCR. '
+                   'The bulk primer orders, occupied contacts and reaction conditions remain open.'))
     qubit = g.product('qubit_qc', 'Qubit fluorescence quantification aliquot', K.QC)
     bioanalyzer = g.product('bioanalyzer_qc', 'Bioanalyzer library characterization aliquot', K.QC)
     qpcr = g.product('qpcr_qc', 'qPCR quantification aliquot', K.QC)

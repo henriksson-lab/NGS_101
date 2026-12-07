@@ -11,6 +11,7 @@ from protocol_graph import (Disposition, InputRole, MaterialKind, MolecularRelat
                             ProtocolGraph, SequencingPlan, SourceClaim,
                             SourceDiscrepancy, StepKind, Terminal)
 import illumina as il
+import nextera as nx
 import seqprimers as sp
 
 R1_HANDLE = "ACTGTGG"
@@ -38,6 +39,7 @@ MICRO_I7 = "GATCTG"                          # BC_0076 / TSBC07
 MICRO_LIBRARY_REV = il.P7 + MICRO_I7 + il.TRUSEQ_READ2
 SPLIT_LIBRARY_FWD = "AATGATACGGCGACCACCGAGATCTACACTAGATCGCTCGTCGGCAGCGTCAGATGTGTATAAGAGACAG"  # BC_0118
 SPLIT_LIBRARY_REV = "CAAGCAGAAGACGGCATACGAGATGATCTGGTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT"  # BC_0076
+SPLIT_I5 = SPLIT_LIBRARY_FWD[len(il.P5):-len(nx.ADAPTOR_S5)]
 SPLIT_I7 = SPLIT_LIBRARY_REV[len(il.P7):-len(il.TRUSEQ_READ2)]
 SPLIT_LINK2 = "CGAATGCTCTGGCCTCTCAAGCACGTGGAT"  # BC_0215
 SPLIT_LINK3 = "AGTCGTACGCCGATGCGAAACATCGGCCAC"  # BC_0060
@@ -47,6 +49,9 @@ BC1_FEATURE=feature("cell_barcode_round1","cell_barcode","combinatorial",group="
 BC2_FEATURE=feature("cell_barcode_round2","cell_barcode","combinatorial",group="cell_barcode",part="ligation round 2")
 BC3_FEATURE=feature("cell_barcode_round3","cell_barcode","combinatorial",group="cell_barcode",part="ligation round 3")
 UMI_FEATURE=feature("umi","umi","random")
+SPLIT_I5_FEATURE = feature(
+    "split_seq_fixed_n501", "sample_index", "fixed",
+    note="Fixed N501 oligo bases from Table S12; acquisition of Index 2 is unassigned.")
 SPLIT_I7_FEATURE = feature(
     "split_seq_sublibrary_i7", "sample_index", "whitelist",
     whitelist="TSBC07-TSBC14 in Supplementary Table S12")
@@ -513,8 +518,18 @@ def graph_for(protocol: str):
     exact_micro = protocol == "microSPLiT"
     fwd_seq = MICRO_LIBRARY_FWD if exact_micro else SPLIT_LIBRARY_FWD
     rev_seq = MICRO_LIBRARY_REV if exact_micro else SPLIT_LIBRARY_REV
+    if exact_micro:
+        forward_parts = [_s("BC_0027", fwd_seq)]
+    else:
+        forward_parts = [
+            _s("P5", il.P5, "p5"),
+            _s("Fixed N501 i5", SPLIT_I5, "cbc", feature=SPLIT_I5_FEATURE),
+            _s("Nextera adapter-end segment", nx.ADAPTOR_S5, "r1"),
+        ]
+        if "".join(part.top for part in forward_parts) != fwd_seq:
+            raise ValueError("BC_0118 component sequence differs from the Table S12 order")
     fwd=graph.input("pcr_forward","library PCR forward primer",MaterialKind.OLIGO,
-                    state=Construct([_s("BC_0027" if exact_micro else "BC_0118",fwd_seq)]),
+                    state=Construct(forward_parts, name="BC_0027" if exact_micro else "BC_0118 / N501"),
                     source=source+(" Supplementary Table S3" if exact_micro
                                    else " Supplementary Table S12"))
     if exact_micro:

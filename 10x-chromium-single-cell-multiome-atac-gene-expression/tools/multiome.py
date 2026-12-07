@@ -254,8 +254,17 @@ def protocol_graph():
                    inferred=True), role)
         for port, role in pre_reagents
     )
+    preamp_source = "CG000338 Rev G §4.1, Pre-amplification PCR"
+    preamp_hold = g.input("preamp_initial_hold", "72 °C for 5 min", MaterialKind.CONDITION,
+                          source=preamp_source)
+    preamp_program = g.input(
+        "preamp_program", "98 °C for 3 min, then 7 cycles of 98 °C for 20 s, 63 °C "
+        "for 30 s and 72 °C for 1 min, then 72 °C for 1 min and hold at 4 °C",
+        MaterialKind.CONDITION, source=preamp_source,
+    )
+    g.declare_reviewed_scope((preamp_hold.id, preamp_program.id), preamp_source)
     g.react("preamp_fill", "Fill ATAC gaps in mixed pre-amplification (timing inferred)",
-            StepKind.EXTENSION, ((recovered, InputRole.TEMPLATE), *pre_reagents),
+            StepKind.EXTENSION, ((recovered, InputRole.TEMPLATE), *pre_reagents, (preamp_hold, InputRole.CONDITION)),
             (filled, *(port for port, _ in remaining)),
             source=SOURCE+" Step 4 overview and Step 4.2")
     g.annotate(DetailView(recovered.id, "INFERRED — local ATAC template before gap fill",
@@ -268,7 +277,7 @@ def protocol_graph():
                         MaterialKind.MOLECULAR, state=mixed_population(
                             "pre-amplified products", "ATAC DNA", "barcoded cDNA"))
     g.react("preamp_pcr", "Amplify both modalities in the same program for seven cycles",
-            StepKind.PCR, ((filled, InputRole.TEMPLATE), *remaining), (preamp,),
+            StepKind.PCR, ((filled, InputRole.TEMPLATE), *remaining, (preamp_program, InputRole.CONDITION)), (preamp,),
             geometry=PCRGeometry.unavailable(filled.state,
                 reason="The filled ATAC and cDNA molecules share one reaction. Rev G identifies "
                        "one carried PN-2000271 stock; branch-specific primer identities and sites remain open."),
@@ -498,10 +507,17 @@ def protocol_graph():
         source="CG000338 RevG PN-2000128; same-PN oligo printed in CG000168 RevA Appendix")
     atac_r=g.input("atac_reverse","Single Index Kit N SetA i7 primer mix (physical member unassigned)",MaterialKind.OLIGO)
     atac_pol=g.input("atac_polymerase","Amp Mix PN-2000047/2000103",MaterialKind.CATALYST)
+    atac_cycle_source = "CG000338 Rev G §5.1, Sample Index PCR"
+    atac_program = g.input(
+        "atac_program", "98 °C for 45 s, then cycles of 98 °C for 20 s, 67 °C for 30 s "
+        "and 72 °C for 20 s, then 72 °C for 1 min. Starting cycle count uses nuclei recovery.",
+        MaterialKind.CONDITION, source=atac_cycle_source,
+    )
+    g.declare_reviewed_scope((atac_program.id,), atac_cycle_source)
     atac_library=g.product("atac_library","ATAC indexing PCR products",MaterialKind.MOLECULAR,state=ATAC)
     g.react("atac_pcr","Sample Index PCR with SI-PCR PrimerB and Single Index N SetA (§5.1)",StepKind.PCR,
         ((atac,InputRole.TEMPLATE),(atac_f,InputRole.STRUCTURAL),(atac_r,InputRole.STRUCTURAL),
-         (atac_pol,InputRole.CATALYST)),(atac_library,),geometry=PCRGeometry.unavailable(atac.state,
+         (atac_pol,InputRole.CATALYST),(atac_program,InputRole.CONDITION)),(atac_library,),geometry=PCRGeometry.unavailable(atac.state,
             reason="PrimerB is catalog-linked but the complete preamplified ATAC precursor and physical Single Index N primer mixture are unassigned. Final ATAC primer sites cannot stand in for that input."))
     atac_selected = double_sided_selection("atac", "ATAC library", atac_library, "5.2", "1.55×", MaterialKind.MOLECULAR)
     g.sequence(allocate_library_qc("atac", atac_selected, "5.3",

@@ -299,17 +299,27 @@ def protocol_graph():
     si_primer = graph.input("index_forward", "SI-PCR Primer (common; sequence not printed)",
                             MaterialKind.OLIGO, inferred=True,
                             source="CG00026 Rev B Sample Index PCR Mix")
-    si_plate = graph.input("index_reverse",
-                           "Single Cell 3' Sample Index Plate well (4 sequences per set; not printed)",
-                           MaterialKind.OLIGO, inferred=True,
-                           source="CG00026 Rev B Sample Index PCR")
+    indexing_source = "CG00026 Rev B §4.7 Sample Index PCR and §5 Sequencing"
+    si_stock = graph.input("index_well_stock", "One selected Single Cell 3′ Sample Index well",
+                           MaterialKind.MOLECULAR, source=indexing_source)
+    si_plate = graph.product("index_reverse", "Four co-present index oligo species in the selected well",
+                             MaterialKind.OLIGO, inferred=True, source=indexing_source)
+    graph.react("index_well_components", "Identify the four-species contribution from the selected well",
+                StepKind.GENERIC, ((si_stock, InputRole.TEMPLATE),), (si_plate,),
+                changes_molecule=False, source=indexing_source,
+                reason="The guide documents four sequences per well. Their ordered PCR oligos "
+                       "and per-species contacts are unassigned.")
+    water = graph.input("index_pcr_water", "Nuclease-free water in the Sample Index PCR Mix",
+                        MaterialKind.CONDITION, source=indexing_source)
+    graph.declare_reviewed_scope((si_stock.id, "index_well_components", water.id), indexing_source)
     index_pol = graph.input("index_polymerase", "Amplification Master Mix", MaterialKind.CATALYST)
     indexed = graph.product("indexed", "sample-index PCR product", MaterialKind.LIBRARY, state=final)
     graph.react("index_pcr", "Sample index PCR: 98 °C 45 s; 10 × (98/60/72 °C)", StepKind.PCR,
                 ((ligated, InputRole.TEMPLATE), (si_primer, InputRole.STRUCTURAL),
-                 (si_plate, InputRole.STRUCTURAL), (index_pol, InputRole.CATALYST)), (indexed,),
+                 (si_plate, InputRole.STRUCTURAL), (index_pol, InputRole.CATALYST),
+                 (water, InputRole.CONDITION)), (indexed,),
                 geometry=PCRGeometry.unavailable(ligated.state,
-                    reason="Rev B names the common primer and well stock. Exact sequences and pairing "
+                    reason="Rev B names a common primer and a selected well with four index species. Exact sequences and pairing "
                            "on the post-ligation precursor remain open."))
     si1 = _cleanup(graph, indexed, "si_cleanup_1", "Post-SI-PCR SPRIselect cleanup 1 (100 µl)",
                    "si_clean_1", "purified indexed library", "PCR reagents and primers in the supernatant",

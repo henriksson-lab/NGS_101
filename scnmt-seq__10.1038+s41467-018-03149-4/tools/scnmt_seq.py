@@ -218,9 +218,16 @@ def protocol_graph():
                         role('native ISPCR end B')], 'cDNA PCR product')
     amplified = g.product('rna_amplified', '18-cycle cDNA amplicons', MaterialKind.MOLECULAR, state=cdna_state)
     rna_residual = g.product('rna_residual', 'RNA and nonamplified reaction products; partition unassigned', MaterialKind.MOLECULAR)
+    rna_program = g.input(
+        'rna_preamp_program', '98 °C for 3 min, then 18 cycles of 98 °C for 15 s, 67 °C '
+        'for 20 s and 72 °C for 6 min, then 72 °C for 5 min',
+        MaterialKind.CONDITION, source=SOURCE,
+    )
+    g.declare_reviewed_scope((rna_program.id,), SOURCE)
     g.react('preamp_rna', 'Amplify switched cDNA:18cycles with ISPCR/KAPA', StepKind.PCR,
             ((switched, InputRole.TEMPLATE), (ispcr, InputRole.STRUCTURAL),
-             (rna_polymerase, InputRole.CATALYST), (rna_mix_components, InputRole.STRUCTURAL)),
+             (rna_polymerase, InputRole.CATALYST), (rna_mix_components, InputRole.STRUCTURAL),
+             (rna_program, InputRole.CONDITION)),
             (amplified, rna_residual), geometry=PCRGeometry.unavailable(switched.state,
                reason='Actual switched single-strand cDNA mixture; native ISPCR binding geometry unassigned.', symmetric_species=True))
     first_contact, second_contact = ispcr_extensions()
@@ -404,10 +411,14 @@ def protocol_graph():
     g.declare_reviewed_scope(('rna_kapa_inventory', 'prepare_dna_premix', 'dna_premix_inventory'),
                              SOURCE)
     amplified_dna = g.product('dna_amplified', '14-cycle native DNA library amplicons', MaterialKind.LIBRARY, state=DNA_LIBRARY)
+    dna_program = g.input(
+        'dna_index_program', '14 cycles on the PE1.0/iTAG DNA premix', MaterialKind.CONDITION, source=SOURCE,
+    )
+    g.declare_reviewed_scope((dna_program.id,), SOURCE)
     g.react('dna_pcr', 'Amplify native copied DNA:14cycles with PE1.0+iTAG/KAPA', StepKind.PCR,
             ((pre_pcr, InputRole.TEMPLATE), (premix_pe1, InputRole.STRUCTURAL),
              (premix_itag, InputRole.STRUCTURAL), (dna_polymerase, InputRole.CATALYST),
-             (dna_mix_components, InputRole.STRUCTURAL)), (amplified_dna,),
+             (dna_mix_components, InputRole.STRUCTURAL), (dna_program, InputRole.CONDITION)), (amplified_dna,),
             geometry=PCRGeometry.unavailable(pre_pcr.state, reason='The earlier scBS-seq PE1.0 order supplies a reference. The scNMT 6NF-derived entry sites and iTAG contact on the recovered copies remain open.'))
     dna_library = g.product('dna_library', DNA_LIBRARY.name, MaterialKind.LIBRARY, state=DNA_LIBRARY)
     final_waste = g.product('final_waste', '0.7×AMPure non-retained library fraction', MaterialKind.WASTE)

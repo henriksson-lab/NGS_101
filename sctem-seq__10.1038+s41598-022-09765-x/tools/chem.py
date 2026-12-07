@@ -96,10 +96,12 @@ def protocol_graph() -> ProtocolGraph:
                 changes_molecule=False)
     bisulfite = graph.input("bisulfite", "EZ-96 DNA Methylation-Direct MagPrep Kit D5054, half manufacturer volumes",
                             MaterialKind.CONDITION)
+    pcr_source = "Hunt et al., published scTEM-seq Methods, PMC8986802 line 126"
     converted = graph.product(
-        "converted_dna", "bisulfite-converted transposable-element templates",
+        "converted_dna", "bisulfite-converted transposable-element templates in the MagBead well",
         MaterialKind.MOLECULAR,
-        state=Construct([role("bisulfite-converted genomic Alu target population")], name="converted gDNA PCR substrate"))
+        state=Construct([role("bisulfite-converted genomic Alu target population")], name="converted gDNA PCR substrate"),
+        chemical_state={"well support": "MagBeads retained through PCR"}, source=pcr_source)
     graph.react("bisulfite_conversion", "Bisulfite-convert genomic DNA",
                 StepKind.CHEMICAL_CONVERSION,
                 ((dna, InputRole.TEMPLATE), (bisulfite, InputRole.CONDITION)),
@@ -108,7 +110,6 @@ def protocol_graph() -> ProtocolGraph:
                              MaterialKind.OLIGO, state=Construct(alu_primer_parts()))
     te_reverse = graph.input("te_reverse", "Sine.Alu_i701_R, selected Table S2 A1 example",
                              MaterialKind.OLIGO, state=Construct(alu_primer_parts(reverse=True)))
-    pcr_source = "Hunt et al., published scTEM-seq Methods, PMC8986802 line 126"
     te_mix = graph.input("te_polymerase", "KAPA HiFi HotStart Uracil+ ReadyMix",
                          MaterialKind.MOLECULAR, source=pcr_source)
     te_polymerase = graph.product("te_enzyme", "Polymerase activity in the supplied ReadyMix",
@@ -118,15 +119,17 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("te_mix_inventory", "Identify contributions in the supplied ReadyMix",
                 StepKind.GENERIC, ((te_mix, InputRole.TEMPLATE),),
                 (te_polymerase, te_mix_other), changes_molecule=False, source=pcr_source)
-    graph.declare_reviewed_scope(("te_mix_inventory",), pcr_source)
+    te_cycling = graph.input("te_cycling", "Published 35-cycle TE amplification programme",
+                             MaterialKind.CONDITION, source=pcr_source)
+    graph.declare_reviewed_scope(("te_mix_inventory", te_cycling.id), pcr_source)
     amplicons = graph.product("te_amplicons", "scTEM partial-adapter TE amplicons",
                               MaterialKind.MOLECULAR, state=Construct(PAYLOAD, name="Alu A1 partial-adapter PCR candidate"))
     graph.react("te_pcr", "Amplify converted Alu directly in the MagBead well (selected A1 pair, 35 cycles)",
                 StepKind.PCR,
                 ((converted, InputRole.TEMPLATE), (te_forward, InputRole.STRUCTURAL),
                  (te_reverse, InputRole.STRUCTURAL), (te_polymerase, InputRole.CATALYST),
-                 (te_mix_other, InputRole.STRUCTURAL)),
-                (amplicons,), geometry=PCRGeometry.unavailable(
+                 (te_mix_other, InputRole.STRUCTURAL), (te_cycling, InputRole.CONDITION)),
+                (amplicons,), source=pcr_source, geometry=PCRGeometry.unavailable(
                     converted.state,
                     reason="The source elutes converted DNA into PCR mix and leaves MagBeads in the well. The printed A1 primer contacts on the native genomic target population remain unassigned."))
     cleanup = graph.input("ampure_cleanup", "1.2× AMPure XP", MaterialKind.SELECTION)

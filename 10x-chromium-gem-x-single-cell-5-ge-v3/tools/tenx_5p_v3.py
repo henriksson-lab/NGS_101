@@ -105,10 +105,21 @@ def protocol_graph():
                 StepKind.GENERIC, ((stock, InputRole.TEMPLATE),), (pf, pr),
                 changes_molecule=False, source=primer_stock_source)
     graph.declare_reviewed_scope((stock.id, "inventory_preamp_primers"), primer_stock_source)
-    pol = graph.input("preamp_polymerase", "50 µL Amp Mix PN-2000047/2000103 for cDNA amplification (§2.2)", MaterialKind.CATALYST)
+    amp_stock = graph.input("preamp_polymerase", "Amp Mix PN-2000047/2000103 for cDNA amplification",
+                            MaterialKind.MOLECULAR, source=primer_stock_source)
+    pol = graph.product("preamp_enzyme", "Polymerase in the cDNA Amp Mix", MaterialKind.CATALYST)
+    amp_other = graph.product("preamp_amp_mix_other", "Other constituents of the same cDNA Amp Mix",
+                              MaterialKind.MOLECULAR)
+    graph.react("inventory_preamp_mix", "Identify co-present cDNA Amp Mix contributions",
+                StepKind.GENERIC, ((amp_stock, InputRole.TEMPLATE),), (pol, amp_other),
+                changes_molecule=False, source=primer_stock_source,
+                reason="The guide specifies Amp Mix for cDNA amplification. Library Amp Mix "
+                       "PN-2000531 is permitted later in the GEX indexing PCR.")
+    graph.declare_reviewed_scope(("inventory_preamp_mix",), primer_stock_source)
     amplified = graph.product("amplified", "amplified cDNA", MaterialKind.MOLECULAR, state=amplified_cdna(), inferred=True)
     graph.react("preamp", "INFERRED — amplify recovered cDNA (98/63/72 °C, 12–17 total cycles by targeted cell recovery; §2.2)", StepKind.PCR,
-                ((recovered, InputRole.TEMPLATE), (pf, InputRole.STRUCTURAL), (pr, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)),
+                ((recovered, InputRole.TEMPLATE), (pf, InputRole.STRUCTURAL), (pr, InputRole.STRUCTURAL), (pol, InputRole.CATALYST),
+                 (amp_other, InputRole.STRUCTURAL)),
                 (amplified,), geometry=PCRGeometry.unavailable(recovered.state,
                     reason="PN-2000089 primer sequences are catalog-linked; complete current-kit cDNA ends are not established in this model."))
     recovered_strand = Construct(recovered.state.strands["switched"].segs,

@@ -181,28 +181,34 @@ def protocol_graph():
     t.clean('capture_clean','ActualSPRI/two0.5ml70percentEtOH/dry10min/elute35ulwater',selection_profile='ActualpostcaptureSPRIallocation; ratio/stockformulationunassigned',preserve=True)
     t.take('pcr_template','SelectedcapturedDNAallocationfor50ulPCR; exactvolumeunassigned','Untransferred35ulcaptureeluatestock')
     primers=g.input('pcr_primer_inventory','ActualstandardIlluminaprimer supplies aggregate; wholeorders/stockcountsunassembled',K.MOLECULAR);fw=g.product('pcr_forward','Actual0.5ul25uMforwardfunctionalprimerclass; wholeorderunassembled',K.OLIGO,state=unknown_scene());rv=g.product('pcr_reverse','Actual0.5ul25uMreversefunctionalprimerclass; wholeorderunassembled',K.OLIGO,state=unknown_scene());g.react('pcr_primer_classes','Expose sourcefunctionalprimerpair, notcanonicalwholeorders orassumedpremix',S.GENERIC,((primers,R.TEMPLATE),),(fw,rv),changes_molecule=False)
-    t.op('postcapture_pcr','50ulPCR/98C1min/18–22x95C30s62C3min30s',ports=((fw,R.STRUCTURAL),(rv,R.STRUCTURAL),t.stock('platinum','Actual1ulPlatinumTaq'),t.stock('pcr_dntp','Actual2.5ul10mMdNTPmix',K.MOLECULAR,R.STRUCTURAL),t.stock('betaine','Actual5ul5MBetaine',K.MOLECULAR,R.STRUCTURAL),t.cond('pcr_conditions','Actual5ul10xPCRbuffer/2ul50mMMgCl2/waterto50ul')),kind=S.PCR,geometry=PCRGeometry.unavailable(t.x.state,reason='ActualfunctionalstandardIlluminaprimerpair/sourcePCR; wholecustomadapter/readlanding/template moleculesunassembled; no canonicalprimerimport.'))
-    t.clean('postpcr_clean','SourceSPRIafterpostcapturePCR',selection_profile='ActualpostPCRSPRIallocation; ratio/stockformulationunassigned')
+    amplified_state = Scene.duplex(
+        [Segment('Unassigned amplified human DNA interval', 'X' * 24, placeholder=True)],
+        label='Representative amplified captured-library duplex',
+    )
+    amplified_state.note('top', 'Adapter arms, occupied primer sites and original-template recovery remain open.')
+    t.op('postcapture_pcr','50ulPCR/98C1min/18–22x95C30s62C3min30s',ports=((fw,R.STRUCTURAL),(rv,R.STRUCTURAL),t.stock('platinum','Actual1ulPlatinumTaq'),t.stock('pcr_dntp','Actual2.5ul10mMdNTPmix',K.MOLECULAR,R.STRUCTURAL),t.stock('betaine','Actual5ul5MBetaine',K.MOLECULAR,R.STRUCTURAL),t.cond('pcr_conditions','Actual5ul10xPCRbuffer/2ul50mMMgCl2/waterto50ul')),kind=S.PCR,state=amplified_state,geometry=PCRGeometry.unavailable(t.x.state,reason='ActualfunctionalstandardIlluminaprimerpair/sourcePCR; wholecustomadapter/readlanding/template moleculesunassembled; no canonicalprimerimport.'))
+    t.clean('postpcr_clean','SourceSPRIafterpostcapturePCR',selection_profile='ActualpostPCRSPRIallocation; ratio/stockformulationunassigned', preserve=True)
     qc_source = 'Published CATCH-Seq Methods, post-capture amplification and quantification.'
-    retained = g.product('library_qc_rest', 'Captured library retained for loading', K.MOLECULAR)
+    retained = g.product('library_qc_rest', 'Captured library retained for loading', K.MOLECULAR,
+                         state=t.x.state)
     assays = (
         ('bioanalyzer', 'Agilent Bioanalyzer High Sensitivity DNA assay'),
         ('kapa_qpcr', 'KAPA library quantification real-time PCR assay'),
     )
-    aliquots = tuple(g.product(key + '_aliquot', 'Independent aliquot for ' + label, K.QC)
+    aliquots = tuple(g.product(key + '_aliquot', 'Independent aliquot for ' + label, K.QC, state=t.x.state)
                      for key, label in assays)
     g.react('library_qc', 'Allocate distinct post-capture QC aliquots', S.SPLIT,
             ((t.x, R.TEMPLATE),), (retained, *aliquots), source=qc_source)
     for (key, label), aliquot in zip(assays, aliquots):
         assay = g.input(key + '_condition', label, K.CONDITION, source=qc_source)
-        result = g.product(key + '_result', 'Analytical library concentration estimate', K.QC)
+        result = g.product(key + '_result', 'Analytical library concentration estimate', K.QC, state=aliquot.state)
         g.react(key + '_measure', 'Measure library concentration by ' + label, S.GENERIC,
                 ((aliquot, R.TEMPLATE), (assay, R.CONDITION)), (result,),
                 changes_molecule=False, source=qc_source)
         g.mark_terminal(Terminal(result.id, Disposition.QC, 'Assay material remains separate.'))
     t.x = retained
     t.take('loading','Actualselectedfinalpooledloadingaliquot; concentration/volumeunassigned','UntransferredQCedcapturedlibrarypool')
-    lib=g.product('library','ActualselectedstandardCATCH-Seqloadingmixture; completeproducts/readlandingunassembled',K.LIBRARY);g.react('load','SourceTableS1region6HiSeqPE100 acquisitionexample',S.GENERIC,((t.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'R1':100,'R2':100},limitation='PublishedTableS1region6 actual24plex/HiSeqPE100. Genericreferencechemistrydoesnotassign everyrange/dose to historicalindividualsamples; wholeinlineindexes/PCR/readprimerlandingunassembled.'))
+    lib=g.product('library','ActualselectedstandardCATCH-Seqloadingmixture; completeproducts/readlandingunassembled',K.LIBRARY,state=t.x.state);g.react('load','SourceTableS1region6HiSeqPE100 acquisitionexample',S.GENERIC,((t.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'R1':100,'R2':100},limitation='PublishedTableS1region6 actual24plex/HiSeqPE100. Genericreferencechemistrydoesnotassign everyrange/dose to historicalindividualsamples; wholeinlineindexes/PCR/readprimerlandingunassembled.'))
     declare_page_scope(g)
     g.add_source_item(SourceItem('scope',AUTHORITY,'Source-qualified partial graph; not fullmolecule/assaypurity/absence validation.'))
     g.add_source_item(SourceItem('cot1_scope','Methods40foldCot1 recipe; Results typically20:1 and2.5–20series.','SelectMethodsreference40fold, preserveResultsconditions separately, not publication-errorclaim orsilent40→20repair.'))

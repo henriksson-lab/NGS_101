@@ -261,7 +261,7 @@ def protocol_graph():
                             MaterialKind.MOLECULAR,source=primer_source)
     qc_primers = g.product("qc_cdna_primer_mix","cDNA primer mix contribution for analytical qPCR",
                            MaterialKind.MOLECULAR)
-    wta_primers = g.product("wta_cdna_primer_mix","cDNA primer mix contribution for production",
+    wta_primers = g.product("wta_cdna_primer_mix","15 µL cDNA primer mix contribution for production",
                             MaterialKind.MOLECULAR)
     g.react("allocate_cdna_primers","Take separate contributions from the cDNA primer stock",
             StepKind.SPLIT,((primer_supply,InputRole.TEMPLATE),),(qc_primers,wta_primers),
@@ -308,12 +308,19 @@ def protocol_graph():
             ((qpcr_product, InputRole.TEMPLATE),), (assessed, cycles),
             changes_molecule=False, source=SOURCE + " Steps 3.1–3.2")
     g.mark_terminal(Terminal(assessed.id, Disposition.QC, "Analytical qPCR material from the sampled cDNA."))
-    wp=g.input("wta_polymerase","Amp Mix PN-2000047/2000103; cycles rounded from Cq",MaterialKind.CATALYST)
+    wta_source = SOURCE + " Step 3.2a–d"
+    wp = g.input("wta_polymerase", "50 µL Amp Mix (PN-2000047 or PN-2000103)",
+                 MaterialKind.CATALYST, source=wta_source)
+    programme = g.input("wta_programme",
+                        "Rev F cDNA PCR programme in a nominal 100 µL reaction",
+                        MaterialKind.CONDITION, source=wta_source)
     amp=g.product("amplified","amplified double-stranded spatial cDNA",MaterialKind.MOLECULAR,state=duplex_state,chemical_state={"stage":"amplified_full_length_cdna","polymer":"DNA","strandedness":"duplex_pattern","fragmented":False,"spatial_barcode_nt":16,"umi_nt":12,"sample_index_present":False})
-    g.react("wta","Amplify the transferred cDNA with the printed primers",StepKind.PCR,
-            ((main,InputRole.TEMPLATE),(wf,InputRole.STRUCTURAL),(wr,InputRole.STRUCTURAL),(wp,InputRole.CATALYST),(cycles,InputRole.CONDITION)),(amp,),
+    g.react("wta","Amplify the retained ~35 µL cDNA with 65 µL amplification mix",StepKind.PCR,
+            ((main,InputRole.TEMPLATE),(wf,InputRole.STRUCTURAL),(wr,InputRole.STRUCTURAL),(wp,InputRole.CATALYST),(cycles,InputRole.CONDITION),
+             (programme,InputRole.CONDITION)),(amp,),source=wta_source,
             geometry=PCRGeometry.unavailable(main.state,reason="The actual template is the conditional transferred single strand. "
                 "Printed primer identities/scaffolds are known; native first-cycle geometry is not declared by substituting the amplified duplex."))
+    g.declare_reviewed_scope((wp.id, programme.id, "wta"), wta_source)
     clean=_cleanup(g,"cdna_cleanup",amp,"Step3.3 SPRIselect cleanup")
     cdna_qc_source = "10x CG000239 Rev F §3.4 and §§4.1, 4.5"
     assay = g.product("amplified_cdna_qc", "1 µL amplified cDNA analytical aliquot",
@@ -457,7 +464,7 @@ def protocol_graph():
         limitation="Rev F permits pools based on tissue-covered spots and required per-spot read depth. "
                    "Samples with the same index require separate flow-cell lanes."))
     g.declare_reviewed_scope(("tissue","permeabilization","permeabilize","surface_oligo","tso","rt","reverse_transcribe",
-        "second_primer","second_polymerase","second_strand","koh","denature","qpcr_aliquot_condition","qpcr_sampling","qpcr_mix","qpcr_water","qpcr_amplify","qpcr_cycle_choice","wta_cycle_count","wta_forward","wta_reverse","wta_polymerase","wta",
+        "second_primer","second_polymerase","second_strand","koh","denature","qpcr_aliquot_condition","qpcr_sampling","qpcr_mix","qpcr_water","qpcr_amplify","qpcr_cycle_choice","wta_cycle_count","wta_forward","wta_reverse",
         "cdna_cleanup_beads","cdna_cleanup","fragmentation","fragment","endprep","end_prep","frag_size_select_beads","frag_size_select",
         "adapter","ligase","ligate","ligation_cleanup_beads","ligation_cleanup","visium_index_well","inventory_visium_index","visium_forward","visium_reverse","visium_polymerase",
         "index_heat","index_denature","index_i5_short","index_i7_first","index_i5_second","index_i7_complete","visium_pcr",

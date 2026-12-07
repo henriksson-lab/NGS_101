@@ -178,22 +178,39 @@ def protocol_graph():
     stopped = g.product('stopped', 'SDS-stopped native taggedmixture', MaterialKind.MOLECULAR, state=tagged.state)
     g.react('stop_tagment', 'Stop source tagmentation withSDS', StepKind.QUENCHING, ((tagged, InputRole.TEMPLATE), (stop, InputRole.CONDITION)), (stopped,))
     tagged = stopped
-    rna_p7 = g.input('rna_p7', 'published RNA-P7 enrichment primer', MaterialKind.OLIGO, state=_oligo('RNA-P7', RNA_P7))
-    i5 = g.input('i5', 'well-specific i5 UD index primer', MaterialKind.OLIGO, inferred=True, source=source + ' (index member bases unavailable)')
-    pcr_pol = g.input('pcr_polymerase', 'KAPA HiFi polymerase, GC buffer', MaterialKind.CATALYST)
     pcr_source = "Chen et al. Bio-protocol 4886, enrichment and indexing steps 9–14"
+    enrichment_mix = g.input('rna_p7_master_mix', 'Prepared RNA-P7 enrichment master mix',
+                             MaterialKind.MOLECULAR, source=pcr_source)
+    rna_p7 = g.product('rna_p7', 'Published RNA-P7 primer in the master mix',
+                       MaterialKind.OLIGO, state=_oligo('RNA-P7', RNA_P7), source=pcr_source)
+    pcr_pol = g.product('pcr_polymerase', 'KAPA HiFi polymerase in the same mix',
+                        MaterialKind.CATALYST, source=pcr_source)
+    nucleotides = g.product('enrichment_dntps', 'dNTPs in the same mix',
+                            MaterialKind.MOLECULAR, source=pcr_source)
+    pcr_buffer = g.product('enrichment_buffer', 'KAPA HiFi GC buffer and water in the same mix',
+                           MaterialKind.CONDITION, source=pcr_source)
+    g.react('enrichment_mix_inventory', 'Identify the constituents of the prepared RNA-P7 master mix',
+            StepKind.GENERIC, ((enrichment_mix, InputRole.TEMPLATE),),
+            (rna_p7, pcr_pol, nucleotides, pcr_buffer), changes_molecule=False, source=pcr_source)
+    i5 = g.input('i5', 'Well-specific i5 UD index primer', MaterialKind.OLIGO,
+                 source=pcr_source, inferred=True)
     prepared = g.product('prepared_enrichment_mix', 'SDS-stopped DNA with the assembled i5/RNA-P7 mix',
                          MaterialKind.MOLECULAR, state=tagged.state)
     g.react('assemble_enrichment_mix', 'Add i5 and the RNA-P7 master mix to the retained well',
             StepKind.GENERIC, ((tagged, InputRole.TEMPLATE), (rna_p7, InputRole.STRUCTURAL),
-                               (i5, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)),
+                               (i5, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST),
+                               (nucleotides, InputRole.STRUCTURAL), (pcr_buffer, InputRole.CONDITION)),
             (prepared,), changes_molecule=False, source=pcr_source)
-    g.declare_reviewed_scope(('assemble_enrichment_mix',), pcr_source)
-    extended = g.product('extended', 'actual72°Cinitial-extension mixture', MaterialKind.MOLECULAR, state=mixture('extended'))
+    thermal = g.input('enrichment_initial_extension', 'Reported pre-cycle extension at 72 °C for 3 min',
+                      MaterialKind.CONDITION, source=pcr_source)
+    extended = g.product('extended', 'Same enrichment mixture after the pre-cycle extension',
+                         MaterialKind.MOLECULAR, state=mixture('extended'))
     g.react('initial_extension', 'Run the pre-cycle extension in the assembled enrichment reaction',
-            StepKind.EXTENSION, ((prepared, InputRole.TEMPLATE), (rna_p7, InputRole.STRUCTURAL),
-                                 (i5, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)),
+            StepKind.EXTENSION, ((prepared, InputRole.TEMPLATE), (thermal, InputRole.CONDITION),
+                                 (pcr_pol, InputRole.CATALYST)),
             (extended,), source=pcr_source)
+    g.declare_reviewed_scope((enrichment_mix.id, 'enrichment_mix_inventory', 'assemble_enrichment_mix',
+                              thermal.id), pcr_source)
     tagged = extended
     enriched = g.product('enriched', 'i5-extended products with RNA-P7-enriched cDNA reads', MaterialKind.MOLECULAR, inferred=True, source=source + ' (TruePrep adapter bases unavailable)', state=mixture('enriched'))
     g.react('enrich_pcr', 'INFERRED — RNA-P7 landing during five-cycle RNA-P7/i5 enrichment', StepKind.PCR, ((tagged, InputRole.TEMPLATE), (rna_p7, InputRole.STRUCTURAL), (i5, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)), (enriched,), geometry=PCRGeometry.unavailable(tagged.state, reason='The regional RNA-P7 landing is shown on the transcript-derived class. The opposite i5 landing, exact TruePrep ends and complete amplicon boundaries remain unassigned.'))
