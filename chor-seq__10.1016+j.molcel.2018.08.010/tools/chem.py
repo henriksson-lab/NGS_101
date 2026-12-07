@@ -152,8 +152,9 @@ def protocol_graph():
         Segment('PentAdapters SKU 310; native bodies and ligating ends unassigned',
                 '[indexed adapter stock]', placeholder=True),
     ])
+    ligation_source = 'ChOR-seq published STAR Methods, Library preparation for sequencing'
     adapters=g.input('indexed_adapters','PentaBase indexed PentAdapters, SKU 310',K.ADAPTER,
-                     state=donor,
+                     state=donor, source=ligation_source,
                      chemical_state={'sample_index_feature':index,'whole_adapter':'unassembled'})
     ready = deepcopy(b.x.state)
     ready.anneal('indexed adapter end', [Segment('Pentabase adapter body', '[adapter]', placeholder=True),
@@ -168,7 +169,12 @@ def protocol_graph():
         'The source establishes the dA-tailed ChIP substrate. The companion dA:dT panel '
         'shows a conditional complementary end; the exact Pentabase donor is unresolved.',
         b.x.state, donor)
-    b.op('indexed_ligate','INFERRED contact — ligate the indexed Pentabase adapter',S.LIGATION,((adapters,R.STRUCTURAL),b.stock('kapa_ligase','KAPA HyperPrep ligation enzyme component',K.CATALYST,R.CATALYST),b.cond('ligation_conditions','1.25 µM indexed adapters, 20 °C for 60 min')),geometry=geom,state=indexed_fragment(index))
+    ligase = b.stock('kapa_ligase', 'KAPA HyperPrep ligation enzyme component',
+                     K.CATALYST, R.CATALYST, source=ligation_source)
+    conditions = b.cond('ligation_conditions', '1.25 µM indexed adapters, 20 °C for 60 min')
+    b.op('indexed_ligate', 'INFERRED contact — ligate the indexed Pentabase adapter',
+         S.LIGATION, ((adapters, R.STRUCTURAL), ligase, conditions),
+         geometry=geom, state=indexed_fragment(index))
     g.annotate(DetailView('indexed_ligate','INFERRED — compatible dA:dT contact',
                           'The dA acceptor comes from the source-defined end-prep step. '
                           'The complementary dT donor is conditional on the PentAdapter stock.',

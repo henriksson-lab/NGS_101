@@ -184,6 +184,8 @@ def protocol_graph():
     adapter = graph.input("ligate_adaptors_adapter", "Legacy PE adaptor mix",
                           MaterialKind.ADAPTER, state=adapter_reference, inferred=True, source=PE_PREP)
     ligase = graph.input("ligate_adaptors_ligase", "DNA ligase", MaterialKind.CATALYST, source=PE_PREP)
+    ligation_buffer = graph.input("ligate_adaptors_buffer", "Reference DNA ligase buffer",
+                                  MaterialKind.CONDITION, source=PE_PREP)
     insert_end, junction_base = tailed_clean.state.strands["top"].segs
     adapter_arm = Segment("legacy PE donor arm in the conditional ligated class",
                           LEGACY_PE_ADAPTER_DONOR, inferred=True)
@@ -208,14 +210,14 @@ def protocol_graph():
         "ligate_adaptors", "INFERRED end view — ligate the paired-end adapters",
         StepKind.LIGATION,
         ((tailed_clean, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-         (ligase, InputRole.CATALYST)), (adapted,),
+         (ligase, InputRole.CATALYST), (ligation_buffer, InputRole.CONDITION)), (adapted,),
         geometry=AdapterLigationGeometry.unavailable(
             "The historical guide identifies the PE adapter mix and dA-tailed precursor. "
             "The legacy ordering table yields the conditional complementary 3′ dT. "
             "Native stock and ligated junction remain open.", tailed_clean.state, adapter.state),
         source=PE_PREP,
     )
-    prep_scope.extend((adapter.id, ligase.id, "ligate_adaptors"))
+    prep_scope.extend((adapter.id, ligase.id, ligation_buffer.id, "ligate_adaptors"))
     dna = prep_step("clean_adaptor_ligation", "Recover adapter-ligated cDNA before the first gel cut",
                     adapted, StepKind.CLEANUP,
                     (("column", "MinElute reference column", MaterialKind.SELECTION, InputRole.SELECTION),),

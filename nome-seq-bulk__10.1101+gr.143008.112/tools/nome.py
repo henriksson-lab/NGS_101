@@ -113,13 +113,6 @@ def reference_scene(stage, *, adapted=False, repaired=False, precursor=None):
     return sc
 
 
-def unknown_ligation(precursor):
-    sc = Scene()
-    sc.strand('adapter', [Segment('historical adapter end', '[unreviewed methylated adapter end]', placeholder=True)])
-    return AdapterLigationGeometry.unavailable(
-        'The repaired duplex is a kit reference. The study ligating end and both native adapter strands remain open.',
-        precursor, sc)
-
 
 def illumina_read1_reference():
     primer = Segment('2011 Illumina genomic DNA sequencing primer', TRUSEQ_READ1,
@@ -201,14 +194,21 @@ def protocol_graph():
     g.react('repair', 'INFERRED ends — repair the genomic fragments', S.END_REPAIR,
             ((fragments, R.TEMPLATE), (repair, R.CATALYST)), (repaired,),
             source=SOURCE + '; ' + end_repair_reference)
-    adapters = g.input('adapters', 'Illumina ME-100-0010 methylated adapters named in GSM1001125; oligo orders unassembled', K.ADAPTER)
+    adapter_stock = Scene()
+    adapter_stock.strand('methylated adapter stock', [
+        Segment('historical adapter end', '[unreviewed methylated adapter end]', placeholder=True),
+    ])
+    adapters = g.input('adapters', 'Illumina ME-100-0010 methylated adapters named in GSM1001125; oligo orders unassembled',
+                       K.ADAPTER, state=adapter_stock)
     ligase = g.input('ligation_reagents', 'Source ligation formulation; historical linked-original details unreviewed', K.CONDITION)
     ligated = g.product('ligated', 'Methylated adapter-bearing genomic DNA; possible other molecular classes unquantified',
                         K.MOLECULAR, state=reference_scene('marked', adapted=True))
     ligation_source = SOURCE + '; Library construction and sequencing, lines 121–123'
     g.react('ligate', 'Ligate methylated adapters BEFORE bisulfite conversion', S.LIGATION,
             ((repaired, R.TEMPLATE), (adapters, R.STRUCTURAL), (ligase, R.CONDITION)), (ligated,),
-            geometry=unknown_ligation(repaired.state), source=ligation_source)
+            geometry=AdapterLigationGeometry.unavailable(
+                'The repaired duplex is a kit reference. The study ligating end and both native adapter strands remain open.',
+                repaired.state, adapters.state), source=ligation_source)
     g.annotate(DetailView(
         'ligate', 'INFERRED — reference dA-tail route',
         LISTER_TAIL_REFERENCE + '. Whether the selected NOMe-seq preparation used this tailing '

@@ -197,14 +197,15 @@ def preparation_graph(branch='b'):
             adaptor_state.strand(
                 'sequencing adaptor', [role('Later paired-end adaptor; molecular ends unassigned')],
                 label='Sequencing adaptor stock named in the eTIPb Methods')
+            library_source = 'Published PMC7596052, eTIPb-seq Methods line 176'
             adaptor = b.inp(prefix+'_sequencing_adaptor', 'Paired-end sequencing adaptor',
-                            K.ADAPTER, R.STRUCTURAL, state=adaptor_state)
+                            K.ADAPTER, R.STRUCTURAL, state=adaptor_state, source=library_source)
             b.op(prefix+'_library_adapter', 'Ligate the paired-end sequencing adaptor',
                  ports=(adaptor, b.cat(prefix+'_library_ligase', 'Sequencing-adaptor ligase, identity unassigned')),
                  kind=S.LIGATION, state=adapter_bearing_fragment(
                      'INFERRED — library adapter-bearing eTIPb chimera', insert),
-                 geometry=AdapterLigationGeometry.unavailable(
-                     'The recovered chimera has the source-specified 3′ dA tails. '
+                 source=library_source, geometry=AdapterLigationGeometry.unavailable(
+                     'The streptavidin-bead-associated chimera has the source-specified 3′ dA tails. '
                      'The later sequencing stock is a separate reagent. Its ligating end, '
                      'the genomic 5′ end states and occupied bonds remain open.',
                      b.x.state, adaptor[0].state))

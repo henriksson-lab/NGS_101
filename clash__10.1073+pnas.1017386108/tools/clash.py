@@ -87,7 +87,9 @@ def protocol_graph():
             S.AFFINITY_CAPTURE, ((released,R.TEMPLATE),(guanidine,R.CONDITION),(nickel,R.SELECTION)),
             (rna,unbound_nickel))
     g.mark_terminal(Terminal(unbound_nickel.id, Disposition.UNRESOLVED, 'Outside the selected preparation.'))
-    condition = g.input('ligation_conditions', 'Source linker ligation at 16 °C or 25 °C', K.CONDITION)
+    linker_source = 'Kudla et al. 2011, Materials and Methods, Cross-Linking and Library Construction'
+    condition = g.input('ligation_conditions', 'Reported linker ligation at 16 °C or 25 °C',
+                        K.CONDITION, source=linker_source)
     linker_views = Scene()
     linker_views.strand('5′ linker stock', [left_linker],
                         label='5′ library linker, native end and ordering unresolved')
@@ -102,8 +104,9 @@ def protocol_graph():
     g.react('hybrid_ligation', 'INFERRED — represent the direct hybrid and attached outer linkers',
             S.PROXIMITY_LIGATION,
             ((rna,R.TEMPLATE),(linkers,R.STRUCTURAL),(condition,R.CONDITION),(ligase,R.CATALYST)),
-            (hybrid,other), geometry=AdapterLigationGeometry.unavailable(
-                'The defining article supports direct RNA joining and library linker attachment. '
+            (hybrid,other), source=linker_source, geometry=AdapterLigationGeometry.unavailable(
+                'The defining article supports direct RNA joining and states those temperatures for the '
+                'linker reactions. It does not assign a separate program to the direct hybrid junction. '
                 'The conditional snR55–18S view illustrates the paired region and flanks described '
                 'in Results and Fig. 2A. Exact register at ligation, chemical ends, order and '
                 'retained species remain unresolved. CRAC Fig. 1C depicts an adenylated linker '

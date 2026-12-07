@@ -173,7 +173,7 @@ def protocol_graph():
     g.react("adapter_ligation","Ligate the source-named barcoded Illumina adaptors",StepKind.LIGATION,
         ((selected,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
         (library,),source=library_source,geometry=AdapterLigationGeometry.unavailable(
-            "The Methods identify barcoded Illumina adaptors and carry the selected sonicated "
+            "The Methods separately process captured material and the input DNA control. This route carries the selected sonicated DRIP "
             "material into ligation. The earlier digestion sites do not identify the later "
             "ligation-ready ends. The exact adaptor stock, RNA carryover and sealed junction remain open.",
             selected.state, adapters.state))

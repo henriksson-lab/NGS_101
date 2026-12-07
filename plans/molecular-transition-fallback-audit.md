@@ -5442,3 +5442,10 @@ Continue checking the remaining PCR stock and template fallbacks. For ligation
 fallbacks, carry the source-qualified substrate into the contact view and
 through the workup, with explicit boundaries where donor ends and sealed
 junctions remain open. Record current guide comparators with their own scope.
+
+### Checkpoint 9780 trace the ligation-ready fraction and actual reagent additions
+
+Follow the retained recipient and named adapter stock into each ligation.
+Represent separate workups when the delegated method requires them, and select
+an explicit source route when a control or reagent is optional. Preserve
+source limits on strand contacts, sealed junctions and cleanup partitioning.

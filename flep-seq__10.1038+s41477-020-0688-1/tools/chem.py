@@ -233,8 +233,11 @@ def protocol_graph():
                 StepKind.CLEANUP, ((pilot_recovery_input, InputRole.TEMPLATE), (pilot_gel, InputRole.SELECTION)),
                 (pilot_recovered, pilot_waste), source=AMPLIFICATION_SOURCE)
     graph.discard(pilot_waste, "Outside the selected pilot PCR fraction.")
-    cloning_kit = graph.input("pilot_cloning_kit", "Vazyme C601 vector-containing cloning mix",
-                              MaterialKind.MOLECULAR, source=AMPLIFICATION_SOURCE)
+    vector_stock = Scene()
+    vector_stock.strand("C601 vector", [Segment("Unassigned stock", "[kit vector ends and formulation unassigned]",
+                                               placeholder=True)])
+    cloning_kit = graph.input("pilot_cloning_kit", "Vazyme C601 cloning supplies",
+                              MaterialKind.ADAPTER, state=vector_stock, source=AMPLIFICATION_SOURCE)
     pilot_clones = graph.product("pilot_clones", "Pilot amplicons represented in the TA cloning preparation",
                                  MaterialKind.MOLECULAR)
     graph.react("pilot_cloning", "TA clone the recovered pilot amplicons",
@@ -242,7 +245,8 @@ def protocol_graph():
                                     (cloning_kit, InputRole.STRUCTURAL)), (pilot_clones,),
                 geometry=AdapterLigationGeometry.unavailable(
                     "The study names C601 and the QC route. The historical vector reaction "
-                    "formulation and the pilot amplicon end geometry remain open.", pilot_recovered.state),
+                    "formulation and the pilot amplicon end geometry remain open.",
+                    pilot_recovered.state, cloning_kit.state),
                 source=AMPLIFICATION_SOURCE)
     sanger = graph.input("pilot_sanger_assay", "Sanger sequencing of the pilot clones",
                          MaterialKind.CONDITION, source=AMPLIFICATION_SOURCE)

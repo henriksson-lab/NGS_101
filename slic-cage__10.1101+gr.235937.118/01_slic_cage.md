@@ -19,6 +19,12 @@ The source explicitly follows Murata2014 nAnT-iCAGE for RT/cap-trapping/library 
 The three complete Table S6 primer bodies are source-transcription checked. The Murata chapter's §2.3 lists the second-strand oligo and the 3′ linker downstream strand. Figure 1 and §3.21 establish the second-strand synthesis direction. Those orders give a reference duplex with both inward-facing production primer sites. Complete inherited linker attachment, the actual post-depletion mixture, and the carrier-selective contact remain open. No reads were sampled.
 [Cited Murata chapter](https://doi.org/10.1007/978-1-4939-0805-9_7)
 
+Murata's Figure 1 and §§3.15–3.18 place the first linker on released
+single-stranded cDNA. Two successive AMPure XP recoveries precede
+ligation of the opposite linker. Each ligation receives a separate
+aliquot of DNA Ligation Mighty Mix. The occupied linker registers and
+native junction bases remain open.
+
 The page 73 table in §2.3 was independently rechecked online in the
 publisher-formatted chapter. Its full second-strand oligo matches the model.
 The Springer PDF route and the displayed-volume mirror both returned access

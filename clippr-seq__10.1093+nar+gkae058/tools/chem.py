@@ -47,11 +47,12 @@ def _finish(g,x,prefix,ng):
                chemical_state={'input_class':'reagent collection',
                                'scope':'Stock packaging and study-specific formulation unassigned.'})
  vendor = 'Thermo Fisher Collibri MAN0017583 Rev D.0, pp. 18–29'
- adapter = g.product(prefix + '_kit_adapters', 'Reference helper-adapter mix',
-                     K.ADAPTER, state=unresolved_strand("Helper-adapter component; ends unassigned"), inferred=True)
- ligase = g.product(prefix + '_kit_ligase', 'Reference ligation enzyme mix', K.CATALYST, inferred=True)
+ adapter = g.product(prefix + '_kit_adapters', 'Reference 2× helper Adaptor Mix',
+                     K.ADAPTER, state=unresolved_strand(
+                         "RNA/DNA helper oligos with one degenerate single-stranded end; ordered oligos unassigned"), inferred=True)
+ ligase = g.product(prefix + '_kit_ligase', 'Reference 10× Ligation Enzyme Mix', K.CATALYST, inferred=True)
  rt = g.product(prefix + '_kit_rt', 'Reference SuperScript IV RT mix', K.CATALYST, inferred=True)
- ligation_buffer = g.product(prefix + '_kit_ligation_buffer', 'Reference ligation buffer',
+ ligation_buffer = g.product(prefix + '_kit_ligation_buffer', 'Reference 2× Ligation Buffer',
                              K.CONDITION, inferred=True)
  rt_buffer = g.product(prefix + '_kit_rt_buffer', 'Reference RT buffer',
                        K.CONDITION, inferred=True)
@@ -95,13 +96,13 @@ def _finish(g,x,prefix,ng):
  carried_primer = g.product(prefix + '_rt_priming_component',
                             'RT priming component present in the retained mixture; identity unassigned',
                             K.OLIGO, inferred=True)
- g.react(prefix + '_helper_ligation', 'INFERRED — ligate helper adapters to the RNA ends',
+ g.react(prefix + '_helper_ligation', 'INFERRED — add ligation mix to the existing RNA–adaptor mixture',
          S.LIGATION, ((b.x, R.TEMPLATE), (carried_adapters, R.STRUCTURAL),
                       (ligation_buffer, R.CONDITION), (ligase, R.CATALYST)),
          (ligated, carried_primer), source=vendor,
          geometry=AdapterLigationGeometry.unavailable(
-             'Guide shows directional end attachment. The kit inventory supplies reagents, '
-             'while the locally fragmented RNA is the substrate. Occupied junctions remain open.',
+             'The guide adds buffer and enzyme mix in the same vessel after helper-adaptor hybridization. '
+             'The helper oligos have a degenerate single-stranded end. Study-specific contacts and sealed junctions remain open.',
              b.x.state, carried_adapters.state))
  b.x = ligated
  cdna = Scene()

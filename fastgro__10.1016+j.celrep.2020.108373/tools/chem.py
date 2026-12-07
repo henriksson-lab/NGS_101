@@ -189,17 +189,18 @@ def protocol_graph():
     adapter_source = 'Published fastGRO Key Resources, NEBNext Ultra II Directional RNA E7760S'
     adapter_stock = molecule('Adapter stock for the native fastGRO library',
                              (role('Study oligo order and physical termini unassigned'),))
-    adapter = g.input('kit_adapter', 'Adapter contribution from the named E7760S library kit',
+    adapter = g.input('kit_adapter', 'Adapter stock used with the named E7760S library kit',
                       K.ADAPTER, state=adapter_stock, source=adapter_source)
     retained_substrate = b.x.state
-    b.op('kit_ligate', 'INFERRED — ligate the NEBNext hairpin adapters', S.LIGATION,
+    b.op('kit_ligate', 'INFERRED — ligate the directional library adapter', S.LIGATION,
          inputs=((adapter, R.STRUCTURAL),
                  b.stock('kit_ligation_mix', 'Ultra II Ligation Master Mix', K.CATALYST, R.CATALYST),
                  b.cond('kit_ligation_enhancer', 'NEBNext Ligation Enhancer')),
-         product='Reference adapter-ligated duplex with a representative junction', state=joined,
+         product='Reference duplex showing a representative kit-family hairpin junction', state=joined,
          geometry=AdapterLigationGeometry.unavailable(
-             'E7760S identifies the study kit. The drawn dA:dT contact comes from the current '
-             'family comparator. The exact study adapter revision and occupied junctions remain open.',
+             'E7760S identifies the study library kit. The current family manual supplies '
+             'adapter oligos separately. Its illustrated dA:dT contact is a comparator; '
+             'the study adapter stock and occupied junctions remain open.',
              retained_substrate, adapter.state),
          source=finish_source)
     contact_view = deepcopy(retained_substrate)

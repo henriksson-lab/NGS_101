@@ -176,7 +176,9 @@ def protocol_graph():
          state=tailed.state)
  stock = Scene()
  stock.strand("HiCoP adapter", [role("Ordered adapter strands and terminal chemistry unassigned")])
- ad = g.input("adapters", "HiCoP adapter family; exact members unassigned", K.ADAPTER, state=stock)
+ ligation_source = "Zhang et al., Published HiCoP Methods, HiCoP procedure line 143"
+ ad = g.input("adapters", "Adapter stock used for HiCoP; exact members unassigned",
+              K.ADAPTER, state=stock, source=ligation_source)
  ligation = g.input("adapter_ligation_supplies", "HiCoP adapter joining supplies",
                     K.MOLECULAR)
  ligated_scene = finishing_scene("ligated")
@@ -184,7 +186,7 @@ def protocol_graph():
                      K.MOLECULAR, state=ligated_scene)
  g.react("adapter_ligation", "Add adapters to the prepared DNA fragments", S.LIGATION,
          ((b.x, R.TEMPLATE), (ad, R.STRUCTURAL), (ligation, R.STRUCTURAL)),
-         (ligated,), geometry=adapter_geometry(b.x.state, ad.state))
+         (ligated,), geometry=adapter_geometry(b.x.state, ad.state), source=ligation_source)
  b.x = ligated
  pcr=g.input('pcr_supplies','ActualPCRaggregateinventory;stocknumber/packagingunassigned',K.MOLECULAR)
  f=g.product('pcr_forward','ActualIlluminaprimerforwardfunctionalclass;body/role/indexlayoutunassembled',K.OLIGO);r=g.product('pcr_reverse','ActualIlluminaprimerreversefunctionalclass;body/role/indexlayoutunassembled',K.OLIGO);cat=g.product('pcr_enzyme','ActualPCRpolymeraseclassfromsourcesupplies;identityunassigned',K.CATALYST);nt=g.product('pcr_nt','ActualPCRnucleotideclassfromsourcesupplies;dosesunassigned',K.MOLECULAR);buff=g.product('pcr_other','OtheractualPCRsupplies;packagingunassembled',K.MOLECULAR)
@@ -345,7 +347,7 @@ def render_page():
  '<h2>Step by step</h2><p>INFERRED — these local ideal molecule classes explain the selected source operations. Filled MboI ends and the derived junction are conditional examples; complete genomic partners, occupied biotin/end geometry and library finishing remain unassembled.</p>',
  workflow_panel(molecular_walkthrough(),caption='Contact formation, pre-decrosslink column selection, biotin capture and source library continuation'),
  '<h2>Known molecular parts</h2>',table(('Part','Role and limit'),(('Biotin-labelled dCTP','Source fill-in nucleotide and affinity handle; exact modified atom/linker and occupied sites unassembled.'),('Silica column','Physical enrichment occurs before crosslink reversal. Excluded material and saved input remain separate.'),('C1 streptavidin beads','5 µl at 10 mg/ml, prewashed and resuspended in 50 µl binding buffer; retained DNA proceeds to library finishing.'),('Illumina primer pair','Both PCR functional classes are explicit; whole bodies, sample-index architecture and occupied sites remain unresolved.'))),
- panel(conditional_adapter_contact(intended_atail_scene()).rows(),
+ panel(conditional_adapter_contact(g.steps["adapter_ligation"].geometry.scenes[0]).rows(),
        caption='INFERRED — intended 3′ dA ends and a conditional compatible donor'),
  '<h2>Read setup</h2><p>Illumina NovaSeq, paired-end 150 bases. Exact read-primer sites, index cycles and complete library molecules remain unresolved. No physical sample pool is invented.</p>',
  '<h2>Source boundary</h2><p>The defining article contrasts OCEAN-C’s FAIRE selection with HiCoP’s silica-column selection. This comparison is qualified to the HiCoP article; OCEAN-C’s full original was not reviewed. CoP-only accessibility, its Tn5/HiSeq alternatives and its five-cycle/qPCR workflow are not merged into the selected HiCoP preparation. The upstream fixation allocation remains unresolved. HiCoP specifically delegates end repair and dA tailing to Rao et al. 2014 Extended Experimental Procedures steps 42–51. Rao’s subsequent indexed-adapter ligation and PCR recipe does not identify the exact oligos used in HiCoP.</p>',

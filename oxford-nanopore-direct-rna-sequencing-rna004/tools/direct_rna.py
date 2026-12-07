@@ -12,7 +12,7 @@ from protocol_model import molecule, role as molecular_role
 TITLE = "Oxford Nanopore Direct RNA Sequencing — SQK-RNA004"
 NOTES = "01_direct-rna.html"
 SOURCE = 'Commercial protocol: Oxford Nanopore <a href="https://nanoporetech.com/document/direct-rna-sequencing-sqk-rna004">Direct RNA sequencing (SQK-RNA004)</a>, DRS_9195_v4_revL_29June2026; architecture paper: <a href="https://doi.org/10.1038/nmeth.4577">Garalde et al. (2018)</a>.'
-SUMMARY = "The RT Adapter (RTA) is ligated to the RNA 3′ end with T4 DNA ligase, together with the optional RNA CS control strand. Induro reverse transcriptase then makes a stabilizing cDNA, and the hybrid is cleaned up on RNAClean XP beads. A second T4 DNA ligase step attaches the RNA Ligation Adapter (RLA) sequencing adapter, and the library is washed with WSB and eluted in REB. The nanopore reads the native RNA strand from its 3′ end toward 5′."
+SUMMARY = "The RT Adapter (RTA) is ligated to the RNA 3′ end with T4 DNA ligase. The route shown uses water in the optional RNA CS control slot. Induro reverse transcriptase then makes a stabilizing cDNA, and the hybrid is cleaned up on RNAClean XP beads. A second T4 DNA ligase step attaches the RNA Ligation Adapter (RLA) sequencing adapter, and the library is washed with WSB and eluted in REB. The nanopore reads the native RNA strand from its 3′ end toward 5′."
 RTA_TARGET_SOURCE = "https://nanoporetech.com/resources/document-repository/document/direct-rna-sequencing-sequence-specific-sqk-rna004"
 POLY_A_WINDOW = Segment("representative poly(A) interval", "A" * 10)
 CAVEAT = (f'The supplied RNA004 RTA targets the 3′ poly(A) tail, as documented in the '
@@ -33,15 +33,18 @@ SEQUENCING_UNAVAILABLE = ("Direct RNA sequencing is motor-driven; current RTA an
 FINAL_CAPTION = "The motor presents native RNA from its poly(A)/3-prime end; cDNA is stabilizing material."
 def protocol_graph():
     g = ProtocolGraph(TITLE, authority=SOURCE)
+    rna_view = molecule("native RNA", (molecular_role("RNA body"), POLY_A_WINDOW))
+    rna_view.ligation_end("molecule", POLY_A_WINDOW.name, kind="single-strand",
+                          polarity="3-prime", owner="substrate",
+                          text="Native RNA 3′ poly(A) target")
     rna = g.input("rna", "native poly(A) RNA (endogenous mammalian transcript example)", MaterialKind.MOLECULAR,
-                  state=molecule("native RNA", (molecular_role("RNA body"),
-                                                 POLY_A_WINDOW)),
-                  primary=True)
+                  state=rna_view, primary=True)
     rta_view = molecule("RNA004 RTA stock", (molecular_role("ordered strands and ends unassigned"),))
     rta = g.input("rta", "reverse-transcription adapter", MaterialKind.ADAPTER,
                   state=rta_view, source=SOURCE)
-    rcs = g.input("rcs", "RNA CS (RCS) control strand, optional (yeast enolase II)",
-                  MaterialKind.MOLECULAR)
+    control_slot = g.input("rta_control_slot_water",
+                           "Nuclease-free water in the optional RNA CS slot (0.5 µl)",
+                           MaterialKind.CONDITION)
     ligase = g.input("ligase", "T4 DNA ligase (2M U/ml) for RTA ligation",
                      MaterialKind.CATALYST)
     rta_buffer = g.input("rta_ligation_buffer", "NEBNext Quick Ligation Reaction Buffer for RTA",
@@ -53,10 +56,10 @@ def protocol_graph():
                                        (molecular_role("RNA body"), POLY_A_WINDOW,
                                         molecular_role("RTA; commercial bases and junction details unresolved"))),
                         inferred=True, source=RTA_TARGET_SOURCE)
-    g.react("ligate_rta", "Ligate RTA to the 3′ poly(A) end, with optional RNA control in the same reaction",
+    g.react("ligate_rta", "Ligate RTA to the 3′ poly(A) end",
             StepKind.LIGATION,
             ((rna, InputRole.TEMPLATE), (rta, InputRole.STRUCTURAL),
-             (rcs, InputRole.SPIKE_IN), (ligase, InputRole.CATALYST),
+             (control_slot, InputRole.CONDITION), (ligase, InputRole.CATALYST),
              (rta_buffer, InputRole.CONDITION), (inhibitor, InputRole.CONDITION)), (adapted,),
             geometry=AdapterLigationGeometry.unavailable(
                 "The vendor identifies the 3′ poly(A) target and supplied RTA. "
@@ -68,8 +71,11 @@ def protocol_graph():
     g.react("rt_substrate", "Identify the template and retained RTA priming component in the same reaction",
             StepKind.GENERIC, ((adapted, InputRole.TEMPLATE),), (rt_template, rt_primer),
             changes_molecule=False)
-    rt = g.input("rt", "Induro reverse transcriptase in reaction buffer", MaterialKind.CATALYST)
+    rt = g.input("rt", "Induro reverse transcriptase added separately", MaterialKind.CATALYST)
     dntps = g.input("rt_dntps", "dNTPs in the reverse-transcription mix", MaterialKind.MOLECULAR)
+    rt_buffer = g.input("rt_buffer", "5× Induro RT reaction buffer", MaterialKind.CONDITION)
+    rt_water = g.input("rt_water", "Nuclease-free water in the reverse-transcription mix",
+                       MaterialKind.CONDITION)
     def native_hybrid_view(*, rla_attached=False):
         view = Scene()
         view.strand("adapted native RNA", [molecular_role("RNA body"), POLY_A_WINDOW,
@@ -85,7 +91,8 @@ def protocol_graph():
     g.react("reverse_transcribe", "Synthesize the stabilizing cDNA, 60 °C 30 min then 70 °C 10 min",
             StepKind.REVERSE_TRANSCRIPTION,
             ((rt_template, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
-             (rt, InputRole.CATALYST), (dntps, InputRole.STRUCTURAL)), (hybrid,))
+             (dntps, InputRole.STRUCTURAL), (rt_buffer, InputRole.CONDITION),
+             (rt_water, InputRole.CONDITION), (rt, InputRole.CATALYST)), (hybrid,))
     rt_beads = g.input("rt_beads", "RNAClean XP beads (72 µl), 70% ethanol washes",
                        MaterialKind.SELECTION)
     rt_clean = g.product("rt_clean", "bead-purified RNA–cDNA hybrid in 23 µl water",
@@ -165,8 +172,8 @@ def protocol_graph():
     g.sequence(loaded, motor_sequencing_plan(
         FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE,
         read_uses={"Nanopore strand": "include native RNA; stabilizing cDNA is not base-called"}))
-    g.declare_reviewed_scope(("rna", "rta", "rcs", "ligase", "rta_ligation_buffer", "rta_rnase_inhibitor",
-                              "ligate_rta", "rt_substrate", "rt", "rt_dntps",
+    g.declare_reviewed_scope(("rna", "rta", control_slot.id, "ligase", "rta_ligation_buffer", "rta_rnase_inhibitor",
+                              "ligate_rta", "rt_substrate", "rt", "rt_dntps", rt_buffer.id, rt_water.id,
                               "reverse_transcribe", "rt_beads", "rt_cleanup",
                               "sequencing_adapter", "rla_ligase", "rla_ligation_buffer", "ligate_rla",
                               "rla_beads", "rla_cleanup", "library"), SOURCE)

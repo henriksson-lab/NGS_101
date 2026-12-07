@@ -123,11 +123,15 @@ def protocol_graph():
  joined2.strand("round 2 helper", [helper2_part],
                 label="Independent positioning oligo; post-ligation association unassigned")
  bead=op("ligate_round2","Split/pool and splint-ligate barcode2",StepKind.LIGATION,((bead,InputRole.TEMPLATE),(donor2,InputRole.STRUCTURAL),(helper2,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),joined2,geometry=round2_ligation_geometry(bead.state,donor2.state,helper2.state))
- donor3=inp("donor3","5′phosphorylated Bridge4-pool3-UMI5-dT20VN",MaterialKind.ADAPTER)
+ donor3_state=Scene()
+ donor3_state.strand("pool3 donor",
+                     [role("Bridge4; partition within source bridge3+4 unassigned"),*identity_parts()[4:]],
+                     mod5="p",label="5′-phosphorylated pool3 donor")
+ donor3=inp("donor3","5′phosphorylated Bridge4-pool3-UMI5-dT20VN",MaterialKind.ADAPTER,donor3_state)
  helper3_part = Segment("Derived Bridge3′Bridge4′ helper", revcomp(B34), inferred=True)
  helper3=inp("helper3","Complementary Bridge3′Bridge4′ helper; split unassigned",
              MaterialKind.OLIGO,Construct([helper3_part]))
- geo3=AdapterLigationGeometry.unavailable("Source specifies a splint, donor 5′ phosphate and the joined Bridge3+4 sequence. The lengths of Bridge3 and Bridge4 remain unresolved, leaving the exact nick position open.",bead.state)
+ geo3=AdapterLigationGeometry.unavailable("Source specifies a splint, donor 5′ phosphate and the joined Bridge3+4 sequence. The lengths of Bridge3 and Bridge4 remain unresolved, leaving the exact nick position open.",bead.state,donor3.state)
  joined3 = bead_scene()
  joined3.strand("round 3 helper", [helper3_part],
                 label="Independent positioning oligo; post-ligation association unassigned")
@@ -152,9 +156,13 @@ def protocol_graph():
  ds=op("end_repair","End-repair promoter-bearing DNA",StepKind.END_REPAIR,((ds,InputRole.TEMPLATE),(repair,InputRole.CATALYST)),ds.state);ds=clean("repair_cleanup","Jemt reaction cleanup after end repair",ds)
  t7=inp("t7","T7IVT reagents with RNA nucleotides; detailed conditions deferred")
  arna=op("ivt","Transcribe new antisense RNA from paired T7promoter",StepKind.TRANSCRIPTION,((ds,InputRole.TEMPLATE),(t7,InputRole.CATALYST)),arna_scene(template_state=ds.state));arna=clean("ivt_cleanup","Jemt reaction cleanup after IVT",arna)
- adapter=inp("rna_adapter","native RNA3′adapter; ordered strand/end chemistry deferred",MaterialKind.ADAPTER);rl=inp("rna_ligase","Jemt RNA-adapter ligation mix; exact enzyme deferred")
- ageo=AdapterLigationGeometry("unavailable","unavailable",(arna.state,),"Native RNA/adapter ligation geometry open pending applicability review of predecessor Ståhl2016SI oligos; actual RNA input retained.")
- arna=op("rna_ligate","Ligate native RNA3′adapter",StepKind.LIGATION,((arna,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(rl,InputRole.CATALYST)),arna_scene(True),geometry=ageo);arna=clean("rna_ligation_cleanup","Jemt reaction cleanup after RNAadapter ligation",arna)
+ adapter_state=Scene()
+ adapter_state.strand("RNA adapter", [role("Native 3′ adapter; ordered strand and ends unassigned")])
+ adapter=inp("rna_adapter","native RNA3′adapter; ordered strand/end chemistry deferred",MaterialKind.ADAPTER,adapter_state);rl=inp("rna_ligase","Jemt RNA-adapter ligation mix; exact enzyme deferred")
+ ageo=AdapterLigationGeometry.unavailable("Native RNA/adapter ligation geometry remains open pending applicability review of predecessor Ståhl 2016 supplement oligos.",arna.state,adapter.state)
+ ligated_rna=deepcopy(arna.state)
+ ligated_rna.strands["new aRNA"].segs.append(role("native ligated RNA3′adapter; strand/end chemistry unassigned"))
+ arna=op("rna_ligate","Ligate native RNA3′adapter",StepKind.LIGATION,((arna,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(rl,InputRole.CATALYST)),ligated_rna,geometry=ageo);arna=clean("rna_ligation_cleanup","Jemt reaction cleanup after RNAadapter ligation",arna)
  rtp=inp("second_rt_primer","native adapter-complementary secondRT primer; unassigned",MaterialKind.OLIGO);rt2=inp("second_rt","Jemt second cDNA-synthesis enzyme; detailed identity deferred")
  copied=op("second_rt_copy","Copy adapter-ligated RNA into actual ssDNA",StepKind.REVERSE_TRANSCRIPTION,((arna,InputRole.TEMPLATE),(rtp,InputRole.STRUCTURAL),(rt2,InputRole.CATALYST)),second_cdna_scene(arna.state));copied=clean("second_rt_cleanup","Jemt reaction cleanup after second cDNA synthesis",copied)
  f=inp("forward","native library forward primer; unassigned",MaterialKind.OLIGO);r=inp("reverse","native library indexed opposite primer; member/width unassigned",MaterialKind.OLIGO);pol=inp("pcr_mix","native indexing PCR mix; detailed chemistry deferred")

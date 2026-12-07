@@ -107,8 +107,9 @@ def physical_treatment(g, key, material, label):
     return out
 
 
-def opaque(g,key,x,label,measurement=None):
-    y=g.product(key+'_product',label+'; molecular inventory and companions remain unassembled',K.MOLECULAR)
+def opaque(g,key,x,label,measurement=None,*,state=None):
+    y=g.product(key+'_product',label+'; molecular inventory and companions remain unassembled',
+                K.MOLECULAR,state=state)
     inputs = ((x,R.TEMPLATE),)
     reason = 'Source-known continuation; complete source component chemistry and geometry remain open.'
     if measurement is not None:
@@ -164,14 +165,18 @@ def graph_for_cleanup(short_fragments=None):
     carrier=g.input('carrier_rna','Source4990ng carrier mix for total5ug RNA; upstream PCR/T7/partialcapping/diagnostic preparation unassembled',K.MOLECULAR,chemical_state=CarrierInventory())
     x=g.product('mixed_rna','Physical target+manufactured carrier RNA, not a covalent assembly',K.MOLECULAR)
     g.react('mix','Source10ng+4990ng illustrative input recipe',S.POOL,((target,R.TEMPLATE),(carrier,R.TEMPLATE)),(x,))
-    x = opaque(g, 'cage', x, 'Murata nAnT-iCAGE reverse transcription and cap trapping. '
-               'SLIC-CAGE samples stay separate without complete centrifugal drying.')
-    linker_source = 'Murata et al. 2014 §§3.15–3.18 as delegated in SLIC-CAGE Methods'
+    linker_source = 'Murata et al. 2014 Fig. 1 and §§3.15–3.18 as delegated in SLIC-CAGE Methods'
     cdna = Segment('cDNA interval', '[cDNA interval]', placeholder=True)
+    released_cdna = Scene()
+    released_cdna.strand('selected first-strand cDNA', [cdna],
+                         label='Released single-stranded cDNA entering first linker ligation')
+    x = opaque(g, 'cage', x, 'Murata nAnT-iCAGE reverse transcription and cap trapping. '
+               'SLIC-CAGE samples stay separate without complete centrifugal drying.',
+               state=released_cdna)
     five_linker = Segment('5′ CAGE linker', '[cap-proximal linker]', placeholder=True)
     three_linker = Segment('3′ CAGE linker', '[opposite linker]', placeholder=True)
     for side, cleanup_label in (
-        ('5', 'Recover 5′-linker cDNA after two AMPure cleanups'),
+        ('5', 'Recover 5′-linker cDNA in the first AMPure cleanup'),
         ('3', 'Recover dual-linker cDNA after AMPure cleanup'),
     ):
         key = 'cage_linker_' + side
@@ -182,7 +187,7 @@ def graph_for_cleanup(short_fragments=None):
                    'Companion strands and their occupied register remain unassigned.')
         linker = g.input(key + '_stock', f'Murata {side}′ CAGE linker', K.ADAPTER,
                          state=donor, source=linker_source)
-        ligase = g.input(key + '_ligase', 'Source DNA ligase for this linker', K.CATALYST,
+        ligase = g.input(key + '_ligase', 'DNA Ligation Mighty Mix aliquot for this linker', K.CATALYST,
                          source=linker_source)
         sealed = Scene()
         parts = [cdna, five_linker] if side == '5' else [three_linker, cdna, five_linker]
@@ -200,9 +205,12 @@ def graph_for_cleanup(short_fragments=None):
                 geometry=AdapterLigationGeometry.unavailable(
                     'The source establishes the ordered ligations and recoveries; '
                     'the complete ligation-ready pairing and junction bases remain open.',
-                    *((x.state,) if x.state is not None else ()), linker.state),
+                    x.state, linker.state),
                 source=linker_source)
         x = cleanup(g, key + '_cleanup', ligated, cleanup_label)
+        if side == '5':
+            x = cleanup(g, key + '_second_cleanup', x,
+                        'Recover 5′-linker cDNA in the second AMPure cleanup')
     inherited = 'Murata et al. 2014 §§2.3, 3.19–3.23 as delegated in SLIC-CAGE Methods'
     sap = g.input('cage_sap', 'Shrimp alkaline phosphatase', K.CATALYST, source=inherited)
     phosphate_treated = g.product('cage_sap_product', 'Linker-ligated cDNA following phosphatase treatment',

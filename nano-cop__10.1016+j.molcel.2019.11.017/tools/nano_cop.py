@@ -139,15 +139,26 @@ def graph_for_tail(tail):
         tailed=g.product('tailed','native RNA with artificial poly('+tail+') tail; tail length unassigned',MaterialKind.MOLECULAR,chemical_state=tailed_state,state=tailed_rna_view(tail))
         g.react('tail','Source enzymatic RNA tailing',StepKind.TAILING,
                 ((depleted,InputRole.TEMPLATE),(enzyme,InputRole.CATALYST),(ntp,InputRole.STRUCTURAL)),(tailed,))
+        ligation_input = g.product('ligation_input', '500 ng RNA selected for adapter ligation',
+                                   MaterialKind.MOLECULAR, state=tailed.state,
+                                   chemical_state=tailed_state)
+        remainder = g.product('tail_stock_remainder', 'Any untransferred tailed RNA stock',
+                              MaterialKind.MOLECULAR, state=tailed.state,
+                              chemical_state=tailed_state)
+        g.react('ligation_allocate', 'Select RNA from the tailed stock for adapter ligation',
+                StepKind.SPLIT, ((tailed, InputRole.TEMPLATE),), (ligation_input, remainder),
+                changes_molecule=False, source=NATIVE_PREP)
+        g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 'The original does not give the total recovered mass or any remaining stock fate.'))
         adapter=g.input('adapter','custom C10 splinted adapter (TableS4)' if tail=='I' else 'SQK-RNA001/002 T10 splinted adapter',MaterialKind.ADAPTER,state=splint_region_view(tail))
         ligase=g.input('ligase','T4 DNA ligase',MaterialKind.CATALYST)
         joined_state=tailed_state.ligated()
         joined=g.product('adapter_rna','RNA with source splinted3′adapter; full adapter sequence unreviewed',MaterialKind.MOLECULAR,chemical_state=joined_state)
         g.react('ligate','Source3′ adapter ligation15min at room temperature',StepKind.LIGATION,
-                ((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(joined,),
+                ((ligation_input,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(joined,),
                 geometry=AdapterLigationGeometry.unavailable(
                     'The source reports tail recognition. Full adapter oligos, joining ends and the occupied register remain open.',
-                    tailed.state,adapter.state))
+                    ligation_input.state,adapter.state), source=NATIVE_PREP)
         rt=g.input('rt','SuperScript III',MaterialKind.CATALYST)
         rt_primer=g.input('rt_primer','source RT primer role; exact kit oligo identity unreviewed',MaterialKind.OLIGO,inferred=True)
         endpoint=g.product('supported_rna','native RNA with supportive cDNA; RNA is the sequenced polymer',MaterialKind.MOLECULAR,chemical_state=joined_state.reverse_transcribed())

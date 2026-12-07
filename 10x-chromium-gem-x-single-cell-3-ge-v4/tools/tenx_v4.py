@@ -175,9 +175,10 @@ def protocol_graph():
                          "Recover end-prepared cDNA from the second bead cut (§3.2)", "sized_fragments",
                          "size-selected A-tailed fragments")
     adapter_view = molecule("Ligation Mix PN-2001109", (role("stock oligos and ends unassigned"),))
-    adapter = graph.input("read2_adapter", "Ligation Mix PN-2001109",
-                          MaterialKind.ADAPTER, state=adapter_view)
-    ligase = graph.input("ligase", "DNA Ligase PN-220110/220131", MaterialKind.CATALYST)
+    adapter = graph.input("read2_adapter", "40 µL Ligation Mix PN-2001109",
+                          MaterialKind.ADAPTER, state=adapter_view, source=authority + " §3.3")
+    ligase = graph.input("ligase", "10 µL DNA Ligase PN-220110/220131",
+                         MaterialKind.CATALYST, source=authority + " §3.3")
     # Rev A p. 16 places the Read 2 tract before sample-index PCR.
     joined = Scene.duplex(
         [*insert, Segment("unresolved junction", "X", placeholder=True,
@@ -187,7 +188,7 @@ def protocol_graph():
     )
     adapted = graph.product("adapted", "adapter-ligated cDNA", MaterialKind.MOLECULAR,
                             state=joined, inferred=True, source=authority)
-    graph.react("ligate", "Ligate adapters at 20 °C, 15 min (§3.3)", StepKind.LIGATION,
+    graph.react("ligate", "Add 50 µL combined ligation mix to 50 µL selected cDNA and ligate at 20 °C for 15 minutes (§3.3)", StepKind.LIGATION,
                 ((sized, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (adapted,),
                 geometry=AdapterLigationGeometry.unavailable(
                     "CG000731 §§3.1–3.3 establish the prepared cDNA and named ligation mix. "
