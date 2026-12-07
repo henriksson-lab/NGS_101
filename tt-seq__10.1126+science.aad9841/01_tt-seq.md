@@ -125,6 +125,14 @@ cleanup or a recovery fraction. The exact study kit guide and PCR
 primer geometry remain open.
 [NuGEN patent application, Example 4](https://patents.google.com/patent/US20150299767A1/en)
 
+The historical 0337 and 0338 product descriptions identify the ligated adapters
+as the source of the sample barcode in the kit-family comparison. The study's
+six-base barcode read does not identify a kit set, the adapter order, or the
+library PCR footprint on either end. The Ovation Whole Blood Solution listed
+in the Encore Biotin Module guide is a separate product, with part numbers
+3100 and 1300. The TT-seq kit's original instructions remain an open source target.
+[Historical kit description](https://bmlabosis.com/en/product/ovation%C2%AE-human-blood-rna-seq-library-systems-p2746)
+
 ## Separation of the capture fractions
 
 The cited Dölken method denatures and cools the RNA before incubating it with

@@ -128,9 +128,9 @@ def protocol_graph():
  selected=graph.product("selected","exonuclease-resistant closed smMIP circles",MaterialKind.MOLECULAR,
                         state=circle.state,chemical_state=circle.chemical_state)
  graph.react("digest_linear","Digest uncircularized probe and genomic DNA (37°C 45 min; 80°C 20 min inactivation)",StepKind.DIGESTION,((circle,InputRole.TEMPLATE),(exonuclease,InputRole.CATALYST)),(selected,))
- pcr_template=graph.product("selected_pcr_template","One production aliquot of the circle-enriched capture reaction",
+ pcr_template=graph.product("selected_pcr_template","Selected 10 µL PCR aliquot of the exonuclease-treated capture reaction",
                             MaterialKind.MOLECULAR,state=selected.state,chemical_state=selected.chemical_state)
- sibling=graph.product("other_capture_pcr_template","Separate aliquot for the second PCR from this capture",
+ sibling=graph.product("other_capture_pcr_template","Independent 10 µL aliquot for the parallel capture PCR",
                        MaterialKind.MOLECULAR,state=selected.state,chemical_state=selected.chemical_state)
  graph.react("allocate_pcr_template","Withdraw independent capture aliquots for two PCRs",
              StepKind.SPLIT,((selected,InputRole.TEMPLATE),),(pcr_template,sibling),
@@ -161,13 +161,17 @@ def protocol_graph():
       captured["12-nt molecular tag"],
       *FINAL_LIBRARY.segments[-3:]),
      name=FINAL_LIBRARY.name)
- amplified=graph.product("amplified","indexed smMIP PCR product with low-molecular-weight artifact",MaterialKind.MOLECULAR,state=representative)
+ amplified=graph.product("amplified","indexed smMIP PCR product with low-molecular-weight artifact",
+                         MaterialKind.MOLECULAR,state=representative,inferred=True,source=pcr_source)
  graph.react("amplify","Amplify one aliquot of the captured circles (50 µL reaction, 26 cycles: 98°C 15 s, 65°C 15 s, 72°C 45 s)",StepKind.PCR,((pcr_template,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST),
      (pcr_buffer,InputRole.CONDITION),(pcr_dye,InputRole.STRUCTURAL),
      (pcr_dntps,InputRole.STRUCTURAL),(pcr_water,InputRole.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(
      pcr_template.chemical_state,
      reason="PCR starts from the exonuclease-resistant single-stranded capture circle. "
-            "Hiatt et al. Methods assigns common oligos to Table S9, whose original primer sites are unresolved."))
+            "Hiatt et al. assigns the common oligos to Table S9 in the publisher’s dated DC1 "
+            "supplement. The retrieved PMC archive contains article figures/tables; the original "
+            "order and circle footprint require Table S9. Later Cantsilieris primers shown here "
+            "support a conditional endpoint reference only."), source=pcr_source)
  beads=graph.input("ampure_1p8x","Ampure XP beads, 1.8×",MaterialKind.SELECTION)
  purified=graph.product("purified","purified per-sample smMIP PCR product",MaterialKind.MOLECULAR,state=amplified.state)
  bead_waste=graph.product("ampure_1p8x_waste","bead supernatant and washes",MaterialKind.WASTE)

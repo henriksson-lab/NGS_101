@@ -3,7 +3,7 @@ from chemdraw import Construct, Scene, Segment, feature, revcomp
 from protocol_model import role
 from protocol_graph import (DetailView, Disposition, Terminal, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind)
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 import illumina as il
 import seqprimers as sp
 
@@ -64,22 +64,6 @@ def rna_state(switched=False):
               mod5='biotin-triethyleneglycol')
     sc.strand('RNA', [role('independent RNA template population; later recovery/degradation unassigned')])
     return sc
-
-def ispcr_reference(switched, tso, primer):
-    """Check both ISPCR contacts on the conditional full-copy lineage."""
-    handle, = (part for part in tso.strands['TSO'].segs if part.name == 'SMART handle')
-    incoming = switched.strands['cDNA']
-    reference = Construct([
-        *incoming.segs,
-        Segment('copied TSO handle', revcomp(handle.top), inferred=True),
-    ], name='Conditional first-strand cDNA with a fully copied TSO handle')
-    first = PrimerExtension(reference, primer, len(primer),
-                            'ISPCR primes the copied G&T TSO handle when fully present.')
-    first_copy = first.product('Conditional first ISPCR copy')
-    second = PrimerExtension(first_copy, primer, len(primer),
-                             'The same ISPCR species primes the copied capture handle.')
-    return first, second
-
 
 def first_dna_copies():
     sc=Scene();sc.strand('first copies',[Segment('oligo1 handle',DNA_H1),Segment('N6','N'*N_RANDOM,placeholder=True),role('first-primer DNA extension copies; native extent unassigned')],label='oligo1-derived DNA strand classes',mod5='native5′modification unassigned')
@@ -146,7 +130,14 @@ def protocol_graph():
                  MaterialKind.CATALYST, source=rt_source)
     tso_state=Scene();tso_state.strand('TSO',[Segment('SMART handle',SMART_HANDLE),Segment('inherited AC linker',G_AND_T_TSO_LINKER,inferred=True),Segment('rGrG+G','GGG',note='Source first two residues are RNA G; terminal residue is LNA G')],label='G&T2015 inherited reference, native2016 linker assignment inferred')
     tso=g.input('tso','G&T2015 TSO in the same RT master mix; native linker assignment inferred',MaterialKind.OLIGO,state=tso_state,inferred=True)
-    switched=g.product('rna_switched','template-switched single-strand cDNA mixture',MaterialKind.MOLECULAR,state=rna_state(True),inferred=True)
+    switched_view = rna_state(True)
+    handle, = (part for part in tso.state.strands['TSO'].segs if part.name == 'SMART handle')
+    incoming = switched_view.strands['cDNA']
+    switched_view.strand('full-switch cDNA', [
+        *incoming.segs, Segment('copied TSO handle', revcomp(handle.top), inferred=True),
+    ], mod5=incoming.mod5, label='INFERRED — selected cDNA with a fully copied TSO site')
+    switched=g.product('rna_switched','template-switched single-strand cDNA mixture',
+                       MaterialKind.MOLECULAR,state=switched_view,inferred=True)
     g.react('rna_rt', 'INFERRED inherited TSO choice — reverse-transcribe and template-switch on the capture beads',
             StepKind.REVERSE_TRANSCRIPTION,
             ((rna, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
@@ -156,7 +147,16 @@ def protocol_graph():
         rna_state()))
     ispcr=g.input('ispcr','G&T2015 ISPCR species; two complete native sites are not assumed on ss input',MaterialKind.OLIGO,state=Construct([Segment('2015 ISPCR primer', ISPCR)], name='G&T2015 ISPCR'))
     pol=g.input('rna_preamplification_polymerase','G&T2015 KAPAHiFi reference; individual2016 cycle choice unassigned',MaterialKind.CATALYST)
-    first_copy, reciprocal_copy = ispcr_reference(switched.state, tso.state, ispcr.state)
+    first_geometry = StrandPCRGeometry(
+        switched.state,
+        (PCRStrandContact('full-switch cDNA', ispcr.id, ispcr.state, len(ispcr.state)),),
+        'On the selected complete-switch cDNA, the inherited ISPCR pairs to the copied '
+        'TSO handle. Shorter and unoccupied molecules remain unresolved.',
+        template_id=switched.id, symmetric_species=True)
+    first_copy, = first_geometry.bindings()
+    reciprocal_copy = PrimerExtension(
+        first_copy.product('First ISPCR copy'), ispcr.state, len(ispcr.state),
+        'The same ISPCR species primes the copied capture handle.')
     indexed_boundary = reciprocal_copy.product('Conditional full-switch ISPCR product')
     preamp_view = Scene.duplex(
         list(indexed_boundary), label='INFERRED — eligible full-switch cDNA copies after ISPCR',
@@ -165,12 +165,11 @@ def protocol_graph():
     preamp_view.strand('carried RNA', [role('Possible co-carried original RNA and other material')])
     preamp=g.product('rna_preamp','amplified full-length cDNA mixture',
                      MaterialKind.MOLECULAR,state=preamp_view,inferred=True)
-    g.react('rna_preamp_pcr','Amplify native template-switched cDNA',StepKind.PCR,((switched,InputRole.TEMPLATE),(ispcr,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(preamp,),geometry=PCRGeometry.unavailable(switched.state,symmetric_species=True,reason='A single-stranded cDNA mixture enters one-species ISPCR. The copied TSO extent and native first-cycle sites remain unresolved.'))
+    g.react('rna_preamp_pcr','Amplify native template-switched cDNA',StepKind.PCR,((switched,InputRole.TEMPLATE),(ispcr,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(preamp,),geometry=first_geometry,source=rt_source)
     g.annotate(DetailView(
         'rna_preamp_pcr', 'INFERRED — reciprocal ISPCR contacts on a complete-switch reference',
         'The first ISPCR extension requires a complete copy of the TSO handle. '
-        'Its product presents the reciprocal site from the capture primer. The actual copied '
-        'extent and native PCR geometry remain unresolved.',
+        'Its product presents the reciprocal site from the capture primer. The complete population and native PCR geometry remain unresolved.',
         [*first_copy.rows(), *reciprocal_copy.rows()],
     ))
     preamp=cleanup(g,'rna_preamp_cleanup',preamp,'G&T2015 reference1:1AMPure recovery; exact2016 elution choice unassigned')

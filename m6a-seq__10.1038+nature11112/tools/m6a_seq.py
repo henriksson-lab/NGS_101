@@ -195,8 +195,16 @@ def finish_kit_cdna(graph, prefix, template):
     forward = pe_primer_stock(1)
     reverse = pe_primer_stock(2)
     enzyme = inp("pcr_polymerase", "Reference Phusion DNA polymerase", MaterialKind.CATALYST)
+    retained_cDNA = selected.state.strands["local ligated strand"].segs[0]
+    copied = Scene()
+    copied.strand("PCR daughter", [FINAL_LIBRARY.segments[0], retained_cDNA,
+                                  FINAL_LIBRARY.segments[-1]],
+                  label="INFERRED — daughter retains the gel-selected cDNA interval")
+    for strand in selected.state.strands.values():
+        copied.strand(strand.name, strand.segs, mod5=strand.mod5, mod3=strand.mod3,
+                      label="Possible parent carryover: " + strand.label)
     amplified = graph.product(prefix + "_amplified_cdna", "Reference PCR-amplified cDNA",
-                              MaterialKind.MOLECULAR, state=FINAL_LIBRARY, inferred=True,
+                              MaterialKind.MOLECULAR, state=copied, inferred=True,
                               source=KIT_FINISH_SOURCE)
     graph.react(prefix + "_amplify_library", "INFERRED — amplify the gel-selected cDNA with PE primer pair",
                 StepKind.PCR,

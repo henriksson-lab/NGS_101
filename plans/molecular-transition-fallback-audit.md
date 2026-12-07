@@ -6699,3 +6699,12 @@ several related fallback steps. Verify each input and identify whether
 earlier synthesis or capture established one of its contacts. Repair the
 affected operations and recheck the published output, keeping independently
 prepared aliquots separate and preserving genuine unresolved source limits.
+
+### Checkpoint 12440 trace priming intervals across preparation steps
+
+For each named later primer, trace its candidate input bases through the
+preceding copying, end installation and selection reactions. Check the
+contact on the actual retained molecule or a source-qualified strand
+within it. Preserve mixed originals and copies when the method carries
+both. Use the existing local geometry types for verified contacts and
+record upstream evidence gaps when the placement is only conditional.

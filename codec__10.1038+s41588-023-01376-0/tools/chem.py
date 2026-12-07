@@ -1,6 +1,8 @@
 """Source-owned protocol definition and reaction graph."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
@@ -109,10 +111,14 @@ def _p(name: str, base: str, n: int, tag: str | None = None) -> Segment:
     return Segment(name, base * n, tag, placeholder=True)
 
 
-def codec_linked_duplex() -> Scene:
+def codec_linked_duplex(adapted: Scene) -> Scene:
     """One CODEC product containing readable copies of both original strands."""
-    parts = [_p("Watson copy", "X", 28), _p("CODEC linkage", "L", 14, "me"),
-             _p("reverse complement of Crick strand", "x", 28)]
+    watson, crick = (
+        next(seg for seg in adapted.strands[strand].segs if seg.name == "original genomic strand")
+        for strand in ("P5-linked strand", "P7-linked strand")
+    )
+    parts = [replace(watson, name="Watson copy"), _p("CODEC linkage", "L", 14, "me"),
+             replace(crick, name="reverse complement of Crick strand")]
     sc = Scene(); sc.strand("linked duplex", parts, label="single CODEC cluster molecule")
     sc.junction("linked duplex", "Watson copy", "CODEC linkage", "strand linkage")
     sc.junction("linked duplex", "CODEC linkage", "reverse complement of Crick strand", "strand linkage")
@@ -270,7 +276,7 @@ def _local_graph(d, final, primers):
     strand_polymerase = graph.input("strand_polymerase", "phi29 DNA polymerase (M0269L), 0.2 mM dNTP, 30 °C 20 min",
                                     MaterialKind.CATALYST, source=methods + " exception (4)")
     linked = graph.product("linked", "physically linked copies of both original complements",
-                           MaterialKind.MOLECULAR, state=codec_linked_duplex())
+                           MaterialKind.MOLECULAR, state=codec_linked_duplex(adapted.state))
     intermolecular = graph.product("intermolecular", "Putative intermolecular-extension byproduct", MaterialKind.MOLECULAR,inferred=True)
     graph.react("link_duplex", "Copy and physically link both complements by strand displacement",
                 StepKind.EXTENSION,
@@ -303,14 +309,23 @@ def _local_graph(d, final, primers):
                 source=primer_source)
     pcr_enzyme = graph.input("pcr_enzyme", "KAPA HiFi HotStart ReadyMix (KAPA Library Amplification manual, 2 min extension)", MaterialKind.CATALYST,
                              source="Bae et al. 2023 CODEC Methods; Roche 07958935001")
-    amplified = graph.product("amplified", "amplified CODEC library before cleanup", MaterialKind.MOLECULAR, state=final)
+    linked_regions = linked_clean.state.strands["linked duplex"].segs
+    watson, _, crick = linked_regions
+    copied_regions = {"Watson-strand copy": watson, "Crick-strand copy": crick}
+    retained_final = Construct(
+        tuple(replace(copied_regions[part.name], name=part.name)
+              if part.name in copied_regions else part for part in final),
+        name=final.name,
+    )
+    amplified = graph.product("amplified", "amplified CODEC library before cleanup", MaterialKind.MOLECULAR, state=retained_final)
     graph.react("library_pcr", "Amplify the concatenated library with xGen primers", StepKind.PCR,
                 ((linked_clean, InputRole.TEMPLATE), (amplification_primers, InputRole.STRUCTURAL),
                  (amplification_partner, InputRole.STRUCTURAL), (pcr_enzyme, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(linked_clean.state,
                     reason="The bead-recovered, strand-displaced linked product is the substrate. "
                            "The ordered xGen primer strands and their occupied sites on this "
-                           "post-extension preparation remain unresolved."), source=primer_source)
+                           "post-extension preparation remain unresolved. The IDT 1077677 "
+                           "certificate names the mix but does not print primer bases."), source=primer_source)
     library = amplified
     post_cleanup_scope = []
     for repeat, recovered_id in ((1, "first_pcr_eluate"), (2, "library")):
@@ -359,7 +374,7 @@ def _local_graph(d, final, primers):
     graph.declare_reviewed_scope(("allocate_library_qc", qubit.id, bioanalyzer.id, "measure_library_qc"),
                                  qc_source)
     graph.declare_reviewed_scope((novaseq.id, "load_library", loaded.id), acquisition_source)
-    graph.sequence(loaded, SequencingPlan(library=final, primers=tuple(primers),
+    graph.sequence(loaded, SequencingPlan(library=loaded.state, primers=tuple(primers),
                     acquired_roles=("Read 1", "Read 2"),
                     read_lengths={"Read 1":166,"Read 2":166},
                     read_uses={"Read 1":"extract_then_include", "Read 2":"extract_then_include"}))

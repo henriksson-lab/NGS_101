@@ -1,9 +1,8 @@
 """HiRES joint Hi-C and RNA library, as described by the author protocol."""
-from dataclasses import replace
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp, complement_segments
 from protocol_model import role
-from protocol_graph import DetailView, Terminal, Disposition
+from protocol_graph import Terminal, Disposition
 import seqprimers as sp
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 TITLE = 'HiRES — single-cell Hi-C and RNA-seq'
@@ -57,31 +56,6 @@ def rt_parts():
     tail = GAT5_RT[n + 8:]
     return [Segment('GAT5RT fixedhandle', GAT5_RT[:n]), Segment('GAT5RT UMI', 'N' * 8, placeholder=True, feature=UMI_FEATURE), Segment('RT polyT tract', tail[:-2]), Segment('VN anchor', 'VN', placeholder=True)]
 
-def rna_p7_parts():
-    fixed_handle, *rt_suffix = rt_parts()
-    site_bases = len(RNA_P7_SITE)
-    if not (RNA_P7.endswith(RNA_P7_SITE) and fixed_handle.top.endswith(RNA_P7_SITE)):
-        raise ValueError('RNA-P7 must end in the GEO-reported GAT5-RT arm')
-    primer = [Segment('RNA-P7 5′ tail', RNA_P7[:-site_bases]),
-              Segment('RNA-P7 3′ arm', RNA_P7[-site_bases:])]
-    local_cdna = [Segment('upstream GAT5-RT handle', fixed_handle.top[:-site_bases], inferred=True),
-                  Segment('GAT5-RT binding region', RNA_P7_SITE, inferred=True),
-                  *rt_suffix, role('transcript-derived DNA')]
-    return primer, local_cdna
-
-
-def rna_p7_binding_scene():
-    primer, local_cdna = rna_p7_parts()
-    scene = Scene()
-    scene.strand('RNA-P7 target', complement_segments(local_cdna),
-                 label='INFERRED — local transcript-derived template')
-    scene.anneal('RNA-P7', primer, to='RNA-P7 target',
-                 pair=('RNA-P7 3′ arm', "GAT5-RT binding region'"),
-                 unpaired=('RNA-P7 5′ tail',), label='published RNA-P7')
-    scene.arrow('RNA-P7', 'Extend toward the transcript-derived sequence')
-    return scene
-
-
 def mixture(stage):
     sc = Scene()
     if stage in ('raw', 'fixed'):
@@ -113,11 +87,6 @@ def mixture(stage):
     if stage == 'indexed':
         cdna.append(role('installed i7 primer lineage; member/extent unassigned', molecular_feature=I7_FEATURE))
     sc.strand('cDNA', cdna, label='independent RNAderivedDNA/copy population; ' + stage)
-    if stage == 'enriched':
-        primer, local_cdna = rna_p7_parts()
-        parts = [replace(part, inferred=True) for part in [*primer, *local_cdna[2:]]]
-        sc.strand('RNA-P7 product', parts,
-                  label='INFERRED — RNA-P7 extension product, one class in the mixture')
     sc.strand('originals', [role('possible original RNA, genomic/cDNAtemplates, randomprimers and nonproductive tag products; recovery unresolved')], label='independent residualorigins; copying/nonamplification not disposal')
     return sc
 
@@ -203,21 +172,41 @@ def protocol_graph():
             (prepared,), changes_molecule=False, source=pcr_source)
     thermal = g.input('enrichment_initial_extension', 'Reported pre-cycle extension at 72 °C for 3 min',
                       MaterialKind.CONDITION, source=pcr_source)
+    extended_view = mixture('extended')
+    retained_cdna = prepared.state.strands['cDNA'].segs
+    local_region = retained_cdna[:len(rt_parts()) + 1]
+    extended_view.strand('RNA-P7 target', complement_segments(local_region),
+                         label='INFERRED — retained complementary transcript-derived strand')
     extended = g.product('extended', 'Same enrichment mixture after the pre-cycle extension',
-                         MaterialKind.MOLECULAR, state=mixture('extended'))
+                         MaterialKind.MOLECULAR, state=extended_view, inferred=True)
     g.react('initial_extension', 'Run the pre-cycle extension in the assembled enrichment reaction',
             StepKind.EXTENSION, ((prepared, InputRole.TEMPLATE), (thermal, InputRole.CONDITION),
                                  (pcr_pol, InputRole.CATALYST)),
             (extended,), source=pcr_source)
     g.declare_reviewed_scope((enrichment_mix.id, 'enrichment_mix_inventory', 'assemble_enrichment_mix',
                               thermal.id), pcr_source)
-    tagged = extended
-    enriched = g.product('enriched', 'i5-extended products with RNA-P7-enriched cDNA reads', MaterialKind.MOLECULAR, inferred=True, source=source + ' (TruePrep adapter bases unavailable)', state=mixture('enriched'))
-    g.react('enrich_pcr', 'INFERRED — RNA-P7 landing during five-cycle RNA-P7/i5 enrichment', StepKind.PCR, ((tagged, InputRole.TEMPLATE), (rna_p7, InputRole.STRUCTURAL), (i5, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)), (enriched,), geometry=PCRGeometry.unavailable(tagged.state, reason='The regional RNA-P7 landing is shown on the transcript-derived class. The opposite i5 landing, exact TruePrep ends and complete amplicon boundaries remain unassigned.'))
-    g.annotate(DetailView('enrich_pcr', 'INFERRED — RNA-P7 annealing in the enrichment PCR',
-                         'The published RNA-P7 and GAT5-RT orders share this 23-base 3′ arm. '
-                         'The growing strand copies toward the UMI and transcript-derived insert.',
-                         state=rna_p7_binding_scene()))
+    def rna_p7_contact(template):
+        return StrandPCRGeometry(
+            template.state, (PCRStrandContact('RNA-P7 target', rna_p7.id, rna_p7.state,
+                                               len(RNA_P7_SITE)),),
+            'The printed RNA-P7 3′ arm pairs to the GAT5-RT-derived portion of a '
+            'retained transcript copy. Native TruePrep boundaries and the '
+            'opposing index-primer contacts remain open.', template_id=template.id)
+
+    enrichment_geometry = rna_p7_contact(extended)
+    rna_p7_copy = enrichment_geometry.bindings()[0].product('RNA-P7-derived copy')
+    enriched_view = mixture('enriched')
+    enriched_view.strand('RNA-P7 product', rna_p7_copy.segments,
+                         label='INFERRED — RNA-P7 copy, one class in the mixture')
+    enriched_view.strand('RNA-P7 target', extended.state.strands['RNA-P7 target'].segs,
+                         label='INFERRED — possible retained parent of the RNA-P7 copy')
+    enriched = g.product('enriched', 'i5-extended products with RNA-P7-enriched cDNA reads',
+                         MaterialKind.MOLECULAR, inferred=True, source=pcr_source,
+                         state=enriched_view)
+    g.react('enrich_pcr', 'INFERRED — RNA-P7 landing during five-cycle RNA-P7/i5 enrichment',
+            StepKind.PCR, ((extended, InputRole.TEMPLATE), (rna_p7, InputRole.STRUCTURAL),
+                           (i5, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)),
+            (enriched,), source=pcr_source, geometry=enrichment_geometry)
     i7 = g.input('i7', 'well-specific i7 UD index primer', MaterialKind.OLIGO, inferred=True, source=source + ' (index member bases unavailable)')
     indexing_mix = g.product('prepared_indexing_mix',
                              'Enrichment reaction with i7 added to the same well',
@@ -237,9 +226,7 @@ def protocol_graph():
             StepKind.PCR, ((indexing_mix, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL),
                            (i7, InputRole.STRUCTURAL), (rna_p7, InputRole.STRUCTURAL),
                            (pcr_pol, InputRole.CATALYST)), (indexed,),
-            geometry=PCRGeometry.unavailable(
-                indexing_mix.state, reason='The i7 primer was added to the actual enrichment mixture. '
-                                           'The native i7 contact and complete end geometry remain open.'))
+            geometry=rna_p7_contact(indexing_mix), source=pcr_source)
     pool_source = "Authors' Bio-protocol 4886, Procedure H, step 15"
     peer_view = Scene()
     peer_view.strand("peer libraries", [

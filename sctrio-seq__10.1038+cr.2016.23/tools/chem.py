@@ -422,16 +422,28 @@ def protocol_graph():
          (recovered,waste),changes_molecule=False)
  g.discard(waste,"Column fractions removed during recovery; individual DNA and carrier recovery unassigned.")
  current=recovered
- for key,cycles,enzyme in (("dna_round1",25,"PfuTurboCx uracil-stalling-free"),("dna_round2",22,"PhusionHighFidelity")):
+ programs = (
+  ("dna_round1", 25, "PfuTurbo Cx uracil-tolerant polymerase",
+   "95 °C for 2 min; 25 cycles of 95 °C for 20 s, 60 °C for 30 s and 72 °C for 1 min"),
+  ("dna_round2", 22, "Phusion High-Fidelity polymerase",
+   "98 °C for 2 min; 22 cycles of 98 °C for 10 s, 60 °C for 30 s and 72 °C for 1 min"),
+ )
+ for key,cycles,enzyme,thermal in programs:
   f=g.input(key+"_forward","native scRRBS forward primer; sequence unassigned",MaterialKind.OLIGO)
   r=g.input(key+"_reverse","native scRRBS reverse primer; relation between rounds unassigned",MaterialKind.OLIGO)
   enzyme_port=g.input(key+"_polymerase",enzyme,MaterialKind.CATALYST)
   program_scope = "Guo et al. scRRBS, PMC3847781 Methods line 105; DNA-branch reference"
-  program = g.input(key+"_program", f"Reference {cycles}-cycle program in a 50 µL reaction",
+  program = g.input(key+"_program", thermal + "; 50 µL reaction",
                     MaterialKind.CONDITION, source=program_scope)
   g.declare_reviewed_scope((program.id,), program_scope)
-  product=g.product(key,"amplified nuclear/lambda DNA; copiedU yieldsA/T",MaterialKind.MOLECULAR,state=dna_population("PCR-copied DNA; converted-site A/T",carrier=True))
-  g.react(key+"_pcr",str(cycles)+"cycle "+enzyme+" amplification",StepKind.PCR,((current,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(enzyme_port,InputRole.CATALYST),(program,InputRole.CONDITION)),(product,),geometry=PCRGeometry.unavailable(current.state,reason="Actual preceding converted/nativePCR mixture; primer strands and inter-round transfer/cleanup remain unassigned."))
+  product_state = dna_population("PCR-copied DNA; converted-site A/T", carrier=True)
+  product_state.strand(
+   "possible converted parents",
+   [role("original physical U-bearing nuclear and lambda strands; transfer unassigned")],
+   label="Co-carried original templates if retained through the reaction workup",
+  )
+  product=g.product(key,"amplified nuclear/lambda DNA; copied U yields A/T",MaterialKind.MOLECULAR,state=product_state)
+  g.react(key+"_pcr",str(cycles)+"-cycle "+enzyme+" amplification",StepKind.PCR,((current,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(enzyme_port,InputRole.CATALYST),(program,InputRole.CONDITION)),(product,),geometry=PCRGeometry.unavailable(current.state,reason="The preceding mixture can include converted U-bearing parents and PCR-derived A/T copies. The source does not assign which carry into the next PCR or specify the primers' occupied sites."))
   current=product
  page=g.input("page","12%nativeTBE PAGE200–500bp",MaterialKind.SELECTION)
  dna=g.product("dna_library",DNA.name,MaterialKind.LIBRARY,state=DNA)

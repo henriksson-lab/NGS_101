@@ -247,9 +247,26 @@ def protocol_graph():
  adaptase=g.input('adaptase','native Adaptase module',MaterialKind.CATALYST);adapter=g.input('adapter','native Adaptase3′ completion end; bases unassigned',MaterialKind.ADAPTER)
  adapted=g.product('adapted','native Adaptase-completed ss copies',MaterialKind.MOLECULAR,state=copied_state(adapted=True))
  g.react('adaptase_complete','Inherited Adaptase37°C30min,95°C2min',StepKind.ADAPTER_ATTACHMENT,((ss,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(adaptase,InputRole.CATALYST)),(adapted,))
- f=g.input('pcr_forward','native2018-family P5 indexed PCR primer; member unassigned',MaterialKind.OLIGO);r=g.input('pcr_reverse','native2018-family P7 indexed PCR primer; member unassigned',MaterialKind.OLIGO);kapa=g.input('kapa','KAPA HiFi library PCR',MaterialKind.CATALYST)
+ finish_source = 'Cited Luo et al. 2018 snmC-seq2 Supplementary Methods, Library amplification steps 14–16'
+ primer_mix = g.input('pcr_index_mix','5 µL of the mixed P5L and P7L indexing primers',
+                      MaterialKind.MOLECULAR, source=finish_source)
+ f=g.product('pcr_forward','P5L member of the shared indexing mix; exact member unassigned',MaterialKind.OLIGO)
+ r=g.product('pcr_reverse','P7L member of the shared indexing mix; exact member unassigned',MaterialKind.OLIGO)
+ g.react('pcr_index_mix_inventory','Identify the two co-present members of the indexing mix',
+         StepKind.GENERIC,((primer_mix,InputRole.TEMPLATE),),(f,r),source=finish_source,changes_molecule=False)
+ kapa=g.input('kapa','25 µL of 2× KAPA HiFi PCR ReadyMix',MaterialKind.CATALYST,source=finish_source)
+ pcr_program=g.input('pcr_program','95 °C for 2 min and 98 °C for 30 s; 15 cycles of 98 °C for 15 s, '
+                     '64 °C for 30 s and 72 °C for 2 min; 72 °C for 5 min',
+                     MaterialKind.CONDITION,source=finish_source)
+ g.declare_reviewed_scope((primer_mix.id,'pcr_index_mix_inventory',pcr_program.id),finish_source)
  amp=g.product('library_amp','native indexed mixed-library pool',MaterialKind.LIBRARY,state=POST_PCR_STATE)
- g.react('library_pcr','Inherited2018 library amplification15cycles',StepKind.PCR,((adapted,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(kapa,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(adapted.state,reason='The human-brain route inherits the 2018 single-strand Adaptase library preparation. The adapted genomic and transcript-derived copy classes both enter PCR. Exact adapter-site contacts and selected index members remain unassigned.'))
+ g.react('library_pcr','Inherited 2018 library amplification, 15 cycles',StepKind.PCR,
+         ((adapted,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),
+          (kapa,InputRole.CATALYST),(pcr_program,InputRole.CONDITION)),(amp,),source=finish_source,
+         geometry=PCRGeometry.unavailable(adapted.state,reason='The inherited RP-H handle remains '
+           'on the 5′ end of the genomic and transcript-derived copies. This strand does not supply '
+           'the complementary RP-H interval for a matching primer. The Adaptase-created 3′ arm, '
+           'first daughter and selected indexed primer members remain unassigned.'))
  paired_amp=g.input('paired_amp','Indexed library in the corresponding well of the other PCR plate',
                     MaterialKind.MOLECULAR)
  clean1=g.product('clean1','First recovered library pool',MaterialKind.LIBRARY,state=POST_PCR_STATE)

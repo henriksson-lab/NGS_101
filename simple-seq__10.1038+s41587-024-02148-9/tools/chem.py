@@ -10,7 +10,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 import illumina,nextera
 AUTHORITY='Bai et al., published Nature Biotechnology DOI10.1038/s41587-024-02148-9, Methods2582–2663/2671–2820; original SupplementaryTable1_1 rows3–12. Main governs; authors bench/GEO alternatives not merged.'
 LINKER1='CTCGAATGCCTCAAGCACGTGGAT'
@@ -290,25 +290,41 @@ def protocol_graph():
  b.op('proteolyse','Source.8UQiagenProtease50C1h',S.DEPROTEINIZATION,(b.stock('protease','ActualsourceQiagenProtease',K.CATALYST,R.CATALYST),b.cond('protease_conditions','Source50C1h')))
  b.clean('tet_clean','Source1.8xAMPure')
  converted_view = Scene()
- converted_view.strand('converted library DNA', [
-  Segment('barcoded converted DNA', '[native strands and ends unresolved]', placeholder=True),
+ prior_strands = g.materials['record_hmc_product'].state.strands
+ # The local contacts use only unmodified synthetic bases outside the converted genomic core.
+ parent_end = prior_strands['parent'].segs[-1]
+ copy_end = prior_strands['copy'].segs[-1]
+ converted_view.strand('bridged parent', [
+  Segment('converted parent core', '[converted genomic DNA and linked regions]', placeholder=True),
+  parent_end,
+ ], label='INFERRED — retained original with the unmodified bridge interval')
+ converted_view.strand('indicator daughter', [
+  Segment('converted daughter core', '[indicator-initiated complement and linked regions]', placeholder=True),
+  copy_end,
+ ], label='INFERRED — retained daughter with the copied barcode-side end')
+ converted_view.strand('other species', [
+  Segment('unassigned other molecules', '[species and recovery unresolved]', placeholder=True),
  ])
- b.op('reduce_mc','Sourcepic-borane70C4h',S.CHEMICAL_CONVERSION,(b.stock('borane','Actual12.5ul3.26Mpic-borane/DMSO+2.5ul3MsodiumacetatepH5.2'),b.cond('borane_conditions','Source10ulDNA/70C4h')),state=converted_view,chemical={'source_relation':'Source original-strand5mC-derived products and primed5caC indicator treatment; no direct literal DNA C-to-T substitution or predicted quantitative completeness'})
+ b.op('reduce_mc','INFERRED — retain local handles through pic-borane conversion',S.CHEMICAL_CONVERSION,(b.stock('borane','Actual12.5ul3.26Mpic-borane/DMSO+2.5ul3MsodiumacetatepH5.2'),b.cond('borane_conditions','Source10ulDNA/70C4h')),state=converted_view,chemical={'source_relation':'Source original-strand5mC-derived products and primed5caC indicator treatment; no direct literal DNA C-to-T substitution or predicted quantitative completeness'})
  b.clean('borane_clean','SourceZymoOligoCleanConcentrator OR P30; actual choiceunassigned')
  # Known actual commercial master mix: its copresent functions, not fresh separate doses.
  supplies = g.input('pcr_supplies', '25 µL of 2× KAPA U+ HiFi Master Mix', K.MOLECULAR)
+ forward_view = single(UNIVERSAL, 'Universal')
+ reverse_view = index_primer()
+ forward_order = Construct(forward_view.strands['Universal'].segs)
+ reverse_order = Construct(reverse_view.strands['P7 index primer'].segs)
  f = g.input('pcr_forward', '2.5 µL of 10 µM Universal primer',
-             K.OLIGO, state=single(UNIVERSAL, 'Universal'))
+             K.OLIGO, state=forward_view, chemical_state=forward_order)
  r = g.input('pcr_reverse', '2.5 µL of 10 µM Index primer; selected index unassigned',
-             K.OLIGO, state=index_primer())
+             K.OLIGO, state=reverse_view, chemical_state=reverse_order)
  mix = g.product('pcr_reaction_mix', 'Prepared PCR amplification mix with both primers', K.MOLECULAR)
  g.react('assemble_pcr_mix', 'Prepare the indexing PCR amplification mix', S.GENERIC,
          ((supplies, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL)), (mix,),
          changes_molecule=False)
  mixed_f = g.product('pcr_mixed_forward', 'Universal primer in the amplification mix',
-                     K.OLIGO, state=f.state)
+                     K.OLIGO, state=f.state, chemical_state=f.chemical_state)
  mixed_r = g.product('pcr_mixed_reverse', 'Indexed primer in the amplification mix',
-                     K.OLIGO, state=r.state)
+                     K.OLIGO, state=r.state, chemical_state=r.chemical_state)
  enzyme = g.product('pcr_enzyme', 'Master mix polymerase component', K.CATALYST)
  nt = g.product('pcr_nt', 'Master mix nucleotide components', K.MOLECULAR)
  other = g.product('pcr_other', 'Other master mix components', K.MOLECULAR)
@@ -316,11 +332,23 @@ def protocol_graph():
          ((mix, R.TEMPLATE),), (mixed_f, mixed_r, enzyme, nt, other), changes_molecule=False)
  # Primer bodies become product ends in the successful double-sided PCR class.
  indexed_ends = Construct([
-  *[replace(part, inferred=True) for part in mixed_f.state.strands['Universal'].segs],
+  *[replace(part, inferred=True) for part in forward_order.segments],
   Segment('Converted genomic library core', '[converted genomic DNA; internal geometry open]', placeholder=True),
-  *[replace(part, inferred=True) for part in complement_segments(mixed_r.state.strands['P7 index primer'].segs)],
+  *[replace(part, inferred=True) for part in complement_segments(reverse_order.segments)],
  ], name='INFERRED — successful PCR class carrying both source primer-derived ends')
- b.op('index_pcr','INFERRED product ends — final index PCR, 4–6 cycles',S.PCR,((mixed_f,R.STRUCTURAL),(mixed_r,R.STRUCTURAL),(enzyme,R.CATALYST),(nt,R.STRUCTURAL),(other,R.STRUCTURAL),b.cond('pcr_conditions','Source98C10s;4–6×98C10s68C15s72C1min;72C10min')),state=indexed_ends,geometry=PCRGeometry.unavailable(b.x.state,reason='SourcePCRprimerordersknown, completeconvertedgenomiclibrary/landinggeometry unassembled.'))
+ geometry = StrandPCRGeometry(
+  b.x.state,
+  (PCRStrandContact('bridged parent', mixed_f.id, forward_order, 14),
+   PCRStrandContact('indicator daughter', mixed_r.id, reverse_order, 21)),
+  statement='The Universal 3′ footprint pairs within the bridge carried by the original. '
+            'The indexed primer 3′ footprint pairs within the copied barcode-side end of '
+            'the selected indicator daughter. The check is local to these unmodified bases. '
+            'Complete native duplex topology, occupation and recovery remain unresolved.',
+ )
+ b.op('index_pcr','INFERRED product ends — final index PCR, 4–6 cycles',S.PCR,
+      ((mixed_f,R.STRUCTURAL),(mixed_r,R.STRUCTURAL),(enzyme,R.CATALYST),(nt,R.STRUCTURAL),
+       (other,R.STRUCTURAL),b.cond('pcr_conditions','Source98C10s;4–6×98C10s68C15s72C1min;72C10min')),
+      state=indexed_ends,geometry=geometry)
  b.clean('final_clean','Source1.8xAMPure,20ulwater')
  b.select('loading','Actual selected library contribution toMGISEQ2000 orNovaSeq; loadingvolume/pooling scheduleunassigned')
  library=g.product('library','Actual source selected PCR-DNA sequencing library; whole occupied constructs unassembled',K.LIBRARY,state=b.x.state,chemical_state={'source_processing_umi':feature('simple.umi','umi','random',note='Published processing defines first10basesRead2 asUMI; physicalinstallation/wholemember/primerlanding unassembled, notasserted specificallytoR02inthisselectedinventory')})
@@ -345,7 +373,9 @@ def selftest():
  c('known linker carried fromactualbarcode supplies',g.steps['barcode1'].inputs[2].material,'ligation1_linker')
  c('Final PCR receives the Universal primer from the prepared amplification mix',g.steps['index_pcr'].inputs[1].material,'pcr_mixed_forward')
  c('loading leaves untransferred finalDNA stock',g.terminals['loading_remainder'].disposition,Disposition.UNRESOLVED)
- c('wholePCRgeometry remains explicitunavailable',g.steps['index_pcr'].geometry.availability,'unavailable')
+ c('PCR contacts use distinct retained strand classes',
+   tuple(contact.strand for contact in g.steps['index_pcr'].geometry.contacts),
+   ('bridged parent','indicator daughter'))
  from checks import Source,have
  from storage import sources_root
  source=sources_root()/'simple-seq__10.1038+s41587-024-02148-9'/'s41587-024-02148-9_41587_2024_2148_MOESM2_ESM.xlsx.txt'

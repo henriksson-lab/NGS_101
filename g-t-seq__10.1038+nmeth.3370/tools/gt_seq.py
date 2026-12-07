@@ -252,29 +252,27 @@ def protocol_graph():
         oligos = g.input(prefix + "_xt_oligos", "Loaded tagmentation oligo classes",
                          MaterialKind.ADAPTER, source=guide)
         buffer = g.input(prefix + "_xt_buffer", "Tagment DNA Buffer", MaterialKind.CONDITION, source=guide)
-        transferred_region = None
-        if prefix == "rna":
-            transferred_region = Scene()
-            transferred_region.strand("partial XT transfer", (
-                role("Outer transferred arm; native assignment open"),
-                Segment("XT shared mosaic end", ME, inferred=True),
-                role("Transcript-derived cDNA; fragment boundary open"),
-            ), label="INFERRED — regional cDNA tag after tagmentation")
-            transferred_region.note(
-                "partial XT transfer", "Illumina Adapter Sequences 1000000002694 v00 prints "
-                "the shared Nextera transposase interval. The study-selected adapter end is open.",
-            )
+        fragment_origin = "Transcript-derived cDNA" if prefix == "rna" else "MDA-amplified genomic DNA"
+        transferred_region = Scene()
+        transferred_region.strand("partial XT transfer", (
+            role("Outer transferred arm; native assignment open"),
+            Segment("XT shared mosaic end", ME, inferred=True),
+            role(fragment_origin + "; fragment boundary open"),
+        ), label="INFERRED — regional tag on " + fragment_origin)
+        transferred_region.note(
+            "partial XT transfer", "Illumina Adapter Sequences 1000000002694 v00 prints "
+            "the shared Nextera transposase interval. The study-selected adapter end is open.",
+        )
         tagged = g.product(prefix + "_xt_tagged", "Tagmented " + prefix + " material",
-                           MaterialKind.MOLECULAR, state=transferred_region)
-        g.react(prefix + "_xt_tagment", "Tagment 1–5 ng of the amplified material",
+                           MaterialKind.MOLECULAR, state=transferred_region, inferred=True)
+        g.react(prefix + "_xt_tagment", "INFERRED — retain the shared XT interval after tagmentation",
                 StepKind.TAGMENTATION, ((selected, InputRole.TEMPLATE),
                     (transposase, InputRole.CATALYST), (oligos, InputRole.STRUCTURAL),
                     (buffer, InputRole.CONDITION)), (tagged,), source=source + "; " + guide)
         stop = g.input(prefix + "_xt_stop", "Neutralize Tagment Buffer", MaterialKind.CONDITION, source=guide)
         stopped = g.product(prefix + "_xt_stopped", "Neutralized tagmentation preparation",
                             MaterialKind.MOLECULAR,
-                            state=tagged.state or molecule(
-                                "Tagmented fragments", (role("actual strand ends unresolved"),)))
+                            state=tagged.state)
         g.react(prefix + "_xt_neutralize", "Neutralize the tagmentation reaction",
                 StepKind.QUENCHING, ((tagged, InputRole.TEMPLATE), (stop, InputRole.CONDITION)),
                 (stopped,), source=guide)
@@ -293,18 +291,13 @@ def protocol_graph():
         g.react(prefix + "_xt_mix_inventory", "INFERRED — identify PCR master-mix roles",
                 StepKind.GENERIC, ((pcr_mix, InputRole.TEMPLATE),),
                 (polymerase, nucleotides, graph_buffer), changes_molecule=False, source=mix_source)
-        duplex = Scene.duplex(
-            [Segment("Unassigned library sequence", "XXXX", placeholder=True, inferred=True)],
-            label="INFERRED — selected indexed library duplex",
-        )
-        if prefix == "rna":
-            _, mosaic_end, insert = stopped.state.strands["partial XT transfer"].segs
-            duplex = Scene.duplex((mosaic_end, insert), unpaired=(insert.name + "'",),
-                                  label="INFERRED — local copied XT interval on the selected RNA branch")
+        _, mosaic_end, insert = stopped.state.strands["partial XT transfer"].segs
+        duplex = Scene.duplex((mosaic_end, insert), unpaired=(insert.name + "'",),
+                              label="INFERRED — local copied XT interval on the " + prefix.upper() + " branch")
         g.declare_reviewed_scope((pcr_mix.id, prefix + "_xt_mix_inventory"), mix_source)
         amplified = g.product(prefix + "_xt_amplified", "Indexed " + prefix + " preparation",
                               MaterialKind.MOLECULAR, state=duplex, inferred=True)
-        g.react(prefix + "_xt_pcr", "Amplify and index the neutralized fragments", StepKind.PCR,
+        g.react(prefix + "_xt_pcr", "INFERRED — amplify and index the neutralized fragments", StepKind.PCR,
                 ((stopped, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL),
                  (i7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
                  (nucleotides, InputRole.STRUCTURAL), (graph_buffer, InputRole.CONDITION)), (amplified,),
@@ -312,8 +305,8 @@ def protocol_graph():
                     stopped.state,
                     reason="This input is the neutralized tagmentation preparation from the selected "
                            f"{prefix.upper()} branch. The Nextera XT guide identifies index-primer roles, "
-                           "but the original transposase-loaded strands and selected primer orders "
-                           "do not establish occupied sites in this preparation."),
+                           "and the retained model carries the shared mosaic end. The loaded arm "
+                           "and strand-specific primer sequence are still needed to establish an occupied site."),
                 source=source + "; " + guide)
         beads = g.input(prefix + "_xt_cleanup_beads", "Post-PCR bead cleanup", MaterialKind.SELECTION, source=guide)
         library = g.product(prefix + "_library", "Individually indexed " + prefix + " library",

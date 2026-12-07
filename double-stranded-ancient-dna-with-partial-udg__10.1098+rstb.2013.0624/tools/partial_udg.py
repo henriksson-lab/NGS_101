@@ -177,10 +177,20 @@ def protocol_graph():
     graph.react("fill_in","Fill in the ligated short adapters",StepKind.EXTENSION,
                 ((ligated,InputRole.TEMPLATE),
                  (fill_polymerase,InputRole.CATALYST)),(filled,))
-    prehyb_forward=graph.input("prehyb_forward","PreHyb PCR forward primer",
+    transfer_source = "Published partial-UDG Methods §§2e–2f"
+    heat = graph.input("fill_heat", "80 °C for 20 min", MaterialKind.CONDITION,
+                       source=transfer_source)
+    inactivated = graph.product("fill_inactivated", "Entire heat-inactivated 40 µL fill-in mixture",
+                                MaterialKind.MOLECULAR, state=filled.state, inferred=True)
+    graph.react("inactivate_fill", "Heat-inactivate Bst before PreHyb PCR",
+                StepKind.THERMAL_TREATMENT,
+                ((filled, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
+                (inactivated,), changes_molecule=False, source=transfer_source)
+    graph.declare_reviewed_scope((heat.id, "inactivate_fill"), transfer_source)
+    prehyb_forward=graph.input("prehyb_forward","PreHyb-F",
                                MaterialKind.OLIGO,inferred=True,
                                source=SOURCE+" (supplementary sequence unavailable)")
-    prehyb_reverse=graph.input("prehyb_reverse","PreHyb PCR reverse primer",
+    prehyb_reverse=graph.input("prehyb_reverse","PreHyb-R",
                                MaterialKind.OLIGO,inferred=True,
                                source=SOURCE+" (supplementary sequence unavailable)")
     polymerase=graph.input("pcr_polymerase","Pfu Turbo Cx Hotstart DNA Polymerase for PreHyb PCR",
@@ -192,17 +202,20 @@ def protocol_graph():
         "Activate at 95 °C for 2 min; 30 cycles of 95 °C for 30 s, 55 °C for 30 s "
         "and 72 °C for 1 min; final extension at 72 °C for 5 min",
         MaterialKind.CONDITION, source="Published partial-UDG Methods §2e")
-    prehyb=graph.product("prehyb","PreHyb-amplified short-adapter library",
+    prehyb=graph.product("prehyb","Short-adapter PCR products across four to eight aliquots",
                          MaterialKind.MOLECULAR,state=short_adapter_precursor(filled=True),inferred=True,
                          source=ligated.source)
-    graph.react("prehyb_pcr","Amplify the short-adapter library before capture: 30 cycles with Pfu Turbo Cx",
+    graph.react("prehyb_pcr","Amplify the short-adapter library in four to eight independent PCR aliquots",
                 StepKind.PCR,
-                ((filled,InputRole.TEMPLATE),(prehyb_forward,InputRole.STRUCTURAL),
+                ((inactivated,InputRole.TEMPLATE),(prehyb_forward,InputRole.STRUCTURAL),
                  (prehyb_reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
                  (prehyb_buffer,InputRole.CONDITION),(prehyb_dntps,InputRole.STRUCTURAL),
                  (prehyb_program,InputRole.CONDITION)),
                 (prehyb,),geometry=PCRGeometry.unavailable(
-                    filled.state,reason="The accessible paper names PreHyb PCR with primer assignment still unresolved."))
+                    inactivated.state,
+                    reason="Sections 2e–2f pass the entire heat-inactivated fill-in mixture to "
+                           "four to eight PreHyb reactions per sample. Table S1 is required to "
+                           "locate the two named primer contacts."), source=transfer_source)
     cleanup=graph.input("prehyb_cleanup","Two MinElute columns and pooled eluates from PreHyb PCR",
                         MaterialKind.SELECTION)
     short_library=graph.product("prehyb_clean","Purified short-adapter library",

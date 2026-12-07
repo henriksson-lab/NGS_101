@@ -579,6 +579,13 @@ def protocol_graph():
             new_end = role("P5-associated end; occupied junction unassigned", inferred=True)
             ligated.strand("target", [*target.segs[:-1], new_end],
                            label="Retained DNA target lineage after P5 ligation")
+            p5c = adapter.state.strands["P5c-NNDC-FokI"]
+            ligated.strand(
+                "P5c adapter-bearing strand",
+                [role("DNA-side junction and cohesive member unassigned", inferred=True),
+                 p5c.segs[-1]],
+                label="INFERRED — P5c interval of an eligible ligation product",
+            )
             background = cut.state.strands["cleaved background"]
             ligated.strand("cleaved background", background.segs, label=background.label)
             tagged = g.product("dna_adapted", "P5-adapter-ligated mixed DNA preparation",
@@ -618,10 +625,19 @@ def protocol_graph():
                          MaterialKind.CONDITION, source=pcr_source)
         water = g.input(prefix + "_index_water", "5 µL water added separately",
                         MaterialKind.CONDITION, source=pcr_source)
+        fill_hold = g.input(prefix + "_index_hold", "72 °C for 5 min",
+                            MaterialKind.CONDITION, source=pcr_source)
+        index_program = g.input(
+            prefix + "_index_program", "98 °C for 30 s, then cycles of 98 °C for 10 s, "
+            "63 °C for 30 s and 72 °C for 1 min. The source repeats this cycle another "
+            "8–13 times, then holds at 72 °C for 1 min and at 12 °C.",
+            MaterialKind.CONDITION, source=pcr_source,
+        )
         mixture = ((f, InputRole.STRUCTURAL), (r, InputRole.STRUCTURAL),
                    (q5, InputRole.CATALYST), (dntps, InputRole.STRUCTURAL),
                    (buffer, InputRole.CONDITION), (water, InputRole.CONDITION))
-        g.declare_reviewed_scope((dntps.id, buffer.id, water.id), pcr_source)
+        g.declare_reviewed_scope((dntps.id, buffer.id, water.id, fill_hold.id, index_program.id),
+                                 pcr_source)
         filled_view = branch_population(kind, "adapter-derived end after initial extension; occupied geometry open")
         if kind == "RNA":
             filled_view.strand("other Tn5 products", [role("co-carried RNA-branch Tn5 end classes")])
@@ -629,6 +645,9 @@ def protocol_graph():
                 role("Adjacent cDNA and exact gap boundary; unassigned"),
                 Segment("Copy of N5 adapter PCR footprint", revcomp(nx.S5), inferred=True),
             ), label="INFERRED — eligible N5-tagged RNA-branch first copy")
+        else:
+            p5c = tagged.state.strands["P5c adapter-bearing strand"]
+            filled_view.strand("P5c adapter-bearing strand", p5c.segs, label=p5c.label)
         filled = g.product(prefix + "_initial_extension_product", "Mixed preparation after initial extension",
                            MaterialKind.MOLECULAR, state=filled_view, inferred=True)
         carried = tuple(
@@ -637,24 +656,32 @@ def protocol_graph():
             for item, port in mixture
         )
         g.react(prefix + "_initial_extension", "Initial 72 °C hold in the assembled index PCR",
-                StepKind.EXTENSION, ((tagged, InputRole.TEMPLATE), *mixture),
+                StepKind.EXTENSION, ((tagged, InputRole.TEMPLATE), *mixture,
+                                     (fill_hold, InputRole.CONDITION)),
                 (filled, *(item for item, _ in carried)), source=pcr_source)
         amp = g.product(prefix + "_amplified", "Conditional " + prefix + " library endpoint",
                         MaterialKind.MOLECULAR, state=final, inferred=True)
-        geometry = PCRGeometry.unavailable(
-            filled.state, reason="The recovered mixed preparation passes through the first extension "
-            "hold in the same indexing mixture. The complete contacts and copied boundaries remain open.")
+        forward = carried[0][0]
         if kind == "RNA":
-            n5 = carried[0][0]
             geometry = StrandPCRGeometry(
                 filled.state,
-                (PCRStrandContact("N5 copied region", n5.id, n5.state, len(nx.S5)),),
+                (PCRStrandContact("N5 copied region", forward.id, forward.state, len(nx.S5)),),
                 "Supplementary Table 1 prints the shared adaptor A and N5XX interval. "
                 "The local contact is restricted to the eligible complementary copy after "
                 "the 72 °C hold. The opposite contact and extent of native copying remain open.",
             )
+        else:
+            geometry = StrandPCRGeometry(
+                filled.state,
+                (PCRStrandContact("P5c adapter-bearing strand", forward.id, forward.state,
+                                  len(P5C_NNDC_CORE)),),
+                "Supplementary Table 1 specifies the paired P5c arm and the P5 Universal primer. "
+                "The local contact is on the carried P5c arm in an eligible DNA ligation product. "
+                "The genomic junction, opposite primer contact and complete PCR product remain open.",
+            )
         g.react(prefix + "_pcr", "INFERRED native assembly — amplify the initially extended preparation",
-                StepKind.PCR, ((filled, InputRole.TEMPLATE), *carried), (amp,),
+                StepKind.PCR, ((filled, InputRole.TEMPLATE), *carried,
+                               (index_program, InputRole.CONDITION)), (amp,),
                 geometry=geometry, source=pcr_source)
         lib=cleanup(g,prefix+"_final_cleanup",amp,"0.9×SPRI",library=True)
         sequencer = g.input(prefix + "_sequencer", "Illumina NextSeq 550 or NovaSeq 6000",

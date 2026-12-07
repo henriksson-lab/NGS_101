@@ -279,19 +279,21 @@ def protocol_graph():
  g.react('indexed_pcr','Main PCR at 98/65 °C using the selected cycle count',StepKind.PCR,
          ((main_input,InputRole.TEMPLATE),*pcr_reagents['main'],(program,InputRole.CONDITION),
           (choice,InputRole.CONDITION)),(amp,),
-         geometry=PCRGeometry.unavailable(main_input.state,reason='The main aliquot carries the same USER-opened strand classes as the test. The test trace supplies a cycle choice. The chosen index member, occupied ends and first-cycle geometry remain open.'))
- candidate = PrimerExtension(
-     Construct(main_input.state.strands["native target"].segs,
-               name="Representative USER-opened native strand"),
-     Construct((Segment("NEBNext Universal primer reference",
-                        NEBNEXT_UNIVERSAL_PRIMER, inferred=True),)),
-     len(ADAPTER1.split("U", 1)[0]) - 8,
-     "The shared Universal primer sequence pairs to the adapter 1 arm retained "
-     "in the USER-opened candidate. This conditional contact does not assign the "
-     "study stock’s exact order, the opposite site or incomplete cleavage products.",
- )
- g.annotate(DetailView("indexed_pcr", "INFERRED — Universal primer on the opened adapter 1 arm",
-                       candidate.statement, state=candidate.rows()))
+         geometry=PCRGeometry.unavailable(main_input.state,reason='The main aliquot carries the same USER-opened strand classes as the test. The test trace supplies a cycle choice. The test product itself is not a production template. The chosen index member and full first-cycle geometry remain open.'))
+ for step, aliquot_input in (("test_pcr", test_input), ("indexed_pcr", main_input)):
+  native_strand = aliquot_input.state.strands["native target"]
+  candidate = PrimerExtension(
+      Construct(native_strand.segs, name="Representative USER-opened native strand"),
+      Construct((Segment("NEBNext Universal primer reference",
+                         NEBNEXT_UNIVERSAL_PRIMER, inferred=True),)),
+      len(ADAPTER1.split("U", 1)[0]) - 8,
+      "The shared Universal primer sequence pairs to the adapter 1 arm retained "
+      "in this USER eluate aliquot. The Methods use the same named primer family "
+      "in both reactions, but cite E7335S as an example. This conditional contact "
+      "leaves exact historical stock, opposed occupancy and cleavage variants unassigned.",
+  )
+  g.annotate(DetailView(step, "INFERRED — Universal primer on the opened adapter 1 arm",
+                        candidate.statement, state=candidate.rows()))
  ampure=g.input('ampure','AMPureXP',MaterialKind.SELECTION)
  clean1=g.product('clean1','first40µl-bead cleanup eluate26µl',MaterialKind.LIBRARY,state=amp.state);w1=g.product('waste1','firstAMPure non-retained fraction',MaterialKind.WASTE)
  g.react('cleanup1','First40µlAMPure cleanup; elute26µl',StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(ampure,InputRole.SELECTION)),(clean1,w1));g.discard(w1,'Physical first cleanup fraction.')

@@ -88,7 +88,14 @@ def input_residuals(sc):
 def pcr_input(*states):
  sc=Scene()
  for i,state in enumerate(states):
-  for key,strand in state.strands.items():sc.strand(str(i)+key,strand.segs,label=strand.label)
+  for key,strand in state.strands.items():
+   name=f"{i}{key}"
+   if key == "antisense" and "sense" in state.strands:
+    sc.anneal(name, strand.segs, to=f"{i}sense",
+              pair=("TSO-derived footprint'", "TSO-derived footprint"),
+              label=strand.label, unpaired=strand.unpaired)
+   else:
+    sc.strand(name, strand.segs, label=strand.label, mod5=strand.mod5, mod3=strand.mod3)
  return sc
 
 def oligos():
@@ -181,8 +188,8 @@ def protocol_graph():
         'The reported RNase H− copying does not remove original templates. Their recovery is unassigned.',
     ))
     gel = graph.input('denaturing_page', '10% denaturing PAGE size selection', MaterialKind.SELECTION)
-    selected = graph.product('selected_cdna', 'gel-purified barcoded cDNA', MaterialKind.MOLECULAR, state=native_state('SS'))
-    residual_empty = graph.product('residual_empty_cdna', 'empty cDNA co-migrating with the selected size range', MaterialKind.MOLECULAR, state=native_state('emptySS'))
+    selected = graph.product('selected_cdna', 'gel-purified barcoded cDNA', MaterialKind.MOLECULAR, state=cdna.state)
+    residual_empty = graph.product('residual_empty_cdna', 'empty cDNA co-migrating with the selected size range', MaterialKind.MOLECULAR, state=empty_cdna.state)
     excised = graph.product('excised_short_species', 'unclicked 5′-AzScBc DNA and empty cDNA left in the gel', MaterialKind.WASTE)
     graph.react('size_select', 'Size-select the cDNA away from unclicked adaptor and empty cDNA', StepKind.SELECTION, ((cdna, InputRole.TEMPLATE), (empty_cdna, InputRole.TEMPLATE),
                 (residual_barcode, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
@@ -212,7 +219,7 @@ def protocol_graph():
                                    (assembly_conditions, InputRole.CONDITION)),
                 (complex_stock,), source=dash_source)
     dash_library = graph.product('dash_library', 'barcoded cDNA surviving DASH',
-                                 MaterialKind.LIBRARY, state=native_state('dashed'))
+                                 MaterialKind.LIBRARY, state=clean_pre.state)
     cut_empty = graph.product('cut_empty', 'Cas9-cleaved empty-adapter amplicons',
                               MaterialKind.MOLECULAR, state=native_state('cut'))
     graph.react('dash', 'Add the assembled complex and cleave empty-adapter amplicons',
@@ -229,8 +236,21 @@ def protocol_graph():
     final_reverse = graph.input('final_index_reverse', 'Reverse contribution of final unique dual-index primers',
                                 MaterialKind.OLIGO, source=final_source)
     graph.declare_reviewed_scope((final_q5.id, final_forward.id, final_reverse.id), final_source)
-    library = graph.product('library', 'native scGRO-seq library', MaterialKind.LIBRARY, state=native_state('indexed'))
-    graph.react('library_pcr', 'Final indexedPCR ofmixed DASHedmolecules:Table9sixcycles, sourceMethodstwo-step terminology', StepKind.PCR, ((dash_library, InputRole.TEMPLATE), (cut_empty, InputRole.TEMPLATE), (final_forward, InputRole.STRUCTURAL), (final_reverse, InputRole.STRUCTURAL), (final_q5, InputRole.CATALYST)), (library,), geometry=PCRGeometry.unavailable(pcr_input(dash_library.state, cut_empty.state), reason='Actual mixed post-DASH population; first-cycle/fullnativeprimer geometry unassigned.'))
+    precursor = dash_library.state.strands["sense"]
+    indexed = Scene()
+    index_parts = [
+        role("i5 primer-derived end; exact index member unassigned", molecular_feature=I5),
+        *precursor.segs[1:-1],
+        role("i7 primer-derived end; exact index member unassigned", molecular_feature=I7),
+    ]
+    indexed.strand("indexed copy", index_parts,
+                   label="Expected indexed daughter carrying the pre-amplified core")
+    for strand in dash_library.state.strands.values():
+        indexed.strand(strand.name, strand.segs, label="Possible carryover: " + strand.label)
+    indexed.strand("DASH background", cut_empty.state.strands["daughter"].segs,
+                   label="Possible carryover of empty-adaptor fragments")
+    library = graph.product('library', 'native scGRO-seq library', MaterialKind.LIBRARY, state=indexed)
+    graph.react('library_pcr', 'Final indexedPCR ofmixed DASHedmolecules:Table9sixcycles, sourceMethodstwo-step terminology', StepKind.PCR, ((dash_library, InputRole.TEMPLATE), (cut_empty, InputRole.TEMPLATE), (final_forward, InputRole.STRUCTURAL), (final_reverse, InputRole.STRUCTURAL), (final_q5, InputRole.CATALYST)), (library,), geometry=PCRGeometry.unavailable(pcr_input(dash_library.state, cut_empty.state), reason='The retained pre-amplified duplex contributes the Figure 3b internal core. Table 9 gives cycling but does not place the unique-dual-index primer 3′ ends on the pre-amplified arms, or assign contacts on co-present empty-adaptor products.'))
     acquisition_source = "Published scGRO-seq Methods, PCR amplification and NGS"
     flow_cells = graph.input('novaseq_sp100', 'Illumina NovaSeq SP100 flow cells',
                              MaterialKind.CONDITION, source=acquisition_source)

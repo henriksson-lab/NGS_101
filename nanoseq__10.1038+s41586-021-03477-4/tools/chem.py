@@ -148,9 +148,10 @@ def protocol_graph():
                            source=AM + " Methods (adapter strands not printed)")
     ligase = graph.input("ligase", "T4 DNA ligase (400 U/µl) + ATP, NEBuffer 4",
                          MaterialKind.CATALYST)
+    ligation_view = adapted_precursor()
     adapted = graph.product("adapted", "adapter-ligated duplex-barcoded fragments",
                             MaterialKind.MOLECULAR,
-                            state=(*adapted_precursor().rows(), *blocked.state.rows()))
+                            state=(*ligation_view.rows(), *blocked.state.rows()))
     graph.react("ligate", "Ligate duplex adapters (20 °C 20 min)", StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (blocked, InputRole.TEMPLATE),
                  (adapters, InputRole.STRUCTURAL),
@@ -280,8 +281,11 @@ def protocol_graph():
     programme = graph.input("production_pcr_programme", "98/65 °C cycling, 14 cycles at the modeled 0.3 fmol input",
                              MaterialKind.CONDITION, source=production_source)
     graph.declare_reviewed_scope((udi_well.id, "identify_udi_well", programme.id), production_source)
+    retained_core = ligation_view.strands["top"].segs[1:-1]
+    copied_library = Construct((*FINAL.segments[:4], *retained_core, *FINAL.segments[-4:]),
+                               name=FINAL.name)
     amplified = graph.product("amplified", "UDI-indexed NanoSeq library", MaterialKind.LIBRARY,
-                              state=FINAL)
+                              state=copied_library)
     graph.react("library_pcr", "INFERRED — UDI PCR with the cited primer-defined product ends", StepKind.PCR,
                 ((diluted, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL),
                  (rev, InputRole.STRUCTURAL), (q5, InputRole.CATALYST),
@@ -289,7 +293,8 @@ def protocol_graph():
                 geometry=PCRGeometry.unavailable(
                     diluted.state, reason="Production uses the bottlenecked ligated stock. Quantification PCR "
                     "products are separate and do not supply sites for the UDI primers. The cited arms "
-                    "define product ends; initial sites on the historical xGen adapter remain open."),
+                    "define product ends. Historical 1080799 adapter specifications "
+                    "identify duplex barcodes but leave native PCR contacts open."),
                 source=PE)
     first_recovery = _cleanup(graph, "post_pcr_first", "first 0.7x AMPure cleanup",
                               amplified, beads, amplified.state, kind=MaterialKind.LIBRARY)

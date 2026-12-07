@@ -425,7 +425,8 @@ def protocol_graph():
         unpaired=tuple(part.name + "'" for part in eligible_parts if part.is_role_token()),
     )
     eligible_duplex.note("top", "This class retains both adaptor-derived regions after amplification. "
-                         "The exact occupied sites, index insertion and extent of copying remain open.")
+                         "The kit-family product description places the barcode in the ligated adaptors. "
+                         "The study adaptor set, occupied sites and extent of copying remain open.")
     amplified=graph.product("library_amplicons",FINAL_LIBRARY.name,MaterialKind.MOLECULAR,
                           state=eligible_duplex,inferred=True, source=KIT_SOURCE)
     graph.react("library_pcr","Amplify the retained adapter-bearing cDNA",StepKind.PCR,

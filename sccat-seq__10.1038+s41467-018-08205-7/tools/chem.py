@@ -203,8 +203,17 @@ def protocol_graph():
             (cycled,), geometry=geometry, source=SOURCE_METHODS)
     beads = g.input("xp_beads_10", "AMPure XP beads, 1:1 on KingFisher Flex",
                     MaterialKind.SELECTION)
+    atac_pcr_input = Scene.duplex(
+        cycled.state.segments,
+        label="INFERRED — recovered preamplified ATAC daughter carrying both earlier adapter intervals",
+    )
+    atac_pcr_input.strand(
+        "co-carried classes",
+        [Segment("Unresolved earlier templates, carrier and side products",
+                 "[earlier template and carrier recovery open]", placeholder=True)],
+    )
     atac_pre = g.product("atac_preamplified", "Recovered ATAC preamplification material",
-                         MaterialKind.MOLECULAR, state=cycled.state)
+                         MaterialKind.MOLECULAR, state=atac_pcr_input, inferred=True)
     waste = g.product("preamp_cleanup_waste", "Nonretained bead cleanup material",
                       MaterialKind.WASTE)
     g.react("cleanup_atac_preamp", "Recover preamplified material with 1× XP beads",
@@ -317,7 +326,7 @@ def protocol_graph():
     sel=g.input("xp_size_select","AMPure XP size selection for 150–700 bp fragments",MaterialKind.SELECTION)
     indexed_atac_state = Scene.duplex(
         [Segment("Unassigned indexed-library flank", "X" * 8, placeholder=True, inferred=True),
-         *atac_pre.state.segments,
+         *atac_pre.state.strands["top"].segs,
          Segment("Unassigned opposite library flank", "X" * 8, placeholder=True, inferred=True)],
         label="INFERRED — indexed ATAC class retaining the amplified transposed core",
     )
@@ -338,8 +347,9 @@ def protocol_graph():
             changes_molecule=False, source=SOURCE_METHODS)
     g.declare_reviewed_scope((stock.id, "atac_final_mix_inventory"), SOURCE_METHODS)
     g.react("atac_final_pcr","Amplify 10–16 more cycles with 20 µM universal and barcode primers (15 for one cell)",StepKind.PCR,((atac_pre,InputRole.TEMPLATE),(u,InputRole.STRUCTURAL),(b,InputRole.STRUCTURAL),(neb2,InputRole.CATALYST),(mix_components,InputRole.STRUCTURAL)),(atac_amp,),
-            geometry=PCRGeometry.unavailable(atac_pre.state,reason="The source names the universal "
-                "and barcode primers. Exact primers, occupied sites and added tails remain unresolved."))
+            geometry=PCRGeometry.unavailable(atac_pre.state,reason="The recovered representative daughter carries the two printed preamplification "
+                "adapter intervals. The oligo orders of the later universal and barcode primers "
+                "are unresolved, so their occupied sites and added tails cannot be assigned."))
     atac_linear=g.product("atac_linear","size-selected ATAC library before BGISEQ conversion",MaterialKind.MOLECULAR,state=atac_amp.state,inferred=True,source=endpoint_src)
     atac_sel_waste=g.product("atac_size_waste","fragments outside 150–700 bp",MaterialKind.WASTE)
     g.react("atac_size_select","Size-select 150–700 bp with XP beads; elute in TE",StepKind.SELECTION,((atac_amp,InputRole.TEMPLATE),(sel,InputRole.SELECTION)),(atac_linear,atac_sel_waste));g.discard(atac_sel_waste,"removed by bead size selection")

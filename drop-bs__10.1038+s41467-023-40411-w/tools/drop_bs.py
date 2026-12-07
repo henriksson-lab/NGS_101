@@ -8,7 +8,7 @@ import seqprimers as sp
 from protocol_model import role
 from protocol_graph import Disposition,Terminal
 from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp,complement_segments
-from pcr import PCRGeometry, PrimerExtension, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 
@@ -86,7 +86,7 @@ if sp.verify(FINAL_LIBRARY,SEQ_PRIMERS,required_roles=("Read 1","Read 2")):
  raise ValueError("Source Drop-BS primer-derived ends do not support the declared compatible references")
 READ_LENGTHS = {"Read 1": 150, "Read 2": 150}
 READ_USES = {"Read 1": "include", "Read 2": "extract_then_include"}
-CAVEAT="The source-primer-derived endpoint retains unknown index widths and variable genomic extent. The first P7 BS extension is checked on the actual random-primed single strand; later duplex and index assignments remain unresolved. Failed fusion is not a physical discard. FigS1 supplies a blunt duplex ligation tail, not a bridging splint."
+CAVEAT="The source-primer-derived endpoint retains unknown index widths and variable genomic extent. The first P7 BS extension is checked on the actual random-primed single strand; the Figure S1 indexing footprints are checked on the representative recovered duplex, while exact index members remain unresolved. Failed fusion is not a physical discard. FigS1 supplies a blunt duplex ligation tail, not a bridging splint."
 TITLE="Drop-BS — droplet barcoding before bisulfite conversion"
 NOTES="01_drop-bs.html"
 SOURCE='<a href="https://doi.org/10.1038/s41467-023-40411-w">Zhang et al., <i>Nature Communications</i> (2023)</a>.'
@@ -331,23 +331,35 @@ def protocol_graph():
              relations=(MolecularRelation.PCR_PRODUCT,))
  pre_beads = graph.input("pre_pcr_spri","Published 1× SPRIselect cleanup",MaterialKind.SELECTION)
  pre_recovered = graph.product("pre_pcr_recovered","Recovered pre-PCR stock for indexing",
-                               MaterialKind.MOLECULAR,state=pre.state)
+                               MaterialKind.MOLECULAR,state=pre.state,chemical_state=pre.chemical_state)
  pre_waste = graph.product("pre_pcr_waste","Removed pre-PCR cleanup fractions",MaterialKind.WASTE)
  graph.react("clean_pre_pcr","Recover and elute the pre-PCR product",StepKind.CLEANUP,
              ((pre,InputRole.TEMPLATE),(pre_beads,InputRole.SELECTION)),
              (pre_recovered,pre_waste),changes_molecule=False,source=primer_source)
  graph.discard(pre_waste,"The Methods carry the recovered eluate into indexing.")
- i5=graph.input("i5_primer","N5XX primer family (i5 member not printed)",MaterialKind.OLIGO)
- i7=graph.input("i7_primer","Ad2.XX primer family (i7 member not printed)",MaterialKind.OLIGO)
+ # Figure S1 shows these 3′ footprints independently of variable index members.
+ i5_site = "TCGTCGGCAGCGTC"
+ i7_site = "TGTAGAGGCTCGGGTGCTCTG"[::-1]
+ i5=graph.input("i5_primer","N5XX primer family (i5 member not printed)",MaterialKind.OLIGO,
+                state=Construct([FINAL_LIBRARY.segments[0], FINAL_LIBRARY.segments[1],
+                                 seg("Figure S1 N5XX 3′ footprint", i5_site)]))
+ i7=graph.input("i7_primer","Ad2.XX primer family (i7 member not printed)",MaterialKind.OLIGO,
+                state=Construct([seg("source Ad2.XX P7", il.P7),
+                                 role("Ad2.XX i7 index; width/member unassigned"),
+                                 seg("Figure S1 Ad2.XX 3′ footprint", i7_site)]))
+ index_geometry = StrandPCRGeometry(
+  pre_recovered.state,
+  (PCRStrandContact("bottom", i5.id, i5.state, len(i5_site)),
+   PCRStrandContact("top", i7.id, i7.state, len(i7_site))),
+  "Figure S1 gives both local 3′ footprints on the representative recovered pre-PCR duplex. "
+  "The ordered index members and contacts on other retained classes remain unassigned.",
+ )
  kapa2=graph.input("kapa_uracil_index","KAPA HiFi HotStart Uracil+ ReadyMix with EvaGreen",MaterialKind.CATALYST)
  amplified=graph.product("indexed_library","indexed Drop-BS library before cleanup",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
  graph.react("library_pcr","Index PCR with N5XX/Ad2.XX (qPCR-monitored)",StepKind.PCR,
              ((pre_recovered,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
               (i7,InputRole.STRUCTURAL),(kapa2,InputRole.CATALYST)),(amplified,),
-             geometry=PCRGeometry.unavailable(
-                 pre_recovered.state,reason="The recovered five-cycle duplex supplies the indexing template. "
-                 "The source names N5XX/Ad2.XX families, but full ordered primer members and their "
-                 "starting sites on the cleaned mixture remain unassigned."),source=primer_source)
+             geometry=index_geometry,source=primer_source)
  final_clean=graph.input("final_spri","0.85× SPRIselect",MaterialKind.SELECTION)
  library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  small=graph.product("final_spri_loss","primers and short fragments not retained at 0.85×",MaterialKind.WASTE)

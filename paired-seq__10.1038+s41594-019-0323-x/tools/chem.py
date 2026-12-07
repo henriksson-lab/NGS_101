@@ -568,8 +568,9 @@ def protocol_graph():
                           MaterialKind.CONDITION)
         thermal = g.input(
             prefix + "_index_thermal",
-            "Source indexing program after the initial hold: 98 °C for 30 s; "
-            "10–15 additional repeats of the main cycling step to reach the reported 10 nM criterion; "
+            "After the initial hold, 98 °C for 30 s; cycle at 98 °C for 10 s, "
+            "63 °C for 30 s and 72 °C for 1 min; repeat that cycle an additional "
+            "10–15 times to reach the reported 10 nM criterion; "
             "finish at 72 °C for 1 min and hold at 12 °C",
             MaterialKind.CONDITION,
         )
@@ -597,9 +598,10 @@ def protocol_graph():
             ((after_hold, InputRole.TEMPLATE), *carried, (thermal, InputRole.CONDITION)),
             (amp,),
             geometry=PCRGeometry.unavailable(
-                after_hold.state, reason="The original indexing mixture passes through the initial hold. Native gap filling, "
-                                     "first-cycle copying and complete primer-to-product junctions "
-                                     "remain unassigned. The endpoint is a conditional reference.",
+                after_hold.state, reason="The retained target carries the earlier barcode chain. "
+                                     "The new P5-associated end still lacks occupied native strand "
+                                     "assignments, and neither complete primer footprint is established "
+                                     "on the depicted starting strand. The endpoint is conditional.",
             ),
         )
         lib=cleanup(g,prefix+"_final",amp,"42.5 µL SPRI beads (0.85×) for final indexed library cleanup",library=True)

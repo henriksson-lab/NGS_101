@@ -339,8 +339,12 @@ def protocol_graph():
                              "The source does not assign a downstream use."))
     pol = g.input("library_polymerase", "KAPA HiFi HotStart ReadyMix", MaterialKind.CATALYST)
     water = g.input("library_pcr_water", "PCR-grade water added to the library PCR", MaterialKind.CONDITION)
+    retained = Construct(pcr_input.state.strands["selected ligated strand"].segs)
+    retained_insert = retained.slice(insert.name, insert.name)
+    copied_library = Construct((FINAL_LIBRARY.segments[0], *retained_insert,
+                                FINAL_LIBRARY.segments[-1]), name=FINAL_LIBRARY.name)
     amplified = g.product("amplified_library", "Library PCR products before bead cleanup",
-                          MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+                          MaterialKind.MOLECULAR, state=copied_library, inferred=True)
     g.react("library_pcr", "INFERRED ends — amplify the sequencing library for five cycles", StepKind.PCR,
             ((pcr_input, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL), (r, InputRole.STRUCTURAL),
              (pol, InputRole.CATALYST), (water, InputRole.CONDITION)), (amplified,),
@@ -358,7 +362,7 @@ def protocol_graph():
     g.discard(pcr_waste, "Removed physically during the final cleanup.")
     g.declare_reviewed_scope(("allocate_library_pcr", water.id, pcr_beads.id, "library_pcr_cleanup"),
                              pcr_source)
-    g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,limitation=SEQUENCING_INTRO+" "+SEQUENCING_UNAVAILABLE))
+    g.sequence(lib,SequencingPlan(library=lib.state,acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,limitation=SEQUENCING_INTRO+" "+SEQUENCING_UNAVAILABLE))
     g.annotate(SourceDiscrepancy("library","Source run alternatives remain unresolved",(SourceClaim("Prior defining OnlineMethods cost paragraph","NextSeq5002×75 midoutput kit"),SourceClaim("Published SupplementaryFig21","paired85×2 bases")),"Select2×75; keep85×2 as separate source claim.","Existing article/facet source review retained; Supplementary figure source inspected in this round.","Exact relation between those statements remains unassigned."))
     g.annotate(SourceDiscrepancy(
         "wta", "Published GAT27 amplification programs differ",

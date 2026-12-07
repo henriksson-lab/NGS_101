@@ -87,9 +87,9 @@ def daughter_scene(converted):
                     unpaired=tuple(part.name + "'" for part in regions if part.is_role_token()))
  sc.strand('lambda daughter', [role('normal DNA lambda control copies; same native adapter class')],
            label='Independent control daughter population')
- sc.strand('residual templates', [
-  role('possible U/methylated/biotinylated original templates and offproducts; physical recovery unresolved')
- ], label='Independent original lineage')
+ for strand in converted.strands.values():
+  sc.strand(strand.name, strand.segs, mod5=strand.mod5, mod3=strand.mod3,
+            label="Possible original carryover: " + strand.label)
  return sc
 
 def protocol_graph():
@@ -181,8 +181,12 @@ def protocol_graph():
  g.react('treat_conversion_beads','Treat the retained bead fraction with the named buffers',
          K.GENERIC,((retained_beads,R.TEMPLATE),(bead_buffers,R.CONDITION)),(treated,),
          changes_molecule=False)
- y=out('purified_converted','Recombined column eluate and treated beads; selected eluate interval shown',
-       eluate.state)
+ pooled_state=Scene()
+ for fraction in (eluate, treated):
+  for strand in fraction.state.strands.values():
+   pooled_state.strand(strand.name, strand.segs, mod5=strand.mod5, mod3=strand.mod3,
+                       label=strand.label)
+ y=out('purified_converted','Recombined column eluate and treated beads',pooled_state)
  g.react('conversion_recovery','Recombine the recovered eluate and beads before PCR',
          K.POOL,((eluate,R.TEMPLATE),(treated,R.TEMPLATE)),(y,),changes_molecule=False)
  x=y
@@ -197,7 +201,7 @@ def protocol_graph():
          ((mix,R.TEMPLATE),),(pol,mix_components),changes_molecule=False,source=SOURCE)
  g.declare_reviewed_scope((mix.id,'pcr_mix_inventory'),SOURCE)
  amp=out('amplified','normal daughterDNA and possible original/control carryover',daughter_scene(x.state),M.LIBRARY)
- g.react('library_pcr','Uracil-tolerant PCR on actual converted SS substrates',K.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST),(mix_components,R.STRUCTURAL)),(amp,),geometry=PCRGeometry.unavailable(x.state,reason='PCR receives the recombined bead preparation and column eluate directly. The converted strands are single-stranded; adapter protection and the original primer contact intervals remain open.'))
+ g.react('library_pcr','Uracil-tolerant PCR on actual converted SS substrates',K.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST),(mix_components,R.STRUCTURAL)),(amp,),geometry=PCRGeometry.unavailable(x.state,reason='PCR receives the recombined bead preparation and column eluate directly. The converted strands are single-stranded; the bulk supplement names TruSeq primers but neither gives the ordered primer arms nor establishes retained adapter protection. The single-cell Adaptase branch cannot supply these contacts.'))
  x=wash('size_selection','AMPure double0.6–0.15 selection mainly400–700bp',amp)
  g.sequence(x,SequencingPlan(library=Construct(x.state.strands['top'].segs),primers=(),acquired_roles=('Read 1','Read 2'),limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope(('sample','dpnii','digest','heat','heat_inactivate','klenow_fill','fill','contact_ligase','contact_ligation','pk','reverse_crosslinks','precipitate','precipitate_selection','sonication','sonicate','spri','spri_selection','beads','capture','capture_wash','capture_wash_selection','end_repair_mix','end_repair','repair_wash','repair_wash_selection','tail_mix','da_tail','tail_wash','tail_wash_selection','control_split','control_partition','adapter','adapter_ligase','adapter_ligation','adapter_wash','adapter_wash_selection','lambda','bisulfite','convert','separate_conversion','conversion_recovery_conditions','recover_conversion_eluate',
