@@ -7,7 +7,7 @@ from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 PAGE_FILE = "sccomplete-seq.html"
 SEQUOIA_IFU = "https://www.bio-rad.com/sites/default/files/webroot/web/pdf/lsr/literature/10000132295.pdf"
@@ -75,20 +75,15 @@ AUTHORITY='Published PMC12276002Methods62–89 plus actualSI TableS2p2/FigS1p4. 
 def tso_scene():
     s=Scene();s.strand('tso',[Segment('literalsourceU-bearingbody',LNA_PREFIX),Segment('source terminalrG2','GG',note='Two explicitlyprintedrG residues'),Segment('source terminalLNA','G',note='Source +G LNA, not ordinaryDNA residue')],mod5='biotin');return s
 
-def copied_tso_precursor(*, show_primer=False):
-    footprint = PRE_R[1:]
-    if not LNA_PREFIX.replace('U','T').startswith(footprint):
-        raise ValueError('Preamp reverse primer no longer matches the ordered TSO body')
+def copied_tso_precursor():
     scene = Scene()
-    scene.strand('copied TSO',[Segment('copied TSO arm',revcomp(footprint),inferred=True)],
-                 label='INFERRED local cDNA window from RNA-derived class')
+    scene.strand('copied TSO', [
+        Segment('RNA-derived cDNA before the switch', 'X' * 12, placeholder=True),
+        Segment('copied TSO body', revcomp(LNA_PREFIX.replace('U', 'T')), inferred=True),
+    ], label='INFERRED local cDNA window from RNA-derived class')
     scene.strand('companions',[Segment('recovered mixture','[other RNA cDNA, ADT and HTO classes]',
                                        placeholder=True)],
                  label='Co-carried preparations')
-    if show_primer:
-        scene.anneal('reverse primer',[Segment('unpaired 5′ base',PRE_R[0]),
-                     Segment('reverse primer 3′ footprint',footprint)],to='copied TSO',
-                     pair=('reverse primer 3′ footprint','copied TSO arm'))
     return scene
 
 
@@ -160,18 +155,32 @@ def protocol_graph():
          state=udg_view)
     # Same source100ulpreparedpreampmix contributes three actual whole oligos and molecularNT/enzyme components.
     stock=g.input('preamp_stock','Actualsourcepreampreagentstock:50ul2xAmpMix, final1.5uMforward/reverse/.005uMHTOadd,100ultotalwith37ulDNA',K.MOLECULAR)
-    f=g.product('preamp_f','Samepreampforward',K.OLIGO,state=oligo(PRE_F));r=g.product('preamp_r','Samepreampreverse',K.OLIGO,state=oligo(PRE_R));h=g.product('preamp_h','SamepreampHTOadditive',K.OLIGO,state=oligo(HTO_ADD),chemical_state={'source_ordering':SOURCE_ORDERINGS['HTOadd'],'PS_last_two_bonds':True});e=g.product('preamp_enzyme','SameAmpMixenzyme',K.CATALYST);nt=g.product('preamp_nt','SameAmpMixnucleotidecomponent',K.MOLECULAR);buf=g.product('preamp_buffer','Samepreparedpreampconditions',K.CONDITION)
+    f=g.product('preamp_f','Samepreampforward',K.OLIGO,state=oligo(PRE_F));r=g.product('preamp_r','Reverse primer from the prepared preamp stock',K.OLIGO,
+                state=Construct([Segment('Source preamp reverse primer', PRE_R)]));h=g.product('preamp_h','SamepreampHTOadditive',K.OLIGO,state=oligo(HTO_ADD),chemical_state={'source_ordering':SOURCE_ORDERINGS['HTOadd'],'PS_last_two_bonds':True});e=g.product('preamp_enzyme','SameAmpMixenzyme',K.CATALYST);nt=g.product('preamp_nt','SameAmpMixnucleotidecomponent',K.MOLECULAR);buf=g.product('preamp_buffer','Samepreparedpreampconditions',K.CONDITION)
     g.react('preamp_components','Copresentcomponentsofonepreparedpreampstock, notphysicalfractions',S.GENERIC,((stock,R.TEMPLATE),),(f,r,h,e,nt,buf),changes_molecule=False)
-    g.annotate(DetailView(b.x.id,'INFERRED — preamplification reverse-primer footprint',
-                          'The 19-base 3′ arm can bind a copied TSO on a representative RNA cDNA. '
-                          'The forward site, tag populations and complete PCR remain unassigned.',
-                          state=copied_tso_precursor(show_primer=True)))
-    b.op('preamp','Source100ul12cyclepreamp98C15s63C20s72C1min;98C3mininitial/final72C1min',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(h,R.STRUCTURAL),(e,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION)),product='Amplified RNA cDNA, ADT and HTO libraries carried together before the four-way allocation',
-         geometry=PCRGeometry.unavailable(
-             b.x.state, reason='The entire UDG-treated mixture, including RNA-derived cDNA and tag molecules, enters PCR. '
-                               'The checked reverse contact projects onto the copied TSO on the RNA '
-                               'class only; forward occupancy and ADT/HTO geometry remain open.'),
-         source=AUTHORITY)
+    preamp_source = "Published scComplete-seq Methods, PMC12276002 JATS line 76 and Supplementary Table S2"
+    selected_contact = StrandPCRGeometry(
+        b.x.state,
+        (PCRStrandContact("copied TSO", r.id, r.state,
+                          len(PRE_R) - 1),),
+        "The reverse primer contacts the selected RNA-derived copied TSO on its 19-base "
+        "3′ footprint. The original free TSO and ADT/HTO companion species remain distinct. "
+        "The forward and protein-tag contacts are open.",
+    )
+    program = g.input(
+        'preamp_program', '98 °C for 3 min, then 12 cycles of 98 °C for 15 s, '
+        '63 °C for 20 s and 72 °C for 1 min, then 72 °C for 1 min',
+        K.CONDITION, source=preamp_source,
+    )
+    b.op('preamp','INFERRED — checked reverse-primer contact in the source 12-cycle preamplification',
+         S.PCR, ((f,R.STRUCTURAL),(r,R.STRUCTURAL),(h,R.STRUCTURAL),(e,R.CATALYST),
+                 (nt,R.STRUCTURAL),(buf,R.CONDITION),(program,R.CONDITION)),
+         product='Amplified RNA cDNA, ADT and HTO libraries carried together before the four-way allocation',
+         geometry=selected_contact, source=preamp_source)
+    g.declare_reviewed_scope(
+        ('recover', 'recover_condition', 'udg_input', 'udg_enzyme', 'udg_buffer', 'udg',
+         'preamp_stock', 'preamp_components', program.id, 'preamp'), preamp_source,
+    )
     sm=g.product('small_aliquot','Actual25ulsmallcDNAbranch',K.MOLECULAR);lg=g.product('large_aliquot','Actual25ullargeRNA/ADT/HTObranch',K.MOLECULAR);st1=g.product('stored1','Actual25ulstoredaliquot1',K.MOLECULAR);st2=g.product('stored2','Actual25ulstoredaliquot2',K.MOLECULAR)
     g.react('four_aliquots','Source100ulamplifiedpreparation dividedintofourequal25ulaliquots',S.SPLIT,((b.x,R.TEMPLATE),),(sm,lg,st1,st2));g.mark_terminal(Terminal(st1.id,Disposition.STORED,'Source −20 °C long-term storage'));g.mark_terminal(Terminal(st2.id,Disposition.STORED,'Source −20 °C long-term storage'))
     b.x=lg

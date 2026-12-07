@@ -22,10 +22,11 @@ def clean(g,key,x,label):
     waste=g.product(key+'_waste','Actually separated cleanup fractions with unquantified molecular carryover',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,waste));g.discard(waste,'Source physical separation, not perfect molecular classification.');return kept
 
-def open_duplex_end(*, tailed=False):
+def open_duplex_end(*, tailed=False, region=None):
     """Regional view of the open end opposite the retained hairpin."""
-    region = Segment('Half-dumbbell duplex near its open end', 'X' * 24,
-                     placeholder=True, inferred=True)
+    if region is None:
+        region = Segment('Half-dumbbell duplex near its open end', 'X' * 24,
+                         placeholder=True, inferred=True)
     tail = Segment('Single 3′ dA tail at the open end', 'A', inferred=True)
     top = [region, tail] if tailed else [region]
     view = Scene.duplex(top, bottom=complement_segments([region]),
@@ -253,7 +254,7 @@ def graph_for_scope(targeted=False):
            state=h.incised_stem())
     g.declare_reviewed_scope(('nick_reagent', 'nick_components', 'nick'), INCISION_SOURCE)
     x=op(g,'nick_translate',x,'SourceDNAPolI/5-mdCTP20C30min added directly without purification',S.EXTENSION,reagent='Actual1ulDNApolI+0.5ul10mMd(A,G,T)TPmix+0.5ul10mM5-mdCTP, freshdirectadditions',product='Translation/replacement reaction mixture; selected original/protectedcopy class shown with displacedDNA products. Opposingnick encounter creates source half-dumbbell classes; fullcut geometry unresolved', state=open_duplex_end())
-    x=op(g,'a_tail',x,'INFERRED — Taq adds dA at the open end at 65 °C for 30 min',S.TAILING,reagent='Actual2ulTaqM0267+1ul100mMdATPaddedto50ulPolImix; sourceprintsfinal2mM andnextcleanup50ul, conventionunassembled', state=open_duplex_end(tailed=True))
+    x=op(g,'a_tail',x,'INFERRED — Taq adds dA at the open end at 65 °C for 30 min',S.TAILING,reagent='Actual2ulTaqM0267+1ul100mMdATPaddedto50ulPolImix; sourceprintsfinal2mM andnextcleanup50ul, conventionunassembled', state=open_duplex_end(tailed=True, region=x.state.strands['top'].segs[0]))
     tail_source = "Published Supplemental protocol, Step 4, Nick translation and dA tailing"
     chill = g.input('tail_cooling', 'Cool the completed dA-tailing reaction to 12 °C',
                     K.CONDITION, source=tail_source)
@@ -264,8 +265,11 @@ def graph_for_scope(targeted=False):
             (cooled,), changes_molecule=False, source=tail_source)
     x = clean(g, 'tail_cleanup', cooled,
               'Recover tailed DNA by column and elute in Tris; printed cleanup volume remains unresolved')
-    g.declare_reviewed_scope(('tail_cooling', 'cool_tailed_dna',
-                              'tail_cleanup_condition', 'tail_cleanup'), tail_source)
+    g.declare_reviewed_scope((
+        'nick_translate_reagent', 'nick_translate_components', 'nick_translate',
+        'a_tail_reagent', 'a_tail_components', 'a_tail', 'tail_cooling', 'cool_tailed_dna',
+        'tail_cleanup_condition', 'tail_cleanup',
+    ), tail_source)
     adapted_state = Scene.duplex(
         [Segment('Retained paired genomic interval adjacent to the methylated adapter',
                  'X' * 24, placeholder=True)],

@@ -255,6 +255,14 @@ def protocol_graph():
             [(clean_cdna, R.TEMPLATE), (column, R.SELECTION)], [purified_cdna, column_waste],
             changes_molecule=False)
     g.discard(column_waste, "Excluded by QIAquick purification.")
+    reporter_interval = Segment("Reporter-derived cDNA interval", "XXXX...XXXX", placeholder=True)
+    reporter_amplicon = Scene.duplex(
+        [role("Unassigned first-PCR primer boundary", inferred=True), reporter_interval,
+         role("Unassigned opposite primer boundary", inferred=True)],
+        on=reporter_interval.name, unpaired=("Unassigned first-PCR primer boundary'",
+                                             "Unassigned opposite primer boundary'"),
+        label="INFERRED — internal duplex in the selected Drosophila reporter readout amplicon",
+    )
     ngs_polymerase = g.input("ngs_polymerase", "KAPA HiFi HotStart ReadyMix", K.CATALYST)
     for branch, template, fseq in (("rna", purified_cdna, REPORTER_F), ("input", plasmids, INPUT_F)):
         forward = g.input(branch + "_f", branch + " published first-PCR forward", K.OLIGO,
@@ -262,7 +270,7 @@ def protocol_graph():
         reverse = g.input(branch + "_r", branch + " published first-PCR reverse", K.OLIGO,
             state=primer(branch + " first-PCR reverse", REPORTER_R))
         amplified = g.product(branch + "_amplicon", branch + " first-PCR product; exact span unassigned", K.MOLECULAR,
-            state=(input_amplicon() if branch == "input" else unknown(branch + " first-PCR product; primer-to-template coordinates unresolved")))
+            state=(input_amplicon() if branch == "input" else reporter_amplicon))
         g.react(branch + "_pcr", branch + " reporter-specific first PCR", S.PCR,
             [(template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (ngs_polymerase, R.CATALYST)], [amplified],
             geometry=(input_pcr_geometry() if branch == "input" else PCRGeometry.unavailable(cdna_scene,

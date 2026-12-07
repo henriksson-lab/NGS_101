@@ -97,9 +97,9 @@ def lookup_extension_view(*, extended=True):
     return scene
 
 
-def lookup_p7_contact(lookup_template):
+def lookup_p7_contact(lookup_template, primer_state):
     """Reference contact conditional on copying through the NexterapolyA handle."""
-    primer = lookup_p7_scene().strands["primer"].segs
+    primer = primer_state.strands["primer"].segs
     footprint = primer[-1]
     copied_handle = lookup_template.strands["lookup extension"].segs[0]
     if not copied_handle.top.startswith(footprint.top):
@@ -190,6 +190,13 @@ def protocol_graph():
     b.split('lookup4','Source4ulextensionreactionselectedforPCR',[('selected','Source4ulPCRtemplate',None),('rest','Untransferredextensionreactionstock',Disposition.UNRESOLVED)])
     p7=g.input('lookup_p7','SourceTableS2P7primer1; selectedexemplar/actualwellpositionunassigned',K.OLIGO,state=lookup_p7_scene());p5=g.input('lookup_p5','SourceuniversalP5 '+UNIVERSAL_RAW,K.OLIGO,state=oligo_scene(UNIVERSAL,mod3='PSatfinal2internucleotidebonds'))
     stock=g.input('lookup_pcr_stock','Source8ulKAPAreadyPCRmix; componentamountsunassembled',K.MOLECULAR);cat=g.product('lookup_pcr_cat','KAPAcatalystcomponent',K.CATALYST);nt=g.product('lookup_pcr_nt','NucleotidesofsamePCRmix',K.MOLECULAR);g.react('lookup_pcr_components','OnepreparedsourcePCRmix, notnewNTaddition',S.GENERIC,((stock,R.TEMPLATE),),(cat,nt),changes_molecule=False)
+    lookup_source = ('Published Additional File 1, bead-free DNA library construction, '
+                     'and Additional File 4, Table S2')
+    lookup_program = g.input(
+        'lookup_pcr_program', '95 °C for 3 min, then 14 cycles of 95 °C for 10 s, '
+        '55 °C for 30 s and 72 °C for 30 s, then 72 °C for 5 min',
+        K.CONDITION, source=lookup_source,
+    )
     lookup_input = b.x
     lookup_product = Scene()
     lookup_product.strand('selected barcode lookup class', bead_identifiers(),
@@ -198,14 +205,22 @@ def protocol_graph():
         role('Indexed lookup PCR end; position and member unassigned', length_bp=8,
              molecular_feature=feature('scope.lookup.index1', 'sample_index', 'unknown')),
     ], label='Separate view of the lookup index feature')
-    b.op('lookup_pcr','Source2ul2uMeachP7/P5+8ulKAPA;14cycles95/55/72',S.PCR,((p7,R.STRUCTURAL),(p5,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL)),state=lookup_product,geometry=PCRGeometry.unavailable(b.x.state,reason='The selected Klenow extension aliquot is the input. The printed P7 3′ arm matches the NexterapolyA prefix and requires its complement. Occupied P5 registers and full products remain open.'))
+    b.op('lookup_pcr','Source2ul2uMeachP7/P5+8ulKAPA;14cycles95/55/72',S.PCR,((p7,R.STRUCTURAL),(p5,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(lookup_program,R.CONDITION)),state=lookup_product,geometry=PCRGeometry.unavailable(b.x.state,reason='The selected Klenow extension aliquot is the input. The printed P7 3′ arm matches the NexterapolyA prefix and requires its complement. Occupied P5 registers and full products remain open.'))
     g.annotate(DetailView('lookup_extend', 'INFERRED — selected bead-free lookup copy',
         'The Klenow daughter shares the bead-derived identifiers in this selected class.',
         state=g.materials[g.steps['lookup_extend'].outputs[0]].state))
     g.annotate(DetailView('lookup_pcr', 'INFERRED — P7 contact on a copied NexterapolyA tract',
-        'Contact requires copying the matching tract. Primer 1 is a stock example and the assigned well remains open.',
-        state=lookup_p7_contact(lookup_input.state)))
+        'The Klenow output carries the same-sense NexterapolyA tract. P7 therefore '
+        'requires a reciprocal copy made during PCR. Primer 1 is a stock example; '
+        'the founding P5 register and assigned well remain open.',
+        state=lookup_p7_contact(lookup_input.state, p7.state)))
     b.split('lookup_pcr5','Source5ulperPCRforpool',[('selected','Source5ulPCRproductforpool',None),('rest','UntransferredselectedwellPCRstock',Disposition.UNRESOLVED)])
+    g.declare_reviewed_scope(
+        ('lookup_well', 'lookup5', 'nexterapolya', 'lookup_buffer', 'lookup_anneal',
+         'lookup_components', 'lookup_klenow', 'lookup_nt', 'lookup_extend', 'lookup4',
+         p7.id, p5.id, stock.id, 'lookup_pcr_components', lookup_program.id,
+         'lookup_pcr', 'lookup_pcr5'), lookup_source,
+    )
     selected_lookup=b.x
     otherpool=g.product('other_lookup127_aliquots','127separatelyindexedlookupPCR5ulaliquots; atthisoutputstillseparate',K.MOLECULAR);otherrest=g.product('other_lookup127_remainders','UntransferredDNA/extension/PCRstocksforother127separatewells',K.MOLECULAR)
     g.react('other_lookup127','Actualother127wells:5ulDNA/10ul1uMpolyA/Klenow;4ulPCR/14cycles;5ulaliquot, fullperwellstatesunassembled',S.MAGIC,((other63,R.TEMPLATE),(lookup[1],R.TEMPLATE),b.stock('other_lookup_preparation','Sourceother127actualseparateKlenow/PCRpreparedreagents/primers; wellassignmentsunassembled',K.MOLECULAR,R.STRUCTURAL)),(otherpool,otherrest),reason='Sourceparallelpreparationpositive; do notpoolDNAtemplatesorimport128indexchoices.');g.mark_terminal(Terminal(otherrest.id,Disposition.UNRESOLVED,'Actualuntransferredparallelstocks.'))

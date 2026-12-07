@@ -11,6 +11,7 @@ GeneRead and dual-cross-link branches are separate; the drawn ES-1 route include
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from types import SimpleNamespace
 import illumina as il
 import seqprimers as sp
@@ -432,11 +433,21 @@ def protocol_graph():
             ((digested, InputRole.TEMPLATE), (stop, InputRole.CONDITION)), (stopped,),
             changes_molecule=False, source=dsn_source)
     beads = g.input("post_dsn_beads", "1.8× SPRISelect after DSN", MaterialKind.SELECTION)
+    surviving_state = Scene()
+    retained_arm = next(
+        segment for segment in pre_amp_state if segment.top == mc.DP3
+    )
+    surviving_state.strand(
+        "surviving candidate", [replace(retained_arm, inferred=True), role("remaining fragment and opposite end unassigned")],
+        label="INFERRED — preamplification-derived interval in a candidate intact survivor",
+    )
+    surviving_state.strand(
+        "other retained fragments", [role("Other recovered DNA fragments; pairing and ends open")],
+        label="Independent post-DSN population",
+    )
     surviving = g.product(
         "dsn_survivors", "Recovered post-DSN DNA submitted to PE-primer PCR",
-        MaterialKind.MOLECULAR, state=molecule("Recovered post-DSN DNA", (
-            role("Recovered cDNA classes with unresolved pairing and PCR ends"),
-        )),
+        MaterialKind.MOLECULAR, state=surviving_state,
     )
     rejects = g.product("dsn_cleanup_rejects", "Material outside the retained post-DSN eluate",
                         MaterialKind.WASTE)

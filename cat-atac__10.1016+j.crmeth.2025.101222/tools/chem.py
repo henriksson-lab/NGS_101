@@ -113,20 +113,51 @@ def protocol_graph():
     adapter = b.stock('gex_adapter_stock', 'Multiome GEX adapter stock; native order unassigned',
                       K.ADAPTER, R.STRUCTURAL, source=gex_reference)
     ligase = b.stock('gex_ligase', 'Multiome GEX ligation mix', source=gex_reference)
+    ligated = Scene.duplex(
+        [Segment('Unassigned adapter-bearing end', 'X' * 8, placeholder=True, inferred=True),
+         *fragment.segments,
+         Segment('Unassigned opposite end', 'X' * 8, placeholder=True, inferred=True)],
+        label='INFERRED — guide-qualified adapter-ligated host GEX interval',
+    )
+    ligated.note('top', 'The selected cDNA fragment persists in the ligated material. '
+                        'Adapter widths and junctions are open.')
     b.op('gex_adapter_ligation', 'INFERRED — ligate adapters to prepared GEX fragments',
-         S.LIGATION, (adapter, ligase), geometry=AdapterLigationGeometry.unavailable(
+         S.LIGATION, (adapter, ligase), state=ligated,
+         geometry=AdapterLigationGeometry.unavailable(
              'The guide shows repair and A-tailing before cleanup and ligation. '
              'Native adapter order and occupied seals remain open.', b.x.state))
     b.clean('gex_postligation_cleanup', 'GEX adapter-ligation cleanup')
-    forward = b.stock('gex_pcr_forward', 'Multiome GEX sample index primer class 1', K.OLIGO,
-                      R.STRUCTURAL, source=gex_reference)
-    reverse = b.stock('gex_pcr_reverse', 'Multiome GEX sample index primer class 2', K.OLIGO,
-                      R.STRUCTURAL, source=gex_reference)
+    index_well = g.input('gex_index_well', 'One Rev. B Dual Index TT Set A well',
+                         K.MOLECULAR, inferred=True, source=gex_reference)
+    forward = g.product('gex_pcr_forward', 'First primer class from that index well',
+                        K.OLIGO, inferred=True, source=gex_reference)
+    reverse = g.product('gex_pcr_reverse', 'Second primer class from that index well',
+                        K.OLIGO, inferred=True, source=gex_reference)
+    g.react('gex_index_well_components', 'INFERRED — identify primer roles in the same index well',
+            S.GENERIC, ((index_well, R.TEMPLATE),), (forward, reverse), changes_molecule=False,
+            source=gex_reference)
     polymerase = b.stock('gex_pcr_mix', 'Multiome GEX sample-index PCR mix', source=gex_reference)
+    indexed = Scene.duplex(
+        b.x.state.strands['top'].segs,
+        label='INFERRED — cDNA interval retained in an indexed GEX product',
+    )
+    indexed.note('top', 'The retained insert is shown. Complete PCR-derived arms and '
+                        'sample-index placement remain open.')
     b.op('gex_index_pcr', 'INFERRED — amplify and index the GEX library', S.PCR,
-         (forward, reverse, polymerase), geometry=PCRGeometry.unavailable(
-             unknown_scene(), reason='Exact historical primer orders, assignments and contacts are open.'))
+         ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), polymerase),
+         geometry=PCRGeometry.unavailable(
+             b.x.state, reason='The retained adapter-bearing GEX eluate is the template. '
+                               'Exact historical primer orders and occupied contacts remain open.'),
+         state=indexed)
     b.clean('gex_post_pcr_cleanup', 'GEX double-sided cleanup after sample-index PCR')
+    g.declare_reviewed_scope(
+        ('gex_fragment_mix', 'gex_library_prep', 'gex_preligation_cleanup_condition',
+         'gex_preligation_cleanup', 'gex_adapter_stock', 'gex_ligase', 'gex_adapter_ligation',
+         'gex_postligation_cleanup_condition', 'gex_postligation_cleanup', index_well.id,
+         'gex_index_well_components', 'gex_pcr_mix', 'gex_index_pcr', 'gex_post_pcr_cleanup_condition',
+         'gex_post_pcr_cleanup'),
+        'CAT-ATAC Document S1, Method S1 step 7 delegates GEX workup; ' + gex_reference,
+    )
     gex_run_source = 'Published CAT-ATAC Methods, sequencing, PMC12859477 line 486'
     gex_device = g.input('gex_sequencer', 'Illumina NovaSeq X', K.CONDITION,
                          source=gex_run_source)

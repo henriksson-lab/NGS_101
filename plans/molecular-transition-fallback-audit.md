@@ -6180,3 +6180,11 @@ most recent ledger scope when choosing candidates. Give older reviews
 priority when fallback counts and source access are comparable.
 For a disabled entry, prioritize its recorded publication blocker
 over a higher count of incidental fallbacks.
+
+### Checkpoint 11340 close a source-backed section at a time
+
+For private graphs with large source-inventory gaps, select one
+connected section and review its inputs, reactions and retained
+product against the defining source. Attach evidence where the
+source supports the local model. Record revision discrepancies and
+leave publication blocked while required sections remain open.

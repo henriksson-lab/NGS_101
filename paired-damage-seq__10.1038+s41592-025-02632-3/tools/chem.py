@@ -11,6 +11,7 @@ from illumina import TRUSEQ_READ1,P5,P7
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+from protocol_model import role
 TITLE='Paired-Damage-seq source-qualified joint preparation'
 AUTHORITY='AssociatedAM PMC12182908 main59/125–185/223/227; finalNatureHTMLsubscriptionpreview/maps; publishedMOESM3 originalXLSX SupplementaryTable1 sheets1–6 selectedorderings. Threeoriginals; AMnotclaimedfullyequivalenttofinalMethods.'
 PREFIX='AGGCCAGAGCATTCG'
@@ -104,14 +105,15 @@ def protocol_graph():
             ins.extend((buffer, water))
             op(key+'_initial_hold', 'Hold the assembled indexing reaction at 72 °C for 5 min before cycling',
                S.THERMAL_TREATMENT, ins,
-               product='Tagged template and all indexing reaction components after the initial hold')
+               product='Tagged template and all indexing reaction components after the initial hold',
+               state=x.state)
             carried = []
             for item, port in ins:
                 retained = g.product(item.id+'_retained', 'Co-present component after the initial indexing hold',
                                      item.kind, state=item.state, chemical_state=item.chemical_state)
                 carried.append((retained, port))
             cycling_input = g.product(key+'_cycling_input', 'Whole indexing mixture passed into PCR',
-                                      K.MOLECULAR)
+                                      K.MOLECULAR, state=x.state)
             g.react(key+'_carry_components', 'Track the original components in the same heated mixture',
                     S.GENERIC, ((x,R.TEMPLATE),), (cycling_input, *(item for item,_ in carried)),
                     changes_molecule=False, source=source)
@@ -121,7 +123,7 @@ def protocol_graph():
             template = anchor_descendants(show_pcr=True)
             reason = 'Conditional first contacts with the printed PA-F and PA-R. The whole barcoded precursor populations remain unresolved.'
         else:
-            template = unknown_scene()
+            template = x.state if x.state is not None else unknown_scene()
             reason = 'Complete post-selection template and primer geometry remain open.'
         product = None
         if key in {'dna_index', 'rna_index'}:
@@ -229,12 +231,26 @@ def protocol_graph():
             enzyme = g.product('rna_tn5_catalyst', 'Transposase component of the same stock', K.CATALYST)
             g.react('rna_tn5_inventory', 'Identify the co-present transposome components', S.GENERIC,
                     ((transposome, R.TEMPLATE),), (adapter, enzyme), changes_molecule=False)
+            tagged = Scene()
+            tagged.strand('N5-tagged cDNA', [role('N5 arm and occupied junction open'),
+                                            role('Copied host RNA interval')],
+                          label='Selected N5-tagged host cDNA in the reported preparation')
             op('rna_tagment','Tagment the recovered cDNA with the prepared N5 stock',S.TAGMENTATION,
                ((adapter, R.STRUCTURAL), (enzyme, R.CATALYST)),
-               product='Source N5-tagged cDNA and co-present residual DNA classes; exact ends unresolved')
+               product='Source N5-tagged cDNA and co-present residual DNA classes; exact ends unresolved',
+               state=tagged)
             clean('rna_tag_clean','SourceQIAquickPCRpurification/elute30ul0.1xelutionbuffer')
         pcr(modality+'_index','Cycle the preheated indexing mixture: 98 °C for 30 s; 8–10 cycles of 98 °C 10 s, 63 °C 30 s and 72 °C 1 min; final 72 °C 1 min',('Source'+('P5XX '+P5_INDEX if modality=='dna'else'N5XX '+N5_INDEX),'SourceP7XX '+P7_INDEX))
         clean(modality+'_final_clean','Source0.85x42.5ulSPRIcleanup')
+        if modality == 'rna':
+            g.declare_reviewed_scope(
+                ('rna_tn5_loaded', 'rna_tn5_inventory', 'rna_tagment', 'rna_tag_clean_condition',
+                 'rna_tag_clean', 'rna_index_enzyme', 'rna_index_nts', 'rna_index_primer0',
+                 'rna_index_primer1', 'rna_index_q5_buffer', 'rna_index_water',
+                 'rna_index_initial_hold', 'rna_index_carry_components', 'rna_index',
+                 'rna_final_clean_condition', 'rna_final_clean'),
+                'Associated manuscript PMC12182908 Methods lines 181 and 183–185; VOR applicability open',
+            )
         run_source = 'Study GSE268554 and NCBI RunInfo for the paired HeLa ' + modality.upper() + ' libraries'
         instrument = g.input(modality + '_novaseq6000', 'Illumina NovaSeq 6000',
                              K.CONDITION, source=run_source)

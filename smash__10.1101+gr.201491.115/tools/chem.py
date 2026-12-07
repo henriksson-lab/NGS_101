@@ -144,9 +144,12 @@ def protocol_graph():
     primers=g.input('pcr_primers','ActualPCRprimer supplies aggregateinventory; exactbodies/speciescount/packaging/stocknumbersunassigned',K.MOLECULAR)
     f=g.product('pcr_forward','ActualfunctionalforwardPCRprimerclass; wholeorders/speciescountunassembled',K.OLIGO,state=unknown_scene());r=g.product('pcr_reverse','ActualfunctionalreversePCRprimerclass; wholeorders/speciescountunassembled',K.OLIGO,state=unknown_scene());g.react('pcr_primer_parts','Exposefunctionalcomponents ofactualaggregatePCRprimerinventory; not claimedcopackagingoradditionalfreshdoses',S.GENERIC,((primers,R.TEMPLATE),),(f,r),changes_molecule=False)
     amplified = Scene.duplex([
-        Segment('Amplified joined DNA and unassigned primer-derived ends',
-                'XXXXXXXX', placeholder=True),
-    ], label='Selected duplex within the PCR mixture')
+        Segment('Unassigned amplified adapter flank', 'XXXX', placeholder=True),
+        Segment('Copied host genomic concatemer', 'XXXXXXXX', placeholder=True),
+        Segment('Unassigned opposite amplified adapter flank', 'XXXX', placeholder=True),
+    ], label='Selected amplified host concatemer duplex in the PCR mixture')
+    amplified.note('top', 'The joined genomic intervals persist in the amplified class. '
+                          'The complete junctions and indexed arm sequences remain unassigned.')
     b.op('pcr', 'Amplify the selected material for eight cycles', S.PCR,
          ((pol, R.CATALYST), (nt, R.STRUCTURAL), (buf, R.CONDITION),
           (f, R.STRUCTURAL), (r, R.STRUCTURAL)),
@@ -155,6 +158,14 @@ def protocol_graph():
              'species counts and native active contacts remain open.'),
          state=amplified)
 
+    size_pcr_source = 'Published SMASH Methods, Sequencing, PMC4889966 JATS line 120'
+    g.declare_reviewed_scope(
+        ('adapter_clean', 'adapter_clean_condition', 'adapter_clean_selection', 'large_reject',
+         'target_capture', 'target_capture_condition', 'target_capture_selection', 'target_bead_wash',
+         'target_bead_wash_condition', 'target_bead_wash_selection', 'target_elution',
+         'target_elution_condition', 'target_elution_selection', 'pcr_select', 'phusion_stock',
+         'phusion_parts', 'pcr_primers', 'pcr_primer_parts', 'pcr'), size_pcr_source,
+    )
     qc_source = 'Published SMASH Methods, Sequencing, PMC4889966'
     analytical = g.product('library_qc_analytical', 'Separate analytical library aliquot',
                            K.QC, state=b.x.state)

@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceCoverage,SourceItem,SequencingPlan,Terminal,Disposition
 from chemdraw import Construct, Scene, Segment, revcomp
 import illumina as il
 from endprep import EndPreparedDuplex, dA_tailed_scene, repair_and_dA_tail
@@ -231,8 +231,8 @@ def protocol_graph():
                 x.state, adapter.state))
     x = ligated
     clean('adapter2_clean', 'Recover ligated DNA with 0.8× AMPure', drawing=adapted)
-    primer_mix = g.input('nextflex_primer_mix', 'One NEXTflex 514102 Primer Mix aliquot',
-                         K.MOLECULAR)
+    primer_mix = g.input('nextflex_primer_mix', '1 µL NEXTflex 514102 Primer Mix',
+                         K.MOLECULAR, source=ligation_source)
     forward = g.product('nextflex_forward', 'Forward component of the primer mix', K.OLIGO)
     reverse = g.product('nextflex_reverse', 'Reverse component of the primer mix', K.OLIGO)
     g.react('nextflex_mix_components', 'Identify the co-present primers in one stock',
@@ -255,18 +255,15 @@ def protocol_graph():
     g.react('pcr_stock_inventory', 'Identify the contributions from the supplied ReadyMix',
             S.GENERIC, ((ready_mix, R.TEMPLATE),), (polymerase, mix_components),
             changes_molecule=False, source=pcr_source)
-    amplified_view = Scene.duplex([
-        Segment('Unknown NEXTflex library side A', '[Unknown NEXTflex library side A]', placeholder=True),
-        Segment('Linked copies in the selected amplicon; sequence unassigned', '[Linked copies in the selected amplicon; sequence unassigned]', placeholder=True),
-        Segment('Unknown NEXTflex library side B', '[Unknown NEXTflex library side B]', placeholder=True),
-    ], label='Representative paired library DNA; lengths and junctions unassigned',
-        unpaired=("Unknown NEXTflex library side A'", "Linked copies in the selected amplicon; sequence unassigned'", "Unknown NEXTflex library side B'"))
+    amplified_view = Scene.duplex(processed_insert.segments,
+                                  label='Representative paired insert in the amplified NEXTflex library')
+    amplified_view.note('top', 'The occupied library arms and exact insert length remain open.')
     amplified = g.product('pcr_product', 'Amplified sequencing library mixture',
                           K.MOLECULAR, state=amplified_view)
     g.react('pcr', 'Amplify the recovered NEXTflex library: 98 °C 45 s; 5–11 cycles '
             'of 98 °C 15 s, 65 °C 30 s, and 72 °C 1 min; 72 °C 4 min', S.PCR,
             ((pcr_template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-             (polymerase, R.CATALYST), (mix_components, R.STRUCTURAL)), (amplified,),
+             (polymerase, R.CATALYST), (mix_components, R.STRUCTURAL)), (amplified,), source=pcr_source,
             geometry=PCRGeometry.unavailable(
                 pcr_template.state, reason='The study 514102 stock identities and occupied sites remain unresolved. '
                                 'The 5140-02 manual supports a vendor comparator only.'))
@@ -285,6 +282,17 @@ def protocol_graph():
         'The defining Methods also permit 2% agarose size selection instead of the two AMPure '
         'passes. This graph follows the published bead option. The choice for individual libraries '
         'remains unassigned.'))
+    g.cover_source_item(SourceCoverage(
+        'alternative_final_selection', 'excluded',
+        reason='The selected graph uses the alternative two-pass AMPure workup. The study '
+               'does not assign agarose selection to this modeled library.'))
+    g.declare_reviewed_scope((
+        'endprep2_stock', 'endprep2', 'adapter2_oligo_0', 'adapter2_stock', 'adapter2_enhancer',
+        'adapter2', 'adapter2_clean_condition', 'adapter2_clean', primer_mix.id, 'nextflex_mix_components',
+        'allocate_pcr_template', ready_mix.id, 'pcr_stock_inventory', 'pcr',
+        'final_clean_first_condition', 'final_clean_first', 'final_clean_second_condition',
+        'final_clean_second',
+    ), pcr_source)
     sequencing_source = 'Published PMC5458117 Results line 67 and Methods line 141; direct sequencing route'
     platform = g.input('hiseq2500', 'Illumina HiSeq 2500', K.CONDITION, source=sequencing_source)
     library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',

@@ -105,17 +105,54 @@ def protocol_graph():
     x=op(g,'dsg',cells,'Source2mMDSG45min',S.CROSS_LINKING,reagent='SourceDSG')
     x=op(g,'fa',x,'Source3%formaldehyde10min',S.CROSS_LINKING,reagent='Sourceformaldehyde')
     x=op(g,'lyse',x,'Sourcecelllysis/chromatinfragmentationpreparation',S.EXTRACTION,reagent='Sourcebufferdetails inactualSIunreviewed')
-    x=op(g,'sonicate',x,'SourcesonicationplusTURBODNase100–300bpchromatinfragments',S.FRAGMENTATION,reagent='Sourcesonication/TURBODNase',product='FragmentedcrosslinkedDNA/RNA/protein withDNAcleavageproducts andothercompanions; no exactcut/enddistributionasserted')
-    x=op(g,'denaturing_conditions',x,'Source3Mguanidinethiocyanatehybridizationbuffer',S.GENERIC,reagent='Sourceguanidinethiocyanate/buffer')
-    beads=g.input('preclear_beads','Sourcestreptavidinmagneticpreclearbeads',K.SELECTION);kept=g.product('precleared','SourcepreclearedlysateforRNAprobehybridization; noidealnonbindingpopulationasserted',K.MOLECULAR);bound=g.product('preclear_bound','Physicalpreclearbead-associatedcompanionmaterial, laterfateunreviewed',K.MOLECULAR)
-    g.react('preclear','Source45C20minstreptavidinpreclear',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(kept,bound));g.mark_terminal(Terminal(bound.id,Disposition.UNRESOLVED,'Actualpreclearcompanionfraction; exactfate/unwantedcompositionunassembled.'))
+    chromatin = Scene()
+    chromatin.strand('crosslinked chromatin DNA',
+                     [Segment('Fragmented chromatin DNA', '[genomic DNA core]', placeholder=True)])
+    chromatin.strand('endogenous RNA',
+                     [Segment('Xist-containing cellular RNA', '[Xist and other RNA]', placeholder=True)])
+    chromatin.note('crosslinked chromatin DNA',
+                   'DNA and RNA are separate strands in a heterogeneous crosslinked lysate.')
+    x=op(g,'sonicate',x,'SourcesonicationplusTURBODNase100–300bpchromatinfragments',S.FRAGMENTATION,reagent='Sourcesonication/TURBODNase',product='FragmentedcrosslinkedDNA/RNA/protein withDNAcleavageproducts andothercompanions; no exactcut/enddistributionasserted',state=chromatin)
+    preparation_source = 'Engreitz et al. Supporting Materials pp. 5–6, Lysate Preparation and Purification'
+    stop = g.input('dnase_stop_chelator', 'EDTA and EGTA added on ice to stop DNase',
+                   K.CONDITION, source=preparation_source)
+    stopped = g.product('stopped_chromatin_lysate', 'Crosslinked chromatin lysate after stopping DNase',
+                        K.MOLECULAR, state=x.state)
+    g.react('stop_fragmentation', 'Stop DNase digestion before hybridization buffer adjustment',
+            S.QUENCHING, ((x,R.TEMPLATE),(stop,R.CONDITION)), (stopped,), source=preparation_source)
+    x=op(g,'denaturing_conditions',stopped,'Adjust the lysate to RAP hybridization buffer',
+         S.GENERIC,reagent='RAP buffer containing 3 M guanidine thiocyanate',state=stopped.state)
+    spin = g.input('clarifying_spin', '16,000 × g clearing spin', K.CONDITION,
+                   source=preparation_source)
+    clarified = g.product('clarified_lysate', 'Cleared lysate in hybridization buffer',
+                          K.MOLECULAR, state=x.state)
+    debris = g.product('clarification_debris', 'Separated pellet from the clearing spin', K.WASTE)
+    g.react('clarify_rap_lysate', 'Recover the cleared RAP lysate before preclear',
+            S.CLEANUP, ((x,R.TEMPLATE),(spin,R.CONDITION)), (clarified,debris),
+            source=preparation_source)
+    g.discard(debris, 'The insoluble fraction leaves with the clearing spin.')
+    beads = g.input('preclear_beads', 'Streptavidin magnetic beads for preclear', K.SELECTION,
+                    source=preparation_source)
+    kept = g.product('precleared', 'Precleared lysate for Xist hybridization', K.MOLECULAR,
+                     state=clarified.state)
+    bound = g.product('preclear_bound', 'Removed bead-associated preclear fraction', K.MOLECULAR)
+    g.react('preclear', 'Preclear the heated lysate with streptavidin beads',
+            S.AFFINITY_CAPTURE, ((clarified,R.TEMPLATE),(beads,R.SELECTION)), (kept,bound),
+            source=preparation_source)
+    g.mark_terminal(Terminal(bound.id,Disposition.UNRESOLVED,
+                             'The composition and later fate of the removed fraction remain open.'))
+    g.declare_reviewed_scope((
+        'lyse_reagent', 'lyse_conditions', 'lyse', 'sonicate_reagent', 'sonicate_parts',
+        'sonicate', stop.id, 'stop_fragmentation', 'denaturing_conditions_reagent',
+        'denaturing_conditions', spin.id, 'clarify_rap_lysate', beads.id, 'preclear',
+    ), preparation_source)
     condition=g.input('hyb_conditions','Sourceheatedlysate/RNAprobes45C2h',K.CONDITION);y = g.product('hybridized', 'RNA probe and chromatin complex mixture with free probes',
                   K.MOLECULAR, state=capture_rna_contact(), inferred=True)
     g.react('hybridize','INFERRED RNA contact — hybridize the antisense probes to Xist',S.HYBRIDIZATION,((kept,R.TEMPLATE),(probe,R.STRUCTURAL),(condition,R.CONDITION)),(y,))
     g.declare_reviewed_scope(('hybridize',), 'Published Science Methods, RAP and figure 1A')
-    beads=g.input('capture_beads','SourcestreptavidincoatedbeadsforbiotinRNAprobecomplexes',K.SELECTION);yes=g.product('bound','Sourceprobe-boundRNA/chromatinDNA/proteinbeadpreparation',K.MOLECULAR);no=g.product('capture_unbound','Physicallyseparatedunboundcapturecompanion, sourceexactfateunassigned',K.MOLECULAR)
+    beads=g.input('capture_beads','SourcestreptavidincoatedbeadsforbiotinRNAprobecomplexes',K.SELECTION);yes=g.product('bound','Sourceprobe-boundRNA/chromatinDNA/proteinbeadpreparation',K.MOLECULAR,state=y.state);no=g.product('capture_unbound','Physicallyseparatedunboundcapturecompanion, sourceexactfateunassigned',K.MOLECULAR)
     g.react('capture','Sourceprobecomplexstreptavidincapture',S.AFFINITY_CAPTURE,((y,R.TEMPLATE),(beads,R.SELECTION)),(yes,no));g.mark_terminal(Terminal(no.id,Disposition.UNRESOLVED,'Noidealpurity orsourceunstateddownstreamfate.'))
-    x=clean(g,'wash',yes,'Sourcesix45Cwashes retainingbeadprobe/chromatinpreparation')
+    x=clean(g,'wash',yes,'Sourcesix45Cwashes retainingbeadprobe/chromatinpreparation',state=yes.state)
     g.declare_reviewed_scope(('capture_beads','capture','wash_condition','wash'),
                              'Deposited RAP Supporting Materials p. 6, capture and wash')
     x=op(g,'proteinase_release',x,'SourceProteinaseK65Covernightrelease/de-crosslinking',S.DEPROTEINIZATION,reagent='SourceProteinaseK/65Cconditions',product='ReleasedchromatinDNAplusendogenousRNA/RNAprobes/protein/peptide/beadcompanions untilactualworkup; capturedDNAdoesnotinheritprobebiotin',state=released_library_input())

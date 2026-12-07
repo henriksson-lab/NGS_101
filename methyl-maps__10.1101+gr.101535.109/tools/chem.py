@@ -251,6 +251,10 @@ def protocol_graph():
                     StepKind.GENERIC, ((sample, InputRole.ANALYTE), (assay, InputRole.CONDITION)),
                     (used,), changes_molecule=False, source=band_source)
         graph.mark_terminal(Terminal(used.id, Disposition.QC, "Outside the production library."))
+    graph.declare_reviewed_scope((
+        "allocate_library_qc", "qubit_assay", "qubit_measure",
+        "bioanalyzer_assay", "bioanalyzer_measure",
+    ), band_source)
     bead_guide = 'Applied Biosystems SOLiD 3 Plus Templated Bead Preparation Guide 4442695A, pp. 1–3, 8–11'
     epcr = graph.input("solid_emulsion", "SOLiD emulsion PCR conditions, exact study scale unassigned",
                        MaterialKind.CONDITION)
@@ -262,7 +266,7 @@ def protocol_graph():
     polymerase = graph.input("solid_emulsion_polymerase", "Guide-reference AmpliTaq Gold DNA Polymerase",
                              MaterialKind.CATALYST, inferred=True, source=bead_guide)
     emulsion = graph.product("solid_emulsion_product", "Emulsion with templated and untemplated beads",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=retained.state)
     graph.react("emulsion_pcr", "Prepare bead-bound templates by SOLiD emulsion PCR",
                 StepKind.PCR, ((retained, InputRole.TEMPLATE), (epcr, InputRole.CONDITION),
                                (beads, InputRole.SELECTION), (primer_one, InputRole.STRUCTURAL),
@@ -276,7 +280,7 @@ def protocol_graph():
     wash = graph.input("solid_bead_recovery", "Guide-reference emulsion break and bead wash",
                        MaterialKind.CONDITION)
     recovered = graph.product("solid_recovered_beads", "Recovered bead preparation",
-                              MaterialKind.MOLECULAR)
+                              MaterialKind.MOLECULAR, state=emulsion.state)
     emulsion_waste = graph.product("solid_emulsion_waste", "Removed emulsion and wash fractions",
                                    MaterialKind.WASTE)
     graph.react("solid_recover", "INFERRED — break the emulsion and recover the bead fraction",
@@ -286,7 +290,7 @@ def protocol_graph():
     enrichment = graph.input("solid_enrichment", "Guide-reference templated-bead enrichment",
                              MaterialKind.SELECTION)
     retained = graph.product("solid_enriched_beads", "Enriched bead-bound library preparation",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=recovered.state)
     other_beads = graph.product("solid_unretained_beads", "Unretained bead fraction", MaterialKind.WASTE)
     graph.react("solid_enrich", "INFERRED — enrich beads carrying amplified templates",
                 StepKind.SELECTION, ((recovered, InputRole.TEMPLATE),
@@ -298,7 +302,7 @@ def protocol_graph():
     end_dutp = graph.input("solid_end_dutp", "Guide-reference dUTP end-modification supply",
                            MaterialKind.MOLECULAR)
     library = graph.product("library", "Bead-amplified SOLiD mate-pair sequencing preparation",
-                            MaterialKind.LIBRARY)
+                            MaterialKind.LIBRARY, state=retained.state)
     graph.react("solid_end_modify", "INFERRED — modify bead-bound template ends for deposition",
                 StepKind.TAILING, ((retained, InputRole.TEMPLATE),
                                    (end_enzyme, InputRole.CATALYST),

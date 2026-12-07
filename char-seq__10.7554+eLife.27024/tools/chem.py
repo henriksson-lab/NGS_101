@@ -196,19 +196,23 @@ def _contact_scene(*, rna=False) -> Scene:
     return sc
 
 
-def _opened_library_state():
-    sc = Scene()
-    sc.strand("USER-opened library population", [role("actual USER-opened adapter/contact precursor; strand ends unassigned")],
-              label="topology/adapter ends unassigned; not the completed PCR duplex")
-    return sc
-
-
-def _unknown_end_duplex(label):
-    """An amplified duplex without substituting conditional reference arms."""
-    scene = Scene()
-    scene.strand("top", [role("indexed contact amplicon strand; terminal sequences unassigned")], label=label + " strand 1")
-    scene.strand("bottom", [role("complementary amplicon strand; terminal sequences unassigned")], label=label + " strand 2", rev=True)
-    scene.note("top", "Source-described PCR duplex; exact primer members, ends and base-level pairing geometry remain unassigned.")
+def _contact_interval(label, insert, *, amplified=False):
+    """Keep the internal contact duplex while leaving its adapted ends unassigned."""
+    top = [
+        role("upstream library end unassigned", inferred=True),
+        *insert,
+        role("downstream library end unassigned", inferred=True),
+    ]
+    scene = Scene.duplex(
+        top, on=insert.segments[1].name, label=label,
+        unpaired=tuple(part.name + "'" for part in top if part.is_role_token()),
+    )
+    if amplified:
+        scene.note("top", "The selected copy retains the bridge sequence. "
+                   "The original bead-bound chemical label is not assigned to copied DNA.")
+    else:
+        scene.note("top", "The internal duplex remains represented after hairpin opening. "
+                   "Native adapter ends and primer contacts remain unassigned.")
     return scene
 
 
@@ -343,7 +347,7 @@ def protocol_graph() -> ProtocolGraph:
     geometry = AdapterLigationGeometry.known(
         "cohesive", tailed.state, ready, statement="The reported dA-tailed substrate and NEBNext USER hairpin "
                                     "support an inferred local 3′ dA/dT junction.")
-    joined = Scene()
+    joined = _contact_interval("Internal duplex of the hairpin-ligated contact", insert)
     adapter_arm = role("hairpin arm continuing into the USER-sensitive loop", inferred=True)
     joined.strand("joined contact strand", [contact, tail, adapter_arm],
                   label="INFERRED local ligation product")
@@ -360,7 +364,7 @@ def protocol_graph() -> ProtocolGraph:
                 source=hairpin_source)
     user = graph.input("user_enzyme", "USER enzyme", MaterialKind.CATALYST)
     opened = graph.product("opened_library", "USER-opened adapter library",
-                           MaterialKind.MOLECULAR, state=_opened_library_state(), source=hairpin_source)
+                           MaterialKind.MOLECULAR, state=_contact_interval("USER-opened contact", insert), source=hairpin_source)
     graph.react("user_opening", "Open the hairpins with USER", StepKind.DIGESTION,
                 ((hairpin_ligated, InputRole.TEMPLATE), (user, InputRole.CATALYST)),
                 (opened,), source=hairpin_source)
@@ -402,7 +406,7 @@ def protocol_graph() -> ProtocolGraph:
     on_bead_reagents = mix_components(on_bead_mix)
     qpcr_reagents = mix_components(reserved_mix)
     pcr1 = graph.product("pcr1", "on-bead eight-cycle indexed amplification product",
-                         MaterialKind.MOLECULAR, state=_unknown_end_duplex("eight-cycle PCR1 amplicon"),
+                         MaterialKind.MOLECULAR, state=_contact_interval("Eight-cycle PCR1 contact copy", insert, amplified=True),
                          source=hairpin_source)
     graph.react("index_pcr", "Amplify on bead with the Universal and Indexing primers (8 cycles)",
                 StepKind.PCR,
@@ -431,7 +435,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("split_pcr1_eluate", "Allocate5µl to qPCR and25µl to production amplification", StepKind.SPLIT,
                 ((cleaned1, InputRole.TEMPLATE),), (qpcr_aliquot, production_aliquot), changes_molecule=False)
     qpcr_mix = graph.input("cycle_qpcr_mix", "Step 25 SYBR Green added to the reserved PCR mix", MaterialKind.CONDITION)
-    qpcr_product = graph.product("qpcr_product", "qPCR-amplified analytical5µl aliquot", MaterialKind.MOLECULAR, state=_unknown_end_duplex("cycle-determination qPCR product"))
+    qpcr_product = graph.product("qpcr_product", "qPCR-amplified analytical5µl aliquot", MaterialKind.MOLECULAR, state=_contact_interval("Cycle-determination qPCR contact copy", insert, amplified=True))
     graph.react("cycle_qpcr", "Determine additional cycles to reach about one-third saturation", StepKind.PCR,
                 ((qpcr_aliquot, InputRole.TEMPLATE), *qpcr_reagents, (qpcr_mix, InputRole.CONDITION)), (qpcr_product,),
                 geometry=PCRGeometry.unavailable(qpcr_aliquot.state, reason="Cycle-determination qPCR uses a separate5µl aliquot of the actual cleaned PCR1 product; its physical indexed ends remain unassigned."))
@@ -459,7 +463,7 @@ def protocol_graph() -> ProtocolGraph:
     pcr2_reagents = mix_components(pcr2_mix)
     graph.declare_reviewed_scope(("prepare_index_pcr2", pcr2_mix.id + "_components", pcr2_p5.id, pcr2_p7.id, pcr2_stock.id), prep_source)
     pcr2 = graph.product("pcr2_product", "off-bead production-PCR2 amplicons", MaterialKind.MOLECULAR,
-                         state=_unknown_end_duplex("off-bead PCR2 product"))
+                         state=_contact_interval("Off-bead PCR2 contact copy", insert, amplified=True))
     graph.react("index_pcr2", "Re-amplify the25µl production aliquot off bead for qPCR-determined cycles", StepKind.PCR,
                 ((pcr2_mix, InputRole.TEMPLATE), *pcr2_reagents,
                  (cycle_choice, InputRole.CONDITION)), (pcr2,),

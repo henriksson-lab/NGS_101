@@ -7,6 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import P5, P7, TRUSEQ_READ1
 from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from protocol_graph import InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem, StepKind as S
 from protocol_model import role
@@ -84,12 +85,22 @@ def protocol_graph():
     graph.react("cdna_mix_inventory", "INFERRED — identify co-present guide Amp Mix contributions",
                 S.GENERIC, ((mix, R.TEMPLATE),), (polymerase, components),
                 changes_molecule=False, source=GUIDE)
+    amplified_insert = Segment("Selected transcript-derived interval", "X" * 24,
+                               placeholder=True, inferred=True)
+    amplified_view = Scene()
+    amplified_view.strand("cDNA daughter", (*amplified_segments[:-2], amplified_insert,
+                                           amplified_segments[-1]),
+                          label="Guide-reference amplified cDNA")
+    opposite, = complement_segments((amplified_insert,))
+    amplified_view.anneal("cDNA complement", (opposite,), to="cDNA daughter",
+                          pair=(opposite.name, amplified_insert.name))
     amplified = graph.product("amplified_cdna", "Amplified cDNA reference", K.MOLECULAR,
-                              state=Construct(amplified_segments), inferred=True)
+                              state=amplified_view, inferred=True)
     graph.react("amplify", "Amplify full-length cDNA", S.PCR,
                 ((eluate, R.TEMPLATE), (polymerase, R.CATALYST), (components, R.STRUCTURAL),
                  *((primer, R.STRUCTURAL) for primer in primers)), (amplified,),
-                geometry=PCRGeometry.unavailable(first, reason="Actual native primer occupancy remains open."))
+                geometry=PCRGeometry.unavailable(eluate.state, reason="Actual native primer occupancy remains open."),
+                source=GUIDE + ", step 2.2")
     cleanup_source = "10x CG000331 Rev E, §2.3, guide reference only"
     beads = graph.input("cdna_cleanup_beads", "SPRIselect cleanup beads in the guide",
                         K.SELECTION, source=cleanup_source, inferred=True)
@@ -103,8 +114,12 @@ def protocol_graph():
     graph.discard(excluded, "Excluded by the guide's physical cleanup")
     end_mix = graph.input("gex_reagents", "Rev E fragmentation, end repair and A-tailing mix",
                           K.CATALYST)
+    fragment = Segment("Representative cDNA fragment interior", "X" * 24, placeholder=True,
+                       inferred=True)
+    tail_view = dA_tailed_scene(EndPreparedDuplex((fragment,), five_prime_phosphates=(None, None),
+                                                  overhang_inferred=True))
     processed = graph.product("gex_processed", "Fragmented and end-prepared cDNA reference",
-                              K.MOLECULAR, inferred=True)
+                              K.MOLECULAR, state=tail_view, inferred=True)
     graph.react("gex_end_prep", "INFERRED — fragment and prepare cDNA ends in one reaction",
                 S.END_REPAIR, ((recovered, R.TEMPLATE), (end_mix, R.CATALYST)),
                 (processed,), source=GUIDE + ", step 5.1")
@@ -112,7 +127,7 @@ def protocol_graph():
     def cleanup(key, label, material, source):
         selection = graph.input(key + "_beads", "Guide SPRIselect beads", K.SELECTION)
         kept = graph.product(key + "_kept", "Guide retained DNA fraction", K.MOLECULAR,
-                             inferred=True)
+                             state=material.state, inferred=True)
         excluded = graph.product(key + "_excluded", "Guide nonretained fractions", K.WASTE,
                                  inferred=True)
         graph.react(key, label, S.CLEANUP,
@@ -123,17 +138,33 @@ def protocol_graph():
 
     selected = cleanup("gex_size", "INFERRED — select end-prepared fragments by size",
                        processed, GUIDE + ", step 5.2")
-    adapter = graph.input("gex_adapter", "Guide GEX adapter stock", K.ADAPTER)
-    ligase = graph.input("gex_ligase", "Guide ligation mix", K.CATALYST)
+    ligation_source = GUIDE + ", step 5.3"
+    adapter_view = Scene()
+    adapter_view.strand("GEX adapter stock", [role("Ordered adapter strands unassigned")])
+    adapter = graph.input("gex_adapter", "Guide Adaptor Oligos PN-2000094",
+                          K.ADAPTER, state=adapter_view, source=ligation_source)
+    ligase = graph.input("gex_ligase", "Guide DNA Ligase PN-220110/220131",
+                         K.CATALYST, source=ligation_source)
+    ligation_buffer = graph.input("gex_ligation_buffer", "Guide Ligation Buffer PN-2000092",
+                                  K.CONDITION, source=ligation_source)
+    ligated_view = Scene.duplex((fragment,), label="Reference retained cDNA core")
+    ligated_view.note("top", "The guide identifies the adapter stock. Occupied junctions remain open.")
     ligated = graph.product("gex_adapted", "Guide reference for adapter-ligated transcript DNA",
-                            K.MOLECULAR, inferred=True)
+                            K.MOLECULAR, state=ligated_view, inferred=True)
     graph.react("gex_finish", "INFERRED — ligate the GEX adapters", S.LIGATION,
-                ((selected, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
-                (ligated,), source=GUIDE + ", step 5.3",
+                ((selected, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST),
+                 (ligation_buffer, R.CONDITION)), (ligated,), source=ligation_source,
                 geometry=AdapterLigationGeometry.unavailable(
-                    "Study-specific fragment ends and occupied ligation junctions remain open."))
+                    "The guide-derived dA-tailed prep enters ligation. Study-specific adapter "
+                    "ends and occupied junctions remain open.", selected.state, adapter.state))
     adapted = cleanup("gex_post_ligation", "INFERRED — clean up the adapter ligation",
                       ligated, GUIDE + ", step 5.4")
+    graph.declare_reviewed_scope((
+        primer_stock.id, "cdna_primer_inventory", mix.id, "cdna_mix_inventory", "amplify",
+        beads.id, "cdna_cleanup", end_mix.id, "gex_end_prep", "gex_size_beads", "gex_size",
+        adapter.id, ligase.id, ligation_buffer.id, "gex_finish", "gex_post_ligation_beads",
+        "gex_post_ligation",
+    ), GUIDE + "; guide reference only, PhoTag study revision unverified")
     index_primers = []
     for arm, outer, footprint in (
         ("i5", P5, "ACACTCTTTCCCTACACGACGCTC"),

@@ -163,13 +163,22 @@ def graph_for_branch(branch='optimized_gbm'):
     x=op(g,'shear',x,'SourceCovarisshearing; detailedSI~550bp example',S.FRAGMENTATION)
     x=cleanup(g,'shear_clean',x,'Source1.2xSPRI')
     x=qc(g,'input_qubit',x,'SourceanalyticalQubitquantification')
+    end_prep_source = 'Published MOESM1 Supplementary Note, End-Repair DNA'
+    host_insert = Segment('Human genomic DNA insert', 'N' * 12, placeholder=True)
     end_prep = dA_tailed_scene(
-        EndPreparedDuplex((Segment('Human genomic DNA insert', 'N' * 12, placeholder=True),)),
+        EndPreparedDuplex((host_insert,)),
         label='Representative host DNA after end repair and dA-tailing')
+    end_buffer = g.input('endprep_buffer', 'NEBNext Ultra II End Prep Reaction Buffer',
+                         K.CONDITION, source=end_prep_source)
+    end_program = g.input('endprep_program', '20 °C for 30 min then 65 °C for 30 min',
+                          K.CONDITION, source=end_prep_source)
     x=op(g,'endprep',x,'Repair DNA ends and add 3′ dA with NEBNext Ultra II End Prep',S.END_REPAIR,
-         reagent='Source E7546S End Prep mix and buffer, 20 °C for 30 min then 65 °C for 30 min',catalyst=True,
+         reagent='NEBNext Ultra II End Prep Enzyme Mix (E7546S)',catalyst=True,
+         extra_inputs=((end_buffer, R.CONDITION), (end_program, R.CONDITION)),
          state=end_prep,
          product='End-prep mixture; representative host duplex shown with 5′ phosphates and 3′ dA overhangs')
+    g.declare_reviewed_scope(('endprep_stock', end_buffer.id, end_program.id, 'endprep'),
+                             end_prep_source)
     ligation_source = 'Published MOESM1 Supplementary Note, Ligate Illumina Y-Shaped Adapters'
     adapter_stock = g.input('adapter_stock', 'Custom 5-propynyl-C IDT xGEN adapter oligos',
                             K.ADAPTER, state=scene('Stock adapter strands and terminal geometry unresolved'),
@@ -186,12 +195,14 @@ def graph_for_branch(branch='optimized_gbm'):
     enhancer = g.input('ligation_enhancer', 'Source separately added NEBNext Ligation Enhancer',
                        K.CONDITION, source=ligation_source)
     ligation_view = dA_tailed_scene(
-        EndPreparedDuplex((Segment('Possible unligated genomic DNA', 'N' * 12, placeholder=True),)),
+        EndPreparedDuplex((host_insert,)),
         label='Possible unligated end-prepared genomic duplex')
     ligation_view.strand('adapter-bearing class',
-                         [Segment('Source adapter-bearing duplex', '[native duplex; junction unassigned]',
+                         [Segment('Left adapter region', '[left adapter; junction unassigned]',
+                                  placeholder=True), host_insert,
+                          Segment('Right adapter region', '[right adapter; junction unassigned]',
                                   placeholder=True)],
-                         label='Representative ligation product class')
+                         label='Representative strand of the adapter-bearing product class')
     y=g.product('ligated','Source adapter-bearing DNA with possible unreacted companions',
                 K.MOLECULAR,state=ligation_view)
     g.react('ligate','Sourceannealed5pyCadapterligation20°C15min',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),
@@ -201,6 +212,8 @@ def graph_for_branch(branch='optimized_gbm'):
     x=cleanup(g,'adapter_clean',y,
               'Retain the bead-bound fraction after left-sided 1.2× SPRI and elute in more than 6 µL nuclease-free water')
     x=qc(g,'ligated_qubit',x,'Qubit HS aliquot from the recovered post-ligation eluate')
+    g.declare_reviewed_scope((cat.id, enhancer.id, 'ligate', 'adapter_clean_condition',
+                              'adapter_clean', 'ligated_qubit'), ligation_source)
     used=g.product('copy_input','Source'+('10ng' if branch=='optimized_gbm' else '~1–10ng')+'ligatedDNAallocatedtocopyreaction',
                    K.MOLECULAR,state=x.state);rest=g.product('copy_remainder','UnallocatedligatedDNA; laterfateunassigned',
                                                             K.MOLECULAR,state=x.state);g.react('copy_allocate','Sourcecopyinputallocation',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Sourceallocatedmassknown; noassumptionofperfectligationyieldorzero remainder.'))

@@ -181,9 +181,10 @@ def preparation_graph(branch='b'):
                       ports=(b.inp(prefix+'_pcr_cleanup_beads', 'TruSeq LT guide AMPure XP beads'),),
                       state=b.x.state)
         else:
+            retained_junction = b.x.state.strands['top'].segs
             insert = Construct((
                 Segment('first captured DNA arm', 'N' * 12, placeholder=True),
-                *joined_adaptor_parts(),
+                *retained_junction,
                 Segment('second captured DNA arm', 'N' * 12, placeholder=True),
             ), name='Selected captured eTIPb chimera')
             blunt = Scene.duplex(insert.segments, label='INFERRED — blunt end-repaired chimera')
@@ -221,16 +222,23 @@ def preparation_graph(branch='b'):
                 ('enzyme',K.CATALYST,R.CATALYST,'PCRenzymecomponentofsameactualmaster'),('nts',K.MOLECULAR,R.STRUCTURAL,'PCRnucleotidecomponentofsameactualmaster'),('buffer',K.CONDITION,R.CONDITION,'PCRbuffercomponentofsameactualmaster')])
             primers=b.components(prefix+'_primer_cocktail','ONEactualIlluminaPCRprimercocktail; volumeunassigned',[
                 ('forward',K.OLIGO,R.STRUCTURAL,'Actualcocktailforwardprimerclass, exactwholebodyunassembled'),('reverse',K.OLIGO,R.STRUCTURAL,'Actualcocktailreverseprimerclass, exactwholebody/indexunassembled')])
+            ligated_strand = b.x.state.strands['fragment'].segs
+            copied_core = Construct(ligated_strand[1:-1], name='Copied internal eTIPb junction')
             b.op(prefix+'_pcr', f'Amplify the adapter-bearing eTIPb fragments for {cycles} cycles',
-                 ports=master+primers, kind=S.PCR, source=AUTHORITY,
+                 ports=master+primers, kind=S.PCR, source=library_source,
                  product='Amplified copies of the retained joining-adaptor interval; parent biotin is not copied. '
                          'Exact copied ends remain open.',
-                 state=adapter_bearing_fragment('INFERRED — regional amplified eTIPb duplex', insert),
+                 state=adapter_bearing_fragment('INFERRED — regional amplified eTIPb duplex', copied_core),
                  geometry=PCRGeometry.unavailable(
                      b.x.state, reason='The source describes paired-end adapter ligation before PCR. '
                                        'Exact adapter strands and primer-cocktail sites are open.'))
             b.cleanup(prefix+'_ampure', 'Purify the PCR products with AMPure XP; ratio and elution volume unassigned',
                       state=b.x.state)
+            g.declare_reviewed_scope((
+                prefix+'_library_repair', prefix+'_library_tail', adaptor[0].id,
+                prefix+'_library_adapter', prefix+'_pcr', prefix+'_ampure',
+                prefix+'_ampure_conditions',
+            ), library_source)
         run_source = 'Published PMC7596052 Methods, eTIPa/eTIPb sequencing, lines 170 and 176'
         assay = prefix + '_bioanalyzer'
         aliquot = g.product(assay + '_selected', 'Library aliquot for Bioanalyzer', K.QC,
@@ -316,8 +324,10 @@ def preparation_graph(branch='b'):
              ports=(b.inp('b_shear_conditions', 'Source Covaris shearing to roughly 200 bp'),),
              kind=S.FRAGMENTATION, state=b.x.state,
              product='Sheared genomic population with a conditional retained internal biotin-bearing junction')
-        sb=g.input('streptavidin_beads','ActualDynabeadsMyOneStreptavidinC1',K.SELECTION);yes=g.product('biotin_captured','Actualstreptavidinbead-associatedDNA; notpurejunction-only',K.MOLECULAR,state=joined);no=g.product('biotin_unbound','ActualexcludedunboundDNAfraction',K.WASTE)
-        g.react('biotin_capture','SourcebiotinylatedfragmentcaptureAFTERterminalprocessing/Covaris',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(sb,R.SELECTION)),(yes,no));g.discard(no,'Actualsourceunboundfractionexcluded; recoveryunassigned');b.x=yes;b.cleanup('biotin_wash','Source3xTweenwash',state=joined)
+        sb=g.input('streptavidin_beads','ActualDynabeadsMyOneStreptavidinC1',K.SELECTION);yes=g.product('biotin_captured','Actualstreptavidinbead-associatedDNA; notpurejunction-only',K.MOLECULAR,state=b.x.state);no=g.product('biotin_unbound','ActualexcludedunboundDNAfraction',K.WASTE)
+        g.react('biotin_capture','SourcebiotinylatedfragmentcaptureAFTERterminalprocessing/Covaris',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(sb,R.SELECTION)),(yes,no));g.discard(no,'Actualsourceunboundfractionexcluded; recoveryunassigned');b.x=yes;b.cleanup('biotin_wash','Source3xTweenwash',state=b.x.state)
+        g.declare_reviewed_scope(('b_covaris', sb.id, 'biotin_capture', 'biotin_wash_conditions',
+                                  'biotin_wash'), 'Published PMC7596052, eTIPb-seq Methods line 176')
         finish('b',15)
     return g
 

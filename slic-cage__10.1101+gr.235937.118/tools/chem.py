@@ -1,4 +1,5 @@
 """SLIC-CAGE carrier removal after a source-qualified nAnT-iCAGE boundary."""
+from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 import sys
@@ -128,13 +129,10 @@ def cleanup(g,key,x,label,measurement=None):
     g.react(key,label,S.CLEANUP,inputs,(kept,waste));g.discard(waste,'Actual source workup only; no perfect selectivity claim.');return kept
 def digest(g,key,x):
     enzymes=g.input(key+'_enzymes','Source I-SceI5U/I-CeuI5U/CutSmart; genomic off-target sites and carrier copy distribution unassigned',K.CATALYST)
-    mixture = Scene.duplex(
-        [Segment('Library DNA without a recognized carrier site', 'X' * 24, placeholder=True)],
-        label='Representative intact library duplex',
-    )
-    mixture.strand('carrier fragments', [role('Cleaved carrier and other site-bearing DNA fragments')],
+    mixture = deepcopy(x.state)
+    mixture.strand(key + ' site-bearing fragments', [role('Cleaved carrier and other site-bearing DNA fragments')],
                    label='Fragment recovery after bead selection is unassigned')
-    mixture.strand('residual DNA', [role('Possible uncut or partly cut carrier DNA')],
+    mixture.strand(key + ' residual DNA', [role('Possible uncut or partly cut carrier DNA')],
                    label='Residual carrier can remain; abundance unassigned')
     y=g.product(key+'_mixture','Library DNA, restriction fragments and possible uncut material',
                 K.MOLECULAR,state=mixture)
@@ -278,10 +276,10 @@ def graph_for_cleanup(short_fragments=None):
     x=digest(g,'digest1',x)
     x=cleanup(g,'clean1',x,'Source1.8xAMPure;42ulwater elution thenconcentrate20ul')
     # Separate diagnostic reactions; never place all three primers in one tube.
-    prod=g.product('pcr_input','Source18ul production DNA allocated to100ul amplification',K.MOLECULAR,state=primer_template())
+    prod=g.product('pcr_input','Source18ul production DNA allocated to100ul amplification',K.MOLECULAR,state=x.state)
     sample=g.product('qpcr_input','Source analytical DNA allocation;1ul per qPCR, whole-library and carrier-selective assays; technical replicates/scaling unassigned',K.QC)
     g.react('qpcr_allocate','Source20ul preparation/qPCR/18ul PCR allocation; no invented replicate count',S.SPLIT,((x,R.TEMPLATE),),(prod,sample))
-    assay_inputs=[g.product(k+'_input','Source separate1ul '+k+'qPCR input; technical replicate counts/scaling unassigned',K.QC,state=primer_template(k=='carrier')) for k in ('whole','carrier')]
+    assay_inputs=[g.product(k+'_input','Source separate1ul '+k+'qPCR input; technical replicate counts/scaling unassigned',K.QC,state=x.state) for k in ('whole','carrier')]
     g.react('diagnostic_allocate','Allocate separate whole-library and carrier-selective qPCR aliquots',S.SPLIT,((sample,R.TEMPLATE),),tuple(assay_inputs))
     production_cycles = g.product('production_cycles',
         'Production PCR cycle setting derived from the whole-library Ct', K.CONDITION)
@@ -296,14 +294,30 @@ def graph_for_cleanup(short_fragments=None):
                              'Analytical carrier estimate; only the whole-library Ct sets production PCR cycles.'))
     f=g.input('pcr_f','Publishedadapter_f1 production primer, separate stock aliquot',K.OLIGO,state=oligo('adapter_f1',FWD));r=g.input('pcr_r','Publishedadapter_r1 production primer, separate stock aliquot',K.OLIGO,state=oligo('adapter_r1',REV))
     enz=g.input('kapa','Source KAPA HiFi HS ReadyMix',K.CATALYST)
-    x=g.product('pcr_product','New DNA copies plus original cut/uncut templates and primers/reagents; no perfectly carrier-free population assumed',K.MOLECULAR)
-    g.react('pcr','Source100ulPCR with18ulDNA; qPCR-selectedcycles',S.PCR,((prod,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enz,R.CATALYST),(production_cycles,R.CONDITION)),(x,),geometry=PCRGeometry.unavailable(prod.state,reason='Methods assign the 5′ and 3′ linker regions; the inherited library and exact primer pairing remain open.'))
+    pcr_source = 'Published SLIC-CAGE Methods lines 189–195 and Supplemental Tables S6–S9'
+    amplified = deepcopy(prod.state)
+    amplified.strand('PCR product class', [role('Amplified target and residual carrier DNA')],
+                     label='Native end geometry and product distribution remain open')
+    x = g.product('pcr_product', 'New DNA copies and possible original templates from the production aliquot',
+                  K.MOLECULAR, state=amplified)
+    g.react('pcr','Amplify the 18 µL preparative aliquot using cycles from the whole-library Ct',
+            S.PCR, ((prod,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enz,R.CATALYST),
+                    (production_cycles,R.CONDITION)), (x,), source=pcr_source,
+            geometry=PCRGeometry.unavailable(prod.state,
+                reason='The physical post-carrier-digestion mixture enters preparative PCR. '
+                       'The inherited linker reference does not establish exact native contacts.'))
     reference = murata_linker_reference()
     g.annotate(DetailView('pcr', 'INFERRED — primer contacts on the Murata linker reference',
                           reference.statement, state=reference.rows()))
     x=cleanup(g,'pcr_clean',x,'Source1.8xAMPure;42ulelution thenconcentrate14ul')
     x=digest(g,'digest2',x)
     x=cleanup(g,'clean2',x,'Source stringent1xAMPure;42ulelution thenconcentrate12ul')
+    g.declare_reviewed_scope((
+        'digest1_enzymes', 'digest1', 'digest1_heat_condition', 'digest1_heat',
+        'clean1_selection', 'clean1', 'qpcr_allocate', 'diagnostic_allocate', f.id, r.id,
+        enz.id, 'pcr', 'pcr_clean_selection', 'pcr_clean', 'digest2_enzymes', 'digest2',
+        'digest2_heat_condition', 'digest2_heat', 'clean2_selection', 'clean2',
+    ), pcr_source)
     qc_input = g.product('second_bioanalyzer_assay', 'Separate analytical aliquot',
                          K.QC, state=x.state)
     production = g.product('second_bioanalyzer_production', 'Reserved production DNA',

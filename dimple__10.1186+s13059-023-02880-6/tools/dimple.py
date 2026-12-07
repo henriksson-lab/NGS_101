@@ -7,7 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Row, Segment, feature, revcomp
+from chemdraw import Construct, Row, Scene, Segment, feature, revcomp
 from cohesive_assembly import FivePrimeFragment
 from page import head, info
 from pcr import PCRGeometry
@@ -270,8 +270,18 @@ def protocol_graph():
                               'allocate_target_qubit', 'allocate_tagment_input'), recovery_source)
     tn5 = g.input("nextera_xt", "source Nextera XT library-preparation component", K.CATALYST)
     adapters = g.input("kit_adapters", "source kit adapters; exact sequences/version unassigned", K.ADAPTER)
-    tagged = g.product("tagged", "tagmented fragment population; endpoints/adapters unassigned", K.MOLECULAR,
-                       state=Construct((role("tagged variant-bearing fragment classes"),)))
+    tagged_view = Scene.duplex(
+        [role("Unassigned tagmented end", inferred=True),
+         bp("Kir2.1 variant-bearing interval", "XXXX...XXXX", placeholder=True, inferred=True),
+         role("Unassigned opposite end", inferred=True)],
+        on="Kir2.1 variant-bearing interval",
+        label="INFERRED — selected variant-bearing duplex interval from the gel-purified amplicon",
+        unpaired=("Unassigned tagmented end'", "Unassigned opposite end'"),
+    )
+    tagged_view.strand("other fragments", [role("Other tagmented molecules and companion material")],
+                       label="Independent unresolved fragments")
+    tagged = g.product("tagged", "tagmented fragment population; endpoints/adapters unassigned",
+                       K.MOLECULAR, state=tagged_view)
     g.react("tagment", "Prepare Nextera XT fragments from enriched amplicons", S.TAGMENTATION,
             [(tagment_input, R.TEMPLATE), (adapters, R.STRUCTURAL), (tn5, R.CATALYST)], [tagged])
     i5 = g.input("index_i5", "IDT for Illumina UD i5 reagent; exact product unassigned", K.OLIGO,

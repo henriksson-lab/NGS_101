@@ -392,10 +392,13 @@ def protocol_graph():
         role("Fragment of selected cDNA"),
         role("Opposite arm; strand and gap unresolved"),
     ], label="Representative fragmented cDNA with incompletely assigned tag ends")
+    xt_stock = g.input('xt_mix', 'Source Nextera XT Amplicon Tagment Mix', K.MOLECULAR)
+    loaded = components(b, 'xt_mix_inventory', xt_stock, [
+        ('transposase', K.CATALYST, R.CATALYST, 'Catalytic contribution of the loaded stock'),
+        ('adapter', K.ADAPTER, R.STRUCTURAL, 'Loaded adapter contribution of the same stock'),
+    ])
     b.op('xt_tagment', 'Tagment the selected native cDNA using the named Nextera XT mix',
-         S.FRAGMENTATION,
-         (b.stock('xt_mix','Source Nextera XT Amplicon Tagment Mix; loaded ends unassigned',
-                  K.MOLECULAR,R.STRUCTURAL), b.cond('xt_buffer','Source Tagment DNA buffer')),
+         S.TAGMENTATION, (*loaded, b.cond('xt_buffer','Source Tagment DNA buffer')),
          product='Tagmented cDNA and co-present reagent mixture', state=tag_view)
     b.op('xt_stop', 'Stop the Nextera XT reaction with the reported neutralization buffer',
          S.QUENCHING, (b.cond('xt_nt','Source NT buffer'),), state=b.x.state)
@@ -409,7 +412,13 @@ def protocol_graph():
         "n50x": indexed_primer_scene("N50X", "rna"),
         "n70x": indexed_primer_scene("N70X", "rna"),
     })
-    b.op('xt_pcr', 'Amplify the stopped Nextera XT cDNA tagmentation reaction', S.PCR, xt_primers,
+    xt_source = 'Published-associated STAR Methods, PMC13509204 JATS line 284, RNA library generation'
+    xt_program = g.input(
+        'xt_index_program', '95 °C for 30 s, then 12 cycles with 95 °C for 10 s, '
+        '55 °C for 30 s and 72 °C for 30 s. The source also gives a 5 min 72 °C hold.',
+        K.CONDITION, source=xt_source,
+    )
+    b.op('xt_pcr', 'Amplify the stopped Nextera XT cDNA tagmentation reaction', S.PCR, (*xt_primers, (xt_program, R.CONDITION)),
          geometry=PCRGeometry.unavailable(
              b.x.state,
              reason='Table S7 establishes both primer families. The assigned members and occupied '
@@ -420,6 +429,11 @@ def protocol_graph():
                                       g.materials['xt_pcr_mix_n70x'].state))
     b.clean('rna_library_clean', '0.7× SPRI final RNA library')
     rna = b.x
+    g.declare_reviewed_scope(
+        ('cdna_amplicon_clean_condition', 'cdna_amplicon_clean', 'xt_2ng', 'xt_mix', 'xt_mix_inventory_components', 'xt_buffer',
+         'xt_tagment', 'xt_nt', 'xt_stop', 'xt_pcr_mix_stock', 'xt_pcr_mix_components',
+         xt_program.id, 'xt_pcr', 'rna_library_clean_condition', 'rna_library_clean'), xt_source,
+    )
     qc_source = 'Published spatial Hi-C/RNA Methods, Sequencing, PMC13509204'
     d5000 = g.input('d5000_screentape', 'Agilent D5000 ScreenTape assay',
                     K.CONDITION, source=qc_source)

@@ -104,11 +104,19 @@ def protocol_graph():
         random=g.input(key+'_gat7n','GAT-7N random/common primer role; native species unassigned' if key=='original' else 'automatedPCRmix first primer role; speciesunassigned',MaterialKind.OLIGO)
         common=g.input(key+'_gatcom','GAT-COM common primer role; native species unassigned' if key=='original' else 'automatedPCRmix opposite primer role; speciesunassigned',MaterialKind.OLIGO)
         pol=g.input(key+'_pol','DeepVentexo− in original; automated master mix source-delegated',MaterialKind.CATALYST)
-        amp=g.product(key+'_malbac_product','MALBAC-style amplified cDNA population',MaterialKind.MOLECULAR,state=state('MALBAC-derived',rna=True,other=True))
-        if key=='original':
-            looped=g.product('original_looped','source10loopingcycle product population; native loop/copy geometry unassigned',MaterialKind.MOLECULAR,state=state('looping-cycle',rna=True,other=True))
+        malbac_state = state('MALBAC-derived', rna=True, other=True)
+        if key == 'original':
+            looped_state = state('looping-cycle', rna=True, other=True)
+            original_parts = processed.strands["cDNA"].segs
+            for view in (looped_state, malbac_state):
+                view.strand("retained first strand candidate", original_parts,
+                            label="INFERRED — original RT-An cDNA retains its local oligo(dT) window")
+            looped=g.product('original_looped','source10loopingcycle product population; native loop/copy geometry unassigned',MaterialKind.MOLECULAR,state=looped_state)
             g.react('original_looping','Source10loopingcycles before PCR',StepKind.EXTENSION,((digested,InputRole.TEMPLATE),(random,InputRole.STRUCTURAL),(common,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(looped,))
-        else:looped=digested
+        else:
+            looped = digested
+        amp=g.product(key+'_malbac_product','MALBAC-style amplified cDNA population',
+                      MaterialKind.MOLECULAR,state=malbac_state)
         g.react(key+'_malbac','Original subsequent PCR: printed Goto13 seventeen times' if key=='original' else 'Automated15PCRcycles',StepKind.PCR,((looped,InputRole.TEMPLATE),(random,InputRole.STRUCTURAL),(common,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(looped.state,reason='Actual incoming looping-cycle population (original) or Exomix-treated cDNA (automated). Native primer/copy/loop geometry unassigned; no completed duplex substituted.'))
         tru2=g.input(key+'_tru2','Tru2-Gn-RT12column members original; one Tru2-G-RT automated; native species unassigned',MaterialKind.OLIGO)
         finished=g.product(key+'_finished','Tru2-completed cDNA population',MaterialKind.MOLECULAR,state=state('Tru2-primer-derived',outer=True,rna=True,other=True))

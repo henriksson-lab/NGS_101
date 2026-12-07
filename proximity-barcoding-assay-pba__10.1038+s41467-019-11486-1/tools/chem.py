@@ -101,8 +101,23 @@ def protocol_graph():
             S.CHEMICAL_CONVERSION, ((x,R.TEMPLATE),(ung,R.CATALYST),(f,R.STRUCTURAL),
                                     (r,R.STRUCTURAL),(enz,R.CATALYST),(b,R.STRUCTURAL)),
             (treated,carried_forward,carried_reverse,carried_polymerase,carried_mix))
+    reporter_parts = tuple(
+        replace(segment, inferred=True) for segment in reporter.strands['reporter'].segs
+    )
+
+    def amplicon_view(label):
+        parts = [role("Upstream PCR-dependent boundary", inferred=True), *reporter_parts,
+                 role("Downstream PCR-dependent boundary", inferred=True)]
+        view = Scene.duplex(
+            parts, on=reporter_parts[0].name, label=label,
+            unpaired=tuple(part.name + "'" for part in parts if part.is_role_token()),
+        )
+        view.strand("reaction companions", [role("Other amplified, parental and RCA-derived populations")],
+                    label="Independent co-carried material with unknown recovery")
+        return view
+
     y = g.product('pcr_product', 'Amplified extension products and retained reaction components',
-                  K.MOLECULAR)
+                  K.MOLECULAR, state=amplicon_view('INFERRED — copied Ab1 reporter interval'))
     g.react('pcr', 'Heat at 95 °C for 2 minutes, then run 30 cycles of '
             '95 °C, 60 °C and 72 °C for 15, 30 and 30 seconds, respectively', S.PCR,
             ((treated,R.TEMPLATE),(carried_polymerase,R.CATALYST),
@@ -111,15 +126,15 @@ def protocol_graph():
             geometry=PCRGeometry.unavailable(
                 treated.state, reason='The printed primer names and reporter region do not establish native primer contacts.'))
     x = y
-    take=g.product('index_1ul','Source1ulwholeamplificationreactionforindexPCR',K.MOLECULAR);left=g.product('pcr_remainder','Sourceuntransferredampliconreactionstock',K.MOLECULAR);g.react('index_aliquot','Actualsource1ulallocation',S.SPLIT,((x,R.TEMPLATE),),(take,left));g.mark_terminal(Terminal(left.id,Disposition.STORED,'UntransferredPCRstock'));x=take
+    take=g.product('index_1ul','Source1ulwholeamplificationreactionforindexPCR',K.MOLECULAR,state=x.state);left=g.product('pcr_remainder','Sourceuntransferredampliconreactionstock',K.MOLECULAR,state=x.state);g.react('index_aliquot','Actualsource1ulallocation',S.SPLIT,((x,R.TEMPLATE),),(take,left));g.mark_terminal(Terminal(left.id,Disposition.STORED,'UntransferredPCRstock'));x=take
     def retained(key):
         nonlocal x
-        template=g.product(key+'_template','DNAsubstratecomponentofselectedwholePCRreaction;notaphysicalfraction',K.MOLECULAR)
+        template=g.product(key+'_template','DNAsubstratecomponentofselectedwholePCRreaction;notaphysicalfraction',K.MOLECULAR,state=x.state)
         enz=g.product(key+'_retained_enzyme','Co-transferredpriorPhusion/UNGcomponent;amountandactivityunassigned,noexternaladdition',K.CATALYST)
         g.react(key+'_carryover_components','Representco-retainedreactioncomponents;notnewstockaddition',S.GENERIC,((x,R.TEMPLATE),),(template,enz),changes_molecule=False);x=template;return enz
     enz=retained('index')
     f,r,b,_,_=bulk('index_mix','Source10ulindexPCRmixcontaining10uMeachfwd-index/rev-index;newpolymeraseidentity/amountnotassigned')
-    y=g.product('index_product','Source2cycleindexedPCRreactionincludingco-transferredenzymes;fullproductunassembled',K.MOLECULAR,chemical_state={'unpositioned_sample_index':feature('pba.sample','sample_index','unknown',note='Source sample indexing step; actual index values, width and whole primer coordinates unassembled')})
+    y=g.product('index_product','Source2cycleindexedPCRreactionincludingco-transferredenzymes;fullproductunassembled',K.MOLECULAR,state=amplicon_view('INFERRED — internal reporter interval after indexing'),chemical_state={'unpositioned_sample_index':feature('pba.sample','sample_index','unknown',note='Source sample indexing step; actual index values, width and whole primer coordinates unassembled')})
     g.react('index', 'Add the index primer pair and amplify for two cycles', S.PCR,
             ((x, R.TEMPLATE), (enz, R.CATALYST), (f, R.STRUCTURAL),
              (r, R.STRUCTURAL), (b, R.STRUCTURAL)), (y,),
@@ -127,10 +142,10 @@ def protocol_graph():
                 x.state, reason='The source names both indexing primers. Their actual orders, '
                                 'binding sites and indexed product geometry remain unresolved.'))
     x = y
-    take=g.product('library_selected','SelectedindexedPCRreactionfor20folddilution;transferamountunassigned',K.MOLECULAR);left=g.product('index_remainder','UntransferredindexedPCRreactionstock;amountunassigned',K.MOLECULAR);g.react('library_aliquot','Actualsourceindexedstockallocation',S.SPLIT,((x,R.TEMPLATE),),(take,left));g.mark_terminal(Terminal(left.id,Disposition.STORED,'Untransferredindexedstock'));x=take
+    take=g.product('library_selected','SelectedindexedPCRreactionfor20folddilution;transferamountunassigned',K.MOLECULAR,state=x.state);left=g.product('index_remainder','UntransferredindexedPCRreactionstock;amountunassigned',K.MOLECULAR,state=x.state);g.react('library_aliquot','Actualsourceindexedstockallocation',S.SPLIT,((x,R.TEMPLATE),),(take,left));g.mark_terminal(Terminal(left.id,Disposition.STORED,'Untransferredindexedstock'));x=take
     enz=retained('library')
     f,r,b,_,_=bulk('library_mix','Sourcefreshmix1xPhusionHFbuffer/dNTP/SYBR/DMSO/library-fwd+rev500nM;buffernameisnotafreshenzymeaddition')
-    y=g.product('library_pcr_product','Source20folddilution/15cyclelibraryPCRreaction;fullproducts/catalystactivityunassembled',K.MOLECULAR)
+    y=g.product('library_pcr_product','Source20folddilution/15cyclelibraryPCRreaction;fullproducts/catalystactivityunassembled',K.MOLECULAR,state=x.state)
     g.react('library_pcr', 'Dilute the indexed product 20-fold into the library mix and amplify for 15 cycles', S.PCR,
             ((x, R.TEMPLATE), (enz, R.CATALYST), (f, R.STRUCTURAL),
              (r, R.STRUCTURAL), (b, R.STRUCTURAL)), (y,),
@@ -140,10 +155,10 @@ def protocol_graph():
     x = y
     # Multiple sample pooling is not expanded into fabricated other samples.
     other=g.input('other_pcr_contributions','Other actual source PCR products contributing to the library pool; identities, amounts and upstream preparations unassigned',K.MOLECULAR)
-    pooled=g.product('pool_product','Actual pool of selected product and other study PCR contributions; membership and proportions unassigned',K.MOLECULAR)
+    pooled=g.product('pool_product','Actual pool of selected product and other study PCR contributions; membership and proportions unassigned',K.MOLECULAR,state=x.state)
     g.react('pool_boundary','Source actual PCR product pooling before QIAquick; no cloning of one product into several samples',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pooled,));x=pooled
-    wash('purify','SourceQIAquickPCRpurification')
-    lib=g.product('library','SourcePBAsequencinglibrary;wholeprimerlayoutunassembled',K.LIBRARY);g.react('library_identity','Physicallibraryidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceMiSeqv2 300cyclesorNextSeq75SE;perrunexactread/indexmasksunassigned. Bioinformaticminimumreadfiltersarecomputational,notDNAremoval.'))
+    wash('purify','SourceQIAquickPCRpurification',state=x.state)
+    lib=g.product('library','SourcePBAsequencinglibrary;wholeprimerlayoutunassembled',K.LIBRARY,state=x.state);g.react('library_identity','Physicallibraryidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceMiSeqv2 300cyclesorNextSeq75SE;perrunexactread/indexmasksunassigned. Bioinformaticminimumreadfiltersarecomputational,notDNAremoval.'))
     g.add_source_item(SourceItem('selected',AUTHORITY,'Physicalexosome/RCAtemplatecopyingknown;local reporter/complexTag pairing derived from published orderings; whole circle/extension/read geometry unassembled.'));return _publication_coverage(g)
 
 def selftest():
