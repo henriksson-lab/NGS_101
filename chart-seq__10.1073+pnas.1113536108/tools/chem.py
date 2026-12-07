@@ -15,13 +15,27 @@ def protocol_graph():
                           authority=SOURCE)
     extract = graph.input("extract", "Reversibly crosslinked Drosophila chromatin extract",
                           MaterialKind.MOLECULAR, primary=True)
-    probes = graph.input("probes", "Biotinylated DNA C-oligos targeting accessible roX2 RNA",
-                         MaterialKind.OLIGO)
+    replicate = "GEO GSM833475, roX2 CHART RNase-eluted replicate 1, Treatment protocol"
+    preclear_resin = graph.input("preclear_resin", "UltraLink streptavidin resin for preclearing",
+                                MaterialKind.SELECTION, source=replicate)
+    cleared = graph.product("precleared_extract", "Precleared chromatin extract for hybridization",
+                            MaterialKind.MOLECULAR)
+    preclear_rejects = graph.product("preclear_rejects", "Separated preclear resin and associated material",
+                                     MaterialKind.WASTE)
+    graph.react("preclear_extract", "Preclear the extract before adding the capture oligos",
+                StepKind.CLEANUP, ((extract, InputRole.TEMPLATE), (preclear_resin, InputRole.SELECTION)),
+                (cleared, preclear_rejects), source=replicate)
+    graph.discard(preclear_rejects, "Preclear resin lies outside the retained extract.")
+    probes = graph.input("probes", "Biotinylated DNA C-oligos R2.1b–R2.3b targeting roX2",
+                         MaterialKind.OLIGO, source=replicate)
     hybrid = graph.product("hybrid", "roX2–capture DNA hybrids in chromatin extract",
                            MaterialKind.MOLECULAR)
     graph.react("hybridize", "Hybridize the C-oligos to roX2 without the heated step",
                 StepKind.HYBRIDIZATION,
-                ((extract, InputRole.TEMPLATE), (probes, InputRole.STRUCTURAL)), (hybrid,))
+                ((cleared, InputRole.TEMPLATE), (probes, InputRole.STRUCTURAL)),
+                (hybrid,), source=replicate)
+    graph.declare_reviewed_scope((preclear_resin.id, "preclear_extract", probes.id, "hybridize"),
+                                  replicate)
 
     beads = graph.input("streptavidin", "Streptavidin capture resin", MaterialKind.SELECTION)
     captured = graph.product("captured", "Bead-associated C-oligo hybrids and chromatin",
@@ -90,7 +104,8 @@ def protocol_graph():
     graph.add_source_item(SourceItem(
         "supplement", "Original Supporting Information",
         "PNAS DCSupplemental for doi:10.1073/pnas.1113536108. The Results identify "
-        "two RNase H-eluted roX2 replicates for genome-wide sequencing. Their exact DNA "
+        "two RNase H-eluted roX2 replicates for genome-wide sequencing. GEO GSM833475 reports "
+        "a modified Illumina PE ChIP-seq preparation and a Genome Analyzer IIx for replicate 1. Their exact DNA "
         "workup, adapter orders and occupied contacts remain unresolved."))
     return graph
 

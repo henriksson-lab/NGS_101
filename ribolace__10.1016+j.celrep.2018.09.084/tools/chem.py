@@ -271,8 +271,11 @@ def protocol_graph():
     graph.react("submit_footprint_library", "Submit the retained footprint library for sequencing",
                 StepKind.GENERIC, ((library, InputRole.TEMPLATE),), (submitted,),
                 changes_molecule=False, source=SOURCE)
-    graph.declare_reviewed_scope(("allocate_qc", library.id, "submit_footprint_library", submitted.id),
-                                 SOURCE)
+    graph.declare_reviewed_scope(
+        (gel.id, "select_library", recovery.id, "recover_library",
+         "allocate_qc", library.id, "submit_footprint_library", submitted.id),
+        SOURCE + " Footprint STAR Methods describe native PAGE band recovery and Bioanalyzer "
+        "characterization. The extraction conditions and sequencing configuration remain open.")
     graph.sequence(submitted, SequencingPlan(
         acquisition="unspecified", limitation="The footprint library was sequenced. "
         "The adjacent TruSeq HiSeq 2000 single-read description applies to whole-transcriptome "

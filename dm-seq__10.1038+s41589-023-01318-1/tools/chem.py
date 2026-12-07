@@ -144,7 +144,7 @@ def render_page():
         '<p><a href="01_dm_seq.html">Research notes</a></p>',
         info("The new copy retains the published methylated v2 primer. The joined "
              "genomic sequence, custom adapter-side ligation geometry and final PCR remain unresolved."),
-        workflow_panel(workflow_from_protocol_graph(graph, "load_selected")),
+        workflow_panel(workflow_from_protocol_graph(graph, "submitted_gbm_library")),
         "<h2>Analytical qPCR for the indexing cycle count</h2>",
         info("The detailed guide uses a separate aliquot to estimate the half-maximum cycle. "
              "The resulting decision informs indexing of the retained sample."),
@@ -266,6 +266,16 @@ def graph_for_branch(branch='optimized_gbm'):
     limitation = ('Exact adapter, copy and primer geometry and SI elution-to-indexing scaling remain open. '
                   'Unamplified copies and computational filtering do not physically remove DNA.')
     if branch=='optimized_gbm':
+        run_source = 'Associated published manuscript PMC10763687, Glioblastoma bioinformatics, line 227'
+        instrument = g.input('nextseq', 'Illumina NextSeq with High Output kit v2.5',
+                             K.CONDITION, source=run_source)
+        submitted = g.product('submitted_gbm_library', 'GBM DM-Seq library at instrument submission',
+                              K.LIBRARY, state=x.state, chemical_state=x.chemical_state)
+        g.react('submit_gbm_library', 'Submit the GBM DM-Seq library for sequencing',
+                S.GENERIC, ((x, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+                changes_molecule=False, source=run_source)
+        g.declare_reviewed_scope((instrument.id, 'submit_gbm_library', submitted.id), run_source)
+        x = submitted
         plan = SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':75},
                               limitation='GBM Illumina NextSeq High Output v2.5; the BS-Seq comparison was independently prepared and used the same reported acquisition configuration. '+limitation)
     else:

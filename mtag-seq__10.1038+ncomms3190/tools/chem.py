@@ -211,12 +211,13 @@ def protocol_graph():
         indexed.statement+' Selected study index and complete experimental product distribution remain unassigned.',
     ))
     acquisition_source = 'Published mTAG-seq Methods, post-mortem human brain library preparation'
+    sequencer = g.input('hiseq', 'Illumina HiSeq', K.CONDITION, source=acquisition_source)
     library = g.product('sequencing_library', 'Indexed mTAG library submitted to HiSeq',
-                        K.LIBRARY, inferred=True)
+                        K.LIBRARY, state=y.state, inferred=True)
     g.react('library_handoff', 'Transfer the reported indexed library to sequencing',
-            S.GENERIC, ((y,R.TEMPLATE),), (library,), changes_molecule=False,
-            source=acquisition_source)
-    g.declare_reviewed_scope(('library_handoff', 'sequencing_library'), acquisition_source)
+            S.GENERIC, ((y, R.TEMPLATE), (sequencer, R.CONDITION)), (library,),
+            changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope((sequencer.id, 'library_handoff', library.id), acquisition_source)
     g.sequence(library,SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                                 read_lengths={'Read 1': 90, 'Read 2': 90}, limitation='Publishedmain904actualIlluminaHiSeqpairedend90bp. NativeCpGtagging/captureisnotdirectbaseconversionorabsoluteCpGmethylationyield; mappedread-density/PCRdedupcomputational. Exactprimer/index/readgeometryunassembled.'))
     g.add_source_item(SourceItem('pending','HistoricalIlluminaMultiplexingSamplePreparationOligonucleotidekit','PE-400-1001 family identified. Study index, exact historical lot and full genomic product distribution remain open. Input-control and microarray/amine branches are outside the selected graph.'))

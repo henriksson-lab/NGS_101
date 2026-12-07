@@ -266,17 +266,16 @@ def protein_graph(protein_present=True):
     g.react('pool_lane', 'Pool the selected protein-concentration libraries and the input comparator',
             S.POOL, ((lib, R.TEMPLATE), (input_library, R.TEMPLATE), (other, R.TEMPLATE)),
             (lane,), changes_molecule=False, source=input_scope)
-    loaded = g.product(LANE, 'Aliquot of the combined library loaded on one HiSeq 2000 lane',
+    instrument = g.input('hiseq_2000', 'Illumina HiSeq 2000', K.CONDITION,
+                         source=input_scope)
+    loaded = g.product(LANE, 'Combined library submitted for one HiSeq 2000 lane',
                        K.LIBRARY, state=lane.state)
-    rest = g.product('hiseq_lane_remainder', 'Any untransferred pooled library', K.LIBRARY,
-                     state=lane.state)
-    g.react('load_lane', 'Allocate pooled library for the selected lane', S.SPLIT,
-            ((lane, R.TEMPLATE),), (loaded, rest), changes_molecule=False, source=input_scope)
-    g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
-                             'Loading volume and any remaining pool are unassigned.'))
+    g.react('load_lane', 'Submit the pooled libraries for the reported lane',
+            S.GENERIC, ((lane, R.TEMPLATE), (instrument, R.CONDITION)), (loaded,),
+            changes_molecule=False, source=input_scope)
     end(g, loaded, READOUT)
     g.declare_reviewed_scope(('input_rt', 'input_index', 'input_pcr', 'input_gel_selection',
-                              'input_gel_cleanup', 'other_concentration_libraries', 'pool_lane', 'hiseq_lane_pool', 'load_lane', LANE),
+                              'input_gel_cleanup', 'other_concentration_libraries', 'pool_lane', 'hiseq_lane_pool', instrument.id, 'load_lane', LANE),
                              input_scope)
     return incomplete(g,protein_present)
 

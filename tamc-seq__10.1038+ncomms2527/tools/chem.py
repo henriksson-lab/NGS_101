@@ -198,7 +198,15 @@ def protocol_graph():
             reason='The study identifies the kit. Occupied flow-cell contacts and cluster strands remain unresolved.',
             source=run_source)
     g.declare_reviewed_scope((cluster_kit.id, 'cluster'), run_source)
-    g.sequence(clustered, SequencingPlan(
+    instrument = g.input('hiscan', 'Illumina HiScan with TruSeq SBS kit v3-HS',
+                         K.CONDITION, source=run_source)
+    submitted = g.product('hiscan_library', 'Sample flow cell submitted to the HiScan',
+                          K.LIBRARY, state=clustered.state)
+    g.react('submit_hiscan', 'Submit the sample flow cell for sequence acquisition',
+            S.GENERIC, ((clustered, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((instrument.id, 'submit_hiscan', submitted.id), run_source)
+    g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 51},
         read_uses={'Read 1': 'Map the genomic insert tag to mm9 for bin counts'},
         limitation='The published Methods specify single-end HiScan acquisition with TruSeq '
@@ -218,7 +226,7 @@ def render_page():
 
     graph = protocol_graph()
     workflow = workflow_from_protocol_graph(
-        graph, 'clustered_library', stop_steps=frozenset(('library_allocate',)),
+        graph, 'hiscan_library', stop_steps=frozenset(('library_allocate',)),
     )
     return "\n".join((
         head('TAmC-Seq genomic library preparation'), '<main class="wrap"><h1>TAmC-Seq genomic library preparation</h1>',

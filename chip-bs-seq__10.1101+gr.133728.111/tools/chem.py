@@ -269,11 +269,15 @@ def protocol_graph():
         g.declare_reviewed_scope(tuple(f'{branch}_{key}{suffix}'
                                        for key in ('gel_qc', 'quant_qc')
                                        for suffix in ('', '_assay')), gel_source)
+        run_source = 'Published PMC3371717 Methods, JATS 150'
+        instrument = g.input(branch+'_instrument', 'Genome Analyzer IIx or HiSeq 2000',
+                             K.CONDITION, source=run_source)
         submitted = g.product(branch+'_submitted', f'{branch.title()} size fraction submitted for sequencing',
-                              K.LIBRARY, state=lib.state, source='Published PMC3371717 Methods, JATS 150')
+                              K.LIBRARY, state=lib.state, source=run_source)
         g.react(branch+'_submit', f'Submit the retained {branch} size fraction for acquisition',
-                S.GENERIC, ((lib,R.TEMPLATE),), (submitted,), changes_molecule=False)
-        g.declare_reviewed_scope((branch+'_submit', submitted.id), 'Published PMC3371717 Methods, JATS 150')
+                S.GENERIC, ((lib, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+                changes_molecule=False, source=run_source)
+        g.declare_reviewed_scope((instrument.id, branch+'_submit', submitted.id), run_source)
         g.sequence(submitted, SequencingPlan(limitation='Source GenomeAnalyzerIIx or HiSeq2000 standard36-base protocol; exact acquired index/read-primer geometry unassembled. Low/high reads combined computationally only after sequencing.'))
     g.declare_reviewed_scope(('gel','gel_ladder','marker_stain','mark_size_windows','marker_windows','size_split','low_gel_extract_procedure','low_gel_extract_step',
                               'high_gel_extract_procedure','high_gel_extract_step'),

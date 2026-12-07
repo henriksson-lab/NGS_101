@@ -433,7 +433,15 @@ def graph_for_scope(targeted=False):
     x=selected(g,'loading',x,'ActualselectedsourceDNA-librarycontribution, volumes/poolingunassigned')
     g.declare_reviewed_scope(('loading', x.id),
                              'Published main Methods, human library sequencing; Supplemental protocol Step 7')
-    g.sequence(x, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+    run_source = 'Published PMC9808626 Methods, human library sequencing, JATS line 160'
+    instrument = g.input('novaseq', 'Illumina NovaSeq 6000', K.CONDITION, source=run_source)
+    submitted = g.product('submitted_library', 'Human Methyl-SNP-seq library at acquisition',
+                          K.LIBRARY, state=x.state)
+    g.react('submit_library', 'Submit the selected human library to the NovaSeq 6000',
+            S.GENERIC, ((x, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), run_source)
+    g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                                read_lengths={'Read 1':100, 'Read 2':100}, read_uses=read_uses,
                                limitation='Human NovaSeq 6000. Exact primer landing, index acquisition '
                                           'and paired-read geometry remain open. ' + NAME_BOUNDARY))
@@ -468,7 +476,7 @@ def render_page():
              'NEB PS-E7600S v1.0 identifies E7603 as the i501 primer. The targeted schematic retains '
              'the amplification and leaves the primer stock and contacts unassigned.'),
         info(NAME_BOUNDARY),
-        workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main></body></html>',
     ))

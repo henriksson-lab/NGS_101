@@ -8,7 +8,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 from chemdraw import workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from pcr import PCRGeometry
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 from protocol_model import molecule, role
 
 PAGE_FILE = "spidr.html"
@@ -105,8 +105,23 @@ def protocol_graph():
                 ((cleaned, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
                 (recovered, gel_waste))
     graph.discard(gel_waste, "Outside the recovered cDNA size fraction.")
-    graph.mark_terminal(Terminal(
-        recovered.id, Disposition.UNRESOLVED, "Exact sequencing and index layout remain open.",
+    run_source = "Wolin et al., STAR Methods, Sequencing, JATS line 343 (K562/HEK293T)"
+    instrument = graph.input(
+        "illumina_instrument", "NovaSeq 6000 S4, NextSeq 550 or NextSeq 2000",
+        MaterialKind.CONDITION, source=run_source,
+    )
+    submitted = graph.product("submitted_cdna", "Recovered cDNA library at Illumina acquisition",
+                              MaterialKind.LIBRARY, state=recovered.state)
+    graph.react("submit_cdna", "Submit the recovered cDNA fraction for paired-end acquisition",
+                StepKind.GENERIC, ((recovered, InputRole.TEMPLATE),
+                                   (instrument, InputRole.CONDITION)), (submitted,),
+                changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope((instrument.id, "submit_cdna", submitted.id), run_source)
+    graph.sequence(submitted, SequencingPlan(
+        acquired_roles=("Read 1", "Read 2"),
+        read_lengths={"Read 1": 100, "Read 2": 200},
+        read_length_basis="minimum",
+        limitation="Aliquot-specific instrument, index acquisition and exact primer geometry remain open.",
     ))
     graph.declare_reviewed_scope(
         ("mixed_eluate", "tag_capture_beads", "capture_tags", "anti_rpm", "depletion_beads",
@@ -130,7 +145,7 @@ def render_page():
         '<p><a href="01_identity.html">Research notes</a></p>',
         info(SOURCE),
         info("Private preview of separate library precursors in the endogenous mammalian RNA measurement."),
-        workflow_panel(workflow_from_protocol_graph(graph, "recovered_cdna")),
+        workflow_panel(workflow_from_protocol_graph(graph, "submitted_cdna")),
         info("The first magnet-retained antibody-tag fraction feeds its own on-bead PCR. "
              "The Silane-cleaned second supernatant feeds the cDNA indexing PCR and size selection."),
         "</main>",

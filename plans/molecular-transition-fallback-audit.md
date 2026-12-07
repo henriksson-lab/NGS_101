@@ -5568,3 +5568,10 @@ entry or an incomplete handoff to sequencing. Attach coverage only to
 operations and inputs documented within the inspected scope. Keep kit,
 oligo and molecular assembly questions open when the source establishes
 the operation but leaves its implementation unresolved.
+
+### Checkpoint 10100 use sample-scoped source evidence
+
+Review verifier findings against the matched experiment. Use deposited
+sample metadata for the named operations or acquisition it documents.
+Keep exact oligos and the molecular handoff open where the original
+methods or delegated preparation are still needed.

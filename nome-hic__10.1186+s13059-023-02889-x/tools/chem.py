@@ -442,6 +442,7 @@ def protocol_graph():
         'Reported 0.5 µM truncated indexing primer; allocation between primer roles unassigned',
         K.CONDITION, source=pcr_source,
     )
+    g.declare_reviewed_scope((primer_concentration.id,), pcr_source)
     kapa_source = 'Roche KAPA KR0413 v6.19, Product Description and Protocol, pp. 1–4'
     readymix = g.input('index_pcr_reagent', 'One KAPA HiFi Uracil+ ReadyMix KK2801 stock',
                        K.MOLECULAR, source=pcr_source)

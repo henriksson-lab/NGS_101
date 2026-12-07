@@ -191,7 +191,10 @@ def graph_for_branch(branch='amt',short_target=True):
             reason='The sequenced library is source-reported. Actual finishing geometry and '
                    'the reagent identity remain open.',
             source=library_scope)
+    paired_alignment = ('Filter reads aligning to abundant transcripts and repeat elements. Align '
+                        'remaining RNA-library reads to mouse RefSeq and mm9 with TopHat.')
     g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+        read_uses={'Read 1': paired_alignment, 'Read 2': paired_alignment},
         limitation='The associated manuscript reports read pairs. Sequencer, cycles, '
                    'and primer assignment remain open. AMT-associated cDNA stops report proximity. '
                    'Final published applicability remains open.'))

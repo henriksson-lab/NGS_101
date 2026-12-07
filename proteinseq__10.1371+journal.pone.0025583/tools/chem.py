@@ -76,7 +76,7 @@ from illumina import P5,P7
 TITLE='ProteinSeq — published solid-phase PLA and NGS continuation'
 SOURCE='Published PMC3183061 Methods194–274, Figure S3 and Table S8 (s012 DOCX)'
 LIMIT='Private incomplete graph. A selected probe pair has source-backed sliding-splint contacts and conditional copying views. Native NGS preamplification primer assignment, complete reporter and read geometry, production pools, and delegated reagent preparation remain open.'
-ENDPOINT='pool_product'
+ENDPOINT='loaded_pool'
 INDEX1=P5+'TCTTTCCCTACACGACGCTCTTCCGATC'+'CGTGAT'+'GCGAAACCTGGTCCGGTATC'
 REVERSE=P7+'CGATTCGAGAACGTGACTGC'
 def index_primer():
@@ -295,8 +295,19 @@ def protocol_graph():
                        K.LIBRARY, state=x.state)
     g.react('pool', 'Combine quantified indexed reactions into one sequencing group', S.POOL,
             ((x, R.TEMPLATE), (peers, R.TEMPLATE)), (pooled,), changes_molecule=False)
-    x = pooled
-    end(g,x,'The published GAIIx single-end run generated 95 bases. Demultiplexing uses the six-base sample index. Exact sequencing-primer landing and physical index coordinates remain open.')
+    run_source = 'Published PMC3183061, Sequencing, line 256'
+    instrument = g.input('gaiix', 'Illumina Genome Analyzer IIx', K.CONDITION,
+                         source=run_source)
+    flow_cell = g.input('single_end_flow_cell', 'Single-end flow cell', K.CONDITION,
+                        source=run_source)
+    loaded = g.product(ENDPOINT, 'Selected library group at single-end flow-cell loading',
+                       K.LIBRARY, state=pooled.state)
+    g.react('load_pool', 'Load the indexed library pool for single-end acquisition',
+            S.GENERIC, ((pooled, R.TEMPLATE), (instrument, R.CONDITION), (flow_cell, R.CONDITION)),
+            (loaded,), changes_molecule=False, source=run_source)
+    end(g, loaded, 'The published GAIIx single-end run generated 95 bases. Demultiplexing uses '
+                    'the six-base sample index. Exact sequencing-primer landing and physical '
+                    'index coordinates remain open.')
     return incomplete(g)
 def selftest():
     from checks import Check

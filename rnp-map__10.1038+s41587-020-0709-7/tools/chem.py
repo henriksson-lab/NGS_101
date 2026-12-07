@@ -156,7 +156,16 @@ def protocol_graph():
                 ((qc, InputRole.TEMPLATE), (analyzer, InputRole.CONDITION)), (measured,),
                 changes_molecule=False, source=SOURCE)
     graph.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical result.'))
-    graph.sequence(production, SequencingPlan(
+    run_source = 'Published Methods, Sequencing, text lines 2582–2588'
+    instrument = graph.input('miseq', 'Illumina MiSeq', MaterialKind.CONDITION, source=run_source)
+    submitted = graph.product('submitted_library', 'Total cytoplasmic library at MiSeq acquisition',
+                              MaterialKind.LIBRARY, state=production.state)
+    graph.react('submit_library', 'Submit the retained cytoplasmic library to the MiSeq',
+                StepKind.GENERIC, ((production, InputRole.TEMPLATE),
+                                   (instrument, InputRole.CONDITION)), (submitted,),
+                changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), run_source)
+    graph.sequence(submitted, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 300, "Read 2": 300},
         limitation="Total cytoplasmic RNA on MiSeq. Exact sequencing-primer landing remains open."))
     graph.declare_reviewed_scope(
@@ -186,7 +195,7 @@ def render_page():
         '<p><a href="01_identity.html">Research notes</a></p>',
         info(SOURCE),
         info("Private preview of the library handoff for mammalian total cytoplasmic RNA."),
-        workflow_panel(workflow_from_protocol_graph(graph, "sequencing_library")),
+        workflow_panel(workflow_from_protocol_graph(graph, "submitted_library")),
         info("The study uses the selected duplex eluate for Nextera XT tagmentation. "
              "Targeted short-RNA amplicons and Xist/XIST capture use distinct library paths."),
         "</main>",
@@ -203,6 +212,6 @@ def selftest():
     check("The SPRI handoff consumes the second-strand reaction products",
           graph.steps["recover_duplex"].inputs[0].material, "duplex_cdna")
     check("Recovered library proceeds to acquisition",
-          graph.terminals["sequencing_library"].disposition, Disposition.SEQUENCING)
+          graph.terminals["submitted_library"].disposition, Disposition.SEQUENCING)
     check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
     check.report()
