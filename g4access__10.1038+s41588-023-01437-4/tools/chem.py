@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import reported_adapter_end
-from chemdraw import Construct, Scene, Segment
+from chemdraw import Construct, Scene, Segment, complement_segments
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
@@ -111,10 +111,15 @@ def protocol_graph():
     ligated_state.strand("joined DNA", [insert_end, dA, adapter_window],
                          label="INFERRED — one compatible ligation strand",
                          mod5=product.state.strands["top"].mod5)
-    opposite = product.state.strands["bottom"].segs
-    ligated_state.anneal("retained opposite genomic strand", opposite, to="joined DNA",
-                         pair=(opposite[0].name, insert_end.name))
-    ligated_state.overhang("retained opposite genomic strand", opposite[-1].name,
+    donor_dT = geometry.scenes[0].strands["adapter"].segs[-1]
+    opposite = product.state.strands["bottom"]
+    opposite_adapter, = complement_segments([adapter_window])
+    ligated_state.anneal("opposite joined DNA", [opposite_adapter, donor_dT, *opposite.segs],
+                         to="joined DNA", pair=(donor_dT.name, dA.name),
+                         label="INFERRED — complementary seal at the modeled end")
+    ligated_state.junction("opposite joined DNA", donor_dT.name, opposite.segs[0].name,
+                            "Conditional seal from the 3′ dT donor")
+    ligated_state.overhang("opposite joined DNA", opposite.segs[-1].name,
                            polarity="3-prime", owner="substrate")
     ligated_state.junction("joined DNA", dA.name, adapter_window.name,
                             "Conditional seal to the compatible adapter")

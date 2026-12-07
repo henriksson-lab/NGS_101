@@ -172,18 +172,31 @@ def source_adapter(which):
 def graph_for_channel(channel='hpaii'):
     if channel not in {'hpaii','mspi','inverse'}:raise ValueError('ThreeexplicitpublishedMSCCchannelsonly')
     g=ProtocolGraph('MSCC — '+channel+'sourcechannel',authority=SOURCE,representation='published_instance')
-    x=g.input('genomic','Source2ugPGP1lymphocytegenomicDNA;unboundednativecytosines/marksunassigned',K.MOLECULAR,primary=True)
+    recognition = "CCGG"
+    site = Segment("Selected HpaII/MspI recognition site", recognition)
+    flanks = (
+        Segment("Unknown upstream genomic flank", "XXXXXXXX", placeholder=True),
+        Segment("Unknown downstream genomic flank", "XXXXXXXX", placeholder=True),
+    )
+    substrate_view = Scene.duplex([flanks[0], site, flanks[1]],
+                                label="Representative genomic CCGG site")
+    substrate_view.note("top", "Cleavage at this site depends on the selected enzyme and "
+                               "methylation state. Flank widths are schematic.")
+    x=g.input('genomic','Source2ugPGP1lymphocytegenomicDNA;unboundednativecytosines/marksunassigned',
+              K.MOLECULAR, state=substrate_view, primary=True)
     if channel=='inverse':
         x=op(g,'hpa_initial',x,'SourceHpaII37C2h/65C20min',S.DIGESTION,reagent='Source20UHpaII/NEBuffer1',catalyst=True,product='SelectedHpaIIcutsplusuncut/methylatedDNA,enzymesandotherfragments;nospecificity/yieldprediction')
         x=op(g,'mask',x,'SourceAntarcticphosphatase37C1h/65C15min',S.DEPHOSPHORYLATION,reagent='Source10UAntarcticphosphatase/buffer',catalyst=True,product='SelectedHpaII-generated5OHendsplus5P/unprocessedDNA/phosphateandenzymes;notalltemplatesassertedblocked')
         x = cleanup(g, 'mask_extraction', x, 'Recover aqueous DNA after phenol/chloroform extraction')
         x = cleanup(g, 'mask_cleanup', x, 'Recover DNA by ethanol precipitation before MspI digestion')
     cut = Scene()
-    overhang = Segment('Selected 5′ CG restriction end', 'CG', inferred=True)
-    genomic = Segment('Selected genomic duplex interval', 'N' * 12, placeholder=True)
-    partner = Segment('Complementary genomic interval', 'n' * 12, placeholder=True)
-    cut.strand('cut strand', [overhang, genomic], label='Selected newly cut fragment')
-    cut.anneal('opposite strand', [partner], to='cut strand', pair=(partner.name, genomic.name))
+    overhang = Segment('Selected 5′ CG restriction end', recognition[1:3], inferred=True)
+    paired_base = Segment('Paired site base adjoining the overhang', recognition[-1], inferred=True)
+    genomic = [paired_base, flanks[1]]
+    partner = complement_segments(genomic)
+    cut.strand('cut strand', [overhang, *genomic], label='Selected newly cut fragment')
+    cut.anneal('opposite strand', partner, to='cut strand',
+               pair=(partner[-1].name, paired_base.name))
     cut.ligation_end('cut strand', overhang.name, kind='cohesive', polarity='5-prime', owner='substrate')
     cut.note('cut strand', 'This selected new cut leaves a 5′ CG end. Other sites and '
                          'previously dephosphorylated ends in the inverse channel are outside this view.')
@@ -191,12 +204,9 @@ def graph_for_channel(channel='hpaii'):
     joined_a = Scene()
     prefix = Segment('Adapter A core beyond the known contact', '[adapter A core]', placeholder=True)
     paired_end = Segment('Selected paired CG restriction-end interval', 'CG', inferred=True)
-    fragment = Segment('Genomic duplex interval', 'N' * 12, placeholder=True,
-                       note='Variable fragment sequence and length')
-    joined_a.strand('Selected adapter-bearing fragment', [prefix, paired_end, fragment],
+    joined_a.strand('Selected adapter-bearing fragment', [prefix, paired_end, *genomic],
                     label='INFERRED — local Adapter A junction region')
-    partner = [Segment('Genomic partner', 'n' * 12, placeholder=True),
-               Segment('Complementary CG interval', 'CG', inferred=True)]
+    partner = [*complement_segments(genomic), Segment('Complementary CG interval', 'CG', inferred=True)]
     joined_a.anneal('Paired regional interval', partner, to='Selected adapter-bearing fragment',
                     pair=('Complementary CG interval', paired_end.name))
     joined_a.note('Selected adapter-bearing fragment', 'The restriction-end bases are paired in the '
@@ -208,6 +218,11 @@ def graph_for_channel(channel='hpaii'):
             statement='The selected HpaII or MspI and Adapter A ends have complementary 5′ CG overhangs. '
                       'The ordered adapter body and covalent seals remain open.')
         g.react(key,label,S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=geom);x=y
+    g.declare_reviewed_scope(
+        ("genomic", "primary_digest", "primary_digest_stock", "adapter_a",
+         "ligate_a_ligase", "ligate_a"),
+        "Published MSCC, PMC3566772, Methods: Methyl sensitive cut counting library "
+        "creation and Figure 4a. The selected CCGG site and Adapter A contact are local views.")
     x=cleanup(g,'ethanol_a',x,'SourceethanolprecipitationafteradapterAligation')
     x=op(g,'bst',x,'SourceBstfragment/dNTP50C20min/85C20min',S.EXTENSION,reagent='Source8UBstfragment/Thermopol/dNTP;exactboundpriminggeometryunreviewed',catalyst=True,product='Selectedadapter/genomiccopiesplusoriginalnativeDNA/marks,unextendedadaptersandreagents;copyingnotnativeDNAconversion')
     x=cleanup(g,'ethanol_bst',x,'SourceethanolprecipitationafterBstextension')

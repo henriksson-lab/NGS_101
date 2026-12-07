@@ -132,8 +132,17 @@ def protocol_graph():
     g.react('prepamp_mix_inventory', 'INFERRED — identify constituents of the first PrepAmp addition',
             S.GENERIC, ((prep_mix, R.TEMPLATE),), (prep_enzyme, prep_buffer, prep_other),
             source=prepamp_reference, changes_molecule=False)
+    first_cycle_view = Scene()
+    first_cycle_view.strand('copies', [
+        Segment('first-cycle extension products', '[first-cycle extension products]',
+                placeholder=True, inferred=True),
+    ])
+    first_cycle_view.strand('companions', [
+        Segment('retained reaction', '[original DNA and remaining primer reaction]',
+                placeholder=True, inferred=True),
+    ])
     first_cycle = g.product('prepamp_first_cycle', 'First-cycle copies and remaining priming reaction',
-                            K.MOLECULAR, inferred=True)
+                            K.MOLECULAR, state=first_cycle_view, inferred=True)
     g.react('prepamp', 'INFERRED — add PrepAmp mix and perform the first extension cycle',
             S.EXTENSION, ((priming_mix, R.TEMPLATE), (prep_enzyme, R.CATALYST),
                           (prep_buffer, R.CONDITION), (prep_other, R.STRUCTURAL)),

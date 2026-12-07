@@ -92,7 +92,8 @@ def amplify(g,ident,label,x,primer_label):
     f=g.input(ident+'_forward',primer_label+' forward member; exact member unassigned',K.OLIGO,state=molecule('forward primer',(role('source primer identity unassembled'),)))
     r=g.input(ident+'_reverse',primer_label+' reverse member; exact member unassigned',K.OLIGO,state=molecule('reverse primer',(role('source primer identity unassembled'),)))
     enzyme=g.input(ident+'_enzyme','source Q5DNApolymerase',K.CATALYST)
-    out=g.product(ident+'_product',label,K.LIBRARY,state=unassembled('source amplified library and residual original templates/cleaved species; no molecular deletion assigned to PCR'))
+    out=g.product(ident+'_product','Amplified library with paired insert interior; residual templates remain',
+                  K.LIBRARY,state=x.state,inferred=True)
     g.react(ident,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),(out,),geometry=PCRGeometry.unavailable(x.state,reason='Exact original adapters/primer/member/strand geometry unassembled.'))
     return out
 
@@ -194,8 +195,21 @@ def protocol_graph():
     g.declare_reviewed_scope((klenow.id, datp.id, 'a_tail'), tail_source)
     current = tailed
     current=ligate(g,'adapter_ligation','Source custom adapter/T4DNA ligation',current,'source custom Illumina-compatible adapter')
-    current=cleanup(g,'size_select','Source SPRI selection for fragments greater150bp',current,current.state)
-    current=amplify(g,'lm_pcr','Source Q5 ligation-mediated PCR; cycle count unassigned',current,'source custom barcoded Illumina primers')
+    library_source = 'MapR associated manuscript PMC6870988, Library Preparation and Sequencing, line 168'
+    beads = g.input('size_select_condition', 'SPRI for selection of fragments greater than 150 bp',
+                    K.SELECTION, source=library_source)
+    selected = g.product('size_select', 'SPRI-retained adapter-bearing library fragments',
+                         K.MOLECULAR, state=current.state)
+    excluded = g.product('size_select_waste', 'Material outside the retained size selection', K.WASTE)
+    g.react('size_select_step', 'Select library fragments greater than 150 bp with SPRI',
+            S.SELECTION, ((current, R.TEMPLATE), (beads, R.SELECTION)), (selected, excluded),
+            changes_molecule=False, source=library_source)
+    g.discard(excluded, 'Size-selection workup fraction outside the reported library.')
+    current=amplify(g,'lm_pcr','Source Q5 ligation-mediated PCR; cycle count unassigned',selected,'source custom barcoded Illumina primers')
+    g.declare_reviewed_scope((
+        'adapter_ligation_adapter', 'adapter_ligation_enzyme', 'adapter_ligation',
+        beads.id, 'size_select_step', 'lm_pcr_forward', 'lm_pcr_reverse', 'lm_pcr_enzyme', 'lm_pcr',
+    ), library_source)
     acquisition_source = 'Associated manuscript PMC6870988, Library Preparation and Sequencing'
     sequencer = g.input('nextseq', 'Illumina NextSeq 500', K.CONDITION,
                         source=acquisition_source)

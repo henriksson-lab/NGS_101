@@ -105,3 +105,5 @@ named PrepX DNA ChIP kit remains unverified.
 [Published article and Supplemental Information](https://pmc.ncbi.nlm.nih.gov/articles/PMC4381527/) ·
 [Vector MB-9001 guide, p. 1](https://prod-vector-labs-wordpress-media.s3.amazonaws.com/productattachments/protocol/VL_MB-9001_UserGuide_LBL02301.pdf#page=1) ·
 [IntegenX Apollo 324 genomic-DNA guide, p. 4](https://genome.med.harvard.edu/documents/illumina/IntegenX_Apollo324_PrepX_1_8_Genomic-Seq_Protocol_10012012.pdf#page=4)
+
+Supplemental Methods step III separates pooling the 400–2000 nt sucrose-gradient fractions from their ethanol precipitation. Thiophosphate transfer consumes the recovered precipitate. The printed Mbd3 and lambda oligos constrain the artificial test and its multiplex PCR. Supplementary Fig. S1 genomic primers constrain the locus assays. None of these orders establishes the historical native sequencing-library adapters.

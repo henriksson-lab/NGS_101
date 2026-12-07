@@ -191,14 +191,18 @@ def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
     current=g.input('cells','source mESCs,5million; native R-loop population',K.MOLECULAR,state=HybridPopulation('native'),primary=True)
     current=cleanup(g,'cell_wash','Source-cited MapR cell wash/centrifugation',current,current.state)
+    mapr_wash_source = 'BisMapR Methods 144; cited MapR 2019 STAR Methods and protocol, PMC6870988 lines 162, 174–180'
+    g.declare_reviewed_scope(('cell_wash_condition', 'cell_wash_step'), mapr_wash_source)
     current=operation(g,'immobilize','Source-cited washed ConAbead immobilization',S.BINDING,current,current.state,'source-cited ConAbeads',reagent_kind=K.SELECTION,reagent_role=R.SELECTION)
     current=cleanup(g,'magnetic_transfer','Source-cited immobilized-cell magnetic transfer',current,current.state)
     current=operation(g,'permeabilize','Source-cited digitonin permeabilization',S.GENERIC,current,current.state,'source-cited Dig-wash buffer')
     current=operation(g,'target','Source-cited RHdelta-MNase binding',S.MAGIC,current,current.state,'source RNaseH-inactive/MNase fusion; precise2019/2020 condition equivalence unreviewed',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
     current=cleanup(g,'target_wash','Source-cited target wash before activation',current,current.state)
-    calcium=g.input('calcium','source calcium activation of already introduced fusion',K.CONDITION)
+    activation_source = 'BisMapR Methods 144; cited MapR 2019 STAR Methods and protocol, PMC6870988 lines 162, 208–214'
+    calcium=g.input('calcium','Calcium chloride for activation of the already introduced fusion',K.CONDITION, source=activation_source)
     fragmented=g.product('mnase_product','source fusion-targeted cleavage population before physical release',K.MOLECULAR,state=HybridPopulation('cut'))
-    g.react('mnase','Activate already bound MNase with source calcium; do not add another enzyme aliquot',S.DIGESTION,((current,R.TEMPLATE),(g.materials['target_stock'],R.CATALYST),(calcium,R.CONDITION)),(fragmented,))
+    g.react('mnase','Activate already bound MNase with source calcium; do not add another enzyme aliquot',S.DIGESTION,((current,R.TEMPLATE),(g.materials['target_stock'],R.CATALYST),(calcium,R.CONDITION)),(fragmented,),source=activation_source)
+    g.declare_reviewed_scope((calcium.id, 'mnase'), activation_source)
     current=fragmented
     quench = g.input('stop_release_stock', 'Modified MapR STOP buffer without RNase A',
                      K.CONDITION)

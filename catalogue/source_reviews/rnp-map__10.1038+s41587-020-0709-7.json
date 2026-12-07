@@ -56,6 +56,15 @@
       "inspection_scope": "Weidmann published PDF lines 2559–2568, NEB E6111 pp. 1–3, and NEB E6110 web protocol second-strand section at https://www.neb.com/en/protocols/protocol-e6110-for-use-with-nebnext-singleplex-oligos-for-illumina-neb-e7350-or-nebnext-multiplex.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "illumina_nextera_adapter_table",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm",
+      "source_version": "Illumina Adapter Sequences #1000000002694 v22, Nextera XT section",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Nextera XT tagmentation adapter entries, Read 1 and Read 2. Both share the same 3′ mosaic-end interval. Weidmann PDF Methods lines 2569–2579 directly names ATM and Nextera XT and establishes its local thermal sequence. The table does not identify the study index member or full actual occupied contacts."
     }
   ],
   "linked_information": {

@@ -256,8 +256,13 @@ def protocol_graph():
     x=op(g,'damage_repair','Repair DNA damage before end preparation',S.CHEMICAL_CONVERSION,
          x,pop('DNA after the damage-repair phase; individual lesion and repair products unassigned'),
          'PacBio DNA damage-repair reagents',K.CATALYST,R.CATALYST)
+    prepared_body = Segment('Genomic duplex interior', 'X' * 24, placeholder=True)
+    prepared_dna = Scene.duplex([prepared_body], label='End-prepared marked genomic duplex')
+    prepared_dna.note('top', 'Interior only. Termini and exact methylated positions are unassigned.')
+    prepared_dna.strand('carryover', [role('other original material and repair reaction remnants')],
+                        label='Possible carryover')
     x=op(g,'repair','Prepare DNA ends for SMRTbell ligation',S.END_REPAIR,
-         x,pop('end-prepared marked genomic DNA; individual strand termini unassigned'),
+         x,prepared_dna,
          'PacBio end-repair reagents',K.CATALYST,R.CATALYST)
     ds=mixture(('source SMRTbell adapter',(role('annealed hairpin adapter; exact sequence and end geometry unassigned'),)))
     adapter_source = 'Published eLife.59404 v2, SAMOSA on K562-derived oligonucleosomes'

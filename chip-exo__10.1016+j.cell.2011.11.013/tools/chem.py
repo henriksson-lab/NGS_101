@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene,Segment,complement_segments,revcomp, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
@@ -66,8 +66,16 @@ def denatured_p2_precursor():
 def p2_copy_scene(*, p1_ligated=False):
     sc = Scene()
     if not p1_ligated:
-        return Scene.duplex(p2_retained_segments(),
-                            label='Selected P2-primed copy paired to retained DNA')
+        center, span, adapter = p2_retained_segments()
+        daughter = complement_segments((center, span))
+        primer = Segment('P2 primer footprint', 'N' * 8, placeholder=True, inferred=True)
+        sc.strand('parent', (center, span, adapter), label='Retained P2-bearing template')
+        sc.anneal('daughter', (primer, *daughter), to='parent',
+                  pair=(daughter[0].name, span.name),
+                  label='INFERRED — P2-primed daughter')
+        sc.note('daughter', 'Pairing shows only the regional order. The illustrated P2 footprint '
+                'does not establish the length or register of the historical primer.')
+        return sc
     regions = [
         Segment('P2 side', '[P2-defined region]', placeholder=True),
         Segment('copy', '[copied retained genomic span]', placeholder=True),

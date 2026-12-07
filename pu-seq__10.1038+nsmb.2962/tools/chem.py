@@ -165,9 +165,13 @@ def protocol_graph():
                 'occupied junction remain open.', x.state, donor.state))
     x=cleanup(g,'insert_selection','Source AMPureXP insertselection250–600bp BEFORE USER',ligated,ligated.state)
     user_view = mixture(
-        ('selected original strand', (role('adapter-bearing original DNA; native ends unassigned'),)),
+        ('selected original strand', (
+            role('adapter-derived region'), copy_body, role('adapter-derived region at opposite end'),
+        )),
         ('other molecular classes', (role('USER-cleaved dU-copy fragments and possible surviving molecules'),)),
     )
+    user_view.note('s0', 'The copy-removal model preserves the original strand. The adapter bodies, '
+                   'USER-created ends and any residual pairing remain unresolved.')
     x=op(g,'user','Source purifiedDNA thenUSERenzyme; dU-copy cleavage retains physical fragments',
          S.DIGESTION,x,user_view,
          'Actual source USER enzyme; exact kitdUadaptorversuscopy susceptibility unresolved',

@@ -2,7 +2,7 @@
 from copy import deepcopy
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, Workflow, complement_segments, feature, revcomp
+from chemdraw import Construct, Scene, Segment, MolecularState, Workflow, complement_segments, feature, revcomp, workflow_panel
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene, ligation_product_scene
 from protocol_model import molecule, role
 from pcr import PCRGeometry
@@ -74,7 +74,8 @@ SOURCE = '<a href="https://doi.org/10.1093/nar/gkab855">Xiong et al., <i>Nucleic
 SUMMARY = 'Lesion excision, controlled blunting, nick sealing and dATP-only tailing are separated to minimize copying of one-strand damage into an apparent duplex mutation.'
 CAVEAT = ('The repaired duplex has paired unknown insert bases and one 3′ dA tail at each end. '
           'INFERRED — the ligation detail shows how 5′-deadenylase can recover a 5′ phosphate '
-          'from an abortive ligation intermediate. The clinical adapter orders, UMI positions '
+          'from an abortive ligation intermediate. The separate conversion assay shows inferred '
+          'local primer footprints. The clinical adapter orders, UMI positions '
           'and library-PCR binding sites remain open.')
 FINAL_CAPTION = 'Published roles of the custom duplex-UMI library; exact adapter bases are unavailable.'
 READ_LENGTHS = None
@@ -113,6 +114,24 @@ def ddpcr_contact_scene(index):
     scene.strand("primer", [primer])
     scene.anneal("footprint", [site], to="primer", pair=(site.name, primer.name))
     return scene
+
+
+def _ddpcr_assay_panel():
+    primers = Scene()
+    for i, sequence in enumerate(DDPCR_ASSAY_PRIMERS, 1):
+        primer = Segment(f"Published assay primer {i}", sequence)
+        primers.strand(f"p{i}", [primer], label=primer.name)
+    assay = Workflow(MolecularState("Published conversion-assay primers", tuple(primers.rows())),
+                     track_graph=False)
+    contacts = tuple(row for i in (1, 2) for row in ddpcr_contact_scene(i).rows())
+    assay.react("INFERRED — assay primers contact flanking adapter regions", contacts,
+                name="Separate local primer footprints",
+                note="Supplementary Text, Quantification of library conversion efficiency by ddPCR. "
+                     "The exact amplicon and contact placement on the full adapter are unassigned.")
+    return workflow_panel(assay)
+
+
+TOPOLOGY_PANELS = (("Library conversion assay (separate ddPCR experiment)", _ddpcr_assay_panel()),)
 
 
 def _cleanup(graph, ident, label, material, kept_label, reviewed, *, state=None):

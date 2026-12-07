@@ -125,3 +125,5 @@ identify dATP, dCTP, dGTP and dUTP in the same buffer stock. The diagram
 follows that nucleotide contribution into the selectively removable
 daughter without adding a separate dUTP dose. Exact study lot,
 adapter geometry and MapR predecessor coverage remain open.
+
+The directly cited Yan et al. 2019 MapR original supports the pre-immobilization wash and calcium chloride activation of already bound fusion enzyme. BisMapR explicitly omits RNase A from the stop buffer. The applicable 2020 protocol details and native E7600 library sequence remain open. [Yan et al. 2019, STAR Methods and detailed MapR protocol](https://doi.org/10.1016/j.celrep.2019.09.052).

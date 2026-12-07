@@ -83,3 +83,5 @@ example. The private model separates that molecular contribution
 from the enzyme and carries the conditional opposite dA ends to
 ligation. Exact study lot, adapter order and primer geometry remain
 unresolved.
+
+The printed MapR Library Preparation and Sequencing method supports retaining the larger-than-150-bp SPRI fraction as the input to Q5 ligation-mediated PCR. The paired regional insert view continues through the PCR and NextSeq handoff. The exact custom adapters, index primers and resulting junctions remain open. [Yan et al. 2019, Library Preparation and Sequencing](https://doi.org/10.1016/j.celrep.2019.09.052).

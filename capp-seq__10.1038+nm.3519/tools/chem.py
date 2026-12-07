@@ -28,14 +28,8 @@ def indexed_fragment(label, *, insert):
     return state
 
 
-def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; exact chemical inventory/geometry unassembled'):
- role=R.CATALYST if kind==S.DIGESTION else R.STRUCTURAL if kind==S.HYBRIDIZATION else R.CONDITION
- st=g.input(key+'_stock',reagent,K.CATALYST if role==R.CATALYST else K.OLIGO if role==R.STRUCTURAL else K.CONDITION);y=g.product(key+'_product',label+'; retained native/copied DNA, companion species and reaction remnants unassembled',K.MOLECULAR,state=x.state if kind==S.HYBRIDIZATION else None)
- kw={'reason':'Source operation established, complete molecular inventory/geometry not yet assembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
- g.react(key,label,kind,((x,R.TEMPLATE),(st,role)),(y,),**kw);return y
-
-def cleanup(g,key,x,label,*,kind=K.MOLECULAR):
- st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; carryover/recovery unquantified',kind,state=x.state);w=g.product(key+'_waste','Actual separated cleanup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Actual source physical cleanup; no flawless partition implied.');return y
+def cleanup(g,key,x,label,*,kind=K.MOLECULAR,state=None):
+ st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; carryover/recovery unquantified',kind,state=x.state if state is None else state);w=g.product(key+'_waste','Actual separated cleanup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Actual source physical cleanup; no flawless partition implied.');return y
 
 def split(g,key,x,labels):
  ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=x.state) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
@@ -130,8 +124,25 @@ def graph_for_replicates(replicates):
  x=pcr(g,'pre_capture_pcr',x,'Source4–9cycles dependent on inputDNA,500nMbackboneprimers; exact choice unassigned',('SourceIllumina forward backbone primer','SourceIllumina reverse backbone primer'))
  x=qc(g,x)
  others=g.input('other_indexed','Independent source indexedlibraries; selectedpooltotal9–12unassigned',K.LIBRARY,primary=True);pool=g.product('capture_pool','Source9–12indexedlibrarypool; exactmembers/amountsunassigned',K.MOLECULAR,state=x.state);g.react('pool_capture','Source9–12indexedlibraries co-captured',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(pool,))
- x=op(g,'hybrid_selection',pool,'Source custom biotinylatedDNASeqCapEZChoice selector hybridselection; historical kit protocol unreviewed',S.HYBRIDIZATION,'SourceRocheNimbleGenSeqCapEZChoice,hg19panel; exact probe/end/capturegeometryunassembled')
- x=cleanup(g,'capture_recovery',x,'Source hybrid-selection physical retained/unbound separation; exactworkupunassembled')
+ capture_source = 'CAPP-Seq associated manuscript PMC4016134, hybrid selection Methods line 146'
+ probes = g.input('selector_probes', 'Biotinylated SeqCap EZ Choice DNA selector pool',
+                  K.OLIGO, source=capture_source)
+ capture_view = indexed_fragment('Indexed fragment interval in the hybrid-selection mixture',
+                                 insert=insert)
+ capture_view.strand('selection companions', [
+     Segment('capture mixture', '[selector-bound and free DNA classes]',
+             placeholder=True),
+ ], label='Probe identities and occupied sites unassigned')
+ selected = g.product('hybrid_selection_product',
+                      'Probe-associated target fragments, free probes and uncaptured DNA',
+                      K.MOLECULAR, state=capture_view)
+ g.react('hybrid_selection', 'Hybridize the pooled indexed libraries to the custom selector',
+         S.HYBRIDIZATION, ((pool, R.TEMPLATE), (probes, R.STRUCTURAL)),
+         (selected,), source=capture_source)
+ g.declare_reviewed_scope((probes.id, 'hybrid_selection', selected.id), capture_source)
+ x=cleanup(g,'capture_recovery',selected,
+           'Source hybrid-selection physical retained/unbound separation; exact workup unassembled',
+           state=pool.state)
  branches=split(g,'post_capture_split',x,tuple('Source parallel50ulPCR'+str(i+1)+' input; exactfractionunassigned' for i in range(replicates)))
  ys=[pcr(g,'post_capture_'+str(i),t,'Source12–14cycles,1xKAPAHiFiHotStartReadyMix,2uMbackboneprimers,50ul;exactcyclechoiceunassigned',('SourceIllumina forward backbone primer','SourceIllumina reverse backbone primer'),postcapture=True) for i,t in enumerate(branches)]
  pooled=g.product('post_capture_pool','Pooled source parallelPCRproducts',K.MOLECULAR,state=ys[0].state);g.react('pool_post_capture','Source4–6PCRreactions physically pooled',S.POOL,tuple((y,R.TEMPLATE) for y in ys),(pooled,));library=cleanup(g,'qiaquick',pooled,'QIAquick PCR purification of multiplexed products',kind=K.LIBRARY)

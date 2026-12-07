@@ -241,17 +241,21 @@ def experiment_graph(experiment):
                       K.MOLECULAR, state=pop('single-stranded genomic DNA including breakage products'))
     g.react('denature', 'Heat-denature the recovered DNA', S.STRAND_SEPARATION,
             ((x, R.TEMPLATE), (heat, R.CONDITION)), (nascent, other))
-    gradient = g.input('gradient_condition', 'Sucrose gradient followed by ethanol precipitation',
-                       K.CONDITION)
-    x = g.product('gradient', 'Pooled 400–2000 nt fractions after precipitation',
-                  K.MOLECULAR, state=pop('size-selected RNA–DNA chains and broken genomic DNA'))
-    excluded = g.product('gradient_waste', 'Unpooled fractions and precipitation workup material',
-                         K.MOLECULAR)
-    g.react('gradient_step', 'Recover and pool the selected sucrose-gradient fractions',
-            S.CLEANUP, ((nascent, R.TEMPLATE), (other, R.TEMPLATE), (gradient, R.CONDITION)),
-            (x, excluded))
+    gradient_source = 'NSCR Supplemental Methods, Nascent Strand Capture and Release, step III'
+    gradient = g.input('gradient_condition', 'Sucrose gradient fractionation',
+                       K.SELECTION, source=gradient_source)
+    selected = g.product('gradient', 'Pooled 400–2000 nt fractions before precipitation',
+                         K.MOLECULAR, state=pop('size-selected RNA–DNA chains and broken genomic DNA'))
+    excluded = g.product('gradient_waste', 'Unpooled sucrose-gradient fractions', K.MOLECULAR)
+    g.react('gradient_step', 'Select and pool the reported sucrose-gradient fractions',
+            S.SELECTION, ((nascent, R.TEMPLATE), (other, R.TEMPLATE), (gradient, R.SELECTION)),
+            (selected, excluded), changes_molecule=False, source=gradient_source)
     g.mark_terminal(Terminal(excluded.id, Disposition.UNRESOLVED,
                              'These fractions do not enter labeling; their later fate is unassigned.'))
+    x = cleanup(g, 'gradient_precipitation', 'Recover pooled fractions by ethanol precipitation',
+                selected, selected.state)
+    g.declare_reviewed_scope(('gradient_precipitation_condition', 'gradient_precipitation_step'),
+                             gradient_source)
     kinase = g.input('thiophosphate_stock', 'T4 polynucleotide kinase', K.CATALYST)
     endtag = 'Vector Laboratories MB-9001 User Guide LBL02301, p. 1; catalog-matched reference'
     donor = g.input('thiophosphate_donor', 'ATPγS thiophosphate donor in the MB-9001 reference',

@@ -5966,3 +5966,17 @@ graph and a passing visible-sequence gate on an existing preview.
 Nine default graphs passed while their visible-sequence checks failed.
 Rebuild those private previews and trace a source-supported sequence
 through the selected reaction before considering a status change.
+
+### Checkpoint 11100 show known local sequence on the selected reaction
+
+For private previews below the sequence threshold, look for a recognition
+site, primer contact or adapter supported on the selected reaction path.
+Carry its known bases and strand polarity through the local transformation.
+Unknown flanks may stay symbolic. Keep source and molecular blockers
+open after a sequence repair until the rest of the publication check
+passes.
+
+A qualifying sequence in a separate validation or QC reaction gives
+evidence for that assay. It does not settle unresolved production
+library steps. Record where the first qualifying sequence appears and
+check the selected production route before restoring a page.

@@ -28,3 +28,5 @@ preparation. The original shows no sample-linked adapter, and the
 printed Figure 3a oligo belongs to a separate enzyme assay. The
 purified-DNA workflow therefore still lacks a source-positive visible
 reaction sequence.
+
+The published Fig. 3a–b primase assay tests defined short GTCC-family oligonucleotides. The preceding Dean et al. study uses a defined primer for a different M13mp19 experiment. Neither experiment supplies a native sequence for purified human genomic WGA or a library adapter for the separate 6 h Ion Torrent sample in Supplementary Fig. 2. Those inputs remain unassigned.

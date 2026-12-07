@@ -56,3 +56,5 @@ from the unresolved NEBNext library-preparation step, following the
 published Sequencing Methods. The associated run record identifies
 paired acquisition without resolving the NEBNext product or historical
 oligo stock. The visible reaction sequence gate still fails.
+
+The published Fig. 3a–b primase assay uses a defined short template and Fig. 3d uses M13mp18. The HEK293 single-cell WGA route instead primes its own genomic DNA. Methods gives Covaris fragmentation and NEBNext preparation at GATC Biotech without the exact kit or adapter. The published assay oligo and the separate cell-identity PCR primers do not supply a WGA or NEBNext reaction input.

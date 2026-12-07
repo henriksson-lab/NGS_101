@@ -6,6 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from nextera import ME
 from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -88,12 +89,15 @@ def protocol_graph():
                 StepKind.GENERIC, ((tagment_mix, InputRole.TEMPLATE),), (atm, loaded),
                 changes_molecule=False)
     tagment_buffer = graph.input("tagment_buffer", "Tagment DNA Buffer", MaterialKind.CONDITION)
-    tagged_state = molecule("Fragment from the tagged cDNA population",
-                            (role("partial ATM-derived end"), role("cDNA insert"),
-                             role("opposite partial ATM-derived end")))
+    mosaic_end = Segment("Nextera XT shared mosaic end", ME, "me", inferred=True)
+    tagged_state = Scene()
+    tagged_state.strand("transferred", (
+        role("ATM-derived 5′ handle, member unassigned"), mosaic_end, role("cDNA"),
+    ), label="INFERRED — regional view of one transferred ATM end")
+    tagged_state.note("transferred", "Other cDNA ends and reaction companions are outside this regional view.")
     tagged = graph.product("tagged_dna", "Tagged cDNA fragments and reaction companions",
-                           MaterialKind.MOLECULAR, state=tagged_state)
-    graph.react("tagment", "Tagment the selected cytoplasmic cDNA", StepKind.TAGMENTATION,
+                           MaterialKind.MOLECULAR, state=tagged_state, inferred=True)
+    graph.react("tagment", "INFERRED — regional Nextera XT end of the tagged cytoplasmic cDNA", StepKind.TAGMENTATION,
                 ((selected, InputRole.TEMPLATE), (atm, InputRole.CATALYST),
                  (loaded, InputRole.STRUCTURAL), (tagment_buffer, InputRole.CONDITION)), (tagged,))
     cooling = graph.input("tagment_cooling", "Cool the whole tagmentation reaction to 10 °C",
@@ -115,27 +119,24 @@ def protocol_graph():
     rev = graph.input("reverse_index", "Selected reverse indexing primer", MaterialKind.OLIGO)
     index_reagents = ((master, InputRole.CATALYST), (fwd, InputRole.STRUCTURAL),
                       (rev, InputRole.STRUCTURAL))
-    initial_extension_state = molecule(
-        "Tagged cDNA after the initial extension hold",
-        (role("ATM-derived end after initial hold; completion unassigned"), role("cDNA insert"),
-         role("opposite ATM-derived end after initial hold; completion unassigned")),
-    )
     extended = graph.product("initial_extension_dna", "The same mixture after the initial extension",
-                             MaterialKind.MOLECULAR, state=initial_extension_state)
+                             MaterialKind.MOLECULAR, state=neutralized.state, inferred=True)
     carried_reagents = tuple(
         (graph.product(reagent.id + "_carried", reagent.label + " carried in the same PCR mixture",
                        reagent.kind, state=reagent.state), role)
         for reagent, role in index_reagents
     )
-    graph.react("initial_extension", "Initial 72 °C hold in the assembled Nextera PCR mixture",
+    graph.react("initial_extension", "Initial 72 °C hold in the assembled Nextera PCR mixture; extent of fill-in outside this view",
                 StepKind.EXTENSION, ((neutralized, InputRole.TEMPLATE), *index_reagents),
                 (extended, *(reagent for reagent, _ in carried_reagents)), source=SOURCE)
     indexed_duplex = Scene.duplex([
-        Segment("Indexed native cDNA duplex; end sequences unresolved", "XXXXXXXX", placeholder=True)
-    ])
+        mosaic_end,
+        Segment("Native cDNA duplex interval", "XXXXXXXX", placeholder=True),
+    ], label="INFERRED — regional library duplex")
+    indexed_duplex.note("top", "The opposite end and complete index assignment remain open.")
     amplified = graph.product("indexed_dna", "Indexed DNA and PCR companions",
-                              MaterialKind.MOLECULAR, state=indexed_duplex)
-    graph.react("pcr", "Continue thermal cycling in the same PCR mixture",
+                              MaterialKind.MOLECULAR, state=indexed_duplex, inferred=True)
+    graph.react("pcr", "INFERRED — regional duplex from PCR in the same reaction mixture",
                 StepKind.PCR, ((extended, InputRole.TEMPLATE), *carried_reagents),
                 (amplified,), geometry=PCRGeometry.unavailable(
                     extended.state,
@@ -193,7 +194,7 @@ def protocol_graph():
     graph.add_source_item(SourceItem("nextera_xt", "Tagmentation, neutralization, and indexing geometry",
                                      "Published Methods lines 2569–2579 identify Amplicon Tagment Mix and "
                                      "forward/reverse Nextera XT indexing primers. The exact study-era "
-                                     "guide revision, index set and occupied sequence contacts remain open. The gene-specific primer orders in Supplementary Table 3 belong to the separate targeted library preparation."))
+                                     "guide revision, index set and occupied sequence contacts remain open. The Illumina adapter table supports the shared Nextera XT mosaic end. The gene-specific primer orders in Supplementary Table 3 belong to the separate targeted library preparation."))
     return graph
 
 
@@ -203,7 +204,10 @@ def render_page():
         head("RNP-MaP"), '<main class="wrap"><h1>RNP-MaP</h1>',
         '<p><a href="01_identity.html">Research notes</a></p>',
         info(SOURCE),
-        info("Private preview of the library handoff for mammalian total cytoplasmic RNA."),
+        info('Private preview of the library handoff for mammalian total cytoplasmic RNA. '
+             'The shared Nextera XT mosaic end is inferred from the named stock and the '
+             '<a href="https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm">'
+             'Illumina adapter sequence table</a>. Exact compatible index assignments remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, "submitted_library")),
         info("The study uses the selected duplex eluate for Nextera XT tagmentation. "
              "Targeted short-RNA amplicons and Xist/XIST capture use distinct library paths."),

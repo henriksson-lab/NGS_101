@@ -96,7 +96,14 @@ def protocol_graph():
  clean('rna_ligate_precip','SourceprecipitationafterRNAadapterligation')
  primer=g.input('rt_primer','SourceRTprimer,wholeordering/modificationsunassembled',K.OLIGO);b=g.input('rt_anneal_condition','Source95C5minthenice5minRNA/primeranneal',K.CONDITION);template=g.product('rt_template','Same-tube adapter-ligated RNA template component after annealing',K.MOLECULAR,state=x.state);ret=g.product('rt_retained_primer','Co-retainedexternalRTprimercomponent;notanotherstockaddition',K.OLIGO);g.react('rt_anneal','SourceRNA/primerannealing',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(b,R.CONDITION)),(template,ret))
  rt=g.input('ssiii','Source1ulSSIII',K.CATALYST);nts=g.input('rt_dntps','Source1ul10mMdNTPsubstrates',K.MOLECULAR);buf=g.input('rt_conditions','Source1ul.1MDTT/1ulRNasin/3ul5xFirstStrandBuffer',K.CONDITION);y=g.product('rt_product','SourcecDNA/RNA/primerreactionincludingD-associatedstopsandfull-lengthproducts;notallstopsassignedtoD',K.MOLECULAR,state=stop_cdna());g.react('rt','Source50C1hSSIII',S.REVERSE_TRANSCRIPTION,((template,R.TEMPLATE),(ret,R.STRUCTURAL),(nts,R.STRUCTURAL),(rt,R.CATALYST),(buf,R.CONDITION)),(y,));x=y
- size_select('cdna_select','Source50–80nttruncatedcDNA8percentureaTBEgel;400ul300mMNaCl/10mMTris8overnightRTelution;elution/precipitationcompoundworkupasstated')
+ size_select('cdna_select', 'Excise the 50–80 nt truncated cDNA fraction from 8% urea–TBE PAGE')
+ clean('cdna_gel_elute', 'Elute the selected cDNA overnight at room temperature in '
+       '400 µL of 300 mM NaCl and 10 mM Tris pH 8.0')
+ clean('cdna_precipitate', 'Recover the selected cDNA by precipitation before linker ligation')
+ g.declare_reviewed_scope(
+     ('cdna_select_gel', 'cdna_select', 'cdna_gel_elute_condition', 'cdna_gel_elute',
+      'cdna_precipitate_condition', 'cdna_precipitate'),
+     'Published D-seq library preparation, PMC9129914 Methods line 160.')
  used=g.product('cdna_5ul','Source5ulelutedcDNAselectedforlinkerligation',K.MOLECULAR,state=x.state);rest=g.product('cdna_remainder','UntransferredDNAeluate;actualrecoveredvolumeunassigned',K.MOLECULAR);g.react('cdna_aliquot','Source5ulactualtransferfromgel-elutedstock',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No400ulperfectrecovery/395ulremainderassumed.'));x=used
  linker_view = unknown('IDT cDNA linker; molecular ends unassigned')
  linker = g.input('cdna_linker', 'Source 0.8 µL of 80 µM IDT linker called the 5′ adapter',

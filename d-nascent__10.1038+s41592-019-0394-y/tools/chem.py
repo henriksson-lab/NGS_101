@@ -140,13 +140,18 @@ def protocol_graph():
         'The E6050 reference supplies a representative blunt substrate. The historical LSK109 adaptor contact and sealed junction remain open.',
         x.state, donor.state))
     beads = g.input('library_beads', '0.4× AMPure XP beads', K.SELECTION)
+    binding_view = Scene.duplex(x.state.strands['DNA'].segs,
+                                label='Genomic interval in the bead-binding mixture')
+    binding_view.strand('binding companions', [
+        role('free DNA, adapter and reaction components before removal'),
+    ], label='Other physical material in the binding mixture')
     bound = g.product('library_bead_mix', 'Bead-bound library and free reaction material',
-                      K.LIBRARY, state=out.state)
+                      K.LIBRARY, state=binding_view)
     g.react('library_bind', 'Bind the ligated preparation to AMPure XP beads',
             S.BINDING, ((out, R.TEMPLATE), (beads, R.SELECTION)), (bound,),
             source='Associated manuscript, Nanopore sequencing Methods.')
     x = cleanup(g, 'library', 'Recover library after the ONT long-molecule enrichment wash',
-                bound, bound.state)
+                bound, out.state)
     run_source = 'Associated manuscript PMC7617212, Nanopore sequencing Methods, lines 511–512'
     device = g.input('minion_r94', 'MinION Mk1 with R9.4 flow cell for the 1D ligation library',
                      K.CONDITION, source=run_source)

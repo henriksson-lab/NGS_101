@@ -31,3 +31,5 @@ precursor with unassigned sequence and uses the same master mix and index
 stocks for the initial hold and later cycles. The study's selected kit
 revision and physical primer contacts remain open.
 [Illumina Nextera XT guide, Rev. C](https://hahana.soest.hawaii.edu/cmoreserver/summercourse/2015/documents/Metagenomics_06-22/nextera_xt_sample_preparation_guide_15031942_c.pdf)
+
+The directly named Nextera XT Amplicon Tagment Mix supports a regional view of its common mosaic-end interval. The Illumina table prints this interval on both Nextera XT adapter families. The private model retains it through the thermal hold and maps it into the regional indexed duplex. The actual index members, opposite end and complete primer footprints remain open. [Illumina Adapter Sequences, Nextera XT](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm).

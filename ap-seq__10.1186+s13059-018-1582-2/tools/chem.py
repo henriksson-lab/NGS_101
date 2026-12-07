@@ -62,6 +62,7 @@ PREVIEWS=(
     ('OGG1-AP enriched preparation','ogg_submitted'),
     ('OGG1-AP matched tagged input','ogg_input_submitted'),
     ('Prepare affinity reagent','washed_beads'),
+    ('Hybridize the synthetic guanine assay control', 'guanine_control_duplex'),
 )
 @dataclass(frozen=True)
 class DamageHistory:
@@ -293,6 +294,33 @@ def protocol_graph():
     g.declare_reviewed_scope(('bead_binding_buffer', 'resuspend_capture_beads', 'capture_recovery_te'),
                              capture_source)
     g.declare_reviewed_scope(reviewed,g.authority)
+    control_source = 'Published AP-seq, In vitro pulldown experiment and Supplementary Table S1.'
+    forward = Segment('guanine-forward',
+                      'GTAAAACGACGGCCAGAGCTTACTCTAGAAGAATTCTCACTCTTTG'
+                      'TTTCTCACTGGATCCACAGATATCACACAGTCATAGCTGTTTCCTG')
+    reverse = Segment('guanine-reverse',
+                      'CAGGAAACAGCTATGACTGTGTGATATCTGTGGATCCAGTGAGAAA'
+                      'CAAAGAGTGAGAATTCTTCTAGAGTAAGCTCTGGCCGTCGTTTTAC')
+    primers = []
+    for key, strand in (('forward', forward), ('reverse', reverse)):
+        supply = Scene()
+        supply.strand(key, [strand], mod5='P')
+        primers.append(g.input('guanine_' + key, strand.name, K.OLIGO,
+                               state=supply, source=control_source))
+    duplex = Scene()
+    duplex.strand('forward', [forward], mod5='P')
+    duplex.anneal('reverse', [reverse], to='forward',
+                  pair=(reverse.name, forward.name), mod5='P')
+    control = g.product('guanine_control_duplex', 'Hybridized guanine assay control',
+                        K.MOLECULAR, state=duplex)
+    g.react('hybridize_guanine_control', 'Anneal the phosphorylated guanine-control strands',
+            S.HYBRIDIZATION, ((primers[0], R.TEMPLATE), (primers[1], R.STRUCTURAL)),
+            (control,), source=control_source)
+    g.mark_terminal(Terminal(control.id, Disposition.QC,
+                             'Independent synthetic pulldown control from Supplementary Table S1. '
+                             'The displayed branch ends at its duplex input to the assay.'))
+    g.declare_reviewed_scope(tuple(primer.id for primer in primers) +
+                             ('hybridize_guanine_control', control.id), control_source)
     g.add_source_item(SourceItem('historical_reagent_and_library_assembly',
         'Historical PreCR reaction details and study-specific KAPA library assembly',
         'Published Methods 181–183 name PreCR M0309L and KAPA KK8504. The KK8504 data sheet supports the '

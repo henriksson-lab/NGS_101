@@ -42,7 +42,7 @@ def pcr_substrate():
         Segment('first adapter region', '[biotin adapter]', placeholder=True),
         Segment('genomic duplex', 'N' * 24, placeholder=True),
         Segment('second adapter region', '[second adapter]', placeholder=True),
-    ], label='Representative adapter-bearing fragment')
+    ], mod5='biotin', label='Representative adapter-bearing fragment')
     sc.anneal('genomic complement', [Segment('genomic complement', 'n' * 24, placeholder=True)],
               to='fragment', pair=('genomic complement', 'genomic duplex'),
               label='Genomic duplex portion')
@@ -166,7 +166,10 @@ def protocol_graph():
     g.declare_reviewed_scope(('first_ligation', 'extract', 'sonicate', 'biotin_recover',
                               'second_ligation', 'pcr', loaded.id),
                              'Associated Science manuscript PMC5234563 Figure 1A caption, line 440')
-    g.add_source_item(SourceItem('gated_si','Actual2017Supplemental_material.pdf','PMCdownloadgate; figures/MaterialsMethods/TablesS1–2originalunread. Movies/Exo1simulationdonotreplacechemistrySI. Detailed2018methodnotpartofthisoriginalscope.'))
+    g.add_source_item(SourceItem(
+        'gated_si', '2017 Supplemental_material.pdf (NIHMS841208)',
+        'The original supplementary Materials and Methods and Tables S1–2 could not be retrieved. '
+        'The 2018 chapter is a method reference whose library chemistry has not been established for the 2017 run.'))
     return g
 
 PAGE_FILE = 's1-seq.html'

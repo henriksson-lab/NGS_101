@@ -67,7 +67,7 @@ def primer(seq,index_family=False):
 def protocol_graph():
     b=B('CAT-ATAC published three-modality capture preparation',AUTHORITY,'Source preparedperturbedcells; constructdelivery/editingtreatments outside graph');g=b.g
     def qc(key,label,amount=None):
-        a=g.product(key+'_analytical',label,K.MOLECULAR);r=g.product(key+'_kept','Actual retained productionstock afterQC; recoveryunassigned',K.MOLECULAR)
+        a=g.product(key+'_analytical',label,K.QC);r=g.product(key+'_kept','Actual retained productionstock afterQC; recoveryunassigned',K.MOLECULAR)
         g.react(key,label,S.SPLIT,((b.x,R.TEMPLATE),),(a,r));g.mark_terminal(Terminal(a.id,Disposition.QC,'Actualanalyticalaliquot notreturnedtoproduction.'));b.x=r
     def pcr(key,label,reverse,index_family=False):
         bulk=g.input(key+'_stock','Actual source100ulPCRstock:50ulKapaHiFiHotStartReadyMix+4ul10uMforward+4ul10uMreverse+37ulwater; template5ulseparate',K.MOLECULAR)
@@ -210,13 +210,18 @@ def render_page():
     from page import head, info
 
     graph = protocol_graph()
-    title = 'CAT-ATAC host gene-expression library'
+    title = 'CAT-ATAC library preparation'
     workflow = workflow_from_protocol_graph(graph, 'gex_library', stop_steps={'library_allocations'})
+    annealing = workflow_from_protocol_graph(graph, 'rt_splint')
     return "\n".join((
         head(title),
         '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_cat-atac.html">Research notes</a></p>',
         info('INFERRED — the documented Multiome workflow supplies regional end-preparation geometry for the host GEX library. The study guide edition and occupied adapter junctions remain open.'),
+        '<h2>Feature-library oligo annealing</h2>',
+        info('The published oligo pair establishes a local 15-base contact. The occupied bead contact and complete feature-library product remain open.'),
+        workflow_panel(annealing),
+        '<h2>Host gene-expression library</h2>',
         workflow_panel(workflow),
         '</main>',
     ))

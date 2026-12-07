@@ -39,6 +39,15 @@
       "inspection_scope": "Published eLife.65146 Library preparation and sequencing; E7600 v6.0 contents and principle of dual indexing.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "mapr_2019_wash_and_activation",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1016/j.celrep.2019.09.052",
+      "source_version": "Cited Cell Reports study, detailed protocol in PMC6870988 manuscript",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "STAR Methods MapR procedure and detailed protocol, JATS lines 162, 174–180 and 208–220. Establishes pre-immobilization cell washes and calcium activation of prebound fusion. BisMapR has its own explicit RNase A omission at stopping. The MapR 2020 details and full agreement of versions remain open."
     }
   ],
   "linked_information": {
