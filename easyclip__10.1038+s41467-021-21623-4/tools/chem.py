@@ -7,7 +7,7 @@ sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 from chemdraw import Construct,Segment,Scene,feature,revcomp
 import illumina as il
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 SOURCE='PublishedPMC7946914 Methods229–231; published SupplementaryData1/MOESM3 workbook LysisToRT/RTtolibraries/L5linkers/Otheroligos; SI/MOESM1 read-processing paragraph. Three originals only.'
 L5_PRECURSOR_HANDLE='CTTGTGTGTGTGAAGCGAAGGGTA'
@@ -37,31 +37,10 @@ def rt_contact():
     return sc
 
 
-def pcr_contacts():
-    """Conditional local contacts on the cDNA and its first PCR copy."""
-    p6_anchor = next(P6[i:] for i in range(len(P6))
-                     if L5_PRECURSOR_HANDLE.endswith(P6[i:]))
-    if not P3.endswith(RT):
-        raise ValueError('P3 3′ end must match the source RT primer')
-    scene = Scene()
-    scene.strand('cDNA contacts', [
-        Segment('RT primer', RT),
-        Segment('variable copied RNA and adapter boundaries', '[variable cDNA]', placeholder=True),
-        Segment('L5 primer site', revcomp(p6_anchor), inferred=True),
-        Segment('upstream L5 bases', revcomp(L5_PRECURSOR_HANDLE[:-len(p6_anchor)]), inferred=True),
-    ], label='INFERRED representative cDNA intervals')
-    scene.anneal('P6', [
-        Segment('P6 remaining 5′ portion', P6[:-len(p6_anchor)]),
-        Segment('P6 terminal footprint', p6_anchor),
-    ], to='cDNA contacts', pair=('P6 terminal footprint', 'L5 primer site'),
-       unpaired=('P6 remaining 5′ portion',), label='P6solexa')
-    scene.strand('daughter contact', [
-        Segment('copied RT primer', revcomp(RT), inferred=True),
-    ], label='INFERRED copy of RT-primer interval')
-    scene.anneal('P3', [Segment('P3 5′ tail', P3[:-len(RT)]), Segment('P3 terminal footprint', RT)],
-                 to='daughter contact', pair=('P3 terminal footprint', 'copied RT primer'),
-                 unpaired=('P3 5′ tail',), label='P3solexa')
-    return scene
+def p6_footprint_length():
+    return max(length for length in range(1, len(P6) + 1)
+               if L5_PRECURSOR_HANDLE.endswith(P6[-length:]))
+
 
 def unknown(label):
     s=Scene();s.strand('mixture',[Segment('unassembled','['+label+']',placeholder=True)]);return s
@@ -184,17 +163,15 @@ def protocol_graph():
     cdna.strand('cDNA', [Segment('Source RT primer', RT),
                         Segment('Variable copied material', '[cDNA]', placeholder=True)],
                 label='Representative first-strand cDNA')
+    cdna.strand('L5-complete cDNA',
+                [*cdna.strands['cDNA'].segs,
+                 Segment('Copied L5 source handle', revcomp(L5_PRECURSOR_HANDLE), inferred=True)],
+                label='INFERRED — first strand if RT reaches the L5 handle')
     x=g.product('rt_product','cDNA plus original RNA/primer/RT reagents; directly toPCR',
                 K.MOLECULAR,state=cdna)
     g.react('rt','Selected workbookparagraph53C40min/55C10min/80C10min; adjacent50/10/5 table unresolved',
             S.REVERSE_TRANSCRIPTION,((y,R.TEMPLATE),(carried,R.STRUCTURAL),(rt,R.CATALYST)),(x,))
     branches=[g.product('pcr_input_'+str(i),'Source PCR aliquot≤3.3ul to47ul mix; exact volumes unassigned',K.MOLECULAR,state=x.state)for i in range(7)];rest=g.product('rt_remainder','Source remainingRT stock; allocation not stoichiometrically assigned',K.MOLECULAR);g.react('pcr_allocate','Workbook7PCRtubes from8reactionmastermix; exact RT allocation unassigned',S.SPLIT,((x,R.TEMPLATE),),(*branches,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Seven upper bounds do not assert seven maximal aliquots from20ul.'))
-    g.annotate(DetailView(
-        'pcr_allocate', 'INFERRED — P6 on the cDNA and P3 on the daughter',
-        'The workbook sequences support a local P6 contact if the cDNA copied the retained '
-        'L5 precursor-derived handle. The P3 contact is on a reciprocal copy of the RT-primer '
-        'interval. The full incoming cDNA ends and actual occupations remain open.',
-        state=pcr_contacts()))
     pcr_source = 'Published Supplementary Data 1, RT to libraries, PCR and clean-up.'
     primer_stock = g.input('pcr_primer_stock', 'Workbook P3solexa/P6solexa paired primer stock',
                            K.MOLECULAR, source=pcr_source)
@@ -236,14 +213,33 @@ def protocol_graph():
         g.react(f'pcr_inventory_{i}', 'Identify co-present primer, enzyme and dye roles',
                 S.GENERIC, ((aliquot, R.TEMPLATE),), (f, r, enzyme, dye),
                 changes_molecule=False, source=pcr_source)
-        product = g.product(f'pcr_{i}', 'PCR copies and reaction companions', K.MOLECULAR)
+        founding = StrandPCRGeometry(
+            template.state, (PCRStrandContact('L5-complete cDNA', f.id, f.state,
+                                             p6_footprint_length()),),
+            'The printed P6solexa primer contacts the selected first strand that copied L5. '
+            'P3solexa requires a daughter carrying the copy of the RT-primer interval.',
+        )
+        first, = founding.bindings()
+        reciprocal = PrimerExtension(
+            first.product('Conditional P6 daughter'), r.state, len(RT),
+            'P3solexa can extend if the P6 daughter reaches the copied RT-primer region.',
+        )
+        expected_copy = reciprocal.product('Conditional P3 daughter')
+        expected_duplex = Scene.duplex(
+            expected_copy.segments,
+            label='INFERRED — duplex after the P6 and P3 copies',
+            unpaired=tuple(part.name + "'" for part in expected_copy if part.is_role_token()),
+        )
+        product = g.product(f'pcr_{i}', 'PCR copies and reaction companions',
+                            K.MOLECULAR, state=expected_duplex, inferred=True)
         g.react(f'amplify_{i}', 'Amplify for 12–18 cycles and stop in the exponential phase', S.PCR,
                 ((template, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
                  (enzyme, R.CATALYST), (dye, R.STRUCTURAL)), (product,),
-                geometry=PCRGeometry.unavailable(template.state,
-                    reason='Each PCR receives an allocated first-strand RT mixture. The conditional P6 site '
-                           'requires copying through the retained L5 handle. The P3 reference uses the '
-                           'daughter and does not establish a second initial contact.'), source=pcr_source)
+                geometry=founding, source=pcr_source)
+        if i == 0:
+            g.annotate(DetailView(
+                f'amplify_{i}', 'INFERRED — P3solexa contact on the P6 daughter',
+                reciprocal.statement, state=reciprocal.rows()))
         products.append(product)
     cleanup_source = ('Published Supplementary Data 1, PCR subsection; '
                       'NucleoSpin Gel and PCR Clean-up Rev. 04, pp. 17–18')

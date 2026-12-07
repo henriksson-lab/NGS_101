@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from base_conversion import BasePath
-from chemdraw import Construct, Scene, Segment
+from chemdraw import Construct, Scene, Segment, complement_segments
 from protocol_model import role
 from pcr import PCRGeometry
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
@@ -96,8 +96,7 @@ def protocol_graph():
  removal = g.input('rna_removal', 'QuantSeq RNA-removal reagent supply', MaterialKind.CONDITION)
  first_strand_state = Scene()
  first_strand_state.strand(
-     'first cDNA', [role('unassigned 5′ primer handle'), primer,
-                    Segment('first-strand cDNA', 'XXX', placeholder=True)],
+     'first cDNA', cdna.state.strands['cDNA'].segs,
      label='Same first cDNA after RNA removal')
  first_strand_state.strand(
      'RNA products', [role('independent degraded RNA products; lengths and recovery unassigned')],
@@ -111,12 +110,15 @@ def protocol_graph():
                          MaterialKind.OLIGO)
  second_polymerase = g.input('second_strand_polymerase', 'QuantSeq second-strand enzyme stock',
                              MaterialKind.CATALYST)
+ handle, oligo_dt, copied_body = first_strand.state.strands['first cDNA'].segs
+ second_end = role('second-strand primer end and register open')
  paired_interior = Scene.duplex(
-     [Segment('Unassigned paired cDNA interval', 'N' * 12, placeholder=True)],
+     [handle, oligo_dt, copied_body, second_end],
+     unpaired=tuple(part.name + "'" for part in (handle, second_end)),
      label='INFERRED — regional duplex from the QuantSeq FWD reference',
  )
- paired_interior.note('top', 'The view shows the paired interior only. Primer-derived ends '
-                      'and their geometry remain unresolved.')
+ paired_interior.note('top', 'The representative fully copied window includes the retained '
+                      'RT-primer dT interval. Second-strand reach and both PCR contacts remain open.')
  duplex = g.product('second_strand_duplex', 'Double-stranded cDNA with primer-derived handle regions',
                      MaterialKind.MOLECULAR, state=paired_interior, inferred=True)
  g.react('make_second_strand', 'Make the second cDNA strand from the FWD random primer',
@@ -156,15 +158,20 @@ def protocol_graph():
          changes_molecule=False, source=pcr_source)
  reverse = g.input('library_reverse', 'Separately dispensed QuantSeq i7-indexing primer',
                    MaterialKind.OLIGO, inferred=True, source=pcr_source)
+ _, copied_dt, copied_insert, _ = purified.state.strands['top'].segs
+ sense_insert = complement_segments((copied_dt, copied_insert), suffix=' sense copy')
+ left, _, right = FINAL_LIBRARY
+ amplified_state = Construct((left, *sense_insert, right), name=FINAL_LIBRARY.name)
  amplified = g.product('amplified_library', 'Indexed QuantSeq PCR products', MaterialKind.MOLECULAR,
-                        state=FINAL_LIBRARY)
+                        state=amplified_state)
  g.react('index_library', 'Amplify the cDNA library and add the i7 index',
          StepKind.PCR, ((purified,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                         (reverse,InputRole.STRUCTURAL),(pcr_enzyme,InputRole.CATALYST),
                         (components,InputRole.STRUCTURAL)),
          (amplified,), geometry=PCRGeometry.unavailable(
              purified.state, reason='The guide gives the amplification role. Study primer orders, '
-                                    'i5 configuration and occupied contacts remain unresolved.'),
+                                    'i5 configuration and occupied contacts remain unresolved. The drawn sense '
+                                    'copy of the dT window is a molecular interval with unassigned read-cycle placement.'),
          source=pcr_source)
  g.declare_reviewed_scope(('library_pcr_stock','library_e3_stock','prepare_library_pcr_mix',
                            'library_pcr_mix_inventory'), pcr_source)

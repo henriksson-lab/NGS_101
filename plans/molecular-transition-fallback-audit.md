@@ -6319,3 +6319,20 @@ checked on the actual first-strand or intermediate PCR product.
 Where the copied interval is supported, carry it into the next
 reaction and track library identifiers in the resulting material.
 Keep uncertain native contacts and product assignments explicit.
+
+### Checkpoint 11680 check how the opposite PCR site is created
+
+Focus on strand-asymmetric production inputs. If a checked
+first copy provides the opposing primer site, derive that site on
+the copied strand and verify it independently. Where a blocked
+end, gap, or discontinuity leaves copying uncertain, bound the
+supported contact or copied interval and record what remains open.
+
+### Checkpoint 11700 resolve evidence that can change the protocol graph
+
+Join the open-originals report to the sequencing-path PCR inventory.
+Prioritize an accessible original when its primer or intermediate could
+establish a native contact, remove an unsupported handoff, or let a
+disabled protocol clear its publication checks. Keep existing reference
+comparisons as scoped evidence. When an original can only supply another
+comparison for the same unresolved preparation, move to the next candidate.

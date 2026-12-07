@@ -10,7 +10,7 @@ from chemdraw import (
     Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel,
 )
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_PCR_ARM, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 from protocol_graph import (
     Disposition, InputRole as R, MaterialKind as M, ProtocolGraph, SequencingPlan,
@@ -174,24 +174,24 @@ def protocol_graph():
         'The kit RP1 pairs on the retained representative cDNA when reverse transcription '
         'reaches the RA5 arm. RPI acts on its reciprocal copy. Exact first-cycle occupancy '
         'and the selected index remain open.')
-    i_lib = amplify(operation, reagent, 'i', i_copy, SMALL_RNA,
-                    'RP1 and an RPI member amplify cDNA and add the index', 'RP1', 'RPI family',
-                    forward_state=rp1, reverse_state=rpi, geometry=first_contact)
     first, = first_contact.bindings()
     first_copy = first.product('Conditional I-RNA first PCR copy')
-    copied_end = first_copy.top()[-len(RTP):]
-    i7_contact = Segment('Indexed primer RA3-complementary arm', TRUSEQ_SMALL_RNA_PCR_ARM[-(len(RTP) - 1):])
-    copied_rt = Segment('Reciprocal copy of the RA3-complementary RTP portion',
-                        copied_end[:-1], inferred=True)
-    view = Scene()
-    view.strand('first copy end', [copied_rt, Segment('Copied RTP leader', copied_end[-1:],
-                                                    inferred=True)])
-    view.anneal('RPI contact', [i7_contact], to='first copy end',
-                pair=(i7_contact.name, copied_rt.name))
+    indexed_primer = Construct(rpi.strands['molecule'].segs, name='TruSeq RPI family')
+    second = PrimerExtension(
+        first_copy, indexed_primer, len(RTP) - 1,
+        'The RPI common arm pairs on the new copy of the RA3-complementary RTP interval. '
+        'The physical index member and full product distribution remain unresolved.')
+    copies = Scene()
+    copies.strand('RP1-founded copy', first_copy.segments,
+                  label='INFERRED — RP1-founded copy reaching the RTP region')
+    copies.strand('RPI-founded copy', second.product().segments,
+                  label='INFERRED — reciprocal RPI copy with the index member unresolved')
+    copies.strand('other species', [role('Remaining input templates and reaction products')])
+    i_lib = amplify(operation, reagent, 'i', i_copy, SMALL_RNA,
+                    'RP1 and an RPI member amplify cDNA and add the index', 'RP1', 'RPI family',
+                    forward_state=rp1, reverse_state=rpi, geometry=first_contact, state=copies)
     g.annotate(DetailView('i_pcr', 'INFERRED — RPI contact on the reciprocal copy',
-                          'The RPI 3′ arm can bind on the later copy of the RTP region. '
-                          'The selected index and original end distributions remain open.',
-                          state=view))
+                          second.statement, state=second.rows()))
     i_lib = operation('i_selection', 'I-RNA library endpoint with disputed size-selection history',
                       K.MAGIC, i_lib, output_kind=M.LIBRARY, state=i_lib.state,
                       reason='Methods report an AMPure selection for inserts over 100 nt; Results report no size selection. The stage and actual recovery are unresolved.')
@@ -311,12 +311,12 @@ def protocol_graph():
 
 
 def amplify(operation, reagent, key, template, source, label, forward, reverse,
-            *, forward_state=None, reverse_state=None, geometry=None):
+            *, forward_state=None, reverse_state=None, geometry=None, state=None):
     f = reagent(key + '_forward', forward, M.OLIGO, R.STRUCTURAL, state=forward_state, source=source)
     r = reagent(key + '_reverse', reverse, M.OLIGO, R.STRUCTURAL, state=reverse_state, source=source)
     pol = reagent(key + '_polymerase', 'Library PCR polymerase', M.CATALYST, R.CATALYST, source=source)
     return operation(key + '_pcr', label, K.PCR, template, f, r, pol, source=source,
-                     state=strand('Amplified library', role('Library end'), role('cDNA insert'), role('Opposite library end')),
+                     state=state,
                      geometry=geometry or PCRGeometry.unavailable(
                          template.state,
                          reason="First-cycle primer placement and exact index member remain unassigned."))

@@ -174,9 +174,12 @@ def swift_library(g, template):
     # Main Results line 36 reports telomere repeat reads in the experiment.
     # This is an observed library motif, with length and fragment ends left unspecified.
     sequenced_motif = Segment('observed telomere repeat unit', 'TTAGGG')
+    genomic_original = ready.state.strands['recovered genomic strand']
+    copy_original = ready.state.strands['extension copy']
+    retained_tail = genomic_original.segs[-2]
     product_parts = (
         role('full 5′ kit end'), role('insert context'), sequenced_motif,
-        role('insert context beyond motif'), TAIL, role('full 3′ kit end'),
+        role('insert context beyond motif'), retained_tail, role('full 3′ kit end'),
     )
     unpaired_roles = tuple(part.name + "'" for part in product_parts if part.is_role_token())
     indexed_state = Scene.duplex(
@@ -184,14 +187,16 @@ def swift_library(g, template):
         label='Representative PCR duplex containing an observed telomere repeat unit',
         unpaired=unpaired_roles,
     )
-    genomic_original = ready.state.strands['recovered genomic strand']
-    copy_original = ready.state.strands['extension copy']
+    indexed_state.note('top', 'The tail window is carried from the adapter-bearing genomic strand. '
+                       'The guide excludes the extension scaffold as a sequenced strand. '
+                       'The motif illustrates the observed telomeric class, and its distance '
+                       'from the tail is unknown.')
     indexed_state.strand('possible original genomic strand', genomic_original.segs,
                          label='Possible original pre-PCR ligation-eluate strand')
     indexed_state.anneal('possible original extension copy', copy_original.segs,
                           to='possible original genomic strand',
                           pair=(EXTENSION_PRIMER.name, EXTENSION_CONTACT.name),
-                          label='Primer-derived strand in the possible original duplex')
+                          label='Possible original extension scaffold; not the guide’s sequenced strand')
     indexed_state.strand("other products", [role("Unquantified residual and background molecules")],
                          label="Possible co-carried products before post-PCR purification")
     indexed = g.product('index_pcr_product', 'Indexed library representing the recovered genomic complement',

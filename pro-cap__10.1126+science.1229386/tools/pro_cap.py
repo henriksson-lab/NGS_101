@@ -240,7 +240,7 @@ def protocol_graph():
         ((enriched5,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,excess_rt_primer))
     reference_template = Construct((
         Segment('Illumina 5′ RNA adapter', ADAPTER_5.top.replace('U', 'T'), inferred=True),
-        role('nascent RNA interval'),
+        enriched5.state.strands['ligated RNA'].segs[1],
         Segment('Small RNA v1.5 3′ adapter body', il.P7_RC, inferred=True),
     ), name='Candidate v1.5 ligated RNA, with U represented as T for the pairing calculation')
     reference_primer = Construct((
@@ -312,8 +312,7 @@ def protocol_graph():
                 'AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA', inferred=True),
     ))
     first_pcr_copy = PrimerExtension(
-        Construct(production.state.strands['cDNA'].segs,
-                  name='Retained representative PRO-cap first strand'),
+        reference_copy.product('Conditional standard PRO-cap RT product'),
         v15_primer2, 21,
         'The v1.5 PCR Primer 2 reference pairs with the copied 5′ RNA adapter '
         'in the retained first strand. The vendor reference and sample kit name '
@@ -321,6 +320,14 @@ def protocol_graph():
     )
     graph.annotate(DetailView('library_pcr', 'INFERRED — conditional v1.5 PCR Primer 2 contact',
                               first_pcr_copy.statement, state=first_pcr_copy))
+    rt_primer_contact = PrimerExtension(
+        first_pcr_copy.product('Conditional PCR Primer 2 daughter'),
+        reference_primer, len(reference_primer),
+        'If the standard kit comparator applies and the daughter reaches the RT-primer '
+        'interval, excess primer from the same RT stock can act at the reciprocal site.',
+    )
+    graph.annotate(DetailView('library_pcr', 'INFERRED — carried RT-primer contact on a later copy',
+                              rt_primer_contact.statement, state=rt_primer_contact.rows()))
     graph.annotate(DetailView(
         'assess_trial', 'Later mammalian PRO-cap cycle-selection reference',
         'Mahat et al. 2016, steps 93–105, uses four-fold dilutions of the RT trial portion '

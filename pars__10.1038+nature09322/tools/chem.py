@@ -1,5 +1,5 @@
 """Original2010 PARS: source-owned V1/S1 molecular branches and SOLiD boundary."""
-from chemdraw import Construct,Scene,Segment,feature,oligo
+from chemdraw import Construct,Scene,Segment,complement_segments,feature,oligo,revcomp
 from protocol_model import molecule,role
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
@@ -11,6 +11,7 @@ SOURCE='Kertesz et al., Nature(2010), <a href="https://doi.org/10.1038/nature093
 SUMMARY='Separate V1/S1 digests mark structure-sensitive5′phosphates. Subsequent alkaline fragmentation and selective adapter ligation retain cleavage-defined read starts in independent SOLiD libraries.'
 CAVEAT='This graph follows the defining2010 supplementary methods, not the later2013 protocol. The ligation panels show inferred local Mix A termini. Exact Mix A strands, hybridization footprints and native RT/PCR geometry remain unresolved. Known2009 kit common P1 primer is retained; a selected indexed reverse-primer member is not invented. Generated35–50bp sequence lengths are distinct from35bp mapping truncation and do not define color-space cycle chemistry.'
 P1='CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT'
+P2_OUTER='CTGCCCCGGGTTCCTCATTCTCT'
 SEQ_PRIMERS=()
 READ_LENGTHS=None
 SEQUENCING_INTRO='Both V1 and S1 libraries undergo source SOLiD emulsionPCR/bead deposition. SupplementaryMethods reports35–50bp sequences generated; analysis truncates to35bp. Index acquisition/color-space run-cycle allocation is unassigned.'
@@ -22,8 +23,16 @@ READ_SPECS_NOTE = ("The V1 and S1 libraries share this readout. Instrument ligat
                    "and index acquisition remain unassigned. The historical reverse-primer barcode "
                    "has six bases; the study member remains unassigned.")
 
-def endpoint(branch):
- return Construct([Segment('source common SOLiD P1 PCR end',P1),role(branch+' cleavage-defined DNA; insert geometry unassigned'),role('SOLiD P2 primer-derived end; six-base barcode location/member unassigned',molecular_feature=feature('pars_'+branch.lower()+'_index','sample_index','unknown'))],name=branch+' PARS source-limited SOLiD endpoint')
+def endpoint(branch, insert=None):
+ if insert is None:
+    insert = role(branch+' cleavage-defined DNA; insert geometry unassigned')
+ return Construct([
+    Segment('source common SOLiD P1 PCR end', P1),
+    insert,
+    role('SOLiD P2 proximal arm and unassigned barcode member',
+         molecular_feature=feature('pars_'+branch.lower()+'_index','sample_index','unknown')),
+    Segment('kit-reference copied outer P2 arm', revcomp(P2_OUTER), inferred=True),
+ ], name=branch+' PARS source-limited SOLiD endpoint')
 FINAL_LIBRARY=endpoint('V1')
 FINAL_CAPTION='Representative V1 endpoint; independent S1 branch has its own terminal plan. Exact selected P2/adapter geometry is unassigned.'
 def oligos():return (oligo('Common5′PCR primer —2009 kit AppendixA, all10sets',[Segment('common P1',P1)]),)
@@ -179,18 +188,20 @@ def protocol_graph():
   cycles = g.input(prefix+'_library_pcr_cycles', '18–20 library PCR cycles',
                    MaterialKind.CONDITION, source=pcr_stock_source)
   g.declare_reviewed_scope((cycles.id,), pcr_stock_source)
-  final = endpoint(label)
+  first_strand_insert = target.state.strands['molecule'].segs[2]
+  copied_insert, = complement_segments((first_strand_insert,), suffix=' sense copy')
+  final = endpoint(label, copied_insert)
   paired_library = Scene.duplex(
       final.segments, label=label+' representative amplified library duplex',
       unpaired=tuple(part.name + "'" for part in final.segments if part.is_role_token()),
   )
-  paired_library.note('top', 'Opposing bases are drawn only from the known common P1 interval. '
-                             'The insert and indexed end remain symbolic.')
+  paired_library.note('top', 'The common P1 and kit-reference outer P2 intervals are drawn as paired. '
+                             'The insert and proximal indexed region remain symbolic.')
   lib = g.product(prefix+'_pcr_library', label+' amplified SOLiD library',
                   MaterialKind.LIBRARY, state=paired_library)
   residual = g.product(prefix+'_pcr_residual', label+' other nucleic acids following PCR',
                        MaterialKind.MOLECULAR)
-  g.react(prefix+'_pcr', 'Amplify the '+label+' first-strand preparation', StepKind.PCR,
+  g.react(prefix+'_pcr', 'INFERRED outer P2 boundary — amplify the '+label+' first-strand preparation', StepKind.PCR,
           ((target, InputRole.TEMPLATE), (debris, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL),
            (r, InputRole.STRUCTURAL), (pol, InputRole.CATALYST), (cycles, InputRole.CONDITION)),
           (lib, residual), source=pcr_stock_source,
@@ -209,8 +220,11 @@ def protocol_graph():
   bead_primer = g.product(prefix+'_solid_bead_primer',
                          'P1 emulsion PCR primer role; tethering unassigned',
                          MaterialKind.OLIGO, state=p1_primer, inferred=True, source=epcr_reference)
+  p2_primer = Construct((Segment('SOLiD P2', P2_OUTER, inferred=True),),
+                        name='Common kit-reference SOLiD P2 primer')
   opposing_primer = g.product(prefix+'_solid_opposing_primer',
-                             'Opposing emulsion PCR priming role', MaterialKind.OLIGO)
+                             'Outer P2 emulsion PCR primer reference', MaterialKind.OLIGO,
+                             state=p2_primer, inferred=True, source=epcr_reference)
   g.react(prefix+'_solid_epcr_components', 'Track the unassigned emulsion PCR primer roles',
           StepKind.GENERIC, ((primer_stock, InputRole.TEMPLATE),),
           (bead_primer, opposing_primer), changes_molecule=False, source=acquisition_source)
@@ -224,10 +238,11 @@ def protocol_graph():
                          (epcr_pol, InputRole.CATALYST)), (templated_beads,), source=acquisition_source,
           geometry=StrandPCRGeometry(
               lib.state,
-              (PCRStrandContact('bottom', bead_primer.id, p1_primer, len(P1)),),
-              'The kit guide identifies the common P1 sequence as the emulsion PCR P1 primer. '
-              'This reference contact is on the representative amplified library entering ePCR. '
-              'The opposing site, bead tether and exact study configuration remain open.'))
+              (PCRStrandContact('bottom', bead_primer.id, p1_primer, len(P1)),
+               PCRStrandContact('top', opposing_primer.id, p2_primer, len(P2_OUTER))),
+              'The kit guide identifies the two common outer intervals as emulsion PCR primers. '
+              'Both local reference contacts lie on the representative amplified library entering ePCR. '
+              'The native library-PCR footprints, bead tether and exact study configuration remain open.'))
   g.declare_reviewed_scope((primer_stock.id, epcr_pol.id, prefix+'_solid_epcr_components'),
                            acquisition_source)
   slide = g.input(prefix+'_solid_slide', 'SOLiD glass sequencing slide', MaterialKind.CONDITION)

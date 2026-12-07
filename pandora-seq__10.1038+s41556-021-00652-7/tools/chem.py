@@ -5,7 +5,7 @@ from protocol_model import molecule,role
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry,PrimerExtension
 from protocol_graph import DetailView,Highlight,ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
-from illumina import P5
+from illumina import P5, P7, TRUSEQ_READ2
 import seqprimers as sp
 TITLE='PANDORA-seq — pan-small-RNA sequencing'
 NOTES='01_pandora_seq.html'
@@ -35,7 +35,8 @@ SR_PCR_CONTACT = 'GTTCAGAGTTCTACAGTCCGA'
 def forward_copy_reference(first_strand):
  first_strand_regions = first_strand.strands['molecule'].segs
  template = Construct([
-     *first_strand_regions[:-1],
+     Segment('E7330 SR RT primer reference', revcomp(SR3_BASES), inferred=True),
+     *first_strand_regions[1:-1],
      Segment('copied 5′ SR adapter', revcomp(SR5_BASES.replace('U','T')), inferred=True),
  ], name='Conditional 5′-adapter copy on the retained first-strand model')
  primer=Construct([Segment('2025 SR PCR primer', P5+SR_PCR_CONTACT, inferred=True)],
@@ -183,12 +184,28 @@ def protocol_graph():
  g.declare_reviewed_scope((mix.id,'inventory_pcr_master'),pcr_source)
  amp=g.product('amplified','amplified historical kit endpoint',MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
  g.react('library_pcr','Amplify actual first-strand cDNA target population',StepKind.PCR,((cdna,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST),(remaining_mix,InputRole.STRUCTURAL)),(amp,),geometry=PCRGeometry.unavailable(cdna.state,reason='Actual ss first-strand target, not completed library. Historical2021 cocktail/primer sites and native first-copy geometry remain unassigned.'))
+ forward_reference=forward_copy_reference(cdna.state)
  g.annotate(DetailView('library_pcr', 'INFERRED — 2025 E7330 forward primer contact',
                       'The comparator primer pairs if reverse transcription copied the 5′ adapter. '
                       'The 2018 same-catalogue protocol names the SR and Index primers separately. '
                       'The defining study identifies its two functions in one PCR Primer Cocktail. '
-                      'Historical primer identity and the opposite contact remain open.',
-                      state=forward_copy_reference(cdna.state)))
+                      'Historical primer identity remains open.',
+                      state=forward_reference))
+ index_example = Construct((
+    Segment('Index 1 example P7', P7, inferred=True),
+    Segment('Index 1 example code', 'CGTGAT', inferred=True,
+            feature=feature('pandora.e7330_reference_index_1', 'sample_index', 'fixed')),
+    Segment('Common indexed-primer arm', TRUSEQ_READ2, inferred=True,
+            note='Vendor prints the terminal internucleotide bond as phosphorothioate.'),
+ ), name='2025 E7330 Index 1 comparator')
+ reverse_reference=PrimerExtension(
+    forward_reference.product('Conditional 2025 E7330 SR-primer daughter'),
+    index_example, len(SR3_BASES),
+    'The 2025 E7330 indexed-primer suffix pairs with the copied SR RT-primer region '
+    'if the forward daughter reaches it. The historical cocktail and sample index remain open.',
+ )
+ g.annotate(DetailView('library_pcr', 'INFERRED — 2025 E7330 index primer on the SR-primer daughter',
+                      reverse_reference.statement, state=reverse_reference.rows()))
  page=g.input('final_page','Source postPCR PAGE purification;exact selected window unassigned',MaterialKind.SELECTION)
  lib=g.product('library','PAGE-purified PANDORA library',MaterialKind.LIBRARY,state=amp.state)
  waste=g.product('final_offsize','postPCR fractions outside selected gel band',MaterialKind.WASTE)

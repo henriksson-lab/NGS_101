@@ -157,10 +157,10 @@ def protocol_graph():
         "first_pcr_copy", "INFERRED — period E7300 index-primer contact",
         PERIOD_MANUAL + ". The example supplies the primer architecture. The study does not "
         "identify this kit set, revision, or index member.", state=historical_copy.rows()))
-    amplicon = Scene.duplex(
-        [Segment('Source small-RNA library interval', 'X' * 24, placeholder=True)],
-        label='Representative human small-RNA library duplex',
-    )
+    amplicon = Scene()
+    amplicon.strand('period reference second copy', historical_copy.product().segments,
+                    label='INFERRED — E7300 Index Primer 1 comparison only')
+    amplicon.strand('study library', [role('Actual amplified study library; index and strand order open')])
     lib = g.product("amplified", "Kit-amplified small-RNA library", K.LIBRARY,
                     state=amplicon)
     g.react("pcr", "INFERRED — amplify library using the kit index primer family", S.PCR,

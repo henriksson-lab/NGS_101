@@ -10,7 +10,7 @@ import nextera as nx
 import seqprimers as sp
 from protocol_graph import DetailView, Disposition, Terminal
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_model import Drawing
 
 TITLE="sci-CAR-seq — joint combinatorial RNA and ATAC profiling"
@@ -301,12 +301,19 @@ def protocol_graph():
   g.annotate(DetailView(filled.id, f"{prefix.upper()} local transition before the initial hold",
       "INFERRED — standard Tn5 transfer geometry applied to the selected end classes. The local view leaves the nontransferred adapter strand and transposase occupancy open.",
       state=_mixed_end_drawing(_local_end_scenes(prefix, filled=False))))
-  _, primer_scene = _paired_index_geometry(prefix, f.state, reverse_primer.state)
+  reference_geometry, primer_scene = _paired_index_geometry(prefix, f.state, reverse_primer.state)
   g.annotate(DetailView(filled.id, f"{prefix.upper()} paired PCR primer footprints",
       "INFERRED — the printed primers face inward on the same representative filled target. "
       "The 5′ primer tails carry the selected well indexes. The sample-specific insert and native mixture composition remain unassigned.",
       state=primer_scene))
   amp=g.product(prefix+"_amplified","indexed target products within mixed aliquot",MaterialKind.MOLECULAR,state=library)
+  first_copy = PrimerExtension(reference_geometry.template, reverse_primer.state, len(nx.S7),
+      "Copy the representative filled top strand from the printed indexed P7 primer.")
+  second_copy = PrimerExtension(first_copy.product("Representative P7-initiated strand"),
+      f.state, reference_geometry.forward.anneal_nt, "Copy the P7-initiated strand from the printed indexed P5 primer.")
+  indexed_strand = second_copy.product("Representative strand carrying both PCR index regions")
+  copied_scene = Scene()
+  copied_scene.strand("indexed copy", list(indexed_strand), label=indexed_strand.name)
   residual=g.product(prefix+"_pcr_residual","co-carried other modality/RNA and off-target amplification products",MaterialKind.MOLECULAR,state=template.state)
   g.react(prefix+"_pcr",f"Copy the indexed tails and amplify the {prefix.upper()}-directed aliquot in the same PCR mix ({anneal} °C anneal)",
           StepKind.PCR,((filled,InputRole.TEMPLATE),*ports),(amp,residual),
@@ -315,6 +322,11 @@ def protocol_graph():
               reason="Each selected target class has a representative paired footprint after the initial "
                      "extension hold. The same aliquot also carries other molecules, and those "
                      "local footprints do not establish which strands are occupied across the mixture."))
+  g.annotate(DetailView(amp.id, f"{prefix.upper()} P7-initiated copy and reciprocal P5 copying",
+      "INFERRED — on the representative target, P7 extension copies the interval carrying the P5 "
+      "site. P5 extension on that daughter adds the i5 tail and copies the i7 tail. "
+      "This shows one possible copying order on the selected reference.",
+      state=Drawing(tuple(first_copy.rows() + second_copy.rows() + copied_scene.rows()))))
   peer_wells=g.input(prefix+"_peer_wells",f"Other indexed {prefix.upper()} wells in the same pool",
                      MaterialKind.MOLECULAR,source=SM)
   pool=g.product(prefix+"_pcr_pool",f"Pooled {prefix.upper()} PCR mixtures",

@@ -186,13 +186,23 @@ def protocol_graph():
     f=inp('pcr_forward','adapter-binding PCR forward primer; bases unassigned',M.OLIGO)
     r=inp('pcr_reverse','adapter-binding PCR reverse primer; bases unassigned',M.OLIGO)
     pol=inp('pcr_catalyst','PCR catalyst; identity deferred to cited procedure',M.CATALYST)
+    first_copy, second_copy = compatible_pe_copies(x.state)
     library=g.product('library','amplified DNA and native residual mixture',M.LIBRARY,state=native('library'))
     g.react('library_pcr','Amplify ligated ssDNA in the reported 9- or 12-cycle preparations',K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(library,),geometry=PCRGeometry.unavailable(x.state,reason='The reaction receives native ssDNA with a terminal C3 spacer and residual classes. Ingolia ref. 5 uses a distinct primer pair on relinearized ribosome-profiling cDNA. The standard paired-end contacts shown here are candidates for the SHAPE adapters. Study primer orders and first-cycle assembly remain unassigned.'))
-    first_copy, second_copy = compatible_pe_copies(x.state)
     g.annotate(DetailView('library_pcr', 'INFERRED — candidate PE 2.0 contact',
                           first_copy.statement, state=first_copy))
     g.annotate(DetailView('library_pcr', 'INFERRED — candidate PE 1.0 contact on the selected daughter',
                           second_copy.statement, state=second_copy))
+    candidate = tuple(second_copy.product('Candidate SHAPE paired-end daughter'))
+    g.annotate(DetailView(
+        'library_pcr', 'INFERRED — candidate copied library duplex',
+        'The verified candidate contacts act successively on the source adapter-bearing cDNA. '
+        'The resulting representative product retains the RRRY handle and the symbolic stop '
+        'interval. The source does not identify this primer pair.',
+        state=Scene.duplex(list(candidate),
+                           unpaired=tuple(part.name + "'" for part in candidate if part.is_role_token()),
+                           label='Conditional paired-end library product'),
+    ))
     x=clean('library_cleanup','AMPure XP post-PCR cleanup; no size selection',library)
     assay = g.product('bioanalyzer_aliquot', 'Analytical library sample for Bioanalyzer 2100',
                       M.QC, state=x.state)

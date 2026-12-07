@@ -47,7 +47,16 @@ LIMIT='The Kit 2.0 reference identifies the adapter dT contact. Native hairpin b
 SEQUENCING_ENDING=LIMIT
 def cdna(stage='native input',captured=False,probe_present=True):
  sc=population(('sourceA',(role('original native10xDNA strandA; '+stage),role('cellbarcode lineage; width/location unassigned',molecular_feature=CELL),role('UMIlineage; width/location unassigned',molecular_feature=UMI)),'native originalDNA/copy classA'),('sourceB',(role('opposite nativeDNA or carried original templates; '+stage),),'independent original/copy populationB'))
- if 'linear' in stage:sc.strand('asymmetricCopy',(Segment('new PartialRead1-derived5prime',PARTIAL_READ1),role('new preferential ssDNAcopy; native partner/otherend unassigned'),role('copied cellbarcode',molecular_feature=CELL),role('copied UMI',molecular_feature=UMI)),label='new normalDNA one-primer daughter; no symmetric two-primer PCRclaim')
+ if 'linear' in stage:
+  partial = (Segment('PartialRead1-derived 5′ end', PARTIAL_READ1),
+             role('Copied cDNA interval; extent unassigned'),
+             role('Copied cell barcode; position unassigned', molecular_feature=CELL),
+             role('Copied UMI; position unassigned', molecular_feature=UMI))
+  sc.strand('asymmetricCopy', partial,
+            label='Preferred one-primer product; final extent unassigned')
+  sc.strand('TSO-complete asymmetric copy',
+            (*partial, Segment('Copied PartialTSO site', revcomp(PARTIAL_TSO), inferred=True)),
+            label='INFERRED — one-primer daughter if extension reaches the PartialTSO site')
  if 'amplified' in stage:sc.strand('daughter',(Segment('PartialRead1 end',PARTIAL_READ1),role('LAP-CAPdaughter cDNA; heterogeneous splice status'),role('retained cellbarcode',molecular_feature=CELL),role('retained UMI',molecular_feature=UMI),Segment('PartialTSO end reversecomplement',revcomp(PARTIAL_TSO))),label='new normalDNA amplification class; exact duplex geometry bounded')
  if captured:
   if probe_present:sc.strand('probe',(role('nativeexomeprobe species/affinitytag/nativehybrid geometry unassigned'),),label='independent source probe component; bead association begins only at capture')
@@ -78,7 +87,13 @@ def enriched(g,prefix,source):
  g.react(prefix+'_linear_amp','12asymmetric cycles withPartialRead1 only;95C3min;98C20s/64C30s/72C60s',K.EXTENSION,((source,I.TEMPLATE),(f,I.STRUCTURAL),(pol,I.CATALYST)),(linear,))
  x=recover(g,prefix+'_linear_spri',linear,'Source0.8XSPRIselect;two80%EtOHwashes')
  f,v,pol=amplification_stocks(g,prefix+'_exponential')
- x=pcr(g,prefix+'_exponential',x,'Six two-primer exponentialcycles after actualasymmetric ssDNA mixture',cdna('amplified'),f,v,pol)
+ second_contact = StrandPCRGeometry(
+     x.state, (PCRStrandContact('TSO-complete asymmetric copy', v.id, v.state, len(PARTIAL_TSO)),),
+     'The source PartialTSO primer can start copying the selected asymmetric daughter '
+     'if the PartialRead1 extension reached this site. The other occupied contacts remain unresolved.',
+ )
+ x=pcr(g,prefix+'_exponential',x,'INFERRED — six exponential cycles after asymmetric amplification',
+       cdna('amplified'),f,v,pol,geometry=second_contact)
  x=recover(g,prefix+'_exponential_spri',x,'Source0.6XSPRIselect;two80%EtOHwashes;30µlEB')
  cap_input=g.product(prefix+'_cap_input','5 µL purified cDNA at 100 ng/µL for capture',
                      M.MOLECULAR,state=x.state)

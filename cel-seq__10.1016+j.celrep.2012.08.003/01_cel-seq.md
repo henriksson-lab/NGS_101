@@ -167,8 +167,9 @@ indexed RNA PCR Primer (RPIX)". The sequences below are 🟢 independently confi
 [Illumina's TruSeq Small RNA adapter-sequence document, revision 22](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)
 (RA5, RA3, RTP, RP1, RPI1–48 and their sample-sheet orientation). The upstream page
 agrees base for base. This current vendor document establishes the kit oligos, although
-the inaccessible 2012 CEL-Seq supplement is still needed to verify the original kit
-reaction and any historical reagent modifications. `<rpi>` denotes the 6-base index.
+the original 2012 CEL-Seq supplement names the kit reagents and describes the reaction.
+The exact historical reagent modifications remain open. `<rpi>` denotes the 6-base
+index in the current vendor reference.
 
 ```
 RA5 (RNA 5' adapter)    GUUCAGAGUUCUACAGUCCGACGAUC                      CEL-Seq only, as a sequence reference
@@ -489,3 +490,11 @@ carried into pooling. At the second reverse transcription, the selected
 aRNA fragment in the retained RA3-bearing preparation supplies the
 copied sequence. The RNA–adapter template remains visible beside the
 DNA copy. The exact RTP contact and occupied native modifications remain open.
+
+The PCR step also shows a comparison using Illumina’s current revision 22
+sequence reference. Reference RP1 primes inside the copied study RA5 region.
+That daughter carries the complementary RTP interval that the reference RPI
+primer binds in a subsequent cycle. The comparison retains the study cDNA
+interior and leaves the study’s historical kit revision and selected RPIX
+member open. [Original protocol, PCR amplification](https://ars.els-cdn.com/content/image/1-s2.0-S2211124712002288-mmc4.pdf)
+· [Illumina RP1 and RPI orders](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)

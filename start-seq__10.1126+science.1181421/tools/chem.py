@@ -239,9 +239,12 @@ def protocol_graph():
               ((cdna,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
               geometry=PCRGeometry.unavailable(cdna.state,reason='The model has not assigned the ordered experimental PCR strands and binding sites. This is not a claim that no source prints a primer.'))
         if prefix == 'five':
+            retained_cdna = cdna.state.strands["first cDNA"].segs
+            sra_rt = Segment("Contemporary SRA RT primer", "CAAGCAGAAGACGGCATACGA",
+                             inferred=True)
             reference = PrimerExtension(
-                Construct(next(iter(cdna_state.strands.values())).segs,
-                          name="Representative standard first strand"),
+                Construct((sra_rt, *retained_cdna[1:]),
+                          name="Conditional SRA first strand"),
                 Construct([Segment("Historical Small RNA PCR Primer 2",
                                    "AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA",
                                    inferred=True)], name="Illumina v1/v1.5 reference primer"),
@@ -251,8 +254,21 @@ def protocol_graph():
             g.annotate(DetailView(
                 'five_library_pcr', 'INFERRED — historical Small RNA PCR Primer 2 contact',
                 'The reference primer pairs to the copied standard 5′ linker. The historical '
-                'study primer assignment and the opposite contact remain open.',
+                'study primer assignment remains open.',
                 reference,
+            ))
+            gx2_daughter = reference.product("Conditional full-length GX2 daughter")
+            gx1 = Construct((Segment("Contemporary GX1", sra_rt.top, inferred=True),),
+                            name="Contemporary SRA GX1 primer")
+            gx1_contact = PrimerExtension(
+                gx2_daughter, gx1, len(sra_rt.top),
+                "Contemporary SRA preparation, PMC3680220, Illumina miRNA sequencing. "
+                "GX1 pairs to the copied SRA RT-primer interval if the GX2 daughter reaches it.",
+            )
+            g.annotate(DetailView(
+                'five_library_pcr', 'INFERRED — contemporary GX1 contact on the GX2 daughter',
+                gx1_contact.statement + ' The Start-seq study primer assignments remain unconfirmed.',
+                state=gx1_contact.rows(),
             ))
         if prefix == 'five':
             guide_source = 'Illumina Small RNA Sample Prep Guide 1004239 Rev D, pp. 29–31'

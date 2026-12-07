@@ -1,4 +1,5 @@
 """Protocol-owned source-qualified partial chemistry. No public schematic endpoint."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
@@ -8,7 +9,7 @@ import seqprimers as sp
 from illumina import P7, TRUSEQ_READ2
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition, DetailView, AnnotationSlot
 from protocol_views import render_annotations
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 
 def scene(name, text):
@@ -60,38 +61,6 @@ def scriptseq_index_primer():
     return sc
 
 
-def conditional_pcr_contacts():
-    """Show the two primer contacts on different successive copy classes."""
-    if not UNIVERSAL.endswith(SPLINT_A_DNA):
-        raise ValueError('PAT universal primer must end with the printed Splint A DNA arm')
-    arm_width = max(length for length in range(1, len(TRUSEQ_READ2) + 1)
-                    if END_EXTEND.startswith(TRUSEQ_READ2[-length:]))
-    first_primer = Segment('universal primer contact', SPLINT_A_DNA)
-    first_target = Segment('copied Splint A DNA arm', revcomp(SPLINT_A_DNA), inferred=True)
-    universal_tail = Segment('universal 5′ tail', UNIVERSAL[:-len(SPLINT_A_DNA)])
-    index_primer = Segment('ScriptSeq 3′ contact', TRUSEQ_READ2[-arm_width:])
-    index_target = Segment('later copy of the Bio-EE interval', revcomp(END_EXTEND[:arm_width]),
-                           inferred=True)
-    index_tail = scriptseq_index_primer().strands['index primer'].segs[:2]
-    index_leader = Segment('ScriptSeq arm beyond the contact', TRUSEQ_READ2[:-arm_width])
-
-    view = Scene()
-    view.strand('first cDNA', [Segment('Bio-EE with dT', END_EXTEND),
-                               Segment('cDNA insert and unresolved mixed junction', '[cDNA]',
-                                       placeholder=True),
-                               first_target], mod5='biotin',
-                label='INFERRED — first strand if RT copies through the Splint A DNA arm')
-    view.anneal('universal PCR primer', [universal_tail, first_primer], to='first cDNA',
-                pair=(first_primer.name, first_target.name), unpaired=(universal_tail.name,))
-    view.strand('later complementary copy',
-                [Segment('remaining later copy', '[cDNA copy]', placeholder=True), index_target],
-                label='INFERRED — later copy extended through the Bio-EE interval')
-    view.anneal('ScriptSeq PCR primer', [*index_tail, index_leader, index_primer],
-                to='later complementary copy', pair=(index_primer.name, index_target.name),
-                unpaired=tuple(segment.name for segment in (*index_tail, index_leader)))
-    return view
-
-
 def conditional_read1_reference():
     """Represent the selected PCR outcome if RT copied through the whole splint."""
     return Construct([
@@ -103,29 +72,15 @@ def conditional_read1_reference():
 
 
 
-def conditional_indexed_product(retained_cdna):
-    """Compute one possible full-copy amplicon without assigning an index."""
-    reference = conditional_read1_reference()
-    r1, mixed, _ = reference
-    primer, variable = retained_cdna.strands['selected cDNA'].segs
-    insert = Segment(variable.name, 'N' * 24, placeholder=True, inferred=True)
-    template = Construct([
-        primer,
-        insert,
-        Segment('DNA equivalent of the copied mixed-sugar tract', revcomp(mixed.top),
-                inferred=True),
-        Segment('Copied Splint A DNA arm', revcomp(SPLINT_A_DNA), inferred=True),
-    ])
-    universal = Construct([r1])
-    first = PrimerExtension(template, universal, len(SPLINT_A_DNA),
-                            'Conditional complete copying through the Splint A arm.')
+def conditional_index_extension(founder):
+    """Check the index-primer extension on a conditional first copy."""
+    first, = founder.bindings()
     index = Construct(scriptseq_index_primer().strands['index primer'].segs)
     width = max(n for n in range(1, len(TRUSEQ_READ2) + 1)
                 if END_EXTEND.startswith(TRUSEQ_READ2[-n:]))
     second = PrimerExtension(first.product(), index, width,
                              'Conditional copying through the Bio-EE interval.')
-    return Scene.duplex(list(second.product()),
-                        label='INFERRED — conditional amplicon with unassigned ScriptSeq index')
+    return second
 
 def splint_a():
     sc=Scene();sc.strand('splint_a',[Segment('DNA arm',SPLINT_A_DNA),Segment('Source ribonucleotide block',SPLINT_A_RNA_AS_WRITTEN,note='Source (rA)(rT)(rC)(rT) retained literally; rT not silently changed to rU')]);return sc
@@ -350,7 +305,17 @@ def protocol_graph():
     x = clean(g, "page_precipitation", eluate,
               "Precipitate cDNA with ammonium acetate, GlycoBlue and isopropanol, wash with ethanol and resuspend",
               recovered_state=cdna)
-    production = g.product("pcr_input", "10 µL of 30 µL selected cDNA", K.MOLECULAR, state=x.state)
+    selected = deepcopy(x.state)
+    rt_primer, copied = selected.strands['selected cDNA'].segs
+    selected.strand(
+        'Splint A-complete cDNA',
+        (rt_primer, Segment(copied.name, 'N' * 24, placeholder=True,
+                            note='Schematic span; copied insert length unassigned.'),
+         Segment('Copied mixed-sugar tract', revcomp(SPLINT_A_RNA_AS_WRITTEN), inferred=True),
+         Segment('Copied Splint A DNA arm', revcomp(SPLINT_A_DNA), inferred=True)),
+        label='INFERRED — first-strand class if RT copies through the Splint A arm',
+    )
+    production = g.product("pcr_input", "10 µL of 30 µL selected cDNA", K.MOLECULAR, state=selected)
     remaining = g.product("remaining_cdna", "Remaining 20 µL cDNA, fate unassigned",
                           K.MOLECULAR, state=x.state)
     pcr_source = 'Published Supplemental Methods, Step 7, together with the preceding 30 µL resuspension'
@@ -359,7 +324,8 @@ def protocol_graph():
             changes_molecule=False, source=pcr_source)
     g.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED,
                              'Source assigns no fate to the remaining 20 µL cDNA.'))
-    f = oligo(g, "universal", "Published universal primer", UNIVERSAL)
+    universal = Construct((Segment('Published universal primer', UNIVERSAL),))
+    f = g.input("universal", "Published universal primer", K.OLIGO, state=universal)
     index = g.input("index_primer", "ScriptSeq Index PCR reverse primer, member unresolved",
                     K.OLIGO, state=scriptseq_index_primer())
     mix = g.input("pcr_reagent", "AmpliTaq Gold 360 master mix", K.MOLECULAR)
@@ -373,7 +339,16 @@ def protocol_graph():
     dilution = g.input("pcr_dilution", "37 µL water added to the published 100 µL PCR mix", K.CONDITION)
     pcr_program = g.input("pcr_program", "Supplemental Methods Step 7 thermal programme",
                           K.CONDITION)
-    amplicon = conditional_indexed_product(production.state)
+    founding = StrandPCRGeometry(
+        production.state,
+        (PCRStrandContact('Splint A-complete cDNA', f.id, universal, len(SPLINT_A_DNA)),),
+        'The published universal primer contacts the selected strand that copied the '
+        'Splint A DNA arm. Incomplete first strands may lack the contact.',
+    )
+    second = conditional_index_extension(founding)
+    amplicon = Scene.duplex(list(second.product()),
+                           label='INFERRED — conditional amplicon with unassigned ScriptSeq index')
+
     amplicon.strand("co-carried originals", [
         Segment("Possible original cDNA and unused reaction material",
                 "[molecular fractions unresolved]", placeholder=True),
@@ -384,20 +359,11 @@ def protocol_graph():
             ((production, R.TEMPLATE), (polymerase, R.CATALYST),
              (components, R.STRUCTURAL), (dilution, R.CONDITION),
              (f, R.STRUCTURAL), (index, R.STRUCTURAL), (pcr_program, R.CONDITION)), (x,),
-            geometry=PCRGeometry.unavailable(
-                production.state,
-                reason="The recovered 10 µL aliquot carries first-strand cDNA. The universal primer "
-                       "contact depends on RT reaching the Splint A DNA arm. The ScriptSeq primer "
-                       "can contact the complementary copy formed later. Initial cDNA extent and "
-                       "the selected index remain unresolved. The legacy Protocol Exchange "
-                       "1889 link pertains to gel reagents and cannot assign a native PCR primer."),
-            source=pcr_source)
+            geometry=founding, source=pcr_source)
     g.annotate(DetailView(
-        'pcr', 'INFERRED — successive PAT-seq PCR contacts',
-        'The universal primer can bind the copied Splint A DNA arm. The ScriptSeq '
-        'primer can bind a later copy of the Bio-EE interval. The study first-strand '
-        'extent and selected index remain unassigned.',
-        state=conditional_pcr_contacts()))
+        'pcr', 'INFERRED — ScriptSeq contact on the universal-primer daughter',
+        'The ScriptSeq primer can bind if the universal-primer daughter reaches the '
+        'Bio-EE interval. The study-selected index remains unassigned.', state=second.rows()))
     aliquot = g.product('agarose_aliquot', '10% of amplified product for the agarose assay',
                         K.QC, state=amplicon, inferred=True)
     retained = g.product('agarose_kept', 'Production stock after removing the agarose aliquot', K.MOLECULAR, state=amplicon, inferred=True)

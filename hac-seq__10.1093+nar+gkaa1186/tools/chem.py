@@ -27,7 +27,7 @@ def split(g,key,x,labels):
 def assay(g,key,x,label):
  y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
 
-def pcr(g, key, template, label, primers):
+def pcr(g, key, template, label, primers, *, reference_duplex):
  ports = []
  for index, (primer_label, state) in enumerate(primers):
   primer = g.input(f'{key}_p{index}', primer_label, K.OLIGO, state=state)
@@ -36,7 +36,7 @@ def pcr(g, key, template, label, primers):
  unassigned = unknown('Amplified library structure and residual free reagents unresolved')
  mixture = MolecularState(
      'Amplified cDNA mixture',
-     tuple(unassigned.rows()) + tuple(template.state.rows()),
+     tuple(unassigned.rows()) + tuple(reference_duplex.rows()) + tuple(template.state.rows()),
  )
  product = g.product(key + '_product', 'New DNA copies plus original DNA/free primers/reagents',
                      K.MOLECULAR, state=mixture)
@@ -357,12 +357,16 @@ def graph_for_group(group):
      'and ends with the copied 5′ adapter if reverse transcription reaches it. '
      'The study product and RT extent remain unresolved.',
      state=reference_cdna))
+ forward, reverse = vendor_pcr_copy_reference(reference_cdna)
+ amplicon = reverse.product('Conditional E7300 Index Primer 1 amplicon')
+ reference_duplex = Scene.duplex(
+     list(amplicon), label='INFERRED — conditional E7300 Index Primer 1 duplex')
  x=pcr(g,'kit_pcr',copied,'Amplify library cDNA',
-       (('Source kit forward primer',None),('Source kit reverse primer',None)))
+       (('Source kit forward primer',None),('Source kit reverse primer',None)),
+       reference_duplex=reference_duplex)
  g.annotate(DetailView('kit_pcr','INFERRED — E7300 v5.0 reference PCR stocks',
      'The 2018 manual lists an SR primer and a choice of index primers. This vendor example does not identify the study kit revision, actual index or covalent amplicon.',
      state=vendor_pcr_stocks()))
- forward, reverse = vendor_pcr_copy_reference(reference_cdna)
  g.annotate(DetailView('kit_pcr', 'INFERRED — SR primer on conditional first-strand cDNA',
      forward.statement + ' The exact study kit and RT extent remain unassigned.',
      state=forward.rows()))
@@ -370,16 +374,10 @@ def graph_for_group(group):
      reverse.statement + ' The example index is a vendor reference.',
      state=reverse.rows()))
  reference_source = 'NEB E7300 May 2018 v5.0, pp. 10–16, sections 6A–6C, conditional kit reference.'
- amplicon = reverse.product('Conditional E7300 Index Primer 1 amplicon')
- reference_duplex = Scene.duplex(list(amplicon), label='INFERRED — conditional vendor amplicon duplex')
- g.annotate(DetailView('kit_pcr', 'INFERRED — representative duplex from the two reference PCR copies',
-     'The representative duplex preserves both primer-derived arms and the example six-base index. '
-     'The actual study oligos, amplification occupancy and insert remain unresolved.',
-     state=reference_duplex))
  column = g.input('reference_post_pcr_column', 'Reference Monarch PCR & DNA Cleanup Kit',
                   K.SELECTION, inferred=True, source=reference_source)
  eluate = g.product('reference_pcr_eluate', 'Recovered amplified DNA before sizing',
-                    K.MOLECULAR, inferred=True)
+                    K.MOLECULAR, state=reference_duplex, inferred=True)
  waste = g.product('reference_pcr_column_waste', 'Separated column flow-through and washes',
                    K.WASTE, inferred=True)
  g.react('reference_post_pcr_recovery', 'INFERRED — clean up PCR products on the reference column',
@@ -388,7 +386,7 @@ def graph_for_group(group):
  g.discard(waste, 'The guide-reference cleanup removes these fractions.')
  sizing = g.product('reference_sizing_aliquot', 'Separate aliquot for Bioanalyzer sizing', K.QC)
  retained = g.product('reference_sizing_remainder', 'Amplified DNA retained for size selection',
-                      K.MOLECULAR, inferred=True)
+                      K.MOLECULAR, state=eluate.state, inferred=True)
  g.react('reference_allocate_sizing', 'INFERRED — sample the recovered library for Bioanalyzer sizing',
          S.SPLIT, ((eluate, R.TEMPLATE),), (sizing, retained), source=reference_source)
  g.mark_terminal(Terminal(sizing.id, Disposition.QC, 'The reference sizing aliquot is excluded from production.'))

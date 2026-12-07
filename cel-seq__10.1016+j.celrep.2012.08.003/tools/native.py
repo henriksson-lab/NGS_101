@@ -6,11 +6,11 @@ import celseq as C
 from chemdraw import Construct,Scene,Segment,complement_segments,iupac_complement,revcomp,feature,oligo
 from dataclasses import replace
 from copy import deepcopy
-from protocol_model import role
+from protocol_model import Drawing, role
 from protocol_graph import DetailView,ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from illumina import TRUSEQ_SMALL_RNA_RA3
-from pcr import PCRGeometry
+from illumina import P5, P7, TRUSEQ_SMALL_RNA_PCR_ARM, TRUSEQ_SMALL_RNA_RA3
+from pcr import PCRGeometry, PrimerExtension
 import seqprimers as sp
 
 def rc_parts(parts):
@@ -157,6 +157,24 @@ def amplified_state(rt_reaction):
   sc.strand(key, strand.segs, mod5=strand.mod5, mod3=strand.mod3,
             label="Possible PCR carryover: " + strand.label)
  return sc
+
+def vendor_pcr_copies(rt_reaction):
+ native_copy = rt_reaction.strands["second RT cDNA"]
+ rtp_contact = revcomp(TRUSEQ_SMALL_RNA_RA3)
+ reference = Construct([Segment("Reference RTP", "G" + rtp_contact, inferred=True),
+                        *native_copy.segs[len(rt2_head()):]],
+                       name="RTP-based comparison using the retained cDNA interior")
+ rp1_arm = C.CEL1_RA5.removesuffix("GATC")
+ rp1 = Construct([Segment("Reference RP1 flow-cell tail", P5, inferred=True),
+                  Segment("Reference RP1 annealing arm", rp1_arm, inferred=True)], name="Reference RP1")
+ first = PrimerExtension(reference, rp1, len(rp1_arm),
+                         "The reference RP1 binds the complementary study RA5 interval.")
+ rpi = Construct([Segment("Reference RPI flow-cell tail", P7, inferred=True),
+                  Segment("Reference index", "N" * 6, placeholder=True, inferred=True, feature=INDEX),
+                  Segment("Reference RPI arm", TRUSEQ_SMALL_RNA_PCR_ARM, inferred=True)], name="Reference RPI")
+ second = PrimerExtension(first.product("Reference RP1-initiated strand"), rpi, len(rtp_contact),
+                          "The reference RPI binds the copied RTP interval of the RP1 daughter.")
+ return Drawing(tuple(first.rows() + second.rows()))
 
 def graph_tools(g):
  def inp(i,label,kind=MaterialKind.CATALYST,state=None): return g.input(i,label,kind,state=state)
@@ -329,9 +347,14 @@ def protocol_graph():
          geometry=PCRGeometry.unavailable(
              copied.state, reason="The native single-stranded RTP-derived cDNA retains the copied "
                                   "RNA fragment. The historical RPIX member and exact order and "
-                                  "placement of RP1 and RTP on starting templates or daughters "
+                                  "placement of RP1 and RPIX on starting templates or daughters "
                                   "remain unresolved."),
          source=SOURCE + " Supplementary Protocol, PCR Amplification")
+ g.annotate(DetailView("library_pcr", "INFERRED — two successive copies with the Illumina reference primers",
+  "Reference RP1 pairs to the copied study RA5 region. Its daughter provides the contact for "
+  "reference RPI by copying the RTP end. The oligos are from Illumina's current sequence reference. "
+  "The study's historical kit revision and selected RPIX member remain open.",
+  state=vendor_pcr_copies(copied.state)))
  cleanup_source = SOURCE + " Supplementary Protocol, Bead Cleanup of PCR Products"
  ethanol_wash = inp("final_ethanol_wash", "Freshly prepared 80% ethanol", MaterialKind.CONDITION)
  elution = inp("final_resuspension_buffer", "Illumina Resuspension Buffer", MaterialKind.CONDITION)

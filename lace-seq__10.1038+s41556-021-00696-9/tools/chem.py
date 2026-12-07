@@ -114,8 +114,11 @@ def protocol_graph():
     selected_duplex = Scene.duplex(
         coding_region, label="Selected promoter-complete pre-PCR duplex",
         unpaired=("Mouse cDNA and distal copy region'",))
+    mixed_products = deepcopy(selected_duplex)
+    mixed_products.strand("Primer A-contact daughter", completion.segments,
+                          label="INFERRED — second-strand class exposing the Primer A site")
     amplified = graph.product("pre_pcr_product", "Pre-PCR products in the bead preparation",
-                              MaterialKind.MOLECULAR, state=selected_duplex, inferred=True)
+                              MaterialKind.MOLECULAR, state=mixed_products, inferred=True)
     graph.react("pre_pcr", "Amplify with the second-strand primer and Primer A", StepKind.PCR,
                 ((tailed, InputRole.TEMPLATE), (second, InputRole.STRUCTURAL),
                  (primer_a, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
@@ -128,7 +131,7 @@ def protocol_graph():
     graph.annotate(DetailView("pre_pcr", "INFERRED — Primer A on the copied T7 prefix",
                              a_copy.statement, state=a_copy.rows()))
     supernatant = graph.product("pre_pcr_supernatant", "Soluble pre-PCR products moved to a fresh tube",
-                                MaterialKind.MOLECULAR, state=amplified.state, inferred=True)
+                                MaterialKind.MOLECULAR, state=selected_duplex, inferred=True)
     bead_residue = graph.product("pre_pcr_bead_residue",
                                  "Original streptavidin beads with possible retained RNA and cDNA",
                                  MaterialKind.MOLECULAR)

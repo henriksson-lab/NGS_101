@@ -1,9 +1,10 @@
 """Protocol-owned source, oligos, molecular workflow and reaction graph."""
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, Workflow, feature, revcomp
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import chain, molecule, role
+from illumina import P5, P7, TRUSEQ_READ2
 
 
 
@@ -40,22 +41,32 @@ def oligos():
 def sr_adapter():
     return Segment('E7330 3′ SR adapter', SR_ADAPTER_BASES, inferred=True)
 
-def sr_forward_contact(retained_adapter=None):
-    """Local reference from the named kit's available vendor revision."""
-    primer = 'AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGA'
-    adapter_prefix = (retained_adapter.top if retained_adapter is not None else SR_ADAPTER5_RNA)[:21]
-    paired_length = len(adapter_prefix)
-    view = Scene()
-    view.strand('Reference cDNA end', [
-        Segment('Copied 5′ SR adapter footprint', revcomp(adapter_prefix.replace('U', 'T')),
-                inferred=True),
-    ])
-    view.anneal('NEBNext SR primer', [
-        Segment('5′ primer extension', primer[:-paired_length]),
-        Segment('3′ primer contact', primer[-paired_length:],
-                note='Vendor manual marks the final G–A bond as phosphorothioate.'),
-    ], to='Reference cDNA end', pair=('3′ primer contact', 'Copied 5′ SR adapter footprint'))
-    return view
+def sr_pcr_contacts(retained_adapter):
+    # Two successive copies of the E7330S v9.0 reference preparation.
+    rt_arm = revcomp(SR_ADAPTER_BASES)
+    adapter_dna = retained_adapter.top.replace('U', 'T')
+    template = Construct((
+        Segment('Reference SR RT primer', rt_arm, inferred=True),
+        Segment('Hydrolysis-end cDNA interval', 'X' * 24, placeholder=True),
+        Segment('Copied 5′ SR adapter', revcomp(adapter_dna), inferred=True),
+    ), name='Conditional full-length E7330S first strand')
+    sr = Construct((
+        Segment('E7330 SR primer', P5 + adapter_dna[:21], inferred=True,
+                note='Vendor guide marks the final G–A phosphorothioate bond.'),
+    ))
+    forward = PrimerExtension(template, sr, 21,
+                              'The SR primer contacts the copied 5′ adapter.')
+    index = Construct((
+        Segment('E7330 Index 1 P7 side', P7, inferred=True),
+        Segment('E7330 Index 1 example', 'CGTGAT', inferred=True,
+                feature=feature('ribomethseq.vendor_i7_1', 'sample_index', 'fixed')),
+        Segment('E7330 Index 1 constant arm', TRUSEQ_READ2, inferred=True,
+                note='Vendor guide marks the final C–T phosphorothioate bond.'),
+    ))
+    indexed = PrimerExtension(forward.product('Conditional SR PCR daughter'), index,
+                              len(rt_arm), 'The indexed primer can extend once the daughter '
+                              'reaches the copied SR RT-primer interval.')
+    return forward, indexed
 
 
 def sr_ligation_scene(*, ligated=False):
@@ -255,14 +266,16 @@ def protocol_graph() -> ProtocolGraph:
                 (library,), geometry=PCRGeometry.unavailable(cdna.state,
                     reason="The selected E7330S vendor primer members and exact adapter/cDNA geometry remain "
                            "unassigned. RNA end preservation is the source readout contract, not an exact PCR proof."))
+    sr_contact, index_contact = sr_pcr_contacts(rna5.state.strands["RNA"].segs[0])
     graph.annotate(DetailView(
-        'library_pcr', 'INFERRED — E7330S forward PCR primer on copied 5′ adapter',
-        'This local contact on a separate first-strand comparator uses the vendor manual v9.0_07/25. It applies if the '
-        'study library used the same oligos and RT copied this adapter interval. The comparator forward '
-        'primer contacts that copy on the first strand. The indexed primer requires a separate occupied '
-        'target or a daughter produced by the forward primer. '
-        'The historical orders and actual occupied sites remain unresolved.',
-        state=sr_forward_contact(rna5.state.strands["RNA"].segs[0])))
+        'library_pcr', 'INFERRED — E7330S forward contact on the copied 5′ adapter',
+        sr_contact.statement + ' This is the v9.0 comparator if the 2016 RT reached the adapter.',
+        state=sr_contact.rows()))
+    graph.annotate(DetailView(
+        'library_pcr', 'INFERRED — E7330S Index 1 on the SR PCR daughter',
+        index_contact.statement + ' The v9.0 manual supplies Index 1 as the included stock '
+        'and allows separately supplied alternatives. The study-selected index remains open.',
+        state=index_contact.rows()))
     sizing = graph.product("library_sizing_aliquot", "Library aliquot for DNA fragment sizing",
                            MaterialKind.QC, state=library.state)
     quantity = graph.product("library_quantification_aliquot", "Library aliquot for concentration measurement",

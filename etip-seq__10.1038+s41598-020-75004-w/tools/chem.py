@@ -161,7 +161,16 @@ def preparation_graph(branch='b'):
             adapter = b.inp(prefix+'_sequencing_adaptor', 'TruSeq LT indexed adapter contribution',
                             K.ADAPTER, R.STRUCTURAL, state=geometry.scenes[0],
                             inferred=True, source=TRUSEQ_LT_GUIDE)
-            adapted_state = adapter_bearing_fragment('Representative adapter-bearing eTIPa duplex interval', insert)
+            right_tail = tailed.strands['top'].segs[-1]
+            left_tail = tailed.strands['bottom'].segs[-1]
+            boundary = Construct([
+                Segment('Left junction adapter dT', revcomp(left_tail.top),
+                        inferred=True),
+                *insert,
+                right_tail,
+            ], name='Regional eTIPa ligated interval')
+            adapted_state = adapter_bearing_fragment(
+                'INFERRED — adapter-bearing eTIPa duplex with both junction-base pairs', boundary)
             b.op(prefix+'_library_adapter', 'INFERRED — ligate the indexed sequencing adapters',
                  ports=(adapter, b.cat(prefix+'_ligase_mix', 'TruSeq LT Ligation Mix')),
                  kind=S.LIGATION, state=adapted_state, geometry=geometry, source=TRUSEQ_LT_GUIDE)
@@ -171,8 +180,13 @@ def preparation_graph(branch='b'):
                                    [('forward', K.OLIGO, R.STRUCTURAL, 'Forward primer, order unassigned'),
                                     ('reverse', K.OLIGO, R.STRUCTURAL, 'Reverse primer, order unassigned')])
             master = b.cat(prefix+'_pcr_master', 'TruSeq LT PCR Master Mix')
+            copied_interval = Construct(b.x.state.strands['fragment'].segs[1:-1],
+                                        name='Copied eTIPa insert and dA/dT junction-base pairs')
+            amplified = adapter_bearing_fragment(
+                'INFERRED — eTIPa PCR copy through both ligation boundaries', copied_interval)
             b.op(prefix+'_library_pcr', f'Amplify the cleaned adapter-bearing fragments for {cycles} cycles',
                  ports=primers+(master,), kind=S.PCR, source=AUTHORITY + ' ' + TRUSEQ_LT_GUIDE,
+                 state=amplified,
                  geometry=PCRGeometry.unavailable(
                      b.x.state, reason='The study reports ten cycles. Exact adapter members, '
                                        'primer orders and native contacts remain unresolved.'))

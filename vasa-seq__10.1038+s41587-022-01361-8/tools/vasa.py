@@ -582,7 +582,16 @@ def protocol_graph() -> ProtocolGraph:
         water_volume = 11 if fmt == "plate" else 10
         water = graph.input(f"{fmt}_pcr_water", f"{water_volume} µL separately added nuclease-free water",
                             MaterialKind.CONDITION, source=recovery_source)
-        reviewed.extend((pcr_mix.id, water.id, f"{fmt}_pcr_mix_inventory"))
+        programs = {
+            "plate": "98 °C for 30 s; 7–8 cycles of 98 °C for 10 s, 60 °C for 30 s and "
+                     "72 °C for 30 s; 72 °C for 10 min",
+            "drop": "98 °C for 2 min; two cycles at 98 °C for 20 s, 55 °C for 30 s and "
+                    "72 °C for 40 s; 5–6 cycles of 98 °C for 20 s, 65 °C for 30 s and 72 °C for 40 s; "
+                    "72 °C for 5 min",
+        }
+        program = graph.input(f"{fmt}_pcr_program", programs[fmt], MaterialKind.CONDITION,
+                              source=recovery_source)
+        reviewed.extend((pcr_mix.id, water.id, program.id, f"{fmt}_pcr_mix_inventory"))
         if fmt == "drop":
             final = drop_library(aliquot.chemical_state)
         library = graph.product(f"{fmt}_library", final.name, MaterialKind.LIBRARY,
@@ -591,7 +600,7 @@ def protocol_graph() -> ProtocolGraph:
                     ((aliquot, InputRole.TEMPLATE), (primer_forward, InputRole.STRUCTURAL),
                      (primer_reverse, InputRole.STRUCTURAL),
                      (pcr_polymerase, InputRole.CATALYST), (components, InputRole.STRUCTURAL),
-                     (water, InputRole.CONDITION)), (library,),
+                     (water, InputRole.CONDITION), (program, InputRole.CONDITION)), (library,),
                     geometry=PCRGeometry.unavailable(
                         aliquot.state, reason=pcr_geometry_limit), source=primer_source)
         for cleanup_round in (1, 2):

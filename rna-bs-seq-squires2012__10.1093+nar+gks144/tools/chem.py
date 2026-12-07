@@ -184,12 +184,17 @@ def protocol_graph():
                                MaterialKind.OLIGO, state=p1.state, source=KIT, inferred=True)
     epcr_reverse = graph.input("epcr_reverse", "SOLiD ePCR primer 2",
                                MaterialKind.OLIGO, source=BEAD_GUIDE, inferred=True)
+    epcr_contact = StrandPCRGeometry(
+        library.state,
+        (PCRStrandContact("bottom", epcr_forward.id, epcr_forward.state, len(P1)),),
+        "Rev. F Appendix A identifies the in-gel 5′ primer as ePCR P1. Its site is checked "
+        "on the cleaned library in the standard-kit comparison. The study ends and "
+        "the opposing ePCR primer order remain unresolved.",
+    )
+    founding_copy, = epcr_contact.bindings()
     bead_strand = Scene()
-    bead_strand.strand("bead template", [
-        Segment("P1-derived end", P1, inferred=True),
-        Segment("Insert and unresolved inner adapter intervals", "XXXX...XXXX", placeholder=True),
-        Segment("Opposing primer-derived end", revcomp(P2), inferred=True),
-    ], label="Reference bead-associated strand", mod5="P1 bead")
+    bead_strand.strand("bead template", founding_copy.product().segments,
+                       label="INFERRED — guide-reference P1-founded strand", mod5="P1 bead")
     emulsion = graph.product("templated_emulsion", "Reference emulsion with templated and untemplated beads",
                              MaterialKind.MOLECULAR, state=bead_strand, source=BEAD_GUIDE,
                              inferred=True)
@@ -197,14 +202,7 @@ def protocol_graph():
                 StepKind.PCR, ((library, InputRole.TEMPLATE), (p1_beads, InputRole.SELECTION),
                                (epcr_forward, InputRole.STRUCTURAL), (epcr_reverse, InputRole.STRUCTURAL),
                                (epcr_polymerase, InputRole.CATALYST)), (emulsion,),
-                geometry=StrandPCRGeometry(
-                    library.state,
-                    (PCRStrandContact("bottom", epcr_forward.id, epcr_forward.state, len(P1)),),
-                    "Rev. F Appendix A identifies the in-gel 5′ primer as ePCR P1. Its "
-                    "site is checked on the actual library state in the standard-kit "
-                    "comparison. The study P1 end and the opposing ePCR primer order "
-                    "and contact remain unresolved.",
-                ),
+                geometry=epcr_contact,
                 source=BEAD_GUIDE)
     beads = recover(graph, "washed_beads", "Break the emulsion and recover washed beads", emulsion)
     enriched = recover(graph, "enriched_beads", "Select templated beads by P2-mediated enrichment",
