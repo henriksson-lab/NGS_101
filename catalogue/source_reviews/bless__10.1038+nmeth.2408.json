@@ -43,15 +43,22 @@
     {
       "id": "truseq_guide",
       "role": "linked_material",
-      "locator": "Illumina TruSeq DNA Sample Preparation Kit v2 original guide",
-      "availability": "unavailable",
+      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqdna/TruSeq_DNA_SamplePrep_Guide_15026486_C.pdf",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "paper",
-      "reason": "Named in paper XML line 139; original guide unavailable locally."
+      "reason": "The exact guide issue used by the investigators, native kit lot, selected index, full ordered adapter and acquired index cycles remain unassigned. No raw reads examined.",
+      "source_version": "Illumina TruSeq DNA Sample Preparation Guide 15026486 Rev. C, July 2012",
+      "pass_1": {
+        "reviewer": "checkpoint_12800_native_source_reader",
+        "date": "2026-12-07",
+        "locations": "Published PMC3651036 Methods, Next-generation sequencing line 139; Illumina 15026486 Rev. C cover, Revision History, Adapter Tubes and Chapter 3 sections Perform End Repair, Adenylate 3′ Ends, Ligate Adapters and Enrich DNA Fragments.",
+        "finding": "The vendor revision history explicitly identifies TruSeq DNA Sample Prep v2 as the former name of the LT kit. Its contemporary Rev. C guide corroborates the representative sequence of reactions and a single six-base index on the P7 strand for LT adapter tubes. BLESS enters with its recovered XhoI-trimmed DNA and explicitly omits the standard fragmentation and library size selection. The vendor recipe supplies kit-family reference only."
+      }
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "audit_a_h",
       "date": "2026-10-15",
@@ -69,10 +76,10 @@
     {
       "claim": "Exact outer Illumina kit adapter geometry is unpublished.",
       "disposition": "blocked",
-      "evidence": "At least one relevant named original source is unavailable or unreviewed; absence cannot be confirmed."
+      "evidence": "The exact guide issue used by the investigators, native kit lot, selected index, full ordered adapter and acquired index cycles remain unassigned. No raw reads examined."
     }
   ],
-  "conclusion": "Independent source review found unresolved relevant source access or identity; no missing-information claim is accepted.",
+  "conclusion": "The vendor revision history explicitly identifies TruSeq DNA Sample Prep v2 as the former name of the LT kit. Its contemporary Rev. C guide corroborates the representative sequence of reactions and a single six-base index on the P7 strand for LT adapter tubes. BLESS enters with its recovered XhoI-trimmed DNA and explicitly omits the standard fragmentation and library size selection. The vendor recipe supplies kit-family reference only. The exact guide issue used by the investigators, native kit lot, selected index, full ordered adapter and acquired index cycles remain unassigned. No raw reads examined. No missing-information claim is accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-07",
@@ -121,6 +128,20 @@
         "N1/N2 index acquisition and read cycles remain open. The other BLESS platform branches retain their own source scope."
       ],
       "verification": "Focused suites passed cached and empty-source. Production previews showed unassigned index acquisition and passed pairing lint and chemistry."
+    },
+    {
+      "round": "12800",
+      "reviewer": "checkpoint_12800_native_source_reader",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Native BLESS human genomic break library and named TruSeq v2 family",
+      "locations": "Published PMC3651036 Methods, Next-generation sequencing line 139; Illumina 15026486 Rev. C cover, Revision History, Adapter Tubes and Chapter 3 sections Perform End Repair, Adenylate 3′ Ends, Ligate Adapters and Enrich DNA Fragments.",
+      "findings": "The vendor revision history explicitly identifies TruSeq DNA Sample Prep v2 as the former name of the LT kit. Its contemporary Rev. C guide corroborates the representative sequence of reactions and a single six-base index on the P7 strand for LT adapter tubes. BLESS enters with its recovered XhoI-trimmed DNA and explicitly omits the standard fragmentation and library size selection. The vendor recipe supplies kit-family reference only.",
+      "deferred": [
+        "The exact guide issue used by the investigators, native kit lot, selected index, full ordered adapter and acquired index cycles remain unassigned. No raw reads examined."
+      ],
+      "oligo_scraper": "Ran the locator on the cached source bundle and checked relevant claims in the originals.",
+      "verification": "Scoped source-review schema and existing protocol self-test."
     }
   ]
 }

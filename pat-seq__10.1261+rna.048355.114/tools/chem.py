@@ -179,7 +179,18 @@ def protocol_graph():
          state=bio_ee_scene(extended=True,paired=False),
          product='Tagged RNA and separate Bio-EE after denaturation; carryover unassigned')
     x=op(g,'digest',x,'SI RNaseT1 dilution1:1000 digestion on ice2min; main says1min',S.DIGESTION,reagent='Source RNaseT1/digestbuffer',product='PhysicalRNAfragments plus retainedDNA/polyAtails; no guaranteed perfectpolyAselection')
-    x=clean(g,'phenol',x,'Immediateacidphenol/chloroform quench and chloroform extraction')
+    digestion_workup = 'Published Supplemental Methods Step 2, RNase T1 workup before bead capture'
+    solvent = g.input('digest_stop_phenol', 'Acid phenol/chloroform added immediately',
+                      K.CONDITION, source=digestion_workup)
+    quenched = g.product('digest_stopped', 'Quenched digest before phase separation', K.MOLECULAR)
+    g.react('stop_digest', 'Stop RNase T1 digestion with acid phenol/chloroform', S.QUENCHING,
+            ((x,R.TEMPLATE),(solvent,R.CONDITION)),(quenched,),changes_molecule=False,
+            source=digestion_workup)
+    aqueous = clean(g,'phenol',quenched,'Retain the aqueous RNA fraction after the acid extraction')
+    x = clean(g,'extract_chloroform',aqueous,
+              'Extract again with chloroform and recover the upper phase for capture')
+    g.declare_reviewed_scope((solvent.id,'stop_digest','phenol_condition','phenol',
+                              'extract_chloroform_condition','extract_chloroform'),digestion_workup)
     beads=g.input('beads','Streptavidinmagneticbeads',K.SELECTION)
     bound=g.product('bound','Biotin-DNA associatedRNA/otherboundmaterial',K.MOLECULAR,
                     state=bio_ee_scene(extended=True));w=g.product('capture_unbound','Actualunboundphysicalfraction',K.WASTE)
@@ -459,7 +470,7 @@ def protocol_graph():
     g.declare_reviewed_scope((
         'total_rna', 'end_extend', 'anneal_bio_ee', 'extend_reagent', 'extend_buffer', 'extend_dntps', 'extend',
         'inactivate_klenow_reagent', 'inactivate_klenow', 'digest_reagent', 'digest',
-        'phenol_condition', 'phenol', 'beads', 'capture', 'capture_wash_condition', 'capture_wash',
+        'beads', 'capture', 'capture_wash_condition', 'capture_wash',
         'pnk_reagent', 'pnk_stock', 'pnk_inventory', 'pnk', 'pnk_stop_reagent', 'pnk_stop', 'pnk_wash_condition', 'pnk_wash', 'splint_a', 'splint_b',
         'anneal_splint', 'ligase', 'ligate', 'ligation_wash_condition', 'ligation_wash',
         'rt_preincubation_mix', 'rt_preincubation', 'rt_enzyme', 'rt', 'rt_inactivate_reagent',

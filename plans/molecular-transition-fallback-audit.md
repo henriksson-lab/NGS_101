@@ -6882,3 +6882,12 @@ from 94 to 89. The RiboMethSeq version of record and the two Smart-seq2
 originals cited by Stapleton were checked. Eight published routes and
 twelve disabled routes built as local previews. Four private routes still
 failed the sequence gate. No catalogue status changed.
+
+### Checkpoint 12800 resolve procedural source candidates
+
+Start with available or unread originals whose disposition could establish a
+specific library primer, reagent, boundary or sequencing assignment. Check
+product numbers, dates and applicability before moving a source to read.
+Use current publication findings to select disabled routes for which an
+exact primary source has a new retrieval route. Check the source inventory
+and visible sequence after applying a supported change.

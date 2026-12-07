@@ -248,8 +248,8 @@ def protocol_graph():
                  inferred=True, source=first_reference)
     first = g.product("truseq_first_cdna", "Reference first cDNA with retained RNA template",
                       K.MOLECULAR, state=truseq_first_strand(copied=True), inferred=True)
-    g.react("truseq_first_strand", "INFERRED — reverse-transcribe the primed RNA fragment",
-            S.REVERSE_TRANSCRIPTION, ((primed, R.TEMPLATE), (hexamers, R.STRUCTURAL),
+    g.react("truseq_first_strand", "INFERRED — copy the RNA from its already bound random primer",
+            S.REVERSE_TRANSCRIPTION, ((primed, R.TEMPLATE), (primed, R.SELF_PRIMER),
                                       (rt, R.CATALYST)), (first,), source=first_reference)
     g.declare_reviewed_scope(("truseq_hexamers", "truseq_prime", "truseq_rt", "truseq_first_strand"),
                              first_reference)

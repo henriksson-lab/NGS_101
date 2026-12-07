@@ -44,13 +44,19 @@
     {
       "id": "bless_predecessor",
       "role": "linked_material",
-      "locator": "BLESS method cited at original article line 71",
-      "availability": "unavailable",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3651036/",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_12800_native_source_reader",
+        "date": "2026-12-07",
+        "locations": "Canela et al. PMC6299834 Experimental Procedures END-Seq lines 157–161 and comparison lines 69–71, 167–169; Crosetto et al. PMC3651036 Methods lines 131–139.",
+        "finding": "Verified the cited 2013 BLESS preparation belongs to separately processed cell pellets. The END-seq procedure itself prints its own modified hairpins and names USER opening before the readout PCR. The comparator cannot supply either native hairpin or the exact library PCR index orders."
+      },
       "pass_2": null,
-      "reason": "Referenced DSB labeling chemistry not independently followed for this review.",
-      "discovered_from": "paper"
+      "reason": "Cited original defines the separate comparison preparation. The selected native END-seq library uses the defining Canela procedure.",
+      "discovered_from": "paper",
+      "source_version": "Crosetto et al. 2013 Nature Methods 10.1038/nmeth.2408"
     }
   ],
   "linked_information": {
@@ -129,6 +135,20 @@
         "Exact cleavage termini and TruSeq primer footprints and index members."
       ],
       "verification": "4 source checks, graph/page build and pairing passed."
+    },
+    {
+      "round": "12800",
+      "reviewer": "checkpoint_12800_native_source_reader",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Original native mammalian END-seq library versus the cited parallel BLESS assay",
+      "locations": "Canela et al. PMC6299834 Experimental Procedures END-Seq lines 157–161 and comparison lines 69–71, 167–169; Crosetto et al. PMC3651036 Methods lines 131–139.",
+      "findings": "Verified the cited 2013 BLESS preparation belongs to separately processed cell pellets. The END-seq procedure itself prints its own modified hairpins and names USER opening before the readout PCR. The comparator cannot supply either native hairpin or the exact library PCR index orders.",
+      "deferred": [
+        "NIHMS998981 Supplement 1 and workbooks 2–6 remain inaccessible in the cache. Exact study index primers and their acquisitions remain open."
+      ],
+      "oligo_scraper": "Ran the cached source-bundle locator and checked relevant regions against the originals.",
+      "verification": "Scoped source-review schema and existing protocol self-test."
     }
   ],
   "checkpoint_6380_mapped_readout": {

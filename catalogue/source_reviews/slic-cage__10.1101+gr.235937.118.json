@@ -334,6 +334,20 @@
         "Actual final assay aliquot sizes, exact primer occupancy and molecular PCR product distribution."
       ],
       "verification": "Scoped self-test, preview and pairing."
+    },
+    {
+      "round": "12800",
+      "reviewer": "checkpoint_12800_source_reader",
+      "date": "2026-12-07",
+      "documents": 3,
+      "scope": "Delegated early nAnT-iCAGE hybrid construction and cap-trapping handoff for the selected yeast SLIC-CAGE route.",
+      "locations": "Cvetesic et al. published PMC6280763 Methods lines 183–187 and Supplemental Material; Murata 2014 published chapter DOI 10.1007/978-1-4939-0805-9_7, §§3.1–3.8, printed pp. 73–76 in publisher-formatted chapter mirror, lines 3318–3439.",
+      "findings": "Track the mixed RNA into first-strand copying and recovery of the RNA:cDNA hybrid, then periodate treatment and quench, physical recovery, diol biotin tagging, another recovery and exposed-RNA digestion before capture. The child’s sample separation and incomplete drying exceptions retain their existing scope. Exact native RT register and extent, tag occupancy and complete sequence remain open.",
+      "deferred": [
+        "Exact input RT register, fully assembled downstream library and native acquisitions remain unresolved. No raw read sampling."
+      ],
+      "oligo_scraper": "Ran the defining supplemental text scraper. No new oligo was assigned from this pass.",
+      "verification": "15 private tests, normal private build, visible sequence gate, pairing lint and source structural validator passed."
     }
   ],
   "independent_implementation_recheck": {

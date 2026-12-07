@@ -243,7 +243,7 @@ def protocol_graph():
         g.react(ligation_id, 'INFERRED reference — ligate legacy PE adapters', S.LIGATION,
                 ((tail_concentrated,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(adapted,),
                 geometry=geometry, source=PE_GUIDE)
-        clean = cleanup(g, branch+'_post_ligation', 'INFERRED reference — AMPure cleanup after ligation',
+        clean = cleanup(g, branch+'_post_ligation', 'INFERRED reference — AMPure recovery after ligation removes excess adapter',
                         adapted, adapted.state)
         primer = Construct([Segment('PE PCR Primer 1.0', TRUSEQ_P5_FULL, inferred=True)],
                            name='Legacy Illumina PE PCR Primer 1.0')
@@ -282,7 +282,7 @@ def protocol_graph():
                        "the reference ligation cleanup. Neither primer is assigned to the native retained "
                        "MINCE fragment by the defining paper or its Sequencing supplement.",
                 ))
-        cleaned = cleanup(g, branch+'_post_pcr', 'INFERRED reference — AMPure cleanup after PCR',
+        cleaned = cleanup(g, branch+'_post_pcr', 'INFERRED reference — AMPure recovery after PCR removes excess primers',
                           amplified, amplicon)
         library = g.product('library_'+branch, 'Source '+branch+' sequencing library',
                             K.LIBRARY,state=cleaned.state,inferred=True,source=SOURCE)
@@ -313,7 +313,8 @@ def protocol_graph():
                                  'Henikoff’s main Experimental Procedures identifies Illumina PE-930-1001 '
                                  'and the deviations used for short fragments, including AMPure cleanup '
                                  'after ligation and PCR. The 2011 SI Experimental Procedures (' + HENIKOFF_SI
-                                 + ') remain unavailable. Exact study adapter and primer orders, occupied '
+                                 + ') and the exact PMC3215028 associated file 1110731108_pnas.201110731SI.pdf '
+                                 'remain unavailable. Exact study adapter and primer orders, occupied '
                                  'contacts and index assignments remain open.'))
     return g
 

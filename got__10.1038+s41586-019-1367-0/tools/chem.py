@@ -210,7 +210,15 @@ def protocol_graph():
      model_choice="The component view uses the two sequences printed in Fig. 4.",
      evidence="Both originals identify the cDNA amplification primer mix in step 2.2.",
      uncertainty="The part-number discrepancy and the study stock lot remain unresolved."))
- amp=recover(g,'native_cleanup',amp,'SourceSPRIselect cleanup after cDNA amplification; ratio/partition unassigned')
+ cleanup_source = SOURCE + " and 10x CG00052 Rev D §2.3, same-chemistry procedure reference"
+ bound = recover(g, 'native_cleanup_binding', amp,
+                 'INFERRED — retain amplified cDNA on SPRIselect beads')
+ washed = recover(g, 'native_cleanup_wash', bound,
+                  'INFERRED — wash the retained cDNA on beads with ethanol')
+ amp = recover(g, 'native_cleanup', washed,
+               'INFERRED — recover the cDNA eluate before taking the study’s 3 µL aliquot')
+ g.declare_reviewed_scope(('native_cleanup_binding_selection', 'native_cleanup_binding',
+                           'native_cleanup_wash_selection', 'native_cleanup_wash'), cleanup_source)
  genotype=g.product('genotype_aliquot','3µl native3′v2 cDNA genotyping aliquot',M.MOLECULAR,state=amp.state)
  expression=g.product('expression_remainder','independent remaining native10x cDNA expression allocation',M.MOLECULAR,state=amp.state)
  g.react('allocate','Physically allocate genotyping aliquot and transcriptome remainder',K.SPLIT,((amp,I.TEMPLATE),),(genotype,expression))

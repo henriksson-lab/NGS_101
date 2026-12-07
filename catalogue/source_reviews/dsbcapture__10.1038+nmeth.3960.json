@@ -1,6 +1,6 @@
 {
   "dir": "dsbcapture__10.1038+nmeth.3960",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "paper",
@@ -82,17 +82,24 @@
     {
       "id": "truseq_pooling_guide",
       "role": "linked_material",
-      "locator": "Illumina TruSeq Library Prep Pooling Guide #15042173-01 (2015)",
-      "availability": "unavailable",
+      "locator": "https://manualzz.com/doc/11583367/illumina-pooling-truseq-library-prep-guide",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_12800_native_source_reader",
+        "date": "2026-12-07",
+        "locations": "Published PMC5045719 native library methods, Protocol Exchange 10.1038/protex.2016.52 lines 625–649 and reference 2 line 701; cited Illumina guide cover/revision history, DNA LT Table 5 and DNA single-index pooling Table 16.",
+        "finding": "The mirror preserves the cited original document number and date. DNA Table 16 independently corroborates the two recommended pairs, AD006 with AD012 and AD005 with AD019, and allows a compatible pair plus another index for three samples. Table 5 corroborates the six-base AD006 index in the selected representative graph. These are configuration recommendations for a pool, while the article and detailed protocol define the custom PCR primers."
+      },
       "pass_2": null,
-      "reason": "Protocol Exchange lines 626–632 cites this vendor guide for index pooling combinations; not retrieved yet.",
-      "discovered_from": "protocol_exchange"
+      "reason": "Actual per-sample pooling combinations, the eight-base AD19 printed PCR interval beyond the named six-base index, and Index 1 acquisition remain unassigned. No raw reads examined.",
+      "discovered_from": "protocol_exchange",
+      "source_version": "Illumina TruSeq Library Prep Pooling Guide document 15042173 v01, November 2015",
+      "original": "http://support.illumina.com/content/dam/illuminasupport/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqsampleprep/truseqlibrary-prep-pooling-guide-15042173-01.pdf"
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "audit_a_h",
       "date": "2026-10-16",
@@ -107,7 +114,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Both readers located authors’ detailed source and its P5/P7/PCR oligos; cited vendor pooling guide remains unavailable. No missing claim accepted.",
+  "conclusion": "The mirror preserves the cited original document number and date. DNA Table 16 independently corroborates the two recommended pairs, AD006 with AD012 and AD005 with AD019, and allows a compatible pair plus another index for three samples. Table 5 corroborates the six-base AD006 index in the selected representative graph. These are configuration recommendations for a pool, while the article and detailed protocol define the custom PCR primers. Actual per-sample pooling combinations, the eight-base AD19 printed PCR interval beyond the named six-base index, and Index 1 acquisition remain unassigned. No raw reads examined. No missing-information claim is accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-09",
@@ -141,6 +148,20 @@
       ],
       "verification": "local suite7/7; page build; chemistry12steps5established4conditional12unresolved0contradictory; source guard6 exact oligo strands0failed; pairing0 problems",
       "oligo_scraper": "Ran full source-bundle scraper and followed relevant oligo pointers into the original methods/printed oligo tables. Drawn upstream pages were not evidence."
+    },
+    {
+      "round": "12800",
+      "reviewer": "checkpoint_12800_native_source_reader",
+      "date": "2026-12-07",
+      "documents": 3,
+      "scope": "Native DSBCapture human library single-index pool applicability",
+      "locations": "Published PMC5045719 native library methods, Protocol Exchange 10.1038/protex.2016.52 lines 625–649 and reference 2 line 701; cited Illumina guide cover/revision history, DNA LT Table 5 and DNA single-index pooling Table 16.",
+      "findings": "The mirror preserves the cited original document number and date. DNA Table 16 independently corroborates the two recommended pairs, AD006 with AD012 and AD005 with AD019, and allows a compatible pair plus another index for three samples. Table 5 corroborates the six-base AD006 index in the selected representative graph. These are configuration recommendations for a pool, while the article and detailed protocol define the custom PCR primers.",
+      "deferred": [
+        "Actual per-sample pooling combinations, the eight-base AD19 printed PCR interval beyond the named six-base index, and Index 1 acquisition remain unassigned. No raw reads examined."
+      ],
+      "oligo_scraper": "Ran the locator on the cached source bundle and checked relevant claims in the originals.",
+      "verification": "Scoped source-review schema and existing protocol self-test."
     }
   ],
   "checkpoint_6340_renderer_check": {

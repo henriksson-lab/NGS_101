@@ -43,10 +43,17 @@
     {
       "id": "publisher_supp",
       "role": "supplement",
-      "locator": "Published Nature Communications supplement collection, DOI 10.1038/s41467-024-50291-3, MOESM10–12 remaining",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "MOESM1–9 and MOESM13–17 are tracked individually. The remaining deferred files are MOESM10–12 (Supplementary Data 7–9). Their file identities are the original Springer supplements listed in the published description. See individual records for the read MOESM7–9 worksheets."
+      "locator": "Published Nature Communications supplement collection, DOI 10.1038/s41467-024-50291-3, MOESM10–12",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "The remaining three exact original worksheets have individual review records. Their titles and column headings establish that their scope is downstream gene-expression analysis.",
+      "pass_1": {
+        "reviewer": "checkpoint_12800_source_reader",
+        "date": "2026-12-07",
+        "locations": "Original published MOESM10–12 Tables S7–S9 titles and column headings",
+        "finding": "Module assignments, transcription-factor hubs and verified modules summarize downstream analyses. Each exact original is tracked separately below."
+      },
+      "pass_2": null
     },
     {
       "id": "predecessor",
@@ -293,6 +300,57 @@
         "date": "2026-12-07",
         "locations": "Table S6, Supplementary Data 6; worksheet title and Gene, Exon_FDR and Intron_FDR column headings",
         "finding": "The workbook reports expression statistics for the study’s senescence comparison. Its result columns do not supply ligation, amplification or acquisition instructions for the modeled library."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "publisher_moesm10_12800",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/snaptotal-seq__10.1038+s41467-024-50291-3/s41467-024-50291-3_supp_41467_2024_50291_MOESM10_ESM.xlsx",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11251146.1/41467_2024_50291_MOESM10_ESM.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Published supplementary XLSX, validated PMC Cloud original",
+      "reason": "Records type-specific gene-module assignments after expression analysis. It is outside library preparation and acquisition.",
+      "pass_1": {
+        "reviewer": "checkpoint_12800_source_reader",
+        "date": "2026-12-07",
+        "locations": "Table S7, Supplementary Data 7; worksheet title and Type I/II gene and module columns",
+        "finding": "Records type-specific gene-module assignments after expression analysis. It is outside library preparation and acquisition."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "publisher_moesm11_12800",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/snaptotal-seq__10.1038+s41467-024-50291-3/s41467-024-50291-3_supp_41467_2024_50291_MOESM11_ESM.xlsx",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11251146.1/41467_2024_50291_MOESM11_ESM.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Published supplementary XLSX, validated PMC Cloud original",
+      "reason": "Records transcription-factor hub assignments in the senescence analysis. These are downstream results.",
+      "pass_1": {
+        "reviewer": "checkpoint_12800_source_reader",
+        "date": "2026-12-07",
+        "locations": "Table S8, Supplementary Data 8; worksheet title and TF and TF_hub columns",
+        "finding": "Records transcription-factor hub assignments in the senescence analysis. These are downstream results."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "publisher_moesm12_12800",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/snaptotal-seq__10.1038+s41467-024-50291-3/s41467-024-50291-3_supp_41467_2024_50291_MOESM12_ESM.xlsx",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11251146.1/41467_2024_50291_MOESM12_ESM.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Published supplementary XLSX, validated PMC Cloud original",
+      "reason": "Records transcription-factor module verification using ChIP-seq and motif-analysis scores in the senescence analysis. These comparison results do not define snapTotal-seq library preparation.",
+      "pass_1": {
+        "reviewer": "checkpoint_12800_source_reader",
+        "date": "2026-12-07",
+        "locations": "Table S9, Supplementary Data 9; worksheet title and verification, FDR and NES columns",
+        "finding": "Records transcription-factor module verification using ChIP-seq and motif-analysis scores in the senescence analysis. These comparison results do not define snapTotal-seq library preparation."
       },
       "pass_2": null
     }

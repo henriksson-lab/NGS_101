@@ -148,6 +148,14 @@
             "locations": "Original Methods131–141 and whole actual Table5 workbook sheet lines1–10, after fresh92-hit full bundle scraper",
             "finding": "L1/L3/P1/P3 agree with own i-BLESS table; original Table5 is supplement-6, not old ledger supplement-5 (which is genomic intervals). Predecessor HaeIII/nuclei/TruSeq recipe not assigned to i-BLESS. Actual supporting detailed protocol breakome.eu remains pending/inaccessible in registered route."
           }
+        },
+        {
+          "pass_1": {
+            "reviewer": "checkpoint_12800_native_source_reader",
+            "date": "2026-12-07",
+            "locations": "Biernacka et al. published i-BLESS Results line 71, Methods lines 131 and 135, and Supplementary Table 4; Crosetto et al. BLESS published Supplementary Table 5 L1/L2/L3; September 2016 ThruPLEX QAM-108-003 Principle and Figure 3.",
+            "finding": "Both sources support the inherited L1 proximal and L3 distal hairpins. The BLESS table separately lists L2, so the specific distal inheritance is L3. The captured i-BLESS material is blunted before distal ligation, then recovered through insert amplification and XhoI trimming into the locally named ThruPLEX kit. The 2016 guide provides a conditional blunt blocked stem-loop reference. The predecessor TruSeq finish has no role in this selected route."
+          }
         }
       ]
     },
@@ -342,6 +350,20 @@
       ],
       "oligo_scraper": "Ran mandatory original-bundle scraper.",
       "verification": "Eight checks, page build and pairing lint passed."
+    },
+    {
+      "round": "12800",
+      "reviewer": "checkpoint_12800_native_source_reader",
+      "date": "2026-12-07",
+      "documents": 3,
+      "scope": "Native baker’s-yeast i-BLESS hairpin identity and downstream kit handoff",
+      "locations": "Biernacka et al. published i-BLESS Results line 71, Methods lines 131 and 135, and Supplementary Table 4; Crosetto et al. BLESS published Supplementary Table 5 L1/L2/L3; September 2016 ThruPLEX QAM-108-003 Principle and Figure 3.",
+      "findings": "Both sources support the inherited L1 proximal and L3 distal hairpins. The BLESS table separately lists L2, so the specific distal inheritance is L3. The captured i-BLESS material is blunted before distal ligation, then recovered through insert amplification and XhoI trimming into the locally named ThruPLEX kit. The 2016 guide provides a conditional blunt blocked stem-loop reference. The predecessor TruSeq finish has no role in this selected route.",
+      "deferred": [
+        "The original BLESS supporting-site protocol and the Overhauser encapsulation original remain unresolved. The ThruPLEX kit variant, distal kit junction and study index assignments remain open."
+      ],
+      "oligo_scraper": "Ran the cached source-bundle locator and checked relevant regions against the originals.",
+      "verification": "Scoped source-review schema and existing protocol self-test."
     }
   ],
   "checkpoint_5720_scope": "Verified that the graph emits two 75-base mates and the shared rendered fallback does not list unresolved indexes.",

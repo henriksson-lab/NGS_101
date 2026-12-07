@@ -170,7 +170,7 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "discovered_from": "protocol_exchange",
-      "reason": "Protocol Exchange PDF line 91 cites Supplementary Table 2 and author-upload page lists the XLSX, but no original workbook URL/body was obtained. Publisher paper Supplementary Data 1 is readable but exact version identity is not proven."
+      "reason": "Protocol Exchange PDF line 91 cites Supplementary Table 2 and author-upload page lists the XLSX, but no original workbook URL/body was obtained. Publisher paper Supplementary Data 1 is readable but exact version identity is not proven. This availability limit is specific to v2. The cited v1 attachment has its own read checklist entry."
     },
     {
       "id": "finishing_kit",
@@ -210,6 +210,36 @@
         "date": "2026-10-16",
         "locations": "Illumina TruSeq Small RNA Sample Prep Guide 15004197 Rev C text lines 392–415, 795–838 and 1653–1695",
         "finding": "Historical Illumina guide lists component numbers, RA3 3-prime RNA ligation and RPI index six-mers. It supports manufacturer family identity but cannot establish the BLISS custom end chemistry or sample assignment."
+      }
+    },
+    {
+      "id": "protocol_exchange_v1_primary",
+      "role": "linked_material",
+      "locator": "https://assets-eu.researchsquare.com/files/nprot-5597/v1/de3d47df-0b0b-4467-baa8-fce16061aaad.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "source_version": "Original Protocol Exchange DOI 10.1038/protex.2017.018, 23 May 2017, Research Square nprot-5597/v1",
+      "pass_1": {
+        "reviewer": "checkpoint_12800_native_source_reader",
+        "date": "2026-12-07",
+        "locations": "Yan et al. publisher Supplementary Data 1 worksheet lines 3–6; Protocol Exchange v1 10.1038/protex.2017.018 reagent list line 91; attached Research Square nprot-5597/v1 supplement_0.xlsx Sheet1 lines 2–6.",
+        "finding": "The attached v1 workbook identifies itself as Supplementary Table 2 and its two native classic A1 sequence cells agree exactly with publisher Supplementary Data 1. This closes the workbook availability question for the actual v1 citation and independently corroborates the existing classic A1 molecular input."
+      }
+    },
+    {
+      "id": "protocol_supp_table2_v1",
+      "role": "supplement",
+      "locator": "https://assets-eu.researchsquare.com/files/nprot-5597/v1/supplement_0.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "protocol_exchange_v1_primary",
+      "source_version": "Original v1 supplementary workbook, heading Supplementary Table 2",
+      "pass_1": {
+        "reviewer": "checkpoint_12800_native_source_reader",
+        "date": "2026-12-07",
+        "locations": "Yan et al. publisher Supplementary Data 1 worksheet lines 3–6; Protocol Exchange v1 10.1038/protex.2017.018 reagent list line 91; attached Research Square nprot-5597/v1 supplement_0.xlsx Sheet1 lines 2–6.",
+        "finding": "The attached v1 workbook identifies itself as Supplementary Table 2 and its two native classic A1 sequence cells agree exactly with publisher Supplementary Data 1. This closes the workbook availability question for the actual v1 citation and independently corroborates the existing classic A1 molecular input."
       }
     }
   ],
@@ -268,6 +298,20 @@
         "Article-cited originalprotocol revision and cachedattachments not read in thispass; equivalence to2019v2 unverified. PriorFig1a adapter-end declaration retained, not reread. CustomRA3mods, RPIassignment, exactfinalgeometry and runcycles deferred."
       ],
       "verification": "Local suite2/2 directsource-transcription checks pass; schematic and note build pass; chemistry15steps0established2conditional16unresolved0contradictory (limitedcoverage); combinedsourceguard4exact strands checked0failed0exemptions7inputs without exactstates; pairing0problems; review schema valid. No residual actual queued recipes/defaults."
+    },
+    {
+      "round": "12800",
+      "reviewer": "checkpoint_12800_native_source_reader",
+      "date": "2026-12-07",
+      "documents": 3,
+      "scope": "Native mammalian BLISS classic A1 and cited original Protocol Exchange workbook",
+      "locations": "Yan et al. publisher Supplementary Data 1 worksheet lines 3–6; Protocol Exchange v1 10.1038/protex.2017.018 reagent list line 91; attached Research Square nprot-5597/v1 supplement_0.xlsx Sheet1 lines 2–6.",
+      "findings": "The attached v1 workbook identifies itself as Supplementary Table 2 and its two native classic A1 sequence cells agree exactly with publisher Supplementary Data 1. This closes the workbook availability question for the actual v1 citation and independently corroborates the existing classic A1 molecular input.",
+      "deferred": [
+        "The separately referenced v2 workbook was not retrieved. The exact ordered modified RA3 and selected custom RPI member remain open."
+      ],
+      "oligo_scraper": "Ran the cached source-bundle locator and checked relevant regions against the originals.",
+      "verification": "Scoped source-review schema and existing protocol self-test."
     }
   ]
 }

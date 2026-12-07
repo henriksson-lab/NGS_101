@@ -65,3 +65,7 @@ Deferred: Other seven AD primers and2×50 EcoRV pilot remain additional declared
 ### Checkpoint 4060 source follow-up
 
 The source Day 8 step 128 separates MinElute PCR cleanup from BluePippin selection. The graph now follows the cleared PCR stock through the column eluate and then the 250–1200 bp BluePippin branch. The hand-cast gel and subsequent column extraction remain a separate source option. [Article and Protocol Exchange](https://pmc.ncbi.nlm.nih.gov/articles/PMC5045719/)
+
+### Cited Illumina pooling guide
+
+The [Illumina TruSeq Library Prep Pooling Guide, 15042173 v01, November 2015](https://manualzz.com/doc/11583367/illumina-pooling-truseq-library-prep-guide), DNA Table 16, corroborates the Protocol Exchange recommendations to pair AD006 with AD012 or AD005 with AD019 in a two-sample pool. The guide’s Table 5 also corroborates the six-base AD006 index. The authors’ oligonucleotide list specifies the custom PCR primers. The guide gives compatible combinations and leaves the study’s actual sample assignments and index acquisition open.

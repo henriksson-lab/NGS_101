@@ -300,7 +300,9 @@ def protocol_graph():
         raise ValueError('The selected barcode junction must retain the source CWGC remnant')
     if landing is None or landing.free5 or not landing.reads.startswith(BARCODE + remnant):
         raise ValueError('The PE1 reference must enter the inline barcode and then the ApeKI remnant')
-    sequencing_process = 'Bentley et al. 2008, cited by Elshire et al.; Fig. 1c, cluster linearization'
+    sequencing_process = (
+        'Bentley et al. 2008, cited by Elshire et al., Fig. 1c; Elshire et al., Discussion'
+    )
     linearization = g.input('cluster_linearization_context',
                             'Reference cleavage and denaturation conditions',
                             K.CONDITION, source=sequencing_process, inferred=True)
@@ -318,9 +320,18 @@ def protocol_graph():
     )
     linearized = g.product('linearized_cluster_reference', 'Representative single-stranded read template',
                             K.LIBRARY, state=regional_view, chemical_state=clusters.state, inferred=True)
+    regional_view.strand(
+        'Possible common–common molecules on the flow cell',
+        [role('Common-adapter class without a PE1 binding site')],
+        label='Source-reported non-readable class; abundance unassigned',
+    )
+    released = g.product('linearization_released',
+                         'Molecules cleaved from the surface, including barcode–barcode DNA',
+                         K.WASTE, inferred=True)
     g.react('linearize_clusters', 'INFERRED — expose the selected cluster strand for single-end acquisition',
             S.CHEMICAL_CONVERSION, ((clusters, R.TEMPLATE), (linearization, R.CONDITION)),
-            (linearized,), source=sequencing_process)
+            (linearized, released), source=sequencing_process)
+    g.discard(released, 'The Elshire Discussion specifies removal of the barcode-only class prior to sequencing.')
     loaded = g.product('loaded_library', 'One selected multiplex pool on its flow-cell channel',
                        K.LIBRARY, state=linearized.state, chemical_state=linearized.chemical_state,
                        inferred=True)

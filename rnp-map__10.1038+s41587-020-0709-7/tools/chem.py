@@ -80,21 +80,24 @@ def protocol_graph():
                 ((duplex, InputRole.TEMPLATE), (beads, InputRole.SELECTION),
                  (elution, InputRole.CONDITION)), (recovered, separated))
     graph.discard(separated, "The selected eluate proceeds. Fractional recovery and depletion are unquantified.")
-    selected = graph.product("selected_duplex", "Cytoplasmic dsDNA aliquot for tagmentation",
+    selected = graph.product("selected_duplex", "5 µL of 0.2 ng/µL cytoplasmic dsDNA for tagmentation",
                              MaterialKind.MOLECULAR, state=recovered.state)
     rest = graph.product("duplex_remainder", "Recovered DNA outside the selected aliquot",
                          MaterialKind.MOLECULAR, state=recovered.state)
     graph.react("allocate_duplex", "Select the reported dsDNA aliquot",
                 StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (selected, rest))
     graph.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, "Remainder stays outside this library."))
-    tagment_mix = graph.input("tagment_mix", "Study Amplicon Tagment Mix", MaterialKind.MOLECULAR)
+    tagment_mix = graph.input("tagment_mix", "5 µL of study Amplicon Tagment Mix", MaterialKind.MOLECULAR)
     atm = graph.product("atm", "Transposase in the Amplicon Tagment Mix", MaterialKind.CATALYST)
     loaded = graph.product("loaded_adapters", "Loaded adaptor role of the same reagent",
                            MaterialKind.ADAPTER)
     graph.react("tagment_mix_roles", "Show the enzyme and adapter roles of the same loaded stock",
                 StepKind.GENERIC, ((tagment_mix, InputRole.TEMPLATE),), (atm, loaded),
                 changes_molecule=False)
-    tagment_buffer = graph.input("tagment_buffer", "Tagment DNA Buffer", MaterialKind.CONDITION)
+    tagment_buffer = graph.input("tagment_buffer", "10 µL of Tagment DNA Buffer", MaterialKind.CONDITION)
+    tagment_temperature = graph.input('tagment_temperature', '55 °C for 5 minutes',
+                                       MaterialKind.CONDITION, source=SOURCE)
+    graph.declare_reviewed_scope((tagment_temperature.id,), SOURCE)
     mosaic_end = Segment("Nextera XT shared mosaic end", ME, "me", inferred=True)
     tagged_state = Scene()
     tagged_state.strand("transferred", (
@@ -105,7 +108,8 @@ def protocol_graph():
                            MaterialKind.MOLECULAR, state=tagged_state, inferred=True)
     graph.react("tagment", "INFERRED — regional Nextera XT end of the tagged cytoplasmic cDNA", StepKind.TAGMENTATION,
                 ((selected, InputRole.TEMPLATE), (atm, InputRole.CATALYST),
-                 (loaded, InputRole.STRUCTURAL), (tagment_buffer, InputRole.CONDITION)), (tagged,))
+                 (loaded, InputRole.STRUCTURAL), (tagment_buffer, InputRole.CONDITION),
+                 (tagment_temperature, InputRole.CONDITION)), (tagged,))
     cooling = graph.input("tagment_cooling", "Cool the whole tagmentation reaction to 10 °C",
                           MaterialKind.CONDITION, source=SOURCE)
     cooled = graph.product("cooled_tagged_dna", "Cooled tagmentation mixture",

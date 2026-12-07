@@ -202,7 +202,18 @@ def protocol_graph_for(high_mw=False):
             geometry=PCRGeometry.unavailable(
                 precursor, reason='Native adapter orders and actual primer registers remain open.'),
             source=finish_reference)
-    x = amplified
+    cleanup_reference = 'Applied Biosystems SOLiD 4 guide PN 4445673B, Chapter 2, post-PCR column purification'
+    column = g.input('post_pcr_column', 'SOLiD Library Column Purification Kit comparator',
+                     K.SELECTION, inferred=True, source=cleanup_reference)
+    x = g.product('post_pcr_eluate', 'Recovered amplified interval in the conditional SOLiD reference',
+                  K.MOLECULAR, state=copied, inferred=True)
+    column_remainder = g.product('post_pcr_column_remainder', 'Separated column workup fractions',
+                                 K.WASTE, inferred=True)
+    g.react('post_pcr_cleanup', 'INFERRED — recover the amplified library by column purification',
+            S.CLEANUP, ((amplified, R.TEMPLATE), (column, R.SELECTION)),
+            (x, column_remainder), changes_molecule=False, source=cleanup_reference)
+    g.discard(column_remainder, 'Conditional reference workup; native recovery and carryover are unassigned.')
+    g.declare_reviewed_scope((column.id, 'post_pcr_cleanup'), cleanup_reference)
     run_source = 'Published Supplementary Information §4' if high_mw else 'Published Supplementary Information §3'
     sequencer = g.input('abi_solid', 'ABI SOLiD', K.CONDITION, source=run_source)
     lib = g.product('library', 'Library at SOLiD submission; exact molecular geometry unassigned',

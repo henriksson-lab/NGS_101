@@ -10,7 +10,7 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "pass_2": null,
-      "reason": "Publisher lists the detailed protocol. Its exact Springer file and alternate media endpoint did not provide the PDF."
+      "reason": "Springer and PMC both identify this as the detailed library protocol. Their exact links and the PMC Cloud path did not provide the PDF. The Harvard DASH copy is the typeset article and its PDF is distinct from this attachment."
     },
     {
       "id": "supplement_6_rt_qpcr",
@@ -197,7 +197,7 @@
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Bowman2013 DOI10.1186/1471-2164-14-466 actualdelegatedlibraryoriginalunread; cell-lineandcomparatorassayreferencesnotfollowed. S6originalunread. Notfullsource/absenceaudit."
+    "notes": "The original Bowman et al. article and time-ChIP Supplementary File 6 were reviewed in the sections identified by their checklist entries. Bowman Additional Files 1 and 2 remain inaccessible, so exact inherited oligos and the detailed workup remain open."
   },
   "missing_claims": [],
   "conclusion": "Source-positive partialprivate0hrgraph. Twoavailableoriginals;ordinaryunassembledlibraryboundary, no sourceabsence/accessblockinvented.",

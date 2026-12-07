@@ -118,3 +118,5 @@ acquired cycles remain open. No reads were sampled.
 ### Checkpoint 4060 source follow-up
 
 The article-cited Protocol Exchange v1 quantifies the cleaned classic library by Qubit dsDNA HS before storage, with optional Bioanalyzer sizing. The graph allocates the Qubit portion separately from the retained human sequencing stock. It leaves the optional sizing branch and the exact acquisition mask unassigned. [Protocol Exchange v1](https://doi.org/10.1038/protex.2017.018)
+
+The [cited v1 Supplementary Table 2 workbook](https://assets-eu.researchsquare.com/files/nprot-5597/v1/supplement_0.xlsx) lists both classic A1 strands in Sheet1. Those two entries match the publisher’s Supplementary Data 1 and corroborate the A1 adapter used in the diagram. This worksheet details the break adapters. The exact ordered modified RA3 and selected custom RPI remain open.

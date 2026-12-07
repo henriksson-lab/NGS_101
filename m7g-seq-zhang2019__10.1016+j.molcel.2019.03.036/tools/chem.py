@@ -133,8 +133,18 @@ def protocol_graph():
     op('recjf','Source1.5ulRecJf37C1h',S.DIGESTION,(inp('recjf_enzyme','SourceRecJf'),),product='Source ligated RNA plus residual adapter/substrate classes; no perfect depletion claim',
        state=selected_adapter_template)
     clean('ligated_clean','SourceRNAcleanconcentrator', state=x.state)
-    op('reduce','Source1MNaBH4 stock as5x,25C45–60min; conversion incomplete',S.CHEMICAL_CONVERSION,(nt('nabh4','Source freshly aqueous NaBH4 reducing reagent; final convention from5xstock'),cond('reduction_condition','Source25C45–60minaqueous reaction'),))
-    clean('reduction_workup','Source7volRNA binding buffer to quench;RNAcolumn recovery')
+    op('reduce','Source1MNaBH4 stock as5x,25C45–60min; conversion incomplete',S.CHEMICAL_CONVERSION,(nt('nabh4','Source freshly aqueous NaBH4 reducing reagent; final convention from5xstock'),cond('reduction_condition','Source25C45–60minaqueous reaction'),),state=x.state)
+    quench_source = 'Associated PMC6588483 Methods line 213, host RNA preparation for pulldown'
+    buffer = g.input('reduction_quench_buffer','RNA Clean & Concentrator RNA Binding Buffer',
+                     K.CONDITION,source=quench_source)
+    stopped = g.product('reduction_quenched','Quenched adaptor-bearing RNA preparation',
+                        K.MOLECULAR,state=x.state)
+    g.react('stop_reduction','Quench the RNA reduction with the column-binding buffer',
+            S.QUENCHING,((x,R.TEMPLATE),(buffer,R.CONDITION)),(stopped,),
+            changes_molecule=False,source=quench_source)
+    x = stopped
+    clean('reduction_workup','Recover the quenched adaptor-bearing RNA by column purification',state=x.state)
+    g.declare_reviewed_scope((buffer.id,'stop_reduction'),quench_source)
     op('biotinylate','Source35ulRNA+5ul1MMESpH4.5+10ul50mMhydrazidebiotininDMSO55C1h',S.CHEMICAL_CONVERSION,(nt('hydrazide_biotin','SourceEZLinkHydrazideBiotin, incorporated tag contribution'),cond('mes','SourceMES/DMSO')),product='Source biotinylated abasic RNA and unconverted/reduced/unlabelled classes; no stoichiometric conversion asserted')
     clean('biotin_clean','SourcequickRNApurification')
     op('capture','Source20ulMyOneC1resinwashed2xB&W/resuspend2xB&W equal sample volume4C20min',S.BINDING,(inp('streptavidin','SourceMyOneStreptavidinC1',K.SELECTION,R.SELECTION),))

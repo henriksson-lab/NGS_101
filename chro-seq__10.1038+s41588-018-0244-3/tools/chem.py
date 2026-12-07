@@ -111,13 +111,12 @@ def _rna_product(*, ligated5=False, phosphorylated5=False):
     return sc
 
 
-def rna_adapter_end_geometry(end, *, substrate=None):
+def rna_adapter_end_geometry(end, *, substrate):
     """Regional acceptor and donor roles for the inherited RNA ligations."""
     adapter_is_donor = end == "3′"
     if adapter_is_donor:
-        scene = Scene()
-        name = "nascent RNA"
-        scene.strand(name, [role("captured run-on RNA")], mod3="OH")
+        scene = deepcopy(substrate)
+        name = "retained nascent RNA"
         adapter = Segment("VRA3", VRA3, inferred=True)
     else:
         scene = deepcopy(substrate)
@@ -131,7 +130,7 @@ def rna_adapter_end_geometry(end, *, substrate=None):
     scene.ligation_end("adapter", adapter.name, kind="single-strand",
                        polarity="5-prime" if adapter_is_donor else "3-prime")
     return AdapterLigationGeometry.known(
-        "single-strand", *((substrate,) if substrate is not None else ()), scene,
+        "single-strand", substrate, scene,
         statement="Regional end roles follow the captured RNA and cited ligation route. "
                   "Study adapter identities and their exact modifications remain open.",
     )
@@ -178,8 +177,16 @@ def protocol_graph():
                 changes_molecule=False)
     graph.declare_reviewed_scope(("rna_denaturation_heat", "denature_rna"), source)
     base = graph.input("hydrolysis_base", "0.2 N NaOH on ice for 8 min", MaterialKind.CONDITION)
-    run_on_fragment = _state("labelled run-on end", "native RNA fragment",
-                             "3′ run-on region with covalently incorporated biotinylated nucleotides")
+    run_on_fragment = Scene()
+    run_on_fragment.strand("retained nascent RNA", [
+        role("native RNA fragment"),
+        role("3′ run-on region with covalently incorporated biotinylated nucleotides"),
+    ], label="INFERRED — fragment retaining a ligation-compatible original 3′ end", mod3="OH")
+    run_on_fragment.note("retained nascent RNA", "This class retains an original 3′ hydroxyl. "
+                         "The chemistry and recovery of other hydrolysis products remain unassigned.")
+    run_on_fragment.strand("other hydrolysis products", [
+        role("RNA fragments with unassigned 3′ and 5′ end states"),
+    ])
     fragments = graph.product("rna_fragments", "hydrolysed RNA pool", MaterialKind.MOLECULAR,
                               state=run_on_fragment)
     graph.react("hydrolyse", "Fragment RNA by base hydrolysis (ChRO branch)", StepKind.FRAGMENTATION,

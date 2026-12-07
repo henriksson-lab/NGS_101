@@ -233,7 +233,7 @@
       "documents": 1,
       "scope": "Capped source review of the acquisition boundary in the private route.",
       "locations": "Author EpiGBS lab protocol 10.1038/protex.2016.006, Equipment and Step 20",
-      "findings": "Attach HiSeq 2500 Rapid Run paired-end sequencing to the final pooled PstI plant libraries. The MiSeq nano-run remains a separate optional analytical comparison.",
+      "findings": "Attach HiSeq 2500 Rapid Run paired-end sequencing to the final pooled PstI plant libraries. The MiSeq nano-run remains a separate optional analytical comparison. Checkpoint 12800 compared the original companion step 20 and Equipment (https://www.researchsquare.com/article/nprot-4485/latest.pdf) to the Illumina HiSeq 2500 System Guide 15035786 v03, revision history and mode workflows (https://www.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/hiseq2500/hiseq-2500-system-guide-15035786-03.pdf). Rapid Run and HiSeq v4 are different vendor configurations. The graph retains only the shared HiSeq 2500 paired-end assignment pending the actual settings.",
       "deferred": [
         "Defining article full Methods, exact native primer occupancy, actual read and index cycle lengths"
       ],

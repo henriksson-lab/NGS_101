@@ -201,15 +201,75 @@ def graph_for_cleanup(short_fragments=None):
                          label='Released single-stranded cDNA entering first linker ligation')
     capture_source = ('SLIC-CAGE Methods line 185 delegates Murata et al. 2014 '
                       '§§3.1–3.13, pp. 73–77; sample separation and no complete drying')
-    hybrids = Scene()
     rna_window = Segment('Retained RNA interval', 'XXXX', placeholder=True)
     cdna_window = Segment('Retained cDNA interval', 'XXXX', placeholder=True)
-    hybrids.strand('RNA', [rna_window], label='RNA carrying the cap-associated biotin tag')
-    hybrids.anneal('cDNA', [cdna_window], to='RNA', pair=(cdna_window.name, rna_window.name),
-                   label='Paired first-strand cDNA; ends unassigned')
-    x = opaque(g, 'cage', x,
-               'Form RNA/cDNA hybrids, oxidize and tag RNA diols, then digest exposed RNA',
-               state=hybrids)
+
+    def hybrid_view(rna_label):
+        scene = Scene()
+        scene.strand('RNA', [rna_window], label=rna_label)
+        scene.anneal('cDNA', [cdna_window], to='RNA', pair=(cdna_window.name, rna_window.name),
+                     label='Paired first-strand cDNA; ends unassigned')
+        return scene
+
+    hybrid_state = hybrid_view('RNA paired to the newly copied cDNA')
+    rt_primer = g.input('cage_rt_primer', 'Murata reverse-transcription primer contribution',
+                        K.OLIGO, source=capture_source)
+    rt_enzyme = g.input('cage_rt_enzyme', 'SuperScript III in the Murata RT mixture',
+                        K.CATALYST, source=capture_source)
+    rt_mix = g.input('cage_rt_conditions', 'Murata first-strand buffer, DTT, dNTPs and trehalose/sorbitol',
+                     K.CONDITION, source=capture_source)
+    copied = g.product('cage_first_strand', 'RNA:cDNA hybrids in the retained target and carrier mixture',
+                       K.MOLECULAR, state=hybrid_state)
+    g.react('cage_reverse_transcription', 'Copy the mixed RNA using the delegated Murata RT step',
+            S.REVERSE_TRANSCRIPTION, ((x,R.TEMPLATE),(rt_primer,R.STRUCTURAL),(rt_enzyme,R.CATALYST),
+                                      (rt_mix,R.CONDITION)),(copied,),source=capture_source)
+    recovered = cleanup(g, 'cage_recover_hybrids', copied,
+                        'Recover RNA:cDNA hybrids using RNAClean XP')
+    periodate = g.input('cage_periodate', 'Sodium periodate for RNA diol oxidation',
+                        K.MOLECULAR, source=capture_source)
+    oxidation_buffer = g.input('cage_oxidation_buffer', 'Sodium acetate in the oxidation reaction',
+                               K.CONDITION, source=capture_source)
+    oxidized = g.product('cage_oxidized_hybrids', 'Hybrids with oxidized RNA diols',
+                         K.MOLECULAR, state=hybrid_view('RNA with oxidized available diols'))
+    g.react('cage_oxidize', 'Oxidize available RNA diols in the recovered hybrids',
+            S.CHEMICAL_CONVERSION, ((recovered,R.TEMPLATE),(periodate,R.STRUCTURAL),
+                                     (oxidation_buffer,R.CONDITION)),
+            (oxidized,),source=capture_source)
+    glycerol = g.input('cage_glycerol', 'Glycerol for stopping oxidation', K.CONDITION)
+    tris = g.input('cage_tris', 'Tris–HCl for pH adjustment', K.CONDITION)
+    quenched = g.product('cage_oxidation_stopped', 'Quenched oxidized hybrid preparation',
+                         K.MOLECULAR, state=oxidized.state)
+    g.react('cage_stop_oxidation', 'Stop oxidation with glycerol and adjust pH with Tris–HCl',
+            S.QUENCHING, ((oxidized,R.TEMPLATE),(glycerol,R.CONDITION),(tris,R.CONDITION)),
+            (quenched,),changes_molecule=False,source=capture_source)
+    cleaned = cleanup(g, 'cage_recover_oxidized', quenched, 'Recover oxidized hybrids by RNAClean XP')
+    hydrazide = g.input('cage_biotin_hydrazide', 'Biotin hydrazide for oxidized RNA diols',
+                        K.MOLECULAR,source=capture_source)
+    tagging_buffer = g.input('cage_tagging_buffer', 'Sodium acetate in the biotinylation reaction',
+                             K.CONDITION, source=capture_source)
+    tagged_hybrids = hybrid_view('RNA carrying a cap-associated biotin tag in the selected class')
+    tagged = g.product('cage_tagged_hybrids', 'Biotin-treated hybrid preparation',
+                       K.MOLECULAR,state=tagged_hybrids)
+    g.react('cage_tag_diols', 'Tag oxidized RNA diols in the recovered preparation',
+            S.CHEMICAL_CONVERSION, ((cleaned,R.TEMPLATE),(hydrazide,R.STRUCTURAL),
+                                     (tagging_buffer,R.CONDITION)),
+            (tagged,),source=capture_source)
+    purified = cleanup(g, 'cage_recover_tagged', tagged,
+                       'Recover biotin-treated hybrids using RNAClean XP and 2-propanol')
+    rnase = g.input('cage_pre_capture_rnase', 'RNase ONE for digestion of exposed RNA',
+                    K.CATALYST,source=capture_source)
+    hybrids = hybrid_view('Selected cap-associated RNA:cDNA hybrid after digestion')
+    x = g.product('cage_out', 'RNase-treated hybrid preparation for cap capture',
+                  K.MOLECULAR,state=hybrids)
+    g.react('cage', 'Digest exposed RNA before cap capture', S.DIGESTION,
+            ((purified,R.TEMPLATE),(rnase,R.CATALYST)),(x,),source=capture_source)
+    g.declare_reviewed_scope(
+        (rt_primer.id,rt_enzyme.id,rt_mix.id,'cage_reverse_transcription','cage_recover_hybrids',
+         'cage_recover_hybrids_selection',periodate.id,oxidation_buffer.id,'cage_oxidize',glycerol.id,tris.id,
+         'cage_stop_oxidation','cage_recover_oxidized','cage_recover_oxidized_selection',
+         hydrazide.id,tagging_buffer.id,'cage_tag_diols','cage_recover_tagged','cage_recover_tagged_selection',
+         rnase.id,'cage'),
+        'Cvetesic et al. Methods line 185 and delegated Murata et al. 2014 §§3.1–3.8, pp. 73–76.')
     beads = g.input('cage_capture_beads', 'Murata tRNA-blocked streptavidin M-270 beads',
                     K.SELECTION, source=capture_source)
     bound = g.product('cage_bound_hybrids', 'Bead-retained cap-associated hybrid fraction',
@@ -524,7 +584,7 @@ def graph_for_cleanup(short_fragments=None):
          'final_carrier_f', 'final_carrier_r', 'final_carrier_kapa', 'final_carrier_qpcr'),
         'Published Methods, PMC6280763 lines 191 and 199 and Tables S6–S7, final diagnostic assays.')
     g.declare_reviewed_scope(
-        ('cage', 'cage_linker_5', 'cage_linker_5_stock', 'cage_linker_5_ligase',
+        ('cage_linker_5', 'cage_linker_5_stock', 'cage_linker_5_ligase',
          'cage_linker_5_cleanup', 'cage_linker_5_cleanup_selection',
          'cage_linker_5_second_cleanup', 'cage_linker_5_second_cleanup_selection',
          'cage_linker_3', 'cage_linker_3_stock', 'cage_linker_3_ligase',

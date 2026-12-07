@@ -13,7 +13,8 @@ import illumina as il
 from chemdraw import Scene, Segment, revcomp, feature, Construct
 from protocol_graph import (DetailView, Disposition, ProtocolGraph, Terminal,
                             MaterialKind as K, InputRole as R,
-                            StepKind as S, SequencingPlan, SourceItem)
+                            StepKind as S, SequencingPlan, SourceItem,
+                            SourceClaim, SourceDiscrepancy)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 
@@ -340,18 +341,29 @@ def protocol_graph():
         LAB_PROTOCOL + ', steps 15–20; optional nano-run feedback outside this graph',
     )
     run_source = LAB_PROTOCOL + ', step 20 and Equipment'
-    sequencer = g.input('hiseq_2500', 'Illumina HiSeq 2500 in paired-end Rapid Run mode',
+    sequencer = g.input('hiseq_2500', 'Illumina HiSeq 2500 for paired-end acquisition',
                          K.CONDITION, source=run_source)
     submitted = g.product('sequencing_submission', 'Pooled plant libraries submitted for acquisition',
                           K.LIBRARY, state=sequencing_pool.state)
     g.react('submit_pool', 'Submit the final pooled epiGBS libraries to HiSeq',
             S.GENERIC, ((sequencing_pool, R.TEMPLATE), (sequencer, R.CONDITION)), (submitted,),
             changes_molecule=False, source=run_source)
+    g.annotate(SourceDiscrepancy(
+        'submit_pool', 'HiSeq mode and reagent assignment',
+        (SourceClaim('Wagemaker et al., companion lab protocol, Equipment and step 20',
+                     'HiSeq 2500 in Rapid Run mode with HiSeq v4 reagents'),
+         SourceClaim('Illumina HiSeq 2500 System Guide 15035786 v03, revision history and mode workflows',
+                     'HiSeq v4 is a High Output mode; Rapid Run uses its own chemistry')),
+        'Use the shared instrument and paired-end assignment. Leave the run mode and reagent kit open.',
+        'The two names given together in the companion protocol describe different manufacturer configurations.',
+        'The wording does not identify which configuration was used on this study run.',
+    ))
     g.declare_reviewed_scope((sequencer.id, 'submit_pool', submitted.id), run_source)
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
-        limitation='The published companion specifies paired-end HiSeq 2500 using HiSeq v4 '
-                   'reagents. Exact read cycles and native sequencing primer occupancy remain open. '
+        limitation='The published companion specifies paired-end HiSeq 2500. Its Rapid Run and HiSeq v4 '
+                   'wording conflicts with the manufacturer’s mode assignments. Actual mode, chemistry, '
+                   'read cycles and native sequencing primer occupancy remain open. '
                    'Optional nano-run feedback is outside the selected final-library route.'))
     g.add_source_item(SourceItem('pending','Defining published full Methods and native molecular contacts',
                                  'The inspected Elshire 2011 Figure 1a and Methods establish the predecessor '

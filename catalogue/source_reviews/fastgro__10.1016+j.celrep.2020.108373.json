@@ -86,7 +86,7 @@
       "relevance": "relevant",
       "discovered_from": "published",
       "reason": "Exact study issue not assigned; current v7.0 was released later.",
-      "note": "The current E7760/E7765 v7.0_4/25 manufacturer history printed p. 61 lists v3.0 (October 2019) and v3.1 (May 2020). Bounded exact-version searches retrieved later manuals only. The history does not assign the actual lot or prove edition equivalence."
+      "note": "The current E7760/E7765 v7.0_4/25 manufacturer history printed p. 61 lists v3.0 (October 2019) and v3.1 (May 2020). Bounded exact-version searches retrieved later manuals only. The history does not assign the actual lot or prove edition equivalence. UTHealth hosts an original April 2021 v4.0 at https://www.uth.edu/cgc/documents/manualE7760_E7765.pdf. Its revision history (printed p. 49) explicitly records a protocol update after v3.1, so it cannot substitute for either 2020-era candidate. The history attributes the 3.0 change to PCR setup entries and the 3.1 change to licensing. The study guide and lot remain unidentified."
     }
   ],
   "bounded_checks": [
@@ -258,6 +258,20 @@
       "deferred": [
         "Study-specific index member, occupied sites and historical recipe revision remain open."
       ]
+    },
+    {
+      "round": "12800",
+      "reviewer": "checkpoint_12800_library_source_reader",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Ordinary host fastGRO named E7760S historical directional library revision",
+      "locations": "Published PMC7702699 Key Resources line 590 and RNA library STAR Methods; UTHealth-hosted NEB E7760/E7765 cover, §§4.5–4.8 and printed p. 49 revision history.",
+      "findings": "The April 2021 v4.0 institutional mirror confirms catalog and post-study protocol revisions. Since v4.0 records updated protocols, this guide cannot supply retrospective study settings. v3.1 history reports a license-only change from v3.0, but neither original issue has been recovered and the defining authors identify only the kit SKU. No native model changes.",
+      "deferred": [
+        "Obtain a printed v3.0 or v3.1 manual and establish its application to the published study. Keep study lot, sample index assignment and exact readout open."
+      ],
+      "oligo_scraper": "Ran the locator on the cached fastGRO source bundle and checked the kit listing in the published source.",
+      "verification": "Scoped source-review schema and existing protocol self-test."
     }
   ],
   "linked_information": {

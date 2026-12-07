@@ -17,6 +17,22 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "PublishedSI1 SupplementaryNote1 originalPDF13–16 detailedstock/bridgeadenylation/downstream200ngrecipe; rendered13/14/16modifiedoligos/tables verified. Table1FISH/table2datasetidentities separated."
+    },
+    {
+      "id": "vazyme_td501_manual_v62",
+      "role": "vendor",
+      "locator": "https://www.cellagentech.com/content/product_files/Vazyme/TD501_TD502_TD503_TruePrep_DNA_Library_Prep_Kit_V2.pdf",
+      "source_version": "Vazyme TruePrep DNA Library Prep Kit V2 TD501–TD503, Version 6.2",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source2",
+      "pass_1": {
+        "reviewer": "checkpoint-12800-scope-reader",
+        "date": "2026-12-07",
+        "locations": "TaDRIM Supplementary Note 1, DNA library preparation, PCR Enrichment and sequencing. Vazyme TD501 manual cover, mechanism and PCR Enrichment §2.",
+        "finding": "The supplementary method names TD501 and places M280 enrichment before PCR. The vendor reference establishes distinct N5 and N7 index primers and P5 and P7 primers in the separate PPM stock. It leaves the study revision, selected oligos and occupied primer sites open."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
