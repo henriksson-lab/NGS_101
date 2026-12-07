@@ -253,8 +253,15 @@ def graph_for_assay(assay):
  x=pcr(g,'index_pcr',used,'Source40ulindexPCR:20ul2xKAPA/4uleachprinted10mMP5TR1andP7SR1/3ulproduct/9ulwater;source6–8cyclesbasedonconcentration,exactchosenbranchunassigned',(('SourceP5TR1PSprimer',index_primer('P5TR1')),('SourceP7SR1PSprimer',index_primer('P7SR1'))), mix_ul=20, water_ul=9)
  x=cleanup(g,'index_clean',x,'Purify the index PCR product with 1× AMPure XP and elute in 30 µL')
  x=cleanup(g,'index_size_recovery',x,'Excise and recover the 250 bp agarose band with Zymoclean')
- return finish(g,x,'SourceTotalSeqAproteinreadoutIlluminaNovaSeqX;dual10ntsampleindexprimerssourcepatterns,actualindexmembers/cyclemaskunassigned. Nativeprotein isreadthroughADTDNA;customoYoTR2oligos/primersremainseparatevariant,notinterchangedwithTotalSeqASR2. Printed100mM/10mMprimerstocksnotnormalizedbyguess. Primarycopydirectionandfullreadgeometryunassembled.',
-               acquisition_source='Published PMC13000175, proteome analysis Methods, line 321')
+ return finish(
+     g, x,
+     'Published TotalSeq-A library on the NovaSeq X. Under the reported NovaScope matching rule, '
+     'Read 2 bases 1–15 supply the antibody tag and base 16 supplies the UMI. This is the '
+     'computational assignment for the selected TotalSeq-A branch. The separate oYo-Link '
+     'processing rule is 10 tag bases and 10 UMI bases. Actual sample index members, run cycles '
+     'and full physical read geometry remain open.',
+     acquisition_source='Published PMC13000175, proteome preparation and analysis, lines 321 and 373',
+ )
 def protocol_graph():return graph_for_assay('rna')
 
 

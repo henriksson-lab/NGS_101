@@ -507,12 +507,12 @@ def protocol_graph():
     g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), run_source)
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Reverse-complement before genomic alignment and evaluate terminal '
+                               'adenylates when selecting polyadenylation-site tags.'},
         limitation='Selected original C. elegans L2 wild-type run SRR070087 '
                    '(GSE24924, SRX029176): a single deposited 36-base application read on the Illumina '
                    'Genome Analyzer II. Read 1 traverses the RNA-derived insert from the RNA '
-                   '3′ end toward the 5′ end. The article reverse-complements these reads '
-                   'before genomic alignment and tests 3′-terminal adenylates when selecting '
-                   'candidate poly(A)-position tags. Exact primer landing, cycle schedule '
+                   '3′ end toward the 5′ end. Exact primer landing, cycle schedule '
                    'and applicability to other runs remain open.',
     ))
     g.add_source_item(SourceItem(
@@ -541,9 +541,10 @@ PAGE_FILE = '3p-seq.html'
 def render_page():
     from page import head, info
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
+    from protocol_views import render_annotations, sequencing_limitation
 
     graph = protocol_graph()
+    plan = graph.sequencing['submitted_library']
     return '\n'.join((
         head('3P-seq'), '<main class="wrap"><h1>3P-seq</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
@@ -551,11 +552,13 @@ def render_page():
              'INFERRED — the displayed cDNA copied across the adapter–RNA junction represents a selected product. '
              'The terminal poly(A) illustration and local primer contacts represent selected '
              'molecules. The dTTP-only view shows an eight-base window of a variable tail. '
-             'The selected original L2 run deposited one 36-base read per spot. '
              'Full PCR and sequencing contacts remain open.'),
         render_annotations(graph, AnnotationSlot.INTRO),
         workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<h2>Reported acquisition and processing</h2>',
+        info(plan.read_uses['Read 1']),
+        sequencing_limitation(plan),
         '</main>',
     ))
 

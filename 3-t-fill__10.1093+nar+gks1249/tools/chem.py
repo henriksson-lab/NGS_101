@@ -361,16 +361,23 @@ def protocol_graph():
     priming_conditions = g.input('fill_priming_incubation',
                                  'Single cBot priming and dT-fill incubation at 60 °C for 5 min',
                                  K.CONDITION, source=fill_source)
+    fill_reagents = (
+        (dttp, R.STRUCTURAL), (phusion_fill, R.CATALYST), (taq_fill, R.CATALYST),
+        (fill_buffer, R.CONDITION), (priming_conditions, R.CONDITION),
+    )
+    retained_fill = tuple(
+        (g.product('retained_' + reagent.id, reagent.label, reagent.kind,
+                   state=reagent.state, source=fill_source), role)
+        for reagent, role in fill_reagents
+    )
     g.react('fill_anneal', 'INFERRED — align the compatible primer during the cBot incubation',
             S.HYBRIDIZATION, ((primer_environment, R.TEMPLATE), (sequencing_primer, R.STRUCTURAL),
-                              (fill_buffer, R.CONDITION), (priming_conditions, R.CONDITION)),
-            (primed,), source=fill_source)
+                              *fill_reagents),
+            (primed, *(reagent for reagent, _ in retained_fill)), source=fill_source)
     filled = g.product('filled_clusters', 'Surface-bound clusters after local poly(A)-directed dT fill-in',
                     K.MOLECULAR, state=extend_fill_contact(primed.state), inferred=True)
-    g.react('t_fill', 'INFERRED — show unlabeled extension through the poly(A) tract',
-            S.EXTENSION, ((primed, R.TEMPLATE), (dttp, R.STRUCTURAL),
-                          (phusion_fill, R.CATALYST), (taq_fill, R.CATALYST),
-                          (fill_buffer, R.CONDITION), (priming_conditions, R.CONDITION)),
+    g.react('t_fill', 'INFERRED — extend the primer in the same cBot incubation',
+            S.EXTENSION, ((primed, R.TEMPLATE), (primed, R.SELF_PRIMER), *retained_fill),
             (filled,), source=fill_source)
     hiseq = g.input('hiseq_context', 'Source HiSeq 2000 acquisition', K.CONDITION,
                     source=fill_source)

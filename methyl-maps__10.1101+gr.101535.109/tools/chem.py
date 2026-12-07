@@ -221,7 +221,7 @@ def protocol_graph():
     graph.discard(precip_waste, "Excluded when the precipitated DNA was recovered.")
     minelute = graph.input("minelute_stock", "Qiagen MinElute Reaction Cleanup Kit",
                            MaterialKind.SELECTION, source=band_source)
-    selected = graph.product("selected_band", "Purified 156-base library in 10 mM Tris",
+    selected = graph.product("selected_band", "Purified 156-base library in 40 µL of 10 mM Tris",
                              MaterialKind.MOLECULAR, state=band_view)
     column_waste = graph.product("minelute_waste", "Excluded MinElute workup fractions", MaterialKind.WASTE)
     graph.react("cleanup_selected_band", "Purify the resuspended band DNA with MinElute",
@@ -232,6 +232,25 @@ def protocol_graph():
                                   "page_elution_supply", "elute_band", "post_page_ethanol",
                                   "precipitate_band", "minelute_stock", "cleanup_selected_band"),
                                  band_source)
+    qubit_sample = graph.product("qubit_sample", "Library aliquot for Qubit quantification",
+                                 MaterialKind.MOLECULAR, state=selected.state)
+    chip_sample = graph.product("chip_sample", "Library aliquot for Bioanalyzer sizing and quantification",
+                                MaterialKind.MOLECULAR, state=selected.state)
+    retained = graph.product("library_after_qc", "Library stock retained after analytical sampling",
+                             MaterialKind.MOLECULAR, state=selected.state)
+    graph.react("allocate_library_qc", "Allocate separate Qubit and Bioanalyzer samples",
+                StepKind.SPLIT, ((selected, InputRole.TEMPLATE),),
+                (retained, qubit_sample, chip_sample), changes_molecule=False, source=band_source)
+    for key, sample, method in (
+        ("qubit", qubit_sample, "Qubit fluorometer"),
+        ("bioanalyzer", chip_sample, "Bioanalyzer DNA 1000 LabChip"),
+    ):
+        assay = graph.input(key + "_assay", method, MaterialKind.CONDITION, source=band_source)
+        used = graph.product(key + "_assayed", "Assayed analytical material", MaterialKind.QC)
+        graph.react(key + "_measure", "Analyze the aliquot on the " + method,
+                    StepKind.GENERIC, ((sample, InputRole.ANALYTE), (assay, InputRole.CONDITION)),
+                    (used,), changes_molecule=False, source=band_source)
+        graph.mark_terminal(Terminal(used.id, Disposition.QC, "Outside the production library."))
     bead_guide = 'Applied Biosystems SOLiD 3 Plus Templated Bead Preparation Guide 4442695A, pp. 1–3, 8–11'
     epcr = graph.input("solid_emulsion", "SOLiD emulsion PCR conditions, exact study scale unassigned",
                        MaterialKind.CONDITION)
@@ -245,11 +264,11 @@ def protocol_graph():
     emulsion = graph.product("solid_emulsion_product", "Emulsion with templated and untemplated beads",
                              MaterialKind.MOLECULAR)
     graph.react("emulsion_pcr", "Prepare bead-bound templates by SOLiD emulsion PCR",
-                StepKind.PCR, ((selected, InputRole.TEMPLATE), (epcr, InputRole.CONDITION),
+                StepKind.PCR, ((retained, InputRole.TEMPLATE), (epcr, InputRole.CONDITION),
                                (beads, InputRole.SELECTION), (primer_one, InputRole.STRUCTURAL),
                                (primer_two, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (emulsion,), geometry=PCRGeometry.unavailable(
-                    selected.state, reason="The guide lists two ePCR primers and P1 DNA beads. "
+                    retained.state, reason="The guide lists two ePCR primers and P1 DNA beads. "
                     "The study's historical stock, native contacts and product occupancy remain open."),
                 source=bead_guide)
     graph.declare_reviewed_scope((primer_one.id, primer_two.id, polymerase.id),

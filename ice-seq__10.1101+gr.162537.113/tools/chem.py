@@ -288,11 +288,12 @@ def protocol_graph():
     qc_checked = graph.product("bioanalyzer_checked", "Analyzed aliquot used to measure library size and quality",
                                MaterialKind.QC, state=qc_aliquot.state)
     qc_report = graph.product("bioanalyzer_report", "Measured library size and quality",
-                              MaterialKind.CONDITION)
+                              MaterialKind.QC)
     graph.react("measure_bioanalyzer", "Measure size and quality of the library aliquot",
                 StepKind.GENERIC, ((qc_aliquot, InputRole.TEMPLATE), (dna_1000, InputRole.CONDITION)),
                 (qc_checked, qc_report), changes_molecule=False)
     graph.mark_terminal(Terminal(qc_checked.id, Disposition.QC, "Material allocated to library assessment."))
+    graph.mark_terminal(Terminal(qc_report.id, Disposition.QC, "Source library quality record."))
     acquisition_source = "Published ICE-seq Methods, PMC3941116 JATS line 162"
     sequencer = graph.input("genome_analyzer_ii", "Illumina Genome Analyzer II",
                             MaterialKind.CONDITION, source=acquisition_source)
@@ -300,7 +301,6 @@ def protocol_graph():
                               MaterialKind.LIBRARY, state=sequencing_stock.state)
     graph.react("acquisition", "Submit the selected library for paired-end Genome Analyzer II sequencing",
                 StepKind.GENERIC, ((sequencing_stock, InputRole.TEMPLATE),
-                                   (qc_report, InputRole.CONDITION),
                                    (sequencer, InputRole.CONDITION)), (sequenced,),
                 changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope((sequencer.id,), acquisition_source)

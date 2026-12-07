@@ -155,9 +155,10 @@ def library_graph(name, accession):
     g.react(submission_step, 'Submit the reported library for paired acquisition',
             S.GENERIC, ((library, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
             changes_molecule=False, source=source)
-    g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+    g.sequence(submitted, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
         limitation='Sample metadata describes paired reads on HiSeq 2500. '
-                   'Native read-cycle allocation and occupied primer sites remain unknown.'))
+                   'Read-cycle allocation, indexing and occupied primer sites remain unknown.'))
     g.declare_reviewed_scope((precursor.id, modules.id, name + '_assemble_library',
                               library.id, instrument.id, submission_step, submitted.id), source)
     g.add_source_item(SourceItem('blocked_main', 'Defining main Methods and full library order',

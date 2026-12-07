@@ -5,13 +5,17 @@
     {
       "id": "defining",
       "role": "defining",
-      "locator": "https://genome.cshlp.org/content/20/7/972.full.pdf",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2892098/",
       "original": "https://genome.cshlp.org/content/20/7/972.full.pdf",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "The publisher issue PDF did not resolve. The Washington University repository record for the published issue is https://digitalcommons.wustl.edu/open_access_pubs/1944/ and its linked PDF export was also inaccessible.",
-      "source_version": "Published2010definingoriginal;identity/overviewonly,fullMethodsunread",
-      "pass_1": null,
+      "source_version": "Genome Research volume 20 issue 7 version of record, PMC2892098.",
+      "pass_1": {
+        "reviewer": "checkpoint_10840_source_reader",
+        "date": "2026-12-07",
+        "locations": "Paired-end library preparation, DNA sequencing, and Tag mapping, HTML extraction lines 1331–1345.",
+        "finding": "The selected 156 bp DNA band is eluted and column-purified. The final library undergoes separate fluorometry and Bioanalyzer measurements before SOLiD emulsion PCR. Exact matched vendor revision and occupied primer sites remain open."
+      },
       "pass_2": null
     },
     {

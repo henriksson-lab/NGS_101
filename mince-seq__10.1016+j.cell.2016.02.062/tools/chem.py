@@ -91,7 +91,8 @@ REVIEWED_SCOPE = (
     'click_tag', 'click_ascorbate', 'click_copper', 'click_programme', 'click',
     'click_wash_step', 'click_wash_condition', 'lysis', 'lysis_stock', 'dilute_lysate', 'dilution_buffer',
     'sonicate', 'sonicate_stock', 'mnase', 'mnase_stock',
-    'quench_mnase', 'quench_mnase_stock', 'stop_pk', 'stop', 'stop_stock', 'organic_one_step', 'organic_one_condition',
+    'quench_mnase', 'quench_mnase_stock', 'stop_sds', 'stop_pk', 'stop', 'stop_stock',
+    'organic_one_step', 'organic_one_condition',
     'rnase', 'rnase_stock', 'organic_two_step', 'organic_two_condition',
     'precipitate_step', 'precipitate_condition', 'input_split', 'beads', 'capture',
     'bound_wash_step', 'bound_wash_condition', 'release', 'release_stock',
@@ -150,14 +151,15 @@ def protocol_graph():
            diluted, pop('sonicated crosslinked chromatin with unresolved fragment ends and lengths'),
            'Branson sonifier at 30% power, 2.5 s on and 5 s off, for 40 s total on time')
     x=op(g,'mnase','Source37C5minprewarm thenMNase; dose/time titratedto di-/trinucleosomes',S.DIGESTION,x,pop('MNasefragmented protein-associatedbiotinDNA plusunlabelledDNA,cleavageremnants/RNA/proteins'),'sourceMNase',K.CATALYST,R.CATALYST)
-    stopped = op(g, 'quench_mnase', 'Stop MNase by adding EGTA', S.QUENCHING, x, x.state,
-                 'EGTA to 2 mM final concentration')
+    sds = g.input('stop_sds', 'SDS added to 0.9% final concentration', K.CONDITION)
     pk = g.input('stop_pk', 'Proteinase K for crosslink reversal and proteolysis', K.CATALYST)
+    stopped = op(g, 'quench_mnase', 'Stop MNase with EGTA, SDS and proteinase K',
+                 S.QUENCHING, x, x.state, 'EGTA to 2 mM final concentration',
+                 extra_inputs=((sds, R.CONDITION), (pk, R.CATALYST)))
     x = op(g, 'stop', 'Reverse crosslinks and degrade protein in the stopped digest',
            S.DEPROTEINIZATION, stopped,
            pop('DNA carrying clicked EdU–biotin with peptides, RNA and other remnants'),
-           'SDS at 0.9% and the 65 °C incubation programme', K.CONDITION, R.CONDITION,
-           extra_inputs=((pk, R.CATALYST),))
+           'Incubate the stopped digest at 65 °C for 12 hours', K.CONDITION, R.CONDITION)
     x=cleanup(g,'organic_one','FirstsourcePCIextraction/aqueousrecovery',x,x.state)
     x=op(g,'rnase','SourceaqueousphaseRNaseA37C30min;RNAfragmentspersist',S.DIGESTION,x,pop('biotinDNA/unlabelledDNA,RNAcleavagefragments/otherremnants'),'sourceRNaseA',K.CATALYST,R.CATALYST)
     x=cleanup(g,'organic_two','SecondsourcePCIextraction',x,x.state)
@@ -286,7 +288,12 @@ def selftest():
     c=Check();g=protocol_graph()
     c('BSA wash consumes actual protein contribution',g.steps['bsa_wash_step'].inputs[2].material,'bsa')
     c('Click consumes three actual ordered additions, not a fictitious premix',tuple(i.material for i in g.steps['click'].inputs[1:4]),('click_tag','click_ascorbate','click_copper'))
-    c('Pre-extraction proteolysis consumes actual PK contribution',g.steps['stop'].inputs[2].material,'stop_pk')
+    c('Proteinase K enters with the MNase stop reagents',
+      tuple(i.material for i in g.steps['quench_mnase'].inputs[1:]),
+      ('quench_mnase_stock', 'stop_sds', 'stop_pk'))
+    c('Proteolysis incubates the stopped digest without a fresh PK addition',
+      tuple(i.material for i in g.steps['stop'].inputs),
+      ('quench_mnase_product', 'stop_stock'))
     c('Both independent libraries retain the published paired read lengths',
       [plan.read_lengths for plan in g.sequencing.values()],
       [{'Read 1':25,'Read 2':25}]*2)

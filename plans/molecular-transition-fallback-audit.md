@@ -5845,3 +5845,10 @@ Use the reported transfer to trace any primer that enters with the
 recovered template. Show independent strand populations that remain
 co-present after denaturation and any separately added control. Keep
 the representative linked molecule identifiable through acquisition.
+
+### Checkpoint 10840 distinguish stages inside one incubation from fresh additions
+
+When the source puts primer alignment and extension in one incubation,
+keep the actual stock contributions through both modeled stages. On
+sequencing endpoints, display processing rules separately from deposited
+read length and run cycles. Keep the remaining primer assignments explicit.

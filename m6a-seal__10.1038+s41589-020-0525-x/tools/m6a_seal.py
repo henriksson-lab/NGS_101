@@ -57,17 +57,13 @@ def protocol_graph():
                                K.MOLECULAR, state=selected_site_state('Selected RNA site', 'm6A'))
     graph.react('fragment_rna', 'Fragment the poly(A) RNA', S.FRAGMENTATION,
                 ((rna, R.TEMPLATE), (magnesium, R.CONDITION)), (fragmented,))
-    control = graph.product('input_rna', 'Reserved fragmented RNA for the matched input',
-                            K.MOLECULAR, state=fragmented.state)
-    enrichment = graph.product('enrichment_rna', 'Fragmented RNA for SEAL enrichment',
-                               K.MOLECULAR, state=fragmented.state)
-    graph.react('reserve_input', 'Reserve a matched input before chemical enrichment', S.SPLIT,
-                ((fragmented, R.TEMPLATE),), (control, enrichment), changes_molecule=False)
+    methods = ('Published Nature Chemical Biology m6A-SEAL Methods, '
+               'Affinity enrichment of biotin-labeled RNA and sequencing')
     fto = graph.input('fto', 'Source FTO', K.CATALYST)
     hydroxymethyl = graph.product('hydroxymethyl_rna', 'Selected hm6A RNA after FTO oxidation',
                                   K.MOLECULAR, state=selected_site_state('Selected oxidized site', 'hm6A'))
     graph.react('fto_oxidation', 'Oxidize the selected m6A site to hm6A', S.CHEMICAL_CONVERSION,
-                ((enrichment, R.TEMPLATE), (fto, R.CATALYST)), (hydroxymethyl,))
+                ((fragmented, R.TEMPLATE), (fto, R.CATALYST)), (hydroxymethyl,))
     dtt = graph.input('dtt_labeling', 'DTT contribution to the selected labeling reaction',
                       K.MOLECULAR)
     acidic = graph.input('acidic_labeling', 'Reported acidic labeling environment', K.CONDITION)
@@ -82,34 +78,67 @@ def protocol_graph():
                            K.MOLECULAR, state=selected_site_state('Selected tagged RNA', 'dm6A linked to biotin'))
     graph.react('add_biotin', 'Attach biotin to the sulfhydryl-bearing RNA', S.CHEMICAL_CONVERSION,
                 ((dithiolated, R.TEMPLATE), (mtsea, R.STRUCTURAL), (label_conditions, R.CONDITION)), (tagged,))
+    control = graph.product('input_rna', 'Biotin-labeled input reserved before affinity capture',
+                            K.MOLECULAR, state=tagged.state)
+    enrichment = graph.product('enrichment_rna', 'Biotin-labeled RNA allocated to affinity capture',
+                               K.MOLECULAR, state=tagged.state)
+    graph.react('reserve_input', 'Reserve a matched input from the biotin-labeled RNA', S.SPLIT,
+                ((tagged, R.TEMPLATE),), (control, enrichment), changes_molecule=False, source=methods)
     beads = graph.input('streptavidin', 'Streptavidin affinity beads', K.SELECTION)
-    captured = graph.product('captured_rna', 'Bead-associated RNA', K.MOLECULAR, state=tagged.state)
+    captured = graph.product('captured_rna', 'Bead-associated RNA', K.MOLECULAR, state=enrichment.state)
     unbound = graph.product('unbound_rna', 'Unbound capture fraction', K.WASTE)
     graph.react('capture_rna', 'Capture biotin-tagged RNA on streptavidin beads', S.AFFINITY_CAPTURE,
-                ((tagged, R.TEMPLATE), (beads, R.SELECTION)), (captured, unbound))
+                ((enrichment, R.TEMPLATE), (beads, R.SELECTION)), (captured, unbound))
     graph.discard(unbound, 'The unbound material lies outside the selected recovered RNA.')
-    elution = graph.input('dtt_elution', 'DTT contribution to affinity elution', K.MOLECULAR)
-    separation = graph.input('bead_separation', 'Physical bead removal after DTT treatment', K.SELECTION)
-    recovered = graph.product('recovered_rna', 'DTT-eluted RNA for the enrichment library',
-                              K.MOLECULAR)
-    residual = graph.product('bead_residual', 'Separate post-elution bead fraction', K.WASTE)
-    graph.react('elute_rna', 'Elute the selected RNA from the affinity beads', S.CLEANUP,
-                ((captured, R.TEMPLATE), (elution, R.STRUCTURAL), (separation, R.SELECTION)), (recovered, residual))
-    graph.discard(residual, 'Excluded bead-associated reaction material, with recovery unassigned.')
+    wash = graph.input('bead_wash', 'Source high-salt wash buffer', K.SELECTION, source=methods)
+    washed = graph.product('washed_beads', 'Washed bead-associated RNA', K.MOLECULAR, state=captured.state)
+    wash_waste = graph.product('bead_wash_waste', 'Separated high-salt washes', K.WASTE)
+    graph.react('wash_beads', 'Wash the captured RNA on the beads', S.CLEANUP,
+                ((captured, R.TEMPLATE), (wash, R.SELECTION)), (washed, wash_waste), source=methods)
+    graph.discard(wash_waste, 'The washes do not enter the recovered RNA library.')
+    retained = washed
+    eluates = []
+    for ordinal in ('first', 'second'):
+        dtt = graph.input(ordinal + '_elution_dtt', 'Separate DTT elution aliquot',
+                          K.MOLECULAR, source=methods)
+        eluate = graph.product(ordinal + '_eluate', ordinal.capitalize() + ' RNA eluate',
+                               K.MOLECULAR,
+                               state=selected_site_state('DTT-eluted RNA', 'Post-elution tag chemistry unresolved'))
+        left = graph.product(ordinal + '_bead_residual', 'Bead fraction after removing this eluate',
+                             K.MOLECULAR, state=retained.state)
+        graph.react(ordinal + '_elution', 'Elute RNA and collect the supernatant', S.CLEANUP,
+                    ((retained, R.TEMPLATE), (dtt, R.STRUCTURAL)), (eluate, left), source=methods)
+        graph.declare_reviewed_scope((dtt.id, ordinal + '_elution'), methods)
+        eluates.append((eluate, R.TEMPLATE))
+        retained = left
+    graph.mark_terminal(Terminal(retained.id, Disposition.UNRESOLVED,
+                                 'Bead-associated recovery and downstream fate unassigned.'))
+    combined = graph.product('combined_eluates', 'Combined first and second RNA eluates',
+                             K.MOLECULAR, state=eluate.state)
+    graph.react('pool_eluates', 'Combine the two RNA eluates', S.POOL,
+                tuple(eluates), (combined,), changes_molecule=False, source=methods)
+    ethanol = graph.input('ethanol_recovery', 'Source ethanol precipitation', K.SELECTION, source=methods)
+    recovered = graph.product('recovered_rna', 'Recovered RNA for the enrichment library',
+                              K.MOLECULAR, state=combined.state)
+    residual = graph.product('precipitation_waste', 'Separated precipitation fraction', K.WASTE)
+    graph.react('recover_eluates', 'Recover the combined RNA by ethanol precipitation', S.CLEANUP,
+                ((combined, R.TEMPLATE), (ethanol, R.SELECTION)), (recovered, residual), source=methods)
+    graph.discard(residual, 'Excluded precipitation fraction. Recovery is unassigned.')
+    graph.declare_reviewed_scope((wash.id, 'wash_beads', 'pool_eluates', ethanol.id, 'recover_eluates'),
+                                 methods)
     graph.declare_reviewed_scope(
-        ('poly_a_rna', 'fragmentation_mix', 'fragment_rna', 'reserve_input', 'fto',
+        ('poly_a_rna', 'fragmentation_mix', 'fragment_rna', 'fto',
          'fto_oxidation', 'dtt_labeling', 'acidic_labeling', 'add_dtt', 'mtsea_biotin',
          'biotin_conditions', 'add_biotin',
-         'streptavidin', 'capture_rna', 'dtt_elution', 'bead_separation', 'elute_rna'), SOURCE)
+         'streptavidin', 'capture_rna'), SOURCE)
+    graph.declare_reviewed_scope(('reserve_input',), methods)
     for prefix, preparation in (('input', control), ('enriched', recovered)):
         add_library(graph, prefix, preparation)
     graph.add_source_item(SourceItem(
-        'full_methods', 'Defining Methods and historical library mixture',
-        'Published Supplementary Table 1 identifies HEK293T HiSeq X Ten PE150 '
-        'and provides processing totals. It leaves the historical adapter and order '
-        'unassigned. The published Methods and corresponding human deposition use '
-        'different levels of specificity for the library kit. Exact edition, USER '
-        'requirement, occupancy and index assignment remain open.'))
+        'full_methods', 'Resolve the matched input discrepancy and the historical library mixture',
+        'Published Methods reserve labeled input, while the GEO sample description saves '
+        'fragmented RNA before labeling. The sources also differ in kit specificity. '
+        'Exact kit edition, USER requirement, occupied primers and index assignment remain open.'))
     return graph
 
 
@@ -260,6 +289,10 @@ def render_page():
              'The matched human GEO records name the Directional kit. The schematic shows the '
              'depositor-specific directional workflow as a conditional reference. The actual kit '
              'catalog number, historical revision, and second-strand labeling remain open.'),
+        info('Published Methods, Affinity enrichment of biotin-labeled RNA and sequencing, reserve '
+             'biotin-labeled RNA before affinity capture. Author-deposited GSM4487614, Extraction '
+             'protocol, describes saving fragmented RNA before labeling. The schematic follows '
+             'the published collection point. Its applicability to GSM4487614 remains open.'),
         '<h2>Matched input</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'input_submitted_library')),
         '<h2>Affinity-enriched RNA</h2>',
@@ -274,8 +307,8 @@ def selftest():
 
     graph = protocol_graph()
     check = Check()
-    check('Matched input leaves the enrichment route before FTO',
-          graph.steps['input_make_first'].inputs[0].material, 'input_rna')
+    check('Matched input is allocated from biotin-labeled RNA',
+          graph.steps['reserve_input'].inputs[0].material, 'tagged_rna')
     check('Enriched cDNA uses the actual recovered affinity fraction',
           graph.steps['enriched_make_first'].inputs[0].material, 'recovered_rna')
     check('Outstanding Methods keep the preview private', bool(graph.publication_problems()), True)

@@ -36,23 +36,23 @@ The publisher-hosted full article remains an outstanding access route, requested
 
 ## Private human input and enrichment workflows
 
-The private preparation starts with endogenous HEK293T poly(A) RNA. The
-author-deposited Methods record magnesium fragmentation and an input
-allocation before enrichment. Figure 1 of the published supplement supports
-the FTO, DTT and MTSEA sequence on the enrichment branch. The model
-carries the affinity eluate independently into library preparation and
-retains separate unbound and bead-associated fractions. It leaves native
-RNA recovery and labeling efficiency unassigned.
-[Authors’ HEK293T preparation record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4487615) ·
-[Published Supplementary Information](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fs41589-020-0525-x/MediaObjects/41589_2020_525_MOESM1_ESM.pdf)
+The schematic follows the published HEK293T-compatible route. The
+published Methods, “Affinity enrichment of biotin-labeled RNA and sequencing,”
+reserve biotin-labeled RNA before affinity capture. The deposited replicate-1
+input record describes reserving fragmented RNA before labeling. The actual
+collection point for the deposited input remains unresolved. The published
+Methods call for two DTT eluates collected from the same bead preparation,
+then combined and recovered by ethanol precipitation. The schematic preserves
+both eluates and does not assign recovery or labeling efficiency.
+[Published article copy](https://www.scribd.com/document/901009473/Antibody-free-Enzyme-Assisted-Chemical-Approach-for-Detection-of-N6-Methyladenosine) ·
+[Deposited replicate-1 input](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4487614)
 
 The deposited sample names the Ultra II Directional RNA kit. The available
 E7760/E7765 manual, §§1A.3–1A.4, supports first-strand synthesis and a
 dUTP-containing second strand at kit-family scope. The model records
 the reported human paired-end acquisition. The exact study kit revision,
 any additional fragmentation, the final adapter and PCR assembly, and
-physical index and primer sites remain open. The publisher Methods could
-not be opened in this pass. No reads were sampled.
+physical index and primer sites remain open. No reads were sampled.
 [NEB Ultra II Directional RNA kit](https://www.neb.com/en-us/products/e7760-nebnext-ultra-ii-directional-rna-library-prep-kit-for-illumina)
 
 ### Directional kit finishing

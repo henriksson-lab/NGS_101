@@ -346,12 +346,13 @@ def graph_for_control(control='dms'):
     g.react('allocate_library_qc','Reserve library material for TapeStation',S.SPLIT,
             ((purified,R.TEMPLATE),),(x,qc),changes_molecule=False,source=acquisition_source)
     tapestation=g.input('tapestation','Agilent 2200 TapeStation',K.CONDITION,source=acquisition_source)
-    assessed=g.product('assessed_library_qc','Analytical library quality and quantity assessment',
-                       K.QC,state=qc.state)
-    g.react('assess_library_qc','Assess and quantify the analytical library material',S.GENERIC,
-            ((qc,R.TEMPLATE),(tapestation,R.CONDITION)),(assessed,),
-            changes_molecule=False,source=acquisition_source)
-    g.mark_terminal(Terminal(assessed.id,Disposition.QC,'Outside the sequenced contribution.'))
+    assessed = g.product('assessed_library_qc', 'Assayed library aliquot', K.QC, state=qc.state)
+    report = g.product('library_qc_report', 'Library quality and quantity assessment', K.QC)
+    g.react('assess_library_qc', 'Assess and quantify the analytical library material', S.GENERIC,
+            ((qc, R.TEMPLATE), (tapestation, R.CONDITION)), (assessed, report),
+            changes_molecule=False, source=acquisition_source)
+    g.mark_terminal(Terminal(assessed.id, Disposition.QC, 'Outside the sequenced contribution.'))
+    g.mark_terminal(Terminal(report.id, Disposition.QC, 'TapeStation measurement.'))
     other_libraries=g.input('other_libraries','Other prepared library contributions; pool membership unresolved',
                             K.MOLECULAR,source=acquisition_source)
     pool=g.product('library_pool','Physical pool of prepared sequencing libraries',K.LIBRARY,state=x.state)

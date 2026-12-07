@@ -280,8 +280,11 @@ def protocol_graph():
         react(key('pcr_mix_inventory'),'Actual supply-class bookkeeping, not physical separation or a claimed premix factory',S.GENERIC,((pcr_supplies,R.TEMPLATE),),(polymerase,pcr_nt,pcr_buffer),changes_molecule=False)
         first, duplex = paired_copy(group, retained_template=adapted.chemical_state)
         founder = first.product()
-        initial = g.product(key('first_pcr_copy'), 'INFERRED — selected founding cDNA copy',
-                            K.MOLECULAR, state=strand_scene(founder), chemical_state=founder,
+        founding_mixture = strand_scene(founder)
+        founding_mixture.strand('parental cDNA', list(first.template),
+                                label='Original adapter-bearing strand in the same PCR')
+        initial = g.product(key('first_pcr_copy'), 'INFERRED — selected founding cDNA copy and parent',
+                            K.MOLECULAR, state=founding_mixture, chemical_state=founder,
                             inferred=True)
         pcr_reagents = ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                         (polymerase, R.CATALYST), (pcr_nt, R.STRUCTURAL),

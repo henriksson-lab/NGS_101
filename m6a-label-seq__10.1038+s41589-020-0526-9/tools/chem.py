@@ -91,6 +91,8 @@ def protocol_graph():
         first_view=Scene()
         first_view.strand('cDNA',[role('copied RNA-derived tract; junction and sequence unassigned')],
                           label='Representative first-strand cDNA')
+        first_view.strand('parental RNA', [role('RNA supplied to this arm')],
+                          label='Original RNA in the first-strand reaction')
         first=g.product(arm+'_first_copy','Selected first-strand cDNA with RT reaction companions',
                         K.MOLECULAR,state=first_view)
         g.react(arm+'_rt','Reverse-transcribe the '+arm+' RNA preparation',S.REVERSE_TRANSCRIPTION,
