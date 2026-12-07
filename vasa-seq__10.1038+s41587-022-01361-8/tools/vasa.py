@@ -173,20 +173,29 @@ def plate_library() -> Construct:
     return con
 
 
-def drop_library() -> Construct:
+def drop_library(copied_cdna=None) -> Construct:
     """Final VASA-drop molecule using paper-supported read boundaries.
 
     The disputed ligation-adapter/bead-linker sequence is deliberately represented
     only by a role placeholder.
     """
-    con = Construct([
-        *drop_i5_primer("N" * INDEX_LEN).segments,
+    read_interval = (
         seg("fragment cDNA", "X" * 24, placeholder=True),
         poly_a("poly(A) copy"),
         seg("UFI'", "N" * UFI_LEN, "umi", placeholder=True),
         seg("barcode 2'", "N" * DROP_BARCODE_LEN, "cbc", placeholder=True),
         inferred("bead linker", "[proprietary bead linker]"),
         seg("barcode 1'", "N" * DROP_BARCODE_LEN, "cbc", placeholder=True),
+    )
+    if copied_cdna is not None:
+        copied_interval = copied_cdna.slice("5′ / fragment cDNA'", "5′ / barcode 1'")
+        read_interval = tuple(
+            replace(part, name=reference.name)
+            for part, reference in zip(copied_interval, read_interval, strict=True)
+        )
+    con = Construct([
+        *drop_i5_primer("N" * INDEX_LEN).segments,
+        *read_interval,
         seg("common sequence'", revcomp(DROP_COMMON)),
         seg("i7'", "N" * INDEX_LEN, "cbc", placeholder=True),
         seg("P7'", revcomp(P7), "p7"),
@@ -562,6 +571,8 @@ def protocol_graph() -> ProtocolGraph:
         water = graph.input(f"{fmt}_pcr_water", f"{water_volume} µL separately added nuclease-free water",
                             MaterialKind.CONDITION, source=recovery_source)
         reviewed.extend((pcr_mix.id, water.id, f"{fmt}_pcr_mix_inventory"))
+        if fmt == "drop":
+            final = drop_library(aliquot.chemical_state)
         library = graph.product(f"{fmt}_library", final.name, MaterialKind.LIBRARY,
                                 state=final, inferred=True, source=unresolved)
         graph.react(f"{fmt}_pcr", f"PCR-complete the VASA-{fmt} library", StepKind.PCR,

@@ -16,7 +16,7 @@ A single-cell chromatin-conformation method that combines proximity ligation wit
 
 After contact ligation and single-nucleus isolation, META introduces transposon end tags and amplifies genomic material. That branch is neither PCR-only classical scHi-C nor phi29 MDA-based snHi-C.
 
-🟢 The detailed protocol notes that each read begins with 39 bases of META transposon sequence before usable genomic sequence; the page keeps these regions explicit.
+🟢 The detailed protocol notes that each read begins with 39 bases of META transposon sequence before usable genomic sequence; this read boundary does not assign the width or sequence of the physical META ends in the PCR inputs.
 
 ## 4. Oligo evidence still needed
 

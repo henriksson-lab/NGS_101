@@ -31,7 +31,6 @@ TSO=(Segment('SMARTer II A handle', TSO_HANDLE, inferred=True),
      Segment('Undisclosed TSO terminus', 'XXXXX', placeholder=True))
 COPIED_TSO=tuple(complement_segments(TSO))
 PREAMP_PRIMERS=Construct((Segment('IS PCR primer', IS_PRIMER, inferred=True),))
-AMPLIFIED=(role('native SMARTer-derived end'),role('amplified cDNA'),role('CDS-derived opposite end'))
 FINAL_LIBRARY=Construct((role('native Epicentre Nextera left end'),role('cDNA fragment'),role('native Epicentre Nextera opposite end')),name='original SMART-seq Tn5 library')
 def oligos(): return ('CDS primer — 5′-'+DT_SEQUENCE+'-3′','SMARTer II A handle and IS PCR primer follow the cited commercial manual; exact precommercial stock and undisclosed TSO terminus remain unassigned.')
 
@@ -63,7 +62,10 @@ def protocol_graph():
     g.react('template_switch','Copy the native template-switch oligo in the same RT',K.TEMPLATE_SWITCHING,((first,I.TEMPLATE),(tso,I.STRUCTURAL),(rt,I.CATALYST)),(switched,))
     primers=g.input('preamp_primers','Study PCR primer with commercial IS sequence reference',M.OLIGO,state=PREAMP_PRIMERS)
     pol=g.input('preamp_polymerase','Native kit cDNA amplification polymerase',M.CATALYST)
-    amp=g.product('amplified','amplified full-length double-stranded cDNA',M.MOLECULAR,state=duplex('amplified',AMPLIFIED))
+    tracked_cds_side = Construct(switched.state.strands['molecule'].segs).slice(
+        'CDS handle', 'reverse-transcribed RNA')
+    amp=g.product('amplified','amplified full-length double-stranded cDNA',M.MOLECULAR,
+                  state=duplex('amplified', (*tracked_cds_side, role('native SMARTer-derived end'))))
     residual_rna=g.product('residual_rna','RNA-template-derived material after PCR thermal cycling',M.MOLECULAR,state=single('RNA-derived population',(role('native RNA and thermal breakdown products; proportions unassigned'),)))
     conditional_strand = Construct(switched.state.strands['molecule'].segs,
                                     name="Study switched strand with follow-on kit sequence reference")
@@ -121,14 +123,17 @@ def protocol_graph():
     g.react('index_initial_extension', 'INFERRED — initial extension in the standard Epicentre PCR',
             K.EXTENSION, ((released, I.TEMPLATE), *pcr_reagents),
             (pcr_input, *(reagent for reagent, _ in carried_reagents)), source=epicentre_reference)
-    lib = g.product('indexed', 'indexed cDNA library', M.LIBRARY, state=FINAL_LIBRARY)
+    _, retained_fragment, _ = pcr_input.state.strands['molecule'].segs
+    left_end, _, right_end = FINAL_LIBRARY.segments
+    endpoint = Construct((left_end, retained_fragment, right_end), name=FINAL_LIBRARY.name)
+    lib = g.product('indexed', 'indexed cDNA library', M.LIBRARY, state=endpoint)
     g.react('index_pcr', 'Nine cycles of original standard Nextera PCR', K.PCR,
             ((pcr_input, I.TEMPLATE), *carried_reagents), (lib,),
             geometry=PCRGeometry.unavailable(
                 pcr_input.state, reason='The historical guide identifies the reference primer stock. '
                 'Study-specific adapter choice and primer contacts remain unvalidated.'))
     g.sequence(lib, SequencingPlan(
-        library=FINAL_LIBRARY, acquired_roles=("Read 1",), read_lengths={"Read 1": 50},
+        library=lib.state, acquired_roles=("Read 1",), read_lengths={"Read 1": 50},
         read_uses={"Read 1": "include"},
         limitation="Supplementary Table 1 lists 50-base single-end GAIIx reads for "
                    "the tagmented human UHR 1 ng sample HCT21007. GEO links GSM967572 to "

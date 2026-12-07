@@ -104,15 +104,30 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.THERMAL_TREATMENT,
                 ((semi, InputRole.TEMPLATE),(semi_heat, InputRole.CONDITION)),
                 (released_semi, genomic_parent), source=source)
-    graph.mark_terminal(Terminal(genomic_parent.id, Disposition.UNRESOLVED,
-                                 "The schematic follows the released semiamplicon into the next copy."))
     full=graph.product("full_amplicon",full_amplicon().name,MaterialKind.MOLECULAR,
                        state=full_amplicon(),inferred=True,
                        source=source+" (handle sequence inferred)")
+    semi_parent = graph.product("semi_parent_after_copy",
+                                "Semiamplicon parent available for later preamplification cycles",
+                                MaterialKind.MOLECULAR, state=released_semi.state, inferred=True)
     graph.react("second_extension","Copy a semi-amplicon to install complementary handles",
                 StepKind.EXTENSION,
                 ((released_semi,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),
-                 (polymerase,InputRole.CATALYST)),(full,))
+                 (polymerase,InputRole.CATALYST)),(full, semi_parent),
+                source=source + " (Fig. 1 preamplification cycle)",
+                reason="The original strand remains available to template later full amplicons.")
+    continuing_parents = graph.product("recurrent_preamplification_templates",
+                                       "Genomic and semiamplicon templates for later cycles",
+                                       MaterialKind.MOLECULAR, state=semi_parent.state, inferred=True)
+    graph.react("retain_preamplification_templates", "Carry both original template classes into later cycles",
+                StepKind.GENERIC, ((genomic_parent, InputRole.TEMPLATE),
+                                   (semi_parent, InputRole.TEMPLATE)),
+                (continuing_parents,), changes_molecule=False,
+                source=source + " (Fig. 1 preamplification cycle)",
+                reason="The semiamplicon strand is the representative view. Genomic DNA supplies "
+                       "additional semiamplicons and existing single-stranded amplicons supply full copies.")
+    graph.mark_terminal(Terminal(continuing_parents.id, Disposition.UNRESOLVED,
+                                 "Later repeating cycles and final parent fates are outside this representative view."))
     loop_temp=graph.input("loop_temperature","58-degree intramolecular annealing condition",
                           MaterialKind.CONDITION)
     looped=graph.product("looped_amplicon","looped full amplicon withdrawn from random priming",
@@ -169,7 +184,7 @@ def protocol_graph() -> ProtocolGraph:
         limitation="Downstream library preparation, physical primer sites and acquired run layout remain unassigned pending original SOM review."))
     graph.declare_reviewed_scope((
         "genome","random_primer","strand_displacing_polymerase","first_extension",
-        "semi_heat","melt_semi","second_extension","loop_temperature","loop","pcr_primer","pcr_polymerase",
+        "semi_heat","melt_semi","second_extension","retain_preamplification_templates","loop_temperature","loop","pcr_primer","pcr_polymerase",
         "pcr_denaturation","open_loop","pcr","downstream_library_prep","library"),source)
     return graph.require_publishable()
 

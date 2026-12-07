@@ -6210,3 +6210,10 @@ When the first extension changes primer access, review the founding
 and continuing reactions separately. A verified daughter duplex can
 support both continuing contacts even when only one founding contact
 is established. Carry the retained daughter into downstream workups.
+
+### Checkpoint 11420 inspect isolated fallbacks
+
+Include older protocols with a single fallback. A sole unresolved
+ligation or PCR can still block a connected sequence diagram.
+Compare its actual substrate with the cited reagent order before
+assigning ends, and verify the retained product through recovery.

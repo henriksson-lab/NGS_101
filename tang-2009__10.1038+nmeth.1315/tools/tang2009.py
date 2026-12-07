@@ -172,23 +172,16 @@ def protocol_graph():
     g.react("second_strand","Extend UP2 on poly(dA)-tailed cDNA",K.EXTENSION,((tail,R.TEMPLATE),(up2,R.STRUCTURAL),(pol,R.CATALYST)),(second,))
     pcr_up1=inp("pcr_up1","UP1 supplied for cDNA amplification after Exonuclease I",
                 M.OLIGO,up1.state)
-    copied_up1 = Segment("UP1 complement in a complete UP2 copy", revcomp(UP1), inferred=True)
-    source_contact = Segment("UP1 PCR primer", UP1)
-    contact_view = Scene()
-    contact_view.strand("complete_copy", [copied_up1],
-                        label="INFERRED — UP1 copy window on a complete second strand")
-    contact_view.anneal("pcr_up1", [source_contact], to="complete_copy",
-                        pair=(source_contact.name, copied_up1.name))
-    g.annotate(DetailView(
-        second.id, "INFERRED — UP1 contact after a complete UP2 extension",
-        "This pairing follows if UP2 extension copied through the full UP1 region. "
-        "The selected source does not establish the copied extent or the original poly(dA) tail register.",
-        state=contact_view,
-    ))
+    up1_geometry = StrandPCRGeometry(
+        second.state, (PCRStrandContact("second", pcr_up1.id, pcr_up1.state, len(UP1)),),
+        "INFERRED — UP1 contacts the representative second strand if UP2 extension copies "
+        "through the full UP1 region. Native copy extent, the opposing contact and the "
+        "original poly(dA) tail register remain open.",
+    )
     amp=prod("cdna_amplified","20-cycle cDNA daughters plus residual originals","pcr",
              chemical_state=amplified_cdna())
     pcr_program=inp("cdna_pcr_program","20 cycles: 95 °C 30 s, 67 °C 1 min, 72 °C 6 min plus 6 s per cycle",M.CONDITION)
-    g.react("cdna_pcr","Amplify the UP2-extended cDNA with UP1 and UP2",K.PCR,((second,R.TEMPLATE),(pcr_up1,R.STRUCTURAL),(up2,R.STRUCTURAL),(pol,R.CATALYST),(pcr_program,R.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(second.state,reason="Actual UP2-extended native strands, first-strand originals and residual RNA enter PCR; variable tail/landing positions are not assigned exact geometry."))
+    g.react("cdna_pcr","Amplify the UP2-extended cDNA with UP1 and UP2",K.PCR,((second,R.TEMPLATE),(pcr_up1,R.STRUCTURAL),(up2,R.STRUCTURAL),(pol,R.CATALYST),(pcr_program,R.CONDITION)),(amp,),geometry=up1_geometry,source=source)
     recovered=cleanup("cdna_cleanup","Purify first PCR product",amp)
     blocked_input = allocate("allocate_blocked_pcr", "Draw a portion for blocked-primer PCR",
                              recovered, "Portion of purified first PCR product")

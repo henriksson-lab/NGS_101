@@ -120,9 +120,11 @@ def sheared_insert() -> Construct:
     ], name="biotin-selected Hi-C insert")
 
 
-def tailed_insert_scene() -> Scene:
+def tailed_insert_scene(insert=None) -> Scene:
+    if insert is None:
+        insert = sheared_insert()
     return dA_tailed_scene(EndPreparedDuplex(
-        sheared_insert(), five_prime_phosphate=True, three_prime_overhang="A"),
+        insert, five_prime_phosphate=True, three_prime_overhang="A"),
         label="Bead-bound contact DNA, dA-tailed")
 
 
@@ -136,12 +138,15 @@ def indexed_adapter_geometry(substrate: Scene):
     )
 
 
-def ligated_insert_scene() -> Scene:
+def ligated_insert_scene(tailed=None) -> Scene:
+    if tailed is None:
+        tailed = tailed_insert_scene()
+    *insert, source_tail = tailed.strands["top"].segs
     left = role("unresolved 5′ adapter arm", inferred=True)
     donor_end = seg("inferred adapter-derived dT", "T", inferred=True)
-    tail = seg("insert-derived dA", "A", inferred=True)
+    tail = replace(source_tail, name="insert-derived dA", inferred=True)
     right = role("unresolved 3′ adapter arm", inferred=True)
-    parts = [left, donor_end, *sheared_insert(), tail, right]
+    parts = [left, donor_end, *insert, tail, right]
     scene = Scene.duplex(parts, label="Bead-bound ligated contact DNA; local inferred junctions",
                          unpaired=(left.name + "'", right.name + "'"))
     for strand, suffix in (("top", ""), ("bottom", "'")):
@@ -150,15 +155,17 @@ def ligated_insert_scene() -> Scene:
         scene.junction(strand, tail.name + suffix, right.name + suffix, "inferred adapter junction")
     return scene
 
-def final_library() -> Construct:
+def final_library(source_insert=None) -> Construct:
     """Indexed Illumina library; the protocol does not disclose adapter bases."""
     # The bead-bound parents carry biotin-dA. PCR daughters carry the same
     # junction bases, but the parent modifications are not copied.
+    if source_insert is None:
+        source_insert = sheared_insert()
     insert = Construct([
         replace(part, name="copied junction " + part.name.split(" biotin")[0],
                 tag="me")
         if "biotin" in part.name else part
-        for part in sheared_insert()
+        for part in source_insert
     ], name="copied Hi-C insert")
     return unresolved_illumina_library(insert,
         "in situ Hi-C sequencing library", indexed=True)
@@ -224,7 +231,7 @@ def protocol_graph() -> ProtocolGraph:
     # Rao Extended Experimental Procedures, steps 29–35.
     ampure = g.input("size_selection_ampure", "AMPure XP beads", MaterialKind.SELECTION)
     first_supernatant = g.product("size_selection_supernatant", "first-cut supernatant enriched for shorter DNA",
-                                    MaterialKind.MOLECULAR, state=sheared_insert())
+                                    MaterialKind.MOLECULAR, state=sheared.state)
     upper_waste = g.product("size_selection_upper_waste", "first-cut beads retaining longer DNA",
                             MaterialKind.WASTE)
     g.react("size_select_upper", "Add 0.55× AMPure and transfer the supernatant",
@@ -232,7 +239,7 @@ def protocol_graph() -> ProtocolGraph:
             (first_supernatant, upper_waste), changes_molecule=False)
     g.discard(upper_waste, "Discard first-cut beads.")
     second_beads = g.product("size_selection_beads", "second-cut beads enriched for 300–500 bp DNA",
-                             MaterialKind.MOLECULAR, state=sheared_insert())
+                             MaterialKind.MOLECULAR, state=first_supernatant.state)
     lower_waste = g.product("size_selection_lower_waste", "second-cut supernatant containing short DNA and degraded RNA",
                             MaterialKind.WASTE)
     g.react("size_select_lower", "Add 30 µL fresh AMPure to the first supernatant and retain the beads",
@@ -241,7 +248,7 @@ def protocol_graph() -> ProtocolGraph:
             (second_beads, lower_waste), changes_molecule=False)
     g.discard(lower_waste, "Discard second-cut supernatant.")
     fragments = g.product("fragments", "Tris eluate enriched for 300–500 bp contact fragments",
-                          MaterialKind.MOLECULAR, state=sheared_insert())
+                          MaterialKind.MOLECULAR, state=second_beads.state)
     wash = g.input("size_selection_wash", "70% ethanol washes and Tris elution", MaterialKind.CONDITION)
     wash_waste = g.product("size_selection_washes", "second-cut ethanol wash fractions", MaterialKind.WASTE)
     g.react("size_select", "Wash the second-cut beads and elute DNA in Tris", StepKind.CLEANUP,
@@ -250,7 +257,7 @@ def protocol_graph() -> ProtocolGraph:
     g.discard(wash_waste, "Remove ethanol washes before Tris elution.")
     beads = g.input("streptavidin", "Dynabeads MyOne Streptavidin T1, 55 °C TWB washes", MaterialKind.SELECTION)
     selected = g.product("selected", "biotin-enriched contact fragments",
-                         MaterialKind.MOLECULAR, state=sheared_insert())
+                         MaterialKind.MOLECULAR, state=fragments.state)
     unbound = g.product("unbound", "fragments without a captured biotin junction",
                         MaterialKind.WASTE)
     g.react("capture", "Capture biotin-bearing contact fragments",
@@ -271,7 +278,7 @@ def protocol_graph() -> ProtocolGraph:
                             MaterialKind.CONDITION, source=repair_source)
     repaired = g.product("repaired", "bead-bound end-repaired fragments; biotin removed from unligated ends",
                          MaterialKind.MOLECULAR, state=blunt_duplex_scene(
-                             sheared_insert(), label="Representative blunt repaired insert",
+                             selected.state, label="Representative blunt repaired insert",
                              five_prime_phosphates=(True, True)))
     g.react("end_repair", "Repair sheared ends and remove biotin from unligated ends on beads",
             StepKind.END_REPAIR,
@@ -301,7 +308,7 @@ def protocol_graph() -> ProtocolGraph:
                           MaterialKind.CONDITION,
                           source="Rao et al. Extended Experimental Procedures, step 48")
     tailed = g.product("tailed", "bead-bound 3′-dA-tailed fragments",
-                       MaterialKind.MOLECULAR, state=tailed_insert_scene())
+                       MaterialKind.MOLECULAR, state=tailed_insert_scene(Construct(repaired_clean.state.strands["top"].segs)))
     g.react("da_tail", "Add 3′ dA on beads", StepKind.TAILING,
             ((repaired_clean, InputRole.TEMPLATE), (exo_minus, InputRole.CATALYST),
              (datp, InputRole.STRUCTURAL), (tail_buffer, InputRole.CONDITION)), (tailed,),
@@ -314,7 +321,7 @@ def protocol_graph() -> ProtocolGraph:
                       inferred=True, source=LIBRARY_CAVEAT)
     adapter_ligase = g.input("adapter_ligase", "NEB Quick ligase (M2200), 15 min", MaterialKind.CATALYST)
     ligated = g.product("ligated", "adapter-ligated contact DNA",
-                        MaterialKind.MOLECULAR, state=ligated_insert_scene(), inferred=True)
+                        MaterialKind.MOLECULAR, state=ligated_insert_scene(tailed_clean.state), inferred=True)
     g.react("adapter_ligation", "INFERRED — ligate an Illumina indexed adapter on beads",
             StepKind.LIGATION,
             ((tailed_clean, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
@@ -336,7 +343,9 @@ def protocol_graph() -> ProtocolGraph:
     reverse = g.input("pcr_reverse", "Illumina PCR reverse primer", MaterialKind.OLIGO,
                       inferred=True, source=SEQUENCING_UNAVAILABLE)
     polymerase = g.input("pcr_polymerase", "Illumina (2007) PCR protocol polymerase", MaterialKind.CATALYST)
-    final = final_library()
+    carried_insert = Construct(washed.state.strands["top"].segs).slice(
+        "locus A read end", "locus B read end")
+    final = final_library(carried_insert)
     amplified = g.product("amplified", "amplified in situ Hi-C library (before cleanup)",
                           MaterialKind.LIBRARY, state=final, inferred=True,
                           source=LIBRARY_CAVEAT)

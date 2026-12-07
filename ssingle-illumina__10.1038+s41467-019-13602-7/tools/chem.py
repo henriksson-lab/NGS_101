@@ -138,19 +138,11 @@ def p5g10_contact():
 
 
 
-def p7t12_contact():
-    """Show the copied deoxy block and its connection to the first-copy interval."""
-    primer = Segment('P7T12 dT tract', P7T12[-14:-2])
-    linear_primer = ChimericPrimerState()
-    deoxy_block = linear_primer.backbone[:linear_primer.deoxy_count]
-    copied_interval = Segment('Conditional copy of the dT block',
-                              revcomp(deoxy_block[-len(primer.top):]), inferred=True)
+def p7t12_contact(first_copy, primer):
+    """Show the local P7T12 contact on the selected first daughter."""
+    copied_interval = first_copy[-1]
     scene = Scene()
-    scene.strand('first copy', [
-        Segment('P5G10-initiated copy through the unknown genomic interval',
-                '[first PCR copy]', placeholder=True, inferred=True),
-        copied_interval,
-    ], label='Selected P5G10-initiated daughter')
+    scene.strand('first copy', first_copy, label='Selected P5G10-initiated daughter')
     scene.anneal('P7T12 contact', [primer], to='first copy',
                  pair=(primer.name, copied_interval.name), label='Paired dT tract of P7T12')
     scene.note('first copy', 'The binding window appears only after traversal of the genomic '
@@ -356,11 +348,15 @@ def protocol_graph():
     g.react('pcr_initial_denaturation','Denature the assembled PCR at 94 °C for 3 min',
             S.THERMAL_TREATMENT, ((dna,R.TEMPLATE), *supplies, (initial_heat,R.CONDITION)),
             (denatured_pcr, *(stock for stock, _ in denatured_ports)), source=pcr_source)
-    first_program = g.input('first_copy_program', 'First source copying cycle',
+    first_program = g.input('first_copy_program', 'First copy: 94 °C for 30 s, 55 °C for 1 min, 72 °C for 1 min',
                             K.CONDITION, source=pcr_source)
     first_view = Scene()
     first_view.strand('parent class', [role('C-tailed parent templates and retained reaction material')])
-    copied_daughter_interval = p7t12_contact().strands['first copy'].segs[-1]
+    p7_tail = Segment('P7T12 dT tract', P7T12[-14:-2])
+    linear_primer = ChimericPrimerState()
+    deoxy_block = linear_primer.backbone[:linear_primer.deoxy_count]
+    copied_daughter_interval = Segment('Conditional copy of the dT block',
+                                       revcomp(deoxy_block[-len(p7_tail.top):]), inferred=True)
     first_daughter = (*primer_parts('P5G10',P5G10),
                      role('Copied DNA interval; exact traversal unresolved', inferred=True),
                      copied_daughter_interval)
@@ -375,7 +371,7 @@ def protocol_graph():
             S.EXTENSION, ((denatured_pcr,R.TEMPLATE), *denatured_ports, (first_program,R.CONDITION)),
             (first, *(stock for stock, _ in first_ports)),
             source=pcr_source)
-    second_program = g.input('second_copy_program', 'Second source initiation cycle with slow ramp',
+    second_program = g.input('second_copy_program', 'Second copy: 94 °C for 30 s, 37 °C for 1 min, ramp at 2 °C/min to 72 °C and hold for 2 min',
                              K.CONDITION, source=pcr_source)
     second_view = Scene()
     second_view.strand('retained first daughter',first_daughter,
@@ -395,7 +391,7 @@ def protocol_graph():
             S.EXTENSION, ((first,R.TEMPLATE), *first_ports, (second_program,R.CONDITION)),
             (second, *(stock for stock, _ in second_ports)),
             source=pcr_source)
-    program=g.input('pcr_thermal_program','Thirty bulk amplification cycles',K.CONDITION)
+    program=g.input('pcr_thermal_program','30 cycles of 94 °C for 30 s and 72 °C for 1 min', K.CONDITION, source=pcr_source)
     library_regions = Scene()
     for name in ('retained first daughter', 'candidate second copy'):
         primer_region = second.state.strands[name].segs[:2]
@@ -422,7 +418,8 @@ def protocol_graph():
                           'tail, 3′ cap and HN register are unresolved.', p5g10_contact()))
     g.annotate(DetailView('second_pcr_copy', 'INFERRED — conditional P7T12 contact after the first copy',
                           'The dT12 tract pairs to a copied interval from the primer’s deoxy-T block. '
-                          'The VN register and whole-library geometry remain open.', p7t12_contact()))
+                          'The VN register and whole-library geometry remain open.',
+                          p7t12_contact(first.state.strands['candidate first copy'].segs, p7_tail)))
     library=cleanup(g,'library','Clean the PCR product with two sample volumes of VAHTS beads; elute in 20 µl water',amplified,amplified.state)
     aliquot = g.product('library_qa_aliquot', 'Analytical fraction of the final library eluate',
                         K.MOLECULAR, state=library.state)

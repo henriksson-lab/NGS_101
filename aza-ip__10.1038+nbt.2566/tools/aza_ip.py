@@ -239,13 +239,21 @@ def protocol_graph():
             S.GENERIC, ((pcr_stock, R.TEMPLATE),), (forward, reverse, pcr_mix, pcr_nts, pcr_buffer),
             changes_molecule=False, source=pcr_stock_source)
     g.declare_reviewed_scope(('directional_pcr_stock', 'directional_pcr_inventory'), pcr_stock_source)
+    amplification_source = SOURCE + ' Library preparation and high-throughput sequencing, line 100.'
+    amplified_view = Scene()
+    amplified_view.strand('PCR product', (Segment('Amplified directional library DNA', 'XXX...XXX',
+                                                  placeholder=True),))
+    for name in ('rna', 'cdna'):
+        amplified_view.strand('possible original ' + name, cdna.state.strands[name].segs,
+                              label='INFERRED — possible carryover from RT')
     amplified = g.product('amplified_cdna', 'Amplified directional library and possible original templates',
-                          K.MOLECULAR)
+                          K.MOLECULAR, state=amplified_view)
     g.react('library_pcr', 'Amplify the cDNA library', S.PCR,
             ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (pcr_mix, R.CATALYST), (pcr_nts, R.STRUCTURAL), (pcr_buffer, R.CONDITION)), (amplified,),
             geometry=PCRGeometry.unavailable(cdna.state,
-                reason='Native cDNA ends and actual forward and reverse primer contacts remain unresolved.'))
+                reason='Native cDNA ends and actual forward and reverse primer contacts remain unresolved.'),
+            source=amplification_source)
     # Llorens et al. print these GX orders for their legacy miRNA-seq preparation.
     # This contact pair is a compatibility example for that preparation only.
     gx2 = Construct([Segment('Reference GX2', 'AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA',

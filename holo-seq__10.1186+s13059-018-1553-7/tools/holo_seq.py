@@ -381,7 +381,8 @@ def full_mrna_graph():
     amplified_view.note('top', 'Only the reference-compatible proximal junction is shown. '
                                 'Historical primer orders, sample indexes and opposite ends remain unresolved.')
     pcr_source = 'Published Additional file 4, mRNA library construction, PCR Enrichment'
-    program = g.input('index_pcr_program', 'Source sixteen-cycle mRNA indexing PCR program',
+    program = g.input('index_pcr_program', '98 °C for 30 s; 16 cycles of 98 °C for 10 s and 65 °C for 75 s; '
+                      '65 °C for 5 min',
                       K.CONDITION, source=pcr_source)
     ds=op('index_pcr', 'INFERRED — amplify the recovered mRNA cDNA with the reported indexed PCR',
           ds,((fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(enz,R.CATALYST),(nt,R.STRUCTURAL),

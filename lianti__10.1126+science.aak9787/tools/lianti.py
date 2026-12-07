@@ -327,18 +327,23 @@ def protocol_graph() -> ProtocolGraph:
     guide_scope = "NEBNext Ultra E7370 v9.1, Figure 1 and adaptor ligation/cleanup sections"
     user_enzyme = graph.input("user_enzyme", "Guide USER Enzyme", MaterialKind.CATALYST)
     opened_state = Scene()
-    core = Segment("LIANTI duplex interior", "XXX...XXX", placeholder=True)
-    opened_state.strand("retained DNA", [Segment("left adaptor-derived end",
-        "[opened adaptor end]", placeholder=True, inferred=True), core,
-        Segment("right adaptor-derived end", "[opened adaptor end]", placeholder=True, inferred=True)],
-        label="INFERRED — adapter-bearing DNA after guide-reference USER treatment")
-    opposite = complement_segments([core])[0]
-    opened_state.anneal("retained complement", [opposite], to="retained DNA",
-                         pair=(opposite.name, core.name))
-    opened_state.junction("retained DNA", core.name, "right adaptor-derived end",
+    ligated_top = opened.state.strands["top"].segs
+    retained_interval = ligated_top[:-1]
+    core = retained_interval[:-1]
+    left_end = Segment("left adaptor-derived end", "[opened adaptor end]",
+                       placeholder=True, inferred=True)
+    right_end = Segment("right adaptor-derived end", "[opened adaptor end]",
+                        placeholder=True, inferred=True)
+    opened_state.strand("retained DNA", [left_end, *retained_interval, right_end],
+                        label="INFERRED — adapter-bearing DNA after guide-reference USER treatment")
+    opposite = complement_segments(core)
+    opened_state.anneal("retained complement", opposite, to="retained DNA",
+                         pair=(opposite[-1].name, core[0].name))
+    opened_state.junction("retained DNA", retained_interval[-1].name, right_end.name,
                           "Selected fragment–adaptor bond retained after loop opening")
-    opened_state.note("retained DNA", "The guide treatment opens the adaptor. The original study "
-                      "does not establish the resulting terminal sequences or exact USER substrate.")
+    opened_state.note("retained DNA", "The guide treatment opens the adaptor. The amplicon interior "
+                      "and the selected ligation junction carry through to PCR. Exact historical "
+                      "adaptor ends and the USER substrate remain unresolved.")
     processed = graph.product("user_processed", "Guide-reference opened adaptor preparation",
                               MaterialKind.MOLECULAR, state=opened_state, inferred=True, source=guide_scope)
     graph.react("open_adapter_loop", "INFERRED — open the uracil-containing adaptor loop",

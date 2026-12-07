@@ -7,6 +7,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1] / "strt-seq__10.1101+gr.110882.110" / "tools"), str(HERE.parents[1] / "lib")]
 import strt as S
 import illumina as il
+from assembly_geometry import dna_window
 from seqprimers import read_spec
 from chemdraw import Construct, Scene, Segment, complement_segments
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -210,8 +211,25 @@ def protocol_graph() -> ProtocolGraph:
     extension = PrimerExtension(bound_template.chemical_state, p1.state, len(p1_primer.sequence),
                                 "INFERRED P1 first copy of the heat-eluted TSO-end strand on beads.")
     copied_reference = extension.product("INFERRED first P1 copy retaining the partial-P7 junction")
+    site_start, site_end = extension.site()
+    contact = dna_window(eluted, site_start, site_end, prefix="P1 contact / ",
+                         whole_placeholders=True)
+    paired_first_copy = Scene()
+    paired_first_copy.strand(
+        "eluted parent", [
+            *dna_window(eluted, 0, site_start, prefix="5′ / ", whole_placeholders=True),
+            *contact,
+            *dna_window(eluted, site_end, len(eluted), prefix="3′ / ", whole_placeholders=True),
+        ],
+        label="INFERRED — heat-eluted parent retained in the on-bead PCR",
+    )
+    paired_first_copy.anneal(
+        "first P1 copy", copied_reference.segments, to="eluted parent",
+        pair=(p1.state.segments[0].name, contact[0].name),
+        label="INFERRED — first P1 copy retaining the partial-P7 junction",
+    )
     first_copy = graph.product("p1_first_copy", "Representative P1 copy in the same on-bead PCR",
-                               MaterialKind.MOLECULAR, state=copied_reference,
+                               MaterialKind.MOLECULAR, state=paired_first_copy,
                                chemical_state=copied_reference, inferred=True)
     graph.react("copy_p1", "INFERRED — make the first P1 copy in the same on-bead PCR",
                 StepKind.EXTENSION,

@@ -114,8 +114,8 @@ def sequencing(graph) -> str:
         for fmt, rows, limitation in V.read_layouts(graph)
     ]
     return f'''<h2>Read layout</h2>
-{sp.unavailable_diagram(V.plate_library(), "the VASA-plate library-primer sequences are not printed")}
-{sp.unavailable_diagram(V.drop_library(), "the complete VASA-drop primer landing sites are not published")}
+{sp.unavailable_diagram(graph.materials["plate_library"].state, "the VASA-plate library-primer sequences are not printed")}
+{sp.unavailable_diagram(graph.materials["drop_library"].state, "the complete VASA-drop primer landing sites are not published")}
 {"".join(readouts)}
 </div>'''
 

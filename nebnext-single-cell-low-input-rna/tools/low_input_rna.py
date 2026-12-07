@@ -59,24 +59,27 @@ DT=(Segment('source RT25nt handle',RT_HANDLE),Segment('source dT30','T'*30),Segm
 TSO_PARTS=(Segment('source TSO DNA',TSO_DNA),Segment('terminalrGrGrG','GGG',note='three RNA guanosines'))
 WTA=Construct((Segment('PCR-derived23nt end',CDNA_PCR_PRIMER),Segment('TSO ACAT','ACAT'),Segment('copiedTSO GGG','GGG',inferred=True),role('RNA-derived full-length cDNA'),Segment('anchor complement','B',placeholder=True),Segment('polyA','A'*30),Segment('RT handle complement',revcomp(RT_HANDLE))),name='source-qualified amplified cDNA')
 SAMPLE=feature('library_index','sample_index','unknown',note='Separately chosen NEBNext oligo kit; single/dual layout, native widths/members unassigned')
-FINAL_LIBRARY=Construct((role('native separately selected oligo-kit end A'),role('fragmented full-length cDNA insert'),role('native indexed end B; single/dual architecture unassigned',molecular_feature=SAMPLE)),name='native E6420 sequencing endpoint')
+def indexed_library(insert):
+ return Construct((
+     role('native separately selected oligo-kit end A'),
+     *insert,
+     role('native indexed end B; single/dual architecture unassigned',molecular_feature=SAMPLE),
+ ),name='native E6420 sequencing endpoint')
+
+
+FINAL_LIBRARY=indexed_library((role('fragmented full-length cDNA insert'),))
 FINAL_CAPTION='Unassigned separately purchased adapter/index kit. USER-dependent route selected; no canonical dual-eight-base shell substituted.'
 READ_SPECS=(sp.read_spec('Sequencing output','recommendation:2×75','Manual typical paired75-base reads are a recommendation, changeable with insert distribution; no executed run/index mask assigned.','include'),)
 
-def native_fragments(stage):
- sc=Scene()
- sc.strand('fragmentA',[role('native '+stage+' end A'),role('cDNA fragment'),role('native '+stage+' end B')],label='native fragment strand; source-specific boundaries unassigned')
- sc.strand('fragmentB',[role('opposite native '+stage+' cDNA fragment strand')],label='independent complementary DNA strand; actual pairing span unassigned')
- return sc
-
-def native_adapter_junction(insert):
-    """Represent one end of the ligated duplex before USER opens the hairpin."""
+def native_adapter_junction(insert, *, opened=False):
+    """Retained local seal before and after USER opens the distal hairpin."""
     sc = Scene()
     sc.strand("top", [
         *insert.segments,
         Segment("insert 3′ dA", "A"),
         Segment("hairpin arm from 5′ end", "X" * 6, placeholder=True, inferred=True),
-    ], label="cDNA linked to the USER-sensitive adapter")
+    ], label="cDNA linked to the USER-processed adapter" if opened else
+             "cDNA linked to the USER-sensitive adapter")
     sc.anneal("bottom", [
         Segment("hairpin arm to 3′ end", "X" * 6, placeholder=True, inferred=True),
         Segment("inferred adapter 3′ dT", "T", inferred=True),
@@ -85,7 +88,11 @@ def native_adapter_junction(insert):
         label="opposite cDNA strand linked to the same adapter")
     sc.junction("top", "insert 3′ dA", "hairpin arm from 5′ end", "inferred seal")
     sc.junction("bottom", "inferred adapter 3′ dT", insert.segments[0].name + "'", "inferred seal")
-    sc.note("top", "The two arms connect through a U-containing loop beyond the displayed stem.")
+    if opened:
+        sc.note("top", "USER opens the distal hairpin. The insert-to-adapter seals are retained; "
+                "exact cleavage termini remain unresolved.")
+    else:
+        sc.note("top", "The two arms connect through a U-containing loop beyond the displayed stem.")
     return sc
 
 
@@ -180,8 +187,10 @@ def protocol_graph():
          ((tailed, I.TEMPLATE), (adapter, I.STRUCTURAL), (ligase, I.CATALYST)),
          (ligated,), geometry=geometry)
  user=g.input('user','3µl USER:37C15min §1.9.6–7',M.CATALYST)
- opened = native_fragments('USER-processed adapter')
- mixture = native_fragments('USER-processed adapter')
+ retained_insert = Construct(ligated.state.strands['top'].segs).slice(
+     'native cDNA interval', 'native cDNA interval')
+ opened = native_adapter_junction(retained_insert, opened=True)
+ mixture = native_adapter_junction(retained_insert, opened=True)
  mixture.strand('cleavage companions', [role('USER-cleaved adapter pieces and reaction companions')],
                 label='Co-present material before bead cleanup')
  treated = g.product('user_treated', 'USER-processed cDNA and co-present cleavage products',
@@ -199,7 +208,9 @@ def protocol_graph():
             'The separately purchased oligos may supply one combined pair or separate primers. '
             'The selected kit and founding contacts remain unassigned.',
  )
- indexed=pcr(g,'index_pcr',clean3,FINAL_LIBRARY,'Amplify actual USER-processed native fragments §1.11',f,r,pol,
+ endpoint=indexed_library(Construct(clean3.state.strands['top'].segs).slice(
+     'native cDNA interval', 'native cDNA interval'))
+ indexed=pcr(g,'index_pcr',clean3,endpoint,'Amplify actual USER-processed native fragments §1.11',f,r,pol,
              geometry=index_geometry)
  clean4=recover(g,'pcr_cleanup',indexed,'§1.12 0.9X beads; physically discard supernatant/washes')
  library_qc_source = 'NEB E6420 manual v6.0_01/24, §1.13'
@@ -219,7 +230,7 @@ def protocol_graph():
                          'The guide specifies a 1 µL analytical input and permits omission of dilution at low input.'))
  g.declare_reviewed_scope(('sample_final_library', assay.id, 'measure_library_bioanalyzer'),
                           library_qc_source)
- sequence(g,retained,FINAL_LIBRARY)
+ sequence(g,retained,retained.state)
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 REVIEWED=('rna','lysis','prepare_rna','rt_primer','rt','rt_copy','tso','switch','wta_primer','wta_polymerase','wta','cdna_first_selection','cdna_first','cdna_rebind_selection','cdna_rebind','fs','fs_buffer','fragment','adapter','ligase','ligate','user','user_treat','ligation_cleanup_selection','ligation_cleanup','forward','reverse','index_polymerase','index_pcr','pcr_cleanup_selection','pcr_cleanup','retain_library','library')

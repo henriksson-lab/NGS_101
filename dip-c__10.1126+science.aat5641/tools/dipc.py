@@ -20,21 +20,21 @@ STEPS = (("Digest and ligate", "Process fixed chromatin with a compatible restri
          ("Sequencing library", "Sequence META-amplified contacts for haplotype imputation; exact preparation and run choices remain unassigned in this bounded pass."))
 READOUT = "Reads spanning proximity-ligated contacts support diploid haplotype reconstruction; exact acquired run layout is deferred to detailed-source review."
 JUNCTION_CAPTION = "Dip-C retains ligation products without a biotin-selected fill junction. ** marks ligation."
-LIBRARY_CAPTION = "A representative contact molecule after META. Original Figure1A explicitly permits linear and circular ligation products; this drawing illustrates one product. The pre-existing39-base prefix illustration and complete outer adapter state remain pending detailed-source review."
+LIBRARY_CAPTION = "A representative contact molecule after META. Original Figure 1A explicitly permits linear and circular ligation products; this drawing illustrates one product. The 39-base META prefix is a read boundary. The physical lengths and sequences of the outer arms remain unresolved."
 LIBRARY_CAVEAT = "INFERRED — primary-layer review confirms META and omission of biotin pulldown, while the 2021 detailed protocol identifies the 39-base META read prefix. The exact MboI/sorting implementation remains open. Those legacy model details and the physical library shell remain unassigned to original detailed methods. Functional library exclusion is not evidence of physical removal of every off-product."
 SEQUENCING_UNAVAILABLE = "Exact study primers, transposon strands and acquisition geometry remain unassembled pending original supplementary/detailed methods. No publication-wide absence is established by this main-article pass."
 def contact_product(): return WORKFLOW.junction()
 META_READ_PREFIX_NT = 39
-def meta_tagged_contact():
+def meta_tagged_contact(parts):
     return Construct([
-        Segment("META transposon prefix", "T"*META_READ_PREFIX_NT, "me", placeholder=True),
-        *list(contact_product()),
-        Segment("opposite META transposon prefix", "T"*META_READ_PREFIX_NT, "me", placeholder=True),
+        Segment("left META end", "[META END]", "me", placeholder=True, inferred=True),
+        *parts,
+        Segment("right META end", "[META END]", "me", placeholder=True, inferred=True),
     ], name="META-tagged contact")
 
 
 def final_library():
-    return unresolved_illumina_library(meta_tagged_contact(), "Dip-C META-derived library", indexed=None)
+    return unresolved_illumina_library(contact_product(), "Dip-C META-derived library", indexed=None)
 
 
 def protocol_graph() -> ProtocolGraph:
@@ -72,8 +72,16 @@ def protocol_graph() -> ProtocolGraph:
                          source=LIBRARY_CAVEAT)
     transposase = g.input("meta_transposase", "META transposase",
                           MaterialKind.CATALYST)
+    retained_contact = nucleus.state.strands["top"].segs
+    tagged_view = Scene.duplex(
+        list(meta_tagged_contact(retained_contact)),
+        label="INFERRED — retained contact duplex with unresolved META end geometry",
+        unpaired=("left META end", "right META end", "left META end'", "right META end'"),
+    )
+    tagged_view.junction("top", retained_contact[0].name, retained_contact[1].name,
+                         "Representative proximity ligation retained through META")
     tagged = g.product("tagged", "META-tagged contact molecules",
-                       MaterialKind.MOLECULAR, state=meta_tagged_contact())
+                       MaterialKind.MOLECULAR, state=tagged_view, inferred=True)
     offproducts = g.product("meta_offproducts", "candidate META off-products; identities and fate unassigned",
                             MaterialKind.MOLECULAR, inferred=True, source=LIBRARY_CAVEAT)
     g.react("meta_tag", "Tag contact DNA as part of META",
@@ -116,7 +124,8 @@ def protocol_graph() -> ProtocolGraph:
         precursor = cleaned
     g.sequence(library, SequencingPlan(
         acquired_roles=("Read 1","Read 2"),
-        limitation=SEQUENCING_UNAVAILABLE + " NCBI RunInfo for the 61 SRP149125 runs records "
+        limitation=SEQUENCING_UNAVAILABLE + f" The later Dip-C protocol assigns the first "
+                   f"{META_READ_PREFIX_NT} bases of each mate to META transposon DNA. NCBI RunInfo for the 61 SRP149125 runs records "
                    "paired Illumina HiSeq 2500 acquisition with a mean 500 bases per spot. "
                    "Individual mate cycle counts and index acquisition remain open."))
     g.declare_reviewed_scope(tuple(g.steps) + tuple(g.materials), CITATION)

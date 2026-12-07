@@ -184,6 +184,14 @@ def swift_library(g, template):
         label='Representative PCR duplex containing an observed telomere repeat unit',
         unpaired=unpaired_roles,
     )
+    genomic_original = ready.state.strands['recovered genomic strand']
+    copy_original = ready.state.strands['extension copy']
+    indexed_state.strand('possible original genomic strand', genomic_original.segs,
+                         label='Possible original pre-PCR ligation-eluate strand')
+    indexed_state.anneal('possible original extension copy', copy_original.segs,
+                          to='possible original genomic strand',
+                          pair=(EXTENSION_PRIMER.name, EXTENSION_CONTACT.name),
+                          label='Primer-derived strand in the possible original duplex')
     indexed_state.strand("other products", [role("Unquantified residual and background molecules")],
                          label="Possible co-carried products before post-PCR purification")
     indexed = g.product('index_pcr_product', 'Indexed library representing the recovered genomic complement',

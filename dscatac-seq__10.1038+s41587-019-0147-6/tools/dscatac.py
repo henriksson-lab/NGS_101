@@ -237,9 +237,11 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
                                   "s5 sequence. Primer occupancy remains conditional.", state=duplex))
         copy = bead_extension.product("INFERRED first bead-primer copy")
         precursor = Scene()
-        precursor.strand("first bead copy", list(copy), label=copy.name)
-        precursor.strand("co-retained input", list(selected_reference),
-                         label="Gap-filled template remains after primer extension")
+        parent_parts = filled.state.strands["selected template"].segs
+        precursor.strand("co-retained input", parent_parts,
+                         label="Selected gap-filled parent retained after primer extension")
+        precursor.anneal("first bead copy", list(copy), to="co-retained input",
+                         pair=("s5 primer", parent_parts[-1].name), label=copy.name)
         cycle_template = graph.product("first_bead_copy",copy.name,MaterialKind.MOLECULAR,
                                        state=precursor,chemical_state=copy,inferred=True)
         graph.react("droplet_bead_first_copy","INFERRED — extend the bead primer within droplet PCR",
@@ -247,7 +249,7 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
                                         (polymerase,InputRole.CATALYST)),(cycle_template,),
                     geometry=bead_extension)
         cycle_geometry = PCRGeometry.unavailable(
-            precursor, reason="The local bead extension precedes the remaining cycles. Exact bead "
+            precursor, reason="The inferred bead copy is paired to its retained parent at the resolved s5 footprint. Exact bead "
                               "5′ arm and study-specific index primer remain unresolved. The source SureCell guide 10000106678 documents the droplet mixture, but does not identify a study index-primer polymer or an occupied site on this first copy.")
     graph.react("droplet_pcr", "Bead barcoding and sample indexing PCR in droplets (8 cycles)" if sci else
                 "Bead barcoding and sample indexing within the eight-cycle droplet PCR",

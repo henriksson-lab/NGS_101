@@ -6,9 +6,9 @@ import nextera as nx
 import rt
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from assembly_geometry import pcr_product
-from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 
 UMI_FEATURE = feature("umi", "umi", "random")
@@ -330,26 +330,21 @@ def protocol_graph() -> ProtocolGraph:
     p5 = graph.input("p5_primer", "published bead-end-selective P5 primer (3′ *A*C)",
                      MaterialKind.OLIGO, source="Han et al. 2018, Supplementary Table S2 P5",
                      state=Construct([seg("P5 primer", P5_PRIMER)]))
-    binding = Scene()
-    binding.strand("complementary retained bead interval",
-                   [seg("copied P5 target", revcomp(local_bead_contact), inferred=True)])
-    footprint = len(local_bead_contact)
-    binding.anneal("P5 primer", [seg("free P5 tail", P5_PRIMER[:-footprint]),
-                                 seg("paired P5 suffix", P5_PRIMER[-footprint:])],
-                   to="complementary retained bead interval",
-                   pair=("paired P5 suffix", "copied P5 target"),
-                   unpaired=("free P5 tail",))
     p7 = graph.input("p7_primer", "published N7xx indexed P7 primer (N701 drawn)",
                      MaterialKind.OLIGO, source="Han et al. 2018, Supplementary Table S2 N7xx",
                      state=p7_primer())
     library_mix = graph.input("library_pcr_mix", "Selective library PCR mix",
                                   MaterialKind.CATALYST, source=star)
     filled_view = Scene()
-    copied = [seg("copied P5 target", revcomp(local_bead_contact), inferred=True)]
-    filled_view.strand("retained bead-end candidate", tagged.state.strands["bead-end fragment"].segs,
+    bead_end = tagged.state.strands["bead-end fragment"].segs
+    copied = complement_segments([
+        seg("P5 target", bead_end[0].top, inferred=True),
+        seg("adjacent seqA template", bead_end[1].top, inferred=True),
+    ])
+    filled_view.strand("retained bead-end candidate", bead_end,
                        label="Representative bead-end lineage after the opening hold")
     filled_view.strand("candidate copied bead interval", copied,
-                       label="Local view of the opposite strand on the bead-end candidate")
+                       label="Conditional copied interval including adjacent seqA template")
     filled_view.strand("other tagmented fragments", [
         seg("off-target fragment context", "[ends unresolved]", placeholder=True),
     ], label="Other source fragment classes in the same reaction")
@@ -373,15 +368,14 @@ def protocol_graph() -> ProtocolGraph:
                               MaterialKind.MOLECULAR, state=final, inferred=True, source=inferred_source)
     graph.react("library_pcr", "INFERRED — Select the bead end with P5 + N7xx and PCR-complete the library", StepKind.PCR,
                 ((filled, InputRole.TEMPLATE), *carried), (amplified,),
-                geometry=PCRGeometry.unavailable(
-                    filled.state, reason="The published P5 bead-end contact can be registered locally. "
-                                         "The retained candidate shows only that contact interval. "
-                                         "The extension tract and the opposite N7xx contact remain unresolved."),
+                geometry=StrandPCRGeometry(
+                    filled.state,
+                    (PCRStrandContact("candidate copied bead interval", carried[0][0].id,
+                                      p5.state, len(bead_end[0])),),
+                    "INFERRED — the printed P5 suffix pairs with the copied SMART handle and "
+                    "first two seqA bases on this retained candidate. Native extension extent "
+                    "and the opposing N7xx contact remain unresolved."),
                 source=inferred_source)
-    graph.annotate(DetailView(
-        "library_pcr", "INFERRED — P5 contact on the retained bead-end copy",
-        "The printed P5 suffix matches the SMART handle and first two seqA bases. "
-        "The opposite tagmentation boundary and occupied native register remain open.", state=binding))
     beads = graph.input("indexed_cleanup_beads", "AMPure XP for post-PCR cleanup",
                         MaterialKind.SELECTION, source=star)
     excluded = graph.product("indexed_cleanup_excluded", "Excluded size fractions from post-PCR cleanup",

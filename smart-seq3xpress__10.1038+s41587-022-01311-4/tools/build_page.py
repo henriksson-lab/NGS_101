@@ -114,17 +114,19 @@ def ordered_oligos():
     return "<h2>Adapter and primer sequences</h2><seq>" + "".join(rows) + "</seq>"
 
 
-def final_library(*, five_prime=True):
+def final_library(*, five_prime=True, copied_interval=None):
     middle = ([Segment("5-prime tag", TAG, "r1"),
                Segment("Eight-N UMI region", "N" * UMI_RANDOM_LENGTH, "umi", placeholder=True, feature=UMI),
                Segment("WW spacer / UMI positions 9-10", SPACER, "r1", placeholder=True, feature=UMI),
                Segment("template-switch GGG", "GGG", "tso")]
               if five_prime else [])
+    if copied_interval is None:
+        copied_interval = (*middle, Segment("cDNA", "X" * 32, placeholder=True))
     library = Construct([
         Segment("P5", il.P5, "p5"),
         Segment("illustrative i5 A1", I5_A1, "cbc", feature=I5),
         Segment("s5", nx.S5, "s5"), Segment("ME", nx.ME, "me"),
-        *middle, Segment("cDNA", "X" * 32, placeholder=True),
+        *copied_interval,
         Segment("ME reverse complement", nx.ME_RC, "me"),
         Segment("s7 reverse complement", nx.S7_RC, "s7"),
         Segment("illustrative i7 A1 reverse complement", revcomp(I7_A1), "cbc", feature=I7),
@@ -164,15 +166,7 @@ def index_pcr(graph, released, polymerase):
     mixture = ((forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
                (polymerase, InputRole.CATALYST), (buffer, InputRole.CONDITION),
                (dntps, InputRole.STRUCTURAL))
-    precursor = Scene()
-    precursor.strand("terminal fragments", [
-        Segment("5′ cDNA and unresolved pre-index ends", "[TSO-bearing fragment class]",
-                placeholder=True, inferred=True),
-    ], label="Representative tag-retaining input after the extension hold")
-    precursor.strand("internal fragments", [
-        Segment("Internal cDNA and unresolved pre-index ends", "[internal cDNA fragment class]",
-                placeholder=True, inferred=True),
-    ], label="Independent internal fragment class in the same reaction")
+    precursor = released.state
     filled = graph.product("gap_filled", "Extension intermediate before index PCR",
                            MaterialKind.MOLECULAR, state=precursor)
     carried = tuple(
@@ -184,7 +178,13 @@ def index_pcr(graph, released, polymerase):
     graph.react("gap_fill", "Initial extension hold in the assembled indexing PCR mixture",
                 StepKind.EXTENSION, ((released, InputRole.TEMPLATE), *mixture),
                 (filled, *(reagent for reagent, _ in carried)), source=extension_source)
-    five, internal = final_library(), final_library(five_prime=False)
+    def read_interval(strand):
+        # The unresolved tagmented termini bracket the represented retained interval.
+        _, *middle, _ = filled.state.strands[strand].segs
+        return middle
+
+    five = final_library(copied_interval=read_interval("terminal fragments"))
+    internal = final_library(five_prime=False, copied_interval=read_interval("internal fragments"))
     library = graph.product("indexed_library", "5-prime library, illustrative A1/A1", MaterialKind.LIBRARY, state=five)
     other = graph.product("indexed_internal", "Internal library, illustrative A1/A1", MaterialKind.LIBRARY, state=internal)
     graph.react("index_pcr", "Index PCR, 10-base dual indexes (illustrative A1/A1): 95 C 30 s, "
@@ -302,7 +302,7 @@ def render_page():
     return assemble_page(graph, [head("SMART-seq3xpress library chemistry"),
         '<div class="wrap" data-protocol-complete="true"><h1>SMART-seq3xpress — full-length single-cell mRNA</h1>',
         info('Defining source: <a href="https://doi.org/10.1038/s41587-022-01311-4">Hagemann-Jensen et al.2022</a>; original <a href="https://doi.org/10.17504/protocols.io.yxmvmk1yng3p/v1">author protocol v1</a>.'),
-        info("This declaration selects the final published improved WW TSO, Maxima H Minus RT, the SeqAmp pre-amplification option, dilution of the cDNA without bead cleanup, the commercial ATM (Nextera XT) or TDE1 tagmentation route with SDS stop, Phusion index PCR, and the pooled 0.7:1 PEG-bead cleanup. The original switched cDNA and the first pre-amplification copy are shown separately. Tagmented-end and index-PCR extension intermediates remain role-level. Stock Nextera sequencing-primer sites are computed on the endpoint; no experiment-specific run cycle recipe is selected."),
+        info("This declaration selects the final published improved WW TSO, Maxima H Minus RT, the SeqAmp pre-amplification option, dilution of the cDNA without bead cleanup, the commercial ATM (Nextera XT) or TDE1 tagmentation route with SDS stop, Phusion index PCR, and the pooled 0.7:1 PEG-bead cleanup. The original switched cDNA and the first pre-amplification copy are shown separately. The 5-prime tag and identifier stay with the represented terminal fragment through the opening PCR hold. Native tagmentation ends and index-primer contacts remain unresolved. Stock Nextera sequencing-primer sites are computed on the endpoint; no experiment-specific run cycle recipe is selected."),
         info("This page represents the Illumina-compatible dual-index library before any MGI conversion. The defining paper also reports MGI adapter conversion/circularization and custom sequencing primers; that branch is outside this schematic."),
         AnnotationSlot.INTRO, ordered,
         "<h2>Step-by-step library generation</h2>", protocol_graph_panels(graph, cls="long"),
@@ -426,14 +426,29 @@ def protocol_graph() -> ProtocolGraph:
                 changes_molecule=False)
     td = graph.input("td_buffer", "1x tagmentation buffer: 10 mM Tris pH 7.5, 5 mM MgCl2, 5% DMF; 55 C 10 min",
                      MaterialKind.CONDITION)
-    tagged = graph.product("tagmented", "Tagmented cDNA fragments; exact end geometry unassigned", MaterialKind.MOLECULAR)
+    tagged_state = Scene()
+    amplified_interval = Construct(diluted.state.segments).slice(
+        "Eight-N UMI region", "transcript")
+    end_a = Segment("unresolved end A", "[native end A]", placeholder=True, inferred=True)
+    end_b = Segment("unresolved end B", "[native end B]", placeholder=True, inferred=True)
+    tag = Segment("5-prime tag", diluted.state.segments[0].top[-len(TAG):], "r1")
+    tagged_state.strand(
+        "terminal fragments", [end_a, tag, *amplified_interval, end_b],
+        label="Representative 5′ tag-retaining fragment",
+    )
+    tagged_state.strand(
+        "internal fragments", [end_a, amplified_interval.segments[-1], end_b],
+        label="Independent internal fragment without the tag",
+    )
+    tagged = graph.product("tagmented", "Tagmented cDNA fragments; exact end geometry unassigned",
+                           MaterialKind.MOLECULAR, state=tagged_state)
     other = graph.product("tagment_waste", "Other tagmentation products present in the same well", MaterialKind.MOLECULAR)
     graph.react("tagment", "Tagment amplified cDNA using the commercial Nextera option", StepKind.TAGMENTATION,
                 ((diluted, InputRole.TEMPLATE), (transposome, InputRole.STRUCTURAL), (td, InputRole.CONDITION),
                  (tn5, InputRole.CATALYST)), (tagged, other))
     sds = graph.input("sds", "0.5 uL 0.2% SDS per well", MaterialKind.CONDITION)
     released = graph.product("tn5_released", "Tn5-stripped well contents; exact end geometry unassigned",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=tagged.state)
     graph.react("strip_tn5", "Stop tagmentation and strip Tn5 with SDS", StepKind.DEPROTEINIZATION,
                 ((tagged, InputRole.TEMPLATE), (other, InputRole.TEMPLATE), (sds, InputRole.CONDITION)), (released,), changes_molecule=False)
     index_polymerase = graph.input("index_polymerase", "Phusion DNA polymerase, 0.01 U/uL in the index-PCR mix", MaterialKind.CATALYST)

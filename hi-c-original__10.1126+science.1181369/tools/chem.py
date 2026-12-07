@@ -276,10 +276,10 @@ def finish_library(g, captured):
                     (pol, R.CATALYST), (programme, R.CONDITION)), (amplified,), geometry=geometry, source=pcr_source)
     retained = g.product('production_retained', 'Production library retained for purification',
                          K.MOLECULAR, state=amplified.state)
-    qc = g.product('before_ampure_qc', 'Pre-cleanup production PCR gel aliquot',
+    qc = g.product('before_ampure_qc', 'Separate 1% pre-cleanup production PCR gel aliquot',
                    K.QC, state=amplified.state)
     g.react('pre_cleanup_qc', 'Allocate the pre-cleanup PCR gel aliquot', S.SPLIT,
-            ((amplified, R.TEMPLATE),), (retained, qc))
+            ((amplified, R.TEMPLATE),), (retained, qc), source=pcr_source)
     pre_cleanup_qc = qc
     ampure_reference = 'Original SOM section I and Agencourt AMPure XP 000387v001 steps 4–9; conditional recovery geometry'
     bead_bound = cleanup(g, 'ampure_bound_library', 'INFERRED — retain production PCR DNA on magnetic beads',
@@ -290,10 +290,10 @@ def finish_library(g, captured):
                              ampure_reference)
     library = g.product('paired_library', 'Purified Hi-C library after the analytical split',
                         K.MOLECULAR, state=cleaned.state)
-    qc = g.product('after_ampure_qc', 'Post-cleanup library gel aliquot',
+    qc = g.product('after_ampure_qc', 'Separate 1% post-cleanup library gel aliquot',
                    K.QC, state=cleaned.state)
     g.react('post_cleanup_qc', 'Allocate the post-cleanup library gel aliquot', S.SPLIT,
-            ((cleaned, R.TEMPLATE),), (library, qc))
+            ((cleaned, R.TEMPLATE),), (library, qc), source=pcr_source)
     comparison_gel = g.input('comparison_gel', '5% polyacrylamide comparison gel', K.CONDITION)
     comparison = g.product('production_cleanup_comparison', 'Before and after cleanup samples on the comparison gel',
                            K.QC)

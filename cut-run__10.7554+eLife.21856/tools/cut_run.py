@@ -282,15 +282,16 @@ def protocol_graph() -> ProtocolGraph:
     # At the selected end the adapter 3′ dT can seal to the insert 5′ P.
     # The other backbone depends on the unassigned adapter strand chemistry.
     sealed = Scene()
-    sealed.strand("selected ligated strand", (core, dt, FRAGMENT),
+    fragment = tailed.state.strands["top"].segs[0]
+    sealed.strand("selected ligated strand", (core, dt, fragment),
                   label="INFERRED — selected adapter-to-insert seal")
     sealed.anneal("opposite adapter strand", (opposite,), to="selected ligated strand",
                   pair=(opposite.name, core.name))
     insert_da = Segment("insert 3′ dA", "A")
-    fragment_complement = complement_segments([FRAGMENT])[0]
+    fragment_complement = complement_segments([fragment])[0]
     sealed.anneal("opposite insert strand", (fragment_complement, insert_da),
                   to="selected ligated strand", pair=(insert_da.name, dt.name))
-    sealed.junction("selected ligated strand", dt.name, FRAGMENT.name,
+    sealed.junction("selected ligated strand", dt.name, fragment.name,
                     text="Selected dT-to-insert junction")
     ligated = graph.product("adapter_ligated_dna", LIGATED_LIBRARY.name,
                             MaterialKind.MOLECULAR, state=sealed, inferred=True, source=SOURCE)
@@ -329,7 +330,13 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope((primer_mix.id, "library_primer_components"), primer_source)
     polymerase = graph.input("library_polymerase", "KAPA HiFi HotStart ReadyMix in the KR0961 comparator",
                              MaterialKind.CATALYST, inferred=True, source=primer_source)
-    library=graph.product("cut_run_library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+    carried_fragment = retained_precursor.state.strands["selected ligated strand"].segs[-1]
+    final = Construct([
+        role("unassigned outer arm"), READ1_INTERVAL,
+        role("unassigned adapter-to-insert boundary"), carried_fragment,
+        role("unassigned opposite adapter region"),
+    ], name=FINAL_LIBRARY.name)
+    library=graph.product("cut_run_library",final.name,MaterialKind.LIBRARY,state=final)
     graph.react("library_pcr",f"INFERRED Read 1 interval — amplify the soluble-branch library ({LIBRARY_MIN_PCR_CYCLES} or more cycles; no size-selection)",StepKind.PCR,
                 ((retained_precursor,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
                 geometry=PCRGeometry.unavailable(retained_precursor.state,
@@ -354,7 +361,7 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.GENERIC, ((purified, InputRole.TEMPLATE),(instrument, InputRole.CONDITION)),
                 (submitted,), changes_molecule=False, source=run_source)
     graph.declare_reviewed_scope((instrument.id, "submit_cut_run_library", submitted.id), run_source)
-    graph.sequence(submitted,SequencingPlan(library=FINAL_LIBRARY,primers=(),acquired_roles=ACQUIRED_ROLES,
+    graph.sequence(submitted,SequencingPlan(library=submitted.state,primers=(),acquired_roles=ACQUIRED_ROLES,
                    read_lengths=READ_LENGTHS,
                    read_uses={"Read 1": "released DNA from one fragment end",
                               "Read 2": "released DNA from the opposite fragment end"},

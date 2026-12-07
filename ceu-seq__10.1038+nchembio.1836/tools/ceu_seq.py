@@ -315,6 +315,9 @@ def add_linearization(graph, prepared):
     ]
     duplex_view = Scene.duplex(duplex_parts, label='Conditional CeU-seq amplicon')
     duplex_view.note('top', 'Native occupancy and recovery remain open.')
+    duplex_view.strand('possible original cDNA', linear.state.strands['cDNA'].segs,
+                       label='Possible original opened cDNA in the PCR reaction')
+    selected_duplex_view = Scene.duplex(duplex_parts, label='Conditional gel-selected amplicon')
     amplified = graph.product('amplified_cdna', 'CeU-seq PCR products with a conditional duplex',
                               K.MOLECULAR, state=duplex_view, inferred=True)
     graph.react('pcr', 'Amplify the opened cDNA preparation', S.PCR,
@@ -331,10 +334,10 @@ def add_linearization(graph, prepared):
                               second_copy.statement, state=second_copy))
     gel = graph.input('library_gel', '8% TBE gel for final PCR product purification', K.SELECTION)
     retained = graph.product('purified_cdna', 'Gel-purified CeU-seq PCR product',
-                             K.LIBRARY, state=amplified.state, inferred=True)
+                             K.LIBRARY, state=selected_duplex_view, inferred=True)
     excluded = graph.product('library_gel_reject', 'Excluded gel material and cleanup fractions', K.WASTE)
     selected = graph.product('selected_cdna_gel_region', 'Excised region containing the cDNA library',
-                             K.MOLECULAR, state=amplified.state, inferred=True)
+                             K.MOLECULAR, state=selected_duplex_view, inferred=True)
     gel_source = PUBLISHED_METHODS + ' (Online Methods: Library construction)'
     graph.react('select_pcr_gel_region', 'Select amplified cDNA on the 8% TBE gel',
                 S.SELECTION, ((amplified, R.TEMPLATE), (gel, R.SELECTION)),

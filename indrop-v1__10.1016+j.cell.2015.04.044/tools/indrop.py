@@ -194,16 +194,12 @@ def released_arna_view(coding):
     return view
 
 
-def v1_retained_arna():
-    """DNA-normalized reference for the selected fragment carrying the PE1 end."""
-    retained = bead_primer(V1_BC1_LEN).slice("PE1", "V")
+def v1_retained_rna_parts(released: Scene) -> list[Segment]:
+    """Carry the selected barcode-bearing interval from the transcribed parent."""
+    parts = Construct(released.strands["aRNA"].segs)
     return [role("upstream IVT or fragment boundary; extent unassigned"),
-            *retained, var("antisense mRNA", 19, "X", "r1")]
-
-
-def v1_retained_rna_parts() -> list[Segment]:
-    return [replace(part, top=part.top if part.placeholder else part.top.replace("T", "U"), bottom=None)
-            for part in v1_retained_arna()]
+            *parts.slice("PE1", "V"),
+            replace(parts.segments[-1], name="antisense mRNA fragment")]
 
 
 def v1_ligated_arna_scene(substrate: Scene, stock: Scene):
@@ -460,7 +456,7 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
         # Supplemental Information "DNA-Library Preparation": SPRI, RNA fragmentation,
         # SPRI, SAP treatment (added before ligation), primer ligation, RT, enrichment PCR.
         fragment_view = Scene()
-        fragment_view.strand("fragmented aRNA", v1_retained_rna_parts(),
+        fragment_view.strand("fragmented aRNA", v1_retained_rna_parts(selected_arna.state),
                              label="representative PE1-bearing aRNA fragment")
         fragmented = graph.product("fragmented_arna", "fragmented antisense RNA",
                                    MaterialKind.MOLECULAR, source=boundary, state=fragment_view)
