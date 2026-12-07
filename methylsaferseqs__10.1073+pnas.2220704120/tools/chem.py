@@ -7,7 +7,7 @@ from chemdraw import (Construct, Scene, Segment, complement_segments, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 
 PAGE_FILE = 'methylsaferseqs.html'
 TITLE='MethylSaferSeqS selected paired LA/LM WGS preparation'
@@ -300,8 +300,19 @@ def protocol_graph():
         statement="The source WGS primers face inward across the retained representative "
                   "LA pre-PCR product. The common 3′ regions are checked. The selected index "
                   "members and full amplicon relation remain unassigned.")
+    reverse_order = inventory_state('SourceWGSprimer2').strands['SourceWGSprimer2'].segs
+    reverse_copy = PrimerExtension(
+        la_wgs_geometry.template, Construct(reverse_order), len(R2_ARM),
+        'A WGS primer 2 copy can retain its ordered P7 and index regions while extending '
+        'through the selected LA interval.',
+    ).product('Selected WGS primer 2 daughter')
+    la_wgs_products = Scene()
+    la_wgs_products.strand('WGS2 daughter', list(reverse_copy),
+                           label='INFERRED — representative first WGS primer 2 copy')
+    la_wgs_products.strand('other products', [role('Other WGS daughters, original templates and primers')],
+                           label='Independent classes; exact occupancy and abundance unresolved')
     op('la_wgs_pcr','Source50ulUltraQ5/primers2uM;98C30s,7x98C10s65C75s',S.PCR,'SourceUltraQ5','SourceLAWGSindexedpreparation',('SourceWGSprimer1','SourceWGSprimer2'),
-       library_id='la_library',pcr_geometry=la_wgs_geometry)
+       library_id='la_library',pcr_geometry=la_wgs_geometry,state=la_wgs_products)
     la=x
     g.annotate(DetailView(
         "lm_wgs_pcr", "LM-specific precursor limit",

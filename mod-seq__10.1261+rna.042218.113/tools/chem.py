@@ -4,11 +4,11 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import (AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K,
                             InputRole as R, StepKind as S, SourceItem, SequencingPlan)
 from protocol_views import render_annotations
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, StrandPCRGeometry
 
 def clean(g,key,x,label,*, drawing=None, kind=K.MOLECULAR, chemical_state=None):
     condition=g.input(key+'_condition',label,K.CONDITION)
@@ -31,7 +31,7 @@ def oligo_scene(name,sequence,*,mod5='',mod3=''):
 
 from protocol_graph import Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from circular import CircularizationGeometry
+from circular import CircularizationGeometry, circularize_ssdna
 from illumina import P5,P7
 PAGE_FILE = 'mod-seq.html'
 TITLE = 'Mod-seq — RNA structure probing library'
@@ -170,20 +170,6 @@ def reverse_primer():
     sc=Scene();sc.strand('corrected_reverse',[Segment('p7',P7),Segment('sampleindex','N'*6,placeholder=True,feature=feature('modseq.sample_index','sample_index','unknown')),Segment('correctedarm',CORRECTED_REVERSE_ARM)],label='corrected2019 reversePCR family; study index unassigned');return sc
 SOURCE_OLIGO_EXCEPTIONS={'reverse':CORRECTION+' No claim of absence; local main archived pre-correction value.'}
 
-def forward_circle_contact(circle=None):
-    """Verified local pairing of the universal primer on the circle's first DNA block."""
-    first_block = (rt_primer() if circle is None else circle).nodes[0].sequence
-    binding_nt = 20
-    site = Segment('Circle primer site', first_block[-binding_nt:])
-    footprint = Segment('Forward primer 3′ footprint', P5[-binding_nt:])
-    tail = Segment('Forward primer 5′ tail', P5[:-binding_nt])
-    scene = Scene()
-    scene.strand('circle_window', (Segment('Upstream circle DNA', first_block[:-binding_nt]), site),
-                 label='Local circular cDNA window before the first C18 spacer')
-    scene.anneal('forward', (tail, footprint), to='circle_window',
-                 pair=(footprint.name, site.name), unpaired=(tail.name,))
-    return scene
-
 def reverse_first_copy_contact(circle=None):
     """Local pairing conditional on a forward copy reaching the last DNA block."""
     block = (rt_primer().nodes[-1] if circle is None else circle.nodes[-2]).sequence
@@ -274,7 +260,13 @@ def graph_for_control(control='dms'):
     g.discard(excluded, 'Gel material outside the retained interval.')
     x = clean(g, 'cdna_size', selected, 'Extract the selected cDNA and resuspend in 15 µL TE',
               drawing=selected.state)
-    cat=g.input('circligase','SourceCircLigase100U60°C1.5h',K.CATALYST);circle=rt_primer().extend().close();y=g.product('cdna_circle','SelectedcircularcDNAclass retainingC18nodes, plus unclosed/remnantpopulation unquantified',K.MOLECULAR,state=circle.scene(),chemical_state=circle)
+    cat = g.input('circligase', 'Source CircLigase 100 U at 60 °C for 1.5 h', K.CATALYST)
+    circle = rt_primer().extend().close()
+    circular_backbone = Construct(circle.scene().strands['backbone'].segs,
+                                  name='Closed DNA with two C18 spacers')
+    closed_view = circularize_ssdna(circular_backbone, five_prime_phosphate=True)
+    y = g.product('cdna_circle', 'Selected circular cDNA with C18 spacers and possible unclosed material',
+                  K.MOLECULAR, state=closed_view, chemical_state=circle)
     g.react('circularize','SourcecDNAcircularization',S.CIRCULARIZATION,((x,R.TEMPLATE),(cat,R.CATALYST)),(y,),geometry=CircularizationGeometry.known('single-strand intramolecular ligation',statement='SourceMethods114; exactpriming/spacertraversalPCRpath unassembled.'))
     depletion_source = 'Talkish et al., published Methods, cDNA circularization and subtraction'
     probe = g.input('cdna_depletion_probe', 'Published 5′-biotinylated DNA depletion probe',
@@ -306,7 +298,10 @@ def graph_for_control(control='dms'):
             ((x, R.TEMPLATE),), (pcr_input, remainder), changes_molecule=False,
             source='Talkish et al. published PMC3988572 Methods, lines 114–116')
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Outside the selected PCR aliquot.'))
-    f=g.input('forward','SourceP5forwardPCRprimer',K.OLIGO,state=oligo_scene('forward',P5))
+    forward = Construct((Segment('Source P5 forward PCR primer', P5),),
+                        name='Universal forward PCR primer')
+    f=g.input('forward','SourceP5forwardPCRprimer',K.OLIGO,state=oligo_scene('forward',P5),
+              chemical_state=forward)
     r=g.input('reverse','Corrected2019 reversePCRfamily; exactsampleindexunassigned. '+CORRECTION,K.OLIGO,state=reverse_primer())
     pcr_source = ('Talkish et al. Methods, with published 2019 primer correction; '
                   'Finnzymes F-530 Phusion guide, reference stock format')
@@ -318,13 +313,11 @@ def graph_for_control(control='dms'):
     g.react('pcr','Amplify with the corrected reverse-primer family',S.PCR,
             ((pcr_input,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),
              (dntps,R.STRUCTURAL),(buffer,R.CONDITION)),(amp,), source=pcr_source,
-            geometry=PCRGeometry.unavailable(
-                pcr_input.state, reason='The forward contact is shown on the circle. The corrected reverse contact '
-                                        'is conditional on a first copy reaching its site. Exact copy ends and '
-                                        'the complete amplification product remain unresolved.'))
-    g.annotate(DetailView('pcr', 'Universal forward-primer contact on the circular cDNA',
-                          'The 20-base 3′ contact lands in the first DNA block of the RT-primer backbone. '
-                          'This local view stops before the first C18 spacer.', state=forward_circle_contact(pcr_input.chemical_state)))
+            geometry=StrandPCRGeometry(
+                pcr_input.state, (PCRStrandContact('circle', f.id, forward, 20),),
+                'The universal forward primer binds the first DNA block of the selected closed cDNA. '
+                'The C18 spacers remain non-nucleotide segments. The reverse primer requires a '
+                'first copy reaching its contact; the full amplicon remains unresolved.'))
     g.annotate(DetailView(
         'pcr', 'INFERRED — indexed reverse-primer contact on a first copy',
         'The cited Ingolia, Brar et al. protocol uses the same spacer-bearing RT primer and corrected PCR arms. '

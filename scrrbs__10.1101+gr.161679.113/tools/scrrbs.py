@@ -44,8 +44,10 @@ def later_protocol_contacts():
     return PCRGeometry.exact(
         template, PCRPrimer('2015 QP1', qp1, len(qp1)), PCRPrimer('2015 QP2', qp2, len(qp2)),
         statement='The later protocol lists QP1 and QP2 for both rounds. These contacts are '
-        'computed on a copy carrying both Table 1 terminal windows. The 2013 experimental '
-        'primer assignment and inter-round workup remain unresolved.')
+        'computed on a copy carrying both Table 1 terminal windows. The 2015 protocol '
+        'specifies two bead cleanups between PCR rounds and 25 second-round cycles. '
+        'The 2013 study reports 22 second-round cycles. Its primer assignment and '
+        'inter-round workup remain unresolved.')
 
 
 

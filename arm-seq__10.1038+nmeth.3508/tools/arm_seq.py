@@ -3,12 +3,12 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, panel, revcomp
+from chemdraw import Construct, Scene, Segment, revcomp
 import illumina as il
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import molecule, role
 from protocol_graph import (ProtocolGraph, MaterialKind, InputRole, StepKind,
-                            Terminal, Disposition, SequencingPlan)
+                            Terminal, Disposition, SequencingPlan, DetailView, AnnotationSlot)
 from protocol_views import assemble_page, WorkflowSection
 from page import head, info
 PAGE_FILE="arm-seq.html"
@@ -207,6 +207,24 @@ def protocol_graph():
                     "identify the 2015 PCR stocks. The copied 5′ adapter and the actual "
                     "first-cycle contact remain unassigned."),
                 source=KIT_AUTHORITY)
+        if prefix == "treated_":
+            kit_rna5 = il.TRUSEQ_SMALL_RNA_RA5
+            known_cdna = heated.state.strands["retained first cDNA"].segs
+            reference_template = Construct([
+                *known_cdna[:-1],
+                Segment("Copied reference 5′ SR adapter", revcomp(kit_rna5), inferred=True),
+            ], name="Conditional kit-family first strand")
+            reference_primer = Construct([
+                Segment("E7300 v5.0 SR primer", il.P5 + kit_rna5[:21],
+                        inferred=True, note="The last internucleotide bond is phosphorothioate."),
+            ])
+            reference_contact = PrimerExtension(
+                reference_template, reference_primer, 20,
+                "NEB E7300 v5.0, p. 18. The SR primer can extend from the copied 5′ SR "
+                "adapter in the reference preparation. The historical adapter and primer assignments remain open.",
+            )
+            g.annotate(DetailView(prefix + "kit_prepare", "INFERRED — E7300 reference PCR contact",
+                                  reference_contact.statement, state=reference_contact))
         template = dna
         gel_source = SOURCE + "; Life Technologies E-Gel SizeSelect, MAN0006812 (2012), Run Conditions"
         gel = g.input(prefix + "gel_material", "2% SizeSelect agarose E-Gel", MaterialKind.SELECTION)
@@ -299,17 +317,6 @@ SHARED_TARGETS=tuple("""iron akg ascorbate bsa reaction_buffer stop_reagent stop
 
 def render_page():
     graph = protocol_graph()
-    comparator = Construct((
-        RT_PRIMER,
-        role("RNA-derived cDNA; native sequence unassigned"),
-        Segment("Copied 5′ adapter of the vendor reference",
-                revcomp(il.TRUSEQ_SMALL_RNA_RA5), inferred=True),
-    ))
-    vendor_primer = Construct((Segment("NEB SR primer, vendor reference",
-        "AATGATACGGCGACCACCGAGATCTACACGTTTCAGAGTTCTACAGTCCGA",
-        inferred=True, note="The vendor table marks a terminal phosphorothioate bond."),))
-    contact = PrimerExtension(comparator, vendor_primer, 20,
-                              "The vendor SR primer footprint lands on the copied 5′ adapter.")
     return assemble_page(graph, (
         head("ARM-seq — modification-sensitive RNA recovery"),
         '<main class="wrap" data-protocol-complete="true"><h1>ARM-seq</h1>'
@@ -322,10 +329,7 @@ def render_page():
         '<p>Separate 50 µg treatment and control allocations undergo extraction, MirVana selection '
         'and DNase treatment. One microgram from each prepared stock enters the named kit.</p>',
         WorkflowSection("Matched source preparations and separate DNA-library outputs"),
-        '<h2>Conditional first PCR contact</h2>',
-        info('The later E7300 guide supplies a same-family SR primer and 5′ adapter reference. '
-             'The original ARM-seq Methods do not identify the kit revision or occupied 2015 strand.'),
-        panel(contact.rows(), caption='INFERRED — SR primer on the copied reference adapter'),
+        AnnotationSlot.AFTER_WORKFLOW,
         '<h2>Library selection and reads</h2>'
         '<p>The DNA libraries undergo 2% SizeSelect E-Gel selection corresponding to 18–120 nt RNA inserts. '
         'The diluted BioAnalyzer aliquots go on assay chips with separate sizing ladders. The retained library stock supplies MiSeq loading. The source reports paired-end '

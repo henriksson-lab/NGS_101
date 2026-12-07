@@ -7,7 +7,7 @@ from protocol_model import role
 from illumina import P7, TRUSEQ_READ2, TRUSEQ_SMALL_RNA_RA5
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 PAGE_FILE = 'nm-mut-seq.html'
 TITLE='Nm-Mut-seq: restrictive/permissive Extended-protocol pair'
 AUTHORITY='Published SI2 Extended protocols originalPDFp35–38/printed24–27, libraryMethods4197–4254. Supplementary Table S11 supplies SR-RT and SR primer orders. Main/reagents not automatically inherited from modern NEB kits.'
@@ -157,7 +157,9 @@ def protocol_graph():
                 ((x,R.TEMPLATE),),(aliquot,pc,rem),source=qc_source)
         g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Untransferred stock.'))
         forward = g.input(arm + '_qc_forward', 'SR forward primer for qPCR', K.OLIGO,
-                          state=Construct([Segment('SR PCR forward primer',SR_PCR)]),source=qc_source)
+                          state=Construct((Segment('SR PCR forward primer', SR_PCR,
+                                                   note='Printed terminal phosphorothioate bond'),)),
+                          source=qc_source)
         reverse = g.input(arm + '_qc_reverse', 'Indexed primer for qPCR; specific index unresolved',
                           K.OLIGO,source=qc_source)
         mix = g.input(arm + '_qc_master','Roche FastStart SYBR Master Mix',K.CATALYST,source=qc_source)
@@ -169,7 +171,10 @@ def protocol_graph():
         g.react(arm + '_measure_qpcr','Inspect the library with analytical qPCR and the melt program',
                 S.PCR, ((aliquot,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
                         (mix,R.CATALYST),(water,R.CONDITION)),(measured,cycle_choice),source=qc_source,
-                geometry=PCRGeometry.unavailable(aliquot.state,reason='Native indexed contact and complete assay products remain open.'))
+                geometry=StrandPCRGeometry(
+                    aliquot.state, (PCRStrandContact('cdna', forward.id, forward.state, 21),),
+                    'The Table S11 SR primer contacts the copied 5′ adapter on the selected '
+                    'full-length first strand. The indexed site and complete assay product remain open.'))
         g.mark_terminal(Terminal(measured.id,Disposition.QC,'Separate analytical material.'))
         g.declare_reviewed_scope((forward.id,reverse.id,mix.id,water.id,arm + '_measure_qpcr'),qc_source)
         x = pc
@@ -177,8 +182,9 @@ def protocol_graph():
         longamp = g.input(arm + '_longamp', '12.5 µL 2× LongAmp Taq', K.MOLECULAR,
                           source=pcr_source)
         sr = g.input(arm + '_sr', '0.625 µL SR forward primer', K.OLIGO,
-                     state=Construct([Segment('SR PCR forward primer', SR_PCR)]),
-                     chemical_state={'source_ordering':SR_PCR_ORDER}, source=pcr_source)
+                     state=Construct((Segment('SR PCR forward primer', SR_PCR,
+                                              note='Printed terminal phosphorothioate bond'),)),
+                     source=pcr_source)
         water = g.input(arm + '_pcr_water', '1.25 µL water for the PCR mix',
                         K.CONDITION, source=pcr_source)
         mix = g.product(arm + '_prepared_pcr_mix','Prepared PCR mix, nominally 14.38 µL',
@@ -200,7 +206,11 @@ def protocol_graph():
             unpaired=tuple(part.name + "'" for part in first_copy if part.is_role_token()),
         )
         op(arm+'_pcr','Add the prepared SR-containing PCR mix and 0.625 µL indexed primer',S.PCR,((e,R.CATALYST),(n,R.STRUCTURAL),(b,R.CONDITION),(carried_sr,R.STRUCTURAL),inp(arm+'_index','Sourceindexedprimer,wholeordering/indexunassigned',K.OLIGO,R.STRUCTURAL),
-            (cycle_choice,R.CONDITION)),PCRGeometry.unavailable(x.state,reason='The companion view checks the SR primer footprint on a representative full-length copy. The indexed primer and occupied native PCR contacts remain open.'), state=copied_duplex)
+            (cycle_choice,R.CONDITION)), StrandPCRGeometry(
+                x.state, (PCRStrandContact('cdna', carried_sr.id, carried_sr.state, 21),),
+                'Table S11 SR primer contact on the selected full-length cDNA entering production PCR. '
+                'RT truncation, the indexed contact and precise amplicon remain unresolved.'),
+            state=copied_duplex)
         clean(arm+'_gel','Source2.5percentlowmeltagarose90V90min/select160–200bp/MinElute13ul', state=x.state)
         q = g.product(arm + '_qubit', 'Final Qubit aliquot', K.QC)
         retained = g.product(arm + '_retained_library', 'Library retained after final Qubit allocation',

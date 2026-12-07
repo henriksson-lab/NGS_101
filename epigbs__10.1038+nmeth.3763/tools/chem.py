@@ -261,9 +261,17 @@ def protocol_graph():
     primers=[]
     for key,body in [('primer1',il.NEBNEXT_UNIVERSAL_PRIMER),('primer2',il.PE_PCR_PRIMER_2)]:
         primers.append(g.input(key,'FigS1b historical Illumina PE-PCR oligo; no modern index inferred',K.OLIGO,state=Construct([Segment('source PCR primer',body)])))
-    enzyme=g.input('pcr_reagent','KAPA HiFi HotStart Uracil+ ReadyMix',K.CATALYST)
+    ready_mix = g.input('pcr_reagent', '5 µL KAPA HiFi HotStart Uracil+ ReadyMix',
+                        K.MOLECULAR, source=LAB_PROTOCOL)
+    enzyme = g.product('pcr_polymerase', 'Uracil-tolerant polymerase in the same ReadyMix', K.CATALYST)
+    dntps = g.product('pcr_dntps', 'dNTPs in the same ReadyMix', K.MOLECULAR)
+    buffer = g.product('pcr_buffer', 'Buffer in the same ReadyMix', K.CONDITION)
+    g.react('pcr_ready_mix', 'Identify the co-present ReadyMix contributions', S.GENERIC,
+            ((ready_mix, R.TEMPLATE),), (enzyme, dntps, buffer),
+            source=LAB_PROTOCOL + '; KAPA HiFi HotStart Uracil+ ReadyMix technical data sheet, p. 2',
+            changes_molecule=False)
     amplified=g.product('amplified','New PCR descendants, original converted molecules, unextended primers and other reaction companions; no faithful inheritance of synthetic methyl marks asserted',K.MOLECULAR)
-    g.react('pcr','Source PE-PCR amplification; full copy/end geometry unresolved',S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in primers),(enzyme,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(
+    g.react('pcr','Source PE-PCR amplification; full copy/end geometry unresolved',S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in primers),(enzyme,R.CATALYST),(dntps,R.STRUCTURAL),(buffer,R.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(
         x.state,
         reason='On the conditionally reconstructed converted A-to-B strand, the printed PE-PCR 2 order '
         'pairs to the retained B-side arm. The PE-PCR 1 reference uses its daughter. '

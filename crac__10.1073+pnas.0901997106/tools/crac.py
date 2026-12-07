@@ -1,10 +1,9 @@
 """Original CRAC NGS operation order; original Sanger linkers are separate inventory."""
 from dataclasses import dataclass
-from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from protocol_views import render_annotations
 from adapter_ligation import AdapterLigationGeometry
@@ -271,9 +270,10 @@ def protocol_graph():
     selected_library_view = Scene.duplex([
         Segment('Unassigned amplified cDNA interval', 'N' * 24, placeholder=True),
     ], label='Paired amplified cDNA interval before native library ends are assigned')
-    mixture = deepcopy(selected_library_view)
-    mixture.strand('original RT material', [Segment('Original RNA and cDNA', '[original RNA and cDNA entering PCR]', placeholder=True)],
-                   label='Retained RT material in the unpurified PCR mixture')
+    mixture = MolecularState(
+        'Amplified cDNA and candidate residual RT material',
+        tuple(selected_library_view.rows()) + tuple(hybrid.state.rows()),
+    )
     amplified=g.product('amplified','Source amplified cDNA plus original templates and other reaction material',
                         K.MOLECULAR, state=mixture)
     g.react('pcr','Source PCR; no inferred cycle count or full primer geometry',S.PCR,((hybrid,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(hybrid.state,reason='Original Solexa template/primer polymers and strand assembly unreviewed.'))

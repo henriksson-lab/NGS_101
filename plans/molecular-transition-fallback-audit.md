@@ -6286,3 +6286,11 @@ reaction that has no qualifying sequence. Start with safe existing
 graphs that expose a usable renderer or source-backed reaction.
 Verify the actual private page through its protocol entry point and
 record its remaining source and publication requirements.
+
+### Checkpoint 11600 verify individual PCR contacts
+
+Inspect unavailable PCR geometry on real production paths. Where an
+original identifies a usable primer and retained strand, verify that
+local contact and follow any supported copied region. Keep the
+opposing site and product assignment open where the evidence leaves
+them unresolved. Record each source requirement independently.

@@ -501,14 +501,26 @@ def protocol_graph() -> ProtocolGraph:
             cdna_state.strand("plate_cdna", [
                 seg("Unassigned plate cDNA", "[plate cDNA and adapter boundaries]", placeholder=True),
             ], label="Plate cDNA; cited adapter and primer assignments unresolved")
+        post_rt = Scene()
+        copied_strand = next(iter(cdna_state.strands.values()))
+        post_rt.strand(copied_strand.name, copied_strand.segs, label=copied_strand.label)
+        rna_parent = primed.state.strands["ligated aRNA"]
+        post_rt.strand("aRNA with RA3", rna_parent.segs, mod3=rna_parent.mod3,
+                       label="Retained RNA–adapter template before RNase A")
         second = graph.product(f"{fmt}_second_cdna", f"RTP-primed VASA-{fmt} cDNA",
-                               MaterialKind.MOLECULAR, state=cdna_state, chemical_state=copied_cdna)
+                               MaterialKind.MOLECULAR, state=post_rt, chemical_state=copied_cdna)
         graph.react(f"{fmt}_second_rt", f"Reverse-transcribe VASA-{fmt} aRNA from RTP",
                     StepKind.REVERSE_TRANSCRIPTION,
                     ((primed, InputRole.TEMPLATE), (carried_primer, InputRole.STRUCTURAL),
                      (rt, InputRole.CATALYST)), (second,), geometry=copying)
         rnase_a = graph.input(f"{fmt}_rnase_a", "RNase A after second reverse transcription", MaterialKind.CATALYST)
-        dna_only = graph.product(f"{fmt}_rna_depleted_cdna", f"VASA-{fmt} cDNA after RNA digestion", MaterialKind.MOLECULAR, state=cdna_state, chemical_state=copied_cdna)
+        digested_mixture = Scene()
+        digested_mixture.strand(copied_strand.name, copied_strand.segs, label=copied_strand.label)
+        digested_mixture.strand("RNA-derived material", [
+            seg("RNA digestion products and possible residual template", "[RNA fragments]", placeholder=True),
+        ], label="Copresent after RNase A before bead recovery")
+        dna_only = graph.product(f"{fmt}_rna_depleted_cdna", f"VASA-{fmt} cDNA after RNA digestion",
+                                 MaterialKind.MOLECULAR, state=digested_mixture, chemical_state=copied_cdna)
         graph.react(f"{fmt}_digest_rna", "Digest excess RNA before final PCR", StepKind.DIGESTION,
                     ((second, InputRole.TEMPLATE), (rnase_a, InputRole.CATALYST)), (dna_only,))
         recovery_source = "Published Methods, VASA-plate and VASA-drop downstream library preparation"

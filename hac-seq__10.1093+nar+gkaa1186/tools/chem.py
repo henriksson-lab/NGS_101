@@ -3,7 +3,7 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, MolecularState, Scene, Segment, feature, revcomp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,DetailView
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
@@ -33,7 +33,13 @@ def pcr(g, key, template, label, primers):
   primer = g.input(f'{key}_p{index}', primer_label, K.OLIGO, state=state)
   ports.append((primer, R.STRUCTURAL))
  enzyme = g.input(key + '_enzyme', label + ' source catalyst', K.CATALYST)
- product = g.product(key + '_product', 'New DNA copies plus original DNA/free primers/reagents', K.MOLECULAR)
+ unassigned = unknown('Amplified library structure and residual free reagents unresolved')
+ mixture = MolecularState(
+     'Amplified cDNA mixture',
+     tuple(unassigned.rows()) + tuple(template.state.rows()),
+ )
+ product = g.product(key + '_product', 'New DNA copies plus original DNA/free primers/reagents',
+                     K.MOLECULAR, state=mixture)
  geometry = PCRGeometry.unavailable(
      template.state,
      reason='Historical E7300 v5.0 stock orders are shown conditionally. The study kit revision, '

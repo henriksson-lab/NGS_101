@@ -44,6 +44,22 @@
         "finding": "The accession titles independently identify the native human small-RNA branch and treatment replicate. The seven-base trimming barcode described for regular RNA sequencing does not establish a human small-RNA barcode assignment."
       },
       "pass_2": null
+    },
+    {
+      "id": "e7300_v5_2018",
+      "role": "linked_material",
+      "locator": "https://s3.amazonaws.com/pr-journal/77pfw26.pdf",
+      "source_version": "NEBNext Multiplex Small RNA Library Prep Set 1, E7300 May 2018 v5.0",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "pass_1": {
+        "reviewer": "checkpoint_11600_source_reader",
+        "date": "2026-12-07",
+        "locations": "Printed pp. 8 and 18, PCR stock section and oligo table; revision history p. 25.",
+        "finding": "The period E7300 source gives individually supplied Index 1–12 stocks. Index Primer 1 has a six-base source index, the common 3′ arm and a terminal phosphorothioate bond. The article does not identify this particular Set 1 document or the indexing member."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

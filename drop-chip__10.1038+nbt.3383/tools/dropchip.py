@@ -180,13 +180,15 @@ def adapted_bcivi_scene(product):
     return scene
 
 
-def inferred_final_library(barcode: str = REPRESENTATIVE_BARCODE) -> Construct:
+def inferred_final_library(barcode: str = REPRESENTATIVE_BARCODE, *,
+                           retained_insert: Construct | None = None) -> Construct:
     """Only the supported inner architecture; outer Illumina identity is unresolved."""
-    _, inner = bcivi_product(barcode)
+    if retained_insert is None:
+        _, retained_insert = bcivi_product(barcode)
     return Construct([
         _seg("left unresolved Illumina arm", "[ILLUMINA ARM]", inferred=True,
              placeholder=True),
-        *list(inner),
+        *retained_insert,
         _seg("right unresolved Illumina arm", "[ILLUMINA ARM]", inferred=True,
              placeholder=True),
     ], name="Drop-ChIP final library, authoritative boundary")
@@ -310,13 +312,16 @@ def protocol_graph() -> ProtocolGraph:
     ], label="Possible cleaved concatemer population; overlap with the kept fraction is open")
     final_paci = graph.product(
         "final_paci", "Adapter-ligated DNA and possible concatemer fragments after repeat PacI",
-        MaterialKind.MOLECULAR, state=(*precursor.state.rows(), *possible_digest.rows()),
+        MaterialKind.MOLECULAR, state=(*prepared_for_paci.state.rows(), *possible_digest.rows()),
+        chemical_state=Construct(prepared_for_paci.state.strands["top"].segs).slice(
+            "left 11-nt constant", "insert-derived dA"),
         inferred=True, source=inferred_source,
     )
     graph.react("repeat_paci", "Repeat PacI digestion after Illumina adapter ligation", StepKind.DIGESTION,
                 ((prepared_for_paci, InputRole.TEMPLATE), (paci, InputRole.CATALYST)), (final_paci,))
     cleaned_paci = graph.product("cleaned_post_paci", "Bead-cleaned repeat PacI eluate for final PCR",
-                                 MaterialKind.MOLECULAR, state=final_paci.state, inferred=True)
+                                 MaterialKind.MOLECULAR, state=final_paci.state,
+                                 chemical_state=final_paci.chemical_state, inferred=True)
     post_paci_waste = graph.product("post_paci_cleanup_waste", "Excluded post-PacI cleanup material",
                                     MaterialKind.WASTE)
     graph.react("cleanup_after_repeat_paci", "Bead-purify the repeated PacI digest before final PCR",
@@ -344,7 +349,7 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.GENERIC, ((library_mix, InputRole.TEMPLATE),),
                 (library_pol, other_components), changes_molecule=False, source=source)
     graph.declare_reviewed_scope(("library_master_mix", "library_mix_inventory"), source)
-    final = inferred_final_library()
+    final = inferred_final_library(retained_insert=cleaned_paci.chemical_state)
     library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final,
                             inferred=True, source=inferred_source)
     post_pcr = graph.product("completed_pcr", "Amplified Drop-ChIP library before final cleanup",
@@ -356,7 +361,7 @@ def protocol_graph() -> ProtocolGraph:
                 geometry=PCRGeometry.unavailable(
                     cleaned_paci.state,
                     reason="PCR receives the retained eluate after repeat PacI and bead cleanup. "
-                           "Known local junctions do not establish the Illumina primer orders or "
+                           "The retained inner DNA supplies the copied sequence. Its known junctions do not establish the Illumina primer orders or "
                            "sites, or the fraction of concatemer-derived DNA that remains."),
                 source=inferred_source)
     final_beads = graph.input("final_ampure", "Final 0.7× AMPure XP cleanup", MaterialKind.SELECTION, source=source)

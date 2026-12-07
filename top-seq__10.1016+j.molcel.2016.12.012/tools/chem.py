@@ -30,6 +30,12 @@ TO_TABLE='(alkyneU)TTATATATTTATTGGAGACTGACTACCAGATGTAACA'
 EP = 'TGTTACATCTGGTAGTCAGTCTCCAATAAATATAT'
 FUSION_A1 = 'CCATCTCATCCCTGCGTGTCTCCGACTCAGCTAAGGTAACTGTTACATCTGGTAGTCAGTCTC'
 FUSION_A2 = 'CCTCTCTATGGGCAGTCGGTGATCACTCTTTCCCTACATGACACT'
+SOURCE_OLIGO_EXCEPTIONS = {
+    'fusion_r': 'The Key Resources trP1–A2 order spans JATS extraction lines 357–359, with an '
+                'internal extraction space on line 358. The local selftest matches the complete '
+                'named order after joining its whitespace. Independently verified and approved '
+                'by the coordinator on 2026-12-07 for this input only.',
+}
 
 
 def tether_primer_contact():
@@ -183,12 +189,25 @@ def protocol_graph():
     ep=g.input('ep','SourceEP bodyTGTTACATCTGGTAGTCAGTCTCCAATAAATATAT with customLNA positions unassembled',K.OLIGO);pfu=g.input('pfu','SourcePfu5U',K.CATALYST);y=g.product('top_extension','Conditional EP-primed genomic DNA copies with original covalently tagged templates and reaction companions',K.MOLECULAR,state=top_pcr_contacts())
     g.react('top','SourcePfu/nonhomologous proximitypriming95°C1min65°C1min72°C1min',S.EXTENSION,((x,R.TEMPLATE),(ep,R.STRUCTURAL),(pfu,R.CATALYST),(nt,R.STRUCTURAL)),(y,))
     aliquot=g.product('pcr_aliquot','Source5µl TOPmix allocatedtoPCR',K.MOLECULAR,state=y.state);rest=g.product('top_remainder','Remaining TOPmixture; laterfate unassigned',K.MOLECULAR);g.react('allocate','Source5µl of50µlTOPreaction',S.SPLIT,((y,R.TEMPLATE),),(aliquot,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Unallocated source mixture retained.'))
-    f=g.input('fusion_f','Source63nt barcode fusionprimer with phosphorothioates; exactPS positions unreviewed',K.OLIGO);r=g.input('fusion_r','Source45nt trP1-A2 primer with phosphorothioates; exactPS positions unreviewed',K.OLIGO);master=g.input('maxima','Actual source2xMaximaHotStartPCRMasterMix allocation; enzyme/NT/buffer components copresent in this one source stock',K.MOLECULAR)
+    f = g.input('fusion_f', '63-nt EP-side barcode fusion primer; exact PS positions unassigned',
+                K.OLIGO, source=SOURCE)
+    reverse_primer = Scene()
+    reverse_primer.strand('trP1–A2', [Segment('trP1–A2 fixed base order', FUSION_A2)])
+    reverse_primer.note('trP1–A2', 'The source reports phosphorothioate modification; bond positions remain open.')
+    r = g.input('fusion_r', '45-nt trP1–A2 primer from Key Resources',
+                K.OLIGO, state=reverse_primer, source=SOURCE)
+    master = g.input('maxima', 'Source 2× Maxima Hot Start PCR Master Mix', K.MOLECULAR)
     poly=g.product('maxima_polymerase','Polymerase component from actual Maxima master allocation',K.CATALYST)
     nts=g.product('maxima_nt','Nucleotide component from same actual Maxima master allocation; formulation unassigned',K.MOLECULAR)
     buffer=g.product('maxima_buffer','Buffer component from same actual Maxima master allocation; formulation unassigned',K.CONDITION)
     g.react('maxima_components','Expose same-stock master components, not a physical separation or fresh additions',S.GENERIC,((master,R.TEMPLATE),),(poly,nts,buffer),changes_molecule=False)
-    y=g.product('amp','Source15cycleindexedPCRproducts plus original tagged templates/primers/reagents; complete backbone unassembled',K.MOLECULAR)
+    reverse_copy = Scene.duplex(
+        [Segment('trP1–A2-derived product end', FUSION_A2, inferred=True)],
+        label='INFERRED — fixed primer-derived end of one copied DNA product',
+    )
+    reverse_copy.note('top', 'The native connected insert, phosphorothioate positions and opposite primer end remain open.')
+    y = g.product('amp', 'Indexed PCR copies and accompanying original templates and primers',
+                  K.MOLECULAR, state=reverse_copy, inferred=True)
     program=g.input('library_pcr_program','Published program: 94 °C for 4 min, then 15 cycles at 95/60/72 °C for 1 min each',K.CONDITION)
     g.react('pcr','Amplify the selected TOP aliquot with barcoded fusion primers',S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(program,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(
         aliquot.state, reason='The printed fusion primer ends are compatible with inferred copies of A2 and EP. '
@@ -199,9 +218,9 @@ def protocol_graph():
             'This fragment shows one conditional contact. Both occupied sites on one connected '
             'native PCR precursor remain unresolved.',
             state=top_pcr_contacts(side=side)))
-    column_recovered = cleanup(g, 'post_pcr_column', y, 'Purify PCR products through Zymo columns')
+    column_recovered = cleanup(g, 'post_pcr_column', y, 'Purify PCR products through Zymo columns', state=y.state)
     magjet = g.input('magjet', 'MagJet NGS Cleanup and Size-selection kit', K.SELECTION)
-    x = g.product('size_kept', 'Library fragments selected around 250 bp', K.LIBRARY)
+    x = g.product('size_kept', 'Library fragments selected around 250 bp', K.LIBRARY, state=column_recovered.state)
     excluded = g.product('size_waste', 'Excluded size-selection fractions', K.WASTE)
     g.react('size', 'Select library fragments around 250 bp', S.SELECTION,
             ((column_recovered, R.TEMPLATE), (magjet, R.SELECTION)), (x, excluded),
@@ -243,6 +262,9 @@ def selftest():
     if have(c,src,label='source TO alternative transcription'):
         text=src.path.read_text();table=''.join(text.split('TO (tethered oligonucleotide):',1)[1].split('A1 (adapter):',1)[0].split())
         c('actual source Methods and TO-table preserve the distinct leadingT alternatives',(TO_METHODS in text,TO_TABLE in table,TO_METHODS in table),(True,True,False))
+        primer_row = text.split('Ad(trP1)-A2-primer (45 nt): 5’-', 1)[1].split('-3’', 1)[0]
+        c('whole wrapped trP1–A2 order matches the Key Resources row',
+          ''.join(primer_row.split()), FUSION_A2)
     g=protocol_graph()
     c('BSA derives from actual TNB stock, not an invented fresh BSA dose',g.steps['tnb_components'].inputs[0].material,'tnb')
     c('PK is a source catalyst rather than only a condition',g.materials['pk_stock'].kind,K.CATALYST)

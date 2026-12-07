@@ -234,11 +234,23 @@ def add_library(graph, prefix, preparation):
                 source=finish_source)
     graph.declare_reviewed_scope((user.id, prefix + '_open_adapter'),
                                  'NEB E7760/E7765 purified-mRNA comparator, §§4.6.5–4.6.7')
-    template = recover_input('_pcr_template', opened, 'Recovered PCR precursor',
-                             K.MOLECULAR, state=precursor)
+    pcr_source = 'NEB E7760/E7765 purified-mRNA comparator, §§4.7.8–4.8.1'
+    recovered = recover_input('_pcr_template', opened, 'Recovered adapter-ligated DNA',
+                              K.MOLECULAR, state=precursor)
+    template = graph.product(prefix + '_pcr_aliquot', 'Reference 15 µL transferred for library PCR',
+                             K.MOLECULAR, state=recovered.state, inferred=True)
+    remainder = graph.product(prefix + '_pcr_remainder', 'Untransferred reference eluate',
+                              K.MOLECULAR, state=recovered.state, inferred=True)
+    graph.react(prefix + '_allocate_pcr', 'INFERRED — transfer 15 µL of the recovered 17 µL eluate',
+                S.SPLIT, ((recovered, R.TEMPLATE),), (template, remainder), source=pcr_source,
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 'The reference specifies only the transferred volume.'))
+    graph.declare_reviewed_scope((template.id, remainder.id, prefix + '_allocate_pcr'), pcr_source)
     forward = graph.input(prefix + '_pcr_forward', 'Universal or i5 primer', K.OLIGO, inferred=True)
     reverse = graph.input(prefix + '_pcr_reverse', 'Indexed i7 primer', K.OLIGO, inferred=True)
-    pcr_mix = graph.input(prefix + '_pcr_mix', 'Kit PCR master mix', K.CATALYST, inferred=True)
+    pcr_mix = graph.input(prefix + '_pcr_mix', 'Reference NEBNext Ultra II Q5 Master Mix',
+                          K.CATALYST, inferred=True, source=pcr_source)
     amplified = graph.product(prefix + '_amplified', 'Amplified directional library mixture',
                               K.MOLECULAR, inferred=True)
     graph.react(prefix + '_pcr', 'INFERRED — amplify and index the library', S.PCR,

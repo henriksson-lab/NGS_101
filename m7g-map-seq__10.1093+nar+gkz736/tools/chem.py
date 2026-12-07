@@ -6,14 +6,16 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from illumina import P5, TRUSEQ_READ2, TRUSEQ_SMALL_RNA_RA5
+from illumina import P5, P7, TRUSEQ_READ2, TRUSEQ_SMALL_RNA_RA5
 from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import DetailView, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem, StepKind as S
+from protocol_graph import AnnotationSlot, DetailView, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem, StepKind as S
 from protocol_handoff import declare_input_origin
 from protocol_model import role
+from protocol_views import render_annotations
 
+PERIOD_MANUAL = 'NEB E7300 Set 1 May 2018 v5.0, pp. 8 and 18, conditional kit comparator'
 ARTICLE = "https://doi.org/10.1093/nar/gkz736"
 MANUAL = "NEBNext Multiplex Small RNA Library Prep manual, E7300/E7580/E7560/E7330, revision 9.0, July 2025"
 THREE = "AGATCGGAAGAGCACACGTCT"
@@ -131,12 +133,6 @@ def protocol_graph():
         cdna_reference, sr_primer, len(sr_landing),
         "The SR primer binds the copied 5′ adapter and copies the first cDNA strand.")
     later_template = first_copy.product("Conditional first PCR copy")
-    index_contact = PrimerExtension(
-        later_template,
-        Construct((Segment("Shared 3′ end of the NEB index primer family", TRUSEQ_READ2,
-                           inferred=True, note="Vendor prints a terminal phosphorothioate linkage"),),
-                  name="NEB index-family primer region"),
-        len(RT), "The shared index-primer suffix binds the newly copied RT arm.")
     fw = g.input("forward", "NEBNext SR reference primer", K.OLIGO,
                  state=sr_primer, inferred=True, source=MANUAL)
     rv = g.input("reverse", "NEBNext reverse-index primer family; member unassigned",
@@ -147,8 +143,20 @@ def protocol_graph():
     g.react("pcr_first_copy", "INFERRED — first copy with the kit SR primer", S.EXTENSION,
             ((cdna, R.TEMPLATE), (fw, R.STRUCTURAL), (mix, R.CATALYST)),
             (first_product,), geometry=first_copy, source=MANUAL)
-    g.annotate(DetailView("first_pcr_copy", "INFERRED — contact of the kit index primer family",
-                          index_contact.statement, state=index_contact.rows()))
+    historical_index = Construct((
+        Segment("P7", P7, inferred=True),
+        Segment("Index 1 example", "CGTGAT", inferred=True,
+                feature=feature("neb_e7300_2018.index_1", "sample_index", "fixed")),
+        Segment("Shared index-primer landing arm", TRUSEQ_READ2, inferred=True,
+                note="Terminal phosphorothioate bond in the period vendor reference"),
+    ), name="May 2018 E7300 Index Primer 1 example")
+    historical_copy = PrimerExtension(
+        later_template, historical_index, len(RT),
+        "The period NEB E7300 example contacts the copied RT arm if the first PCR copy reaches it.")
+    g.annotate(DetailView(
+        "first_pcr_copy", "INFERRED — period E7300 index-primer contact",
+        PERIOD_MANUAL + ". The example supplies the primer architecture. The study does not "
+        "identify this kit set, revision, or index member.", state=historical_copy.rows()))
     amplicon = Scene.duplex(
         [Segment('Source small-RNA library interval', 'X' * 24, placeholder=True)],
         label='Representative human small-RNA library duplex',
@@ -205,9 +213,10 @@ def render_page():
     graph = protocol_graph()
     return "\n".join((
         head('m7G-MaP-seq'), '<main class="wrap"><h1>m7G-MaP-seq</h1>',
-        info('Private preview of the source-reported human small-RNA library from recovered RNA through NextSeq handoff. The adapter and primer contact views use a later vendor guide as a conditional reference. The study guide revision, sample indexes and exact read mask remain open.'),
+        info('Private preview of the source-reported human small-RNA library from recovered RNA through NextSeq handoff. The adapter and primer contact views use kit-family manuals as conditional references. The study guide revision, sample indexes and exact read mask remain open.'),
         info(ARTICLE),
         workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_input')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         "</main>",
     ))
 

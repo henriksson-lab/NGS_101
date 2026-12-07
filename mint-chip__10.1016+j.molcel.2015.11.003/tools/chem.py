@@ -372,13 +372,16 @@ def protocol_graph():
             stem = f'{name}_pcrmix{round_number}'
             stock = g.input(stem, 'Agilent 600850 PfuUltra II master mix aliquot', K.MOLECULAR)
             catalyst = g.product(stem + '_catalyst', 'Polymerase from that aliquot', K.CATALYST)
+            enhancer = g.product(stem + '_enhancer', 'ArchaeMaxx enhancing factor in that aliquot',
+                                 K.MOLECULAR)
             nt = g.product(stem + '_nt', 'dNTPs from that aliquot', K.MOLECULAR)
             buffer = g.product(stem + '_buffer', 'Magnesium-containing buffer from that aliquot', K.CONDITION)
             g.react(stem + '_components', 'Identify the supplied PCR mix components', S.GENERIC,
-                    ((stock, R.TEMPLATE),), (catalyst, nt, buffer), changes_molecule=False,
+                    ((stock, R.TEMPLATE),), (catalyst, nt, buffer, enhancer), changes_molecule=False,
                     source='Agilent PfuUltra II Hotstart PCR Master Mix, catalog 600850, p. 1')
             g.declare_reviewed_scope((stem + '_components',), 'Agilent 600850 manual p. 1')
-            pcr_mix_ports[round_number] = ((catalyst, R.CATALYST), (nt, R.STRUCTURAL), (buffer, R.CONDITION))
+            pcr_mix_ports[round_number] = ((catalyst, R.CATALYST), (nt, R.STRUCTURAL), (buffer, R.CONDITION),
+                                           (enhancer, R.STRUCTURAL))
         pcr1_primers = []
         for key, sequence in (('for',TRUSEQ_READ1),('rev',TRUSEQ_READ2)):
             primer = Scene()
@@ -423,7 +426,10 @@ def protocol_graph():
         ], label='Table S2 PCR2_rev example; assay-specific member unassigned')
         retained_pcr1 = b.x.state
         assay_index = pcr2_reverse.strands['reverse'].segs[1]
+        forward_prefix = pcr2_forward.strands['forward'].segs[0]
         amplified_pcr2 = Scene.duplex([
+            Segment('Source PCR2_for outer P5 region', forward_prefix.top, inferred=True),
+            Segment('Unassigned sequence before the sample barcode', 'N' * 8, placeholder=True),
             Segment('T7-derived sample barcode', 'N' * 6, placeholder=True,
                     inferred=True, feature=SAMPLE_INDEX_1),
             Segment('Unassigned intervening PCR2 DNA', 'N' * 24, placeholder=True),
@@ -431,7 +437,8 @@ def protocol_graph():
                     inferred=True, feature=assay_index.feature),
         ], label='INFERRED — retained barcode intervals of the ' + name + ' PCR2 class')
         amplified_pcr2.note('top', 'Both identifier roles are source-reported. '
-                                   'The exact member, outer ends and intervening span remain unresolved.')
+                                   'The shown P5 region follows PCR2_for incorporation. The assay member, other '
+                                   'outer intervals and intervening span remain unresolved.')
         b.op(name + '_pcr2', 'PCR2, up to 12 cycles (usually eight)', S.PCR, (
             *pcr_mix_ports[2],
             b.stock(name + '_pcr2_forward', 'Table S2 forward primer',

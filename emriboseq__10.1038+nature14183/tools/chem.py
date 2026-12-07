@@ -21,7 +21,6 @@ CAVEAT='INFERRED — strand assemblies derive from printed original Ion adapters
 TRP1_CORE='CCTCTCTATGGGCAGTCGGTGAT';TRP1_TOP=TRP1_CORE+'T';TRP1_BOTTOM='ATCACCGACTGCCCATAGAGAGGC'
 A_TOP='CTGAGTCGGAGACACGCAGGGATGAGATGG';A_BOTTOM=revcomp(A_TOP)+'N'*6;PRIMER_A='CCATCTCATCCCTGCGTGTCTCCGAC'
 CAPTURED=Construct((Segment('trP1top',TRP1_TOP),role('captured upstream genomic DNA'),Segment('covalentA-top',A_TOP)),name='INFERRED — nonbiotinylated captured strand')
-FINAL_LIBRARY=Construct((Segment('A-derivednewstrandend',revcomp(A_TOP),'r1',inferred=True),role('copied genomic DNA'),Segment('trP1reversecomplement',revcomp(TRP1_TOP),'r2',inferred=True)),name='INFERRED — original Ion library reference')
 FINAL_CAPTION='INFERRED — newly synthesized complement of captured strand; no biotin or random-splint6 is covalently assigned to it. Source physical terminal chemistry and exact Ion run primers remain separately qualified.'
 SEQ_PRIMERS=();SEQUENCING_UNAVAILABLE='Original Ion Torrent PGM 318 or Proton PI chip (published Supplementary Table 2) after OneTouch emulsion PCR. Exact flow and read-length configuration, loaded run primers and emPCR primer polymers remain unassembled.'
 SEQUENCING_ENDING='The source maps the rNMP one base upstream and on the opposite strand from the read 5′ end. No library amplification preceded second-strand synthesis and selection; platform emulsion PCR remains separate. Reads were not deduplicated.'
@@ -212,14 +211,19 @@ def protocol_graph():
  g.declare_reviewed_scope((analyzer.id, 'measure_library'), qc_source)
  current=allocation(g,'em_pcr_input',current,'Actual selected source library contribution for OneTouch emPCR')
  f=g.input('ion_bead_primer','OneTouchemPCRbeadprimer;exactpolymerunassigned',K.OLIGO,state=molecule('beadprimer',(role('exactIonbeadprimerunassigned'),)));r=g.input('ion_other_primer','OneTouchemPCRsecondprimer;exactpolymerunassigned',K.OLIGO,state=molecule('emPCRprimer',(role('exactsecondprimerunassigned'),)));mix,ion_nt,ion_buffer=inventory(g,'ion_mix','Actual OneTouch emPCR aggregate supplies; original stock packaging unassigned','Actual emPCR nucleotide class; whole formulation/doses unassembled')
- library=g.product('ion_library','sourceIonemPCRsequencinglibrary',K.LIBRARY,state=FINAL_LIBRARY,inferred=True)
+ retained_copy = current.state.strands['copy']
+ copied_interval = Construct(retained_copy.segs, name='INFERRED — retained primer-A daughter interval')
+ library=g.product('ion_library','Representative OneTouch-amplified DNA interval',
+                   K.LIBRARY,state=copied_interval,inferred=True,
+                   chemical_state={'scope': 'Retained primer-A copy interval from the source input. '
+                                             'OneTouch-added ends and bead configuration are unassigned.'})
  g.react('emulsion_pcr','Ion Torrent OneTouch emulsion PCR after library QC',S.PCR,((current,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(mix,R.CATALYST),(ion_nt,R.STRUCTURAL),(ion_buffer,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(
      current.state, reason='The size-selected duplex contains the captured strand and its primer-A-initiated complement. '
      'Primer A defines the 5′ end of the new strand during the earlier single copy. '
      'The gel-selected duplex goes to the OneTouch capture/amplification stage after analytical QC. '
      'The earlier primer-A copy therefore contributes a physical end to the incoming '
      'duplex. The separate bead-facing primer position and OneTouch primer orders remain open.'))
- g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,acquired_roles=('Read 1',)))
+ g.sequence(library,SequencingPlan(library=copied_interval,limitation=SEQUENCING_UNAVAILABLE,acquired_roles=('Read 1',)))
  g.declare_reviewed_scope(('dna','sonicate_reagent','sonicate_dna','sonicate','precipitate_sheared_dna_condition','precipitate_sheared_dna',
                           'fragment_cleanup_condition','fragment_cleanup_retained','fragment_cleanup_waste','fragment_cleanup','endprep_reagent','endprep_dna','endprep','endprep_cleanup_condition','endprep_cleanup_retained','endprep_cleanup_waste','endprep_cleanup','trp1_top','trp1_bottom','trp1','anneal_trp1','ligation_mix','trp1_ligated','trp1_ligate','block_reagent','block_dna','block','block_cleanup_condition','block_cleanup_retained','block_cleanup_waste','block_cleanup','nick_reagent','nick_dna','nick','nick_cleanup_condition','nick_cleanup_retained','nick_cleanup_waste','nick_cleanup','sap_reagent','sap_dna','sap','sap_cleanup_condition','sap_cleanup_retained','sap_cleanup_waste','sap_cleanup','denature_reagent','denature_dna','denature','a_adapter','captured','a_ligate','streptavidin','bound','flowthrough','capture_beads','naoh','released','bead_splint','release','release_cleanup_condition','release_cleanup_retained','release_cleanup_waste','release_cleanup','primer_a','phusion','copied','second_strand','gel_condition','gel_retained','gel_waste','gel','ion_bead_primer','ion_other_primer','ion_mix','ion_library','emulsion_pcr'),g.authority)
  g.declare_reviewed_scope(('release_conditions','endprep_reagent_components', 'block_reagent_components', 'ligation_mix_components', 'phusion_components', 'ion_mix_components', 'nanodrop_qc', 'endprep_input', 'bioanalyzer_qc', 'em_pcr_input'),'Same accepted PMC4374164 Methods149–159: actual NanoDrop/up-to5ug contribution, TdT/ddATP, Quick Ligation supplies, Phusion FLASH prepared master mix, Bioanalyzer and OneTouch emPCR supply classes. Bookkeeping views do not invent stock packaging or extra doses.')

@@ -85,10 +85,17 @@
     {
       "id": "natprotoc2015_full",
       "role": "linked_material",
-      "locator": "Guo et al. Nature Protocols 2015 doi:10.1038/nprot.2015.039 full detailed wet-lab article",
-      "availability": "unavailable",
+      "locator": "https://www.researchgate.net/publication/274395574_Profiling_DNA_methylome_landscapes_of_mammalian_cells_with_single-cell_reduced-representation_bisulfite_sequencing",
+      "original": "https://doi.org/10.1038/nprot.2015.039",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Full article is publisher gated; only its analysis/figure supplements were read. It could disclose adapter product identity, ligation end or PCR primers.",
+      "source_version": "Published Nature Protocols 10 (2015), full article mirror",
+      "pass_1": {
+        "reviewer": "checkpoint_11600_source_reader",
+        "date": "2026-12-07",
+        "locations": "Materials, Reagent Setup, Table 1 and Procedure steps 24–31",
+        "finding": "The original mirror identifies QP1/QP2 and the Table 1 adapter windows for the 2015 recipe. It specifies two inter-round bead cleanups and 25 cycles in round two. The 2013 experimental preparation reports 22 cycles and leaves inter-round workup and primer identity unassigned. The 2015 recipe supports the separate comparison only."
+      },
       "pass_2": null,
       "discovered_from": "natprotoc2015"
     }
@@ -115,7 +122,7 @@
       "evidence": "Main scRRBS Methods name generic premethylated indexed Illumina adapters and omit PCR-primer bases; historical adapter/index product choice and bulk predecessor remain unexamined."
     }
   ],
-  "conclusion": "Two independent readings of defining article and available archives. Exact scRRBS adapter/primer claims remain blocked by unavailable publisher supplement, Gu 2011 predecessor and full 2015 detailed protocol.",
+  "conclusion": "Two independent readings of defining article and available archives. Native 2013 adapter and primer assignments remain open. The 2015 detailed protocol has been read and establishes its own adapter and PCR contacts. The remainder of the 2013 source review is recorded separately.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first-05",

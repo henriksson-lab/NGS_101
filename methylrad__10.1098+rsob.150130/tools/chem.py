@@ -122,7 +122,19 @@ def protocol_graph():
                     stock(key + '_forward', first + ': source0.2uM primer', K.OLIGO, R.STRUCTURAL, state=primer_scene(first)),
                     stock(key + '_reverse', second + ': source0.2uM primer', K.OLIGO, R.STRUCTURAL, state=primer_scene(second)),
                     condition(key + '_programme', programme))
-        product, comparator = reference('pcr1' if key == 'pcr1' else 'indexed')
+        if key == 'pcr1':
+            digest = g.materials['digest_qc_remainder'].state
+            top = tuple(replace(part, inferred=True) for part in digest.strands['top'].segs)
+            opposite_end = digest.strands['bottom'].segs[0]
+            copied_end = replace(opposite_end, name='copied opposite 5′ overhang',
+                                 top=revcomp(opposite_end.top), inferred=True)
+            selected_tag = (*top, copied_end)
+            product, comparator = reference('pcr1', tag_interval=selected_tag)
+        else:
+            retained_first = x.state
+            selected_tag = retained_first.slice('top 5′ overhang sequence unassigned',
+                                                'copied opposite 5′ overhang')
+            product, comparator = reference('indexed', tag_interval=tuple(selected_tag))
         if key == 'pcr1':
             geometry = PCRGeometry.unavailable(
                 x.state, reason='The physical ligation mixture precedes PCR. Occupied genomic '
@@ -270,11 +282,12 @@ def protocol_graph():
         'Occupied genomic termini, exact sequence and adapter seals remain unresolved.'))
     return g
 
-def reference(stage='pcr1'):
+def reference(stage='pcr1', *, tag_interval=None):
     """Conditional differently adapted tag class, never an occupied source molecule."""
     if stage not in ('pcr1','indexed'):raise ValueError('unknown MethylRAD reference stage')
-    tag=role('FspEI tag',length_bp=32,inferred=True)
-    first=Construct([Segment('Read1 adapter',illumina.TRUSEQ_READ1,'r1',inferred=True),tag,
+    if tag_interval is None:
+        tag_interval = (role('FspEI tag', length_bp=32, inferred=True),)
+    first=Construct([Segment('Read1 adapter',illumina.TRUSEQ_READ1,'r1',inferred=True),*tag_interval,
                      Segment('copied Read2 adapter',revcomp(illumina.TRUSEQ_READ2),'r2',inferred=True)])
     geometry=PCRGeometry.exact(first,PCRPrimer('P1',P1,len(P1)),PCRPrimer('P2',P2,len(P2)),
         statement='Conditional source-handle reference only; no genomic cleavage/ligation occupancy or source product validation.')
@@ -287,7 +300,7 @@ def reference(stage='pcr1'):
     index=list(primer_scene('index').strands['index'].segs)
     reverse=[*index[:-1],Segment('full Read2 handle',illumina.TRUSEQ_READ2,'r2',inferred=True)]
     result=Construct([Segment('P5 / Read1 arm',P3+illumina.TRUSEQ_READ1[len(P1):],'p5',inferred=True),
-                      tag,*complement_segments(reverse)])
+                      *tag_interval,*complement_segments(reverse)])
     result=Construct([replace(seg,inferred=True) for seg in result])
     expected=geometry.forward.sequence+first.top()[geometry.forward_hit.end:geometry.reverse_hit.start]+revcomp(geometry.reverse.sequence)
     if result.top().replace('x','N')!=expected:raise ValueError('MethylRAD index reference loses a primer or template contribution')

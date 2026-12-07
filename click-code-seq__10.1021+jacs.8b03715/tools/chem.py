@@ -11,7 +11,7 @@ from chemdraw import (Construct, Scene, Segment, complement_segments, feature, r
 import illumina as il
 import seqprimers as sp
 from page import head, info
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceClaim,
                             SourceDiscrepancy, SourceItem, StepKind, Terminal)
@@ -378,10 +378,12 @@ def protocol_graph():
                 ((template, InputRole.TEMPLATE), (p5_first, InputRole.STRUCTURAL),
                  (p7_first, InputRole.STRUCTURAL), (vent, InputRole.CATALYST),
                  (indexing_buffer, InputRole.CONDITION), (index_program, InputRole.CONDITION)), (raw,),
-                geometry=PCRGeometry.unavailable(template.state, reason="The recovered single strand has one reconstructed "
-                    "P5-uni contact. The reciprocal P7 contact requires the Vent copy."))
-    graph.annotate(DetailView(template.id, "INFERRED — P5-uni on the released strand",
-                              first_copy.statement, state=first_copy.rows()))
+                geometry=StrandPCRGeometry(
+                    template.state,
+                    (PCRStrandContact("released", p5_first.id, p5_uni, len(P5_UNI_SUFFIX)),),
+                    first_copy.statement + " P7 indexes a Vent-derived copy. Intact products, the "
+                    "chosen index and full population occupancy remain open.",
+                ))
     graph.annotate(DetailView(raw.id, "INFERRED — P7-index on the Vent copy",
                               second_copy.statement, state=second_copy.rows()))
     graph.annotate(SourceDiscrepancy(

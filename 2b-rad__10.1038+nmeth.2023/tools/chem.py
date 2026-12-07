@@ -213,18 +213,26 @@ def protocol_graph():
         primers.append(g.input(key,'Sourceappendixsld-'+key[1:]+'usedasdetailedprotocolsld-'+key,K.OLIGO,state=oligo(body)))
     primers.append(g.input('p4','Sourceappendixsld-4/detailedprotocolsld-p4;6ntstudysampleindexmemberunassigned',K.OLIGO,state=p4_family()))
     pcr_source = 'Published 2b-RAD Supplementary Methods, PCR amplification steps 1–2.'
-    for key, substrate, label in (
-        ('test_pcr', test, 'Analytical PCR across the source cycle checkpoints'),
-        ('prep_pcr', production, 'Preparative PCR using the selected cycle count'),
+    for key, substrate, label, scale in (
+        ('test_pcr', test, 'Analytical PCR across the source cycle checkpoints', 1),
+        ('prep_pcr', production, 'Preparative PCR using the selected cycle count', 5),
     ):
-        enzyme = g.input(key + '_phusion', 'Source Phusion, HF buffer and dNTPs', K.CATALYST)
+        enzyme = g.input(key + '_phusion', f'{0.2 * scale:g} µL Phusion polymerase',
+                         K.CATALYST, source=pcr_source)
+        nts = g.input(key + '_dntps', f'{2.5 * scale:g} µL of 2.5 mM dNTP stock',
+                      K.MOLECULAR, source=pcr_source)
+        buffer = g.input(key + '_hf_buffer', f'{4 * scale:g} µL of 5× HF buffer',
+                         K.CONDITION, source=pcr_source)
+        water = g.input(key + '_water', f'{6.5 * scale:g} µL nuclease-free water',
+                        K.CONDITION, source=pcr_source)
         tag_parts = substrate.state.strands['top'].segs
         copied_tag = Scene.duplex(tag_parts, label='INFERRED — retained AlfI tag interval in the PCR product')
         copied_tag.note('top', 'The primer-derived library arms, index member and full product boundaries remain open.')
         out = g.product(key + '_mixture', 'PCR products and remaining reaction components',
                         K.QC if key == 'test_pcr' else K.MOLECULAR, state=copied_tag)
         inputs = [(substrate, R.TEMPLATE), *((primer, R.STRUCTURAL) for primer in primers),
-                  (enzyme, R.CATALYST)]
+                  (enzyme, R.CATALYST), (nts, R.STRUCTURAL),
+                  (buffer, R.CONDITION), (water, R.CONDITION)]
         if key == 'prep_pcr':
             inputs.append((cycles, R.CONDITION))
         g.react(key, label, S.PCR, inputs, (out,), source=pcr_source,

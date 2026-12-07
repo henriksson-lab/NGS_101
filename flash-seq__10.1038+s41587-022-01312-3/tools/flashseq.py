@@ -180,6 +180,18 @@ def protocol_graph():
                     switched.state, reason="The actual first strand precedes creation of both duplex "
                     "contacts. The FS TSO DNA handle is shown as a copied interval. The junction "
                     "across the RNA G tail and earliest primer placements remain unresolved."))
+    known_arm = Scene()
+    incoming = switched.state.strands["switched cDNA"]
+    known_arm.strand("selected cDNA", incoming.segs, label=incoming.label)
+    tso_parts = pcr_tso.state.segments
+    known_arm.anneal("FS TSO", tso_parts, to="selected cDNA",
+                     pair=(tso_parts[0].name, "Copied FS TSO DNA handle"),
+                     unpaired=(tso_parts[1].name,), mod5="biotin",
+                     label="Only the DNA arm is paired in this view")
+    graph.annotate(DetailView(
+        "preamp", "INFERRED — FS TSO DNA-arm pairing on the incoming first strand",
+        "The known DNA intervals pair. The source RNA G tail is outside the checked "
+        "contact, so its physical 3′ end and extension remain unresolved.", state=known_arm))
     graph.annotate(DetailView("preamp", "Conditional amplified reference", geometry.statement,
                               state=geometry))
     beads = graph.input("beads", "SeraMag cleanup beads", MaterialKind.SELECTION)

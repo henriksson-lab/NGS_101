@@ -55,15 +55,18 @@ def index_pcr(g,key,x,label,reagent):
     nts=g.product(key+'_nts','Source PCR nucleotide substrates; actual identities/doses unreviewed',K.MOLECULAR)
     buffer=g.product(key+'_buffer','Source PCR buffer components; actual composition unreviewed',K.CONDITION)
     g.react(key+'_inventory','Bookkeeping of actual PCR supplies; no prepared master mix asserted',S.GENERIC,((stock,R.STRUCTURAL),),(f,r,cat,nts,buffer),changes_molecule=False)
-    contact = ContactTagClass('A', 'A')
+    forward_body = f.state.strands['primer'].segs[0]
+    _, left_tag, joined_linker, right_tag, _ = x.state.segments
     library_view = Scene.duplex(
         [
-            Segment('Unassigned amplified left flank', 'N' * 12, placeholder=True),
-            Segment('Figure S2 A/A linker in the daughter', contact.linker_top, inferred=True),
-            Segment('Unassigned amplified right flank', 'N' * 12, placeholder=True),
+            Segment('Figure S2 primer 1-derived arm', forward_body.top, inferred=True),
+            Segment('Copied left tag with unresolved junction', left_tag.top, placeholder=True),
+            Segment('Copied Figure S2 A/A linker', joined_linker.top, inferred=True),
+            Segment('Copied right tag with unresolved junction', right_tag.top, placeholder=True),
         ],
-        label='INFERRED — representative amplicon carrying the observed linker class',
+        label='INFERRED — primer 1-derived arm and linker in a representative amplicon',
     )
+    library_view.note('top', 'The native first-copy path through both ends and the selected index remain open.')
     y = g.product(key + '_product', 'Source PCR products and co-present reaction remnants',
                   K.MOLECULAR, state=library_view, inferred=True)
     left_arm=source_adapter(1).strands['top'].segs[0].top
