@@ -53,7 +53,7 @@ def render_page():
 TITLE='NGGM — associated-manuscript direct glycan–DNA preparation'
 SOURCE='Associated accepted manuscript PMC13016201 Methods103–126;published Supporting Information Table S2'
 LIMIT='Private incomplete source graph. Selected associated author-manuscript operations only;whole final-publication equivalence unverified. Code1 is a published reference. Actual index tails, occupancy and library adaptor geometry remain open. DNA reporters measure selected glycan ligand classes,not cell identity. No perfect conjugation,binding or fraction recovery predicted.'
-ENDPOINT='library_kept'
+ENDPOINT='lectin_submitted'
 @dataclass(frozen=True)
 class CodeGlycan:
     code_id:str
@@ -160,6 +160,16 @@ def branch_graph(branch='lectin'):
     qc=g.product('quantification_qc','Analytically assayed DNA fraction;method unreviewed',K.QC);g.react('quantify','Source analytical quantification',S.GENERIC,((analytical,R.TEMPLATE),),(qc,));g.terminals[qc.id]=Terminal(qc.id,Disposition.QC,'Assayed fraction not automatically amplified as production library.');x=production
     x=op('pcr2',x,'Source printed10µg mixture,10cyclePCR addingNGSadapters;literal quantity retained','Source adapter primers/polymerase mixture;exact oligo/end geometry unassembled')
     x=clean('library',x,'Source secondPCR product purification beforeAdmeraHealth submission')
+    if branch == 'lectin':
+        provider = g.input('lectin_sequencing_provider', 'Admera Health sequencing service',
+                           K.CONDITION, source=SOURCE)
+        submitted = g.product(ENDPOINT, 'Purified lectin library submitted for sequencing',
+                              K.LIBRARY, state=x.state)
+        g.react('submit_lectin_library', 'Submit the recovered lectin library to Admera Health',
+                S.GENERIC, ((x, R.TEMPLATE), (provider, R.CONDITION)), (submitted,),
+                changes_molecule=False, source=SOURCE)
+        g.declare_reviewed_scope((provider.id, 'submit_lectin_library', submitted.id), SOURCE)
+        x = submitted
     end(g,x,'SourceNGS service submission explicit;actualinstrument/cycles/primers/readlayout unreviewed. Barcode counts computational,not physical binding amount guarantee.')
     return incomplete(g,branch)
 def protocol_graph():return branch_graph()

@@ -5638,3 +5638,10 @@ Identify whether the available sequence belongs to an actual reaction
 on the selected route. Render source-qualified reference contacts as
 such. Recheck the native diagram's publication gate independently of
 whether the reference view contains known sequence.
+
+### Checkpoint 10300 examine retained libraries and exact read scope
+
+Verify that terminal acquisition consumes the selected preparation.
+Represent a documented submission separately from any unread workup
+or unresolved primer geometry. Keep data-analysis rules in the
+sequencing plan and tie them to the reported acquired read.

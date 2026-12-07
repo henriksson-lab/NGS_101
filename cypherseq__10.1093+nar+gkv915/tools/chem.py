@@ -126,9 +126,18 @@ def protocol_graph():
             S.PCR, ((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(catalyst,R.CATALYST)),
             (amplified,), geometry=PCRGeometry.unavailable(
                 precursor, reason='The assay does not identify which native fragments retain both sites.'))
-    x = amplified
-    x=o.opaque('load',x,'SourceMiSeqlibraryloadingwithNexterav1.0Read1/Index/Read2primerspikedincartridge;exactpostPCRworkupandreadcyclesunassembled')
-    return finish(g,x,'PublishedMiSeqwith6.8µL50µMNexterav1.0Read1/Index/Read2spikedintocartridgepositions12/13/14;fullprimerlandingandRCAreadcycleallocationunassembled. Source300-cycleNexteraXTreference-WGSrunnotassignedthisRCAexperiment.')
+    run_source = 'Published PMC4756847, human RCA enrichment and Illumina MiSeq sequencing Methods'
+    cartridge = g.input('miseq_cartridge', 'MiSeq cartridge with the reported Nextera v1.0 primer additions',
+                        K.CONDITION, source=run_source)
+    loaded = g.product(ENDPOINT, 'Human RCA library submitted for MiSeq sequencing',
+                       K.LIBRARY, state=amplified.state)
+    g.react('load', 'Submit the human RCA library for MiSeq sequencing', S.GENERIC,
+            ((amplified, R.TEMPLATE), (cartridge, R.CONDITION)), (loaded,),
+            changes_molecule=False, source=run_source,
+            reason='The source reports acquisition. Intervening cleanup and physical loading geometry remain open.')
+    return finish(g, loaded, 'The human RCA libraries were sequenced with the reported Nextera v1.0 '
+                  'primer additions. Exact primer landing, any post-PCR workup and the human RCA run '
+                  'cycle settings remain open. The separate yeast reference-genome run has its own settings.')
 
 def cassette_readout_reference():
     # SI1 N701 cassette after clipping to the two SI4 primer ends.

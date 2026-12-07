@@ -46,14 +46,12 @@ def finish_sequencing(g, library):
             (complex_,), source=binding_reference)
     loaded = g.product('rsii_loading_contribution', 'Jurkat sequencing contribution loaded to one SMRT Cell',
                        K.LIBRARY, state=complex_.state, inferred=True)
-    remainder = g.product('rsii_unloaded_preparation', 'Unassigned remainder of the prepared SMRTbell stock',
-                          K.MOLECULAR, state=complex_.state, inferred=True)
-    g.react('allocate_rsii_loading', 'Allocate the selected template preparation to one PacBio RS II SMRT Cell',
-            S.SPLIT, ((complex_, R.TEMPLATE),), (loaded, remainder), changes_molecule=False,
-            source=SOURCE)
-    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
-                             'The Methods give neither the loaded amount nor the remaining stock fate.'))
-    g.declare_reviewed_scope(('allocate_rsii_loading', loaded.id), SOURCE)
+    run = g.input('rsii_run', 'PacBio RS II, one SMRT Cell with C4 chemistry',
+                  K.CONDITION, source=SOURCE)
+    g.react('load_rsii', 'Submit the Jurkat template preparation to the reported SMRT Cell',
+            S.GENERIC, ((complex_, R.TEMPLATE), (run, R.CONDITION)), (loaded,),
+            changes_molecule=False, source=SOURCE)
+    g.declare_reviewed_scope((run.id, 'load_rsii', loaded.id), SOURCE)
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Polymerase read',),
         read_uses={'Polymerase read': 'Generate CCS for downstream analysis'},

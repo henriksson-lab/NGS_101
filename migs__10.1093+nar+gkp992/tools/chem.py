@@ -86,7 +86,6 @@ def selftest():
     c('kit adapter mix is a physical ligation input','kit_adapter_mix' in ports('kit_ligation'),True)
     c('source fragment QC typed',g.materials['fragment_gel_qc_qc'].kind,K.QC)
     c('source library BioAnalyzer QC typed',g.materials['bioanalyzer_qc_qc'].kind,K.QC)
-    c('library loading remainder retained',g.terminals['loading_remaining'].disposition,Disposition.UNRESOLVED)
     c('historical kit guide covered by modeled steps',g.source_coverage['kit_guide'].target,'kit_end_repair')
     from checks import Source,have
     from storage import sources_root
@@ -338,13 +337,12 @@ def protocol_graph():
             changes_molecule=False, source=sizing_source)
     g.mark_terminal(Terminal(sized.id, Disposition.QC, 'Separate analytical sizing result.'))
     g.declare_reviewed_scope((sizing_instrument.id, 'measure_library_size', sized.id), sizing_source)
-    library=selected_stock(g,'loading',library,'Selected sourceGAII36bp sequencing contribution; loading amount unassigned',kind=K.LIBRARY)
     acquisition_source = 'Published MiGS Methods, library preparation and sequencing, lines 46–48'
     instrument = g.input('sequencing_ga2', 'Illumina Genome Analyzer II', K.CONDITION,
                          source=acquisition_source)
     submitted = g.product('submitted_library', 'Source MiGS library at GAII acquisition',
                           K.LIBRARY, state=library.state, chemical_state=library.chemical_state)
-    g.react('submit_library', 'Submit the selected library for GAII sequencing', S.GENERIC,
+    g.react('submit_library', 'Submit the recovered library for GAII sequencing', S.GENERIC,
             ((library, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
             changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), acquisition_source)
@@ -352,7 +350,7 @@ def protocol_graph():
         limitation=SEQUENCING_UNAVAILABLE + ' The mapping analysis extends unique 36-base alignments '
                    'to 120 bases computationally. This describes assignment to genomic windows.',
         read_lengths={'Read 1': 36}, acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Map the acquired genomic interval from MBD-enriched fragments'}))
+        read_uses={'Read 1': 'Map to hg18 with Bowtie and count one read per duplicate location and orientation.'}))
     g.declare_reviewed_scope(('dna','sonication','fragmented','shear','fragment_cleanup_condition','fragment_cleanup_dna','fragment_cleanup_waste','fragment_cleanup','protein_g_beads','antibody','mbd','blocker','conjugation_condition','conjugates','prepare_capture','conjugate_wash_condition','washed_conjugates','conjugate_wash_waste','conjugate_wash','capture_condition','captured','flowthrough','capture','capture_bw','wash_captured_dna','elution','released','elute','aqueous_recovery_condition','aqueous_recovery','elution_cleanup_condition','elution_cleanup_dna','elution_cleanup_waste','elution_cleanup','library'), g.authority)
     g.declare_reviewed_scope(ADDITIONAL_SOURCE_INVENTORY,g.authority)
     g.declare_reviewed_scope(KIT_SCOPE, KIT_SOURCE)
@@ -363,4 +361,4 @@ def protocol_graph():
                                  'while the complete MiGS library and occupied primer mapping remain open.'))
     return g
 
-ADDITIONAL_SOURCE_INVENTORY=('fragment_gel_qc','capture_dna_aliquot','capture_bead_aliquot','kit_dna_aliquot','bioanalyzer_qc','loading','loading_selected')
+ADDITIONAL_SOURCE_INVENTORY=('fragment_gel_qc','capture_dna_aliquot','capture_bead_aliquot','kit_dna_aliquot','bioanalyzer_qc')

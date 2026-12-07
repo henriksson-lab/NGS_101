@@ -455,7 +455,7 @@ def protocol_graph():
     g.sequence(loaded, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         limitation=SEQUENCING_UNAVAILABLE + ' The reported analysis extends each aligned 36-base '
-                                            'read to 200 bases in software to build the density track. '
+                                            'read to 200 bases in software before F-seq density estimation. '
                                             'This extension does not add acquired bases or identify a mate read.',
         acquired_roles=('Read 1',),
         read_lengths={'Read 1': 36},

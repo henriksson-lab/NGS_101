@@ -90,7 +90,6 @@ def selftest():
        'final_band_location' in ports('excise_final_gel_slice'),
        'final_gel_slice' in ports('final')),
       (True, True, True, True))
-    c('library loading remainder retained',g.terminals['loading_remaining'].disposition,Disposition.UNRESOLVED)
     c('unreviewed source not excluded','unreviewed_original' in g.source_coverage,False)
     source=Source(sources_root()/HERE.parent.name/'nature07107_PMC2896277.xml.txt','AssociatedAMMethodsSummary116')
     if have(c,source,label='RRBS selected source'):
@@ -460,13 +459,12 @@ def protocol_graph():
         'study size class. Actual historical adapter stock and instrument primer remain open.',
         full_duplex,
     ))
-    library=selected_stock(g,'loading',library,'Selected source36bp sequencing contribution; loading amount unassigned',kind=K.LIBRARY)
     acquisition_source = "Study sample GSM278888; matched SRA experiment SRX000295"
     analyzer = g.input('genome_analyzer', 'Illumina Genome Analyzer for the selected MEF runs',
                        K.CONDITION, source=acquisition_source)
     submitted = g.product('submitted_library', 'Selected MEF library at single-end acquisition',
                           K.LIBRARY, state=library.state)
-    g.react('submit_library', 'Send the selected library to Genome Analyzer acquisition',
+    g.react('submit_library', 'Send the recovered library to Genome Analyzer acquisition',
             S.GENERIC, ((library, R.TEMPLATE), (analyzer, R.CONDITION)),
             (submitted,), changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope(('genome_analyzer', 'submit_library', 'submitted_library'),
@@ -501,4 +499,4 @@ def protocol_graph():
                                  'complete template and run-primer assignments remain unresolved. The PfuTurbo Cx manual applies to analytical cycle selection and does not resolve the production kit stock.'))
     return g
 
-ADDITIONAL_SOURCE_INVENTORY=('repair_nucleotides','ligation_catalysts','bisulfite_reactive','pcr_catalysts','pcr_nucleotides','sybr_green','stain_final_gel','loading','loading_selected')
+ADDITIONAL_SOURCE_INVENTORY=('repair_nucleotides','ligation_catalysts','bisulfite_reactive','pcr_catalysts','pcr_nucleotides','sybr_green','stain_final_gel')

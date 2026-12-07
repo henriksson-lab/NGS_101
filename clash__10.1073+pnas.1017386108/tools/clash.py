@@ -165,7 +165,14 @@ def protocol_graph():
                 cdna_view, reason='The defining article and cited CRAC main article '
                                   'establish the RT-to-amplification handoff. The Solexa '
                                   'primer orders and occupied contacts remain unresolved.'))
-    g.sequence(library, SequencingPlan(acquisition='unspecified',
+    run_source = 'Published PMC3116431 Results, Chimeric Reads in CLASH Data'
+    instrument = g.input('solexa', 'Illumina–Solexa sequencing', K.CONDITION, source=run_source)
+    acquired = g.product('sequenced_library', 'Recovered CLASH library at Solexa acquisition', K.LIBRARY)
+    g.react('submit_library', 'Submit the hybrid-derived cDNA library for sequencing',
+            S.GENERIC, ((library, R.TEMPLATE), (instrument, R.CONDITION)),
+            (acquired,), changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((instrument.id, 'submit_library', acquired.id), run_source)
+    g.sequence(acquired, SequencingPlan(acquisition='unspecified',
                                        limitation='The source reports 50-nt Illumina–Solexa reads. '
                                                   'The run layout and primer landings remain unresolved.'))
     g.declare_reviewed_scope(

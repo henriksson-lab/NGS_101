@@ -113,7 +113,16 @@ def protocol_graph():
         graph.react(key + "_library_qc", "Allocate separate library size verification",
                     S.SPLIT, ((selected, R.TEMPLATE),), (library, assay), changes_molecule=False)
         graph.mark_terminal(Terminal(assay.id, Disposition.QC, "Independent analytical allocation."))
-        graph.sequence(library, SequencingPlan(
+        run_source = "Published enTRAP-seq Supporting Information, p. S3, genomic DNA library construction"
+        platform = graph.input(key + "_platform", "Illumina HiSeq X Ten",
+                               K.CONDITION, source=run_source)
+        submitted = graph.product(key + "_submitted", "Retained production library at sequencing",
+                                  K.LIBRARY, state=library.state)
+        graph.react(key + "_submit", "Submit the retained genomic library for sequencing",
+                    S.GENERIC, ((library, R.TEMPLATE), (platform, R.CONDITION)), (submitted,),
+                    changes_molecule=False, source=run_source)
+        graph.declare_reviewed_scope((platform.id, key + "_submit", submitted.id), run_source)
+        graph.sequence(submitted, SequencingPlan(
             limitation="The Supporting Information names HiSeq X Ten. Exact oligos, "
                        "read lengths and index acquisition remain open."))
     graph.add_source_item(SourceItem(
@@ -132,9 +141,9 @@ def render_page():
         '<p><a href="01_entrap-seq.html">Research notes</a></p>',
         info("Private preview of mouse genomic affinity enrichment. The fixed DNA window "
              "belongs to the stated synthetic spike-in. Native genomic sites are unassigned."),
-        workflow_panel(workflow_from_protocol_graph(graph, "enriched_library")),
+        workflow_panel(workflow_from_protocol_graph(graph, "enriched_submitted")),
         "<h2>Matched input library</h2>",
-        workflow_panel(workflow_from_protocol_graph(graph, "input_library")), "</main>",
+        workflow_panel(workflow_from_protocol_graph(graph, "input_submitted")), "</main>",
     ))
 
 

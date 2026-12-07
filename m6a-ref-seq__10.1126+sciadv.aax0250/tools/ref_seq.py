@@ -307,12 +307,14 @@ def add_library_boundary(graph, arm, recovered):
     graph.discard(rejected, 'Excluded by gel purification; recovery and size range unassigned.')
     loading = graph.product(arm + '_loading', 'HiSeq X10 loading contribution', K.LIBRARY,
                             state=retained.state)
-    stock = graph.product(arm + '_library_stock', 'Remaining purified library stock', K.LIBRARY,
-                          state=retained.state)
-    graph.react(arm + '_load_allocation', 'Take the sequencing contribution',
-                S.SPLIT, ((retained, R.TEMPLATE),), (loading, stock))
-    graph.mark_terminal(Terminal(stock.id, Disposition.UNRESOLVED, 'Amount and fate unassigned.'))
     sample, run = HEK293T_REPLICATE_1[arm]
+    run_source = f'Study HEK293T replicate 1 deposit {sample}, run {run}'
+    device = graph.input(arm + '_hiseq', 'Illumina HiSeq X Ten', K.CONDITION,
+                         source=run_source)
+    graph.react(arm + '_submit_library', 'Submit the gel-recovered library for paired acquisition',
+                S.GENERIC, ((retained, R.TEMPLATE), (device, R.CONDITION)), (loading,),
+                changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope((device.id, arm + '_submit_library', loading.id), run_source)
     graph.sequence(loading, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         limitation=f'HEK293T replicate 1 ({sample}, {run}) has two 150-base deposited mates '
@@ -322,7 +324,7 @@ def add_library_boundary(graph, arm, recovered):
     graph.declare_reviewed_scope(
         [arm + '_' + suffix for suffix in (
             'qubit_allocation', 'gel', 'select_library_gel',
-            'purify_library', 'load_allocation', 'loading',
+            'purify_library',
         )], SOURCE,
     )
 

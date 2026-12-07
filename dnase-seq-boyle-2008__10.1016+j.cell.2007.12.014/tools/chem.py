@@ -45,10 +45,10 @@ def render_page():
     parts.append(render_annotations(g, AnnotationSlot.AFTER_WORKFLOW))
     parts.extend(['<h2>Sequencing boundary</h2>',
                   sp.diagram(plan.library, plan.primers, caption=FINAL_CAPTION),
-                  '<p>' + html.escape(SEQUENCING_UNAVAILABLE) + '</p>',
+                  '<p>' + html.escape(plan.limitation) + '</p>',
                   sp.read_content_table(plan.library, plan.primers, acquired_roles=plan.acquired_roles,
                                         unassigned_roles=plan.unassigned_roles, read_uses=plan.read_uses),
-                  '<p>' + html.escape(SEQUENCING_ENDING) + '</p>', '</main>'])
+                  '</main>'])
     return '\n'.join(parts)
 
 PAGE_FILE = 'dnase-seq-boyle-2008.html'
@@ -203,7 +203,6 @@ SEQ_PRIMERS = (sp.custom('Read 1', 'Boyle linker I sequencing primer', SEQUENCIN
 FINAL_LIBRARY = amplicon_reference()
 FINAL_CAPTION = 'INFERRED — the printed sequencing primer on the conditional amplicon. The first sequenced base lies in the DNase-adjacent tag.'
 SEQUENCING_UNAVAILABLE = 'The source reports 20 bp Illumina tags used for alignment. Raw Solexa cycle counts are unresolved. The displayed landing follows from the nominal MmeI cut and the retained linker strands in the reference. Actual tag termini and full native-product geometry remain open.'
-SEQUENCING_ENDING = 'Read starts report DNase-adjacent genomic positions. Identical 5-prime starts on a strand are computationally collapsed after sequencing; 454 ~108bp tags are a separate source branch.'
 READ_SPECS = (sp.read_spec('Read 1',20,'DNase-adjacent genomic tag','include'),)
 def protocol_graph():
     g = ProtocolGraph(TITLE, authority='Boyle 2008 published Cell, p. 320 Preparation of DNase I-Treated DNA; associated manuscript confirms the local order')
@@ -364,9 +363,10 @@ def protocol_graph():
         limitation='Study GEO GSE8486 identifies GSM252783 as the CD4+ Solexa sample. '
                    'The final article reports that Illumina and 454 used the same DNase I sample. '
                    'This pathway shows the Solexa context; the 454 finishing interface is unresolved. '
-                   + SEQUENCING_UNAVAILABLE + ' The reported 20-base tags enter MUMmer alignment, '
-                   'and only unique genomic placements are retained. The analysis collapses identical 5′ ends '
-                   'on the same genomic strand. The separate 454 library yielded roughly 108-base tags.',
+                   + SEQUENCING_UNAVAILABLE + ' The analysis aligns tags with MUMmer and retains '
+                   'unique placements. Read starts identify DNase-adjacent positions; identical '
+                   'starts on each strand are collapsed. The separate 454 library yielded roughly '
+                   '108-base tags.',
         acquired_roles=('Read 1',),
         unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)', 'Read 2'),
         read_uses={'Read 1': 'include'}))

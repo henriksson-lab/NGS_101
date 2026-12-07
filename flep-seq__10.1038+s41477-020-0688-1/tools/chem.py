@@ -355,7 +355,7 @@ def protocol_graph():
     beads = graph.input("minion_library_beads", "AMPure XP post-ligation cleanup stock",
                         MaterialKind.CONDITION, source=ONT_REFERENCE, inferred=True)
     library = graph.product("minion_library", "Recovered MinION cDNA library",
-                            MaterialKind.LIBRARY, state=paired, inferred=True, source=ONT_REFERENCE)
+                            MaterialKind.LIBRARY, state=ligated.state, inferred=True, source=ONT_REFERENCE)
     waste = graph.product("minion_library_waste", "Physically excluded bead and wash fractions",
                           MaterialKind.WASTE)
     graph.react("minion_library_cleanup", "INFERRED — recover the ligated MinION library",
@@ -365,9 +365,9 @@ def protocol_graph():
                 source=ONT_REFERENCE)
     graph.discard(waste, "Physical separation in the reference cleanup.")
     contribution = graph.product("minion_loading_contribution", "Reference 12 µL DNA library contribution",
-                                 MaterialKind.LIBRARY, state=paired, inferred=True, source=ONT_REFERENCE)
+                                 MaterialKind.LIBRARY, state=library.state, inferred=True, source=ONT_REFERENCE)
     untransferred = graph.product("minion_untransferred_library", "Library outside the loading allocation",
-                                  MaterialKind.LIBRARY, state=paired, inferred=True)
+                                  MaterialKind.LIBRARY, state=library.state, inferred=True)
     graph.react("minion_allocate_loading", "INFERRED — select 12 µL from the 15 µL reference eluate",
                 StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (contribution, untransferred),
                 changes_molecule=False, source=ONT_REFERENCE)
@@ -378,7 +378,7 @@ def protocol_graph():
     loading_beads = graph.input("minion_loading_beads", "SQK-LSK109 Loading Beads (LB)",
                                 MaterialKind.CONDITION, source=ONT_REFERENCE, inferred=True)
     loading_mix = graph.product("minion_loading_mix", "Selected cDNA library in the MinION loading mixture",
-                                MaterialKind.LIBRARY, state=paired, inferred=True, source=ONT_REFERENCE)
+                                MaterialKind.LIBRARY, state=contribution.state, inferred=True, source=ONT_REFERENCE)
     graph.react("minion_prepare_loading", "INFERRED — mix the recovered cDNA library with loading reagents",
                 StepKind.GENERIC, ((contribution, InputRole.TEMPLATE), (sequencing_buffer, InputRole.CONDITION),
                                    (loading_beads, InputRole.CONDITION)), (loading_mix,),
@@ -406,7 +406,7 @@ def protocol_graph():
                 (primed,), changes_molecule=False, source=ONT_REFERENCE)
     graph.declare_reviewed_scope(("minion_flush_allocation", "minion_prime_first"), ONT_REFERENCE)
     loaded = graph.product("minion_loaded", "cDNA library on the MinION flow cell",
-                           MaterialKind.LIBRARY, state=paired, inferred=True, source=ONT_REFERENCE)
+                           MaterialKind.LIBRARY, state=loading_mix.state, inferred=True, source=ONT_REFERENCE)
     graph.react("minion_load", "INFERRED — transfer the cDNA library through the SpotON sample port",
                 StepKind.GENERIC, ((loading_mix, InputRole.TEMPLATE), (primed, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False, source=ONT_REFERENCE)
