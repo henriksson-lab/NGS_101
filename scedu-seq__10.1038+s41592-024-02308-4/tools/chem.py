@@ -14,6 +14,7 @@ OLIGOS={
  'Source Klenow reconstitution primer':{'segments':lambda:[Segment('source adapter primer','ATGCCGGTAATACGACTCAC')],'chemistry':{'polymer':'DNA'}},
  'Source random-hexamer RT primer':{'segments':lambda:[Segment('source RT fixed arm','G'+revcomp(TRUSEQ_SMALL_RNA_RA3)),Segment('random priming hexamer','N'*6,placeholder=True,note='Random priming, not a source-assigned UMI')],'chemistry':{'polymer':'DNA'}}}
 
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -45,27 +46,27 @@ def chemistry(label):return OLIGOS.get(label,{}).get('chemistry')
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('unassembled geometry','[source geometry unassembled]',placeholder=True)]);return sc
 
-def t7_local_join(tailed=None):
-    flank = Segment('genomic flank','X'*12,placeholder=True)
-    a_tail = Segment('genomic 3′ dA','A')
-    t_tip = Segment('adapter 3′ dT','T')
-    ready = Scene()
-    ready.strand('DNA',[flank,a_tail],mod3='OH')
-    ready.anneal('T7 adapter tip',[t_tip],to='DNA',pair=(t_tip.name,a_tail.name),
+def t7_local_join(tailed):
+    ready = deepcopy(tailed)
+    genomic_parts = ready.strands['top'].segs
+    a_tail = genomic_parts[-1]
+    t_tip = Segment('adapter 3′ dT', 'T')
+    ready.anneal('T7 adapter tip', [t_tip], to='top', pair=(t_tip.name, a_tail.name),
                  label='Local tip of the source T7 adapter')
-    ready.ligation_end('DNA',a_tail.name,kind='cohesive',polarity='3-prime',owner='substrate')
-    ready.ligation_end('T7 adapter tip',t_tip.name,kind='cohesive',polarity='3-prime')
-    substrate_views = (tailed, ready) if tailed is not None else (ready,)
+    recipient = next(end for end in ready.overhangs
+                     if end.owner == 'substrate' and end.strand == 'top')
+    donor = ready.ligation_end('T7 adapter tip', t_tip.name, kind='cohesive',
+                               polarity='3-prime', owner='adapter')
     geometry = AdapterLigationGeometry.known(
-        'cohesive', *substrate_views,
-        statement='The selected dA-tailed duplex and one local T7 adapter contact are shown. '
-                  'The overall ligation population and complete adapter ends are unassigned.')
+        'cohesive', ready, contact_pairs=((donor, recipient),),
+        statement='The selected T7 adapter tip pairs with the retained top-strand dA used in '
+                  'the local ligation product. The opposite end remains outside that seal, '
+                  'and complete adapter and ligation-population details are unassigned.')
     product = Scene()
-    arm = Segment('T7 adapter arm','[T7 adapter arm]',placeholder=True,inferred=True)
-    product.strand('joined DNA',[flank,a_tail,arm],label='INFERRED local ligation product')
-    product.junction('joined DNA',a_tail.name,arm.name,'DNA 3′ hydroxyl to adapter 5′ end')
+    arm = Segment('T7 adapter arm', '[T7 adapter arm]', placeholder=True, inferred=True)
+    product.strand('joined DNA', [*genomic_parts, arm], label='INFERRED local ligation product')
+    product.junction('joined DNA', a_tail.name, arm.name, 'DNA 3′ hydroxyl to adapter 5′ end')
     return geometry, product
-
 
 
 TABLE2_T7_REGION = 'GGTGATGCCGGTAATACGACTCACTATAGGG'

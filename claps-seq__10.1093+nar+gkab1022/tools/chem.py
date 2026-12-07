@@ -23,10 +23,22 @@ SOURCE_ORDERINGS={'ad1t':'Phos-'+AD1T+'SpC3','ad1b':AD1B[:-1]+'*'+AD1B[-1],'ad2t
 def ad1():
     s=Scene();s.strand('top',[Segment('ad1_stem',AD1T[:14]),Segment('ad1_tail',AD1T[14:])],mod5='P',mod3='SpC3')
     s.anneal('bottom',[Segment('ad1_random5','N'*5,placeholder=True),Segment('ad1_btail',AD1B[5:23]),Segment('ad1_bstem',AD1B[23:-1]),Segment('ad1_terminal_T','T')],to='top',pair=('ad1_bstem','ad1_stem'),unpaired=('ad1_random5','ad1_btail','ad1_terminal_T'),mod3='OH; terminal PS bond');return s
-def ad1_end():
-    s=ad1();s.anneal('substrate',[Segment('source_insert','[source fragment]',placeholder=True),Segment('source_dA','A')],to='bottom',pair=('source_dA','ad1_terminal_T'),unpaired=('source_insert',),mod3='OH')
-    s.ligation_end('bottom','ad1_terminal_T',kind='cohesive',polarity='3-prime',owner='adapter',text='Literal source3T cohesive overhang; adjacent top donor is source5P')
-    s.ligation_end('substrate','source_dA',kind='cohesive',polarity='3-prime',owner='substrate',text='Source dA-tailed fragment3OH; whole dsDNA/junction unassembled');return s
+def ad1_geometry(substrate):
+    scene = ad1()
+    source_tail = substrate.strands["top"].segs[-1]
+    scene.anneal("substrate", [
+        Segment("source_insert", "[source fragment]", placeholder=True), source_tail,
+    ], to="bottom", pair=(source_tail.name, "ad1_terminal_T"),
+       unpaired=("source_insert",), mod3="OH")
+    donor = scene.ligation_end(
+        "bottom", "ad1_terminal_T", kind="cohesive", polarity="3-prime",
+        owner="adapter", text="Source Ad1 3′ T; adjacent top donor carries 5′ phosphate")
+    recipient = next(end for end in substrate.overhangs if end.strand == "top")
+    return AdapterLigationGeometry.known(
+        "cohesive", substrate, scene, contact_pairs=((donor, recipient),),
+        statement="The source Ad1 terminal T pairs to the selected dA overhang, adjacent "
+                  "to the Ad1 top-strand 5′ phosphate. The whole sealed duplex remains unassembled.")
+
 def ad2():
     s=Scene();s.strand('top',[Segment('ad2_stem',AD2T)],mod5='P',mod3='SpC3')
     s.anneal('bottom',[Segment('ad2_bstem',TRUSEQ_READ1),Segment('ad2_random5','N'*5,placeholder=True)],to='top',pair=('ad2_bstem','ad2_stem'),unpaired=('ad2_random5',),mod3='SpC3');return s
@@ -174,7 +186,7 @@ def protocol_graph():
         ('endprep_recovery', 'endprep_recovery_condition', 'tailing_enzyme', 'tailing_buffer',
          'add_da', 'post_tailing_recovery', 'post_tailing_recovery_condition'),
         endprep_source)
-    op('ligate1','SourceAd1100pmolperugDNA/NEBNextT4QuickLigase4Covernight',S.LIGATION,((prepared[1],R.STRUCTURAL),inp('quickligase','SourceNEBNextT4QuickLigase')),AdapterLigationGeometry.known('cohesive',x.state,ad1_end(),statement='Selected retained duplex and local Ad1 contact. The source Ad1 terminal T pairs to the dA overhang, adjacent to the Ad1 top-strand 5′ phosphate. The whole sealed duplex remains unassembled.'), state=ad1_product())
+    op('ligate1','SourceAd1100pmolperugDNA/NEBNextT4QuickLigase4Covernight',S.LIGATION,((prepared[1],R.STRUCTURAL),inp('quickligase','SourceNEBNextT4QuickLigase')),ad1_geometry(x.state), state=ad1_product())
     clean('ad1_clean','Source0.7xFragSelectbeads/elute15ul.1xTE',state=x.state)
     op('capture','Source5ulC1beads+10ugsalmonDNAinbindingbuffer4C1h',S.AFFINITY_CAPTURE,(inp('c1','SourceMyOneStreptavidinC1',K.SELECTION,R.SELECTION),inp('salmon','Source10ugsalmonspermDNAphysicalblockingstock',K.MOLECULAR,R.STRUCTURAL),cond('capture_buffer','Source.5MNaCl/5mMMgCl2/Tris8/EDTA/Tween/CA630')))
     capture_washes=('1× B&W buffer','1× B&W buffer','Wash Buffer II','Wash Buffer II',

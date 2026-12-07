@@ -288,9 +288,10 @@ def protocol_graph():
     ready.anneal("R1 adapter", [role("R1 adapter body"), Segment("inferred 3′ dT", "T", inferred=True)],
                  to="cDNA fragment", pair=("inferred 3′ dT", "3′ dA"),
                  label="INFERRED complementary ligating end")
-    ready.ligation_end("cDNA fragment", "3′ dA", kind="cohesive",
-                       polarity="3-prime", owner="substrate")
-    ready.ligation_end("R1 adapter", "inferred 3′ dT", kind="cohesive", polarity="3-prime")
+    substrate_end = ready.ligation_end("cDNA fragment", "3′ dA", kind="cohesive",
+                                       polarity="3-prime", owner="substrate")
+    adapter_end = ready.ligation_end("R1 adapter", "inferred 3′ dT", kind="cohesive",
+                                     polarity="3-prime")
     precursor = molecule("Representative pre-index ligated fragment", (
         role("ligated R1 adapter region"), role("cDNA fragment"),
         role("bead-derived sequencing adapter region"),
@@ -301,8 +302,10 @@ def protocol_graph():
                 ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (adapted,),
                 geometry=AdapterLigationGeometry.known(
-                    "cohesive", ready, tailed.state, statement="The source identifies dA tailing followed by R1 adaptor ligation. "
-                    "The display derives a representative complementary end; exact stock geometry is open."))
+                    "cohesive", ready, tailed.state, contact_pairs=((adapter_end, substrate_end),),
+                    statement="The source identifies dA tailing followed by R1 adaptor ligation. "
+                              "The check covers the aligned ends in the representative contact. "
+                              "Exact stock geometry and sealed bonds remain open."))
     lig1 = _cleanup(graph, adapted, "ligation_cleanup_1", "Post-ligation SPRIselect cleanup 1 (88 µl)",
                     "ligated_1", "purified ligated fragments",
                     "unligated adaptor and ligation reagents in the supernatant")

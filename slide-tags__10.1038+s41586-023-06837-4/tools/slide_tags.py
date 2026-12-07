@@ -210,7 +210,8 @@ def _gex_ligate(g, prefix, selected, adapter_source):
  long_arm = Segment("PN-2000094 long Read 2 arm", il.INDEX1_PRIMER, "r2", inferred=True)
  stem = Segment("PN-2000094 short stem", il.STEM_COMPLEMENT, "r2", inferred=True)
  dt = Segment("adapter dT", "T", inferred=True)
- da = Segment("recipient dA", prepared.three_prime_overhang)
+ recipient = next(end for end in selected.state.overhangs if end.strand == "top")
+ da = selected.state.strands[recipient.strand].segs[-1]
  donor = Scene()
  donor.strand("long", [long_arm], label="INFERRED PN-2000094 long strand")
  donor.anneal("short", [stem, dt], to="long", pair=(stem.name, long_arm.name),
@@ -221,7 +222,7 @@ def _gex_ligate(g, prefix, selected, adapter_source):
  ready = deepcopy(adapter.state)
  ready.anneal("recipient", [da], to="short", pair=(da.name, dt.name), above=True,
               label="prepared GEX terminus")
- ready.ligation_end("recipient", da.name, kind="cohesive", polarity="3-prime", owner="substrate")
+ donor_end, = ready.overhangs
  ligase=g.input(prefix+"_ligase","native GEX ligation mix",MaterialKind.CATALYST)
  adapted_state = Scene()
  adapted_state.strand("adapted_fragment", [*prepared.insert.segments, da, long_arm],
@@ -240,7 +241,9 @@ def _gex_ligate(g, prefix, selected, adapter_source):
  g.react(prefix+"_ligate", "Ligate PN-2000094 to the selected GEX fragment end",
          StepKind.LIGATION, ((selected, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                              (ligase, InputRole.CATALYST)), (adapted,),
-         geometry=AdapterLigationGeometry.known("cohesive", ready, statement=adapter_source))
+         geometry=AdapterLigationGeometry.known(
+             "cohesive", selected.state, ready, statement=adapter_source,
+             contact_pairs=((donor_end, recipient),)))
  return adapted
 
 

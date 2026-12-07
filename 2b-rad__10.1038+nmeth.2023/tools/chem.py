@@ -8,7 +8,7 @@ from page import head, info
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
                             StepKind as S, DetailView, SourceClaim, SourceDiscrepancy, SourceItem,
                             SequencingPlan, Terminal, Disposition)
-from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
 
 def scene(label):
@@ -64,15 +64,11 @@ def alfi_tag():
     return tag
 
 
-def ligation_geometry(tag):
-    statement = ('The AlfI cleavage register predicts opposing 3′ dinucleotides. '
-                 'The published adapter pools can match these ends. Actual genomic '
-                 'overhang bases, inverted-cap bonds and occupied products remain open.')
-    ends = [reported_adapter_end('Source AlfI adapter ' + str(n), kind='cohesive',
-                                 polarity='3-prime', terminal_sequence='NN', body_sequence=body,
-                                 statement=statement) for n, body in ((1,LONG1),(2,LONG2))]
-    return AdapterLigationGeometry.known('cohesive', *(sc for end in ends for sc in end.scenes),
-                                        tag, statement=statement)
+def ligation_geometry(tag, adapter_stocks):
+    statement = ("The retained AlfI tag has two 3′ dinucleotide ends. The two actual "
+                 "adapter stocks each carry a 3′ NN pool. Sequence member, the "
+                 "adapter-to-end assignment and the occupied bonds remain open.")
+    return AdapterLigationGeometry.known("cohesive", tag, *adapter_stocks, statement=statement)
 
 
 from chemdraw import Construct,feature,revcomp
@@ -205,7 +201,8 @@ def protocol_graph():
     g.react('ligate','SourceAlfIligation16C1h thenholdonice;neverabove65CbeforePCR',
             S.LIGATION, ((remain,R.TEMPLATE), *((a,R.STRUCTURAL) for a in duplexes),
                          (ligase,R.CATALYST), (atp,R.STRUCTURAL), (buffer,R.CONDITION)),
-            (ligated,), geometry=ligation_geometry(remain.state), source=ligation_source)
+            (ligated,), geometry=ligation_geometry(remain.state, tuple(stock.state for stock in duplexes)),
+            source=ligation_source)
     test=g.product('test_input','Source4ulligationfortestPCR',K.MOLECULAR,state=ligated.state);production=g.product('prep_input','Source20ulligationforpreparatoryPCR',K.MOLECULAR,state=ligated.state);rest=g.product('ligation_remainder','Unallocatedphysicalremainderof25ulligation;source laterfateunassigned',K.MOLECULAR)
     g.react('allocate_ligation','Sourceindependent4ultest/20ulprepallocationwithunallocatedremainder',S.SPLIT,((ligated,R.TEMPLATE),),(test,production,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Notinferredstoredordiscarded.'))
     primers=[]

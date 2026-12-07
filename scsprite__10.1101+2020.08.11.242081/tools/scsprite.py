@@ -117,10 +117,11 @@ def local_tag_join(recipient, adapter, recipient_tip, adapter_tip, *, dpm_to_odd
         ready.anneal("recipient", [outgoing, recipient_body], to="incoming",
                      pair=(outgoing.name, incoming.name), label=recipient + " 5′P tip",
                      mod5="phosphate")
-    ready.ligation_end("incoming", incoming.name, kind="cohesive", polarity=polarity,
-                       text=adapter + " ligating overhang")
-    ready.ligation_end("recipient", outgoing.name, kind="cohesive", polarity=polarity,
-                       owner="substrate", text=recipient + " matching overhang")
+    donor_end = ready.ligation_end("incoming", incoming.name, kind="cohesive",
+                                   polarity=polarity, text=adapter + " ligating overhang")
+    recipient_end = ready.ligation_end("recipient", outgoing.name, kind="cohesive",
+                                       polarity=polarity, owner="substrate",
+                                       text=recipient + " matching overhang")
     product = Scene()
     if polarity == "3-prime":
         parts = [recipient_body, outgoing, adapter_body]
@@ -136,7 +137,7 @@ def local_tag_join(recipient, adapter, recipient_tip, adapter_tip, *, dpm_to_odd
         label = recipient + " 3′OH to " + adapter + " 5′P"
     product.strand("joined", parts, label="Selected continuous product strand")
     product.junction("joined", *junction, text=label)
-    return ready, product
+    return ready, product, (donor_end, recipient_end)
 
 
 
@@ -202,10 +203,10 @@ def protocol_graph():
  graph.react("wash_tailed", "Pellet, wash twice and resuspend A-tailed nuclei", StepKind.CLEANUP,
              ((stopped, InputRole.TEMPLATE), (wash_buffer, InputRole.CONDITION)), (ready, post_wash))
  graph.discard(post_wash, "Separated tailing supernatant and wash fractions.")
- genomic_dpm, genomic_dpm_product = local_tag_join("genomic flank", "DPM", "A", _DPM_GENOMIC,
+ genomic_dpm, genomic_dpm_product, genomic_dpm_pair = local_tag_join("genomic flank", "DPM", "A", _DPM_GENOMIC,
                                                     polarity="3-prime")
- dpm_odd, dpm_odd_product = local_tag_join("DPM", "Odd", _DPM_OUT, _ODD_IN, dpm_to_odd=True)
- odd_even, odd_even_product = local_tag_join("Odd", "Even", _ODD_OUT, _EVEN_IN)
+ dpm_odd, dpm_odd_product, dpm_odd_pair = local_tag_join("DPM", "Odd", _DPM_OUT, _ODD_IN, dpm_to_odd=True)
+ odd_even, odd_even_product, odd_even_pair = local_tag_join("Odd", "Even", _ODD_OUT, _EVEN_IN)
  cell_tags=graph.input("cell_tags","DPM, Odd and Even tag plates (2.4 µl of 45 µM per well; tags of the original SPRITE paper)",
                        MaterialKind.ADAPTER)
  ligase=graph.input("ligase","Instant Sticky-end Ligase Master Mix + Quick Ligase Buffer + 1,2-propanediol, 20 °C",
@@ -217,6 +218,7 @@ def protocol_graph():
              ((ready,InputRole.TEMPLATE),(cell_tags,InputRole.STRUCTURAL),
               (ligase,InputRole.CATALYST)),(cell_barcoded,),
              geometry=AdapterLigationGeometry.known("cohesive", genomic_dpm, dpm_odd, odd_even,
+                                                     contact_pairs=(genomic_dpm_pair, dpm_odd_pair, odd_even_pair),
                                                      statement=_END_SOURCE + " INFERRED — the genomic dA tip is shown at 3′ from the published dA-tailing reaction."))
  graph.annotate(DetailView(cell_barcoded.id, "Selected local strand junctions in the cell barcode",
                            "INFERRED — sequence windows follow their checked end overlaps; the original spacer blocks the opposing DPM–Odd bond.",
@@ -289,7 +291,7 @@ def protocol_graph():
              StepKind.CLEANUP, ((quenched, InputRole.TEMPLATE), (wash, InputRole.CONDITION)),
              (immobilized, wash_waste), source=bead_source)
  graph.discard(wash_waste, "Separated wash liquids before spatial barcoding.")
- even_odd, even_odd_product = local_tag_join("Even", "Odd", _EVEN_OUT, _ODD_IN)
+ even_odd, even_odd_product, even_odd_pair = local_tag_join("Even", "Odd", _EVEN_OUT, _ODD_IN)
  spatial_source = PUBLISHED + ", Spatial barcoding, PMC11588347 lines 181–185"
  final_even_end = deepcopy(odd_even_product)
  even_tip = Segment("Even 5′ tip", _EVEN_OUT)
@@ -298,9 +300,9 @@ def protocol_graph():
  final_even_end.ligation_end("even bottom", even_tip.name, kind="cohesive", polarity="5-prime",
                              owner="substrate")
  current = immobilized
- for slug, label, contact, product_view in (
-     ("odd", "Odd", even_odd, even_odd_product),
-     ("even", "Even", odd_even, odd_even_product),
+ for slug, label, contact, product_view, contact_pair in (
+     ("odd", "Odd", even_odd, even_odd_product, even_odd_pair),
+     ("even", "Even", odd_even, odd_even_product, odd_even_pair),
  ):
   incoming = contact.strands["incoming"]
   stock_view = Scene()
@@ -317,7 +319,8 @@ def protocol_graph():
   graph.react(ligation_id, f"Split and ligate the on-bead spatial {label} tags",
               StepKind.LIGATION,
               ((current,InputRole.TEMPLATE),(stock,InputRole.STRUCTURAL),(aliquot,InputRole.CATALYST)),
-              (joined,), geometry=AdapterLigationGeometry.known("cohesive", contact, statement=_END_SOURCE),
+              (joined,), geometry=AdapterLigationGeometry.known(
+                  "cohesive", contact, contact_pairs=(contact_pair,), statement=_END_SOURCE),
               source=spatial_source)
   rinse = graph.input(f"spatial_{slug}_workup", "RLT2+ stop/rinse followed by M2 washes",
                       MaterialKind.CONDITION, source=spatial_source)

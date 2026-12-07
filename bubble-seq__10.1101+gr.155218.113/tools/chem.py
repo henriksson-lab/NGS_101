@@ -145,15 +145,18 @@ def protocol_graph():
     contact.strand('insert', [insert_end], label='Selected insert end')
     contact.anneal('vector', [vector_end], to='insert', pair=(vector_end.name, insert_end.name),
                    label='Cited vector end')
-    contact.ligation_end('insert', insert_end.name, kind='cohesive', polarity='5-prime', owner='substrate')
-    contact.ligation_end('vector', vector_end.name, kind='cohesive', polarity='5-prime')
+    recipient = contact.ligation_end('insert', insert_end.name, kind='cohesive',
+                                     polarity='5-prime', owner='substrate')
+    donor = contact.ligation_end('vector', vector_end.name, kind='cohesive',
+                                 polarity='5-prime', owner='adapter')
     joined = g.product('joined_origin_dna', 'Representative insert–vector junction before propagation',
                        K.MOLECULAR, state=BubblePopulation('cloned'), inferred=True)
     g.react('clone_boundary', 'INFERRED — join the insert at the vector EcoRI site', S.LIGATION,
             ((cloning_input, R.TEMPLATE), (vector, R.STRUCTURAL), (cloning, R.CONDITION)),
             (joined,),
             geometry=AdapterLigationGeometry.known(
-                'cohesive', contact, statement='The cited EcoRI/pGem7 preparation supplies matching 5′ overhangs '
+                'cohesive', contact, contact_pairs=((donor, recipient),),
+                statement='The cited EcoRI/pGem7 preparation supplies matching 5′ overhangs '
                 'for this local reference. The full study vector and cloning mixture remain open.'),
             source=CLONING_SOURCE)
     growth = g.input('clone_growth', 'Minimal growth on plates and in liquid medium; host unassigned',

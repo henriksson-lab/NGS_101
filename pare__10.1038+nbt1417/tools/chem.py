@@ -127,17 +127,18 @@ def _digested_population():
 
 def _tag_adapter_geometry(retained_tag=None):
     sc = deepcopy(retained_tag) if retained_tag is not None else _mme_i_tag_scene()
-    sc.ligation_end("tag", _tag_overhang().name, kind="cohesive",
-                   polarity="3-prime", owner="substrate")
+    recipient_tip = sc.strands["tag"].segs[-1]
+    recipient_end = sc.ligation_end("tag", recipient_tip.name, kind="cohesive",
+                                     polarity="3-prime", owner="substrate")
     sc.anneal("adapter", [
         Segment("3′ DNA adapter body", "NNN...NNN", placeholder=True, inferred=True),
-        Segment("compatible degenerate adapter end", revcomp(SBS_TAG[-2:]), inferred=True),
-    ], to="tag", pair=("compatible degenerate adapter end", _tag_overhang().name),
+        Segment("compatible degenerate adapter end", revcomp(recipient_tip.top), inferred=True),
+    ], to="tag", pair=("compatible degenerate adapter end", recipient_tip.name),
         label="one compatible member of the 3′ DNA adapter pool")
-    sc.ligation_end("adapter", "compatible degenerate adapter end", kind="cohesive",
-                   polarity="3-prime", owner="adapter")
+    donor_end = sc.ligation_end("adapter", "compatible degenerate adapter end", kind="cohesive",
+                                 polarity="3-prime", owner="adapter")
     return AdapterLigationGeometry.known(
-        "cohesive", sc,
+        "cohesive", sc, contact_pairs=((donor_end, recipient_end),),
         statement="A compatible 3′ dinucleotide overhang from the DNA adapter pool "
                   "anneals to the inferred end of the published SBS example. The full stock order remains unassigned.")
 

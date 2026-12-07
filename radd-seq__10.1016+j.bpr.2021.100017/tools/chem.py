@@ -214,10 +214,9 @@ def protocol_graph():
     adapter=Scene()
     adapter.strand('kit adapter',[role('TruSeq Nano adapter body; exact ordering unassigned'),
                                   Segment('adapter 3′ dT','T',inferred=True)])
-    adapter.overhang('kit adapter', 'adapter 3′ dT', polarity='3-prime',
-                     owner='adapter', text='Guide-supported 3′ dT')
-    adapter.ligation_end('kit adapter', 'adapter 3′ dT', kind='cohesive',
-                         polarity='3-prime', owner='adapter')
+    donor_end = adapter.overhang('kit adapter', 'adapter 3′ dT', polarity='3-prime',
+                                  owner='adapter', text='Guide-supported 3′ dT')
+    recipient_end = next(end for end in tailed.state.overhangs if end.strand == 'top')
     adapter_input=g.input('nano_adapter','Indexed TruSeq Nano adapter family',K.ADAPTER,
                           state=adapter,inferred=True,source=KIT_GUIDE)
     ligase=g.input('nano_ligase','TruSeq Nano ligation mix',K.CATALYST,source=KIT_GUIDE)
@@ -228,8 +227,10 @@ def protocol_graph():
             S.LIGATION,((tailed,R.TEMPLATE),(adapter_input,R.STRUCTURAL),(ligase,R.CATALYST)),
             (ligated,), geometry=AdapterLigationGeometry.known(
                 'cohesive', tailed.state, adapter_input.state,
-                statement='The named kit guide gives complementary 3′ dA/dT cohesive '
-                          'ends. Study adapter member, full strand paths and native '
+                contact_pairs=((donor_end, recipient_end),),
+                statement='The named kit guide supports a representative contact between '
+                          'the adapter dT and one dA of the retained duplex. The opposite dA '
+                          'remains visible. Study adapter member, full strand paths and native '
                           'covalent junctions remain unassigned.'))
     junction = lt_adapter_junction()
     g.annotate(DetailView('nano_ligate', 'INFERRED — local ligated end for a TruSeq Nano LT example',

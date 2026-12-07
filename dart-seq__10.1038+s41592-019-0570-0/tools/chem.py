@@ -8,6 +8,9 @@ geometry without assigning study-specific primer stocks or index sequences.
 """
 from __future__ import annotations
 
+from copy import deepcopy
+from dataclasses import replace
+
 from chemdraw import Construct, Scene, Segment
 from types import SimpleNamespace
 from adapter_ligation import AdapterLigationGeometry
@@ -162,21 +165,30 @@ def protocol_graph():
         "kit_end_prep_mix", "kit_prep",
     ), synthesis_reference)
     hairpin = NEBNEXT_HAIRPIN_MODEL
-    ready_to_ligate = Scene()
-    ready_to_ligate.strand("fragment", [insert, Segment("dA", "A", inferred=True)])
-    ready_to_ligate.anneal("adapter", [
+    adapter_window = (
         Segment("hairpin stem interval", hairpin.right_stem, inferred=True),
         Segment("dT", hairpin.overhang_3, inferred=True),
-    ], to="fragment", pair=("dT", "dA"), label="Regional NEBNext adaptor")
-    ready_to_ligate.ligation_end("fragment", "dA", kind="cohesive", polarity="3-prime", owner="substrate")
-    ready_to_ligate.ligation_end("adapter", "dT", kind="cohesive", polarity="3-prime")
+    )
+    adapter_view = Scene()
+    adapter_view.strand("reference adapter end", adapter_window)
     adapter = g.input("multiplex_oligos", "Inferred dT-ended NEBNext hairpin family",
-                      MaterialKind.ADAPTER, source=vendor, inferred=True)
+                      MaterialKind.ADAPTER, state=adapter_view, source=vendor, inferred=True)
+
+    ready_to_ligate = deepcopy(tailed.state)
+    contacts = []
+    for recipient in tuple(ready_to_ligate.overhangs):
+        donor_strand = f"hairpin at {recipient.strand} strand end"
+        ready_to_ligate.anneal(donor_strand, adapter_window, to=recipient.strand,
+                               pair=("dT", recipient.first),
+                               label="Regional NEBNext adaptor")
+        donor = ready_to_ligate.ligation_end(donor_strand, "dT", kind="cohesive",
+                                             polarity="3-prime", owner="adapter")
+        contacts.append((donor, recipient))
     ligase = g.input("kit_ligase", "NEBNext ligation mix", MaterialKind.CATALYST, source=vendor)
     joined = Construct([
         Segment("left hairpin stem", hairpin.right_stem, inferred=True),
         Segment("left adapter dT", hairpin.overhang_3, inferred=True),
-        insert, Segment("right substrate dA", "A", inferred=True),
+        insert, replace(tailed.state.strands["top"].segs[-1], name="right substrate dA"),
         Segment("right hairpin stem", hairpin.left_stem, inferred=True),
     ])
     ligated = g.product("ligated_cdna", "Hairpin-ligated directional cDNA", MaterialKind.MOLECULAR,
@@ -185,7 +197,10 @@ def protocol_graph():
     g.react("kit_ligate", "INFERRED — ligate NEBNext hairpin adapters", StepKind.LIGATION,
             ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
             (ligated,), source=vendor, geometry=AdapterLigationGeometry.known(
-                "cohesive", ready_to_ligate, statement="Local dA:dT end; full folded stock is not shown."))
+                "cohesive", ready_to_ligate, contact_pairs=tuple(contacts),
+                statement="Both modeled dA:dT contacts are on opposite ends of the same "
+                          "retained cDNA in the kit reference. The full historical folded stock "
+                          "and occupied junctions remain unassigned."))
     user = g.input("user_enzyme", "NEBNext USER enzyme", MaterialKind.CATALYST, source=vendor)
     template = g.product("opened_cdna", "USER-opened directional cDNA", MaterialKind.MOLECULAR,
                          state=ligated.state)

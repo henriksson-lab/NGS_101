@@ -39,16 +39,17 @@ def adapter_scene(number):
     return sc
 def ad1_geometry(substrate):
     scene = adapter_scene(1)
+    source_tail = substrate.strands["top"].segs[-1]
     scene.anneal("source_dna_3a", [
         Segment("sourceDNAunknownbody", "[source fragment body unassigned]", placeholder=True),
-        Segment("sourceDNA3A", "A"),
-    ], to="bottom", pair=("sourceDNA3A", "Ad1 terminal T"), unpaired=("sourceDNAunknownbody",))
-    scene.ligation_end("source_dna_3a", "sourceDNA3A", kind="cohesive",
-                       polarity="3-prime", owner="substrate")
+        source_tail,
+    ], to="bottom", pair=(source_tail.name, "Ad1 terminal T"), unpaired=("sourceDNAunknownbody",))
+    donor, = scene.overhangs
+    recipient = next(end for end in substrate.overhangs if end.strand == "top")
     scene.note("source_dna_3a", "Only the source dA-tail/adapter-T contact is asserted. "
                               "The other genomic strand and full sealed product remain unassembled.")
     return AdapterLigationGeometry.known(
-        "cohesive", scene, substrate,
+        "cohesive", scene, substrate, contact_pairs=((donor, recipient),),
         statement="Ad1 pairing and the dA-tail contact are shown. The full sealed product remains unassembled.")
 
 

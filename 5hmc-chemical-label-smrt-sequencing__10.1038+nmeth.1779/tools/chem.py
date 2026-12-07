@@ -1,4 +1,5 @@
 """Protocol-owned source-qualified incomplete graph; no publication marker."""
+from copy import deepcopy
 from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
@@ -98,24 +99,29 @@ def protocol_graph():
            product='Representative dA-tailed genomic fragments with retained label',
            state=dA_tailed_scene(repair_and_dA_tail(Construct([genomic_insert]))),
            extra_inputs=((catalyst, R.CATALYST), (dATP, R.STRUCTURAL)))
-    end = Scene()
-    end.strand('fragment', [Segment('fragment body', '[genomic DNA]', placeholder=True),
-                            Segment('dA tail', 'A')], mod3='OH')
-    end.anneal('hairpin end', [Segment('hairpin body', '[hairpin]', placeholder=True),
-                               Segment('inferred dT', 'T', inferred=True)],
-               to='fragment', pair=('inferred dT', 'dA tail'),
-               label='INFERRED complementary hairpin end')
-    end.ligation_end('fragment', 'dA tail', kind='cohesive', polarity='3-prime',
-                     owner='substrate')
-    end.ligation_end('hairpin end', 'inferred dT', kind='cohesive', polarity='3-prime')
-    geometry = AdapterLigationGeometry.known(
-        'cohesive', x.state, end, statement='Representative A:T pair derived from the one-base '
-        '3′ dA and complementary hairpin overhang illustrated by the cited predecessor.')
     adapter_tip = Scene()
     adapter_tip.strand('conditional genomic hairpin end', [
         Segment('hairpin body', '[hairpin]', placeholder=True),
         Segment('inferred dT', 'T', inferred=True),
     ], label='INFERRED — Travers genomic route, hairpin 3′ end only')
+    ready = deepcopy(x.state)
+    body, d_t = adapter_tip.strands['conditional genomic hairpin end'].segs
+    contacts = []
+    for substrate in ('top', 'bottom'):
+        tail = ready.strands[substrate].segs[-1]
+        donor_strand = f'hairpin at {substrate} strand end'
+        ready.anneal(donor_strand, (body, d_t), to=substrate, pair=(d_t.name, tail.name),
+                     unpaired=(body.name,), label='INFERRED complementary genomic hairpin end')
+        donor = ready.ligation_end(donor_strand, d_t.name, kind='cohesive', polarity='3-prime',
+                                   owner='adapter')
+        recipient = next(end for end in ready.overhangs
+                         if end.owner == 'substrate' and end.strand == substrate)
+        contacts.append((donor, recipient))
+    geometry = AdapterLigationGeometry.known(
+        'cohesive', ready, contact_pairs=tuple(contacts),
+        statement='The cited Travers genomic route shows both hairpins capping the A-tailed '
+                  'duplex. Each candidate 3′ dT complements an opposite retained 3′ dA. '
+                  'Full hairpin bodies and the native seals remain unassigned.')
     ligation_source = 'Associated PMC3646335 Methods line 84; cited Travers et al. 2010 Fig. 2A, genomic route'
     adapters = g.input('hairpin_adapters', 'Historical genomic SMRTbell hairpin adapters',
                        K.ADAPTER, state=adapter_tip, inferred=True, source=ligation_source)

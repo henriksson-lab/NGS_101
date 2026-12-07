@@ -188,8 +188,8 @@ def gex_ligation(substrate, stock):
     ready = deepcopy(stock)
     ready.anneal("recipient", [flank, da], to="short",
                  pair=(da.name, tip.name), above=True, label="Local prepared GEX 3′ end")
-    ready.ligation_end("recipient", da.name, kind="cohesive", polarity="3-prime",
-                       owner="substrate")
+    donor_end, = ready.overhangs
+    recipient = next(end for end in substrate.overhangs if end.strand == "top")
     reference = Construct([*top.segs, donor],
                           name="TEA-seq representative adaptor-ligated GEX precursor")
     sealed = Scene()
@@ -201,7 +201,8 @@ def gex_ligation(substrate, stock):
     sealed.overhang("bottom", bottom.segs[-1].name, polarity="3-prime", owner="substrate",
                     text="Opposite 3′ dA in this one-junction view")
     return AdapterLigationGeometry.known(
-        "cohesive", ready, statement=GEX_ADAPTER_GUIDE +
+        "cohesive", substrate, ready, contact_pairs=((donor_end, recipient),),
+        statement=GEX_ADAPTER_GUIDE +
         " illustrates the article's PN-2000094 and compatible dA/dT junction. "
         "CG000338 Rev A p. 80 corroborates the resulting GEX layout."), sealed, reference
 

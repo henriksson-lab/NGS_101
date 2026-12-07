@@ -199,24 +199,28 @@ def protocol_graph():
                 (adapter, ligase), changes_molecule=False, source=ligation_source)
     graph.declare_reviewed_scope((adapter_supply.id, ligase_supply.id, "prepare_ligation",
                                   "ligation_components"), ligation_source)
+    recipient = next(end for end in sized.state.overhangs if end.strand == "top")
+    tail = sized.state.strands[recipient.strand].segs[-1]
     ready = Scene()
-    ready.strand("fragment", [role("cDNA fragment"), Segment("3′ dA", "A")])
+    ready.strand("fragment", [role("cDNA fragment"), tail])
     ready.anneal("adapter", [role("Ligation Mix adapter body"),
                             Segment("inferred 3′ dT", "T", inferred=True)],
-                 to="fragment", pair=("inferred 3′ dT", "3′ dA"),
+                 to="fragment", pair=("inferred 3′ dT", tail.name),
                  label="INFERRED complementary ligating end")
-    ready.ligation_end("fragment", "3′ dA", kind="cohesive", polarity="3-prime", owner="substrate")
-    ready.ligation_end("adapter", "inferred 3′ dT", kind="cohesive", polarity="3-prime")
+    donor = ready.ligation_end("adapter", "inferred 3′ dT", kind="cohesive", polarity="3-prime")
     precursor = molecule("Representative pre-index ligated fragment", (
         role("bead-derived Read 1 handle"), role("barcode and UMI"),
-        role("cDNA fragment"), role("ligated adapter region"),
+        *sized.state.strands[recipient.strand].segs, role("ligated adapter region"),
     ))
+    precursor.note("molecule", "The end-prep-derived dA remains in this inferred adapter-bearing "
+                   "class; native adapter strands and the sealed join remain unassigned.")
     adapted = graph.product("adapted", "adapter-ligated cDNA", MaterialKind.MOLECULAR,
                             state=precursor, inferred=True, source=authority)
     graph.react("ligate", "INFERRED local A:T end — ligate adapters (§5.3)", StepKind.LIGATION,
                 ((sized, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (adapted,),
                 geometry=AdapterLigationGeometry.known(
-                    "cohesive", ready, sized.state, statement="The guide specifies A-tailing before ligation. "
+                    "cohesive", ready, sized.state, contact_pairs=((donor, recipient),),
+                    statement="The guide specifies A-tailing before ligation. "
                     "The representative complementary end is derived; PN-2001109 stock geometry remains open."))
     ligated = cleanup(graph, adapted, "ligation_cleanup", "SPRIselect 0.8X post-ligation cleanup (§5.4)",
                       "ligated", "purified adapter-ligated cDNA",

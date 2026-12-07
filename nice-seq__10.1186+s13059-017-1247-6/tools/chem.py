@@ -15,10 +15,10 @@ HISTORICAL_ADAPTER = (
 )
 
 
-def historical_adapter_junction(insert):
+def historical_adapter_junction(substrate):
     """Illustrate the cohesive end for the named kit's recommended adaptor."""
     hairpin = NEBNEXT_HAIRPIN_MODEL
-    adenine = Segment("substrate 3′ dA", "A")
+    insert, adenine = substrate.strands["top"].segs
     thymine = Segment("candidate adaptor 3′ dT", hairpin.overhang_3, inferred=True)
     stem_3 = Segment("candidate adaptor 3′ stem", hairpin.right_stem, inferred=True)
     stem_5 = Segment("candidate adaptor 5′ stem", hairpin.left_stem, inferred=True)
@@ -26,12 +26,12 @@ def historical_adapter_junction(insert):
     pairing.strand("fragment", [insert, adenine], label="dA-tailed genomic DNA")
     pairing.anneal("adaptor", [stem_3, thymine], to="fragment",
                    pair=(thymine.name, adenine.name), label="INFERRED NEBNext adaptor end")
-    pairing.ligation_end("fragment", adenine.name, kind="cohesive", polarity="3-prime", owner="substrate")
-    pairing.ligation_end("adaptor", thymine.name, kind="cohesive", polarity="3-prime")
+    donor = pairing.ligation_end("adaptor", thymine.name, kind="cohesive", polarity="3-prime")
+    recipient = next(end for end in substrate.overhangs if end.strand == "top")
     sealed = ligation_product_scene(
         Construct([stem_3, thymine, insert, adenine, stem_5]), insert.name, adenine.name,
         label="INFERRED regional junctions for the recommended NEBNext adaptor")
-    return pairing, sealed
+    return pairing, sealed, (donor, recipient)
 
 
 def nice_library():
@@ -211,7 +211,7 @@ def protocol_graph() -> ProtocolGraph:
             label="Representative genomic duplex with opposed 3′ dA overhangs"))
     graph.react("a_tail", "Add one 3-prime dA to each end", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)), (tailed,))
-    pairing, sealed = historical_adapter_junction(genomic_insert)
+    pairing, sealed, contact = historical_adapter_junction(tailed.state)
     adapter = graph.input("nebnext_adapter", "NEB Illumina adaptor named with E7370S",
                           MaterialKind.ADAPTER,
                           state=molecule("study adapter identity under review", (role("NEB Illumina adapter"),)),
@@ -226,7 +226,8 @@ def protocol_graph() -> ProtocolGraph:
                  (ligase, InputRole.CATALYST)), (adapted,),
                 source=HISTORICAL_ADAPTER,
                 geometry=AdapterLigationGeometry.known(
-                    "cohesive", pairing, statement="Conditional local dA:dT contact with the "
+                    "cohesive", tailed.state, pairing, contact_pairs=(contact,),
+                    statement="Conditional local dA:dT contact with the "
                     "recommended vendor adaptor. Its distal loop and study lot are unassigned."))
     streptavidin = graph.input("streptavidin", "streptavidin affinity beads",
                               MaterialKind.SELECTION)

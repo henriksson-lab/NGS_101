@@ -240,24 +240,31 @@ def _local_graph(d, final, primers):
                             state=adapter_bound_scene())
     blank = graph.product("blank_ligation", "Putative blank-ligation byproduct (no insert)", MaterialKind.MOLECULAR,inferred=True)
     double = graph.product("double_ligation", "Putative double-ligation byproduct", MaterialKind.MOLECULAR,inferred=True)
+    p5_end_view, = reported_adapter_end(
+        "LD4-adap5-1 arm", kind="cohesive", polarity="3-prime",
+        terminal_sequence=CODEC_ADAP5_1[-1], body_sequence=CODEC_ADAP5_1[:-1],
+        statement="Supplementary Table 5 prints the phosphorothioate-linked terminal T.",
+    ).scenes
+    p7_end_view, = reported_adapter_end(
+        "LD4-adap7-1 arm", kind="cohesive", polarity="3-prime",
+        terminal_sequence=CODEC_ADAP7_1[-1], body_sequence=CODEC_ADAP7_1[:-1],
+        statement="Supplementary Table 5 prints the phosphorothioate-linked terminal T.",
+    ).scenes
+    p5_end, = p5_end_view.overhangs
+    p7_end, = p7_end_view.overhangs
+    top_dA = next(end for end in repaired.state.overhangs if end.strand == "top")
+    bottom_dA = next(end for end in repaired.state.overhangs if end.strand == "bottom")
     graph.react("ligate", "Ligate the preassembled CODEC adapter quadruplex",
                 StepKind.LIGATION,
                 ((repaired, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST), (deadenylase, InputRole.CATALYST)), (adapted, blank, double),
                 geometry=AdapterLigationGeometry.known(
-                    "cohesive", repaired.state, adapter.state,
-                    *reported_adapter_end(
-                        "LD4-adap5-1 arm", kind="cohesive", polarity="3-prime",
-                        terminal_sequence="T", body_sequence=CODEC_ADAP5_1[:-1],
-                        statement="Supplementary Table 5 prints the phosphorothioate-linked terminal T."
-                    ).scenes,
-                    *reported_adapter_end(
-                        "LD4-adap7-1 arm", kind="cohesive", polarity="3-prime",
-                        terminal_sequence="T", body_sequence=CODEC_ADAP7_1[:-1],
-                        statement="Supplementary Table 5 prints the phosphorothioate-linked terminal T."
-                    ).scenes,
-                    statement=("The paper dA-tails the insert and Supplementary Table 5 prints a "
-                               "terminal phosphorothioate-linked T on each ligating adapter arm.")))
+                    "cohesive", repaired.state, adapter.state, p5_end_view, p7_end_view,
+                    contact_pairs=((p5_end, bottom_dA), (p7_end, top_dA)),
+                    statement="Figure 1b shows the two adapter arms on opposite sides "
+                              "of the insert. In the orientation of the sealed reference, "
+                              "the P5-arm dT contacts the bottom dA and the P7-arm dT "
+                              "contacts the top dA. Supplementary Table 5 prints both T ends."))
     graph.mark_terminal(Terminal(blank.id,Disposition.UNRESOLVED,"Extended Data Fig.2b candidate insert-free T/T mismatch mechanism; sequencing/structural filtering does not establish physical discard."))
     graph.mark_terminal(Terminal(double.id,Disposition.UNRESOLVED,"Extended Data Fig.2b candidate double ligation; exact products and physical recovery unassigned, not a source-supported discard."))
     strand_polymerase = graph.input("strand_polymerase", "phi29 DNA polymerase (M0269L), 0.2 mM dNTP, 30 °C 20 min",

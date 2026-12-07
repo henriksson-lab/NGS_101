@@ -6509,3 +6509,13 @@ conditional references scoped to their own evidence. Migrate ambiguous
 multi-view reactions first and preserve existing behavior for unmigrated
 geometries. Record when a local match leaves later outgoing ends or covalent
 sealing unresolved.
+
+### Checkpoint 12040 verify simultaneous contacts and distinguish alternatives
+
+Continue migrating cohesive views that combine several marked ends. Start
+with steps such as scSPRITE and CODEC where a valid pair can mask an
+unresolved companion pair. Make each source-established required contact
+explicit, and keep conditional configurations and alternative adapter
+members separately scoped. For a degenerate end, show the selected class
+and retain the individual sequence as unresolved. Keep the compatibility
+result limited to the specified contact and the molecular precursor shown.

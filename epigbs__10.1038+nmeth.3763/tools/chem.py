@@ -190,7 +190,16 @@ def protocol_graph():
     b=g.input('adapter_b','FigS1 methylated unphosphorylated B adapter; selected B1 inventory example',K.OLIGO,state=adapter('B'),chemical_state=MethylatedAdapterInventory('B'))
     lig=g.input('ligation_reagent','Source ligation; detailed reagent/conditions unreviewed',K.CATALYST)
     y=g.product('nicked','Source nicked precursor cohort: AA/AB/BA/BB, free adapters, genomic material and other reaction companions',K.MOLECULAR,state=nick_translation_contact(),chemical_state=classes())
-    geometry=AdapterLigationGeometry.known('cohesive',adapter('A'),adapter('B'),fragments.state,statement='The two PstI product ends carry a 3′ TGCA overhang each. Adapters pair with those ends. Their 5′ hydroxyls leave unsealed nicks on the adapter strands.')
+    a_end, = a.state.overhangs
+    b_end, = b.state.overhangs
+    genomic_end, opposite_end = fragments.state.overhangs
+    geometry=AdapterLigationGeometry.known(
+        'cohesive', a.state, b.state, fragments.state,
+        contact_pairs=((a_end, genomic_end), (b_end, opposite_end)),
+        statement='The representative A/B class has two 3′ TGCA contacts on opposite '
+                  'ends of one PstI fragment. Supplementary Fig. S3 allows either adapter '
+                  'at either end, so the reaction also retains the alternative classes. '
+                  'Their 5′ hydroxyls leave unsealed nicks on the adapter strands.')
     g.react('ligate','Source ligation leaves a nick at each adapter5primeOH/genomic3primeOH boundary',S.LIGATION,((fragments,R.TEMPLATE),(a,R.STRUCTURAL),(b,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=geometry)
     contribution = g.product('pool_contribution', 'Aliquot of the individual ligation', K.MOLECULAR)
     remainder = g.product('ligation_remainder', 'Untransferred individual ligation', K.MOLECULAR)

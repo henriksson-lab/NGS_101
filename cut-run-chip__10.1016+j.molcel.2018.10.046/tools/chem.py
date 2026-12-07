@@ -60,15 +60,21 @@ def library_geometry(prepared, adapter):
     duplex_insert, d_a = prepared.strands["fragment"].segs
     d_t, = adapter.strands["adapter end"].segs
     ready = deepcopy(prepared)
+    contacts = []
     for strand, tip in (("fragment", "right adapter tip"), ("opposite strand", "left adapter tip")):
-        ready.anneal(tip, [d_t], to=strand, pair=(d_t.name, d_a.name),
+        recipient_base = ready.strands[strand].segs[-1]
+        ready.anneal(tip, [d_t], to=strand, pair=(d_t.name, recipient_base.name),
                      label="INFERRED adapter tip only")
-        ready.ligation_end(strand, d_a.name, kind="cohesive", polarity="3-prime",
-                           owner="substrate")
-        ready.ligation_end(tip, d_t.name, kind="cohesive", polarity="3-prime", owner="adapter")
+        recipient = ready.ligation_end(strand, recipient_base.name, kind="cohesive",
+                                       polarity="3-prime", owner="substrate")
+        donor = ready.ligation_end(tip, d_t.name, kind="cohesive", polarity="3-prime",
+                                   owner="adapter")
+        contacts.append((donor, recipient))
     ligation = AdapterLigationGeometry.known(
-        "cohesive", ready, statement="KAPA Hyper Prep v5.16 describes 3′ dA/dT cohesive pairing. "
-        "Only local contacts are shown. The ordered adapter and full duplex remain unassigned.")
+        "cohesive", ready, contact_pairs=tuple(contacts),
+        statement="KAPA Hyper Prep v5.16 describes 3′ dA/dT cohesive pairing. The two "
+                  "local contacts belong to opposite ends of this selected kit-reference "
+                  "fragment. The ordered adapter and full duplex remain unassigned.")
 
     outer_5 = role("upstream adapter")
     outer_3 = role("downstream adapter")

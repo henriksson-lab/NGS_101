@@ -291,15 +291,18 @@ def protocol_graph() -> ProtocolGraph:
                             Segment("inferred 3′ dT", "T", inferred=True)],
                  to="fragment", pair=("inferred 3′ dT", "3′ dA"),
                  label="INFERRED complementary adaptor end")
-    ready.ligation_end("fragment", "3′ dA", kind="cohesive", polarity="3-prime",
-                       owner="substrate")
-    ready.ligation_end("adaptor", "inferred 3′ dT", kind="cohesive", polarity="3-prime")
+    recipient_end = ready.ligation_end("fragment", "3′ dA", kind="cohesive",
+                                       polarity="3-prime", owner="substrate")
+    donor_end = ready.ligation_end("adaptor", "inferred 3′ dT", kind="cohesive",
+                                   polarity="3-prime")
     g.react("ligate", "INFERRED local A:T pairing for Read 2 adaptor ligation", StepKind.LIGATION,
             ((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
              (ligase,InputRole.CATALYST)),(adapted,),geometry=AdapterLigationGeometry.known(
-                 "cohesive", tailed.state, ready, statement="Steps 4.1 and 4.2 specify A-tailing followed by "
-                 "ligation. This representative complementary end leaves the exact "
-                 "PN-2001109 adaptor body and native geometry open."))
+                 "cohesive", tailed.state, ready, contact_pairs=((donor_end, recipient_end),),
+                 statement="Steps 4.1 and 4.2 specify A-tailing followed by ligation. "
+                           "Only the aligned ends in the conditional Read 2 adaptor "
+                           "view enter this check. Exact PN-2001109 adaptor geometry "
+                           "and native seals remain open."))
     beads = g.input("post_ligation_beads", "SPRIselect cleanup stock", MaterialKind.SELECTION)
     cleaned = g.product("cleaned_adapted", "30 μl post-ligation eluate entering index PCR",
                         MaterialKind.MOLECULAR, state=adapted.state,
