@@ -216,11 +216,14 @@ def protocol_graph():
     read2_arm = inferred("Read 2-side tract", il.INDEX1_PRIMER, "r2")
     # Rev A p. 16 places the Read 2 tract before sample-index PCR.
     joined = Scene.duplex(
-        [*retained_insert, Segment("unresolved junction", "X", placeholder=True,
+        [*retained_insert, retained_tail, Segment("unresolved junction", "X", placeholder=True,
                           note="Schematic gap; length and chemistry unassigned"),
          read2_arm],
         label="INFERRED — barcode-bearing pre-index duplex (Rev A p. 16)",
     )
+    joined.note("top", "The prepared fragment's dA is retained in this inferred "
+                "adapter-bearing class. The following interval leaves the native "
+                "junction and connection to the Read 2 tract unassigned.")
     adapted = graph.product("adapted", "adapter-ligated cDNA", MaterialKind.MOLECULAR,
                             state=joined, inferred=True, source=authority)
     graph.react("ligate", "Add 50 µL combined ligation mix to 50 µL selected cDNA and ligate at 20 °C for 15 minutes (§3.3)", StepKind.LIGATION,

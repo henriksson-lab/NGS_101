@@ -4,6 +4,7 @@ from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_model import role
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Highlight, Terminal
+import illumina as il
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from rage_seq_chem import R1_PRIMER, TSO_PRIMER, oligos as rage_seq_oligos
@@ -248,22 +249,41 @@ def protocol_graph():
                 (fragments,), source=guide)
     selected = expression_cleanup("expression_size_select", "Select the fragmented cDNA by double-sided SPRI",
                                   fragments, state=fragment_state)
+    adapter_source = guide + "; 10x CG000108 Rev A, Protocol 3.3, PN-220026"
+    adapter_long = Segment("PN-220026 Read 2 strand", il.INDEX1_PRIMER, "r2")
+    adapter_stem = Segment("PN-220026 short stem", il.STEM_COMPLEMENT, "r2")
+    adapter_tail = Segment("PN-220026 terminal dT", "T", "r2")
     adapter_stock = Scene()
-    adapter_stock.strand("Adaptor Mix", [role("ordered adaptor strands and ends unassigned")])
-    adapter = graph.input("expression_adapter", "Reference Chromium v2 Adaptor Mix",
-                          MaterialKind.ADAPTER, state=adapter_stock, source=guide, inferred=True)
+    adapter_stock.strand("long", (adapter_long,), label="Printed Read 2 adapter strand")
+    adapter_stock.anneal("short", (adapter_stem, adapter_tail), to="long",
+                         pair=(adapter_stem.name, adapter_long.name))
+    adapter_stock.overhang("short", adapter_tail.name, polarity="3-prime", owner="adapter")
+    adapter = graph.input("expression_adapter", "Chromium 3′ v2 reference Read 2 adapter PN-220026",
+                          MaterialKind.ADAPTER, state=adapter_stock, source=adapter_source, inferred=True)
     ligase = graph.input("expression_ligase", "Reference DNA ligase", MaterialKind.CATALYST, inferred=True)
     ligated_state = Scene()
-    ligated_state.strand("ligated fragment", [role("Adaptor-bearing expression cDNA; native ends open")])
-    ligated = graph.product("expression_ligated", "Reference adaptor-bearing cDNA",
-                            MaterialKind.MOLECULAR, state=ligated_state, inferred=True)
-    graph.react("expression_ligate", "INFERRED — Ligate the kit adaptors to the selected cDNA",
+    recipient = selected.state.strands
+    ligated_state.strand("top", [*recipient["top"].segs, adapter_long],
+                         label="INFERRED — reference Read 2-bearing cDNA strand")
+    complement = recipient["bottom"].segs[0]
+    ligated_state.anneal("bottom",
+                         (adapter_stem, adapter_tail, *recipient["bottom"].segs),
+                         to="top", pair=(complement.name, interior.name),
+                         label="Reference opposing strand")
+    ligated_state.junction("top", "top 3-prime dA", adapter_long.name, "Read 2 junction")
+    ligated_state.junction("bottom", adapter_tail.name, complement.name, "Read 2 junction")
+    ligated_state.note("top", "The v2 reference shows this Read 2-side junction. "
+                      "The study aliquot's attachment register and opposite end remain unassigned.")
+    ligated = graph.product("expression_ligated", "Reference Read 2-adapted cDNA",
+                            MaterialKind.MOLECULAR,state=ligated_state, inferred=True)
+    graph.react("expression_ligate", "INFERRED — Ligate the kit adaptor to the selected cDNA",
                 StepKind.LIGATION, ((selected, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                                     (ligase, InputRole.CATALYST)),
-                (ligated,), source=guide, geometry=AdapterLigationGeometry.unavailable(
-                    "CG00052 Rev D step 3.3 names the Adaptor Mix added to the retained post-selection "
-                    "cDNA. The installed stock strands and occupied junctions remain unassigned.",
-                    selected.state, adapter.state))
+                (ligated,), source=adapter_source, geometry=AdapterLigationGeometry.known(
+                    "cohesive", selected.state, adapter.state,
+                    statement="The v2 technical note prints a 3′ dT on PN-220026 facing the recipient "
+                              "3′ dA. This guide reference leaves study occupancy open."))
+    graph.declare_reviewed_scope((adapter.id, "expression_ligate"), adapter_source)
     precursor = expression_cleanup("expression_ligation_cleanup", "Recover adaptor-ligated cDNA", ligated,
                                    state=ligated_state)
     forward = graph.input("expression_index_forward", "Reference SI-PCR primer",
@@ -283,8 +303,8 @@ def protocol_graph():
                                "Recover the indexed expression library by double-sided SPRI",
                                indexed, state=SHORT_LIBRARY, library_id="expression_library")
     graph.declare_reviewed_scope((
-        "expression_frag_enzymes", "expression_fragment", "expression_adapter", "expression_ligase",
-        "expression_ligate", "expression_index_forward", "expression_index_reverse",
+        "expression_frag_enzymes", "expression_fragment", "expression_ligase",
+        "expression_index_forward", "expression_index_reverse",
         "expression_index_polymerase", "expression_index_pcr",
     ), guide)
     nextseq = graph.input("nextseq", "Illumina NextSeq 500 paired-end acquisition",

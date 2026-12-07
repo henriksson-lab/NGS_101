@@ -1,9 +1,10 @@
 """PAIso-seq2019 source-owned mixed RNA/DNA extension, ssPCR and nativeSMRTbell boundary."""
 from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from chemdraw import Construct,Scene,Segment,MolecularState,feature,revcomp,complement_segments,circle_rows
 from protocol_model import role
 from pcr import PCRGeometry,PCRPrimer,PrimerExtension
-from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,SourceClaim,SourceDiscrepancy
+from protocol_graph import DetailView,ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,SourceClaim,SourceDiscrepancy
 import seqprimers as sp
 TITLE="PAIso-seq — poly(A)-inclusive full-length isoform sequencing"
 NOTES="01_paiso-seq.html"
@@ -199,13 +200,32 @@ def protocol_graph():
  pool=prod('selected','equimolarpool of independentlyselectedcDNApopulations','selected')
  graph.react('pool','Recombine two selectedpopulations at equalmolarity',K.POOL,tuple((x,I.TEMPLATE) for x in chosen),(pool,),changes_molecule=False)
  kit=inp('native_kit','SMRTbell Template Prep Kit; 2019 stock revision unassigned',M.CONDITION)
- adapter=inp('native_hairpin','SMRTbell hairpin adapter; exact sequence and end geometry unassigned',M.OLIGO)
+ native_stock = Scene()
+ native_stock.strand('2019 kit hairpin', [role('Hairpin sequence and ligating termini unassigned')])
+ adapter=inp('native_hairpin','SMRTbell hairpin adapter; exact sequence and end geometry unassigned',
+             M.ADAPTER, state=native_stock)
  lib=prod('library','closed SMRTbell template with possible original or unclosed classes','smrtbell',M.LIBRARY)
  graph.react('native_smrtbell','Ligate circular adapters to the pooled cDNA',K.LIGATION,
              ((pool,I.TEMPLATE),(adapter,I.STRUCTURAL),(kit,I.CONDITION)),(lib,),
              geometry=AdapterLigationGeometry.unavailable(
-                 '2019 Fig. 1a identifies circular adapter ligation. Methods names the SMRTbell kit '
-                 'without the revision, precursor-end processing, hairpin ends or nuclease workup.'))
+                 '2019 Fig. 1a identifies circular adapter ligation. The selected pool carries the '
+                 'source PCR duplex interior. Methods leaves kit revision, precursor end processing, '
+                 'hairpin ends and nuclease workup unassigned.', pool.state, adapter.state))
+ reference_end = dA_tailed_scene(
+     EndPreparedDuplex(Construct(pool.state.strands['daughter'].segs),
+                       five_prime_phosphate=None, overhang_inferred=True),
+     label='INFERRED — same insert in the Express 2.0 A/T comparator')
+ tip = Segment('Express 2.0 Overhang Adapter v3 terminal dT', 'T', inferred=True)
+ reference_end.anneal('reference hairpin tip', (tip,), to='top',
+                      pair=(tip.name, 'top 3-prime dA'))
+ reference_end.overhang('reference hairpin tip', tip.name, polarity='3-prime', owner='adapter',
+                        text='Vendor T overhang paired to the comparator insert dA')
+ graph.annotate(DetailView(
+     'native_smrtbell', 'INFERRED — Express 2.0 adapter contact for comparison',
+     'PacBio Express 2.0 overview pp. 6 and 8 identifies Overhang Adapter v3 with a T '
+     'overhang and A/T ligation. The same selected PCR interior is shown as a comparison. '
+     'The 2019 study did not specify this version or establish the native junction.',
+     state=reference_end))
  anneal=inp('sequencing_primer','source sequencingprimer; sequence/memberunassigned',M.OLIGO);ann=graph.product('annealed_library','sequencing-primer-annealed SMRTbell',M.LIBRARY,state=lib.state)
  graph.react('anneal_sequencing','Anneal source sequencingprimer',K.HYBRIDIZATION,((lib,I.TEMPLATE),(anneal,I.STRUCTURAL)),(ann,))
  polymerase=inp('sequencing_polymerase','sourcePacBio polymerase',M.MOLECULAR);loaded=graph.product('polymerase_loaded','polymerase-bound SMRTbell',M.LIBRARY,state=ann.state)

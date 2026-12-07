@@ -105,7 +105,8 @@ def ligated_decoder_scene(annealed):
   sc.strand(bead_key,bead.segs,mod5=bead.mod5,label=bead.label)
   sc.anneal(primer_key,(joined_probe,primer),to=bead_key,pair=(primer.name,anchor),
             unpaired=(joined_probe.name,),label=f"Probe-bearing {name} decoder")
-  sc.junction(primer_key,joined_probe.name,primer.name,"Reported SOLiD probe attachment")
+  sc.junction(primer_key,joined_probe.name,primer.name,
+              "Reported probe 3′ to decoder 5′ attachment; local bases unresolved")
  return sc
 
 
@@ -155,9 +156,11 @@ def protocol_graph():
                           "Published Supplementary Materials, Puck sequencing")
  probe_view=Scene()
  probe_view.strand("SOLiD probe stock",[role("Fluorescent probe orders and terminal chemistry unassigned")])
+ probe_view.note("SOLiD probe stock", "The productive probe 3′ end faces the annealed decoder’s "
+                 "printed 5′ phosphate. The occupied probe register remains unassigned.")
  probe=inp("solid_probes","SOLiDSR75 sequencing probes; exact probe species unassigned",MaterialKind.OLIGO,probe_view);lig=inp("decoding_ligase","T4DNAligase;2ligations/primer for10primers")
  geo=AdapterLigationGeometry.unavailable(
-     "Two distinct full-length decoder cycles show the source-known paired acceptor and 5′ phosphate. "
+     "Two distinct full-length decoder cycles retain the template-paired decoder’s printed 5′ phosphate. "
      "The SOLiD probe orders, their docking register and the exact chemical bond remain open.",dec.state,probe.state)
  retained_puck = ligated_decoder_scene(dec.state)
  ligation_mixture = deepcopy(retained_puck)

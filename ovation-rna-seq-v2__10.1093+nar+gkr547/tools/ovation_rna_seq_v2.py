@@ -198,15 +198,18 @@ def _ovation_graph(source: str) -> ProtocolGraph:
                        source=source + " (kit reagents supplied by NEB; exact adapter stock unresolved)")
     ligase = g.input("adapter_ligase", "NEB library-kit ligase", MaterialKind.CATALYST,
                      source=source + " (kit and ligase not named)")
-    insert = tailed.state.strands["top"].segs[0]
-    opposite = complement_segments([insert])[0]
+    insert, retained_tail = tailed.state.strands["top"].segs
+    opposite, other_tail = tailed.state.strands["bottom"].segs
     ligated_view = Scene()
-    ligated_view.strand("adapter-bearing DNA", [OVATION_LIBRARY.segments[0], insert, OVATION_LIBRARY.segments[-1]],
+    ligated_view.strand("adapter-bearing DNA",
+                        [OVATION_LIBRARY.segments[0], insert, retained_tail, OVATION_LIBRARY.segments[-1]],
                         label="Representative native ligation product")
-    ligated_view.anneal("retained insert complement", [opposite], to="adapter-bearing DNA",
-                         pair=(opposite.name, insert.name))
-    ligated_view.note("adapter-bearing DNA", "The paired region represents the retained cDNA. "
-                       "The outer adapter strands, barcode position and sealed nicks remain unassigned.")
+    ligated_view.anneal("retained insert complement", [opposite, other_tail], to="adapter-bearing DNA",
+                         pair=(opposite.name, insert.name), unpaired=(other_tail.name,))
+    ligated_view.junction("adapter-bearing DNA", retained_tail.name, OVATION_LIBRARY.segments[-1].name,
+                          "Carried cDNA 3′ dA at an unresolved native adapter boundary")
+    ligated_view.note("adapter-bearing DNA", "The model retains both end-prep-derived dA bases "
+                       "without assigning the opposing adapter strands, barcode position or sealed nicks.")
     ligated = g.product("adapter_ligated", "adapter-ligated cDNA fragments",
                         MaterialKind.MOLECULAR, state=ligated_view)
     g.react("ligate_adapters", "Ligate bar-coded adapters", StepKind.LIGATION,
@@ -225,7 +228,6 @@ def _ovation_graph(source: str) -> ProtocolGraph:
         "the opposing 5′ phosphate. The Ovation study does not identify "
         "its adapter stock or demonstrate this specific contact.",
         state=donor_window))
-    _, retained_tail = tailed.state.strands["top"].segs
     _, core, dt = donor_window.strands["reference adapter"].segs
     p_strand = donor_window.strands["reference adapter donor"].segs[0]
     conditional_product = Scene()

@@ -214,9 +214,14 @@ def protocol_graph() -> ProtocolGraph:
         "intermediate_barcode_wash", "TET washes after pooling a barcode round",
         MaterialKind.CONDITION, source=barcode_source,
     )
+    receiver = deepcopy(barcode_mix.state)
+    recipient_end = receiver.strands["bead primer"].segs[-1]
+    receiver.ligation_end("bead primer", recipient_end.name, kind="splinted",
+                          polarity="3-prime", owner="substrate",
+                          text="3′ receiving end of the four-block bead primer")
     washed_barcode_beads = graph.product(
         "washed_four_block_beads", "Recovered four-block beads before capture-tail attachment",
-        MaterialKind.MOLECULAR, state=barcode_mix.state, inferred=True, source=barcode_source,
+        MaterialKind.MOLECULAR, state=receiver, inferred=True, source=barcode_source,
     )
     intermediate_waste = graph.product(
         "intermediate_barcode_waste", "Separated liquid from the last barcode round",
@@ -229,9 +234,13 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(intermediate_waste, "Removed during recovery of the pooled bead preparation.")
     graph.declare_reviewed_scope(("intermediate_barcode_wash", "recover_four_block_beads"),
                                  barcode_source)
+    junction_source = "Published PIP-seq Methods, Synthesis of barcoded bead templates, PMC10635830 line 255"
     tail_view = Scene()
-    tail_view.strand("capture tail", capture_tail_segments(), label="UMI and poly(T) donor region")
-    tail_view.note("capture tail", "Only the published 3′ region is drawn. The 5′ ligating end is unresolved.")
+    tail_junction = Segment("unassigned donor 5′ junction interval",
+                            "[donor 5′ junction unresolved]", placeholder=True, inferred=True)
+    tail_view.strand("capture tail", [tail_junction, *capture_tail_segments()],
+                     label="UMI and poly(T) donor region")
+    tail_view.note("capture tail", "The 5′ end participates in attachment. The source prints the 3′ UMI–poly(T) region; the 5′ sequence, activation and occupied register remain unassigned.")
     capture_tail = graph.input(
         "capture_tail", "Prototype capture-tail donor, known 3′ region",
         MaterialKind.ADAPTER, state=tail_view,
@@ -242,6 +251,8 @@ def protocol_graph() -> ProtocolGraph:
     completed_bead = Scene()
     completed_bead.strand("bead primer", [*recipient.segs, *donor.segs], mod5=recipient.mod5,
                           label="INFERRED — completed bead-bound capture primer")
+    completed_bead.junction("bead primer", recipient.segs[-1].name, donor.segs[0].name,
+                            "Reported bead-primer 3′ to capture-tail 5′ attachment; local bases unresolved")
     completed_bead.note("bead primer", "The 5′ bead attachment and the printed capture region "
                         "carry through the final ligation. The intervening terminal register is unresolved.")
     ligation_mix = graph.product(
@@ -253,10 +264,11 @@ def protocol_graph() -> ProtocolGraph:
                 ((washed_barcode_beads, InputRole.TEMPLATE), (capture_tail, InputRole.STRUCTURAL),
                  (splints, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (ligation_mix,),
                 geometry=AdapterLigationGeometry.unavailable(
-                    "The published UMI–poly(T) region is shown. Its ligating end and "
-                    "occupied splint register on the fourth barcode remain unassigned.",
+                    "The recovered bead supplies the receiving 3′ end and the printed capture "
+                    "region is on the donor’s 3′ side. Donor 5′ chemistry and the "
+                    "occupied splint register remain unassigned.",
                     washed_barcode_beads.state, capture_tail.state, splints.state),
-                source=source)
+                source=junction_source)
     wash = graph.input("barcode_workup", "TET bead washes after heat inactivation and pooling",
                        MaterialKind.CONDITION)
     bead = graph.product("barcoded_bead", bead_oligo().name, MaterialKind.MOLECULAR,

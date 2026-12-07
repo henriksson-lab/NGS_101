@@ -133,17 +133,19 @@ def atac_bead_parts():
 def atac_bead_scene():
     scene = Scene()
     scene.strand("bead", atac_bead_parts(), label="10x guide Multiome ATAC bead oligo")
+    scene.note("bead", "The printed spacer is the barcode-side terminal interval. "
+               "Its native bond to tagmented DNA and the paired splint are unresolved.")
     return scene
 
 
-def atac_barcode_product():
+def atac_barcode_product(substrate, barcode):
     """Representative ATAC barcode-bearing product in the reacted GEM."""
     scene = Scene()
     scene.strand("atac", [
-        *atac_bead_parts(),
+        *barcode.strands["bead"].segs,
         seg("S5", nx.S5, "s5", inferred=True),
         seg("mosaic end", nx.ME, "me", inferred=True),
-        role("accessible genomic DNA", inferred=True),
+        *substrate.strands["Tagmented chromatin inside the GEM"].segs,
         role("opposite native transposase end", inferred=True),
     ], label="inferred ATAC barcode-bearing strand")
     scene.junction("atac", "10x ATAC spacer", "S5", "inferred spacer-to-S5 boundary")
@@ -269,8 +271,11 @@ def protocol_graph():
     rna = g.product("gem_rna", "RNA contribution within the same GEMs", MaterialKind.MOLECULAR)
     atac_substrate = Scene()
     atac_substrate.strand("Tagmented chromatin inside the GEM", [
-        role("Genomic DNA with Tn5-installed ends; native strand orders unassigned"),
-    ])
+        role("retained genomic interval of Tn5-tagmented DNA"),
+    ], label="Native chromatin substrate; terminal transposase arms remain unassigned")
+    atac_substrate.note("Tagmented chromatin inside the GEM",
+                        "This retained genomic interval receives the barcode on an installed "
+                        "transposase end. End occupancy and splint geometry remain unassigned.")
     atac = g.product("gem_atac", "Tagmented DNA contribution within the same GEMs",
                      MaterialKind.MOLECULAR, state=atac_substrate)
     gex_source = "10x CG000338 Rev B Appendix, Multiome Gel Beads A (PN-2000261), GEX oligo"
@@ -309,7 +314,7 @@ def protocol_graph():
             (rt_primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (cdna,), source=gem_source)
     g.declare_reviewed_scope((rt_primer.id, cdna.id), gex_source)
     tagged_atac = g.product("gem_barcoded_atac", "ATAC barcode-bearing fragments within the same reacted GEMs",
-                            MaterialKind.MOLECULAR, state=atac_barcode_product(),
+                            MaterialKind.MOLECULAR, state=atac_barcode_product(atac.state, atac_bead.state),
                             inferred=True, source=ATAC_KIT)
     g.react("gem_rt_ligation", "Ligate the ATAC barcode in the GEMs",
             StepKind.LIGATION, ((atac, InputRole.TEMPLATE), (atac_bead, InputRole.STRUCTURAL),

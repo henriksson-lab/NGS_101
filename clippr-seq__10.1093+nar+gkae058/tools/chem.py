@@ -47,7 +47,7 @@ def _finish(g,x,prefix,ng):
                K.MOLECULAR, source='Published Methods, Next generation sequencing experiment',
                chemical_state={'input_class':'reagent collection',
                                'scope':'Stock packaging and study-specific formulation unassigned.'})
- vendor = 'Thermo Fisher Collibri MAN0017583 Rev D.0, Figure 1 and pp. 18–29'
+ vendor = 'Thermo Fisher Collibri MAN0017583 Rev D.0, Technology overview and Figure 1, pp. 18–29'
  adapter = g.product(prefix + '_kit_adapters', 'Reference 2× helper Adaptor Mix',
                      K.ADAPTER, state=unresolved_strand(
                          "RNA/DNA helper oligos with one degenerate single-stranded end; ordered oligos unassigned"), inferred=True)
@@ -75,12 +75,15 @@ def _finish(g,x,prefix,ng):
  g.react(prefix + '_index_primer_components', 'Reference forward and reverse roles of the same Index Primer Mix',
          S.GENERIC, ((index_mix, R.TEMPLATE),), (pcr_f, pcr_r), changes_molecule=False, source=vendor)
  fragment_view = Scene()
- rna_region = role('Selected host RNA fragment; native insert bases unassigned', inferred=True)
- fragment_view.strand('kit-reference RNA', [rna_region], mod5='P', mod3='OH',
-                      label='INFERRED — guide-reference RNA end classes')
- for polarity, modification in (('5-prime', '5′ phosphate'), ('3-prime', '3′ hydroxyl')):
-  fragment_view.ligation_end('kit-reference RNA', rna_region.name, kind='single-strand',
-                            polarity=polarity, owner='substrate', text=modification)
+ five_end = role('5′ terminal RNA nucleotide; base unassigned', inferred=True, length_bp=1)
+ three_end = role('3′ terminal RNA nucleotide; base unassigned', inferred=True, length_bp=1)
+ rna_region = role('Selected host RNA fragment interior; bases unassigned', inferred=True)
+ fragment_view.strand('kit-reference RNA', (five_end, rna_region, three_end), mod5='P', mod3='OH',
+                      label='INFERRED — guide-reference directional recipient ends')
+ fragment_view.ligation_end('kit-reference RNA', five_end.name, kind='single-strand',
+                            polarity='5-prime', owner='substrate', text='5′ phosphate')
+ fragment_view.ligation_end('kit-reference RNA', three_end.name, kind='single-strand',
+                            polarity='3-prime', owner='substrate', text='3′ hydroxyl')
  b.op(prefix + '_fragment', 'INFERRED — fragment RNA with RNase III',
       ((rnase, R.CATALYST),), kind=S.FRAGMENTATION, source=vendor,
       state=fragment_view)

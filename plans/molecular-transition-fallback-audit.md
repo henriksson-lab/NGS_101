@@ -6483,3 +6483,14 @@ molecule. Add the source-established end polarity, pairing and chemical
 state to that actual input or output. Keep unknown interior bases
 symbolic. For a recovered molecule or pool, trace the checked end to
 the next operation before assigning a contact there.
+
+### Checkpoint 12000 preserve known ligation substrates through attachment
+
+Checkpoint 11980 showed that the receiving molecule can often be drawn even
+when the ordered adapter or sealed junction is unresolved. Start this pass
+with source-identified receiving ends on that boundary. Trace any identifiable
+strand segments and added terminal bases into the retained ligation product
+where the evidence supports their retention. Preserve conditional kit or
+single-contact comparisons as scoped details. Close a full ligation geometry
+claim only when the reviewed materials establish the matching partner and
+contact. Record the unchecked stock, occupancy, or seam in the round ledger.

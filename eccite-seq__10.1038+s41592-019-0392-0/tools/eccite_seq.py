@@ -10,7 +10,7 @@ from pcr import PCRGeometry,PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
 from endprep import dA_tail_only, dA_tailed_scene
 from protocol_graph import DetailView,Disposition,InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Terminal
-from protocol_model import Drawing, molecule, role
+from protocol_model import molecule, role
 
 seg=Segment
 
@@ -245,10 +245,9 @@ def protocol_graph():
     gex_source = ("ECCITE-seq published Protocol, step 4, cDNA fraction handoff to standard 10x V(D)J; "
                   "CG000086 Rev K §6.1–6.6, conditional historical GEX guide because the study revision is unspecified.")
     insert = Construct([Segment("Retained gene-expression cDNA interval; fragment boundaries unassigned", "X" * 24, placeholder=True, inferred=True)])
-    prepared_scene = dA_tailed_scene(dA_tail_only(
+    prepared = dA_tailed_scene(dA_tail_only(
         insert, top_five_prime_phosphate=None, bottom_five_prime_phosphate=None, inferred=True),
         "Conditional guide product: end-repaired cDNA carrying 3′ dA tails")
-    prepared = Drawing(tuple(prepared_scene.rows()))
     manufacturer = g.input("gex_manufacturer", "10x fragmentation and end-preparation mixture", MaterialKind.CATALYST)
     tailed = g.product("gex_tailed", "Fragmented, end-repaired and dA-tailed cDNA",
                        MaterialKind.MOLECULAR, state=prepared, inferred=True)
@@ -266,14 +265,52 @@ def protocol_graph():
 
     ready = g.product("gex_ligation_input", "Size-selected dA-tailed cDNA", MaterialKind.MOLECULAR, state=prepared)
     gex_cleanup("gex_select", "Select the end-prepared cDNA fragments", tailed, ready)
-    adapters = g.input("gex_adaptors", "Vendor GEX adaptor mix; physical strands unassigned", MaterialKind.ADAPTER)
+    adapter_stock = molecule("Vendor GEX adaptor mix", (role("Native adaptor orders and ends unassigned"),))
+    adapters = g.input("gex_adaptors", "Vendor GEX adaptor mix; physical strands unassigned",
+                       MaterialKind.ADAPTER, state=adapter_stock)
+    ligated_view = Scene()
+    retained_top = ready.state.strands["top"].segs
+    retained_bottom = ready.state.strands["bottom"].segs
+    read2_region = role("Guide-reference Read 2-side adaptor region", inferred=True)
+    other_adaptor = role("Opposing adaptor interval unassigned", inferred=True)
+    ligated_view.strand("top", (*retained_top, read2_region),
+                        label="INFERRED — retained end-prepared cDNA and adaptor region")
+    ligated_view.anneal("bottom", (*retained_bottom, other_adaptor), to="top",
+                        pair=(retained_bottom[-2].name, retained_top[0].name),
+                        unpaired=(other_adaptor.name,), label="Selected complementary cDNA")
     ligated = g.product("gex_ligated", "Vendor-adapted cDNA", MaterialKind.MOLECULAR,
-                        state=Construct([role("cDNA carrying ligated adaptor material; junction and members unassigned")]),
-                        inferred=True)
+                        state=ligated_view, inferred=True)
     g.react("gex_ligation", "Ligate GEX adaptors to the size-selected cDNA", StepKind.LIGATION,
             ((ready, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL)), (ligated,),
-            geometry=AdapterLigationGeometry.unavailable("Guide supports dA-tailed recipient; native adaptor and contact unassigned.", prepared_scene),
+            geometry=AdapterLigationGeometry.unavailable(
+                "Guide supports the retained adenylated cDNA. Native study stock and contact remain open.",
+                ready.state, adapter_stock),
             source=gex_source)
+
+    # Rev K Appendix Step 6.3 prints PN-220026, including its 12-base duplex.
+    # This is a comparator for the historical kit route, with no lot assignment.
+    reference = Scene()
+    read2 = il.INDEX1_PRIMER
+    stem = Segment("PN-220026 twelve-base stem", read2[:12], inferred=True)
+    arm = Segment("PN-220026 single-strand continuation", read2[12:], inferred=True)
+    reference.strand("vendor adaptor long strand", [stem, arm])
+    donor = Segment("PN-220026 terminal dT", "T", inferred=True)
+    short_stem = Segment("PN-220026 stem complement", revcomp(stem.top), inferred=True)
+    reference.anneal("vendor adaptor short strand", [short_stem, donor],
+                     to="vendor adaptor long strand", pair=(short_stem.name, stem.name),
+                     unpaired=(donor.name,))
+    reference.anneal("retained cDNA strand", retained_top, to="vendor adaptor short strand",
+                     pair=(retained_top[-1].name, donor.name),
+                     unpaired=tuple(part.name for part in retained_top[:-1]))
+    reference.ligation_end("vendor adaptor short strand", donor.name, kind="cohesive",
+                           polarity="3-prime", owner="adapter")
+    reference.ligation_end("retained cDNA strand", retained_top[-1].name, kind="cohesive",
+                           polarity="3-prime", owner="substrate")
+    g.annotate(DetailView("gex_ligation", "INFERRED — one comparative PN-220026 end",
+                          "CG000086 Rev K Appendix Step 6.3 prints the adaptor stem and terminal dT. "
+                          "The comparison pairs that dT with the retained cDNA dA. "
+                          "The study guide revision and native ligation register stay open.",
+                          state=reference))
     clean_ligated = g.product("gex_clean_ligation", "Cleaned adaptor-bearing cDNA", MaterialKind.MOLECULAR, state=ligated.state)
     gex_cleanup("gex_clean_adapted", "Recover ligated cDNA by SPRI cleanup", ligated, clean_ligated)
     forward = g.input("gex_index_primer", "GEX sample index primer; study member unassigned", MaterialKind.OLIGO)

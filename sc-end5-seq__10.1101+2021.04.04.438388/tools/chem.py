@@ -238,9 +238,14 @@ def protocol_graph() -> ProtocolGraph:
                                       MaterialKind.CONDITION, inferred=True, source=construction_source)
         ligation_water = graph.input(prefix + "_gex_ligation_water", "Nuclease-free water in the guide ligation mix",
                                      MaterialKind.CONDITION, inferred=True, source=construction_source)
-        insert, _ = selected.state.strands["top"].segs
-        ligated_state = Scene.duplex([insert], label="Selected cDNA interior after adapter ligation")
-        ligated_state.note("top", "The historical adapter bodies and sealed junctions remain unassigned.")
+        insert, tail = selected.state.strands["top"].segs
+        ligated_state = Scene.duplex(
+            [role("unassigned adapter-proximal interval"), insert, tail,
+             role("unassigned historical adaptor junction")],
+            on=insert.name, label="INFERRED selected cDNA and carried dA after adapter ligation",
+            unpaired=("unassigned historical adaptor junction'", "unassigned adapter-proximal interval'"))
+        ligated_state.note("top", "The selected fragment retains its dA in this adapter-bearing class. "
+                           "The historical adapter bodies and exact sealed junctions remain unassigned.")
         ligated = graph.product(prefix+"_gex_ligated","Adapter-ligated cDNA",MaterialKind.MOLECULAR,
                                 state=ligated_state,inferred=True)
         graph.react(prefix+"_gex_ligation","INFERRED — ligate the GEX library adapter",StepKind.LIGATION,

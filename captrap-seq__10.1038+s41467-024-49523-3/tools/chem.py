@@ -6,11 +6,13 @@ The two linker strands are printed there without 5'/3' labels; only the reversal
 each printed lower strand pairs antiparallel with its upper strand, so the lower
 strands are reversed here (a derived reading, checked by ``Scene.anneal``).
 """
+from copy import deepcopy
+
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal, Disposition)
 
 TITLE = "CapTrap-seq — cap- and poly(A)-selected full-length cDNA"
@@ -540,6 +542,23 @@ def protocol_graph():
                 "The comparator supports hairpin ligation in the named kit family. "
                 "The reference prescribes dA tails. Native adapter strands, occupied ends and sealed nicks remain open.",
                 prepared.state, hairpins.state))
+    reference_contact = deepcopy(prepared.state)
+    adapter_tip = Segment("candidate hairpin 3′ dT", "T", inferred=True)
+    reference_contact.anneal(
+        "reference hairpin tip", (adapter_tip,), to="top",
+        pair=(adapter_tip.name, "top 3-prime dA"),
+        label="INFERRED — same-kit local A/T contact",
+    )
+    reference_contact.overhang("reference hairpin tip", adapter_tip.name,
+                               polarity="3-prime", owner="adapter",
+                               text="Candidate complement of the retained cDNA 3′ dA")
+    g.annotate(DetailView(
+        "ligate_pacbio", "INFERRED — local A/T contact in the PacBio kit reference",
+        "The 101-791-800 v02 checklist pairs end-repaired and A-tailed amplicons with its "
+        "Overhang Adapter v3. This complementary dT is conditional on that kit-family contact. "
+        "Native kit revision, ordered hairpin body and covalent seam remain unresolved.",
+        state=reference_contact,
+    ))
     recovery_source = pacbio_source + "; p. 12, Purification of SMRTbell Templates"
     pacbio_beads = g.input("pacbio_ligation_cleanup", "AMPure PB recovery beads in the amplicon checklist",
                            MaterialKind.SELECTION, source=recovery_source)

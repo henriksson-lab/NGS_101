@@ -102,19 +102,20 @@ def ligation_adapter() -> Scene:
     return sc
 
 
-def sequencing_adapter_end_geometry() -> AdapterLigationGeometry:
+def sequencing_adapter_end_geometry(recipient: Scene, adapter: Scene) -> AdapterLigationGeometry:
     """Check the sequencer-side local end independently of the barcode cassette."""
-    ready = ligation_adapter()
-    ready.anneal("prepared fragment", [_seg("barcode-proximal fragment", "[fragment DNA]", placeholder=True),
-                                      _seg("inferred dA", "A", inferred=True)],
-                 to="bottom", pair=("inferred dA", "T"),
-                 label="INFERRED representative A-tailed fragment")
-    ready.ligation_end("prepared fragment", "inferred dA", kind="cohesive",
+    from copy import deepcopy
+
+    ready = deepcopy(adapter)
+    fragment = recipient.strands["retained fragment"].segs
+    ready.anneal("prepared fragment", fragment, to="bottom",
+                 pair=(fragment[-1].name, "T"), label="INFERRED retained A-tailed fragment")
+    ready.ligation_end("prepared fragment", fragment[-1].name, kind="cohesive",
                        polarity="3-prime", owner="substrate")
     ready.ligation_end("bottom", "T", kind="cohesive", polarity="3-prime")
     return AdapterLigationGeometry.known(
-        "cohesive", ready, statement="The V3 library prep prints the sequencing adapter. "
-        "Only the local dA:dT pair is modeled; the opposite barcode end remains open.",
+        "cohesive", ready, statement="The V3 guide prints the adapter dT. The retained "
+        "fragment provides its local dA partner; the opposite barcode end remains open.",
     )
 
 
@@ -205,15 +206,17 @@ def pta_amplicon() -> Construct:
     ], name="PTA amplicon")
 
 
-def pre_pcr() -> Construct:
-    """The barcoded, adapter-ligated molecule as it enters indexing PCR (no P7/i7/P5 yet)."""
-    segs = [*read2_arm_segments(), *barcode_block(),
-            _seg("ligation junction", "T", None, placeholder=True, inferred=True,
-                 bottom="A", length_bp=1),
-            _seg("insert", "XXX...XXX", None, placeholder=True),
-            dA_junction(),
-            _seg("TruSeq Read 1", LIGADAPT_TOP, "s5")]
-    return Construct(segs, name="pre-PCR molecule")
+def fs_recipient_parts() -> list[Segment]:
+    return [*read2_arm_segments(), *barcode_block(),
+            _seg("ligation junction", "T", placeholder=True, inferred=True, bottom="A", length_bp=1),
+            _seg("insert", "XXX...XXX", placeholder=True), dA_junction()]
+
+
+def pre_pcr(recipient: Scene | None = None) -> Construct:
+    """The barcoded, adapter-ligated molecule as it enters indexing PCR."""
+    parts = recipient.strands["retained fragment"].segs if recipient else fs_recipient_parts()
+    return Construct([*parts, _seg("TruSeq Read 1", LIGADAPT_TOP, "s5")],
+                     name="pre-PCR molecule")
 
 
 def adapter_both_ends() -> Construct:
@@ -307,8 +310,12 @@ def protocol_graph():
     graph.react("fragment","Fragment released barcoded DNA",StepKind.FRAGMENTATION,
                 ((purified,InputRole.TEMPLATE),(fs,InputRole.CATALYST)),(fragments,fs_waste))
     graph.discard(fs_waste,"only barcode-proximal fragments can form the intended library")
+    fs_source = "Atrandi DGPM02323206001 V3 library preparation, section II"
+    retained_end = Scene()
+    retained_end.strand("retained fragment", fs_recipient_parts(), mod3="OH",
+                        label="INFERRED — barcode-proximal fragment with the selected 3′ dA end")
     fs_tailed=graph.product("fs_tailed","end-repaired and dA-tailed barcode-proximal fragments",
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR, state=retained_end, inferred=True, source=fs_source)
     graph.react("fs_endprep","End-repair and dA-tail the FS fragments",StepKind.END_REPAIR,
                 ((fragments,InputRole.TEMPLATE),(fs,InputRole.CATALYST)),(fs_tailed,))
     lig_adapter=graph.input("ligation_adapter","Atrandi T-overhang ligation adapter",
@@ -317,15 +324,16 @@ def protocol_graph():
     ultra_lig=graph.input("ultraii_ligation",
         "NEBNext Ultra II Ligation Master Mix and Ligation Enhancer (20 °C 15 min; 2.5 µL of 1.5 µM adapter)",
         MaterialKind.CATALYST,source="Atrandi DGPM02323206001 V3 section III")
-    ligated=graph.product("ligated",pre_pcr().name+" in ligation mix",MaterialKind.MOLECULAR,
-                          state=pre_pcr(),inferred=True,source=SOURCE+" (barcode-side arm inferred)")
+    ligated_state = pre_pcr(fs_tailed.state)
+    ligated=graph.product("ligated",ligated_state.name+" in ligation mix",MaterialKind.MOLECULAR,
+                          state=ligated_state,inferred=True,source=SOURCE+" (barcode-side arm inferred)")
     graph.react("adapter_ligation","Ligate the non-barcode sequencing adapter",
                 StepKind.LIGATION,
                 ((fs_tailed,InputRole.TEMPLATE),(lig_adapter,InputRole.STRUCTURAL),
                  (ultra_lig,InputRole.CATALYST)),(ligated,),
-                geometry=sequencing_adapter_end_geometry(),
+                geometry=sequencing_adapter_end_geometry(fs_tailed.state, lig_adapter.state),
                 source="Atrandi DGPM02323206001 V3 section III")
-    pre=graph.product("pre_pcr",pre_pcr().name,MaterialKind.MOLECULAR,state=pre_pcr(),
+    pre=graph.product("pre_pcr",ligated.state.name,MaterialKind.MOLECULAR,state=ligated.state,
                       inferred=True,source=SOURCE+" (barcode-side arm inferred)")
     lig_waste=graph.product("ligation_supernatant","0.8X bead supernatant and ethanol washes after ligation",
                             MaterialKind.WASTE)

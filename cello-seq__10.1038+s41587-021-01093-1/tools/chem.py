@@ -173,11 +173,17 @@ def _cleaned_amplicon_view() -> Scene:
     return Scene.duplex(list(AMP), label="INFERRED representative purified PCR amplicon")
 
 
+ONT_END_PREP_SOURCE = (
+    "ONT SQK-LSK109 Ligation sequencing amplicons, §4 End-prep; "
+    "NEB E7546S/L Ultra II End Repair/dA-Tailing Module, manual v4.0, p. 1"
+)
+
+
 def _end_prepared_amplicon_view(amplicon: Scene) -> Scene:
     return dA_tailed_scene(
         EndPreparedDuplex(Construct(amplicon.strands["top"].segs),
-                          five_prime_phosphates=(None, None), overhang_inferred=True),
-        label="INFERRED end-prepared PCR amplicon",
+                          five_prime_phosphates=(True, True), overhang_inferred=True),
+        label="INFERRED kit recipient — PCR duplex with 5′ phosphates and opposed 3′ dA",
     )
 
 
@@ -191,10 +197,10 @@ def _ont_stock_view() -> Scene:
 
 def _ont_ligation_geometry(amplicon: Scene, stock: Scene) -> AdapterLigationGeometry:
     return AdapterLigationGeometry.unavailable(
-        "The selected mouse two-cell blastomere branch uses SQK-LSK109. The dA ends "
-        "represent a compatible kit-family end-prep product. The associated SQK-LSK109 Lambda Control "
-        "guide identifies the AMX addition after end preparation. The actual choice of optional "
-        "end-prep cleanup, terminal phosphates, receiving strand and sealed junction remain open.",
+        "The selected mouse two-cell blastomere branch uses SQK-LSK109. Its amplicon guide "
+        "names E7546, which produces 5′-phosphorylated duplexes with 3′ dA tails in the kit "
+        "reference. The study's optional end-prep cleanup, native AMX termini, occupied end "
+        "and sealed junction remain open.",
         amplicon, stock,
     )
 
@@ -231,7 +237,7 @@ def workflow() -> Workflow:
     wf.react("INFERRED — end-prepare amplicons for ONT ligation",
              graph.materials["ont_end_prepared_families"].state.rows(),
              name="Representative dA-tailed amplicon",
-             note="The matching ONT kit-family guidance lists the Ultra II End Repair/dA-Tailing module.")
+             note="The matching ONT amplicon kit uses E7546, with a 5′ phosphate and 3′ dA at each prepared end.")
     wf.ligate_adapter("INFERRED amplicon view — attach the ONT motor adapter",
                       graph.steps["ont_ligation"].geometry,
                       graph.materials["ont_adapted_families"].state.rows(),
@@ -397,14 +403,15 @@ def protocol_graph() -> ProtocolGraph:
     graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
                                  "The article gives the selected amount. Residual stock is unassigned."))
     ont_end_mix = graph.input("ont_end_mix", "ONT kit-family Ultra II End Repair/dA-Tailing module",
-                             MaterialKind.CATALYST, source=ont_source, inferred=True)
+                             MaterialKind.CATALYST, source=ONT_END_PREP_SOURCE, inferred=True)
     prepared_families = graph.product("ont_end_prepared_families", "Representative end-prepared PCR amplicons",
                                       MaterialKind.MOLECULAR,
                                       state=_end_prepared_amplicon_view(ont_input.state), inferred=True)
     graph.react("ont_end_prepare", "INFERRED — end-prepare CELLO-seq amplicons for ONT",
                 StepKind.END_REPAIR,
                 ((ont_input, InputRole.TEMPLATE), (ont_end_mix, InputRole.CATALYST)),
-                (prepared_families,), source=ont_source)
+                (prepared_families,), source=ONT_END_PREP_SOURCE)
+    graph.declare_reviewed_scope(("ont_end_mix", "ont_end_prepare"), ONT_END_PREP_SOURCE)
     motor_ligase = graph.input("motor_ligase", "ONT kit-family Quick T4 DNA ligase",
                               MaterialKind.CATALYST, source=ont_source, inferred=True)
     motor_ligation_buffer = graph.input("motor_ligation_buffer", "ONT Ligation Buffer (LNB) in the amplicon guide",
@@ -465,6 +472,6 @@ def protocol_graph() -> ProtocolGraph:
         "pool_cleanup_beads", "pool_cleanup", "allocate_pcr", "evagreen",
         "proxy_qpcr_first_copy", "proxy_qpcr_first_duplex", "family_pcr_first_copy",
         "family_pcr_first_duplex", "proxy_qpcr_assay", "family_pcr", "pcr_cleanup_beads", "pcr_cleanup",
-        "allocate_ont_prep", "ont_prep_input", "ont_prep_reserve", "ont_end_mix", "ont_end_prepare", "motor_ligase", "ont_adapter", "ont_ligation",
+        "allocate_ont_prep", "ont_prep_input", "ont_prep_reserve", "motor_ligase", "ont_adapter", "ont_ligation",
         "ont_cleanup_beads", "ont_cleanup", "library"), source)
     return graph.require_publishable()

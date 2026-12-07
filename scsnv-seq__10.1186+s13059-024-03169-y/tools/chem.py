@@ -182,36 +182,48 @@ def protocol_graph():
   return retained
 
  selected=gex_cleanup("rna_size_select","Size-select end-prepared cDNA",prepared)
+ # CG000513 Rev C, p. 133, Step 5.3 GEX appendix diagram (not the V(D)J panel).
+ adapter_source = GEX_SOURCE + " Appendix p. 133, Step 5.3 GEX Adaptor Ligation."
+ adapter_long = Segment("PN-220026 Read 2 strand", il.INDEX1_PRIMER, "r2")
+ adapter_stem = Segment("PN-220026 short stem", il.STEM_COMPLEMENT, "r2")
+ adapter_tail = Segment("PN-220026 terminal dT", "T", "r2")
  native_adapter = Scene()
- native_adapter.strand("5′ HT GEX ligation stock", (role("Ordered adapter strands and ends unassigned"),))
- adapter=g.input("rna_adapter","Guide Adaptor Oligos (PN-2000094); study strands unassigned",
-                 MaterialKind.ADAPTER, state=native_adapter, inferred=True, source=GEX_SOURCE)
+ native_adapter.strand("long", (adapter_long,), label="Printed Read 2 adapter strand")
+ native_adapter.anneal("short", (adapter_stem, adapter_tail), to="long",
+                       pair=(adapter_stem.name, adapter_long.name))
+ native_adapter.overhang("short", adapter_tail.name, polarity="3-prime", owner="adapter")
+ adapter=g.input("rna_adapter","Guide Adaptor Oligos with printed GEX Read 2 adapter PN-220026",
+                 MaterialKind.ADAPTER, state=native_adapter, inferred=True, source=adapter_source)
  ligase=g.input("rna_ligase","Guide DNA Ligase (PN-220110)",MaterialKind.CATALYST,
                 inferred=True,source=GEX_SOURCE)
  liga_buffer=g.input("rna_ligation_buffer","Guide Ligation Buffer (PN-2000092)",
                     MaterialKind.CONDITION,inferred=True,source=GEX_SOURCE)
  g.declare_reviewed_scope((liga_buffer.id,), GEX_SOURCE)
  ligated_view = Scene()
- recipient = selected.state.strands["top"]
- left_arm = role("left GEX adapter; exact sequence unassigned", inferred=True)
- right_arm = role("right GEX adapter; exact sequence unassigned", inferred=True)
- ligated_view.strand("retained GEX strand", [left_arm, *recipient.segs, right_arm],
-                     label="INFERRED — adapter-bearing endogenous cDNA")
+ recipient = selected.state.strands
+ ligated_view.strand("retained GEX strand", [*recipient["top"].segs, adapter_long],
+                     label="INFERRED — guide-reference Read 2-bearing cDNA strand")
  complement, = complement_segments((fragment,))
- ligated_view.anneal("retained GEX complement", (complement,), to="retained GEX strand",
-                      pair=(complement.name, fragment.name), label="Paired endogenous interval")
- ligated_view.note("retained GEX strand", "The guide-reference end-prep dA is carried from the "
-                   "selected cDNA. Native adapter strands and junctions remain unassigned.")
- ligated=g.product("rna_ligated","Adapter-ligated cDNA; native junctions unassigned",
+ ligated_view.anneal("retained GEX complement",
+                      (adapter_stem, adapter_tail, complement, recipient["bottom"].segs[-1]),
+                      to="retained GEX strand", pair=(complement.name, fragment.name),
+                      label="Guide-reference opposing strand")
+ ligated_view.junction("retained GEX strand", "top 3-prime dA", adapter_long.name,
+                       "GEX Read 2 junction")
+ ligated_view.junction("retained GEX complement", adapter_tail.name, complement.name,
+                       "GEX Read 2 junction")
+ ligated_view.note("retained GEX strand", "The guide shows this Read 2-side junction. "
+                   "Attachment at the opposite end and study-specific occupancy remain unassigned.")
+ ligated=g.product("rna_ligated","Reference Read 2-adapted cDNA; study occupancy unassigned",
                    MaterialKind.MOLECULAR,state=ligated_view,inferred=True)
  g.react("rna_ligate","INFERRED — attach the GEX library adapter",StepKind.LIGATION,
          ((selected,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
           (ligase,InputRole.CATALYST),(liga_buffer,InputRole.CONDITION)),(ligated,),
-         geometry=AdapterLigationGeometry.unavailable(
-             "The selected endogenous cDNA enters this guide-reference ligation after size selection. "
-             "The native GEX adapter strands, ends and occupied junctions remain unresolved.",
-             selected.state, adapter.state),
-         source=GEX_SOURCE)
+         geometry=AdapterLigationGeometry.known(
+             "cohesive", selected.state, adapter.state,
+             statement="The Step 5.3 endogenous GEX diagram prints the short-strand 3′ dT "
+                       "facing the recipient dA. This guide reference leaves study occupancy open."),
+         source=adapter_source)
  ligated_clean=gex_cleanup("rna_post_ligation","Recover adapter-ligated cDNA",ligated)
  # CG000513 Rev C, p. 134 (rendered diagram), Step 5.5 GEX panels.
  i5_index=Segment("TT Set A i5 member", "N"*10, placeholder=True,

@@ -15,7 +15,8 @@ SOURCE = 'Defining source: <a href="https://doi.org/10.1038/s41592-022-01475-6">
 SUMMARY = "An antibody recruits Protein A–Hia5 to a chromatin target; SAM activation deposits nearby m6A marks that are read directly on unamplified long DNA molecules."
 CAVEAT = ("The selected LSK110 library shows an inferred adapter interval supported by "
           "independent LSK110 read analysis and the vendor ligation-adapter reference. The complete "
-          "AMX-F oligos, motor linkage and ligation junction remain open.")
+          "AMX-F oligos, motor linkage and ligation junction remain open. The recipient for "
+          "ligation is the 30 µL aliquot of the study's cleaned, end-prepared native DNA.")
 FINAL_LIBRARY = None
 SEQ_PRIMERS = ()
 SEQUENCING_MECHANISM = "nanopore_motor"
@@ -43,8 +44,9 @@ def adapted_library(recipient, adapter):
     scene.anneal("retained native complement", opposite, to="retained native strand",
                  pair=(opposite[0].name, top[0].name), unpaired=(opposite[-1].name,),
                  label="Opposing retained genomic interval and dA contribution")
-    scene.note("retained native strand", "The end-prep-derived dA bases are shown with the retained "
-               "DNA. Their native ligation partners remain unresolved.")
+    scene.note("retained native strand", "The dA contributions are inherited from the actual "
+               "recipient aliquot. Which ends retained free phosphates or formed covalent "
+               "links to AMX-F remains unresolved.")
     scene.strand("adapter", adapter.strands["AMX-F interval"].segs,
                  label="Inferred internal AMX-F interval; attachment register unassigned")
     scene.blank("adapter")
@@ -147,9 +149,11 @@ def protocol_graph():
     library=graph.product("library","motor-adapted marked native-DNA library",
                           MaterialKind.LIBRARY, state=adapted_library(ligation_input.state, adapter.state))
     geometry=AdapterLigationGeometry.unavailable(
-        "The study uses AMX-F with the recovered unbarcoded DNA preparation. "
-        "The inferred adapter interval is internal sequence evidence. The exact termini, "
-        "sealed junction and motor-bearing strand remain open.", ligation_input.state, adapter.state)
+        "The actual ligation aliquot carries the E7546-derived recipient geometry: "
+        "opposed 3′ dA overhangs and 5′ phosphates on the native duplex. The AMX-F "
+        "sequence shown is an independent internal interval. Its ligating terminus, "
+        "occupied recipient end, sealed junction and motor-bearing strand remain open.",
+        ligation_input.state, adapter.state)
     graph.react("attach_motor_adapter","INFERRED adapter interval — ligate the SQK-LSK110 motor adapter",
                 StepKind.LIGATION,
                 ((ligation_input,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),

@@ -462,8 +462,21 @@ def protocol_graph():
     adaptor = g.input("adaptor", "Adaptor Oligos PN-2000094", MaterialKind.ADAPTER,
                       state=adapter_view)
     ligase=g.input("ligase","DNA Ligase PN-220110",MaterialKind.CATALYST)
+    adapted_view = Scene()
+    top = selected_cdna.state.strands["top"].segs
+    bottom = selected_cdna.state.strands["bottom"].segs
+    read2_side = role("TruSeq Read 2-side adapter region; terminal register unassigned", inferred=True)
+    opposite = role("Opposing adapter region; order unassigned", inferred=True)
+    adapted_view.strand("top", (*top, read2_side),
+                        label="INFERRED — retained cDNA carrying the Read 2-side region")
+    adapted_view.anneal("bottom", (*bottom, opposite), to="top",
+                        pair=(bottom[-2].name, top[0].name),
+                        unpaired=(opposite.name,), label="Selected complementary cDNA")
+    adapted_view.note("top", "Rev G §7 and the library construction figure place the Read 2-side "
+                      "region on the GEX library. The prepared cDNA interval remains visible; "
+                      "the exact pre-PCR adaptor register and sealed bases remain open.")
     adapted=g.product("adapted","adaptor-ligated cDNA fragments",MaterialKind.MOLECULAR,
-        state=molecule("Multiome GEX pre-index input",(role("adaptor-ligated cDNA; exact physical ends unassigned"),)))
+                      state=adapted_view, inferred=True)
     g.react("ligate","Adaptor ligation",StepKind.LIGATION,((selected_cdna,InputRole.TEMPLATE),(adaptor,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(adapted,),geometry=AdapterLigationGeometry(
         "unavailable", "unavailable", (selected_cdna.state, adaptor.state),
         "CG000338 Rev G §7.1 and §7.3 establish the prepared cDNA and named adapter stock. "

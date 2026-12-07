@@ -66,13 +66,16 @@ SR_RT_PRIMER = 'AGACGTGTGCTCTTCCGATCT'
 SR_OLIGO_REFERENCE = 'NEB E7300 v5.0 (May 2018), oligo table p. 19; kit-family reference only'
 
 
-def three_prime_ligation_reference():
-    """Represent the period kit donor with the repaired upstream RNA end."""
+def three_prime_ligation_reference(substrate):
+    """Compare the historical donor with the RNA end carried into ligation."""
+    upstream = substrate.strands['upstream']
+    if upstream.mod3 != 'OH':
+        raise ValueError('The retained upstream RNA needs a free 3′ hydroxyl for ligation')
     scene = Scene()
     adapter = Segment('3′ SR adapter family reference', SR_ADAPTER, inferred=True)
-    scene.strand('upstream RNA', [role('earlier RNA omitted'), UPSTREAM], mod3='OH')
+    scene.strand('upstream RNA', upstream.segs, mod3=upstream.mod3)
     scene.strand('kit adapter', [adapter], mod5='rApp', mod3='NH₂')
-    scene.ligation_end('upstream RNA', UPSTREAM.name, kind='single-strand',
+    scene.ligation_end('upstream RNA', upstream.segs[-1].name, kind='single-strand',
                        polarity='3-prime', owner='substrate')
     scene.ligation_end('kit adapter', adapter.name, kind='single-strand',
                        polarity='5-prime', owner='adapter')
@@ -281,7 +284,7 @@ def protocol_graph():
                 "The recovered RNA fragment has a free 3′ hydroxyl. The study does not "
                 "identify the exact kit edition, donor sequence or occupied junction.",
                 extract.state, adapter.state))
-    ref = three_prime_ligation_reference()
+    ref = three_prime_ligation_reference(extract.state)
     g.annotate(DetailView("kit_3prime_ligation", "INFERRED — conditional NEB SR donor contact",
                           ref.statement, state=ref.scenes[0]))
     primed = g.product('kit_rt_primer_annealed','RNA–adapter mixture after addition of the RT primer',

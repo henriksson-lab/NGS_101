@@ -45,4 +45,15 @@ if have(check,protocol,label="ECCITE-seq supplementary protocol oligo list"):
         ("Next_nst_x",eccite_seq.NEXT_NST_P7+x8+eccite_seq.NEXT_NST_HANDLE+eccite_seq.NEXT_NST_SCAFFOLD),
         ("SI-PCR",eccite_seq.SI_PCR)):
         check(f"{name} bases transcribed from MOESM3",oligo in text)
+vendor_guide = Source(source_dir / "CG000086_ChromiumSingleCellV_D_J_ReagentKits_UG_RevK.pdf.txt",
+                      "10x CG000086 Rev K Appendix Step 6.3")
+if have(check, vendor_guide, label="Historical GEX adaptor reference"):
+    adaptor_section = vendor_guide.path.read_text().split("Protocol Step 6.3 –GEX Adaptor Ligation", 1)[1]
+    ordering = adaptor_section.split("Ligation Product", 1)[0]
+    long, short = re.findall(r"[53][’′']-([ACGT]+)-[35][’′']", ordering)
+    graph = eccite_seq.protocol_graph()
+    reference, = (view.state for view in graph.annotations if view.target == "gex_ligation")
+    observed = tuple("".join(part.top for part in reference.strands[name].segs)
+                     for name in ("vendor adaptor long strand", "vendor adaptor short strand"))
+    check("Rev K comparator long and short adaptor orientations", observed, (long, short[::-1]))
 check.report()

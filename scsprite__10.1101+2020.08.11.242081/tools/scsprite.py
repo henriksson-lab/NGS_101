@@ -335,20 +335,24 @@ def protocol_graph():
                            "INFERRED — these strand windows follow the checked conserved overlaps.",
                            state=[*even_odd_product.rows(), Row(), *odd_even_product.rows()]))
  terminal_tag_view=Scene()
- terminal_tag_view.strand("Y-even stock", [Segment("physical ordering strand",
-     "[Y-even stock; physical strands and ends unassigned]", placeholder=True)])
+ y_region = Segment("Y-even tag", "[Y-even strand and junction unresolved]", placeholder=True)
+ terminal_tag_view.strand("Y-even stock", [y_region],
+                          label="Printed Y barcode identities do not assign a physical stock strand")
+ terminal_tag_view.note("Y-even stock",
+                        "The productive 3′ acceptor side faces the terminal Even 5′ phosphate. "
+                        "The exact terminal bases, hydroxyl preparation and pairing remain open.")
  terminal_tag=graph.input("y_even_tag","Y-even terminal tag plate (2.4 µl of 4.5 µM per well)",
                           MaterialKind.ADAPTER,state=terminal_tag_view,source=spatial_source)
  six_tag_view = deepcopy(odd_even_product)
  even_outgoing = internal_tagged.state.strands["even bottom"]
  six_tag_view.strand(
-     "Even terminal window", even_outgoing.segs,
-     label="Retained distal Even sequence within the terminal-tagged population")
- six_tag_view.note("Even terminal window", "This is a second local view of the same Even tag. "
-                   "The Y-even connector and the resulting chemical ends remain unresolved.")
- six_tag_view.strand("Y-even contribution", [Segment("Y-even tag",
-     "[Y-even strand and junction unresolved]", placeholder=True)],
-     label="Terminal tag class in completed molecules")
+     "Even terminal window", [y_region, *even_outgoing.segs],
+     label="Inferred continuous strand through the distal Even and Y-even junction")
+ six_tag_view.junction("Even terminal window", y_region.name, even_outgoing.segs[0].name,
+                       "Retained Even 5′ donor in the final ligation")
+ six_tag_view.note("Even terminal window",
+                   "This is a local view of the same Even tag. "
+                   "The Y-even connector and full sealed strand remain unresolved.")
  six_tagged=graph.product("six_tagged_complexes","six-part cell and spatial tagged complexes",
                           MaterialKind.MOLECULAR,state=six_tag_view,inferred=True)
  graph.react("terminal_tag_ligation","Add Y-even in the final on-bead split-pool ligation (60 min)",

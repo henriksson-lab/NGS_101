@@ -302,6 +302,8 @@ def seq_graph():
                            name="Representative first cDNA interval retained through cleanup")
     tailed = dA_tailed_scene(EndPreparedDuplex(end_insert, overhang_inferred=True),
                              label="INFERRED end-prepared directional cDNA")
+    for name in ("top", "bottom"):
+        tailed.strands[name].mod3 = "OH"
     tailed.note("bottom", "The dUTP-marked second strand is retained. Individual dU positions are unresolved.")
     ready = g.product("kit_end_prepared", "Conditional dA-tailed cDNA duplex",
                       K.MOLECULAR, state=tailed, inferred=True, source=VENDOR)
@@ -341,6 +343,8 @@ def seq_graph():
                         pair=(incoming_bottom[-2].name, incoming_top[0].name),
                         unpaired=(incoming_bottom[-1].name,),
                         label="Retained dUTP-marked strand; physical dU sites unassigned")
+    ligated_view.junction("top", incoming_top[-1].name, right_arm.name,
+                          "Carried cDNA 3′ end at the inferred adapter boundary")
     ligated_view.note("top", "The end-prep-derived dA contribution is retained with the cDNA. "
                       "Native adapter nicks and full hairpin geometry remain unresolved.")
     ligated = g.product("kit_ligated", "Conditional adapter-ligated directional cDNA",
@@ -349,8 +353,9 @@ def seq_graph():
             S.LIGATION, ((ready, R.TEMPLATE), (diluted, R.STRUCTURAL),
                          (ligation_mix, R.CATALYST), (enhancer, R.CONDITION)), (ligated,),
             source=VENDOR, geometry=AdapterLigationGeometry.unavailable(
-                "The guide identifies the adapter family and order of operations. Native adapter "
-                "member, contact and closed junction remain unresolved.", ready.state, diluted.state))
+                "The guide identifies the end-prepared cDNA and adapter family. The selected "
+                "cDNA has opposed 3′ dA acceptor ends. Native adapter member, contact and "
+                "closed junction remain unresolved.", ready.state, diluted.state))
     precursor_region = Scene()
     retained_insert = ligated.state.strands["top"].segs[1:-2]
     opposite_insert = ligated.state.strands["bottom"].segs[:-1]

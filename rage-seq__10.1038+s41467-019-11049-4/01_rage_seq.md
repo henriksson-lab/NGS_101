@@ -60,9 +60,11 @@ library, or 35 µL for the tumor sample. The remainder goes to targeted
 capture. Chromium 3′ v2 guide CG00052 Rev D, steps 3.1–3.3, describes fragmentation and
 end preparation, double-sided SPRI size selection, adaptor ligation,
 post-ligation cleanup, sample-index PCR and final size selection. The
-expression branch now follows that order as a guide reference. The study's
-exact guide revision, complete adaptor orders and selected index remain
-unassigned.
+expression branch follows that order as a guide reference. 10x CG000108 Rev A,
+Protocol 3.3, prints the PN-220026 Read 2 adapter and its
+opposing short strand with a 3′ dT. The schematic follows the Read 2-side
+contact on the selected dA-tailed fragment. The study's exact guide revision,
+occupied adapter junctions and selected index remain unassigned.
 [10x Chromium Single Cell 3′ v2 guide, steps 3.1–3.6](https://assets.ctfassets.net/an68im79xiti/UhAMGmlaEMmYMaA4A4Uwa/d65ff7b9bb5e88c2bb9e15e58f280e18/CG00052_SingleCell3_ReagentKitv2UserGuide_RevE.pdf#page=45)
 
 The selected pre-capture cDNA model supports local contacts for both

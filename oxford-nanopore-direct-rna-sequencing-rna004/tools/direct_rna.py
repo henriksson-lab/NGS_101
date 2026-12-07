@@ -35,12 +35,15 @@ FINAL_CAPTION = "The motor presents native RNA from its poly(A)/3-prime end; cDN
 def protocol_graph():
     g = ProtocolGraph(TITLE, authority=SOURCE)
     rna_view = molecule("native RNA", (molecular_role("RNA body"), POLY_A_WINDOW))
+    rna_view.strands["molecule"].mod3 = "OH"
     rna_view.ligation_end("molecule", POLY_A_WINDOW.name, kind="single-strand",
                           polarity="3-prime", owner="substrate",
-                          text="Native RNA 3′ poly(A) target")
+                          text="Native RNA 3′ hydroxyl on the poly(A) tail")
     rna = g.input("rna", "native poly(A) RNA (endogenous mammalian transcript example)", MaterialKind.MOLECULAR,
                   state=rna_view, primary=True)
     rta_view = molecule("RNA004 RTA stock", (molecular_role("ordered strands and ends unassigned"),))
+    rta_view.note("molecule", "The supplied native RTA attaches to a poly(A) target. "
+                  "Its commercial strands and pairing register remain unresolved.")
     rta = g.input("rta", "reverse-transcription adapter", MaterialKind.ADAPTER,
                   state=rta_view, source=SOURCE)
     control_slot = g.input("rta_control_slot_water",
@@ -56,7 +59,7 @@ def protocol_graph():
     adapted_view = molecule(
         "regional native RNA–RTA product",
         (*rna.state.strands["molecule"].segs, rta_region),
-        junctions=((POLY_A_WINDOW.name, rta_region.name, "Reported RNA–RTA attachment"),),
+        junctions=((POLY_A_WINDOW.name, rta_region.name, "Reported native RNA 3′–RTA attachment"),),
     )
     adapted = g.product("adapted", "RTA-ligated native RNA", MaterialKind.MOLECULAR,
                         state=adapted_view, inferred=True, source=RTA_TARGET_SOURCE)
