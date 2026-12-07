@@ -23,6 +23,7 @@ COLUMNS=('score','protocol','dir','catalogue_status','page_status','page','model
     'visible_steps','visible_molecular_steps','visible_sequence_steps','visible_sequence_gate',
     'visible_contiguous_sequence_steps','visible_longest_sequence','hidden_steps',
     'visible_strand_states','visible_sequence_states','visible_words','legacy_panels',
+    'visible_material_outcomes','visible_reaction_note_lists','visible_supplementary_headings',
     'visible_max_diagram_width','visible_max_strand_prefix_columns',
     'source_review_status','unread_relevant_sources','unavailable_relevant_sources','historical_disposition','reasons')
 
@@ -112,7 +113,9 @@ def main(argv=None):
                    'matching_protocols':total,'rows':rows},out,indent=2);out.write('\n')
     elif a.format=='tsv':
         writer=csv.DictWriter(out,fieldnames=COLUMNS,delimiter='\t',extrasaction='ignore',lineterminator='\n');writer.writeheader()
-        for row in rows:writer.writerow({**row,'reasons':'; '.join(row['reasons'])})
+        for row in rows:writer.writerow({**row,
+                'visible_supplementary_headings':'; '.join(row['visible_supplementary_headings']),
+                'reasons':'; '.join(row['reasons'])})
     else:
         if a.restoration_queue:
             out.write('Restoration queue uses private previews and recorded source checks. Verify current graph and source coverage before promotion.\n')

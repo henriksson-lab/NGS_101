@@ -533,6 +533,21 @@ uninformative, record the reason and cite the evidence supporting any
 inferred model. An observed sequence interval and the inferred physical
 oligo or junction have separate evidence.
 
+**Default protocol view.** Start with a brief description of what the
+method sequences. Keep the connected library workflow and the resulting
+read layout visible. Include sequence-bearing reagent and product views
+at the reactions where they matter. Use collapsed details for a procedural
+checklist, settings, optional views and alternate material outcomes.
+Keep essential uncertainty and conflicting source facts visible beside
+the affected claim.
+
+Reaction steps use a single-strand or duplex view of the tracked molecule.
+A step involving multiple independent populations may show each population
+in its own labelled group. Use Scene pairing for genuinely aligned strands,
+and let the renderer separate independent Scene groups. This keeps reaction
+companions visible without implying they anneal or share a coordinate system.
+
+
 **Open questions are switches, not prose.** Where a length or structure is genuinely
 uncertain, make it a module constant with both options documented
 (e.g. `D_ARM_INCLUDES_CCGATCT`). Flip it, rebuild, and every diagram re-aligns — and a

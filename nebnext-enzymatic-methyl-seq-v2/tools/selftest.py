@@ -22,4 +22,13 @@ if have(c,udi):
  c('E3390 Table 3.1 A1 i7','A1P7142'+M.E3390_A1_I7 in table,True)
  c('E3390 Table 3.1 A1 i5 and reverse complement',
    'P5109'+M.E3390_A1_I5+M.revcomp(M.E3390_A1_I5) in table,True)
+graph = M.protocol_graph()
+fragmented = graph.materials['fragmented'].state
+c('fragmentation draws only within-source duplex partners',
+  tuple((strand.name, strand.partner) for strand in fragmented.strands.values()
+        if strand.partner is not None),
+  tuple((name + ' bottom', name + ' top') for name in M.NAMES))
+c('fragmentation displays each independent duplex as its own group',
+  tuple(kind for kind, _ in fragmented.order),
+  ('strand', 'strand', 'blank', 'strand', 'strand', 'blank', 'strand', 'strand'))
 c.report()

@@ -1,5 +1,5 @@
 """Vendor-revision-owned native molecular declaration."""
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, revcomp
 from protocol_model import molecule, role
 from protocol_graph import DetailView, ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
 from pcr import PCRGeometry
@@ -85,24 +85,48 @@ def example_index_windows():
         name = f'E3390 A1 {label}'
         index = Segment(name, sequence, feature=index_feature)
         complement = Segment(name + ' complement', revcomp(sequence), feature=index_feature)
+        independent = bool(scene.strands)
         scene.strand(name, [index], label=name)
+        if independent:
+            scene.blank(name)
         scene.anneal(name + ' complement', [complement], to=name,
                      pair=(complement.name, index.name))
     return scene
 READ_SPECS=(sp.read_spec('Sequencing output',None,'Converted DNA: protected5mC/5hmC reports C, unmodified genomic C reports T after copying; read/index acquisition unassigned','include'),)
 NAMES=('sample DNA','unmethylated lambda control','CpG-methylated pUC19 control')
-def population(stage,*,adapted=False,ss_dna=False,carrier=False):
- sc=Scene()
- for n,name in enumerate(NAMES):
-  description=stage
-  if name=='unmethylated lambda control' and '5caC/5gmC' in stage:
-   description=('APOBEC C-to-U target in unmethylated control; no protected-site assignment; efficiency unassigned' if 'U at' in stage else 'unmethylatedC after protection reaction; no protected-site assignment')
-  for strand in range(2):
-   parts=[role(name+' '+description+' '+str(strand+1))]
-   if adapted:parts=[role('native EM adaptor boundary '+name+' '+str(strand)),*parts,role('opposite native EM adaptor boundary '+name+' '+str(strand))]
-   sc.strand(str(n)+'_'+str(strand),parts,label=('separate physical ssDNA: ' if ss_dna else 'strand class of dsDNA: ')+name)
- if carrier:sc.strand('carrier',[role('independent carrier DNA; native protection/deamination/recovery unassigned')],label='carrier added after adapter ligation; no invented adapter ends')
- return sc
+def population(stage, *, adapted=False, ss_dna=False, carrier=False, names=NAMES):
+    scene = Scene()
+    for name in names:
+        description = stage
+        if name == 'unmethylated lambda control' and '5caC/5gmC' in stage:
+            description = (
+                'APOBEC C-to-U target in unmethylated control; no protected-site assignment'
+                if 'U at' in stage else 'unmethylated control after protection reaction'
+            )
+        insert = Segment(name + ': ' + description, 'N' * 24, placeholder=True,
+                         note='Schematic span. Native fragment bases are unassigned.')
+        opposite, = complement_segments((insert,))
+        for number, body in enumerate((insert, opposite)):
+            strand = name + (' top' if number == 0 else ' bottom')
+            parts = [body]
+            if adapted:
+                parts = [role(strand + ' adaptor boundary'), body,
+                         role(strand + ' opposite adaptor boundary')]
+            if number == 0 or ss_dna:
+                independent = bool(scene.strands)
+                label = name if not ss_dna else f'{name}, separate original strand {number + 1}'
+                scene.strand(strand, parts, label=label)
+                if independent:
+                    scene.blank(strand)
+            else:
+                scene.anneal(strand, parts, to=name + ' top',
+                             pair=(opposite.name, insert.name),
+                             unpaired=tuple(part.name for part in parts if part is not body))
+    if carrier:
+        scene.strand('carrier', [role('Carrier DNA; protection, deamination and recovery unassigned')],
+                     label='Independent carrier DNA')
+        scene.blank('carrier')
+    return scene
 
 def dA_scenes():
     return tuple(
@@ -135,7 +159,7 @@ def sealed_junction(substrate, adapter_view, donor_end, recipient_end):
 
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
- dna=g.input('dna','selected0.1–10ng sample dsDNA',M.BIOLOGICAL,state=ss('sample DNA',(role('sample dsDNA'),)),primary=True)
+ dna=g.input('dna','selected0.1–10ng sample dsDNA',M.BIOLOGICAL,state=population('sample dsDNA before fragmentation', names=NAMES[:1]),primary=True)
  lam=g.input('lambda','unmethylated lambda control',M.MOLECULAR)
  puc=g.input('puc','CpG-methylated pUC19 control',M.MOLECULAR)
  shear=g.input('shear','UltraShear or Covaris fragmentation to approximately350bp',M.CONDITION)
@@ -148,7 +172,8 @@ def protocol_graph():
                        M.CONDITION, source=end_source)
  tailed_scenes = dA_scenes()
  tailed = g.product('tailed', 'Opposed 3′ dA ends on the sample and independent controls',
-                    M.MOLECULAR, state=tuple(row for scene in tailed_scenes for row in scene.rows()))
+                    M.MOLECULAR, state=tuple(row for n, scene in enumerate(tailed_scenes)
+                                for row in ([Row()] if n else []) + scene.rows()))
  g.react('repair', 'Repair and A-tail fragments in one End Prep reaction §1.2',
          K.END_REPAIR, ((frag, I.TEMPLATE), (prep, I.CATALYST), (prep_buffer, I.CONDITION)),
          (tailed,), source=end_source)
@@ -170,7 +195,8 @@ def protocol_graph():
  sealed_sample = sealed_junction(sample, end_view, donor_end, recipient_end)
  adapted = g.product(
      'adapted', 'native adaptor-ligated DNA', M.MOLECULAR, inferred=True,
-     state=tuple(sealed_sample.rows() + population('adapter-ligated insert', adapted=True).rows()))
+     state=tuple(sealed_sample.rows() + [Row()] +
+                 population('adapter-ligated insert', adapted=True, names=NAMES[1:]).rows()))
  g.react('ligate', 'INFERRED — Seal cohesive EM adaptor junctions §1.3', K.LIGATION,
          ((tailed, I.TEMPLATE), (adapter, I.STRUCTURAL), (ligase, I.CATALYST)),
          (adapted,), geometry=geometry)
@@ -178,7 +204,7 @@ def protocol_graph():
  carrier=g.input('carrier','§1.4.9B add1µl NEBNext CarrierDNA after recovery',M.MOLECULAR)
  carrier_view = ss('carrier', (role('Independent carrier DNA added after ligation'),))
  mixed=g.product('carrier_added','three adapted DNA populations plus independent carrier',
-                 M.MOLECULAR,state=tuple(ligated.state)+tuple(carrier_view.rows()))
+                 M.MOLECULAR,state=tuple(ligated.state) + (Row(),) + tuple(carrier_view.rows()))
  g.react('add_carrier','Add carrier for selected≤10ng branch',K.GENERIC,((ligated,I.TEMPLATE),(carrier,I.SPIKE_IN)),(mixed,),changes_molecule=False)
  protect=g.input('protect','TET2/T4-BGT/UDP-glucose/FeII:37C1h; source low-input dilution',M.CATALYST)
  protected=g.product('protected','physical5caC/5gmC protected DNA',M.MOLECULAR,state=population('protected5caC/5gmC plus unmodifiedC',adapted=True,carrier=True))
@@ -191,8 +217,11 @@ def protocol_graph():
  singles_state=population('physical protected original strand; unmodifiedC',adapted=True,ss_dna=True)
  top_state=Scene();bottom_state=Scene()
  for key,strand in singles_state.strands.items():
-  target=top_state if key.endswith('_0') else bottom_state
+  target=top_state if key.endswith(' top') else bottom_state
+  independent = bool(target.strands)
   target.strand(key,strand.segs,label=strand.label)
+  if independent:
+   target.blank(key)
  singles=g.product('single_strands_top','protected original top-strand classes',M.MOLECULAR,state=top_state)
  bottoms=g.product('single_strands_bottom','protected original bottom-strand classes',M.MOLECULAR,state=bottom_state)
  carrier_original=g.product('carrier_denatured','independent native carrier population after denaturation',M.MOLECULAR,state=ss('carrier',(role('carrierDNA; strands/chemical state unassigned'),)))
@@ -218,6 +247,7 @@ def protocol_graph():
  conversion_view.strand('sense DNA copy',(thymine,),label='Later ordinary-DNA copy of the dA-containing daughter')
  conversion_view.anneal('paired DNA copy',(adenine,),to='sense DNA copy',
                          pair=(adenine.name,thymine.name))
+ conversion_view.blank('sense DNA copy')
  g.annotate(DetailView('pcr', 'C-to-U sample site copied into ordinary DNA',
                        'E8015 v2.0 describes chemical conversion and Q5U PCR. The local view '
                        'follows a representative unmodified sample cytosine into a dU-bearing original. '

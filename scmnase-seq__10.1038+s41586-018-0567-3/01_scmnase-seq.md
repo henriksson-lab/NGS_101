@@ -32,7 +32,7 @@ complementary 3′ dT ligation end and marks the two sealed insert junctions.
 The exact adapter arms and terminal modifications remain unresolved.
 [Barski original](https://doi.org/10.1016/j.cell.2007.05.009)
 
-The deposited NIH3T3 sample GSM2906179 instead names Jin et al. 2015.
+The deposited mESC sample GSM2906179 instead names Jin et al. 2015.
 Jin's Methods describe Illumina-kit library preparation and their own
 two-stage amplification. The model follows the published scMNase
 Supplement for the reported 23-cycle indexing workflow. The sample
@@ -44,3 +44,27 @@ the Jin oligo stocks, PCR stages or carrier to the Lai graph.
 The full TruSeq adapter and read site drawings remain illustrations.
 Exact study adapter, primer and index identities and sequencing
 acquisition were not recovered in this pass. No reads were sampled.
+
+
+## Universal-adapter orders in the ligation step
+
+Lai Supplementary Methods pp. 2–3 cite Barski’s Solexa ligation.
+The deposited mESC sample GSM2906179 instead cites Jin’s 2015 method.
+Jin’s library-preparation paragraph points to Hu et al. 2013 (ref. 29).
+Hu’s Total RNA-Seq section specifies Illumina Multiplexing Sample Prep
+Oligonucleotide Kit 1005709 for the DNA-library step. Illumina document
+1000000002694 v22 gives these full orders for the kit candidate:
+
+- 5′-ACACTCTTTCCCTACACGACGCTCTTCCGATCT-3′
+- 5′-/5Phos/GATCGGAAGAGCACACGTCT-3′
+
+The candidate has a 12-bp stem and a 3′ dT overhang. The ligation view
+shows the full donor next to the retained dA-tailed fragment and carries
+both adapter strands into the conditional product. This evidence
+supports the candidate without assigning a native lot, primer occupancy
+or sample index. No reads were sampled in this review.
+
+[Deposited mESC sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2906179) ·
+[Jin Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4697938/) ·
+[Hu Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3805781/) ·
+[Illumina adapter orders](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsMultiplexOligo.htm)

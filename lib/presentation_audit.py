@@ -12,6 +12,8 @@ from model_completeness import level, SIGNALS
 
 VOID={'area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr'}
 NONPROSE={'head','script','style','nav','header','footer','svg','pre','code','seq'}
+SUPPLEMENTARY_HEADINGS = {'experimental procedure', 'molecular details', 'other material outcomes',
+                          'step by step protocol', 'step-by-step protocol', 'written procedure'}
 FIXED_RUN = re.compile(r"[ACGTU]+", re.IGNORECASE)
 CONTIGUOUS_BASES = 6
 MIN_PUBLISHED_SEQUENCE = 3
@@ -31,6 +33,9 @@ class Presentation(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.stack=[];self.diagrams=[];self.words=[];self.reports=[];self.legacy_panels=0
+        self.visible_outcomes = 0
+        self.visible_reaction_notes = 0
+        self.visible_supplementary_headings = []
 
     def handle_starttag(self,tag,attrs):
         attrs=dict(attrs);classes=set(attrs.get('class','').split())
@@ -83,6 +88,10 @@ class Presentation(HTMLParser):
                 f['fold_bases']=group
         if tag=='script' and 'data-model-completeness' in attrs:f['report']=True
         if tag=='pre' and not hidden:self.legacy_panels+=1
+        if not hidden:
+            self.visible_outcomes += 'data-graph-disposition' in attrs
+            self.visible_reaction_notes += 'reaction-notes' in classes
+            f['heading'] = tag in {'h2', 'h3', 'h4'} and svg is None
         if tag not in VOID:self.stack.append(f)
 
     def handle_startendtag(self,tag,attrs):
@@ -103,7 +112,7 @@ class Presentation(HTMLParser):
             row=next((f['row']for f in reversed(self.stack)if 'row'in f),None)
             if row is not None:row['text'].append(data)
             for frame in self.stack:
-                if any(k in frame for k in ('reaction','bases','fold_bases','routed_base','report')):
+                if any(k in frame for k in ('reaction','bases','fold_bases','routed_base','report')) or frame.get('heading'):
                     frame['text'].append(data)
         if (self.stack and not any(f['hidden'] or f['tag'] in NONPROSE for f in self.stack)):
             self.words.extend(re.findall(r"[A-Za-z][A-Za-z’'-]*",data))
@@ -148,12 +157,17 @@ class Presentation(HTMLParser):
                 strand=frame['routed_base']
                 strand['chunks'].append(text if len(text)==1
                                         and 'chem-placeholder' not in frame['classes'] else ' ')
+            if frame.get('heading') and ' '.join(text.lower().split()) in SUPPLEMENTARY_HEADINGS:
+                self.visible_supplementary_headings.append(text)
             if 'report' in frame:
                 try:self.reports.append(json.loads(text))
                 except (ValueError,TypeError):self.reports.append(None)
 
     def metrics(self):
-        result={'visible_words':len(self.words),'legacy_panels':self.legacy_panels}
+        result={'visible_words':len(self.words),'legacy_panels':self.legacy_panels,
+                'visible_material_outcomes': self.visible_outcomes,
+                'visible_reaction_note_lists': self.visible_reaction_notes,
+                'visible_supplementary_headings': self.visible_supplementary_headings}
         for hidden,prefix in [(False,'visible'),(True,'hidden')]:
             diagrams=[d for d in self.diagrams if d['hidden']==hidden]
             # A repeated display spine is not extra reaction coverage. For each
@@ -248,6 +262,15 @@ def priority(metrics):
         add('no_sequence_states',15,'no initially visible sequence-bearing native states')
     if metrics['hidden_steps'] and steps<3:
         add('collapsed_walkthrough',10,'reaction workflow is mainly inside closed details')
+    outcomes = metrics.get('visible_material_outcomes', 0)
+    add('visible_material_outcomes', min(12, outcomes * 2),
+        f'{outcomes} material outcome entries are initially expanded')
+    lists = metrics.get('visible_reaction_note_lists', 0)
+    add('visible_reaction_note_lists', min(8, lists * 3),
+        f'{lists} supplemental reaction lists are initially expanded')
+    headings = metrics.get('visible_supplementary_headings', [])
+    add('visible_supplementary_headings', min(6, len(headings) * 3),
+        'initially visible supplementary sections: ' + ', '.join(headings))
     density=metrics['visible_words']/max(seq,1)
     add('prose_density',min(10,max(0,(density-250)/75)),
         f'{metrics["visible_words"]} visible prose words for {seq} sequence-bearing reaction steps')

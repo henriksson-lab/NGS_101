@@ -66,13 +66,17 @@ The defining Methods delegate tagmentation to Nextera XT with a reduced
 reaction volume, followed by 13 PCR cycles. The period Illumina Nextera
 XT guide 15031942 v03, pp. 12–13 and 21, distinguishes tagged DNA before
 PCR from the dual-indexed PCR product. Illumina's February 2016 sequence
-reference 1000000002694 v01 lists the same 19-base mosaic end in its
-Nextera transposase adapters. The schematic uses that supported interval
-in a representative transferred strand before PCR and retains it in the
-amplified product. The exact opposite strand, gap geometry, loaded
-outer arms, index primer members and index acquisition remain open.
-The 5′ end shown does not assign a specific captured cDNA sequence.
-No public sequencing reads were examined.
+reference 1000000002694 v01 p. 12 prints the two different transposase
+adapter arms and both indexing-primer frameworks. In the inferred mixed-arm
+example, the opening extension hold produces a filled duplex. Each constant
+3′ index-primer handle pairs to its corresponding copied adapter arm. The
+amplified example retains those handles and the mosaic ends and shows the
+index intervals symbolically. The same-ended and incompletely filled
+classes remain outside this particular duplex view. Core cDNA bases,
+study kit lot, exact index members and index acquisition remain open.
+The standard Read 1 position after the S5-side adapter is a kit inference
+for this example. No public sequencing reads were examined.
+Oligonucleotide sequences © 2016 Illumina, Inc. All rights reserved.
 [Illumina Nextera XT guide v03](https://genome.med.harvard.edu/documents/libraryPrep/IlluminaNexteraXTProtocol.pdf)
 [Illumina Adapter Sequences v01](https://github.com/NCBI-Hackathons/OnlineAdapterDatabase/blob/master/datasources/illumina-adapter-sequences_1000000002694-01.txt)
 
@@ -93,5 +97,23 @@ unassigned.
 The standard plate procedure follows the Nextera XT kit with its stated
 13 amplification cycles. The guide's initial extension hold receives
 the neutralized tagmentation material and the indexing stocks. The
-diagram carries this mixture into cycling in the same tube. Actual
-copied boundaries and occupied primer sites remain open.
+diagram carries this mixture into cycling in the same tube. The selected filled fragment has both checked local contacts. Population-wide
+occupancy and exact native stock orders remain open.
+
+
+### Representative first- and second-strand sequence
+
+The two NSR orders come from the mouse table in Supplementary Data 3.
+The first exact oligo pairs to a compatible RNA window with physical
+uridines. The retained regional first-copy example preserves its 5′ primer
+and a distinct downstream site compatible with the second NSR. Klenow can
+extend from that site toward the first copy's 5′ end. This illustrates one
+productive local pairing and shows its duplex through bead recovery. It
+does not assign either register to a particular transcript or assert that
+the independent nicked, displaced, or unextended products share that
+geometry. The design precedents cited for NSRs remain unread. Raw reads in
+GSE98664 have not been sampled pending that procedural source review;
+fragmented sequencing reads also cannot assign the original positions of
+all founder primers.
+[Defining Methods and Supplementary Data 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC5809388/) ·
+[GEO series GSE98664](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE98664)

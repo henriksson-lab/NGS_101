@@ -15,6 +15,12 @@ import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 
+MULTIPLEX_OLIGO_URL = (
+    "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsMultiplexOligo.htm"
+)
+MULTIPLEX_OLIGO_SOURCE = "Illumina 1000000002694 v22, Multiplexing Adapters (kit 1005709)"
+MULTIPLEX_PHOS_STRAND = "GATCGGAAGAGCACACGTCT"
+
 PCR_CYCLES = 23
 SIZE_SELECTION_BP = (160, 300)
 
@@ -52,12 +58,12 @@ def adapter_bottom() -> list[Segment]:
 def adapter_top() -> list[Segment]:
     return [
         inferred("stem", il.STEM, "r2"),
-        inferred("unpaired Read 2 arm", il.INDEX1_PRIMER[len(il.STEM):20], "r2"),
+        inferred("unpaired Read 2 arm", MULTIPLEX_PHOS_STRAND[len(il.STEM):], "r2"),
     ]
 
 
 def adapter_scene() -> Scene:
-    """Inferred TruSeq fork; Scene enforces the 12-bp stem."""
+    """Historical Multiplexing adapter fork with a checked 12-bp stem."""
     sc = Scene()
     sc.strand("bottom", adapter_bottom(), label="3'-T strand")
     sc.anneal("top", adapter_top(), to="bottom", pair=("stem", "stem complement"),
@@ -67,29 +73,21 @@ def adapter_scene() -> Scene:
     return sc
 
 
-def ligated_fragment_scene(tailed):
-    """Regional T/A product drawn from the actual two recipient strands."""
+def ligated_fragment_scene(tailed, donor):
+    """Assemble a compatible two-ended product from the retained insert and donor orders."""
+    long_arm = donor.strands["bottom"].segs
+    short_arm = donor.strands["top"].segs
     top_body, top_a = tailed.strands["top"].segs
     bottom_body, bottom_a = tailed.strands["bottom"].segs
-    left_arm = role("Top strand left adapter arm", inferred=True)
-    right_arm = role("Top strand right adapter arm", inferred=True)
-    bottom_left = role("Bottom strand 5′ adapter arm", inferred=True)
-    bottom_right = role("Bottom strand 3′ adapter arm", inferred=True)
-    donor_t = adapter_bottom()[-1].top
-    top_t = inferred("Top adapter-derived T", donor_t)
-    bottom_t = inferred("Bottom adapter-derived T", donor_t)
     scene = Scene()
-    scene.strand("top", [left_arm, top_t, top_body, top_a, right_arm],
+    scene.strand("top", [*long_arm, top_body, top_a, *short_arm],
                  label="INFERRED — conditional two-ended ligation product")
-    scene.anneal("bottom", [bottom_left, bottom_t, bottom_body, bottom_a, bottom_right],
+    scene.anneal("bottom", [*long_arm, bottom_body, bottom_a, *short_arm],
                  to="top", pair=(bottom_body.name, top_body.name),
-                 unpaired=(bottom_left.name, bottom_right.name))
-    for strand, donor, body, tail, arm in (
-        ("top", top_t, top_body, top_a, right_arm),
-        ("bottom", bottom_t, bottom_body, bottom_a, bottom_right),
-    ):
-        scene.junction(strand, donor.name, body.name, "Conditional adapter junction")
-        scene.junction(strand, tail.name, arm.name, "Conditional adapter junction")
+                 unpaired=(long_arm[0].name, short_arm[-1].name))
+    for strand, body, tail in (("top", top_body, top_a), ("bottom", bottom_body, bottom_a)):
+        scene.junction(strand, long_arm[-1].name, body.name, "Conditional adapter junction")
+        scene.junction(strand, tail.name, short_arm[0].name, "Conditional adapter junction")
     return scene
 
 
@@ -188,38 +186,43 @@ def protocol_graph():
     g.react("tail_duplex","INFERRED — create the two dA ligation ends",StepKind.TAILING,
         ((repaired,InputRole.TEMPLATE),(tailing,InputRole.CATALYST)),(tailed,),source=inferred_source)
     g.declare_reviewed_scope((kinase.id, tailing.id, "tail_duplex", repaired.id), inferred_source)
-    native_adapter_stock = Scene()
-    native_adapter_stock.strand("universal adapter supply", [
-        inferred("Ordered adapter strands unassigned", "[universal adapter]", placeholder=True),
-    ], label="Universal adapter stock named in Supplementary Methods")
-    adapters=g.input("adapters","Source universal adapters; ordered oligos unresolved",
-                     MaterialKind.ADAPTER, state=native_adapter_stock, source=source)
-    ligase=g.input("ligase","DNA ligase for cited universal-adapter method",MaterialKind.CATALYST)
-    ligated_state = ligated_fragment_scene(tailed.state)
-    ligated_state.note("top", "Selected compatible junctions; ordered universal adapter arms remain unassigned.")
-    ligated=g.product("ligated_fragments","universal-adapter-ligated protected DNA",MaterialKind.MOLECULAR,
-        state=ligated_state, inferred=True, source=inferred_source)
-    g.react("adapter_ligation","INFERRED — ligate the source-type universal adapters",StepKind.LIGATION,
-        ((tailed,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),
-        geometry=AdapterLigationGeometry.unavailable(
-            "The retained fragment’s dA ends follow the cited Barski end preparation. "
-            "The historical TruSeq donor is a compatibility reference. The exact native stock "
-            "and occupied junction remain unresolved.", tailed.state, native_adapter_stock),
-        source=inferred_source)
     donor_reference = adapter_scene()
-    g.annotate(DetailView("adapter_ligation", "INFERRED — conditional TruSeq donor geometry",
-        "This reference illustrates compatible end chemistry while the study stock remains unassigned.",
-        state=donor_reference))
+    adapters = g.input(
+        "adapters", "INFERRED — kit 1005709 candidate for the universal adapter",
+        MaterialKind.ADAPTER, state=donor_reference, inferred=True, source=MULTIPLEX_OLIGO_SOURCE,
+    )
+    ligase = g.input("ligase", "DNA ligase for cited universal-adapter method", MaterialKind.CATALYST)
+    ligated_state = ligated_fragment_scene(tailed.state, donor_reference)
+    ligated_state.note("top", "Compatible product using both historical adapter orders. "
+                       "The selected scMNase-seq stock remains unverified.")
+    ligated = g.product("ligated_fragments", "universal-adapter-ligated protected DNA",
+                       MaterialKind.MOLECULAR, state=ligated_state, inferred=True, source=inferred_source)
+    g.react(
+        "adapter_ligation", "INFERRED — ligate the historical multiplexing adapter candidate",
+        StepKind.LIGATION,
+        ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
+        (ligated,),
+        geometry=AdapterLigationGeometry.known(
+            "cohesive", tailed.state, donor_reference,
+            statement="Barski’s 3′ dA tail supports the end class. The deposited mESC sample "
+                      "cites Jin, whose library method points to Hu’s kit 1005709. "
+                      "The marked 3′ dA/dT contacts apply to this vendor reference. "
+                      "The exact native stock and occupied junction remain unresolved.",
+            contact_pairs=tuple((donor_reference.overhangs[0], end)
+                                for end in tailed.state.overhangs),
+        ),
+        source=inferred_source,
+    )
     for side in ("top", "bottom"):
         local_contact = deepcopy(tailed.state)
         donor_tip = donor_reference.strands["bottom"].segs[-1]
         recipient_tip = local_contact.strands[side].segs[-1]
         local_contact.anneal("reference donor tip", [donor_tip], to=side,
                              pair=(donor_tip.name, recipient_tip.name),
-                             label="Conditional TruSeq 3′ dT")
+                             label="Conditional multiplexing adapter 3′ dT")
         local_contact.ligation_end("reference donor tip", donor_tip.name, kind="cohesive",
                                    polarity="3-prime", owner="adapter")
-        g.annotate(DetailView("adapter_ligation", f"INFERRED — conditional TruSeq contact on {side} strand",
+        g.annotate(DetailView("adapter_ligation", f"INFERRED — conditional multiplexing-adapter contact on {side} strand",
             "The historical compatibility reference pairs its 3′ dT to this retained fragment's "
             "3′ dA. This local comparison leaves native donor identity, occupied geometry and "
             "sealed nicks unresolved.", state=local_contact))
@@ -231,7 +234,7 @@ def protocol_graph():
     program = g.input("indexed_pcr_program", "23 cycles; 98 °C for 10 s, 67 °C for 30 s, 72 °C for 30 s",
                       MaterialKind.CONDITION, source=source)
     g.declare_reviewed_scope((program.id,), source)
-    _, _, genomic, tail, _ = ligated.state.strands["top"].segs
+    genomic, tail = tailed.state.strands["top"].segs
     amplified=g.product(
         "indexed_amplicons", "Indexed amplified protected fragments (conditional arms)",
         MaterialKind.MOLECULAR,

@@ -416,6 +416,9 @@ class StrandVisual:
     start: int
     end: int
     direction: str
+    strand: str = ""
+    partner: str = ""
+    pairing_scope: object | None = field(default=None, compare=False, repr=False)
 
     def __post_init__(self) -> None:
         if self.direction not in ("left", "right") or self.end <= self.start:
@@ -1046,7 +1049,7 @@ def protocol_graph_panels(graph: ProtocolGraph, cls: str = "long", *,
     other_terminals = [terminal for terminal in graph.terminals.values()
                        if terminal.material not in main_outputs]
     if other_terminals:
-        panels.append("<h3>Other material outcomes</h3>")
+        panels.append("<details><summary>Other material outcomes</summary>")
         for terminal in other_terminals:
             material = graph.materials[terminal.material]
             target = html.escape(material.id, quote=True)
@@ -1064,6 +1067,7 @@ def protocol_graph_panels(graph: ProtocolGraph, cls: str = "long", *,
                 f'<section data-graph-target="{target}" '
                 f'data-graph-disposition="{html.escape(terminal.disposition.value, quote=True)}">'
                 f'{body}</section>')
+        panels.append("</details>")
     if annotations:
         for slot in (AnnotationSlot.AFTER_WORKFLOW, AnnotationSlot.SEQUENCING):
             markup = render_annotations(graph, slot)
@@ -1328,7 +1332,8 @@ def _routed_base_text(sequence: str, points: Sequence[tuple[float, float]],
     )
 
 
-def _svg_row(row: Row, *, x: float, y: float, font: float, cell: float) -> list[str]:
+def _svg_row(row: Row, *, x: float, y: float, font: float, cell: float,
+             pairing_scopes: dict | None = None) -> list[str]:
     """Render one row; molecular geometry comes from typed metadata, never ASCII art."""
     baseline = y + font
     visual = row.visual
@@ -1514,7 +1519,15 @@ def _svg_row(row: Row, *, x: float, y: float, font: float, cell: float) -> list[
     text_class = ' class="chem-strand-text"' if any(
         isinstance(v, StrandVisual) for v in visuals
     ) else ""
-    out.append(f'<text{text_class} x="{x:g}" y="{baseline:.2f}" xml:space="preserve">'
+    native = [v for v in visuals if isinstance(v, StrandVisual)]
+    pairing = ""
+    if pairing_scopes is not None and len(native) == 1 and native[0].pairing_scope is not None:
+        scope = pairing_scopes.setdefault(native[0].pairing_scope, len(pairing_scopes))
+        strand = html.escape(native[0].strand, quote=True)
+        partner = html.escape(native[0].partner, quote=True)
+        pairing = (f' data-chem-pairing-scope="{scope}" data-chem-strand="{strand}"'
+                   f' data-chem-partner="{partner}"')
+    out.append(f'<text{text_class}{pairing} x="{x:g}" y="{baseline:.2f}" xml:space="preserve">'
                + "".join(pieces) + "</text>")
     return out
 
@@ -1553,8 +1566,9 @@ def _svg_rows(rows: Sequence[Row], *, x: float, y: float, font: float,
     """SVG elements for one state, returning elements and the next y coordinate."""
     out = []
     cell = font * 0.602
+    pairing_scopes = {}
     for row in rows:
-        out.extend(_svg_row(row, x=x, y=y, font=font, cell=cell))
+        out.extend(_svg_row(row, x=x, y=y, font=font, cell=cell, pairing_scopes=pairing_scopes))
         y += line
     return out, y
 
@@ -1614,7 +1628,8 @@ def workflow_panel(workflow: Workflow, cls: str = "long",
     if notes:
         items = "".join(f'<li><b>{html.escape(r.action)}.</b> {html.escape(r.note)}</li>'
                         for r in notes)
-        note_html = f'<figcaption><ol class="reaction-notes">{items}</ol></figcaption>'
+        note_html = ("<figcaption><details><summary>Reaction conditions</summary>"
+                     f'<ol class="reaction-notes">{items}</ol></details></figcaption>')
     reference_attr = ' data-chem-reference="true"' if reference else ""
     svg = (f'<svg{reference_attr} class="chem-svg chem-workflow {html.escape(cls)}" width="{width:.0f}" '
            f'height="{height:.0f}" viewBox="0 0 {width:.2f} {height:.2f}" role="img" '
@@ -1883,7 +1898,7 @@ class Scene:
     # -- placement
     def strand(self, name: str, segs: Sequence[Segment], label: str | None = None,
                rev: bool = False, at: int = 0, mod5: str = "", mod3: str = "") -> str:
-        """A free strand (no partner). Normally only the first one in a scene."""
+        """Start a free strand or the root of a separate molecular group."""
         self._add(_Strand(name, list(segs), at, rev, name if label is None else label,
                           mod5=mod5, mod3=mod3))
         return name
@@ -2135,16 +2150,38 @@ class Scene:
         shift, gutter = self.origin()
         out: list[Row] = []
         keys: list[str | None] = []
+
+        def root(name: str) -> str:
+            while self.strands[name].partner is not None:
+                name = self.strands[name].partner
+            return name
+
+        pairing_scope = object()
+        groups = {name: root(name) for name in self.strands}
+        for host, guest in self._same_line:
+            replaced = groups[guest]
+            groups = {name: groups[host] if group == replaced else group
+                      for name, group in groups.items()}
+
+        previous_group = None
+        separated = False
         for kind, key in self.order:
             if kind == "strand":
                 st = self.strands[key]
+                if key not in omit:
+                    group = groups[key]
+                    if previous_group is not None and group != previous_group and not separated:
+                        out.append(Row())
+                        keys.append(None)
+                    previous_group, separated = group, False
                 l_end, r_end = st.ends()
                 lead = st.label.ljust(gutter) + " " * (shift - gutter + st.col - len(l_end))
                 drawn = [s for s in st.drawn() if s.top]
                 seq_start = len(lead) + len(l_end)
                 seq_len = sum(len(s.top) for s in drawn)
                 strand_visual = StrandVisual(seq_start, seq_start + seq_len,
-                                              "left" if st.rev else "right")
+                                              "left" if st.rev else "right", key,
+                                              st.partner or "", pairing_scope)
                 component_visuals = tuple(
                     ComponentVisual(shift + v.start, shift + v.end, v.group)
                     for v in self._components.get(key, ())
@@ -2163,6 +2200,7 @@ class Scene:
             elif kind == "blank":
                 out.append(Row())
                 keys.append(None)
+                separated = True
             else:
                 c, text, visual = self.extras[key]
                 if isinstance(visual, SpanVisual):

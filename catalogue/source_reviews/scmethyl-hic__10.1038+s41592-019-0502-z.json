@@ -314,6 +314,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "5 focused checks and build; pairing lint and source schema"
+    },
+    {
+      "round": "12860",
+      "reviewer": "checkpoint_12860_native_source_reader",
+      "date": "2026-12-07",
+      "documents": 3,
+      "scope": "Natural mammalian single-nucleus library, inferred Adaptase fixed stub and selected DpnII converted contact",
+      "locations": "Li et al. published main single-cell Methods line 85 and analytical Methods 107–113; MOESM1 oligo table lines 212–258 and single-cell Adaptase steps 10–14; IDT 2022 xGen Adaptase Module Appendices B–D, printed pp. 14–16.",
+      "findings": "The successor prints the same P7L primer family and a complete 34-base post-PCR Read 2 arm. The published 27-base P7L footprint and adjacent seven bases can be assigned as an inferred fixed stub. The unknown-length synthetic tail has a separate role. Both founder copies preserve the recovered strand regions, and compatible full Read 2 primes toward the variable tail. The model also follows one bisulfite-converted DpnII junction with physical deoxyuridine into the complementary Klenow DNA copy and later library.",
+      "deferred": [
+        "Historical Swift 33096 reagent order, exact tail composition and length distribution, cellular methylation and sample-specific index occupancy remain open. No raw reads were sampled with the historical procedural source still open."
+      ],
+      "oligo_scraper": "Ran the cached source-bundle locator and verified the official printed primer and adapter tables.",
+      "verification": "Protocol build and source checks, zero pairing issues, checked full inferred Read 2 footprint and matching tail direction."
     }
   ],
   "checkpoint_6320_renderer_check": {

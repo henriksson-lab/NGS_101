@@ -2,11 +2,10 @@
 """
 Lint every generated page for duplex drawings whose columns do not base-pair.
 
-Two consecutive lines in either the current SVG diagrams or legacy <pre> diagrams, one
-drawn 5'->3' and the next 3'->5' (read off their end labels), are taken to be a duplex:
-every column where both carry a base must satisfy chemdraw.bases_pair. That catches the
-hand-indent class of error (an oligo-dT over the cDNA, a GGG nowhere near its CCC)
-whichever chemistry it is in.
+SVG workflows declare each Scene strand's annealed partner. Check those contacts
+within each reaction state. For older panels without explicit pairing metadata,
+use adjacent antiparallel lines as a duplex. In both cases each overlapping
+base column must satisfy chemdraw.bases_pair.
 
 New drawings should be built with chemdraw.Scene, which cannot produce these at all.
 
@@ -63,14 +62,39 @@ def cells(line: str) -> dict[int, str]:
 def lint_text(text: str) -> list[tuple[str, str, str, int]]:
     """-> [(caption, upper line, lower line, n bad columns)]"""
     found = []
+
+    def check_pair(caption, a, b):
+        oa, ob = orientation(a), orientation(b)
+        if not oa or not ob or oa == ob:
+            return
+        ca, cb = cells(a), cells(b)
+        both = set(ca) & set(cb)
+        bad = [c for c in both if not bases_pair(ca[c], cb[c])]
+        if bad:
+            marks = "".join("^" if i in bad else " " for i in range(max(bad) + 1))
+            found.append((caption, a.rstrip(), b.rstrip() + "\n    " + marks, len(bad)))
+
     blocks: list[tuple[str, list[str]]] = []
-    for figure in re.findall(r'<figure class="chem-panel">(.*?)</figure>', text, flags=re.S):
+    for classes, figure in re.findall(r'<figure class="([^"]*)"[^>]*>(.*?)</figure>',
+                                       text, flags=re.S):
+        if "chem-panel" not in classes.split():
+            continue
         cap = re.search(r"<figcaption>(.*?)</figcaption>", figure, flags=re.S)
         caption = html.unescape(re.sub(r"<[^>]+>", "", cap.group(1)))[:90] if cap else ""
         svg = re.search(r'<svg class="chem-svg[^>]*>(.*?)</svg>', figure, flags=re.S)
         if not svg:
             continue
         lines = []
+        explicit = []
+        action = caption
+        workflow = "reaction-panel" in classes.split()
+
+        def check_state():
+            strands = {(scope, name): line for scope, name, _, line in explicit}
+            for scope, _, partner, line in explicit:
+                if (scope, partner) in strands:
+                    check_pair(action, strands[scope, partner], line)
+
         for attrs, row in re.findall(r"<text\b([^>]*)>(.*?)</text>", svg.group(1), flags=re.S):
             # Typed SVG annotations can contain strings such as "5'-phosphate" without
             # being molecular strands. Only untyped text remains eligible for the legacy
@@ -79,7 +103,11 @@ def lint_text(text: str) -> list[tuple[str, str, str, int]]:
                 r'\bclass="[^"]*\b(?:chem-comment|chem-(?:binding|process|state|reaction)-label)\b',
                 attrs,
             ):
-                lines.append("")       # keep separate duplex groups from becoming adjacent
+                if workflow and 'class="chem-reaction-label"' in attrs:
+                    check_state()
+                    explicit.clear()
+                    action = html.unescape(re.sub(r"<[^>]+>", "", row))[:90]
+                lines.append("")
                 continue
             # SVG accessibility/hover metadata is not visible sequence text.
             row = re.sub(r"<title\b[^>]*>.*?</title>", "", row, flags=re.S)
@@ -87,8 +115,19 @@ def lint_text(text: str) -> list[tuple[str, str, str, int]]:
                 r'<tspan class="[^"]*\bchem-unp\b[^"]*">(.*?)</tspan>',
                 lambda m: " " * len(html.unescape(re.sub(r"<[^>]+>", "", m.group(1)))),
                 row, flags=re.S)
-            lines.append(html.unescape(re.sub(r"<[^>]+>", "", row)))
-        blocks.append((caption, lines))
+            plain = html.unescape(re.sub(r"<[^>]+>", "", row))
+            if workflow:
+                relationship = re.search(
+                    r'data-chem-pairing-scope="(\d+)" data-chem-strand="([^"]+)" '
+                    r'data-chem-partner="([^"]*)"', attrs,
+                )
+                if relationship:
+                    explicit.append((*relationship.groups(), plain))
+            lines.append(plain)
+        if workflow:
+            check_state()
+        else:
+            blocks.append((caption, lines))
     for block in re.findall(r"<pre>(.*?)</pre>", text, flags=re.S):
         cap = re.search(r"<i>(.*?)</i>", block, flags=re.S)
         caption = html.unescape(re.sub(r"<[^>]+>", "", cap.group(1)))[:90] if cap else ""
@@ -99,15 +138,7 @@ def lint_text(text: str) -> list[tuple[str, str, str, int]]:
         blocks.append((caption, plain.split("\n")))
     for caption, lines in blocks:
         for a, b in zip(lines, lines[1:]):
-            oa, ob = orientation(a), orientation(b)
-            if not oa or not ob or oa == ob:
-                continue
-            ca, cb = cells(a), cells(b)
-            both = set(ca) & set(cb)
-            bad = [c for c in both if not bases_pair(ca[c], cb[c])]
-            if bad:
-                marks = "".join("^" if i in bad else " " for i in range(max(bad) + 1))
-                found.append((caption, a.rstrip(), b.rstrip() + "\n    " + marks, len(bad)))
+            check_pair(caption, a, b)
     return found
 
 

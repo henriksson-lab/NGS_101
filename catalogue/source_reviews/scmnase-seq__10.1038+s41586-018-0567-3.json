@@ -60,6 +60,61 @@
         "locations": "Published Cell original text, Experimental Procedures pp. 835–836, ChIP and Template Preparation for Sequencing Analysis",
         "finding": "PNK/Klenow end repair and 3′ dA tail before Solexa adaptor ligation. Supports inferred complementary donor end, not the exact historical adapter order."
       }
+    },
+    {
+      "id": "gsm2906179_mesc_provenance",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2906179",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "targeted_adapter_curation",
+        "date": "2026-12-07",
+        "locations": "Source Name, Extracted molecule, and extraction protocol; cross-check BioSample SAMN08273151",
+        "finding": "The selected accession is R1 mESC. The submitter credits Jin for the universal adapter procedure. This is sample-level evidence, not an oligo list."
+      }
+    },
+    {
+      "id": "jin_dna_library_delegate",
+      "role": "linked_material",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4697938/",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "targeted_adapter_curation",
+        "date": "2026-12-07",
+        "locations": "Methods, DNase I digestion/library preparation, JATS text line 121 and JATS reference 29",
+        "finding": "The Illumina kit clause refers to Hu et al. doi:10.1038/ni.2712. Jin’s additional carrier and PCR stages are not applied to Lai’s study."
+      },
+      "discovered_from": "gsm2906179_mesc_provenance"
+    },
+    {
+      "id": "hu_multiplex_dna_library",
+      "role": "linked_material",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3805781/",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "targeted_adapter_curation",
+        "date": "2026-12-07",
+        "locations": "Methods, Total RNA-Seq section, indexed library preparation after double-stranded cDNA",
+        "finding": "Hu identifies Illumina 1005709 and its manufacturer multiplexing sample-preparation guide. This kit is a plausible adapter reference for the sample citation chain."
+      },
+      "discovered_from": "jin_dna_library_delegate"
+    },
+    {
+      "id": "illumina_1005709_adapter_orders",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsMultiplexOligo.htm",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "targeted_adapter_curation",
+        "date": "2026-12-07",
+        "locations": "Illumina document 1000000002694 v22, Multiplexing Adapters, lines 7–11",
+        "finding": "Both full strand orders and the 5′ phosphate are supplied. Their compatible 12-bp stem and 3′ dT junction are reference geometry. Native study stock still unconfirmed."
+      },
+      "discovered_from": "hu_multiplex_dna_library"
     }
   ],
   "linked_information": {
@@ -133,7 +188,7 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Capped native chromatin review of a custom sequencing table against its production graph endpoint and published run scope.",
-      "locations": "Published Lai et al. PMC8353605 and Supplemental Methods MOESM1, scMNase-seq library construction and paired-end analysis, PDF lines 37\u201344 and 65\u201369.",
+      "locations": "Published Lai et al. PMC8353605 and Supplemental Methods MOESM1, scMNase-seq library construction and paired-end analysis, PDF lines 37–44 and 65–69.",
       "findings": "Generate the source read table from the paired-end production plan, retain unknown cycle lengths and group conditional TruSeq sites separately from the reported HiSeq reads.",
       "deferred": [
         "Study adapter and run index acquisition remain unassigned."

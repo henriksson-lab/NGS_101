@@ -6937,3 +6937,40 @@ dependencies and `tools/audit_protocol_presentation.py --include-unfinished
 --restoration-queue --format tsv` for visible gaps on locally built pages.
 Read a ledger and the live `publication_problems()` for each candidate
 before assigning it to a batch.
+
+### Checkpoint 12860 verify local contacts and carry them to the readout
+
+Select gaps with a concrete candidate sequence or a missing carried
+strand. Trace the selected material across the next copy, cleanup and
+sequencing handoff. Check a matching archive subset when the cited
+library sources have been reviewed and the reads reach the question.
+The eTIPb mate subset resolves an external read-through interval as well
+as supporting the modeled internal junction. In ID-seq, archive read
+statistics instead distinguish deposited record lengths from the
+instrument and biological read assignments.
+
+User-reported public diagrams receive a parallel focused pass. Use the
+ordinary rendering and sequence gates before publication. Test declared
+duplex pairings in the workflow SVG and preserve visual group boundaries
+for independent molecules.
+
+### Restart presentation review after checkpoint 12860
+
+Use the revised scMNase-seq page as a worked example. Generate a fresh
+ranked inventory from the built site with
+`python3 tools/audit_protocol_presentation.py --site _site --format tsv`.
+Seed the first 20 with reported examples that still need a first-view
+check, then rank published pages by visible supplementary material and
+missing or unfollowable library sequence. Inspect each default page
+without opening disclosures. Verify that a reader can reach the readout,
+follow the same material through the important library reactions, and
+identify any inferred fixed bases, sample indexes or unassigned regions.
+
+Move duplicate prose, procedures and detached detail off the default
+path. Fix an unsupported or sparse sequence by reviewing the applicable
+originals and matching public reads where they answer the concrete
+question. Rebuild the page and verify the default view before recording
+the result. Start a new ledger for this pass. Prior chemistry work and
+its source records remain inputs to the review. Continue through the
+public catalogue, then revisit disabled routes whose remaining gaps can
+be repaired under the same standard.

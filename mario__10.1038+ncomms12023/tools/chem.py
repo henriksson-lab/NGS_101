@@ -163,11 +163,23 @@ def rna_ligation_geometry(*, is_linker, substrate):
 
 
 
-def hybrid_state():
-    sc = Scene()
-    sc.strand("RNA", (*chimera_parts(), *rt_adapter_parts()), label="RNA template with linker biotin and retained terminal ddC; paired extent varies", mod3="ddC")
-    sc.strand("cDNA", (*rt_primer_parts(), role("antisense chimera cDNA; variable RT extent")), label="independent complementary cDNA; paired extent unassigned", mod5="P")
-    return sc
+def hybrid_state(adapted):
+    scene = Scene()
+    template = adapted.strands["molecule"].segs
+    scene.strand("RNA", template, label="Adapter-bearing RNA template", mod3="ddC")
+    *barcode, primer_body = rt_primer_parts()
+    site_name = "RT-primer 3′ adapter-binding segment"
+    footprint = len(mc.RT_ADAPTER)
+    upstream = Segment("RT-primer unpaired 5′ body", primer_body.top[:-footprint])
+    binding = Segment(site_name, primer_body.top[-footprint:])
+    extension = role("Antisense cDNA extension; product length and pairing unassigned")
+    scene.anneal("cDNA", (*barcode, upstream, binding, extension), to="RNA",
+                 pair=(site_name, "RT adapter core"), mod5="P",
+                 unpaired=tuple(part.name for part in (*barcode, upstream, extension)),
+                 label="First-strand cDNA")
+    scene.note("cDNA", "The 19-base primer contact is checked. The linked RNA extends "
+                       "beyond the locally checked region.")
+    return scene
 
 
 def cdna_construct():
@@ -323,7 +335,7 @@ def protocol_graph():
     ssiii = g.input("ssiii", "SuperScript III with T4 gp32, 50 °C 45 min, 55 °C 20 min; "
                     "no heat inactivation", MaterialKind.CATALYST)
     hybrid = g.product("hybrid", "RNA–cDNA hybrid", MaterialKind.MOLECULAR,
-                       state=hybrid_state())
+                       state=hybrid_state(adapted.state))
     g.react("reverse_transcribe", "Reverse-transcribe from the adapter-annealed RT primer",
             StepKind.REVERSE_TRANSCRIPTION,
             ((adapted, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),

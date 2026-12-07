@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Meaningful failure modes for offline presentation-priority heuristics."""
+from dataclasses import replace
 import json
 from pathlib import Path
 import sys
@@ -10,6 +11,7 @@ from chemdraw import Construct, MolecularState, Reaction, Scene, Segment, Workfl
 from dumbbell import Dumbbell
 from presentation_audit import has_contiguous_sequence_step,has_sequence_step,measure,priority
 from model_completeness import SIGNALS
+from lint_pairing import lint_text
 
 c=Check()
 def row(sequence='ACGTACGT'):
@@ -27,11 +29,37 @@ c('Repeated display spines do not inflate unique coverage',measure(visible+visib
 c('SVG/CSS words do not masquerade as prose',measure('<style>word '*100+'</style>'+visible)['visible_words'],0)
 c('Final-state diagrams alone are not reaction steps',measure('<svg>'+row()+'</svg>')['visible_steps'],0)
 
+secondary = ('<section data-graph-disposition="discard"><p>Side product</p></section>'
+             '<ol class="reaction-notes"><li>Repeat</li></ol><h2>Molecular <em>details</em></h2>')
+for collapsed in (False, True):
+    markup = '<details><summary>Supporting details</summary>' + secondary + '</details>' if collapsed else secondary
+    metrics = measure(visible + markup)
+    c(f'Supplementary material contributes only when expanded (collapsed={collapsed})',
+      (metrics['visible_material_outcomes'], metrics['visible_reaction_note_lists'],
+       metrics['visible_supplementary_headings']),
+      (0, 0, []) if collapsed else (1, 1, ['Molecular details']))
+
+
 def rendered_reaction_rows(rows, *, reference=False):
     state = MolecularState('Template', tuple(rows))
     workflow = Workflow(state, track_graph=False)
     workflow.reactions.append(Reaction('Carry the displayed strand', state, state))
     return workflow_panel(workflow, reference=reference)
+
+pair = Scene.duplex([Segment('checked contact', 'ACGTAC')])
+pair.strand('independent', [Segment('separate stock', 'AAAAAA')])
+rows = pair.rows()
+c('Independent material has an empty separator below the duplex',
+  [row.plain() == '' for row in rows], [False, False, True, False])
+c('Workflow pairing lint accepts Scene contacts and ignores independent material',
+  lint_text(rendered_reaction_rows(rows)), [])
+damaged = list(rows)
+strands = list(rows[1].chunks)
+strands[1] = ('AAAAAA', strands[1][1], strands[1][2])
+damaged[1] = replace(rows[1], chunks=strands)
+c('Workflow pairing lint rejects a damaged declared duplex',
+  bool(lint_text(rendered_reaction_rows(damaged))), True)
+
 
 def rendered_reaction(segments):
     scene = Scene()

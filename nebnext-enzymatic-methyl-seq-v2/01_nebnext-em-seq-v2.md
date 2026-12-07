@@ -34,3 +34,12 @@ E8015 workflow.
 ### Checkpoint 4060 source follow-up
 
 The selected E8015 v2.0_7/26 manual, §1.9, supplies one 5 µL premixed low-volume dual-index primer pair. The two primer components now derive from the same well contribution, with no separate primer doses or native occupancy assigned. [NEB E8015 protocol](https://www.neb.com/en-us/products/e8015-nebnext-enzymatic-methyl-seq-v2-kit)
+
+## Independent DNA populations in the workflow
+
+Section 1.1 combines sample DNA, unmethylated lambda DNA and
+CpG-methylated pUC19 DNA in one tube for fragmentation. The workflow
+draws three separate duplexes with symbolic insert bases. Base pairing
+is confined to the two strands of each duplex. End preparation keeps
+these classes separate, and the low-input carrier appears only after
+ligation and its cleanup.

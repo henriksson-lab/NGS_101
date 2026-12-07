@@ -9,11 +9,20 @@ from checks import Check
 graph = S.protocol_graph()
 geometry = graph.steps["adapter_ligation"].geometry
 fragment, stock = geometry.scenes
-adapter = next(view.state for view in graph.annotations if view.target == "adapter_ligation")
+adapter = stock
 c = Check()
-c("Source stock stays distinct from the donor reference",
-  (geometry.availability, graph.materials["adapters"].state is stock, stock.ligation_ends),
-  ("unavailable", True, ()))
+c("The full conditional vendor adapter is the stock view at ligation",
+  (geometry.availability, graph.materials["adapters"].state is stock,
+   graph.materials["adapters"].inferred),
+  ("known", True, True))
+c("Full vendor phosphorylated adapter strand",
+  "".join(part.top for part in adapter.strands["top"].segs),
+  "GATCGGAAGAGCACACGTCT")
+c("Full vendor 3′ dT adapter strand",
+  "".join(part.top for part in adapter.strands["bottom"].segs),
+  "ACACTCTTTCCCTACACGACGCTCTTCCGATCT")
+c("The adapter candidate has one contact for each recipient end",
+  tuple(recipient.strand for _, recipient in geometry.contact_pairs), ("top", "bottom"))
 c("Source-type ligation uses one inferred 3′ dT donor end",
   [(end.polarity, adapter.strands[end.strand].segs[-1].top,
     adapter.strands[end.strand].segs[-1].inferred) for end in adapter.ligation_ends],

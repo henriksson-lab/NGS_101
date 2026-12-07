@@ -38,11 +38,11 @@ the two located findings for every item are recorded in the repository's
 - 🟢 The four random primers are `/5SpC3/TTCCCTACACGACGCTCTTCCGATCT` followed by one of `CGATGT` (AD002), `GCCAAT` (AD006), `ACTTGA` (AD008), `TAGCTT` (AD010), then `(N1:25252525)(N1)(N1)(N1)(N1)(N1)(N1)(N1)(N1)` as written in the original table (lines 213–216). The first parenthesized synthesis symbol plus eight `(N1)` symbols is modeled as a random nonamer, not a UMI. The 5′ spacer is a modification, not a DNA base.
 - 🟢 The source prints eight full P5L_D501–D508 and twelve full P7L_D701–D712 PCR primers (lines 218–258). For the representative D501 and D701, the model derives full oligos from canonical P5/P7 arms, the published eight-base index and their published annealing tails. D501 carries `TATAGCCT` after P5; D701 carries `CGAGTAAT` after P7. A source-text self-test checks **every** full family member against the original supplement.
 - 🟡 The page shows exact source members AD002, D501 and D701 as examples, without asserting that this combination was used in a particular well. The P5 primer and copied random-primer handle overlap by 18 bases, giving a computable Read 1 site. The bisulfite-converted genomic contact insert is symbolic because its original DpnII `GATC` bases need not survive conversion unchanged.
-- 🔴 The 2019 Adaptase-added P7 junction's exact sequence and length remain unresolved from the checked paper and supplement. The later IDT guide describes a variable synthetic tail of average length eight bases, but does not prove the historical Swift formulation. The model therefore uses an unknown-length inferred junction; complete Read 2/dual-index primer binding is not claimed.
+- 🔴 The 2019 Adaptase-added P7 junction's exact sequence and length remain unresolved from the checked paper and supplement. The 2022 IDT guide describes a variable synthetic tail of average length eight bases. Its completed adapter and matching P7L family support an inferred fixed stub. The historical reagent identity, the variable tail sequence and length, and acquisition of the indexing reads remain open.
 
 ## Readout
 
-🟢 The paper uses paired-end contact reads; its single-cell analysis notes G-to-A treatment for Read 1 and C-to-T treatment for Read 2 (article extracted line 113). The source identifies P5L and P7L indexed PCR families and a four-way inline primer index, but does not assign one member combination to each nucleus in the checked material. The page computes only the representative Read 1 primer site; remaining read placement stays unresolved pending the historical adapter geometry and sample-index assignment.
+🟢 The paper uses paired-end contact reads; its single-cell analysis notes G-to-A treatment for Read 1 and C-to-T treatment for Read 2 (article extracted line 113). The source identifies P5L and P7L indexed PCR families and a four-way inline primer index, but does not assign one member combination to each nucleus in the checked material. The page computes Read 1 on the published primer-derived arm and a compatible Read 2 site on the inferred stub. Read 2 faces the variable tail before entering the genomic insert.
 
 ## Shared-source notice — 2026-10-17
 
@@ -98,8 +98,8 @@ closes those source obligations nor establishes full chemistry validation.
 The published single-cell Methods identify the Adaptase-treated product as a single strand with
 the initial P5L random-primer handle at its 5′ end and the Adaptase-added region
 at its 3′ end. The diagram retains the /5SpC3/ native strand in the indexing PCR.
-The initial P7L copying direction is inferred from that orientation. The historical
-P7L footprint within the Swift 33096 junction remains sequence-unassigned.
+The first P7L copying event uses the inferred fixed stub. The historical
+Swift 33096 reagent order and tail distribution remain unassigned.
 
 On the opposite copy, the 3′ end of the published D501 primer pairs to 18 bases
 copied from the published AD002 handle. The model checks that pairing, preserves
@@ -109,3 +109,9 @@ supports this orientation and mechanism. Its R2 stub and synthetic tail do not
 establish the exact 2019 sequence.
 
 The four-plex branch washes the pooled SPRI beads three times before eluting the retained DNA in EB. The eluate carries the representative indexed strand into the pre-Adaptase denaturation step. [Li et al., Supplementary Protocol, Step 9](https://pmc.ncbi.nlm.nih.gov/articles/PMC6765429/).
+
+### Inferred fixed Adaptase sequence and a junction-spanning copy
+
+🟡 Appendix B of the 2022 IDT guide prints the same P7L family used in the paper. Appendix C prints the completed P7 adapter. Subtracting the reverse complement of the 27-base P7L pairing tract leaves the adjacent seven-base interval `AGATCGG`. The schematic keeps that fixed candidate separate from the variable synthetic tail, follows its copying by P7L and P5L, and checks the full compatible Read 2 contact on the inferred library. The 2021 product mapping supports the relationship between Swift 33096 and this guide. The exact 2019 reagent order and tail distribution remain unassigned. [Published protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC6765429/) · [IDT successor guide, Appendices B–D](https://sfvideo.blob.core.windows.net/sitefinity/docs/default-source/protocol/xgen-adaptase-module-protocol.pdf?sfvrsn=a5a7e007_10)
+
+🟡 The selected DpnII ligation junction starts as `GATCGATC`. In the illustrated class both junction cytosines convert to physical deoxyuridine. The P5L random-primer copy contains the complementary DNA tract `AATCAATC`, which the diagram follows through Adaptase, early PCR and the library. Real fragments can have other conversion states or omit the junction. The inferred Read 2 binds before the variable tail, so its deposited biological sequence would not directly read the entire fixed primer footprint. No public raw reads were sampled because the historical delegated source review remains open.

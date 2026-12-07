@@ -106,3 +106,10 @@ and size selection” describe the BamHI-reopened cDNA and print DP5 and
 DP3. DP5 first binds the reopened cDNA. DP3 then binds the new copy.
 The resulting duplex has both inward-facing sites in the same PCR mix.
 The later DSN treatment leaves the native surviving templates unresolved.
+
+## Local RNA–cDNA contact at reverse transcription
+
+The ES-1 RT primer's final 19 bases pair with the printed RNA-linked DNA
+adapter. The reverse-transcription and affinity-capture steps display this
+verified antiparallel contact, with the primer's 5′ arm and the symbolic
+cDNA extension outside the checked footprint.

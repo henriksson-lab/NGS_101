@@ -1356,3 +1356,36 @@ and meets the ordinary graph, source-inventory and visible-sequence gates.
 An unresolved exact lot, study index, or full oligo order can remain a
 stated limit when the schematic makes claims only about established or
 supported intervals.
+
+## 2026-12-07 — Keep unrelated molecules separate in reaction views
+
+The main view of a reaction state follows one strand, duplex, or physically
+associated complex. Reagents, controls and co-retained molecules can coexist
+in the graph. Display independent molecules as separate, labelled groups.
+Shared alignment represents a declared molecular relationship. Use a checked
+local contact and explicitly unpaired intervals when the evidence supports
+only part of the alignment.
+
+Scene rendering separates disconnected groups, including co-present duplexes.
+The pairing linter checks declared Scene contacts in reaction workflow SVGs
+within their own state and drawing. The legacy panel check uses the older
+adjacent-row convention where typed relationships are unavailable.
+
+## 2026-12-07 — Make library preparation and sequencing the default view
+
+The default molecular walkthrough follows the production material through
+the reactions that build the library. It leads directly to the final library
+and sequencing readout. Put adapter and primer sequence into the reactions
+where it matters, with enough context to identify the resulting read and
+identifier positions. Keep consequential source limits visible.
+
+Place optional written procedures, reaction settings, unrelated bench
+outcomes, detached molecular reference panels and detailed provenance in
+closed disclosures or research notes. Graph-derived reaction conditions
+and other material outcomes are closed by default. Keep the main molecular
+workflow open and keep reported discrepancies visible. This presentation
+rule preserves the existing source, graph and sequence publication gates.
+
+Restart presentation review from the rendered public pages. The advisory
+presentation audit flags expanded secondary sections for a human first-view
+review alongside its molecular and sequence checks.

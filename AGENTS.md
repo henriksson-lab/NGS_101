@@ -353,6 +353,23 @@ distinction does not waive source checks or establish that information is absent
   give strands 5'→3' and place them with `sc.anneal(..., pair=(segA, segB))`; the Scene
   computes columns and raises if bases don't pair. Anchor marks/arrows to segments.
   `Row(indent=...)` and `markers([(col, ...)])` are legacy — don't add new uses.
+- **Put library chemistry and sequencing first.** The default page shows
+  a concise introduction, a connected molecular workflow and the sequencing
+  readout. Follow the production material through the sequence-bearing
+  library transitions. Keep the final structure, read direction, barcode
+  positions and consequential source limits easy to find. Put a redundant
+  prose procedure, full reaction conditions, alternate material outcomes,
+  provenance detail and detached reference diagrams in closed disclosures
+  or the research notes. Keep a necessary source discrepancy visible.
+  Supporting diagrams cannot replace a coherent default molecular workflow.
+- **Keep unrelated molecules visibly separate in reaction states.** Use one
+  single strand, duplex or molecular complex as the main view of each state.
+  Pair aligned strands through `chemdraw.Scene.anneal()`, including a short
+  verified contact when the rest of the molecule is unresolved. Mark genuine
+  unpaired spans explicitly. When a reaction or inventory needs multiple
+  independent molecules, draw separate labelled groups with space between
+  them. Preserve their physical presence in the graph. Use shared coordinates
+  only for a documented molecular relation.
 - **A reaction is a `chemdraw.Workflow`, not several unrelated panels.** Start from one
   `MolecularState` and call `react()` for each operation; it automatically uses the prior
   output as the next input. Render it once with `workflow_panel()`. Reserve `panel()` for

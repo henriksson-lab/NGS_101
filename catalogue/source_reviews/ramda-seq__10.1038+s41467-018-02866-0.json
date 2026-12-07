@@ -84,13 +84,33 @@
     {
       "id": "nextera_xt",
       "role": "linked_material",
-      "locator": "Illumina Nextera XT DNA Library Prep",
-      "availability": "unavailable",
+      "locator": "https://genome.med.harvard.edu/documents/libraryPrep/IlluminaNexteraXTProtocol.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "targeted RamDA sequence review",
+        "date": "2026-12-07",
+        "locations": "Amplify Libraries and How the Nextera XT Assay Works, printed pp. 12–13, 21. Compared with standard-plate preparation in published Methods line 182.",
+        "finding": "Index primer stocks and PCR master mix enter the opening hold together. The early filled adapter example leaves exact population occupancy and lot open."
+      },
       "pass_2": null,
-      "reason": "Exact selected index member and kit oligo strands not verified.",
-      "discovered_from": "paper"
+      "discovered_from": "paper",
+      "source_version": "Illumina 15031942 v03 period reference. Study revision not independently assigned."
+    },
+    {
+      "id": "xt_2016_sequence_reference",
+      "role": "vendor",
+      "locator": "https://raw.githubusercontent.com/NCBI-Hackathons/OnlineAdapterDatabase/master/datasources/illumina-adapter-sequences_1000000002694-01.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina Adapter Sequences #1000000002694 v01, February 2016",
+      "pass_1": {
+        "reviewer": "targeted RamDA sequence review",
+        "date": "2026-12-07",
+        "locations": "Printed pp. 12–14, Nextera Transposase Adapters and Nextera Index Kit – PCR Primers.",
+        "finding": "The period reference names the Nextera XT family and gives both transferred arm sequences and the two fixed 3′ PCR handles, with symbolic index windows. Used for the explicitly inferred mixed-arm fragment and selected contact calculations, without assigning exact study stocks or members."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -112,10 +132,10 @@
     {
       "claim": "Chosen Nextera XT index pair and exact vendor strands",
       "disposition": "blocked",
-      "evidence": "Paper names kit without identifying one experiment-specific pair; linked guide not reviewed."
+      "evidence": "The vendor primer frameworks are reviewed and used conditionally. The selected index pair and exact study stock composition remain unassigned; no two-pass absence conclusion."
     }
   ],
-  "conclusion": "First located pass only; linked predecessors and kit remain blocked.",
+  "conclusion": "The standard-plate model represents regional NSR copying and the mixed-arm Nextera XT example with checked fixed primer contacts. Exact native occupancy and index members remain open. NSR design precedents have not been reviewed in full.",
   "bounded_checks": [
     {
       "round": "2026-12-03-publication-gate",

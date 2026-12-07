@@ -108,8 +108,17 @@ P5_OVERLAP = next(n for n in range(len(P5_RANDOM_PREFIX), 0, -1)
                   if P5_PCR_TAIL.endswith(P5_RANDOM_PREFIX[:n]))
 
 
-def primed_parts() -> tuple[Segment, ...]:
-    return (*random_primer(), role("contact DNA copied from bisulfite-converted template"))
+def converted_contact_parts(contact: Construct) -> tuple[Segment, ...]:
+    """One selected strand in which both junction cytosines convert to deoxyuridine."""
+    left, junction, right = contact.segments
+    return (left, Segment("DpnII junction after complete conversion in the selected strand",
+                           junction.top.replace("C", "U"), tag="me", inferred=True), right)
+
+
+def contact_copy_parts(converted: tuple[Segment, ...]) -> tuple[Segment, ...]:
+    left, junction, right = converted
+    return (right, Segment("Copied converted DpnII junction", revcomp(junction.top),
+                            tag="me", inferred=True), left)
 
 
 def single_strand(name: str, parts: tuple[Segment, ...], *, mod5: str = "") -> Scene:
@@ -118,20 +127,20 @@ def single_strand(name: str, parts: tuple[Segment, ...], *, mod5: str = "") -> S
     return strand
 
 
-def p5_copying() -> PrimerExtension:
-    """Verify P5L on the opposite strand after the P7-side copying event."""
-    p5_handle, *remaining = primed_parts()
-    p7_copy = Construct((
-        *index_primer("P7"),
-        role("copy of Adaptase junction; bases and length unresolved", inferred=True),
-        *complement_segments(remaining),
-        Segment("complement of random-primer handle remainder", revcomp(p5_handle.top[P5_OVERLAP:])),
-        Segment("P5L landing site complement", revcomp(p5_handle.top[:P5_OVERLAP])),
-    ), name="representative P7L-primed copy")
-    return PrimerExtension(
-        p7_copy, index_primer("P5"), P5_OVERLAP,
-        "P5L binds the complement of the published random-primer handle. "
-        "The first P7L trajectory is inferred; its Adaptase footprint remains sequence-unassigned.")
+def adaptase_stub() -> tuple[Segment, ...]:
+    """Split the successor's post-PCR adapter at the published P7L footprint."""
+    full_adapter = revcomp(il.TRUSEQ_READ2)
+    landing = revcomp(P7_PCR_TAIL)
+    if not full_adapter.endswith(landing):
+        raise ValueError("the candidate Adaptase stub does not contain the published P7L footprint")
+    return (
+        Segment("Inferred fixed Adaptase stub extension", full_adapter[:-len(landing)], inferred=True),
+        Segment("Inferred Adaptase stub P7L template", landing, tag="r2", inferred=True),
+    )
+
+
+def adaptase_tail() -> Segment:
+    return role("Variable synthetic Adaptase tail", inferred=True)
 
 
 def index_primer(side: str) -> Construct:
@@ -164,9 +173,9 @@ def final_library() -> Construct:
         Segment("inline pool index, AD002 example", INLINE_4PLEX["AD002"], tag="cbc",
                 feature=POOL_FEATURE),
         Segment("random-primed tract", "N" * 9, placeholder=True),
-        Segment("bisulfite-converted contact insert", "X" * 48, placeholder=True),
-        Segment("Adaptase-added P7-side junction (length and bases unresolved)", "...",
-                placeholder=True, inferred=True),
+        *contact_copy_parts(converted_contact_parts(contact_product())),
+        Segment("Variable synthetic Adaptase tail", "...", placeholder=True, inferred=True),
+        adaptase_stub()[0],
         Segment("P7 PCR annealing arm reverse complement", revcomp(P7_D701[p7_index_end:]),
                 tag="r2"),
         Segment("P7 PCR index, D701 example, reverse complement",
@@ -211,10 +220,13 @@ def protocol_graph() -> ProtocolGraph:
                         source="Li 2019 article Methods (D5020); Supplementary Protocol reagent list (D5023)")
     lambda_control = g.input("lambda_control", "0.5% sonicated unmethylated lambda DNA control", MaterialKind.MOLECULAR)
     lysis = g.input("lysis", "Zymo lysis buffer containing proteinase K (supplementary route)", MaterialKind.CONDITION)
+    converted_parts = converted_contact_parts(nucleus.state)
+    converted_view = single_strand("INFERRED — selected fully converted contact strand", converted_parts)
+    converted_view.note("strand", "U denotes physical deoxyuridine. This example assumes conversion of "
+                                 "both junction cytosines and leaves other methylation states open.")
     converted = g.product("converted", "bisulfite-converted contact DNA", MaterialKind.MOLECULAR,
-                          state=molecule("converted single-nucleus contact DNA",
-                                         (role("C-to-T-converted contact insert"),)))
-    g.react("bisulfite_convert", "Convert cytosines in the sorted nucleus",
+                          state=converted_view)
+    g.react("bisulfite_convert", "INFERRED — follow one converted DpnII junction",
             StepKind.CHEMICAL_CONVERSION,
             ((nucleus, InputRole.TEMPLATE), (lambda_control, InputRole.SPIKE_IN),
              (lysis, InputRole.CONDITION), (bisulfite, InputRole.CONDITION)), (converted,))
@@ -224,16 +236,18 @@ def protocol_graph() -> ProtocolGraph:
     primers = g.input("random_primers", "published /5SpC3/ P5L indexed random-primer set",
                       MaterialKind.OLIGO, state=primer_state)
     klenow = g.input("klenow", "Klenow exo-minus", MaterialKind.CATALYST)
+    junction_copy = contact_copy_parts(converted.state.strands["strand"].segs)
     primed = g.product("primed", "P5-tailed random-primed contact molecules",
                        MaterialKind.MOLECULAR,
-                       state=single_strand("random-primed AD002 copy", primed_parts(), mod5="/5SpC3/"))
+                       state=single_strand("INFERRED — junction-spanning AD002 copy",
+                                           (*random_primer(), *junction_copy), mod5="/5SpC3/"))
     dntps = g.input("random_priming_dntps", "dNTPs in the random-priming master mix",
                     MaterialKind.MOLECULAR)
     unused_primers = g.product("unused_random_primers", "Unincorporated P5L random primers",
                                 MaterialKind.OLIGO, state=primer_state)
     unused_dntps = g.product("unused_priming_dntps", "Unincorporated random-priming dNTPs",
                               MaterialKind.MOLECULAR)
-    g.react("random_prime", "Copy bisulfite DNA from P5L random primers",
+    g.react("random_prime", "INFERRED — one P5L random primer copies across the junction",
             StepKind.EXTENSION,
             ((converted, InputRole.TEMPLATE), (primers, InputRole.STRUCTURAL),
              (dntps, InputRole.STRUCTURAL), (klenow, InputRole.CATALYST)),
@@ -254,7 +268,7 @@ def protocol_graph() -> ProtocolGraph:
     other_plates = tuple(g.input(
         "clean_" + member.lower(), f"separately primed {member} reaction mixed with 0.8x SPRI beads",
         MaterialKind.MOLECULAR, state=single_strand(f"random-primed {member} copy",
-                            (*random_primer(member), primed_parts()[-1]), mod5="/5SpC3/"),
+                            (*random_primer(member), *junction_copy), mod5="/5SpC3/"),
         source=SUPPLEMENT + " (parallel indexed well population)")
         for member in ("AD006", "AD008", "AD010"))
     pooled = g.product("pooled", "four indexed reaction/bead mixtures pooled before washing",
@@ -298,16 +312,21 @@ def protocol_graph() -> ProtocolGraph:
             source=SUPPLEMENT + " (steps 11–12)")
     adaptase = g.input("adaptase", "Swift Accel-NGS Adaptase Module 33096",
                        MaterialKind.CATALYST)
-    p7_stub = g.input("adaptase_p7_stub", "2019 Adaptase-added P7-side sequence",
+    stub = adaptase_stub()
+    p7_stub = g.input("adaptase_p7_stub", "Candidate fixed stub inferred from the successor",
                       MaterialKind.ADAPTER, inferred=True,
-                      source=SUPPLEMENT + " (exact bases unresolved in checked sources)")
+                      state=single_strand("Inferred fixed stub sequence", stub),
+                      source="IDT xGen Adaptase Module (2022), Appendices B and C; historical order unassigned")
+    primed = denatured.state.strands["strand"].segs
+    adapted_reference = Construct((*primed, adaptase_tail(), *stub),
+                                   name="Inferred Adaptase-treated AD002 strand")
     adapted = g.product("adapted", "Adaptase-treated P7-side products",
                         MaterialKind.MOLECULAR, inferred=True,
-                        source=SUPPLEMENT + " (added bases and attachment chemistry unresolved)",
-                        state=single_strand("Adaptase-treated AD002 copy",
-                            (*primed_parts(), role("Adaptase-added P7-side region", inferred=True)),
-                            mod5="/5SpC3/"))
-    g.react("adaptase_attach", "Install the P7-side Adaptase junction",
+                        source=SUPPLEMENT + " (tail and stub architecture inferred from IDT successor)",
+                        state=single_strand(adapted_reference.name, tuple(adapted_reference),
+                                           mod5="/5SpC3/"),
+                        chemical_state=adapted_reference)
+    g.react("adaptase_attach", "INFERRED — install a variable tail and fixed P7-side stub",
             StepKind.ADAPTER_ATTACHMENT,
             ((denatured, InputRole.TEMPLATE), (p7_stub, InputRole.STRUCTURAL),
              (adaptase, InputRole.CATALYST)), (adapted,))
@@ -317,7 +336,15 @@ def protocol_graph() -> ProtocolGraph:
                  MaterialKind.OLIGO, state=index_primer("P7"), source=SUPPLEMENT)
     polymerase = g.input("pcr_polymerase", "KAPA HiFi HotStart PCR mix",
                          MaterialKind.CATALYST)
-    p5_extension = p5_copying()
+    p7_extension = PrimerExtension(
+        adapted_reference, p7.state, len(P7_PCR_TAIL),
+        "P7L binds the candidate stub derived from the same primer family’s successor library.",
+    )
+    p5_extension = PrimerExtension(
+        p7_extension.product("INFERRED — first P7L-primed copy"),
+        p5.state, P5_OVERLAP,
+        "P5L binds the complement of the published random-primer handle on the preceding P7L copy.",
+    )
     p7_copy = g.product("first_p7_copy", "inferred first P7L-primed daughter strand",
                         MaterialKind.MOLECULAR,
                         state=single_strand(p5_extension.template.name, tuple(p5_extension.template)),
@@ -327,9 +354,7 @@ def protocol_graph() -> ProtocolGraph:
     g.react("first_p7_extension", "INFERRED — initial P7L copying within the indexing PCR",
             StepKind.EXTENSION,
             ((adapted, InputRole.TEMPLATE), (p7, InputRole.STRUCTURAL),
-             (polymerase, InputRole.CATALYST)), (p7_copy, native),
-            reason="P7L is the primer directed toward the P5L end of the Adaptase-treated "
-                   "single strand. Its distinctive footprint on the historical stub is unresolved.")
+             (polymerase, InputRole.CATALYST)), (p7_copy, native), geometry=p7_extension)
     computed_copy = p5_extension.product("first P5L-primed copy")
     p5_product = Construct([replace(part, inferred=True) for part in computed_copy],
                            name=computed_copy.name)
@@ -365,8 +390,7 @@ def protocol_graph() -> ProtocolGraph:
                 first_p5.state,
                 (PCRStrandContact("strand", p7.id, p7.state, len(P7_PCR_TAIL)),),
                 "The P5L copy now includes the reverse complement of the supplied P7L tail. "
-                "This subsequent contact on a modeled daughter leaves the first P7L contact "
-                "on Adaptase DNA unresolved.",
+                "The first contact on Adaptase DNA uses the separately inferred successor-derived stub.",
                 template_id=first_p5.id))
     selected = library
     for pass_number in (1, 2):
@@ -419,15 +443,16 @@ def protocol_graph() -> ProtocolGraph:
                              "The single-cell supplement also allows fluorometry for cleaned eluate. "
                              "Aliquot volumes and assay assignments are unspecified."))
     g.sequence(retained, SequencingPlan(
-        library=final_library(), primers=(sp.TRUSEQ["R1"],), acquired_roles=("Read 1", "Read 2"),
-        read_uses={"Read 1": "include"},
-        unplaced_reads=(sp.read_spec("Read 2", None, "Opposite genomic contact arm", "include"),),
+        library=final_library(), primers=(sp.TRUSEQ["R1"], sp.TRUSEQ["R2"]),
+        acquired_roles=("Read 1", "Read 2"),
+        read_uses={"Read 1": "include", "Read 2": "include"},
         unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
         limitation="The published Methods report paired-end HiSeq 2500 or 4000 acquisition. "
                    "GEO GSM3359970/SRX4626260 identifies HiSeq 4000 for one pool of primed F123 "
                    "cells. The processed BED filenames identify demultiplexed members without "
-                   "assigning physical index reads or cycle counts. Only Read 1 has an exact "
-                   "source-derived site in the representative library."))
+                   "assigning physical index reads or cycle counts. The Read 1 site is reconstructed "
+                   "from published orders. The compatible Read 2 site is inferred from the "
+                   "successor stub and faces the variable synthetic tail."))
     g.declare_reviewed_scope(
         (target for target in (*g.steps, *g.materials) if target not in four_plex_scope), SOURCE)
     return g.require_publishable()
@@ -444,11 +469,11 @@ def render_page() -> str:
     left_label = len("one contact") + 1 + len("5'- ")
     contact_rows = [*rows[:2], junction_row(contact, "locus A", "contact junction",
                     "ligation", prefix_width=left_label), *rows[2:]]
-    caveat = ("INFERRED — D501, D701 and AD002 are exact published example oligos, "
-              "but their assignment to a specific well and the 2019 Adaptase-added "
-              "P7 junction bases are unresolved from the reviewed Li article and supplement. "
-              "P5L binds an 18-base segment copied from the exact published random-primer handle. "
-              "Initial P7L copying is inferred from substrate polarity; its footprint remains unresolved.")
+    caveat = ("INFERRED — D501, D701 and AD002 are published example oligos. Their actual "
+              "well assignments remain open. The 2022 successor guide prints the completed P7 "
+              "adapter and the same P7L primer family. Its candidate fixed stub includes "
+              "the P7L binding tract and a distinguishable seven-base region copied during extension. "
+              "The variable synthetic tail and exact 2019 ordering remain open.")
     oligos = [("P5L_AD002 random primer", "/5SpC3/" + P5_RANDOM_PREFIX +
                INLINE_4PLEX["AD002"] + "(N1:25252525)(N1)×8"),
               ("P5L_D501 indexing PCR", P5_D501),
@@ -456,8 +481,10 @@ def render_page() -> str:
     oligo_html = "".join(f'<li><strong>{html.escape(name)}</strong> <code>{html.escape(seq)}</code></li>'
                          for name, seq in oligos)
     plan, = g.sequencing.values()
-    r1 = sp.section(plan.library, plan.primers, heading="Computed Read 1 site",
-                    intro="The P5L primer plus random-primer handle form this exact entry site in the representative molecule.",
+    r1 = sp.section(plan.library, plan.primers, heading="Computed read sites on the representative library",
+                    intro="The published P5L and random-primer handles form the Read 1 site. "
+                          "The inferred fixed Adaptase stub supplies the compatible Read 2 site. "
+                          "Read 2 faces the variable synthetic tail before the genomic insert.",
                     required_roles=plan.required_roles, read_lengths=plan.read_lengths,
                     read_uses=plan.read_uses, unplaced_reads=plan.unplaced_reads,
                     unassigned_roles=plan.unassigned_roles, read_length_basis=plan.read_length_basis,
@@ -493,8 +520,8 @@ def render_page() -> str:
         render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
         '<h2>Final sequencing molecule</h2>',
         panel(duplex_rows(final, label="library"), cls="small",
-              caption="INFERRED — P7-side Adaptase junction remains unresolved from the "
-                      "reviewed 2019 sources; D501, D701 and AD002 are published illustrative members."),
+              caption="INFERRED — fixed P7 stub separated from the variable synthetic tail; "
+                      "D501, D701 and AD002 are published illustrative members."),
         r1,
         '<p>' + html.escape(plan.limitation) + '</p>',
         '<p>The dual-index PCR stock and inline four-plex tag are separate library components.</p>',
@@ -529,4 +556,7 @@ def selftest() -> None:
                     if s.name == "P7 PCR index, D701 example, reverse complement"))),
       (P5_D501[len(il.P5):len(il.P5)+8], P7_D701[len(il.P7):len(il.P7)+8]))
     c("Read 1 lands on representative library", sp.locate(final_library(), sp.TRUSEQ["R1"]) is not None, True)
+    read2 = sp.locate(final_library(), sp.TRUSEQ["R2"], min_anneal=len(sp.TRUSEQ["R2"].seq))
+    c("Inferred full Read 2 contact reaches the variable Adaptase tail",
+      (read2.free5, read2.reads_from), (0, "Variable synthetic Adaptase tail"))
     c.report()
