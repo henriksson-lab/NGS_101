@@ -19,12 +19,10 @@ TITLE = "nano-CUT&Tag — multimodal nanobody–Tn5 chromatin profiling"
 NOTES = "01_nano-cut-tag.html"
 SOURCE = ('<a href="https://doi.org/10.1038/s41587-022-01535-4">Bartosovic et al., <i>Nature Biotechnology</i> (2023)</a>. '
           'Barcode assignments: <a href="https://github.com/mardzix/bcd_nano_CUTnTag/blob/7657a3a9f15e798b0a8d2ba01ab7f3006a238d21/config/config.yaml">author study configuration</a>.')
-SUMMARY = ("Nanobody–Tn5 fusions first transfer a target-specific MeA adapter. Chromium "
-           "linear amplification adds cell identity; a second MeB-only Tn5 installs the "
-           "opposite end before PCR. The graph represents the antibody-targeted branch; "
-           "the paper also describes an optional accessibility-tagmentation branch. "
-           "The author study configuration assigns BcdA to ATAC, BcdB to H3K27ac "
-           "and BcdC to H3K27me3; this graph follows the BcdB/H3K27ac arm.")
+SUMMARY = ("The walkthrough starts after targeted MeA transfer. The MeA adapter carries "
+           "the modality barcode, and the Chromium bead adds the cell barcode. In the "
+           "reported 36/8/48/36 run, Read 1 and Read 2 enter genomic DNA at opposite "
+           "ends. Index 2 starts with the modality barcode and later reaches the cell barcode.")
 CAVEAT = ("The target-specific adapters and Tn5 loading geometry are source-defined. "
           "The linked 10x ATAC v1.1 guide prints gel-bead and SI-PCR oligo "
           "scaffolds. The end-competent PCR duplex is an inferred class after the second transfer. "
@@ -161,10 +159,14 @@ if _problems:
     raise ValueError("nano-CT final library: " + "; ".join(_problems))
 
 FINAL_CAPTION = ("Representative BcdB_0N/H3K27ac product, following the author study configuration. "
-                 "Custom R1 traverses MeA into genomic DNA; "
+                 "Custom Read 1 binds the MeA side and starts in genomic DNA; "
                  "custom Index 2 traverses the modality adapter toward the 10x cell barcode.")
-SEQUENCING_INTRO = ("The source specifies a 36-8-48-36 R1-I1-I2-R2 run with custom R1 and "
-                    "Index 2 primers; R2 and Index 1 are standard.")
+_B_INDEX_PREFIX = sp.locate(FINAL_LIBRARY, SEQ_PRIMERS[2], n=29).reads
+SEQUENCING_INTRO = ("The reported 36/8/48/36 run uses custom Read 1 and Index 2 primers. "
+                    f"Representative BcdB Index 2 begins <code>{_B_INDEX_PREFIX}</code>. "
+                    "The first eight cycles report the modality barcode in reading "
+                    "orientation. Fixed bases occupy cycles 9–29 and the 10x cell "
+                    "barcode occupies cycles 30–45.")
 READ_LENGTHS = {"Read 1": 36, "Index 1 (i7)": 8,
                 "Index 2 (i5)": 48, "Read 2": 36}
 SHOW_READ_CONTENT = True

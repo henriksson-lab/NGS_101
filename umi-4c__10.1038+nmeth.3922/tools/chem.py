@@ -75,7 +75,7 @@ DEFINITION = Definition(
         "Random shearing supplies molecule-specific endpoints before single-end adapter ligation and nested viewpoint PCR, enabling quantitative targeted 3C profiling.",
         (role("nested viewpoint / Illumina end"), role("viewpoint"),
          role("contact reporter"), role("universal adapter end")),
-        "Paired-end reads (R1/R2 FASTQs in the authors' package): Read 1 begins with the DS bait primer and pad (Supplementary Table 1), Read 2 begins at the dA junction and random sonication endpoint. Read lengths and whether the six-base adapter index was read are not given in the inspected sources.", False,
+        "Paired-end reads (R1/R2 FASTQs in the authors' package): Read 1 begins with the DS bait primer and pad (Supplementary Table 1), In the modeled library, Read 2 starts on reporter DNA at the sonication endpoint. The inferred dA junction falls within the Read 2 primer footprint. Read lengths and whether the six-base adapter index was read are not given in the inspected sources.", False,
         "The published ‘UMI’ is the genomic sonication endpoint, not a fixed-length random oligonucleotide. Supplementary Table 4 prints both forked-adapter strands, a six-base adapter index window, Universal Primer 2 and the US/DS bait primers; fork pairing is computed from those strands. The defining Online Methods were not available: dephosphorylation and heat release of the non-ligated adapter strand come from a related study's 3way 4C description (GEO GSE77553, C-walks paper), end repair and dA tailing are inferred (not stated in the inspected defining sources), and enzymes and cycle numbers remain unverified for the defining experiments. The regional first-round G1p1 product and second PCR sites are inferred from the printed overlapping primers. Supplementary Figure 1c reports linear Universal-Primer-2 products that are not sequenceable.")
 
 
@@ -394,6 +394,10 @@ SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["R2"])
 _problems = sp.verify(FINAL_LIBRARY, SEQ_PRIMERS, required_roles=tuple(p.role for p in SEQ_PRIMERS))
 if _problems:
     raise ValueError("UMI-4C final library: " + "; ".join(_problems))
+read2_landing = sp.locate(FINAL_LIBRARY, sp.TRUSEQ["R2"])
+if (read2_landing is None or read2_landing.reads_from != ENDPOINT.name
+        or "dA junction" not in read2_landing.covers):
+    raise ValueError("UMI-4C Read 2 must start at the sonication endpoint after the modeled dA contact")
 OLIGOS = (
     "<b>Forked adapter, strand 1 (Supplementary Table 4)</b> — 5′-AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT-3′",
     "<b>Forked adapter, strand 2 (Supplementary Table 4)</b> — 5′-(PO4)-GATCGGAAGAGCACACGTCTGAACTCCAGTCAC(NNNNNN)ATCTCGTATGCCGTCTTCTGCTTG-3′ (N6: adapter index window)",
@@ -403,7 +407,10 @@ OLIGOS = (
 SPEC = SimpleNamespace(
     TITLE=d.title, NOTES="01_umi_4c.html",
     SOURCE=f'Defining source: <a href="https://doi.org/{d.doi}">{d.citation}</a>.',
-    SUMMARY=d.summary, CAVEAT=d.caveat, FINAL_LIBRARY=FINAL_LIBRARY,
+    SUMMARY=("The view starts with the retained proximity-ligated DNA. Earlier DpnII "
+             "digestion and ligation established the GATC contact junction. Sonication "
+             "then creates the molecular endpoint used as the identifier."),
+    CAVEAT=d.caveat, FINAL_LIBRARY=FINAL_LIBRARY,
     SEQ_PRIMERS=SEQ_PRIMERS, FINAL_CAPTION=d.sequencing,
     SEQUENCING_INTRO=d.sequencing, READ_LENGTHS=None,
     SEQUENCING_ENDING=d.sequencing,

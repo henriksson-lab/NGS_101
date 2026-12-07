@@ -5,13 +5,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, annotation_rows
+from chemdraw import Construct, Scene, Segment, annotation_rows, protocol_graph_panels
 from circular import CircularizationGeometry, circularize_ssdna, rolling_circle
 from page import head, info
 from protocol_graph import (AnnotationSlot, DetailStyle, DetailView, Disposition, InputRole, MaterialKind,
                             MolecularRelation, ProtocolGraph, SequencingPlan, SourceClaim,
                             SourceDiscrepancy, StepKind, Terminal)
-from protocol_views import (OffsetPrimerSection, PlanLimitationSection, WorkflowSection,
+from protocol_views import (OffsetPrimerSection, PlanLimitationSection,
                             assemble_page)
 from topology import CircularPrimerTopology
 
@@ -395,8 +395,7 @@ def render_page() -> str:
         '<h1>FISSEQ &mdash; transcriptome sequencing inside fixed cells</h1>',
         '<p class="research-notes"><a href="01_fisseq.html">Research notes</a></p>',
         info('Defining source: <a href="https://doi.org/10.1126/science.1250212">Lee et al., <i>Science</i> (2014)</a>. Exact oligos and reaction order are from the authors\' open <a href="https://doi.org/10.1038/nprot.2014.191"><i>Nature Protocols</i> procedure</a>.'),
-        AnnotationSlot.BEFORE_WORKFLOW,
-        WorkflowSection("Reaction workflow"),
+        '<h2>Read layout</h2>',
         AnnotationSlot.SEQUENCING,
         OffsetPrimerSection(
             "sequencing_library", SEQUENCING_PRIMERS,
@@ -406,6 +405,15 @@ def render_page() -> str:
             "in-situ rolony cDNA interrogated by five offset SOLiD ligation primers",
             "FISSEQ uses SOLiD sequencing-by-ligation rather than an R1/I1/I2/R2 run."),
         PlanLimitationSection("sequencing_library"),
+        '<h2>From the immobilized cDNA circle to the sequenced rolony</h2>',
+        info('The opening circle retains the adapter introduced by the RT primer. The full '
+             'preparation shows how that cDNA is fixed and circularized. Rolling-circle '
+             'amplification copies the adapter into each repeat. The sequencing probes '
+             'ligate at the five primers’ 5′ ends; probe orders and the adjacent '
+             'transcript bases remain unassigned.'),
+        AnnotationSlot.BEFORE_WORKFLOW,
+        protocol_graph_panels(graph, collapse_precursors=True,
+                              first_view=(("sequencing_library", "washed_cdna_circle"),)),
         '</div>'])
 
 

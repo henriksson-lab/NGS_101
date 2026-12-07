@@ -20,9 +20,11 @@ NOTES = "01_sci-seq.html"
 SOURCE = ('Defining paper: <a href="https://doi.org/10.1038/nmeth.4154">Vitak et al., '
           '<i>Nature Methods</i> (2017)</a>; inherited indexed-transposome oligos: '
           '<a href="https://doi.org/10.1038/ng.3119">Amini et al. (2014)</a>.')
-SUMMARY = ("Nucleosome-depleted nuclei receive a first bipartite barcode during indexed "
-           "transposition, are pooled and resorted, then receive a second bipartite barcode "
-           "during PCR. The four index components identify one nucleus.")
+SUMMARY = ("The walkthrough starts with indexed transposition products in intact nuclei. "
+           "Tn5 introduced the first pair of barcodes. PCR adds the second pair after "
+           "pooling and resorting. Two 50-cycle genomic reads flank the custom indexed "
+           "recipe. Each index starts with eight imaged Tn5 barcode bases, advances "
+           "through a fixed dark interval, and resumes for ten imaged PCR barcode bases.")
 CAVEAT = "Representative index bases are placeholders; all constant connector and primer bases are source-transcribed."
 
 # Vitak Supplementary Protocol Tables 1 and 3 print these complexes and primers;
@@ -85,6 +87,19 @@ FINAL_CAPTION = ("One productive heterologous molecule. Each index read acquires
                  "transposase index, skips constant connector bases, then acquires a 10-base PCR index.")
 SEQUENCING_INTRO = ("The custom recipe is R1 50 cycles; I1 8 imaged, 27 dark, 10 imaged; "
                     "I2 8 imaged, 21 dark, 10 imaged; R2 50 cycles.")
+
+SHOW_READ_CONTENT = False
+READ_SPECS = (
+    sp.read_spec("Read 1", 50, "Genomic DNA from cycle 1", "include"),
+    sp.read_spec("Index 1 (i7)", "8 + 27 dark + 10",
+                 "Tn5 i7 at instrument cycles 1–8; PCR i7 at 36–45", "demultiplex"),
+    sp.read_spec("Index 2 (i5)", "8 + 21 dark + 10",
+                 "Tn5 i5 at instrument cycles 1–8; PCR i5 at 30–39", "demultiplex"),
+    sp.read_spec("Read 2", 50, "Opposite genomic DNA strand from cycle 1", "include"),
+)
+READ_SPECS_NOTE = ("The two index strings each contain 18 imaged bases. "
+                   "Dark intervals traverse fixed connector and adapter sequence, "
+                   "which is omitted from the deposited index strings.")
 
 
 def tagged_scene() -> Scene:

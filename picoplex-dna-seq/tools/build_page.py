@@ -11,5 +11,9 @@ from batch_page import render
 OUT = HERE.parent / "picoplex-dna-seq.html"
 
 if __name__ == "__main__":
-    OUT.write_text(render(protocol, compact_first_view=True), encoding="utf-8")
+    page = render(
+        protocol, compact_first_view=True, link_readout=True,
+        first_view=(("purified_pool", "preamp_product"),),
+    )
+    OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}")

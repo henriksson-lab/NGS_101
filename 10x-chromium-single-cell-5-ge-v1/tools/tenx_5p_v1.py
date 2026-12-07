@@ -37,6 +37,9 @@ def final_library(insert_nt=38):
     lib=Construct([seg("P5",il.P5,"p5"),seg("Read 1 arm",il.TRUSEQ_READ1[4:],"r1"),seg("cell barcode","B"*16,"cbc",placeholder=True),seg("UMI","U"*10,"umi",placeholder=True),seg("switch spacer",SWITCH_SPACER,"tso"),seg("GGG","GGG","tso"),seg("5-prime cDNA insert","X"*insert_nt,placeholder=True),seg("dA junction","A"),seg("Index 1 / Read 2 arm",il.INDEX1_PRIMER,"r2"),seg("i7 reverse complement","I"*8,"cbc",placeholder=True),seg("P7 reverse complement",il.P7_RC,"p7")],name="10x 5' v1 library")
     problems=sp.verify(lib,SEQ_PRIMERS,required_roles=("Read 1","Index 1 (i7)","Read 2"))
     if problems: raise ValueError("invalid 5' v1 library: "+"; ".join(problems))
+    prefix = "".join(segment.top for segment in bead_tso()[1:])
+    if not sp.locate(lib, SEQ_PRIMERS[0], n=len(prefix)).reads.startswith(prefix):
+        raise ValueError("Read 1 must begin with the bead barcode, UMI and adjacent switch oligo")
     return lib
 def read1_layout():
     identifiers=[(x.cycles,x.feature.label) for x in sp.feature_spans(final_library(),SEQ_PRIMERS,{"Read 1":26})]
@@ -201,9 +204,12 @@ def protocol_graph():
                     PCRPrimer("P5 - Partial Read 1", INDEX_FORWARD, anneal_nt=13),
                     PCRPrimer("P7 - Sample Index - Partial Read 2", INDEX_REVERSE, anneal_nt=21),
                     statement=TABLE_2B + ", Protocol 6.5: the P5 primer's 3' 13 nt anneal to Partial Read 1 and the P7 primer's 3' 21 nt to the ligated adaptor (computed from the printed oligos)."))
-    graph.sequence(library, SequencingPlan(library=final, primers=SEQ_PRIMERS,
-                   acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
-                   read_lengths={"Read 1":26,"Index 1 (i7)":8,"Read 2":98}))
+    graph.sequence(library, SequencingPlan(
+        library=library.state, primers=SEQ_PRIMERS,
+        read_lengths={"Read 1": 26, "Index 1 (i7)": 8, "Read 2": 98},
+        acquisition="unspecified", read_length_basis="recommended",
+        limitation="CG000109 Rev D Figure 2 recommends these settings for the 5′ Gene Expression library.",
+    ))
     graph.annotate(Highlight(
         "amplified", "Purified-cDNA measurement in the later guide",
         "CG000086 Rev K §3.3 uses a separate Bioanalyzer cDNA sample to estimate concentration. "

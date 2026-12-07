@@ -32,7 +32,9 @@ from protocol_graph import (Disposition, Input, InputRole, Material, MaterialKin
 TITLE = "ATAC-seq — transposition into accessible chromatin"
 NOTES = "01_atac-seq.html"
 SOURCE = 'Defining source: <a href="https://doi.org/10.1038/nmeth.2688">Buenrostro et al., <i>Nature Methods</i> (2013)</a>.'
-SUMMARY = "Tn5 simultaneously cleaves accessible native chromatin and transfers sequencing-adapter ends; extension and indexed PCR complete the paired-end library."
+SUMMARY = ("The view starts with recovered tagmented fragments. Earlier Tn5 transfer "
+           "provides the Nextera ends and sets the accessible-fragment boundaries. "
+           "Gap extension and indexed PCR create the library, shown through final purification.")
 CAVEAT = "The paper uses Nextera transposase and prints its PCR primers. The final construct is assembled from the repository’s canonical Nextera components."
 def final_library():
     lib=Construct([Segment("P5",il.P5,"p5"),Segment("S5",nx.S5,"s5"),
@@ -47,10 +49,19 @@ def final_library():
 
 FINAL_LIBRARY,SEQ_PRIMERS=final_library()
 FINAL_CAPTION = "Productive heterologous Tn5 product after 72 °C extension and limited indexed PCR."
-SEQUENCING_INTRO = ("Paired reads enter the accessible chromatin fragment from its two transposition sites; "
-                    "one 8-nt index read identifies the Ad2.N sample index (Ad1_noMX carries no index). "
-                    "Online Methods (Primary data processing) report 34 × 8 × 34 reads on MiSeq or "
-                    "50 × 8 × 50 on HiSeq; the HiSeq configuration is drawn.")
+mate_landings = tuple(sp.locate(FINAL_LIBRARY, sp.NEXTERA[role]) for role in ("R1", "R2"))
+if any(landing is None or landing.reads_from != "accessible chromatin fragment"
+       or not any("mosaic end" in segment for segment in landing.covers)
+       for landing in mate_landings):
+    raise ValueError("The original ATAC mates must begin beyond the mosaic-end footprints")
+index_landing = sp.locate(FINAL_LIBRARY, sp.NEXTERA["I1"], n=len(AD2_1_INDEX))
+SEQUENCING_INTRO = (
+    "Both mates enter accessible genomic DNA in the modeled Nextera library. "
+    "The mosaic ends are in the primer footprints. The independent index read reports "
+    f"the displayed Ad2.1 example as <code>{index_landing.reads}</code> in reading orientation. "
+    "Online Methods report 34 × 8 × 34 reads on MiSeq or 50 × 8 × 50 on HiSeq. "
+    "The table shows the HiSeq configuration."
+)
 READ_LENGTHS = {"Read 1": 50, "Index 1 (i7)": 8, "Read 2": 50}
 SHOW_READ_CONTENT = True
 

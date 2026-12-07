@@ -414,24 +414,34 @@ def protocol_graph():
 
 
 def render_page():
-    from page import head,info
-    from chemdraw import panel
-    from protocol_views import assemble_page,WorkflowSection
-    g = protocol_graph()
-    return assemble_page(g,(head('HydraPsiSeq — pseudouridine protection from cleavage'),'<div class="wrap" data-protocol-complete="true"><h1>HydraPsiSeq</h1>',
-      '<p class="research-notes"><a href="01_hydrapsiseq.html">Research notes</a></p>',info('<a href="https://doi.org/10.1093/nar/gkaa769">Published HydraPsiSeq Methods and SupplementaryFigureS1</a>'),
-      info('INFERRED — molecular events are illustrated around yeast 18S U98 using the sequence printed in Figure 1C/D. The example represents a selected cleavage event at an unmodified site.'),
-      '<h2>Preparation, molecule by molecule</h2>',workflow_panel(walkthrough(g)),
-      AnnotationSlot.AFTER_WORKFLOW, '<h2>Read chemical cleavage protection</h2>',
-      '<p>Hydrazine acts on susceptible U residues; subsequent aniline treatment breaks the RNA chain at abasic sites. Pseudouridine is relatively protected. The selected cleavage event removes the central U and produces an upstream3′phosphate and downstream5′phosphate. ATP-freePNK removes the3′phosphate while retaining the downstream5′phosphate.</p>',
-      panel(CleavageEvent().scene().rows(),caption='One source-described U-cleavage event, not a deterministic RNA population or a Ψ cleavage prediction. The illustrated local U98 context comes from Figure 1C/D. Distal fragment ends and conversion fractions remain unassigned.'),
-      '<h2>Keep molecular debris until physical recovery</h2>',
-      '<p>The source uses50–300ngRNA,50%hydrazine on ice30–60min, NaOAc/Glycoblue ethanol precipitation, then1Maniline at60°C15min. The second precipitation retains RNA fragments. T4PNK is10U,37°C6h, followed by65°C20min inactivation and phenol/chloroform/ethanol recovery. Released products stay molecular material until actual separations; exact debris/carrier partition and recovery are not predicted.</p>',
-      '<h2>Actual library finishing with unknown kit geometry</h2>',
-      '<p>PublishedMethods explicitly converts recovered RNA to a DNA library with NEBNextSmallRNAkit, then assesses it by BioAnalyzerHighSensitivityDNA and Qubit. The graph represents that actual finishing interface; it does not attach sequencing directly to the RNA intermediate. Historical vendor references support the conditional ligation, reverse-transcription and amplification order. Exact historical kit edition, adaptor orders, subsequent products and whole read-primer geometry remain open.</p>',
-      '<h2>Multiplexing, read setup and limits</h2>',
-      '<p>Source libraries are multiplexed and sequenced onHiSeq1000 with50bp single-read runs at10–12pM. Analytical material, librarycontributions and loadingaliquots leave explicit retained/untransferred stocks. Pool membership, indexmask and run-primer sites remain unknown. Read5′ends are used for protection profiling; calibrated Ψ levels, exact site identity and cleavage/background efficiency are not established by the local event model.</p>',
-      '<details><summary>Full selected preparation graph and molecular limits</summary>',WorkflowSection('Full selected RNA-to-library preparation and molecular limits'),'</details>','</div>'))
+    import seqprimers as sp
+    from chemdraw import protocol_graph_panels
+    from page import head, info
+    from protocol_views import assemble_page
+
+    graph = protocol_graph()
+    plan = graph.sequencing["loaded_at_run_concentration"]
+    return assemble_page(graph, (
+        head("HydraPsiSeq — pseudouridine protection from cleavage"),
+        '<div class="wrap" data-protocol-complete="true"><h1>HydraPsiSeq</h1>',
+        '<p class="research-notes"><a href="01_hydrapsiseq.html">Research notes</a></p>',
+        info('<a href="https://doi.org/10.1093/nar/gkaa769">Published HydraPsiSeq Methods and Supplementary Figure S1</a>'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table(
+            [sp.read_spec("Read 1", plan.read_lengths["Read 1"],
+                          "The mapped 5′ end reports a downstream RNA cleavage endpoint", "include")],
+            "Published HiSeq 1000 single-read run. The index mask and occupied sequencing site remain open."),
+        '<h2>From the recovered RNA to a sequencing library</h2>',
+        info("Earlier hydrazine treatment makes abasic sites at susceptible uridines. "
+             "The illustrated yeast 18S U98 event is inferred from Figure 1C/D. "
+             "After scission and end repair, the recovered RNA enters the small-RNA library kit. "
+             "Historical kit references guide the inferred reaction order. The exact study kit edition and oligos remain unassigned."),
+        protocol_graph_panels(graph, first_view=(("library", "hydrazine_pellet"),)),
+        '<details><summary>Reaction conditions and the selected local cleavage event</summary>',
+        workflow_panel(walkthrough(graph)), AnnotationSlot.AFTER_WORKFLOW,
+        '</details>', '</div>',
+    ))
+
 
 def selftest():
     from checks import Check

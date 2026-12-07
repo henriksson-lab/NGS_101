@@ -44,7 +44,11 @@ def sequence(g,current,endpoint):
 TITLE='Nextera XT DNA library preparation'
 NOTES='01_nextera_xt.html'
 SOURCE='Illumina Nextera XT Product Documentation15031942v07 April2023; selected standard genomicDNA/XT-v2 indexes/bead normalization. AdapterSequences1000000002694v22 September2025 is later reference only; troubleshooting770-2015-015 qualifies partial adapters and physical ss endpoint.'
-SUMMARY='Native partially tagged DNA enters neutralization and the source initial72C extension before indexPCR. Source bead binding, two washes and alkaline strand separation produce a physical single-stranded normalized library.'
+SUMMARY = ("The guide permits paired-end sequencing and uses eight-base physical XT-v2 "
+           "sample indexes. It does not assign a loaded run mask or native read starts. "
+           "The opening DNA already carries partial ends transferred during ATM tagmentation, "
+           "shown in the full preparation. Index PCR completes the library, and alkaline "
+           "normalization recovers a single-stranded class with unassigned polarity.")
 CAVEAT+=' Native2023 ATM oligos, gap size, initial-extension geometry and primer strands remain unassigned. Later2025 sequence reference is not proof of native2023 loaded strands. The PCR product illustrates the N701 physical index from the vendor reference. The selected member and normalized polarity remain open. Source XT/v2physical8base indexes are distinguished from acquired cycles and the separate IDT10base option.'
 FINAL_LIBRARY=None
 SEQUENCING_UNAVAILABLE=''

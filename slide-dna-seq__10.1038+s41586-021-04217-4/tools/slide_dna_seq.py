@@ -66,7 +66,10 @@ if _e: raise ValueError("slide-DNA library: "+"; ".join(_e))
 TITLE="slide-DNA-seq — spatial capture of tissue genomic DNA"
 NOTES="01_slide-dna-seq.html"
 SOURCE='<a href="https://doi.org/10.1038/s41586-021-04217-4">Zhao et al., <i>Nature</i> (2022)</a>.'
-SUMMARY="Histone-depleted tissue DNA is tagmented with custom ends directly on a spatially indexed bead array. Photocleaved bead barcodes ligate to nearby genomic fragments before PCR."
+SUMMARY=("The walkthrough starts with histone-depleted tissue DNA after custom Tn5 tagging "
+         "on the bead array. Photocleavage releases bead oligos, and ligation adds the "
+         "spatial barcode to nearby genomic fragments. In the reported 57/8/44/57 run, "
+         "both mates start in genomic DNA. Index 2 reads both spatial barcode blocks.")
 CAVEAT=("All four custom sequencing primers, the bead-oligo architecture and both PCR primers "
         "are source-printed. The spatial junction is inferred from exact pairing of the printed "
         "bridge to both ligating ends. Genomic sequence, opposite-strand completion and "
@@ -78,6 +81,7 @@ SPATIAL_BARCODE_CYCLES = ", ".join(
     for span in sp.feature_spans(FINAL_LIBRARY, SEQ_PRIMERS, READ_LENGTHS)
     if span.read == "Index 2 (i5)" and span.feature.role == "spatial_barcode"
 )
+_INDEX2_PREFIX = sp.locate(FINAL_LIBRARY, SEQ_PRIMERS[2], n=5).reads
 SPATIAL_PROCESSING = (
     "The publication-era analysis archive names its demultiplexed inputs R1 (first genomic mate), "
     "R2 (spatial barcode), and R3 (second genomic mate). It extracts two seven-base barcode blocks "
@@ -88,7 +92,8 @@ SPATIAL_PROCESSING = (
 SEQUENCING_INTRO = (
     "All four custom sequencing primers are printed in Supplementary Table 1. Read 1 and Read 2 "
     "enter genomic DNA from opposite custom Tn5 ends. Index 1 acquires the i7 sample index. "
-    "Index 2 reads the spatial barcode from the bead-handle/Tn5 junction. "
+    f"Index 2 begins with the fixed <code>{_INDEX2_PREFIX}</code> from the bead handle "
+    "before the first spatial barcode block. "
     "Supplementary Methods §1.5 specifies 57, 57, 8 and 44 cycles for Read 1, Read 2, Index 1 and "
     f"Index 2 respectively. In the represented molecule, the spatial blocks occupy Index 2 cycles "
     f"{SPATIAL_BARCODE_CYCLES}. {SPATIAL_PROCESSING} "

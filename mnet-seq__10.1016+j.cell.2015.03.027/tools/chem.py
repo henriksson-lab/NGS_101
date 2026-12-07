@@ -394,17 +394,26 @@ def walkthrough(graph):
 
 def render_page():
     from page import head,info
-    from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
+    from protocol_views import assemble_page,PlanLimitationSection
+    from chemdraw import protocol_graph_panels
     g=protocol_graph()
     return assemble_page(g,[head(TITLE),'<div class="wrap" data-protocol-complete="true"><h1>mNET-seq</h1>',
-        '<p>'+SUMMARY+'</p>',info(SOURCE),info(CAVEAT),
+        info(SOURCE),info(CAVEAT),
         info(f'<a href="{DATED_RA3}">Illumina Small RNA v1.0 release notes, April 2015</a> report the RA3 bases for the named kit family.'),
         info('INFERRED — visible RNA end references describe a selected informative PolII-associated class with unassigned biological sequence; whole occupied2015 library polymers/geometry remain unassembled.'),
-        AnnotationSlot.INTRO,AnnotationSlot.BEFORE_WORKFLOW,
-        '<h2>Preparation, molecule by molecule</h2>',workflow_panel(walkthrough(g)),AnnotationSlot.AFTER_WORKFLOW,
-        '<h2>Manufacturer-family references</h2><p>These source-positive family oligos are comparators, not assigned2015 experimental inputs.</p>',
-        *['<p>'+x+'</p>' for x in oligos()],
-        '<h2>Paired readout and version limits</h2>',AnnotationSlot.SEQUENCING,
-        '<p>'+SEQUENCING_ENDING+'</p>',PlanLimitationSection('loaded_library'),
-        '<details><summary>Full source preparation graph and molecular limits</summary>',WorkflowSection('Selected2015 preparation'),'</details>',
+        '<h2>Paired readout</h2>', AnnotationSlot.SEQUENCING,
+        sp.read_spec_table(READ_SPECS, SEQUENCING_ENDING),
+        PlanLimitationSection('loaded_library'),
+        AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW,
+        '<h2>From size-selected protected RNA to the retained library</h2>',
+        info('The opening RNA comes from Pol II immunoprecipitation and on-bead '
+             '5′ phosphorylation. Those steps are in the full preparation. The '
+             'protected 3′ end remains as the informative end for Read 2. '
+             'The first reported base names that position without assigning its identity.'),
+        protocol_graph_panels(g, collapse_precursors=True,
+                              first_view=(('retained_library', 'sized_rna'),)),
+        AnnotationSlot.AFTER_WORKFLOW,
+        '<details><summary>Molecular views and manufacturer-family references</summary>',
+        workflow_panel(walkthrough(g)),
+        *['<p>'+x+'</p>' for x in oligos()], '</details>',
         '<p><a href="01_mnet_seq.html">Source notes, manufacturer versions and discrepancies</a></p></div>'])

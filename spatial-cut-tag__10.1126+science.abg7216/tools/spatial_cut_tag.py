@@ -40,9 +40,11 @@ SOURCE = (f'Defining source: <a href="{SCIENCE}">Deng et al., <i>Science</i> (20
           '<a href="https://doi.org/10.1101/2021.03.11.434985">2021 preprint</a>. '
           'Oligos and procedure: its Supplementary Materials. Later detailed protocol: '
           f'<a href="{FARZAD}">Farzad et al., <i>Nature Protocols</i> (2024)</a>.')
-SUMMARY = ("Antibody-tethered pA–Tn5 transfers linker-bearing adapters beside a chosen "
-           "histone mark. Two perpendicular in-tissue ligations append 8-nt A and B "
-           "barcodes whose ordered pair identifies a tissue pixel.")
+SUMMARY = ("The walkthrough starts with linker-bearing adapters transferred by targeted "
+           "pA–Tn5. Two perpendicular in-tissue ligations install A and B barcodes that "
+           "identify a tissue pixel. On the reported paired-end 150 run, custom Read 1 "
+           "begins with barcode B, the fixed linker and barcode A. Read 2 starts on the "
+           "opposite genomic strand.")
 CAVEAT = ("Oligos, barcode pools and conditions follow the 2022 Science Supplementary "
           "Materials. The authors' 2024 detailed protocol prints the same oligos and "
           "barcodes except Tn5ME-A, whose 2024 sequence does not pair with ligation "

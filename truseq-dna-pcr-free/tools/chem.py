@@ -1,5 +1,6 @@
 """TruSeq PCR-Free v00 workflow; explicitly selected v22 CD adapter reference."""
 import illumina as il
+import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
@@ -10,7 +11,10 @@ NOTES = '01_truseq_dna_pcr_free.html'
 SOURCE = ('Illumina <a href="https://emea.support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseq-dna-pcr-free-workflow/truseq-dna-pcr-free-workflow-reference-1000000039279-00.pdf">TruSeq DNA PCR-Free Reference Guide 1000000039279 v00 (October 2017)</a>, '
           'Repair Ends and Select Library Size through Check Libraries; '
           '<a href="https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf">Illumina Adapter Sequences 1000000002694 v22</a>, TruSeq DNA and RNA CD Indexes, pp.79–80.')
-SUMMARY = 'Covaris shearing, end repair, two-sided size selection, dA-tailing and indexed adapter ligation; no library enrichment PCR.'
+SUMMARY = ("The walkthrough starts with blunt, end-repaired DNA made from Covaris-sheared "
+           "input. Indexed adapter ligation produces the illustrated forked substrate "
+           "without library enrichment PCR. The adapter reference assigns physical "
+           "index windows. Read starts and instrument cycles remain unassigned.")
 CAVEAT = ('The workflow is v00; the separately selected CD adapter sequence reference is v22. '
           'This reconstruction does not identify a 2017 kit lot or a sample well. '
           'The eight-base physical index windows do not specify acquired index cycles. '
@@ -20,6 +24,14 @@ FINAL_LIBRARY = None
 SEQ_PRIMERS = ()
 SEQUENCING_ENDING = ('The guide quantifies cluster-capable molecules by qPCR. Sequencing primer landing '
                      'on the forked substrate, flow-cell copying and the acquired read recipe are not reconstructed here.')
+READ_SPECS = (
+    sp.read_spec("Sequencing output", "unassigned",
+                 "Forked library for clustering after quantification and normalization",
+                 "undetermined"),
+)
+READ_SPECS_NOTE = ("This is a preparation guide. It does not specify a sample's "
+                   "acquired layout or a read start on a cluster daughter molecule.")
+
 
 # v22 prints these two arms. Canonical components supply their fixed bases.
 # Role windows preserve physical length without selecting a well or its orientation on a sample sheet.

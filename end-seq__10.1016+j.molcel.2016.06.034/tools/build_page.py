@@ -17,6 +17,8 @@ if __name__ == "__main__":
             "terminal 3′ T ligation overhang."),
         '</details>',
     ))
-    OUT.write_text(render(M, compact_first_view=True, supporting_sections=(folds,)),
+    OUT.write_text(render(M, compact_first_view=True, supporting_sections=(folds,),
+                          link_readout=True, collapse_precursors=True,
+                          first_view=(("library", "captured"),)),
                    encoding="utf-8")
     print(f"wrote {OUT}")

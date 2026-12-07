@@ -14,7 +14,9 @@ from protocol_model import molecule, role
 TITLE = 'TGIRT-seq — Qin 2016 RNA-adapter / cDNA-ligation method'
 NOTES = '01_tgirt-seq.html'
 SOURCE = '<a href="https://doi.org/10.1261/rna.054809.115">Qin et al., <i>RNA</i> (2016)</a>, Methods, Figure 1 and original Supplemental Figure S1.'
-SUMMARY = 'A blocked R2 RNA/R2R DNA starter initiates TGIRT template switching. RNA hydrolysis leaves single-stranded cDNA; a preadenylated R1R adapter is ligated to its 3′ end before single-index PCR.'
+SUMMARY = ('Paired reads report plasma RNA sequences. At the opening state, TGIRT has used '
+           'the blocked R2 RNA/R2R DNA starter to copy the RNA. The initiating DNA base '
+           'pairs to the RNA 3′ end and belongs to the resulting cDNA insert.')
 CAVEAT = ('This page represents the original 2016 method. Its starter and PCR oligos differ '
           'from the later 2021 UMI/dual-index protocol. The source prints ordered R1R '
           'with 5′ phosphate but describes the ligating input as 5′ adenylated; preparation '
@@ -233,7 +235,7 @@ def protocol_graph():
                 (library, pcr_waste))
     graph.discard(pcr_waste, 'The physically separated PCR cleanup fractions are excluded.')
     graph.sequence(library, SequencingPlan(
-        library=FINAL_LIBRARY, acquired_roles=("Read 1", "Read 2"),
+        library=library.state, acquired_roles=("Read 1", "Read 2"),
         read_uses={"Read 1": "include", "Read 2": "include"},
         limitation=SEQUENCING_ENDING + " " + SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(tuple(graph.materials) + tuple(graph.steps), SOURCE)

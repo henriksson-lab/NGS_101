@@ -7196,3 +7196,13 @@ primer positions, especially for asymmetric ends and opposite-facing tags.
 Keep verified cores visible through boundaries with unknown outer arms.
 For long-read libraries, show the physical topology and explain the
 polymerase path without turning a traversal into a second molecule.
+
+### Checkpoint 13260 connect identifier bases to the reported output
+
+The CODEC correction shows that a published barcode length and a matching
+primer site do not by themselves establish the raw read prefix. Where the
+source specifies the prefix, compare its full local sequence in reading
+orientation, including adjoining fixed bases. Distinguish the physical
+identifier from the bases consumed or extracted during processing. When
+only the local geometry is known, retain that checked interval beside the
+reported output and leave the rest of the run layout unassigned.

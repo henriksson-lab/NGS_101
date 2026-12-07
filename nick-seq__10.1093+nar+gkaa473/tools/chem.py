@@ -9,7 +9,8 @@ from protocol_graph import InputRole as R,MaterialKind as K,StepKind as S,Protoc
 from protocol_model import molecule,role
 from pcr import PCRGeometry
 from protocol_graph import Terminal,Disposition
-from protocol_views import WorkflowSection,assemble_page
+from protocol_views import assemble_page
+from chemdraw import protocol_graph_panels
 from page import head,info
 import seqprimers as sp
 PAGE_FILE='nick-seq.html'
@@ -357,13 +358,32 @@ def molecular_walkthroughs():
 
 def render_page():
  g=protocol_graph().require_publishable()
- return assemble_page(g,(head(TITLE),'<div class="wrap" data-protocol-complete="true"><h1>Nick-seq</h1>',info(SOURCE),'<p>'+SUMMARY+'</p>',info(CAVEAT),
- '<h2>Complementary preparations</h2><p>The source makes three separate restriction preparations, purifies each and pools them. Blocking suppresses pre-existing extendable ends before nickase conversion. NT incorporates phosphorothioate nucleotides and digests susceptible template material; TdT instead adds a polyT tail. These remain separate physical library preparations.</p>',
- '<h2>Step by step</h2><p>INFERRED — source-supported end/backbone classes below distinguish old blocked ends from new nicks, and nick translation from terminal tailing. Genomic bases, occupied sites and whole kit products remain unassembled. Separate nick-fragment rows are not covalently joined across the nick.</p>',
- *(workflow_panel(w,caption=caption)for w,caption in zip(molecular_walkthroughs(),('Shared DNA preparation and new-nick creation','NT: protect newly copied DNA, then digest background','TdT: make a tail on the complementary nick-side class'))),
- '<h2>Library and read setup</h2><p>Both branches use the historical SMART ChIP-seq kit and 12 final PCR cycles. Each positive PCR product is combined with its corresponding negative-control product before AMPure size selection. Kit nucleotide and catalyst supplies are explicit, with unknown identities, packaging and full oligo polymers. NextSeq 500: Read 1 75 bases and Read 2 75 bases; acquired index mask and member values remain unassigned. The analysis trims the first three Read 1 bases before alignment. After alignment, it selects Read 1 for the nick-translation branch and Read 2 for the TdT branch.</p>',
- '<details><summary>Full preparation workflow and unresolved chemistry</summary>',WorkflowSection('Restriction preparation → blocking → separate NT and TdT libraries'),'</details>',
- '<p><a href="'+NOTES+'">Source notes and remaining questions</a></p></div>'))
+ return assemble_page(g, (
+     head(TITLE), '<div class="wrap" data-protocol-complete="true"><h1>Nick-seq</h1>',
+     info(SOURCE), info(CAVEAT),
+     '<h2>Read layout</h2>',
+     sp.read_spec_table(
+         READ_SPECS,
+         "Both NextSeq 500 mates contain 75 bases. Analysis trims the first three bases "
+         "of Read 1, then uses Read 1 for the NT branch and Read 2 for the TdT branch. "
+         "The trimmed prefix bases, loaded primer sites and index acquisition remain unassigned."),
+     '<h2>From translated or tailed DNA to retained libraries</h2>',
+     info('The first opening state retains the phosphorothioate-bearing NT copy. The second '
+          'retains the TdT-added poly(T) tail. The full preparation shows their independent '
+          'origins from DNA nicked after blocking pre-existing ends. Each cleaned library '
+          'includes its own matched control.'),
+     protocol_graph_panels(
+         g, collapse_precursors=True,
+         first_view=(("nt_final_cleanup_dna", "nt_cleanup_dna"),
+                     ("tdt_final_cleanup_dna", "tdt_tailed"))),
+     '<details><summary>Supporting nick-end and library diagrams</summary>',
+     *(workflow_panel(w, caption=caption) for w, caption in zip(
+         molecular_walkthroughs(), ('Shared DNA preparation and new-nick creation',
+                                    'NT: protect newly copied DNA, then digest background',
+                                    'TdT: make a tail on the complementary nick-side class'))),
+     '</details>',
+     '<p><a href="'+NOTES+'">Source notes and remaining questions</a></p></div>'))
+
 
 def selftest():
  from checks import Check,Source,have

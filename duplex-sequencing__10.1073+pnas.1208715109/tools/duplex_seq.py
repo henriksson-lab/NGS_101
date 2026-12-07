@@ -18,7 +18,9 @@ TITLE = "Duplex Sequencing — complementary-strand consensus"
 NOTES = "01_duplex-sequencing.html"
 SOURCE = ('Defining source: <a href="https://doi.org/10.1073/pnas.1208715109">Schmitt et al., '
           '<i>PNAS</i> (2012)</a>; original Supporting Information corrected March 27, 2013.')
-SUMMARY = "Complementary random duplex tags identify both strands of each original DNA molecule. Strand families are paired by reciprocal end tags to form duplex consensuses after sequencing."
+SUMMARY = ("The view starts with cleaned dT-tailed genomic fragments. Earlier end treatment "
+           "supplies the overhangs for dA-tailed duplex-tag adapters. Adapter ligation and PCR "
+           "preserve reciprocal tag pairs that identify the two original strands.")
 CAVEAT = ("This page uses the original Supporting Information explicitly labelled ‘Corrected March 27, 2013’, recovered in a public USPTO exhibit of the article and SI. The uncorrected SI has not been compared, so these oligos are attributed to that corrected source version. It supplies dA-tailed adapters, dT-tailed fragments and a six-position multiplexing index. The later 2014 redesign has different tail polarity and is a separate chemistry. The corrected SI explicitly prints the five-base CAGTA read spacer; it also follows from copying the template’s ACTG and adding adapter dA. The adapter-copy product contains blunt and dA-tailed molecules; a separate dATP-only treatment completes A-tailing. The physical pre-PCR Y-shaped molecule is shown separately from the duplex copied during PCR.")
 TAG_ALPHA = feature("duplex_tag_alpha", "umi", "random", group="duplex_tag", part="alpha")
 TAG_BETA = feature("duplex_tag_beta", "umi", "random", group="duplex_tag", part="beta")
@@ -139,7 +141,18 @@ FINAL_LIBRARY = Construct([*PCR_TEMPLATE.segments,
                           name="Corrected-original Duplex Sequencing amplified library")
 FINAL_CAPTION = "Each tag is followed in its sequencing read by the derived five-base CAGTA spacer, then genomic DNA. The right top-strand junction TACTG is the reverse complement of CAGTA. α/β identify the complementary tag pair; the six-position sample index is a separate feature."
 SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["R2"])
-SEQUENCING_INTRO = "Corrected SI describes HiSeq 2000 sequencing without supplying a cycle count here. Both genomic reads begin with a 12-base tag followed by five fixed bases at cycles 13–17. Processing removes these and the next four genomic bases. Equal ordered tag pairs group paired observations from one original strand into a single-strand consensus. The reverse-order tag pair identifies the complementary strand family. The duplex consensus retains concordant bases from the two strand consensuses. These are outputs of analysis on the paired reads."
+mate_prefixes = tuple(
+    sp.locate(FINAL_LIBRARY, primer, n=17).reads.upper()
+    for primer in SEQ_PRIMERS if primer.role in ("Read 1", "Read 2")
+)
+if mate_prefixes != ("N" * 12 + READ_SPACER,) * 2:
+    raise ValueError("Both original duplex mates must start with the tag and reported spacer")
+SEQUENCING_INTRO = (
+    "Corrected SI describes HiSeq 2000 sequencing without supplying a cycle count here. "
+    f"Both genomic reads begin with <code>{mate_prefixes[0]}</code> in reading orientation: "
+    "the 12-base tag and the five fixed bases at cycles 13–17. Processing removes these and "
+    "the next four genomic bases. Reciprocal tag order pairs the two strand consensuses."
+)
 SHOW_READ_CONTENT = True
 
 

@@ -16,7 +16,11 @@ import seqprimers as sp
 TITLE = "END-seq — direct capture of DNA double-strand-break ends"
 NOTES = "01_end-seq.html"
 SOURCE = 'Defining source: <a href="https://doi.org/10.1016/j.molcel.2016.06.034">Canela et al., <i>Molecular Cell</i> (2016)</a>.'
-SUMMARY = "Native DNA ends are blunted and trapped in agarose with a biotinylated P5 hairpin; after shearing and enrichment, a P7 hairpin captures the opposite library end and USER opens both loops for indexed PCR."
+SUMMARY = ("The single read starts at the processed break-derived genomic end. The "
+           "published runs use 50 or 75 bases, with index acquisition unassigned. The "
+           "opening captured DNA already carries the first hairpin attached in agarose. "
+           "That attachment and subsequent biotin capture are in the full preparation. "
+           "The compatible Read 1 site lies in the retained arm after USER opening.")
 PCR_CYCLES = 16
 SHOW_READ_CONTENT = False
 READ_SPECS = (

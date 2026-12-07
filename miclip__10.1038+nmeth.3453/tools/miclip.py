@@ -31,7 +31,9 @@ SOURCE = 'Defining source: <a href="https://doi.org/10.1038/nmeth.3453">Linder e
 OLIGO_SOURCE = ('Grozhik et al. 2017 (same laboratory), section 2.3 “Oligonucleotides”; '
                 'Linder et al. 2015 print no oligo and delegate the adapter, circularization and '
                 're-linearization to the iCLIP protocol, so use of these exact oligos in each 2015 library is inferred.')
-SUMMARY = "UV crosslinking fixes an anti-m6A antibody at a modified adenosine. Reverse transcriptase records that protein–RNA adduct as a characteristic substitution or a cDNA truncation before circularization and PCR."
+SUMMARY = ("The readout uses substitutions or truncations recorded when reverse transcriptase "
+           "encounters an antibody-derived adduct. The opening RNA was released after "
+           "UV crosslinking, enrichment and attachment of the 3′ adapter.")
 CAVEAT = ("INFERRED oligo geometry: the 2015 article prints no oligonucleotide and refers to the iCLIP protocol. "
           "Adapter, RT-primer, cut-oligo and PCR-primer bases shown here are the same laboratory’s 2017 detailed miCLIP oligos "
           "(Grozhik et al., section 2.3); which RT barcode each 2015 library used is not stated. "
@@ -325,9 +327,12 @@ def protocol_graph():
         statement="The 2017 oligos support these contacts on the corresponding copied duplex.")
     graph.annotate(DetailView("library_pcr", "INFERRED — primer contacts on the later duplex",
                               reference.statement, state=reference.rows()))
-    graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY,
-                                           primers=tuple(SEQ_PRIMERS),
-                                           read_lengths=READ_LENGTHS))
+    graph.sequence(library, SequencingPlan(
+        library=library.state, primers=tuple(SEQ_PRIMERS), read_lengths=READ_LENGTHS,
+        acquisition="unspecified", read_length_basis="recommended",
+        limitation="The displayed Read 1 footprint and cycle recommendation apply to the later reference. "
+                   "The 2015 paired-end run lengths and Read 2 primer remain unassigned.",
+    ))
     graph.declare_reviewed_scope((
         "fragmented_rna", "antibody", "uv_254", "crosslink", "protein_ag",
         "immunopurify", "pnk", "dephosphorylate", "adapter_3p", "rna_ligase",

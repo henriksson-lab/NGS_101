@@ -18,6 +18,12 @@ This double-stranded ancient-DNA workflow removes most internal deamination dama
 
 🟢 Two partially double-stranded adapters carry independent 7-nt molecular barcodes. Table 2 prints `ATCGATT` / `GACTTAT` as one representative P5/P7 pair; the barcodes are the first seven bases of Read 1 and Read 2 and are trimmed before alignment.
 
+🟡 The representative drawing interprets the Table 2 sequences in read
+orientation, in the order described in Results §3(a). The top strand
+therefore carries the reverse complement of the Read 2 barcode, and the
+construction checks the sequence read at each end. Supplementary Table
+S1 remains inaccessible for checking the ordered adapter strands.
+
 🟢 PreHyb PCR leaves short adapter arms for capture; a later indexing PCR completes i5 and i7 arms for sequencing.
 
 🔴 The authors place the exact adapter, PreHyb and index-primer oligos in Supplementary

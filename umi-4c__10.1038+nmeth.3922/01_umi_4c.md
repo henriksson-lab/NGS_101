@@ -37,7 +37,7 @@ Schwartzman O et al. *UMI-4C for quantitative and targeted chromosomal contact p
 
 🟡 P5/Read 1 (from the DS primer) – DS bait – pad – GATC – reporter – sonication endpoint – A – Index 1/Read 2 arm – six-base window – P7. The page computes the primer landing sites.
 
-🟢 Reads are paired-end: the usage document requires R1 and R2 FASTQs. Read 1 starts with the DS primer and the pad (Supplementary Table 1). 🟡 Read 2 starts at the adapter junction and the sonication endpoint. Read lengths are not given in the inspected sources. Nor do they say whether the six-base window was read as a sample index. The model declares the Index 1 site but does not list it as acquired.
+🟢 Reads are paired-end: the usage document requires R1 and R2 FASTQs. Read 1 starts with the DS primer and the pad (Supplementary Table 1). 🟡 On the modeled library, the inferred dA junction lies within the Read 2 primer footprint. The first sequenced position is the variable genomic sonication endpoint. Read lengths are not given in the inspected sources. Nor do they say whether the six-base window was read as a sample index. The model declares the Index 1 site but does not list it as acquired.
 
 ## 5. Open questions (bounded pass 2026-10-17)
 

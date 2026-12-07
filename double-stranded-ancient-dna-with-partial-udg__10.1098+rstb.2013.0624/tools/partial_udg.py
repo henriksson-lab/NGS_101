@@ -8,7 +8,7 @@ import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from batch_ngs import seg
-from chemdraw import Construct, MolecularState, Row, Scene, Workflow, complement_segments, feature
+from chemdraw import Construct, MolecularState, Row, Scene, Workflow, complement_segments, feature, revcomp
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
@@ -16,7 +16,9 @@ from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, Prot
 TITLE = "Double-stranded ancient DNA with partial UDG"
 NOTES = "01_partial-udg-ds-adna.html"
 SOURCE = 'Defining source: <a href="https://doi.org/10.1098/rstb.2013.0624">Rohland et al., <i>Philosophical Transactions B</i> (2015)</a>.'
-SUMMARY = "USER removes internal uracils before end repair, while terminal damage is retained as an authenticity signal; two molecular barcodes are ligated before indexed PCR."
+SUMMARY = ("The two insert reads begin with extract-identifying barcodes. The opening DNA comes "
+           "from partial USER treatment, which preferentially removes internal uracils. "
+           "Terminal damage remains available as an authenticity signal.")
 CAVEAT = ("The article establishes the two 7-nt molecular barcodes and completed dual-index Illumina geometry, while the original supplementary oligo table remains deferred in this pass. The paired inline barcodes identify a DNA extract, not individual molecules or UMIs. "
           "Adapter bases are therefore shown as an inferred standard TruSeq-compatible endpoint.")
 P5_BARCODE = "ATCGATT"  # representative source-printed barcode in Table 2
@@ -34,7 +36,7 @@ def library():
         seg("P5-side 7-nt molecular barcode", P5_BARCODE, "cbc",
             feature=feature("molecular_barcode_p5", "sample_index", "whitelist", whitelist="published molecular barcode set", group="extract_id", part="P5 side")),
         seg("partial-UDG ancient DNA insert", "X"*36, placeholder=True),
-        seg("P7-side 7-nt molecular barcode", P7_BARCODE, "cbc",
+        seg("P7-side 7-nt molecular barcode", revcomp(P7_BARCODE), "cbc", inferred=True,
             feature=feature("molecular_barcode_p7", "sample_index", "whitelist", whitelist="published molecular barcode set", group="extract_id", part="P7 side")),
         adapter("Read 2 site start", "A"),
         adapter("Index 1 / Read 2 arm", il.INDEX1_PRIMER, "r2"),
@@ -45,12 +47,18 @@ def library():
     primers=(sp.TRUSEQ["R1"],sp.TRUSEQ["I1"],sp.TRUSEQ["I2"],sp.TRUSEQ["R2"])
     problems=sp.verify(lib,primers)
     if problems: raise ValueError("invalid partial-UDG library: "+"; ".join(problems))
+    for primer, barcode in ((primers[0], P5_BARCODE), (primers[-1], P7_BARCODE)):
+        if not sp.locate(lib, primer, n=len(barcode)).reads.startswith(barcode):
+            raise ValueError(f"{primer.role} must enter through its representative extract barcode")
     return lib,primers
 
 
 FINAL_LIBRARY, SEQ_PRIMERS = library()
 FINAL_CAPTION = "INFERRED — completed dual-index Illumina endpoint around the two source-printed 7-nt molecular barcodes."
-SEQUENCING_INTRO = "Read 1 and Read 2 each begin with a molecular barcode; i5 and i7 distinguish experiments after indexing PCR."
+SEQUENCING_INTRO = ("Read 1 and Read 2 each begin with a seven-base extract barcode. The model "
+                    "interprets the Table 2 pair in read orientation and therefore shows the "
+                    "reverse complement of the Read 2 barcode on the top strand. The separate "
+                    "i5 and i7 indexes distinguish experiments after indexing PCR.")
 
 
 def partial_user_rows(product):
@@ -285,7 +293,7 @@ def protocol_graph():
                 (submitted,), changes_molecule=False, source=run_source)
     graph.declare_reviewed_scope((other.id, "pool_for_miseq", instrument.id, "submit_miseq", submitted.id), run_source)
     graph.sequence(submitted,SequencingPlan(
-        library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
+        library=submitted.state, primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
         read_uses={"Read 1": "extract_then_include", "Read 2": "extract_then_include",
                    "Index 1 (i7)": "demultiplex", "Index 2 (i5)": "demultiplex"},

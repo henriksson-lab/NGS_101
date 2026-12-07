@@ -215,11 +215,9 @@ def _picoplex_graph(source: str) -> ProtocolGraph:
     g.declare_reviewed_scope(("allocate_pool_qpcr",assay.id,primer_mix.id,"quantify_pool",
                               "prepare_measured_library",loaded.id),assay_source)
     g.sequence(loaded, SequencingPlan(
-        limitation="Illumina compatibility and dual indexes are published, but primer landing bases are not.",
-        acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
-        read_lengths={"Index 1 (i7)": 8, "Index 2 (i5)": 8},
-        read_uses={"Read 1": "include", "Index 1 (i7)": "demultiplex",
-                   "Index 2 (i5)": "demultiplex", "Read 2": "include"}))
+        acquisition="unspecified",
+        limitation="The vendor guide describes compatibility and physical dual indexes. "
+                   "It assigns neither sequencing-primer landing bases nor a sample run mask."))
     g.annotate(SourceDiscrepancy(
         "purified_pool", "Quasi-random read prefix: 11 cycles stated, 14 bases trimmed",
         (SourceClaim(f"{MANUAL}, Analysis of the Sequencing Reads (p. 15)",
@@ -264,10 +262,11 @@ source = ('Rubicon Genomics (now Takara Bio) <a href="https://takara.co.kr/file/
 spec = SimpleNamespace(
     TITLE="PicoPLEX DNA-seq — quasi-random preamplification with dual indexing",
     NOTES="01_picoplex-dna-seq.html", SOURCE=source,
-    SUMMARY=("Single-cell DNA is lysed, copied through 12 cycles of proprietary "
-             "quasi-random priming and linear amplification, then exponentially "
-             "amplified in the same tube with one of 48 dual-index pairs. The "
-             "indexed libraries are pooled and purified once on AMPure XP beads."),
+    SUMMARY=("The walkthrough starts with preamplified genomic DNA. Quasi-random priming "
+             "contributes sequence at both ends, and the following amplification adds "
+             "two physical sample indexes. The analysis guide describes an 11-cycle "
+             "quasi-random prefix on both mates and instructs trimming 14 bases. "
+             "Exact priming sites and acquired read cycles remain unassigned."),
     CAVEAT=("Figure 4/7 gives the 8-nt indexes. The amplification view uses well A1 "
             "(D501/D701) as an example. INFERRED — the index strand assignment follows "
             "the matching Illumina TruSeq CD index convention. The quasi-random primers, "
@@ -289,8 +288,8 @@ spec = SimpleNamespace(
     READ_SPECS=(sp.read_spec("Read 1", None,
                              f"first {QUASI_RANDOM_CYCLES} cycles quasi-random primer bases "
                              f"(manual: trim {TRIM_BASES}), then genomic insert", "include"),
-                sp.read_spec("Index 1 (i7)", 8, "i7 sample index (D701–D706)", "demultiplex"),
-                sp.read_spec("Index 2 (i5)", 8, "i5 sample index (D501–D508)", "demultiplex"),
+                sp.read_spec("Index 1 (i7)", "unassigned", "Physical 8-nt i7 sample index (D701–D706)", "demultiplex"),
+                sp.read_spec("Index 2 (i5)", "unassigned", "Physical 8-nt i5 sample index (D501–D508)", "demultiplex"),
                 sp.read_spec("Read 2", None,
                              f"first {QUASI_RANDOM_CYCLES} cycles quasi-random primer bases "
                              f"(manual: trim {TRIM_BASES}), then genomic insert from the opposite end",
