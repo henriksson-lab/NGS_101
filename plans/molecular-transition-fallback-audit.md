@@ -5666,3 +5666,10 @@ Use the original named procedural reference for the step it supplies.
 Retain locally reported adapter orders and incubation settings, and
 keep the remaining historical kit and product limits explicit. Trace
 independent purified fractions through their actual cleanup inputs.
+
+### Checkpoint 10380 distinguish molecular intermediates from physical transfers
+
+Check whether a represented intermediate is isolated or occurs within
+one reaction. Preserve supported geometry in a reference view when an
+extra material transfer is unverified. Keep comparator-only QC out of
+the physical route for the selected sample.

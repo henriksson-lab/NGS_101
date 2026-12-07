@@ -418,13 +418,24 @@ def protocol_graph():
     g.mark_terminal(Terminal(measured_cdna.id, Disposition.QC, "Independent analytical cDNA sample."))
     g.declare_reviewed_scope((cdna_beads.id, "clean_cdna", "allocate_gex_cdna", cdna_chip.id,
                               "assess_cdna_yield"), cdna_cleanup_source)
-    frag=g.input("fragmentase","Fragmentation Enzyme/Buffer PN-2000090/2000091",MaterialKind.CATALYST)
+    fragmentation_source = "CG000338 Rev G §7.1, GEX fragmentation and end preparation"
+    frag = g.input("fragmentase", "Fragmentation Enzyme PN-2000090/2000104",
+                   MaterialKind.CATALYST, source=fragmentation_source)
+    frag_buffer = g.input("fragmentation_buffer", "Fragmentation Buffer PN-2000091",
+                          MaterialKind.CONDITION, source=fragmentation_source)
+    eb = g.input("fragmentation_eb", "Buffer EB for the carried-forward cDNA",
+                 MaterialKind.CONDITION, source=fragmentation_source)
     fragment = Construct([Segment("cDNA insert", "XXXX", placeholder=True,
                                   note="Representative region of unknown sequence and length")])
     prepared = dA_tailed_scene(repair_and_dA_tail(fragment), "End-prepared cDNA duplex")
     tailed = g.product("tailed", "fragmented, end-repaired, A-tailed cDNA",
                        MaterialKind.MOLECULAR, state=prepared)
-    g.react("frag_er_at","Fragmentation, end repair and A-tailing (one reaction)",StepKind.FRAGMENTATION,((gex_input,InputRole.TEMPLATE),(frag,InputRole.CATALYST)),(tailed,))
+    g.react("frag_er_at", "Fragmentation, end repair and A-tailing (one reaction)",
+            StepKind.FRAGMENTATION,
+            ((gex_input, InputRole.TEMPLATE), (frag, InputRole.CATALYST),
+             (frag_buffer, InputRole.CONDITION), (eb, InputRole.CONDITION)),
+            (tailed,), source=fragmentation_source)
+    g.declare_reviewed_scope((frag_buffer.id, eb.id), fragmentation_source)
     selected_cdna = double_sided_selection("gex_preligation", "end-prepared cDNA", tailed,
                                            "7.2", "0.8×", MaterialKind.MOLECULAR)
     adapter_view = Scene()

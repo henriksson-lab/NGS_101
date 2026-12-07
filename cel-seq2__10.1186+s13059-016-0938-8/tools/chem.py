@@ -500,8 +500,9 @@ def protocol_graph() -> ProtocolGraph:
     note("pcr_ampure_1", "pcr_cleanup_1", "library_once_cleaned",
          "pcr_cleanup_1_supernatant", "pcr_ampure_2", "pcr_cleanup_2",
          "pcr_cleanup_2_supernatant", "library")
-    qubit = graph.product("qubit_sample", "Qubit concentration sample", MaterialKind.QC)
-    bioanalyzer = graph.product("bioanalyzer_sample", "Bioanalyzer fragment-size sample",
+    qubit = graph.product("qubit_sample", "Qubit concentration aliquot, suggested 1 µL",
+                          MaterialKind.QC)
+    bioanalyzer = graph.product("bioanalyzer_sample", "Bioanalyzer fragment-size aliquot, 1 µL",
                                 MaterialKind.QC)
     retained = graph.product("sequencing_stock", "Library stock remaining after QC sampling",
                               MaterialKind.LIBRARY, state=library.state,
@@ -509,8 +510,21 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("allocate_library_qc", "Sample the final library for Qubit and Bioanalyzer",
                 StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (qubit, bioanalyzer, retained),
                 changes_molecule=False)
-    graph.mark_terminal(Terminal(qubit.id, Disposition.QC, "The author protocol suggests 1 µL."))
-    graph.mark_terminal(Terminal(bioanalyzer.id, Disposition.QC, "The author protocol specifies 1 µL."))
+    qc_source = f"{PROTOCOL_FILE}, Check library amount and quality."
+    for aliquot, assay_name, observation in (
+        (qubit, "Qubit dsDNA HS assay", "Library concentration"),
+        (bioanalyzer, "Bioanalyzer High Sensitivity DNA chip", "Library fragment-size distribution"),
+    ):
+        assay = graph.input(aliquot.id + "_assay", assay_name, MaterialKind.CONDITION,
+                            source=qc_source)
+        measured = graph.product(aliquot.id + "_assayed", f"Assayed aliquot for {observation.lower()}",
+                                 MaterialKind.QC)
+        measure = "measure_" + aliquot.id
+        graph.react(measure, f"Measure {observation.lower()}", StepKind.GENERIC,
+                    ((aliquot, InputRole.TEMPLATE), (assay, InputRole.CONDITION)),
+                    (measured,), changes_molecule=False, source=qc_source)
+        graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Outside the retained library stock."))
+        graph.declare_reviewed_scope((assay.id, measure), qc_source)
     note("allocate_library_qc", "sequencing_stock")
     acquisition_source = "Hashimshony et al. 2016, Sequencing Methods, defining PMC4848782 article."
     instrument = graph.input("hiseq_2500_rapid", "Illumina HiSeq 2500 in paired-end rapid mode",

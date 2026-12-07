@@ -7,7 +7,7 @@ from chemdraw import revcomp, Construct, Scene, Segment
 from illumina import P5, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (AnnotationSlot, DetailView, Highlight, InputRole, MaterialKind,
-                            ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition)
+                            ProtocolGraph, SequencingPlan, StepKind)
 from protocol_model import molecule, role
 
 TITLE = "ChRO-seq — chromatin run-on sequencing"
@@ -332,33 +332,18 @@ def protocol_graph():
     graph.annotate(DetailView(
         "library_pcr", "INFERRED — first copy in the cited GX option",
         gx_pcr_reference.statement, state=gx_pcr_reference.rows()))
-    sizing_source = 'Cited Mahat et al. PRO-seq, published procedure steps 144–146'
-    aliquot = graph.product("library_quant_aliquot", "Reference library quantification aliquot",
-                            MaterialKind.QC, inferred=True)
-    retained = graph.product("library_for_run", "ChRO-seq library carried forward after reference allocation",
-                             MaterialKind.LIBRARY, state=final.state, inferred=True)
-    graph.react("allocate_library_quant", "INFERRED — reserve a library quantification aliquot",
-                StepKind.SPLIT, ((final, InputRole.TEMPLATE),), (aliquot, retained),
-                changes_molecule=False, source=sizing_source)
-    sizing_conditions = graph.input("library_quant_conditions", "Qubit or Bioanalyzer in the cited method",
-                                    MaterialKind.CONDITION, source=sizing_source, inferred=True)
-    sizing_result = graph.product("library_quant_result", "Reference library quantification result",
-                                  MaterialKind.QC, inferred=True)
-    graph.react("quantify_reference_library", "INFERRED — measure the reserved DNA aliquot",
-                StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE),
-                                       (sizing_conditions, InputRole.CONDITION)),
-                (sizing_result,), changes_molecule=False, source=sizing_source)
-    graph.mark_terminal(Terminal(sizing_result.id, Disposition.QC,
-                                "The Jurkat study aliquot, instrument and measured value remain open."))
-    graph.declare_reviewed_scope(("allocate_library_quant", retained.id, sizing_conditions.id,
-                                  "quantify_reference_library", sizing_result.id), sizing_source)
+    graph.annotate(Highlight(
+        "library", "Library quantification in the cited PRO-seq procedure",
+        "Mahat et al. steps 144–146 describe quantifying an aliquot by Qubit or "
+        "Bioanalyzer before submission. The selected Jurkat ChRO-seq allocation "
+        "and analytical instrument remain open."))
     run_source = "NCBI RunInfo and ENA run descriptors for SRR7616133 and SRR7616134"
     sequencer = graph.input("jurkat_nextseq", "Illumina NextSeq 500",
                             MaterialKind.CONDITION, source=run_source)
     submitted = graph.product("jurkat_submitted_library", "Jurkat library submitted for sequencing",
-                              MaterialKind.LIBRARY, state=retained.state, inferred=True)
+                              MaterialKind.LIBRARY, state=final.state, inferred=True)
     graph.react("submit_jurkat_library", "Submit the retained Jurkat library to the NextSeq 500",
-                StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (sequencer, InputRole.CONDITION)),
+                StepKind.GENERIC, ((final, InputRole.TEMPLATE), (sequencer, InputRole.CONDITION)),
                 (submitted,), changes_molecule=False, source=run_source)
     graph.declare_reviewed_scope((sequencer.id, "submit_jurkat_library", submitted.id), run_source)
     graph.sequence(submitted, SequencingPlan(
@@ -367,7 +352,7 @@ def protocol_graph():
         limitation=SEQUENCING_ENDING))
     graph.annotate(Highlight("hydrolyse", "ChRO and leChRO are different source branches",
                             "leChRO is length-extension ChRO: RNase cocktail replaces inhibitor during initial isolation and post-run-on hydrolysis is omitted. It is not a linear-amplification branch."))
-    graph.annotate(Highlight("library_for_run", "Sample-specific six-base molecule identifiers",
+    graph.annotate(Highlight("jurkat_submitted_library", "Sample-specific six-base molecule identifiers",
                             "The article says first six sequenced bases only for marked libraries. Original Supplementary Table 1 marks UMU94-13_leChr, GBM-88-04_Chr and PDX-88-04_P57 among others. Blank aggregate/subsample cells are not a universal oligo assignment.", slot=AnnotationSlot.SEQUENCING))
     targets = ["sample", "nun", "isolate", "sonication", "suspend", "engaged_polymerase", "run_on_ntps", "run_condition", "run_on", "stop_trizol", "recovery_carrier", "recover_rna", "hydrolysis_base", "hydrolyse", "first_wash_buffers", "first_wash_beads", "adapter3", "ligase3", "ligate3", "rpph", "decap", "pnk", "phosphorylate", "repair_trizol", "purify5", "adapter5", "ligase5", "ligate5", "rt_primer", "rtase", "reverse_transcribe", "pcr_forward", "pcr_reverse", "pcr_enzyme", "library_pcr", "library"]
     for prefix in ("first", "second", "third"):

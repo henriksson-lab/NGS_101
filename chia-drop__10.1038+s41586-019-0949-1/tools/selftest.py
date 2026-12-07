@@ -9,7 +9,7 @@ c("GEM barcode length", len(next(s for s in chem.FINAL_LIBRARY if s.name.startsw
 c("random-primer UMI length", len(next(s for s in chem.FINAL_LIBRARY if s.name.startswith("8-nt"))), 8)
 graph = chem.protocol_graph()
 recovered = graph.materials["recovered"].state.strands["fragment 1"].segs
-repaired = graph.materials["repaired"].state
+repaired = next(view.state for view in graph.annotations if view.target == "end_repair")
 tailed = graph.materials["tailed"].state
 ligated = graph.materials["ligated"].state
 c("End repair and A-tailing retain the same recovered barcode, UMI and genomic copy",

@@ -229,13 +229,17 @@ def protocol_graph():
                                  "CG00026 Rev B gives no further transfer for this remainder."))
     shearing = graph.input("covaris", "Covaris M220 acoustic shearing (~200 bp target)",
                            MaterialKind.CONDITION)
-    fragments = graph.product("fragments", "sheared cDNA fragments", MaterialKind.MOLECULAR)
+    insert = Construct([Segment("Unassigned sheared cDNA duplex interval", "XXXXXXXX", placeholder=True)])
+    fragment_view = Scene.duplex(list(insert), label="Representative sheared duplex interval")
+    fragment_view.note("top", "The insert sequence and fragment ends remain unassigned.")
+    fragments = graph.product("fragments", "sheared cDNA fragments", MaterialKind.MOLECULAR,
+                              state=fragment_view)
     graph.react("fragment", "Shear amplified cDNA to ~200 bp (Covaris)", StepKind.FRAGMENTATION,
                 ((shear_input, InputRole.TEMPLATE), (shearing, InputRole.CONDITION)), (fragments,))
     first_beads = graph.input("shear_first_cut_beads", "SPRIselect for the first cut",
                               MaterialKind.SELECTION)
     transferred = graph.product("shear_first_supernatant", "Transferred first-cut supernatant",
-                                MaterialKind.MOLECULAR)
+                                MaterialKind.MOLECULAR, state=fragments.state)
     large = graph.product("shear_size_selection_large", "First-cut beads left behind",
                           MaterialKind.WASTE)
     graph.react("shear_first_cut", "Transfer the first-cut supernatant after shearing",
@@ -244,21 +248,23 @@ def protocol_graph():
     graph.discard(large, "Left behind during the first supernatant transfer.")
     size_beads = graph.input("shear_size_selection_beads", "Fresh SPRIselect for the second cut",
                              MaterialKind.SELECTION)
-    sized = graph.product("sized_fragments", "Size-selected sheared fragments", MaterialKind.MOLECULAR)
+    sized = graph.product("sized_fragments", "Size-selected sheared fragments", MaterialKind.MOLECULAR,
+                          state=transferred.state)
     small = graph.product("shear_size_selection_small", "Second-cut supernatant and washes",
                           MaterialKind.WASTE)
     graph.react("shear_size_selection", "Recover the sheared cDNA from the second bead cut",
                 StepKind.SELECTION, ((transferred, InputRole.TEMPLATE), (size_beads, InputRole.SELECTION)),
                 (sized, small), changes_molecule=False)
     graph.discard(small, "Removed while the retained beads are washed and the cDNA is eluted.")
-    end_mix = graph.input("end_mix", "End Repair & A-tailing enzymes", MaterialKind.CATALYST)
-    insert = Construct([Segment("Unassigned sheared cDNA duplex interval", "XXXXXXXX", placeholder=True)])
-    tailed_view = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
+    end_mix = graph.input("end_mix", "End Repair & A-tailing enzyme", MaterialKind.CATALYST)
+    end_buffer = graph.input("end_buffer", "End Repair and A-tailing Buffer", MaterialKind.CONDITION)
+    tailed_view = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphates=(None, None)),
                                  label="Selected dA-tailed cDNA duplex")
     tailed = graph.product("tailed", "End-repaired dA-tailed cDNA fragments",
                            MaterialKind.MOLECULAR, state=tailed_view)
     graph.react("end_prep", "End-repair and A-tail: 20 °C 30 min, 65 °C 30 min",
-                StepKind.END_REPAIR, ((sized, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)),
+                StepKind.END_REPAIR, ((sized, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST),
+                                     (end_buffer, InputRole.CONDITION)),
                 (tailed,))
     adapter = graph.input("r1_adaptor", "R1 Adaptor Mix (Read 1 side; sequence not printed)",
                           MaterialKind.ADAPTER, inferred=True,
@@ -373,7 +379,7 @@ def protocol_graph():
         "tso", "template_switch", "gem_recovery", "recover", "silane_cleanup",
         "silane_cleanup_beads", "post_rt_spri", "post_rt_spri_beads", "preamp_forward", "preamp_reverse",
         "preamp_polymerase", "preamp", "cdna_spri", "cdna_spri_beads", "allocate_cdna", "covaris", "fragment",
-        "shear_first_cut_beads", "shear_first_cut", "shear_size_selection_beads", "shear_size_selection", "end_mix", "end_prep",
+        "shear_first_cut_beads", "shear_first_cut", "shear_size_selection_beads", "shear_size_selection", "end_mix", "end_buffer", "end_prep",
         "r1_adaptor", "ligase", "ligate", "ligation_cleanup_1", "ligation_cleanup_1_beads",
         "ligation_cleanup_2", "ligation_cleanup_2_beads", "index_forward", "index_reverse",
         "index_polymerase", "index_pcr", "si_cleanup_1", "si_cleanup_1_beads", "si_cleanup_2",

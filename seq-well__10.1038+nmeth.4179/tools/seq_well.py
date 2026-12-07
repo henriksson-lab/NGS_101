@@ -427,16 +427,41 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("denature_library_for_loading", "Denature the paired library strands",
                 StepKind.STRAND_SEPARATION, ((retained_library, InputRole.TEMPLATE), (alkali, InputRole.CONDITION)),
                 (strand, complement), source=loading_source)
-    loading_buffer = graph.input("nextseq_buffer", "Master Protocol Tris neutralization and HT1 dilution",
-                                  MaterialKind.CONDITION, source=loading_source)
-    loaded = graph.product("nextseq_library", "Neutralized and diluted NextSeq library preparation",
-                           MaterialKind.LIBRARY, state=strand_pair)
-    graph.react("prepare_denatured_library", "Neutralize and dilute the denatured library for NextSeq",
+    tris = graph.input("nextseq_tris", "Tris-HCl for neutralization", MaterialKind.CONDITION,
+                       source=loading_source)
+    neutralized = graph.product("nextseq_neutralized", "Neutralized denatured library",
+                                MaterialKind.LIBRARY, state=strand_pair)
+    graph.react("neutralize_denatured_library", "Neutralize the denatured library with Tris-HCl",
                 StepKind.GENERIC, ((strand, InputRole.TEMPLATE), (complement, InputRole.TEMPLATE),
-                                   (loading_buffer, InputRole.CONDITION)),
+                                   (tris, InputRole.CONDITION)),
+                (neutralized,), changes_molecule=False, source=loading_source)
+    first_ht1 = graph.input("nextseq_first_ht1", "HT1 for the first dilution",
+                            MaterialKind.CONDITION, source=loading_source)
+    stock = graph.product("nextseq_dilution_stock", "20 pM intermediate library dilution",
+                          MaterialKind.LIBRARY, state=neutralized.state)
+    graph.react("dilute_neutralized_library", "Dilute the neutralized library to 20 pM",
+                StepKind.GENERIC, ((neutralized, InputRole.TEMPLATE), (first_ht1, InputRole.CONDITION)),
+                (stock,), changes_molecule=False, source=loading_source)
+    aliquot = graph.product("nextseq_dilution_aliquot", "Aliquot transferred to the final dilution tube",
+                            MaterialKind.LIBRARY, state=stock.state)
+    balance = graph.product("nextseq_dilution_balance", "Intermediate dilution outside the final tube",
+                            MaterialKind.LIBRARY, state=stock.state)
+    graph.react("allocate_nextseq_dilution", "Transfer an aliquot of the 20 pM dilution to a new tube",
+                StepKind.SPLIT, ((stock, InputRole.TEMPLATE),), (aliquot, balance),
+                changes_molecule=False, source=loading_source)
+    graph.mark_terminal(Terminal(balance.id, Disposition.UNRESOLVED,
+                                 "The Master Protocol does not assign the remaining stock."))
+    loading_buffer = graph.input("nextseq_buffer", "HT1 for the final loading dilution",
+                                 MaterialKind.CONDITION, source=loading_source)
+    loaded = graph.product("nextseq_library", "NextSeq library at the recommended loading concentration",
+                           MaterialKind.LIBRARY, state=aliquot.state)
+    graph.react("prepare_denatured_library", "Dilute the transferred aliquot to the recommended 2.2 pM",
+                StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (loading_buffer, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False, source=loading_source)
-    graph.declare_reviewed_scope(("library_denaturant", "denature_library_for_loading", "nextseq_buffer",
-                                  "prepare_denatured_library", "nextseq_library"), loading_source)
+    graph.declare_reviewed_scope(("library_denaturant", "denature_library_for_loading",
+                                  tris.id, "neutralize_denatured_library", first_ht1.id,
+                                  "dilute_neutralized_library", "allocate_nextseq_dilution", loading_buffer.id,
+                                  "prepare_denatured_library", loaded.id), loading_source)
     graph.sequence(loaded, SequencingPlan(
         library=final, primers=SEQ_PRIMERS, acquired_roles=tuple(lengths), read_lengths=lengths,
         read_length_basis="recommended",

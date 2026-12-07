@@ -411,11 +411,14 @@ def protocol_graph() -> ProtocolGraph:
                            source=acquisition_source)
     flow_cell = graph.product("nextseq_ready", "SeqA indexed library with separate instrument priming stock",
                               MaterialKind.LIBRARY, state=loaded.state)
-    graph.react("configure_custom_read1", "Supply the custom Read 1 primer for the instrument run",
-                StepKind.GENERIC, ((loaded, InputRole.TEMPLATE), (r1_stock, InputRole.STRUCTURAL)),
+    instrument = graph.input("nextseq_500", "Illumina NextSeq 500",
+                             MaterialKind.CONDITION, source=acquisition_source)
+    graph.react("configure_custom_read1", "Submit the library and supply the separate custom Read 1 primer",
+                StepKind.GENERIC, ((loaded, InputRole.TEMPLATE), (r1_stock, InputRole.STRUCTURAL),
+                                   (instrument, InputRole.CONDITION)),
                 (flow_cell,), changes_molecule=False, source=acquisition_source)
-    graph.declare_reviewed_scope(("nextseq_custom_r1", "configure_custom_read1", "nextseq_ready"),
-                                  acquisition_source)
+    graph.declare_reviewed_scope(("nextseq_custom_r1", instrument.id, "configure_custom_read1",
+                                  "nextseq_ready"), acquisition_source)
     graph.sequence(flow_cell, SequencingPlan(
         library=final, primers=seq_primers(variant), acquired_roles=("Read 1", "Read 2"),
         read_lengths=READ_LENGTHS, unassigned_roles=UNASSIGNED_INDEX_ROLES,

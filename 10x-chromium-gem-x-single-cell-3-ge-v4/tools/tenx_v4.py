@@ -159,7 +159,13 @@ def protocol_graph():
     graph.declare_reviewed_scope((cdna_sizing.id,), cdna_source)
     graph.mark_terminal(Terminal(reserve.id, Disposition.STORED,
                                  "The guide allows the remaining cDNA to be stored for additional libraries."))
-    fragmentation = graph.input("fragmentase", "Fragmentation Mix: Fragmentation Enzyme PN-2000090 + Buffer PN-2000091", MaterialKind.CATALYST)
+    fragmentation_source = "CG000731 Rev B §3.1, Fragmentation Mix"
+    fragmentation = graph.input("fragmentase", "Fragmentation Enzyme PN-2000090/2000104",
+                                MaterialKind.CATALYST, source=fragmentation_source)
+    frag_buffer = graph.input("fragmentation_buffer", "Fragmentation Buffer PN-2000091",
+                              MaterialKind.CONDITION, source=fragmentation_source)
+    eb = graph.input("fragmentation_eb", "Buffer EB in the Fragmentation Mix",
+                     MaterialKind.CONDITION, source=fragmentation_source)
     fragment = Segment("cDNA fragment", "XXXX", placeholder=True,
                        note="Representative region; sequence and length unassigned")
     insert = Construct([*bead_oligo(), fragment])
@@ -170,7 +176,10 @@ def protocol_graph():
                            MaterialKind.MOLECULAR, state=prepared)
     graph.react("end_prep", "INFERRED end geometry — fragment (32 °C), repair and A-tail (65 °C) in one reaction (§3.1)",
                 StepKind.END_REPAIR,
-                ((aliquot, InputRole.TEMPLATE), (fragmentation, InputRole.CATALYST)), (tailed,))
+                ((aliquot, InputRole.TEMPLATE), (fragmentation, InputRole.CATALYST),
+                 (frag_buffer, InputRole.CONDITION), (eb, InputRole.CONDITION)),
+                (tailed,), source=fragmentation_source)
+    graph.declare_reviewed_scope((frag_buffer.id, eb.id), fragmentation_source)
     sized = double_sided(graph, tailed, "fragment_size_selection",
                          "Recover end-prepared cDNA from the second bead cut (§3.2)", "sized_fragments",
                          "size-selected A-tailed fragments")

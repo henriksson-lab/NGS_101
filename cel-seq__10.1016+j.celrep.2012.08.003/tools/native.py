@@ -361,13 +361,15 @@ def protocol_graph():
  g.declare_reviewed_scope(("allocate_final_qc", retained.id), qc_source)
  loading_condition = g.input("facility_loading_condition", "Sequencing facility calibrates loading concentration",
                              MaterialKind.CONDITION, source=qc_source)
+ instrument = g.input("hiseq_2000", "Illumina HiSeq 2000", MaterialKind.CONDITION,
+                      source="Hashimshony et al. 2012, Supplemental Experimental Procedures, Sequencing.")
  loading = out("sequencing_submission", "Selected HiSeq 2000 submission", retained.state, MaterialKind.LIBRARY)
- reserve = out("sequencing_reserve", "Remaining retained library, if any", retained.state, MaterialKind.LIBRARY)
- g.react("select_submission", "Select the sequencing submission under the facility calibration",
-         StepKind.SPLIT, ((retained, InputRole.TEMPLATE), (loading_condition, InputRole.CONDITION)),
-         (loading, reserve), changes_molecule=False, source=qc_source)
- g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED, "Loading volume and residual stock are unassigned."))
- g.declare_reviewed_scope(("select_submission", loading_condition.id, loading.id, reserve.id), qc_source)
+ g.react("select_submission", "Submit the QC-retained library under the facility calibration",
+         StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (loading_condition, InputRole.CONDITION),
+                            (instrument, InputRole.CONDITION)),
+         (loading,), changes_molecule=False, source=qc_source)
+ g.declare_reviewed_scope(("select_submission", loading_condition.id, loading.id), qc_source)
+ g.declare_reviewed_scope((instrument.id,), "Hashimshony et al. 2012, Supplemental Experimental Procedures, Sequencing.")
  g.sequence(loading, SequencingPlan(limitation=SEQUENCING_ENDING, acquired_roles=("Read 1", "Read 2"),
                                    read_lengths={"Read 2": 50},
                                    read_uses={"Read 1": "extract", "Read 2": "include"}))

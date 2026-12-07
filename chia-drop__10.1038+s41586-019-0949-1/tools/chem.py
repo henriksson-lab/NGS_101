@@ -14,7 +14,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from pcr import PCRGeometry
-from protocol_graph import (DepositedReadLayout, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DetailView, DepositedReadLayout, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 from protocol_model import chain, molecule, role
 
@@ -290,26 +290,26 @@ def _chia_graph(spec):
                 (recovered, excluded))
     graph.discard(excluded, "Material outside the retained DNA purification fraction; composition open.")
     end_source = "Zheng et al., Supplementary Methods p. 6; 10x CG00043 Rev A §4.1"
-    end_reagents = graph.input("end_repair_reagents",
-                               "Reference v2 End Repair and A-tailing Mix added before both stages",
-                               MaterialKind.CATALYST, inferred=True, source=end_source)
+    end_enzyme = graph.input("end_repair_enzyme", "Reference v2 End Repair and A-tailing Enzyme",
+                             MaterialKind.CATALYST, inferred=True, source=end_source)
+    end_buffer = graph.input("end_repair_buffer", "Reference v2 End Repair and A-tailing Buffer",
+                             MaterialKind.CONDITION, inferred=True, source=end_source)
     represented_copy = recovered.state.strands["fragment 1"]
     insert = Construct(represented_copy.segs,
                        name="Representative barcoded duplex with unknown genomic insert")
-    repaired = graph.product("repaired", "Blunt-ended barcoded DNA duplex",
-                             MaterialKind.MOLECULAR,
-                             state=blunt_duplex_scene(insert, label="Blunt-ended barcoded duplex"),
-                             chemical_state=insert)
-    graph.react("end_repair", "Repair purified barcoded DNA to blunt ends", StepKind.END_REPAIR,
-                ((recovered, InputRole.TEMPLATE), (end_reagents, InputRole.CATALYST)),
-                (repaired,), source=end_source)
-    duplex = EndPreparedDuplex(repaired.chemical_state, five_prime_phosphate=None)
+    duplex = EndPreparedDuplex(insert, five_prime_phosphate=None)
     tailed = graph.product("tailed", "Barcoded DNA duplex with two 3′ dA overhangs",
                            MaterialKind.MOLECULAR,
                            state=dA_tailed_scene(duplex, label=insert.name), chemical_state=duplex)
-    graph.react("a_tail", "A-tail end-repaired DNA", StepKind.TAILING,
-                ((repaired, InputRole.TEMPLATE), (end_reagents, InputRole.CATALYST)),
-                (tailed,), source=end_source)
+    graph.react("end_repair", "Repair and A-tail purified barcoded DNA",
+                StepKind.END_REPAIR,
+                ((recovered, InputRole.TEMPLATE), (end_enzyme, InputRole.CATALYST),
+                 (end_buffer, InputRole.CONDITION)), (tailed,), source=end_source)
+    graph.annotate(DetailView(
+        "end_repair", "Blunt duplex geometry before A-tailing",
+        "End repair establishes the blunt duplex geometry. The kit reference uses one mix "
+        "for end repair and A-tailing, with no separate recovery of the blunt intermediate.",
+        state=blunt_duplex_scene(insert, label="Blunt-ended barcoded duplex")))
     ligation_guide = "10x Chromium Genome Reagent Kits v2 CG00043 Rev A §4.2"
     adapter_tip = Segment("candidate adapter 3′ dT", "T", inferred=True)
     adapter_body = Segment("commercial adapter body", "XXX...XXX",
@@ -413,8 +413,7 @@ def _chia_graph(spec):
                                                        "The Genome v2 guide recommends eight i7 cycles and zero i5 "
                                                        "cycles. The selected study run does not report its index mask."))
     reviewed.extend(("gem_recovery", "recover", "gem_purification", "recover_cleanup",
-                     "end_repair_reagents", "end_repair",
-                     "a_tail", "multiplex_adapter", "multiplex_ligase",
+                     "end_repair_enzyme", "end_repair_buffer", "end_repair", "multiplex_adapter", "multiplex_ligase",
                      "adapter_ligation", "size_condition", "size_select", "selected"))
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

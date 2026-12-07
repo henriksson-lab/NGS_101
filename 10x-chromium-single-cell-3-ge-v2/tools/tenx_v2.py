@@ -230,7 +230,7 @@ def protocol_graph():
     # Reaction choices and source coverage belong to this guide-specific declaration.
     reviewed = ["cells", "gems", "partition", "rt_primer", "rt", "reverse_transcribe",
                 "tso", "template_switch", "gem_recovery", "recover", "fragmentase",
-                "fragment", "end_mix", "end_prep"]
+                "fragmentation_buffer", "end_prep"]
     final = final_library()
     cells = graph.input("cells", "cells containing poly(A) RNA", MaterialKind.BIOLOGICAL,
                         state=molecule("cells", (role("poly(A) RNA"),)), primary=True)
@@ -303,16 +303,13 @@ def protocol_graph():
     graph.declare_reviewed_scope(("allocate_cdna", cdna_qc.id, cdna_remainder.id, cdna_for_library.id,
                                   cdna_assay.id, "quantify_cdna_for_indexing", cycle_input.id),
                                  cdna_source)
-    fragmentase = graph.input("fragmentase", "CG00052 Rev D Step 3.1 Fragmentation Enzyme Blend", MaterialKind.CATALYST)
+    end_prep_source = "CG00052 Rev D Step 3.1"
+    fragmentase = graph.input("fragmentase", "Fragmentation Enzyme Blend PN-220107/220130",
+                               MaterialKind.CATALYST, source=end_prep_source)
+    fragment_buffer = graph.input("fragmentation_buffer", "Fragmentation Buffer PN-220108",
+                                  MaterialKind.CONDITION, source=end_prep_source)
     representative = Construct([*bead_oligo(), seg("Variable cDNA insert", "XXXX...XXXX", placeholder=True)],
                                name="Representative barcode-bearing cDNA fragment")
-    fragment_body = Scene.duplex(list(representative), label="Representative fragment body")
-    fragment_body.note("top", "Cleaved termini before end preparation are unresolved.")
-    fragments = graph.product("fragments", "fragmented barcode-bearing cDNA",
-                              MaterialKind.MOLECULAR, state=fragment_body)
-    graph.react("fragment", "Fragment amplified cDNA", StepKind.FRAGMENTATION,
-                ((cdna_for_library, InputRole.TEMPLATE), (fragmentase, InputRole.CATALYST)), (fragments,))
-    end_mix = graph.input("end_mix", "CG00052 Rev D Step 3.1 end-repair and dA-tailing mix", MaterialKind.CATALYST)
     tail_geometry = dA_tailed_scene(
         EndPreparedDuplex(representative, five_prime_phosphates=(None, None)),
         label="End-repaired barcode-bearing fragment")
@@ -320,9 +317,11 @@ def protocol_graph():
     tailed = graph.product("tailed", "end-repaired dA-tailed cDNA fragments", MaterialKind.MOLECULAR,
                            state=tail_geometry)
 
-    graph.react("end_prep", "End-repair and dA-tail cDNA fragments", StepKind.END_REPAIR,
-                ((fragments, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)),
-                (tailed,), source="CG00052 Rev D §§3.1–3.3; CG000108 Rev A Fig. 4")
+    graph.react("end_prep", "Fragment, end-repair and dA-tail in one prepared reaction",
+                StepKind.END_REPAIR,
+                ((cdna_for_library, InputRole.TEMPLATE), (fragmentase, InputRole.CATALYST),
+                 (fragment_buffer, InputRole.CONDITION)),
+                (tailed,), source=end_prep_source)
     transferred = _cleanup(graph, reviewed, "fragment_first_cut",
                            "Transfer the first-cut cDNA supernatant",
                            tailed, "SPRIselect, first 0.6X cut", (LARGE,),
