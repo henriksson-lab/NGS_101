@@ -62,6 +62,15 @@
       "inspection_scope": "Published Supplemental Methods §1.3, source text lines 1019–1023; vendor first-strand priming and RT-PCR recommendations. Verify the vendor guidance for a separate, defined first-strand primer. The study supplement specifies its RBNS RT primer, while the general supplier options do not set study oligo order, occupancy, library indexing or further workups.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "invitrogen_ssiii_standalone",
+      "role": "vendor",
+      "locator": "https://www.thermofisher.com/TFS-Assets/LSG/manuals/superscriptIII_man.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Invitrogen 18080.pps, 7 December 2004",
+      "inspection_scope": "Contents and first-strand synthesis, pp. 1–2. The standalone enzyme guide is a product candidate. The study supplement specifies the RBNS primer and enzyme name, without a catalogue number."
     }
   ],
   "bounded_checks": [
@@ -138,6 +147,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "13 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "12280",
+      "reviewer": "audit_12280_named_dependencies",
+      "date": "2026-12-07",
+      "documents": 3,
+      "scope": "RT product identity and RNA fate in the selected concentration library and input comparator.",
+      "locations": "Published Supplemental Methods §1.3, p. 4; standalone Invitrogen 18080.pps pp. 1–2; 18080-051 system MAN0001346 Rev. 3.0 first-strand synthesis.",
+      "findings": "The stand-alone instructions discuss optional RNase H for some long targets, while the system instructions include a separate RNA removal step. Neither is assigned as the study-specific variant by the chemistry supplement.",
+      "deferred": [
+        "Study SuperScript III product and revision; RNA fate after RT; exact run cycles, index assignments and sequencing primer sites."
+      ],
+      "oligo_scraper": "Scanned the original source bundle. No substitute oligo orders used.",
+      "verification": "13 focused checks and private build passed."
     }
   ],
   "linked_information": {
@@ -146,12 +169,12 @@
   },
   "missing_claims": [],
   "pending_sources": [
-    "Actual named chemistry supplementary01PDF (gated):IVT/RT/primer/library preparation and complete run geometry",
-    "Associated supplements02XLSX/03PDF original scopes and source identities versus final published supplements;actual primary linked documents,not invented missing-disclosure files",
-    "Final published main Methods/version applicability of associated accepted manuscript",
-    "Source prepared-input workup/sourcecontrol library continuation,full protein/primer/conjugate/end geometry,all post-PCR cleanup/adapters/acquisition operations"
+    "Study-specific SuperScript III formulation, instructions and post-RT RNA handling.",
+    "Associated supplements 02 XLSX and 03 PDF identity and scope against the published supplements.",
+    "Final published main Methods applicability of the associated accepted manuscript.",
+    "Exact assigned indexes, run cycles and occupied sequencing primer sites."
   ],
-  "blocking_condition": "Original unassembled linkedSI/fullRNA-primer-product/read geometry remains. Source-positive binding/physicalinputs/opaqueIVT-RT-PCR andliteralreviewinventory fixed withoutsource recipeinvention; SI document no longerreactionreagent. Actualpreparedinput/control library/postPCRacquisition scope and finalK.LIBRARYtyping unassembled, no SourceItemwaiver.",
+  "blocking_condition": "The published chemistry supplement establishes the main library steps and input comparator. Native RT formulation and RNA handling and complete library/read geometry remain unresolved.",
   "conclusion": "Bounded source/model hold with source-positive local corrections; no acceptedabsenceclaim.",
   "input_comparator_sequencing_review": {
     "locations": "Defining associated PMC4142047 overview JATS line 60; primary published Supplemental Methods S109727651400327X-mmc1 §1.3 pp. 4–5, text twin lines 1020–1035 (bundle scraped); primary Invitrogen SuperScript III enzyme guide first-strand section reviewed as product-family reference.",

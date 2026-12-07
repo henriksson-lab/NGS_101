@@ -134,9 +134,12 @@ def amplify(g, x):
                    stock.kind, state=stock.state), port)
         for stock, port in native_pcr_ports
     )
-    g.react('udg', 'Excise uracil from marked DNA and adapter hairpins within the PCR mixture',
+    g.react('udg', 'Generate abasic sites in uracil-bearing DNA and adapter species within the PCR mixture',
             S.DIGESTION, ((mixture, R.TEMPLATE), (carried_udg, R.CATALYST)),
-            (treated, *(stock for stock, _ in carried)), source=source)
+            (treated, *(stock for stock, _ in carried)), source=source,
+            reason='Methods describe degradation and hairpin removal. Uracil excision itself '
+                   'leaves an abasic backbone. The historical adapter design and subsequent '
+                   'backbone-opening mechanism remain unassigned.')
     out = g.product('pcr_product', 'Source dual-indexed DNA library and remaining reaction species',
                     K.LIBRARY, state=unassembled('amplified library and residual original templates/cleaved species'))
     g.react('pcr', 'Amplify with the Q5 and barcode primers already present',
@@ -335,5 +338,5 @@ def protocol_graph():
     # precursor-specific washes/ConA/permeabilization/recovery and kit/product
     # obligations are not declared reviewed merely because MapR was cited.
     g.declare_reviewed_scope(('cells','target_stock','target','stop_release_stock','stop_mnase','release_condition','stop_release','bisulfite_stock','bisulfite','second_strand_water','second_strand_enzymes','second_strand','second_cleanup_condition','second_cleanup_step','end_repair_stock','end_repair','a_tail_stock','a_tail','preligation_condition','preligation_step','adapter_ligation_adapter','adapter_ligation_enzyme','adapter_ligation','size_select_condition','size_select_step','udg_stock','udg','pcr_forward','pcr_reverse','pcr_enzyme','pcr','library_condition','library_step','library'),g.authority)
-    g.add_source_item(SourceItem('pending_originals','MapR2020, named vendor documents and exact UDG/adapter/primer assembly','Methods144 cites Yan2020 DOI10.1002/cpmb.113 and Yan2019; Current E7600 comparator reviewed. Study-era E7600 revision, remaining vendor and MapR originals and full assembly remain open.'))
+    g.add_source_item(SourceItem('pending_originals','MapR2020, named vendor documents and exact UDG/adapter/primer assembly','Methods144 cites Yan2020 DOI10.1002/cpmb.113 and Yan2019; The later E7600 v6.0 comparator cannot establish the historical hairpin or its lability. The vendor family endpoint and article alone leave the historical adapter, effect of abasic-site formation on hairpin opening, and dual-index occupancy unassigned. Remaining MapR and vendor originals are open.'))
     return g

@@ -273,7 +273,10 @@ def protocol_graph():
                    "analyzes the original Reb1 data and describes an Illumina P5 adapter for its "
                    "own libraries. Original read roles, cycle counts and primer placement remain "
                    "unassigned. Reported strand-specific peak positions are calculated after acquisition."))
-    g.add_source_item(SourceItem('pending','Extended Experimental Procedures (NIHMS338311-supplement-01.doc), upstream ChIP workup and exact SOLiD reagent selection','Published main and associated manuscript establish P2 extension and P1 ligation order. Exact published chemistry supplement remains inaccessible.'))
+    g.add_source_item(SourceItem('pending','Extended Experimental Procedures (NIHMS338311-supplement-01.doc), upstream ChIP workup and exact SOLiD reagent selection','Published main Experimental Procedures and the associated manuscript establish the '
+        'P2 extension followed by P1 ligation. The 2012 protocol supplies multiple SOLiD '
+        'versions and cannot assign the earlier P2 and P1 ordering stocks. The corresponding '
+        '2011 NIHMS338311 attachment remains inaccessible through the checked PMC and publisher routes.'))
     return g
 PAGE_FILE = 'chip-exo.html'
 

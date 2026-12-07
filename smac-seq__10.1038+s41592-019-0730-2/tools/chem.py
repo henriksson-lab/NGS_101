@@ -32,9 +32,9 @@ def protocol_graph_for(variant='yeast_combined'):
         c=g.input(key+'_conditions',reagent,K.CATALYST if is_enzyme else K.CONDITION);y=g.product(key+'_product',product,K.MOLECULAR,state=state,inferred=inferred)
         kw={'reason':'Actual source component; full molecular geometry unassembled.'} if kind==S.MAGIC else {}
         g.react(key,label,kind,((x,R.TEMPLATE),(c,R.CATALYST if is_enzyme else R.CONDITION)),(y,),**kw);x=y
-    def clean(key,label):
+    def clean(key,label,*,state=None):
         nonlocal x
-        c=g.input(key+'_conditions',label,K.CONDITION);y=g.product(key+'_kept','Recovered source preparation; carryover and recovery unquantified',K.MOLECULAR);w=g.product(key+'_removed','Physical source separated fractions',K.WASTE)
+        c=g.input(key+'_conditions',label,K.CONDITION);y=g.product(key+'_kept','Recovered source preparation; carryover and recovery unquantified',K.MOLECULAR,state=state);w=g.product(key+'_removed','Physical source separated fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Source separation; no ideal molecular partition claimed.');x=y
     if variant=='yeast_combined':
         clean('cell_wash','Source pellet/sorbitol wash')
@@ -50,11 +50,13 @@ def protocol_graph_for(variant='yeast_combined'):
     else:
         op('a_only','Source human EcoGII37C10min',S.CHEMICAL_CONVERSION,'200UEcoGII/0.6mMSAM;1xCutSmart/0.3Msucrose','EcoGII exposed chromatin with possiblem6A additions; endogenous cytosine marks remain')
         op('stop','Source SDS stop',S.QUENCHING,'Source0.2percentSDS','Stopped preparation retaining DNA/native marks and reaction remnants')
-    clean('hmw','Source MagAttract HMW DNA isolation; historical kit internals unreviewed')
-    native=Construct([role('native genomic duplex; sequence and methylation positions unassigned')],
-                     name='SMAC-seq genomic DNA')
-    prepared=dA_tailed_scene(repair_and_dA_tail(native,inferred=True),
-                              label='INFERRED historical SQK-LSK108 end-prepared duplex')
+    native_interval = Segment("Native genomic duplex interval", "XXXX", placeholder=True,
+                              note="Schematic width; modification positions unassigned")
+    clean('hmw', 'Recover HMW DNA with MagAttract kit 67563',
+          state=Scene.duplex([native_interval], label='Recovered native genomic DNA'))
+    native = Construct(x.state.strands['top'].segs, name='SMAC-seq genomic DNA')
+    prepared = dA_tailed_scene(repair_and_dA_tail(native, inferred=True),
+                               label='INFERRED historical SQK-LSK108 end-prepared duplex')
     op('kit_end_prep','INFERRED — end repair and 3′ dA tailing for historical SQK-LSK108',
        S.END_REPAIR,'historical ONT kit end-prep reference; exact genomic guide revision unassigned',
        'Representative ligation-ready native DNA; interior modification identities remain native',
@@ -79,8 +81,7 @@ def protocol_graph_for(variant='yeast_combined'):
                       state=stock, source=guide, inferred=True)
     ligase = g.input("kit_ligase", "Reference Blunt/TA Ligation Master Mix", K.CATALYST,
                      source=guide, inferred=True)
-    insert = Segment("Native genomic duplex interval", "XXXX", placeholder=True,
-                     note="Schematic width; modification positions unassigned")
+    insert = x.state.strands["top"].segs[0]
     adapted_state = Scene.duplex([insert], label="INFERRED — retained duplex from the adapter-bearing class")
     adapted_state.note("top", "AMX is associated after ligation. Occupied end, adapter strand and seal remain open.")
     adapted = g.product("kit_product", "Inferred adapter-bearing native genomic DNA",
@@ -157,7 +158,7 @@ def protocol_graph_for(variant='yeast_combined'):
         ('kit_end_prep_conditions', 'kit_end_prep', 'kit_adapter', 'kit_ligase'),
         guide + '; read as a same-kit comparison for end preparation and AMX addition. '
         'The exact native genomic procedure remains unresolved.')
-    g.add_source_item(SourceItem('pending','Historical MagAttract and exact genomic SQK-LSK108 guide; remaining publication supplements','Published Methods and same-kit ONT control end preparation checked; full source inventory and exact product geometry remain open.'))
+    g.add_source_item(SourceItem('pending','Applied MagAttract procedure and exact genomic SQK-LSK108 guide; remaining publication supplements','The study names MagAttract 67563. QIAGEN HB-1523-005 (October 2017) gives input-specific workflows, and neither the study nor that handbook identifies the applied version and pretreatment for the stopped nuclei preparation. The same-kit ONT control supports conditional end preparation. Exact genomic guide and product geometry remain open.'))
     return g
 
 def protocol_graph():return protocol_graph_for()

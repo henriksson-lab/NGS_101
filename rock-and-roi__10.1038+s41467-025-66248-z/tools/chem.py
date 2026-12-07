@@ -28,7 +28,7 @@ from illumina import P5,TRUSEQ_READ2
 PAGE_FILE = 'rock-and-roi.html'
 V2 = 'https://doi.org/10.17504/protocols.io.rm7vzjyb5lx1/v2'
 TITLE='RoCK and ROI: published selected eGFP capture/ROI preparation'
-AUTHORITY='PublishedPMC12695968 main288–352 and SI1Table11p41 original modified oligos. Cited protocols.io v2, sections 3, 10–42, 46–49 and 67–68. Exact BD vendor guides remain unreviewed; no historical whole-bead or modern BD constructor inherited.'
+AUTHORITY='PublishedPMC12695968 main288–352 and SI1Table11p41 original modified oligos. Cited protocols.io v2, sections 3, 10–42, 46–49 and 67–68. Cited BD 210966 Rev. 1.0 (July 2018) and 23-21711-00 (July 2019) checked for their delegated operations.'
 SPLINT_SUFFIX='CATACCTACTACGCATA'
 EGFP_CAPTURE_TEMPLATE='CATGGTCCTGCTGGAGTTCGTGACC'
 TSO_END=revcomp(SPLINT_SUFFIX)
@@ -151,7 +151,30 @@ def protocol_graph():
     g.declare_reviewed_scope(('factory_pool', 'factory_allocation'),
                              'Cited protocols.io v2, steps 48–49 and 67.1. The amount selected remains open.')
     cells=g.input('cells','Source single-cell preparation; selected sample not fixed as a particular mixing cohort',K.BIOLOGICAL,primary=True)
-    x=opaque(g,'capture_rt','Source selected preparedbeads in680ulSampleBuffer; RNAcapture/cDNAsynthesis delegated to exactBDDoc210966',cells,((chosen,R.STRUCTURAL),add(g,'capture_kit','Source BDcDNA reagents/RT and molecular substrates; whole historical formulation unassembled')))
+    capture_source = ('BD 210966 Rev. 1.0, July 2018, Cell lysis and Performing reverse '
+                      'transcription; RoCK and ROI protocols.io v2 step 67.1.')
+    x = opaque(g, 'rna_capture', 'Capture lysed cellular RNA on the modified beads',
+               cells, ((chosen, R.STRUCTURAL),
+                       condition(g, 'modified_bead_loading', 'RoCK-specific 680 µL Sample Buffer')),
+               S.BINDING)
+    captured_rna = g.product('capture_rna_component', 'RNA retained in the same capture preparation', K.MOLECULAR)
+    bead_primers = g.product('capture_bead_primers', 'Bead-bound priming oligos already present in the capture',
+                             K.OLIGO)
+    g.react('capture_rt_inventory', 'Identify the co-present RNA and bead primer roles',
+            S.GENERIC, ((x, R.TEMPLATE),), (captured_rna, bead_primers),
+            changes_molecule=False, source=capture_source)
+    x = opaque(g, 'capture_rt', 'Reverse-transcribe the captured RNA on its bead',
+               captured_rna, ((bead_primers, R.STRUCTURAL),
+                              add(g, 'capture_kit', 'Reverse transcriptase in the cited BD cDNA reaction',
+                                  K.CATALYST, R.CATALYST)), S.REVERSE_TRANSCRIPTION)
+    x = opaque(g, 'capture_exoi', 'Treat the cDNA-bearing bead suspension with Exonuclease I',
+               x, (add(g, 'capture_exoi_enzyme', 'BD Exonuclease I',
+                       K.CATALYST, R.CATALYST),), S.DIGESTION)
+    x = cleanup(g, 'capture_exoi_recovery', 'Recover and resuspend the treated beads after the Exonuclease I workup', x)
+    g.declare_reviewed_scope(
+        ('rna_capture', 'modified_bead_loading', 'capture_rt_inventory', 'capture_kit', 'capture_rt',
+         'capture_exoi_enzyme', 'capture_exoi', 'capture_exoi_recovery_condition', 'capture_exoi_recovery'),
+        capture_source + ' Treating the sample with Exonuclease I, p. 6.')
     roi_source = 'Cited RoCK and ROI protocols.io v2, step 67.2, single-primer random priming.'
     roi_stock = g.input('roi_stock', 'Selected 1 µL of 100 µM eGFP ROI primer', K.OLIGO,
                         state=strand(ROI, 'roi'), source=roi_source)
@@ -173,7 +196,42 @@ def protocol_graph():
                              'Later fate of the untransferred diluted primer is unassigned.'))
     g.declare_reviewed_scope((roi_stock.id, roi_water.id, 'dilute_roi_primer', 'roi_aliquot'),
                              roi_source)
-    x=opaque(g,'roi_extend','Source randompriming/extension with selectedROIprimer plus standard randomers; no original RNA capture replaced by ROIpriming',x,((a,R.STRUCTURAL),add(g,'rpe_stock','Source BD RandomPrimingMix/randomers/extensionreagents; enzyme/nucleotide components unassembled')))
+    rpe_source = ('BD 23-21711-00, July 2019, RPE pp. 10–12 and Purifying RPE product; '
+                  'RoCK and ROI protocols.io v2 step 67.2.')
+    x = opaque(g, 'rpe_bead_prepare', 'Heat the cDNA beads before replacing their buffer',
+               x, (condition(g, 'rpe_preheat_conditions', 'BD pre-priming bead treatment'),),
+               S.THERMAL_TREATMENT)
+    x = cleanup(g, 'rpe_bead_recover', 'Recover the beads before adding the Random Primer Mix', x)
+    resuspended = g.product('rpe_resuspended_beads', 'cDNA beads resuspended in Random Primer Mix', K.MOLECULAR)
+    g.react('rpe_randomers', 'Resuspend the cDNA beads in the BD Random Primer Mix', S.GENERIC,
+            ((x, R.TEMPLATE), add(g, 'rpe_stock', '174 µL BD Random Primer Mix')),
+            (resuspended,), changes_molecule=False, source=rpe_source)
+    x = resuspended
+    x = opaque(g, 'roi_prime', 'Add the diluted ROI primer to the resuspended beads',
+               x, ((a, R.STRUCTURAL),), S.HYBRIDIZATION)
+    x = opaque(g, 'roi_extend', 'Extend bead-associated random and ROI primers',
+               x, (add(g, 'rpe_enzyme', 'BD WTA Extension Enzyme contribution',
+                       K.CATALYST, R.CATALYST),
+                   add(g, 'rpe_extension_supply', 'Remaining Primer Extension Enzyme Mix constituents')),
+               S.EXTENSION)
+    x = cleanup(g, 'rpe_post_extension_recover', 'Retain the beads after the extension incubation', x)
+    x = opaque(g, 'rpe_release', 'Release the new primer-extension copies from the beads',
+               x, (condition(g, 'rpe_elution_buffer', 'BD Elution Buffer and heat treatment'),),
+               S.THERMAL_TREATMENT)
+    released = g.product('rpe_supernatant', 'Released single-stranded RPE product in the supernatant',
+                         K.MOLECULAR)
+    bead_residue = g.product('rpe_residual_beads', 'Recovered residual BD capture beads', K.MOLECULAR)
+    g.react('rpe_transfer', 'Transfer RPE supernatant away from the bead fraction',
+            S.SPLIT, ((x, R.TEMPLATE),), (released, bead_residue),
+            changes_molecule=False, source=rpe_source)
+    g.mark_terminal(Terminal(bead_residue.id, Disposition.STORED, 'Guide retains the residual beads in resuspension buffer.'))
+    x = cleanup(g, 'rpe_purify', 'Purify released single-stranded RPE products with the BD bead workup', released)
+    g.declare_reviewed_scope(
+        ('rpe_bead_prepare', 'rpe_preheat_conditions', 'rpe_bead_recover', 'rpe_bead_recover_condition',
+         'rpe_randomers', 'rpe_stock', 'roi_prime', 'roi_extend', 'rpe_enzyme', 'rpe_extension_supply',
+         'rpe_post_extension_recover', 'rpe_post_extension_recover_condition',
+         'rpe_release', 'rpe_elution_buffer', 'rpe_transfer', 'rpe_purify', 'rpe_purify_condition'),
+        rpe_source)
     x=opaque(g,'rpe_pcr','Source RPEPCR with1ul100uM Tprimer added to standardRPEPCRmix/purifiedRPEproduct',x,(add(g,'t_primer','Source Tprimer',K.OLIGO,R.STRUCTURAL,state=strand(T_PRIMER,'Tprimer')),add(g,'rpe_pcr_stock','Source RPEPCR preparation and standard universal primer; full components unassembled')))
     # Two actual aliquots from common primarylibrary, not two complete copies of its mass.
     wta=g.product('wta_primary','Selected primarylibrary aliquot for WTAindexPCR; amount unassigned',K.MOLECULAR);tso=g.product('tso_primary','Selected primarylibrary aliquot for TSOindexPCR; amount unassigned',K.MOLECULAR);rem=g.product('primary_remaining','Untransferred primarylibrary stock',K.MOLECULAR)
@@ -196,8 +254,6 @@ def protocol_graph():
     g.react('submit_pool', 'Submit the loaded library pool to the NovaSeq 6000',
             S.GENERIC, ((lib, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
             changes_molecule=False, source=run_source)
-    g.declare_reviewed_scope(('roi_extend',), 'Cited protocols.io v2, step 67.2. '
-                             'This scope covers the custom primer addition after bead resuspension.')
     g.declare_reviewed_scope(('t_primer', 'rpe_pcr'), 'Cited protocols.io v2, step 67.3, '
                              'covers the added T primer and its arrival after purified RPE product.')
     g.declare_reviewed_scope(('primary_split', 'wta_forward', 'custom_index_primer',
@@ -208,7 +264,13 @@ def protocol_graph():
                               'phix', 'custom_read1', instrument.id, 'submit_pool', submitted.id),
                              run_source)
     g.sequence(submitted,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 60, 'Read 2': 62}, limitation='Selected cell-line/Pdgfra runNovaSeq6000R1:60/R2:62; leukemia/HeLaR2:180 are separate run branches. Full bead/index/read landing and vendor library structures unassembled; custom primer literal retained without invented landing.'))
-    g.add_source_item(SourceItem('unassembled','Cited protocols.io v2 reviewed in bounded sections; exact BD Doc 210966 and 23-21711-00 still unreviewed; whole beadfactory/polymerase products and read structures unassembled. FluorescentQC20ul/scaledreactions sourcepositive but not imported as production losses.','Not absence/full chemistry audit.'));return g
+    g.add_source_item(SourceItem(
+        'unassembled', 'Native bead, indexed amplicon and acquisition geometry',
+        'The cited BD 210966 Rev. 1.0 and 23-21711-00 July 2019 establish capture, '
+        'reverse transcription, exonuclease treatment and the bead-to-RPE-supernatant '
+        'handoff. RoCK protocols.io v2 supplies the bead loading and added primer '
+        'exceptions. Native strand register, whole polymerase products and occupied read sites remain open.'))
+    return g
 
 def selftest():
     from checks import Check,Source,have

@@ -99,3 +99,13 @@ and exact run geometry unresolved.
 [Published Supplemental Methods §1.3](https://ars.els-cdn.com/content/image/1-s2.0-S109727651400327X-mmc1.pdf)
 
 Published Supplemental Methods §1.3, p. 4, pools the libraries for one protein series into a single HiSeq 2000 lane and identifies the randomized 40-mer as the sequenced interval. The graph distinguishes the lane-loading contribution from any remaining pool. The interval length leaves the physical run cycle mask and complete landing geometry unresolved.
+
+Supplemental Methods §1.3 names SuperScript III and the RBNS RT primer.
+The standalone Invitrogen instructions 18080.pps, revised 7 December
+2004, give a conditional RNase H treatment for some long targets. The
+First-Strand Synthesis System instructions for 18080-051 (MAN0001346,
+Rev. 3.0) instead include
+an RNA-removal step in their standard workflow. The supplement supplies
+no catalogue number or revision, so RNA removal and exact RT conditions
+remain unassigned for the capture and input comparator preparations.
+[Standalone enzyme instructions](https://www.thermofisher.com/TFS-Assets/LSG/manuals/superscriptIII_man.pdf) · [First-Strand Synthesis System guide](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/superscriptIIIfirststrand_pps.pdf)

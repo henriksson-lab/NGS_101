@@ -22,10 +22,10 @@ def fragment(*, tailed=False):
     opposite = Segment("opposite genomic strand", "N" * 20, placeholder=True)
     tail = Segment("3′ dA overhang", "A")
     scene = Scene()
-    scene.strand("top", [insert, tail] if tailed else [insert], label="Repaired DNA fragment")
+    scene.strand("top", [insert, tail] if tailed else [insert], label="Repaired DNA fragment", mod5="P")
     scene.anneal("bottom", [opposite, tail] if tailed else [opposite], to="top",
                  pair=(opposite.name, insert.name), unpaired=(tail.name,) if tailed else (),
-                 label="Opposite strand")
+                 label="Opposite strand", mod5="P")
     if tailed:
         for strand in ("top", "bottom"):
             scene.ligation_end(strand, tail.name, kind="cohesive", polarity="3-prime", owner="substrate")
@@ -69,11 +69,24 @@ def protocol_graph():
                 StepKind.SPLIT, ((source, InputRole.TEMPLATE),), (sample, rest),
                 changes_molecule=False)
     graph.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, "Any balance remains outside this route."))
-    end_it = graph.input("end_it", "Epicentre End-It DNA End-Repair Kit", MaterialKind.CATALYST)
-    repaired = graph.product("repaired", "End-repaired representative blunt DNA",
+    end_it_reference = ('Epicentre End-It DNA End-Repair Kit EPILIT153 Rev. A, August 2012, '
+                        'Introduction and Kit Contents. Exact study stock revision is unassigned.')
+    end_it = graph.input("end_it", "Epicentre End-It DNA End-Repair Kit", MaterialKind.MOLECULAR)
+    repair_enzyme = graph.product("end_it_enzyme", "End-Repair Enzyme Mix", MaterialKind.CATALYST)
+    repair_buffer = graph.product("end_it_buffer", "End-Repair reaction buffer", MaterialKind.CONDITION)
+    repair_atp = graph.product("end_it_atp", "ATP contribution from the kit", MaterialKind.MOLECULAR)
+    repair_nt = graph.product("end_it_dntps", "dNTP contribution from the kit", MaterialKind.MOLECULAR)
+    graph.react("end_it_components", "Identify the complementary supplies of the End-It kit",
+                StepKind.GENERIC, ((end_it, InputRole.TEMPLATE),),
+                (repair_enzyme, repair_buffer, repair_atp, repair_nt),
+                changes_molecule=False, source=end_it_reference)
+    graph.declare_reviewed_scope(("end_it_components",), end_it_reference)
+    repaired = graph.product("repaired", "End-repaired representative 5′-phosphorylated blunt DNA",
                              MaterialKind.MOLECULAR, state=fragment())
     graph.react("end_repair", "Repair the selected DNA fragments", StepKind.END_REPAIR,
-                ((sample, InputRole.TEMPLATE), (end_it, InputRole.CATALYST)), (repaired,))
+                ((sample, InputRole.TEMPLATE), (repair_enzyme, InputRole.CATALYST),
+                 (repair_buffer, InputRole.CONDITION), (repair_atp, InputRole.STRUCTURAL),
+                 (repair_nt, InputRole.STRUCTURAL)), (repaired,), source=end_it_reference)
     recovered = cleanup(graph, "post_repair", repaired, "Two 16 µL Buffer EB elutions")
     klenow = graph.input("klenow", "Klenow exo− polymerase", MaterialKind.CATALYST)
     datp = graph.input("datp", "dATP", MaterialKind.MOLECULAR)

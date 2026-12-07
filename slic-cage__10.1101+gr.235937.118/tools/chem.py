@@ -199,9 +199,27 @@ def graph_for_cleanup(short_fragments=None):
     released_cdna = Scene()
     released_cdna.strand('selected first-strand cDNA', [cdna],
                          label='Released single-stranded cDNA entering first linker ligation')
-    x = opaque(g, 'cage', x, 'Murata nAnT-iCAGE reverse transcription and cap trapping. '
-               'SLIC-CAGE samples stay separate without complete centrifugal drying.',
+    capture_source = ('SLIC-CAGE Methods line 185 delegates Murata et al. 2014 '
+                      '§§3.1–3.13, pp. 73–77; sample separation and no complete drying')
+    hybrids = Scene()
+    hybrids.strand('RNA/cDNA hybrid class', [role('Biotin-tagged RNA with paired cDNA')],
+                   label='Cap-trapping input after RNase treatment; completeness unassigned')
+    x = opaque(g, 'cage', x,
+               'Form RNA/cDNA hybrids, oxidize and tag RNA diols, then digest exposed RNA',
+               state=hybrids)
+    beads = g.input('cage_capture_beads', 'Murata tRNA-blocked streptavidin M-270 beads',
+                    K.SELECTION, source=capture_source)
+    bound = g.product('cage_bound_hybrids', 'Bead-retained cap-associated hybrid fraction',
+                      K.MOLECULAR, state=hybrids)
+    other = g.product('cage_unbound', 'Unbound hybrid preparation and discarded washes', K.WASTE)
+    g.react('cage_capture', 'Capture and wash the bead-associated cap-trapping fraction',
+            S.AFFINITY_CAPTURE, ((x, R.TEMPLATE), (beads, R.SELECTION)), (bound, other),
+            source=capture_source)
+    g.discard(other, 'The protocol removes the cleared supernatant and washes.')
+    x = opaque(g, 'cage_release', bound,
+               'Recover cDNA in the release supernatants and process residual RNA before linker ligation',
                state=released_cdna)
+    g.declare_reviewed_scope((beads.id, 'cage_capture', 'cage_release'), capture_source)
     five_linker = Segment('5′ CAGE linker', '[cap-proximal linker]', placeholder=True)
     three_linker = Segment('3′ CAGE linker', '[opposite linker]', placeholder=True)
     for side, cleanup_label in (

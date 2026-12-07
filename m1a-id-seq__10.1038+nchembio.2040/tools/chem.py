@@ -156,7 +156,9 @@ def library_graph(name, accession):
     g.react(name + '_assemble_library', 'Prepare the independent ' + name + ' library',
             S.MAGIC, ((precursor,R.TEMPLATE), (modules,R.CONDITION)), (library,),
             reason='Sample metadata names NEB library preparation modules. The exact kit, '
-                   'intermediate structure and downstream library assembly are unresolved.',
+                   'module catalogue and the input to each module remain open. The AMV comparison '
+                   'in the defining Supplementary Figures is an optimization experiment. Its conditions '
+                   'do not establish the reaction order for this deposited preparation.',
             source=source)
     instrument = g.input(name + '_hiseq_2500', 'Illumina HiSeq 2500',
                          K.CONDITION, source=source)
@@ -178,7 +180,9 @@ def library_graph(name, accession):
                                  'The publisher PDF link returns the article landing page, '
                                  'which omits the detailed library Methods. GEO GSE73941 '
                                  'confirms sample identity and HiSeq 2500 but leaves the kit '
-                                 'sequence and occupied primer sites open.'))
+                                 'sequence and occupied primer sites open. The later Li et al. 2017 '
+                                 'm1A-MAP paper independently changes the library procedure to an eCLIP-based route. '
+                                 'Its citation to this work is scoped to the immunoprecipitation method.'))
     return g
 
 

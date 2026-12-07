@@ -219,7 +219,7 @@ def protocol_graph():
         "Published PMC4645595, Library Construction, line 1270. Bioanalyzer precedes pooling. "
         "The aliquot and individual pool contributions remain unassigned.",
     )
-    particle_guide = "Ion PGM Template OT2 200 guide MAN0007220 Rev. B.0, chapter 3 reference"
+    particle_guide = "Ion PGM Template OT2 200 guide MAN0007220 Rev. B.0 (November 2015), cat. 4480974, chapters 3–4 comparator"
     particle_stock = graph.input("one_touch", "Reference Ion Sphere particle stock",
                                  MaterialKind.SELECTION, inferred=True, source=particle_guide)
     reaction_oil = graph.input("ion_reaction_oil", "Reference OneTouch reaction oil",
@@ -291,7 +291,9 @@ def protocol_graph():
                               "physical sequencing primer and acquired length remain open."))
     graph.add_source_item(SourceItem("library_completion", "Ligation, occupancy and acquisition geometry",
                                      "The first RC-Ai ligation, occupied P1 splint contact and historical Ion workflow "
-                                     "remain unverified."))
+                                     "remain unverified. OT2 guide MAN0007220 Rev. B.0 postdates the published paper and "
+                                     "pairs its reference template kit with Sequencing 200 Kit v2. The paper names "
+                                     "OneTouch 2 and the Ion 318 chip; the actual kits and read configuration are open."))
     return graph
 
 
@@ -301,7 +303,7 @@ def render_page():
         head("LAF-Seq"), '<main class="wrap"><h1>LAF-Seq</h1>',
         '<p><a href="01_laf-seq.html">Research notes</a></p>', info(SOURCE),
         info("Private DNA library preview from the eluate of the first ligation through the inferred P1 join, library PCR and sequencing handoff. The human insert is symbolic."),
-        info("The paper identifies the OneTouch 2 system and the Ion 318 chip. The historical template kit, particle-bound strand and sequencing primer remain open."),
+        info("The paper identifies the OneTouch 2 system and the Ion 318 chip. The November 2015 OT2 200 guide is a separate comparator. The study template kit, particle-bound strand and sequencing primer remain open."),
         workflow_panel(workflow_from_protocol_graph(graph, "loaded")),
         "</main>",
     ])

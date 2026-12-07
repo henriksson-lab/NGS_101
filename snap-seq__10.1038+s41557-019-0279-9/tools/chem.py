@@ -303,7 +303,16 @@ def protocol_graph():
     supernatant=g.product('supernatant','KEEP unbound AP-cleavage-derived DNA population',K.MOLECULAR,state=APHistory('supernatant'))
     g.react('negative_selection','Second streptavidin capture15min; retain UNBOUND supernatant',S.AFFINITY_CAPTURE,((neutral,R.TEMPLATE),(blocked_beads,R.SELECTION)),(bound,supernatant))
     g.mark_terminal(Terminal(bound.id,Disposition.UNRESOLVED,'Second-bead bound fraction is not the source library substrate; complete background partition and disposal unassigned.'))
-    clean=cleanup(g,'ss_clean','Zymo ssDNAclean&concentrator,omitIICcolumn step',supernatant,supernatant.state)
+    zymo_reference = ('Published-associated PMC6589398 Methods line 109; '
+                      'Zymo D7010/D7011 manual, §II ssDNA/RNA Clean-up')
+    clean=cleanup(g,'ss_clean',
+                  'Recover the unbound ssDNA; omit the upstream Zymo-Spin IIC separation',
+                  supernatant,supernatant.state)
+    g.annotate(DetailView('ss_clean', 'Zymo cleanup scope',
+                          'The study omits the IIC column. The D7010/D7011 reference separates '
+                          'that depletion stage from the downstream IC bind, wash and elution '
+                          'which recover the ssDNA fraction. Exact study revision remains open.'))
+    g.declare_reviewed_scope(('ss_clean_condition', 'ss_clean_step'), zymo_reference)
     primer=g.input('p7_primer','source P7top also used as extension primer; Me notation retained',K.OLIGO,state=reagent('P7 primer',P7_TOP,mod5='Me(source notation)'))
     extension_nts=g.input('extension_nts','Actual200µMdNTP in30µlextensionmixture',K.MOLECULAR)
     extension_buffer=g.input('extension_buffer','Actual NEBuffer2/30µlpreparation before delayedKlenowaddition',K.CONDITION)
@@ -479,7 +488,7 @@ def protocol_graph():
                    'The reported 150-base spot with the second read starting at base 76 '
                    'establishes the deposited 75-base mate lengths. Instrument cycle masks, '
                    'loading allocation, complete primer sites and physical index acquisition remain unresolved.'))
-    g.declare_reviewed_scope(('dna','hips','hips_tag','hips_clean_condition','hips_clean_step','click','biotinylate','click_clean_condition','click_clean_step','kit','kit_buffer','kit_prepare','p7_adapter','p7_ligation','ligate_p7','sap','dephosphorylate','p7_clean_condition','p7_clean_step','first_raw','first_wash_buffer','first_wash','first_blocker','first_capture','first_capture_condition','first_capture_washes_condition','first_capture_washes_step','cold_naoh','cold_release','cold_alkali_wash_condition','cold_alkali_wash_step','cold_washes_condition','cold_washes_step','hot_naoh','hot_release','tris','quench','second_raw','second_wash_buffer','second_wash','second_blocker','prepare_negative','negative_selection','ss_clean_condition','ss_clean_step','p7_primer','prime_p7','klenow','copy','ds_clean_condition','ds_clean_step','p5_top','p5_bottom','anneal_p5','p5_ligase','ligate_p5','p5_clean_condition','p5_clean_step','p5_elution_buffer','p5_elute','pcr_forward','pcr_reverse','q5','pcr'),g.authority)
+    g.declare_reviewed_scope(('dna','hips','hips_tag','hips_clean_condition','hips_clean_step','click','biotinylate','click_clean_condition','click_clean_step','kit','kit_buffer','kit_prepare','p7_adapter','p7_ligation','ligate_p7','sap','dephosphorylate','p7_clean_condition','p7_clean_step','first_raw','first_wash_buffer','first_wash','first_blocker','first_capture','first_capture_condition','first_capture_washes_condition','first_capture_washes_step','cold_naoh','cold_release','cold_alkali_wash_condition','cold_alkali_wash_step','cold_washes_condition','cold_washes_step','hot_naoh','hot_release','tris','quench','second_raw','second_wash_buffer','second_wash','second_blocker','prepare_negative','negative_selection','p7_primer','prime_p7','klenow','copy','ds_clean_condition','ds_clean_step','p5_top','p5_bottom','anneal_p5','p5_ligase','ligate_p5','p5_clean_condition','p5_clean_step','p5_elution_buffer','p5_elute','pcr_forward','pcr_reverse','q5','pcr'),g.authority)
     g.declare_reviewed_scope(('hips_buffer','thpta','biotin_azide','click_condition','extension_nts','extension_buffer','p5_mix_inventory','p5_mix_enzyme','p5_mix_buffer','q5_inventory','q5_enzyme','q5_nts','q5_buffer','qa_allocate','library_qa','library_stock','qa_kit','qa_kit_inventory','library_quantify','qa_amplified_material','qa_result'),g.authority)
     g.add_source_item(SourceItem('vor_and_kit_assembly','Defining VOR and full historical kit/strand/run assembly','The publisher identifies its June 2019 version of record and links the detailed supplement. The associated manuscript and published supplement support the selected native-human route. Full VOR procedural equivalence, historical Ultra II kit revision and native occupied strand/run assembly remain open.'))
     return g

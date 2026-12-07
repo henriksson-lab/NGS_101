@@ -6629,3 +6629,12 @@ whose identity becomes ambiguous after isolation, copying or pooling.
 Carry the interval through only the documented material handoffs, preserving
 its strand and index identity. Check source-described independent
 preparations separately and keep the remaining native geometry open.
+
+### Checkpoint 12280 resolve named kit and source-version dependencies
+
+Use the outstanding source review and graph requirements to select cases
+with an identified original, revision or documented cross-reference.
+Check the source used by the selected experimental route and separate its
+local exceptions from vendor defaults. Fix source-qualified geometry or
+physical handoffs where the original establishes them. Record the concrete
+access, applicability or sample-assignment limit for partial results.

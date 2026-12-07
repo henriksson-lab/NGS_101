@@ -244,9 +244,16 @@ def protocol_graph():
          state=b.x.state, chemical_state=b.x.chemical_state, product='Heat-treated circularization mixture')
     b.clean('circle_precip','Sourceethanol/two75percentwashes/12.5ulwater',inputs=(b.stock('glycoblue_circle','ActualGlycoBluecarrier'),))
     pf=source_oligo(b,'pcr_forward','pcr_f');pr=source_oligo(b,'pcr_reverse','pcr_r')
-    master=g.input('q5_master','ActualsourceNEBNextUltraIIQ5commercialmaster; detailedformulationunassembled',K.MOLECULAR)
+    q5_scope = ('Published PMC7428014, methods and Supplementary Data 1. NEB M0544 product '
+                'instructions distinguish the Ultra II master mix from separately supplied oligos. '
+                'Use the source-ordered QuantM primers, with the study stock revision and '
+                'cycling conditions beyond the stated seven cycles unassigned.')
+    master = g.input('q5_master', 'NEBNext Ultra II Q5 Master Mix', K.MOLECULAR, source=q5_scope)
     pol=g.product('q5_enzyme','SameactualcommercialmasterQ5polymerase',K.CATALYST);pnt=g.product('q5_nt','SameactualcommercialmasterdNTP inventory; doseunassigned',K.MOLECULAR);pbuf=g.product('q5_buffer','Sameactualcommercialmasterconditions',K.CONDITION)
-    g.react('q5_components','Copresent actual commercial-master components, not extra independent additions',S.GENERIC,((master,R.TEMPLATE),),(pol,pnt,pbuf),changes_molecule=False)
+    g.react('q5_components', 'Identify the co-present master mix contributions',
+            S.GENERIC, ((master, R.TEMPLATE),), (pol, pnt, pbuf),
+            changes_molecule=False, source=q5_scope)
+    g.declare_reviewed_scope(('q5_components',), q5_scope)
     forward_contact = revcomp(FORWARD_CONTACT)
     reverse_contact = INDEXED_CONTACT
     if not SOURCE_ORDERS['pcr_f'].endswith(forward_contact) or not SOURCE_ORDERS['pcr_r'].endswith(reverse_contact):

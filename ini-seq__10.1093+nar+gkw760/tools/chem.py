@@ -189,8 +189,10 @@ def protocol_graph():
             'INFERRED — historical ChIP-seq kit end reference',
             guide + ' describes blunt phosphorylation and opposed 3′ dA tails before ligation '
             'to a 3′ dT adapter. The comparator kit lists Adapter Oligo Mix 1000521 and the '
-            'separate PCR Primer 1.1 and 2.1 stocks 1000537 and 1000538. The study kit edition, '
-            'actual oligo stocks, and occupied termini remain unassigned.',
+            'separate PCR Primer 1.1 and 2.1 stocks 1000537 and 1000538. It selects a gel-extracted '
+            'adapter-ligated fraction around 200 ± 25 bp before Phusion enrichment and cleans the '
+            'PCR product on MinElute. The actual study kit edition, gel cut, adapter strands, '
+            'and occupied contacts remain unassigned for this preparation.',
             state=reference_end,
         ))
         if ident == 'input':

@@ -56,7 +56,9 @@ SOURCE=('Associated author manuscript PMC4142047, Experimental Procedures and de
         'published Supplemental Methods §§1.2–1.3, pp. 3–5.')
 LIMIT=('Private CELF1 and zero-protein branch diagrams. The inferred RT view covers the contiguous '
        'contact at the primer 3′ end. Actual distal pairing, complete copy and PCR product geometry, '
-       'historical RT instructions and acquisition remain open.')
+       'the selected SuperScript III formulation and acquisition remain open. The standalone '
+       'enzyme manual treats RNase H as conditional, while the First-Strand System guide '
+       'includes RNA removal. The article does not identify which instructions apply.')
 ENDPOINT='gel_cleanup_kept'
 LANE='hiseq_lane_loading'
 READOUT=('The input-RNA library and the protein concentration series, including zero protein, were '

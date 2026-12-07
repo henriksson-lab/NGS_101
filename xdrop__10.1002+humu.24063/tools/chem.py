@@ -91,7 +91,7 @@ SMRTBELL_GUIDE = (
     'PacBio Template Preparation and Sequencing Guide, 2015, pp. 17–28, '
     'and SMRTbell Template Prep Kit 1.0 insert PN 100-222-300 rev. 02'
 )
-LIMIT='The TP53 workflow follows enriched Jurkat DNA into the reported 1 µg SMRTbell preparation input. The inferred kit-family steps show a compatible blunt-hairpin topology and enrichment for closed templates. Exact 5 kb procedure revision, oligo and loading details, and full dMDA formulation remain open. The TP53 detector amplicon drawing shows primer-derived ends and an unresolved Jurkat interval. The separate TP53 contact drawing uses the reference sequence.'
+LIMIT='The TP53 workflow follows enriched Jurkat DNA into the reported 1 µg SMRTbell preparation input. The inferred kit-family steps show a compatible blunt-hairpin topology and enrichment for closed templates. The PacBio TemplatePreparation.pdf documentation table lists the dedicated 5 kb checklist through Customer Portal or SampleNet. Study applicability, the exact checklist revision and contents, loading oligos, and full dMDA formulation remain open. The TP53 detector amplicon drawing shows primer-derived ends and an unresolved Jurkat interval. The separate TP53 contact drawing uses the reference sequence.'
 ACQUISITION = ('The Jurkat library was sequenced on one PacBio RS II SMRT Cell with '
                'C4 chemistry, P6 polymerase and a 240-minute movie.')
 SOURCE_FILE='humu.24063_PMC7496172.pdf.txt'
@@ -245,7 +245,7 @@ def prepare_smrtbell(graph, library_input):
                 S.LIGATION, ((cleaned, R.TEMPLATE), (hairpin, R.STRUCTURAL), (ligase, R.CATALYST)),
                 (ligated,), source=SMRTBELL_GUIDE,
                 geometry=AdapterLigationGeometry.known(
-                    'blunt', blunt, hairpin_view,
+                    'blunt', cleaned.state, hairpin.state,
                     statement='The named kit contains pre-annealed blunt hairpins; the guide '
                               'shows their orientation against the polished fragment.'))
     nucleases = graph.input('smrtbell_exonucleases', 'Kit 1.0 exonuclease III and VII supplies',

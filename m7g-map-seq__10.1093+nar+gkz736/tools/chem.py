@@ -10,7 +10,7 @@ from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_
 from page import head, info
 from illumina import P5, P7, TRUSEQ_READ2, TRUSEQ_SMALL_RNA_RA5
 from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import AnnotationSlot, DetailView, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem, StepKind as S
+from protocol_graph import AnnotationSlot, DetailView, Highlight, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem, StepKind as S
 from protocol_handoff import declare_input_origin
 from protocol_model import role
 from protocol_views import render_annotations
@@ -187,7 +187,13 @@ def protocol_graph():
     kept = g.product("gel_selected", "Selected human small-RNA pool", K.LIBRARY, state=amplicon)
     removed = g.product("gel_removed", "Library material outside the recovered gel fraction", K.WASTE)
     g.react("gel_select", "Select the reported small-RNA library fraction, excluding material above 250 bp", S.SELECTION,
-            ((pooled, R.TEMPLATE), (gel, R.SELECTION)), (kept, removed))
+            ((pooled, R.TEMPLATE), (gel, R.SELECTION)), (kept, removed), source=ARTICLE)
+    g.annotate(Highlight(
+        "gel_select", "Published pool size selection",
+        "The article gives the E-Gel iBase program and the 250 bp upper exclusion. "
+        "May 2018 NEB E7300 Set 1 manual sections 6A–6C cover PAGE, Pippin Prep "
+        "and bead workflows. The lower E-Gel collection cutoff remains unassigned.",
+    ))
     g.discard(removed, "Physical band selection; class-specific exclusions not quantified")
     ethanol = g.input("ethanol", "Reported ethanol precipitation treatment", K.SELECTION, source=ARTICLE)
     recovered = g.product("library", "Recovered human small-RNA sequencing pool", K.LIBRARY, state=amplicon)
@@ -221,7 +227,7 @@ def protocol_graph():
         "human_small_rna_source_completion",
         "Human small-RNA upstream preparation and historical library assembly",
         "The selected library component starts from recovered human RNA. The HeLa treated small-RNA sample metadata identifies a study replicate. Historical kit revision, "
-        "sample index members and exact run geometry remain open."))
+        "sample index members, exact E-Gel lower cutoff and run geometry remain open."))
     return g
 
 

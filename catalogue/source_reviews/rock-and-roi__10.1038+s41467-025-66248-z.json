@@ -42,6 +42,24 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Exact cited version 2, printed September 2 2025, DOI suffix /v2 and protocol integer 226168. Splint design Step 3, selected bead reagents and processing Steps 34–42, library Steps 67–68 and named BD delegates. No V3 suffix or untested replacement custom primer imported."
+    },
+    {
+      "id": "bd_210966_2018",
+      "role": "vendor",
+      "locator": "https://www.bdbiosciences.com/content/dam/bdb/marketing-documents/BD-Rhapsody-Single-Cell-Capture-and-cDNA-Synthesis-User-Guide.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "BD 210966 Rev. 1.0, July 2018",
+      "inspection_scope": "cDNA Synthesis and Exonuclease I Treatment p. 6, indexed first-party PDF view. Study v2 step 67.1 replaces the bead resuspension volume. The registered archive request returned HTTP 403."
+    },
+    {
+      "id": "bd_23_21711_00_2019",
+      "role": "vendor",
+      "locator": "https://dev-gl.bdbiosciences.com/content/dam/bdb/marketing-documents/BD_Rhapsody_System_mRNA_Whole_Transcriptome_Analysis_Library_Preparation_Protocol.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "BD 23-21711-00, July 2019",
+      "inspection_scope": "Random Priming and Extension, steps 6–20, plus purification, indexed first-party PDF view. Study v2 steps 67.2–67.4 change ROI priming and library PCR primer use. The registered archive request returned HTTP 403."
     }
   ],
   "bounded_checks": [
@@ -103,6 +121,19 @@
       ],
       "verification": "all 21 checks passed; visible sequence gate passes; publication marker absent",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "12280",
+      "reviewer": "audit_12280_named_dependencies_lane_a",
+      "date": "2026-12-07",
+      "documents": 3,
+      "scope": "Historically cited BD capture and WTA documents for the selected RoCK and ROI protocol v2 route.",
+      "locations": "protocols.io v2 step 67.1–67.4; BD 210966 Rev. 1.0 p. 6; BD 23-21711-00 RPE and purification.",
+      "findings": "The two cited guides establish separately modeled capture, exonuclease treatment, bead cleanup, random priming and product purification. The local protocol identifies the bead resuspension, ROI and library PCR changes.",
+      "deferred": [
+        "Exact archived PDF recovery for the two guides; physical native cDNA and random primer orders; exact selected library and occupied read geometry."
+      ],
+      "verification": "21 focused checks, private build and source review validation."
     }
   ],
   "linked_information": {

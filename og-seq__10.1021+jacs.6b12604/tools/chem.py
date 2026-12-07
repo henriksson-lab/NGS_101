@@ -174,6 +174,16 @@ def swift_library(g, template):
     g.react('index_components', 'Identify the two indexing PCR primer functions',
             S.GENERIC, ((index_reagents, R.TEMPLATE),), (forward, reverse), changes_molecule=False,
             source=KIT_SOURCE)
+    loaded_for_pcr = g.product('indexed_eluate_mix', 'Cleaned eluate with sample-specific indexing reagents',
+                               K.MOLECULAR, state=ready.state)
+    indexed_primers = tuple(
+        g.product(primer.id + '_added', primer.label + ' carried in the same tube', K.OLIGO)
+        for primer in (forward, reverse))
+    g.react('add_index_reagents', 'INFERRED — add the chosen indexing reagents to the purified eluate',
+            S.GENERIC, ((ready, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL)),
+            (loaded_for_pcr, *indexed_primers), changes_molecule=False,
+            source=KIT_SOURCE + ', Indexing PCR steps 1–3')
+    g.declare_reviewed_scope(('add_index_reagents',), KIT_SOURCE + ', Indexing PCR steps 1–3')
     pcr_stock = g.input('index_pcr_stock', 'Swift W4, W2, W3 and low-EDTA TE PCR reaction mix',
                         K.MOLECULAR, source=KIT_SOURCE)
     pcr_enzyme = g.product('pcr_enzyme', 'Enzyme W4 in the prepared reaction mix', K.CATALYST)
@@ -215,10 +225,10 @@ def swift_library(g, template):
     indexed = g.product('index_pcr_product', 'Indexed library representing the recovered genomic complement',
                         K.LIBRARY, state=indexed_state)
     g.react('index_pcr', 'Amplify and complete the library adapter ends', S.PCR,
-            ((ready, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+            ((loaded_for_pcr, R.TEMPLATE), *((primer, R.STRUCTURAL) for primer in indexed_primers),
              (pcr_enzyme, R.CATALYST), (pcr_w2, R.CONDITION), (pcr_buffer, R.CONDITION)),
             (indexed,), geometry=PCRGeometry.unavailable(
-                ready.state, reason='The manual specifies PCR on DNA carrying both truncated adapters. '
+                loaded_for_pcr.state, reason='The manual specifies PCR on DNA carrying both truncated adapters. '
                 'Its appendix lists index motifs; the primer annealing tracts and their contacts on the '
                 'cleaned precursor are unresolved, as is the study’s selection of indexing reagents.'),
             source=KIT_SOURCE)

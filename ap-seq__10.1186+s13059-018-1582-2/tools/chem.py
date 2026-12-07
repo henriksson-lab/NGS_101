@@ -60,6 +60,7 @@ def selftest():
 PAGE_FILE='ap-seq.html'
 KAPA_GUIDE = ('KAPA Hyper Prep Kit Technical Data Sheet KR0961 v5.16 (June 2016), '
               'pp. 1–2 and Library Construction Protocol §§1–2')
+KAPA_CLEANUP_GUIDE = 'KAPA Hyper Prep KR0961 v5.16, pp. 5 and 10–11, Step 3'
 TITLE='AP-seq — ARP tagging before shearing and recombined PreCR fractions'
 NOTES='01_ap-seq.html'
 SOURCE='<a href="https://doi.org/10.1186/s13059-018-1582-2">Poetsch et al. (2018)</a>; published PMC6284305 Methods171–183; publisherFigureS1 and synthetic-controlTableS1.'
@@ -275,19 +276,20 @@ def protocol_graph():
                     (adapted,), geometry=geometry, source=KAPA_GUIDE)
             reviewed.extend((branch + '_end_prep', branch + '_adapter', branch + '_ligation'))
             bead_stock = g.input(branch + '_post_ligation_beads',
-                                 'KR0961-compatible DNA capture beads; actual stock unresolved',
-                                 K.SELECTION, source=KAPA_GUIDE)
+                                 'KAPA Pure Beads in the guide; actual AP-seq bead stock unresolved',
+                                 K.SELECTION, source=KAPA_CLEANUP_GUIDE)
             recovered = g.product(branch + '_post_ligation_library',
-                                  'Representative recovered ligation products',
-                                  K.MOLECULAR, state=adapted.state, inferred=True, source=KAPA_GUIDE)
+                                  'Representative ligation products in the cleared eluate',
+                                  K.MOLECULAR, state=adapted.state, inferred=True, source=KAPA_CLEANUP_GUIDE)
             excluded = g.product(branch + '_post_ligation_rejects',
                                  'Excluded fractions of the guide cleanup', K.WASTE)
             g.react(branch + '_post_ligation_cleanup',
-                    'INFERRED — recover adapter-ligated DNA by bead cleanup',
+                    'INFERRED — elute bead-recovered DNA and transfer the cleared eluate',
                     S.CLEANUP, ((adapted, R.TEMPLATE), (bead_stock, R.SELECTION)),
-                    (recovered, excluded), source=KAPA_GUIDE, changes_molecule=False)
+                    (recovered, excluded), source=KAPA_CLEANUP_GUIDE, changes_molecule=False)
             g.discard(excluded, 'Physical cleanup fractions of this kit reference; native recovery unassigned.')
-            reviewed.extend((bead_stock.id, branch + '_post_ligation_cleanup'))
+            g.declare_reviewed_scope((bead_stock.id, branch + '_post_ligation_cleanup'),
+                                     KAPA_CLEANUP_GUIDE + '; reference only, native bead stock open.')
             library = g.product(
                 branch + '_library', 'Library with representative KAPA-compatible local seals',
                 K.LIBRARY, state=recovered.state, inferred=True,

@@ -188,13 +188,13 @@ def protocol_graph():
                 ((product, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST), (reaction_medium, InputRole.CONDITION),
                  (enhancer, InputRole.CONDITION)), (ligated,), source=ARTICLE, geometry=geometry)
-    beads = graph.input("cleanngs", "CleanNGS beads at the source 2:1 bead:DNA ratio",
+    beads = graph.input("cleanngs", "CleanNGS CNGS-0050 at the source 2:1 bead:DNA ratio",
                         MaterialKind.SELECTION, source=ARTICLE)
     recovered = graph.product("recovered", "Recovered adapter-ligated DNA for library PCR",
                               MaterialKind.MOLECULAR, state=ligated_state, source=ARTICLE)
     waste = graph.product("ligation_cleanup_waste", "Physically separated CleanNGS fractions",
                           MaterialKind.WASTE, source=ARTICLE)
-    graph.react("ligation_cleanup", "Clean up adapter-ligated DNA before PCR", StepKind.CLEANUP,
+    graph.react("ligation_cleanup", "Recover the ligation products with the study CleanNGS cleanup", StepKind.CLEANUP,
                 ((ligated, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                 (recovered, waste), source=ARTICLE)
     graph.discard(waste, "Source physical cleanup. Exact molecule classes and recovery remain open.")
@@ -228,8 +228,9 @@ def protocol_graph():
                 (amplified,), source=ARTICLE,
                 geometry=PCRGeometry.unavailable(
                     recovered.state, reason="The recovered ligation is the study PCR template. "
-                    "The NEB manual distinguishes oligo-kit-specific setup options. E7645S identifies the "
-                    "preparation kit but leaves the selected oligo kit, adapter opening, first contact "
+                    "The study specifies CleanNGS recovery before eight PCR cycles. NEB v6.1_5/20 "
+                    "steps 2.5–2.6 call for USER only with the NEBNext adapter route. "
+                    "The E7645S number leaves the adapter choice, its opening requirement, contacts "
                     "and index geometry unresolved."))
     final_beads = graph.input("final_beads", "Post-PCR bead cleanup at 0.8:1",
                               MaterialKind.SELECTION, source=ARTICLE)

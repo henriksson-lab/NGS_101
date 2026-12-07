@@ -192,8 +192,12 @@ def protocol_graph():
             output_label='Membrane-bound DNA after desulfonation; conversion occupancy unassigned',
             state=after_conversion,
         )
-        sample = recover(branch + '_epitect_elute', desulfonated,
-                         'INFERRED — Wash and elute converted DNA from the EpiTect column')
+        washed = recover(
+            branch + '_epitect_desalt', desulfonated,
+            'INFERRED — wash retained DNA with EpiTect Buffer BW after desulfonation',
+            retained_label='Desulfonated DNA retained on the washed column')
+        sample = recover(branch + '_epitect_elute', washed,
+                         'INFERRED — elute the twice-treated DNA with EpiTect Buffer EB')
         sample, cycles = diagnostic(branch + '_post_qc', sample, ' after bisulfite')
         pcr_input = g.product(branch + '_pcr_input', 'Representative 3 µL preparative PCR aliquot',
                               K.MOLECULAR, state=sample.state)
@@ -306,7 +310,8 @@ def protocol_graph():
     g.declare_reviewed_scope(
         tuple(branch + suffix for branch in ('low', 'high') for suffix in (
             '_epitect_bind_procedure', '_epitect_bind_step', '_epitect_desulfonate_reagent',
-            '_epitect_desulfonate', '_epitect_elute_procedure', '_epitect_elute_step')),
+            '_epitect_desulfonate', '_epitect_desalt_procedure', '_epitect_desalt_step',
+            '_epitect_elute_procedure', '_epitect_elute_step')),
         'Brinkman Methods150 delegates FFPE conversion; QIAGEN EpiTect Bisulfite Handbook '
         '09/2009, pp.28–30, FFPE steps 6–18. Exact study handbook edition unassigned.',
     )

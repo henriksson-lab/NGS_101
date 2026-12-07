@@ -126,15 +126,19 @@ def add_reported_sequencing(graph, amplified, *, authority: str):
                 ((precipitated, InputRole.TEMPLATE), (condition, InputRole.CONDITION)),
                 (fragments,), source=seq_src)
     library = graph.product("sequencing_library", "NEBNext library with unresolved kit identity",
-                            MaterialKind.LIBRARY, inferred=True, source=seq_src)
+                            MaterialKind.LIBRARY, state=fragments.state, inferred=True, source=seq_src)
     graph.react("library_prep", "Prepare the reported NEBNext sequencing library",
                 StepKind.MAGIC, ((fragments, InputRole.TEMPLATE),), (library,),
-                reason="The paper names only 'NebNext (NEB)'; kit generation, end repair/adapter geometry, indexes and PCR are not reported.",
+                reason="The selected Picher Methods name NEBNext at GATC Biotech. Deleye et al. "
+                       "(2016, srep31825) uses NEBNext Ultra and a distinct TruSeq PCR-free route "
+                       "for independent TruePrime specimens at another facility. The GATC kit "
+                       "catalogue code, library primer stocks and adapter geometry remain open.",
                 source=seq_src)
     graph.add_source_item(SourceItem(
         "gatc_library_preparation",
         "GATC Biotech's study-specific NEBNext kit, library oligos and reaction boundaries",
-        seq_src))
+        seq_src + ". The exact GATC service/purchase record or run-specific original library "
+        "preparation sheet is needed to assign the NEBNext generation and local exceptions."))
     instrument = graph.input("sequencer", "GATC Biotech Illumina HiSeq 2500 v4",
                              MaterialKind.CONDITION, source=seq_src)
     submitted = graph.product("submitted_library", "NEBNext library at paired-end acquisition",
