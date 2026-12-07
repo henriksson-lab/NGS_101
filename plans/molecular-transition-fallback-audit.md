@@ -5725,3 +5725,10 @@ requires a first copy, derive it on that daughter and keep the first contact
 separate. Track primer, polymerase and nucleotide inputs without inferring
 native sites from the indexed endpoint. Preserve independent parental
 strands through amplification and qualify their recovery after cleanup.
+
+### Checkpoint 10540 carry adapter-bearing material through workup
+
+For ligation fallbacks, check which ends the original supports and which
+come from a conditional kit comparison. Follow the actual adapter-bearing
+state through conversion, cleanup and transfer. Keep kit buffers separate
+from catalysts where the reference documents separate stocks.

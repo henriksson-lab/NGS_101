@@ -68,17 +68,22 @@ def protocol_graph():
     insert = Construct([Segment('representative yeast DNA duplex', 'XXXX', placeholder=True,
                                 note='Local unknown sequence and length; fork-relative ends unassigned')])
     repaired = blunt_duplex_scene(insert, label='Representative repaired DNA duplex with unassigned 5′ groups')
-    op('repair', 'Repair and end-prepare extracted DNA', S.END_REPAIR,
+    op('repair', 'Repair and end-prepare extracted DNA at 20 °C for 10 minutes', S.END_REPAIR,
        'Historical LSK109/110 repair and end-prep supplies; exact stock unassigned',
        'End-prepared DNA preparation', state=repaired)
     repaired_insert = Construct(x.state.strands['top'].segs)
     tailed = dA_tailed_scene(EndPreparedDuplex(repaired_insert, five_prime_phosphate=None,
                                                   five_prime_phosphates=(None, None)),
                              label='Representative dA-tailed duplex; 5′ chemistry unassigned')
-    op('tail', 'Add dA to the repaired DNA', S.TAILING,
+    op('tail', 'Add dA to the repaired DNA at room temperature for 30 minutes', S.TAILING,
        'Historical LSK109/110 A-tailing supplies; exact stock unassigned',
        'A-tailed DNA preparation', state=tailed)
-    clean('endprep_cleanup','Recover end-prepared DNA in the selected LSK109 guide path')
+    clean('endprep_cleanup', 'Recover the bead-bound A-tailed DNA by elution at 37 °C for 30 minutes')
+    g.declare_reviewed_scope(
+        ('repair', 'tail', 'endprep_cleanup'),
+        'PMC8995386, Replicon-seq library preparation, line 144; the LSK109 reference '
+        'locates bead cleanup between A-tailing and AMX ligation.',
+    )
     donor_view = molecule('AMX stock', [role('Adapter Mix strands and ends unassigned')])
     adapter = g.input('adapter','LSK109 Adapter Mix (AMX)',K.ADAPTER,state=donor_view,source=LSK109)
     ligase = g.input('ligase', 'LSK109 reference NEBNext Quick T4 DNA Ligase', K.CATALYST, source=LSK109)

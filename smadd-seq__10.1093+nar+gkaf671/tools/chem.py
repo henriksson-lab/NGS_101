@@ -29,7 +29,7 @@ class B:
             if disp is not None:self.g.mark_terminal(Terminal(y.id,disp,txt))
         self.x=yy[0];return yy
     def clean(self,key,label):
-        y=self.g.product(key+'_kept','Source retained physical fraction; recovery/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated wash/workup fraction',K.WASTE);self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Source separated workup; no perfect specificity/yield.');self.x=y
+        y=self.g.product(key+'_kept','Source retained physical fraction; recovery/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual separated wash/workup fraction',K.WASTE);self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Source separated workup; no perfect specificity/yield.');self.x=y
 
 ANGELICIN_STOCK_UL=50
 ANGELICIN_STOCK_UM=10000
@@ -85,14 +85,20 @@ def protocol_graph():
         label='INFERRED — Opposing 3′ dA ends; native 5′ groups unassigned')
     b.op('ont_end_prep','INFERRED — repair and dA-tail the selected DNA using the SQK-LSK110 guide',
          S.END_REPAIR,(b.stock('ont_repair_mix','NEBNext FFPE DNA Repair Mix'),
-                       b.stock('ont_end_prep_mix','NEBNext Ultra II End Repair/dA-Tailing module')),
+                       b.cond('ont_repair_buffer','NEBNext FFPE DNA Repair Buffer'),
+                       b.stock('ont_end_prep_mix','NEBNext Ultra II End-prep Enzyme Mix'),
+                       b.cond('ont_end_prep_buffer','Ultra II End-prep Reaction Buffer')),
          product='End-prepared DNA with representative opposing 3′ dA tails',state=ends)
+    g.declare_reviewed_scope(('ont_repair_buffer', 'ont_end_prep_buffer'),
+                             'ONT Ligation sequencing gDNA (SQK-LSK110), DNA repair and end-prep')
     adapter_stock = Scene()
     adapter_stock.strand('AMX-F', [Segment('Historical adapter', '[strands and ends unassigned]',
                                            placeholder=True)])
     adapter = b.stock('ont_adapter','Adapter Mix F (AMX-F)',K.ADAPTER,R.STRUCTURAL,
                       state=adapter_stock)
     ligation_buffer = b.cond('ont_ligation_buffer', 'ONT Ligation Buffer (LNB) in the SQK-LSK110 reference')
+    adapted = Scene.duplex(list(insert), label='Selected genomic duplex interval after reference ligation')
+    adapted.note('top', 'The native sequencing adapter and genomic junctions remain unassigned.')
     b.op('ont_ligation','INFERRED — ligate Adapter Mix F to prepared genomic DNA',
          S.LIGATION,(adapter,ligation_buffer,
                      b.stock('ont_ligase','NEBNext Quick T4 DNA Ligase')),
@@ -100,12 +106,12 @@ def protocol_graph():
              'The kit guide identifies dA-tailed genomic DNA and Adapter Mix F. '
              'The choice of optional end-prep cleanup, exact adapter strands and sealed junction remain unresolved.',
              b.x.state, adapter[0].state),
-         product='Adapter-bearing library with other ligation products')
+         product='Adapter-bearing library with other ligation products', state=adapted)
     g.declare_reviewed_scope(('ont_ligation_buffer',),
                              'ONT Ligation sequencing gDNA (SQK-LSK110), Adapter ligation and clean-up')
     b.clean('ont_ligation_cleanup','INFERRED — recover the ligated library by the kit guide’s bead cleanup; study buffer choice unresolved')
     b.split('loading','Sourceapproximately1.5ugfinishedlibraryselectedforflowcell',[('selected','Sourceapproximately1.5ugloadingaliquot',None),('remainder','Untransferredfinishedlibrarystock; actualmass/fateunassigned',Disposition.UNRESOLVED)])
-    library = g.product('library', 'Selected native DNA nanopore library aliquot', K.LIBRARY)
+    library = g.product('library', 'Selected native DNA nanopore library aliquot', K.LIBRARY, state=b.x.state)
     run_source = 'Published SMADD-seq Methods, measurement library preparation, PMC12276009'
     flowcell = g.input('flowcell', 'MinION FLO-MIN106 flow cell with R9.4.1 pores',
                        K.CONDITION, source=run_source)

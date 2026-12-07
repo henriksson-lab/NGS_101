@@ -38,8 +38,11 @@ def tailed_rna_view(tail):
     from protocol_model import role
 
     scene = Scene()
-    scene.strand("tailed RNA", [role("native transcript"), role(f"poly({tail}) tail; length unknown")],
-                 label="Native RNA with the source-reported 3′ tail")
+    parts = poly_i_reference_parts() if tail == "I" else [
+        role("native transcript"), role(f"poly({tail}) tail; length unknown"),
+    ]
+    scene.strand("tailed RNA", parts, label="Native RNA with the source-reported 3′ tail",
+                 mod3="OH" if tail == "I" else "")
     return scene
 
 
@@ -211,17 +214,24 @@ def custom_adapter_parts():
     return ligating, splint
 
 
-def c10_adapter_scene(*, acceptor=False, sealed=False):
-    from chemdraw import Scene, Segment
+def poly_i_reference_parts():
+    from chemdraw import Segment
     from protocol_model import role
 
-    ligating, splint = custom_adapter_parts()
-    transcript = [
+    return [
         role("native transcript"),
         role("remaining poly(I) tail, length unassigned"),
         Segment("terminal poly(I) reference window", "I" * C10_LENGTH,
                 placeholder=True, inferred=True),
     ]
+
+
+def c10_adapter_scene(*, acceptor=False, sealed=False, retained_rna=None):
+    from chemdraw import Scene
+
+    ligating, splint = custom_adapter_parts()
+    transcript = (poly_i_reference_parts() if retained_rna is None
+                  else retained_rna.strands["tailed RNA"].segs)
     scene = Scene()
     a_name = "native RNA–oligo A" if sealed else "oligo A"
     scene.strand(a_name, [*transcript, *ligating] if sealed else ligating,
@@ -343,12 +353,13 @@ def selected_graph():
     ligsup=inp('ligation_supplies','Actual source ligation molecular supplies; internal recipe and stockpackaging unassigned')
     lc=inp('ligation_conditions','Source15min roomtemperature',K.CONDITION)
     geometry = AdapterLigationGeometry.known(
-        "splinted", c10_adapter_scene(acceptor=True),
+        "splinted", c10_adapter_scene(acceptor=True, retained_rna=chosen.state),
         statement="Published Table S4 and the RNA002 sequence-specific RTA reference "
         "support the inferred RNA 3′-OH to oligo A 5′-phosphate interface. The full "
         "native occupied poly(I)/C10 register remains unassigned.")
     joined=g.product('adapter_rna','Adapter-ligated native RNA mixture with an inferred local junction',K.MOLECULAR,
-                     state=prepared_rna_scene(),chemical_state=NativeRNA().tailed('I').ligated())
+                     state=c10_adapter_scene(sealed=True, retained_rna=chosen.state),
+                     chemical_state=NativeRNA().tailed('I').ligated())
     g.react('ligate','INFERRED junction — ligate the C10 adapter to poly(I) RNA',S.LIGATION,((chosen,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST),(ligsup,R.STRUCTURAL),(lc,R.CONDITION)),(joined,),geometry=geometry)
     ssiii=inp('ssiii','Actual source SuperScriptIII supportive RT',K.CATALYST)
     rtsup = inp('rt_supplies', 'RT supplies, including unassigned priming and nucleotide contributions',

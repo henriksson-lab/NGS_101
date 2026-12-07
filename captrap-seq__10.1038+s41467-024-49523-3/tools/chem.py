@@ -8,6 +8,7 @@ strands are reversed here (a derived reading, checked by ``Scene.anneal``).
 """
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal, Disposition)
@@ -501,17 +502,20 @@ def protocol_graph():
                    "The basecalled strand reports transcript cDNA; exact adapter entry and a "
                    "fixed read length are unassigned."))
     pacbio_source = (source + "; PacBio Express Template Prep 2.0 amplicon checklist "
-                     "101-791-800 v02, Fig. 2, same-kit comparator")
+                     "101-791-800 v02, Fig. 2 and p. 11, same-kit comparator")
     pacbio_repair = g.input("pacbio_end_prep", "Express Template Prep 2.0 cDNA end preparation supplies",
                             MaterialKind.CATALYST, source=pacbio_source)
     cdna_interior = Scene.duplex(
         list(pacbio_input.state), label="Retained LA-PCR duplex interval",
     )
     cdna_interior.note("top", "Internal view. Physical ends and any attached hairpins lie outside the drawing.")
-    prepared = g.product("pacbio_prepared", "Representative end-prepared cDNA for SMRTbell ligation",
-                         MaterialKind.MOLECULAR, state=cdna_interior,
+    tailed_cdna = dA_tailed_scene(
+        EndPreparedDuplex(pacbio_input.state, five_prime_phosphate=None, overhang_inferred=True),
+        label="INFERRED — same-kit amplicon reference with opposing 3′ dA ends")
+    prepared = g.product("pacbio_prepared", "Reference dA-tailed cDNA for SMRTbell ligation",
+                         MaterialKind.MOLECULAR, state=tailed_cdna,
                          inferred=True, source=pacbio_source)
-    g.react("prepare_pacbio_ends", "INFERRED — prepare cDNA ends in the named PacBio kit",
+    g.react("prepare_pacbio_ends", "INFERRED — end-repair and dA-tail cDNA in the PacBio kit reference",
             StepKind.END_REPAIR,
             ((pacbio_input, InputRole.TEMPLATE),(pacbio_repair, InputRole.CATALYST)),
             (prepared,), source=pacbio_source)
@@ -534,7 +538,7 @@ def protocol_graph():
             (smrtbell,), source=pacbio_source,
             geometry=AdapterLigationGeometry.unavailable(
                 "The comparator supports hairpin ligation in the named kit family. "
-                "The actual CapTrap adapter strands, end state and sealed nicks remain open.",
+                "The reference prescribes dA tails. Native adapter strands, occupied ends and sealed nicks remain open.",
                 prepared.state, hairpins.state))
     pacbio_instrument = g.input("pacbio_instrument", "Sequel I or Sequel II",
                                 MaterialKind.CONDITION, source=source)

@@ -58,8 +58,13 @@ def protocol_graph():
     adapters = graph.input("adapters", "SOLiD kit RNA adapter mix",
                            MaterialKind.ADAPTER,
                            state=molecule("Kit adapter end class unresolved", (role("Kit adapter stock"),)))
+    hybrid_view = Scene()
+    hybrid_view.strand("fragment", ready.state.strands["fragment"].segs,
+                       label="Selected 5′-phosphorylated RNA fragment", mod5="p")
+    hybrid_view.strand("adapter context", next(iter(adapters.state.strands.values())).segs,
+                       label="Adapter component in the same hybridization; contact unresolved")
     hybrid = graph.product("hybrid", "Mixed adapter and RNA hybridization preparation",
-                           MaterialKind.MOLECULAR, state=ready.state)
+                           MaterialKind.MOLECULAR, state=hybrid_view)
     retained_adapters = graph.product("retained_adapters", "Adapter component of the existing hybridization mix",
                                       MaterialKind.ADAPTER, state=adapters.state)
     graph.react("hybridize", "Hybridize the prepared RNA with kit adapters",

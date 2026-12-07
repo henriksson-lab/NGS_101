@@ -82,17 +82,19 @@ def reference_scene(stage, *, adapted=False, repaired=False, precursor=None):
     for ident, label, value in [
         ('unmarked', label, base),
         ('marked', 'selected m5C class; methylation origin not determined from C alone', 'C')]:
-        parts = [Segment('genomic flank', 'XXXX', placeholder=True),
-                 Segment('illustrative GCG context', 'G' + value + 'G', inferred=True),
-                 Segment('genomic flank', 'XXXX', placeholder=True)]
-        if precursor is not None:
-            parts = [
-                replace(part, top=part.top.replace('U', 'T')) for part in
-                precursor.strands[ident].segs
-                if part.name in ('genomic flank', 'illustrative GCG context')
-            ]
-        if adapted:
+        if precursor is None:
+            parts = [Segment('genomic flank', 'XXXX', placeholder=True),
+                     Segment('illustrative GCG context', 'G' + value + 'G', inferred=True),
+                     Segment('genomic flank', 'XXXX', placeholder=True)]
+        else:
+            parts = list(precursor.strands[ident].segs)
+            context = next(i for i, part in enumerate(parts) if part.name == 'illustrative GCG context')
+            old_context = parts[context]
+            parts[context] = replace(old_context, top=old_context.top[:1] + value + old_context.top[2:])
+        if adapted and stage in {'marked', 'copied'}:
             adapter = 'Adapter-derived segment' if stage == 'copied' else 'Methylated adapter segment'
+            if stage == 'copied':
+                parts = parts[1:-1]
             parts = [Segment('5′ ' + adapter, '[adapter end]', placeholder=True), *parts,
                      Segment('3′ ' + adapter, '[opposite adapter end]', placeholder=True)]
         end_scope = '; representative blunt-end class' if repaired else ''
@@ -188,7 +190,7 @@ def protocol_graph():
     repair = g.input('repair_enzyme', 'Epicentre end-repair reagent; exact historical stock unassigned', K.CATALYST)
     insert = Construct([Segment('Genomic duplex interval', 'XXX...XXX', placeholder=True,
                                 inferred=True)])
-    repaired_view = reference_scene('marked', repaired=True)
+    repaired_view = reference_scene('marked', repaired=True, precursor=fragments.state)
     repaired = g.product('repaired', 'End-repaired DNA with reference blunt geometry',
                          K.MOLECULAR, state=repaired_view, inferred=True)
     g.react('repair', 'INFERRED ends — repair the genomic fragments', S.END_REPAIR,
@@ -202,7 +204,7 @@ def protocol_graph():
                        K.ADAPTER, state=adapter_stock)
     ligase = g.input('ligation_reagents', 'Source ligation formulation; historical linked-original details unreviewed', K.CONDITION)
     ligated = g.product('ligated', 'Methylated adapter-bearing genomic DNA; possible other molecular classes unquantified',
-                        K.MOLECULAR, state=reference_scene('marked', adapted=True))
+                        K.MOLECULAR, state=reference_scene('marked', adapted=True, precursor=repaired.state))
     ligation_source = SOURCE + '; Library construction and sequencing, lines 121–123'
     g.react('ligate', 'Ligate methylated adapters BEFORE bisulfite conversion', S.LIGATION,
             ((repaired, R.TEMPLATE), (adapters, R.STRUCTURAL), (ligase, R.CONDITION)), (ligated,),
@@ -222,7 +224,7 @@ def protocol_graph():
         'The cited single-end MethylC-seq guide uses a different conversion kit. The NOMe-seq '
         'Zymo conversion therefore retains its own source boundary and cannot inherit the guide recipe.'))
     treated = g.product('sulphonated', 'Selected DNA bearing uracil sulphonate before workup',
-                        K.MOLECULAR, state=reference_scene('sulphonated', adapted=True), inferred=True)
+                        K.MOLECULAR, state=reference_scene('sulphonated', adapted=True, precursor=ligated.state), inferred=True)
     g.react('convert', 'INFERRED — sulphonate and deaminate unmodified cytosine',
             S.CHEMICAL_CONVERSION,
             ((ligated, R.TEMPLATE), (bisulfite, R.CONDITION)), (treated,),
@@ -240,7 +242,7 @@ def protocol_graph():
     desulphonation = g.input('kit_desulphonation', 'Reference M-Desulphonation Buffer',
                              K.CONDITION, source=ZYMO_WORKUP, inferred=True)
     converted = g.product('converted', 'Selected DNA with desulphonated uracil',
-                          K.MOLECULAR, state=reference_scene('converted', adapted=True), inferred=True)
+                          K.MOLECULAR, state=reference_scene('converted', adapted=True, precursor=bound.state), inferred=True)
     g.react('desulphonate', 'INFERRED — remove the sulphonate from selected deaminated DNA',
             S.CHEMICAL_CONVERSION, ((bound, R.TEMPLATE), (desulphonation, R.CONDITION)),
             (converted,), source=ZYMO_WORKUP + '; ' + ZYMO_CHEMISTRY)

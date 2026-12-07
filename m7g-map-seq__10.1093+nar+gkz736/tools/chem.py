@@ -30,7 +30,8 @@ def single(name, parts, **mods):
 def rna_with_three():
     rna = role("treated human small RNA")
     adapter = Segment("3′ adaptor", THREE, inferred=True)
-    view = single("RNA with 3′ adaptor", [rna, adapter], mod3="amine block")
+    view = single("RNA with 3′ adaptor", [rna, adapter], mod5="p", mod3="amine block")
+    view.note("RNA with 3′ adaptor", "Conditional kit-compatible RNA class with a 5′ monophosphate.")
     view.junction("RNA with 3′ adaptor", rna.name, adapter.name)
     return view
 
@@ -56,7 +57,7 @@ def protocol_graph():
                          "regular RNA library are outside this graph.",
                          title="Enroth et al. published m7G-MaP-seq", url=ARTICLE)
 
-    sc = single("RNA substrate", [role("representative human small RNA")], mod3="OH")
+    sc = single("RNA substrate", [role("representative human small RNA")], mod5="p", mod3="OH")
     sc.ligation_end("RNA substrate", "representative human small RNA",
                     kind="single-strand", polarity="3-prime", owner="substrate")
     sc.strand("3′ kit adaptor", [Segment("3′ kit adaptor", THREE, inferred=True)],
@@ -84,12 +85,18 @@ def protocol_graph():
     g.react("anneal_rt", "INFERRED — anneal the RT primer to the 3′ adaptor",
             S.HYBRIDIZATION, ((ligated, R.TEMPLATE), (primer, R.STRUCTURAL)), (annealed,))
 
+    five_arm = Segment("Conditional 5′ adaptor", FIVE, inferred=True)
+    adapter5_view = single("5′ adapter", [five_arm], mod3="OH")
+    adapter5_view.ligation_end("5′ adapter", five_arm.name, kind="single-strand",
+                               polarity="3-prime", owner="adapter")
     adapter5 = g.input("adapter5", "Compatible kit 5′ RNA adaptor", K.ADAPTER,
-                       state=single("5′ adapter", [Segment("RNA body", FIVE)]),
+                       state=adapter5_view,
                        inferred=True, source=MANUAL)
     ligase5 = g.input("ligase5", "Kit 5′ ligation enzyme mix", K.CATALYST, source=MANUAL)
     before_five = annealed.state.strands["RNA with 3′ adaptor"]
-    five_arm = Segment("Conditional 5′ adaptor", FIVE, inferred=True)
+    substrate5_view = deepcopy(annealed.state)
+    substrate5_view.ligation_end("RNA with 3′ adaptor", before_five.segs[0].name,
+                                 kind="single-strand", polarity="5-prime", owner="substrate")
     dual = single("RNA with 3′ adaptor", [five_arm, *before_five.segs],
                   mod3=before_five.mod3)
     dual.junction("RNA with 3′ adaptor", five_arm.name, before_five.segs[0].name)
@@ -101,9 +108,10 @@ def protocol_graph():
                       K.MOLECULAR, state=dual, inferred=True)
     g.react("ligate5", "INFERRED — attach the kit 5′ RNA adaptor after RT-primer annealing",
             S.LIGATION, ((annealed, R.TEMPLATE), (adapter5, R.STRUCTURAL), (ligase5, R.CATALYST)),
-            (twice,), geometry=AdapterLigationGeometry.unavailable(
-                "Conditional 5′ RNA-ligation class; full occupied substrate not assigned.",
-                annealed.state, adapter5.state))
+            (twice,), geometry=AdapterLigationGeometry.known(
+                "single-strand", substrate5_view, adapter5.state,
+                statement="Conditional kit-reference contact between a 5′-phosphorylated RNA "
+                          "and the 3′ hydroxyl of the 5′ adaptor. Study-specific occupancy is unassigned."))
     polymerase = g.input("rt", "Kit reverse transcriptase", K.CATALYST, source=MANUAL)
     cdna_scene = single("representative cDNA", [Segment("RT primer-derived DNA", RT, inferred=True),
                         role("human RNA-derived cDNA; base-call outcome unassigned"),

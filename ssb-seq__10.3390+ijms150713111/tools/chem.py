@@ -42,6 +42,26 @@ def protocol_graph():
         nonlocal x
         y=g.product(k+'_kept','Actual source retained workup fraction; no perfect purification assumed',K.MOLECULAR,state=x.state);w=g.product(k+'_removed','Actual separated workup fractions',K.WASTE)
         g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),inp(k+'_conditions',label)),(y,w));g.discard(w,'Source removed fractions, molecular recovery/carryover unassigned');x=y
+    def recover_gel_band(key, gel_label, band_label, extraction_label):
+        nonlocal x
+        source = 'Published PMC4139894 section 3.5, library preparation'
+        gel = g.input(key + '_matrix', gel_label, K.SELECTION, source=source)
+        band = g.product(key + '_band', band_label, K.MOLECULAR, state=x.state)
+        excluded = g.product(key + '_excluded', 'Excluded gel regions and fragments', K.WASTE)
+        g.react(key + '_excise', f'Excise {band_label}', S.SELECTION,
+                ((x, R.TEMPLATE), (gel, R.SELECTION)), (band, excluded),
+                changes_molecule=False, source=source)
+        g.discard(excluded, 'Gel regions outside the selected band.')
+        extraction = g.input(key + '_extraction', extraction_label, K.SELECTION, source=source)
+        eluate = g.product(key + '_kept', 'DNA eluate recovered from the excised region',
+                           K.MOLECULAR, state=band.state)
+        waste = g.product(key + '_extraction_waste', 'Residual gel and extraction fractions', K.WASTE)
+        g.react(key, 'Extract the DNA from the excised gel region', S.CLEANUP,
+                ((band, R.TEMPLATE), (extraction, R.SELECTION)), (eluate, waste),
+                changes_molecule=False, source=source)
+        g.discard(waste, 'Residual gel and excluded extraction material.')
+        x = eluate
+
     def split(k,label,branches):
         nonlocal x
         yy = tuple(g.product(k + '_' + name, desc, K.QC if disp is Disposition.QC else K.MOLECULAR,
@@ -107,7 +127,8 @@ def protocol_graph():
            'The native adapter ends and sealed junction remain unresolved.',
            x.state, adapter[0].state), state=adapted_fragment(x.state))
     clean('ligation_clean','SourceQIAquickPCRpurification')
-    clean('pre_pcr_gel','Source2percentEgel/200–400bpbandexcise/MinEluteelute12ul; retainedbandandactualrejectedgel separate')
+    recover_gel_band('pre_pcr_gel', '2% Invitrogen E-Gel', 'the 200–400 bp region',
+                     'QIAGEN MinElute Gel Extraction Kit; recovered in 12 µL')
     pcrstock=g.input('pcr_stock','Sourceprepared18cyclePCRreactionstock; exactstockquantitiesunassembled',K.MOLECULAR)
     f=g.product('pcr_forward','SourcewholeFwprimer',K.OLIGO,state=oligo(FORWARD));rev=g.product('pcr_reverse','SourcewholeRvprimer',K.OLIGO,state=oligo(REVERSE));e=g.product('pcr_enzyme','SourcePCRpolymerasecomponent; identityunassembled',K.CATALYST);nts=g.product('pcr_nts','SourcedNTPcomponentofsamePCRstock',K.MOLECULAR);buf=g.product('pcr_buffer','SourceconditioncomponentofsamePCRstock',K.CONDITION)
     g.react('pcr_components','Representcomponentsofsamepreparedstock, notfreshduplicateadditions',S.GENERIC,((pcrstock,R.TEMPLATE),),(f,rev,e,nts,buf),changes_molecule=False)
@@ -121,7 +142,8 @@ def protocol_graph():
     cycling = g.input('pcr_program', '18 cycles at 98/65/72 °C, 30 seconds per step',
                       K.CONDITION, source='Published PMC4139894 section 3.5, library preparation')
     op('pcr','Source18cycles98C30s/65C30s/72C30s',S.PCR,((f,R.STRUCTURAL),(rev,R.STRUCTURAL),(e,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION),(cycling,R.CONDITION)),geometry=PCRGeometry.unavailable(x.state,reason='The selected input is the gel-recovered adapted DNA. The printed primers establish the selected product ends, but the historical adapter strands and the occupied sites on this input remain unresolved.'),state=amplified)
-    clean('post_pcr_gel','Source2.5percentagarose/220–500bpbandexcise/Qiagengelpurification')
+    recover_gel_band('post_pcr_gel', '2.5% agarose gel', 'the 220–500 bp region',
+                     'QIAGEN gel extraction kit')
     split('load_aliquot','Sourceclusterloadingallocation; amountunassigned',[('selected','ActualGenomeAnalyzerloadingaliquot',None),('remainder','Untransferredsourcepurifiedlibrarystock; fateunassigned',Disposition.UNRESOLVED)])
     lib=g.product('library','SelectedSSB-Seq2014productionlibrary',K.LIBRARY,state=x.state);g.react('load','SourceIlluminaGenomeAnalyzerclustergeneration/sequencing',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='Published Methods §3.7 aligns 36 bp reads to hg19 with Bowtie 2 and removes redundant reads computationally. Physical run cycles, primer contacts, index structure and any UMI remain unassigned. DIGlabelpatchesnotbaseexactbreakpositions. SeparateDSBTdT/biotin/S1route anddTTPnegativecontrolnotmerged.'))

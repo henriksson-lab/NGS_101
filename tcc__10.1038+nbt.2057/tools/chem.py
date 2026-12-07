@@ -213,7 +213,12 @@ def protocol_graph():
     beads=g.input('c1','Source10ulMyOneC1physicalbeadstock',K.MOLECULAR);beads=cleanup(g,'prepare_c1',beads,'SourceC1twowashesB&W/resuspend50ul2xB&W',output_kind=K.SELECTION)
     bound=g.product('junction_bound','SourceDNA-nucleotide-biotinassociatedC1complexespluspossiblebackground',K.MOLECULAR,state=x.state);no=g.product('junction_unbound','Sourceexcludedunboundcapturefraction',K.WASTE)
     g.react('capture_junction','SourceC1DNA-biotinbindingRT30minandmagnetcollection',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,no));g.discard(no,'Sourcephysicalboundfractionselection,notperfectjunctionclassification.')
-    x=cleanup(g,'wash_junction',bound,'SourceB&W/TritonthenTriswash',state=bound.state)
+    detergent_washed = cleanup(g, 'wash_junction_bw', bound,
+                                'Retain the C1 beads through the B&W/Triton wash',
+                                state=bound.state)
+    x = cleanup(g, 'wash_junction', detergent_washed,
+                'Retain the same C1 beads through the Tris wash before ligation',
+                state=detergent_washed.state)
     adapter_view = scene("Historical Illumina PE adapter stock; native strands unassigned")
     adapter = g.input("adapter", "Historical Illumina paired-end adapters",
                       K.ADAPTER, state=adapter_view)

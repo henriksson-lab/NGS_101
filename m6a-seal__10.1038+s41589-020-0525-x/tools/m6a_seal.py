@@ -143,10 +143,13 @@ def add_library(graph, prefix, preparation):
                               (nucleotide, R.STRUCTURAL)), (duplex,), source=KIT_SOURCE)
     finish_source = 'NEB E7760/E7765 purified-mRNA protocol, §§4.5–4.9, kit-family reference'
     end_mix = graph.input(prefix + '_end_mix', 'Kit end-prep enzyme mix', K.CATALYST, inferred=True)
+    end_buffer = graph.input(prefix + '_end_buffer', 'Kit end-prep reaction buffer',
+                             K.CONDITION, inferred=True, source=finish_source)
+    graph.declare_reviewed_scope((end_buffer.id,), finish_source)
     repaired = graph.product(prefix + '_end_prepared', 'End-prepared cDNA duplex',
                              K.MOLECULAR, state=view, inferred=True)
     graph.react(prefix + '_end_prep', 'INFERRED — prepare duplex ends', S.END_REPAIR,
-                ((duplex, R.TEMPLATE), (end_mix, R.CATALYST)), (repaired,), source=finish_source)
+                ((duplex, R.TEMPLATE), (end_mix, R.CATALYST), (end_buffer, R.CONDITION)), (repaired,), source=finish_source)
 
     adapter_view = Scene()
     adapter_view.strand('Kit adapter stock', [
@@ -155,14 +158,12 @@ def add_library(graph, prefix, preparation):
     adapter = graph.input(prefix + '_adapter', 'Kit-compatible adapter, study order open',
                           K.ADAPTER, state=adapter_view, inferred=True)
     ligase = graph.input(prefix + '_ligase', 'Kit ligation master mix', K.CATALYST, inferred=True)
+    core = Segment('Representative paired cDNA interval', 'N' * 24, placeholder=True)
+    precursor = Scene.duplex([core], label='Selected cDNA duplex interval')
+    precursor.note('top', 'Both adapter regions and their exact strand contacts are unresolved.')
+    precursor.note('bottom', 'The second-strand interval contains dUTP; exact positions remain open.')
     adapted = graph.product(prefix + '_adapted', 'Adapter-bearing cDNA and ligation companions',
-                            K.MOLECULAR, state=repaired.state, inferred=True)
-    precursor = Scene()
-    precursor.strand('Representative adapted DNA', [
-        Segment('first adapter region', '[adapter]', placeholder=True),
-        Segment('cDNA interval', '[cDNA]', placeholder=True),
-        Segment('second adapter region', '[adapter]', placeholder=True),
-    ])
+                            K.MOLECULAR, state=precursor, inferred=True)
     graph.react(prefix + '_ligate', 'INFERRED — attach library adapters', S.LIGATION,
                 ((repaired, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
                 (adapted,), geometry=AdapterLigationGeometry.unavailable(

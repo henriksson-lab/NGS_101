@@ -170,19 +170,28 @@ def graph_for_branch(branch='optimized_gbm'):
          reagent='Source E7546S End Prep mix and buffer, 20 °C for 30 min then 65 °C for 30 min',catalyst=True,
          state=end_prep,
          product='End-prep mixture; representative host duplex shown with 5′ phosphates and 3′ dA overhangs')
-    adapter=g.input('adapter','SourcecustomIDTxGENYadapterswithallC=5propynylC; fullbodies/endgeometryunreviewed',K.ADAPTER,state=scene('Annealed Y adapter with 5-propynyl C; native strands unresolved'))
-    cat = g.input('ligase', 'Source Ultra II Ligation Master Mix', K.CATALYST)
     ligation_source = 'Published MOESM1 Supplementary Note, Ligate Illumina Y-Shaped Adapters'
+    adapter_stock = g.input('adapter_stock', 'Custom 5-propynyl-C IDT xGEN adapter oligos',
+                            K.ADAPTER, state=scene('Stock adapter strands and terminal geometry unresolved'),
+                            source=ligation_source)
+    annealing = g.input('adapter_annealing_program', 'Source adapter annealing program',
+                        K.CONDITION, source=ligation_source)
+    adapter = g.product('adapter', 'Annealed custom 5-propynyl-C Y-adapter stock',
+                        K.ADAPTER, state=scene('Annealed Y adapter; actual strand pairing unassigned'))
+    g.react('anneal_adapters', 'Anneal the custom 5-propynyl-C adapter stock before ligation',
+            S.THERMAL_TREATMENT, ((adapter_stock, R.TEMPLATE), (annealing, R.CONDITION)),
+            (adapter,), source=ligation_source)
+    g.declare_reviewed_scope((adapter_stock.id, annealing.id, 'anneal_adapters'), ligation_source)
+    cat = g.input('ligase', 'Source Ultra II Ligation Master Mix', K.CATALYST)
     enhancer = g.input('ligation_enhancer', 'Source separately added NEBNext Ligation Enhancer',
                        K.CONDITION, source=ligation_source)
-    ligation_view = Scene()
+    ligation_view = dA_tailed_scene(
+        EndPreparedDuplex((Segment('Possible unligated genomic DNA', 'N' * 12, placeholder=True),)),
+        label='Possible unligated end-prepared genomic duplex')
     ligation_view.strand('adapter-bearing class',
                          [Segment('Source adapter-bearing duplex', '[native duplex; junction unassigned]',
                                   placeholder=True)],
                          label='Representative ligation product class')
-    unligated = x.state.strands['top']
-    ligation_view.strand('possible unligated DNA', unligated.segs,
-                          mod5=unligated.mod5, label='Possible remaining end-prepared DNA strand')
     y=g.product('ligated','Source adapter-bearing DNA with possible unreacted companions',
                 K.MOLECULAR,state=ligation_view)
     g.react('ligate','Sourceannealed5pyCadapterligation20°C15min',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),

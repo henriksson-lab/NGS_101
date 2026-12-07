@@ -211,6 +211,9 @@ def protocol_graph():
     adapter = g.product('kit_3prime_adapter','3′ adapter contribution of the reference kit',
                         MaterialKind.ADAPTER, state=adapter_state)
     ligase = g.product('kit_3prime_ligase','3′ ligation enzyme mix contribution',MaterialKind.CATALYST)
+    buffer_source = 'NEB E7300/E7330/E7560/E7580 family manual, steps 1.3 and 3.4; conditional kit reference'
+    buffer3 = g.product('kit_3prime_buffer', 'Separate reference 3′ ligation reaction buffer',
+                       MaterialKind.CONDITION, source=buffer_source, inferred=True)
     rt_reference = Construct(
         [Segment('SR RT primer family reference', SR_RT_PRIMER, inferred=True)],
         name='Conditional NEB SR RT primer')
@@ -219,13 +222,14 @@ def protocol_graph():
     other_kit = g.product('remaining_kit_supply','Remaining kit reagents for later library construction',
                           MaterialKind.MOLECULAR)
     g.react('kit_components','Identify separately supplied components of the kit collection',
-            StepKind.GENERIC,((kit,InputRole.TEMPLATE),),(adapter,ligase,primer,other_kit),
+            StepKind.GENERIC,((kit,InputRole.TEMPLATE),),(adapter,ligase,buffer3,primer,other_kit),
             changes_molecule=False,source=guide)
     joined = g.product('kit_3prime_ligated','Representative adapter-ligated RNA and free adaptor',
                        MaterialKind.MOLECULAR,state=three_prime_ligation_product(),inferred=True)
     g.react('kit_3prime_ligation','INFERRED — ligate the 3′ adapter to the repaired RNA',
             StepKind.LIGATION,((extract,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
-                              (ligase,InputRole.CATALYST)),(joined,),source=guide + "; " + SR_OLIGO_REFERENCE,
+                              (ligase,InputRole.CATALYST),(buffer3,InputRole.CONDITION)),
+            (joined,),source=guide + "; " + SR_OLIGO_REFERENCE,
             geometry=AdapterLigationGeometry.unavailable(
                 "The recovered RNA fragment has a free 3′ hydroxyl. The study does not "
                 "identify the exact kit edition, donor sequence or occupied junction.",
@@ -247,20 +251,22 @@ def protocol_graph():
     adapter5 = g.product('kit_5prime_adapter', '5′ adapter contribution of the reference kit',
                          MaterialKind.ADAPTER, state=adapter5_view)
     ligase5 = g.product('kit_5prime_ligase', '5′ ligation enzyme mix contribution', MaterialKind.CATALYST)
+    buffer5 = g.product('kit_5prime_buffer', 'Separate reference 5′ ligation reaction buffer',
+                       MaterialKind.CONDITION, source=buffer_source, inferred=True)
     rt = g.product('kit_reverse_transcriptase', 'Reverse-transcriptase contribution', MaterialKind.CATALYST)
     forward = g.product('kit_pcr_forward', 'Kit universal PCR primer class', MaterialKind.OLIGO)
     reverse = g.product('kit_pcr_reverse', 'Kit indexed PCR primer class', MaterialKind.OLIGO)
     pcr_mix = g.product('kit_pcr_mix', 'Kit amplification master mix contribution', MaterialKind.CATALYST)
     g.react('kit_finishing_components', 'Identify the remaining separately packaged kit components',
             StepKind.GENERIC, ((other_kit, InputRole.TEMPLATE),),
-            (adapter5, ligase5, rt, forward, reverse, pcr_mix),
+            (adapter5, ligase5, buffer5, rt, forward, reverse, pcr_mix),
             changes_molecule=False, source=finishing_guide)
     adapted = g.product('kit_doubly_adapted', 'Doubly adapter-bearing RNA preparation',
                         MaterialKind.MOLECULAR,
                         state=three_prime_ligation_product(primed=True, five_prime=True), inferred=True)
     g.react('kit_5prime_ligation', 'INFERRED — ligate the 5′ adapter to the primed preparation',
             StepKind.LIGATION, ((primed, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL),
-                                (ligase5, InputRole.CATALYST)), (adapted,),
+                                (ligase5, InputRole.CATALYST), (buffer5, InputRole.CONDITION)), (adapted,),
             geometry=AdapterLigationGeometry.unavailable(
                 'The guide specifies a 5′ ligation. Study-specific adapter and joined ends remain open.',
                 primed.state, adapter5.state), source=finishing_guide)
@@ -317,6 +323,7 @@ def protocol_graph():
             changes_molecule=False,source=qc_source)
     for result in (sized,quantified):
         g.mark_terminal(Terminal(result.id,Disposition.QC,'Separate analytical material.'))
+    g.declare_reviewed_scope((buffer3.id, buffer5.id), buffer_source)
     g.declare_reviewed_scope((bioanalyzer.id,qubit.id,'assess_size','assess_quantity',quantified.id),qc_source)
     contribution=g.product('pool_contribution','Selected librarycontribution for source multiplexing; amountunassigned',MaterialKind.LIBRARY,state=retained.state)
     stock_rest=g.product('library_remainder','Untransferred library stock; amountunassigned',MaterialKind.LIBRARY,state=retained.state)

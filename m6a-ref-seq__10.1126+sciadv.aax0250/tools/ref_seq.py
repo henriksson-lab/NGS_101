@@ -237,10 +237,17 @@ def add_library_boundary(graph, arm, recovered):
         if name == 'rl3':
             limitation += (' Version 7.1 uses preadenylated RL3 at an eligible RNA 3′ hydroxyl. '
                            'The actual post-PNK population does not establish an eligible terminus.')
+        inputs = ((current, R.TEMPLATE), (adapter, R.STRUCTURAL),
+                  (ligase, R.CATALYST), (buffer, R.CONDITION))
+        outputs = (product,)
+        if name == 'rl5':
+            carried_primer = graph.product(arm + '_carried_rt_primer',
+                                           'RT primer retained through 5′ adapter ligation',
+                                           K.OLIGO, inferred=True, source=guide)
+            inputs += ((retained_primer, R.STRUCTURAL),)
+            outputs += (carried_primer,)
         graph.react(operation, 'INFERRED — attach the ' + end + ' RNA adapter', S.LIGATION,
-                    ((current, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST),
-                     (buffer, R.CONDITION)), (product,),
-                    geometry=AdapterLigationGeometry.unavailable(
+                    inputs, outputs, geometry=AdapterLigationGeometry.unavailable(
                         limitation, current.state, adapter.state), source=guide)
         inventory.extend((adapter.id, ligase.id, buffer.id, operation))
         current = product
@@ -265,7 +272,7 @@ def add_library_boundary(graph, arm, recovered):
     cdna = graph.product(arm + '_cdna', 'cDNA with companion RNA and reagents',
                          K.MOLECULAR, state=cdna_view, inferred=True)
     graph.react(arm + '_rt', 'INFERRED — copy adapter-bearing RNA from its retained primer',
-                S.REVERSE_TRANSCRIPTION, ((current, R.TEMPLATE), (retained_primer, R.STRUCTURAL), (rt, R.CATALYST)),
+                S.REVERSE_TRANSCRIPTION, ((current, R.TEMPLATE), (carried_primer, R.STRUCTURAL), (rt, R.CATALYST)),
                 (cdna,), source=guide)
     forward = graph.input(arm + '_pcr_forward', 'Guide universal PCR primer', K.OLIGO,
                           inferred=True, source=guide)
