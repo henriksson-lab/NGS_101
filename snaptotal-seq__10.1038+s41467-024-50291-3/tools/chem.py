@@ -283,29 +283,48 @@ def protocol_graph():
                 (dsn_draw, reserve), changes_molecule=False)
     graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
                                  "Residual quantity and fate are unassigned."))
-    dsn = graph.input("dsn", "duplex-specific nuclease (Evrogen): 100 ng, 95 °C denature, "
-                      "80 °C 3 h re-annealing, 80 °C 15 min", MaterialKind.CATALYST)
+    dsn = graph.input("dsn", "Duplex-specific nuclease (Evrogen)", MaterialKind.CATALYST)
+    dsn_buffer = graph.input("dsn_buffer", "Evrogen DSN buffer and water for DNA denaturation and re-annealing",
+                             MaterialKind.CONDITION, source=pcr_source)
     normalized_view = Scene()
     normalized_view.strand("normalized PCR precursor", [
-        Segment("handle-to-P5 fragments after DSN", "[complete strands unresolved]", placeholder=True),
+        Segment("Handle-to-P5 fragments after DSN", "[complete strands unresolved]", placeholder=True),
     ])
-    normalized = graph.product("dsn_treated", "DSN-normalized fragments", MaterialKind.MOLECULAR,
-                               state=normalized_view)
-    digested = graph.product("dsn_digested", "re-annealed abundant (ribosomal) duplexes digested by DSN",
-                             MaterialKind.WASTE)
-    graph.react("dsn_treatment", "Remove ribosomal reads with DSN, EDTA quench, 1.2X AMPure",
+    normalized = graph.product("dsn_treated", "DSN-treated DNA and its reaction companions",
+                               MaterialKind.MOLECULAR, state=normalized_view)
+    digested = graph.product("dsn_digested", "Possible short products from digested re-annealed duplexes",
+                             MaterialKind.MOLECULAR)
+    graph.react("dsn_treatment", "Denature at 95 °C for 30 s, re-anneal at 80 °C for 3 h, then treat with DSN for 15 min",
                 StepKind.DIGESTION,
-                ((dsn_draw, InputRole.TEMPLATE), (dsn, InputRole.CATALYST)),
-                (normalized, digested))
-    graph.discard(digested, "DSN digests re-annealed duplexes; the products are purified with "
-                  "1.2X AMPure XP beads (Methods)")
+                ((dsn_draw, InputRole.TEMPLATE), (dsn_buffer, InputRole.CONDITION),
+                 (dsn, InputRole.CATALYST)), (normalized, digested), source=pcr_source)
+    edta = graph.input("dsn_edta", "EDTA addition followed by immediate cooling",
+                       MaterialKind.CONDITION, source=pcr_source)
+    quenched_dsn = graph.product("quenched_dsn", "Quenched DSN mixture",
+                                 MaterialKind.MOLECULAR, state=normalized.state)
+    graph.react("quench_dsn", "Quench the whole nuclease reaction before cleanup",
+                StepKind.QUENCHING, ((normalized, InputRole.TEMPLATE), (digested, InputRole.TEMPLATE),
+                                     (edta, InputRole.CONDITION)), (quenched_dsn,),
+                changes_molecule=False, source=pcr_source)
+    dsn_beads = graph.input("post_dsn_beads", "1.2× AMPure XP for post-DSN cleanup",
+                            MaterialKind.SELECTION, source=pcr_source)
+    recovered_dsn = graph.product("recovered_dsn", "Recovered DNA for enrichment PCR",
+                                   MaterialKind.MOLECULAR, state=quenched_dsn.state)
+    dsn_waste = graph.product("post_dsn_waste", "Physically separated bead-cleanup fractions",
+                             MaterialKind.WASTE)
+    graph.react("purify_after_dsn", "Recover the DNA from the quenched DSN mixture",
+                StepKind.CLEANUP, ((quenched_dsn, InputRole.TEMPLATE), (dsn_beads, InputRole.SELECTION)),
+                (recovered_dsn, dsn_waste), changes_molecule=False, source=pcr_source)
+    graph.discard(dsn_waste, "Excluded by the published post-DSN AMPure cleanup.")
+    graph.declare_reviewed_scope((dsn_buffer.id, edta.id, "quench_dsn",
+                                  dsn_beads.id, "purify_after_dsn"), pcr_source)
     enriched_state = Scene.duplex(
         [Segment("Re-amplified DNA with unassigned retained end structure", "XXXXXXXX", placeholder=True)],
         label="Selected DSN-surviving amplicon class",
     )
     enriched = graph.product("enriched_fragments", "undigested fragments re-amplified",
                              MaterialKind.MOLECULAR, state=enriched_state)
-    enrichment_template = pcr_aliquot(normalized, "enrichment_pcr_template", 8)
+    enrichment_template = pcr_aliquot(recovered_dsn, "enrichment_pcr_template", 8)
     graph.react("enrichment_pcr", "Enrichment PCR: Adapter-DSC + Illumina-P5, 5 cycles",
                 StepKind.PCR,
                 ((enrichment_template, InputRole.TEMPLATE), (adapter_dsc, InputRole.STRUCTURAL),

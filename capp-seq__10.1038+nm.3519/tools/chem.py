@@ -40,14 +40,30 @@ def cleanup(g,key,x,label,*,kind=K.MOLECULAR):
 def split(g,key,x,labels):
  ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=x.state) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
 
-def qc(g,key,x,label):
- retained = g.product(key+'_0', 'Retained indexed libraries for capture pooling',
-                      K.MOLECULAR, state=x.state)
- aliquot = g.product(key+'_1', label, K.QC, state=x.state)
- g.react(key, 'Allocate material for the separate library QC assays', S.SPLIT,
-         ((x, R.TEMPLATE),), (retained, aliquot), changes_molecule=False)
- g.mark_terminal(Terminal(aliquot.id, Disposition.QC, 'Diagnostic material stays outside capture pooling.'))
- return retained
+def qc(g, x):
+    source = 'Newman et al. 2014, PMC4016134 line 138, library preparation'
+    assays = (
+        ('purity', 'NanoDrop 2000', 'Estimate library purity'),
+        ('concentration', 'KAPA qPCR assay', 'Estimate library concentration'),
+        ('fragment_size', 'Agilent 2100 Bioanalyzer DNA 1000 assay', 'Measure fragment length'),
+    )
+    retained = g.product('library_qc_0', 'Retained indexed library for capture pooling',
+                         K.MOLECULAR, state=x.state)
+    aliquots = [
+        g.product(key + '_sample', f'Library material for {instrument}', K.QC, state=x.state)
+        for key, instrument, _ in assays
+    ]
+    g.react('library_qc', 'Allocate library material to the reported quality assays',
+            S.SPLIT, ((x, R.TEMPLATE),), (retained, *aliquots),
+            changes_molecule=False, source=source)
+    for (key, instrument, label), aliquot in zip(assays, aliquots, strict=True):
+        assay = g.input(key + '_instrument', instrument, K.CONDITION, source=source)
+        result = g.product(key + '_assessment', label, K.QC)
+        g.react('assess_' + key, label, S.GENERIC,
+                ((aliquot, R.TEMPLATE), (assay, R.CONDITION)), (result,),
+                changes_molecule=False, source=source)
+        g.mark_terminal(Terminal(result.id, Disposition.QC, 'Analytical material outside capture pooling.'))
+    return retained
 
 def pcr(g,key,x,label,pair_labels,*,postcapture=False):
     primers = tuple(g.input(key+'_p'+str(i), primer, K.OLIGO)
@@ -112,7 +128,7 @@ def graph_for_replicates(replicates):
          (y,), geometry=geometry, source=source)
  x=cleanup(g,'peg_selection',y,'Source single-step40ulPEGbuffer0.8Xsize selection')
  x=pcr(g,'pre_capture_pcr',x,'Source4–9cycles dependent on inputDNA,500nMbackboneprimers; exact choice unassigned',('SourceIllumina forward backbone primer','SourceIllumina reverse backbone primer'))
- x=qc(g,'library_qc',x,'Separate sourceNanoDrop purity,KAPAqPCR concentration andBioanalyzerDNA1000 length assays; fractions unassigned')
+ x=qc(g,x)
  others=g.input('other_indexed','Independent source indexedlibraries; selectedpooltotal9–12unassigned',K.LIBRARY,primary=True);pool=g.product('capture_pool','Source9–12indexedlibrarypool; exactmembers/amountsunassigned',K.MOLECULAR,state=x.state);g.react('pool_capture','Source9–12indexedlibraries co-captured',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(pool,))
  x=op(g,'hybrid_selection',pool,'Source custom biotinylatedDNASeqCapEZChoice selector hybridselection; historical kit protocol unreviewed',S.HYBRIDIZATION,'SourceRocheNimbleGenSeqCapEZChoice,hg19panel; exact probe/end/capturegeometryunassembled')
  x=cleanup(g,'capture_recovery',x,'Source hybrid-selection physical retained/unbound separation; exactworkupunassembled')

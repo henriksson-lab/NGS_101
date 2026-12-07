@@ -145,12 +145,19 @@ def protocol_graph():
  x=op('anneal','Anneal capture to independent hashDNA',K.HYBRIDIZATION,x,state(hashed=True,captured=True),((capture,I.STRUCTURAL),(anneal,I.CONDITION)))
  pol=inp('capture_pol','NEBNextHighFidelity2X;55C10min',M.CATALYST)
  x=op('extend_hash','INFERRED — extend the capture strand through the hash ID and handle',K.EXTENSION,x,state(hashed=True,captured=True,extended=True),((pol,I.CATALYST),))
- adapters=inp('indexed_tn5_adapters','source8N5×12N7 indexedloadingoligos;representative1/1',M.ADAPTER,loading_scene())
- tn5=inp('tn5','sourceTn5/DMFtagbuffer+CLB55C15min',M.CATALYST)
+ stock=inp('loaded_tn5_stock','Selected mixed N5/N7 transposome reagent',M.MOLECULAR)
+ adapters=g.product('indexed_tn5_adapters','Indexed N5/N7 loading contribution of that reagent',
+                    M.ADAPTER,state=loading_scene())
+ tn5=g.product('tn5','Catalytic contribution of the same reagent',M.CATALYST)
+ g.react('loaded_tn5_roles','Identify adapter and catalytic contributions from the indexed transposomes',
+         K.GENERIC,((stock,I.TEMPLATE),),(adapters,tn5),changes_molecule=False)
+ tag_buffer=inp('tag_buffer','Tagmentation buffer and CLB',M.CONDITION)
+ g.declare_reviewed_scope((stock.id,'loaded_tn5_roles',tag_buffer.id),SOURCE)
  tagged=g.product('tagged','tagmentedgenome plus independent capturedhashes',M.MOLECULAR,state=state(hashed=True,captured=True,extended=True,tagged=True));other=g.product('tag_other','other/unconverted genomicDNA',M.MOLECULAR,state=x.state)
- g.react('tagment','Indexedtransposition ofgenomicDNA',K.TAGMENTATION,((x,I.TEMPLATE),(adapters,I.STRUCTURAL),(tn5,I.CATALYST)),(tagged,other));unresolved(other,'Transposition is not physical disposal; unconverted/offproduct recovery unassigned.')
+ g.react('tagment','Tagment genomic DNA at 55 °C for 15 min',K.TAGMENTATION,((x,I.TEMPLATE),(adapters,I.STRUCTURAL),(tn5,I.CATALYST),(tag_buffer,I.CONDITION)),(tagged,other))
  stop=inp('stop_mix','EDTA/spermidine;37C15min')
- x=op('stop','Stop transposition',K.QUENCHING,tagged,tagged.state,((stop,I.CONDITION),))
+ x=op('stop','Stop transposition in the entire first-well reaction',K.QUENCHING,
+      tagged,tagged.state,((other,I.TEMPLATE),(stop,I.CONDITION)))
  peer_view = Scene()
  peer_view.strand('other indexed fragments', [role('Distinct N5 and N7 combinations; members unassigned')],
                   label='Genomic DNA from other first-round wells')

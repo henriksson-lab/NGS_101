@@ -117,10 +117,12 @@ def protocol_graph():
                                    (instrument, InputRole.CONDITION)), (submitted,),
                 changes_molecule=False, source=run_source)
     graph.declare_reviewed_scope((instrument.id, "submit_cdna", submitted.id), run_source)
+    processing = "Trim adapter and RPM sequence, then keep the RNA read pair for joint alignment."
     graph.sequence(submitted, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 100, "Read 2": 200},
         read_length_basis="minimum",
+        read_uses={"Read 1": processing, "Read 2": processing},
         limitation="Aliquot-specific instrument, index acquisition and exact primer geometry remain open.",
     ))
     graph.declare_reviewed_scope(

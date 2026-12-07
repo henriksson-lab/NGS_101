@@ -5756,3 +5756,11 @@ declared primer stock. Identify any footprint that requires a copied
 daughter. Carry verified duplex intervals into library preparation, and
 keep the instrument acquisition distinct from stitching, trimming and
 deduplication of the reads.
+
+### Checkpoint 10620 distinguish run settings from read processing
+
+Use the selected graph aliquot as the source for sequencing diagrams.
+Label kit cycle schedules as recommendations when no study run is
+reported. Carry the paired genomic or cDNA interval through extraction
+and into PCR, leaving uncertain ends open. Record trimming or other
+read processing separately from instrument acquisition.

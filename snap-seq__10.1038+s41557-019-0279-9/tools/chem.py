@@ -391,8 +391,10 @@ def protocol_graph():
         qa_primers.append(g.product('qa_' + arm.lower(), 'KAPA ' + arm + ' quantification primer',
                                     K.OLIGO, state=reagent('KAPA ' + arm, period_order),
                                     inferred=True, source=kapa_source))
-    g.react('qa_kit_inventory', 'Identify the primer and catalyst components of the KAPA kit',
-            S.GENERIC, ((qa_kit, R.TEMPLATE),), (*qa_primers, qa_polymerase),
+    standard_mix = g.product('qa_standard_mix', 'KAPA reagents allocated to separate standard wells',
+                             K.MOLECULAR, source=kapa_source, inferred=True)
+    g.react('qa_kit_inventory', 'Identify KAPA components for sample and standard wells',
+            S.GENERIC, ((qa_kit, R.TEMPLATE),), (*qa_primers, qa_polymerase, standard_mix),
             changes_molecule=False, source=kapa_source)
     assayed = g.product('qa_amplified_material', 'Analytical qPCR mixture', K.QC)
     signal = g.product('qa_signal', 'Measured signal from the analytical library wells', K.QC)
@@ -401,8 +403,7 @@ def protocol_graph():
     curve = g.product('qa_standard_curve', 'Reference standard curve', K.CONDITION,
                       inferred=True)
     g.react('calibrate_library_quantification', 'INFERRED — establish the reference standard curve',
-            S.GENERIC, ((standards,R.TEMPLATE), (qa_polymerase,R.CATALYST),
-                        (qa_primers[0],R.STRUCTURAL), (qa_primers[1],R.STRUCTURAL)),
+            S.GENERIC, ((standards,R.TEMPLATE), (standard_mix,R.STRUCTURAL)),
             (curve,), changes_molecule=False, source=kapa_source)
     g.react('library_quantify', 'Quantify a separate library aliquot by KAPA qPCR',
             S.PCR, ((qa, R.TEMPLATE), (qa_primers[0], R.STRUCTURAL),

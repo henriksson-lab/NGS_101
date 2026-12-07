@@ -190,8 +190,13 @@ def protocol_graph():
     amplification_buffer = g.input("td501_amplification_buffer", "Reference 5× TruePrep Amplify Buffer (TAB)",
                                    K.CONDITION, inferred=True, source=pcr_source)
     g.declare_reviewed_scope(("td501_amplification_buffer",), pcr_source)
+    retained_reporter = bound.state.strands["molecule"].segs[1]
+    enriched_view = Scene.duplex([retained_reporter],
+                                   label="INFERRED — retained bridge-containing reporter interval",
+                                   unpaired=(retained_reporter.name + "'",))
+    enriched_view.note("top", "The occupied PCR sites and completed indexed ends are outside this view.")
     amplified = g.product("pcr_product", "PCR-enriched bridge-bearing library preparation",
-                          K.MOLECULAR)
+                          K.MOLECULAR, state=enriched_view, inferred=True)
     g.react("pcr", "Amplify the M280-retained library precursor", S.PCR,
             ((bound, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (p5, R.STRUCTURAL), (p7, R.STRUCTURAL), (polymerase, R.CATALYST),

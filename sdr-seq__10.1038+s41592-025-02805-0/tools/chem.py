@@ -110,7 +110,12 @@ def protocol_graph():
  di7=inp('dna_i7','V2Nextera_R2N_N701 representative8ntfamily',M.OLIGO,ss('dnai7',[Segment('P7',P7),Segment('sourcei7example','TCGCCTTA',feature=I7),Segment('R2Narm',R2N_INDEX_ARM)]))
  ri7=inp('rna_i7','V2Illumina_R2_N701; selectR2 pertext/Table2, notdetailedRNA tableR2N',M.OLIGO,ss('rnai7',[Segment('P7',P7),Segment('sourcei7example','TCGCCTTA',feature=I7),Segment('R2arm',R2)]))
  index_source = 'Cited SDR-seq protocols.io v1, step 10.1, pp. 16–17'
- for name,input_,reverse,stage,lens in [('dna',dna,di7,'dnaindexed',{'Read 1':161,'Read 2':161,'Index 1 (i7)':8,'Index 2 (i5)':8}),('rna',rna,ri7,'rnaindexed',{'Read 1':76,'Read 2':46,'Index 1 (i7)':8,'Index 2 (i5)':8})]:
+ dna_i5=g.product('dna_i5_aliquot','R1N-i5 aliquot for the DNA PCR',M.OLIGO,state=i5.state)
+ rna_i5=g.product('rna_i5_aliquot','R1N-i5 aliquot for the RNA PCR',M.OLIGO,state=i5.state)
+ g.react('allocate_i5','Use a separate portion of the common R1N-i5 stock in each PCR',
+         K.SPLIT,((i5,I.TEMPLATE),),(dna_i5,rna_i5),changes_molecule=False,source=index_source)
+ g.declare_reviewed_scope(('allocate_i5',),index_source)
+ for name,input_,forward,reverse,stage,lens in [('dna',dna,dna_i5,di7,'dnaindexed',{'Read 1':161,'Read 2':161,'Index 1 (i7)':8,'Index 2 (i5)':8}),('rna',rna,rna_i5,ri7,'rnaindexed',{'Read 1':76,'Read 2':46,'Index 1 (i7)':8,'Index 2 (i5)':8})]:
   mix=g.input(name+'_index_mix','25 µL Mission Bio Library PCR MM (2×) for this indexing reaction',
               M.MOLECULAR,source=index_source)
   enzyme=g.product(name+'_index_enzyme','Polymerase in the allocated master mix',M.CATALYST)
@@ -119,7 +124,7 @@ def protocol_graph():
           ((mix,I.TEMPLATE),),(enzyme,other),changes_molecule=False,source=index_source)
   g.declare_reviewed_scope((mix.id,name+'_index_inventory'),index_source)
   output=g.product(name+'_indexed',name+'preferentialindexedcopies withpossibleotherclasses',M.MOLECULAR,state=mixture(stage))
-  g.react(name+'_index_pcr',name+'overhang-specificPCR onactualmixed15µl input;10cycles',K.PCR,((input_,I.TEMPLATE),(i5,I.STRUCTURAL),(reverse,I.STRUCTURAL),(enzyme,I.CATALYST),(other,I.STRUCTURAL)),(output,),geometry=PCRGeometry.unavailable(input_.state,reason='Actualrecoveredmixture; primerchoice supplies preferentialamplification, no modalitypurificationclaim.'))
+  g.react(name+'_index_pcr',name+'overhang-specificPCR onactualmixed15µl input;10cycles',K.PCR,((input_,I.TEMPLATE),(forward,I.STRUCTURAL),(reverse,I.STRUCTURAL),(enzyme,I.CATALYST),(other,I.STRUCTURAL)),(output,),geometry=PCRGeometry.unavailable(input_.state,reason='Actualrecoveredmixture; primerchoice supplies preferentialamplification, no modalitypurificationclaim.'))
   output=clean(name+'_cleanup','Clean up the indexed library (Tapestri v2 guide, step 7.7)',output)
   analytical=g.product(name+'_qc_sample','Analytical aliquot of the cleaned '+name+' library',M.QC)
   retained=g.product(name+'_qc_stock','Cleaned '+name+' library retained after QC sampling',M.MOLECULAR,state=output.state)

@@ -31,14 +31,13 @@ def sequencing(graph) -> str:
                      html.escape(", ".join(hit.covers)),
                      f"<code>{html.escape(hit.reads)}</code>&hellip;"))
     return ('<h2>Final library and read layout</h2>' +
-            info('Paired-end, dual-index sequencing: Read 1 26 cycles, i7 10, i5 10, '
-                 'Read 2 90. Read 1 reports the 16-base cell barcode and 10-base UMI.') +
+            info('The CG000331 Rev F guide recommends paired-end, dual-index sequencing. '
+                 'Read 1 reports the cell barcode and UMI.') +
             sp.diagram(lib, plan.primers) +
             table(("Read", "Primer", "Primer site", "First bases"), rows) +
-            table(("Read 1 cycles", "Content"),
-                  [("1–16", "cell barcode"), ("17–26", "UMI")], scroll=False) +
             sp.read_content_table(lib, plan.primers, plan.read_lengths,
-                                  acquired_roles=plan.acquired_roles))
+                                  acquired_roles=plan.acquired_roles,
+                                  read_length_basis=plan.read_length_basis))
 
 
 def render() -> str:

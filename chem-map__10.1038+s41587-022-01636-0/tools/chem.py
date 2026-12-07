@@ -70,13 +70,13 @@ def indexing_geometry():
     )
 
 
-def indexed_library_scene():
+def indexed_library_scene(interior):
     """Representative successful product of the two published primer classes."""
     left = indexed_primer_scene('1').strands['v2Ad1'].segs
     right = indexed_primer_scene('2').strands['v2Ad2'].segs
     a_inner = Segment('A mosaic-end remainder', ME['A'][len(PRIMER_FOOT['1']):])
     b_inner = Segment('B mosaic-end remainder', ME['B'][len(PRIMER_FOOT['2']):])
-    parts = (*left, a_inner, Segment('Unassigned genomic interior', 'XXXX', placeholder=True),
+    parts = (*left, a_inner, interior,
              *complement_segments((*right, b_inner)))
     view = Scene.duplex([replace(part, inferred=True) for part in parts],
                         label='INFERRED — representative amplicon carrying both index windows')
@@ -188,26 +188,33 @@ def protocol_graph():
         g.react(k + '_tagment_inventory', 'Identify the transposome components carried through washing',
                 S.GENERIC, ((b.x, R.TEMPLATE),), (tissue, tn5, adapters), changes_molecule=False)
         b.x = tissue
+        core = Segment('Unassigned genomic interior', 'XXXX', placeholder=True, inferred=True)
+        end_a = role('Unassigned tagmented end A', inferred=True)
+        end_b = role('Unassigned tagmented end B', inferred=True)
+        tagged_view = Scene.duplex(
+            [end_a, core, end_b], on=core.name, unpaired=(end_a.name+"'", end_b.name+"'"),
+            label='INFERRED — tagmented fragment with paired genomic interior',
+        )
         b.op(k + '_tagment', 'Activate the retained transposomes to tagment chromatin',
              S.TAGMENTATION, ((tn5, R.CATALYST), (adapters, R.STRUCTURAL),
                               b.cond(k + '_mg', '300 µL Dig-300 with 10 mM MgCl₂, '
                                      '37 °C for 1 h at 600 rpm')),
-             product='Tagmented chromatin and residual material; native junctions unassigned')
+             product='Tagmented chromatin and residual material; native junctions unassigned',
+             state=tagged_view)
         b.clean(k+'_taps','Two500ulTAPS/.2mMEDTA washes')
         pk=components(g,k+'_extraction','Actual150ul extractionbuffer .5mg/mlProteinaseK/.5%SDS/10mMTris8',(('pk','ProteinaseK ofsame150ul extractionbuffer',K.CATALYST,R.CATALYST),('other','ActualSDS/Tris components ofsamebuffer',K.MOLECULAR,R.STRUCTURAL)))
-        b.op(k+'_extract','55C1h800rpm extraction',S.DEPROTEINIZATION,pk)
+        b.op(k+'_extract','55C1h800rpm extraction',S.DEPROTEINIZATION,pk,state=b.x.state)
         b.clean(k+'_pci','Actual150ulPCI/phase-lock16000g3min; RETAINtopaqueous layer')
         b.clean(k+'_chloroform','Actual150ulchloroform/invert10x/spin; RETAINtopaqueous layer')
         precipitation=b.cond(k+'_precip_supply','6 µl 5 M NaCl and 375 µl cold ethanol, −20 °C overnight')
         b.op(k+'_precipitate','Incubate the salt/ethanol mixture for DNA precipitation',
              S.THERMAL_TREATMENT,(precipitation,),
-             product='DNA precipitation mixture before centrifugation; recovery and carryover unassigned')
+             product='DNA precipitation mixture before centrifugation; recovery and carryover unassigned',
+             state=b.x.state)
         b.clean(k+'_pellet','Centrifuge at 21,130g, 4 °C for 30 min. Retain the DNA pellet and discard the supernatant')
         b.clean(k+'_pellet_rinse','Rinse in 1 ml cold 100% ethanol and centrifuge at 21,130g, 4 °C for 2 min. Remove the wash and air dry')
         rn=components(g,k+'_resuspension','Actual25ul ElutionBuffer1 allocation:Tris8/1mMEDTA/1:400RNaseA',(('rnase','RNaseA component ofsame25ulbuffer',K.CATALYST,R.CATALYST),('buffer','Same25ulTris/EDTA/water inventory',K.MOLECULAR,R.STRUCTURAL)))
-        precursor = Scene()
-        precursor.strand('source DNA', [role('Recovered tagmented genomic DNA; occupied ends unassigned')])
-        b.op(k+'_rnase','25ulresuspension,37C10min800rpm',S.DIGESTION,rn,state=precursor)
+        b.op(k+'_rnase','25ulresuspension,37C10min800rpm',S.DIGESTION,rn,state=b.x.state)
         b.split(k+'_pcr_template','Actual21ulof25ulextractedDNA','Actual21ulPCRtemplate','Untransferred4ulextractedDNA')
         q5=components(g,k+'_q5','Actual25ul NEBNextUltraIIQ5 2xmastermixM0544',(('pol','Q5DNApolymerase ofsame25ulmastermix',K.CATALYST,R.CATALYST),('nt','Nucleotide components ofsame25ulmastermix',K.MOLECULAR,R.STRUCTURAL),('buffer','Buffercomponents ofsame25ulmastermix',K.CONDITION,R.CONDITION)))
         ps=[]
@@ -217,7 +224,7 @@ def protocol_graph():
                          'Source PCR program: 72 °C for 5 min, then 98 °C for 30 s; '
                          '10 cycles at 98/63 °C, then 72 °C for 1 min')
         b.op(k+'_pcr','INFERRED — representative product of the v2 Ad1/Ad2 library PCR',
-             S.PCR,q5+tuple(ps)+(program,), state=indexed_library_scene(),
+             S.PCR,q5+tuple(ps)+(program,), state=indexed_library_scene(b.x.state.strands['top'].segs[1]),
              geometry=PCRGeometry.unavailable(
                  b.x.state, reason='The actual PCR receives an extracted tagmented DNA aliquot. '
                                    'The A/B filled duplex in the comparison is conditional.'))
@@ -234,6 +241,8 @@ def protocol_graph():
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 36, 'Read 2': 36},
+        read_uses={'Read 1': 'Trim low-quality bases before alignment',
+                   'Read 2': 'Trim low-quality bases before alignment'},
         limitation='The published library sequencing Methods specify paired 36-base reads. '
                    'Index acquisition, exact index assignments and primer landing sites remain open.',
     ))
@@ -333,45 +342,35 @@ def declare_page_scope(g):
 
 PAGE_FILE = 'chem-map.html'
 
-def molecular_class(kind):
-    sc=Scene()
-    if kind=='library':
-        return indexed_library_scene().rows()
-    body=role('source genomic DNA interval',inferred=True)
-    parts=[body]
-    if kind=='tagged':parts=[role('transferred adapter end; A/B choice and geometry unassembled',inferred=True),body,role('other transferred end; unresolved',inferred=True)]
-    if kind=='tagged':
-        sc.strand('tagged',parts,label='INFERRED tagged DNA')
-        sc.note('tagged','Reference component view only. An occupied complementary strand is not assembled here: exact transferred-strand junctions, stagger, repair extent and fragment ends remain unresolved. Known reagent duplexes do not establish a gap-filled genomic product.')
-    else:
-        bottom=complement_segments(parts);sc.strand('dna',parts,label='INFERRED genomic DNA class')
-        sc.anneal('other',bottom,to='dna',pair=(bottom[-1].name,parts[0].name),unpaired=tuple(x.name for x in bottom),label='DNA complement class')
-    return sc.rows()
-
-
-def molecular_walkthroughs():
+def molecular_walkthroughs(graph):
     reagent=Workflow(MolecularState('Known source ME adapter orders; separate annealing preparations',tuple(adapter('A').rows()+adapter('B').rows()+adapter('rev').rows())),track_graph=False)
     reagent.react('1R · Prepare the two source ME duplexes independently',duplex('A').rows()+duplex('B').rows(),
         note='Explicitly delegated ref24 component only: anneal 200 µl 200 µM MErev with the same amount of ME-A, and separately with ME-B. The 19-bp cores are computed from whole source oligos; MErev has a 5′ phosphate. The two preparations are not one covalent adapter or a G4 cellular recipe.')
     reagent.react('2R · Load adapter duplex aliquots onto pA–Tn5',duplex('A').rows()+duplex('B').rows(),
         note='Use 8 µl of each prepared duplex with 100 µl pA–Tn5 for 1 h at room temperature; retain the source stock boundary. These rows show loaded-adapter inventory, not physically free adapters or a measured dimer occupancy. Exact occupied transposome/genomic geometry remains unassembled. Only the selected 5 µl transposome contribution enters the five-sample Chem-map precomplex.')
-    sample=Workflow(MolecularState('K562 cells before selected JQ1-biotin Chem-map preparation',tuple(molecular_class('genomic'))),track_graph=False)
-    def step(title,kind,note):sample.react(title,molecular_class(kind),name=title,note=note)
-    step('1 · Fix K562 cells and capture five separate aliquots on ConA beads','genomic',
+    genomic = Scene.duplex([Segment('source genomic DNA interval', 'XXXX', placeholder=True, inferred=True)],
+                            label='INFERRED genomic DNA class')
+    sample = Workflow(MolecularState('K562 cells before selected JQ1-biotin Chem-map preparation',
+                                     tuple(genomic.rows())), track_graph=False)
+
+    def step(title, state, note):
+        sample.react(title, state.rows(), name=title, note=note)
+
+    step('1 · Fix K562 cells and capture five separate aliquots on ConA beads',genomic,
          '0.1% formaldehyde for 2 min at room temperature, final75 mM glycine; collect and wash. Selected JQ1 route uses sodium buffers and 1,500 cells/µl. Five100-µl samples receive10 µl prepared ConA beads each,25°C10 min, then wash. G4 potassium-buffer and doxorubicin alternatives remain separate; cell capture is not DNA adapter ligation.')
-    step('2 · Bind the preassembled JQ1-biotin / primary anti-biotin complex','genomic',
+    step('2 · Bind the preassembled JQ1-biotin / primary anti-biotin complex',genomic,
          'Five-sample batch:20 µl10 µM probe +16.7 µl approximately10 µM rabbit anti-biotin +200 µl antibody buffer,1 h on ice; add300 µl antibody buffer. Incubate each cell sample in100 µl precomplex overnight at4°C. Source nominal0.4 µM and summed536.7-µl recipe are both retained; their concentration/volume conventions are not silently normalized. The small-molecule drug is not an oligo or sequence barcode.')
-    step('3 · Recruit the separate secondary-antibody / loaded pA–Tn5 complex','genomic',
+    step('3 · Recruit the separate secondary-antibody / loaded pA–Tn5 complex',genomic,
          'Five-sample batch:2.5 µl secondary antibody +5 µl loaded transposome +200 µl Dig-300,1 h on ice; add300 µl antibody buffer. Source total507.5 µl is retained. After drug-complex washes, incubate cells in100 µl secondary complex at25°C1 h and wash Dig-300 three times. Recruitment is through the drug/antibody system, not direct anti-BRD4 CUT&Tag or fresh independent Tn5 additions to every cell.')
-    step('4 · INFERRED — Mg²⁺ activates nearby DNA tagmentation','tagged',
+    step('4 · INFERRED — Mg²⁺ activates nearby DNA tagmentation',graph.materials['t1_tagment_product'].state,
          '300 µl tagmentation buffer,10 mM MgCl₂ in Dig-300,37°C1 h. Source-loaded adapter classes can enter nearby genomic DNA. The class view does not force one A/B orientation, complete occupancy, a measured cut position or filled-in ends. Adapter bodies are known reagents; the exact genomic strand-transfer/repair products remain unassembled.')
-    step('5 · Recover each sample independently and select 21 µl DNA for PCR','tagged',
+    step('5 · Recover each sample independently and select 21 µl DNA for PCR',graph.materials['t1_pcr_template_selected'].state,
          'TAPS washes, then150 µl proteinaseK/SDS extraction buffer,55°C1 h. Phenol/chloroform phase extraction, chloroform wash and source ethanol precipitation recover DNA. Resuspend in25 µl elution buffer with RNaseA; transfer21 µl to PCR and keep4 µl stock explicit. The five samples are not physically pooled before independent indexing.')
-    step('6 · INFERRED — source v2Ad1.x / v2Ad2.x PCR adds the indexed boundaries','library',
+    step('6 · INFERRED — source v2Ad1.x / v2Ad2.x PCR adds the indexed boundaries',graph.materials['t1_pcr_product'].state,
          '50 µl:21 µl DNA +25 µl NEBNext UltraII Q5 2×mix +2 µl each10 µM source-indexed v2 primer. Programme72°C5 min /98°C30 s;10 cycles98°C10 s /63°C10 s;72°C1 min. Direct ref40 original Table1 now establishes both constant bodies and eight-base ordered index windows; actual study members and full genomic/repair/read geometry remain unassembled. The PCR-reference diagram is a conditional boundary class, not a complete source-validated product.')
-    step('7 · Clean and QC each library; pool selected balanced contributions','library',
+    step('7 · Clean and QC each library; pool selected balanced contributions',graph.materials['balanced_pool'].state,
          '1.3×AMPure (65 µl),10 min, two80% ethanol washes, elute25 µl Tris. QC consumes separate analytical allocations. Select balanced library contributions from the five actual samples and retain untransferred stocks; the final sample pool is a physical combination, unlike computational duplicate/read filtering.')
-    step('8 · Two-stage size selection and NextSeq500 PE36 loading','library',
+    step('8 · Two-stage size selection and NextSeq500 PE36 loading',graph.materials['library'].state,
          'First0.4×AMPure retains supernatant and excludes its bead-bound fraction. The following1.3×addition captures DNA on beads; its ratio-reference convention remains unassigned. Elute40 µl, select the actual loading aliquot and sequence NextSeq500 High Output paired-end36. Selected index values, acquired index-read orientation/masks and full primer landing remain unresolved.')
     return reagent,sample
 
@@ -433,7 +432,7 @@ def render_page():
            +'<p>Local adapter-pairing claims do not establish all enzymatic transitions. The complete five-sample workflow below includes validation warnings, side fractions and untransferred stock fates.</p>')
     return assemble_page(g,[head('Chem-map — small-molecule recruitment and DNA library preparation'),overview,
         '<h2>Step by step</h2><p>INFERRED — the source-qualified classes below distinguish independent adapter loading and drug/antibody recruitment from tagmentation and later indexed PCR. Whole occupied transposome/genomic/repair products and actual index assignments remain unassembled.</p>',
-        *(workflow_panel(w,caption=caption)for w,caption in zip(molecular_walkthroughs(),('Prepare the explicitly delegated loaded-adapter component','Five actual JQ1-biotin Chem-map samples through library pooling'))),
+        *(workflow_panel(w,caption=caption)for w,caption in zip(molecular_walkthroughs(g),('Prepare the explicitly delegated loaded-adapter component','Five actual JQ1-biotin Chem-map samples through library pooling'))),
         primer_views,molecules,audit,'<details><summary>Complete preparation, fractions and model warnings</summary>',WorkflowSection('Complete preparation and material fates'),'</details>',PlanLimitationSection('library'),'<p><a href="01_chem-map.html">Research note and source boundaries</a></p></div>'])
 
 if __name__=='__main__':selftest()

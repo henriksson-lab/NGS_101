@@ -27,7 +27,7 @@ def operations(g):
 
 def end(g, x, limitation):
     g.sequence(x, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 95},
-                                 read_uses={'Read 1': 'include'}, limitation=limitation))
+                                 read_uses={'Read 1': 'extract_then_include'}, limitation=limitation))
 def incomplete(g):
     g.declare_reviewed_scope(tuple(g.materials)+tuple(g.steps),SOURCE)
     g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
@@ -306,7 +306,8 @@ def protocol_graph():
             S.GENERIC, ((pooled, R.TEMPLATE), (instrument, R.CONDITION), (flow_cell, R.CONDITION)),
             (loaded,), changes_molecule=False, source=run_source)
     end(g, loaded, 'The published GAIIx single-end run generated 95 bases. Demultiplexing uses '
-                    'the six-base sample index. Exact sequencing-primer landing and physical '
+                    'the six-base sample index recovered from the read before reporter assignment. '
+                    'Exact sequencing-primer landing and physical '
                     'index coordinates remain open.')
     return incomplete(g)
 def selftest():

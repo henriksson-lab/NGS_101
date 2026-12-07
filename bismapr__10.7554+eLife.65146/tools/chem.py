@@ -122,10 +122,11 @@ def amplify(g, x):
     udg = g.input('udg_stock', 'Enzymatics uracil DNA glycosylase', K.CATALYST)
     mixture = g.product('pcr_mixture', 'Indexed PCR mixture containing UDG and Q5',
                         K.MOLECULAR, state=x.state)
+    carried_udg = g.product('udg_in_mixture', 'UDG in the prepared PCR mixture', K.CATALYST)
     native_pcr_ports = ((f, R.STRUCTURAL), (r, R.STRUCTURAL), (enzyme, R.CATALYST))
     g.react('assemble_pcr_mixture', 'Prepare one PCR mixture with barcode primers, Q5 and UDG',
             S.GENERIC, ((x, R.TEMPLATE), (udg, R.CATALYST), *native_pcr_ports),
-            (mixture,), changes_molecule=False, source=source)
+            (mixture, carried_udg), changes_molecule=False, source=source)
     treated = g.product('udg_product', 'Selected adapter-bearing template and uracil excision products in one PCR mixture',
                         K.MOLECULAR, state=HybridPopulation('udg', mixture.state.strands['top'].segs[0]))
     carried = tuple(
@@ -134,7 +135,7 @@ def amplify(g, x):
         for stock, port in native_pcr_ports
     )
     g.react('udg', 'Excise uracil from marked DNA and adapter hairpins within the PCR mixture',
-            S.DIGESTION, ((mixture, R.TEMPLATE), (udg, R.CATALYST)),
+            S.DIGESTION, ((mixture, R.TEMPLATE), (carried_udg, R.CATALYST)),
             (treated, *(stock for stock, _ in carried)), source=source)
     out = g.product('pcr_product', 'Source dual-indexed DNA library and remaining reaction species',
                     K.LIBRARY, state=unassembled('amplified library and residual original templates/cleaved species'))

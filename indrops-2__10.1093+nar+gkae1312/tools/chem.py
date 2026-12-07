@@ -352,11 +352,14 @@ def protocol_graph() -> ProtocolGraph:
          ((stopped, InputRole.TEMPLATE), (fragment_beads, InputRole.SELECTION)),
          (recovered, fragment_waste), changes_molecule=False)
     graph.discard(fragment_waste, "Removed during recovery; individual fragment-class recovery is unassigned.")
-    pe2n6 = inp("pe2_n6", "PE2-N6 random-hexamer RT primer", MaterialKind.OLIGO)
+    pe2_arm = Segment("PE2 priming handle", "GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT")
+    random_arm = Segment("Random RT hexamer", "N" * 6, placeholder=True)
+    pe2n6 = inp("pe2_n6", "PE2-N6 random-hexamer RT primer", MaterialKind.OLIGO,
+                state=Construct([pe2_arm, random_arm]))
     primescript = inp("ivt_second_rt_enzyme", "PrimeScript reverse transcriptase", MaterialKind.CATALYST)
     ivt_cdna = prod("ivt_cdna", "PE2-tagged second-step cDNA",
-                    (role("PE1 Read 1 site"), CELL, UMI, role("oligo(dT)"),
-                     role("3-prime transcript insert"), role("PE2 / Illumina Read 2 site")))
+                    (pe2_arm, random_arm, role("Copied transcript fragment"), role("Copied poly(U) interval"),
+                     *complement_segments([UMI, CELL]), role("Copied PE1-side interval, extent unresolved")))
     step("ivt_second_rt", "Random-prime the RNA fragments with PE2-N6 and reverse-transcribe",
          StepKind.REVERSE_TRANSCRIPTION,
          ((recovered, InputRole.TEMPLATE), (pe2n6, InputRole.STRUCTURAL),

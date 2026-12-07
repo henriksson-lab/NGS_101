@@ -260,15 +260,31 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
     g.react('rt_components','ActualRTsupplycomponents, noextraindependent doses',S.GENERIC,((stock,R.TEMPLATE),),(cat,nts,protective,conditions),changes_molecule=False)
     cdna=g.product('cdna','Source RT mixture: ordered spacer-containing extended primer, original RNA and reagent remnants retained',K.MOLECULAR,state=RTMixture(rt_primer().extend_selected()).scene(),chemical_state=RTMixture(rt_primer().extend_selected()))
     g.react('rt','Source '+rt+' reverse transcription',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(cat,R.CATALYST),(nts,R.STRUCTURAL),(protective,R.STRUCTURAL),(conditions,R.CONDITION)),(cdna,))
-    x=op(g,'alkaline',cdna,'Source5MNaOH1µl95°C3min RNA hydrolysis',S.CHEMICAL_CONVERSION,reagent='ActualsourceNaOH molecularcontributor; heat separatecondition',molecular=True,product='Spacer-containing cDNA plus hydrolyzed RNA residues and other remnants; hydrolysis alone not physical removal')
+    selected_cdna = cdna.chemical_state.selected_cdna
+    hydrolysis_view = selected_cdna.scene()
+    hydrolysis_view.strand('hydrolysis products', [
+        Segment('RNA fragments and reaction companions',
+                '[hydrolyzed RNA and other reaction components]', placeholder=True)
+    ])
+    x = op(g, 'alkaline', cdna, 'Hydrolyze the original RNA after reverse transcription',
+           S.CHEMICAL_CONVERSION, reagent='Source sodium hydroxide', molecular=True,
+           product='Spacer-containing cDNA with RNA hydrolysis products and other companions',
+           state=hydrolysis_view)
     x = clean(g, 'cdna_precipitation', x, 'Source cDNA precipitation after RNA hydrolysis')
-    x = clean(g, 'cdna_size', x, 'Source denaturation and 10% urea PAGE. Retain the gel slice for '
-              + ('full-length cDNA' if branch == 'map' else
-                 'cDNA from about 20 nt above the primer to about 20 nt below full length, '
-                 'including untreated controls'))
-    x = clean(g, 'cdna_gel_elution', x, 'Source gel shredding, hot-water elution, Spin-X filtration '
+    gel_source = 'Zinshteyn et al. LASER-seq, published Library preparation, PMC6326810 line 76'
+    gel = g.input('cdna_size_condition', '10% TBE–urea gel', K.SELECTION, source=gel_source)
+    selected_region = ('full-length cDNA' if branch == 'map' else
+                       'cDNA from about 20 nt above the primer to about 20 nt below full length')
+    band = g.product('cdna_size_kept', 'Excised region for ' + selected_region,
+                     K.MOLECULAR, state=selected_cdna.scene(), source=gel_source)
+    excluded = g.product('cdna_size_rest', 'Material outside the selected gel region', K.WASTE)
+    g.react('cdna_size', 'Select the gel region for ' + selected_region,
+            S.SELECTION, ((x, R.TEMPLATE), (gel, R.SELECTION)), (band, excluded),
+            changes_molecule=False, source=gel_source)
+    g.discard(excluded, 'Gel regions outside the selected cDNA interval.')
+    x = clean(g, 'cdna_gel_elution', band, 'Source gel shredding, hot-water elution, Spin-X filtration '
               'and isopropanol precipitation as for the RNA gel extraction')
-    circle=rt_primer().extend_selected().close();circle_stock=g.input('circle_stock','Actual sourceCircLigasepreparation15.5ulTris+2ul10xbuffer+1ul1mMATP+1ul50mMMnCl2+.5ulCircLigaseI',K.MOLECULAR)
+    circle=selected_cdna.close();circle_stock=g.input('circle_stock','Actual sourceCircLigasepreparation15.5ulTris+2ul10xbuffer+1ul1mMATP+1ul50mMMnCl2+.5ulCircLigaseI',K.MOLECULAR)
     cat=g.product('circligase','Actual copresentCircLigaseI catalyst',K.CATALYST);circle_atp=g.product('circle_atp','ActualcopresentATP substrate fromsameCircLigase mix',K.MOLECULAR);circle_conditions=g.product('circle_conditions','Co-present Mn²⁺ and buffer for the 60 °C circularization',K.CONDITION)
     g.react('circle_components','SameactualCircLigase mixture components, notextrafresh doses',S.GENERIC,((circle_stock,R.TEMPLATE),),(cat,circle_atp,circle_conditions),changes_molecule=False)
     out=g.product('circle_material','Source circular cDNA class retaining BOTH source spacers; unclosed/reaction material not assumed absent',K.MOLECULAR,state=circle.scene(),chemical_state=circle)

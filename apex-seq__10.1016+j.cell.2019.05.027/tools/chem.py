@@ -209,8 +209,12 @@ def protocol_graph():
             source=finishing)
     pcr_mix = g.input('truseq_pcr_mix', 'Reference TruSeq PCR Master Mix catalytic contribution',
                       K.CATALYST, inferred=True, source=finishing)
+    recovered_interval = recovered.state.segments[-1]
+    amplified_view = Scene.duplex([recovered_interval],
+                                   label='INFERRED — interior of the amplified cDNA')
+    amplified_view.note('top', 'Adapter arms and their occupied primer sites lie outside this view.')
     amplified = g.product('truseq_amplified', 'Reference amplified adapter-bearing cDNA',
-                          K.MOLECULAR, inferred=True)
+                          K.MOLECULAR, state=amplified_view, inferred=True)
     g.react('truseq_pcr', 'INFERRED — enrich recovered adapter-bearing cDNA',
             S.PCR, ((recovered, R.TEMPLATE), (forward, R.STRUCTURAL),
                     (reverse, R.STRUCTURAL), (pcr_mix, R.CATALYST)), (amplified,),
@@ -218,7 +222,8 @@ def protocol_graph():
                                              'Study primer orders and occupied contacts remain open.'),
             source=finishing)
     library = clean(g, 'truseq_pcr_cleanup', amplified,
-                    'INFERRED — recover the amplified library with AMPure XP', kind=K.LIBRARY)
+                    'INFERRED — recover the amplified library with AMPure XP',
+                    kind=K.LIBRARY, state=amplified.state)
     g.declare_reviewed_scope(('truseq_adapter', 'truseq_ligase', 'truseq_ligation_cleanup_condition',
                               'truseq_ligation_cleanup', 'truseq_primer_cocktail',
                               'truseq_primer_inventory', 'truseq_pcr_mix', 'truseq_pcr',
