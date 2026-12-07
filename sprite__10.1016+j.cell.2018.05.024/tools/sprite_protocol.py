@@ -141,8 +141,7 @@ def _tag_stock(index):
         sc.ligation_end(top_name, incoming.name, kind="cohesive", polarity="5-prime",
                         owner="adapter")
         if bottom_order.startswith("/5Phos/"):
-            sc.overhang(bottom_name, outer.name, polarity="5-prime", owner="substrate",
-                        text="Outgoing 5′ tip for next round")
+            sc.mark(bottom_name, outer.name, "Outgoing 5′ tip for next round")
     return sc
 
 
@@ -160,7 +159,9 @@ def _tag_contact(previous_index, stock_index):
                                 Segment("preceding tag", "[preceding tag]", placeholder=True)],
                    to="incoming", pair=("outgoing 5′ tip", "incoming 5′ tip"),
                    label="Outgoing 5′-phosphorylated preceding tag end", mod5="P")
-    return joined
+    donor = joined.overhang("incoming", "incoming 5′ tip", polarity="5-prime", owner="adapter")
+    recipient = joined.overhang("recipient", "outgoing 5′ tip", polarity="5-prime", owner="substrate")
+    return joined, (donor, recipient)
 
 
 def _tagged_scene(parts):
@@ -342,8 +343,9 @@ def protocol_graph():
                 "cohesive", current.state, stock,
                 statement="The source gives the DPM and dA-tail contact; Table S5 verifies the representative DPM 3′ T.")
         else:
+            contact_scene, pair = _tag_contact(previous_index, stock_index)
             geometry = AdapterLigationGeometry.known(
-                "cohesive", current.state, stock, _tag_contact(previous_index, stock_index),
+                "cohesive", current.state, stock, contact_scene, contact_pairs=(pair,),
                 statement="Cell Table S5 and the July 2018 DNA SPRITE guide §3.1–3.3 support "
                           "this local seven-base 5′ contact. The preceding whole tag chain remains "
                           "schematic. The first DPM spacer blocks the opposing seal, and the final "

@@ -138,11 +138,35 @@ def workflow():
 
 def _y_adapter_scene():
     y = Scene()
-    y.strand("Y bottom", [seg("Y bottom duplex arm", GRID_Y_BOTTOM[:-2], "r1"),
-                          seg("two-base Y overhang", GRID_Y_BOTTOM[-2:])])
-    y.strand("Y phosphorylated strand", [seg("phosphorylated Y strand", GRID_P7_ARM, "r2")],
-             mod5="p")
+    long_arm = GRID_Y_BOTTOM[:-2]
+    stem_width = max(n for n in range(1, len(GRID_P7_ARM) + 1)
+                     if revcomp(long_arm[-n:]) == GRID_P7_ARM[:n])
+    y.strand("Y bottom", [seg("Y bottom unpaired arm", long_arm[:-stem_width], "r1"),
+                          seg("Y bottom stem", long_arm[-stem_width:], "r1"),
+                          seg("two-base Y overhang", GRID_Y_BOTTOM[-2:], placeholder=True)])
+    y.anneal("Y phosphorylated strand", (
+        seg("phosphorylated Y stem", GRID_P7_ARM[:stem_width], "r2"),
+        seg("phosphorylated Y unpaired arm", GRID_P7_ARM[stem_width:], "r2"),
+    ), to="Y bottom", pair=("phosphorylated Y stem", "Y bottom stem"),
+       unpaired=("phosphorylated Y unpaired arm",), mod5="p")
+    y.overhang("Y bottom", "two-base Y overhang", polarity="3-prime", owner="adapter")
     return y
+
+
+def _mmei_tag_pair(*, dephosphorylated=False):
+    insert = Segment("Paired RNA tag–linker–DNA tag interval", "X" * 24,
+                     placeholder=True, note="Condensed view of the 85-bp gel-selected tag pair")
+    paired_insert, = complement_segments((insert,))
+    top_end = Segment("RNA-side two-base MmeI overhang", "NN", placeholder=True)
+    bottom_end = Segment("DNA-side two-base MmeI overhang", "NN", placeholder=True)
+    terminal = "OH" if dephosphorylated else "p"
+    scene = Scene()
+    scene.strand("tag pair top", (insert, top_end), mod5=terminal)
+    scene.anneal("tag pair bottom", (paired_insert, bottom_end), to="tag pair top",
+                 pair=(paired_insert.name, insert.name), mod5=terminal)
+    scene.overhang("tag pair top", top_end.name, polarity="3-prime", owner="substrate")
+    scene.overhang("tag pair bottom", bottom_end.name, polarity="3-prime", owner="substrate")
+    return scene
 
 
 def protocol_graph():
@@ -309,7 +333,7 @@ def protocol_graph():
 
     gel85 = graph.input("gel_12pct", "12% native polyacrylamide gel", MaterialKind.SELECTION)
     tag_pair = graph.product("tag_pair", "85-bp RNA tag–linker–DNA tag pair",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=_mmei_tag_pair())
     one_sided = graph.product("one_sided_65bp", "65-bp product with linker joined to only RNA or DNA",
                               MaterialKind.WASTE)
     other_dna = graph.product("mmei_waste", "flanking contact DNA and background smear",
@@ -322,7 +346,7 @@ def protocol_graph():
 
     sap = graph.input("sap", "shrimp alkaline phosphatase", MaterialKind.CATALYST)
     dephos = graph.product("dephosphorylated_tags", "5′-dephosphorylated tag pair",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=_mmei_tag_pair(dephosphorylated=True))
     graph.react("dephosphorylate", "Dephosphorylate tag ends to prevent self-ligation",
                 StepKind.DEPHOSPHORYLATION,
                 ((tag_pair, InputRole.TEMPLATE), (sap, InputRole.CATALYST)), (dephos,))
@@ -331,14 +355,12 @@ def protocol_graph():
                             state=_y_adapter_scene())
     y_ligated = graph.product("y_ligated", "Y-adapter-ligated tag pair with nicks",
                               MaterialKind.MOLECULAR)
-    y = _y_adapter_scene()
-    y.overhang("Y bottom", "two-base Y overhang", polarity="3-prime", owner="adapter")
-    y.strand("MmeI tag", [seg("85-bp tag pair", "X" * 30, placeholder=True),
-                          seg("two-base MmeI end", "N" * 2, placeholder=True)])
-    y.overhang("MmeI tag", "two-base MmeI end", polarity="3-prime", owner="substrate")
     y_geometry = AdapterLigationGeometry.known(
-        "cohesive", y,
-        statement="The printed Y-adapter 3′-NN end accepts the two-base MmeI 3′ overhang (2019 protocol).")
+        "cohesive", dephos.state, y_adapter.state,
+        contact_pairs=tuple((y_adapter.state.overhangs[0], end) for end in dephos.state.overhangs),
+        statement="The 2019 protocol specifies a degenerate two-base 3′ Y-adapter overhang "
+                  "for each two-base 3′ MmeI end. The retained tag pair is dephosphorylated. "
+                  "An actual substrate sequence and occupied Y-adapter member remain unassigned.")
     graph.react("y_ligation", "Ligate the tag pair to the Y adapter",
                 StepKind.LIGATION,
                 ((dephos, InputRole.TEMPLATE), (y_adapter, InputRole.STRUCTURAL),

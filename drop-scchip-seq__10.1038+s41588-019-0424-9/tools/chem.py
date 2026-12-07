@@ -119,6 +119,22 @@ def _barcode_segments(through: int = 3) -> list[Segment]:
     return out
 
 
+def _barcode_ligation_stock(duplex: CohesiveDuplex, *, recipient: bool) -> Scene:
+    """Draw the printed duplex with only the end used by this ligation marked."""
+    top = duplex.scene.strands["top"]
+    bottom = duplex.scene.strands["bottom"]
+    core = top.segs[-1]
+    core_other = bottom.segs[-1]
+    scene = Scene()
+    scene.strand("top", top.segs, label=top.label, mod5=top.mod5, mod3=top.mod3)
+    scene.anneal("bottom", bottom.segs, to="top", pair=(core_other.name, core.name),
+                 label=bottom.label, mod5=bottom.mod5, mod3=bottom.mod3)
+    strand, end, owner = ("bottom", bottom.segs[0], "substrate") if recipient else (
+        "top", top.segs[0], "adapter")
+    scene.overhang(strand, end.name, polarity="5-prime", owner=owner)
+    return scene
+
+
 def _assembled_barcode_scene(through: int) -> Scene:
     parts = [Segment("bead flank", SEQ1_TOP), *_barcode_segments(through)]
     sc = Scene(); sc.strand("barcode strand", parts,
@@ -129,6 +145,15 @@ def _assembled_barcode_scene(through: int) -> Scene:
         incoming = f"{round_.name} incoming cohesive end"
         sc.junction("barcode strand", previous, incoming, f"{round_.name} ligation")
         previous = f"{round_.name} A01 identity"
+    distal_round = ROUNDS[through - 1]
+    distal_bottom = distal_round.scene.strands["bottom"]
+    core = parts[-1]
+    sc.anneal("retained distal bottom", distal_bottom.segs, to="barcode strand",
+              pair=(distal_bottom.segs[-1].name, core.name),
+              label="Distal duplex window carrying the recipient for the next round",
+              mod5=distal_bottom.mod5)
+    sc.overhang("retained distal bottom", distal_bottom.segs[0].name,
+                polarity="5-prime", owner="substrate")
     sc.labels("barcode strand")
     return sc
 
@@ -283,7 +308,7 @@ def protocol_graph() -> ProtocolGraph:
     chromatin = graph.input("chromatin", "MNase-released nucleosomal chromatin",
                             MaterialKind.BIOLOGICAL, primary=True)
     bead_flank = graph.input("bead_flank", "SEQ1 bead flank", MaterialKind.ADAPTER,
-                             state=SEQ1.scene)
+                             state=_barcode_ligation_stock(SEQ1, recipient=True))
     current = bead_flank
     barcode_source = "Published Methods, Production of hydrogel beads carrying barcoded DNA adapters"
     barcode_ligase = graph.input("barcode_ligase", "T7 DNA ligase for split-and-pool assembly",
@@ -291,29 +316,33 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope((barcode_ligase.id,), barcode_source)
     for number, round_ in enumerate(ROUNDS, 1):
         adapter = graph.input(f"round_{number}_adapter", f"barcode round {number} duplex",
-                              MaterialKind.ADAPTER, state=round_.scene)
+                              MaterialKind.ADAPTER, state=_barcode_ligation_stock(round_, recipient=False))
         assembled = graph.product(f"barcode_round_{number}",
                                   f"bead barcode after ligation round {number}",
                                   MaterialKind.MOLECULAR,
                                   state=_assembled_barcode_scene(number))
+        donor, = adapter.state.overhangs
+        recipient, = current.state.overhangs
         graph.react(f"barcode_ligation_{number}",
                     f"Ligate barcode round {number}, pool and resplit", StepKind.LIGATION,
                     ((current, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                      (barcode_ligase, InputRole.CATALYST)),
                     (assembled,), source=barcode_source,
                     geometry=AdapterLigationGeometry.known(
-                        "cohesive", current.state, adapter.state,
+                        "cohesive", current.state, adapter.state, contact_pairs=((donor, recipient),),
                         statement="Supplementary Table 4 supplies the source-written cohesive duplex."))
         current = assembled
     terminal_flank = graph.input("terminal_flank", "SEQ2 terminal common flank",
-                                 MaterialKind.ADAPTER, state=SEQ2.scene)
+                                 MaterialKind.ADAPTER, state=_barcode_ligation_stock(SEQ2, recipient=False))
     completed = graph.product("completed_barcode", "completed three-round bead barcode",
                               MaterialKind.MOLECULAR, state=_completed_barcode_scene())
+    donor, = terminal_flank.state.overhangs
+    recipient, = current.state.overhangs
     graph.react("terminal_ligation", "Ligate the terminal SEQ2 common flank",
                 StepKind.LIGATION,
                 ((current, InputRole.TEMPLATE), (terminal_flank, InputRole.STRUCTURAL)),
                 (completed,), geometry=AdapterLigationGeometry.known(
-                    "cohesive", current.state, terminal_flank.state,
+                    "cohesive", current.state, terminal_flank.state, contact_pairs=((donor, recipient),),
                     statement="Supplementary Table 4 supplies the terminal SEQ2 stock."))
     droplet_condition = graph.input("droplet_condition", "bead–nucleosome droplet fusion",
                                     MaterialKind.CONDITION)

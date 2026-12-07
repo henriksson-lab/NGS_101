@@ -371,15 +371,20 @@ def _chia_graph(spec):
     ready.anneal("v2 library adapter", adapter.state.strands["adapter"].segs,
                  to="top", pair=(adapter_tip.name, tail.name),
                  label="INFERRED complementary ligating end")
-    ready.ligation_end("v2 library adapter", adapter_tip.name, kind="cohesive",
-                       polarity="3-prime", owner="adapter")
+    donor_contact = ready.ligation_end("v2 library adapter", adapter_tip.name, kind="cohesive",
+                                        polarity="3-prime", owner="adapter")
+    recipient_contact = next(end for end in ready.overhangs
+                             if end.owner == "substrate" and end.strand == "top")
     graph.react("adapter_ligation", "INFERRED local A:T end for library-adapter ligation",
                 StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST),
                  (ligation_buffer, InputRole.CONDITION)),
                 (ligated,), geometry=AdapterLigationGeometry.known(
-                    "cohesive", ready, statement="Supplementary Methods identifies A-tailing followed "
-                    "by adapter ligation. This is a representative complementary end; the exact study stock and strands remain open."))
+                    "cohesive", ready, contact_pairs=((donor_contact, recipient_contact),),
+                    statement="Supplementary Methods identifies A-tailing followed by adapter ligation. "
+                    "The conditional dT pairs to the top-strand dA used in the drawn product. The "
+                    "opposite dA is carried in this view without an assigned adapter contact. "
+                    "The exact study stock and strands remain open."))
     cleanup_guide = "10x Chromium Genome Reagent Kits v2 CG00043 Rev A §4.3"
     cleanup_beads = graph.input("post_ligation_beads", "Guide SPRIselect cleanup",
                                 MaterialKind.SELECTION, inferred=True, source=cleanup_guide)

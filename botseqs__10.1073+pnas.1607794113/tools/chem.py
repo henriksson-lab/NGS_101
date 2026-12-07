@@ -40,12 +40,15 @@ def inferred_y_ligation(*substrate):
     scene.anneal("Y adapter", [role("Y adapter body"), Segment("3′ dT", "T", inferred=True)],
                  to="fragment", pair=("3′ dT", "3′ dA"),
                  label="INFERRED complementary Y-adapter end")
-    scene.ligation_end("fragment", "3′ dA", kind="cohesive", polarity="3-prime", owner="substrate")
-    scene.ligation_end("Y adapter", "3′ dT", kind="cohesive", polarity="3-prime")
+    recipient_end = scene.ligation_end("fragment", "3′ dA", kind="cohesive",
+                                       polarity="3-prime", owner="substrate")
+    donor_end = scene.ligation_end("Y adapter", "3′ dT", kind="cohesive",
+                                   polarity="3-prime")
     return AdapterLigationGeometry.known(
-        "cohesive", *substrate, scene,
-        statement="Canonical TruSeq compatibility model. Exact 2016 adapter and index-set "
-                  "revision and full native reagent ends remain unassigned.",
+        "cohesive", *substrate, scene, contact_pairs=((donor_end, recipient_end),),
+        statement="One representative dT/dA contact follows the October 2017 "
+                  "TruSeq DNA PCR-Free guide. The study's exact 2016 adapter and "
+                  "index-set revision, native reagent ends and junctions remain unassigned.",
     )
 
 

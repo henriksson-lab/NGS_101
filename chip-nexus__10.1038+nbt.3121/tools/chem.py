@@ -63,18 +63,17 @@ def adapter_duplex():
     sc=Scene();sc.strand('u',[Segment('sourceU',U)],mod5='P')
     sc.anneal('b',[Segment('sourcefixedanchor','TCAG'),Segment('sourceUMI','N'*5,feature=UMI),Segment('source5primeextension','AGATC'),Segment('sourcepairedcore',revcomp(U)),Segment('source3primeT','T')],to='u',pair=('sourcepairedcore','sourceU'),mod5='P')
     sc.ligation_end('b','source3primeT',kind='cohesive',polarity='3-prime',owner='adapter');return sc
-def adapter_ligated_end(fragment, adapter):
+def adapter_ligated_end(substrate, adapter):
     """Selected sealed end before copying the B-strand overhang."""
-    genomic = list(fragment)
+    *genomic, tail = substrate.strands['top'].segs
     adapter_u = list(adapter.strands['u'].segs)
     adapter_b = list(adapter.strands['b'].segs)
     sc = Scene()
-    sc.strand('u-bearing DNA', [*genomic, Segment('retained genomic dA', 'A', inferred=True),
-                               *adapter_u], label='INFERRED — U-bearing genomic strand')
+    sc.strand('u-bearing DNA', [*genomic, tail, *adapter_u], label='INFERRED — U-bearing genomic strand')
     sc.anneal('b-bearing DNA', [*adapter_b, *complement_segments(genomic)],
               to='u-bearing DNA', pair=('sourcepairedcore', 'sourceU'), mod5='P',
               label='INFERRED — B-bearing genomic strand')
-    sc.mark('u-bearing DNA', 'retained genomic dA', 'genomic-to-adapter join')
+    sc.junction('u-bearing DNA', tail.name, adapter_u[0].name, 'local genomic-to-adapter join')
     sc.note('u-bearing DNA', 'The joined end contains the paired genomic A and adapter T. '
             'The B-strand 5′ UMI and fixed sequence remain unpaired until fill-in.')
     return sc
@@ -186,7 +185,7 @@ def protocol_graph():
                              'Amount and handling of untransferred working stock are unassigned.'))
     g.declare_reviewed_scope(('adapter_diluent', 'dilute_adapter', 'allocate_adapter'), adapter_source)
     lig = g.input('ligase', 'Source Quick T4 ligase, 25 °C for 60 min', K.CATALYST)
-    ligated_view = adapter_ligated_end(fragment, adapter_input.state)
+    ligated_view = adapter_ligated_end(x.state, adapter_input.state)
     y = g.product('ligated', 'Selected ligated genomic end plus reaction companions',
                   K.MOLECULAR, state=ligated_view, inferred=True)
     ready = deepcopy(adapter_input.state)
@@ -195,11 +194,13 @@ def protocol_graph():
     ready.anneal("prepared DNA", receiving_strand.segs, mod5=receiving_strand.mod5,
                  to="b", pair=(receiving_tip, "source3primeT"),
                  label="INFERRED genomic end from the retained wash fraction")
-    ready.ligation_end("prepared DNA", receiving_tip, kind="cohesive",
-                       polarity="3-prime", owner="substrate")
+    donor_contact, = ready.overhangs
+    recipient_contact = ready.ligation_end("prepared DNA", receiving_tip, kind="cohesive",
+                                           polarity="3-prime", owner="substrate")
     geom = AdapterLigationGeometry.known(
-        "cohesive", ready, statement="The printed adapter has a 3′ dT overhang. "
-        "This view checks the pairing to an inferred dA-tailed genomic end.",
+        "cohesive", ready, contact_pairs=((donor_contact, recipient_contact),),
+        statement="The printed B-strand 3′ dT pairs to the inferred dA in the retained "
+                  "recipient. The displayed seal links that genomic strand to the opposing adapter U strand.",
     )
     g.react('adapter_ligate', 'INFERRED — join the Nexus adapter to one dA-tailed end',
             S.LIGATION, ((x, R.TEMPLATE), (adapter_input, R.STRUCTURAL), (lig, R.CATALYST)),

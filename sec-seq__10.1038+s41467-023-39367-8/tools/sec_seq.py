@@ -85,18 +85,18 @@ def gex_adapter_scene():
     return scene
 
 
-def gex_ligation(prepared):
+def gex_ligation(prepared, substrate):
     scene = gex_adapter_scene()
     stem, tip = gex_adapter_parts()
-    da = Segment("terminal dA", prepared.three_prime_overhang)
+    da = substrate.strands["top"].segs[-1]
     # This window checks the overlap with the actual dA end; the full insert is
     # already drawn in the preceding end-preparation product.
     scene.anneal("recipient", [role("GEX cDNA flank"), da], to="short",
                  pair=(da.name, tip.name), above=True, label="prepared GEX end")
-    scene.ligation_end("recipient", da.name, kind="cohesive", polarity="3-prime",
-                       owner="substrate", text="recipient 3′ dA")
+    donor, = scene.overhangs
+    recipient = next(end for end in substrate.overhangs if end.strand == "top")
     geometry = AdapterLigationGeometry.known(
-        "cohesive", scene,
+        "cohesive", substrate, scene, contact_pairs=((donor, recipient),),
         statement="CG000317 Rev E Appendix p. 72 prints both PN-2000094 strands "
                   "and the ligation product. The adapter's 3′ dT pairs with the "
                   "prepared cDNA's 3′ dA.")
@@ -300,7 +300,7 @@ def protocol_graph():
  adaptor = g.input("gex_adaptor", "CG000317 PN-2000094 adaptor oligos", MaterialKind.ADAPTER,
                    state=(GEX_ADAPTER_LONG, GEX_ADAPTER_SHORT), source=GUIDE)
  ligase = g.input("gex_ligase", "adaptor ligation enzyme", MaterialKind.CATALYST)
- geometry, sealed, ligated_reference = gex_ligation(selected.chemical_state)
+ geometry, sealed, ligated_reference = gex_ligation(selected.chemical_state, selected.state)
  ligated = g.product("gex_ligated", "GEX adaptor-ligated PCR precursor", MaterialKind.MOLECULAR, state=sealed,
                      chemical_state=ligated_reference)
  g.react("ligate_gex_adaptor", "Ligate the GEX Read 2 adaptor", StepKind.LIGATION,

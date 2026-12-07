@@ -1,4 +1,5 @@
 """Protocol-owned source-qualified incomplete graph; no publication marker."""
+from copy import deepcopy
 from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
@@ -59,24 +60,27 @@ class BiotinBridge:
         sc=Scene();sc.strand('s2_f',[Segment('f_core',self.sequence[:-1]),Segment('f_t',self.sequence[-1])],mod5='P',label='S2-F; internalbiotin-dT10 retained as nucleotide')
         sc.anneal('s2_r',[Segment('r_core',self.partner()[:-1]),Segment('r_t',self.partner()[-1])],to='s2_f',pair=('r_core','f_core'),mod5='P');return sc
 
-def s2_end_geometry(bridge):
-    """Check the two terminal registers without assigning a genomic fragment."""
-    sc = bridge.scene()
-    for arm in ('f', 'r'):
+def s2_end_geometry(stock, substrate):
+    """Check each bridge tip against a representative incoming fragment end."""
+    sc = deepcopy(stock)
+    contacts = []
+    # The retained top strand joins the S2-F 5′ end across from the S2-R dT.
+    for arm, substrate_strand in (('r', 'top'), ('f', 'bottom')):
         bridge_strand = 's2_' + arm
         bridge_tip = arm + '_t'
         fragment = arm + ' genomic end'
         tail = arm + ' dA tail'
-        sc.anneal(fragment, [Segment(arm + ' genomic flank', '[genomic DNA]', placeholder=True),
-                             Segment(tail, 'A', inferred=True)],
+        core, dA = substrate.strands[substrate_strand].segs
+        sc.anneal(fragment, [core, replace(dA, name=tail)],
                   to=bridge_strand, pair=(tail, bridge_tip), mod3='OH',
                   label='INFERRED representative dA-tailed genomic end')
-        sc.ligation_end(bridge_strand, bridge_tip, kind='cohesive',
-                        polarity='3-prime', owner='adapter')
-        sc.ligation_end(fragment, tail, kind='cohesive',
-                        polarity='3-prime', owner='substrate')
+        donor = sc.ligation_end(bridge_strand, bridge_tip, kind='cohesive',
+                                polarity='3-prime', owner='adapter')
+        recipient = sc.ligation_end(fragment, tail, kind='cohesive',
+                                    polarity='3-prime', owner='substrate')
+        contacts.append((donor, recipient))
     return AdapterLigationGeometry.known(
-        'cohesive', sc, statement='Published S2 duplex has opposing 3′ dT tips. '
+        'cohesive', substrate, sc, contact_pairs=tuple(contacts), statement='Published S2 duplex has opposing 3′ dT tips. '
         'Both local registers are checked against representative dA-tailed genomic ends. '
         'Contact partner identity and occupancy remain unassigned.')
 
@@ -104,16 +108,16 @@ def sequencing_adapter_end():
     return sc
 
 
-def sequencing_ligation_geometry(substrate=None):
-    sc = sequencing_adapter_end()
-    sc.anneal('selected DNA end', [Segment('Contact DNA flank', '[contact DNA]', placeholder=True),
-                                    Segment('Selected 3′ dA tail', 'A', inferred=True)],
-              to='Y-R', pair=('Selected 3′ dA tail', 'Y-R terminal dT'))
-    sc.ligation_end('selected DNA end', 'Selected 3′ dA tail', kind='cohesive',
-                    owner='substrate', polarity='3-prime')
-    views = (substrate, sc) if substrate is not None else (sc,)
+def sequencing_ligation_geometry(substrate, stock):
+    sc = deepcopy(stock)
+    parts = substrate.strands['top'].segs
+    tail = parts[-1]
+    sc.anneal('selected DNA end', parts, to='Y-R',
+              pair=(tail.name, 'Y-R terminal dT'))
+    recipient = sc.ligation_end('selected DNA end', tail.name, kind='cohesive',
+                               owner='substrate', polarity='3-prime')
     return AdapterLigationGeometry.known(
-        'cohesive', *views, statement='Published Y-F and Y-R form a 12-base stem and a 3′ dT. '
+        'cohesive', substrate, sc, contact_pairs=((sc.overhangs[0], recipient),), statement='Published Y-F and Y-R form a 12-base stem and a 3′ dT. '
         'The local reference checks pairing to the second A-tailing product. Full contact DNA remains unassigned.')
 
 def split(g,key,x,label,storage=False):
@@ -160,11 +164,10 @@ def protocol_graph():
                     'Fragment 3′ hydroxyl to S2 5′ phosphate')
     y=g.product('ligated','Contact preparation containing a selected local S2 seal',
                 K.MOLECULAR,state=sealed,inferred=True)
-    s2_geometry = s2_end_geometry(bridge)
+    s2_geometry = s2_end_geometry(linker.state, x.state)
     g.react('s2_ligate','Source continuous S2/T4 ligation',S.LIGATION,
             ((x,R.TEMPLATE),(linker,R.STRUCTURAL),(cat,R.CATALYST)),(y,),
-            geometry=AdapterLigationGeometry.known(
-                s2_geometry.kind, x.state, *s2_geometry.scenes, statement=s2_geometry.statement))
+            geometry=s2_geometry)
     x=cleanup(g,'postligation_pellet',y,'Source centrifugation and pellet retention',state=y.state)
     x=op(g,'exo',x,'Sourcelambdaexonuclease/ExoI37C1h',S.DIGESTION,reagent='Sourcelambdaexonuclease/ExoI',catalyst=True,product='ContactDNA plus unprocessedDNA and free-linker digestion debris; no debris disappears before extraction')
     x=op(g,'proteinase',x,'SourcePK/SDS55Catleast2h;NaCl68C2h',S.DEPROTEINIZATION,reagent='SourceProteinaseK/SDS/NaCl',catalyst=True,product='DNA and proteolytic fragments/crosslink remnants until physical extraction')
@@ -195,7 +198,7 @@ def protocol_graph():
     y=g.product('adapter_ligated','SourceYadaptedselectedDNA plus possible blockerDNA/freeadapters/reagents untilwash',
                 K.MOLECULAR,state=junction,inferred=True)
     g.react('y_ligate','SourceQuickligationRT15min',S.LIGATION,((x,R.TEMPLATE),(ya,R.STRUCTURAL),(lig,R.CATALYST)),
-            (y,),geometry=sequencing_ligation_geometry(x.state))
+            (y,),geometry=sequencing_ligation_geometry(x.state, ya.state))
     x=cleanup(g,'ligate_wash',y,'Source2xTWB/EB',state=y.state)
     x=split(g,'pcr_allocate',x,'Source60ulEBdivided20ulaliquots;selectone20ul,othersstored−20C',True)
     pcr_source = "Published BL-Hi-C Supplementary Methods §10"

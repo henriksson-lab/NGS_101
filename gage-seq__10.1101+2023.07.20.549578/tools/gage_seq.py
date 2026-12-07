@@ -113,7 +113,7 @@ def p5_cap_parts(forward, tip):
 
 
 def p5_cap_geometry():
-    ready, joined = [], Scene()
+    contacts, joined = {}, Scene()
     for forward, tip, enzyme in (
         (NEXTERA_P5_AD_F_TNA, "TNA", "DdeI"),
         (NEXTERA_P5_AD_F_TA, "TA", "CviQI/MseI"),
@@ -132,16 +132,17 @@ def p5_cap_geometry():
         scene.ligation_end("F", ligating_tip.name, polarity="5-prime", kind="cohesive")
         scene.ligation_end("recipient", recipient_tip.name, polarity="5-prime",
                            kind="cohesive", owner="substrate")
-        ready.append(scene)
+        contacts[tip] = scene
         joined.strand(tip, [genomic, *parts], label=f"INFERRED — {tip} cap joined to contact strand")
         joined.junction(tip, genomic.name, ligating_tip.name, "contact DNA 3′ OH–cap 5′ P bond")
+    exact = contacts["TA"]
+    donor, recipient = exact.overhangs
     geometry = AdapterLigationGeometry.known(
-        "cohesive", *ready,
-        statement="INFERRED — Table 1a P5-AD-F-TNA or -TA and P5-AD-R form the "
-                  "checked 13-base duplex. The compatible genomic ends follow the "
-                  "restriction-end classes of Supplementary Fig. S1a. The view omits "
-                  "the separately named Hi-C-AD1-Block and any reciprocal sealing.")
-    return geometry, joined
+        "cohesive", exact, contact_pairs=((donor, recipient),),
+        statement="INFERRED — the exact TA adapter and compatible CviQI/MseI recipient "
+                  "form the marked contact. The separately named Hi-C-AD1-Block, "
+                  "reciprocal sealing and site occupancy are unassigned.")
+    return geometry, contacts["TNA"], joined
 
 
 def oligos():
@@ -296,13 +297,20 @@ def protocol_graph():
     rna_pre=g.product("rna_preamp","post-TdT amplified cDNA; full native assembly unassigned",MaterialKind.MOLECULAR,state=dna_scene("duplex amplified RNA-derived cDNA"))
     g.react("amplify_rna_pre","Amplify post-TdT cDNA13–18cycles",StepKind.PCR,((washed,InputRole.TEMPLATE),(af,InputRole.STRUCTURAL),(ar,InputRole.STRUCTURAL),(q5,InputRole.CATALYST),(tdt_pcr_programme,InputRole.CONDITION)),(rna_pre,),source=tdt_pcr_source,geometry=PCRGeometry.unavailable(washed.state,reason="Actual precursor is single-strand cDNA with variable G tail. The final sequencing library is not this PCR template."))
     p5=g.input("p5_adapter","Nextera-P5-AD F-TNA/TA+R and HiC-AD1-Block",MaterialKind.ADAPTER)
-    cap_geometry, cap_products = p5_cap_geometry()
+    cap_geometry, conditional_tna, cap_products = p5_cap_geometry()
     capped=g.product("dna_capped","P5AD-capped contact DNA; selected local junctions",
                      MaterialKind.MOLECULAR, state=cap_products, inferred=True)
     g.react("p5_ligate","Ligate P5AD22°C≥20h after DNA precipitation",StepKind.LIGATION,
             ((dna,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
             (capped,),geometry=AdapterLigationGeometry.known(
-                cap_geometry.kind, dna.state, *cap_geometry.scenes, statement=cap_geometry.statement))
+                cap_geometry.kind, dna.state, *cap_geometry.scenes,
+                statement=cap_geometry.statement, contact_pairs=cap_geometry.contact_pairs))
+    g.annotate(DetailView(
+        "p5_ligate", "INFERRED — degenerate DdeI recipient class",
+        "Published oligo table P5-AD-F-TNA and Fig. S1a define the DdeI class. "
+        "The N positions in the two facing tips must be complementary for an occupied junction. "
+        "The exact member is unresolved; this conditional view is separate from the exact TA check.",
+        state=conditional_tna))
     capped=cleanup(g,"dna_ligation",capped,"80µlAMPure")
     dna_pre_forward = Construct([Segment("DNApreF", DNA_PRE_F)],
                                  name="Nextera-P5-pre-primer")

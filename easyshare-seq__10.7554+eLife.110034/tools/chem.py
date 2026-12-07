@@ -57,21 +57,26 @@ def round1_geometry():
               to="round-1 oligo",pair=("scaffold barcode arm","Round1_001 barcode bases"),label="Round1_001 scaffold")
     sc.anneal("B2S end",[seg("B2S/RT 5′ arm",TN5_B2S[:8],"r2"),seg("ME",nx.ME,"me"),seg("insert or UMI-T tail","X"*10,placeholder=True)],
               to="round-1 scaffold",pair=("B2S/RT 5′ arm","scaffold B2S/RT arm"),above=True,label="/5Phos/ Tn5-B2S or RT-primer end",unpaired=("ME","insert or UMI-T tail"))
-    sc.ligation_end("round-1 scaffold","scaffold B2S/RT arm",kind="cohesive",polarity="5-prime",owner="adapter",text="8-nt scaffold arm")
-    sc.ligation_end("B2S end","B2S/RT 5′ arm",kind="cohesive",polarity="5-prime",owner="substrate",text="5′-phosphorylated GGGCTCGG")
-    return AdapterLigationGeometry.known("cohesive",sc,statement="Methods 'Preparing the barcoding oligonucleotides': the round-1 duplex has two single-stranded linkers, one complementary to the 5′ end of the cDNA or transposed molecule (RT primer or Tn5 adapter). Appendix 1 says this initial overhang is 8 bp and that the Read 2 primer site is split between barcode oligo and Tn5/RT primer. Supplementary file 1 prints Round1_001 and its scaffold; Scene checks that the scaffold pairs with both the barcode oligo and the GGGCTCGG arm.")
+    donor = sc.ligation_end("round-1 scaffold","scaffold B2S/RT arm",kind="cohesive",polarity="5-prime",owner="adapter",text="8-nt scaffold arm")
+    recipient = sc.ligation_end("B2S end","B2S/RT 5′ arm",kind="cohesive",polarity="5-prime",owner="substrate",text="5′-phosphorylated GGGCTCGG")
+    return AdapterLigationGeometry.known("cohesive",sc,contact_pairs=((donor, recipient),),
+                                         statement="Methods 'Preparing the barcoding oligonucleotides': the round-1 duplex has two single-stranded linkers, one complementary to the 5′ end of the cDNA or transposed molecule (RT primer or Tn5 adapter). Appendix 1 says this initial overhang is 8 bp and that the Read 2 primer site is split between barcode oligo and Tn5/RT primer. Supplementary file 1 prints Round1_001 and its scaffold; Scene checks that the scaffold pairs with both the barcode oligo and the GGGCTCGG arm.")
 
-def round2_geometry():
+def round2_geometry(retained_scaffold=None):
+    if retained_scaffold is None:
+        retained_scaffold = source_barcode_duplex(1).strands["scaffold"].segs
+    recipient_tip = retained_scaffold[-1]
     sc=Scene()
     sc.strand("round-2 oligo",[seg("Round2_001 P7",R2_001[:24],"p7"),seg("Round2_001 barcode bases",R2_001[24:31],"cbc",feature=_bc2().feature),seg("AGA 3′ overhang",R2_001[31:])],label="Round2_001")
-    sc.anneal("round-1 scaffold",[seg("scaffold B2S/RT arm",R1_001_SCAFFOLD[:8]),seg("scaffold barcode arm",R1_001_SCAFFOLD[8:-3]),seg("TCT 3′ overhang",R1_001_SCAFFOLD[-3:])],
-              to="round-2 oligo",pair=("TCT 3′ overhang","AGA 3′ overhang"),label="Round1_001 scaffold (in ligated round-1 product)")
+    sc.anneal("round-1 scaffold", retained_scaffold,
+              to="round-2 oligo",pair=(recipient_tip.name,"AGA 3′ overhang"),label="Round1_001 scaffold (in ligated round-1 product)")
     sc.anneal("round-1 oligo",[seg("Round1_001 barcode bases",R1_001[:7],"cbc",feature=_bc1().feature),seg("Round1_001 S7 tail",R1_001[7:],"r2")],
-              to="round-1 scaffold",pair=("Round1_001 barcode bases","scaffold barcode arm"),above=True,label="/5Phos/Round1_001")
+              to="round-1 scaffold",pair=("Round1_001 barcode bases",retained_scaffold[1].name),above=True,label="/5Phos/Round1_001")
     sc.anneal("round-2 scaffold",[seg("Round2_001 scaffold",R2_001_SCAFFOLD)],to="round-2 oligo",pair=("Round2_001 scaffold","Round2_001 P7"),label="Round2_001 scaffold")
-    sc.overhang("round-2 oligo","AGA 3′ overhang",polarity="3-prime",owner="adapter",text="Round2_001 3′-AGA")
-    sc.ligation_end("round-1 scaffold","TCT 3′ overhang",kind="cohesive",polarity="3-prime",owner="substrate",text="round-1 scaffold 3′-TCT")
-    return AdapterLigationGeometry.known("cohesive",sc,statement="Methods: the second 3-bp overhang of the round-1 duplex ligates the round-2 barcodes; round-1 oligos are 5′-phosphorylated. Supplementary file 1 prints Round2_001 and its scaffold; Scene checks the AGA/TCT pairing.")
+    donor = sc.overhang("round-2 oligo","AGA 3′ overhang",polarity="3-prime",owner="adapter",text="Round2_001 3′-AGA")
+    recipient = sc.ligation_end("round-1 scaffold",recipient_tip.name,kind="cohesive",polarity="3-prime",owner="substrate",text="round-1 scaffold 3′-TCT")
+    return AdapterLigationGeometry.known("cohesive",sc,contact_pairs=((donor, recipient),),
+                                         statement="Methods: the second 3-bp overhang of the round-1 duplex ligates the round-2 barcodes; round-1 oligos are 5′-phosphorylated. Supplementary file 1 prints Round2_001 and its scaffold; Scene checks the AGA/TCT pairing.")
 
 def _library(name,payload_parts,index):
     lib=Construct([seg("P5",il.P5,"p5"),_n5(index),seg("Nextera Read 1 arm (S5 + ME)",nx.READ1_PRIMER,"r1"),*payload_parts,*_barcode_end()],name=name)
@@ -163,7 +168,11 @@ def protocol_graph():
     g.react("reverse_transcribe","CopyRNA with biotinylatedprimer",StepKind.REVERSE_TRANSCRIPTION,((tagged,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(copied,))
     ligase=g.input("ligase","T4DNA ligase",MaterialKind.CATALYST)
     r1=g.input("round1_barcodes","sourceRound1_001/scaffold duplex",MaterialKind.ADAPTER,state=source_barcode_duplex(1))
-    round1=g.product("round1","independent cDNA/ATAC populations afterround1",MaterialKind.MOLECULAR,state=carrier("round1",1,True))
+    first_round_view = carrier("round1", 1, True)
+    first_round_view.strand("retained round-1 scaffold", r1.state.strands["scaffold"].segs,
+                            label="Local view of the same barcode scaffold; distal TCT remains available")
+    round1=g.product("round1","independent cDNA/ATAC populations afterround1",
+                     MaterialKind.MOLECULAR,state=first_round_view)
     r1_geometry = round1_geometry()
     retained_arm = copied.state.strands["population2"].segs[0]
     scaffold_arm = r1.state.strands["scaffold"].segs[0]
@@ -177,11 +186,12 @@ def protocol_graph():
     g.discard(wash,"Publishedaspiration step; nuclearcarryover unquantified and unrelated to computational cell-QC exclusion")
     r2=g.input("round2_barcodes","sourceRound2_001/scaffold duplex",MaterialKind.ADAPTER,state=source_barcode_duplex(2))
     indexed=g.product("indexed","round2 barcoded cDNA/ATAC populations",MaterialKind.MOLECULAR,state=carrier("round2",2,True))
-    round1_tip = r1.state.strands["scaffold"].segs[-1]
+    distal_scaffold = pooled.state.strands["retained round-1 scaffold"].segs
+    round1_tip = distal_scaffold[-1]
     round2_tip = r2.state.strands["barcode"].segs[-1]
     if round1_tip.top != revcomp(round2_tip.top):
         raise ValueError("The two selected round-specific barcode tips do not pair")
-    g.react("ligate_round2","Round2 splitligation25°C45min",StepKind.LIGATION,((pooled,InputRole.TEMPLATE),(r2,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(indexed,),geometry=round2_geometry())
+    g.react("ligate_round2","Round2 splitligation25°C45min",StepKind.LIGATION,((pooled,InputRole.TEMPLATE),(r2,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(indexed,),geometry=round2_geometry(distal_scaffold))
     reversal=g.input("reversal_condition","3500cell sublibraries;SDS/NaCl/PK62°C2h,80°C10min,Tweenquench",MaterialKind.CONDITION)
     released=g.product("released","released independent barcodedpopulations",MaterialKind.MOLECULAR,state=indexed.state)
     g.react("reverse_crosslinks","Make sublibraries and reversecrosslinks",StepKind.DEPROTEINIZATION,((indexed,InputRole.TEMPLATE),(reversal,InputRole.CONDITION)),(released,))

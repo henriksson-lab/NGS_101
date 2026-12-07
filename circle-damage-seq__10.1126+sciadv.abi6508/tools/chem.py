@@ -1,4 +1,5 @@
 """Circle-damage-seq, published genomic CPD branch and regional library model."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -38,21 +39,19 @@ def adapter_inventory():
 
 def adapter_end_geometry(substrate):
     terminal = adapter_sequences()[0][-1]
-    ready = Scene()
-    ready.strand('A-tailed DNA', [Segment('lesion-opened fragment', '[DNA]', placeholder=True),
-                                  Segment('fragment dA', 'A')], mod3='OH')
+    ready = deepcopy(substrate)
+    substrate_end = next(end for end in ready.overhangs if end.strand == 'top')
     ready.anneal('printed T-ended adapter',
                  [Segment('adapter flank', '[printed adapter flank]', placeholder=True),
                   Segment('adapter dT', terminal, note='Source phosphorothioate bond before dT')],
-                 to='A-tailed DNA', pair=('adapter dT', 'fragment dA'), mod5='P')
-    ready.ligation_end('A-tailed DNA', 'fragment dA', kind='cohesive',
-                       polarity='3-prime', owner='substrate')
-    ready.ligation_end('printed T-ended adapter', 'adapter dT', kind='cohesive',
-                       polarity='3-prime')
+                 to=substrate_end.strand, pair=('adapter dT', substrate_end.first), mod5='P')
+    donor_end = ready.ligation_end('printed T-ended adapter', 'adapter dT',
+                                   kind='cohesive', polarity='3-prime')
     return AdapterLigationGeometry.known(
-        'cohesive', ready, substrate, adapter_inventory(),
+        'cohesive', ready, adapter_inventory(),
+        contact_pairs=((donor_end, substrate_end),),
         statement='The Methods print both terminal variants. The local view pairs '
-                  'the reported dA tail with the printed T variant. The C variant '
+                  'one dA overhang of the retained duplex with the printed T variant. The C variant '
                   'remains in the input inventory with pairing and fate open.',
     )
 

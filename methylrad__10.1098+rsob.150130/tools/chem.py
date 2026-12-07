@@ -55,10 +55,10 @@ def adapter_scene(which, *, selective=False):
     end = ('TNNN' if which == 1 else 'CNNN') if selective else 'NNNN'
     sc = Scene()
     sc.strand('sense', [Segment('outer arm', sense[:-len(CORE)]), Segment('paired core', CORE)])
-    sc.anneal('antisense', [Segment('cohesive synthesis pattern', end),
+    sc.anneal('antisense', [Segment('cohesive synthesis pattern', end, placeholder=True),
                            Segment('paired core complement', ANTI_CORE)],
               to='sense', pair=('paired core complement', 'paired core'), mod3='AminoC6')
-    sc.overhang('antisense', 'cohesive synthesis pattern', polarity='5-prime',
+    sc.overhang('antisense', 'cohesive synthesis pattern', polarity='5-prime', owner='adapter',
                 text='Source ordering: four-base 5′ end; not a UMI')
     return sc
 
@@ -192,8 +192,10 @@ def protocol_graph():
             geometry=AdapterLigationGeometry.known(
                 'cohesive', digest_stock.state, a1.state, a2.state,
                 statement='Table S5 and overview 2.1 support the four-base 5′ adapter ends. '
-                          'The Figure 1 caption instead says 3′. Genomic overhang identities, '
-                          'terminal phosphorylation and complete sealed products remain unassigned.'))
+                          'The Figure 1 caption instead says 3′. Both standard adapters carry '
+                          'degenerate NNNN synthesis windows, and either genomic end can receive '
+                          'a matching member. Individual adapter-to-end assignments, terminal '
+                          'phosphorylation and complete sealed products remain unresolved.'))
     split('pcr1_allocation', 'Actual7ul ligation mixture selected for20ul PCR1',
           'Untransferred ligation mixture; calculated13ul if source15−5+10ul allocations are exhaustive')
     programme = '98C5s/60C20s/72C10s cycles; final72C5min'

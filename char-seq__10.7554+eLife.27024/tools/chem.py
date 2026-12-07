@@ -172,8 +172,10 @@ def _genomic_end(sc=None):
 
 
 def _dpnii_geometry(bridge: Scene, genome: Scene) -> AdapterLigationGeometry:
+    donor, = bridge.overhangs
+    recipient, = genome.overhangs
     return AdapterLigationGeometry.known(
-        "cohesive", bridge, genome,
+        "cohesive", bridge, genome, contact_pairs=((donor, recipient),),
         statement="DpnII removes the bridge's 3′ C3-blocked distal piece and produces a GATC-compatible bridge end while cutting nearby genomic DNA to the same cohesive-end class.")
 
 
@@ -341,16 +343,17 @@ def protocol_graph() -> ProtocolGraph:
                 ((repaired, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)), (tailed,))
     # Draw a single regional join while retaining the hairpin topology as a role.
     contact = Segment("contact flank", "XXXXXXXXXXXX", placeholder=True)
-    tail = Segment("contact 3′ dA", "A")
+    tail = tailed.state.strands["top"].segs[-1]
     tip = Segment("inferred adapter 3′ dT", "T", inferred=True)
     ready = Scene()
     ready.strand("contact", [contact, tail], mod3="OH")
     ready.anneal("hairpin tip", [tip], to="contact", pair=(tip.name, tail.name),
                  label="INFERRED local hairpin tip; remainder outside this view")
-    ready.ligation_end("contact", tail.name, kind="cohesive", polarity="3-prime", owner="substrate")
-    ready.ligation_end("hairpin tip", tip.name, kind="cohesive", polarity="3-prime")
+    recipient = next(end for end in tailed.state.overhangs if end.strand == "top")
+    donor = ready.ligation_end("hairpin tip", tip.name, kind="cohesive", polarity="3-prime")
     geometry = AdapterLigationGeometry.known(
-        "cohesive", tailed.state, ready, statement="The reported dA-tailed substrate and NEBNext USER hairpin "
+        "cohesive", tailed.state, ready, contact_pairs=((donor, recipient),),
+        statement="The reported dA-tailed substrate and NEBNext USER hairpin "
                                     "support an inferred local 3′ dA/dT junction.")
     joined = _contact_interval("Internal duplex of the hairpin-ligated contact", insert)
     adapter_arm = role("hairpin arm continuing into the USER-sensitive loop", inferred=True)

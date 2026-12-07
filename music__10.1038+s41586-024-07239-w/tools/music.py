@@ -108,8 +108,10 @@ def oligos():
 
 def dna_linker_geometry(substrate):
  sc=Scene(); sc.strand("linker",[Segment("Y-linker body","[published Y-linker duplex]",placeholder=True),Segment("single-base dT","T")],label="DNA linker")
- sc.ligation_end("linker","single-base dT",kind="cohesive",polarity="3-prime",owner="adapter",text="published 3′-dT sticky end")
- return AdapterLigationGeometry.known("cohesive",sc,substrate,statement="The published MUSIC Y linker has a single-base sticky end complementary to dA-tailed genomic DNA; its full top and bottom oligos remain copyable above.")
+ donor = sc.ligation_end("linker","single-base dT",kind="cohesive",polarity="3-prime",owner="adapter",text="published 3′-dT sticky end")
+ recipient = next(end for end in substrate.overhangs if end.strand == "top")
+ return AdapterLigationGeometry.known("cohesive",sc,substrate,
+                                     contact_pairs=((donor, recipient),),statement="The published MUSIC Y linker has a single-base sticky end complementary to dA-tailed genomic DNA; its full top and bottom oligos remain copyable above.")
 
 def rna_linker_geometry():
  """Methods l.171/223: 5'-OH DNA / 3'-OH RNA chimeric linker; RNA 5' ends are first phosphorylated by T4 PNK."""
@@ -123,14 +125,14 @@ def rna_linker_geometry():
 BARCODE_STRANDS = ((BC1_TOP, BC1_BOTTOM), (BC2_TOP, BC2_BOTTOM), (BC3_TOP, BC3_BOTTOM))
 
 
-def barcode_join(n):
+def barcode_join(n, carried_end):
     """Model the common ligatable strand in a representative split-pool round."""
     written_top, written_bottom = BARCODE_STRANDS[n - 1]
     incoming = Segment("incoming 5′ cohesive end", written_top[:7])
     id_feature = _cell_and_p7()[n - 1].feature
     incoming_core = Segment("incoming 14-bp barcode", written_top[7:21], "cbc",
                             feature=id_feature)
-    previous = RNA_LINKER[:7] if n == 1 else BARCODE_STRANDS[n - 2][1][:7]
+    previous = RNA_LINKER[:7] if carried_end is None else carried_end.top
     recipient_end = Segment("recipient 5′ cohesive end", previous)
     tail_length = 11 if n == 3 else 7
     distal = Segment("distal barcode end", written_bottom[:tail_length])
@@ -148,24 +150,29 @@ def barcode_join(n):
     ready.strand("incoming", top_parts, mod5="p")
     ready.anneal("opposite", bottom_parts, to="incoming",
                  pair=(opposite_core.name, incoming_core.name), mod5="" if n == 3 else "p")
-    ready.ligation_end("incoming", incoming.name, kind="cohesive", polarity="5-prime")
+    donor = ready.ligation_end("incoming", incoming.name, kind="cohesive", polarity="5-prime")
     ready.strand("recipient", [recipient_end], label="recipient terminus; continuation omitted",
                  mod5="p")
-    ready.ligation_end("recipient", recipient_end.name, kind="cohesive",
+    recipient = ready.ligation_end("recipient", recipient_end.name, kind="cohesive",
                        polarity="5-prime", owner="substrate")
 
     sealed = Scene()
     sealed.strand("incoming", top_parts, mod5="p")
     sealed.anneal("joined", [*bottom_parts, Segment(recipient_end.name, previous, inferred=True)],
                   to="incoming", pair=(recipient_end.name, incoming.name),
-                  label="inferred covalent continuation into the prior stage")
+                  label="inferred covalent continuation into the prior stage",
+                  mod5="p" if n < 3 else "")
     sealed.junction("joined", opposite_core.name, recipient_end.name, "inferred sealed nick")
+    if n < 3:
+        sealed.overhang("joined", distal.name, polarity="5-prime", owner="substrate",
+                        text="Outgoing end carried to the next barcode round")
     statement = ("Extended Data Fig. 2d,i and Supplementary Table 2 assign complementary "
                  "7-nt 5′ overhangs at this round's input. The modeled nick links the "
                  "existing 5′ phosphate to the incoming barcode strand's 3′ OH. "
                  "The rest of the prior construct and sealing on the opposite strand "
                  "are outside the local panel.")
-    return AdapterLigationGeometry.known("cohesive", ready, statement=statement), sealed
+    return AdapterLigationGeometry.known("cohesive", ready, statement=statement,
+                                          contact_pairs=((donor, recipient),)), sealed
 
 
 def protocol_graph():
@@ -229,8 +236,10 @@ def protocol_graph():
  step("phosphorylate_linkers","Phosphorylate the linker 5′ ends for barcode ligation",StepKind.PHOSPHORYLATION,((dna_linked,InputRole.TEMPLATE),(pnk2,InputRole.CATALYST)),(ready,))
 
  current=ready
+ carried_end = None
  for n in (1,2,3):
-  geometry, junction = barcode_join(n)
+  geometry, junction = barcode_join(n, carried_end)
+  carried_end = junction.strands["joined"].segs[0]
   adapter=inp(f"cell_barcode_{n}",f"barcode set {n}: 96 duplexes with 7-nt top overhang, 14-bp unique duplex, {'11' if n==3 else '7'}-nt bottom overhang",MaterialKind.ADAPTER,inferred=True,source=SOURCE+" (member 1 from Supplementary Table 2)")
   lig=inp(f"barcode_ligase_{n}",f"ligation master mix {n}: 5.4 µM barcodes, Instant Sticky-end Ligase, 1,2-propanediol; overnight 20 °C; EDTA/EGTA quench",MaterialKind.CATALYST)
   out=nuc(f"cell_indexed_{n}",f"pooled nuclei after barcode round {n}",state=tuple(complex_state.rows() + junction.rows()),inferred=True,source=SOURCE+" (member 1 representative junction)")

@@ -102,7 +102,9 @@ def add_library(graph, dna):
     receiving_tip = ready.strands["top"].segs[-1].name
     ready.anneal("adapter", donor.segs, to="top", pair=("dT", receiving_tip),
                  unpaired=(donor.segs[0].name,), label=donor.label)
-    ready.ligation_end("adapter", "dT", kind="cohesive", polarity="3-prime")
+    substrate_end = next(end for end in ready.overhangs
+                         if end.strand == "top" and end.first == receiving_tip)
+    donor_end = ready.ligation_end("adapter", "dT", kind="cohesive", polarity="3-prime")
     ligase = graph.input("ligation_catalyst", "Library ligation catalyst, kit identity open",
                           K.CATALYST, source=SAMPLE)
     adapted = graph.product(
@@ -113,8 +115,11 @@ def add_library(graph, dna):
     graph.react("adapter_ligation", "Ligate the library adapters", S.LIGATION,
                 ((tailed_eluate, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
                 (adapted,), source=SAMPLE, geometry=AdapterLigationGeometry.known(
-                    "cohesive", ready, statement="GSM820431 reports both complementary termini. "
-                    "The local check leaves the stock strand arrangement and both sealed links open."))
+                    "cohesive", ready, contact_pairs=((donor_end, substrate_end),),
+                    statement="GSM820431 reports complementary dA and dT termini. This "
+                    "view checks one aligned dT/dA contact. The opposite dA remains "
+                    "visible on the fragment. The stock strand arrangement and "
+                    "both covalent junctions remain open."))
     adapted_eluate = reference_column_cleanup("ligation_cleanup", adapted, "QIAquick", 4)
     polymerase = graph.input("library_polymerase", "Library PCR enzyme, identity open",
                              K.CATALYST, source=SAMPLE)

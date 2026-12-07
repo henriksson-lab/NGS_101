@@ -1944,19 +1944,19 @@ class Scene:
                      SpanVisual(s, e, text)))
 
     def overhang(self, strand: str, first: str, *, through: str | None = None,
-                 polarity: str, owner: str = "adapter", text: str = "") -> None:
+                 polarity: str, owner: str = "adapter", text: str = "") -> LigationEndRecord:
         """Declare and mark a terminal single-stranded span used for ligation.
 
         ``polarity`` describes the molecular end, independent of drawing direction.
         Requiring the named span to touch that end prevents an internal region from being
         labelled as an overhang merely because a caption says so.
         """
-        self.ligation_end(strand, first, through=through, kind="cohesive",
+        return self.ligation_end(strand, first, through=through, kind="cohesive",
                           polarity=polarity, owner=owner, text=text)
 
     def ligation_end(self, strand: str, first: str, *, through: str | None = None,
                      kind: str, polarity: str | None = None,
-                     owner: str = "adapter", text: str = "") -> None:
+                     owner: str = "adapter", text: str = "") -> LigationEndRecord:
         """Declare and mark a terminal end in a ligation-ready reagent drawing."""
         if kind not in ("cohesive", "blunt", "splinted", "single-strand"):
             raise ValueError("unknown adapter-ligation end kind")
@@ -1980,11 +1980,12 @@ class Scene:
                 raise ValueError(f"{polarity} ligation end must touch that molecular strand end")
         elif lo != 0 and hi != len(names) - 1:
             raise ValueError("blunt ligation end must touch a molecular strand end")
-        self._ligation_ends.append(
-            LigationEndRecord(strand, first, last, kind, polarity, owner))
+        end_record = LigationEndRecord(strand, first, last, kind, polarity, owner)
+        self._ligation_ends.append(end_record)
         end = polarity.replace("-prime", "′") if polarity else ""
         label = text or " ".join(x for x in (owner, end, kind, "end") if x)
         self.mark(strand, first, label, through=last)
+        return end_record
 
     @property
     def ligation_ends(self) -> tuple[LigationEndRecord, ...]:

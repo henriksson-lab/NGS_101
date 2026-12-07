@@ -379,8 +379,12 @@ distinction does not waive source checks or establish that information is absent
   or construct an explicit `unavailable(...)` state when the authoritative source does
   not disclose it. The sealed product is a separate state with its exact junction marked.
   Use the retained graph substrate in the ligation-ready view when it is represented.
-  Mark only source-qualified ends. The cohesive-end warning checks marked contacts
-  for sequence and polarity compatibility.
+  Mark only source-qualified ends. If a view shows multiple potential contacts,
+  pass `contact_pairs` with the marked adapter and substrate ends for each intended
+  cohesive contact. Annotate outgoing ends for later reactions separately. Put
+  mutually exclusive classes and conditional references in separately scoped
+  views so a match in one cannot validate another. The cohesive-end warning
+  checks sequence and polarity compatibility for the selected contacts.
 - **SVG geometry comes from model semantics, not punctuation.** `Scene` marks strands,
   binding spans and process arrows as typed row visuals; shared rendering supplies arrow
   boxes, proportional-font comments and segment hover name/length/Tm. Do not draw `^^^^` or

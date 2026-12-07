@@ -1319,3 +1319,18 @@ have a verified local contact on an asymmetric input while the second
 contact depends on a later copy. Declare the primer once and keep the
 full PCR geometry unresolved. The input count alone establishes neither
 sequence, occupancy nor the resulting product.
+
+## 2026-12-07 — Check the selected cohesive ends
+
+A cohesive compatibility check can name the marked adapter and substrate
+ends for each intended simultaneous contact. Each record must come from a
+scene in that geometry. One incompatible selected pair yields an
+incompatible result. A pair with unknown sequence leaves the result
+unresolved if every other selected pair is compatible. A positive result
+covers the checked pairing and strand polarity.
+
+An outgoing end in a reagent drawing can be annotated for the next reaction.
+It participates in the current check only if selected for that contact.
+Keep mutually exclusive or reference-only material classes in separately
+scoped geometry views. The legacy scan of available ends remains available
+during migration.

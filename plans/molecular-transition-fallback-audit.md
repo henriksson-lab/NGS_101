@@ -6494,3 +6494,18 @@ where the evidence supports their retention. Preserve conditional kit or
 single-contact comparisons as scoped details. Close a full ligation geometry
 claim only when the reviewed materials establish the matching partner and
 contact. Record the unchecked stock, occupancy, or seam in the round ledger.
+
+### Checkpoint 12020 check the intended cohesive partners
+
+SPRITE showed three false pairing warnings. The marked recipient belonged to
+the new tag's outgoing arm, while the correctly paired prior tag was drawn
+in a separate local view. The converse failure is possible when one match
+among several marked groups hides an unresolved or incompatible target.
+
+Allow a cohesive geometry to declare which adapter end contacts which
+substrate end. Check those pairs independently and require each declared pair
+to support a positive compatibility result. Keep group-level alternatives and
+conditional references scoped to their own evidence. Migrate ambiguous
+multi-view reactions first and preserve existing behavior for unmigrated
+geometries. Record when a local match leaves later outgoing ends or covalent
+sealing unresolved.

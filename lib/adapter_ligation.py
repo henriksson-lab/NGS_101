@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from chemdraw import MolecularFeature, Row, Scene, Segment, revcomp
+from chemdraw import LigationEndRecord, MolecularFeature, Row, Scene, Segment, revcomp
 
 
 @dataclass(frozen=True)
@@ -96,6 +96,7 @@ class AdapterLigationGeometry:
     kind: str
     scenes: tuple[Scene, ...]
     statement: str
+    contact_pairs: tuple[tuple[LigationEndRecord, LigationEndRecord], ...] = ()
 
     def __post_init__(self) -> None:
         if self.availability not in ("known", "unavailable"):
@@ -114,12 +115,22 @@ class AdapterLigationGeometry:
         if (self.availability == "unavailable") != (self.kind == "unavailable"):
             raise ValueError("only unavailable evidence may use unavailable geometry")
 
+        if self.contact_pairs and self.kind != "cohesive":
+            raise ValueError("explicit cohesive contacts require cohesive geometry")
+        marked_ends = {id(end) for scene in self.scenes for end in scene.overhangs}
+        for adapter, substrate in self.contact_pairs:
+            if (adapter.owner != "adapter" or substrate.owner != "substrate"
+                    or id(adapter) not in marked_ends or id(substrate) not in marked_ends):
+                raise ValueError("each pair must identify marked adapter and substrate ends, in that order")
+
     @classmethod
-    def known(cls, kind: str, *scenes: Scene,
-              statement: str) -> "AdapterLigationGeometry":
+    def known(cls, kind: str, *scenes: Scene, statement: str,
+              contact_pairs: tuple[tuple[LigationEndRecord, LigationEndRecord], ...] = (),
+              ) -> "AdapterLigationGeometry":
+        """Describe ligation-ready geometry. Order each contact as adapter, substrate."""
         if not scenes:
             raise ValueError("known adapter geometry needs a molecular scene")
-        return cls("known", kind, tuple(scenes), statement)
+        return cls("known", kind, tuple(scenes), statement, contact_pairs)
 
     @classmethod
     def unavailable(cls, reason: str, *scenes: Scene) -> "AdapterLigationGeometry":
@@ -135,32 +146,30 @@ class AdapterLigationGeometry:
         return cls("unavailable", "unavailable", (sc,), reason)
 
     def cohesive_end_compatibility(self) -> bool | None:
-        """Check marked cohesive ends without making a claim about covalent sealing."""
+        """Check paired bases and polarity. A physical seal is outside this check."""
         if self.kind != "cohesive":
             return None
+        if self.contact_pairs:
+            marked = {id(end): scene for scene in self.scenes for end in scene.overhangs}
+            results = [_cohesive_match(adapter, marked[id(adapter)], substrate, marked[id(substrate)])
+                       for adapter, substrate in self.contact_pairs]
+            if False in results:
+                return False
+            return None if None in results else True
+
         ends = {"adapter": [], "substrate": []}
         for scene in self.scenes:
             for end in scene.overhangs:
-                segments = scene.strands[end.strand].segs
-                names = [segment.name for segment in segments]
-                first, last = sorted((names.index(end.first), names.index(end.last)))
-                span = segments[first:last + 1]
-                sequence = "".join(segment.top for segment in span).upper()
-                if (not sequence or set(sequence) - set("ACGT")
-                        or any(segment.placeholder for segment in span)):
-                    sequence = None
-                ends[end.owner].append((end.polarity, sequence))
+                ends[end.owner].append((end, scene))
         if not ends["adapter"] or not ends["substrate"]:
             return None
         unresolved = False
-        for adapter_polarity, adapter_sequence in ends["adapter"]:
-            for substrate_polarity, substrate_sequence in ends["substrate"]:
-                if adapter_polarity != substrate_polarity:
-                    continue
-                if adapter_sequence is None or substrate_sequence is None:
-                    unresolved = True
-                elif adapter_sequence == revcomp(substrate_sequence):
+        for adapter, adapter_scene in ends["adapter"]:
+            for substrate, substrate_scene in ends["substrate"]:
+                match = _cohesive_match(adapter, adapter_scene, substrate, substrate_scene)
+                if match is True:
                     return True
+                unresolved |= match is None
         return None if unresolved else False
 
     def rows(self):
@@ -170,6 +179,28 @@ class AdapterLigationGeometry:
                 rows.append(Row())
             rows.extend(sc.rows())
         return rows
+
+
+def _cohesive_match(adapter: LigationEndRecord, adapter_scene: Scene,
+                    substrate: LigationEndRecord, substrate_scene: Scene) -> bool | None:
+    if adapter.polarity != substrate.polarity:
+        return False
+
+    def sequence(end: LigationEndRecord, scene: Scene) -> str | None:
+        segments = scene.strands[end.strand].segs
+        names = [segment.name for segment in segments]
+        first, last = sorted((names.index(end.first), names.index(end.last)))
+        span = segments[first:last + 1]
+        bases = "".join(segment.top for segment in span).upper()
+        if not bases or set(bases) - set("ACGT") or any(segment.placeholder for segment in span):
+            return None
+        return bases
+
+    adapter_bases = sequence(adapter, adapter_scene)
+    substrate_bases = sequence(substrate, substrate_scene)
+    if adapter_bases is None or substrate_bases is None:
+        return None
+    return adapter_bases == revcomp(substrate_bases)
 
 
 def reported_adapter_end(name: str, *, kind: str, statement: str,

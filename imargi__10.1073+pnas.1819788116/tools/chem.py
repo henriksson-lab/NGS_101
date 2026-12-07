@@ -175,7 +175,14 @@ def copying_state(product):
 
 
 def rna_ligation_geometry():return AdapterLigationGeometry.known('single-strand',linker_scene(),statement='Source activated5′App linker joins RNA3′OH viaRnl2trKQ; original linker3′T remains available.')
-def dna_ligation_geometry():return AdapterLigationGeometry.known('cohesive',native_state('tailed'),linker_scene(linked_to_rna=True),statement='Source genomic3′A and linker3′T cohesive ends; exactsealed strandextent bounded.')
+def dna_ligation_geometry(substrate, linker):
+ recipient, = (end for end in substrate.overhangs if end.owner == "substrate")
+ donor, = linker.overhangs
+ return AdapterLigationGeometry.known(
+     "cohesive", substrate, linker, contact_pairs=((donor, recipient),),
+     statement="The RNA-linked bridge’s disclosed 3′ dT pairs with the retained "
+               "genomic 3′ dA class. The RNA-side attachment and complete sealed strand "
+               "are outside the local cohesive check.")
 FINAL_LIBRARY=Construct([role('nativeP5PCRend'),role('RNAderivedcDNA'),role('contactgenomicDNA'),role('sourcei7index',length_bp=6,molecular_feature=SAMPLE),role('nativeP7PCRend')],name='iMARGI native PCR reference')
 FINAL_CAPTION='INFERRED — source-specific component/identifier reference; actual PCR input is BamHI-relinearized single-strand DNA, not this final readout.'
 
@@ -251,8 +258,7 @@ def protocol_graph():
     graph.discard(free_linker, 'removed in PNK-buffer washes of intact nuclei')
     dna_ligase = graph.input('dna_ligase', 'T4 DNA ligase (2 mL proximity-ligation volume)', MaterialKind.CATALYST)
     chimera = graph.product('contact_chimera', 'RNA–linker–DNA chimeras plus incomplete RNA–linker products', MaterialKind.MOLECULAR, state=native_state('joined'))
-    graph.react('dna_ligation', 'Ligate the bridge DNA end to nearby genomic DNA', StepKind.LIGATION, ((washed, InputRole.TEMPLATE), (carried_linker, InputRole.STRUCTURAL), (dna_ligase, InputRole.CATALYST)), (chimera,), geometry=AdapterLigationGeometry.known(
-        'cohesive', washed.state, carried_linker.state, statement=dna_ligation_geometry().statement))
+    graph.react('dna_ligation', 'Ligate the bridge DNA end to nearby genomic DNA', StepKind.LIGATION, ((washed, InputRole.TEMPLATE), (carried_linker, InputRole.STRUCTURAL), (dna_ligase, InputRole.CATALYST)), (chimera,), geometry=dna_ligation_geometry(washed.state, carried_linker.state))
     protease = graph.input('proteinase_k', 'Proteinase K extraction buffer (1% SDS, 65 °C, 3 h)', MaterialKind.CATALYST)
     reversed_ = graph.product('decrosslinked', 'cross-link-reversed nucleic acids', MaterialKind.MOLECULAR, state=chimera.state)
     graph.react('reverse_crosslinks', 'Lyse nuclei and reverse cross-links', StepKind.DEPROTEINIZATION, ((chimera, InputRole.TEMPLATE), (protease, InputRole.CATALYST)), (reversed_,))

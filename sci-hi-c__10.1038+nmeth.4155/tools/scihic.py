@@ -10,7 +10,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, MolecularState, Row, Scene, Segment, Workflow, feature, revcomp
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from pcr import PCRGeometry
-from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 from restriction import DPNII, Digest
 from single_cell_hic import ContactWorkflow
@@ -66,8 +66,8 @@ def bridge_adapter_geometry():
               to="MKVII_F_1", pair=("paired reverse", "BC1 + EcoRI G"))
     sc.ligation_end("MKVII_F_1", "5′ GATC", kind="cohesive", polarity="5-prime",
                     owner="adapter", text="5′-GATC DpnII-compatible end")
-    sc.overhang("MKVII_F_1", "3′ AATT", polarity="3-prime",
-                text="AATT proximity-ligation overhang")
+    sc.mark("MKVII_F_1", "3′ AATT",
+            "Outgoing overhang retained for the later proximity ligation")
     return AdapterLigationGeometry.known(
         "cohesive", sc,
         statement="Ramani et al. Supplementary Spreadsheet 1 prints MKVII_F_1 and MKVII_R_1, including the 5′ GATC end, eight-base barcode and internal biotin-dT.")
@@ -130,11 +130,12 @@ def indexed_end_geometry(round_number):
         statement = ("Every SeqShort_HI/LO pair in Supplementary Spreadsheet 1 has the "
                      "same 3′ dT end. The window shows the overlap with the dA-tailed "
                      "recipient from Supplementary Methods steps 9–11.")
-    scene.ligation_end(adapter, adapter_tip.name, kind="cohesive", polarity=polarity,
-                       text=f"adapter {adapter_tip.name}")
-    scene.ligation_end("recipient", substrate_tip.name, kind="cohesive", polarity=polarity,
-                       owner="substrate", text=f"recipient {substrate_tip.name}")
-    return AdapterLigationGeometry.known("cohesive", scene, statement=statement)
+    donor = scene.overhang(adapter, adapter_tip.name, polarity=polarity,
+                           text=f"adapter {adapter_tip.name}")
+    recipient = scene.overhang("recipient", substrate_tip.name, polarity=polarity,
+                               owner="substrate", text=f"recipient {substrate_tip.name}")
+    return AdapterLigationGeometry.known("cohesive", scene, statement=statement,
+                                         contact_pairs=((donor, recipient),))
 
 
 
@@ -220,8 +221,12 @@ def protocol_graph() -> ProtocolGraph:
                 ((round1, InputRole.TEMPLATE), (bridge, InputRole.STRUCTURAL),
                  (bridge_ligase, InputRole.CATALYST)), (bridged,),
                 geometry=AdapterLigationGeometry.known(
-                    "cohesive", *round1_end.scenes, *a1_bridge.scenes,
+                    "cohesive", *round1_end.scenes, contact_pairs=round1_end.contact_pairs,
                     statement=a1_bridge.statement + " " + round1_end.statement))
+    graph.annotate(DetailView("ligate_bridge", "Representative A1 bridge stock",
+                              "The 5′ GATC face attaches to DpnII fragments. The bridge’s "
+                              "distal 3′ AATT is carried forward for the later proximity step.",
+                              state=a1_bridge.scenes[0]))
     other_bridges = graph.input("other_bridges", "the other 95 indexed bridge duplexes",
                                 MaterialKind.ADAPTER, inferred=True,
                                 source=source + " Supplementary Data lists all 96 members")
@@ -365,7 +370,7 @@ def protocol_graph() -> ProtocolGraph:
                  (y_ligase, InputRole.CATALYST)), (adapter_ligated,),
                 geometry=AdapterLigationGeometry.known(
                     "cohesive", tailed_wells[0].state, *round2_end.scenes, *a1_y.scenes,
-                    statement=a1_y.statement + " " + round2_end.statement +
+                    contact_pairs=round2_end.contact_pairs, statement=a1_y.statement + " " + round2_end.statement +
                     " The inner BC1 contact is pre-existing; the current seal adds BC2 at an outer end."))
     other_y_adapters = graph.input("other_y_adapters", "the other 95 indexed Y duplexes",
                                    MaterialKind.ADAPTER, inferred=True,
@@ -387,7 +392,7 @@ def protocol_graph() -> ProtocolGraph:
                  (y_ligase, InputRole.CATALYST)), (other_ligated,),
                 geometry=AdapterLigationGeometry.known(
                     "cohesive", tailed_wells[1].state, *round2_end.scenes,
-                    statement=round2_end.statement))
+                    contact_pairs=round2_end.contact_pairs, statement=round2_end.statement))
 
     pull_down_source = source + " Supplementary Protocol §§12.1–12.16"
     pool2_condition = graph.input("pool2_condition", "EB for rinsing the second-round wells",

@@ -530,6 +530,28 @@ for substrate_bases, placeholder, polarity, expected in (
                                              statement="Example local contact")
     check(f"Marked cohesive ends compare bases and polarity ({substrate_bases}, {polarity})",
           geometry.cohesive_end_compatibility(), expected)
+# An unrelated compatible end must not validate the selected incoming contact.
+receiver = Scene()
+receiver_ends = {}
+for name, bases in (("matching", "A"), ("missing", "N"), ("mismatch", "C")):
+    receiver.strand(name, [Segment(name, bases, placeholder=bases == "N")])
+    receiver_ends[name] = receiver.overhang(name, name, polarity="3-prime", owner="substrate")
+donor, = adapter_contact.overhangs
+for name, expected in (("matching", True), ("missing", None), ("mismatch", False)):
+    check(f"Compatibility checks the selected contact ({name})",
+          AdapterLigationGeometry.known(
+              "cohesive", receiver, adapter_contact, statement="Only the named end is used",
+              contact_pairs=((donor, receiver_ends[name]),),
+          ).cohesive_end_compatibility(), expected)
+check("Every selected simultaneous cohesive contact contributes to the result",
+      AdapterLigationGeometry.known(
+          "cohesive", receiver, adapter_contact, statement="Two contacts are required",
+          contact_pairs=((donor, receiver_ends["matching"]), (donor, receiver_ends["missing"])),
+      ).cohesive_end_compatibility(), None)
+check.raises("An explicit contact cannot take an end from a different drawing",
+             lambda: AdapterLigationGeometry.known(
+                 "cohesive", adapter_contact, statement="Required scene is absent",
+                 contact_pairs=((donor, receiver_ends["matching"]),)))
 check.raises("a mismatched adapter overhang is rejected at construction",
              lambda: ECORI.adapter_end("CG"))
 sticky = cohesive_duplex("round", "TTCGGCTTGGTTGCGCTTGGTTGC",

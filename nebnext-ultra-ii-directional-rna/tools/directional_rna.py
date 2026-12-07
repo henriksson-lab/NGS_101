@@ -132,15 +132,15 @@ def hairpin_stock():
  ], name="E7335 adapter E7337")
 
 
-def ligation_ready():
+def ligation_ready(substrate):
+ tail = substrate.strands["top"].segs[-1]
  sc = Scene()
- sc.strand("fragment", [role("end-prepared cDNA"), Segment("dA", "A", inferred=True)])
+ sc.strand("fragment", [role("end-prepared cDNA"), tail])
  sc.anneal("adapter", [Segment("hairpin stem interval", HAIRPIN.right_stem),
                       Segment("dT", HAIRPIN.overhang_3)],
-           to="fragment", pair=("dT", "dA"), label="Regional E7335 adapter end")
- sc.ligation_end("fragment", "dA", kind="cohesive", polarity="3-prime", owner="substrate")
- sc.ligation_end("adapter", "dT", kind="cohesive", polarity="3-prime")
- return sc
+           to="fragment", pair=("dT", tail.name), label="Regional E7335 adapter end")
+ donor = sc.ligation_end("adapter", "dT", kind="cohesive", polarity="3-prime")
+ return sc, donor
 
 
 def protocol_graph():
@@ -194,8 +194,10 @@ def protocol_graph():
                     source=ligation_source)
  g.declare_reviewed_scope((enhancer.id,), ligation_source)
  adapted=g.product('adapted','native adapter-ligated directional DNA/RNA mixture',M.MOLECULAR,state=reaction_state('second',True))
+ contact, hairpin_tip = ligation_ready(tailed.state)
+ recipient = next(end for end in tailed.state.overhangs if end.strand == "top")
  g.react('ligate','Ligate native adapter §4.6',K.LIGATION,((tailed,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST),(enhancer,I.CONDITION)),(adapted,),geometry=AdapterLigationGeometry.known(
-         'cohesive', tailed.state, ligation_ready(), statement='The selected E7335 3′ dT supports a complementary cDNA 3′ dA reference. The local junction window omits the distal hairpin loop.'))
+         'cohesive', tailed.state, contact, contact_pairs=((hairpin_tip, recipient),), statement='The selected E7335 3′ dT supports a complementary cDNA 3′ dA reference. The local junction window omits the distal hairpin loop.'))
  user=g.input('user','source3µlUSER in ligationtube;37C15min',M.CATALYST)
  opened = reaction_state('user', True)
  mixture = reaction_state('user', True)

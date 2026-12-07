@@ -1,4 +1,5 @@
 """Private source-owned CC-seq selected human post-extraction component."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -86,17 +87,29 @@ def adapter(n):
         s.strand('top',[Segment('core',P7TOP[:-1]),Segment('inverted_dT','T',note='Source inverted dT with3prime–3prime bond')],mod5='P',mod3='inverted dT3prime–3prime')
         s.anneal('bottom',[Segment('core_rc',P7BOTTOM[:-1]),Segment('cohesive_T','T')],to='top',pair=('core_rc','core'),unpaired=('cohesive_T',),mod5='G nucleoside3OH',mod3='OH')
     return s
-def end(n):
-    s=adapter(n)
-    if n==7:
-        s.anneal('substrate',[Segment('insert','[sourcefragment]',placeholder=True),Segment('dA','A')],to='bottom',pair=('dA','cohesive_T'),unpaired=('insert',),mod3='OH')
-        s.ligation_end('bottom','cohesive_T',kind='cohesive',polarity='3-prime',owner='adapter',text='Source P7 3T/adjacent5P ligated end')
-        s.ligation_end('substrate','dA',kind='cohesive',polarity='3-prime',owner='substrate',text='Source dA-tailed fragment; other ends/junctions unassembled')
-    else:
-        s.anneal('substrate',[Segment('insert','[sourcefragment]',placeholder=True),Segment('dA','A')],to='top',pair=('dA','cohesive_T'),unpaired=('insert',),mod3='OH')
-        s.ligation_end('top','cohesive_T',kind='cohesive',polarity='3-prime',owner='adapter',text='Table5P5source3Tcohesiveend/adjacentbottom5P')
-        s.ligation_end('substrate','dA',kind='cohesive',polarity='3-prime',owner='substrate',text='Conditional dA-compatible end; native Top2-side geometry remains unresolved')
-    return s
+def p7_contact(donor, recipient):
+    scene = deepcopy(donor)
+    parts = recipient.strands['Tailed strand'].segs
+    interval, tail = parts
+    scene.anneal('substrate', parts, to='bottom', pair=(tail.name, 'cohesive_T'),
+                 unpaired=(interval.name,), mod3='OH')
+    adapter_end = scene.ligation_end('bottom', 'cohesive_T', kind='cohesive', polarity='3-prime',
+                                     owner='adapter', text='Source P7 3′ dT at the sheared end')
+    substrate_end = scene.ligation_end('substrate', tail.name, kind='cohesive', polarity='3-prime',
+                                       owner='substrate', text='Source sheared-end dA contribution')
+    return AdapterLigationGeometry.known(
+        'cohesive', recipient, scene, contact_pairs=((adapter_end, substrate_end),),
+        statement='Table 5 P7 dT pairs to the retained sheared-end dA. '
+                  'The companion genomic backbone remains open.')
+
+
+def p5_adapter_end():
+    scene = adapter(5)
+    scene.ligation_end('top', 'cohesive_T', kind='cohesive', polarity='3-prime',
+                       owner='adapter', text='Table 5 P5 terminal dT adjacent to the partner 5′ P')
+    return scene
+
+
 def sealed_p7_reference(sheared, *, tdp2_unmasked=False, after_p5=False):
     """Preserve the sheared-end junction while the opposite 5′ end is unmasked."""
     donor = adapter(7)
@@ -193,13 +206,13 @@ def protocol_graph():
     b.op('endprep', 'Repair and A-tail the sheared DNA end', S.END_REPAIR,
          ((cat, R.CATALYST), (nt, R.STRUCTURAL)), state=sheared_end)
     p7=g.input('p7','SourceTable5preparedcustomP7 selectedreactiondose; stockpreparationoutsideboundary',K.ADAPTER,state=adapter(7),chemical_state={'source_ordering':SOURCE_ORDERINGS['p7top']+' ; '+SOURCE_ORDERINGS['p7bottom'],'nonstandard_ends':'invdT3prime–3prime andGterminalnucleoside3OH'})
-    b.op('ligate_p7','SourcecustomP7 ligation BEFORETDP2',S.LIGATION,((p7,R.STRUCTURAL),(lg,R.CATALYST)),AdapterLigationGeometry.known('cohesive',b.x.state,p7.state,end(7),statement='Table 5 supports the local A:T contact; the companion genomic backbone remains open.'), state=sealed_p7_reference(sheared_end))
+    b.op('ligate_p7','SourcecustomP7 ligation BEFORETDP2',S.LIGATION,((p7,R.STRUCTURAL),(lg,R.CATALYST)),p7_contact(p7.state, b.x.state), state=sealed_p7_reference(sheared_end))
     b.clean('p7_clean','SourceAMPure78:90/elute50ulTris')
     unmasked_end = sealed_p7_reference(sheared_end, tdp2_unmasked=True)
     b.op('tdp2','Source3ul10uMhumanTDP2+50ulreactionbuffer/50ulDNA1h37C',S.CHEMICAL_CONVERSION,(b.stock('tdp2_enzyme','Source recombinant humanTDP2'),b.stock('bsa','SourcephysicalBSAinTDP2buffer',K.MOLECULAR,R.STRUCTURAL),b.cond('tdp2_buffer','Source100mMTrisOAc/100mMNaOAc/2mMMgOAc/2mMDTT/200ug/mlBSA addedbuffer; final dilution sourcequalified')), state=unmasked_end)
     b.clean('tdp2_clean','SourceAMPure103:103/elute52ulTris')
-    p5=g.input('p5','SourceTable5customP5 selecteddose; wholekitdoseunassembled',K.ADAPTER,state=adapter(5),chemical_state={'source_ordering':SOURCE_ORDERINGS['p5top']+' ; '+SOURCE_ORDERINGS['p5bottom'],'nonstandard_ends':'invdT3prime–3prime andAterminalnucleoside3OH'})
-    b.op('ligate_p5','SourceP5ligation WITHOUTsecondendrepair',S.LIGATION,((p5,R.STRUCTURAL),b.stock('p5_ligase','Source secondligation preparation catalyst; exacthistoricalstockunassembled')),AdapterLigationGeometry.known('cohesive',b.x.state,end(5),statement='The cleaned precursor retains the opposite P7 junction and the TDP2-unmasked end. Table 5 identifies the P5 3′ dT end. Its proposed contact is conditional; native Top2-side end geometry and the sealed junction remain open.'),
+    p5=g.input('p5','SourceTable5customP5 selecteddose; wholekitdoseunassembled',K.ADAPTER,state=p5_adapter_end(),chemical_state={'source_ordering':SOURCE_ORDERINGS['p5top']+' ; '+SOURCE_ORDERINGS['p5bottom'],'nonstandard_ends':'invdT3prime–3prime andAterminalnucleoside3OH'})
+    b.op('ligate_p5','SourceP5ligation WITHOUTsecondendrepair',S.LIGATION,((p5,R.STRUCTURAL),b.stock('p5_ligase','Source secondligation preparation catalyst; exacthistoricalstockunassembled')),AdapterLigationGeometry.known('cohesive',b.x.state,p5.state,statement='The cleaned precursor retains the opposite P7 junction and the TDP2-unmasked end. Table 5 identifies the P5 3′ dT donor end. The second ligation omits end repair, leaving its recipient overhang and seam unresolved.'),
          state=sealed_p7_reference(sheared_end, after_p5=True))
     b.clean('p5_clean','SourceAMPure78:90/elute17ul')
     b.qubit('qubit2', 'Withdraw 2 µL from the 17 µL P5-ligated stock', '15 µL PCR input',

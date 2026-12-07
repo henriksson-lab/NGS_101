@@ -125,9 +125,8 @@ def _amii_contact_and_product(precursor=None):
                  pair=(amii_tip.name, splint_extension.name), mod3="OH")
     ready.anneal("AMII opposing strand", (opposite_stem,), to="AMII ligating strand",
                  pair=(opposite_stem.name, stem.name), mod5="P")
-    ready.ligation_end("AMII ligating strand", amii_tip.name, kind="cohesive", polarity="3-prime")
-    ready.ligation_end("S1", splint_extension.name, kind="cohesive", polarity="3-prime",
-                       owner="substrate")
+    motor_end = ready.overhang("AMII ligating strand", amii_tip.name, polarity="3-prime")
+    splint_end = ready.overhang("S1", splint_extension.name, polarity="3-prime", owner="substrate")
 
     product = Scene()
     product.strand("motor-adapted chromosome", (stem, amii_tip, core, telorette_side, native),
@@ -142,7 +141,7 @@ def _amii_contact_and_product(precursor=None):
                      "sealed S1–AMII junction")
     _draw_distal_end(product, tailed=True)
     geometry = AdapterLigationGeometry.known(
-        "cohesive", ready, statement=
+        "cohesive", ready, contact_pairs=((motor_end, splint_end),), statement=
         "Figure 1A depicts the S1 extension paired to the AMII cohesive end. The local AMII "
         "tip is inferred as the reverse complement of the printed S1 extension. "
         "Complete AMII strands and the historical ligation mix remain unresolved.")
