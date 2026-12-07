@@ -48,6 +48,15 @@
       "relevance": "relevant",
       "reason": "The citation in supplementary text line 157 belongs to the biotin-selected bulk comparator. The physical single-nucleus preparation instead delegates final library preparation to the VBCF.",
       "discovered_from": "supp_methods"
+    },
+    {
+      "id": "gsm2110049",
+      "role": "other",
+      "locator": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE80nnn/GSE80006/soft/GSE80006_family.soft.gz",
+      "local_file": "/husky/henriksson/NGS101_papers/sources/snhi-c__10.1038+nature21711/GSE80006_family.soft.gz",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Author-deposited GSE80006 SOFT sample GSM2110049, title and extraction protocol. Mouse zygote pronucleus material matches the selected preparation class. VBCF identifies standard Solexa DNA sample preparation with NEB reagents. The record leaves exact kit, oligo and size-selection timing unresolved. No read sequences were sampled."
     }
   ],
   "linked_information": {

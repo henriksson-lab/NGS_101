@@ -117,3 +117,8 @@ each strand of the selected P2 duplex. One physical primer species
 supplies both contacts. The upstream differences between P3 and the
 P2-derived handle remain outside the checked footprint, and the
 complete first-cycle extension geometry remains open.
+
+The source-specified cell-specific index amplification consumes
+adapter-bearing DNA from the historical NEBNext Ultra kit boundary.
+The identity and pairing of the primers and any intervening adapter
+treatment or cleanup remain open.

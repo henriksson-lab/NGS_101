@@ -75,9 +75,9 @@ def render_page():
              'G denotes the original residue at one selected labeling site. Its exact '
              'modified structure and the study RT primer remain open. The fragment-end '
              'detail is conditional on use of the listed magnesium fragmentation module.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library_for_ngs')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        info(graph.sequencing['library'].limitation),
+        info(graph.sequencing['library_for_ngs'].limitation),
         '<h2>RT-qPCR validation primers</h2>',
         info('Supplementary Figure 20 reports MTND1 as an RT-qPCR target. '
              'Table 3 supplies the amplification primers for that assay. '
@@ -176,7 +176,18 @@ def protocol_graph():
     library = g.product('library', 'Source CAP-seq cDNA library with unresolved end geometry',
                         K.LIBRARY, state=library_view, inferred=True)
     g.react('library_boundary','Opaque source NGS library continuation',S.MAGIC,((production_cdna,R.TEMPLATE),(prep,R.STRUCTURAL)),(library,),reason='Supplementary Fig. 16 depicts the duplex library. The assembly operations, adapter identities and cleanup remain open.')
-    g.sequence(library, SequencingPlan(
+    acquisition_source = "Published Supplementary Figure 16 and Reporting Summary, Randomization"
+    index_context = g.input('replicate_index_context', 'Library index allocation alternates between replicates',
+                            K.CONDITION, source=acquisition_source)
+    acquired = g.product('library_for_ngs', 'Prepared CAP-seq replicate library sent to sequencing',
+                         K.LIBRARY, state=library.state)
+    g.react('submit_library', 'Send the indexed replicate library to high-throughput sequencing',
+            S.GENERIC, ((library, R.TEMPLATE), (index_context, R.CONDITION)),
+            (acquired,), changes_molecule=False, source=acquisition_source,
+            reason='Reported alternation assigns replicate identity at acquisition. '
+                   'The earlier index installation step and physical placement remain unresolved.')
+    g.declare_reviewed_scope((index_context.id, 'submit_library', acquired.id), acquisition_source)
+    g.sequence(acquired, SequencingPlan(
         acquisition='unspecified',
         limitation='The published Reporting Summary specifies alternation of library indexes '
                    'between biological replicates. The selected index orders, acquisition roles, '

@@ -39,8 +39,10 @@ The exact MOESM31/32/33 XML originals are cached but remain unread; their short 
 The [Cambridge author manuscript](https://www.repository.cam.ac.uk/items/80a82db3-4923-4450-ac4a-1560854210a9)
 describes genomic library preparation separately from synthetic control
 preparation (pp. 12–13). It names TruSeq DNA Sample Prep for the genomic
-library. The exact kit revision, primer sequences and library geometry
-remain pending. The separate control oligos do not establish native
+library. The period [Illumina TruSeq DNA Sample Preparation Guide Rev C](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqdna/TruSeq_DNA_SamplePrep_Guide_15026486_C.pdf)
+supports the kit-family order of shear, repair, and 3′ adenylation. The study
+explicitly denatures the completed genomic library before instrument loading.
+The exact kit revision, preparation variant and occupied primer sites remain open. The separate control oligos do not establish native
 genomic adapter structure.
 
 The G4-Seq Protocol (pp. 13–14) describes sequential reads of the same

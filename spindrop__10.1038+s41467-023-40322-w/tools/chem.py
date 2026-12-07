@@ -192,11 +192,43 @@ def protocol_graph() -> ProtocolGraph:
                 (purified_rna, wash_fraction), source=post_ivt_source)
     graph.declare_reviewed_scope((bead_workup.id, "recover_reference_arna"), post_ivt_source)
     graph.discard(wash_fraction, "Reference bead wash/flowthrough; exact molecular partition unassigned.")
+    fragmentation_source = "spinDrop Methods line 293; cited Zilionis et al. 2017, steps 146–150"
+    fragmentation_mix = graph.input(
+        "reference_rna_fragmentation_mix", "Zinc-ion RNA fragmentation reagents in the inDrop reference",
+        MaterialKind.CONDITION, source=fragmentation_source, inferred=True)
+    fragments = Scene()
+    fragments.strand("fragmented amplified RNA", (role("variable interval of the amplified RNA"),),
+                     label="INFERRED — heterogeneous fragments; endpoints and feature retention vary")
+    fragmented_rna = graph.product(
+        "reference_fragmented_arna", "Fragmented amplified RNA",
+        MaterialKind.MOLECULAR, state=fragments, inferred=True)
+    graph.react("fragment_reference_arna", "INFERRED inherited inDrop — fragment amplified RNA",
+                StepKind.FRAGMENTATION, ((purified_rna, InputRole.TEMPLATE),
+                                         (fragmentation_mix, InputRole.CONDITION)),
+                (fragmented_rna,), source=fragmentation_source)
+    stop_beads = graph.input(
+        "reference_fragmentation_workup", "STOP mix with AMPure beads in the inDrop reference",
+        MaterialKind.SELECTION, source=fragmentation_source, inferred=True)
+    recovered_fragments = graph.product(
+        "reference_recovered_arna_fragments", "Recovered aRNA fragments for random-primed RT",
+        MaterialKind.MOLECULAR, state=fragments, inferred=True)
+    removed = graph.product(
+        "reference_fragmentation_removed", "Separated bead-workup fractions",
+        MaterialKind.WASTE, inferred=True)
+    graph.react("recover_reference_arna_fragments",
+                "INFERRED inherited inDrop — stop fragmentation and recover RNA fragments",
+                StepKind.CLEANUP, ((fragmented_rna, InputRole.TEMPLATE),
+                                   (stop_beads, InputRole.SELECTION)),
+                (recovered_fragments, removed), source=fragmentation_source)
+    graph.discard(removed, "Reference bead wash and flowthrough; composition unassigned.")
+    graph.declare_reviewed_scope(
+        (fragmentation_mix.id, "fragment_reference_arna", stop_beads.id,
+         "recover_reference_arna_fragments"), fragmentation_source)
     library = graph.product("library_library", "spinDrop inDrop-v3 sequencing library", MaterialKind.LIBRARY, state=final)
-    graph.react("library_unmodelled", "Remaining inherited inDrop library preparation after IVT", StepKind.MAGIC,
-                ((purified_rna, InputRole.TEMPLATE),), (library,),
+    graph.react("library_unmodelled", "Remaining inherited inDrop library preparation after fragment recovery", StepKind.MAGIC,
+                ((recovered_fragments, InputRole.TEMPLATE),), (library,),
                 reason="Published PMC10409775 Methods, Picoinjection of RT mix (line 293), delegates downstream preparation to inDrop. "
-                        "Later RNA/cDNA transformations, adapter assembly and final PCR are not yet mapped for this v3 implementation. "
+                        "The delegated reference uses random-primed RT on the recovered fragments (steps 151–156). Its native v3 primer composition and final PCR remain unassigned. "
                        "This is a model/source-review boundary; it is not evidence that those methods were unpublished.")
     acquisition_source = "Published spinDrop Methods, Picoinjection of RT mix"
     sequencing_context = graph.input(

@@ -7,6 +7,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, duplex_rows,
                       feature, revcomp)
 from pcr import PCRGeometry, PCRPrimer
+from adapter_ligation import reported_adapter_end
+from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 from protocol_model import molecule, role
@@ -215,7 +217,7 @@ def _indexed_library(payload, name):
     return library
 
 
-RNA_LIB = Construct([role("10x v3 transcript library; native preparation and adapter/index geometry unassigned", inferred=True)],
+RNA_LIB = Construct([role("10x v3 transcript library; exact adapter/index geometry unassigned", inferred=True)],
                     name="Direct-seq manufacturer-prepared expression library (bounded)")
 
 GUIDE_LIB = _indexed_library([
@@ -242,7 +244,7 @@ READ_USES = {"Gene-expression library": {"Read 1": "extract", "Read 2": "include
 
 READ_SPECS={"Gene-expression library":(
     sp.read_spec("Read 1",None,"native primer and acquired cycles unassigned; 10x v3 identifier readout not reconstructed","undetermined"),sp.read_spec("Read 2",None,"transcript sequence in the represented v3 route; native primer unassigned","include"),)}
-SEQUENCING_UNAVAILABLE={"Gene-expression library":"CG000184 manufacturer library construction is not reconstructed here; native primer/index geometry and acquired cycles remain unassigned."}
+SEQUENCING_UNAVAILABLE={"Gene-expression library":"CG000184 preparation order is shown for the expression branch. Native primer/index geometry and acquired cycles remain unassigned."}
 
 
 def independent_populations(label, *groups):
@@ -387,13 +389,77 @@ def protocol_graph():
     reviewed = ["cells", "gems", "partition", "bead_primer", "rt",
                 "reverse_transcribe", "tenx_cdna_primers", "tenx_cdna_primers_2", "preamp_polymerase",
                 "preamplify", "split", "spri_0_6_1_2", "size_select", "ampure_1_2", "purify_b"]
-    manufacturer=g.input("rna_manufacturer_route","Chromium CG000184 mRNA-library preparation",MaterialKind.CONDITION,source=METHODS)
-    rna_library=g.product("rna_library","manufacturer-prepared mRNA library",MaterialKind.LIBRARY,state=RNA_LIB)
-    g.react("rna_library_prep","Prepare mRNA library following the cited Chromium guide",StepKind.MAGIC,
-        ((rna_branch,InputRole.TEMPLATE),(manufacturer,InputRole.CONDITION)),(rna_library,),
-        reason="Published Methods delegate the mRNA library to CG000184. Its actual fragmentation/end preparation/ligation/index PCR route is not reconstructed by a generic terminal PCR.")
-    g.sequence(rna_library,SequencingPlan(library=RNA_LIB,limitation=SEQUENCING_UNAVAILABLE["Gene-expression library"]))
-    reviewed.extend(("rna_manufacturer_route","rna_library_prep","rna_library"))
+    expression_source = METHODS + "; manufacturer CG000184 Rev A §§3.1–3.6 and Appendix"
+    expression_core = Segment("Host cDNA fragment with barcode and UMI lineage", "X" * 24,
+                              placeholder=True)
+    expression_end = dA_tailed_scene(
+        EndPreparedDuplex(Construct((expression_core,)), five_prime_phosphates=(None, None)),
+        label="Guide dA-tailed host cDNA fragments",
+    )
+    fragment_mix = g.input("rna_fragment_mix", "Chromium v3 Fragmentation Mix",
+                           MaterialKind.CATALYST, source=expression_source)
+    prepared = g.product("rna_prepared", "Fragmented and end-prepared host cDNA",
+                         MaterialKind.MOLECULAR, state=expression_end)
+    g.react("rna_fragment_end_prepare", "Fragment, end-repair and A-tail expression cDNA",
+            StepKind.FRAGMENTATION, ((rna_branch, InputRole.TEMPLATE), (fragment_mix, InputRole.CATALYST)),
+            (prepared,), source=expression_source)
+    beads = g.input("rna_library_beads", "SPRIselect cleanup stock",
+                    MaterialKind.SELECTION, source=expression_source)
+
+    def retain_expression(key, label, material, *, product_id=None, kind=MaterialKind.MOLECULAR):
+        kept = g.product(product_id or key + "_kept", label, kind, state=material.state)
+        removed = g.product(key + "_removed", "Separated cleanup fractions", MaterialKind.WASTE)
+        g.react(key, label, StepKind.CLEANUP,
+                ((material, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (kept, removed), changes_molecule=False, source=expression_source)
+        g.discard(removed, "Physical selection/workup fractions. Molecular partition remains unassigned.")
+        reviewed.append(key)
+        return kept
+
+    size_selected = retain_expression("rna_fragment_select", "Select the guide fragment-size window", prepared)
+    adapter_geometry = reported_adapter_end(
+        "Chromium v3 PN-2000094 adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
+        substrate_scenes=(size_selected.state,),
+        statement="The source-matched Appendix prints the v3 adapter and single dT ligating end. "
+                  "Both exact occupied termini and the full fragment sequence remain open.",
+    )
+    adapter = g.input("rna_library_adapter", "Chromium adapter PN-2000094", MaterialKind.ADAPTER,
+                      state=adapter_geometry.scenes[0], source=expression_source)
+    ligase = g.input("rna_library_ligase", "Chromium DNA Ligase", MaterialKind.CATALYST,
+                     source=expression_source)
+    tail = Segment("Retained cDNA dA", "A")
+    joined = Construct((
+        Segment("Adapter window", "X" * 8, placeholder=True),
+        expression_core, tail,
+        Segment("Opposing adapter window", "X" * 8, placeholder=True),
+    ))
+    ligation_view = ligation_product_scene(
+        joined, expression_core.name, tail.name, label="Guide Appendix local expression-library junction",
+    )
+    ligated = g.product("rna_adapter_products", "Host fragments after adapter ligation",
+                        MaterialKind.MOLECULAR, state=ligation_view)
+    g.react("rna_adapter_ligate", "Ligate PN-2000094 to the selected host fragments", StepKind.LIGATION,
+            ((size_selected, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+             (ligase, InputRole.CATALYST)), (ligated,), source=expression_source, geometry=adapter_geometry)
+    indexed_input = retain_expression("rna_post_ligation_cleanup", "Recover adapter-bearing fragments", ligated)
+    forward = g.input("rna_index_forward", "Chromium Sample Index PCR Primer PN-2000095",
+                      MaterialKind.OLIGO, source=expression_source)
+    reverse = g.input("rna_index_reverse", "Chromium i7 Sample Index stock; study member unassigned",
+                      MaterialKind.OLIGO, source=expression_source)
+    polymerase = g.input("rna_index_polymerase", "Chromium Sample Index PCR Mix",
+                         MaterialKind.CATALYST, source=expression_source)
+    indexed = g.product("rna_indexed_products", "Host expression library after index PCR",
+                        MaterialKind.MOLECULAR, state=RNA_LIB)
+    g.react("rna_index_pcr", "Amplify and index the recovered host expression library", StepKind.PCR,
+            ((indexed_input, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+             (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (indexed,),
+            source=expression_source, geometry=PCRGeometry.unavailable(
+                indexed_input.state, reason="The native adapter-binding contacts and selected i7 member remain open."))
+    rna_library = retain_expression("rna_final_size_select", "Recover the final indexed host library",
+                                    indexed, product_id="rna_library", kind=MaterialKind.LIBRARY)
+    g.sequence(rna_library, SequencingPlan(library=RNA_LIB,limitation=SEQUENCING_UNAVAILABLE["Gene-expression library"]))
+    reviewed.extend((fragment_mix.id, "rna_fragment_end_prepare", beads.id, adapter.id, ligase.id,
+                     "rna_adapter_ligate", forward.id, reverse.id, polymerase.id, "rna_index_pcr", rna_library.id))
 
     p5 = g.input("p5_read1", "P5_Read1 forward primer", MaterialKind.OLIGO,
                  state=P5_READ1)

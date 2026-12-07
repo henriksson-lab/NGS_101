@@ -88,9 +88,12 @@ def first_strand_state():
     return scene
 
 
-def marked_duplex():
-    interior = Segment("RNA-derived cDNA insert", "XXXX...XXXX", placeholder=True)
-    scene = Scene.duplex([interior], label="Paired first- and second-strand cDNA; insert length and bases unassigned")
+def marked_duplex(*, fragmented=False):
+    interval = "internal interval of a sonicated cDNA fragment" if fragmented else "RNA-derived cDNA insert"
+    interior = Segment(interval, "XXXX...XXXX", placeholder=True)
+    label = ("Paired cDNA from the ~200 bp fragment class; cut sites and ends unassigned"
+             if fragmented else "Paired first- and second-strand cDNA; insert length and bases unassigned")
+    scene = Scene.duplex([interior], label=label)
     scene.note("top", "first-strand cDNA")
     scene.note("bottom", "second strand incorporates dUTP instead of dTTP; no base-level U positions assigned")
     return scene
@@ -187,7 +190,7 @@ def protocol_graph():
                              "Separate analytical reaction. The measurement informs library preparation."))
     g.declare_reviewed_scope((assay.id, "measure_enrichment"), measurement_source)
     sonication = g.input("sonication", "sonication to approximately 200 bp", MaterialKind.CONDITION)
-    sheared = g.product("sheared_cdna", "sonicated marked cDNA", MaterialKind.MOLECULAR, state=duplex.state)
+    sheared = g.product("sheared_cdna", "sonicated marked cDNA", MaterialKind.MOLECULAR, state=marked_duplex(fragmented=True))
     g.react("fragment_cdna", "Sonicate cDNA before library construction", StepKind.FRAGMENTATION,
             ((bulk, InputRole.TEMPLATE), (sonication, InputRole.CONDITION),
              (enrichment, InputRole.CONDITION)), (sheared,), source=measurement_source,
@@ -202,7 +205,7 @@ def protocol_graph():
             reason="The original places library construction after sonication and UDG before PCR. "
                    "The duplex view retains only the supported uracil-marked core into that step. "
                    "The associated NIHMS800865 supplementary procedures remain access-gated. "
-                   "Attachment chemistry, size-selection stage and occupied ends therefore remain open.")
+                   "Methods reports size selection during library construction, but does not locate it relative to UDG or assign attachment chemistry, occupied ends or the selection recipe.")
     udg = g.input("udg", "UDG DNA glycosylase before PCR", MaterialKind.CATALYST)
     retained = g.product("retained_cdna", "retained first-strand library precursor", MaterialKind.MOLECULAR,
                          state=retained_precursor(), inferred=True)

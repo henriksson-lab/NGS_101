@@ -6436,3 +6436,13 @@ documented material changes, carry the retained state into the next
 step, and give unresolved chemistry its own evidence requirement.
 Keep any protocol disabled until its visible reaction and source
 requirements both pass.
+
+### Checkpoint 11900 check what prepares the first amplifiable strand
+
+Rank production fallbacks at the boundary between a documented ligation,
+tailing or template switch and the first amplification. Trace the retained
+strand, any source-known free stock and the primer used for the first copy.
+Use the cited original to place handling steps that affect which molecules
+are carried forward. Keep an unresolved boundary when the reaction order
+or native primer footprint is still open, and state what evidence would
+allow a stronger check.

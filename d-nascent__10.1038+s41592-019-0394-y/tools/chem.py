@@ -100,7 +100,19 @@ def protocol_graph():
     pronase=g.product('pronase','Actual pronase-mediated release catalyst; dose unassembled',K.CATALYST)
     g.react('label_components','Expose actual source contributor classes; not a documented premix',S.GENERIC,((label_supplies,R.STRUCTURAL),),(brdu,hu,pronase),changes_molecule=False)
     x=op(g,'label','SelectedHU branch:40µg/mlBrdU plus200mMHU25min before pronaseS-release, then45minS-phase',S.MAGIC,x,pop('physical BrdU-bearing newly replicatedDNA plus unlabelledDNA/cellular components; incorporation positions/fractions unassigned'),'Source cell-replication/incubation environment; actual contributors supplied separately',additional=((brdu,R.STRUCTURAL),(hu,R.STRUCTURAL),(pronase,R.CATALYST)))
-    x=op(g,'chase','Source400µg/mlthymidine chase;15minlater freshYPD+thymidine; replication continues, harvest times unresolved TableS1',S.MAGIC,x,x.state,'Actual400ug/ml thymidine-containing chase culture; nocodazoleG2/M timing unassembled',K.MOLECULAR,R.STRUCTURAL)
+    x = op(g, 'chase', 'Begin the thymidine chase in the existing culture for 15 minutes',
+           S.MAGIC, x, x.state, 'Actual 400 µg/mL thymidine chase contribution',
+           K.MOLECULAR, R.STRUCTURAL)
+    chase_source = 'Published D-NAscent Methods, PMC7617212 Cell cycle experiments line 106'
+    fresh_medium = g.input('fresh_chase_medium', 'Fresh YPD containing 400 µg/mL thymidine',
+                           K.MOLECULAR, source=chase_source)
+    continued = g.product('continued_chase', 'Transferred cells continuing the thymidine chase',
+                          K.MOLECULAR, state=x.state)
+    g.react('transfer_chase', 'Transfer the chased cells into fresh thymidine-containing YPD',
+            S.GENERIC, ((x, R.TEMPLATE), (fresh_medium, R.STRUCTURAL)),
+            (continued,), changes_molecule=False, source=chase_source)
+    g.declare_reviewed_scope((fresh_medium.id, 'transfer_chase'), chase_source)
+    x = continued
     x = cleanup(g, 'extract', 'Recover genomic DNA by phenol–chloroform extraction',
                 x, pop('Recovered genomic DNA containing BrdU and possible carryover'))
     rnase = g.input('workup_rnase', 'Source RNase A; dose and timing unassigned', K.CATALYST)

@@ -3,6 +3,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
+from protocol_model import role
 from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, feature, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition, DetailView
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -56,12 +57,14 @@ def selected_second_dna():
     return scene
 
 
+INDEXED_PRIMER_ARM = 'GTGACTGGAGTT' + revcomp(TRUSEQ_SMALL_RNA_RA3)
+
 def indexed_primer_family():
     return Construct((
         Segment('Source P7 arm', P7),
         Segment('Unassigned sample index', 'N' * 6, placeholder=True,
                 feature=feature('rna_tagging_sample_index', 'sample_index', 'unknown')),
-        Segment('Source common 3′ arm', 'GTGACTGGAGTTC' + revcomp(TRUSEQ_SMALL_RNA_RA3)),
+        Segment('Source common 3′ arm', INDEXED_PRIMER_ARM),
     ), name='Printed indexed primer family')
 
 
@@ -103,7 +106,7 @@ class TaggedRNA:
 
 def reverse_primer(index):
     if len(index)!=6 or set(index)-set('ACGT'):raise ValueError('source sample index is an explicitly supplied six-base DNA value')
-    sc=Scene();sc.strand('sample_index_primer',[Segment('p7',P7),Segment('index',index,feature=feature('rna_tagging_sample_index','sample_index','fixed')),Segment('body','GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA')]);return sc
+    sc=Scene();sc.strand('sample_index_primer',[Segment('p7',P7),Segment('index',index,feature=feature('rna_tagging_sample_index','sample_index','fixed')),Segment('body',INDEXED_PRIMER_ARM)]);return sc
 
 def graph_for_reaction_count(reaction_count=9):
     if type(reaction_count)is not int or not 1<=reaction_count<=10:
@@ -134,7 +137,29 @@ def graph_for_reaction_count(reaction_count=9):
     x=clean(g,'organic',x,'Source bead removal, aqueous PCA then chloroform extraction and ethanol recovery')
     x=op(g,'dnase',x,'Source TURBO DNase1h37°C',S.DIGESTION,catalyst=True,reagent='source TURBO DNase',product='RNA plus DNA digestion products/reagents; DNA is not removed merely by digestion')
     x=clean(g,'genejet_rna',x,'Source GeneJetRNA purification')
-    x=op(g,'polya',x,'Source Dynabeads mRNA polyA selection, approximately75µg totalRNA input',reagent='historical Dynabeads mRNA purification kit, edition unreviewed')
+    polya_source = 'Associated manuscript PMC4707952 Methods, line 151; Dynabeads mRNA Purification Kit family guide'
+    beads = g.input('polya_beads', 'Dynabeads oligo(dT) affinity stock; kit edition unassigned',
+                    K.SELECTION, source=polya_source)
+    selected_rna = Scene()
+    selected_rna.strand('mRNA fraction', (role('Selected poly(A)-bearing RNA lineages; U-tag distribution unassigned'),))
+    captured = g.product('polya_captured', 'Bead-retained RNA fraction',
+                         K.MOLECULAR, state=selected_rna)
+    residual = g.product('polya_unbound', 'Non-retained RNA and wash fractions', K.WASTE)
+    g.react('polya_capture', 'Bind and wash the bead-retained poly(A) RNA fraction',
+            S.AFFINITY_CAPTURE, ((x, R.TEMPLATE), (beads, R.SELECTION)),
+            (captured, residual), source=polya_source)
+    g.discard(residual, 'Excluded capture and wash fractions; RNA composition and recovery open.')
+    water = g.input('polya_water', 'Water for the reported 28 µL eluate',
+                    K.CONDITION, source=polya_source)
+    eluted = g.product('polya_product', 'Recovered poly(A)-selected RNA for rRNA depletion',
+                       K.MOLECULAR, state=captured.state)
+    used_beads = g.product('polya_used_beads', 'Beads after elution', K.WASTE)
+    g.react('polya', 'Elute the bead-retained poly(A) RNA into water',
+            S.CLEANUP, ((captured, R.TEMPLATE), (water, R.CONDITION)),
+            (eluted, used_beads), changes_molecule=False, source=polya_source)
+    g.discard(used_beads, 'Physical elution workup; bead-associated RNA may remain.')
+    g.declare_reviewed_scope((beads.id, 'polya_capture', water.id, 'polya'), polya_source)
+    x = eluted
     x=op(g,'rrna',x,'Source yeast RiboZeroGold depletion after polyA selection',reagent='historical RiboZeroGold yeast kit, internal mechanism/remnant partition unreviewed')
     gt=g.input('gtp','Actual source0.5mM GTP initial tailing contribution',K.MOLECULAR)
     it=g.input('itp','Actual source0.15mM ITP initial tailing contribution; riboinosine retained',K.MOLECULAR)

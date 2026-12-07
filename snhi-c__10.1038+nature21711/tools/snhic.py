@@ -20,7 +20,7 @@ STEPS = (("Isolate and fix nuclei", "Prepare intact single nuclei before the res
 READOUT = "Paired reads identify restriction fragments; computational filtering distinguishes contact ligations from other MDA products."
 JUNCTION_CAPTION = "A DpnII-compatible contact product. Unlike biotin Hi-C, this protocol does not select a filled, marked junction. The labels mark the two sealed bonds."
 LIBRARY_CAPTION = "The contact product passes through MDA, AMPure cleanup, sonication and a second AMPure or QIAquick cleanup before VBCF library preparation with 300–1300 bp size selection. Exact adapter assignment remains unresolved."
-LIBRARY_CAVEAT = "INFERRED — the outer library is unresolved in this model; VBCF adapter and PCR details remain unresolved. The selected mouse route shows the GenomiPhi V2 option. Whole-zygote preparation is a separate source branch, with nuclei extracted after SDS treatment."
+LIBRARY_CAVEAT = "INFERRED — the GSM2110049 pronucleus record identifies the VBCF standard Solexa DNA preparation with NEB reagents. The kit, adapter and PCR details remain unresolved. The selected mouse route shows the GenomiPhi V2 option. Whole-zygote preparation is a separate source branch, with nuclei extracted after SDS treatment."
 SEQUENCING_UNAVAILABLE = "The source specifies 2 × 125-bp HiSeq 2500 sequencing ; the exact preparation and primer assignment have not been established in this bounded pass."
 READ_LENGTHS = {"Read 1": 125, "Read 2": 125}
 REQUIRED_ROLES = ("Read 1", "Read 2")
@@ -184,14 +184,18 @@ def protocol_graph() -> ProtocolGraph:
                         state=final, inferred=True, source=LIBRARY_CAVEAT)
     window = g.input("library_size_window", "Reported 300–1300 bp selection interval",
                      MaterialKind.CONDITION, source=core_source)
+    service_source = "Flyamer et al. author-submitted GSM2110049 extraction protocol, GSE80006"
+    service_stock = g.input("vbcf_neb_reagents", "NEB reagents for VBCF standard Solexa DNA preparation",
+                            MaterialKind.MOLECULAR, source=service_source)
     g.react("library_prep", "Prepare the submitted library with the reported 300–1300 bp size selection",
-            StepKind.MAGIC, ((core_submission, InputRole.TEMPLATE), (window, InputRole.CONDITION)), (library,),
-            source=core_source,
-            reason="The selected oocyte/zygote Supplementary Methods describe the VBCF submission "
-                   "and 300–1300 bp selection but leave its timing relative to end conversion open. "
-                   "The separate bulk Hi-C route reports indexed adapter ligation, PCR and 300–800 bp "
-                   "gel recovery. Those instructions do not identify the VBCF workflow or its ordered stocks.")
+            StepKind.MAGIC, ((core_submission, InputRole.TEMPLATE),
+                             (service_stock, InputRole.STRUCTURAL),
+                             (window, InputRole.CONDITION)), (library,),
+            source=core_source + "; " + service_source,
+            reason="The pronucleus record identifies the NEB reagent family. The physical kit components, "
+                   "adapter orders and placement of the size selection relative to end conversion remain open.")
     g.declare_reviewed_scope(("submit_library_input", window.id, "read_nanodrop"),core_source)
+    g.declare_reviewed_scope((service_stock.id,), service_source)
     peers = g.input("peer_cell_libraries", "Prepared libraries from other nuclei on the lane",
                     MaterialKind.MOLECULAR, source=CITATION)
     lane_pool = g.product("lane_pool", "Multiplexed HiSeq lane pool (10–24 nuclei)",

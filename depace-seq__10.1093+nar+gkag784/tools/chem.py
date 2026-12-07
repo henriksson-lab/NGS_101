@@ -167,10 +167,34 @@ def protocol_graph():
     g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Do not assume complete elution or disposal of residual material.'))
     right=cleanup(g,'r_elution_cleanup','Recover the formamide eluate on a Zymo-Spin IC column',right,right.state)
     primer=g.input('rhp5','source5amine/rG/3C3 blocked rhP5',K.OLIGO,state=rhp5_scene(),chemical_state=rhp5_chemistry())
-    enzyme=g.input('r_extension_enzymes','ThermostableRNaseH2 and Q5; main temperature program',K.CATALYST)
-    extension_nt=g.input('r_extension_dntps','Source Rextension1ul dNTPs,300uMfinal; per-base/total conventionunassigned',K.MOLECULAR)
-    extension=g.product('r_extended','rhP5/RNaseH2/Q5 products and cleaved primer remnants',K.MOLECULAR,state=mixture(('extension products',(role('source R-primer extension DNA; activated primer-end identity unassembled'),)),('reaction remnants',(role('RNaseH2-cleaved blocked-primer remnants and residual templates; retained until column workup'),))))
-    g.react('r_activation_extension','rhP5 RNase H2 activation and Q5 primer extension',S.MAGIC,((right,R.TEMPLATE),(primer,R.STRUCTURAL),(enzyme,R.CATALYST),(extension_nt,R.STRUCTURAL)),(extension,),reason='Main Methods specify a combined RNase H2 and Q5 reaction. The local activation products are conditional on a compatible bound duplex, and actual R-extension end geometry remains unresolved.')
+    activation_source = 'Published DEPACE R-library Methods, PMC13443447, primer extension'
+    rnase_h2 = g.input('r_extension_enzymes', 'Thermostable RNase H2 activation catalyst',
+                       K.CATALYST, source=activation_source)
+    q5 = g.input('r_q5_extension', 'Q5 High-Fidelity polymerase in the same reaction tube',
+                 K.CATALYST, source=activation_source)
+    program = g.input('r_extension_program', 'Shared Q5 buffer and R-extension thermal program',
+                      K.CONDITION, source=activation_source)
+    activated = g.product('r_activation_mixture', 'Conditional activated primer complexes with remnants',
+                          K.MOLECULAR, state=mixture(
+                              ('potential activated primer', (role('rhP5 activated at a compatible contact; native site unassigned'),)),
+                              ('co-carried material', (role('Unactivated primer, cleaved remnants and original templates'),)),
+                          ), inferred=True)
+    g.react('r_activate', 'INFERRED — activate compatible rhP5 complexes in the shared reaction',
+            S.DIGESTION, ((right, R.TEMPLATE), (primer, R.STRUCTURAL),
+                          (rnase_h2, R.CATALYST), (program, R.CONDITION)),
+            (activated,), source=activation_source)
+    extension_nt = g.input('r_extension_dntps', 'Source R-extension dNTPs; per-base or total convention unassigned',
+                           K.MOLECULAR, source=activation_source)
+    extension = g.product('r_extended', 'R-extension mixture with cleaved primer remnants',
+                          K.MOLECULAR, state=mixture(
+                              ('extension product class', (role('R-primer extension DNA; occupied native end unassembled'),)),
+                              ('reaction remnants', (role('Cleaved and unactivated primer classes and residual templates; physical partition unassigned'),)),
+                          ))
+    g.react('r_activation_extension', 'Extend activated primer complexes with Q5 in the same tube',
+            S.EXTENSION, ((activated, R.TEMPLATE), (q5, R.CATALYST),
+                          (extension_nt, R.STRUCTURAL), (program, R.CONDITION)),
+            (extension,), source=activation_source)
+    g.declare_reviewed_scope(('r_activate', q5.id, program.id), activation_source)
     right=cleanup(g,'r_extension_cleanup','Recover R-extension DNA on a Zymo-Spin IC column after extension',
                   extension,downstream_state('recovered R-extension DNA; remnant carryover unquantified'))
     g.declare_reviewed_scope((

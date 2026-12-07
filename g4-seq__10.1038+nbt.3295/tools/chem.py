@@ -5,7 +5,8 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
-from protocol_model import role, molecule
+from protocol_model import Drawing, role, molecule
+from endprep import blunt_duplex_scene, dA_tail_only, dA_tailed_scene
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from pcr import PCRGeometry
 from page import head, info
@@ -64,7 +65,7 @@ PAGE_FILE='g4-seq.html'
 TITLE='G4-seq'
 NOTES='01_g4-seq.html'
 SOURCE='<a href="https://doi.org/10.1038/nbt.3295">Defining article</a>; Cambridge author manuscript, Online Methods pp. 12–14; published SI MOESM27Fig1–7/captions,MOESM28Tables1–3 and experimental-result scope'
-CAVEAT='Selected original2015 DNA-sequencing interference assay; not RNA reverse transcription or2019G4-seq2. The Online Methods identify the genomic TruSeq kit and the reset to the original template before HP10 reprimes for the second read. Kit revision, exact native adapter/PCR geometry, and HP10 coordinates remain unassigned. Conditions change DNA conformation and sequencing observations, not the original DNA base identity.'
+CAVEAT='Selected original2015 DNA-sequencing interference assay; not RNA reverse transcription or2019G4-seq2. The Online Methods identify the genomic TruSeq kit and the reset to the original template before HP10 reprimes for the second read. The period TruSeq guide supports the depicted shearing and end preparation. Study kit revision, exact native adapter/PCR geometry, and HP10 coordinates remain unassigned. Conditions change DNA conformation and sequencing observations, not the original DNA base identity.'
 ACQUIRED_READ_LENGTHS = {'MiSeq': 250, 'HiSeq 2500 Rapid Run': 150}
 READOUT = (
     'Online Methods specify two reads of the same original template: '
@@ -91,7 +92,7 @@ class SequencingPopulation:
     stage:str
     observed_interval: str = ''
     def rows(self):
-        if self.stage not in {'input','library','cluster','primed','baseline','reset','reprimed','ready','stabilized'}:raise ValueError('unsupported G4-seq source stage')
+        if self.stage not in {'input','library','denatured','cluster','primed','baseline','reset','reprimed','ready','stabilized'}:raise ValueError('unsupported G4-seq source stage')
         sc=Scene()
         if self.observed_interval:
             sc.strand('template', [
@@ -115,8 +116,37 @@ def graph_for_condition(condition='Na++PDS'):
     if condition not in {'K+','Na++PDS'}:raise ValueError('two selected original stabilized-condition branches only')
     g=ProtocolGraph(TITLE+' — '+condition,authority=SOURCE,representation='published_instance')
     current=g.input('genomic_dna','Human genomic DNA source NA18507',K.MOLECULAR,state=SequencingPopulation('input'),primary=True)
-    current=op(g,'library_boundary','Prepare genomic library with TruSeq DNA Sample Prep',S.MAGIC,current,SequencingPopulation('library'),'TruSeq DNA Sample Prep kit; study-specific revision and native adapter/PCR geometry unassigned')
-    current=op(g,'flowcell_boundary','Establish independent genomic template clusters on the flow cell; cluster chemistry unresolved',S.MAGIC,current,SequencingPopulation('cluster'),'source Illumina array-sequencing workflow')
+    guide = ("Illumina TruSeq DNA Sample Preparation Guide 15026486 Rev C, Low- and High-Throughput protocols; "
+             "period kit-family workflow, study revision unassigned.")
+    insert = Construct([Segment("Human genomic interval; fragmentation coordinates and sequence unassigned", "X" * 24, placeholder=True)])
+    current = op(g, "genomic_shear", "Shear human genomic DNA", S.FRAGMENTATION, current,
+                 SequencingPopulation("input"), "TruSeq guide physical shearing")
+    blunt = Drawing(tuple(blunt_duplex_scene(insert, label="Guide end-repaired genomic duplex").rows()))
+    current = op(g, "genomic_repair", "Repair the sheared fragment ends", S.END_REPAIR,
+                 current, blunt, "TruSeq guide end-repair mix", K.CATALYST, R.CATALYST)
+    tailed = Drawing(tuple(dA_tailed_scene(dA_tail_only(
+        insert, top_five_prime_phosphate=None, bottom_five_prime_phosphate=None),
+        "Guide genomic duplex with opposed 3′ dA overhangs").rows()))
+    current = op(g, "genomic_tail", "Adenylate the repaired 3′ ends", S.TAILING,
+                 current, tailed, "TruSeq guide A-tailing mix", K.CATALYST, R.CATALYST)
+    current = op(g, "library_boundary", "Finish the adaptor-bearing genomic TruSeq library", S.MAGIC,
+                 current, SequencingPopulation("library"),
+                 "Study adapter identities, preparation variant and occupied PCR sites unassigned")
+    load_condition = g.input("library_denaturant", "Standard Illumina library denaturation",
+                             K.CONDITION)
+    denatured = g.product("denatured_library", "Denatured genomic library for loading",
+                           K.MOLECULAR, state=SequencingPopulation("denatured"))
+    other_strands = g.product("complementary_library_strands", "Complementary genomic library strand population",
+                              K.MOLECULAR, state=SequencingPopulation("denatured"))
+    g.react("denature_library", "Denature the genomic template DNA before sequencing", S.STRAND_SEPARATION,
+            ((current, R.TEMPLATE), (load_condition, R.CONDITION)), (denatured, other_strands))
+    g.mark_terminal(Terminal(other_strands.id, Disposition.UNRESOLVED,
+                             "The Methods do not assign separate downstream strand fates."))
+    current = op(g, "flowcell_boundary", "Establish genomic template clusters on the flow cell",
+                 S.MAGIC, denatured, SequencingPopulation("cluster"),
+                 "Source Illumina array-sequencing workflow; cluster chemistry unresolved")
+    g.declare_reviewed_scope(("genomic_shear", "genomic_shear_reagent", "genomic_repair",
+                              "genomic_repair_reagent", "genomic_tail", "genomic_tail_reagent"), guide)
     current=op(g,'first_prime','Hybridize the recipe’s first-read primer to the original template',
                S.HYBRIDIZATION,current,SequencingPopulation('primed'),
                'Published scripts deliver HP10 or the MOESM31 HP102 channel before Read 1',
@@ -147,14 +177,14 @@ def graph_for_condition(condition='Na++PDS'):
                                     limitation=READOUT + run_scope + example_scope))
     g.declare_reviewed_scope((
         'genomic_dna', 'library_boundary_reagent', 'library_boundary', 'flowcell_boundary_reagent',
-        'flowcell_boundary', 'first_read_reagent', 'first_read', 'stabilize_reagent', 'stabilize',
+        'flowcell_boundary', 'denature_library', 'library_denaturant', 'first_read_reagent', 'first_read', 'stabilize_reagent', 'stabilize',
         'second_read_system', 'second_read', 'library',
     ), 'Cambridge author manuscript, Online Methods pp. 12–14, genomic library and G4-seq protocol.')
     g.declare_reviewed_scope((
         'first_prime_reagent', 'first_prime', 'reset_condition', 'reset_read',
         'reprime_reagent', 'reprime',
     ), 'Published MOESM31–33 scripts and Online Methods, first-read preparation and turnaround.')
-    g.add_source_item(SourceItem('kit_geometry','Study-specific TruSeq revision and complete genomic library geometry','Cambridge author manuscript, Online Methods p. 12, Genomic library preparation.'))
+    g.add_source_item(SourceItem('kit_geometry','Study-specific TruSeq revision and complete genomic library geometry','Cambridge author manuscript, Online Methods p. 13, Genomic library preparation.'))
     g.add_source_item(SourceItem('unreviewed_scripts','Physical primer geometry underlying inspected MOESM31–33 scripts',
         'MOESM31–33 acquisition and primer actions inspected. The exact sequences, relation of the HP102 '
         'channel designation to its contents, and physical primer coordinates remain open. '

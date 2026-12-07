@@ -119,3 +119,8 @@ Deferred: Full native circle first-copy/recopy and amplicon/retained-tag/read ge
 The selected native adapter route checks the inherited P5-Solexa 3′ arm
 on the purified closed cDNA. The assay leaves the P3 site, the first-copy
 endpoint and copying through either spacer unresolved.
+
+Flynn Step 51 freeze-dries the pre-PAGE column eluate before Step 52
+resuspends the retained cDNA in loading buffer. The diagram separates this
+physical transfer from the later heating and gel selection. The earlier
+linker-dependent recovery remains open.

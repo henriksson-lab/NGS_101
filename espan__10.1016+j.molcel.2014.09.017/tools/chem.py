@@ -96,7 +96,22 @@ def protocol_graph():
     programme=g.input('label_stock','Source G1-release/S-phase programme; with/withoutHU are distinct conditions, actual parameters require detailedSI',K.CONDITION)
     x=g.product('label_product','Source cell preparation after BrdU exposure',K.MOLECULAR,state=pop('physical BrdU-containingnascentDNA, parental/unlabelledDNA and cellularcomponents'))
     g.react('label','Source Fig1A G1-release intoS with BrdU, with or withoutHU as distinctexperimentalconditions',S.MAGIC,((cells,R.TEMPLATE),(brdu,R.STRUCTURAL),(programme,R.CONDITION)),(x,),reason='Source physical analogue contribution is explicit; dose, incorporation extent and labelled polymers remain unassembled. No perfect labelling guarantee.')
-    x=op(g,'chip','Source target-protein chromatin immunoprecipitation, original internal fixation/fragmentation/wash/recovery unreviewed',S.MAGIC,x,pop('source protein-associated chromatin preparation with possible otherDNA/protein/reagentcarryover'),'source standardChIP and targetantibody; no invented purification recipe')
+    chip_source = "Published eSPAN Methods, PMC4362665 line 152 and Fig. 1A"
+    antibody = g.input('chip_stock', 'Antibody to the selected protein of interest',
+                       K.SELECTION, source=chip_source)
+    chip = g.product('chip_product', 'Protein-associated DNA recovered by ChIP',
+                     K.MOLECULAR, state=pop('selected chromatin complexes'))
+    excluded = g.product('chip_nonselected', 'Material outside the recovered protein ChIP fraction',
+                         K.MOLECULAR)
+    g.react('chip', 'Recover chromatin by protein-specific immunoprecipitation',
+            S.AFFINITY_CAPTURE, ((x, R.TEMPLATE), (antibody, R.SELECTION)),
+            (chip, excluded), source=chip_source,
+            reason='The defining method identifies protein ChIP before protein digestion. '
+                   'Fixation, fragmentation, wash and recovery conditions remain open.')
+    g.mark_terminal(Terminal(excluded.id, Disposition.UNRESOLVED,
+                             'Physical fate of material outside the recovered fraction is unassigned.'))
+    g.declare_reviewed_scope((antibody.id, 'chip'), chip_source)
+    x = chip
     x=op(g,'proteolyze','Source proteins digested AFTER proteinChIP; resulting peptides remain physically present until actual sourceworkup',S.DEPROTEINIZATION,x,pop('source protein-associatedDNA with physical proteolyticremnants; no nativeDNA removal or assumed crosslink reversal'),'source protein-digestionreagent/conditions unreviewed',K.CATALYST,R.CATALYST)
     denaturing = g.input('denature_stock', 'DNA denaturation conditions; exact procedure unresolved',
                         K.CONDITION)

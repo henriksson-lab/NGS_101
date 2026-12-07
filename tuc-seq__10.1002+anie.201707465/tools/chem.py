@@ -179,7 +179,16 @@ def protocol_graph():
                'names GATC Biotech as the library preparation and HiSeq service. It describes '
                'computational demultiplexing by the amplicon barcodes separately. The '
                'provider’s physical adapter, end-processing and acquisition recipe remain unresolved.')
-    graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
+    acquisition_source = "Published TUC-seq Supporting Information, HEK293 amplicon sequencing"
+    hiseq = graph.input('hiseq_context', 'Illumina HiSeq acquisition at GATC Biotech',
+                        MaterialKind.CONDITION, source=acquisition_source)
+    acquired = graph.product('submitted_hiseq_library', 'Prepared amplicon library presented for HiSeq',
+                             MaterialKind.LIBRARY, state=library.state)
+    graph.react('submit_hiseq_library', 'Present the prepared library for HiSeq acquisition',
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (hiseq, InputRole.CONDITION)),
+                (acquired,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope((hiseq.id, 'submit_hiseq_library', acquired.id), acquisition_source)
+    graph.sequence(acquired, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(('cells','four_su','cellular_rna_polymerase','pulse_label','rna_isolation','rna_isolation_step',
         'total_rna_dnase','digest_residual_dna','phenol_chloroform','extract_after_dnase','rna_acetate','precipitate_rna',
         'recoding_chemistry','recode','random_hexamers','goscript','reverse_transcribe','amplicon_forward','amplicon_reverse','pcr_polymerase',

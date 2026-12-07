@@ -76,3 +76,12 @@ The old first guide-PCR template inserted a 20-nt P5_Read1 landing region withou
 Source modification, index and read semantics remain local. No acquired cycle counts or absent-information conclusion is introduced. Versioned vendor cDNA/mRNA-library chemistry, native first-PCR end geometry, the second guide-library copy and the separately scoped C1 route remain open targets.
 
 Independent implementation review corrected the first guide-amplicon assembly: P5_Read1 shares the known 13-nt terminal overlap with the reviewed bead handle, so copying retains the remaining nine handle bases before the cell barcode. The suffix is derived computationally from those two sequences. A constructor checks this prefix in both first and indexed guide products; a negative regression rejects deletion of the retained suffix. This establishes the local source-sequence relation only. First-PCR geometry remains unavailable on the actual mixed input, and second-PCR exact geometry checks its actual corrected first amplicon. No new original was read; the migration source scope above and prior CG000184 bead-scaffold review apply.
+
+## Host expression library after size selection
+
+The selected expression fraction follows the cited CG000184 Rev. A
+Chapter 3. Fragmentation, end repair and A-tailing are a combined kit
+reaction. Double-sided selection precedes PN-2000094 adapter ligation,
+ligation cleanup, indexing and final recovery. The Appendix constrains the
+local ligation geometry. The sample-index member and occupied PCR contacts
+remain unassigned.

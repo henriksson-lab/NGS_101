@@ -1,4 +1,5 @@
 """PAIso-seq2019 source-owned mixed RNA/DNA extension, ssPCR and nativeSMRTbell boundary."""
+from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct,Scene,Segment,MolecularState,feature,revcomp,complement_segments,circle_rows
 from protocol_model import role
 from pcr import PCRGeometry,PCRPrimer,PrimerExtension
@@ -197,8 +198,14 @@ def protocol_graph():
   graph.mark_terminal(Terminal(left.id,Disposition.UNRESOLVED,'Not assignedtopooledSMRTbellinput; no physicaldisposalasserted.'));chosen.append(take)
  pool=prod('selected','equimolarpool of independentlyselectedcDNApopulations','selected')
  graph.react('pool','Recombine two selectedpopulations at equalmolarity',K.POOL,tuple((x,I.TEMPLATE) for x in chosen),(pool,),changes_molecule=False)
- kit=inp('native_kit','unversioned2019SMRTbellTemplatePrepKit; vendorversionunassigned',M.CONDITION);lib=prod('library','sourceSMRTbell closedtemplate pluspossibleoriginal/unclosedclasses','smrtbell',M.LIBRARY)
- graph.react('native_smrtbell','Native unversionedSMRTbell preparationboundary',K.MAGIC,((pool,I.TEMPLATE),(kit,I.CONDITION)),(lib,),reason='2019Methods namesSMRTbellkit andclosedCCS output, not nativeversion/repair/nuclease/hairpinendorder. Later2022/kit1.0/Express2.0 comparators remainseparate; no canonicalA/T/blunt/hairpinwidthdefaults.')
+ kit=inp('native_kit','SMRTbell Template Prep Kit; 2019 stock revision unassigned',M.CONDITION)
+ adapter=inp('native_hairpin','SMRTbell hairpin adapter; exact sequence and end geometry unassigned',M.OLIGO)
+ lib=prod('library','closed SMRTbell template with possible original or unclosed classes','smrtbell',M.LIBRARY)
+ graph.react('native_smrtbell','Ligate circular adapters to the pooled cDNA',K.LIGATION,
+             ((pool,I.TEMPLATE),(adapter,I.STRUCTURAL),(kit,I.CONDITION)),(lib,),
+             geometry=AdapterLigationGeometry.unavailable(
+                 '2019 Fig. 1a identifies circular adapter ligation. Methods names the SMRTbell kit '
+                 'without the revision, precursor-end processing, hairpin ends or nuclease workup.'))
  anneal=inp('sequencing_primer','source sequencingprimer; sequence/memberunassigned',M.OLIGO);ann=graph.product('annealed_library','sequencing-primer-annealed SMRTbell',M.LIBRARY,state=lib.state)
  graph.react('anneal_sequencing','Anneal source sequencingprimer',K.HYBRIDIZATION,((lib,I.TEMPLATE),(anneal,I.STRUCTURAL)),(ann,))
  polymerase=inp('sequencing_polymerase','sourcePacBio polymerase',M.MOLECULAR);loaded=graph.product('polymerase_loaded','polymerase-bound SMRTbell',M.LIBRARY,state=ann.state)
@@ -217,7 +224,7 @@ def protocol_graph():
      read_uses={'Polymerase read': POLYMERASE_HANDLING},
      limitation=SEQUENCING_ENDING,
  ))
- graph.declare_reviewed_scope(('equimolar_rule','rna','extension_oligo','extension_polymerase','extend_tail','user','open_du','clean_rna_selection','clean_rna','rt_primer','reverse_transcriptase','rt','tso','switch','pcr_primer','pcr_polymerase','primer_allocation','first_pcr_copy','pcr','allocate','select_200_selection','select_200','select_2000_selection','select_2000','shortcutoff_sample','longcutoff_sample','pool','native_kit','native_smrtbell','sequencing_primer','anneal_sequencing','sequencing_polymerase','bind_polymerase','magbeads','load_magbeads','sequencing_library'),SOURCE)
+ graph.declare_reviewed_scope(('equimolar_rule','rna','extension_oligo','extension_polymerase','extend_tail','user','open_du','clean_rna_selection','clean_rna','rt_primer','reverse_transcriptase','rt','tso','switch','pcr_primer','pcr_polymerase','primer_allocation','first_pcr_copy','pcr','allocate','select_200_selection','select_200','select_2000_selection','select_2000','shortcutoff_sample','longcutoff_sample','pool','native_kit','native_hairpin','native_smrtbell','sequencing_primer','anneal_sequencing','sequencing_polymerase','bind_polymerase','magbeads','load_magbeads','sequencing_library'),SOURCE)
  graph.annotate(SourceDiscrepancy("extension_oligo","Guide-oligo dU/T spacing differs between Results and Supplementary Table 1",
      (SourceClaim("Results, first PAIso-seq paragraph (PMC6876564 JATS text line 54; article PDF text line 158)","3′ end 5′-dUTTTTTTTdUTTTTTTT-3′ (seven T after each dU)"),
          SourceClaim("Supplementary Table 1, rows 2dU-BC1–2dU-BC15","3′ end dUTTTTTTTTdUTTTTTTTT (eight T after each dU)")),

@@ -7,8 +7,10 @@ import illumina as il
 import seqprimers as sp
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from pcr import PCRGeometry,PrimerExtension
+from adapter_ligation import AdapterLigationGeometry
+from endprep import dA_tail_only, dA_tailed_scene
 from protocol_graph import DetailView,Disposition,InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Terminal
-from protocol_model import molecule, role
+from protocol_model import Drawing, molecule, role
 
 seg=Segment
 
@@ -23,7 +25,7 @@ CAVEAT=("The schematic follows the Methods: all molecules share one 10x 5′ RT 
         "Next_nst_x PCRs (MOESM3 first enriches guides with SI-PCR + gd_add_v4). Tag and guide libraries are assembled from the printed SI-PCR, tag, "
         "RPI1, D701_s and Next_nst_x bases; the 16-nt cell barcode, 10-nt UMI and the last nine "
         "Read 1 bases come from the 10x bead oligo, which ECCITE sources do not print (marked inferred), "
-        "and the transcript library's historical vendor route remains unassigned. The protein-tag library's Index 1 "
+        "and the transcript library's stages use historical CG000086 Rev K §6 as a conditional kit-family reference. The study guide revision and native oligo placement remain open. The protein-tag library's Index 1 "
         "and Read 2 primers are derived from the small-RNA RPI1 handle; the sources do not name "
         "the sequencing primer mix. "
         "Supplementary Table 3 in the publisher's MOESM1 prints 49 antibody barcodes "
@@ -104,7 +106,7 @@ GDO_P=GDO_PRIMERS
 if sp.verify(GDO,GDO_P,required_roles=tuple(p.role for p in GDO_P)): raise ValueError("guide library primers do not land")
 _READS=" Methods: 26 cycles Read 1 (cell barcode + UMI), 8 cycles index, and 39 (HiSeq 2500 rapid) or 91 (NovaSeq S2) cycles Read 2; Read 2 length is not fixed here."
 FINAL_LIBRARIES=(
-    ("Final transcript library",GEX,GEX_P,"Historical 10x V(D)J-protocol transcript library; source-independent canonical adapter/index defaults are not assigned.","The historical manufacturer transcript-library route and physical primer geometry remain unassigned."+_READS),
+    ("Final transcript library",GEX,GEX_P,"Historical 10x V(D)J-protocol transcript library; source-independent canonical adapter/index defaults are not assigned.","The guide-based transcript-library stages are conditional; the study revision and physical primer geometry remain unassigned."+_READS),
     ("Final antibody-tag library, 15-base example",ADT,ADT_P,"SI-PCR × RPI1 product of a protein tag: TSO bases, the reverse complement of the first ordered Supplementary Table 3 barcode TAGAACCGTATCCGT, then the small-RNA RA3/RPI handle and i7. The last nine Read 1 bases (bead oligo) are INFERRED.","Index 1 and Read 2 primers are derived from the RPI1 handle."+_READS),
     ("Final antibody-tag library, 12-base example",ADT_SHORT,ADT_SHORT_P,"The last three Supplementary Table 3 antibody barcodes have 12 bases; ordered AATAGCGGAGCC is one example, shown reverse-complemented in the copied strand. Same SI-PCR × RPI1 layout; bead-oligo Read 1 end INFERRED.","This shorter antibody-tag variant uses the same library preparation."+_READS),
     ("Final sample-hashtag library",HTO,HTO_P,"SI-PCR × D701_s product: TSO bases, the copy of ordered mouse Hashtag_A AGGACCATCCAA (Supplementary Table4), shown reverse-complemented, then the TruSeq Read 2 handle printed in the hashtag oligo. Bead-oligo Read 1 end INFERRED.","The hashtag library's TruSeq primer geometry is computed on the finished duplex."+_READS),
@@ -240,10 +242,53 @@ def protocol_graph():
     guide_in=g.product("guide_aliquot","guide PCR aliquot of mixed short fraction",MaterialKind.MOLECULAR,state=small_clean.state)
     g.react("split_tag_classes","Aliquot the same mixed fraction for three primer-selected PCRs",StepKind.SPLIT,
         ((small_clean,InputRole.TEMPLATE),),(adt_in,hto_in,guide_in),changes_molecule=False,source=source)
-    manufacturer=g.input("gex_manufacturer","historical10xV(D)J transcript library workflow",MaterialKind.CONDITION)
-    gex=g.product("gex_library","manufacturer-prepared transcript library",MaterialKind.LIBRARY,state=GEX)
-    g.react("gex_library_prep","Prepare transcript library by historical manufacturer protocol",StepKind.MAGIC,
-        ((large,InputRole.TEMPLATE),(manufacturer,InputRole.CONDITION)),(gex,),reason="Historical physical fragmentation/adapter/index PCR recipe is not reconstructed; later vendor revisions and canonical endpoints are not substituted.",source=source)
+    gex_source = ("ECCITE-seq published Protocol, step 4, cDNA fraction handoff to standard 10x V(D)J; "
+                  "CG000086 Rev K §6.1–6.6, conditional historical GEX guide because the study revision is unspecified.")
+    insert = Construct([Segment("Retained gene-expression cDNA interval; fragment boundaries unassigned", "X" * 24, placeholder=True, inferred=True)])
+    prepared_scene = dA_tailed_scene(dA_tail_only(
+        insert, top_five_prime_phosphate=None, bottom_five_prime_phosphate=None, inferred=True),
+        "Conditional guide product: end-repaired cDNA carrying 3′ dA tails")
+    prepared = Drawing(tuple(prepared_scene.rows()))
+    manufacturer = g.input("gex_manufacturer", "10x fragmentation and end-preparation mixture", MaterialKind.CATALYST)
+    tailed = g.product("gex_tailed", "Fragmented, end-repaired and dA-tailed cDNA",
+                       MaterialKind.MOLECULAR, state=prepared, inferred=True)
+    g.react("gex_library_prep", "INFERRED — fragment, end-repair and dA-tail retained transcript cDNA in one mixture",
+            StepKind.FRAGMENTATION, ((large, InputRole.TEMPLATE), (manufacturer, InputRole.CATALYST)),
+            (tailed,), source=gex_source)
+
+    def gex_cleanup(key, label, material, destination):
+        beads = g.input(key + "_beads", "Vendor GEX SPRIselect beads", MaterialKind.SELECTION)
+        waste = g.product(key + "_waste", "Unretained material and washes", MaterialKind.WASTE)
+        g.react(key, label, StepKind.CLEANUP,
+                ((material, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (destination, waste), changes_molecule=False, source=gex_source)
+        g.discard(waste, "Removed during the corresponding vendor SPRI recovery.")
+
+    ready = g.product("gex_ligation_input", "Size-selected dA-tailed cDNA", MaterialKind.MOLECULAR, state=prepared)
+    gex_cleanup("gex_select", "Select the end-prepared cDNA fragments", tailed, ready)
+    adapters = g.input("gex_adaptors", "Vendor GEX adaptor mix; physical strands unassigned", MaterialKind.ADAPTER)
+    ligated = g.product("gex_ligated", "Vendor-adapted cDNA", MaterialKind.MOLECULAR,
+                        state=Construct([role("cDNA carrying ligated adaptor material; junction and members unassigned")]),
+                        inferred=True)
+    g.react("gex_ligation", "Ligate GEX adaptors to the size-selected cDNA", StepKind.LIGATION,
+            ((ready, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL)), (ligated,),
+            geometry=AdapterLigationGeometry.unavailable("Guide supports dA-tailed recipient; native adaptor and contact unassigned.", prepared_scene),
+            source=gex_source)
+    clean_ligated = g.product("gex_clean_ligation", "Cleaned adaptor-bearing cDNA", MaterialKind.MOLECULAR, state=ligated.state)
+    gex_cleanup("gex_clean_adapted", "Recover ligated cDNA by SPRI cleanup", ligated, clean_ligated)
+    forward = g.input("gex_index_primer", "GEX sample index primer; study member unassigned", MaterialKind.OLIGO)
+    reverse = g.input("gex_opposing_primer", "Opposing GEX PCR primer; physical bases unassigned", MaterialKind.OLIGO)
+    indexed = g.product("gex_indexed", "GEX sample-index PCR product", MaterialKind.MOLECULAR, state=GEX, inferred=True)
+    g.react("gex_index_pcr", "Amplify the adaptor-bearing cDNA by GEX sample index PCR", StepKind.PCR,
+            ((clean_ligated, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL)),
+            (indexed,), geometry=PCRGeometry.unavailable(clean_ligated.state, reason="Native GEX primer members and occupied sites unassigned."),
+            source=gex_source)
+    gex = g.product("gex_library", "Cleaned transcript sequencing library", MaterialKind.LIBRARY, state=GEX)
+    gex_cleanup("gex_final_cleanup", "Recover the indexed GEX library by double-sided SPRI cleanup", indexed, gex)
+    g.declare_reviewed_scope(("gex_select", "gex_ligation", "gex_clean_adapted",
+                              "gex_index_pcr", "gex_final_cleanup", "gex_adaptors", "gex_index_primer",
+                              "gex_opposing_primer", "gex_select_beads", "gex_clean_adapted_beads",
+                              "gex_final_cleanup_beads"), gex_source)
     g.sequence(gex,SequencingPlan(library=GEX,acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths=READ_LENGTHS,
         limitation=SEQUENCING_UNAVAILABLE["Final transcript library"]))
     si=g.input("si_pcr","source SI-PCR (two terminal phosphorothioates)",MaterialKind.OLIGO,state=primer_state("SI-PCR","",SI_PCR),source=source)

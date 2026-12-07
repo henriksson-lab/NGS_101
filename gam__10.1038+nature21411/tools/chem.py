@@ -107,24 +107,32 @@ def protocol_graph():
          (denatured,),source=preparation_source)
  enzyme=g.input("wga4_preparation_enzyme","WGA4 Library Preparation Enzyme",
                 MaterialKind.CATALYST,source=preparation_source)
- programme=g.input("wga4_prep_programme","16, 24 and 37 °C holds followed by 75 °C",
+ programme=g.input("wga4_prep_programme","20 min each at 16, 24 and 37 °C",
                    MaterialKind.CONDITION,source=preparation_source)
- prepared=g.product("prepared","WGA4 profile fragments flanked by universal priming sites",
+ prepared=g.product("prepared","WGA4 profile fragments with universal priming sites in the preparation mix",
                     MaterialKind.MOLECULAR,state=nuclear_profile_scene("prepared",amplified=True))
  g.react("prepare","Generate the OmniPlex PCR template from the treated profile DNA",StepKind.MAGIC,
          ((denatured,InputRole.TEMPLATE),(enzyme,InputRole.CATALYST),(programme,InputRole.CONDITION)),(prepared,),
          source=preparation_source,
-         reason="The aliquot stays in its own well through template generation and the pre-PCR spin. "
+         reason="The aliquot stays in its own well through template generation, the final hold and pre-PCR spin. "
                 "Sigma WGA4 Technical Bulletin SG,AD,PHC 10/18-1 describes an OmniPlex product "
                 "with universal priming sites and proprietary preparation chemistry. "
                 "The historical attachment mechanism, oligos and contacts remain open.")
- g.declare_reviewed_scope(("denature_wga_template",enzyme.id,programme.id),preparation_source)
+ final_hold = g.input("wga4_final_hold", "5 min at 75 °C before spinning the plate",
+                      MaterialKind.CONDITION, source=preparation_source)
+ heated = g.product("wga_wells_after_final_hold", "Prepared profile fragments after the final heat hold",
+                    MaterialKind.MOLECULAR, state=prepared.state, source=preparation_source)
+ g.react("hold_wga_precursor", "Hold the prepared wells at 75 °C", StepKind.THERMAL_TREATMENT,
+         ((prepared, InputRole.TEMPLATE), (final_hold, InputRole.CONDITION)), (heated,),
+         changes_molecule=False, source=preparation_source)
+ g.declare_reviewed_scope(("denature_wga_template", enzyme.id, programme.id,
+                           final_hold.id, "hold_wga_precursor"),preparation_source)
  spin = g.input("wga_pre_pcr_spin", "Post-preparation centrifugation of the PCR plate",
                 MaterialKind.CONDITION, source=preparation_source)
  spun = g.product("wga_spun_precursor", "Prepared profile DNA in the same wells after spinning",
                    MaterialKind.MOLECULAR, state=prepared.state)
  g.react("spin_wga_precursor", "Centrifuge the prepared wells before adding PCR reagents",
-         StepKind.GENERIC, ((prepared, InputRole.TEMPLATE), (spin, InputRole.CONDITION)),
+         StepKind.GENERIC, ((heated, InputRole.TEMPLATE), (spin, InputRole.CONDITION)),
          (spun,), changes_molecule=False, source=preparation_source)
  g.declare_reviewed_scope((spin.id, "spin_wga_precursor"), preparation_source)
  amplification_source = "Beagrie et al., Whole genome amplification; Sigma WGA4 Technical Bulletin SG,AD,PHC 10/18-1, pp. 1–2 (later product reference)"

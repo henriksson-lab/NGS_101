@@ -76,7 +76,17 @@ def graph_for_enrichment(enrichment='exo',attenuated=True):
         g.react('gradient','Sourcebiophysicaltopologyfractionation',S.CLEANUP,((x,R.TEMPLATE),(condition,R.SELECTION)),(bottom,top));g.mark_terminal(Terminal(top.id,Disposition.UNRESOLVED,'Otherfractionsincludesrelaxed/nickedcircles; notforcedintopurelinearDNAwaste.'));x=bottom
         x=cleanup(g,'butanol',x,'SourceCsCl/TEsaturated1butanolethidiumextraction')
         x=cleanup(g,'dialyze',x,'SourceTEdialysis2days4°C')
-    x=op(g,'entry_boundary',x,'SourceeccDNApreparedfortagmentation; exactExoVbranchtransfer/cleanupunreviewed',reagent='Do notinventphysicalremovalofExoVresiduesorRCAstep',product='SourceenrichedDNApreparationwithunassembledcarryoverfates')
+    entry_source = "Published Circulome-seq Methods, ExoV treatment and Nextera library preparation"
+    tagmentation_input = g.product(
+        'entry_boundary_product', 'Enriched DNA contribution to low-input tagmentation',
+        K.MOLECULAR, state=x.state)
+    g.react('entry_boundary', 'Carry the enriched DNA preparation into Nextera tagmentation',
+            S.GENERIC, ((x, R.TEMPLATE),), (tagmentation_input,),
+            changes_molecule=False, source=entry_source,
+            reason='The source feeds enriched DNA into tagmentation. Any intervening transfer or '
+                   'cleanup after ExoV is unresolved and no debris removal is asserted here.')
+    g.declare_reviewed_scope(('entry_boundary',), entry_source)
+    x = tagmentation_input
     tn5=g.input('nextera','Actualselected0.5ulsourceNexteraXTloadedtagmentase stock; no separatefreeTn5addition',K.MOLECULAR)
     enzyme=g.product('tagmentase','CopresentTn5 catalystcomponent ofsame loadedstock',K.CATALYST);adapters=g.product('tagment_adapters','CopresentsourceXTadaptorclasses ofsame loadedstock; wholebodies/lengthsunreviewed',K.ADAPTER);other=g.product('tagment_other','Otheractualloaded-stockcomponents; occupancy/freecompanionstatesunassembled',K.MOLECULAR)
     g.react('tagment_parts','Sameactualloaded-stockfunctionalcomponents, notadditionalfresh enzyme/adapterdoses',S.GENERIC,((tn5,R.TEMPLATE),),(enzyme,adapters,other),changes_molecule=False)

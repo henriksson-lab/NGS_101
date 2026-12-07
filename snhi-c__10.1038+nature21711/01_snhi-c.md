@@ -39,3 +39,11 @@ The cited Kumar paper’s *Single-cell WGA* section specifies amplification at 3
 The known DpnII cut and junction contribute a four-base GATC sequence. The unresolved step is the mouse VBCF preparation after sonication and cleanup. Supplementary Methods identifies the 300–1300 bp selection and paired 125-base HiSeq 2500 v4 sequencing. It gives no applicable manual identifier for the service preparation. The VBCF March 2019 service guide lists multiple DNA preparation offerings and does not identify the earlier Flyamer project’s kit or oligos. The project’s historical work order, preparation protocol or kit identifier remains an open source target. Reads from the published GSE80006 deposit were not sampled while this source dependency remains open. [Published supplementary methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5639698/#SD1) · [VBCF March 2019 DNA service guide](https://www.viennabiocenter.org/fileadmin/user_upload/VBCF/NGS/Downloads/LibPreps2019.pdf#page=1)
 
 The published supplement identifies a distinct VBCF submission after post-sonication cleanup. The graph exposes that physical handoff and names the 300–1300 bp selection as a condition of the submitted preparation. The VBCF molecular conversion and timing of selection within it remain unresolved. [Published Supplementary Methods, mouse oocytes and zygotes](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fnature21711/MediaObjects/41586_2017_BFnature21711_MOESM109_ESM.pdf)
+
+The original GEO record for mouse zygote pronucleus GSM2110049
+identifies the sequencing facility's preparation as its standard Solexa DNA
+workflow using NEB reagents. The GSE80006 SOFT metadata archive supplies
+the original extraction description. The exact kit, physical adapter and
+PCR stocks, and timing of size selection remain open. No reads were sampled.
+
+[Flyamer et al. sample GSM2110049](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2110049)

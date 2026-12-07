@@ -105,3 +105,9 @@ sequencing handoff and leave any additional R post-PCR workup open.
 Both endpoints are typed as libraries with the reported paired-end
 150 bp acquisition.
 [Published L-library, R-library and Sequencing Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC13443447/)
+
+The R-library source combines RNase H2, Q5 and dNTPs in one reaction.
+The preview shows modeled primer activation before extension at a
+compatible site within that tube. Its intermediate retains the original
+templates, unactivated primer classes and cleavage remnants. Which
+native molecules support that activation remains unresolved.

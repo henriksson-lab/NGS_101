@@ -505,15 +505,26 @@ def protocol_graph():
         state=conditional_end,
     ))
     g.declare_reviewed_scope((adapter.id, ligase.id, enhancer.id, "dna_adapter_ligation"), ligation_source)
-    dna_library=g.product("dna_library","indexed genome sequencing library",MaterialKind.LIBRARY,state=DNA)
-    g.react("dna_library_prep","Finish the indexed DNA library using NEBNext Ultra",StepKind.MAGIC,
-        ((ligated,InputRole.TEMPLATE),(neb_kit,InputRole.CONDITION),
-         (indexes,InputRole.STRUCTURAL)),(dna_library,),
-        reason="The study prepared indexed DNA libraries with the named historical kit and "
-               "used a distinct index-primer assignment for each cell. The guide-reference "
-               "ligation remains conditional. Which adapter processing preceded index PCR, "
-               "actual primer identities and occupied contacts remain unresolved.",
-        source=dna_methods)
+    preindex = g.product("dna_preindex", "Study adapter-bearing DNA entering index PCR",
+                         MaterialKind.MOLECULAR, state=ligated.state)
+    g.react("dna_preindex_recovery", "Recover the adapter-bearing DNA for cell-specific indexing",
+            StepKind.MAGIC, ((ligated, InputRole.TEMPLATE), (neb_kit, InputRole.CONDITION)),
+            (preindex,), source=dna_methods,
+            reason="The original names the kit and subsequent cell-specific index primers. "
+                   "Historical adapter treatment and pre-PCR cleanup remain unassigned.")
+    forward = g.input("genome_index_partner", "Opposing amplification primer; study order unassigned",
+                      MaterialKind.OLIGO, source=dna_methods)
+    catalyst = g.input("genome_index_polymerase", "Polymerase activity for the cell-specific index PCR",
+                       MaterialKind.CATALYST, source=dna_methods)
+    dna_library = g.product("dna_library", "Indexed genome sequencing library",
+                            MaterialKind.LIBRARY, state=DNA)
+    g.react("dna_library_prep", "Amplify the selected cell’s DNA with its assigned index primer",
+            StepKind.PCR, ((preindex, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                           (indexes, InputRole.STRUCTURAL), (catalyst, InputRole.CATALYST)),
+            (dna_library,), source=dna_methods,
+            geometry=PCRGeometry.unavailable(preindex.state, reason="Native index primer identity, "
+                                             "the opposing contact and adapter processing remain open."))
+    g.declare_reviewed_scope(("dna_preindex_recovery", forward.id, catalyst.id), dna_methods)
     g.sequence(dna_library,SequencingPlan(library=DNA,acquired_roles=("Read 1","Read 2"),limitation="HiSeq2500 paired50 or100 DNA runs; no particular alternative or physical primer/index architecture is assigned."))
 
     p1 = g.input("p1", "P1 transcript-branch primer", MaterialKind.OLIGO,

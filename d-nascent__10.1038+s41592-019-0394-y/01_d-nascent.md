@@ -55,3 +55,8 @@ graph now tracks the bead-bound library preparation into the wash and
 recovery. The selected genomic route still lacks source-backed bases in
 a visible reaction. The synthetic and training control sequences are
 outside this route. [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC7617212/)
+
+The selected yeast HU experiment adds thymidine to the existing culture,
+then transfers the cells 15 minutes later to fresh YPD with thymidine.
+The preview separates that transfer from the initial chase. Cell
+separation mechanics, harvest time and nucleotide occupancy remain open.

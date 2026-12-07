@@ -189,6 +189,16 @@ def protocol_graph():
                 (column_cdna, column_waste), changes_molecule=False, source=column_source)
     graph.discard(column_waste, "Excluded during column recovery. Exact species remain unassigned.")
     graph.declare_reviewed_scope((cdna_column.id, "clean_cdna_before_page"), column_source)
+    gel_source = "Flynn et al. 2016, cited library preparation, steps 51–54"
+    dried = graph.product("dried_column_cdna", "Dried column-recovered cDNA",
+                          MaterialKind.MOLECULAR, state=column_cdna.state)
+    removed_solvent = graph.product("removed_column_solvent", "Solvent removed during freeze-drying",
+                                    MaterialKind.WASTE)
+    graph.react("dry_column_cdna", "Freeze-dry the column eluate", StepKind.CLEANUP,
+                ((column_cdna, InputRole.TEMPLATE),), (dried, removed_solvent),
+                changes_molecule=False, source=gel_source)
+    graph.discard(removed_solvent, "Solvent leaves the preparation during freeze-drying.")
+    graph.declare_reviewed_scope(("dry_column_cdna",), gel_source)
     gel=graph.input("cdna_gel","FlynnSteps52–57 denaturingPAGE;above unextendedprimer;PARIS>40ntinserts",MaterialKind.SELECTION)
     selected=graph.product("sized_cdna","gel-purified ssDNA target",MaterialKind.MOLECULAR,state=cdna_scene())
     primer_waste=graph.product("free_rt_primer","unextended RT primer/excluded gel products",MaterialKind.WASTE)
@@ -198,10 +208,10 @@ def protocol_graph():
     page_heat = graph.input("cdna_page_heat", "Heat to 95 °C and cool on ice",
                             MaterialKind.CONDITION, source=page_source)
     pretreated = graph.product("page_ready_cdna", "Heat-conditioned cDNA sample for denaturing PAGE",
-                               MaterialKind.MOLECULAR, state=recovered.state)
+                               MaterialKind.MOLECULAR, state=dried.state)
     graph.react("condition_cdna_for_page", "Prepare recovered cDNA in loading buffer before PAGE",
                 StepKind.THERMAL_TREATMENT,
-                ((column_cdna,InputRole.TEMPLATE),(loading_buffer,InputRole.CONDITION),
+                ((dried,InputRole.TEMPLATE),(loading_buffer,InputRole.CONDITION),
                  (page_heat,InputRole.CONDITION)), (pretreated,), changes_molecule=False, source=page_source)
     graph.declare_reviewed_scope((loading_buffer.id,page_heat.id,"condition_cdna_for_page"),page_source)
     graph.react("cdna_size_select","Separate actual cDNA from unextended primer",StepKind.SELECTION,((pretreated,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(selected,primer_waste));graph.discard(primer_waste,"Excluded by source physical gel excision.")

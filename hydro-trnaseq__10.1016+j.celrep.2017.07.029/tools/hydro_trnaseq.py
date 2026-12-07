@@ -45,10 +45,15 @@ def graph_for_replicate(replicate):
     g.react('dephosphorylate','Source CIP dephosphorylation of hydrolysis products',
             StepKind.DEPHOSPHORYLATION,((mixture,InputRole.TEMPLATE),(cip,InputRole.CATALYST),
              (cip_buffer,InputRole.CONDITION),(cip_heat,InputRole.CONDITION)),(treated,))
-    prepared=g.product('pnk_input','RNA contribution entering source20µlPNK reaction; preceding50µlCIP transfer/preparation interface unassembled',MaterialKind.MOLECULAR)
-    retained=g.product('cip_interface_residual','Other CIP-stage material, if any; allocation/partition/fate unassigned',MaterialKind.MOLECULAR)
-    g.react('cip_pnk_interface','Source50µlCIP→20µlPNK preparation interface, not an inferred whole-stock transfer',StepKind.MAGIC,((treated,InputRole.TEMPLATE),),(prepared,retained),reason='Source names50µlCIP and20µlPNK reactions without assigning the intervening transfer/reconstitution here. No new cleanup/aliquot or negative volume is invented.')
-    g.mark_terminal(Terminal(retained.id,Disposition.UNRESOLVED,'Unassembled source preparation interface, not known discard.'))
+    transfer_source = "Published hydro-tRNAseq Methods, PMC5564215 line 124"
+    prepared = g.product(
+        'pnk_input', 'CIP-treated RNA contribution to the 20 µl PNK reaction',
+        MaterialKind.MOLECULAR, state=treated.state)
+    g.react('cip_pnk_interface', 'Carry CIP-treated RNA into the PNK reaction',
+            StepKind.GENERIC, ((treated, InputRole.TEMPLATE),), (prepared,),
+            changes_molecule=False, source=transfer_source,
+            reason='The source explicitly rephosphorylates the resulting RNA. The physical transfer, '
+                   'reconstitution and allocation between the 50 µl and 20 µl reactions remain unassigned.')
     pnk=g.input('pnk','T4 polynucleotide kinase',MaterialKind.CATALYST)
     pnk_buffer=g.input('pnk_buffer','Source Tris–MgCl₂–DTT PNK buffer',MaterialKind.CONDITION)
     pnk_incubation=g.input('pnk_incubation','Source PNK incubation at 37 °C for 1 hour',MaterialKind.CONDITION)
