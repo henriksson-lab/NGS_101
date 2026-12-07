@@ -197,7 +197,10 @@ def protocol_graph():
     g.add_source_item(SourceItem('meyer_details','Study-specific implementation of the cited ssDNA library method',
                                 'Meyer et al. 2012 Fig. 1, Supplementary Fig. S2 and Table S2 give the CL9 sequence '
                                 'in the predecessor. The eSPAN Supplemental Experimental Procedures remain '
-                                'unavailable; the retained nascent ssDNA has no verified local primer order.'))
+                                'unavailable. The local Results and Fig. 1A establish 3′ marking of '
+                                'nascent DNA followed by copying and a second adapter attachment. '
+                                'The ten-base CL78-2 body and CL9 contact remain predecessor-reference '
+                                'evidence until their adoption in the selected yeast library is verified.'))
     acquisition_source = 'Associated NIHMS667987 Methods, High-throughput sequencing, line 156'
     device = g.input('hiseq', 'Illumina HiSeq 2000 or 2500', K.CONDITION, source=acquisition_source)
     submitted = g.product('submitted_library', 'Paired-end eSPAN library at sequencing submission',

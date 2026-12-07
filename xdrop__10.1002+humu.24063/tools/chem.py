@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
-from chemdraw import Construct,Scene,Segment,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import closed_circle, role
@@ -91,7 +91,7 @@ SMRTBELL_GUIDE = (
     'PacBio Template Preparation and Sequencing Guide, 2015, pp. 17–28, '
     'and SMRTbell Template Prep Kit 1.0 insert PN 100-222-300 rev. 02'
 )
-LIMIT='The TP53 workflow follows enriched Jurkat DNA into the reported 1 µg SMRTbell preparation input. The inferred kit-family steps show a compatible blunt-hairpin topology and enrichment for closed templates. Exact 5 kb procedure revision, oligo and loading details, and full dMDA formulation remain open. The TP53 detector contact drawing uses the reference sequence; the study-sample template remains unresolved.'
+LIMIT='The TP53 workflow follows enriched Jurkat DNA into the reported 1 µg SMRTbell preparation input. The inferred kit-family steps show a compatible blunt-hairpin topology and enrichment for closed templates. Exact 5 kb procedure revision, oligo and loading details, and full dMDA formulation remain open. The TP53 detector amplicon drawing shows primer-derived ends and an unresolved Jurkat interval. The separate TP53 contact drawing uses the reference sequence.'
 ACQUISITION = ('The Jurkat library was sequenced on one PacBio RS II SMRT Cell with '
                'C4 chemistry, P6 polymerase and a 240-minute movie.')
 SOURCE_FILE='humu.24063_PMC7496172.pdf.txt'
@@ -142,7 +142,22 @@ class DetectionMixture:
         return replace(self,mda_rounds=self.mda_rounds+1)
     def scene(self):
         sc=Scene();sc.strand('genomic',[Segment('long genomic cohort','[variable genomic DNA]',placeholder=True)],label='Long genomic template/product cohort; no guaranteed intact length')
-        if self.detector_products:sc.strand('detector',[Segment('short detector amplicons','[short TP53 amplicons]',placeholder=True)],label='Physically separate short detector-PCR products; not genomic extensions')
+        if self.detector_products and not self.mda_rounds:
+            # The PCR primer orders determine the ends of the intended copied duplex.
+            # The genomic interval between them is still unassigned in the Jurkat sample.
+            ends = [
+                Segment('forward-primer contribution', FORWARD),
+                Segment('Jurkat TP53 interval', 'NNNN', placeholder=True),
+                Segment('copied reverse-primer contribution', revcomp(REVERSE)),
+            ]
+            sc.strand('detector', ends, label='Short TP53 detector amplicon class; distinct from long genomic DNA')
+            sc.anneal('detector_complement', complement_segments(ends), to='detector',
+                      pair=("forward-primer contribution'", 'forward-primer contribution'),
+                      label='Opposing detector strand; central sequence and represented length unresolved')
+        elif self.detector_products:
+            sc.strand('detector', [Segment('detector-derived material',
+                                           '[detector-derived DNA]', placeholder=True)],
+                      label='Detector-derived contribution; individual MDA products unresolved')
         sc.note('genomic','MDA can also amplify co-transferred material; no assertion of genomic-only output, purity, loss or specificity')
         return sc
 

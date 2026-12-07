@@ -108,9 +108,9 @@ class SMRTbellPreparation:
     def rows(self):
         path = Construct((
             role('first genomic strand, retaining adenine marks'),
-            role('first hairpin adapter'),
+            role('first hairpin, carrying the shared sample barcode'),
             role('opposite genomic strand, retaining adenine marks'),
-            role('second hairpin adapter'),
+            role('opposite hairpin, carrying the same sample barcode'),
         ), name='Representative covalently closed SMRTbell')
         closed = ClosedCircle(path, path.segments[-1].name, path.segments[0].name)
         other = pop(self.remainder)
@@ -335,6 +335,8 @@ def protocol_graph():
                          'closed-library geometry remain open.')
     pending(g, 'Historical PacBio kit, end repair and exonuclease originals. Published '
             'in vivo Methods (PMC7735760 line 270) specifies a separate annealed adapter '
-            'working stock for the whole cleaned DNA allocation. The in vitro array and '
-            'naked-DNA continuation in line 254 is a distinct preparation.')
+            'working stock for the whole cleaned DNA allocation. Published Sequencing data '
+            'processing, VOR v2 line 286, establishes barcode symmetry in the genomic libraries. '
+            'The selected barcode sequence, hairpin order and occupied contacts remain unresolved. '
+            'The in vitro array and naked-DNA continuation in line 254 is a distinct preparation.')
     return g

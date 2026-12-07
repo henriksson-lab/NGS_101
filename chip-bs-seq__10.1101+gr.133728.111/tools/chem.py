@@ -343,7 +343,12 @@ def protocol_graph():
     g.add_source_item(SourceItem('predecessors', 'Remaining directly cited originals and historical kit geometry',
                                  'The scoped Gu 2010 comparator confirms distinct cycle-selection and '
                                  'production PCR. Local ChIP-BS conditions and stock assignments control. '
-                                 'Additional cited ChIP and library originals and exact physical assembly remain open.'))
+                                 'Brinkman Methods lines 144–150 assigns dA tailing, ATDBio methylated '
+                                 'adapters and Illumina LPX 1.1/2.1 to this library. Smith 2009, '
+                                 'End Repair and Adapter Ligation of DNA Fragments and Size Selection, '
+                                 'supports a local single-base dA/dT contact and names the same PCR primers. '
+                                 'A longer contiguous interval on the study adapter or PCR oligo remains '
+                                 'unassigned. Additional cited ChIP and library originals remain open.'))
     return g
 
 

@@ -28,7 +28,7 @@ The private graph records source-known operations, while unresolved exact molecu
 
 ## Scoped ancestry
 
-Explicit CUT&RUN→MapR strategy: main58 cites Skene/Henikoff2017 andSkene2018; Methods162 says buffer volumes/incubation times follow standardCUT&RUN unless specified. Existing parent `cut-run__10.7554+eLife.21856`; precise Methods162 cited protocol version is10.1038/nprot.2018.015, ref469–473. Scope is immobilization/permeabilization/targetedMNase release framework and stated buffer/time reuse; antibody/pA-MNase is replaced byRHΔ-MNase. No entire library/oligo equivalence is established;2018original unreviewed here.
+Explicit CUT&RUN→MapR strategy: main58 cites Skene/Henikoff2017 andSkene2018; Methods162 says buffer volumes/incubation times follow standardCUT&RUN unless specified. Existing parent `cut-run__10.7554+eLife.21856`; precise Methods162 cited protocol version is10.1038/nprot.2018.015, ref469–473. Scope is immobilization/permeabilization/targetedMNase release framework and stated buffer/time reuse; antibody/pA-MNase is replaced byRHΔ-MNase. The 2018 original was subsequently checked for the binding, release and DNA extraction scope described below.
 
 ## Bounded public-page review, 2026-10-30
 
@@ -36,7 +36,7 @@ Rechecked one existing associated-manuscript original: Methods150–168 and deta
 
 The model now records the actual CaCl2 addition as a molecular contribution. The one source-named 2X STOP stock has copresent buffer/carrier, RNase A and yeast-DNA components; these views do not prescribe extra stock additions or an extra RNase dose. The 37°C release interval is a separate condition. RNA digestion products remain in the physical preparation until an actual separation. The printed `5 0μg` ambiguity and short-versus-detailed values remain visible.
 
-The original `pending_originals` requirement remains open: the cited 2018 CUT&RUN original and historical custom-adapter/run construction are unreviewed. Operational continuity through NextSeq submission does not establish those whole molecules. No finished publication or missing-information claim is accepted.
+The `pending_originals` requirement remains open for the historical custom-adapter and run construction. The original CUT&RUN method supplies the scoped release and extraction context described below.
 
 ## Sequencing-library end preparation
 
@@ -52,7 +52,7 @@ and standard library branch have a different scope from the MapR fusion
 route. The MapR Methods specify custom adapters and barcode primers for
 that route. The selected PCR input now shows the recovered adapter-bearing
 genomic duplex class. Its adapter strands, occupied contacts and sequencing
-layout remain open. No reads were sampled.
+layout remained open at this stage. The later archive check is documented below.
 [Skene et al., 2018](https://doi.org/10.1038/nprot.2018.015).
 
 ## STOP mixture and chromatin release
@@ -85,3 +85,24 @@ ligation. Exact study lot, adapter order and primer geometry remain
 unresolved.
 
 The printed MapR Library Preparation and Sequencing method supports retaining the larger-than-150-bp SPRI fraction as the input to Q5 ligation-mediated PCR. The paired regional insert view continues through the PCR and NextSeq handoff. The exact custom adapters, index primers and resulting junctions remain open. [Yan et al. 2019, Library Preparation and Sequencing](https://doi.org/10.1016/j.celrep.2019.09.052).
+
+## Archive check for the HEK293 MapR library
+
+After checking the cited 2018 CUT&RUN release and extraction scope, the
+MapR-specific Library Preparation and Sequencing section supplied the
+route to match in the archive. GEO assigns GSM3406753 to untreated
+HEK293 MapR replicate 3. ENA links its experiment SRX4776621 to the
+paired NextSeq 500 run SRR7942338. The archive reports 1,301,920,812
+bases across 17,130,537 deposited spots, consistent with two 38-base
+reads per spot. The alignment methods and archive metadata leave the
+original run cycles, index acquisitions and any pre-deposit trimming
+unassigned.
+[GEO sample GSM3406753](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3406753) · [ENA run SRR7942338](https://www.ebi.ac.uk/ena/browser/view/SRR7942338)
+
+A bounded SRA extraction of spots 1–10,000 yielded two 38-base mates
+per spot. Neither mate contained either tested read-through motif,
+`AGATCGGAAGAGC` or `CTGTCTCTTATA`. Counting the first and last
+12 bases separately for each mate found no dominant terminal motif.
+This sample leaves the custom adapter, index and occupied primer sites
+unassigned. The visible dA tail remains a single established base per
+strand and the private page still fails the sequence requirement.

@@ -173,7 +173,12 @@ def protocol_graph():
                    'to hg19 with Bowtie. Table 2 primers belong to a separate diagnostic '
                    'aliquot. Exact library oligos, acquired roles and cycles remain open.'))
     g.add_source_item(SourceItem('supplement','Publisher Supplemental Methods, Table 1 and Data Analysis attachment','MainMethods/footnote1411links publisherarticleDOI; actualfile not recovered bystandardfetcher inthispass.'))
-    g.add_source_item(SourceItem('linked_isolation','Exact isolation adaptations and original DNA Prime/GAII documents','Wang describes denaturation and cites a further extraction procedure. Exact extraction adaptations and full library assembly remain open.'))
+    g.add_source_item(SourceItem(
+        'linked_isolation', 'Exact isolation adaptations and original DNA Prime/GAII documents',
+        'Nascent strand abundance assay, lines 1368–1380, puts known-origin Table 2 primers in '
+        'the analytical aliquot and Klenow/DNA Prime copying in the remaining library input. '
+        'The GA II platform declaration leaves the historical native adapter order unresolved. '
+        'Wang describes denaturation and delegates further extraction chemistry.'))
     return g
 
 def selftest():

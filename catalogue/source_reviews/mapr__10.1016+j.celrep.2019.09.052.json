@@ -81,6 +81,20 @@
       "deferred": [
         "Exact donor and occupied PCR/index sites remain unresolved."
       ]
+    },
+    {
+      "round": "12180",
+      "reviewer": "audit_12180_visible_native_sequence",
+      "date": "2026-12-07",
+      "documents": 3,
+      "scope": "Native HEK293 MapR. Defining associated manuscript and two matching archive metadata records, following the previously checked delegated CUT&RUN context.",
+      "locations": "PMC6870988 Methods 162, Library Preparation and Sequencing 166–168, alignment 248 and Data Availability 278; GEO sample GSM3406753; ENA experiment SRX4776621.",
+      "findings": "SRA extraction of SRR7942338 spots 1–10000 returned paired 38-base reads. Each mate was checked for the exact Illumina 13-base and Nextera 12-base motifs and for recurring first and last 12-mers. Both exact motifs had zero hits. No dominant terminal candidate was found. The sample does not identify a study adapter.",
+      "deferred": [
+        "Original cycle counts, pre-deposit trimming, index reads and exact adapter and occupied primer sites."
+      ],
+      "oligo_scraper": "Complete MapR bundle checked, 15 hits in three representations. EMSA oligos are outside the native sequencing route.",
+      "verification": "7 local suite checks passed."
     }
   ]
 }

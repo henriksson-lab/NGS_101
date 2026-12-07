@@ -316,7 +316,12 @@ def graph_for_branch(direct=False,enriched=False):
     ))
     g.declare_reviewed_scope(('library_qc', assessed.id),
                              'PMC7669280 Methods, SMRTbell library construction, line 148')
-    g.add_source_item(SourceItem('gated_si','Original supplementalMethods/figures/tables, including target primerTableS2','PMC7669280 NIHMS1568681supplements1–13 canonical requests gated; original contents uninspected.'))
+    g.add_source_item(SourceItem(
+        'gated_si', 'Published locus primer orders in Table S2 and original supporting files',
+        'The associated manuscript Results, Fig. 1 and Methods line 144 identify the human FUS '
+        'native-primer PCR and delegate oligo orders to Table S2. The May 2019 preprint Table S2 '
+        'gives FUS orders for that revision. The published supplement remains inaccessible, so '
+        'the exact published primer stock and its template contacts remain unassigned.'))
     g.add_source_item(SourceItem('pending_vendor','Exact PacBio001-143-835-08, ZymoD5030/D5020 and optional DRIP enrichment','Main Methods 130/138/140/148; vendor editions and source-specific optional capture workup need review.'))
     return g
 

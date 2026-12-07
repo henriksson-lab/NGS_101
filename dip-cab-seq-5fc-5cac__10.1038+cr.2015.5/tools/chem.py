@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment
+from illumina import P5, P7_RC
 from pcr import PCRGeometry
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
@@ -55,7 +56,9 @@ class SelectedCytosine:
     def selected_reference_call(self):return 'C' if self.selected_bs_base()=='C' else 'T'
     def selected_first_copy(self):return 'G' if self.selected_bs_base()=='C' else 'A'
 
-EPIGNOME = "Illumina Whole-Genome Bisulfite Sequencing application note, Figure 1 (2014)"
+EPIGNOME = ("Illumina Whole-Genome Bisulfite Sequencing application note, Figure 1 (2014), "
+            "https://jp.illumina.com/content/dam/illumina-marketing/documents/products/appnotes/"
+            "appnote-methylseq-wgbs.pdf")
 
 
 def copied_insert(selected):
@@ -100,13 +103,18 @@ def prepare_epignome(g, key, template, selected):
     reverse = g.input(key + "_p7_primer", "EpiGnome P7-side amplification primer", K.OLIGO)
     pcr_mix = g.input(key + "_pcr_mix", "EpiGnome PCR enzyme mix", K.CATALYST)
     amplicon = Scene.duplex([
-        Segment("Flow-cell adapter-derived arm", "N" * 8, placeholder=True),
+        Segment("P5 flow-cell interval", P5, inferred=True),
+        Segment("Unresolved P5-side library interval", "N" * 8, placeholder=True),
         *copied_insert(selected),
-        Segment("Opposite flow-cell adapter-derived arm", "N" * 8, placeholder=True),
-    ], label="Selected PCR duplex with the first-copy strand on top")
+        Segment("Unresolved P7-side library interval", "N" * 8, placeholder=True),
+        Segment("P7 complement flow-cell interval", P7_RC, inferred=True),
+    ], label="INFERRED — PCR duplex in the first-copy orientation")
+    amplicon.note("top", "The Illumina EpiGnome workflow assigns P5 and P7 ends after amplification. "
+                          "The canonical flow-cell intervals leave the intervening tag, index and "
+                          "actual kit primer orders unresolved.")
     amplified = g.product(key + "_amplified", "Illumina-compatible amplified library preparation",
                           K.MOLECULAR, state=amplicon, inferred=True, source=EPIGNOME)
-    g.react(key + "_pcr", "Amplify the di-tagged DNA to add flow-cell ends",
+    g.react(key + "_pcr", "INFERRED — amplify the di-tagged DNA and install flow-cell ends",
             S.PCR, ((tagged, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                     (pcr_mix, R.CATALYST)), (amplified,),
             geometry=PCRGeometry.unavailable(
@@ -231,8 +239,9 @@ def render_page():
         info(
             'Private downstream preview of the 5fC channel. Drawings begin with isolated, bisulfite- '
             'treated DNA. The retained BS and CAB libraries contribute to a common pool alongside a '
-            'separately prepared input-control library and other study libraries. INFERRED — terminal '
-            'and primer positions remain guide-level reference geometry.'
+            'separately prepared input-control library and other study libraries. INFERRED — '
+            'the EpiGnome PCR product carries the canonical flow-cell intervals named by the '
+            'vendor workflow. The intervening tags, index and primer footprints remain open.'
         ),
         *panels, '</main>',
     ))

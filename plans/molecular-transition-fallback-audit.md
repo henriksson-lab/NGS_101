@@ -6586,3 +6586,12 @@ operations and inputs they establish. Record contradictory printed values,
 unchecked source alternatives and unverified geometry as distinct remaining
 limits. Recheck the production and visible-sequence gates after the
 inventory repair, and preserve the publication hold if either stays open.
+
+### Checkpoint 12180 trace source-backed sequence into visible reactions
+
+Start with the seven disabled previews from checkpoint 12160 that fail the
+visible-sequence check. Trace each candidate sequence from its original and
+its physical graph input to the rendered reaction on the selected route. Repair
+the graph or rendering where that chain is supported. A reference-only oligo
+or alternate preparation cannot satisfy the gate. Record any other publication
+holds separately before considering a status change.
