@@ -221,6 +221,27 @@ def protocol_graph():
         g.annotate(DetailView(arm+'_pcr', 'INFERRED — companion Rho-seq universal PCR contact',
                               universal.statement + ' ' + COMPANION_SOURCE + '.',
                               state=universal))
+    g.declare_reviewed_scope(
+        ('allocate_pair',),
+        'Associated Rho-seq PMC8792297 JATS, RNA rhodamine labeling, line 286. '
+        'The matched S. pombe reduction and control allocations are modeled separately.',
+    )
+    for arm in pair:
+        g.declare_reviewed_scope(
+            tuple(f'{arm}_{step}' for step in (
+                'for_ribodepletion', 'rna_qc_split', 'for_fragment', 'fragment_stock',
+                'fragment', 'stop_fragmentation_stock', 'stop_fragmentation',
+                'dnase', 'fastap', 'end_buffer', 'end_process', 'rna_adapter',
+                'rna_adapter_heat', 'rna_adapter_prepare', 'rna_ligase', 'rna_ligate',
+                'rt_primer', 'rt_heat', 'rt_prepare', 'ssiii', 'rt_dntps', 'rt',
+                'exosap_stock', 'exosap', 'hydrolyze_rna_stock', 'hydrolyze_rna',
+                'neutralize2_stock', 'neutralize2', 'dna_adapter', 'dna_heat',
+                'dna_prepare', 'dna_ligase', 'dna_ligate', 'pcr_mix', 'pcr_components',
+            )),
+            'Associated Rho-seq PMC8792297 line 288 and Key Resources adapter rows 884–886. '
+            'The scope covers the selected S. pombe library operations and printed adapter bases. '
+            'Exact RiboDepletion revision, priming contacts and individual Silane groupings remain open.',
+        )
     g.add_source_item(SourceItem('selected',SOURCE,'RNA/DNAadapterendsknown;wholeproducts,studyspikeentrypoint,exactSILANEsubstepgroupingsandfinalversionunassembled.'));return g
 
 def render_page():

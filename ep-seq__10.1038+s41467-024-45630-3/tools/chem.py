@@ -22,7 +22,7 @@ def aliquot(g,key,label,x,remainder_label='Untransferred source stock; later fat
     y=g.product(key+'_chosen',label,K.MOLECULAR,state=x.state);r=g.product(key+'_remainder',remainder_label,K.MOLECULAR,state=x.state)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder_label));return y
 def qc(g,key,label,x):
-    a=g.product(key+'_analytical',label,K.MOLECULAR);k=g.product(key+'_kept','Retained production stock',K.MOLECULAR,state=x.state)
+    a=g.product(key+'_analytical',label,K.QC);k=g.product(key+'_kept','Retained production stock',K.MOLECULAR,state=x.state)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,k));g.mark_terminal(Terminal(a.id,Disposition.QC,'Analytical aliquot not returned; amount unassigned.'));return k
 from nextera import ADAPTOR_S5,ADAPTOR_S7
 from pcr import PCRGeometry, PCRPrimer
@@ -145,6 +145,25 @@ def protocol_graph():
             ((pool, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope(('pool_bins', instrument.id, 'load'), run_source)
+    for number in range(1, 5):
+        prefix = f'bin{number}'
+        g.declare_reviewed_scope(
+            tuple(prefix + suffix for suffix in (
+                '_50m', '_thaw', '_thaw_condition', '_wall', '_wall_buffer',
+                '_zymolyase', '_miniprep_stock', '_plasmid')),
+            'Published PMC10902396 Methods line 206, selected stored yeast aliquots, '
+            'Zymolyase and GeneJET extraction for Illumina readout.')
+        g.declare_reviewed_scope(
+            tuple(prefix + suffix for suffix in ('_pcr_stock', '_pcr_components', '_pcr')),
+            'Published PMC10902396 Methods line 206 and Supplementary Table 3, '
+            'F3–F6 and R3–R6 pools with Q5 master mix for the existing clone-tag readout.')
+        g.declare_reviewed_scope(
+            tuple(prefix + suffix for suffix in (
+                '_agarose', '_gel_select', '_gel', '_gel_condition', '_quant',
+                '_dna_clean', '_dna_clean_condition', '_index', '_pool_input')),
+            'Published PMC10902396 Methods line 206, gel recovery, concentration assessment, '
+            'second purification and indexing before pooling; precise indexing stock remains open.')
+    g.declare_reviewed_scope((lib.id,), run_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
         read_lengths={'Read 1': 100},

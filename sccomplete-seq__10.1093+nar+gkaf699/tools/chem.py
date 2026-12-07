@@ -319,6 +319,27 @@ def protocol_graph():
                    'for the long and short RNA libraries. Exact contact, index acquisition '
                    'and cycle-level identifier boundaries remain unresolved.',
     ))
+    g.declare_reviewed_scope(
+        ('source', 'cells_input'),
+        'Published scComplete-seq PMC12276002 JATS lines 68 and 72, selected PBMC preparation')
+    g.declare_reviewed_scope(
+        ('lna_tso', 'gem', 'rt_reagent', 'rt_enzyme', 'pap', 'atp', 'capture_beads',
+         'reducing', 'pap37', 'pap_program', 'rt53', 'rt_program'),
+        'Published scComplete-seq PMC12276002 JATS lines 72–74, modified GEM stocks and incubation')
+    g.declare_reviewed_scope(
+        ('four_aliquots', 'large_select', 'large_beads', 'protein_select',
+         'protein_select_condition', 'protein_allocations', 'small_select',
+         'small_select_condition'),
+        'Published scComplete-seq PMC12276002 JATS line 78, allocation and SPRI selection')
+    g.declare_reviewed_scope(
+        ('large_fragmentation_reagent', 'large_fragmentation',
+         *(name + '_pcr' + suffix for name in ('small', 'adt', 'hto')
+           for suffix in ('_stock', '_f', '_r', '_components', ''))),
+        'Published scComplete-seq PMC12276002 JATS line 81 and Supplementary Table S2; '
+        'native PCR program and primer roles, with occupied contacts unspecified')
+    g.declare_reviewed_scope(
+        tuple(name + '_qc' for name in ('small', 'large', 'adt', 'hto')),
+        'Published scComplete-seq PMC12276002 JATS line 83, library material allocated for QC')
     return g
 
 def render_page():

@@ -296,6 +296,35 @@ def protocol_graph():
     g.add_source_item(SourceItem('release_edta','Main153ReleaseBufferlistsboth.2mMEDTAand22.5mMEDTA.','The Methods place both EDTA concentrations in one formulation. The reaction and recovered supernatant are identified independently of which concentration was intended.'))
     g.add_source_item(SourceItem('universal_wrap','OriginalS4p1universali5Sequencecell55nt+GTGTATwrap=61nt; i7_11/12rowsrepeatidentically.','Samecellwrapnotbarcodecolumn/error.12uniquei7; canonicaldecompositiondoesnotestablishloadedvendoroligos.'))
     g.cover_source_item(SourceCoverage('universal_wrap', 'modelled', 'universal_i5'))
+    g.declare_reviewed_scope(
+        ('cells', 'nuclei', 'nuclei_conditions', 'first_bsa', 'first_wash',
+         'first_wash_conditions', 'second_bsa', 'second_wash', 'second_wash_conditions'),
+        'Published PMC8979432 Methods lines 139–143, host input and nuclei fixation workup')
+    g.declare_reviewed_scope(
+        ('digest', 'ddei', 'dpnii', 'digest_conditions', 'inactivate_digest',
+         'digest_heat', 'fill_master', 'fill_master_components', 'fill', 'ligation_master',
+         'ligation_master_components', 'contact_ligate', 'collect_ligated_nuclei',
+         'collect_ligated_nuclei_conditions', 'wash_ligated_nuclei',
+         'wash_ligated_nuclei_conditions', 'exchange', 'exchange_buffer', 'nuclei_allocation'),
+        'Published PMC8979432 Methods line 147, restriction, fill, ligation and nuclei workup')
+    g.declare_reviewed_scope(
+        ('cona_bind', 'cona', 'cona_supernatant', 'cona_supernatant_conditions'),
+        'Published PMC8979432 Methods line 151, ConA immobilization')
+    g.declare_reviewed_scope(
+        ('primary', 'primary_ab', 'primary_supernatant', 'primary_supernatant_conditions',
+         'secondary', 'secondary_ab', 'secondary_wash', 'secondary_wash_conditions',
+         'pag_loaded', 'pag_loaded_components', 'target_pag', 'pag_wash', 'pag_wash_conditions',
+         'tagment', 'tagment_conditions', 'tagment_supernatant', 'tagment_supernatant_conditions',
+         'release', 'release_pk', 'release_buffer', 'collect_release'),
+        'Published PMC8979432 Methods line 153, selected chromatin cleavage and release; '
+        'exact EDTA, loaded adapter sequences and contacts remain open')
+    g.declare_reviewed_scope(
+        ('chip_dna_binding_buffer', 'chip_dna_wash_buffer', 'chip_dna_elution_buffer',
+         'bind_release_dna_conditions', 'wash_bound_dna_conditions', 'dna_clean_conditions'),
+        cleanup_source)
+    g.declare_reviewed_scope(
+        ('pcr', 'pcr_master', 'pcr_master_components', 'size_select', 'size_select_conditions'),
+        'Published PMC8979432 Methods line 157, library amplification and size selection')
     return g
 
 PAGE_FILE = 'hicut.html'

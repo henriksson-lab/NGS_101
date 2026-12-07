@@ -163,6 +163,29 @@ def protocol_graph():
         limitation='The published Methods specify SQK-LSK110, FLO-MIN106 and a 24-hour run with MUX scans every six hours. '
                    'Historical adapter, motor and native read-start geometry remain open.',
     ))
+    g.declare_reviewed_scope(
+        ('source', 'spheroplast_wash_condition', 'spheroplast_wash',
+         'angelicin', 'mix_conditions', 'add_angelicin', 'plate_allocation'),
+        'Published SMAdd-seq, Angelicin modification of yeast chromatin, PMC12276009 line 90. '
+        'The source mixture and well allocations retain the published arithmetic ambiguity.',
+    )
+    illumination_steps = tuple(
+        f'{operation}{well}_{cycle}'
+        for well in range(1, 4)
+        for cycle in range(1, 8)
+        for operation in ('uva', 'uv', 'dark_conditions', 'dark')
+    )
+    g.declare_reviewed_scope(
+        illumination_steps,
+        'Published SMAdd-seq, PMC12276009 line 90, seven alternating UVA and dark intervals '
+        'on each physically separate spheroplast allocation. Adduct occupancy remains open.',
+    )
+    g.declare_reviewed_scope(
+        ('recovery_buffer1', 'well_recovery1', 'recovery_buffer2', 'well_recovery2',
+         'recovery_buffer3', 'well_recovery3', 'pool_wells'),
+        'Published SMAdd-seq, PMC12276009 line 94, pooling and recovery of the irradiated wells. '
+        'The exact per-well rinse allocation remains open.',
+    )
     g.add_source_item(SourceItem('unassembled','Sourcevolume/concentrationarithmeticdifference500uMvs1040ulliteralmixture, interpretedassourcevariantsnotnormalized.','Wholelibrarygeometry/upstreamref30kitdetailsunassembled; noabsenceaudit.'));return g
 
 PAGE_FILE = 'smadd-seq.html'

@@ -202,6 +202,39 @@ def protocol_graph():
         g.mark_terminal(Terminal(qa.id,Disposition.QC,'Source analytical library assessment, not production sequencing material.'))
         y=production
         end(g,y,'PublishedSI'+which.upper()+'reporterlibrary;8bpindexprimerclasses distinctfromreporterUMI12/identity36andkitcellbarcodeunknown. NoMS-only28/48/8/8runassignedtothisgenericrecipe.')
+    g.declare_reviewed_scope(
+        ('cells', 'fix', 'fix_reagent', 'fix_wash', 'fix_wash_selection', 'perm', 'perm_reagent',
+         'perm_wash', 'perm_wash_selection', 'blocker', 'block', 'block_wash', 'block_wash_selection'),
+        'Published NEAT-seq Supplementary Protocol v1.0, steps 2–5 and Oligo Sequences. '
+        'This scope covers fixation, nuclear preparation and the named oligo block.',
+    )
+    for key in ('adt', 'hto_1', 'hto_2', 'hto_3', 'hto_4', 'hto_5'):
+        g.declare_reviewed_scope(
+            (key+'_oligo', key+'_ssb', key+'_ssb_bind'),
+            'Published Supplementary Protocol v1.0, Antibody prep with EcoSSB and Appendix IV. '
+            'This covers stocks and association. Exact conjugation and occupancy remain open.',
+        )
+    for number in range(1, 6):
+        g.declare_reviewed_scope(
+            (f'hash_{number}', f'hash_wash_{number}', f'hash_wash_{number}_selection'),
+            'Published Supplementary Protocol v1.0, steps 6–7, distinct NPC hash and washes '
+            'before physical pooling.',
+        )
+    g.declare_reviewed_scope(
+        ('hash_allocation', 'pool_hashes', 'tf_stain', 'tf_wash', 'tf_wash_selection',
+         'tagment', 'multiome', 'library_allocations'),
+        'Published Supplementary Protocol v1.0, steps 6–10. Multiome stages are delegated '
+        'and represented only at the source-stated handoff.',
+    )
+    for which in ('adt', 'hto'):
+        g.declare_reviewed_scope(
+            tuple(f'{which}_{step}' for step in (
+                'primer_mix', 'primer_components', 'master_mix', 'master_components', 'index_pcr',
+                'spri06', 'size06', 'take75', 'size12', 'size12_selection', 'qc_allocation',
+            )),
+            'Published Supplementary Protocol v1.0, steps 10–11 and Appendix IV, reporter '
+            'PCR, physical SPRI workflow and separate analytical assessment.',
+        )
     return incomplete(g)
 def render_page():
     from model_completeness import markup

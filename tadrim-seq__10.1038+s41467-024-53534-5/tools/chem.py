@@ -218,6 +218,20 @@ def protocol_graph():
         read_uses={'Read 1': 'Analyze jointly with its mate to identify and map contact reporter ends.',
                    'Read 2': 'Analyze jointly with its mate to identify and map contact reporter ends.'},
         limitation='Source HiSeq X-Ten.Wholeindexedconstruct/primerlanding/genomicjunctions/quantitativeyieldunassembled. ContactDNA-RNA/RNA-RNAreportersnotproofdirectbiologicalbinding.'))
+    g.declare_reviewed_scope(
+        ('bridge_f_precursor', 'adenylate', 'bridge_r', 'rna_lig_buffer', 'rnl2', 'rna_ligate',
+         'rna_lig_wash_condition', 'rna_lig_wash', 'rt_components', 'mmlv', 'rt_nt', 'rt',
+         'rt_wash_condition', 'rt_wash', 'dna_ligase', 'dna_lig_buffer', 'proximal_ligate'),
+        'Published TaDRIM-seq, In situ ligation of DNA and RNA, PMC11811046 line 185. '
+        'The printed bridge orders and stated wash, copy and ligation stages are covered. '
+        'RT extent, occupied ends and sealed products remain open.',
+    )
+    g.declare_reviewed_scope(
+        ('t4pol', 'gap_nt', 'gap_fill', 'second_strand_stock', 'second_strand_buffer', 'second_strand'),
+        'Published TaDRIM-seq, Gap-filling and second-strand cDNA synthesis, PMC11811046 '
+        'line 189 and detailed supplement. The dNTP discrepancy remains explicit and '
+        'whole molecular topology is not established by this scope.',
+    )
     g.add_source_item(SourceItem('pending','SourceSIgapfill8ul10mMdNTP/100ulversusmain1mMlabelpreserved;completehistoricalkits/sealedchimeras/readlandingunassembled.','Twopublishedoriginals,noconfirmedabsence.'));return g
 
 def render_page():

@@ -92,11 +92,16 @@ def render_page():
         info('The workflow shows one representative factory vial. '
              'The cited protocols.io v2 describes the ROI and library changes. '
              'Complete capture, cDNA and read geometry still requires the exact BD originals.'),
+        info('The published bead-modification Methods use 6 µL per vial for both the '
+             'splint/protective-oligo mix and the T4 polymerase stock. The cited '
+             'protocols.io v2 gives 6.3 µL for both additions in steps 28 and 31. '
+             'This diagram follows the article amounts. The reason for the difference is unassigned.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'v0_lambda_product')),
         info('INFERRED — the custom Read 1 contact assumes retention of the copied RoCK indexing handle. '
              'The nearby barcode and library junctions remain unassigned. The alternate indexing approach described in the cited v2 protocol was untested in that source.'),
         panel(inferred_read1_contact().rows(), caption='INFERRED — selected RoCK Read 1 contact'),
-        f'<p><a href="{V2}">Detailed protocol v2</a> · '
+        '<p><a href="https://doi.org/10.1038/s41467-025-66248-z">Published Methods</a> · '
+        f'<a href="{V2}">Detailed protocol v2</a> · '
         '<a href="01_rock-and-roi.html">Research notes and remaining source review</a></p></main>',
     ))
 
@@ -106,6 +111,8 @@ def protocol_graph():
     raw=g.input('raw_beads','Source full vial EnhancedCellCaptureBeadsV2; complete bead-linked upstream barcodes/UMIs/dT/TSO constructs unassembled',K.BIOLOGICAL,primary=True)
     tubes=[g.product('bead_tube_'+str(i),'Source500ul bead vial '+str(i+1),K.BIOLOGICAL)for i in range(4)]
     g.react('four_vials','Source full bead vial split into four500ul vials processed in parallel',S.SPLIT,((raw,R.TEMPLATE),),tuple(tubes))
+    factory_source = 'Published PMC12695968 Polymerase-based bead modification, text line 300'
+    g.declare_reviewed_scope(('raw_beads', 'four_vials'), factory_source)
     modified=[]
     for i,x in enumerate(tubes):
         p='v'+str(i)+'_'
@@ -121,6 +128,15 @@ def protocol_graph():
             condition(g,p+'lambda_buffer','Source 95 µL buffer, 832 µL water; 37 °C for 30 min')),
             S.DIGESTION,state=splint_scene(extended=True,stripped=True))
         x=opaque(g,p+'lambda_stop','Source75C10min lambda inactivation',x,(condition(g,p+'thermal_lambda','Source75C10min'),),kind=S.THERMAL_TREATMENT);x=cleanup(g,p+'storage_wash','Wash and resuspend each tube in 250 µL TE/TW before pooling',x);modified.append(x)
+        g.declare_reviewed_scope(tuple(p + key for key in (
+            'wash_condition', 'wash', 'splint', 'protect', 'nt', 'buffer', 'anneal',
+            't4', 't4_extension_condition', 'extend', 'thermal_t4', 'inactivate',
+            'post_t4_wash_condition', 'post_t4_wash', 'lambda_stock', 'lambda_buffer',
+            'lambda', 'thermal_lambda', 'lambda_stop',
+        )), factory_source + '; corroborating operation order in protocols.io v2, steps 12–43. '
+            'The article supplies the selected aliquot values.')
+        g.declare_reviewed_scope((p + 'storage_wash_condition', p + 'storage_wash'),
+                                 'Cited protocols.io v2, steps 44–49.')
     factory_stock = g.product('factory_pooled_stock', 'Pooled modified beads in TE/TW',
                               K.MOLECULAR)
     g.react('factory_pool', 'Pool the four resuspended bead preparations for storage at 4 °C',
@@ -132,6 +148,8 @@ def protocol_graph():
     g.react('factory_allocation', 'Select modified beads from the pooled stock for the assay',
             S.SPLIT, ((factory_stock, R.TEMPLATE),), (chosen, remaining), changes_molecule=False)
     g.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED, 'Untransferred bead stock'))
+    g.declare_reviewed_scope(('factory_pool', 'factory_allocation'),
+                             'Cited protocols.io v2, steps 48–49 and 67.1. The amount selected remains open.')
     cells=g.input('cells','Source single-cell preparation; selected sample not fixed as a particular mixing cohort',K.BIOLOGICAL,primary=True)
     x=opaque(g,'capture_rt','Source selected preparedbeads in680ulSampleBuffer; RNAcapture/cDNAsynthesis delegated to exactBDDoc210966',cells,((chosen,R.STRUCTURAL),add(g,'capture_kit','Source BDcDNA reagents/RT and molecular substrates; whole historical formulation unassembled')))
     roi_source = 'Cited RoCK and ROI protocols.io v2, step 67.2, single-primer random priming.'
@@ -153,7 +171,8 @@ def protocol_graph():
             source=roi_source)
     g.mark_terminal(Terminal(r.id, Disposition.UNRESOLVED,
                              'Later fate of the untransferred diluted primer is unassigned.'))
-    g.declare_reviewed_scope((roi_water.id, 'dilute_roi_primer'), roi_source)
+    g.declare_reviewed_scope((roi_stock.id, roi_water.id, 'dilute_roi_primer', 'roi_aliquot'),
+                             roi_source)
     x=opaque(g,'roi_extend','Source randompriming/extension with selectedROIprimer plus standard randomers; no original RNA capture replaced by ROIpriming',x,((a,R.STRUCTURAL),add(g,'rpe_stock','Source BD RandomPrimingMix/randomers/extensionreagents; enzyme/nucleotide components unassembled')))
     x=opaque(g,'rpe_pcr','Source RPEPCR with1ul100uM Tprimer added to standardRPEPCRmix/purifiedRPEproduct',x,(add(g,'t_primer','Source Tprimer',K.OLIGO,R.STRUCTURAL,state=strand(T_PRIMER,'Tprimer')),add(g,'rpe_pcr_stock','Source RPEPCR preparation and standard universal primer; full components unassembled')))
     # Two actual aliquots from common primarylibrary, not two complete copies of its mass.
@@ -177,7 +196,17 @@ def protocol_graph():
     g.react('submit_pool', 'Submit the loaded library pool to the NovaSeq 6000',
             S.GENERIC, ((lib, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
             changes_molecule=False, source=run_source)
-    g.declare_reviewed_scope((instrument.id, 'submit_pool', submitted.id), run_source)
+    g.declare_reviewed_scope(('roi_extend',), 'Cited protocols.io v2, step 67.2. '
+                             'This scope covers the custom primer addition after bead resuspension.')
+    g.declare_reviewed_scope(('t_primer', 'rpe_pcr'), 'Cited protocols.io v2, step 67.3, '
+                             'covers the added T primer and its arrival after purified RPE product.')
+    g.declare_reviewed_scope(('primary_split', 'wta_forward', 'custom_index_primer',
+                              'wta_index', 'tso_index'),
+                             'Cited protocols.io v2, step 67.4, and PMC12695968 line 352. '
+                             'This is preparative allocation and primer substitution scope.')
+    g.declare_reviewed_scope(('wta_pool_aliquot', 'tso_pool_aliquot', 'pool', 'loading',
+                              'phix', 'custom_read1', instrument.id, 'submit_pool', submitted.id),
+                             run_source)
     g.sequence(submitted,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 60, 'Read 2': 62}, limitation='Selected cell-line/Pdgfra runNovaSeq6000R1:60/R2:62; leukemia/HeLaR2:180 are separate run branches. Full bead/index/read landing and vendor library structures unassembled; custom primer literal retained without invented landing.'))
     g.add_source_item(SourceItem('unassembled','Cited protocols.io v2 reviewed in bounded sections; exact BD Doc 210966 and 23-21711-00 still unreviewed; whole beadfactory/polymerase products and read structures unassembled. FluorescentQC20ul/scaledreactions sourcepositive but not imported as production losses.','Not absence/full chemistry audit.'));return g
 

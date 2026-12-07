@@ -496,6 +496,43 @@ def protocol_graph():
         limitation='NextSeq 500/HiSeq 2500 paired-end. Published Fig. S4B and Table S2 '
                    'place the inline T7 sample barcode in Read 1 and the assay barcode on P7. '
                    'The acquired cycle counts and per-run member assignments remain open.'))
+    g.declare_reviewed_scope(
+        ('source', 'mnase', 'lysis', 'digest', 'carrier_cells', 'carrier_mnase',
+         'carrier_lysis', 'carrier_digest'),
+        'Mint-ChIP manuscript PMC4707994 Methods line 144, MNase treatment of sample and carrier cells.')
+    g.declare_reviewed_scope(
+        ('adapter_sense', 'adapter_antisense', 'end_it_mix', 'fast_link_ligase',
+         'ligation_nt', 'ligation_buffer', 'ligation', 'sample_dilution', 'sample_dilute',
+         'carrier_stop', 'carrier_no_adapter', 'carrier_dilution', 'carrier_dilute'),
+        'Mint-ChIP manuscript PMC4707994 Methods line 148 and published Table S2, '
+        'adapter stocks, common repair/ligation tube and unligated carrier treatment.')
+    g.declare_reviewed_scope(
+        ('other_indexed', 'pool_samples', 'split_assays'),
+        'Mint-ChIP manuscript PMC4707994 Methods line 152 and published Fig. S4A, '
+        'selected low-MNase pool and the four separate ChIP assays.')
+    for name in names:
+        g.declare_reviewed_scope(
+            tuple(name + suffix for suffix in ('_abstock', '_abcond', '_ab')),
+            'Mint-ChIP manuscript PMC4707994 Methods line 152, antibody selection and incubation.')
+        g.declare_reviewed_scope(
+            tuple(name + suffix for suffix in (
+                '_beads', '_capture', '_wash_condition', '_wash', '_high_salt_wash_condition',
+                '_high_salt_wash', '_licl_wash_condition', '_licl_wash', '_te_wash_condition',
+                '_te_wash', '_pk', '_elution', '_elute', '_recover_eluate', '_dna_condition', '_dna')),
+            'Mint-ChIP manuscript PMC4707994 Methods line 156, parallel ChIP bead recovery, '
+            'five washes, Proteinase K elution and 1× SPRI workup.')
+        g.declare_reviewed_scope(
+            (name + '_dnase_stock', name + '_dnase'),
+            'Mint-ChIP manuscript PMC4707994 Methods line 160, same-kit DNase after transcription.')
+        g.declare_reviewed_scope(
+            (name + '_cdna_condition', name + '_cdna'),
+            'Mint-ChIP manuscript PMC4707994 Methods line 164, 1× SPRI cleanup after RT.')
+        g.declare_reviewed_scope(
+            (name + '_pool_input',),
+            'Mint-ChIP manuscript PMC4707994 Results line 82, assay-indexed library contribution.')
+    g.declare_reviewed_scope(
+        ('pool_assay_libraries',),
+        'Mint-ChIP manuscript PMC4707994 Results line 82, library combination before sequencing.')
     g.add_source_item(SourceItem('identifier_scope','Source main72–86/146–170 index#1 sample identity before pooledChIP versus index#2 antibody assay at PCR2.','Table S2 defines both index families. Per-pool and per-assay assignments, occupied junctions and exact sequencing geometry remain open.'))
     return g
 

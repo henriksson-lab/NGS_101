@@ -316,6 +316,39 @@ def protocol_graph():
                    'matches, then aligned the retained reads to the mouse reference genome. '
                    'Historical RNA002 adapter strands and native read entry remain unresolved.',
     ))
+    g.declare_reviewed_scope(
+        ('cells', 'fix_reagent', 'fix', 'lyse_conditions', 'lyse', 'sds_supplies', 'sds',
+         'nla_first_stock', 'nla_first', 'nla_second_stock', 'nla_second', 't4_ligase',
+         'ligation_buffer', 'ligation_bsa', 'proximity_ligate', 'proteinase', 'de_crosslink',
+         'dna_recover_conditions', 'dna_recover'),
+        'Published Nano-C, PMC10497529 line 231, in-situ 3C preparation of host chromatin.')
+    g.declare_reviewed_scope(
+        ('dna_aliquot', 'guide_pool', 'cas9', 'rnp_buffer', 'rnp_assemble', 'cas_conditions',
+         'cas_cut', 'rnase_stock', 'rnase', 'cut_clean_conditions', 'cut_clean',
+         'repair_aliquot', 'repair_mix', 'repair_buffer', 'repair', 'repair_clean_conditions',
+         'repair_clean'),
+        'Published Nano-C, PMC10497529 line 237, purified host 3C library viewpoint digestion '
+        'and workup. Exact occupied ends remain open.')
+    g.declare_reviewed_scope(
+        ('extension_aliquot', 'probe_mix', 'probe_components', 'extension_buffer', 'extension_nts',
+         'onetaq', 'probe_extend', 'dilution_water', 'dilute'),
+        'Published Nano-C, PMC10497529 line 239 and Supplementary Data 4, '
+        'probe extension in the host 3C library; full active panel remains open.')
+    g.declare_reviewed_scope(
+        ('bead_stock', 'bead_prewash', 'capture_buffer', 'prepare_beads', 'capture',
+         'binding_wash_conditions', 'binding_wash', 'bead_wash_conditions', 'bead_wash',
+         'released_clean_conditions', 'released_clean'),
+        'Published Nano-C, PMC10497529 line 241, streptavidin recovery, washes and released-library cleanup.')
+    g.declare_reviewed_scope(
+        ('ivt_aliquot', 'ivt_mix', 'ivt_mix_components', 'ivt_buffer', 'ivt_conditions', 'ivt',
+         'tailing_supplies', 'tailing_supplies_components', 'poly_a',
+         'rna_clean_conditions', 'rna_clean', 'rna_qc_split'),
+        'Published Nano-C, PMC10497529 line 243, reported T7 reaction, poly(A) treatment '
+        'and RNA cleanup/Qubit measurement. Proprietary formulations remain open.')
+    g.declare_reviewed_scope(
+        ('kit_first_ligation', 'rt_inhibitor', 'kit_rt', 'kit_second_ligation'),
+        'Published Nano-C, PMC10497529 line 245, SQK-RNA002 operations and study-specific '
+        'timing/inhibitor changes. Exact adapter stock and ligation occupancy remain open.')
     g.add_source_item(SourceItem('probe_modification','Data4A72 firstbasebiotinylated; B75/B76wholeprobes/T7/SbfI/targetarmsknown.','No5primebiotinlinkerchemistryinvented. binding_scene inferredtargetdefault; occupiedwholeDNAproductsandSbfIendsunassembled.'))
     g.add_source_item(SourceItem('source_quantities','Main231printedBSA10ugul;239recipe50.5ul;243IVT31ul.','Retainactualvalueswithoutnormalizingorpublicationerrorclaim.55→53.5,11→10and28.5fromunknownrepairedstockexplicit.'))
     return g

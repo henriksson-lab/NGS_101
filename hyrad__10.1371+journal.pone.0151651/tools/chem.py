@@ -132,7 +132,7 @@ def protocol_graph():
         g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),inp(k+'_conditions',label)),(y,w));g.discard(w,'Actualworkupfractions; no perfectpurityclaim');x=y
     def alloc(k,label,rest='Untransferredstock; quantity/fateunassigned',qc=False):
         nonlocal x
-        y=g.product(k+'_used',label,K.MOLECULAR,state=x.state);r=g.product(k+'_rest',rest,K.MOLECULAR,state=x.state)
+        y=g.product(k+'_used',label,K.QC if qc else K.MOLECULAR,state=x.state);r=g.product(k+'_rest',rest,K.MOLECULAR,state=x.state)
         g.react(k,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(y.id if qc else r.id,Disposition.QC if qc else Disposition.UNRESOLVED,label if qc else rest));x=r if qc else y
     def supplies(k,label,spec,prepared=False):
         st=g.input(k,label,K.MOLECULAR);out=[];ports=[]
@@ -293,6 +293,42 @@ def protocol_graph():
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
         limitation='Butterfly capture MiSeq paired-end acquisition. Exact occupied amplicons, '
                    'sequencing primers and separate index acquisition remain open.'))
+    g.declare_reviewed_scope(
+        ('target_gdna', 'target_split'),
+        'Published hyRAD Methods, PMC4801390 lines 228–230, selected intact butterfly target.')
+    g.declare_reviewed_scope(
+        ('target_input', 'target_denaturation_conditions', 'target_denature', 'pnk', 'pnk_conditions',
+         'target_pnk', 'target_pnk_stop_conditions', 'target_pnk_stop', 'pnk_clean_conditions', 'pnk_clean'),
+        'Published hyRAD Methods, PMC4801390 line 232, target phosphorylation and recovery.')
+    g.declare_reviewed_scope(
+        ('tdt', 'gtp', 'tail_conditions', 'tail', 'second_mix', 'second_mix_components', 'second_strand',
+         'blunt_mix', 'blunt_mix_components', 'blunt', 'blunt_clean_conditions', 'blunt_clean'),
+        'Published hyRAD Methods, PMC4801390 lines 234–236 and Table 3, '
+        'tailing, second-strand reaction and blunt-end workup; actual GTP interpretation remains open.')
+    g.declare_reviewed_scope(
+        ('target_p1_a', 'target_p1_b', 'target_ligase', 'target_lig_buffer', 'target_ligate',
+         'target_lig_clean_conditions', 'target_lig_clean', 'bst', 'bst_nts', 'bst_conditions', 'bst_fill'),
+        'Published hyRAD Methods, PMC4801390 line 238 and Table 3, target P1 ligation and Bst fill-in. '
+        'The source does not assign exact target-stock annealing conditions.')
+    g.declare_reviewed_scope(
+        ('target_pcr_input', 'target_pcr_mix', 'target_pcr_mix_components', 'target_pcr',
+         'target_gel_qc', 'target_pcr_clean_conditions', 'target_pcr_clean', 'target_pool_allocation',
+         'other_sample_libraries', 'shotgun_pooling'),
+        'Published hyRAD Methods, PMC4801390 line 240, target amplification, gel check, '
+        'cleanup and equimolar combination.')
+    g.declare_reviewed_scope(
+        ('capture_library_allocation', 'bo1_p5_f', 'bo2_p5_r', 'bo3_p7_f', 'bo4_p7_r',
+         'hybridization_conditions', 'hybridize', 'm280_stock', 'm280_ten', 'm280_prewash',
+         'm280_resuspension', 'm280_resuspend', 'capture', 'capture_wash_1x_conditions',
+         'capture_wash_1x', 'capture_wash_half_conditions', 'capture_wash_half',
+         'capture_wash_conditions', 'capture_wash', 'elution_conditions', 'elute'),
+        'Published hyRAD Methods, PMC4801390 line 244 and Table 3, selected butterfly '
+        'hybridization, probe-bead capture and target eluate.')
+    g.declare_reviewed_scope(
+        ('capture_pcr_input', 'capture_pcr_supplies', 'capture_pcr_supplies_components',
+         'capture_pcr', 'capture_pcr_clean_conditions', 'capture_pcr_clean',
+         'final_pool_allocation', 'other_capture_libraries', 'final_pooling'),
+        'Published hyRAD Methods, PMC4801390 line 246, post-capture Q5 amplification and pooling.')
     g.add_source_item(SourceItem('source_literals','Main234/PDFp8prints4mMGTP;main236/PDFp8printsP2primer15mM;Table3wholeILLPCR1asprinted.','SourcevaluesretainedwithoutdGTP/uM/canonicalprimersubstitution; tailactualsugar/concentrationinterpretation/wholeprimerlandingunassembled.'))
     g.add_source_item(SourceItem('scope','Published2016selectedbutterflyintacttarget+RADprobefactory;twoactualsequencingbranches.','No2016equivalencetoupdatedGitHubchiasto/hyRAD; BioNick reagent classes are documented. Other RAD and capture procedural predecessors remain open. X6/indexessamplemeaning, BOsixIphysicalinosinesnotUMI.'))
     return g

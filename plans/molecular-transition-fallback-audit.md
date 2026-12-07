@@ -6595,3 +6595,12 @@ its physical graph input to the rendered reaction on the selected route. Repair
 the graph or rendering where that chain is supported. A reference-only oligo
 or alternate preparation cannot satisfy the gate. Record any other publication
 holds separately before considering a status change.
+
+### Checkpoint 12200 resolve source inventory at supported reaction boundaries
+
+The visible-sequence pass repaired two diagrams. Most remaining sequence
+holds require specific stock or junction evidence. Return to high-count
+source-inventory findings where reviewed originals support concrete
+operations. Group fixes by the exact source section and the material
+path it establishes. Record known stage boundaries independently of
+unresolved adapter sequences, geometry and publication status.

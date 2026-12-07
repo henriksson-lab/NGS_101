@@ -305,6 +305,34 @@ def protocol_graph():
                    'supplementary protocol setting. In data processing, Cutadapt excludes reads '
                    'with a 5′ Ad1 sequence. Damage sites are then inferred two nucleotides upstream '
                    'of aligned reads. Exact sequencing-primer placement remains open.'))
+    g.declare_reviewed_scope(
+        ('cells', 'nvp_condition', 'nvp', 'uv_condition', 'uv', 'formaldehyde', 'crosslink',
+         'glycine', 'quench', 'cell_wash_condition', 'cell_wash', 'lysis1_condition', 'lysis1',
+         'lysis2_condition', 'lysis2', 'lysis3_condition', 'lysis3', 'sonicate_condition',
+         'sonicate', 'clarify_condition', 'clarify', 'qubit_chromatin'),
+        'Published PADD-seq Methods, selected Pol II–CPD route, PMC10085696 lines 93–95, '
+        'and Supplementary protocol cell and chromatin preparation.',
+    )
+    g.declare_reviewed_scope(
+        ('chip_aliquot', 'rpb1', 'rpb_condition', 'rpb_bind', 'protein_a',
+         'protein_a_condition', 'protein_a_prepare', 'chip_capture', 'chip_wash_condition',
+         'chip_wash', 'chip_elute_condition', 'chip_elute', 'chip_separate_condition',
+         'chip_separate', 'rnase_a', 'rnase', 'pk', 'proteinase', 'reverse_condition',
+         'reverse_crosslink', 'chip_clean_condition', 'chip_clean', 'chip_dna_aliquot'),
+        'Published PADD-seq Methods, PMC10085696 lines 97–99, and supplementary Pol II–CPD '
+        'immunoprecipitation and recovery. The main and supplement report different antibody '
+        'quantity units. The stock concentration remains unassigned.',
+    )
+    g.declare_reviewed_scope(
+        ('ad1t', 'ad1b', 'ad1_anneal_condition', 'ad1_anneal', 'ad1_aliquot', 'endprep_enz',
+         'endprep', 'ligase1', 'ligate1', 'ad1_clean_condition', 'ad1_clean',
+         'o3p', 'q5_extension', 'extend', 'exoi_enzyme', 'exoi', 'extension_clean_condition',
+         'extension_clean', 'ad2t', 'ad2b', 'ad2_anneal_condition', 'ad2_anneal', 'ad2_aliquot',
+         'denature2_condition', 'denature2', 'ligase2', 'ligate2', 'ad2_clean_condition', 'ad2_clean'),
+        'Published PADD-seq Methods, PMC10085696 line 99, Supplementary Table S1 and '
+        'supplementary Pol II–CPD protocol through step 51. The scope covers the printed '
+        'orders and proceeding operations, while the complete sealed geometry remains open.',
+    )
     g.add_source_item(SourceItem('ad2_reference','The inferred Ad2 view tracks one compatible O3P product. The five terminal bases, splint member, product populations and complete PCR geometry remain unassigned.',AUTHORITY))
     g.add_source_item(SourceItem('pending','Full historicalkit/UDI/readgeometry, antibodymass/volume stockbridge and suspiciousliteral10mMprimerunitsunassembled.','Source-positive selectedscope; no confirmedabsence/fullreactionreview.'));return g
 def selftest():

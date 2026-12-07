@@ -208,7 +208,10 @@ def protocol_graph():
          (b.stock('contact_ligase', 'Source T4 DNA ligase'),
           b.cond('contact_buffer', 'T4 ligase buffer, Triton and RNase inhibitor')),
          product='Proximity-ligated DNA alongside unjoined fragments, with junction sequences unassigned')
-    b.op('post_sds','.1percentSDS55C1h/Triton5min',S.MAGIC,(b.cond('post_sds_condition','ActualsourceSDS/Tritonprogramme'),))
+    b.op('post_sds', 'Heat the tissue in SDS after proximity ligation', S.THERMAL_TREATMENT,
+         (b.cond('post_sds_condition', '0.1% SDS, 55 °C for 1 hour'),))
+    b.op('post_sds_quench', 'Quench the post-ligation SDS with Triton X-100', S.QUENCHING,
+         (b.cond('post_sds_quench_buffer', '1% Triton X-100 and RNase inhibitor for 5 min'),))
     wash=mix(b,'pre_tn5_washmix','ONEactualwashbuffer1percentBSA/Tris/NaCl/MgCl2/Tween/inhibitor',[('bsa',K.MOLECULAR,R.STRUCTURAL,'Copresent1percentBSA ofsamewashbuffer'),('buffer',K.CONDITION,R.CONDITION,'Copresentsalts/detergent/inhibitorofsamewashbuffer')])
     keep=g.product('pre_tn5_wash_kept','Actualwashedtissue, BSA/carryoverunassigned',K.MOLECULAR);waste=g.product('pre_tn5_wash_other','Actualremovedwashfractions',K.WASTE)
     g.react('pre_tn5_wash','Source2xwash5min withBSA-containingbuffer',S.CLEANUP,((b.x,R.TEMPLATE),)+wash,(keep,waste));g.discard(waste,'Actualwashfraction, noperfectBSAremovalclaimed.');b.x=keep
@@ -433,6 +436,65 @@ def protocol_graph():
         ('cdna_amplicon_clean_condition', 'cdna_amplicon_clean', 'xt_2ng', 'xt_mix', 'xt_mix_inventory_components', 'xt_buffer',
          'xt_tagment', 'xt_nt', 'xt_stop', 'xt_pcr_mix_stock', 'xt_pcr_mix_components',
          xt_program.id, 'xt_pcr', 'rna_library_clean_condition', 'rna_library_clean'), xt_source,
+    )
+    methods = 'Associated PMC13509204 STAR Methods, '
+    g.declare_reviewed_scope(
+        ('source', 'fa_condition', 'fa', 'glycine1', 'qfa', 'dsg_condition', 'dsg',
+         'glycine2', 'qdsg', 'fix_wash_condition', 'fix_wash', 'lysis', 'permeabilize',
+         'perm_stop_buffer', 'stop_permeabilization', 'sds_heat_buffer', 'sds_heat',
+         'sds_quench_buffer', 'sds_quench', 'perm_wash_condition', 'perm_wash'),
+        methods + 'Sample handling and fixation/permeabilization, lines 250 and 258.',
+    )
+    g.declare_reviewed_scope(
+        ('initial_rt_stock', 'initial_rt_components', 'rt', 'rt_wash_condition', 'rt_wash'),
+        methods + 'In situ reverse transcript, line 262, with the Table S7 RT primer order.',
+    )
+    g.declare_reviewed_scope(
+        ('dpnii', 'ddei', 'hinfi', 'digest_buffer', 'digest', 'digest_wash_condition',
+         'digest_wash', 'pol_i', 'fill_nt', 'fill_buffer', 'fill', 'fill_wash_condition',
+         'fill_wash', 'contact_ligase', 'contact_buffer', 'contact', 'post_sds_condition',
+         'post_sds', 'post_sds_quench_buffer', 'post_sds_quench'),
+        methods + 'In situ Hi-C, line 266. Scope covers the reported preparations and sequence '
+        'of operations. Exact genomic junctions remain open.',
+    )
+    g.declare_reviewed_scope(
+        ('pre_tn5_washmix_stock', 'pre_tn5_washmix_components', 'pre_tn5_wash',
+         'loaded_tn5_stock', 'loaded_tn5_components', 'tn5_buffer', 'tn5', 'edta',
+         'tn5_stop', 'tn5_wash_condition', 'tn5_wash'),
+        methods + 'In situ Hi-C, line 268, and transposome assembly, line 246. '
+        'The scope covers the named B-only loaded stock and workup.',
+    )
+    for axis in ('a', 'b'):
+        g.declare_reviewed_scope(
+            (f'barcode_{axis}_stock', f'select_barcode_{axis}', f'channel_{axis}_components',
+             f'barcode_{axis}', f'wash_barcode_{axis}_condition', f'wash_barcode_{axis}'),
+            methods + 'In situ barcoding, line 272, with the Table S7 barcode orders. '
+            'The annealed stock remains distinct from the unresolved occupied tissue junction.',
+        )
+    g.declare_reviewed_scope(
+        ('dapi_stock', 'dapi'), methods + 'In situ barcoding and DAPI staining, line 272.',
+    )
+    g.declare_reviewed_scope(
+        ('pk', 'roi_lysis', 'roi_lyse', 'collect_roi_lysate', 'roi_overnight_condition',
+         'hold_roi_lysate', 'lysate_purify_condition', 'lysate_purify', 'c1', 'c1_buffer',
+         'partition', 'gdna_purify_condition', 'gdna_purify'),
+        methods + 'Tissue lysis and gDNA/cDNA separation, line 276.',
+    )
+    g.declare_reviewed_scope(
+        ('dna_denature_condition', 'gdna_denature', 'p5_splint_stock', 'select_adapter',
+         'p5_master_stock', 'p5_master_components', 'p5_adapter_components', 'p5_ligate',
+         'gdna_pcr_mix_stock', 'gdna_pcr_mix_components', 'gdna_pcr',
+         'hic_library_clean_condition', 'hic_library_clean'),
+        methods + 'Hi-C library generation, line 280, and issue-version Table S7. '
+        'The exact splint register and assigned index members remain open.',
+    )
+    g.declare_reviewed_scope(
+        ('cdna_wash_condition', 'cdna_wash', 'tso_stock', 'tso_components', 'tso',
+         'tso_wash_condition', 'tso_wash', 'cdna_pcr_mix_stock', 'cdna_pcr_mix_components',
+         'prepare_cdna_pcr', 'cdna_50ul', 'release_pcr', 'sybr_stock', 'sybr',
+         'cdna_qpcr_inventory', 'cdna_qpcr_program', 'cdna_qpcr'),
+        initial_pcr_source + '. Reagent presence and operation order only; the reported '
+        'mixture quantities and actual primer contacts retain their stated limits.',
     )
     qc_source = 'Published spatial Hi-C/RNA Methods, Sequencing, PMC13509204'
     d5000 = g.input('d5000_screentape', 'Agilent D5000 ScreenTape assay',

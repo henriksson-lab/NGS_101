@@ -42,3 +42,10 @@ cell-line mixing and Pdgfrα experiments. The patient specimen’s Read 1 length
 index acquisition and exact primer landing remain unassigned in this review.
 The private eGFP preview does not supply those details.
 [Published patient experiment and Sequencing Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC12695968/)
+
+The published main article's polymerase-based bead modification section
+reports 6 µL per vial for the splint/protective-oligo mix and 6 µL per vial
+for the T4 polymerase stock. The detailed v2 protocol gives 6.3 µL at
+each corresponding addition, in steps 28 and 31. The representative
+factory diagram uses the article amounts. The reason for the difference
+is unassigned. [Published Methods](https://doi.org/10.1038/s41467-025-66248-z) · [Detailed protocol v2](https://doi.org/10.17504/protocols.io.rm7vzjyb5lx1/v2)

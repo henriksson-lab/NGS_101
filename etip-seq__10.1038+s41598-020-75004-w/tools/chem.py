@@ -343,6 +343,31 @@ def preparation_graph(branch='b'):
         g.declare_reviewed_scope(('b_covaris', sb.id, 'biotin_capture', 'biotin_wash_conditions',
                                   'biotin_wash'), 'Published PMC7596052, eTIPb-seq Methods line 176')
         finish('b',15)
+        g.declare_reviewed_scope(
+            ('blunt', 'blunt_t4pol', 'blunt_conditions', 'tail_module',
+             'tail_module_components', 'tail', 'adaptor_top', 'adaptor_bottom',
+             'adaptor_anneal', 'anneal_conditions', 'adaptor_allocations',
+             'first_ligation', 'first_t4ligase', 'first_ligation_conditions',
+             'pnk', 'pnk_enzyme', 'pnk_conditions', 'second_ligation',
+             'second_t4ligase', 'second_ligation_conditions', 'stop', 'stop_conditions',
+             'b_recover_digest', 'b_recover_pk', 'b_recover_rnase_a', 'b_recover_organic',
+             'b_recover_organic_conditions', 'b_recover_ethanol',
+             'b_recover_ethanol_conditions', 'b_recover_glycogen'),
+            'Published PMC7596052 JATS line 174 and Figure 3A, on-bead end processing '
+            'through adaptor joining and DNA recovery; no site-occupancy claim')
+        g.declare_reviewed_scope(
+            ('terminal_biotin_removal', 'terminal_t4pol', 'terminal_dntp',
+             'terminal_conditions', 'terminal_biotin_workup', 'terminal_biotin_workup_conditions',
+             'b_shear_conditions', 'b_repair_enzymes', 'b_tail_enzymes', 'b_library_ligase',
+             'b_pcr_master', 'b_pcr_master_components', 'b_primer_cocktail',
+             'b_primer_cocktail_components'),
+            'Published PMC7596052 JATS line 176, terminal processing, Covaris and '
+            'library reaction stock classes; no precise stock composition claim')
+    g.declare_reviewed_scope(
+        ('cgn', 'etoposide', 'etoposide_reagent', 'etoposide_conditions',
+         'lysis', 'lysis_conditions', 'sonicate', 'sonication_conditions',
+         'select_supernatant', 'ip_beads', 'ip', 'ip_wash', 'ip_wash_conditions'),
+        'Published PMC7596052 JATS lines 162 and 166, prepared rat neurons and immunocapture')
     return g
 
 PAGE_FILE = 'etip-seq.html'

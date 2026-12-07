@@ -33,7 +33,7 @@ class B:
         y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(inputs),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
     def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False,state=None):
-        y=self.g.product(key+'_selected',kept,K.MOLECULAR,state=state);r=self.g.product(key+'_remainder',rest,K.MOLECULAR,state=state)
+        y=self.g.product(key+'_selected',kept,K.QC if qc else K.MOLECULAR,state=state);r=self.g.product(key+'_remainder',rest,K.MOLECULAR,state=state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
         if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,kept));self.x=r;return r
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
@@ -207,6 +207,41 @@ def protocol_graph():
                    'for QKI-A XF2 replicate A. The published processing Methods describe clipping 13 bases '
                    'from the 3′ end of the first mate. The physical cycle mask and native primer contacts remain open.',
     ))
+    g.declare_reviewed_scope(
+        ('source', 'uv', 'uv_conditions', 'cell_pellet', 'cell_pellet_condition',
+         'lysis', 'nlb', 'clarify', 'clarify_condition'),
+        'Published PMC7026646 Methods line 96, from prepared human cells through lysate clarification')
+    g.declare_reviewed_scope(
+        ('his', 'his_beads', 'his_wash', 'his_wash_condition', 'imidazole_release',
+         'imidazole', 'strep', 'strep_beads', 'strep_wash', 'strep_wash_condition',
+         'trim', 'turbo_dnase', 'rnase_i', 'trim_conditions', 'trim_wash',
+         'trim_wash_condition', 'rna_heal', 'rna_heal_enzyme', 'rna_heal_buffer',
+         'rna_heal_wash', 'rna_heal_wash_condition', 's_oligo', 'adapter_ligate',
+         'rnl1', 'lig_atp', 'lig_conditions', 'lig_wash', 'lig_wash_condition',
+         'tagged_pool_input', 'other_tagged_samples', 'tagged_pooling',
+         'adapter_deprotect', 'adapter_deprotect_enzyme', 'adapter_deprotect_buffer',
+         'adapter_deprotect_wash', 'adapter_deprotect_wash_condition'),
+        'Published PMC7026646 Methods lines 76–90 and 100 plus Supplementary Table S1; '
+        'QKI affinity, trimming and tagging scope, without allocation of individual sample tags')
+    g.declare_reviewed_scope(
+        ('pk', 'proteinase_k', 'pk_conditions', 'rna_column', 'rna_column_condition',
+         'rt_input', 'rt', 'ssiii', 'rt_dntp', 'rt_conditions'),
+        'Published PMC7026646 Methods line 104, XF1/XF2 recovery and reverse transcription')
+    g.declare_reviewed_scope(
+        ('rnase_h', 'rnase_h_enzyme', 'rnase_h_conditions', 'cdna_column',
+         'cdna_column_condition', 'circle_input'),
+        'Published PMC7026646 Methods lines 112 and 126, XF2 cDNA recovery and circle allocation')
+    g.declare_reviewed_scope(
+        ('circle', 'circligase', 'circle_conditions', 'q5_master', 'q5_components',
+         'production_p5', 'production_p3', 'production_pcr', 'ampure_first',
+         'ampure_first_condition', 'ampure_second', 'ampure_second_condition', 'library_qc'),
+        'Published PMC7026646 Methods line 126, circularization, production PCR and library QC; '
+        'native PCR orders, contact and volume discrepancies remain open')
+    g.declare_reviewed_scope(
+        ('circle_allocation', 'qpcr', 'qpcr_410a', 'qpcr_410b', 'qpcr_polymerase',
+         'read_qpcr'),
+        'Published PMC7026646 Methods line 126 and Supplementary Table S1, '
+        'separate analytical qPCR and the Ct-guided production cycling decision')
     return g
 
 def render_page():

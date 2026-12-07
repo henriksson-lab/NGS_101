@@ -142,6 +142,25 @@ def protocol_graph():
             S.GENERIC, ((b.x, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
             changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((instrument.id, 'load'), acquisition_source)
+    g.declare_reviewed_scope(
+        ('source', 'nat10_null', 'other_biological_library_contributions', 'multiplex', lib.id),
+        'Associated RedaC:T-seq STAR Methods, PMC9361928 line 231, separately extracted HeLa '
+        'RNA inputs, biological replicates and multiplexed acquisition.')
+    for key, _ in seeds:
+        g.declare_reviewed_scope(
+            tuple(key + suffix for suffix in (
+                '_dnase_stock', '_dnase', '_one_ug', '_ribodeplete_inventory', '_ribodeplete',
+                '_nabh4', '_reduce_conditions', '_reduce', '_linear_acrylamide',
+                '_precipitate_condition', '_precipitate')),
+            'Associated RedaC:T-seq STAR Methods, PMC9361928 line 231, DNase treatment, '
+            'rRNA depletion, reduction and precipitation. Exact rRNA kit identity remains open.')
+        g.declare_reviewed_scope(
+            tuple(key + suffix for suffix in (
+                '_library_input', '_kit_inventory', '_rt48', '_library_build',
+                '_library_finish', '_pool_input')),
+            'Associated RedaC:T-seq STAR Methods, PMC9361928 line 231, RNA library preparation '
+            'with the reported RT substitution and multiplexing. Divergent kit records and '
+            'study-specific downstream steps remain open.')
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         limitation='Associated Methods report paired-end acquisition for 126 cycles. '

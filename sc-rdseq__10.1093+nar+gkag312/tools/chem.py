@@ -243,6 +243,22 @@ def protocol_graph():
         'primer_digestion', 'hybrid_cleanup_conditions', 'hybrid_cleanup',
         'second_strand_mix', 'second_strand', 'ivt_t7', 'ivt_ntps', 'through_ivt'),
         INDROPS_HANDOFF)
+    g.declare_reviewed_scope(
+        ('cells', 'bead_feed', 'bead_pellet_conditions', 'bead_pellet', 'rt_feed_stock',
+         'rt_feed_split', 'rt_feed_components', 'oil', 'droplets', 'uv_conditions', 'uv',
+         'first_rt_conditions', 'well_allocation', 'well_pool'),
+        'Published sc-rDSeq, PMC13076218 Methods lines 112–116, microfluidic inlet preparation, '
+        'primer release, retained droplet RT and pooled recovery. The source does not assign '
+        'individual chamber contents or exact transferred amounts.',
+    )
+    g.declare_reviewed_scope(
+        ('arna_clean_conditions', 'arna_clean', 'arna_split', 'fragment_clean_conditions',
+         'fragment_clean', 'second_rt_stop_heat', 'second_rt_stop', 'dilution_water', 'dilute',
+         'cdna_split', 'cdna_clean_conditions', 'cdna_clean'),
+        'Published sc-rDSeq, PMC13076218 Methods line 118, post-IVT library preparation. '
+        'Both storage allocations and the physical fresh-water dilution are explicit. '
+        'The discrepancy between fragmented aRNA eluate and second RT input is unresolved.',
+    )
     g.add_source_item(SourceItem('inheritance','Exact inherited hydrogel factory and occupied molecular products',
                                  'Zilionis2017 10.1038/nprot.2016.154; study-specific rDS and polyT assembly still unresolved.'))
     return g

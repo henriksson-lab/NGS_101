@@ -266,6 +266,24 @@ def protocol_graph():
         graph.mark_terminal(Terminal(balance.id, Disposition.UNRESOLVED,
                                      "Unallocated balance stays outside the library aliquot."))
     graph.mark_terminal(Terminal(retained.id, Disposition.UNRESOLVED, "Any final bead-retained material."))
+    graph.declare_reviewed_scope(
+        ('capture_reagent', 'capture', 'salt_washes', 'wash'),
+        SOURCE + ', Figure 1 and §3.2, capture and standard wash series')
+    for name, _ in FRACTIONS:
+        graph.declare_reviewed_scope(
+            tuple(name + suffix for suffix in ('_salt', '_elute', '_column', '_purify')),
+            SOURCE + ', §3.2, salt elution and separate fraction purification')
+        graph.declare_reviewed_scope(
+            tuple(name + suffix for suffix in ('_allocate', '_gel_template_selection',
+                                                '_gel_template_cleanup', '_pcr_program', '_pcr')),
+            SOURCE + ', §3.5, per-fraction input, 300 bp band and 14-cycle enrichment')
+        graph.declare_reviewed_scope(
+            tuple(name + suffix for suffix in (
+                '_repair_reagents', '_repair', '_repair_column', '_repair_cleanup',
+                '_tail_enzyme', '_datp', '_tail', '_ligation_input_selection',
+                '_ligation_input_cleanup', '_ligase', '_ligation',
+                '_pcr_enzyme', '_library_selection', '_library_cleanup')),
+            KIT_GUIDE + '; conditional legacy kit reference, exact study revision unresolved')
     graph.add_source_item(SourceItem(
         "library", "Study-era IP-102-1001 adapter and primer assignments",
         "Sections 3.2 and 3.5 of the DOI-matched in-press copy describe separate GAII libraries. "

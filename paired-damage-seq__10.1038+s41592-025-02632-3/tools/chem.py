@@ -282,6 +282,42 @@ def protocol_graph():
                        'batch and 300 in the second. HeLa per-arm cycles, index acquisition and '
                        'UMI positions remain open. The cortex NovaSeq X recipe has separate scope.',
         ))
+    # The manuscript supports these operational classes on the selected HeLa route.
+    # This coverage does not resolve equivalence to the publisher's final Methods.
+    g.declare_reviewed_scope(
+        ('fix', 'fix_condition', 'fix_wash', 'fix_wash_condition', 'nucleosome_deplete',
+         'deplete_condition', 'deplete_wash', 'deplete_wash_condition'),
+        'Associated PMC12182908 Methods line 157, Cell fixation and nucleosome depletion')
+    g.declare_reviewed_scope(
+        ('fpg', 'endoiv', 'incise', 'incise_spin', 'incise_spin_condition', 'biotin_nts',
+         'bst', 'taq_ligase', 'repair_condition', 'repair_label'),
+        'Associated PMC12182908 Methods line 161, DNA damage enzymatic labeling')
+    g.declare_reviewed_scope(
+        ('biotin_ab', 'ab_load_condition', 'ab_load', 'pretarget_wash',
+         'pretarget_wash_condition', 'r01_split', 'target_bind', 'target_wash',
+         'target_wash_condition', 'retained_components', 'tag', 'tag_condition',
+         'tag_stop', 'edta', 'tag_spin', 'tag_spin_condition'),
+        'Associated PMC12182908 Methods line 165, Antibody staining and targeted tagmentation')
+    g.declare_reviewed_scope(
+        ('tdt', 'dctp', 'tail', 'anchor_primer', 'anchor_nts', 'anchor_kapa', 'anchor',
+         'preamp_enzyme', 'preamp_nts', 'preamp_primer0', 'preamp_primer1',
+         'preamp', 'preamp_clean_condition', 'preamp_clean'),
+        'Associated PMC12182908 Methods line 177, Preamplification of barcoded DNA/cDNA')
+    g.declare_reviewed_scope(
+        ('modal_split', 'p5_adapter_mix', 'dna_ligase', 'dna_ligation_buffer',
+         'dna_adapter2', 'dna_adapter_clean', 'dna_adapter_clean_condition',
+         *(name + '_' + step for name in ('dna', 'rna') for step in (
+             'digest1', 'digest1_enzyme', 'clean1', 'clean1_condition',
+             'second_pcr', 'second_pcr_enzyme', 'second_pcr_nts', 'second_pcr_primer0',
+             'second_pcr_primer1', 'clean2', 'clean2_condition', 'digest2',
+             'cut_0', 'clean3', 'clean3_condition')), 'dna_cut_1'),
+        'Associated PMC12182908 Methods line 181, Endonuclease digestion and second adaptor tagging')
+    g.declare_reviewed_scope(
+        ('dna_index_enzyme', 'dna_index_nts', 'dna_index_primer0', 'dna_index_primer1',
+         'dna_index_q5_buffer', 'dna_index_water', 'dna_index_initial_hold',
+         'dna_index_carry_components', 'dna_index', 'dna_final_clean_condition',
+         'dna_final_clean'),
+        'Associated PMC12182908 Methods line 185, indexing and cleanup only')
     g.add_source_item(SourceItem('pending','FinalmainMethods subscriptionaccessbarrier;AMrecipeapplicabilitytoentirefinalversionunverified. Fullparallelplate/stocks/end/readgeometry andsourceUMIwindowmappingunassembled.','Source-positive source-qualified private scopeonly,noconfirmedabsence.'));return g
 
 PAGE_FILE = 'paired-damage-seq.html'

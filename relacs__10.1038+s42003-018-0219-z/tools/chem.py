@@ -451,6 +451,43 @@ def protocol_graph():
                    'or with more than one mismatch between the mate barcodes. TrimGalore '
                    'trimming is a separate computational step.',
     ))
+    g.declare_reviewed_scope(
+        ('fixed_cells', 'nuclei_pellet_conditions', 'nuclei_pellet', 'cviki', 'digest_conditions',
+         'digest', 'wash_bsa', 'nuclei_wash_conditions', 'nuclei_wash', 'digest_qc',
+         'barcode_pellet_conditions', 'barcode_pellet', 'barcode_well'),
+        'Published RELACS, PMC6281648 Methods lines 129, 137 and 155–165, fixed HepG2 input '
+        'and CviKI-1 digestion, wash and allocation.')
+    g.declare_reviewed_scope(
+        ('digest_qc_buffer', 'digest_qc_rnase', 'digest_qc_protease', 'digest_qc_treatment',
+         'digest_qc_column', 'digest_qc_workup'),
+        'Published RELACS, PMC6281648 Methods line 177, separate digestion QC workup.')
+    g.declare_reviewed_scope(
+        ('hairpin_buffer', 'hairpin_anneal', 'hairpin_allocation', 'endprep_mix',
+         'endprep_mix_components', 'endprep_buffer', 'endprep', 'ligation_master',
+         'ligation_master_components', 'lig_enhancer', 'barcode_ligate'),
+        'Published RELACS, PMC6281648 Methods lines 145 and 169 and Supplementary Table 2, '
+        'hairpin preparation and in-nucleus end preparation and ligation.')
+    g.declare_reviewed_scope(
+        ('lig_stop', 'inhibit_ligase', 'other_barcoded_nuclei', 'pool_nuclei', 'first_spin',
+         'rescue_spin', 'combine_pellets'),
+        'Published RELACS, PMC6281648 Methods line 173, ligase stop, pooling and rescue spin.')
+    g.declare_reviewed_scope(
+        ('ic1_stock', 'chip_dilute', 'chip_aliquot', 'h3k27ac', 'antibody', 'protein_a_beads',
+         'chip_capture', 'chip_wash_1_conditions', 'chip_wash_1', 'chip_wash_2_conditions',
+         'chip_wash_2', 'chip_wash_3_conditions', 'chip_wash_3', 'chip_wash_4_conditions',
+         'chip_wash_4', 'chip_elute', 'chip_dna_conditions', 'chip_dna'),
+        'Published RELACS, PMC6281648 Methods lines 181–185, H3K27ac ChIP, four washes and '
+        'manual eluate recovery; exact iDeal elution supplies remain open.')
+    g.declare_reviewed_scope(
+        ('pcr_input', 'pcr_master', 'pcr_master_components', 'user', 'primer_supplies',
+         'primer_supplies_components', 'user_open', 'pcr'),
+        'Published RELACS, PMC6281648 Methods line 189, USER opening and enrichment PCR. '
+        'Exact native universal and indexed primer orders remain open.')
+    g.declare_reviewed_scope(
+        ('pool_allocation', 'other_finished_libraries', 'phix', 'final_pool', 'denature',
+         'loading', 'load', library.id),
+        'Published RELACS, PMC6281648 Methods line 197, library pool, denaturation and loading; '
+        'matched archive SRR6761485 identifies the selected instrument record.')
     g.add_source_item(SourceItem('source_literals','Main145prints100mMstock/15mManneal; Table2physical5P/dU/PSbondbeforeterminalT.','RetainliteralunitswithoutuMrepair/publicationerrorclaim.20baselinebarcodes+15UMIvariants; representativeBar1doesnotassignactualexperimentalsample.'))
     g.cover_source_item(SourceCoverage('source_literals', 'modelled', 'hairpin_stock'))
     g.add_source_item(SourceItem(
