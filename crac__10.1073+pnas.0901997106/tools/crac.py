@@ -110,6 +110,9 @@ def selected_rna(*, five_prime=False, phosphorylated=False, primed=False, copied
     if five_prime:
         view.junction('Candidate selected RNA', SOLEXA_RNA.name, RNA_INSERT.name, '5′ ligation')
     if primed or copied:
+        view.note('Candidate selected RNA', 'Possible peptide or amino-acid remnant at the '
+                  'crosslink after proteinase K, as discussed in the original article. '
+                  'The retained residue and its location are unassigned.')
         product = [RT_PRIMER]
         label = 'Candidate RT primer'
         if copied:

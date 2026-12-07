@@ -321,7 +321,15 @@ def protocol_graph():
     further_pol = inp("further_polymerase", "Further PCR catalyst; formulation unassigned", M.CATALYST)
     lib=g.product("amplified_library","nativefurtherPCR librarymixture; endpointreference separate",M.LIBRARY,state=native_pcr_state("further"))
     g.react("further_pcr","FurtherPCR; cycles/primerstageidentity unassigned",K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(further_pol,I.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(x.state,reason="The further PCR receives the bead-purified first reaction. Methods assign Q5 to the first PCR and do not identify the later reaction formulation or founding contacts. Figure S8 concerns finished components."))
-    x=clean("final_cleanup","Sourcefurtherbeadpurification;11µl0.1×TE",lib)
+    retained = clean("final_cleanup", "Retain the further-PCR library on purification beads", lib)
+    eluent = g.input("final_eluent", "11 µL 0.1× TE", M.CONDITION,
+                     source=first_pcr_source)
+    x = g.product("final_eluate", "Recovered LAST-seq library in 0.1× TE",
+                  M.LIBRARY, state=retained.state)
+    g.react("final_elution", "Elute the cleaned library for sequencing", K.EXTRACTION,
+            ((retained, I.TEMPLATE), (eluent, I.CONDITION)), (x,),
+            changes_molecule=False, source=first_pcr_source)
+    g.declare_reviewed_scope((eluent.id, "final_elution"), first_pcr_source)
     acquisition_source = "Published LAST-seq Methods, PMC10413806, sequencing paragraph"
     instrument = g.input("nextseq_550", "Illumina NextSeq 550 with High Output v2.5",
                          M.CONDITION, source=acquisition_source)

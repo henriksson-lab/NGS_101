@@ -136,10 +136,20 @@ def protocol_graph():
     g.react("digest","Digest one lysed cell with micrococcal nuclease",StepKind.DIGESTION,
         ((cell,InputRole.TEMPLATE),(enzyme,InputRole.CATALYST)),(digested,))
     pk=g.input("proteinase_k","1µl20mg/ml proteinase K",MaterialKind.CATALYST)
-    stop=g.input("stop_buffer","80µl0.15%SDS/10mM EGTA Stop Buffer;55°C1h",MaterialKind.CONDITION)
-    stopped=g.product("stopped_dna","protein-depleted MNase digest",MaterialKind.MOLECULAR,state=digested.state)
-    g.react("stop_digest","Stop MNase with EGTA/SDS and digest proteins",StepKind.DEPROTEINIZATION,
-        ((digested,InputRole.TEMPLATE),(pk,InputRole.CATALYST),(stop,InputRole.CONDITION)),(stopped,))
+    stop=g.input("stop_buffer","80 µL stop buffer with EGTA and SDS",MaterialKind.CONDITION)
+    quenched=g.product("quenched_mnase_digest","MNase digest after stop-buffer and protease addition",
+                       MaterialKind.MOLECULAR,state=digested.state)
+    retained_pk=g.product("proteinase_k_in_digest","Proteinase K carried in the stopped mixture",
+                          MaterialKind.CATALYST)
+    g.react("quench_mnase","Add the stop buffer and proteinase K to the MNase digest",
+        StepKind.QUENCHING, ((digested,InputRole.TEMPLATE),(stop,InputRole.CONDITION),
+                             (pk,InputRole.CATALYST)),(quenched,retained_pk),source=source)
+    stopped=g.product("stopped_dna","Protein-depleted MNase digest",MaterialKind.MOLECULAR,
+                      state=quenched.state)
+    g.react("stop_digest","Incubate the stopped digest for protein removal",
+        StepKind.DEPROTEINIZATION, ((quenched,InputRole.TEMPLATE),(retained_pk,InputRole.CATALYST)),
+        (stopped,),source=source)
+    g.declare_reviewed_scope(("quench_mnase",),source)
     extraction = g.input("dna_extraction", "Phenol–chloroform extraction", MaterialKind.CONDITION)
     aqueous = g.product("aqueous_dna", "Extracted aqueous DNA fraction",
                         MaterialKind.MOLECULAR, state=stopped.state)

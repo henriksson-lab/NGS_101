@@ -264,17 +264,32 @@ def protocol_graph():
     x=cleanup(g,'ethanol',x,'Sourceglycogen/NaOAc/EtOHminus80C2h,pellet/70%wash,resuspend12ul',
               state=protected)
     assay=g.product('qpcr_aliquot','Source1ulqPCRanalyticalallocation;inputcontrolreactionseparate',K.QC);keep=g.product('library_11ul','Source11ulretainedDNAlibrarypreparation',K.MOLECULAR,state=protected);g.react('allocate_qpcr','Source12ulsplit1ulqPCR/11ullibrary',S.SPLIT,((x,R.TEMPLATE),),(assay,keep));g.mark_terminal(Terminal(assay.id,Disposition.QC,'SourceqPCRmaterialdoesnotbecomelibrarytemplate.'))
-    x = op(g, 'denature', keep, 'Denature the library aliquot', S.THERMAL_TREATMENT,
-           state=precursor, product='Selected filled strand plus other denatured material')
-    cyclase = g.input('circle_stock', 'Source CircLigase', K.CATALYST)
-    cofactor = g.input('circle_conditions', 'Source CircLigase buffer, ATP and Mn', K.CONDITION)
+    circle_source = 'He et al. published Supplementary Protocol Part E, single-stranded DNA circularization.'
+    x = op(g, 'denature', keep, 'Heat the library aliquot at 95 °C for 5 minutes, then chill on ice',
+           S.THERMAL_TREATMENT, state=precursor,
+           product='Selected filled strand plus other denatured material')
+    cyclase = g.input('circle_stock', 'CircLigase ssDNA ligase', K.CATALYST, source=circle_source)
+    cofactor = g.input('circle_conditions', 'CircLigase buffer, MnCl₂ and water',
+                       K.MOLECULAR, source=circle_source)
+    atp = g.input('circle_atp', 'ATP for the CircLigase reaction', K.MOLECULAR, source=circle_source)
+    mix = g.product('circle_master_mix', 'Prepared 4 µL circularization master mix', K.MOLECULAR)
+    g.react('assemble_circle_mix', 'Prepare one circularization master mix', S.GENERIC,
+            ((cofactor, R.TEMPLATE), (atp, R.STRUCTURAL), (cyclase, R.CATALYST)),
+            (mix,), changes_molecule=False, source=circle_source)
+    mixture = g.product('circle_input', 'Denatured library aliquot with circularization mix',
+                         K.MOLECULAR, state=x.state)
+    activity = g.product('circle_mixed_ligase', 'CircLigase in the same added master mix', K.CATALYST)
+    g.react('add_circle_mix', 'Add the 4 µL master mix to the chilled library aliquot', S.GENERIC,
+            ((x, R.TEMPLATE), (mix, R.STRUCTURAL)), (mixture, activity),
+            changes_molecule=False, source=circle_source)
     circularized = g.product('circle_product', 'Selected circle plus uncircularized DNA and reagents',
                              K.MOLECULAR, state=circle)
-    g.react('circle', 'Self-ligate the selected library strand', S.CIRCULARIZATION,
-            ((x,R.TEMPLATE), (cyclase,R.CATALYST), (cofactor,R.CONDITION)), (circularized,),
-            geometry=CircularizationGeometry.known(
+    g.react('circle', 'Self-ligate the selected library strand at 60 °C for one hour',
+            S.CIRCULARIZATION, ((mixture, R.TEMPLATE), (activity, R.CATALYST)),
+            (circularized,), source=circle_source, geometry=CircularizationGeometry.known(
                 'single-strand intramolecular ligation',
                 statement='Part E directly circularizes denatured ChIP DNA. The drawing follows one filled strand.'))
+    g.declare_reviewed_scope((atp.id, 'assemble_circle_mix', 'add_circle_mix'), circle_source)
     cut = g.input('cut_oligo', 'Unmodified Nex_cut_BamHI', K.OLIGO,
                   state=Construct([Segment('source cut oligo', CUT)]))
     hybrid = g.product('cut_hybrid', 'Occupied BamHI window plus other reaction material',
@@ -300,7 +315,7 @@ def protocol_graph():
                          K.MOLECULAR, source=pcr_source)
     g.declare_reviewed_scope((buffer.id, nucleotides.id), pcr_source)
     pcr_supplies = ((f, R.STRUCTURAL), (r, R.STRUCTURAL), (cat, R.CATALYST),
-                    (buffer, R.CONDITION), (nucleotides, R.STRUCTURAL))
+                    (buffer, R.CONDITION), (nucleotides, R.NUCLEOTIDES))
     first_view = Scene()
     first_view.strand("retained opened strand", x.state.segments,
                       label="Retained BamHI-opened template")

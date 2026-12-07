@@ -366,9 +366,18 @@ def protocol_graph():
     )
     recovered_cdna.note('top', 'The selected duplex carries the SMART-tagged interval. '
                                'Recovery of other PCR and RNA material is unresolved.')
-    clean=cleanup(g,'cdna_purified',amplified,'AMPure-recovered Gel-seq cDNA for Nextera XT; carryover unquantified',
-                  'SMART-Seq v4 manual section V.C: AMPure XP retention, ethanol washes and elution; exact scaled allocations unassigned',
-                  state=recovered_cdna)
+    cleanup_source = 'Cited SMART-Seq v4 manual §V.C, steps 2–11'
+    bound = cleanup(g, 'cdna_bead_capture', amplified, 'Retain amplified cDNA on AMPure XP',
+                    'SMART-Seq v4 AMPure XP capture; exact scaled allocations unassigned',
+                    state=amplified.state)
+    washed = cleanup(g, 'cdna_bead_wash', bound, 'Wash the retained cDNA on its beads',
+                     'Two 80% ethanol washes and residual ethanol removal',
+                     state=bound.state)
+    clean = cleanup(g, 'cdna_purified', washed, 'Elute the selected cDNA for Nextera XT',
+                    'SMART-Seq v4 kit Elution Buffer; exact scaled volume unassigned',
+                    state=recovered_cdna)
+    g.declare_reviewed_scope(('cdna_bead_capture_selection', 'cdna_bead_capture',
+                              'cdna_bead_wash_selection', 'cdna_bead_wash'), cleanup_source)
     run_source = "Published Gel-seq ESI, sequencing and sample indexing"
     instrument = g.input('miseq_v3', 'Illumina MiSeq, Reagent Kit v3',
                          K.CONDITION, source=run_source)

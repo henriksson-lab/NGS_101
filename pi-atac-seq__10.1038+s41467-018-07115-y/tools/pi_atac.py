@@ -147,18 +147,26 @@ def protocol_graph():
                       MaterialKind.LIBRARY,state=library.state)
  graph.react("pool_libraries","Pool separately indexed single-cell libraries",StepKind.POOL,
              ((library,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),(pooled,))
- pool_source = "Chen et al., published Methods, single-cell Pi-ATAC library preparation (PMC6214962, line 222)"
+ pool_source = "Wei et al., published Methods, single-cell Pi-ATAC library preparation (PMC6214962, line 222)"
  minelute = graph.input("pooled_minelute", "Qiagen MinElute cleanup of the pooled wells",
                         MaterialKind.SELECTION, source=pool_source)
- cleaned_wells = graph.product("minelute_pool", "Pooled MinElute eluate in Qiagen EB",
-                               MaterialKind.LIBRARY,state=pooled.state)
+ bound_wells = graph.product("minelute_bound_pool", "Pooled DNA retained on the MinElute column",
+                             MaterialKind.LIBRARY,state=pooled.state)
  removed_from_pool = graph.product("minelute_excluded", "Fractions not recovered from MinElute",
                                    MaterialKind.WASTE)
- graph.react("recover_minelute_pool", "Purify combined wells by MinElute before PAGE",
+ graph.react("recover_minelute_pool", "Retain the combined wells on MinElute before PAGE",
              StepKind.CLEANUP, ((pooled,InputRole.TEMPLATE),(minelute,InputRole.SELECTION)),
-             (cleaned_wells, removed_from_pool), source=pool_source, changes_molecule=False)
+             (bound_wells, removed_from_pool), source=pool_source, changes_molecule=False)
  graph.discard(removed_from_pool, "Outside the MinElute eluate. Molecular-class recovery remains unassigned.")
- graph.declare_reviewed_scope((minelute.id, "recover_minelute_pool"), pool_source)
+ eb = graph.input("minelute_eb", "20 µL Qiagen EB elution buffer", MaterialKind.CONDITION,
+                  source=pool_source)
+ cleaned_wells = graph.product("minelute_pool", "Pooled DNA recovered in Qiagen EB",
+                               MaterialKind.LIBRARY,state=bound_wells.state)
+ graph.react("elute_minelute_pool", "Elute the pooled library from MinElute", StepKind.EXTRACTION,
+             ((bound_wells,InputRole.TEMPLATE),(eb,InputRole.CONDITION)),
+             (cleaned_wells,), source=pool_source, changes_molecule=False)
+ graph.declare_reviewed_scope((minelute.id, "recover_minelute_pool", eb.id, "elute_minelute_pool"),
+                             pool_source)
  gel=graph.input("gel_selection","6% PAGE and excision of DNA above 150 bp",MaterialKind.SELECTION)
  selected=graph.product("excised_library","Selected Pi-ATAC fragments in the excised gel",
                         MaterialKind.LIBRARY,state=cleaned_wells.state)

@@ -380,10 +380,13 @@ def protocol_graph():
             (tailed,), source='PMC4281301 Online Methods: library end-repair, dA-tailing and sequencing adaptor ligation')
     recovered=cleanup(g,'library_tail_clean','0.5%SDS stop and source bead recovery',tailed,tailed.state)
     adapter=g.input('library_adapter','3µM Table 23 T-tailed sequencing adapter',K.ADAPTER,state=library_adapter_scene())
-    condition=g.input('library_ligation_condition','source Rapid ligation buffer,room temperature30min; historical formulation unreviewed',K.CONDITION)
+    condition=g.input('library_ligation_condition','50 µL 1× Fermentas Rapid ligation buffer; historical formulation unreviewed',K.CONDITION)
+    adapter_incubation = g.input('library_ligation_incubation', 'Room temperature for 30 minutes',
+                                 K.CONDITION, source='Published version of record, Online Methods pp. 9–10')
     adapted=g.product('library_adapted','sequencing-adapter-bearing source DNA classes',K.MOLECULAR,
         state=adapted_contact_scene(adapter.state, recovered.state),inferred=True)
-    g.react('library_ligation','Ligate source sequencing adapters',S.LIGATION,((recovered,R.TEMPLATE),(adapter,R.STRUCTURAL),(condition,R.CONDITION)),(adapted,),geometry=AdapterLigationGeometry.known(
+    g.react('library_ligation','Ligate source sequencing adapters',S.LIGATION,((recovered,R.TEMPLATE),(adapter,R.STRUCTURAL),(condition,R.CONDITION),
+         (adapter_incubation,R.CONDITION)),(adapted,),geometry=AdapterLigationGeometry.known(
         'cohesive', adapter.state, recovered.state,
         contact_pairs=tuple((adapter.state.overhangs[0], end) for end in recovered.state.overhangs),
         statement='The Table 23 adapter exposes a 3′ dT compatible with each selected contact-fragment dA. '
@@ -396,7 +399,7 @@ def protocol_graph():
                         stopped_adapter, stopped_adapter.state)
     recovered = cleanup(g, 'elute_adapted_library', 'Elute the collected DNA in 200 µL water',
                         collected, collected.state)
-    g.declare_reviewed_scope(('stop_library_ligation_reagent', 'stop_library_ligation',
+    g.declare_reviewed_scope((adapter_incubation.id, 'stop_library_ligation_reagent', 'stop_library_ligation',
                               'elute_adapted_library_condition', 'elute_adapted_library_step'),
                              library_scope)
     beads=g.input('raw_beads','25µL MyOneC1 streptavidin beads before source washing',K.MOLECULAR)
@@ -420,7 +423,7 @@ def protocol_graph():
     g.react('transfer_capture', 'Resuspend the DNA-bound beads and transfer them to a new tube',
             S.GENERIC, ((captured, R.TEMPLATE), (transfer_buffer, R.CONDITION)),
             (transferred,), changes_molecule=False, source=capture_source)
-    bw_washed = cleanup(g, 'capture_bw', 'Wash the DNA-bound beads twice with 1× B&W buffer',
+    bw_washed = cleanup(g, 'capture_bw', 'Wash the DNA-bound beads twice with 600 µL of 1× B&W buffer',
                         transferred, transferred.state)
     neb_washed = cleanup(g, 'capture_neb', 'Wash once with 600 µL of 1× NEBuffer 2',
                          bw_washed, bw_washed.state)

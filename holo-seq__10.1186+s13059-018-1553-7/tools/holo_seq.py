@@ -357,7 +357,11 @@ def full_mrna_graph():
     )
     ds=op('digest_noti','NotI37°C2h: local products at one susceptible site; uncut DNA and both fragments remain until cleanup',ds,((noti,R.CATALYST),(cutbuf,R.CONDITION)),S.DIGESTION,
           state=digest_mixture)
-    ds=clean('digest_cleanup',ds,'1x', state=retained_ends)
+    recovered_digest = deepcopy(retained_ends)
+    recovered_digest.strand('possible carrier', (
+        Segment('Residual carrier DNA or cut pieces', '[sequence and size unassigned]', placeholder=True),
+    ), label='Possible carrier material after cleanup; partition unresolved')
+    ds=clean('digest_cleanup',ds,'1x', state=recovered_digest)
     g.annotate(DetailView(
         'digest_cleanup', 'INFERRED — retained cDNA with a USER-opened adaptor',
         'The representative cDNA has no susceptible NotI site in the molecule, so its '

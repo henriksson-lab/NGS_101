@@ -280,22 +280,27 @@ def protocol_graph() -> ProtocolGraph:
                            MaterialKind.CATALYST)
     copied_strand = Construct(washed_beads.state.segments, name="Recovered switched cDNA")
     founding_copy = PrimerExtension(
-        copied_strand, Construct(tso_pcr(), name="TSO_PCR"), len(rt.SMART_HANDLE),
+        copied_strand, smart.state, len(rt.SMART_HANDLE),
         "The selected copy starts at the distal copied SMART handle.",
     )
     daughter = founding_copy.product("TSO_PCR founding daughter")
     founded = graph.product("wta_founded", "Representative paired daughter in WTA",
                             MaterialKind.MOLECULAR, state=daughter, inferred=True)
+    available_primer = graph.product("wta_retained_primer", "TSO_PCR remaining in the same WTA reaction",
+                                     MaterialKind.OLIGO, state=smart.state)
+    available_mix = graph.product("wta_retained_polymerase", "KAPA polymerase in the same WTA reaction",
+                                  MaterialKind.CATALYST)
     graph.react("wta_found", "INFERRED — make the first copy within WTA",
                 StepKind.EXTENSION, ((washed_beads,InputRole.TEMPLATE),(smart,InputRole.STRUCTURAL),
-                (preamp_pol,InputRole.CATALYST)),(founded,),geometry=founding_copy, source=SI+" PCR")
+                (preamp_pol,InputRole.CATALYST)),(founded,available_primer,available_mix),
+                geometry=founding_copy, source=SI+" PCR")
     graph.declare_reviewed_scope(("wta_found",), SI+" PCR")
     amplified=graph.product("amplified_cdna","amplified full-length barcoded cDNA",
                             MaterialKind.MOLECULAR,state=wta_product(variant),inferred=True,
                             source=TS_INFERENCE)
     graph.react("preamp","INFERRED — Amplify template-switched cDNA from 1,000-bead aliquots (TSO junction CCC by mechanism)",StepKind.PCR,
-                ((founded,InputRole.TEMPLATE),(smart,InputRole.STRUCTURAL),
-                 (preamp_pol,InputRole.CATALYST)),(amplified,),
+                ((founded,InputRole.TEMPLATE),(available_primer,InputRole.STRUCTURAL),
+                 (available_mix,InputRole.CATALYST)),(amplified,),
                 source=SI+" PCR: 4 cycles at 65 C annealing then X cycles at 67 C "
                        "(X = 8 human-mouse, 9 retina); 0.6x AMPure",
                 geometry=PCRGeometry.symmetric(

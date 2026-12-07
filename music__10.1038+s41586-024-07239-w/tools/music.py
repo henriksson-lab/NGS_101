@@ -300,17 +300,29 @@ def protocol_graph():
  rna_amp=g.product("rna_amplicons","RNA-derived amplicons",MaterialKind.MOLECULAR,state=FINAL_RNA)
  dna_amp=g.product("dna_amplicons","DNA-derived amplicons",MaterialKind.MOLECULAR,state=FINAL_DNA)
  step("pcr","Amplify each aliquot with the Universal Adaptor and its index adaptor",StepKind.PCR,((cleaned,InputRole.TEMPLATE),(universal,InputRole.STRUCTURAL),(index,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(rna_amp,dna_amp),geometry=PCRGeometry.unavailable(cleaned.state, reason="Both barcoded copy classes enter PCR. The Methods identify the Read 1 and Read 2 targets, but CG000315 Rev E establishes the bead-derived Read 1 interval. The paired precursor strands and complete footprints remain open."))
+ pcr_cleanup_source = "Published MUSIC Methods, PMC11023937 line 254, separate PCR recovery and pooling"
  ampure=inp("ampure","1.2× AMPure beads per aliquot",MaterialKind.SELECTION)
- selected=nuc("clean_selected_aliquot","One purified indexed aliquot (A1 illustrated)")
- peers=nuc("clean_peer_aliquots","Seven other purified aliquots with their own indexes")
+ selected_classes = Scene()
+ selected_classes.strand("rna", FINAL_RNA.segments, label="RNA-derived amplicons in selected indexed aliquot")
+ selected_classes.strand("dna", FINAL_DNA.segments, label="DNA-derived amplicons in the same aliquot")
+ bead_bound=nuc("indexed_aliquot_beads","Selected indexed PCR products retained on beads", state=selected_classes)
  a_waste,a_reason=wash("ampure_supernatant","bead supernatant","not retained by 1.2× beads")
- step("ampure_cleanup","Bead-purify the indexed aliquots separately",StepKind.CLEANUP,
+ step("ampure_cleanup","Bead-purify the selected indexed aliquot",StepKind.CLEANUP,
       ((rna_amp,InputRole.TEMPLATE),(dna_amp,InputRole.TEMPLATE),(ampure,InputRole.SELECTION)),
-      (selected,peers,a_waste))
+      (bead_bound,a_waste), source=pcr_cleanup_source)
  g.discard(a_waste,a_reason)
- pooled=nuc("pooled_libraries","Pooled RNA- and DNA-derived amplicons from all eight aliquots")
+ eluent=inp("pcr_eluate_water","12.5 µL nuclease-free water for each PCR eluate",MaterialKind.CONDITION)
+ selected=nuc("clean_selected_aliquot","One recovered indexed aliquot (A1 illustrated)", state=selected_classes)
+ step("elute_indexed_aliquot","Recover the selected indexed library from the beads",StepKind.EXTRACTION,
+      ((bead_bound,InputRole.TEMPLATE),(eluent,InputRole.CONDITION)),(selected,),
+      changes_molecule=False,source=pcr_cleanup_source)
+ peers=inp("clean_peer_aliquots","Seven other independently indexed and recovered aliquots",
+           MaterialKind.MOLECULAR, source=pcr_cleanup_source)
+ pooled=nuc("pooled_libraries","Pooled RNA- and DNA-derived amplicons from all eight aliquots",
+            state=selected_classes)
  step("pool_aliquots","Pool the eight separately cleaned index libraries",StepKind.POOL,
-      ((selected,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),(pooled,),changes_molecule=False)
+      ((selected,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),(pooled,),changes_molecule=False,
+      source=pcr_cleanup_source)
  gel=inp("gel","4% E-gel, excise 300 bp–1.2 kb, Monarch gel extraction",MaterialKind.SELECTION)
  rna_lib=g.product("rna_library","RNA-derived MUSIC library molecules",MaterialKind.LIBRARY,state=FINAL_RNA)
  dna_lib=g.product("dna_library","DNA-derived MUSIC library molecules",MaterialKind.LIBRARY,state=FINAL_DNA)

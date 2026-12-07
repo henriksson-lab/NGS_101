@@ -6831,3 +6831,11 @@ route through its normal renderer and publication verifier. For a disabled
 route, rerun the visible-sequence gate and retain the precise reason for
 each unresolved source or geometry finding. Give priority to a repair
 that changes what readers can verify in the depicted reaction.
+
+### Checkpoint 12720 check source-qualified contacts and physical inputs
+
+Use the original and applicable predecessor to test where an apparent
+molecular continuation is actually a new stock, a retained fraction,
+or a copy in the same reaction. Prioritize a verified contact or
+molecular handoff that can replace an opaque step. Record remaining
+native inputs and test the publication contract of documented routes.

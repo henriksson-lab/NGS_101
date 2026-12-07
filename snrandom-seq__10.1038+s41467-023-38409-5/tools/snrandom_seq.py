@@ -180,13 +180,25 @@ def protocol_graph():
  prepared = dA_tailed_scene(EndPreparedDuplex(
      insert, five_prime_phosphate=True, three_prime_overhang='A'),
      label='End-repaired and dA-tailed cDNA')
- repaired=g.product('endprepped','end-repaired and adenylated barcoded DNA fragments',
+ endprep_source = 'Published Sun et al., PMC10182092 Methods, Library preparation line 256'
+ buffer = g.input('endprep_buffer', 'ND607-01 end-repair buffer', MaterialKind.CONDITION)
+ water = g.input('endprep_water', 'Nuclease-free water in end preparation', MaterialKind.CONDITION)
+ repaired=g.product('endprepped','End-repaired and adenylated cDNA in the enzyme mixture',
                     MaterialKind.MOLECULAR,state=prepared)
- g.react('endprep','End repair+adenylation:30°C30min,65°C30min',StepKind.END_REPAIR,((endprep_input,InputRole.TEMPLATE),(endmix,InputRole.CATALYST)),(repaired,))
+ g.react('endprep','End repair and adenylation at 30 °C for 30 min',StepKind.END_REPAIR,
+         ((endprep_input,InputRole.TEMPLATE),(endmix,InputRole.CATALYST),
+          (buffer,InputRole.CONDITION),(water,InputRole.CONDITION)),(repaired,),source=endprep_source)
+ heat = g.input('endprep_heat', '65 °C for 30 min', MaterialKind.CONDITION)
+ stopped = g.product('stopped_endprep', 'Heat-inactivated end-prepared cDNA reaction',
+                     MaterialKind.MOLECULAR,state=repaired.state)
+ g.react('stop_endprep','Heat-inactivate end preparation before adding the working adapter',
+         StepKind.THERMAL_TREATMENT,((repaired,InputRole.TEMPLATE),(heat,InputRole.CONDITION)),
+         (stopped,),changes_molecule=False,source=endprep_source)
+ g.declare_reviewed_scope((buffer.id,water.id,heat.id,'stop_endprep'),endprep_source)
  adapter_source = 'snRandom-seq Methods, Library preparation; Vazyme ND607 v8.1 manual, Fig. 2 and Steps 1–2.'
  geometry = reported_adapter_end(
      'ND607-family working adapter', kind='cohesive', polarity='3-prime',
-     terminal_sequence='T', substrate_scenes=(repaired.state,), inferred=True,
+     terminal_sequence='T', substrate_scenes=(stopped.state,), inferred=True,
      statement='The ND607 guide pairs its adapter 3′ dT with the dA-tailed, '
                '5′-phosphorylated substrate. The study’s exact adapter stock, complete '
                'oligos and sealed junction remain open.',
@@ -210,7 +222,7 @@ def protocol_graph():
  )
  adapted=g.product('adapted','adapter-ligated DNA',MaterialKind.MOLECULAR,state=junction, inferred=True)
  g.react('ligate_adapter','INFERRED adapter tip — 20°C15min adapter ligation',StepKind.LIGATION,
-         ((repaired,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
+         ((stopped,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
          (adapted,),geometry=geometry,source=adapter_source)
  selected=g.product('selected','AMPure size-selected adapted DNA',MaterialKind.MOLECULAR,state=adapted.state)
  waste=g.product('select_library_waste','AMPure size-selection rejected fraction; size boundaries unassigned',MaterialKind.WASTE)

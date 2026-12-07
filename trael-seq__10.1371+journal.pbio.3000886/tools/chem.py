@@ -304,10 +304,16 @@ def protocol_graph():
  g.react('allocate_cleanup2', 'Transfer 25 µL of first eluate to the second cleanup', StepKind.SPLIT,
          ((clean1, InputRole.TEMPLATE),), (selected, remainder), changes_molecule=False)
  g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'The published method gives no later fate.'))
+ second_beads = g.input('cleanup2_beads', 'Fresh 20 µL AMPure XP for the second cleanup',
+                        MaterialKind.SELECTION, source=pcr_source)
+ second_elution = g.input('cleanup2_buffer', '11 µL 0.1× TE elution',
+                          MaterialKind.CONDITION, source=pcr_source)
  eluate = g.product('cleanup2_eluate', 'Second AMPure eluate', MaterialKind.MOLECULAR, state=selected.state)
  w3 = g.product('waste2', 'Second AMPure non-retained fraction', MaterialKind.WASTE)
  g.react('cleanup2', 'Second AMPure cleanup and elution', StepKind.CLEANUP,
-         ((selected, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (eluate, w3))
+         ((selected, InputRole.TEMPLATE), (second_beads, InputRole.SELECTION),
+          (second_elution, InputRole.CONDITION)), (eluate, w3), source=pcr_source)
+ g.declare_reviewed_scope((second_beads.id, second_elution.id),pcr_source)
  g.discard(w3, 'Physical second cleanup fraction.')
  qc_source = "Kara et al. 2021, Library amplification, PMC8021198 JATS lines 223–225"
  kapa_source = "KAPA Library Quantification Kit KR0405 v8.17, Product Description and kit codes."

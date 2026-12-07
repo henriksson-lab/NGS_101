@@ -205,12 +205,19 @@ def protocol_graph() -> ProtocolGraph:
                 (washed_dna, wash_waste))
     graph.discard(wash_waste, "Removed after washing the pellet.")
 
+    recovery_source = "Skene and Henikoff, eLife 2017, Appendix 2, Extract supernatant DNA for libraries"
+    dried = graph.product("dry_dna_pellet", "Air-dried soluble DNA pellet",
+                          MaterialKind.MOLECULAR, state=washed_dna.state)
+    graph.react("dry_dna_pellet_step", "Air-dry the washed DNA pellet",
+                StepKind.GENERIC, ((washed_dna, InputRole.TEMPLATE),),
+                (dried,), changes_molecule=False, source=recovery_source)
+    graph.declare_reviewed_scope(("dry_dna_pellet_step",), recovery_source)
     resuspend = graph.input("precipitation_resuspend", "25 µL 0.1× TE8",
                             MaterialKind.CONDITION)
     recovered = graph.product("recovered_dna", "Recovered supernatant DNA for library preparation",
                               MaterialKind.MOLECULAR, state=RELEASED_DNA)
-    graph.react("resuspend_dna", "Air-dry and dissolve the washed DNA pellet",
-                StepKind.GENERIC, ((washed_dna, InputRole.TEMPLATE), (resuspend, InputRole.CONDITION)),
+    graph.react("resuspend_dna", "Dissolve the dried pellet in TE",
+                StepKind.GENERIC, ((dried, InputRole.TEMPLATE), (resuspend, InputRole.CONDITION)),
                 (recovered,), changes_molecule=False)
     graph.declare_reviewed_scope(extraction_scope,SOURCE)
     pellet_conditions=graph.input("pellet_conditions","Separate Appendix 2 pellet workup beginning "
@@ -287,8 +294,7 @@ def protocol_graph() -> ProtocolGraph:
                   label="INFERRED — selected adapter-to-insert seal")
     sealed.anneal("opposite adapter strand", (opposite,), to="selected ligated strand",
                   pair=(opposite.name, core.name))
-    insert_da = Segment("insert 3′ dA", "A")
-    fragment_complement = complement_segments([fragment])[0]
+    fragment_complement, insert_da = tailed.state.strands["bottom"].segs
     sealed.anneal("opposite insert strand", (fragment_complement, insert_da),
                   to="selected ligated strand", pair=(insert_da.name, dt.name))
     sealed.junction("selected ligated strand", dt.name, fragment.name,
@@ -328,8 +334,18 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.GENERIC, ((primer_mix, InputRole.STRUCTURAL),), (forward, reverse),
                 changes_molecule=False, source=primer_source)
     graph.declare_reviewed_scope((primer_mix.id, "library_primer_components"), primer_source)
-    polymerase = graph.input("library_polymerase", "KAPA HiFi HotStart ReadyMix in the KR0961 comparator",
-                             MaterialKind.CATALYST, inferred=True, source=primer_source)
+    ready_mix = graph.input("library_ready_mix", "KAPA HiFi HotStart ReadyMix in the KR0961 comparator",
+                            MaterialKind.MOLECULAR, inferred=True, source=primer_source)
+    polymerase = graph.product("library_polymerase", "Polymerase from the reference ReadyMix",
+                                MaterialKind.CATALYST, inferred=True)
+    nucleotides = graph.product("library_dntps", "Nucleotides from the same ReadyMix",
+                                 MaterialKind.MOLECULAR, inferred=True)
+    pcr_buffer = graph.product("library_pcr_buffer", "Buffer components from the same ReadyMix",
+                               MaterialKind.CONDITION, inferred=True)
+    graph.react("library_ready_mix_components", "Identify the components of one reference ReadyMix aliquot",
+                StepKind.GENERIC, ((ready_mix, InputRole.TEMPLATE),),
+                (polymerase, nucleotides, pcr_buffer), changes_molecule=False, source=primer_source)
+    graph.declare_reviewed_scope((ready_mix.id, "library_ready_mix_components"), primer_source)
     carried_fragment = retained_precursor.state.strands["selected ligated strand"].segs[-1]
     final = Construct([
         role("unassigned outer arm"), READ1_INTERVAL,
@@ -338,7 +354,8 @@ def protocol_graph() -> ProtocolGraph:
     ], name=FINAL_LIBRARY.name)
     library=graph.product("cut_run_library",final.name,MaterialKind.LIBRARY,state=final)
     graph.react("library_pcr",f"INFERRED Read 1 interval — amplify the soluble-branch library ({LIBRARY_MIN_PCR_CYCLES} or more cycles; no size-selection)",StepKind.PCR,
-                ((retained_precursor,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
+                ((retained_precursor,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
+                 (nucleotides,InputRole.NUCLEOTIDES),(pcr_buffer,InputRole.CONDITION)),(library,),
                 geometry=PCRGeometry.unavailable(retained_precursor.state,
                     reason="The cited adapter families share the depicted interval in their amplified library products. The exact ordered PCR primers and first-copy pairing remain open."))
     cleanup_source = "KAPA Hyper Prep KR0961 v5.16, section 5, conditional workup"

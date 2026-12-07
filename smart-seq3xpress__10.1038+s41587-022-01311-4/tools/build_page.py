@@ -246,7 +246,7 @@ def index_pcr(graph, released, polymerase):
     water = graph.input("library_elution_water", "40 µL ultrapure water", MaterialKind.SELECTION,
                         source=cleanup_source)
     eluate = graph.product("eluted_library_pool", "Eluted pooled indexed library",
-                           MaterialKind.LIBRARY, state=reservoir.state)
+                           MaterialKind.LIBRARY, state=washed.state)
     residual = graph.product("elution_beads", "Separated cleanup beads", MaterialKind.WASTE)
     graph.react("elute_library", "Resuspend the washed beads in water and elute the indexed library pool",
                 StepKind.CLEANUP, ((washed, InputRole.TEMPLATE), (water, InputRole.SELECTION)),
@@ -254,9 +254,6 @@ def index_pcr(graph, released, polymerase):
     graph.discard(residual, "Cleanup beads separated from the library eluate.")
 
     qc_source = "Author protocol v1, step 14, Final Library QC."
-    pooled = graph.product("library", "5-prime fragment class in the retained pool", MaterialKind.LIBRARY, state=five)
-    pooled_internal = graph.product("internal_library", "Internal fragment class in the retained pool",
-                                    MaterialKind.LIBRARY, state=internal)
     remaining_stock = graph.product("retained_library_stock", "One pooled library retained after QC sampling",
                                     MaterialKind.MOLECULAR, state=eluate.state)
     sizing = graph.product("final_sizing", "Aliquot for Bioanalyzer fragment sizing", MaterialKind.QC,
@@ -266,8 +263,18 @@ def index_pcr(graph, released, polymerase):
     graph.react("allocate_final_qc", "Reserve sizing and concentration samples from the pooled library",
                 StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),),
                 (remaining_stock, sizing, quantification), changes_molecule=False, source=qc_source)
-    peer_library_class = graph.product("retained_peer_library_class", "Retained peer-well classes in the same pool",
-                                       MaterialKind.MOLECULAR, state=peers.state)
+    retained_view = remaining_stock.state
+    pooled = graph.product(
+        "library", "5-prime fragment class in the retained pool", MaterialKind.LIBRARY,
+        state=Construct(retained_view.strands["five_prime"].segs, name=five.name))
+    pooled_internal = graph.product(
+        "internal_library", "Internal fragment class in the retained pool", MaterialKind.LIBRARY,
+        state=Construct(retained_view.strands["internal"].segs, name=internal.name))
+    retained_peer_view = Scene()
+    retained_peer_view.strand("other indexed wells", retained_view.strands["other indexed wells"].segs)
+    peer_library_class = graph.product(
+        "retained_peer_library_class", "Retained peer-well classes in the same pool",
+        MaterialKind.MOLECULAR, state=retained_peer_view)
     graph.react("represent_retained_library_classes", "Identify library classes still present in the same pool",
                 StepKind.GENERIC, ((remaining_stock, InputRole.TEMPLATE),),
                 (pooled, pooled_internal, peer_library_class), changes_molecule=False, source=qc_source)

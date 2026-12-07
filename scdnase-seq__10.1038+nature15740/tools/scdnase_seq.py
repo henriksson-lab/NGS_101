@@ -279,7 +279,7 @@ def protocol_graph():
     g.react("final_size_select","Select160–300bp after second PCR",StepKind.SELECTION,
         ((final_product,InputRole.TEMPLATE),(final_selector,InputRole.SELECTION)),(library,final_reject))
     g.discard(final_reject,"second E-gel off-size fractions are not recovered")
-    g.sequence(library,SequencingPlan(library=final_library(),primers=tuple(SEQ_PRIMERS),
+    g.sequence(library,SequencingPlan(library=library.state,primers=tuple(SEQ_PRIMERS),
         acquisition="unspecified",
         limitation="The published Methods specify HiSeq 2500 after the second gel selection. "
                    "The GEO sample record for one single mouse ES cell, GSM1697057/SRX1054383, "

@@ -123,11 +123,33 @@ def protocol_graph():
                             label="Possible co-present original optimization templates")
     assay_preamplified = graph.product("optimization_preamplified", "Pre-amplified optimization well",
                                        MaterialKind.MOLECULAR, state=assay_population, inferred=True)
-    graph.react("optimization_preamplify", "Gap-fill for 5 min, then pre-amplify the optimization well for 8 cycles",
-                StepKind.PCR, ((assay_template, InputRole.TEMPLATE), (assay_forward, InputRole.STRUCTURAL),
-                               (assay_reverse, InputRole.STRUCTURAL), (assay_mix, InputRole.CATALYST)),
+    initial_program = graph.input("optimization_initial_program",
+                                  "72 °C for 5 min then 98 °C for 5 min", MaterialKind.CONDITION)
+    prepared_well = graph.product("optimization_after_initial_hold",
+                                 "Optimization PCR preparation after the initial extension and denaturation",
+                                 MaterialKind.MOLECULAR, state=assay_template.state, inferred=True)
+    initial_forward = graph.product("optimization_initial_forward",
+                                    "Forward primer carried in the same well", MaterialKind.OLIGO)
+    initial_reverse = graph.product("optimization_initial_reverse",
+                                    "Reverse primer carried in the same well", MaterialKind.OLIGO)
+    initial_enzyme = graph.product("optimization_initial_enzyme",
+                                   "Polymerase carried in the same well", MaterialKind.CATALYST)
+    graph.react("optimization_initial_hold", "INFERRED — initial extension and denaturation in the optimization well",
+                StepKind.EXTENSION, ((assay_template, InputRole.TEMPLATE),
+                                     (assay_forward, InputRole.STRUCTURAL),
+                                     (assay_reverse, InputRole.STRUCTURAL),
+                                     (assay_mix, InputRole.CATALYST),
+                                     (initial_program, InputRole.CONDITION)),
+                (prepared_well, initial_forward, initial_reverse, initial_enzyme), source=assay_source)
+    graph.declare_reviewed_scope((initial_program.id, "optimization_initial_hold"), assay_source)
+    graph.react("optimization_preamplify", "Pre-amplify the optimization well for eight cycles",
+                StepKind.PCR, ((prepared_well, InputRole.TEMPLATE),
+                               (initial_forward, InputRole.STRUCTURAL),
+                               (initial_reverse, InputRole.STRUCTURAL), (initial_enzyme, InputRole.CATALYST)),
                 (assay_preamplified,), source=assay_source,
-                geometry=PCRGeometry.unavailable(assay_template.state, reason="Selected optimization well identity and occupied sites are open."))
+                geometry=PCRGeometry.unavailable(prepared_well.state,
+                    reason="Cycling uses the same well and reagent stocks after the initial holds. "
+                           "Selected well identity, founding copies and occupied sites remain open."))
     assay_aliquot = graph.product("optimization_aliquot", "19 µL transferred to the qPCR plate",
                                   MaterialKind.MOLECULAR, state=assay_preamplified.state, inferred=True)
     assay_rest = graph.product("optimization_remainder", "Other optimization reaction material",

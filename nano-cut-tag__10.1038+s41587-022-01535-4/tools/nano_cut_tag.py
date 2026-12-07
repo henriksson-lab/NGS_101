@@ -352,11 +352,20 @@ def protocol_graph():
                                  MaterialKind.MOLECULAR, state=mixture)
     zymo_waste = graph.product("zymo_flowthrough", "Tn5 reaction components and column washes",
                                MaterialKind.WASTE)
+    zymo_binding = graph.input(
+        "zymo_binding", "500 µL DNA Clean & Concentrator binding buffer",
+        MaterialKind.CONDITION, source=SOURCE)
+    zymo_elution = graph.input(
+        "zymo_elution", "40 µL Zymo elution buffer", MaterialKind.CONDITION, source=SOURCE)
     graph.react("zymo_cleanup", "Purify the second-tagmentation reaction on a Zymo column",
                 StepKind.CLEANUP,
-                ((twice_tagged, InputRole.TEMPLATE), (zymo, InputRole.SELECTION)),
+                ((twice_tagged, InputRole.TEMPLATE), (zymo, InputRole.SELECTION),
+                 (zymo_binding, InputRole.CONDITION), (zymo_elution, InputRole.CONDITION)),
                 (pcr_template, zymo_waste))
     graph.discard(zymo_waste, "is removed by the column")
+    graph.declare_reviewed_scope(
+        (zymo_binding.id, zymo_elution.id),
+        "Published nano-CT Methods, Single-cell indexing and library preparation")
     pcr_source = "Published Nano-CUT&Tag Methods, Single-cell indexing and library prep"
     forward = graph.input("si_pcr_forward", "7.5 µL 10x SI-PCR Primer B",
                           MaterialKind.OLIGO, state=si_pcr_forward(), source=ATAC_GUIDE)

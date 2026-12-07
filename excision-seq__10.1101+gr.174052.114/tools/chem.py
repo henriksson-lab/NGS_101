@@ -169,10 +169,7 @@ def protocol_graph():
     gaps = g.product('gaps','Selected DNA fragment interval and co-present excision products',
                      K.MOLECULAR,state=predigestion_gap_figure())
     g.react('gap_creation','Source gap-producing enzyme treatment; preserve all physical products',S.DIGESTION,((ap,R.TEMPLATE),(endo,R.CATALYST)),(gaps,))
-    repaired_region = Segment(
-        "Retained Figure 1A genomic example", "A",
-        note="The figure illustrates a local A:T interval, not a library fragment length.",
-    )
+    repaired_region = gaps.state.strands['upper'].segs[1]
     repair = g.input("pre_repair_mix", "Predigestion end-repair reagents, stock unresolved", K.CATALYST)
     repaired = g.product("pre_repaired", "End-repaired fragment class", K.MOLECULAR,
                          state=Scene.duplex([repaired_region], label="Local repaired Figure 1A duplex"))
@@ -347,6 +344,7 @@ def protocol_graph():
                              PREPARATION_SOURCE)
     g.add_source_item(SourceItem('supplemental_methods','Detailed published Supplemental Methods and oligonucleotides','Main Methods explicitly assigns recipes and oligos to the published source at '
                                   + SUPPLEMENT + '. The current publisher and legacy Genome Research routes '
-                                  'did not return the supplement. Its yeast library recipes must be checked '
+                                  'did not return the supplement. The archived PMC zip contains only main figures. '
+                                  'The supplement’s yeast library recipes must be checked '
                                   'before assigning enzyme identity or the primer contacts.'))
     return g

@@ -74,10 +74,10 @@ def protocol_graph():
     def op(key,x,label,kind,reagents=(),state=None,geometry=None,reason=None):
         y=g.product(key+'_out',label+' preparation',K.MOLECULAR,state=state or unknown(label))
         g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(reagents),(y,),geometry=geometry,**({'reason':reason} if reason else {}));return y
-    def clean(key,x,label):
+    def clean(key,x,label,*,retained_state=None):
         reagent=inp(key+'_reagents','Source extraction/cleanup reagents',K.SELECTION)
-        state = x.state if isinstance(x.state, UracilFates) else unknown(
-            'Retained nucleic-acid preparation; class purity not assumed')
+        state = retained_state or (x.state if isinstance(x.state, UracilFates) else unknown(
+            'Retained nucleic-acid preparation; class purity not assumed'))
         keep=g.product(key+'_kept',label+' retained preparation',K.MOLECULAR,state=state)
         waste=g.product(key+'_waste','Actually nonretained extraction/wash fractions; composition unresolved',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(reagent,R.SELECTION)),(keep,waste));g.discard(waste,'Actual source phase transfer, wash or column separation.');return keep
@@ -222,7 +222,13 @@ def protocol_graph():
                "does not establish the flanking adapter sequence, which strand bears either contact, or either 3′ primer footprint. Primer, "
                "nucleotide, buffer and water inputs are carried from the "
                "pre-UNG mixture; Phusion is added after heating."))
-    x=clean('final_cleanup',x,'Immediate Zymo final-library cleanup;Qubit/BioanalyzerQC')
+    recovered_view = Scene.duplex([interior], label='Selected amplified library duplex interval')
+    recovered_view.strand('assigned index interval', copied.strands['assigned index interval'].segs,
+                          label='Same source index role; location within the native library remains open')
+    recovered_view.note('top', 'The selection illustrates a recovered amplified duplex. '
+                             'Recovery or exclusion of the original strands is unassigned.')
+    x=clean('final_cleanup',x,'Immediate Zymo final-library cleanup and recovery of 12 µL eluate',
+            retained_state=recovered_view)
     # Exact source12ul final eluate allocations; assay fractions never return.
     q=g.product('qubit_aliquot','Source1ul final eluate for Qubit',K.QC,state=x.state)
     b=g.product('bioanalyzer_aliquot','Source1ul final eluate for Bioanalyzer',K.QC,state=x.state)
@@ -246,7 +252,7 @@ def protocol_graph():
     other_libraries = inp('multiplex_partners', 'Other indexed library contributions in the study pool',
                           K.LIBRARY)
     library = g.product('library', 'Multiplexed library pool containing the selected IMR-90 RDIP contribution',
-                        K.LIBRARY, state=unknown('Sequencing pool; whole adapter-bearing strands unassembled'))
+                        K.LIBRARY, state=load.state)
     g.react('library_handoff', 'Combine separately indexed libraries for HiSeq acquisition', S.POOL,
             ((load, R.TEMPLATE), (other_libraries, R.TEMPLATE)), (library,),
             changes_molecule=False, source=SOURCE)

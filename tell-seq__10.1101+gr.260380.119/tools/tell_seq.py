@@ -177,6 +177,20 @@ def protocol_graph():
     graph.react("wash_beads","Wash the magnetic TELL beads",StepKind.CLEANUP,
                 ((released,InputRole.TEMPLATE),(magnet,InputRole.SELECTION)),(washed,wash_waste))
     graph.discard(wash_waste,"removed with the bead wash supernatant")
+    allocation_source = AMPLIFICATION_GUIDE + "; Amplify Library, procedure steps 1–5"
+    allocated = graph.product("pcr_bead_contribution", "Transferred suspension containing retained TELL beads",
+                              MaterialKind.MOLECULAR, state=washed.state, inferred=True)
+    unused = graph.product("unallocated_beads", "Possible remaining washed bead suspension",
+                           MaterialKind.MOLECULAR, state=washed.state, inferred=True)
+    graph.react("allocate_pcr_beads", "INFERRED — transfer the bead contribution for library PCR",
+                StepKind.SPLIT, ((washed, InputRole.TEMPLATE),), (allocated, unused),
+                changes_molecule=False, source=allocation_source,
+                reason="The guide transfers a resuspended bead aliquot. The exact aliquot and "
+                       "whether this preparation needed the conditional supernatant withdrawal "
+                       "are unassigned for the published human samples.")
+    graph.mark_terminal(Terminal(unused.id, Disposition.UNRESOLVED,
+                                 "Any remaining beads have no assigned use in the selected reaction."))
+    graph.declare_reviewed_scope(("allocate_pcr_beads",), allocation_source)
     forward=graph.input("pcr_forward","Primer II (T5 series), P5-side library PCR primer with 8-nt sample index",
                         MaterialKind.OLIGO,inferred=True,
                         source=AMPLIFICATION_GUIDE + "; " + SEQUENCING_GUIDE)
@@ -188,10 +202,10 @@ def protocol_graph():
     amplified=graph.product("amplified_library",FINAL.name,MaterialKind.MOLECULAR,state=FINAL,
                           inferred=True,source=SOURCE+" (Figure 1B architecture; primer-site sequences unassigned)")
     graph.react("library_pcr","Amplify off beads (8 cycles human, 13–14 microbial); add P5, sample index and P7",StepKind.PCR,
-                ((washed,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
+                ((allocated,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (amplified,),geometry=PCRGeometry.unavailable(
-                    washed.state,
+                    allocated.state,
                     reason="The wash retains bead-bound DNA after the second transfer shown in Figure 1A. "
                            "Figure 1B constrains the P7-side region to the bead side of "
                            "the retained barcode. Exact footprints and complete primer "
