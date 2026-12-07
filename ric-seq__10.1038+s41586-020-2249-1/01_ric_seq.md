@@ -92,3 +92,9 @@ and the dUTP-containing nucleotide supply together. The schematic
 shows RNA processing and DNA extension within that reaction. The
 first-strand cDNA is the template for the DNA copy. RNA fragments
 can supply priming ends, whose occupied sites remain unassigned.
+
+The compatible 2020 PCR product now carries the same first-strand chimera
+interval that survives USER treatment, including the copied internal
+labelled cytidine as G. The diagram shows one compatible orientation
+between the published PE1.0 and index-primer ends. The native orientation,
+initial primer contacts and separate singleton geometry are unassigned.

@@ -7,8 +7,9 @@ import seqprimers as sp
 TITLE='SurePlex with VeriSeq PGS library preparation'
 NOTES='01_sureplex.html'
 SOURCE='Illumina <a href="https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/veriseq-pgs/sureplex-protocol-reference-guide-15053626-02.pdf">SurePlex15053626v02, September2020</a>; <a href="https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/veriseq-pgs/veriseq-pgs-library-prep-reference-guide-15052877-05.pdf">VeriSeqPGS15052877v05, August2021</a>; <a href="https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/veriseq-pgs/veriseq-pgs-guidance-note-1000000138837-00.pdf">GuidanceNote1000000138837v00</a>.'
-SUMMARY = ("Amplify genomic DNA in two stages, then tagment and index it. Bead "
-           "normalization yields the single-stranded pool submitted to sequencing.")
+SUMMARY = ("Bead normalization yields the single-stranded genomic library. The guide "
+           "describes a 36-cycle MiSeq read and separate index options. Exact acquired cycles "
+           "for the selected dual-index preparation remain open.")
 CAVEAT = ("The PCR view uses N701 as an inferred index example. Native primer and adapter "
           "ends, the selected index pair, and the identity of the retained strand remain open.")
 FINAL_LIBRARY=None

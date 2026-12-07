@@ -244,7 +244,7 @@ def protocol_graph():
                    label=name+" stock: possible companion material")
  pooled=prod("sequencing_pool","1:10 zipcode:RNA molar pool after library quantification",poolstate,MaterialKind.LIBRARY)
  g.react("pool","Mix zipcode and associated RNA libraries1:10molar",StepKind.POOL,tuple(outputs),(pooled,),changes_molecule=False)
- g.sequence(pooled,SequencingPlan(primers=(),acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths=READ_LENGTHS[HEADINGS[0]],limitation=LIMIT))
+ g.sequence(pooled,SequencingPlan(primers=(),acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths=READ_LENGTHS[HEADINGS[0]],read_length_basis="recommended",limitation=LIMIT))
  # Manual source scope: local known operations only; no absence/full-review claim.
  g.declare_reviewed_scope(("gem_phase_recovery","gem_phase_recovery_selection","gem_silane_cleanup","gem_silane_cleanup_selection","prehybridize","coat","coat_wash","uncage","hybridize","tag_wash","block","block_wash","sort","cell_wash","partition","rt","cdna_pcr","split","zip_clean1","zip_clean2","fragment_endprep","rna_size","rna_ligate","rna_lig_cleanup","rna_index_pcr","zip_index_pcr","rna_final_size","pool","cells","antibody_anchor","caged_oligo","coat_wash_selection","light","zipcode","tag_wash_selection","blocker","block_wash_selection","sort_gate","cell_wash_selection","gem_conditions","bead_primer","rt_mix","cdna_primer","additive","amp_mix","split_selection","zip_clean1_selection","zip_clean2_selection","fragment_endprep_mix","rna_size_selection","rna_adapter","ligase","rna_lig_cleanup_selection","rna_forward","rna_reverse","rna_polymerase","zip_forward","zip_reverse","zip_polymerase","rna_final_size_selection","sequencing_pool"),SOURCE)
  g.annotate(SourceDiscrepancy(

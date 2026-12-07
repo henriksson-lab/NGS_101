@@ -460,7 +460,10 @@ def get():
         TITLE="HiCAR — open-chromatin-anchored chromosome conformation",
         NOTES="01_hicar.html",
         SOURCE='<a href="https://doi.org/10.1016/j.molcel.2022.01.023">Wei et al., <i>Molecular Cell</i> (2022)</a>; defining CviQI/NlaIII implementation.',
-        SUMMARY="An engineered Tn5 adapter marks accessible chromatin and is splint-ligated in fixed nuclei to a spatially proximal CviQI fragment. NlaIII digestion, dilute recircularization, PmeI treatment and inverse PCR then recover an asymmetric contact library.",
+        SUMMARY=("Read 1 maps the CviQI contact partner. Read 2 maps the accessible "
+                 "Tn5-tagged anchor and also supports the accessibility track. The "
+                 "matched GM12878 run averages 200 bases per spot; separate mate "
+                 "cycles and index acquisition remain unassigned."),
         CAVEAT="The later authors’ Current Protocols version substitutes MseI at the first digest. This page preserves the defining paper’s CviQI implementation; the displayed HiCAR7-i0 and PCR oligos are verbatim from the later 2023 Tables 1/2. <inf>Defining 2022 Table S1 is gated, so assignment of these exact sequences and final arms to 2022 remains inferred; the TruseqR1 splint sequence and acquired cycle counts are unresolved.</inf>",
         oligos=oligos,
         workflow=hicar_workflow,

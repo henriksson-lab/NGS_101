@@ -11,7 +11,10 @@ import seqprimers as sp
 TITLE="OAK — overloading and unpacking droplet barcodes"
 NOTES="01_oak.html"
 SOURCE='Wu et al., NatureCommunications(2024), <a href="https://doi.org/10.1038/s41467-024-53227-z">doi:10.1038/s41467-024-53227-z</a>; published Methods OAKscRNA-Seq and paired snRNA/snATAC.'
-SUMMARY="Fixed RNA-only cells or bulk-transposed Multiome nuclei survive overloaded GEM recovery and redistribution. Aliquot-index PCR distinguishes cells sharing a droplet identity."
+SUMMARY = ("Aliquot indexes distinguish cells that share a droplet barcode. The two RNA "
+           "libraries use 28/10/8/90 cycles in R1/i7/i5/R2 order, with the aliquot index "
+           "in i5. Multiome ATAC uses 50/8/24/49 cycles, with the aliquot index in i7 "
+           "and droplet identity in i5. Native barcode geometry is only partly assigned.")
 CAVEAT="RNA-only methanol and paired formaldehyde fixation are distinct source recipes. The source prints representative secondary-index/P5/i7 primers and positive run cycles; it does not establish full historical commercial end assembly in this model. Prior CG000183RevA3′v3 bead architecture is a separately checked reference, not proof of the OAK-era Multiome bead revision. Native first-cycle and complete ATAC/fragmentation/ligation geometry remain bounded. Mixed preamplified cDNA/ATAC enters both physical aliquots; no modality purification is inferred."
 RNA_TSO_PCR="AAGCAGTGGTATCAACGCAGAGT"
 RNA_ALIQUOT_I5="AATGATACGGCGACCACCGAGATCTACACAACGTGATACACTCTTTCCCTACACGACGCTCTTCCGATCT"

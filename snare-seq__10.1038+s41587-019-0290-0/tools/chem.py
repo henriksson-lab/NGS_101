@@ -19,9 +19,10 @@ TITLE = "SNARE-seq — transcriptome and chromatin accessibility"
 NOTES = "01_snare-seq.html"
 SOURCE = ('Defining source: <a href="https://doi.org/10.1038/s41587-019-0290-0">'
           'Chen et al., <i>Nature Biotechnology</i> (2019)</a>.')
-SUMMARY = ("A phosphorylated poly(A) splint anneals across the complete Nextera S5+ME "
-           "end of pre-tagmented chromatin. A Drop-seq bead oligo captures that tail and "
-           "nuclear mRNA, transferring the same cell barcode to both branches.")
+SUMMARY = ("Both libraries use a 30-cycle Read 1 for the shared cell barcode and UMI. "
+           "RNA Read 2 is 80 bases of transcript-derived sequence. Accessibility uses "
+           "75-base genomic reads in the Index 1 and Read 2 slots, with eight Index 2 "
+           "cycles for sample demultiplexing. The RNA index acquisitions remain unassigned.")
 CAVEAT = ('<b>Published table cross-reference error:</b> The <a href="https://doi.org/10.1038/s41587-019-0290-0">article Methods</a> name “Table S3” for Nextera-R1-rc-polyA. '
           '<a href="https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-019-0290-0/MediaObjects/41587_2019_290_MOESM5_ESM.xlsx">Table S3</a> instead contains differential-accessibility results. '
           'The actual /5Phos/ Nextera-R1-rc-polyA sequence is in the “Oligonucleotide sequences” sheet of '

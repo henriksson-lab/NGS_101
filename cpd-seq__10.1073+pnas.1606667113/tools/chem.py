@@ -43,17 +43,19 @@ def render_page():
     return assemble_page(g, (
         head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>' + html.escape(TITLE) + '</h1>',
         '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE), info(CAVEAT),
-        '<h2>Source ordering oligos</h2>', *oligos(),
-        WorkflowSection('Selected A1 library preparation'),
-        '<h2>Sequencing</h2>', PlanLimitationSection('loaded_library'),
+        '<h2>Sequencing readout</h2>', PlanLimitationSection('loaded_library'),
         sp.read_spec_table([
             sp.read_spec(role, plan.read_lengths.get(role), 'Inline sample identifier and genomic DNA',
                          plan.read_uses[role]) for role in plan.acquired_roles
         ]),
-        '<h3>Conditional Ion Proton primer reference</h3>',
+        '<details><summary>Conditional Ion Proton primer contact</summary>',
         sp.diagram(plan.library, (ion_reference,), caption='INFERRED — Ion Proton primer compatibility'),
-        info('The Life Technologies standard-primer example pairs at the A end and reads toward '
-             'the A1 sample code. This reference leaves the original loading and trimming unassigned.'),
+        info(f'The conditional primer contact reads {len(A1_FIXED.top)} fixed bases before the '
+             f'{len(A1_CODE)}-base A1 sample code and genomic insert. Native primer loading and '
+             'trimming remain unassigned.'),
+        '</details>',
+        WorkflowSection('Selected A1 library preparation'),
+        '<details><summary>Source oligo orders</summary>', *oligos(), '</details>',
         '</main>'))
 
 PAGE_FILE = 'cpd-seq.html'

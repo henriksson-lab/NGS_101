@@ -52,7 +52,10 @@ def manual_scope(g):
 TITLE='FIND-seq — native hydrogel capture and selected-cell transcriptomes'
 NOTES='01_find-seq.html'
 SOURCE='Shin et al. NatureProtocols2024 doi:10.1038/s41596-024-01021-y; publishedPMC11537836 oligonucleotides and procedure12–102. Selected demonstratedSmart-seq3 route.'
-SUMMARY='Acrydite-linked oligo(dT) captures RNA independently of sterically retained genomicDNA. Actual matrix-bound switched cDNA survives detection-PCR sorting; free WTA daughters enter the separately bounded NexteraXT stage.'
+SUMMARY = ("The selected single-cell Smart-seq3 branch reads transcriptomes from sorted "
+           "cells. The assay that selects cells and the transcriptome sequencing library "
+           "are separate readouts. Native sequencing cycles, index acquisition and primer "
+           "placements remain unassigned.")
 CAVEAT='SourceSmart-seq2 alternatives, calibration reactions and bulk/single-cell allocations are distinct from the selected single-cellSmart3 experiment. NativeRNA, genomicDNA, marker-PCR products, matrix originals and possible internal cDNA classes have unresolved recovery unless a physical separation is specified. Illumina Nextera XT reference 15031942 v07 documents the kit workflow. The guide revision and index stocks used in the selected experiment remain unassigned.'
 UMI=feature('find_umi','umi','random')
 DT=(Segment('matrix spacer','TTTTTT'),Segment('Smart3 DT handle','ACGAGCATCAGCAGCATACGA'),Segment('oligo dT','T'*30),Segment('V anchor','V',bottom='B',placeholder=True))

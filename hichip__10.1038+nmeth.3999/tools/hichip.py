@@ -14,7 +14,9 @@ from protocol_model import molecule, role
 TITLE = "HiChIP — protein-directed chromatin contacts"
 NOTES = "01_hichip.html"
 SOURCE = 'Defining source: <a href="https://doi.org/10.1038/nmeth.3999">Mumbach et al., <i>Nature Methods</i> (2016)</a>.'
-SUMMARY = "Build biotin-marked in situ Hi-C contacts, immunoprecipitate contacts associated with a chosen protein, capture biotin-bearing purified DNA on streptavidin beads, and tagment it into an Illumina library."
+SUMMARY = ("Two 75-base mates report opposite ends of protein-associated contact fragments. "
+           "The MboI ligation scar marks the contact junction. The representative primer pair "
+           "carries an eight-base i7; its acquisition cycles remain unassigned.")
 CAVEAT = "The contact panel derives the original MboI fill and GATCGATC ligation scar. The opposite-strand biotin is present in the duplex but only the top-strand biotin is separately coloured; the final example uses published Ad1_noMX and Ad2.1_TAAGGCGA, a single-i7 design without i5. Exact tagmentation population geometry remains unresolved."
 # Published Supplementary Table 4: representative first indexed primer member.
 AD1 = il.P5 + nx.READ1_PRIMER[:21]
@@ -290,7 +292,7 @@ def protocol_graph():
     graph.declare_reviewed_scope(("allocate_final_qc", quantification.id,
                                   "measure_final_library"), qc_source)
     graph.sequence(final_library, SequencingPlan(
-        library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
+        library=final_library.state, primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1", "Read 2"),
         unassigned_roles=(sp.NEXTERA["I1"].role,),
         read_lengths={"Read 1": 75, "Read 2": 75},

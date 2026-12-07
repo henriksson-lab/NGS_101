@@ -14,9 +14,9 @@ NOTES = '01_snmc-seq2.html'
 SOURCE = ('Luo et al., Nature Communications2018, '
           '<a href="https://doi.org/10.1038/s41467-018-06355-2">doi:10.1038/s41467-018-06355-2</a>; '
           'published PMC6147798 Methods141–153 and original MOESM1 SupplementaryMethods/Table2.')
-SUMMARY = ('Converted DNA is copied from source RP-H primers and treated with ExoI/rSAP. '
-           'Eight indexed reactions are pooled and recovered before Adaptase and15-cycle PCR '
-           'installs dual indexes. Three final SPRI cleanups are distinct operations.')
+SUMMARY = ("The published NovaSeq run reports forward and reverse reads from bisulfite-treated "
+           "genomic DNA. The mapping summary reports the two mates separately. Template "
+           "read lengths and index acquisition remain unassigned.")
 CAVEAT = ('AD002 and Table2 index pair1 are source-printed representatives, not assigned to every '
           'experimental nucleus. Adaptase-derived span and native P7 priming geometry remain '
           'unassigned. The regional P5 site is inferred on the RP-H complement after successful first copying. '

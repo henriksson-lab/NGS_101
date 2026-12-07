@@ -33,21 +33,17 @@ def sequencing(graph) -> str:
         rows.append((html.escape(primer.role), html.escape(primer.name),
                      html.escape(", ".join(hit.covers)),
                      f"<code>{html.escape(hit.reads)}</code>&hellip;"))
-    return ('<h2>Final library and read layout</h2>' +
-            info('Paired-end, dual-index sequencing: Read 1 28 cycles, i7 10, i5 10, '
-                 'Read 2 90. Read 1 reports the 16-base cell barcode and 12-base UMI.') +
-            sp.diagram(lib, plan.primers) +
+    return (sp.diagram(lib, plan.primers) +
             table(("Read", "Primer", "Primer site", "First bases"), rows) +
             table(("Read 1 cycles", "Content"),
-                  [("1–16", "cell barcode"), ("17–28", "UMI")], scroll=False) +
-            sp.read_content_table(lib, plan.primers, plan.read_lengths,
-                                  acquired_roles=plan.acquired_roles))
+                  [("1–16", "cell barcode"), ("17–28", "UMI")], scroll=False))
 
 
 def render() -> str:
     amplicon = C.vdj_amplicon()
     lib = C.final_library()
     graph = protocol_graph()
+    plan = graph.sequencing["library"]
     cdna = Workflow(MolecularState("Template-switched first-strand cDNA",
                                   tuple(graph.materials["switched"].state.rows())))
     cdna.pcr("Amplify full-length cDNA", graph.steps["cdna_pcr"].geometry,
@@ -71,7 +67,13 @@ def render() -> str:
              ' Inferred bases are styled as inferred in the oligo list and step 1.'),
         info('Inferred region: ' + html.escape(ADAPTER_CAVEAT) +
              ' Its bases are styled as inferred in step 4 and the workflow.'),
-        '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
+        '<p><a href="01_10x-5p-vdj-v3.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
+                              plan.acquired_roles, read_length_basis=plan.read_length_basis),
+        info(plan.limitation),
+        '<h2>Library preparation</h2>', protocol_graph_panels(graph, cls="long"),
+        '<details><summary>Oligo orders, supporting molecular diagrams and primer sites</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<h2>Key oligos</h2><seq>',
         oligo("gel-bead barcoded TSO", C.gel_bead_segments()[:-1], three="rGrGrG-3'"),
@@ -111,8 +113,7 @@ def render() -> str:
         workflow_panel(indexed, caption="Dual-index primer binding and selected product"),
         info('Only fragments retaining the Read 1/barcode end acquire P5; Read 2 starts at '
              'variable fragmentation points across V(D)J.'),
-        '<p class="quiet"><a href="01_10x-5p-vdj-v3.html">Research notes</a></p>',
-        sequencing(graph), '</div>',
+        sequencing(graph), '</details></div>',
     ])
 
 

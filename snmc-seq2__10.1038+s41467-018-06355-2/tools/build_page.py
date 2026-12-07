@@ -6,4 +6,6 @@ import snmc_seq2 as M
 from batch_page import render
 OUT=H.parent/"snmc-seq2.html"
 if __name__ == "__main__":
-    OUT.write_text(render(M),encoding="utf-8"); print(f"wrote {OUT}")
+    OUT.write_text(render(M, compact_first_view=True, link_readout=True,
+                          collapse_precursors=True), encoding="utf-8")
+    print(f"wrote {OUT}")

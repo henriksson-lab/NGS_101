@@ -10,7 +10,10 @@ import seqprimers as sp
 TITLE='snmC2T-seq — transcriptome and methylome in one bisulfite library'
 NOTES='01_snmc2t-seq.html'
 SOURCE='<a href="https://doi.org/10.1016/j.xgen.2022.100107">Luo et al., Cell Genomics2022</a>, published PMC9004682 Results215/Methods540–554; nuclear finish explicitly inherits Luo2018 snmC-seq2.'
-SUMMARY='Selected nuclear RNA/methylome subworkflow: methyl-dCTP RT/cDNA amplification, brain UDG-only treatment, mixed-DNA bisulfite conversion and native snmC-seq2 library finishing. RNA/DNA read partitioning is computational.'
+SUMMARY = ("The selected brain-nucleus library uses paired-end 150-base sequencing. "
+           "One pool contains genomic DNA and transcript-derived DNA. Analysis uses "
+           "non-CG methylation to assign reads to the methylome or transcriptome. "
+           "Native index cycles and identifier offsets remain unassigned.")
 CAVEAT='The broader snmCAT workflow adds NOMe marking; that accessibility front end is outside this snmC2T subworkflow. Whole cultured cells use the earlier snmC finish and12cDNA-PCR cycles; brain nuclei use14cycles and UDG without EndoVIII. Native 2018-family finishing order is inherited only for nuclear libraries. Study-specific random-primer/index members and Adaptase end geometry remain unassigned; no finished canonical duplex is substituted for an actual PCR input.'
 DT30VN = "AAGCAGUGGUAUCAACGCAGAGUACUTTTTTUTTTTTUTTTTTUTTTTTUTTTTTVN"
 N6 = "AAGCAGUGGUAUCAACGCAGAGUACNNNNNN"

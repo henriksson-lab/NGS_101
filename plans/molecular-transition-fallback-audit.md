@@ -7099,3 +7099,13 @@ known interval, its polarity and the corresponding precursor visible.
 Give acquisition settings, recommended settings and post-processing
 positions separate qualifications in the readout. Continue with reported
 examples and the next ranked first-view pages.
+
+### Checkpoint 13060 keep qualified contacts on the production route
+
+The CEL-Seq review kept the retained DNA duplex paired while visually
+separating the released RNA. DMS-seq now carries the compatible
+linker-contact interval through circularization. In the next batch
+check each newly placed adapter or primer interval against the retained
+precursor. Preserve source-specific read limits where the compatible
+diagram is stronger than the evidence for the actual run. Continue the
+ranked first-view queue alongside reported gaps.

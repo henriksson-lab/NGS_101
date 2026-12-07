@@ -19,8 +19,7 @@ from vdj_v2 import CHEM as C, HUMAN_T_INNER, HUMAN_T_OUTER, protocol_graph
 OUT = HERE.parent / "10x-5prime-vdj-v2.html"
 
 
-def sequencing(graph) -> str:
-    plan = graph.sequencing["vdj_sequencing_aliquot"]
+def primer_placement(plan) -> str:
     lib = plan.library
     rows = []
     for primer in plan.primers:
@@ -30,26 +29,28 @@ def sequencing(graph) -> str:
         rows.append((html.escape(primer.role), html.escape(primer.name),
                      html.escape(", ".join(hit.covers)),
                      f"<code>{html.escape(hit.reads)}</code>&hellip;"))
-    return ('<h2>Final library and read layout</h2>' +
-            info('The CG000331 Rev F guide recommends paired-end, dual-index sequencing. '
-                 'Read 1 reports the cell barcode and UMI.') +
-            sp.diagram(lib, plan.primers) +
-            table(("Read", "Primer", "Primer site", "First bases"), rows) +
-            sp.read_content_table(lib, plan.primers, plan.read_lengths,
-                                  acquired_roles=plan.acquired_roles,
-                                  read_length_basis=plan.read_length_basis))
+    return (sp.diagram(lib, plan.primers) +
+            table(("Read", "Primer", "Primer site", "First bases"), rows))
 
 
 def render() -> str:
     amplicon = C.vdj_amplicon()
     lib = C.final_library()
     graph = protocol_graph()
+    plan = graph.sequencing["vdj_sequencing_aliquot"]
     return "\n".join([
         head("10x Single Cell 5' V(D)J v2 chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>10x Chromium Next GEM Single Cell 5&#39; V(D)J v2</h1>',
         info('Primary source: <a href="https://www.10xgenomics.com/support">10x Genomics '
              'User Guide CG000331 Rev F</a>.'),
-        '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
+        '<h2>Sequencing readout</h2>',
+        info('CG000331 Rev F recommends this paired-end, dual-index recipe.'),
+        sp.read_content_table(plan.library, plan.primers, plan.read_lengths,
+                              plan.read_uses, plan.acquired_roles,
+                              read_length_basis=plan.read_length_basis),
+        '<h2>Library preparation</h2>',
+        protocol_graph_panels(graph, cls="long", collapse_precursors=True),
+        '<details><summary>Oligo orders and supporting molecular views</summary>',
         '<h2>Key oligos</h2><seq>',
         oligo("gel-bead barcoded TSO", C.gel_bead_segments()[:-1], three="rGrGrG-3'"),
         oligo("poly(dT) RT primer", C.polydt_segments()),
@@ -79,7 +80,9 @@ def render() -> str:
         panel([*Scene.duplex(list(lib)).rows(), *annotation_rows(lib)], cls="long",
               caption="Only fragments retaining the Read 1/barcode end acquire P5; Read 2 "
                       "starts at variable fragmentation points across V(D)J."),
-        sequencing(graph), '</div>',
+        '</details>',
+        '<details><summary>Detailed sequencing-primer placement</summary>',
+        primer_placement(plan), '</details>', '</div>',
     ])
 
 

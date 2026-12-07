@@ -8,7 +8,9 @@ import seqprimers as sp
 TITLE='PARS — parallel analysis of RNA structure'
 NOTES='01_pars.html'
 SOURCE='Kertesz et al., Nature(2010), <a href="https://doi.org/10.1038/nature09322">doi:10.1038/nature09322</a>; published SupplementaryMethods90–143; SOLiD SmallRNAExpressionKit guide4399434 RevC(04/2009), AppendixA.'
-SUMMARY='Separate V1/S1 digests mark structure-sensitive5′phosphates. Subsequent alkaline fragmentation and selective adapter ligation retain cleavage-defined read starts in independent SOLiD libraries.'
+SUMMARY = ("RNA read starts identify structure-sensitive cleavage in separate V1 and S1 "
+           "libraries. SOLiD output sequences span 35–50 bases, and mapping uses their "
+           "first 35 bases. Instrument ligation cycles and index acquisition remain unassigned.")
 CAVEAT='This graph follows the defining2010 supplementary methods, not the later2013 protocol. The ligation panels show inferred local Mix A termini. Exact Mix A strands, hybridization footprints and native RT/PCR geometry remain unresolved. Known2009 kit common P1 primer is retained; a selected indexed reverse-primer member is not invented. Generated35–50bp sequence lengths are distinct from35bp mapping truncation and do not define color-space cycle chemistry.'
 P1='CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT'
 P2_OUTER='CTGCCCCGGGTTCCTCATTCTCT'

@@ -412,6 +412,9 @@ def protocol_graph() -> ProtocolGraph:
              "Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":90}
     g.sequence(library,SequencingPlan(library=CHEM.final_library(),
         primers=CHEM.seq_primers,acquired_roles=tuple(p.role for p in CHEM.seq_primers),
-        read_lengths=lengths))
+        read_lengths=lengths, read_length_basis="recommended",
+        read_uses={"Read 1": "extract", "Read 2": "include",
+                   "Index 1 (i7)": "demultiplex", "Index 2 (i5)": "demultiplex"},
+        limitation="CG000734 Rev A Step 7 recommends this run configuration. No executed run is assigned."))
     g.declare_reviewed_scope(reviewed,authority)
     return g.require_publishable()

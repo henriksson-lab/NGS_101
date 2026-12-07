@@ -5,4 +5,7 @@ H=Path(__file__).resolve().parent;sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
 import snmc2t_seq as P
 from batch_page import render
 OUT=H.parent/"snmc2t-seq.html"
-if __name__=="__main__":OUT.write_text(render(P),encoding="utf-8");print(f"wrote {OUT}")
+if __name__ == "__main__":
+    OUT.write_text(render(P, compact_first_view=True, link_readout=True,
+                          collapse_precursors=True), encoding="utf-8")
+    print(f"wrote {OUT}")

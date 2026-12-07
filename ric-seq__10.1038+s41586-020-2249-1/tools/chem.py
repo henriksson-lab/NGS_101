@@ -12,7 +12,9 @@ import seqprimers as sp
 TITLE='RIC-seq — RNA in situ conformation sequencing'
 SOURCE='Cai et al., Nature(2020), <a href="https://doi.org/10.1038/s41586-020-2249-1">doi:10.1038/s41586-020-2249-1</a>; original Methods2067–2195, published SupplementaryTable9, GEO GSM3629915.'
 NOTES='01_ric_seq.html'
-SUMMARY='Formaldehyde-fixed RNP neighbourhoods undergo MNase/FastAP/pCp–biotin/FastAP/PNK preparation, proximity ligation, labelled-RNA enrichment and dUTP strand-specific library preparation.'
+SUMMARY=('Paired-end HiSeq X Ten reads report RNA-derived DNA. The selected RNA pool includes '
+         'chimeras and labelled singletons. The published sample-primer family has six- and '
+         'eight-base indexes; the selected member and acquired cycles remain open.')
 CAVEAT='Selected rRNA-depleted2020 route; totalRNA without depletion is a separate source option. Biotin selection retains both chimeras and labelled singletons, not only contacts.2021 PEI adapter sequences are not substituted. Successful PCR products carry the source primer-derived ends; initial Y-adapter occupancy and read/index acquisition remain unassigned. Table 9 preserves its7 eight-base and5 six-base index members.'
 PE1='AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT'
 INDEXES=('AACGTGAT','ACAGGAGC','ACCGAGCT','ACCTTGAA','ACACATCG','ACGCCTAA','ACTGGTCA','CGAAAC','GATCTG','TTGACT','GGAACT','TGACAT')
@@ -40,7 +42,9 @@ SEQUENCING_ENDING='2020 source HiSeqXTen paired-end; biological read lengths and
 SEQUENCING_INTRO=SEQUENCING_ENDING
 SEQUENCING_UNAVAILABLE='Native2020 Y-adapter/strand occupancy and exact sequencing-primer sites are not reconstructed.'
 READ_SPECS=(sp.read_spec('Read 1',None,'RNA-derived sequence; exact primer geometry unassigned','include'),sp.read_spec('Read 2',None,'opposite end; exact primer geometry unassigned','include'),sp.read_spec('Index 1 (i7)',None,'selected6/8nt physical index family; acquired cycles unassigned','undetermined'))
-FINAL_CAPTION='INFERRED — the successful duplex class incorporates the PE1.0 and index-primer ends. The member, initial Y-adapter contacts and read cycle counts remain open.'
+FINAL_CAPTION=('INFERRED — a compatible PCR copy incorporates the PE1.0 and index-primer '
+               'ends around the retained chimera interval. Native insert orientation, '
+               'index member, initial Y-adapter contacts and read cycles remain open.')
 def oligos():return (oligo('2020Table9 PE1.0',[Segment('PE1.0',PE1)]),*(oligo(x.name,list(x)) for x in map(reverse_primer,INDEXES)))
 def rnp_scene(stage='native'):
  sc=Scene()
@@ -127,7 +131,6 @@ def index_inventory():
 
 def protocol_graph():
     source = SOURCE
-    final = FINAL_LIBRARY
     graph = ProtocolGraph(TITLE, authority=source)
     cells = graph.input("cells", "cells containing spatially proximal RNA–protein assemblies",
                         MaterialKind.BIOLOGICAL,
@@ -373,8 +376,14 @@ def protocol_graph():
                 (surviving, user_debris, *(material for material, _ in carried)), source=pcr_source)
     graph.mark_terminal(Terminal(user_debris.id, Disposition.UNRESOLVED,
         "Hydrolysed dU-strand products remain molecular; subsequent gel recovery is not mapped molecule by molecule."))
+    chimera_insert = cdna.state.strands["chimera"].segs
+    if surviving.state.strands["chimera"].segs[2:-2] != chimera_insert:
+        raise ValueError("The USER-treated chimera must retain the first-strand insert")
+    final = Construct(
+        (FINAL_LIBRARY.segments[0], *chimera_insert, *FINAL_LIBRARY.segments[2:]),
+        name="INFERRED — chimera PCR copy in one compatible adapter orientation")
     amplified = graph.product("library_amplified", "PCR-amplified RIC-seq library",
-                              MaterialKind.MOLECULAR, state=final)
+                              MaterialKind.MOLECULAR, state=final, inferred=True)
     graph.react("library_pcr", "Amplify surviving first-strand targets for 11–13 cycles",
                 StepKind.PCR, ((surviving, InputRole.TEMPLATE), *carried), (amplified,),
                 geometry=PCRGeometry.unavailable(surviving.state,
@@ -391,7 +400,7 @@ def protocol_graph():
     graph.react("gel_purify", "Gel-purify the library (ED Fig. 1b,c)", StepKind.SELECTION,
                 ((amplified, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (library, off_size))
     graph.discard(off_size, "outside excised gel region")
-    graph.sequence(library,SequencingPlan(library=final,acquired_roles=('Read 1','Read 2'),limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
+    graph.sequence(library,SequencingPlan(library=library.state,acquired_roles=('Read 1','Read 2'),limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(('cells','crosslinker','crosslink','permeabilization','permeabilize','mnase','fragment','fastap_1','dephosphorylate_3p','pcp_biotin','pcp_ligase','label_ends','fastap_2','dephosphorylate_pcp','pnk','phosphorylate_5p','proximity_ligase','ligate','reversal','reverse_crosslinks','dnase','dnase_digest','rrna_depletion','deplete_rrna','rna_fragmentation','fragment_rna','c1_beads','c1_pulldown','library_rt_primer','library_rt_enzyme','library_rt','library_second_strand','library_second_strand_synthesis','ds_clean_rule','ds_clean_step','library_end_repair','library_end_repair_step','repair_clean_rule','repair_clean_step','library_a_tailing','library_a_tail','library_adapters','library_adapter_ligase','library_adapter_install','library_user','user_digest','library_forward','library_reverse','library_polymerase','library_pcr','gel','gel_purify','library_library'),SOURCE)
     return graph.require_publishable()
 
