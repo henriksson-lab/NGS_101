@@ -185,7 +185,8 @@ def protocol_graph():
         if ident == 'input':
             g.sequence(library, SequencingPlan(
                 acquired_roles=('Read 1',),
-                read_uses={'Read 1': 'Map the matched input sample for comparison with the IP libraries'},
+                read_uses={'Read 1': 'Strip potential adapter sequence and align the matched input '
+                                    'to GRCh37 with Novoalign for comparison with the IP libraries'},
                 limitation=INPUT_RUN + ' The published general Methods name HiSeq 2000. '
                            'The matched input archive separately identifies a Genome Analyzer IIx. '
                            'Read length, index mask and occupied primers remain open.',

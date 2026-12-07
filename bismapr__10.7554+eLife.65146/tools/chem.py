@@ -292,9 +292,20 @@ def protocol_graph():
     current = amplify(g, current)
     current = cleanup(g, 'library', 'Source MinElute post-PCR purification', current, current.state,
                       kind=K.LIBRARY)
-    g.sequence(current, SequencingPlan(
+    run_source = 'Published BisMapR Methods, Library preparation and sequencing and Data processing'
+    sequencer = g.input('nextseq', 'Illumina NextSeq 500', K.CONDITION,
+                        source=run_source)
+    submission = g.product('nextseq_library', 'Purified BisMapR library at acquisition',
+                           K.LIBRARY, state=current.state)
+    g.react('submit_library', 'Submit the purified BisMapR library for paired acquisition',
+            S.GENERIC, ((current, R.TEMPLATE), (sequencer, R.CONDITION)), (submission,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((sequencer.id, 'submit_library', submission.id), run_source)
+    g.sequence(submission, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 38, 'Read 2': 38},
+        read_uses={'Read 1': 'Map the read pair to mm10 with Bowtie2',
+                   'Read 2': 'Map the read pair to mm10 with Bowtie2'},
         limitation='The published library method specifies paired-end NextSeq 500. '
                    'The study describes dual indexing at PCR. Historical primer sites and acquired index cycles remain open.',
     ))

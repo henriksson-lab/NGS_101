@@ -338,6 +338,7 @@ def protocol_graph():
          'intact_index_forward', 'intact_index_reverse', 'intact_index_mix', 'intact_index_pcr',
          'intact_library_condition', 'intact_library'), finishing_reference)
     g.sequence(lib, SequencingPlan(acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Demultiplex with bcl2fastq and cutadapt, then align RNA-seq reads to hg19 with TopHat.'},
         limitation='Supplementary Data 2 uses separate fractionation and capture datasets. The matched bound APEX2-NES RNA sample GSM2989387 has two single-end '
                    'HiSeq 3000 runs, both averaging 50 deposited bases per spot. The archive '
                    'is demultiplexed. The Reporting Summary describes alternating barcodes '
@@ -530,6 +531,7 @@ def protocol_graph():
                    'windows and recovery remain unassigned.')
     g.discard(excluded, 'Physical material outside the collected cassette fraction.')
     g.sequence(x, SequencingPlan(acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Demultiplex with bcl2fastq and cutadapt, then map footprints and call diagnostic T-to-C clusters with PARalyzer.'},
         limitation='The matched APEX2-NES footprint sample GSM2989391 has two single-end '
                    'HiSeq 3000 runs averaging 26 and 40 deposited bases per spot. The '
                    'archive is demultiplexed. These lengths leave physical cycles, '

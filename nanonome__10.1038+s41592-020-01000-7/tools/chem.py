@@ -36,7 +36,8 @@ def render_page():
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), '</main>'])
+    read_use = g.sequencing['flow_cell_library'].read_uses['Read 1']
+    parts.extend([info(READOUT), info(read_use), '</main>'])
     return '\n'.join(parts)
 
 def selftest():
@@ -290,8 +291,9 @@ def protocol_graph():
             changes_molecule=False, source=loading_source)
     g.sequence(running, SequencingPlan(
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Basecall the nanopore signal, align to the human reference, and call cytosine methylation in CpG and GpC contexts. '
-                   'Exclude ambiguous GCG cytosines from provenance assignment.'},
+        read_uses={'Read 1': 'Basecall the current signal with Guppy 3.0.3 in high-accuracy mode, '
+                   'align to hg38 with NGMLR 0.2.8 and call CpG and GpC methylation with '
+                   'nanopolish 0.11.1. Exclude ambiguous GCG cytosines from provenance assignment.'},
         limitation=ACQUISITION + ' The source loaded greater than 400 ng per flow cell. '
                    'The nominal shearing target describes the input DNA. Nanopore read lengths vary. '
                    'Full leader adapter orders and the study kit revision remain unresolved.'))

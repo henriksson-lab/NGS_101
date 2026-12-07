@@ -141,7 +141,10 @@ def graph_for_condition(condition='Na++PDS'):
     else:
         example_scope = ''
     g.react('second_read','Source stabilized second-read DNApolymerase interference; mismatch/quality is measured data, not a template mutation',S.EXTENSION,((current,R.TEMPLATE),(system,R.CATALYST)),(final,))
-    g.sequence(final, SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation=READOUT + example_scope))
+    run_scope = (' Published Supplementary Table 1 reports two technical replicates per '
+                 'K⁺ or PDS condition on the Illumina HiSeq 2500 in Rapid Run mode.')
+    g.sequence(final, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+                                    limitation=READOUT + run_scope + example_scope))
     g.declare_reviewed_scope((
         'genomic_dna', 'library_boundary_reagent', 'library_boundary', 'flowcell_boundary_reagent',
         'flowcell_boundary', 'first_read_reagent', 'first_read', 'stabilize_reagent', 'stabilize',

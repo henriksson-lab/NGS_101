@@ -260,11 +260,22 @@ def graph_for_route(route='core'):
         'The pooled cycle program and the archive layout are separate evidence.'
         if route == 'core' else ''
     )
-    g.sequence(pooled, SequencingPlan(
+    run_source = 'Published SI Appendix §I.5, DNA sequencing using next-generation short-read sequencing'
+    run_program = g.input(
+        'illumina_rounds',
+        'Illumina pilot, HiSeq rapid second round and supplemental HiSeq rapid or high-output runs',
+        K.CONDITION, source=run_source)
+    submitted = g.product('submitted_cell_pool', 'Same-cell library pool at sequencing submission',
+                          K.LIBRARY, state=pooled.state, source=run_source)
+    g.react('submit_cell_pool', 'Submit the same-cell pool for the reported sequencing rounds',
+            S.GENERIC, ((pooled, R.TEMPLATE), (run_program, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((run_program.id, 'submit_cell_pool', submitted.id), run_source)
+    g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1',),
-        limitation='SI Appendix §I.5 reports successive sequencing rounds on the existing libraries: '
-                   'the initial single-end pilot characterized library fragments, while later 100-base '
-                   'runs supplied coverage for base calling. The main article reports paired-end '
+        read_uses={'Read 1': 'Use the pilot to characterize library fragments and the later '
+                             'acquisitions for coverage and base calling.'},
+        limitation='SI Appendix §I.5 reports successive pilot and production runs. The main article reports paired-end '
                    '100-base sequencing. Read 1 is common to the reported rounds. Read 2 was '
                    'used for some third-round acquisitions. The pooled endpoint leaves the selected '
                    'cycle counts and primer, adapter and index placement unresolved.' + selected_archive))
@@ -287,8 +298,8 @@ def protocol_graph():return graph_for_route('core')
 def _route_page(route):
     graph = graph_for_route(route)
     return ('<h2>' + route + '</h2>'
-            + workflow_panel(workflow_from_protocol_graph(graph, 'cell_pool'))
-            + info(graph.sequencing['cell_pool'].limitation))
+            + workflow_panel(workflow_from_protocol_graph(graph, 'submitted_cell_pool'))
+            + info(graph.sequencing['submitted_cell_pool'].limitation))
 
 
 def render_page():

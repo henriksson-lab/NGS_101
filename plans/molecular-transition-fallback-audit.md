@@ -5552,3 +5552,11 @@ material through sequencing. A published replicate count or processed
 read description can be recorded independently of unassigned stock,
 primer, index or run identities. Keep unresolved originals listed with
 their exact retrieval targets.
+
+### Checkpoint 10060 verify acquisition against the selected material
+
+Follow the retained library into source-reported acquisition. Preserve
+instrument, run and read assignments only at the scope documented by the
+authoritative source. When multiple run rounds or samples are reported,
+keep programme-level facts distinct from any one pool's archived read
+layout and leave physical primer and index geometry evidence-scoped.

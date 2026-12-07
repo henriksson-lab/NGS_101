@@ -298,7 +298,16 @@ def graph_for_branch(direct=False,enriched=False):
             changes_molecule=False, source=binding_source)
     g.declare_reviewed_scope((sequencing_primer.id, polymerase.id, 'anneal_sequencing_primer',
                               'bind_sequencing_polymerase', bound.id), binding_source)
-    g.sequence(bound, SequencingPlan(
+    run_source = 'PMC7669280 accepted manuscript, Methods: SMRTbell library construction'
+    instrument = g.input('pacbio_rsii', 'PacBio RS II, six-hour movie', K.CONDITION,
+                         source=run_source)
+    acquired = g.product('rsii_library', 'SMRTbell library submitted for RS II acquisition',
+                         K.LIBRARY, state=bound.state, inferred=True)
+    g.react('submit_rsii_library', 'Submit the SMRTbell library for RS II sequencing',
+            S.GENERIC, ((bound, R.TEMPLATE), (instrument, R.CONDITION)), (acquired,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((instrument.id, 'submit_rsii_library', acquired.id), run_source)
+    g.sequence(acquired, SequencingPlan(
         acquisition='unspecified',
         limitation='The published library construction Methods report six-hour PacBio RS II movies. '
                    'Circular insert passes are not separate Illumina read roles. The historical '

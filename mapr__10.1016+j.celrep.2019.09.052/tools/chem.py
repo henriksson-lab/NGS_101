@@ -198,7 +198,16 @@ def protocol_graph():
     current=ligate(g,'adapter_ligation','Source custom adapter/T4DNA ligation',current,'source custom Illumina-compatible adapter')
     current=cleanup(g,'size_select','Source SPRI selection for fragments greater150bp',current,current.state)
     current=amplify(g,'lm_pcr','Source Q5 ligation-mediated PCR; cycle count unassigned',current,'source custom barcoded Illumina primers')
-    g.sequence(current, SequencingPlan(acquisition='unspecified', limitation=READOUT))
+    acquisition_source = 'Associated manuscript PMC6870988, Library Preparation and Sequencing'
+    sequencer = g.input('nextseq', 'Illumina NextSeq 500', K.CONDITION,
+                        source=acquisition_source)
+    submission = g.product('nextseq_library', 'MapR library submitted to the NextSeq',
+                           K.LIBRARY, state=current.state)
+    g.react('submit_library', 'Submit the amplified library to the NextSeq 500', S.GENERIC,
+            ((current, R.TEMPLATE), (sequencer, R.CONDITION)), (submission,),
+            changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope((sequencer.id, 'submit_library', submission.id), acquisition_source)
+    g.sequence(submission, SequencingPlan(acquisition='unspecified', limitation=READOUT))
     # Display terminal aliases are physical material IDs, not new molecular transformations.
     g.declare_reviewed_scope(('target_inventory','calcium','mnase','yeast_spike','stop_buffer','stop_rnase','stop_mnase','release_condition','stop_rna_release'),'Associated manuscript PMC6870988 main Methods162 and detailed steps208–216. One STOP stock is represented by copresent components; no extra dosing or exact RNA/product geometry is claimed.')
     g.add_source_item(SourceItem('pending_originals','Historical MapR custom adapter and run construction','Skene 2018 was checked for the delegated CUT&RUN context. MapR describes its own custom adapter library steps. The printed EMSA oligos belong to a separate binding assay. They cannot establish a library adapter or primer. Exact study oligos and run geometry remain open.'))

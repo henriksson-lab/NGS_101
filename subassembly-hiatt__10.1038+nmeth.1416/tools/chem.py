@@ -176,9 +176,13 @@ def protocol_graph():
                             state=SEQ1, source=merging_source)
     merging_read2 = g.input('merging_read2_primer', 'Ad2_seq for the second read', K.OLIGO,
                             state=SEQ2, source=merging_source)
-    g.declare_reviewed_scope((merging_read1.id, merging_read2.id), merging_source)
+    merging_instrument = g.input('merging_sequencer', 'Illumina Genome Analyzer II', K.CONDITION,
+                                 source=merging_source)
+    g.declare_reviewed_scope((merging_read1.id, merging_read2.id, merging_instrument.id),
+                             merging_source)
     g.react('merging_handoff', 'Step 8d reported sequencing handoff', S.GENERIC,
-            ((pair_stock, R.TEMPLATE), (merging_read1, R.STRUCTURAL), (merging_read2, R.STRUCTURAL)),
+            ((pair_stock, R.TEMPLATE), (merging_read1, R.STRUCTURAL),
+             (merging_read2, R.STRUCTURAL), (merging_instrument, R.CONDITION)),
             (pair_library,), changes_molecule=False, source=merging_source,
             reason='The source reports sequencing after the gel check. Intervening cleanup and loading preparation remain unresolved.')
     g.sequence(pair_library, SequencingPlan(
@@ -213,6 +217,10 @@ def protocol_graph():
     main=clean('breakpoint_cleanup',main,'QIAquick purification')
     left,right,unused=split('end_pcr_split',main,('Ad1-targeted PCR aliquot','Ad2-targeted PCR aliquot','Untransferred breakpoint-ligation preparation'))
     g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Untransferred source eluate not presumed discarded.'))
+    breakpoint_run = 'Associated PMC2848820 Online Methods, Illumina sequencing'
+    device = g.input('breakpoint_sequencer', 'Illumina Genome Analyzer II', K.CONDITION,
+                     source=breakpoint_run)
+    g.declare_reviewed_scope((device.id,), breakpoint_run)
     for key,y,fp in (('ad1',left,f1),('ad2',right,f2)):
         y=replicate_pcr(key+'_readout_pcr',y,fp,rbp,4,'Step 14 endpoint-specific log-phase PCR')
         y=clean(key+'_pcr_cleanup',y,'QIAquick purification')
@@ -227,14 +235,15 @@ def protocol_graph():
                            K.LIBRARY, state=y.state)
         handoff = key+'_acquisition'
         g.react(handoff, 'Submit size-selected library with the named paired-end sequencing primers',
-                S.GENERIC, ((y,R.TEMPLATE),(tag_primer,R.STRUCTURAL),(breakpoint_primer,R.STRUCTURAL)),
+                S.GENERIC, ((y, R.TEMPLATE), (tag_primer, R.STRUCTURAL),
+                        (breakpoint_primer, R.STRUCTURAL), (device, R.CONDITION)),
                 (loaded,), changes_molecule=False, source=acquisition_source)
         g.declare_reviewed_scope((tag_primer.id,breakpoint_primer.id,handoff,loaded.id),acquisition_source)
         g.sequence(loaded, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': 20, 'Read 2': 76},
             read_uses={'Read 1': 'extract', 'Read 2': 'include'},
-            limitation='Published Supplementary Protocol 1, Steps 16–17. Read 1 supplies the '
+            limitation='Published Supplementary Protocol 2, Step 16. Read 1 supplies the '
                        'native tag for computational grouping. Read 2 supplies the breakpoint '
                        'sequence assembled within those groups. Final primer geometry remains open.'))
     g.declare_reviewed_scope(REVIEWED_TARGETS, SOURCE)

@@ -327,13 +327,16 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
         run_scope = (device.id,)
     else:
         run_source = loading_source
+        device = g.input('acquisition_instrument', 'Illumina HiSeq 2500',
+                         K.CONDITION, source=run_source)
         sbs = g.input('truseq_sbs_stock', 'TruSeq SBS Kit v3-HS named in the manuscript',
                       K.CONDITION, source=run_source)
         sequencing_primers = g.input('truseq_sequencing_primer_kit',
                                     'TruSeq Multiplex Sequencing Primer Kit named in the manuscript',
                                     K.OLIGO, source=run_source)
-        run_inputs = ((sbs,R.CONDITION), (sequencing_primers,R.STRUCTURAL))
-        run_scope = (sbs.id, sequencing_primers.id)
+        run_inputs = ((device, R.CONDITION), (sbs, R.CONDITION),
+                      (sequencing_primers, R.STRUCTURAL))
+        run_scope = (device.id, sbs.id, sequencing_primers.id)
     g.react('submit_for_sequencing', 'Transfer the cluster-prepared library into acquisition',
             S.GENERIC, ((loaded,R.TEMPLATE), *run_inputs), (run_input,),
             changes_molecule=False, source=run_source)

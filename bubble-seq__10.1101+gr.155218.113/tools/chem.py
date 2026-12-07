@@ -190,14 +190,14 @@ def protocol_graph():
             changes_molecule=False, source=lane_source)
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'include'},
+        read_uses={'Read 1': 'Map cloned origin DNA to hg18 with BWA.'},
         limitation='GSM949926 identifies single-end Genome Analyzer IIx run SRR504313, '
                    'with a reported mean length of 63 deposited bases. Native adapter '
                    'and primer positions, exact instrument cycles and index acquisition remain open.'))
 
     g.sequence(second_lane, SequencingPlan(
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'include'},
+        read_uses={'Read 1': 'Map cloned origin DNA to hg18 with BWA.'},
         limitation='The technical BubbleSeq2 record GSM949927 links SRX151595 and reports '
                    'single-end Genome Analyzer IIx run SRR504314 with a reported mean length '
                    'of 43 deposited bases. B1A and B1B are combined during '
