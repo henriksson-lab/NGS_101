@@ -6,7 +6,10 @@ sys.path.insert(0, str(HERE.parents[1] / "indrop-v1__10.1016+j.cell.2015.04.044"
 import page_parts
 import indrop
 import seqprimers as sp
-from page import table
+from chemdraw import protocol_graph_panels
+from page import head, table
+from protocol_graph import AnnotationSlot
+from protocol_views import render_annotations
 from indrop_v2_graph import TABLE1_CYCLES, protocol_graph
 OUT = HERE.parent / "indrop-v2.html"
 
@@ -24,18 +27,35 @@ def v2_sequencing(protocol: str, graph) -> str:
     specs = [sp.read_spec(role, plan.read_lengths.get(role), contents[role], plan.read_uses[role])
              for role in plan.acquired_roles]
     rows = [(name, kit, str(r1), str(ix), str(r2)) for name, kit, r1, ix, r2 in TABLE1_CYCLES]
-    return ('<h2>Read layout</h2>' + sp.diagram(plan.library, plan.primers)
-            + '<h3>Selected Table 1 configuration for multiplexed NextSeq</h3>'
-            + sp.read_spec_table(specs, plan.limitation + " Custom Read 1, Index and Read 2 "
-                                 "primers are printed in the main-text Reagent Setup and "
-                                 "Supplementary Table 2.")
-            + '<h3>Table 1 sequencing configurations</h3>'
-            + table(("Configuration", "Kit", "Read 1", "Index", "Read 2"), rows)
-            + '<p>The separate mouse immune-cell data example reports NextSeq 35/6/51 cycles.</p>'
-            + '</div>')
+    return (
+        '<h2>Sequencing readout</h2>'
+        + sp.read_spec_table(specs, plan.limitation)
+        + '<details><summary>Primer placement and alternative run configurations</summary>'
+        + sp.diagram(plan.library, plan.primers)
+        + table(("Configuration", "Kit", "Read 1", "Index", "Read 2"), rows)
+        + '<p>The separate mouse immune-cell data example reports NextSeq 35/6/51 cycles.</p>'
+        + '</details>'
+    )
+
+
+def render() -> str:
+    graph = protocol_graph()
+    intro = page_parts.preamble(indrop.V2).replace(
+        '<div class="wrap">', '<div class="wrap" data-protocol-complete="true">', 1)
+    return "\n".join([
+        head("inDrop v2 library chemistry"), intro,
+        render_annotations(graph, AnnotationSlot.INTRO),
+        render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
+        '<h2>Library preparation</h2>',
+        protocol_graph_panels(graph),
+        v2_sequencing(indrop.V2, graph),
+        '<details><summary>Bead and library oligo orders</summary>',
+        page_parts.bead_oligos(indrop.V2), page_parts.library_oligos(indrop.V2),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details></div>',
+    ])
 
 
 if __name__ == "__main__":
-    graph = protocol_graph()
-    page_parts.sequencing = lambda protocol: v2_sequencing(protocol, graph)
-    page_parts.render_page(indrop.V2, OUT, graph)
+    OUT.write_text(render(), encoding="utf-8")
+    print(f"wrote {OUT}")

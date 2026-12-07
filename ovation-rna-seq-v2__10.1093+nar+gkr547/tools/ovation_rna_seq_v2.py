@@ -352,17 +352,11 @@ source = ('<a href="https://doi.org/10.1093/nar/gkr547">'
 spec = SimpleNamespace(
     TITLE="Ovation RNA-Seq V2 — Ribo-SPIA whole-transcriptome amplification",
     NOTES="01_ovation-rna-seq-v2.html", SOURCE=source,
-    SUMMARY=("Random hexamers and a poly-T chimeric primer initiate first-strand cDNA. "
-             "After heat-mediated partial RNA degradation and second-strand synthesis, "
-             "RNase H repeatedly exposes the SPIA priming site and a strand-displacing "
-             "polymerase releases linear cDNA copies; random hexamers then copy the "
-             "second strand before conventional Illumina library construction."),
-    CAVEAT=("The reverse-transcription drawing shows a short A/T pairing window for the "
-            "reported poly(dT) primer class. Its full length, the rest of the chimeric "
-            "primer and the SPIA primer order remain unassigned. The currently available "
-            "V2 guide describes the same general mechanism. The article does not identify "
-            "its exact kit revision or NEB library kit. Native adapter strands, barcode "
-            "position and PCR/sequencing primers remain open. The dA/dT contact is a conditional reference."),
+    SUMMARY=("Random hexamers and a poly(dT) chimeric primer initiate cDNA. "
+             "Ribo-SPIA then makes linear cDNA copies before Illumina library preparation."),
+    CAVEAT=("The reverse-transcription view shows a local A/T contact. Full chimeric and SPIA "
+            "primer orders and the study kit revision remain open. The dA/dT adapter contact "
+            "is a conditional reference. Native adapter strands and barcode positions are unassigned."),
     oligos=lambda: (), FINAL_LIBRARY=OVATION_LIBRARY,
     FINAL_CAPTION=("INFERRED native end roles — sequencing library made from sheared Ribo-SPIA cDNA. "
                    "The transcript-derived insert is source-established; exact commercial "
@@ -377,9 +371,8 @@ spec = SimpleNamespace(
         sp.read_spec("Read 2", 50, "opposite cDNA end; exact entry site unassigned", "include"),
         sp.read_spec("Index 1 (i7)", "unassigned", "Barcode acquisition/position unassigned", "undetermined"),
         sp.read_spec("Index 2 (i5)", "unassigned", "Barcode acquisition/position unassigned", "undetermined")),
-    SEQUENCING_INTRO=("Published results describe paired 2 × 50-base reads on Genome Analyzer IIx. "
-                      "Bar-coded libraries are established; index acquisition and cycle counts "
-                      "are unassigned here. This is not a finding that index reads were absent."))
+    SEQUENCING_INTRO=("The article reports paired 50-base reads on Genome Analyzer IIx. "
+                      "Index acquisition and cycle counts remain open."))
 
 
 

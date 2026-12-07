@@ -448,15 +448,19 @@ def render_page():
              'ONT_oligoC_C10. STAR Methods calls it ONT_oligoB_C10. The model uses '
              'the printed sequence and shows an INFERRED local ligation register. '
              'Sample-specific kit assignments and motor-adapter ends remain open.'),
-        '<h2>Native RNA preparation</h2>',
+        WorkflowSection('Poly(I) native-RNA library preparation'),
+        '<h2>Sequencing readout</h2>',
+        '<p>FLO-MIN106 records variable-length native RNA from 3′ to 5′ during '
+        'the reported 48-hour run. The companion cDNA supports the RNA library. '
+        'The exact native read-start chemistry remains open.</p>',
+        '<details><summary>Selected ligation and hybrid states</summary>',
         state_panel('adapter_rna', 'INFERRED — RNA 3′ end joined to oligo A in a selected C10 complex.'),
         state_panel('supported_rna', 'SuperScript III copies RNA into a supportive cDNA strand. '
                     'The priming position and copied span remain unassigned. RNAClean XP cleanup follows.'),
         state_panel('motor_rna', 'Ligate the sequencing adapter with its preloaded motor to the '
                     'cleaned preparation. The reactive ends remain unassigned.'),
-        '<h2>Read setup</h2><p>FLO-MIN106; 48 hours using MinKNOW direct RNA defaults. The pore '
-        'reads the native RNA from its 3′ end toward its 5′ end. The cDNA provides support.</p>',
-        WorkflowSection('Selected poly(I) native-RNA reaction workflow'), '</main>'))
+        '</details></main>'))
+
 
 _prefix_selftest=selftest
 def selftest():

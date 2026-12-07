@@ -747,6 +747,18 @@ check("graph annotations render at their declared slots and escape source text",
        "Conflicting sources" in render_annotations(
            annotated, AnnotationSlot.AFTER_WORKFLOW)),
       (True, True, False))
+compact_annotations = deepcopy(annotated)
+compact_annotations.annotate(DetailView(
+    "adapter", "Local geometry", "Supporting view",
+    state=Construct([Segment("reference adapter", "ACAT")]),
+))
+compact_annotations.annotate(replace(annotated.annotations[-1], slot=AnnotationSlot.AFTER_WORKFLOW))
+compact_html = render_annotations(compact_annotations, AnnotationSlot.AFTER_WORKFLOW,
+                                  collapse_detail_views=True)
+check("compact molecular details stay in a disclosure and source conflicts remain open",
+      ('<details><summary>Local geometry</summary>' in compact_html,
+       'Conflicting sources' in compact_html.split('</details>', 1)[1]),
+      (True, True))
 check.raises("annotation target must exist in the graph",
              lambda: annotated.annotate(Highlight("missing", "Bad", "Unknown node")))
 check.raises("detail view needs a molecular state",

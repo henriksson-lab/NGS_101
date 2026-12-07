@@ -451,20 +451,49 @@ def selftest():
 
 PAGE_FILE = 'exseq.html'
 def render_page():
-    from page import head,info
-    from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
-    g=protocol_graph().require_publishable()
-    return assemble_page(g,[head('ExSeq — expansion sequencing'),'<div class="wrap" data-protocol-complete="true"><h1>ExSeq</h1>',
-      '<p>Sequence RNA in physically expanded tissue, then recover its cDNA amplicons for longer ex-situ reads. The selected untargeted workflow couples RNA retention and gel chemistry to in-situ sequencing and a matching ex-situ reference.</p>',
-      info(f'This page follows the untargeted 50 µm mouse hippocampal slice in '
-           f'<a href="https://doi.org/10.1126/science.aax2656">Alon et al.</a> and its '
-           f'<a href="{SUPPLEMENT}">published supplementary Methods</a>.'),
-      '<h2>Make expanded RNA accessible to enzymes</h2><p>LabelX anchors RNA in a swellable, charged gel. After digestion and water expansion, the preparation is stabilized in an uncharged gel and chemically passivated. These retention and chemical-environment steps allow enzymatic library preparation after expansion. The graph leaves precise anchoring adducts and whole hydrogel reaction products unassembled.</p>',
-      '<h2>Generate and read localized amplicons</h2><p>Random-primed reverse transcription produces cDNA. The article reports restricting cDNA fragments to approximately 100 bases to improve circularization, followed by circularization and RCA. The observed mean of 76 bases is not a selection target. The supplementary Methods give the phosphorylated primer for this slice. Its random octamer is the RNA-priming region. Processed cDNA ends and the circle junction remain unassembled.</p>',
-      '<p>Iterative fluorescent sequencing and imaging read the localized products. Amplicons are then physically eluted from the sample and used for ex-situ Illumina resequencing. Residual sample material and the untransferred sequencing stock remain explicit physical outcomes in the graph.</p>',
-      '<h2>How the readouts connect</h2><p>In-situ reads are computationally matched to longer ex-situ reads from the recovered amplicons. This extends sequence interpretation while retaining spatial localization. Endogenous sequence fingerprints are not automatically synthetic UMIs or predefined barcodes. The 17-round illustration is not assigned as a universal run length.</p>',PlanLimitationSection('library'),
-      info('The ex-situ library uses second-strand synthesis and Nextera XT. The tagmentation quench is inferred from the kit workflow. Complete adapter and index assignments and primer landing remain open.'),
-      WorkflowSection('Untargeted ExSeq preparation'),
-      '<p><a href="01_exseq.html">Source notes and remaining questions</a></p></div>'])
+    from html import escape
+    from chemdraw import protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+    from protocol_views import assemble_page, PlanLimitationSection
+
+    graph = protocol_graph().require_publishable()
+    library = graph.materials['library']
+    heading = f"<h3>{escape(library.label)}</h3>"
+    spine = workflow_panel(workflow_from_protocol_graph(graph, library.id),
+                           caption=f"{library.label} provenance")
+    checks, heading_found, content = protocol_graph_panels(graph).partition(heading)
+    precursors, spine_found, outcomes = content.partition(spine)
+    if not heading_found or not spine_found:
+        raise ValueError("ExSeq production workflow is missing from the graph render")
+    return assemble_page(graph, [
+        head('ExSeq — expansion sequencing'),
+        '<div class="wrap" data-protocol-complete="true"><h1>ExSeq</h1>',
+        info('Untargeted ExSeq of a 50 µm mouse hippocampal slice. '
+             '<a href="https://doi.org/10.1126/science.aax2656">Alon et al.</a>.'),
+        '<p>Reads from localized amplicons link the original tissue positions to longer '
+        'Illumina reads from the recovered cDNA.</p>',
+        '<h2>Library preparation</h2>', checks, heading, spine,
+        '<h2>Sequencing readout</h2>',
+        '<p>In-situ fluorescence reads give spatial positions. Ex-situ resequencing '
+        'extends identification by matching sequences from recovered amplicons. '
+        'The endogenous matching sequence is distinct from a synthetic UMI.</p>',
+        PlanLimitationSection('library'),
+        '<p class="caveat">The ex-situ route uses Nextera XT with an inferred quench. '
+        'Complete library adapter and index assignments and primer sites remain open.</p>',
+        outcomes,
+        '<details><summary>Contributing reagents and precursor views</summary>',
+        precursors, '</details>',
+        '<details><summary>Preparation scope and source notes</summary>',
+        '<p>The selected untargeted slice is anchored with LabelX, expanded and passivated. '
+        'Exact anchoring adducts and whole hydrogel products remain unassigned. '
+        'The article reports cDNA fragmentation to approximately 100 bases before '
+        'circularization and RCA. The observed mean was 76 bases. The supplementary '
+        'Methods supply the phosphorylated random-octamer primer. The exact processed '
+        'ends and circle junction remain unresolved.</p>',
+        f'<p><a href="{SUPPLEMENT}">Published supplementary Methods</a> · '
+        '<a href="01_exseq.html">Research notes</a></p>',
+        '</details>',
+        '</div>',
+    ])
 
 if __name__=='__main__':selftest()

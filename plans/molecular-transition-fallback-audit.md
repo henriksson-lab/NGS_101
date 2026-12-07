@@ -6994,3 +6994,18 @@ Refresh the inventory from the newly assembled site before selecting
 the next 20. Prioritize visible detached sections, long introductions
 before the first sequence-bearing reaction, and acquisition summaries
 whose claimed read structure still lacks evidence.
+
+### Checkpoint 12920 review shared compact layouts and readout placement
+
+Apply the first-view standard to the next ranked published routes.
+Check the default readout against existing source-qualified graph
+declarations. Keep the selected read, its biological meaning, and any source conflict
+that affects the main route in the default view.
+
+For a page using the shared compact renderer, `compact_first_view=True`
+moves full oligo order tables and detached after-workflow detail views into
+closed disclosures. Graph warnings and source discrepancy annotations stay
+open. Use this only after checking that the visible molecular workflow
+carries the sequence and relationships needed for the readout.
+
+Record first-view improvements and remaining chemistry gaps in the ledgers.

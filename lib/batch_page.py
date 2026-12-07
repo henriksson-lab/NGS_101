@@ -31,7 +31,8 @@ def oligo_rows(rows):
     return out
 
 
-def render(m, *, private_preview: bool = False) -> str:
+def render(m, *, private_preview: bool = False, compact_first_view: bool = False,
+           supporting_sections: tuple[str, ...] = ()) -> str:
     graph_factory = getattr(m, "protocol_graph", None)
     graph = graph_factory() if callable(graph_factory) else None
     if graph is not None and not private_preview:
@@ -40,9 +41,11 @@ def render(m, *, private_preview: bool = False) -> str:
              f'<p class="research-notes"><a href="{m.NOTES}">Research notes</a></p>',
              info(m.SOURCE), info(m.SUMMARY)]
     if graph is not None:parts.append(handoff_section(graph))
+    deferred_orders = []
     def annotations(slot):
         if graph is not None:
-            markup = render_annotations(graph, slot)
+            markup = render_annotations(graph, slot, collapse_detail_views=(
+                compact_first_view and slot is AnnotationSlot.AFTER_WORKFLOW))
             if markup:
                 parts.append(markup)
     if getattr(m, "CAVEAT", ""):
@@ -51,7 +54,11 @@ def render(m, *, private_preview: bool = False) -> str:
     if callable(getattr(m, "oligos", None)):
         rows = oligo_rows(m.oligos())
         if rows:
-            parts.extend(['<h2>Key oligos</h2>', '<seq>', *rows, '</seq>'])
+            if compact_first_view:
+                deferred_orders.extend(('<details><summary>Oligo orders</summary><seq>',
+                                        *rows, '</seq></details>'))
+            else:
+                parts.extend(('<h2>Key oligos</h2>', '<seq>', *rows, '</seq>'))
     if graph is not None:
         workflow = None
     elif callable(getattr(m, "workflow", None)):
@@ -84,7 +91,7 @@ def render(m, *, private_preview: bool = False) -> str:
         if plan.deposited_reads:
             label = "; ".join(graph.materials[i].label for i in ids) if len(plans) > 1 else ""
             parts.append(deposited_read_layouts(plan, label))
-    parts.extend(['</div>'])
+    parts.extend((*deferred_orders, *supporting_sections, '</div>'))
     return "\n".join(parts)
 
 

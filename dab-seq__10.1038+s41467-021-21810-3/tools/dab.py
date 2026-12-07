@@ -373,13 +373,27 @@ def render_page():
         '<h2>Two encapsulations link genotype and protein measurements</h2>',
         '<p>Stained patient cells first enter lysis droplets. After protease treatment and inactivation, lysed-cell droplets enter a second barcoding module with loaded beads, the modified reverseprimer pool and PCRsupplies. UV releases primers before joint DNA/tag amplification.</p>',
         info('Source-qualified patient preparation. Full MissionBioAMLV1 bead handles, remaining whole primer pool, genomic amplicons and final library/primer coordinates are unassembled. Prepared antibody conjugates enter as source reagents; exact residual adduct/protein structures are not drawn. No current vendor recipe, assigned patient genotype or arbitrary barcode is borrowed.'),
-        '<h2>Eight technical tubes become four paired recoveries</h2>',
-        '<p>The source distributes barcoded droplets into eight PCR tubes and pools them as pairs. The anonymous p1a/p1b through p4a/p4b slots below are named by that pair relation, not actual experimental IDs or eight cells. Four independent aqueous recoveries each retain DNA amplicons on0.75xbeads and short antibody products in supernatant. No all-eight pool followed by splitting is substituted.</p>',
-        '<p>The capture probe enters each antibodyfraction before95 °C denaturation/snapcool, then binds the copied complementary tag strand. Streptavidin selection/washes leave30 µLbeadsuspension;15 µL goes to20cycle antibodyPCR. The 30 µL DNA eluate supplies a Qubit aliquot before the DNA library PCR. The remaining eluate supplies 4 ng of template for ten cycles of PCR. The reported 15 µL template volume includes water. Untransferred stocks remain explicit.</p>',
         info('The detailed protocol labels its Mission Bio attachment PN 3354A1. The linked PDF '
              'prints PN 3354 C1 on p. 2. This page uses the published article and oligo tables '
              'for its depicted reaction settings. The A1-specific instructions remain open.'),
-        '<h2>Known source interfaces and primer references</h2>',
+        '<h2>Library preparation</h2>',
+        WorkflowSection('All eight tubes, four recoveries and library contributions'),
+        '<h2>Separate patient sequencing runs and explicit controls</h2>',
+        readouts,
+        '<p>DNA libraries use NovaSeq 6000 SP. Antibody libraries use NextSeq 550. Both use dual indexing, '
+        'custom Read 1 and 20% PhiX. The eight terminal streams represent library contributions; the source '
+        'leaves their flow-cell grouping unassigned. The DNA and antibody assays are sequenced separately.</p>',
+        '<details><summary>Tube allocation, reaction settings and read processing</summary>',
+        '<h2>Eight technical tubes become four paired recoveries</h2>',
+        '<p>The source distributes barcoded droplets into eight PCR tubes and pools them as pairs. The anonymous p1a/p1b through p4a/p4b slots below are named by that pair relation, not actual experimental IDs or eight cells. Four independent aqueous recoveries each retain DNA amplicons on0.75xbeads and short antibody products in supernatant. No all-eight pool followed by splitting is substituted.</p>',
+        '<p>The capture probe enters each antibodyfraction before95 °C denaturation/snapcool, then binds the copied complementary tag strand. Streptavidin selection/washes leave30 µLbeadsuspension;15 µL goes to20cycle antibodyPCR. The 30 µL DNA eluate supplies a Qubit aliquot before the DNA library PCR. The remaining eluate supplies 4 ng of template for ten cycles of PCR. The reported 15 µL template volume includes water. Untransferred stocks remain explicit.</p>',
+        '<p>DNA analysis sorts the trimmed paired reads into per-cell FASTQs after barcode correction '
+        'and aligns those genomic mates. Antibody analysis extracts the antibody identifier and the '
+        'two parts of one UMI from Read 2, groups the identifiers by cell and antibody, and exports '
+        'UMI counts. Per-cell FASTQs and antibody-count rows are derived records.</p>',
+        '<p>Final BioAnalyzer/Qubit material, librarycontributions and final loading aliquots leave explicit stock remainders. Sequencing and drawn local pairing do not establish genotype fidelity, capture efficiency, purity or exact final molecules.</p>',
+        '</details>',
+        '<details><summary>Known source interfaces and primer references</summary>',
         panel(runx_binding().rows(),caption='Source RUNX1_4 core binds tag 3′ site; whole cell-barcoded primer is unassembled. Source PS bonds remain in the recorded oligo; matching core does not establish full amplicon.'),
         panel(capture_binding().rows(),caption='Source5biotin/3C6capture probe binds the complementary tagcopy. It is not a PCR primer and its blocking modification is preserved.'),
         OligoSection('Printed library-primer Index1 references',(
@@ -387,17 +401,8 @@ def render_page():
             OligoEntry('AntibodyP7Index1 reference',(Segment('AbP7Index1',AB_P7_INDEX1,note=AB_P7_INDEX1_WRITTEN),),mods='source last three phosphorothioate bonds; raw ordering in notes'),
             OligoEntry('CustomRead1',(Segment('CustomRead1',READ1),))),
             note_html='These printed Index1 examples are not assigned to any patient or technical pool. Actual selected family members and whole genomic/bead primer designs remain unassigned. The tag contains one split 5+5 UMI around an8 bp antibody barcode.'),
-        '<h2>Separate patient sequencing runs and explicit controls</h2>',
-        readouts,
-        '<p>DNA libraries use NovaSeq 6000 SP. Antibody libraries use NextSeq 550. Both use dual indexing, '
-        'custom Read 1 and 20% PhiX. The eight terminal streams represent library contributions; the source '
-        'leaves their flow-cell grouping unassigned. The DNA and antibody assays are sequenced separately.</p>',
-        '<p>DNA analysis sorts the trimmed paired reads into per-cell FASTQs after barcode correction '
-        'and aligns those genomic mates. Antibody analysis extracts the antibody identifier and the '
-        'two parts of one UMI from Read 2, groups the identifiers by cell and antibody, and exports '
-        'UMI counts. Per-cell FASTQs and antibody-count rows are derived records.</p>',
-        '<p>Final BioAnalyzer/Qubit material, librarycontributions and final loading aliquots leave explicit stock remainders. Sequencing and drawn local pairing do not establish genotype fidelity, capture efficiency, purity or exact final molecules.</p>',
-        '<details open><summary>Full source preparation and reaction diagrams</summary>',WorkflowSection('All eight tubes, four recoveries and library contributions'),'</details></div>'))
+        '</details></div>'))
+
 
 def selftest():
     from checks import Check

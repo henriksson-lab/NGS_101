@@ -452,64 +452,55 @@ PAGE_FILE = 'fastgro.html'
 
 def render_page():
     from chemdraw import workflow_from_protocol_graph
-    from page import head,info,caveat,table
-    from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
-    from chemistry_validation import check_graph,Status
-    g=protocol_graph();g.require_publishable()
-    overview=(
-        '<div class="wrap" data-protocol-complete="true"><h1>fastGRO</h1>'
-        '<p>Label nascent RNA during nuclear run-on, then enrich the thiolated RNA through a reversible biotin linkage. '
-        'The selected standard preparation uses HPDP-biotin and a prepared labelled RNA spike-in.</p>'
-        +info('Source: <a href="https://doi.org/10.1016/j.celrep.2020.108373">Barbieri et al., Cell Reports 33, 108373 (2020)</a>, '
-              'published Methods page e3 and Results. The cited <a href="https://doi.org/10.17504/protocols.io.bbmgik3w">detailed protocol</a> '
-              'was inspected as export ID32136 and remains version-qualified. The low-input MTS-biotin route is separate.')
-        +caveat('This page declares the run-on, label/capture/release chemistry and source sequencing endpoint. '
-                'The named kit manual supplies a reference for directional cDNA synthesis and recovery. '
-                'The study kit revision, primer landing, index assignments and acquired read lengths remain open. '
-                'These are review boundaries, not confirmed publication omissions.')
-        +'<h2>Label, capture and release</h2>'
-        +table(('Stage','Source operation','Chemical meaning'),(
-            ('Run-on','Thawed nuclei + an equal volume of prewarmed NRO buffer; 7 min at 30°C.','Resident engaged polymerase incorporates 4-thio-UTP into RNA; no fresh purified polymerase is added.'),
-            ('Recover and fragment','TRIzol LS extraction, precipitation, prepared labelled RNA spike and sonication.','RNA spike and sample RNA remain molecular inputs; fragment/Qubit allocations are separate QC fates.'),
-            ('Biotinylate','HPDP-biotin, 2 h in the dark at 25°C.','A reversible disulfide links the thiolated uracil class to the biotin-containing reagent. Exact atom map and label occupancy remain unassembled.'),
-            ('Capture','Prepared M280 streptavidin beads; cold binding, hot and room-temperature washes.','Affinity capture retains biotin-associated RNA, without asserting complete purity or recovery.'),
-            ('Release','100 mM DTT, then column purification and in-column DNase.','Reduction cleaves the disulfide adduct. It does not cleave a covalent biotin–streptavidin bond or necessarily restore unmodified uridine.'),
-            ('Library','Source barcoded directional RNA-library preparation and NextSeq500 sequencing.','Historical kit recipe, exact whole oligos and read geometry remain unassembled.'),
-        ))
-        +'<h2>Known run-on inputs</h2>'
-        +table(('Component','Concentration in the added NRO buffer'),(
-            ('ATP / GTP / 4-thio-UTP','500 µM each'),('CTP','2 µM'),('SUPERase-in','200 U/ml'),
-            ('Other listed components','10 mM Tris pH8, 5 mM MgCl₂, 300 mM KCl, 1 mM DTT and 1% Sarkosyl.'),
-        ))
-        +info('These describe the added buffer before equal-volume mixing with nuclei. They are not labelled as final mixed reaction concentrations. '
-              'The named oligo-kit family supplies the inferred junction view. Exact historical stock and completed library oligos remain unassigned.')
-        +'<h2>Read setup</h2>'
-        +table(('Item','Current declaration'),(
-            ('Instrument','Published NextSeq500 endpoint.'),('Library','Source barcoded NEBNext Ultra II Directional RNA library.'),
-            ('Cycles and indices','Exact read lengths, primer sites, index widths/values and index-read recipe remain unassigned in this model.'),
-        ))
-        +'<h2>Published Methods and detailed-protocol differences</h2>'
-        +caveat('Published Methods use freezing-buffer pH8.3 and 2×10⁷ nuclei per 100 µl. The inspected cited protocol export uses pH8 and '
-                '2×10⁷ per 10 µl in step8, then 100 µl nuclei + 100 µl 2×NRO in step13. Published biotinylation specifies 20 mM Tris, '
-                '2 mM EDTA and 25°C; the export recipe implies 10 mM Tris, 1 mM EDTA and 24°C. This model selects the published Methods values. '
-                'For initial run-on RNA recovery, published Methods p. e3 specify ethanol precipitation, while the cited '
-                'export step 20 and the TRIzol LS guide specify isopropanol. The schematic uses the published ethanol '
-                'workup after transfer of the aqueous phase. The executed precipitation solvent remains unverified. '
-                'Actual executed values and full revision equivalence remain unresolved. The export’s step58 self-refers to steps57–58; '
-                'the model does not invent an exact second DTT-release schedule. The printed freezing-buffer notation “0.1 mM 0.5 M EDTA” is retained without selecting an intended concentration.')
-    )
-    claims=check_graph(g)
-    audit=('<h2>Molecular validation scope</h2>'+table(('Claim status','Computed count'),tuple((s.value,str(sum(c.status==s for c in claims)))for s in Status))
-           +'<p>The complete graph below retains unresolved molecular transitions, QC allocations, discarded capture fractions and untransferred stock remainders.</p>')
-    return assemble_page(g,[head('fastGRO — nuclear run-on and reversible RNA capture'),overview,
-        '<h2>Step by step: extend RNA, label its thiols, capture and release</h2><p>INFERRED — these molecular-class drawings show source-supported changes and retained components. Unknown biological sequences, occupied transcription bubbles and modified-base coordinates remain bracketed; the terminal library is a role-level class, not a validated whole construct.</p>',
-        workflow_panel(molecular_walkthrough(g),caption='Standard HPDP-biotin route; prepared RNA spike, not nuclei spike'),
-        '<h2>Separate RNA quality and concentration checks</h2>',
+    from page import head, caveat, table
+    from protocol_views import assemble_page, WorkflowSection, PlanLimitationSection
+    from chemistry_validation import check_graph, Status
+
+    graph = protocol_graph().require_publishable()
+    claims = check_graph(graph)
+    return assemble_page(graph, [
+        head('fastGRO — nuclear run-on and reversible RNA capture'),
+        '<div class="wrap" data-protocol-complete="true"><h1>fastGRO</h1>',
+        '<p>Label nascent RNA during nuclear run-on and enrich it through reversible biotin '
+        'capture. The selected route uses HPDP-biotin and a prepared labelled RNA spike-in. '
+        '<a href="https://doi.org/10.1016/j.celrep.2020.108373">Barbieri et al. (2020)</a>.</p>',
+        caveat('The named directional kit supplies the inferred cDNA and adapter contacts. '
+               'Historical primer sites, sample indexes and acquired read lengths remain open.'),
+        '<h2>Library preparation</h2>',
+        workflow_panel(molecular_walkthrough(graph),
+                       caption='Standard HPDP-biotin route with a prepared RNA spike-in'),
+        '<h2>Sequencing readout</h2>',
+        '<p>The published preparation uses a barcoded directional RNA library and NextSeq 500. '
+        'Read cycles and index acquisition remain unassigned.</p>',
+        PlanLimitationSection('library'),
+        '<h2>Published Methods and detailed-protocol differences</h2>',
+        caveat('The article uses freezing buffer at pH 8.3 and 2×10⁷ nuclei per 100 µL. '
+               'The cited protocols.io export ID32136 gives pH 8 and 2×10⁷ per 10 µL in step 8. '
+               'For biotinylation, the article gives 20 mM Tris, 2 mM EDTA and 25°C. '
+               'The export implies 10 mM Tris, 1 mM EDTA and 24°C. Published Methods use '
+               'ethanol for run-on RNA recovery. The export and TRIzol LS guide specify '
+               'isopropanol. The diagrams follow the article. Its freezing-buffer EDTA '
+               'notation and the export’s second DTT-release schedule remain unresolved.'),
+        '<details><summary>Run-on buffer, RNA quality checks and supporting diagrams</summary>',
+        table(('Component', 'Concentration in the added run-on buffer'), (
+            ('ATP, GTP and 4-thio-UTP', '500 µM each'), ('CTP', '2 µM'),
+            ('SUPERase-in', '200 U/mL'),
+            ('Other components', '10 mM Tris pH 8, 5 mM MgCl₂, 300 mM KCl, 1 mM DTT, 1% Sarkosyl'),
+        )),
         workflow_panel(workflow_from_protocol_graph(
-            g, 'fragmentation_assessment', stop_steps={'unfragmented_qc', 'fragmented_qc'})),
+            graph, 'fragmentation_assessment', stop_steps={'unfragmented_qc', 'fragmented_qc'})),
         workflow_panel(workflow_from_protocol_graph(
-            g, 'enriched_rna_quantity', stop_steps={'enriched_qubit'})),
-        AnnotationSlot.AFTER_WORKFLOW, audit,
-        '<details><summary>Complete preparation, allocations and model warnings</summary>',WorkflowSection('Complete preparation and material fates'),'</details>',PlanLimitationSection('library'),'<p><a href="01_fastgro.html">Research note and source comparison</a></p></div>'])
+            graph, 'enriched_rna_quantity', stop_steps={'enriched_qubit'})),
+        AnnotationSlot.AFTER_WORKFLOW,
+        '</details>',
+        '<details><summary>Complete preparation, allocations and model warnings</summary>',
+        table(('Claim status', 'Computed count'),
+              tuple((s.value, str(sum(c.status == s for c in claims))) for s in Status)),
+        WorkflowSection('Complete preparation and material fates'),
+        '</details>',
+        '<p><a href="01_fastgro.html">Research note and source comparison</a> · '
+        '<a href="https://doi.org/10.17504/protocols.io.bbmgik3w">Cited detailed protocol</a></p></div>',
+    ])
+
 
 if __name__=='__main__':selftest()

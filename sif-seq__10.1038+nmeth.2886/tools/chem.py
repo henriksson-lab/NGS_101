@@ -397,26 +397,62 @@ def selftest():
 
 PAGE_FILE = 'sif_seq.html'
 def render_page():
-    from page import head,info
-    from chemdraw import panel
-    from protocol_views import assemble_page,WorkflowSection,OligoSection,OligoEntry,PlanLimitationSection
+    from html import escape
+    from page import head, info
+    from chemdraw import panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
+    from protocol_views import assemble_page, OligoSection, OligoEntry
     g=protocol_graph().require_publishable()
     oligos=OligoSection('Known cloning and recovery oligos',tuple(OligoEntry(name,tuple(oligo_scene(name).strands['oligo'].segs),mods=('phosphorothioate before terminal 3′ T' if name=='adaptor_a' else '5′ phosphate' if name=='adaptor_b' else '')) for name in ('adaptor_a','adaptor_b','forward','reverse')))
-    return assemble_page(g,[head('SIF-seq — enhancer selection and sequencing'),'<div class="wrap" data-protocol-complete="true"><h1>SIF-seq</h1>',
-      '<p>Screen BAC-derived genomic fragments for enhancer activity after site-specific integration. The selected mNanog/H19 reporter library is introduced into mouse ES cells, YFP-positive cells are selected, and integrated inserts are recovered for PacBio RS sequencing alongside an unsorted control.</p>',
-      info('Source scope: <a href="https://doi.org/10.1038/nmeth.2886">Function-based identification of mammalian enhancers using site-specific integration</a>. Operational recipe: associated manuscript PMC4008384/EMS57097; published Supplementary Information supplies the oligo and vector-component evidence. Full final/manuscript equivalence is unverified.'),
-      '<h2>From genomic fragments to reporter cells</h2><p>mNanog BAC RP24-73P7 fragments are size-selected, end-repaired, dA-tailed and ligated to the source Y-adaptor. PCR and BP/LR Gateway cloning place fragments into the H19-insulated reporter vector. Ten separately allocated ES-cell transfections undergo HAT/HT selection, then cells from the same library are pooled. An unsorted control is collected before YFP sorting.</p>',
-      info('HAT selection enriches intended Hprt-restored classes; it does not establish every cell’s integration site or copy count. Whole BAC inserts, vector/genomic junctions and off-target products remain unresolved.'),oligos,
-      '<h2>Y-adaptor interface</h2><p>The source 43/42-nt strands pair over a 14-bp core; their two 28-nt arms stay unpaired. A terminal 3′ T follows a phosphorothioate bond; the opposing strand has a 5′ phosphate. This local interface is distinct from an already completed two-primer PCR substrate.</p>',panel(adaptor_scene().rows(),caption='Source-known local Y-adaptor; heterogeneous BAC ligation products are not assigned.'),
-      panel(initial_reverse_binding_scene(g.materials['clone_pcr_input_selected'].state).rows(),
-            caption='INFERRED — local attB2R contact on the retained denatured BAC–attB2 strand.'),
-      info('INFERRED — completed-adaptor and genomic recovery reference views describe intended primer-derived ends only. The ligation step shows the selected local dA/dT junctions. Complete inserts, occupied products and first-cycle PCR geometry remain open; original adaptor phosphorothioate bonds are not automatically assigned to newly copied PCR strands.'),
-      '<h2>Insert recovery and readout</h2><p>Sorted and unsorted populations remain separate. Each supplies five genomic PCR reactions; products are pooled within each sample and AMPure-purified before PacBio RS sequencing. Selected DNA contributions and untransferred stocks are explicit. The two comparison libraries are not physically pooled together.</p>',
-      info('The QIAamp DNA Mini workup uses the 2012 cultured-cell handbook as a conditional '
-           'reference for the named kit. Study-specific settings and eluent remain open.'),
-      PlanLimitationSection('sorted_library','YFP selected'),PlanLimitationSection('input_library','Unsorted control'),
-      info('The associated manuscript prints <strong>1% w/v saline</strong> and a <strong>0.4 µm strainer</strong>. These literals are preserved; the executed strainer specification and final-publication wording remain unverified. No silent 40 µm substitution is made. Exact SMRT finishing adapters, polymerase/primer doses, barcodes and run length remain unresolved.'),
-      WorkflowSection('Construction, selection and recovery workflow'),
-      '<p><a href="01_sif-seq.html">Source notes and remaining questions</a></p></div>'])
+    # Use the shared graph render for coverage and its distinct precursor branches.
+    library_label = g.materials['sorted_library'].label
+    heading = f"<h3>{escape(library_label)}</h3>"
+    caption = f"{library_label} provenance"
+    sorted_spine = workflow_panel(workflow_from_protocol_graph(g, 'sorted_library'), caption=caption)
+    input_spine = workflow_panel(workflow_from_protocol_graph(g, 'input_library'), caption=caption)
+    checks, first_heading, remainder = protocol_graph_panels(g).partition(heading)
+    sorted_support, sorted_found, remainder = remainder.partition(sorted_spine)
+    _, second_heading, remainder = remainder.partition(heading)
+    input_support, input_found, outcomes = remainder.partition(input_spine)
+    if not all((first_heading, sorted_found, second_heading, input_found)):
+        raise ValueError("SIF-seq recovery paths are missing from the graph render")
+    input_recovery = workflow_panel(
+        workflow_from_protocol_graph(g, 'input_library',
+                                     stop_steps=frozenset({'input_control_allocation'})),
+        caption="Unsorted-control genomic recovery",
+    )
+    return assemble_page(g, [
+        head('SIF-seq — enhancer selection and sequencing'),
+        '<div class="wrap" data-protocol-complete="true"><h1>SIF-seq</h1>',
+        '<p>PacBio RS sequencing identifies the genomic inserts recovered separately '
+        'from the YFP-selected mouse ES cells and the unsorted control.</p>',
+        info('Source: <a href="https://doi.org/10.1038/nmeth.2886">Dickel et al.</a>. '
+             'The associated manuscript and published supplement supply the modeled '
+             'sections. Full final/manuscript equivalence remains unverified.'),
+        info('The manuscript prints <strong>1% w/v saline</strong> and a '
+             '<strong>0.4 µm strainer</strong>. The actual strainer specification '
+             'remains unverified.'),
+        '<h2>Library preparation and recovery</h2>', checks,
+        '<h3>YFP-selected library</h3>', sorted_spine,
+        '<h3>Unsorted control</h3>', input_recovery,
+        '<h2>Sequencing readout</h2>',
+        '<p>Genomic PCR contributions are pooled within each sample. '
+        'The selected and unsorted libraries continue separately to PacBio RS.</p>',
+        '<p>Exact SMRT finishing, primer placement, barcode assignments and run lengths '
+        'remain open.</p>', outcomes,
+        '<details><summary>Contributing materials and reactions</summary>',
+        sorted_support, input_support, '</details>',
+        '<details><summary>Supporting molecular views and research notes</summary>',
+        oligos,
+        panel(adaptor_scene().rows(), caption='Published Y-adaptor orders. '
+              'The heterogeneous BAC ligation products are unresolved.'),
+        panel(initial_reverse_binding_scene(g.materials['clone_pcr_input_selected'].state).rows(),
+              caption='INFERRED — local attB2R contact on the retained denatured BAC–attB2 strand.'),
+        '<p>The QIAamp workup follows a conditional 2012 handbook reference. '
+        'Study settings and eluent remain open. The source leaves complete '
+        'BAC inserts, vector/genomic junctions and off-target products unresolved.</p>',
+        '<p><a href="01_sif-seq.html">Research notes</a></p>',
+        '</details>',
+        '</div>',
+    ])
 
 if __name__=='__main__':selftest()

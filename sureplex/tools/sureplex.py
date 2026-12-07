@@ -7,15 +7,23 @@ import seqprimers as sp
 TITLE='SurePlex with VeriSeq PGS library preparation'
 NOTES='01_sureplex.html'
 SOURCE='Illumina <a href="https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/veriseq-pgs/sureplex-protocol-reference-guide-15053626-02.pdf">SurePlex15053626v02, September2020</a>; <a href="https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/veriseq-pgs/veriseq-pgs-library-prep-reference-guide-15052877-05.pdf">VeriSeqPGS15052877v05, August2021</a>; <a href="https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/veriseq-pgs/veriseq-pgs-guidance-note-1000000138837-00.pdf">GuidanceNote1000000138837v00</a>.'
-SUMMARY='Two commercial amplification stages precede native tagmentation/NT neutralization and indexPCR. Bead-normalized products are single-stranded before LNS1 transfer, pooling and HT1 preparation.'
-CAVEAT='Source primer pools and native library ends are unassigned; The PCR view shows an inferred N701 example from the shared Illumina index identifier. Native flanks and the strand recovered by normalization remain unassigned. No-cell controls are parallel reactions. Nonproductive end classes, original templates and possible artifacts are molecular populations with unresolved recovery; unmapped-read filtering is computational.'
+SUMMARY = ("Amplify genomic DNA in two stages, then tagment and index it. Bead "
+           "normalization yields the single-stranded pool submitted to sequencing.")
+CAVEAT = ("The PCR view uses N701 as an inferred index example. Native primer and adapter "
+          "ends, the selected index pair, and the identity of the retained strand remain open.")
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()
-SEQUENCING_ENDING='GuidanceNote describes the36-cycle short-read assay with single- or dual-index options. This page selects the namedS503/S504 plusN701–N712 dual-index route; native primer sites and acquired index cycle counts remain unassigned.'
+SEQUENCING_ENDING = ("The guidance note describes a 36-cycle MiSeq short-read assay. "
+                    "The selected dual-index route uses the S503/S504 and N701–N712 families. "
+                    "Exact index acquisition remains open.")
 SOURCE_LIMITATION='Final library is source single-stranded normalization product. Exact native tagged-end/PCR/sequence-primer assembly is unassigned; no completed duplex is supplied as its physical state.'
 SEQUENCING_UNAVAILABLE=''  # No duplicate duplex endpoint: final ssDNA is drawn by the graph.
 SHOW_READ_CONTENT=False
-READ_SPECS=(sp.read_spec('Read 1','36-cycle assay','SourceGuidanceNote fast short-read recipe; sample-derived genomic observations','include'),sp.read_spec('Index 1 (i7)','unassigned','NamedN701–N712 family; selectedmember/nativewidth/runmask unassigned','demultiplex'),sp.read_spec('Index 2 (i5)','unassigned','NamedS503/S504 family; selectedmember/nativewidth/runmask unassigned','demultiplex'))
+READ_SPECS = (
+    sp.read_spec('Read 1', '36-cycle assay', 'Sample genomic sequence', 'include'),
+    sp.read_spec('Index 1 (i7)', 'unassigned', 'N701–N712 family', 'demultiplex'),
+    sp.read_spec('Index 2 (i5)', 'unassigned', 'S503/S504 family', 'demultiplex'),
+)
 I5=feature('sureplex_i5','sample_index','unknown',note='S503/S504 sourcefamily; nativewidth/member unassigned')
 N701_BASES = 'TCGCCTTA'
 N701 = feature('sureplex_i7_example', 'sample_index', 'fixed', note='N701 example; sample assignments and historical lot unverified')

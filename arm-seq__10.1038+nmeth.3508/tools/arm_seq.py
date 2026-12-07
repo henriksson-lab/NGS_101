@@ -344,22 +344,27 @@ def render_page():
     graph = protocol_graph()
     return assemble_page(graph, (
         head("ARM-seq — modification-sensitive RNA recovery"),
-        '<main class="wrap" data-protocol-complete="true"><h1>ARM-seq</h1>'
-        '<p>Wild-type AlkB improves recovery of RNA carrying susceptible RT-blocking methylations. '
-        'Matched treated and storage-buffer controls yield separate small-RNA libraries.</p>'
-        '<p><a href="https://doi.org/10.1038/nmeth.3508">Cozen et al. (2015)</a> · '
-        '<a href="01_arm_seq.html">Research note</a></p>',
+        '<main class="wrap" data-protocol-complete="true"><h1>ARM-seq</h1>',
+        '<p>AlkB treatment reduces reverse-transcription blocks in cellular RNA. '
+        'Treated RNA and the storage-buffer control produce separate small-RNA libraries.</p>',
+        info('<a href="https://doi.org/10.1038/nmeth.3508">Cozen et al. (2015)</a>. '
+             'The inferred NEBNext 3′ adapter and RT-primer bodies come from the '
+             'named kit family. Exact historical stocks and primer sites remain open.'),
+        AnnotationSlot.BEFORE_WORKFLOW,
+        WorkflowSection("Matched library preparations"),
+        '<h2>Sequencing readout</h2>',
+        '<p>MiSeq paired-end reads are trimmed for barcode and adapter sequence, '
+        'then merged. The reported analysis keeps inserts of at least 15 nt. '
+        'Acquired cycle counts and index masks remain open.</p>',
+        '<details><summary>Conditional PCR contacts and preparation sources</summary>',
         info(BOUNDARY),
-        '<h2>Preparation and library construction</h2>'
-        '<p>Separate 50 µg treatment and control allocations undergo extraction, MirVana selection '
-        'and DNase treatment. One microgram from each prepared stock enters the named kit.</p>',
-        WorkflowSection("Matched source preparations and separate DNA-library outputs"),
         AnnotationSlot.AFTER_WORKFLOW,
-        '<h2>Library selection and reads</h2>'
-        '<p>The DNA libraries undergo 2% SizeSelect E-Gel selection corresponding to 18–120 nt RNA inserts. '
-        'The diluted BioAnalyzer aliquots go on assay chips with separate sizing ladders. The retained library stock supplies MiSeq loading. The source reports paired-end '
-        'sequencing. Acquired cycle counts, index masks and read-primer sites remain open.</p></main>',
+        '<p>The E-Gel selection corresponds to 18–120 nt RNA inserts. Separate '
+        'BioAnalyzer aliquots are analyzed before the retained stock is loaded.</p>',
+        '</details>',
+        '<p><a href="01_arm_seq.html">Research notes</a></p></main>',
     ))
+
 
 def selftest():
     from checks import Check

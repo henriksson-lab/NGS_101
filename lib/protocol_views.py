@@ -207,7 +207,8 @@ def _detail_panel(state, caption: str) -> str:
     return panel(rows, cls="long", caption=caption)
 
 
-def render_annotations(graph: ProtocolGraph, slot: AnnotationSlot) -> str:
+def render_annotations(graph: ProtocolGraph, slot: AnnotationSlot, *,
+                       collapse_detail_views: bool = False) -> str:
     """Render each annotation once in declaration order at its declared page slot."""
     if not isinstance(slot, AnnotationSlot):
         raise ValueError("unknown annotation slot")
@@ -238,7 +239,10 @@ def render_annotations(graph: ProtocolGraph, slot: AnnotationSlot) -> str:
                 body = state.folded_panel(annotation.caption)
             else:
                 body = _detail_panel(state, annotation.caption)
-            body = f"<h2>{title}</h2>\n{body}"
+            if collapse_detail_views:
+                body = f"<details><summary>{title}</summary>{body}</details>"
+            else:
+                body = f"<h2>{title}</h2>\n{body}"
         rendered.append(f'<section data-graph-target="{target}">{body}</section>')
     return "\n".join(rendered)
 

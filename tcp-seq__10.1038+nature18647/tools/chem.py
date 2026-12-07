@@ -354,18 +354,34 @@ def _publication_coverage(g):
  return g.require_publishable()
 
 def render_page():
- from page import head,caveat,table
- from protocol_views import assemble_page,WorkflowSection
- g=protocol_graph()
- probe_rows=tuple((name,seq)for name,seq in PROBES.items())
- return assemble_page(g,[head('TCP-seq — translation-complex footprint preparation'),
- '<main class="wrap" data-protocol-complete="true"><h1>TCP-seq</h1><p>Formaldehyde fixation preserves translation complexes on mRNA. An initial sedimentation enriches mRNAs carrying a translating ribosome; footprint fractions then report small-subunit and ribosome positions.</p><p><a href="https://doi.org/10.1038/nature18647">Archer et al., Nature (2016)</a> · <a href="01_tcp-seq.html">Research note and evidence scope</a></p>',
- caveat('<strong>Applied preparation with incomplete finishing detail.</strong> This page follows the published 2016 Supplementary Discussion and original PDD probe table. The PDD step shows an inferred regional 18S-1 target from the published probe and the cited hybridization method. The original 2016 Methods establish the PDD-to-PCR handoff and instrument read length. The inferred RNA precursor and local reverse-transcription diagram use the authors’ 2017 protocol as a reference. Full historical cDNA and library geometry remain unassembled.'),
- '<h2>Preparation</h2><ol><li>Fix live yeast with formaldehyde to preserve initiating small-subunit complexes on mRNA; the executed concentration and time remain unassigned.</li><li>Collect the first ultracentrifugation sediment. This selects mRNAs with at least one translating ribosome; completely untranslated mRNA and free small subunits are outside the selected preparation.</li><li>Prepare footprint fractions and carry the selected small-subunit RNA into cDNA preparation. Digestion, end classes and fraction cuts remain unresolved here.</li><li>Apply probe-directed degradation (PDD) to the cDNA library with the source-table DNA probes, then recover the cDNA for library finishing. The 2016 Methods specify EDTA quenching, phenol–chloroform extraction and gel filtration before indexed PCR. Exact occupied primer sites remain open.</li></ol>',
- '<h2>Known molecular parts</h2>',table(('Part','Role and limit'),(('Formaldehyde','Source-applied fixation. The cited prior report’s 1–3% range is not assigned as TCP-seq’s executed dose.'),('First sediment','Physical enrichment for translating mRNPs; excluded material remains a separate unresolved fraction.'),('50 DNA PDD probes','Whole source orders are retained. PDD acts on cDNA. The defining Methods name Evrogen duplex-specific nuclease. Occupied target sites and fragment-specific fates remain open.'))),
- '<details><summary>All 50 source-table PDD probe orders, 5′→3′</summary>',table(('Source ID','Whole DNA order'),probe_rows),'</details>',
- '<h2>Read setup</h2><p>The defining Methods report 150 nt single-end reads on an Illumina HiSeq 2500. The reads were quality- and adapter-trimmed before insert analysis. Exact index acquisition and whole-library primer landing remain unassembled.</p>',
- '<h2>Source boundaries</h2><p>The applied preparation did not use stringent footprint size selection. The discussion’s approximately 19–75 nt range motivates a possible future selection; it is not an executed size window here. Table3 names the final probe “5S-1” while its target column says “5.8S rRNA”; the original ID and whole order are preserved without claiming a resolved target-site assignment.</p>',
- WorkflowSection('Reaction workflow'),'</main>'])
+    from page import head, caveat, table
+    from protocol_views import assemble_page, WorkflowSection
+    from seqprimers import read_spec, read_spec_table
+
+    graph = protocol_graph()
+    return assemble_page(graph, [
+        head('TCP-seq — translation-complex footprint preparation'),
+        '<main class="wrap" data-protocol-complete="true"><h1>TCP-seq</h1>',
+        '<p>Formaldehyde preserves translation complexes on yeast mRNA. The workflow '
+        'recovers footprints that report small-subunit and ribosome positions. '
+        '<a href="https://doi.org/10.1038/nature18647">Archer et al. (2016)</a>.</p>',
+        caveat('The original probe table anchors the inferred local 18S-1 contact. '
+               'The authors’ 2017 protocol supplies the reference for local reverse '
+               'transcription. Complete historical cDNA and library primer sites remain open.'),
+        WorkflowSection('Library preparation'),
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((read_spec('Read 1', 150, 'Single-end footprint-derived cDNA', 'include'),)),
+        '<p>The original Methods describe a HiSeq 2500 run, with quality and adapter trimming '
+        'before analysis. Index acquisition and native sequencing-primer placement remain open.</p>',
+        caveat('Table 3 labels the final probe “5S-1” and lists “5.8S rRNA” as its target. '
+               'The model retains the printed probe order and leaves the target assignment open.'),
+        '<details><summary>Probe orders and preparation boundaries</summary>',
+        '<p>The initial sediment contains mRNAs with at least one translating ribosome. '
+        'The article discusses a potential 19–75 nt window. The applied preparation '
+        'had no corresponding stringent size selection.</p>',
+        table(('Source ID', 'Whole DNA order'), tuple(PROBES.items())),
+        '</details><p><a href="01_tcp-seq.html">Research note and evidence scope</a></p></main>',
+    ])
+
 
 if __name__=='__main__':selftest()
