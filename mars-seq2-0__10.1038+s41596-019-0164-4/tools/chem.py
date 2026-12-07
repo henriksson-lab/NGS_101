@@ -379,12 +379,22 @@ def protocol_graph():
   g.react("pool_plate_libraries", "Combine normalized plate libraries for NextSeq 500",
           StepKind.POOL, ((normalized, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
           (library,), changes_molecule=False, source=loading_source)
+  instrument = g.input("nextseq", "NextSeq 500 High Output v2 flow cell",
+                       MaterialKind.CONDITION, source=loading_source)
+  loaded = out("nextseq_library", "Normalized library pool at NextSeq acquisition",
+               library.state, MaterialKind.LIBRARY, library.chemical_state)
+  g.react("load_nextseq", "Present the pooled libraries for the NextSeq paired-end run",
+          StepKind.GENERIC, ((library, InputRole.TEMPLATE),(instrument, InputRole.CONDITION)),
+          (loaded,), changes_molecule=False, source=loading_source)
   g.declare_reviewed_scope(("loading_dilution", "normalize_library", "peer_plate_libraries",
-                            "pool_plate_libraries", library.id), loading_source)
+                            "pool_plate_libraries", library.id, instrument.id, "load_nextseq", loaded.id), loading_source)
+  library = loaded
  else:
   g.mark_terminal(Terminal(qubit.id,Disposition.QC,"Analytical sample; 2 µL is recommended."))
   g.mark_terminal(Terminal(tape.id,Disposition.QC,"Analytical sample; volume unassigned."))
- g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":75,"Read 2":15} if IS_MARS2 else {},limitation=READ_LIMIT))
+ g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":75,"Read 2":15},
+                                    read_uses={"Read 1":"extract_then_include","Read 2":"extract"},
+                                    limitation=READ_LIMIT))
  scope=["mrna","ercc","rt_primer","superscript_iii","reverse_transcription","exonuclease_i","remove_free_primers","peer_pools","pool_final","first_cleanup_selection","first_cleanup","second_strand_mix","second_strand","ds_cleanup_selection","ds_cleanup","t7_mix","ivt","turbo_dnase_i","digest_dna","rna_cleanup_selection","rna_cleanup","fragment_conditions","fragment_arna","fragment_cleanup_selection","fragment_cleanup","pool_adapter","rna_ligase","ligate_pool_adapter","rt2","affinityscript","second_reverse_transcription","rt2_cleanup_selection","rt2_cleanup","pcr_forward","pcr_reverse","pcr_mix","pcr_copy_rt1","pcr_copy_rt2","library_pcr","final_cleanup_selection","final_cleanup","final_cleanup_out"]
  if IS_MARS2: scope.extend(("ligation_cleanup_selection","ligation_cleanup"))
  else: scope.extend(("peer_wells","pool_initial"))

@@ -511,9 +511,22 @@ def protocol_graph():
     dna = g.product("damid_library", "DamID-derived molecules in mixed physical library", MaterialKind.LIBRARY, state=final.state, source=METHODS)
     g.react("readout_classes", "Track co-resident molecular readout classes (no physical separation)", StepKind.GENERIC,
         ((final, InputRole.TEMPLATE),), (rna, dna), changes_molecule=False, source=METHODS)
-    for material, library, heading in ((rna, RNA, "Transcriptome library"), (dna, DNA, "DamID library")):
-        g.sequence(material, SequencingPlan(library=library, acquired_roles=("Read 1", "Read 2"),
-            limitation=SEQUENCING_UNAVAILABLE[heading] + " NextSeq 500 paired-end 75 nt, 2020 Procedure. Barcode/UMI extraction and mapping filters are computational; no physical molecule removal is asserted."))
+    read_lengths = {"Read 1": 75, "Read 2": 75}
+    readouts = (
+        (rna, RNA, "Transcriptome library",
+         {"Read 1": "extract_and_demultiplex", "Read 2": "include"},
+         "Read 1 provides the 6-base UMI and 8-base cell barcode. Read 2 supplies mRNA for alignment."),
+        (dna, DNA, "DamID library",
+         {"Read 1": "extract_then_include", "Read 2": "not_used"},
+         "Read 1 provides the 3-base UMI, 8-base cell barcode and genomic interval for alignment. "
+         "DamID genomic alignment uses the first mate."),
+    )
+    for material, library, heading, read_uses, analysis in readouts:
+        g.sequence(material, SequencingPlan(
+            library=library, acquired_roles=tuple(read_lengths), read_lengths=read_lengths,
+            read_uses=read_uses,
+            limitation=SEQUENCING_UNAVAILABLE[heading] +
+                       " Published Methods report NextSeq 75-base paired-end sequencing. " + analysis))
     # Curator-written inspected scope. New graph nodes do not auto-enrol as reviewed.
     g.declare_reviewed_scope(("cel_primer", "dam_adapter", "randomhex", "rp1", "rpi"), REAGENTS)
     g.declare_reviewed_scope(("cell",), ARTICLE)

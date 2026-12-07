@@ -445,9 +445,10 @@ def protocol_graph() -> ProtocolGraph:
     graph.sequence(loaded, SequencingPlan(
         limitation="This graph follows the mouse two-cell blastomere SQK-LSK109 library "
                    "sequenced on a MinION R9.4.1 flow cell. SQK-LSK110 applies to the "
-                   "separate mESC route. Exact adapter bases and optional workups are unassigned.",
+                   "separate mESC route. The source extracts sample barcodes and UMIs before using the "
+                   "transcript-derived sequence. Exact adapter bases and optional workups are unassigned.",
         acquired_roles=("Nanopore strand",),
-        read_uses={"Nanopore strand": "include"}))
+        read_uses={"Nanopore strand": "extract_then_include"}))
     graph.declare_reviewed_scope((
         "rna", "dt_primer", "reverse_transcriptase", "reverse_transcription",
         "tso", "template_switch", "identifier_splint", "hifi_ligase",

@@ -434,7 +434,9 @@ def protocol_graph() -> ProtocolGraph:
     graph.sequence(loaded,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(READ_LENGTHS),
         read_lengths=READ_LENGTHS,
-        limitation="Published Methods report raw instrument cycles. Adapter clipping with Trim Galore "
+        limitation="Read 1 carries the RT and hairpin-ligation barcodes and the UMI. "
+                   "The i5 and i7 reads identify the PCR well. Published lengths are raw instrument "
+                   "cycles. Adapter clipping with Trim Galore "
                    "precedes alignment. Duplicate removal uses the read-2 end coordinate with "
                    "the UMI, RT index and ligation index.",
         read_uses={"Read 1":"extract", "Index 1 (i7)":"demultiplex",

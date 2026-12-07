@@ -26,7 +26,7 @@ if HASH_HANDLE!=nx.READ2_PRIMER:
 HASH_FEATURE=feature("sciplex_hash","sample_index","whitelist",
                      whitelist="author IDT hash oligo plates 1-12 (1,152 rows)")
 CELL_FEATURE=feature("sciplex_cell","cell_barcode","combinatorial",group="cell",
-                     part="version-specific sci-RNA-seq index rounds")
+                     part="RT well index")
 UMI_FEATURE=feature("sciplex_umi","umi","random")
 
 
@@ -35,6 +35,18 @@ def hash_oligo():
             Segment("10-base hash",HASH_BARCODE,"cbc",feature=HASH_FEATURE),
             Segment("B as printed in IDT form","B",placeholder=True),
             Segment("poly(A)32","A"*32)]
+
+
+def copied_hash_regions():
+    """Retain the source barcode identity when drawing the copied hash."""
+    return [
+        Segment("oligo-dT copy of hash poly(A)", "[oligo-dT · poly(T)]", placeholder=True),
+        Segment("complement of printed B", "[B complement]", placeholder=True),
+        Segment("hash barcode (reverse complement)", revcomp(HASH_BARCODE), "cbc",
+                feature=HASH_FEATURE, inferred=True),
+        Segment("Nextera Read 2 handle (reverse complement)", revcomp(HASH_HANDLE), "r2",
+                inferred=True),
+    ]
 
 
 def hash_library():
@@ -46,14 +58,9 @@ def hash_library():
     """
     return Construct([
         Segment("P5-side sci-RNA-seq arm","[P5 · i5 · Read 1 site]",placeholder=True),
-        Segment("cell index rounds","[sci-RNA-seq cell indexes]",placeholder=True,
-                feature=CELL_FEATURE),
-        Segment("UMI","[UMI]",placeholder=True,feature=UMI_FEATURE),
-        Segment("oligo-dT copy of hash poly(A)","[oligo-dT · poly(T)]",placeholder=True),
-        Segment("complement of printed B","[B complement]",placeholder=True),
-        Segment("hash barcode (reverse complement)",revcomp(HASH_BARCODE),"cbc",
-                feature=HASH_FEATURE),
-        Segment("Nextera Read 2 handle (reverse complement)",revcomp(HASH_HANDLE),"r2"),
+        role("RT-primer UMI", molecular_feature=UMI_FEATURE),
+        role("RT well barcode", molecular_feature=CELL_FEATURE),
+        *copied_hash_regions(),
         Segment("P7-side sci-RNA-seq arm","[i7 · P7]",placeholder=True),
     ],name="hash-derived sci-Plex library molecule")
 
@@ -132,13 +139,13 @@ def protocol_graph():
     rt=graph.input("rt_enzyme","Reverse transcriptase of the two-level workflow",
                    MaterialKind.CATALYST)
     first_index=Scene()
-    first_index.strand("transcript cDNA",[
-        role("RT index and UMI"),role("poly(dT) primed endogenous transcript cDNA"),
-    ],label="Endogenous transcript-derived first copy")
-    first_index.strand("hash copy",[
-        role("RT index and UMI"),role("poly(dT) and copied hash"),
-        Segment("copied hash Read 2 arm",revcomp(HASH_HANDLE),"r2",inferred=True),
-    ],label="Hash-derived first-copy class")
+    first_round_barcode = role("RT well barcode", molecular_feature=CELL_FEATURE)
+    umi = role("RT-primer UMI", molecular_feature=UMI_FEATURE)
+    first_index.strand("transcript cDNA", [umi, first_round_barcode,
+        role("poly(dT) primed endogenous transcript cDNA"),
+    ], label="Endogenous transcript-derived first copy")
+    first_index.strand("hash copy", [umi, first_round_barcode, *copied_hash_regions()],
+                       label="INFERRED — hash-derived first-copy class")
     copied=graph.product("first_index_copies","First-indexed transcript and hash copies in the same nuclear preparation",
                          MaterialKind.MOLECULAR,state=first_index)
     graph.react("sci_rna_rt","Copy endogenous poly(A) RNA and the polyadenylated hash with the first-index primer",
@@ -148,7 +155,7 @@ def protocol_graph():
     sorting=graph.input("second_well_sort","Second-round well redistribution in the named two-level protocol",
                         MaterialKind.CONDITION)
     redistributed=graph.product("second_round_wells","Repooled first-indexed nuclei redistributed into second-round wells",
-                                MaterialKind.MOLECULAR,state=first_index)
+                                MaterialKind.MOLECULAR,state=copied.state)
     outside_wells=graph.product("not_redistributed","Material outside the transferred second-round wells",
                                 MaterialKind.MOLECULAR)
     graph.react("redistribute_after_rt","Repool indexed nuclei and distribute into second-round wells",
@@ -162,10 +169,12 @@ def protocol_graph():
     )
     second_strand_mix = graph.input("pilot_second_strand_mix", "Second-strand synthesis enzyme supply",
                                     MaterialKind.CATALYST)
-    paired_hash = Scene.duplex([
-        Segment("Copied hash Read 2 arm", revcomp(HASH_HANDLE), inferred=True),
-        Segment("Adjacent DNA region", "N" * 10, placeholder=True),
-    ], label="Representative duplex interval from the hash-derived copy")
+    copied_regions = redistributed.state.strands["hash copy"].segs
+    paired_hash = Scene.duplex(
+        copied_regions, on="hash barcode (reverse complement)",
+        unpaired=tuple(region.name + "'" for region in copied_regions if region.is_role_token()),
+        label="INFERRED — representative duplex interval from the hash-derived copy",
+    )
     duplexes = graph.product("pilot_duplexes", "Endogenous transcript-derived and hash-derived cDNA duplex classes",
                              MaterialKind.MOLECULAR, state=paired_hash, inferred=True)
     graph.react("make_pilot_duplexes", "Synthesize second strands in the redistributed nuclei",
@@ -178,6 +187,10 @@ def protocol_graph():
     tagged_interval = Scene.duplex(
         [Segment("cDNA insert interval", "X" * 24, placeholder=True, inferred=True)],
         label="INFERRED — representative duplex interval within tagmented cDNA")
+    tagged_interval.strand(
+        "co-carried hash-derived DNA", duplexes.state.strands["top"].segs,
+        label="Representative hash-derived strand; tagmentation on this class is unassigned",
+    )
     tagged_interval.note("top", "Local cDNA interval only. Inserted adapter sequences, strand "
                                 "ends and occupied PCR contacts are unassigned.")
     tagged = graph.product("pilot_tagged_duplexes", "Tagmented cDNA in the second-round wells",
@@ -222,13 +235,13 @@ def protocol_graph():
                 StepKind.SPLIT, ((indexed_plate, InputRole.TEMPLATE),), (indexed_well, other_wells),
                 changes_molecule=False, source=pooling_source)
     library=graph.product("library","Shared pilot sequencing library containing transcript and hash classes",
-                          MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+                          MaterialKind.LIBRARY,state=indexed_well.state)
     graph.react("pool_indexed_pilot", "Pool the indexed pilot-well libraries", StepKind.POOL,
                 ((indexed_well, InputRole.TEMPLATE), (other_wells, InputRole.TEMPLATE)),
                 (library,), source=pooling_source, changes_molecule=False)
     graph.declare_reviewed_scope(("collect_indexed_pilot_wells", "pool_indexed_pilot"), pooling_source)
     graph.sequence(library,SequencingPlan(
-        library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=("Read 2",),
+        library=library.state,primers=SEQ_PRIMERS,acquired_roles=("Read 2",),
         read_uses={"Read 2":"extract_then_include"},
         unplaced_reads=(READ_SPECS[0],),
         unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),

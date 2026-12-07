@@ -302,6 +302,9 @@ def protocol_graph() -> ProtocolGraph:
     graph.sequence(loaded,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(lengths),
         read_lengths=lengths,
+        limitation="In the original two-level design, Read 1 supplies the RT barcode and UMI. "
+                   "The two PCR index reads and the RT barcode identify the cell; "
+                   "Read 2 covers the transcript-derived insert.",
         read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex",
                    "Index 2 (i5)":"demultiplex","Read 2":"include"}))
     graph.declare_reviewed_scope((

@@ -307,11 +307,13 @@ def _ss_switched():
  return sc
 
 
-def _clean(g,key,template,label,state=None):
+def _clean(g,key,template,label,state=None,*,companions=()):
  selection=g.input(key+"_selection",label,MaterialKind.SELECTION)
  kept=g.product(key+"_retained","recovered "+template.label,MaterialKind.MOLECULAR,state=template.state if state is None else state)
  waste=g.product(key+"_waste","physical supernatant/washes; composition unassigned",MaterialKind.WASTE)
- g.react(key,label,StepKind.CLEANUP,((template,InputRole.TEMPLATE),(selection,InputRole.SELECTION)),(kept,waste),changes_molecule=False)
+ g.react(key,label,StepKind.CLEANUP,
+         ((template,InputRole.TEMPLATE), *((material,InputRole.TEMPLATE) for material in companions),
+          (selection,InputRole.SELECTION)),(kept,waste),changes_molecule=False)
  g.discard(waste,"Physical non-retained fraction; class-specific removal is not inferred.")
  return kept
 
@@ -417,13 +419,20 @@ def _controlled_pcr(g,key,template,f,r,enzyme,state,qc_volume,qc_dye,geometry,*,
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
  cells=g.input("cells","fixed permeabilized cells/nuclei, selected cell-line workflow",MaterialKind.BIOLOGICAL,state=_initial_rows(),primary=True)
- loaded=g.input("transposome","source Read1 and5′P Read2 with5′P/PT/3′ddC blocked ME complements",MaterialKind.ADAPTER,state=_loaded())
- tn5=g.input("tn5","in-houseTn5,37°C30min",MaterialKind.CATALYST)
+ atac_stock=g.input("atac_transposome_stock","Preloaded in-house Tn5 stock for chromatin",
+                    MaterialKind.MOLECULAR)
+ loaded=g.product("transposome","Read 1 and phosphorylated Read 2 adapter contributions",
+                  MaterialKind.ADAPTER,state=_loaded())
+ tn5=g.product("tn5","Catalytic contribution of the same loaded stock",MaterialKind.CATALYST)
+ g.react("atac_transposome_roles","Identify adapter and catalyst roles of the chromatin reagent",
+         StepKind.GENERIC,((atac_stock,InputRole.TEMPLATE),),(loaded,tn5),changes_molecule=False)
+ atac_buffer=g.input("atac_transposition_buffer","Source chromatin transposition buffer",MaterialKind.CONDITION)
+ g.declare_reviewed_scope((atac_stock.id,"atac_transposome_roles",atac_buffer.id),
+                          "Ma et al., STAR Methods, Transposition")
  tagged=g.product("tagged","Tn5-tagged chromatin with native RNA retained",MaterialKind.MOLECULAR,state=[*_molecule_scene("ATAC",0).rows(),*_native_rna_rows()])
  other_ends=g.product("other_ends","other Tn5 end classes",MaterialKind.MOLECULAR)
- g.react("tagment","Tagment fixed chromatin with source transferred strands",StepKind.TAGMENTATION,((cells,InputRole.TEMPLATE),(loaded,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagged,other_ends))
- g.mark_terminal(Terminal(other_ends.id,Disposition.UNRESOLVED,"End eligibility does not establish zero amplification or physical exclusion; recovery in subsequent nuclear washes remains unassigned."))
- tagged=_clean(g,"wash_tagment",tagged,"NIB pellet/wash after transposition")
+ g.react("tagment","Tagment fixed chromatin at 37 °C for 30 min",StepKind.TAGMENTATION,((cells,InputRole.TEMPLATE),(loaded,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST),(atac_buffer,InputRole.CONDITION)),(tagged,other_ends))
+ tagged=_clean(g,"wash_tagment",tagged,"NIB pellet/wash after transposition",companions=(other_ends,))
  primer=g.input("rt_primer","source5′P anchor/N10UMI/biotin-dT/T14VN",MaterialKind.OLIGO,state=_rt_primer())
  rt=g.input("rt","MaximaHMinus RT;50°C then3temperature-ramp cycles then50°C5min",MaterialKind.CATALYST)
  indexed=g.product("indexed","ss-cDNA and independent ATAC populations with shared anchor",MaterialKind.MOLECULAR,state=_both_modalities(0))
@@ -519,13 +528,20 @@ def protocol_graph():
  rest=g.product("cdna_remainder","other recovered cDNA",MaterialKind.MOLECULAR,state=amp.state)
  g.react("sample_cdna","Take50ng cDNA",StepKind.SAMPLING,((quantified,InputRole.TEMPLATE),(amount,InputRole.CONDITION),(concentration,InputRole.CONDITION)),(input_cdna,rest),changes_molecule=False)
  g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,"cDNA outside selected50ng input; fate not assigned."))
- read1=g.input("rna_transposome","sourceRead1-onlyTn5 with blockedME complement",MaterialKind.ADAPTER,state=_loaded(True))
- rna_tn5=g.input("rna_tn5","Read1-onlyTn5;55°C5min",MaterialKind.CATALYST)
+ rna_stock=g.input("rna_transposome_stock","Preloaded Read 1-only Tn5 stock for cDNA",
+                   MaterialKind.MOLECULAR)
+ read1=g.product("rna_transposome","Read 1 adapter contribution with blocked ME complement",
+                 MaterialKind.ADAPTER,state=_loaded(True))
+ rna_tn5=g.product("rna_tn5","Catalytic contribution of the same loaded stock",MaterialKind.CATALYST)
+ g.react("rna_transposome_roles","Identify adapter and catalyst roles of the cDNA reagent",
+         StepKind.GENERIC,((rna_stock,InputRole.TEMPLATE),),(read1,rna_tn5),changes_molecule=False)
+ rna_buffer=g.input("rna_tagment_buffer","TD buffer for cDNA tagmentation",MaterialKind.CONDITION)
+ g.declare_reviewed_scope((rna_stock.id,"rna_transposome_roles",rna_buffer.id),
+                          "Ma et al., STAR Methods, scRNA-seq library preparation")
  fragments=g.product("rna_fragments","native Read1-tagged cDNA reference with barcode end; gap extent unassigned",MaterialKind.MOLECULAR,state=_tagmented_cdna())
  off=g.product("rna_off_targets","other cDNA fragments/end classes",MaterialKind.MOLECULAR)
- g.react("rna_tagment","Tagment cDNA withRead1-onlytransposome",StepKind.TAGMENTATION,((input_cdna,InputRole.TEMPLATE),(read1,InputRole.STRUCTURAL),(rna_tn5,InputRole.CATALYST)),(fragments,off))
- g.mark_terminal(Terminal(off.id,Disposition.UNRESOLVED,"End eligibility is not physical removal or proof of zero amplification; recovery through Zymo/AMPure unassigned."))
- fragments=_clean(g,"rna_zymo",fragments,"ZymoDNAclean&Concentrator;10µlTris elution")
+ g.react("rna_tagment","Tagment cDNA with Read 1-only transposome at 55 °C for 5 min",StepKind.TAGMENTATION,((input_cdna,InputRole.TEMPLATE),(read1,InputRole.STRUCTURAL),(rna_tn5,InputRole.CATALYST),(rna_buffer,InputRole.CONDITION)),(fragments,off))
+ fragments=_clean(g,"rna_zymo",fragments,"ZymoDNAclean&Concentrator;10µlTris elution",companions=(off,))
  ad1=g.input("ad1","sourceAd1sample-indexed primer familyN8",MaterialKind.OLIGO,state=AD1_PRIMER)
  pol=g.input("library_polymerase","NEBNextHighFidelity2×PCRMasterMix",MaterialKind.CATALYST)
  fragments, rna_geometry=_index_pcr_geometry(g,"rna",fragments,ad1,p7,pol)

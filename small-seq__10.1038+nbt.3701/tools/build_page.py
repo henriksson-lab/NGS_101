@@ -407,8 +407,7 @@ def step_rt_pcr() -> str:
 
 
 # ================================================================================ library
-def final_library() -> str:
-    lib = sm.library()
+def final_library(lib) -> str:
     rows = [strand_row(lib, "top"), strand_row(lib, "bottom")] + annotation_rows(
         lib, prefix_width=PRE)
     pub = f"""<pre>
@@ -473,8 +472,8 @@ def final_library() -> str:
 
 
 # ============================================================================= sequencing
-def scene_read1() -> Scene:
-    lib = list(sm.library().segments)
+def scene_read1(library=None) -> Scene:
+    lib = list((sm.library() if library is None else library).segments)
     sc = Scene()
     sc.strand("top", lib, label="")
     sc.anneal("bottom", complement_segments(lib), to="top", pair=("P5'", "P5"), label="")
@@ -487,8 +486,8 @@ def scene_read1() -> Scene:
 
 
 def sequencing(plan) -> str:
-    lib = sm.library()
-    rows = scene_read1().rows()
+    lib = plan.library
+    rows = scene_read1(lib).rows()
     return ("<h2>Sequencing</h2>\n"
             + panel(rows, cls="long", caption="Derived Read 1 entry site: the first called base is the UMI. The drawn RA5 span is a geometry query, not an identified loaded primer.")
             + info(f"""The 2018 detailed protocol's adapter-ligation section places the
@@ -567,6 +566,7 @@ def limits() -> str:
 
 def main() -> None:
     graph = sm.protocol_graph()
+    plan = graph.sequencing["loading_pool"]
     parts = [head("Small-seq Chemistry"), preamble().replace(
              '<div class="wrap">','<div class="wrap" data-protocol-complete="true">'),
              oligos(), interlock(), WorkflowSection("Reaction workflow"),
@@ -576,7 +576,7 @@ def main() -> None:
              *(workflow_panel(workflow_from_protocol_graph(
                  graph, endpoint, stop_steps={'allocate_pool_qc'}))
                for endpoint in ('pool_qubit_measured', 'pool_bioanalyzer_measured')),
-             final_library(), limits(), sequencing(graph.sequencing["loading_pool"])]
+             final_library(plan.library), limits(), sequencing(plan)]
     OUT.write_text(assemble_page(graph, parts), encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

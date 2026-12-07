@@ -363,7 +363,10 @@ def protocol_graph():
   g.declare_reviewed_scope((allocation, retained.id), qc_source)
   lengths=READ_LENGTHS["RNA library" if prefix=="rna" else "ATAC library"]
   acquired=tuple(lengths) if prefix=="rna" else ("Read 1","Read 2","Index 1 (i7)","Index 2 (i5)")
-  g.sequence(retained,SequencingPlan(library=library,primers=tuple(primers),acquired_roles=acquired,read_lengths=lengths))
+  read_uses={"Read 1":"extract" if prefix=="rna" else "include", "Read 2":"include",
+             "Index 1 (i7)":"extract", "Index 2 (i5)":"extract"}
+  g.sequence(retained,SequencingPlan(library=library,primers=tuple(primers),acquired_roles=acquired,
+                                     read_lengths=lengths,read_uses=read_uses))
  g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)
  return g.require_publishable()
 

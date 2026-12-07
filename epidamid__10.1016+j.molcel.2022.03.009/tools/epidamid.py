@@ -149,7 +149,11 @@ CAVEAT=("<b>Model correction.</b> AdRt/AdRb/AdR_PCR printed in the EpiDamID Key 
         "The transcript (CEL-Seq2) branch shares the same outer arms but is not drawn base by base here.")
 FINAL_CAPTION="DamID-branch library derived by successive copies from the RandomhexRT cDNA, with both RNA PCR primer sites present in the representative duplex."
 SEQUENCING_ENDING="Libraries were sequenced on NextSeq 500 (75-base reads) or NextSeq 2000 (100-base reads); reads are demultiplexed by the barcode at the start of R1."
-SEQUENCING_UNAVAILABLE="The EpiDamID paper does not name the sequencing primers or paired-end configuration; primer landing is therefore not computed. Read 1 is stated to begin with the UMI/barcode."
+SEQUENCING_UNAVAILABLE = (
+    "Published STAR Methods report 75-base reads on NextSeq 500 or 100-base reads on NextSeq 2000. "
+    "This view uses the reported 75-base run option. Read 1 supplies the UMI and cell barcode before "
+    "DamID genomic alignment. Exact sequencing-primer landing and mate acquisition remain unassigned."
+)
 
 def oligos():
  yield oligo("DamID2 adapter top (Markodimitraki 2020 example)",[Segment("DamID2 top",DAMID2_TOP,"t7")])
@@ -299,7 +303,7 @@ def protocol_graph():
  graph.sequence(library,SequencingPlan(
      library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,
      acquired_roles=("Read 1",),read_lengths={"Read 1":75},
-     read_uses={"Read 1":"include"}))
+     read_uses={"Read 1":"extract_then_include"}))
  graph.declare_reviewed_scope((
      "chromatin","targeted_dam","m6a_recording","cel_primer","lysis","superscript_ii",
      "mrna_rt","second_strand","second_strand_synthesis","proteinase_k","deproteinize",

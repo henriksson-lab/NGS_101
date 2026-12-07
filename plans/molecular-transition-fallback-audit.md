@@ -5764,3 +5764,11 @@ Label kit cycle schedules as recommendations when no study run is
 reported. Carry the paired genomic or cDNA interval through extraction
 and into PCR, leaving uncertain ends open. Record trimming or other
 read processing separately from instrument acquisition.
+
+### Checkpoint 10640 preserve barcode identity from the first copy to reads
+
+Check barcode order against the original oligo and the documented
+read direction. Carry source-supported identifier regions through the
+representative copy, pooling and finishing states. Build the read
+diagram from the retained loading material and preserve uncertainty
+where the physical primer or acquisition setting remains open.

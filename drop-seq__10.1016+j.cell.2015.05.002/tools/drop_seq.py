@@ -332,8 +332,16 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.SPLIT, ((retained, InputRole.TEMPLATE),), (tagment_input, other_aliquots))
     graph.mark_terminal(Terminal(other_aliquots.id, Disposition.UNRESOLVED,
                                  "The individual pool-to-aliquot assignments are unassigned."))
-    transposome=graph.input("transposome","Nextera XT transposome (600 pg cDNA per reaction)",MaterialKind.ADAPTER)
-    tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
+    stock = graph.input("tag_reagent", "Loaded Nextera XT Amplicon Tagment Mix",
+                        MaterialKind.MOLECULAR)
+    transposome = graph.product("transposome", "Adapter contribution of the loaded stock", MaterialKind.ADAPTER)
+    tn5 = graph.product("tn5", "Catalytic contribution of the same stock", MaterialKind.CATALYST)
+    graph.react("tag_reagent_roles", "Identify adapter and catalytic roles of the Nextera XT reagent",
+                StepKind.GENERIC, ((stock,InputRole.TEMPLATE),), (transposome,tn5),
+                changes_molecule=False)
+    buffer = graph.input("tag_buffer", "Tagment DNA Buffer", MaterialKind.CONDITION)
+    tag_source = "Cell 2015 Table S6 and Extended Experimental Procedures; standard Nextera XT tagmentation"
+    graph.declare_reviewed_scope((stock.id,buffer.id,"tag_reagent_roles"),tag_source)
     selected=selected_tagmented_strand(variant=variant)
     tagged=graph.product("selected_tagmented",selected.name,MaterialKind.MOLECULAR,
                          state=selected,source=source)
@@ -342,14 +350,14 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("tagment","Tagment cDNA; the bead end nearest an s7 insertion is the selectable fragment",
                 StepKind.TAGMENTATION,
                 ((tagment_input,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
-                 (tn5,InputRole.CATALYST)),(tagged,waste))
+                 (tn5,InputRole.CATALYST),(buffer,InputRole.CONDITION)),(tagged,waste))
     stop_source = "Cell 2015 supplement, standard Nextera XT tagmentation; author protocol v3.1, tagmentation step 5 (comparator)"
     stop = graph.input("tagment_stop_buffer", "Nextera XT Neutralization Buffer",
                        MaterialKind.CONDITION, source=stop_source, inferred=True)
     stopped = graph.product("stopped_tagmentation", "Neutralized preparation containing both fragment classes",
                             MaterialKind.MOLECULAR, state=selected, inferred=True)
     graph.react("stop_tagmentation", "INFERRED — neutralize the tagmentation mixture before PCR",
-                StepKind.GENERIC, ((tagged,InputRole.TEMPLATE),(waste,InputRole.TEMPLATE),
+                StepKind.QUENCHING, ((tagged,InputRole.TEMPLATE),(waste,InputRole.TEMPLATE),
                                    (stop,InputRole.CONDITION)), (stopped,),
                 changes_molecule=False, source=stop_source)
     graph.declare_reviewed_scope(("tagment_stop_buffer", "stop_tagmentation"), stop_source)

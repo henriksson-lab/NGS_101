@@ -316,7 +316,8 @@ def graph_for(protocol: str) -> ProtocolGraph:
     graph.sequence(loaded, SequencingPlan(
         library=final, primers=S.READ_PRIMERS,
         acquired_roles=tuple(p.role for p in S.READ_PRIMERS),
-        read_lengths=lengths))
+        read_lengths=lengths,
+        read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex", "Read 2": "include"}))
     reviewed = [
         "mrna", "barcoded_oligo_dt", "reverse_transcriptase",
         "reverse_transcription", "tso", "template_switch", "peer_wells", "pool",

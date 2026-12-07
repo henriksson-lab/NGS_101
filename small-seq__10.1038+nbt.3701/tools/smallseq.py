@@ -517,7 +517,7 @@ def protocol_graph():
         graph.declare_reviewed_scope((reagent.id,key + "_measure"), pool_qc_source)
     size=graph.input("size_selection","130–160-bp Pippin or 120–200-bp gel selection",
                      MaterialKind.SELECTION)
-    final=library()
+    final = size_input.state
     selected=graph.product("library",final.name,MaterialKind.LIBRARY,state=final,
                            source=SOURCE)
     offsize=graph.product("offsize","off-size library and some adapter dimers",MaterialKind.WASTE)
@@ -529,7 +529,7 @@ def protocol_graph():
     quant = graph.product("selected_pool_quantification", "Qubit aliquot of the size-selected pool",
                           MaterialKind.MOLECULAR)
     retained = graph.product("measured_pool", "Pool retained for sequencing dilution",
-                             MaterialKind.LIBRARY,state=final)
+                             MaterialKind.LIBRARY,state=selected.state)
     graph.react("allocate_final_qc", "Reserve size-selected pool material for final QC",StepKind.SPLIT,
                 ((selected,InputRole.TEMPLATE),),(sizing,quant,retained),changes_molecule=False)
     molarity_source = 'Hagemann-Jensen et al. 2018 detailed protocol, Step 36.'
@@ -548,12 +548,12 @@ def protocol_graph():
     graph.declare_reviewed_scope(("measure_bioanalyzer", "measure_qubit"), molarity_source)
     diluent = graph.input("sequencing_diluent", "Diluent for sequencing molarity",MaterialKind.CONDITION)
     loading_pool = graph.product("loading_pool", "Pool diluted to the required sequencing molarity",
-                                 MaterialKind.LIBRARY,state=final)
+                                 MaterialKind.LIBRARY,state=retained.state)
     graph.react("normalize_pool", "Dilute the measured pool for sequencing",StepKind.GENERIC,
                 ((retained,InputRole.TEMPLATE),(diluent,InputRole.CONDITION), *measured_values),(loading_pool,),
                 changes_molecule=False)
     graph.sequence(loading_pool,SequencingPlan(
-        library=final,primers=(SEQ_PRIMERS[0], SEQ_PRIMERS[3]),
+        library=loading_pool.state,primers=(SEQ_PRIMERS[0], SEQ_PRIMERS[3]),
         acquired_roles=("Read 1",), unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
         read_lengths={"Read 1": MIN_READ_LEN}, read_length_basis="minimum",
         read_uses={"Read 1": "extract_then_include"},
