@@ -8,7 +8,7 @@ import illumina as il
 import seqprimers as sp
 from chemdraw import Scene, Segment, Construct, complement_segments, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
-from protocol_model import molecule, role
+from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_views import render_annotations
@@ -157,14 +157,29 @@ def protocol_graph():
         'adapter_mix', 'dry_adapter_well', 'preplate_step',
     ), plate_source + '; adapter sequences in Figure 1 and Table S1')
     digestion_buffer=g.input('digest_buffer','Actual source1xNEBBuffer3 in20ul digestion',K.MOLECULAR)
-    cut=op('digest','ApeKI75°C2h with both unmodified adapters already present',S.DIGESTION,pre,'Actual source3.6U ApeKI',additional=((digestion_buffer,R.STRUCTURAL),))
+    cut_end = Scene()
+    junction = nicked_adapter_junction('barcode')
+    cohesive, boundary, interior = junction.strands['continuous'].segs[-3:]
+    cut_end.strand('genomic 5′ end', [cohesive, boundary, interior], mod5='P',
+                   label='INFERRED — representative ApeKI-cut fragment end')
+    cut_end.anneal('opposite genomic strand', junction.strands['genomic'].segs,
+                   to='genomic 5′ end', pair=(interior.name, interior.name), mod3='OH')
+    cut_end.ligation_end('genomic 5′ end', cohesive.name, kind='cohesive',
+                         polarity='5-prime', owner='substrate')
+    cut_end.note('genomic 5′ end', 'Both unmodified adapter species remain in this reaction.')
+    apeki = g.input('digest_reagent', 'Source 3.6 U ApeKI', K.CATALYST, source=plate_source)
+    cut = g.product('digest', 'ApeKI-cut DNA and both unmodified adapter species',
+                    K.MOLECULAR, state=cut_end, inferred=True)
+    g.react('digest_step', 'INFERRED — representative cut end after ApeKI digestion at 75 °C for 2 h',
+            S.DIGESTION, ((pre, R.TEMPLATE), (apeki, R.CATALYST),
+                          (digestion_buffer, R.STRUCTURAL)), (cut,), source=plate_source)
     ligation_supply=g.input('ligation_supply','Actual30ul source solution containing1.66xligasebufferwithATP and640cohesiveendU T4ligase',K.MOLECULAR)
     ligase=g.product('ligase','T4ligase component of sameactual30ul solution',K.CATALYST)
     atp=g.product('ligation_atp','ATP component of same source ligase buffer; exact concentration unassigned',K.MOLECULAR)
     ligation_buffer=g.product('ligation_buffer','Other copresent ligation-buffer constituents; exact formulation unreviewed',K.MOLECULAR)
     g.react('ligation_components','Expose copresent components of actual added ligation solution; no extra doses',S.GENERIC,((ligation_supply,R.STRUCTURAL),),(ligase,atp,ligation_buffer),changes_molecule=False)
     nicked=g.product('nicked','Source mixture:heterotypic and both homotypic partially ligated classes,free adapters/ligase/unligated DNA retained',K.MOLECULAR,state=nicked_adapter_junction('barcode'),inferred=True)
-    geometry=AdapterLigationGeometry.known('cohesive',barcode_adapter(),common_adapter(),molecule('Genomic fragment boundary',(role('Source ApeKI target sequence/end/junction geometry unassembled'),)),statement='Source5primeCWG cohesive ends;all adapter5prime ends areOH. Selected ligation joins genomic5P to adapter3OH and leaves opposite adapter5OH junction unsealed;this is not a fully sealed duplex product.')
+    geometry=AdapterLigationGeometry.known('cohesive',barcode_adapter(),common_adapter(),cut.state,statement='Source5primeCWG cohesive ends;all adapter5prime ends areOH. Selected ligation joins genomic5P to adapter3OH and leaves opposite adapter5OH junction unsealed;this is not a fully sealed duplex product.')
     # One physical mixture supplies substrate and already-present structural adapters.
     # Reusing its identifier in two roles does not introduce a second copy or aliquot.
     g.react('ligate','INFERRED — representative barcode junction of the source single-well ligation',S.LIGATION,((cut,R.TEMPLATE),(cut,R.STRUCTURAL),(ligase,R.CATALYST),(atp,R.STRUCTURAL),(ligation_buffer,R.STRUCTURAL)),(nicked,),geometry=geometry)

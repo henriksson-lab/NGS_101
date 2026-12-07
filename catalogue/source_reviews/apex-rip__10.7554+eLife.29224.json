@@ -23,7 +23,7 @@
       "pass_1": {
         "reviewer": "checkpoint_3740_source_reader",
         "date": "2026-12-06",
-        "locations": "PMC5730372 published JATS, Methods Part III, lines 536\u2013543",
+        "locations": "PMC5730372 published JATS, Methods Part III, lines 536–543",
         "finding": "Corroborates prior Bioanalyzer allocation and library pooling of no more than ten indexed libraries, with paired 50-cycle biological reads, followed by index acquisition."
       },
       "pass_2": null,
@@ -156,6 +156,15 @@
       },
       "pass_2": null,
       "discovered_from": "source_2"
+    },
+    {
+      "id": "illumina_v00_truseq_v2_sequence_reference",
+      "role": "vendor",
+      "locator": "https://dnatech.ucdavis.edu/sites/g/files/gdvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf",
+      "source_version": "Illumina Adapter Sequences #1000000002694 v00, October 2015",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "TruSeq LT Kits and TruSeq v1/v2 Kits, pp. 16–17. Universal arm, adjacent six-base sample-sheet index and indexed adapter arm. Local canonical contacts are compatible; adapter member, cycle-seven boundary and historical sequencing stocks remain unassigned."
     }
   ],
   "linked_information": {

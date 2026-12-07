@@ -337,6 +337,11 @@ def protocol_graph():
         TABLE_S2 + ' lists both PCR primers. The first-cycle bead-bound material '
         'supports the modeled PE2_MPX contact. How the complementary PE1.0 '
         'binding tract is generated and retained remains unresolved.'))
+    g.add_source_item(SourceItem(
+        'native_index_and_cycles', 'Selected index and physical run cycles',
+        'The Supplemental Experimental Procedures specify the indexed primer family. '
+        'Table S2 lists the possible orders. GSM1541704 and SRR1646629 identify the '
+        'sample and deposited layout, leaving the index member and physical cycles open.'))
     return g
 
 
@@ -397,8 +402,10 @@ def selftest():
     from checks import Check
     c=Check();g=protocol_graph()
     c('NativeinputretainsactualtotalRNAmixture',g.steps['native_ligation'].inputs[0].material,'source');c('Productionhasnocapenzymes',all('control'not in x.material for x in g.steps['native_ligation'].inputs),True);c('PolyAafterdirectnativeendligation',g.steps['poly_a_enrich'].inputs[0].material,'native_ligation_product');c('RNAfragmentationafterenrichment',g.steps['fragment'].inputs[0].material,'polya_enriched');c('RandomRTusesactualfragmentedRNA',g.steps['random_rt'].inputs[0].material,'fragment_product');c('Capture uses recovered second-strand cDNA',g.steps['streptavidin_capture'].inputs[0].material,'second_strand_cleanup_kept');c('Libraryusesretainedcapturefraction',g.steps['bound_cdna_wash'].inputs[0].material,'streptavidin_bound');c('CapcontrolTAPfollowsCIP',control_graph(cap_only=True).steps['cap_control_tap'].inputs[0].material,'cap_control_cip_product');c('CompositeTAPbypassesCIP',control_graph(cap_only=False).steps['composite_control_tap'].inputs[0].material,'composite_control_rna');c('Sequencing uses the recovered size-selected library',g.steps['library_load'].inputs[0].material,'library_size_selection_kept');c('Onlynativebranchsequencinginstantiated',set(g.sequencing),{'native_library'})
-    c('Missing PE1.0 precursor blocks publication', g.publication_problems(),
-      ["authoritative source item 'native_pcr_precursor' is not accounted for"])
+    c('Native PCR contact and acquisition are separate publication obligations',
+      g.publication_problems(),
+      [f"authoritative source item '{item}' is not accounted for"
+       for item in ('native_pcr_precursor', 'native_index_and_cycles')])
     for step_id, retained in (('add_a', 'post_end_repair_wash_kept'),
                               ('library_ligation', 'post_da_wash_kept')):
         c(f'{step_id} receives the washed bead-bound preparation',

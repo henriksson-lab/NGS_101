@@ -248,13 +248,17 @@ def protocol_graph():
     if second_copy.product().top().upper() != revcomp(daughter.top()).upper():
         raise ValueError('The selected P1/P2 copies must form a complementary RAD duplex')
     duplex = Scene.duplex(list(daughter), label='Conditional full traversal of P1 to P2')
+    pcr_mixture = Scene.duplex(list(daughter), label='Conditional full traversal of P1 to P2')
+    retained_p1 = aliquot.state.strands['Retained P1 end']
+    pcr_mixture.strand('original P1-bearing interval', retained_p1.segs,
+                       label='Original P1-bearing strand carried into the PCR mixture')
     copied=g.product('pcr','Selected RAD duplex within PCR products and accompanying material',
-                     K.MOLECULAR,state=duplex,inferred=True)
+                     K.MOLECULAR,state=pcr_mixture,inferred=True)
     g.react('amplify','P1-initiated copying creates complementary P2 reverse-primer site before selective amplification;not guaranteed background elimination',S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(nts,R.STRUCTURAL),(other,R.STRUCTURAL),(water,R.STRUCTURAL),(program,R.CONDITION)),(copied,),geometry=p1_contact)
     final_selector = g.input('final_gel_selector', 'Final preparative agarose size window', K.SELECTION,
                              source=SOURCE)
     final_slice = g.product('final_gel_slice', 'Excised 300–700 bp gel slice',
-                            K.MOLECULAR, state=copied.state, inferred=True)
+                            K.MOLECULAR, state=duplex, inferred=True)
     off_size = g.product('final_gel_excluded', 'Material outside the retained gel window', K.WASTE)
     g.react('final_excision', 'Excise the 300–700 bp region after preparative PCR', S.SELECTION,
             ((copied, R.TEMPLATE), (final_selector, R.SELECTION)), (final_slice, off_size),

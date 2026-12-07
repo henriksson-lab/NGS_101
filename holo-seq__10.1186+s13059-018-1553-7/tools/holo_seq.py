@@ -375,16 +375,18 @@ def full_mrna_graph():
         'The retained USER-opened cDNA in the companion view is a conditional end class. '
         'A shared 3′ tract cannot distinguish the Universal and Index primer orders or establish '
         'the two occupied first-copy contacts.')
-    # The source specifies indexed amplification. Keep unresolved primer-derived ends
-    # as symbolic regions around the selected ds-cDNA product.
-    amplified_view = Scene.duplex((
-        Segment('First unassigned library arm', 'XXXX', placeholder=True),
-        Segment('Amplified mRNA-derived cDNA window', 'XXXXXXXX', placeholder=True),
-        Segment('Second unassigned library arm', 'XXXX', placeholder=True),
-    ), label='INFERRED — representative indexed mRNA library duplex')
-    amplified_view.note('top', 'Terminal regions and insert widths are symbolic. Historical '
-                                'primer orders, sample index and occupied contacts remain unresolved.')
-    ds=op('index_pcr','98°C30s;16cycles98°C10s/65°C75s;65°C5min source indexed PCR',ds,((fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(enz,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION)),S.PCR,geometry=pg,state=amplified_view)
+    # Show a copied local junction of one conditional precursor, leaving primer arms open.
+    retained_window = retained_pcr_reference.strands['left arm'].segs[:3]
+    amplified_view = Scene.duplex(retained_window, label='INFERRED — local insert–adaptor product interval')
+    amplified_view.note('top', 'Only the reference-compatible proximal junction is shown. '
+                                'Historical primer orders, sample indexes and opposite ends remain unresolved.')
+    pcr_source = 'Published Additional file 4, mRNA library construction, PCR Enrichment'
+    program = g.input('index_pcr_program', 'Source sixteen-cycle mRNA indexing PCR program',
+                      K.CONDITION, source=pcr_source)
+    ds=op('index_pcr', 'INFERRED — amplify the recovered mRNA cDNA with the reported indexed PCR',
+          ds,((fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(enz,R.CATALYST),(nt,R.STRUCTURAL),
+              (buf,R.CONDITION),(program,R.CONDITION)),S.PCR,geometry=pg,state=amplified_view)
+    g.declare_reviewed_scope((program.id,), pcr_source)
     g.annotate(DetailView(
         'index_pcr', 'INFERRED — E6861A on the E7337A reference',
         'NEB E7335 v3.1 p. 7 gives the Universal PCR Primer. The local insert–adaptor junction matches '

@@ -348,11 +348,15 @@ def render_page():
 
     title = 'APEX-RIP'
     graph = protocol_graph()
-    reference = reference_library(Segment('cDNA insert', 'N' * 8, placeholder=True,
-                                          note='Schematic width; insert bases unassigned'))
-    primers = (sp.TRUSEQ['R1'], sp.TRUSEQ['R2'])
-    if problems := sp.verify(reference, primers, required_roles=('Read 1', 'Read 2')):
+    reference = Construct(graph.materials['loaded_pool'].state.strands['top'].segs,
+                          name='Representative intervals of the submitted pool')
+    primers = tuple(sp.TRUSEQ[key] for key in ('R1', 'I1', 'R2'))
+    if problems := sp.verify(reference, primers, required_roles=tuple(primer.role for primer in primers)):
         raise ValueError('Invalid conditional TruSeq reference: ' + '; '.join(problems))
+    index_primer = sp.TRUSEQ['I1']
+    index_span, = sp.feature_spans(reference, (index_primer,), {index_primer.role: 6})
+    if (index_span.feature.id, index_span.cycle_start, index_span.cycle_end) != ('apex_rip.i7', 1, 6):
+        raise ValueError('The conditional TruSeq index contact must lead into the six-base sample index')
     return '\n'.join((
         head(title),
         '<main class="wrap"><h1>APEX-RIP</h1>',
@@ -367,8 +371,9 @@ def render_page():
              'The study reports paired-end 50 plus indexing, with index cycles unassigned.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'loaded_pool')),
         sp.diagram(reference, primers,
-                   caption='INFERRED — standard TruSeq read primer contacts on the vendor reference. '
-                           'The historical APEX-RIP run-primer stocks remain unassigned.'),
+                   caption='INFERRED — standard TruSeq contacts on the submitted regional reference. '
+                           'Index 1 enters the six-base sample index. The seventh cycle, actual '
+                           'index member and historical primer stocks remain unassigned.'),
         '</main>',
     ))
 

@@ -56,3 +56,5 @@ and recover blunt cDNA with AMPure before adenylation. The preview
 now carries that conditional lineage through those reactions and keeps
 the published disagreement with the RNA v2 kit visible.
 [Illumina guide 15031047 Rev. E, pp. 19–27](https://crtp.ccr.cancer.gov/wp-content/uploads/fsgc-protocols/truseq-stranded-mrna-sample-prep-guide-15031047-e.pdf)
+
+The conditional TruSeq Stranded mRNA route stops ligation before two separate AMPure XP recoveries. The first recovery eluate enters the second recovery. The second recovery feeds the PCR. This follows the Add STL and Clean Up ALP sections of the manufacturer’s Rev. E reference. The Methods/Key Resources Table kit conflict remains open. [Illumina TruSeq Stranded mRNA guide](https://crtp.ccr.cancer.gov/wp-content/uploads/fsgc-protocols/truseq-stranded-mrna-sample-prep-guide-15031047-e.pdf).

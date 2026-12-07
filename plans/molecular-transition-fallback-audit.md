@@ -6041,3 +6041,32 @@ identify production materials and reagents. The full site build exposed
 CaBagE as a compatibility case because a prepared reagent contributes
 to production through a catalyst port. The derived-condition fixture verifies that a sequence on the
 measurement branch alone leaves the publication gate unmet.
+
+### Checkpoint 11160 distinguish native contacts from reference sequence
+
+Identify the first qualifying sequence from the designated diagram.
+Then record whether the original assigns those bases to the actual
+reaction material, a supplied reagent, or a conditional example.
+Resolve source-backed contacts independently from the selected index
+and physical acquisition. Use the catalogue page resolver when inspecting
+previews so protocols with numeric names are included.
+
+The first 11160 reviews surfaced three different kinds of qualifying
+sequence. 5PSeq shows the ordered adapter in the native reaction.
+AHARIBO shows a kit-supported regional interval on its RNA-seq route.
+NanoNOMe shows an example of a reported GCG context. Record each basis
+with the first reaction and keep its native precursor, ordered oligos,
+and junction requirements independent of the visible-sequence result.
+
+### Next pass use the checked source inventory to choose bounded reviews
+
+Prioritize chemistry-relevant defining Methods, oligo tables and named
+preparation documents that are available and still unread. Check manifest
+identity and local availability before assigning a lane. The disabled
+queue's available files are concentrated in three protocols after
+resolving the AHARIBO duplicate, and many are downstream data tables.
+Include published entries with unread chemistry-relevant originals.
+Act-seq's linked adapter reference, SnapTotal-seq's publisher supplements,
+and BID-seq's deferred worksheets are candidates for the next source pass.
+Record downstream-only evidence separately from evidence for physical
+library assembly.

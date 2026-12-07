@@ -71,3 +71,5 @@ and index members open. No reads were sampled.
 [Nextera XT Rev. E, pp. 12–13](https://manualzilla.com/doc/5986296/nextera-xt-dna-library-preparation-guide-part---support)
 
 🟢 Gel-seq prepares different genomic and cDNA Nextera XT libraries from the recovered fractions. The two recovered indexed stocks feed their respective acquisition plans. Pooling, loading fractions and any untransferred remainders remain open.
+
+Both actual Nextera XT branches now show the common mosaic-end interval from the named ATM stock. The initial extension and the subsequent cycles share the same PCR mix and oligos. The diagram does not assign individual index members or complete primer footprints. [Illumina Nextera adapter table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm).

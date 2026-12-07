@@ -3,6 +3,7 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
+from copy import deepcopy
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,DetailView,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, panel, revcomp, workflow_from_protocol_graph, workflow_panel
@@ -194,6 +195,9 @@ def graph_for_control(control='reduced', *, spike_reference=False):
             source=cleanup_source)
     g.discard(removed, 'Separated in the cited workup. Native recovery and carryover are unassigned.')
     g.declare_reviewed_scope(('cdna_cleanup_beads', 'cleanup_cdna_ligation'), cleanup_source)
+    pcr_source = 'Associated PMC8130014, ac4C-seq library preparation, line 228'
+    cycles = g.input('pcr_cycle_range', 'Reported 9–12-cycle amplification range',
+                     K.CONDITION, source=pcr_source)
     forward = g.input('pcr_forward', 'Source PCR forward primer, identity open', K.OLIGO)
     reverse = g.input('pcr_reverse', 'Source PCR reverse primer, identity open', K.OLIGO)
     polymerase = g.input('pcr_enzyme', 'Source PCR polymerase, identity open', K.CATALYST)
@@ -201,11 +205,16 @@ def graph_for_control(control='reduced', *, spike_reference=False):
         [Segment('amplified cDNA insert', 'X' * 24, placeholder=True)],
         label='Amplified duplex insert; primer-derived ends unresolved',
     )
-    library = g.product('library', 'Amplified strand-specific sequencing library', K.LIBRARY,
-                        state=product_view)
+    amplification_mix = deepcopy(product_view)
+    amplification_mix.strand('companions', [
+        Segment('Original ligated ss-cDNA and other reaction components',
+                '[original ligated ss-cDNA and reaction companions]', placeholder=True),
+    ], label='Other material in the PCR mixture')
+    library = g.product('library', 'Amplified library with remaining PCR material', K.LIBRARY,
+                        state=amplification_mix)
     g.react('library_pcr', 'Amplify the ligated cDNA for 9–12 cycles', S.PCR,
             ((recovered, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-             (polymerase, R.CATALYST)), (library,),
+             (polymerase, R.CATALYST), (cycles, R.CONDITION)), (library,),
             geometry=PCRGeometry.unavailable(
                 recovered.state, reason='The recovered adapter-ligated ss-cDNA supplies PCR. The '
                 'analytical RT control and companion protocol do not establish which ordered '
@@ -280,7 +289,7 @@ def graph_for_control(control='reduced', *, spike_reference=False):
         instrument = 'Illumina NextSeq 500 or NovaSeq 6000, replicate assignment open'
     platform = g.input('sequencing_platform', instrument, K.CONDITION, source=sequencing_source)
     submission = g.product('submission', 'Amplified cDNA submitted for paired Illumina acquisition',
-                           K.LIBRARY, state=library.state, inferred=library.inferred)
+                           K.LIBRARY, state=product_view, inferred=library.inferred)
     g.react('submit_library', 'Submit the analytical library for paired Illumina sequencing',
             S.GENERIC, ((library, R.TEMPLATE), (platform, R.CONDITION)), (submission,),
             changes_molecule=False, source=sequencing_source)
@@ -292,10 +301,13 @@ def graph_for_control(control='reduced', *, spike_reference=False):
         limitation=archive + comparisons + 'Manuscript Methods report paired reads of 25–55 bases per end on NextSeq 500 '
                    'or NovaSeq 6000. The associated manuscript quantifies expression using '
                    'paired, strand-specific alignments. The published archaeal site workbook is a separate comparison. Exact human library and read geometry remain open.'))
+    g.declare_reviewed_scope((cycles.id,), pcr_source)
     scope += ['cdna_adapter', 'cdna_ligase', 'cdna_ligation',
               'pcr_forward', 'pcr_reverse', 'pcr_enzyme', 'library_pcr']
     g.declare_reviewed_scope(scope,SOURCE)
-    g.add_source_item(SourceItem('unreviewed_chemistry_library','Publisher chemistry SI, exact treatment/adapter/RT-primer versions, predecessor oligo supplements and read plan','Published DOI10.1038/s41586-020-2418-2 and cited strand-specific library protocols'))
+    g.add_source_item(SourceItem('unreviewed_chemistry_library','Publisher chemistry SI, exact treatment/adapter/RT-primer versions, predecessor oligo supplements and read plan','The associated manuscript specifies the two ligations, TGIRT copy, 9–12-cycle PCR and paired acquisition. '
+        'The cited protocols qualify separate reference oligos. The original treatment and reagent variant, '
+        'actual RT and PCR orders, occupied contacts and sample-specific acquisition remain open.'))
     return g
 
 def protocol_graph():return graph_for_control()

@@ -54,6 +54,15 @@
         "locations": "Published institutional VOR text lines 489–498 and references 13–14 at lines 975–978. Exact original Illumina 15031942 Rev. E mirror pp. 8–16 and component tables pp. 33–35.",
         "finding": "Recovered the exact cited January 2015 Rev. E body from the verified manufacturer facsimile text. The study native RNA/cDNA route explicitly places SMART-derived cDNA amplification and cleanup before the selected half-volume Nextera XT operations. The guide confirms the corresponding stock classes already represented in the private model."
       }
+    },
+    {
+      "id": "illumina_v22_xt_common_mosaic_end",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm",
+      "source_version": "Illumina Adapter Sequences #1000000002694 v22",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Nextera transposase adapter Read 1 and Read 2 entries, core mosaic end shared with the directly named Nextera XT preparation. The actual study barcode members and recovered substrate contact are outside this scope."
     }
   ],
   "bounded_checks": [

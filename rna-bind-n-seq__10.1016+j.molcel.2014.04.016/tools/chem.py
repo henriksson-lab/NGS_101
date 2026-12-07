@@ -152,7 +152,11 @@ def protein_graph(protein_present=True):
             ((template, R.TEMPLATE), (t7_oligo, R.STRUCTURAL), (thermal, R.CONDITION)),
             (annealed,), source=ivt_source)
     transcript = Scene()
-    transcript.strand('RNA', [Segment('Source RNA pool', '[RNA pool]', placeholder=True)])
+    transcript.strand('RNA', [
+        Segment('Published RNA 5′ flank', RNA_5P_FLANK),
+        Segment('Randomized RNA interval', 'N' * 40, placeholder=True),
+        Segment('Published RNA 3′ flank', RNA_3P_FLANK),
+    ], label='Published RNA pool sequence after transcription and gel recovery')
     ivt_state = deepcopy(promoter)
     ivt_state.strand('RNA', transcript.strands['RNA'].segs,
                      label='Newly transcribed RNA beside the parental DNA')

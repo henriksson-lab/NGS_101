@@ -296,6 +296,9 @@ def protocol_graph():
                    'nanopolish 0.11.1. Exclude ambiguous GCG cytosines from provenance assignment.'},
         limitation=ACQUISITION + ' The source loaded greater than 400 ng per flow cell. '
                    'The nominal shearing target describes the input DNA. Nanopore read lengths vary. '
+                   'Supplementary Table 5 assigns three PromethION flow cells to GM12878 and '
+                   'identifies the other tabulated flow cells as MinION. The study-wide Methods '
+                   'also list GridION. The graph does not assign an individual load to a run. '
                    'Full leader adapter orders and the study kit revision remain unresolved.'))
     g.declare_reviewed_scope(('loaded_library', flow_cell.id, acquisition.id, 'load_flow_cell', running.id), loading_source)
     # Literal associated-main operational scope; no graph-enumerated coverage.
@@ -306,10 +309,15 @@ def protocol_graph():
         'ONT SQK-LSK108 1D Lambda Control CDE_9001_v108_revV_18Oct2016, p. 4, '
         'kit-family workup comparator; study genomic protocol revision open')
     g.add_source_item(SourceItem(
-        'historical_kit', 'Historical genomic SQK-LSK108 and native leader assembly',
+        'historical_kit', 'Historical genomic SQK-LSK108 guide and applicability',
         'The associated Methods name genomic ligation SQK-LSK108 and the Ultra II end-prep module. '
         'The period ONT lambda-control and PCR-barcoding documents describe different workflows. '
         'The native genomic guide GDE_9002_v108_revT_18Oct2016 is a retrieval candidate documented '
         'in other native studies, including doi:10.1128/genomea.00321-18. Its original and applicability '
-        'to this run, selected leader assembly, and final publication comparison remain open.'))
+        'to this run remain open.'))
+    g.add_source_item(SourceItem(
+        'native_leader_contacts', 'Occupied native leader and adapter junction',
+        'The associated Methods name a supplied leader DNA and motor. The source-qualified '
+        'ligation view shows compatible end geometry with the native leader sequence, '
+        'occupied junction, and final publication comparison still open.'))
     return g

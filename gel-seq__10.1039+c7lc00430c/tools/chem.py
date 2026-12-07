@@ -53,12 +53,14 @@ def selftest():
     source_checks(c,g)
     c.report()
 import rt
+from nextera import ME
 TITLE='Gel-seq — pre-separation RT and independent genomic/cDNA branches'
 NOTE='01_gel_seq.html'
 SOURCE='Published LabChip2017 VOR DOI10.1039/c7lc00430c; institutional qt4120h56x.pdf pp2620–2624'
 LIMIT = ('The two fractions generate independent libraries. The RT diagram shows an '
          'inferred primer-derived cDNA interval. Exact SMART-Seq and Nextera XT reagent '
-         'sequences, native PCR contacts and selected index members remain open. '
+         'reagent members, native PCR contacts and selected indexes remain open. '
+         'The common Nextera XT mosaic end is inferred from the named stock and Illumina adapter table. '
          'The primer companion view shows a conditional copied SMART duplex.')
 ESI = 'https://www.rsc.org/suppdata/c7/lc/c7lc00430c/c7lc00430c1.pdf'
 XT_URL = 'https://manualzilla.com/doc/5986296/nextera-xt-dna-library-preparation-guide-part---support'
@@ -102,10 +104,14 @@ def nextera_xt_library(g, branch, material):
     g.react(prefix + 'xt_atm_inventory', 'Track the catalyst and loaded arms in the same ATM stock',
             S.GENERIC, ((atm, R.TEMPLATE),), (transposase, adapters), changes_molecule=False)
     tagment_buffer = g.input(prefix + 'xt_buffer', 'TD tagmentation buffer', K.CONDITION)
-    tagged_state = Construct([role('Transposome-tagged DNA fragments; physical end layout unresolved')])
+    mosaic_end = Segment('Shared Nextera XT mosaic end', ME, 'me', inferred=True)
+    tagged_state = Scene()
+    tagged_state.strand('selected tagged fragment', (
+        role('Transferred ATM handle; arm identity unassigned'), mosaic_end, role('Fragment interior'),
+    ), label='INFERRED — regional Nextera XT tagged end')
     tagged = g.product(prefix + 'xt_tagged', f'Tagmented {branch} DNA', K.MOLECULAR, state=tagged_state)
     scale = 'half-volume reactions specified' if branch == 'transcript' else 'half-volume option reported'
-    g.react(prefix + 'xt_tagment', f'Tagment the {branch} DNA ({scale})', S.TAGMENTATION,
+    g.react(prefix + 'xt_tagment', f'INFERRED — regional tagged end in the {branch} DNA ({scale})', S.TAGMENTATION,
             ((material, R.TEMPLATE), (transposase, R.CATALYST), (adapters, R.STRUCTURAL),
              (tagment_buffer, R.CONDITION)), (tagged,), source=XT_SOURCE)
     stop = g.input(prefix + 'xt_neutralizer', 'NT Neutralize Tagment Buffer', K.CONDITION)
@@ -116,23 +122,30 @@ def nextera_xt_library(g, branch, material):
     i7 = g.input(prefix + 'xt_i7', 'Nextera XT N7XX Index 1 primer; member unassigned', K.OLIGO)
     i5 = g.input(prefix + 'xt_i5', 'Nextera XT S5XX Index 2 primer; member unassigned', K.OLIGO)
     mix = g.input(prefix + 'xt_mix', 'Nextera PCR Master Mix', K.CATALYST)
-    extended = g.product(
-        prefix + 'xt_extended', f'{branch.capitalize()} library after initial extension',
-        K.MOLECULAR, state=Construct([role('Post-extension tagmented fragments; ends unresolved')]),
+    extension_supplies = ((mix, R.CATALYST), (i7, R.STRUCTURAL), (i5, R.STRUCTURAL))
+    retained_supplies = tuple(
+        (g.product(stock.id + '_retained', stock.label + ' carried in the same PCR mix', stock.kind), role)
+        for stock, role in extension_supplies
     )
+    extended = g.product(prefix + 'xt_extended', f'{branch.capitalize()} library after initial extension',
+                         K.MOLECULAR, state=neutralized.state, inferred=True)
     g.react(prefix + 'xt_initial_extension', 'Initial 72 °C extension in the indexing PCR mix',
-            S.EXTENSION, ((neutralized, R.TEMPLATE), (mix, R.CATALYST),
-                          (i7, R.STRUCTURAL), (i5, R.STRUCTURAL)), (extended,))
-    indexed = g.product(prefix + 'xt_indexed', f'Dual-indexed {branch} PCR library', K.LIBRARY)
-    g.react(prefix + 'xt_pcr', 'Amplify the extended preparation for 12 cycles',
-            S.PCR, ((extended, R.TEMPLATE), (i7, R.STRUCTURAL), (i5, R.STRUCTURAL),
-                    (mix, R.CATALYST)), (indexed,),
+            S.EXTENSION, ((neutralized, R.TEMPLATE), *extension_supplies),
+            (extended, *(stock for stock, _ in retained_supplies)), source=XT_SOURCE)
+    regional_library = Scene.duplex((
+        mosaic_end, Segment('Variable insert interval', 'XXXXXXXX', placeholder=True),
+    ), label='INFERRED — regional indexed library')
+    regional_library.note('top', 'Both indexing members and the opposite ends remain open.')
+    indexed = g.product(prefix + 'xt_indexed', f'Dual-indexed {branch} PCR library', K.LIBRARY,
+                        state=regional_library, inferred=True)
+    g.react(prefix + 'xt_pcr', 'INFERRED — regional product after 12 cycles in the same PCR mix',
+            S.PCR, ((extended, R.TEMPLATE), *retained_supplies), (indexed,),
             geometry=PCRGeometry.unavailable(
                 extended.state, reason='Rev. E assigns the two primer families. Their orders '
                 'and productive contacts in this study remain unresolved.'))
     return cleanup(g, prefix + 'xt_cleanup', indexed, f'Cleaned {branch} Nextera XT library',
                    'Post-PCR AMPure XP cleanup in Rev. E; branch-specific bead volumes unassigned',
-                   kind=K.LIBRARY)
+                   state=indexed.state, kind=K.LIBRARY)
 
 
 @dataclass(frozen=True)
@@ -344,8 +357,7 @@ def source_checks(c,g):
         extension = g.steps[branch + '_xt_initial_extension']
         pcr = g.steps[branch + '_xt_pcr']
         c(f'{branch} index PCR follows extension in the same reagent mix',
-          (extension.outputs[0], {port.material for port in extension.inputs[1:]}),
-          (pcr.inputs[0].material, {port.material for port in pcr.inputs[1:]}))
+          extension.outputs, tuple(port.material for port in pcr.inputs))
     c('Random hexamer is priming sequence, not a declared UMI',len(RANDOM_PRIMER)-len(rt.SMART_HANDLE+'AC'),6)
 
 REVIEWED=('cells', 'lysis', 'lysate', 'rt_primers', 'tso', 'reverse_transcriptase', 'mixed', 'gel_device', 'gdna_gel', 'cdna_gel', 'gel_reject', 'genomic_soak', 'genomic_soaked', 'genomic_filter_selection', 'genomic_filter_kept', 'genomic_filter_waste', 'transcript_soak', 'transcript_soaked', 'transcript_filter_selection', 'transcript_filter_kept', 'transcript_filter_waste', 'protease', 'deproteinized', 'vacuum', 'gdna_concentrated', 'genomic_water', 'cdna_concentrated', 'transcript_water', 'pcr_primer', 'pcr_mix', 'amplified_cdna', 'cdna_purified_selection', 'cdna_purified_kept', 'cdna_purified_waste', 'lyse', 'rt', 'separate', 'genomic_elution', 'genomic_filter', 'transcript_elution', 'transcript_filter', 'deproteinize', 'genomic_concentration', 'transcript_concentration', 'cdna_pcr', 'cdna_purified')

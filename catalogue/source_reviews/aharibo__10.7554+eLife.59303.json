@@ -92,11 +92,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/(duplicate) eLife.59303_supp_elife-59303-transrepform.docx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7932693.1/elife-59303-transrepform.docx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint 11160 source audit",
+        "date": "2026-12-07",
+        "locations": "Manifest checksum, reporting form Sample-size estimation through Data availability",
+        "finding": "The received PMC Cloud object and publisher reporting form have the same manifest checksum, verified against the retained publisher copy. The form identifies assay families and source-data disposition without supplying library assembly details."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
+      "source_version": "Published eLife v2 transparent reporting form, duplicate of source_24",
       "reason": "supplementary file (PMC Cloud); identical to eLife.59303_elife-59303-transrepform-v2.docx"
     },
     {

@@ -353,9 +353,16 @@ def protocol_graph():
     flow_cell = g.input('hi_seq_pe_v3_flow_cell', 'HiSeq paired-end v3 flow cell', K.CONDITION,
                         source=clustering_source)
     clustered_view = Scene()
-    clustered_view.strand('clustered library interval', reference.segments,
-                          label='INFERRED — representative strand at the clustered flow cell')
-    clustered_view.note('clustered library interval', 'Surface tether and physical cluster geometry remain unassigned.')
+    template_parts = complement_segments(reference.segments)
+    cluster_site, = [part for part in template_parts if part.name == "extended mosaic end A'"]
+    cluster_primer = Segment('Published custom Read 1 primer', EXTENDED_A)
+    clustered_view.strand('clustered template', template_parts, rev=True,
+                          label='INFERRED — companion A1/B1 strand on the flow cell')
+    clustered_view.anneal('read1 primer', [cluster_primer], to='clustered template',
+                           pair=(cluster_primer.name, cluster_site.name))
+    clustered_view.note('read1 primer', 'The published primer is present in cBot loading. This '
+                        'contact is derived on the reference molecule. The native tether and '
+                        'cluster occupancy remain unassigned.')
     clustered = g.product('clustered_flow_cell', 'Library clustered on a HiSeq paired-end v3 flow cell',
                           K.LIBRARY, state=clustered_view, inferred=True, source=clustering_source)
     g.react('generate_clusters', 'Generate clusters on cBot with the custom Read 1 primer',
@@ -389,7 +396,18 @@ def protocol_graph():
         unplaced_reads=(REPORTED_INDEX_WINDOWS[1],)))
     g.declare_reviewed_scope(('hmw_dna','adapter_stock','tn5_protein','tn5_activity','loaded','load','allocate_transposome_qc','loaded_components','tagment_condition','complexes','transpose','edta','stopped','quench','allocate_transposition_pool','other_transposition_wells','pooled','pool_transposition','allocation','aliquot','other_aliquots','allocate_wells','i7_blocker','surface_blocking','sds','released','dissociate','pcr_i5','npm','pcr_water','initial_extension','extended','amplified','pcr','other_libraries','all_libraries','allocate_pcr_pool','pool_pcr','column','column_binding_buffer','bind_column','column_wash_buffer',
                               'wash_column','column_elution_buffer','library','column_waste','cleanup','library_qc_allocation','bioanalyzer','library_size_assay','library_for_sequencing'),SOURCE)
-    g.add_source_item(SourceItem('historical_pcr_and_cycle_map','Historical custom physical-cycle recipe',SOURCE+'; explicit unresolved model/source-version boundary'))
+    g.add_source_item(SourceItem(
+        'physical_well_index_pair', 'Native PCR physical-well index assignment',
+        'The final Methods name FC-121-1012. The 2012 Illumina letter supports the N501/N701 '
+        'reference contacts. The specific pair assigned to a native well remains open.'))
+    g.add_source_item(SourceItem(
+        'index2_priming', 'Native Index 2 primer and occupied interval',
+        'Corrected Figure 4 defines the second bipartite index segment. Table 4 identifies '
+        'other run primers. The original Index 2 primer and landing remain open.'))
+    g.add_source_item(SourceItem(
+        'dark_cycle_program', 'Programmed dark and acquisition cycles',
+        'The companion study reuses the human libraries and identifies separated index blocks. '
+        'The exact programmed dark-cycle lengths and the original physical mask remain open.'))
     return g
 
 

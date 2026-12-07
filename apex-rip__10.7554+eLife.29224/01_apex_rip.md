@@ -130,3 +130,5 @@ The private workflow now reaches the loaded two-lane pool. It carries the
 representative indexed duplex into the DNA quality-control aliquot as
 well as the retained production stock. The exact kit revision, adapter
 member and occupied primer sites still limit the preparation.
+
+The primer panel derives from the regional library tracked into the actual pooled submission. The canonical Index 1 primer matches the conditional adapter arm immediately before the six sample-sheet index bases. The seventh cycle and the actual adapter variant and run primer stocks remain open. [Illumina v00, TruSeq v1/v2 and LT](https://dnatech.ucdavis.edu/sites/g/files/gdvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf).

@@ -145,3 +145,5 @@ The 2020 cDNA termini and occupied sites remain open.
 
 
 The analytical preview now shows the amplified cDNA entering the paired Illumina acquisition described in the associated manuscript. Individual read lengths and exact primer landing remain unresolved, as does applicability of the later-protocol library reference to the original study.
+
+The selected HeLa library path models the reported 9–12 cycles as a PCR condition. The PCR mixture includes independent original ligated cDNA and other reaction components, while the submission view shows the selected amplified duplex. The associated manuscript does not specify a sample-specific cycle count, clean-up outcome, or exact native PCR oligo orders.

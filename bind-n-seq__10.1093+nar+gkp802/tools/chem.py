@@ -59,7 +59,7 @@ class SourceTarget:
     def __post_init__(self):
         if len(self.barcode)!=3 or set(self.barcode)-set('ACGT'):raise ValueError('Source3ntbarcode required')
     def encoded_region(self):
-        return Construct([Segment('source5primeAAleader','AA'),Segment('source condition barcode',self.barcode,feature=feature('bindnseq.condition.'+self.barcode.lower(),'sample_index','fixed',note='Reaction condition identity,not molecule or binding motif.')),Segment('source21randompositions','N'*21)])
+        return Construct([Segment('source5primeAAleader','AA'),Segment('source condition barcode',self.barcode,feature=feature('bindnseq.condition.'+self.barcode.lower(),'sample_index','fixed',note='Reaction condition identity,not molecule or binding motif.')),Segment('source21randompositions','N'*21,placeholder=True)])
 
 def branch_graph(branch='resin'):
     if branch not in {'resin','gel'}:raise ValueError('Published resin or gel enrichment branch required')
@@ -118,14 +118,10 @@ def branch_graph(branch='resin'):
             S.GENERIC, ((standards, R.TEMPLATE), (qa, R.CATALYST)), (curve,),
             changes_molecule=False, source=calibration_source)
     assay = g.product('qpcr_products', 'Analytical PCR mixture', K.MOLECULAR)
-    reference = Scene()
-    reference.strand('QC DNA', [
-        Segment('assayed library fragment', '[recovered barcode-bearing DNA]', placeholder=True)
-    ])
     g.react('qpcr', 'Quantify the analytical DNA aliquot by real-time PCR', S.PCR,
             ((analytical, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (qa, R.CATALYST)),
             (assay,), geometry=PCRGeometry.unavailable(
-                reference, reason='The publication identifies Pr4-f and Pr3-r, but the model '
+                analytical.state, reason='The publication identifies Pr4-f and Pr3-r, but the model '
                                   'does not establish their complete sequences or binding sites.'))
     q = g.product('qpcr_result', 'Measured analytical PCR result', K.QC)
     cycle_count = g.product('production_cycles', 'Production cycle count determined by analytical qPCR',
@@ -148,7 +144,7 @@ def branch_graph(branch='resin'):
                     (production_reverse, R.STRUCTURAL),
                     (production_mix, R.CATALYST), (cycle_count, R.CONDITION)), (normalized,),
             geometry=PCRGeometry.unavailable(
-                reference, reason='The separate analytical qPCR establishes the cycle-selection '
+                production.state, reason='The separate analytical qPCR establishes the cycle-selection '
                                   'strategy. Exact production primers, landing and cycles remain open.'),
             source='Published Methods, Output DNA normalization and quantification.')
     sequencing_source = 'Published Bind-n-Seq, Sequencing and Results: Experimental design'

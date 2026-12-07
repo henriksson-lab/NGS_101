@@ -254,14 +254,25 @@ def graph_for_scope(footprints=False,aha_present=True):
     else:
         plan = SequencingPlan(acquisition='unspecified', limitation=acquisition)
     g.sequence(x, plan)
-    unresolved_kit = ('RiboLace module 2 original and study library geometry' if footprints
-                      else 'SMART-Seq Stranded study oligo geometry and acquisition')
     g.add_source_item(SourceItem(
-        'pending', unresolved_kit + '; sBlock formulation and associated source figures',
-        'The named Takara kit guide supports the selected RNA-seq workup. Sigma 760749 matches '
-        'the published soluble DBCO-PEG4-biotin reagent. The v260220 AHA003-R manual identifies '
-        'sBlock RM8 but uses a bead-bound click route that differs from the study. Exact study '
-        'oligos, primer contacts, sample assignments and proprietary sBlock formulation remain open.'))
+        'capture_stock_identity', 'Study-specific sBlock formulation',
+        'The v260220 AHA003-R manual identifies sBlock RM8 and uses a different, '
+        'bead-bound click route. Applicability of the formulation to the published '
+        'soluble DBCO-PEG4-biotin capture remains open.'))
+    if footprints:
+        g.add_source_item(SourceItem(
+            'footprint_library_assembly', 'Historical RiboLace module 2 library assembly',
+            'The Mod.1 register names RL001_mod2. Its study-era manual and the '
+            'occupied adapter and primer contacts remain open. The study reports SE50.'))
+    else:
+        g.add_source_item(SourceItem(
+            'stranded_library_contacts', 'Occupied SMART-Seq Stranded library contacts',
+            'Takara 634443 User Manual 022819 Figure 3 supports the regional kit layout. '
+            'The study oligo orders and native occupancy remain unassigned.'))
+        g.add_source_item(SourceItem(
+            'rna_sample_acquisition', 'Associated RNA-seq sample and physical read layout',
+            'The defining RNA Methods name HiSeq 2500. GSE167865 is the footprint '
+            'series and leaves the associated RNA-seq sample and cycles unassigned.'))
     return g
 
 def stranded_indexed_duplex():
@@ -456,7 +467,7 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(rna, 'rna_library_submitted')),
         '<h3>Associated RNA library sizing and quantification</h3>',
         *(workflow_panel(workflow_from_protocol_graph(
-            rna, endpoint, stop_steps={'library_qc'}))
+            rna, endpoint, stop_steps={'library_qc'}), reference=True)
           for endpoint in ('library_size_result', 'library_quantity_result')),
         render_annotations(rna, AnnotationSlot.AFTER_WORKFLOW),
         info('The SMART-Seq Stranded 634443 guide describes Read 1 as antisense to the source RNA. '

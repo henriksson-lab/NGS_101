@@ -6,6 +6,7 @@ from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_
 from nextera import ADAPTOR_S5,ADAPTOR_S7,ME_RC
 from illumina import P5,P7
 from page import head, info
+from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, SequencingPlan, StepKind, Terminal
 from protocol_model import role
@@ -85,8 +86,29 @@ def protocol_graph():
     precursor = Scene()
     precursor.strand('ligated population', [role('Adapter-ligated DNA; paired ends unresolved')])
     ligation_source = 'Mangiameli et al. published Adapter ligation Methods, text lines 1720–1724'
-    ligated = graph.input('ligation_products', 'Selected mouse-brain chromatin ligation mixture',
-                          MaterialKind.MOLECULAR, state=precursor, primary=True, source=ligation_source)
+    selected = graph.input('uncaged_fragments', 'Recovered uncaged mouse-brain chromatin fragments',
+                           MaterialKind.MOLECULAR, state=Scene.duplex([
+                               Segment('Paired genomic interior', 'X' * 24, placeholder=True),
+                           ], label='Selected genomic interior; photocleaved ends unresolved'),
+                           primary=True, source=ligation_source)
+    adapters = graph.input('secondary_adapters', 'Secondary adapter stock referred to as PSS4/PSS5',
+                           MaterialKind.ADAPTER, source=ligation_source)
+    splints = graph.input('secondary_splints', 'Splint stock referred to as PSS6/PSS7',
+                          MaterialKind.OLIGO, source=ligation_source)
+    ligase = graph.input('secondary_t7_ligase', 'Source T7 DNA ligase',
+                         MaterialKind.CATALYST, source=ligation_source)
+    ligated = graph.product('ligation_products', 'Selected mouse-brain chromatin ligation mixture',
+                            MaterialKind.MOLECULAR, state=precursor, source=ligation_source)
+    graph.react('ligate_secondary_adapters', 'Ligate secondary adapters to the uncaged fragments',
+                StepKind.LIGATION,
+                ((selected, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
+                 (splints, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (ligated,),
+                source=ligation_source, geometry=AdapterLigationGeometry.unavailable(
+                    'Extended Data Table 1 supports two local splint-contact references. '
+                    'The printed ISS stock mapping and actual native ends remain unresolved.',
+                    selected.state))
+    graph.declare_reviewed_scope((selected.id, adapters.id, splints.id, ligase.id,
+                                  'ligate_secondary_adapters'), ligation_source)
     beads = graph.input('ligation_cleanup_beads', 'AMPure XP for post-ligation recovery',
                         MaterialKind.SELECTION, source=ligation_source)
     tris = graph.input('ligation_elution_tris', '10 mM Tris used for post-ligation elution',
@@ -277,15 +299,19 @@ def protocol_graph():
     graph.declare_reviewed_scope(
         ('ligation_eluate','gap_fill','gap_filled','initial_pcr','sample_qpcr','forward','reverse','mix','mix_inventory','qpcr_pss8','qpcr_pss9','qpcr_mix','qpcr_sybr','qpcr_water','estimate_cycles','cycle_count','resume_pcr','beads','cleanup','library','allocate_final_qc','sequencing_stock'), SOURCE,
     )
-    graph.add_source_item(SourceItem('earlier_steps', 'Earlier selected-library preparation and exact index assignment',
-                                     'Published Adapter ligation Methods use ISS labels after naming '
-                                     'PSS4–PSS7. Extended Data Table 1 and Supplementary Table 2 '
-                                     'define the PSS orders and indexed PSS5 set. Both publisher '
-                                     'workbooks are available: MOESM3 describes the biological sample '
-                                     'and library groups; MOESM4 enumerates adapter names, complete '
-                                     'sequences and barcodes. These tables do not link the sample '
-                                     'rows to the named PSS5 orders. Exact stock mapping and selected '
-                                     'sample-to-index assignment remain open.'))
+    graph.add_source_item(SourceItem(
+        'selected_uncaging_and_native_ends', 'Selected mouse-brain uncaging and native end occupancy',
+        'Published Photoselection and Adapter ligation Methods identify uncaged substrate. '
+        'The opening graph takes this recovered fraction as input. Native paired ends and '
+        'the complete assembly before that handoff remain open.'))
+    graph.add_source_item(SourceItem(
+        'iss_stock_mapping', 'Actual ISS oligo stock assignments',
+        'Adapter ligation names PSS4–PSS7 and then uses ISS identifiers, with ISS5 appearing '
+        'twice. Extended Data Table 1 establishes the PSS orders and pairable splint arms.'))
+    graph.add_source_item(SourceItem(
+        'selected_pss5', 'Selected mouse-brain sample-to-PSS5 index assignment',
+        'Supplementary Table 1 groups study samples. Supplementary Table 2 enumerates '
+        'indexed ordering variants. Their sample-specific linkage remains open.'))
     return graph
 
 
@@ -295,7 +321,7 @@ def render_page():
     return '\n'.join([
         head(TITLE), '<main class="wrap"><h1>Photoselective sequencing</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>', info(SOURCE),
-        info('Private preview from post-ligation cleanup through library amplification and sequencing.'),
+        info('Private preview from recovered uncaged genomic fragments through library amplification and sequencing.'),
         info(AMPLIFICATION_NOTE),
         info('The published Adapter ligation paragraph uses ISS identifiers after introducing PSS4–PSS7. '
              'Extended Data Table 1 defines the PSS orders, and Supplementary Table 2 lists '

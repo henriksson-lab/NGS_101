@@ -57,7 +57,17 @@ def finish(g,x,readout):
                                'of the target-primer sequence and hairpin relative to the 12-base '
                                'barcode before compiling target consensus sequences.'))
     g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)
-    g.add_source_item(SourceItem('unassembled','Unassembled source inputs, molecular geometry and directly linked targets',LIMIT));return g
+    g.add_source_item(SourceItem(
+        'native_target_assignments', 'Native target/primer and sample index assignments',
+        'Published Supplementary Table S1 supplies distinct hairpin variants and TP_2 orders. '
+        'The modeled TP_2 uses the standard GG forward body; native target mixtures and '
+        'sample-to-index assignments remain open.'))
+    g.add_source_item(SourceItem(
+        'native_read_register', 'Selected full-run primer and acquisition assignment',
+        'Published Methods list MiSeq and HiSeq 2500 with alternative layouts. The TP_2 '
+        'contact views support a conditional product. The actual sample schedule and occupied '
+        'read and index contacts remain open.'))
+    return g
 
 def render_page():
     from model_completeness import markup
@@ -159,7 +169,8 @@ def tp2_readout():
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE);o=Operations(g)
     barcoding, library = tp2_geometry()
-    x=g.input('dna','Source5–100nggDNAorcfDNA;DNAextraction/shearing/cell-versusplasmaapplicationnotforcedonepreparation',K.MOLECULAR,primary=True)
+    x=g.input('dna','Source 5–100 ng genomic DNA or cfDNA; selected TP_2 interval shown',
+              K.MOLECULAR, state=barcoding.template, primary=True)
     f=g.input('forward','Sourcehairpin-protectedforwardprimerpool;shownstandardGGcomponentexampleonly,SMAnoGG/GGGvariantsandactualpanelallocationunassembled',K.OLIGO,state=primer_inventory())
     r=g.input('reverse', 'Reverse target primer inventory, inferred complete TP_2 component shown',
               K.OLIGO, state=Construct((
@@ -215,7 +226,10 @@ def selftest():
     c('Q5 nucleotides derive from actual same stock',g.steps['q5_components'].outputs,('q5_enzyme','q5_nucleotides','q5_buffer'))
     c('Library stock handoff preserves library class',g.materials['fragment_analyzer_production'].kind,K.LIBRARY)
     c('Source declares PCR2 products sequencer-ready',g.materials['pool_out'].kind,K.LIBRARY)
-    c('Full original assembly obligation retained',g.publication_problems(),["authoritative source item 'unassembled' is not accounted for"])
+    c('Native target and run obligations remain open', g.publication_problems(), [
+        "authoritative source item 'native_target_assignments' is not accounted for",
+        "authoritative source item 'native_read_register' is not accounted for",
+    ])
     c('Sourcehairpinrightstemcomputedfromleft',h.right_stem,revcomp(h.left_stem))
     c('Sourcehairpintargetarmremainsoutsidefold',h.overhang_3,p.target)
     c('BarcodeandATretainedinhairpinloop',h.loop.endswith('N'*12+'AT'),True)

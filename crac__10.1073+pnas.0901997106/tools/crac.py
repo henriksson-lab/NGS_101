@@ -1,5 +1,6 @@
 """Original CRAC NGS operation order; original Sanger linkers are separate inventory."""
 from dataclasses import dataclass
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -180,8 +181,8 @@ def protocol_graph():
     denaturant=g.input('guanidine','Actual6Mguanidine-HCl molecular denaturant; covalentRNA-crosslinks not broken by this declaration',K.MOLECULAR)
     denatured=g.product('denatured','Denatured mixture retains covalent protein–RNA classes; noncovalent particles disrupted, purity unassigned',K.MOLECULAR)
     g.react('denature','Source denaturing condition; no covalent crosslink breaking inferred',S.GENERIC,((dig,R.TEMPLATE),(denaturant,R.STRUCTURAL)),(denatured,),changes_molecule=False,reason='Known denaturing operation, with uncomputed conformation/mixture composition')
-    def select(key,x,label,procedure,kind=K.MOLECULAR):
-        reagent=g.input(key+'_reagent',procedure,K.MOLECULAR if key=='tca_recovery' else K.SELECTION);keep=g.product(key+'_kept',label,kind);waste=g.product(key+'_waste','Physical '+key+' rejects; exact composition unassigned',K.WASTE)
+    def select(key,x,label,procedure,kind=K.MOLECULAR,*,state=None):
+        reagent=g.input(key+'_reagent',procedure,K.MOLECULAR if key=='tca_recovery' else K.SELECTION);keep=g.product(key+'_kept',label,kind,state=state);waste=g.product(key+'_waste','Physical '+key+' rejects; exact composition unassigned',K.WASTE)
         g.react(key,label,S.CLEANUP if key=='tca_recovery' else S.SELECTION,((x,R.TEMPLATE),(reagent,R.STRUCTURAL if key=='tca_recovery' else R.SELECTION)),(keep,waste));g.discard(waste,'Actual physical selection rejects only');return keep
     bound = select('nickel_capture', denatured, 'His-tagged complexes bound to nickel resin',
                    'Source nickel affinity resin')
@@ -267,12 +268,20 @@ def protocol_graph():
     pcr_nt=g.product('pcr_nts','Copresent actual PCR nucleotide functional class',K.MOLECULAR)
     pcr_buffer=g.product('pcr_buffer','Copresent actual PCR buffer functional class',K.CONDITION)
     g.react('pcr_inventory','Actual amplification-supply bookkeeping; no independent fresh component doses',S.GENERIC,((pcr_supplies,R.TEMPLATE),),(pcr_nt,pcr_buffer),changes_molecule=False)
-    amplified=g.product('amplified','Source amplified cDNA plus original templates and other reaction material',K.MOLECULAR)
+    selected_library_view = Scene.duplex([
+        Segment('Unassigned amplified cDNA interval', 'N' * 24, placeholder=True),
+    ], label='Paired amplified cDNA interval before native library ends are assigned')
+    mixture = deepcopy(selected_library_view)
+    mixture.strand('original RT material', [Segment('Original RNA and cDNA', '[original RNA and cDNA entering PCR]', placeholder=True)],
+                   label='Retained RT material in the unpurified PCR mixture')
+    amplified=g.product('amplified','Source amplified cDNA plus original templates and other reaction material',
+                        K.MOLECULAR, state=mixture)
     g.react('pcr','Source PCR; no inferred cycle count or full primer geometry',S.PCR,((hybrid,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(hybrid.state,reason='Original Solexa template/primer polymers and strand assembly unreviewed.'))
     reference = historical_pcr_reference()
     g.annotate(DetailView('pcr', 'INFERRED — historical Solexa primer contact reference',
                           reference.statement, state=reference.rows()[:-1]))
-    final=select('pcr_gel',amplified,'Source gel-purified PCR material for Solexa; applicable NGS size window unassembled','Source PCR-product gel purification; Sanger>60bp criterion not silently assigned to NGS',K.LIBRARY)
+    final=select('pcr_gel',amplified,'Source gel-purified PCR material for Solexa; applicable NGS size window unassembled','Source PCR-product gel purification; Sanger>60bp criterion not silently assigned to NGS',
+                 K.LIBRARY, state=selected_library_view)
     acquisition_source = 'Granneman et al. 2009, PMC2688437, Results, mapping U3 cross-linking sites'
     solexa = g.input('solexa_sequencing_platform', 'Illumina Solexa, single-end yeast RNA library',
                      K.CONDITION, source=acquisition_source)

@@ -447,6 +447,11 @@ def graph_for_condition(condition='K+'):
 def render_page():
     graph = protocol_graph()
     plan = graph.sequencing["sequencing_pool"]
+    index_primer = sp.TRUSEQ['I1']
+    hit = sp.locate(plan.library, index_primer)
+    index_prefix = revcomp(PCR_INDEXES['I2'])
+    if hit is None or hit.free5 or not hit.reads.startswith(index_prefix):
+        raise ValueError('The standard index primer should read the I2 example in its library orientation')
     return "\n".join((
         head(TITLE), '<main class="wrap"><h1>'+TITLE+'</h1>',
         '<p><a href="01_rg4_seq.html">Research notes</a></p>',
@@ -476,6 +481,10 @@ def render_page():
             required_roles=plan.acquired_roles,
             show_read_content=False,
         ),
+        sp.diagram(plan.library, (index_primer,),
+                   caption='INFERRED — conditional standard Index 1 contact. The I2 example yields '
+                           + index_prefix + ' in the shown orientation. The actual index read and '
+                           'replicate-by-index assignments remain open.'),
         '</main>',
     ))
 

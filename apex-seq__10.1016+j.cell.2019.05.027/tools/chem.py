@@ -198,8 +198,24 @@ def protocol_graph():
                 'cohesive', tailed.state, adapter_view,
                 statement='The Stranded mRNA reference establishes a local dA/dT contact. '
                           'Full study adapter arms and sealed junctions remain open.'))
-    recovered = clean(g, 'truseq_ligation_cleanup', ligated,
-                      'INFERRED — recover adapter-ligated DNA with AMPure XP', state=joined)
+    stop_source = 'Illumina TruSeq Stranded mRNA 15031047 Rev. E, Add STL and Clean Up ALP pp. 35–37'
+    stop = g.input('truseq_ligation_stop_buffer', 'Reference TruSeq Stop Ligation Buffer',
+                   K.CONDITION, source=stop_source, inferred=True)
+    stopped = g.product('truseq_ligation_stopped', 'Stopped adapter-ligation preparation',
+                        K.MOLECULAR, state=ligated.state, inferred=True)
+    g.react('truseq_ligation_stop', 'INFERRED — stop the adapter ligation',
+            S.QUENCHING, ((ligated, R.TEMPLATE), (stop, R.CONDITION)), (stopped,),
+            changes_molecule=False, source=stop_source)
+    first_recovery = clean(g, 'truseq_first_ligation_cleanup', stopped,
+                           'INFERRED — first AMPure XP recovery from the adapter reaction',
+                           state=stopped.state)
+    recovered = clean(g, 'truseq_ligation_cleanup', first_recovery,
+                      'INFERRED — second AMPure XP recovery before PCR', state=first_recovery.state)
+    g.declare_reviewed_scope((
+        stop.id, 'truseq_ligation_stop', 'truseq_first_ligation_cleanup_condition',
+        'truseq_first_ligation_cleanup', 'truseq_ligation_cleanup_condition',
+        'truseq_ligation_cleanup',
+    ), stop_source)
     cocktail = g.input('truseq_primer_cocktail', 'Reference TruSeq PCR Primer Cocktail',
                        K.MOLECULAR, inferred=True, source=finishing)
     forward = g.product('truseq_forward', 'Forward contribution to the reference cocktail', K.OLIGO)
@@ -224,8 +240,7 @@ def protocol_graph():
     library = clean(g, 'truseq_pcr_cleanup', amplified,
                     'INFERRED — recover the amplified library with AMPure XP',
                     kind=K.LIBRARY, state=amplified.state)
-    g.declare_reviewed_scope(('truseq_adapter', 'truseq_ligase', 'truseq_ligation_cleanup_condition',
-                              'truseq_ligation_cleanup', 'truseq_primer_cocktail',
+    g.declare_reviewed_scope(('truseq_adapter', 'truseq_ligase', 'truseq_primer_cocktail',
                               'truseq_primer_inventory', 'truseq_pcr_mix', 'truseq_pcr',
                               'truseq_pcr_cleanup_condition', 'truseq_pcr_cleanup'), finishing)
     g.annotate(SourceDiscrepancy(

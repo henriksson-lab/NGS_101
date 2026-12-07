@@ -9,7 +9,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, panel, olig
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceClaim, SourceDiscrepancy, SourceItem, Terminal, Disposition
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 import illumina as il
 from pcr import PCRGeometry, PrimerExtension
 from restriction import Digest, MSPI
@@ -74,7 +74,11 @@ def selftest():
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();g=protocol_graph();page=render_page();ports=lambda i:tuple(p.material for p in g.steps[i].inputs)
-    c('original required-source item remains unmet',g.publication_problems(),["authoritative source item 'unreviewed_original' is not accounted for"])
+    c('Specific source obligations remain unmet', g.publication_problems(), [
+        "authoritative source item 'historical_adapter_revision' is not accounted for",
+        "authoritative source item 'native_preparative_pcr' is not accounted for",
+        "authoritative source item 'native_ga_run_priming' is not accounted for",
+    ])
     c('no complete marker emitted','data-protocol-complete=' in page,False)
     c('end processing has molecular nucleotide supply','repair_nucleotides' in ports('end_processing'),True)
     c('ligation catalyst supply explicit','ligation_catalysts' in ports('ligate'),True)
@@ -91,7 +95,6 @@ def selftest():
        'final_band_location' in ports('excise_final_gel_slice'),
        'final_gel_slice' in ports('final')),
       (True, True, True, True))
-    c('unreviewed source not excluded','unreviewed_original' in g.source_coverage,False)
     source=Source(sources_root()/HERE.parent.name/'nature07107_PMC2896277.xml.txt','AssociatedAMMethodsSummary116')
     if have(c,source,label='RRBS selected source'):
         text=' '.join(source.path.read_text().split())
@@ -202,15 +205,19 @@ def mspi_views():
     filled = digest.fill_in()
     new_right = Segment("Klenow fill-in on the top strand", filled.left_new_top)
     filled_duplex = Construct((first_overhang, *paired_core, new_right))
+    filled_end = blunt_duplex_scene(filled_duplex, label="Blunted fragment during the same Klenow reaction",
+                                    five_prime_phosphates=(True, True))
+    filled_end.note("top", "The right-side fill-in uses 5mC as the incorporated cytosine.")
+    filled_end.note("bottom", "The opposite fill-in also includes 5mC.")
     tailed = dA_tailed_scene(EndPreparedDuplex(filled_duplex), label="Filled and 3′ dA-tailed fragment")
     tailed.note("top", "At the right end, Klenow fills in CG using 5mC in place of dC.")
     tailed.note("bottom", "At the left end, the opposite strand receives the same 5mC-containing fill-in.")
-    return intact, cut, tailed
+    return intact, cut, filled_end, tailed
 
 
 def protocol_graph():
     g = ProtocolGraph(TITLE, representation='published_instance', authority='Meissner 2008 final published Online Methods and Supplementary Figure S2')
-    intact, cut_end, tailed_end = mspi_views()
+    intact, cut_end, filled_end, tailed_end = mspi_views()
     dna = g.input('dna', '1–10 µg purified mouse genomic DNA', K.MOLECULAR, state=intact, primary=True)
     enzyme = g.input('mspi', '10–100 U MspI', K.CATALYST)
     cut = g.product('cut', 'MspI digested genomic DNA; all fragments still present', K.MOLECULAR, state=cut_end)
@@ -222,17 +229,38 @@ def protocol_graph():
     fraction_source = 'Meissner et al., published Online Methods, MspI RRBS library construction'
     preparative_gel = g.input('preparative_gel', 'Unstained preparative size selection',
                               K.SELECTION, source=fraction_source)
+    ladder = g.input('preparative_marker_ladder', 'DNA size markers in a separate lane',
+                     K.MOLECULAR, source=fraction_source)
+    resolved_prep = g.product('resolved_preparative_dna', 'Unstained preparative DNA lane',
+                              K.MOLECULAR, state=cut_end)
+    marker_lane = g.product('preparative_marker_lane', 'Excised DNA marker lane', K.MOLECULAR)
+    g.react('resolve_preparative_lanes', 'Resolve sample DNA and the separate DNA marker lane',
+            S.GENERIC, ((digest_pellet, R.TEMPLATE), (preparative_gel, R.SELECTION),
+                        (ladder, R.STRUCTURAL)), (resolved_prep, marker_lane),
+            changes_molecule=False, source=fraction_source)
+    marker_stain = g.input('preparative_marker_stain', 'SYBR Green for the excised marker lane',
+                           K.CONDITION, source=fraction_source)
+    marker_signal = g.product('preparative_marker_signal', 'Stained marker lane', K.QC)
+    marker_positions = g.product('preparative_marker_positions', 'Reference positions for size excision',
+                                 K.CONDITION)
+    g.react('stain_preparative_markers', 'Stain only the excised marker lane',
+            S.GENERIC, ((marker_lane, R.TEMPLATE), (marker_stain, R.CONDITION)),
+            (marker_signal, marker_positions), changes_molecule=False, source=fraction_source)
+    g.mark_terminal(Terminal(marker_signal.id, Disposition.QC, 'Marker lane outside the production fraction.'))
     excised = g.product('preparative_slice', 'One selected slice: 40–120 bp or 120–220 bp',
                         K.MOLECULAR, state=cut_end)
     outside = g.product('preparative_gel_excluded', 'Material outside the illustrated slice',
                          K.WASTE)
     g.react('excise_preparative_slice', 'Excise one size fraction before spin-filter recovery',
-            S.SELECTION, ((digest_pellet, R.TEMPLATE), (preparative_gel, R.SELECTION)),
+            S.SELECTION, ((resolved_prep, R.TEMPLATE), (preparative_gel, R.SELECTION),
+                          (marker_positions, R.CONDITION)),
             (excised, outside), changes_molecule=False, source=fraction_source)
     g.discard(outside, 'Outside the illustrated preparation; the two size classes remain separate.')
     selected = cleanup(g, 'select', 'Recover the selected DNA with Easy Clean spin filters',
                        excised, cut_end)
-    g.declare_reviewed_scope((preparative_gel.id, 'excise_preparative_slice'), fraction_source)
+    g.declare_reviewed_scope((preparative_gel.id, ladder.id, marker_stain.id,
+                              'resolve_preparative_lanes', 'stain_preparative_markers',
+                              'excise_preparative_slice'), fraction_source)
     slice_aqueous = cleanup(g, 'slice_extract', 'Recover spin-filtered DNA after phenol extraction',
                             selected, cut_end)
     selected = cleanup(g, 'slice_precipitate', 'Recover the isolated size fraction by ethanol precipitation',
@@ -244,6 +272,11 @@ def protocol_graph():
     g.react('end_processing', 'Fill in and add terminal 3-prime A (15 min at 25 °C, 15 min at 37 °C)',
             S.END_REPAIR, ((selected, R.TEMPLATE), (repair, R.CATALYST), (repair_nt, R.STRUCTURAL),
                            (repair_buffer, R.CONDITION)), (ended,))
+    g.annotate(DetailView(
+        "end_processing", "Blunt fill-in intermediate before terminal dA addition",
+        "The original Methods give one Klenow reagent mixture for both parts of this step. "
+        "The view isolates the paired end after filling in the MspI overhang.",
+        filled_end))
     g.annotate(SourceDiscrepancy(
         "end_processing", "Methylation of fill-in cytosines",
         (SourceClaim("Meissner et al., published Methods, MspI RRBS library construction",
@@ -496,10 +529,20 @@ def protocol_graph():
     g.declare_reviewed_scope(('final_gel_slice', 'other_final_gel', 'final_bands',
                               'excise_final_gel_slice'), g.authority)
     g.declare_reviewed_scope(ADDITIONAL_SOURCE_INVENTORY,g.authority)
-    g.add_source_item(SourceItem('unreviewed_original', 'Exact historical kit applicability remains open',
-                                 'The study names the historical kit families. The period guides support '
-                                 'their reference products and workup. Exact study stock revisions and '
-                                 'complete template and run-primer assignments remain unresolved. The PfuTurbo Cx manual applies to analytical cycle selection and does not resolve the production kit stock.'))
+    g.add_source_item(SourceItem(
+        'historical_adapter_revision', 'Exact historical kit applicability',
+        'Published Online Methods name the historical Illumina family. The period guide '
+        'supports a compatible methylated donor geometry; the study-specific stock revision '
+        'and both native ligation junctions remain open.'))
+    g.add_source_item(SourceItem(
+        'native_preparative_pcr', 'Native preparative PCR primer occupancy',
+        'The study distinguishes analytical PfuTurbo Cx cycle selection from production '
+        'PCR. Kit-family comparison gives two conditional contacts on a candidate product. '
+        'Actual primer stock and complete converted template contacts remain open.'))
+    g.add_source_item(SourceItem(
+        'native_ga_run_priming', 'Native Genome Analyzer run primer and acquisition geometry',
+        'Supplementary Figure S1 describes 36-base mapped MspI fragment reads and GEO supports '
+        'single-end deposition. The vendor primer comparison does not establish native loading.'))
     return g
 
 ADDITIONAL_SOURCE_INVENTORY=('repair_nucleotides','ligation_catalysts','bisulfite_reactive','pcr_catalysts','pcr_nucleotides','sybr_green','stain_final_gel')

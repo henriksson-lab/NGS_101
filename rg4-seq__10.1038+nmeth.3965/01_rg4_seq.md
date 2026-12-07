@@ -105,3 +105,5 @@ identifies A.0 as October 2015. The accessed Rev. B is a later
 kit-family reference and leaves the study revision and actual
 workup decisions open.
 [Thermo Fisher GeneJET guide](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0012661_GeneJET_Gel_Extraction_UG.pdf)
+
+The standard TruSeq Index 1 primer also matches the submitted representative I2 construct. In that orientation, its first six reported bases are CGATGT, the reverse complement of the barcode in the Table 1 reverse PCR primer. This local calculation assigns neither an index acquisition nor an I2 barcode to a study replicate.

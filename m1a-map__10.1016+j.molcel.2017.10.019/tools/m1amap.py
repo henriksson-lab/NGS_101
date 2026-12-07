@@ -181,7 +181,12 @@ def protocol_graph():
     edta = inp('edta', 'Source5mM EDTA quench', K.CONDITION)
     stopped = g.product('stopped', 'Quenched AlkB reaction mixture', K.MOLECULAR)
     react('quench_alkb', 'Stop demethylase reaction', S.QUENCHING, ((treated, R.TEMPLATE), (edta, R.CONDITION)), (stopped,))
-    treated = cleanup('demethylated_clean', stopped, 'Recovered plus-demethylase RNA', 'Phenol/chloroform extraction followed by ethanol precipitation')
+    extracted = cleanup('alkb_extract', stopped, 'Aqueous RNA fraction after the AlkB reaction',
+                        'Recover aqueous RNA by phenol–chloroform extraction')
+    treated = cleanup('demethylated_clean', extracted, 'Recovered plus-demethylase RNA',
+                      'Recover RNA by ethanol precipitation')
+    g.declare_reviewed_scope(('alkb_extract_procedure', 'alkb_extract_cleanup'),
+                             'Associated PMC5722686 STAR Methods line 178, main m1A-MAP preparation')
 
     for group, template in [('input', input_rna), ('minus', minus), ('plus', treated)]:
         def key(name): return group + '_' + name

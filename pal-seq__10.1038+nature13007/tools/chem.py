@@ -46,14 +46,8 @@ def qc(g, key, x, label):
     g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (kept, assay))
     g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Source analytical aliquot.')); return kept
 
-def finish(g, x, label, limitation):
-    lib = g.product('library', label, K.LIBRARY, state=x.state)
-    sequencer = g.input('genome_analyzer_ii', 'Illumina Genome Analyzer II', K.CONDITION,
-                        source=SOURCE)
-    g.react('library_identity', 'Transfer the flow cell to the Genome Analyzer II',
-            S.GENERIC, ((x, R.TEMPLATE), (sequencer, R.CONDITION)), (lib,),
-            changes_molecule=False, source=SOURCE)
-    g.declare_reviewed_scope((sequencer.id, 'library_identity', lib.id), SOURCE)
+def finish(g, lib, limitation):
+    g.declare_reviewed_scope((lib.id,), SOURCE)
     g.sequence(lib, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 36},
                                   read_uses={'Read 1': 'include'},
                                   limitation=limitation +
@@ -64,10 +58,14 @@ def finish(g, x, label, limitation):
                                   'identifies Genome Analyzer II and lists separate raw and normalized '
                                   'tail-imaging intensity files.'))
     g.add_source_item(SourceItem(
-        'pending', 'Historical exact kit, substrate and sequencing geometry',
-        'The source establishes the 36-cycle Genome Analyzer II insert read and separate '
-        'tail imaging on the same flow cell. Exact cluster substrate, historical kit lot '
-        'and native primer occupancy remain unresolved.'))
+        'cluster_stock_and_surface', 'Historical cluster kit stock and occupied surface strands',
+        'Published PAL-seq Methods and the referenced cBot workflow show preparation before '
+        'tail copying. The native cluster substrate and study kit stock remain unresolved.'))
+    g.add_source_item(SourceItem(
+        'native_tail_and_insert_primer', 'Native tail-copy and sequencing primer occupancy',
+        'Figure 1a and PAL-seq Methods establish consecutive tail extension and 36-cycle '
+        'insert acquisition on the same flow cell. The compatible legacy primer contact '
+        'shown in the reference does not identify the occupied native primer.'))
     return g
 
 SOURCE = ('Published Nature 508, 66–71 (2014), Methods “PAL-seq” and Figure 1a; '
@@ -484,8 +482,10 @@ def protocol_graph():
         ('second_100_nm', '100 nM', 'Tail fluorescence record for the saturation check'),
     ):
         step_id = 'measure_tails_' + key
-        x = g.product('flowcell_after_' + key, 'Same flow cell after tail imaging',
-                      K.MOLECULAR, state=current.state)
+        final_image = key == 'second_100_nm'
+        x = g.product('library' if final_image else 'flowcell_after_' + key,
+                      'Same flow cell after tail imaging',
+                      K.LIBRARY if final_image else K.MOLECULAR, state=current.state)
         record = g.product('tail_signal_' + key, record_label, K.QC)
         dye = g.input('tail_fluorescent_streptavidin_' + key,
                       dose + ' Alexa Fluor 532 streptavidin for this flow-in',
@@ -501,7 +501,10 @@ def protocol_graph():
                               cleavage.id, 'remove_sbs_fluorophores', blocker.id,
                               'record_tail_background', *imaging_steps),
                              tail_measurement_source)
-    return finish(g,x,'PhysicalPALflowcellDNAtemplate/extendedprimerinterface; exactgeometryunassembled','SourceGenomeAnalyzerII36cycles SBS follows tail-extension. Fluorescentstreptavidin tail-length imaging occurs after SBS; fluorescence is separatequantitation,notbasecalledtailsequence. Source35ntArabidopsisbranch excludeslowqualityfirstcycle. Exactcluster/primerlandingandfullfatesunassembled.')
+    return finish(g, x, 'The Genome Analyzer II records 36 SBS cycles after tail extension. '
+                  'Fluorescent streptavidin imaging measures tail length separately. The '
+                  'Arabidopsis branch excludes its first low-quality cycle. Native cluster '
+                  'and primer geometry remain open.')
 
 PAGE_FILE = 'pal-seq.html'
 
