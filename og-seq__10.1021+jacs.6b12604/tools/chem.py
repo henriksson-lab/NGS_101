@@ -388,6 +388,13 @@ def protocol_graph():
     g.declare_reviewed_scope(KIT_SCOPE, KIT_SOURCE)
     g.add_source_item(SourceItem('supporting_information', 'Defining chemical/genomic recipe', SI_SOURCE))
     g.cover_source_item(SourceCoverage('supporting_information', 'modelled', 'tag'))
-    g.add_source_item(SourceItem('study_adapter_layout', 'Study-specific choice of Swift indexing stock and occupied amplification/read contacts',
-                                 SI_SOURCE + ' names the 1S Plus kit and paired acquisition; ' + KIT_SOURCE + ' presents alternate indexing formats. Neither assigns the actual study primer member or its occupied site.'))
+    g.add_source_item(SourceItem(
+        'study_swift_indexing_format', 'Study-specific Swift indexing stock',
+        SI_SOURCE + ' names the 1S Plus kit. ' + KIT_SOURCE + ' lists alternate '
+        'indexing formats without establishing the actual study member.'))
+    g.add_source_item(SourceItem(
+        'study_primer_occupancy', 'Occupied amplification and read-primer contacts',
+        'The ACS Supporting Information establishes paired 125-base acquisition and '
+        'the selected DNA library route. Neither original supplies both occupied '
+        'native amplification sites and the complete read-primer placement.'))
     return g

@@ -122,5 +122,10 @@
     "assessment": "Shows the selected Adapter A-bearing restriction-product class and its paired local CG interval through precipitation while retaining an unknown adapter core.",
     "open": "Exact adapter A body and actual backbone junctions remain unassigned.",
     "verification": "Focused selftest and private workflow rendering passed."
+  },
+  "checkpoint_12540_publication_check": {
+    "source_scope": "Ball et al. published PMC3566772 Methods JATS lines 153–165 and Figure 4a.",
+    "assessment": "The published HpaII route supplies adapter terminal classes, PCR functional primer roles and sequencing platform. Separate unassigned complete custom IDT seals and PCR footprints from the native Genome Analyzer read configuration.",
+    "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
   }
 }

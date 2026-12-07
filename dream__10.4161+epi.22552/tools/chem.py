@@ -215,11 +215,17 @@ def protocol_graph():
         "to that sample.",
     ))
     graph.add_source_item(SourceItem(
-        "library", "Adapter, ligation and PCR geometry after the dA-tailed intermediate",
-        "The source allows paired-end or barcoded TruSeq adapters. Reference 41 is Quail et al. "
-        "(2008), doi:10.1038/nmeth.1270, whose Supplementary Protocols 2 and 4 identify "
-        "the paired-end class and A-tailed substrate. The exact study adapter choice, "
-        "production primer orders and occupied contacts remain open.",
+        "production_adapter", "Study-specific adapter stock and sealed geometry",
+        "Published Materials and Methods (Jelinek et al., Epigenetics p. 1376) allow paired-end "
+        "or barcoded TruSeq ligation on the dA-tailed fragments. Quail et al. 2008 Supplementary "
+        "Protocols 2 and 4 identify the historical paired-end class. The exact stock for each "
+        "gel fraction and the complete native seal remain unresolved.",
+    ))
+    graph.add_source_item(SourceItem(
+        "production_pcr", "Production primer orders and occupied contacts",
+        "The original Methods report independent 18-cycle PCR of the recovered 250–350 bp and "
+        "350–500 bp fractions and subsequent AMPure recovery. The cited paired-end protocol "
+        "does not establish the study's ordered primer stocks on the actual library ends.",
     ))
     return graph
 

@@ -324,7 +324,17 @@ def protocol_graph():
         pcr_source)
     g.declare_reviewed_scope(
         ('gel_condition', 'gel'), 'Published 2b-RAD Supplementary Methods, SOLiD Purification')
-    g.add_source_item(SourceItem('pending','Historic SOLiD adapter, run priming and cap-bond geometry','The recovered version of record separates first PCR, gel recovery and barcoding PCR. The graph follows the differently organized detailed SOLiD AlfI supplement. Appendix 1 establishes the inverted dT cap as a 3′ extension block. Its exact bond depiction, occupied native primer contacts and acquired instrument cycles remain open.'))
+    g.add_source_item(SourceItem(
+        'solid_preparation_scope', 'Study-specific SOLiD preparation and native primer contacts',
+        'The version of record separates first PCR, gel recovery and barcoding PCR. The '
+        'selected graph follows the differently organized detailed SOLiD AlfI supplement. '
+        'Appendix 1 establishes the inverted dT extension block. Exact native cap geometry, '
+        'occupied primer contacts and mapping between the two preparations remain open.'))
+    g.add_source_item(SourceItem(
+        'solid_run_assignment', 'Selected SOLiD run and primer acquisition',
+        'The main article names the SOLiD System 3.0 while the detailed supplement defines '
+        'the selected library. The acquired cycles and instrument-side primers for that '
+        'particular library remain unassigned.'))
     return g
 
 PAGE_FILE = '2b-rad.html'

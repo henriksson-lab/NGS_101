@@ -24,12 +24,20 @@ PE_PREP = "Illumina RNA-Seq PE Sample Prep Protocol v3.6, §§4–7; conditional
 
 def recover_gel(graph, ident, template, label, material_kind=MaterialKind.MOLECULAR, *, state=None):
     gel = graph.input(ident + "_gel", "2% agarose gel selection", MaterialKind.SELECTION)
+    gel_source = "Published ICE-seq Supplementary Methods, Preparation of cDNA for RNA-seq"
+    if ident == "before_pcr":
+        conditions = "Run in 1× TAE at 100 V for 100 minutes at 4 °C, then stain with SYBR Gold"
+    else:
+        conditions = "Repeat 2% agarose separation and recover the band as in the first workup"
+    gel_run = graph.input(ident + "_gel_conditions", conditions, MaterialKind.CONDITION,
+                          source=gel_source)
+    graph.declare_reviewed_scope((gel_run.id,), gel_source)
     band = graph.product(ident + "_slice", "Excised 300-bp cDNA band in agarose",
                          MaterialKind.MOLECULAR, state=template.state if state is None else state)
     separated = graph.product(ident + "_remainder", "Other gel fractions", MaterialKind.WASTE)
     graph.react(ident, "Excise the 300-bp cDNA band", StepKind.SELECTION,
-                ((template, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (band, separated),
-                source=SOURCE)
+                ((template, InputRole.TEMPLATE), (gel, InputRole.SELECTION),
+                 (gel_run, InputRole.CONDITION)), (band, separated), source=gel_source)
     graph.discard(separated, "Outside the selected gel band.")
     extraction = graph.input(ident + "_gel_kit", "QIAquick gel extraction",
                              MaterialKind.SELECTION, source=SOURCE)
@@ -187,8 +195,8 @@ def protocol_graph():
     ligase = graph.input("ligate_adaptors_ligase", "DNA ligase", MaterialKind.CATALYST, source=PE_PREP)
     ligation_buffer = graph.input("ligate_adaptors_buffer", "Reference DNA ligase buffer",
                                   MaterialKind.CONDITION, source=PE_PREP)
-    hold = graph.input("ligate_adaptors_hold", "Reference ligation at room temperature for 15 minutes",
-                       MaterialKind.CONDITION, inferred=True, source=PE_PREP)
+    hold = graph.input("ligate_adaptors_hold", "Study ligation at 25 °C for 15 minutes",
+                       MaterialKind.CONDITION, source=SOURCE)
     insert_end, junction_base = tailed_clean.state.strands["top"].segs
     adapter_arm = Segment("legacy PE donor arm in the conditional ligated class",
                           LEGACY_PE_ADAPTER_DONOR, inferred=True)
@@ -378,10 +386,14 @@ def protocol_graph():
          "sequencing_stock", "acquisition", "acquisition_input"),
         SOURCE,
     )
-    graph.add_source_item(SourceItem("geometry", "Exact adapter, primer and paired-end read geometry",
-                                     "The study supplement names the PE adapter mix and PCR Primers 1.0 and 2.0. "
-                                     "The 75-base acquired mates are documented. Exact historical v3.6 "
-                                     "orders, native template contacts and sequencing-primer geometry remain open."))
+    graph.add_source_item(SourceItem(
+        "geometry", "Native adapter orders and occupied library contacts",
+        "The study identifies the PE mix and PCR Primers 1.0 and 2.0. The legacy orders "
+        "support the depicted conditional contact. Native adapter stock and sealed geometry remain open."))
+    graph.add_source_item(SourceItem(
+        "sequencing_geometry", "Historical Genome Analyzer II loading and read template",
+        "The selected untreated library has 11 lanes of paired 75-base reads. The "
+        "run-specific template and primer contacts remain unassigned."))
     return graph
 
 

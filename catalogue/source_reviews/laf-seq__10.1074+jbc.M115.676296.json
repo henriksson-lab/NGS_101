@@ -176,5 +176,10 @@
       "locator": "https://doi.org/10.1074/jbc.M115.676296",
       "scope": "Remaining exact bead, ligation and PCR product geometry, and Ion PGM acquisition scope."
     }
-  ]
+  ],
+  "checkpoint_12540_publication_check": {
+    "source_scope": "Published JBC PMC4645595 Table 1 and Methods extracted lines 1266–1270; reference Ion PGM Template OT2 200 MAN0007220 Rev. B.0.",
+    "assessment": "The published Methods identify two source-native adapter additions and Ion platform inputs. Separate the unresolved actual RC-Ai and P1 contacts from strand occupancy and acquired length in the native OneTouch sequencing context.",
+    "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
+  }
 }

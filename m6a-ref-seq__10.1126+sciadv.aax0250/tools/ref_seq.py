@@ -173,13 +173,14 @@ def protocol_graph():
             reviewed.append(name + '_fto')
     g.declare_reviewed_scope(reviewed, SOURCE)
     g.add_source_item(SourceItem(
-        'historical_nr801', 'Study-specific NR801 revision, oligo and library sequence geometry',
-        'The contemporaneous Vazyme overview lists N813–N816 as the NR801 companion index '
-        'primer product family. It leaves the study-selected set and index member open. '
-        'Candidate manufacturer version 7.1 offers separate PAGE and magnetic-bead workups. '
-        'The study specifies fragmented mRNA and its own urea PAGE workup. The study '
-        'does not identify the kit revision or exact occupied adapter and primer sequences.',
-    ))
+        'nr801_study_revision', 'Study-specific NR801 revision and indexing stock',
+        'The manufacturer overview and v7.1 candidate manual name small-RNA index families N813–N816. '
+        'The study specifies fragmented host mRNA with its own urea PAGE workup, '
+        'leaving the selected historical kit revision, worked branch and index member unresolved.'))
+    g.add_source_item(SourceItem(
+        'native_library_occupancy', 'Actual occupied adapters and primer geometry',
+        'The named vendor family supports the order of local library operations. It does '
+        'not establish native ordered adapter strands, occupied primer sites or read geometry.'))
     return g
 
 

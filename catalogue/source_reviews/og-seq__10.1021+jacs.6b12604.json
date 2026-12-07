@@ -218,5 +218,10 @@
     "finding": "The conditional Swift extension consumes Y1, W2, W3, low-EDTA TE and W4. The reference annealing arm represents a contribution to this mix with unknown stock assignment.",
     "remaining": "The study kit revision, actual primer stock identity, adapter contacts and occupied index/read topology still leave study_adapter_layout open."
   },
-  "checkpoint_5800_scope": "Native extracted mammalian sequence acquisition only. Historical study-specific kit components and occupied indexing PCR contacts remain open."
+  "checkpoint_5800_scope": "Native extracted mammalian sequence acquisition only. Historical study-specific kit components and occupied indexing PCR contacts remain open.",
+  "checkpoint_12540_publication_check": {
+    "source_scope": "Published ACS Supporting Information 10.1021/jacs.6b12604.s001 from manifest-backed Figshare file 7563712; Swift 1S Plus manual. Exact PMC manuscript attachment retried.",
+    "assessment": "ACS original names 1S Plus and paired 125-base acquisition. Swift guide supplies options but not this historical member, nor occupied production and read-primer sites. Keep the separately named inaccessible manuscript attachment provenance distinct.",
+    "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
+  }
 }

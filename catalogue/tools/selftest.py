@@ -20,6 +20,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "lib"))
 
 import catalogue as cat  # noqa: E402
+import properties  # noqa: E402
 from checks import Check  # noqa: E402
 from protocol_pages import page_module  # noqa: E402
 from fetch_scg_lib_structs import (COLUMNS, decode_doi, doi_of, encode_doi,  # noqa: E402
@@ -243,6 +244,13 @@ check("...and on each closed vocabulary",
 check("the fetcher reads ours.tsv without complaint", len(read_ours()), len(cat.ours()))
 check("disabled protocols do not contribute to protocol totals",
       cat.n_ours(), len(cat.ours()) - sum(row["status"] == "disabled" for row in read_ours()))
+try:
+    properties.load({row["dir"] for row in cat.ours()})
+except ValueError as error:
+    properties_problem = str(error)
+else:
+    properties_problem = None
+check("search facets are valid for current catalogue statuses", properties_problem, None)
 check("section is one of published / wip",
       sorted({r["dir"] for r in cat.ours() if r["section"] not in cat.SECTIONS}), [])
 # Declared here on purpose: moving a directory between website sections is a decision,

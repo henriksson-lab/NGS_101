@@ -463,9 +463,16 @@ def protocol_graph():
         'exonuclease','exo_treated','exo_digest','p5_index','p7',
         'polymerase','protein_library','protein_pcr'), SOURCE)
     g.add_source_item(SourceItem(
-        'cell_to_libraries', 'Complete native GEM product geometry and RNA-library finishing',
-        SOURCE + '; the published assay and v1 guide establish labeling through the SPRI split. '
-        'The exact initial copying path and RNA-library indexing, cleanup and acquisition remain open.'))
+        'gem_initial_copying', 'Native GEM early copying path',
+        'Peterson et al. describe concurrent copying of barcoded antibody and RNA inputs '
+        'in Chromium v1 emulsions. Exact initial priming, product population and strand '
+        'geometry are still unresolved.'))
+    g.add_source_item(SourceItem(
+        'rna_library_finish', 'Native RNA-library stock and acquisition',
+        'Supplementary Figure 3 sends retained cDNA down the standard v1 route. The '
+        'published protein branch reports the detailed sequencing mask, while the RNA '
+        'methods describe sample-index demultiplexing without specifying the exact '
+        'RNA library member, workup or as-run acquisition configuration.'))
     return g
 
 def render_page():

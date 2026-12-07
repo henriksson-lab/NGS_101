@@ -232,5 +232,10 @@
     "assessment": "Retains the P7-bottom interval on the selected original through P5 ligation and recovery, then computes the reverse primer’s first contact on that strand.",
     "open": "Opposite primer availability and full PCR relation remain open.",
     "verification": "Focused selftest and private workflow rendering passed."
+  },
+  "checkpoint_12540_publication_check": {
+    "source_scope": "Published supplements and associated PMC6589398 human endogenous AP-site preparation. Exact Nature Chemistry PDF URL and article Methods retried; matched E-MTAB-7152 prior acquisition evidence.",
+    "assessment": "Separate the unread version-of-record procedures, exact historical kit/occupied molecular contacts and actual programmed acquisition. The publisher PDF route returned its article landing page, not accessible native procedural body.",
+    "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
   }
 }

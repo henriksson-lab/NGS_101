@@ -7,7 +7,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 import illumina as il
 import seqprimers as sp
 from chemdraw import Scene, Segment, Construct, complement_segments, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceClaim, SourceDiscrepancy, SourceItem, Terminal, Disposition
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
@@ -202,7 +202,17 @@ def protocol_graph():
     other=g.input('other_samples','Other independently prepared sample aliquots;48or96plex source sets',K.MOLECULAR)
     pooled=g.product('pool','Source pooled selected aliquots;all adapter-end classes remain',K.MOLECULAR,state=selected.state)
     g.react('pool_samples','Pool source5µl aliquots after ligase inactivation',S.POOL,((selected,R.TEMPLATE),(other,R.TEMPLATE)),(pooled,))
-    pooled=recover('pool_cleanup',pooled,'Source main105QIAquickPCRpurification,50µl elution;Fig2 says size-exclusion column,scope unharmonized')
+    pooled = recover('pool_cleanup', pooled, 'Purify the pooled DNA with QIAquick and recover a 50 µL eluate')
+    g.annotate(SourceDiscrepancy(
+        'pool_cleanup_step', 'Pooled DNA column cleanup',
+        (SourceClaim('Elshire et al., Library construction Methods, PMC3087801 line 105',
+                     'The pooled DNA uses the QIAquick PCR Purification Kit and is eluted in 50 µL.'),
+         SourceClaim('Elshire et al., Figure 2 legend, construction step 4',
+                     'The figure describes a size-exclusion column.')),
+        'The schematic follows the specifically named QIAquick cleanup and elution in Methods.',
+        'The period QIAquick Spin Handbook describes a silica-binding column for that kit.',
+        'The exact manual revision used and the reason for the caption wording remain open.',
+    ))
     selected=allocate('pcr_aliquot',pooled,'Source remainder of50µl eluate after2µl PCR allocation;later fate unassigned')
     f=g.input('forward','Actual25pmol source PCRprimerA',K.OLIGO,state=Construct([Segment('source PCRA',FWD)]));r=g.input('reverse','Actual25pmol source PCRprimerB',K.OLIGO,state=Construct([Segment('source PCRB',REV)]))
     mix=g.input('taq_mix','Actual1x Taq MasterMix in source50ulPCR; stockvolume/formulation unreviewed',K.MOLECULAR)
@@ -331,7 +341,13 @@ def protocol_graph():
                    'The initial four-base ApeKI remnant is retained in the 64-base analysis tag.',
     ))
     g.declare_reviewed_scope(('digest_reagent','digest_buffer','digest_step','ligation_supply','ligation_components','ligate','inactivate_reagent','inactivate_step','pool_aliquot_split','other_samples','pool_samples','pool_cleanup_procedure','pool_cleanup_step','pcr_aliquot_split','forward','reverse','taq_mix','pcr_components','fill_recessed_ends','amplify','pcr_cleanup_procedure','pcr_cleanup_step','experion_allocate','loading_allocate','assessment'),SOURCE+' MainMethods105–109/Discussion197; literal inspected operational subset, not complete source geometry or readout coverage.')
-    g.add_source_item(SourceItem('readout','Historical flowcell/Solexa and complete nicked-library/read-primer geometry','Source discussion197–203 distinguishes original nicked inputs,selected PCR descendants and homotypic flowcell limitations;exact molecular recovery/cluster growth not predicted.'))
+    g.add_source_item(SourceItem(
+        'readout', 'Historical flow-cell setup and delegated cluster-generation methods',
+        'Elshire Figure 1b establishes the PE1 sequence and barcode-side footprint. The 86-base '
+        'single-end mode comes from the study Methods. The cited Bentley main Figure 1 illustrates '
+        'bridge amplification and linearization but delegates their full method to its supplement. '
+        'Native surface chemistry and the exact implementation remain open.',
+    ))
     return g
 
 def render_page():
@@ -347,6 +363,7 @@ def render_page():
         panel(barcode_adapter().rows(), caption='Published CTCC barcode-adapter component'),
         panel(common_adapter().rows(), caption='Source common-adapter component'),
         workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),
+        render_annotations(graph, AnnotationSlot.INTRO),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         sp.diagram(plan.library, plan.primers,
                    caption='INFERRED — PE1 contact on the retained heterotypic reference'),

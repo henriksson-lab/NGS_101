@@ -49,15 +49,36 @@ def primer_site(retained):
 
 def protocol_graph():
     g = ProtocolGraph("m7G-MaP-seq — private human small-RNA component", authority=ARTICLE)
-    treated = g.input("treated_rna", "Recovered treated human total RNA for the small-RNA library",
-                      K.MOLECULAR, primary=True, source=ARTICLE)
-    declare_input_origin(g, treated, stage="Recovered treated HeLa total RNA before NEBNext small-RNA library entry",
+    untreated = g.input("input_total_rna", "Isolated HeLa total RNA selected for the small-RNA library",
+                        K.MOLECULAR, primary=True, source=ARTICLE)
+    declare_input_origin(g, untreated, stage="Selected HeLa total RNA before the reported reduction",
                          source=ARTICLE,
                          version="Enroth et al., Nucleic Acids Research 47:e126 (2019), p. 3",
-                         limitation="Small RNA library preparation identifies treated total RNA "
-                         "as the kit input. The mock comparison, upstream treatment, and separate "
-                         "regular RNA library are outside this graph.",
+                         limitation="Small RNA library preparation identifies total RNA with RIN ≥9.8 "
+                         "as the treatment input. The mock comparison, exact integrated fragmentation "
+                         "boundary and separate regular RNA library are outside this graph.",
                          title="Enroth et al. published m7G-MaP-seq", url=ARTICLE)
+    treatment_source = ARTICLE + " Methods, Small RNA library preparation and NaBH₄ reduction"
+    reductant = g.input("borohydride", "Source sodium borohydride reductant", K.MOLECULAR,
+                        source=treatment_source)
+    reduction_conditions = g.input("reduction_conditions", "Source alkaline reduction on ice in darkness",
+                                   K.CONDITION, source=treatment_source)
+    reacted = g.product("reduced_rna_mixture", "Treated total RNA and reaction companions", K.MOLECULAR)
+    g.react("reduce_total_rna", "Treat the selected total RNA by the cited borohydride procedure",
+            S.CHEMICAL_CONVERSION, ((untreated, R.TEMPLATE), (reductant, R.STRUCTURAL),
+                                    (reduction_conditions, R.CONDITION)),
+            (reacted,), source=treatment_source)
+    precipitation = g.input("rna_precipitation", "Ethanol precipitation of treated RNA",
+                            K.SELECTION, source=treatment_source)
+    treated = g.product("treated_rna", "Recovered treated human total RNA for the small-RNA library",
+                        K.MOLECULAR)
+    excluded = g.product("rna_recovery_fractions", "Separated ethanol-workup fractions", K.WASTE)
+    g.react("recover_treated_rna", "Recover treated RNA by ethanol precipitation before kit entry",
+            S.CLEANUP, ((reacted, R.TEMPLATE), (precipitation, R.SELECTION)), (treated, excluded),
+            source=treatment_source)
+    g.discard(excluded, "Outside the recovered RNA preparation.")
+    g.declare_reviewed_scope((untreated.id, reductant.id, reduction_conditions.id, "reduce_total_rna",
+                              precipitation.id, "recover_treated_rna"), treatment_source)
 
     sc = single("RNA substrate", [role("representative human small RNA")], mod5="p", mod3="OH")
     sc.ligation_end("RNA substrate", "representative human small RNA",
@@ -233,7 +254,7 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         "human_small_rna_source_completion",
         "Human small-RNA upstream preparation and historical library assembly",
-        "The selected library component starts from recovered human RNA. GEO GSM3450081 (BioSample SAMN10342740) identifies the treated HeLa library. "
+        "The selected library component starts from isolated total RNA. Exact upstream preparation remains open. GEO GSM3450081 (BioSample SAMN10342740) identifies the treated HeLa library. "
         "The historical kit revision, "
         "sample index members, exact E-Gel lower cutoff and run geometry remain open."))
     return g
@@ -246,7 +267,7 @@ def render_page():
     graph = protocol_graph()
     return "\n".join((
         head('m7G-MaP-seq'), '<main class="wrap"><h1>m7G-MaP-seq</h1>',
-        info('Private preview of the source-reported human small-RNA library from recovered RNA through NextSeq handoff. The adapter and primer contact views use kit-family manuals as conditional references. The study guide revision, sample indexes and exact read mask remain open.'),
+        info('Private preview of the source-reported human small-RNA library from total RNA treatment through NextSeq handoff. The adapter and primer contact views use kit-family manuals as conditional references. The study guide revision, sample indexes and exact read mask remain open.'),
         info(ARTICLE),
         workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_input')),
         info(graph.sequencing['sequencing_input'].limitation),

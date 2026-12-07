@@ -12,11 +12,12 @@ from adapter_ligation import AdapterLigationGeometry
 def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
 
-def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), geometry=None, state=None):
+def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), conditions=(), geometry=None, state=None):
     catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.LIGATION, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
     inputs.extend((a, R.STRUCTURAL) for a in structural)
+    inputs.extend((condition, R.CONDITION) for condition in conditions)
     kwargs = {}
     if kind == S.MAGIC:
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
@@ -398,8 +399,14 @@ def protocol_graph_for(mode='both'):
             statement='The written 20-base RTA bottom arm pairs across the mixed 3′ adapter. '
                       'The nick lies at the mixed adapter’s DNA 3′ end and the phosphorylated '
                       '5′ end of the RTA top strand.')
+    rta_buffer = g.input('rta_ligation_buffer', 'NEB 1× Quick ligase buffer',
+                         K.CONDITION, source='Published TERA-Seq Methods, JATS lines 65, 69 and 71')
+    rta_incubation = g.input('rta_ligation_incubation', '15 min at 30 °C for RTA ligation',
+                             K.CONDITION, source='Published TERA-Seq Methods, JATS line 65')
+    g.declare_reviewed_scope((rta_buffer.id, rta_incubation.id),
+                             'Published TERA-Seq Methods JATS line 65; carried into lines 69 and 71')
     x=op(g,'rta_ligation',x,'Ligate RTA with source T4 DNA ligase',S.LIGATION,
-         reagent='T4DNAligase/Quickligationbuffer',structural=(rta,),
+         reagent='T4 DNA ligase', structural=(rta,), conditions=(rta_buffer, rta_incubation),
          product='RTA-associated RNA classes plus other RNA, adapters and reagents',
          geometry=geometry, state=(splinted_rta_scene(sealed=True, both=mode=='both', retained=retained_three)
                                    if custom_rta else x.state))

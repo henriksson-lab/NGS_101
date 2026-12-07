@@ -434,11 +434,13 @@ def protocol_graph():
                              'cdna_ligase', 'cdna_ligation', 'adapted_clean_cleanup',
                              'pcr_f', 'pcr_r', 'kapa', 'pcr_f_copy', 'pcr_r_copy', 'pcr_reciprocal_copy', 'pcr', 'final_cleanup', 'final_ampure',
                              'allocate_qc', 'library'), SOURCE)
-    g.add_source_item(SourceItem('sequencing_geometry', 'Native sequencing contacts and run assignments',
-                                'The published STAR Methods and recovered workbook establish the selected library '
-                                'oligos and the NextSeq 500 endpoint. The matched ENA run describes the two '
-                                '42-base deposited mates. Instrument cycles, native sequencing-primer '
-                                'contacts and separate index acquisition remain unverified.'))
+    g.add_source_item(SourceItem(
+        'sequencing_geometry', 'Selected native acquisition contacts and cycle assignment',
+        'STAR Methods Library preparation and Table S7 establish the PCR primer stocks, '
+        'library cleanup and NextSeq 500 endpoint. STAR Methods Read Alignment defines '
+        'coverage using aligned mate boundaries. In SRR8903048, 42 bases per mate describe '
+        'deposited application reads. The actual run cycle recipe, occupied sequencing '
+        'primer contacts and a separate index acquisition role remain open.'))
     return g
 
 

@@ -494,7 +494,18 @@ def protocol_graph():
                    'loading allocation, complete primer sites and physical index acquisition remain unresolved.'))
     g.declare_reviewed_scope(('dna','hips','hips_tag','hips_clean_condition','hips_clean_step','click','biotinylate','click_clean_condition','click_clean_step','kit','kit_buffer','kit_prepare','p7_adapter','p7_ligation','ligate_p7','sap','dephosphorylate','p7_clean_condition','p7_clean_step','first_raw','first_wash_buffer','first_wash','first_blocker','first_capture','first_capture_condition','first_capture_washes_condition','first_capture_washes_step','cold_naoh','cold_release','cold_alkali_wash_condition','cold_alkali_wash_step','cold_washes_condition','cold_washes_step','hot_naoh','hot_release','tris','quench','second_raw','second_wash_buffer','second_wash','second_blocker','prepare_negative','negative_selection','p7_primer','prime_p7','klenow','copy','ds_clean_condition','ds_clean_step','p5_top','p5_bottom','anneal_p5','p5_ligase','ligate_p5','p5_clean_condition','p5_clean_step','p5_elution_buffer','p5_elute','pcr_forward','pcr_reverse','q5','pcr'),g.authority)
     g.declare_reviewed_scope(('hips_buffer','thpta','biotin_azide','click_condition','extension_nts','extension_buffer','p5_mix_inventory','p5_mix_enzyme','p5_mix_buffer','q5_inventory','q5_enzyme','q5_nts','q5_buffer','qa_allocate','library_qa','library_stock','qa_kit','qa_kit_inventory','library_quantify','qa_amplified_material','qa_result'),g.authority)
-    g.add_source_item(SourceItem('vor_and_kit_assembly','Defining VOR and full historical kit/strand/run assembly','The publisher identifies its June 2019 version of record and links the detailed supplement. The associated manuscript and published supplement support the selected native-human route. Full VOR procedural equivalence, historical Ultra II kit revision and native occupied strand/run assembly remain open.'))
+    g.add_source_item(SourceItem(
+        'published_procedure', 'Version-of-record human workflow',
+        'The associated manuscript and published supplement support the selected human route. '
+        'The version-of-record procedural text remains unverified.'))
+    g.add_source_item(SourceItem(
+        'historical_ultra_ii_assembly', 'Historical Ultra II stock and occupied library contacts',
+        'The local adapter and copying views do not establish native kit revision, actual '
+        'stock-wide strand assembly or occupied amplification sites.'))
+    g.add_source_item(SourceItem(
+        'native_run_mask', 'Native read and index acquisition configuration',
+        'The matched E-MTAB-7152 deposit identifies the selected samples and two 75-base mates. '
+        'Programmed cycles, loading and index acquisition remain unassigned.'))
     return g
 
 def selftest():

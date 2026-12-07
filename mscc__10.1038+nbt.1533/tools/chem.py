@@ -281,7 +281,15 @@ def graph_for_channel(channel='hpaii'):
                    'lanes and one lane, respectively. Tags are matched to candidate human hg18 '
                    'CCGG tags after sequencing. Read cycles, mate structure and exact primer '
                    'geometry remain unresolved.'))
-    g.add_source_item(SourceItem('pending','Full custom adapter, primer, end and read geometry','Final Methods and selected supplement reviewed. 61MBMSCCdatatablewasnotsequence-scanned;S6headeridentifieddatacolumns,nosequencedisclosureabsenceclaimed. BSPPmethodinsamepaperexcludedfromMSCCrecipe.'))
+    g.add_source_item(SourceItem(
+        'native_idt_orders', 'Full custom Adapter A and B stocks and native PCR occupancy',
+        'Published MSCC Methods give both end classes and the adapter-matching primer roles. '
+        'Full ordered IDT strands, actual seals and the production primer contacts remain open. '
+        'The separate BSPP preparation cannot determine the MSCC recipe.'))
+    g.add_source_item(SourceItem(
+        'genome_analyzer_run', 'Native Genome Analyzer acquisition configuration',
+        'The native lane report and the 18–19-base mapped genomic tags do not establish the '
+        'acquired read length, cycle mask, mate structure or exact occupied run-primer sites.'))
     return g
 def protocol_graph():return graph_for_channel()
 def selftest():

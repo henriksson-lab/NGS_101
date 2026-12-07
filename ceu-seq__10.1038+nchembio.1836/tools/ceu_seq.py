@@ -52,9 +52,12 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         'defining_library_methods', 'Study-specific occupied PCR and sequencing geometry',
         'The published Online Methods (Library construction) have been checked for the local '
-        'iCLIP modifications and both PCR primer orders. GSM1554813 supplies the study '
-        'library handoff. The local primer footprints use successive reference strands. '
-        'Native PCR occupancy and occupied sequencing primer and index geometry remain open.',
+        'iCLIP modifications and both PCR primer orders. The cited König et al. iCLIP '
+        'original supports the library architecture where retained by CeU-seq. The local '
+        'PCR footprints use successive reference strands. The selected GSM1554813 study '
+        'recipe reports 50-base single-end sequencing, and the linked SRR1663494 archive '
+        'averages 51 bases per spot. Native PCR occupancy, instrument cycles and occupied '
+        'read and index contacts remain open.',
     ))
     return g
 

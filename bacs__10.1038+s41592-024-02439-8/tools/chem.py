@@ -32,12 +32,16 @@ def strand(label, parts, *, mod5="", mod3=""):
     return sc
 
 
-def silane_cleanup(graph, ident, template, label):
-    beads = graph.input(ident + "_beads", "Dynabeads MyOne Silane", MaterialKind.CONDITION)
+def silane_cleanup(graph, ident, template, label, elution_volume):
+    beads = graph.input(ident + "_beads", "Dynabeads MyOne Silane", MaterialKind.SELECTION)
+    water = graph.input(ident + "_water", f"{elution_volume} µL nuclease-free water for elution",
+                        MaterialKind.CONDITION, source=SOURCE)
+    graph.declare_reviewed_scope((water.id,), "Published BACS Methods, PMC11541003 line 258")
     retained = graph.product(ident + "_eluate", label, MaterialKind.MOLECULAR, state=template.state)
     separated = graph.product(ident + "_remainder", "Physically separated cleanup fraction", MaterialKind.WASTE)
     graph.react(ident, label, StepKind.CLEANUP,
-                ((template, InputRole.TEMPLATE), (beads, InputRole.CONDITION)), (retained, separated))
+                ((template, InputRole.TEMPLATE), (beads, InputRole.SELECTION),
+                 (water, InputRole.CONDITION)), (retained, separated))
     graph.discard(separated, "Outside the recovered eluate; partition is unquantified.")
     return retained
 
@@ -114,7 +118,7 @@ def protocol_graph():
     graph.react("neutralize_hydrolysis", "Neutralize the hydrolysis mixture before cleanup",
                 StepKind.QUENCHING, ((hydrolyzed, InputRole.TEMPLATE),
                                      (acid, InputRole.CONDITION)), (cdna,))
-    purified = silane_cleanup(graph, "before_ligation", cdna, "Recover first-strand cDNA eluate")
+    purified = silane_cleanup(graph, "before_ligation", cdna, "Recover first-strand cDNA eluate", 13)
     adapter = graph.input("cdna_adapter", "5′-phosphorylated, 3′-blocked cDNA adapter", MaterialKind.ADAPTER,
                           state=strand("cDNA adapter", (UMI, ADAPTER), mod5="P", mod3="SpC3"), source=SOURCE)
     ligase = graph.input("ligase", "T4 RNA ligase 1", MaterialKind.CATALYST)
@@ -149,7 +153,7 @@ def protocol_graph():
                  (ligase, InputRole.CATALYST), (atp, InputRole.STRUCTURAL),
                  (ligation_conditions, InputRole.CONDITION)),
                 (joined,), geometry=geometry, source=SOURCE)
-    recovered = silane_cleanup(graph, "after_ligation", joined, "Recover adapter-bearing cDNA for indexing")
+    recovered = silane_cleanup(graph, "after_ligation", joined, "Recover adapter-bearing cDNA for indexing", 15)
     index_source = "Published BACS Methods, PMC11541003 line 258, treated and control RNA library preparation"
     index_stock = graph.input("dual_index_stock", "NEBNext 96 Unique Dual Index Primer Pairs",
                               MaterialKind.MOLECULAR, source=index_source)

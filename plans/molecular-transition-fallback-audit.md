@@ -6747,3 +6747,14 @@ compound findings by the physical operation or evidence they concern.
 A single graph finding may hide several unresolved steps. Use a fresh
 preview, the normal graph contract, and an independent source check for
 any proposed restoration.
+
+### Checkpoint 12540 verify complete selected paths and explicit limits
+
+Give priority to unresolved publication findings that have ceased to
+describe the current model. Re-read the selected source route and
+delegated originals to identify which operations, molecular joins and
+acquisition roles they establish. Close a finding only when its required
+scope is modeled and verified. Keep run-specific unknowns, conditional
+contacts and other preparation branches visible at their actual scope.
+Require independent review and a fresh public-contract check before
+any catalogue restoration.

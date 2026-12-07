@@ -191,29 +191,29 @@ def variant_graph(variant):
         genomic_pcr_input = Scene.duplex(
             [Segment('Doubly adapter-ligated genomic DNA', 'XXXXXXXX', placeholder=True)],
             label='Selected duplex; end junctions unresolved')
-    estimate_ports = ()
-    if not variant.startswith('rna'):
-        quant_source = 'Stapleton et al., Complexity determination, PMC4720449 JATS line 200'
-        measurement_input = g.product('complexity_sample', 'Analytical doubly barcoded stock sample',
-                                      K.QC, state=genomic_pcr_input)
-        retained = g.product('complexity_retained', 'Doubly barcoded stock available for selection',
-                             K.MOLECULAR, state=genomic_pcr_input)
-        g.react('reserve_complexity_sample', 'Reserve analytical material for complexity estimation',
-                S.SPLIT, ((x,R.TEMPLATE),), (measurement_input,retained),
-                changes_molecule=False, source=quant_source)
-        assay = g.input('complexity_assay', 'One source concentration-estimation method; selected assay unassigned',
-                    K.CONDITION, source=quant_source)
-        measured = g.product('complexity_result', 'Analysed complexity sample', K.QC)
-        estimate = g.product('complexity_estimate', 'Estimated doubly barcoded molecule concentration',
-                             K.CONDITION)
-        g.react('estimate_complexity', 'Estimate doubly barcoded molecule concentration',
-                S.GENERIC, ((measurement_input,R.TEMPLATE),(assay,R.CONDITION)), (measured,estimate),
-                changes_molecule=False, source=quant_source)
-        g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical contribution.'))
-        g.declare_reviewed_scope(('reserve_complexity_sample', assay.id, 'estimate_complexity'),
-                                 quant_source)
-        x = retained
-        estimate_ports = ((estimate,R.CONDITION),)
+    quant_source = 'Stapleton et al., PMC4720449 JATS lines 184–185 and 200, library quantification'
+    if variant.startswith('rna'):
+        quant_source += '; line 204 delegates this boundary to the barcoded human cDNA'
+    measurement_input = g.product('complexity_sample', 'Analytical doubly barcoded stock sample',
+                                  K.QC, state=genomic_pcr_input)
+    retained = g.product('complexity_retained', 'Doubly barcoded stock available for selection',
+                         K.MOLECULAR, state=genomic_pcr_input)
+    g.react('reserve_complexity_sample', 'Reserve analytical material for complexity estimation',
+            S.SPLIT, ((x,R.TEMPLATE),), (measurement_input,retained),
+            changes_molecule=False, source=quant_source)
+    assay = g.input('complexity_assay', 'One source concentration-estimation method; selected assay unassigned',
+                K.CONDITION, source=quant_source)
+    measured = g.product('complexity_result', 'Analysed complexity sample', K.QC)
+    estimate = g.product('complexity_estimate', 'Estimated doubly barcoded molecule concentration',
+                         K.CONDITION)
+    g.react('estimate_complexity', 'Estimate doubly barcoded molecule concentration',
+            S.GENERIC, ((measurement_input,R.TEMPLATE),(assay,R.CONDITION)), (measured,estimate),
+            changes_molecule=False, source=quant_source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical contribution.'))
+    g.declare_reviewed_scope(('reserve_complexity_sample', assay.id, 'estimate_complexity'),
+                             quant_source)
+    x = retained
+    estimate_ports = ((estimate,R.CONDITION),)
     chosen = g.product('chosen', 'Approximately 100,000 doubly barcoded molecule input',
                        K.MOLECULAR, state=genomic_pcr_input)
     unused = g.product('untransferred', 'Untransferred quantified preparation', K.MOLECULAR)
@@ -499,7 +499,7 @@ def selftest():
     c('Pairing aliquot before main repair',g.steps['bead_repair'].inputs[0].material,'main_beads')
     c('Single-tube has no invented15% split','pair_split' in single.steps,False)
     c('Single-tube retains both source adapter sequence variants',len(single.materials['oligo1'].state.strands),2)
-    c('RNA enters explicit common quantified material',rna.steps['molecule_bottleneck'].inputs[0].material,'rna_front_product')
+    c('RNA cDNA enters common library quantification',rna.steps['reserve_complexity_sample'].inputs[0].material,'rna_front_product')
     tso_state=rna.materials['tso13'].state.source_physical_oligo
     c('RNA TSO retains twoRNA and oneLNA residues',(len(tso_state.ribo),len(tso_state.lna)),(2,1))
     p=sources_root()/Path(__file__).resolve().parents[1].name/TABLE

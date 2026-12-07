@@ -198,11 +198,16 @@ def protocol_graph():
          ((purified_ad1,R.TEMPLATE),(heat,R.CONDITION)),(denatured,),source=GEO_METHOD)
  antibody=g.input('anti_pt','Anti-cisplatin-modified DNA antibody on anti-rat Dynabeads',
                   K.SELECTION,source=GEO_METHOD)
+ carrier=g.input('ip_carrier_dna','Denatured, sonicated salmon sperm DNA carrier',
+                 K.MOLECULAR,source=GEO_METHOD)
+ ip_buffer=g.input('pt_ip_buffer','PEXB capture buffer for cisplatin-adduct DNA',
+                   K.CONDITION,source=GEO_METHOD)
  bound=g.product('ip_bound','Antibody-bead fraction with Pt-enriched DNA',
                  K.MOLECULAR,state=DamageState('template'))
  flow=g.product('ip_flowthrough','Nonselected IP material',K.MOLECULAR,state=molecule('nonselectedmaterial',(role('DNA and other material not retained in IP'),)))
  g.react('immunoprecipitate','Select Pt-adduct-bearing DNA strands',S.AFFINITY_CAPTURE,
-         ((denatured,R.TEMPLATE),(antibody,R.SELECTION)),(bound,flow),source=GEO_METHOD)
+         ((denatured,R.TEMPLATE),(antibody,R.SELECTION),
+          (carrier,R.STRUCTURAL),(ip_buffer,R.CONDITION)),(bound,flow),source=GEO_METHOD)
  g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,
                           'The nonretained fraction stays outside the selected library.'))
  wash = g.input('ip_wash_buffers', 'Sequential PEXU, PEX, IP buffer and TE washes', K.CONDITION)
@@ -433,10 +438,10 @@ def protocol_graph():
  g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,
                                  acquired_roles=('Read 1', 'Read 2'),
                                  limitation=SEQUENCING_UNAVAILABLE))
- g.declare_reviewed_scope(('dna','sonication','fragments','fragment','endrepair','endrepaired','repair_ends','adapter1','adapter1_ligated','ligate_first','denaturation','denatured','denature','anti_pt','selected','ip_flowthrough','immunoprecipitate','biotin_primer','q5','extension_supply','stalled','unblocked','remaining_templates','extend','extension_products','extension_flowthrough','qc_condition','qc','retained','qc_split','forward_index_primer','reverse_index_primer','pcr_mix','pcr_supply_components','pcr_enzyme','pcr_nucleotides','pcr_conditions','library','pcr'),g.authority)
+ g.declare_reviewed_scope(('dna','sonication','fragments','fragment','endrepair','endrepaired','repair_ends','adapter1','adapter1_ligated','ligate_first','denaturation','denatured','denature','anti_pt','selected','ip_flowthrough','biotin_primer','q5','extension_supply','stalled','unblocked','remaining_templates','extend','extension_products','extension_flowthrough','qc_condition','qc','retained','qc_split','forward_index_primer','reverse_index_primer','pcr_mix','pcr_supply_components','pcr_enzyme','pcr_nucleotides','pcr_conditions','library','pcr'),g.authority)
  g.declare_reviewed_scope(('da_tailing', 'tail_ends', 'first_ligase', 'adapter2',
                            'adapter2_ligase', 'adapter2_ligated', 'ligate_second',
-                           'ad1_cleanup_beads', 'clean_ad1', 'ip_wash_buffers', 'wash_ip',
+                           'ad1_cleanup_beads', 'clean_ad1', carrier.id, ip_buffer.id, 'immunoprecipitate', 'ip_wash_buffers', 'wash_ip',
                            'ip_elution_buffer', 'elute_ip', 'ip_extraction_reagents',
                            'recover_ip', 'extension_exoi', 'digest_extension_primers',
                            'extension_after_exoi', 'extension_cleanup_beads',

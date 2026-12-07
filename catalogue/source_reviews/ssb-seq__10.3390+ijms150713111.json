@@ -61,5 +61,10 @@
     "finding": "DIG/dideoxy-terminatedPolInicktranslation precedes physicalshear; actual antibody→ProteinGcapture/wash/PKrelease order retained. Source500ugaliquot/QC, two distinctPKextraction additions, ENDRepairactualNT/ATP→3Aprimerend→historicaladapter→gel/PCR/gel/loadingstocks match. WholeFw/Rv exactoriginals checked including23ntRvterminalC; source20minMethods versus5minFig5 remains qualified. Local3A belongs to substrate; unknownhistoricaladapter end not silently replaced. Narrow concentration-label fix removes unsourced each for printed200uMdATP/dGTP/dCTPand117uMddATP/ddGTP/ddCTP, leavingper-base/total conventionunassigned. No blocking issue in selected DIG branch; DSBroute unmerged.",
     "verification": "10focusedPASS after label clarification."
   },
-  "checkpoint_5600_scope": "Native human analytical library and acquisition scope only. The common library finish does not resolve actual adapter identity or support assignment of a specific manufacturer manual."
+  "checkpoint_5600_scope": "Native human analytical library and acquisition scope only. The common library finish does not resolve actual adapter identity or support assignment of a specific manufacturer manual.",
+  "checkpoint_12540_publication_check": {
+    "source_scope": "Published PMC4139894 Methods §§3.1, 3.5 and 3.7 and Figure 4 track caption.",
+    "assessment": "The exposure variant is already adequately represented as a source discrepancy and is no longer combined with native sequencing gaps. Remaining gaps are native adapter/PCR and read-primer contacts, and acquisition rather than the processed 36-base alignment interval.",
+    "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
+  }
 }

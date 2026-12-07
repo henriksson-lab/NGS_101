@@ -134,5 +134,10 @@
     "scope": "Published AlfI supplement Amplification steps 1–2 and ENA SRX098731/SRR374361; Arabidopsis Ler-1 only.",
     "finding": "The supplement gives the six named PCR stock contributions for the analytical and scaled preparative reactions. ENA names AB SOLiD System 3.0 and one forward application read at spot position 1, with 159,543,400 bases across 3,190,868 spots.",
     "remaining": "The 35-base analysis statement and archive mean of 50 remain distinct. Native SOLiD contacts are open."
+  },
+  "checkpoint_12540_publication_check": {
+    "source_scope": "Wang et al. published version of record maintained by CSU, Online Methods and recovered publisher Supplementary Methods SOLiD protocol and Appendix 1.",
+    "assessment": "Separate exact SOLiD library preparation mapping and native contacts from acquisition. The Appendix defines the inverted dT extension block. Do not equate the differently staged PCR descriptions without sample linkage.",
+    "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
   }
 }

@@ -261,5 +261,10 @@
     "source": "Published PMC6609220 Library construction for NGS, extracted line 169; vendor NR801 v7.1 §8 and FAQ checked as candidate comparator.",
     "finding": "Each matched arm now traces both documented column purifications. The first retains the 20 µL water eluate before end repair; the second retained RNA feeds concentration measurement without an assumed elution volume.",
     "remaining": "The candidate manual does not establish assignment of the study kit revision, actual oligo orders or index choice. No reads were sampled."
+  },
+  "checkpoint_12540_publication_check": {
+    "source_scope": "Published PMC6609220 selected host mRNA Library preparation; historical candidate manufacturer NR801 v7.1 and separate N813–N816 v8.1 index original.",
+    "assessment": "The matched host route explicitly uses its own urea PAGE workup. Split unknown historical revision/index member from occupied adapter and primer topology without inheriting generic guide values.",
+    "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
   }
 }

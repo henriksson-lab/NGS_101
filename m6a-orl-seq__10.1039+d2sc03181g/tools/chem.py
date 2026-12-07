@@ -437,6 +437,13 @@ def protocol_graph():
         g.discard(wash, 'The source removes this wash liquid before library recovery.')
         retained = washed
         wash_steps.append(step)
+    dry_conditions = g.input('pcr_bead_dry_conditions', 'Open-lid air drying on the magnet',
+                             K.CONDITION, source=cleanup_source)
+    dried = g.product('pcr_dried_beads', 'Washed bead-associated library after air drying',
+                      K.MOLECULAR, state=retained.state)
+    g.react('pcr_bead_dry', 'Air dry the retained beads before releasing the library',
+            S.GENERIC, ((retained,R.TEMPLATE),(dry_conditions,R.CONDITION)), (dried,),
+            source=cleanup_source, changes_molecule=False)
     te = g.input('pcr_elution_buffer', '23 µL of 0.1× TE after bead drying',
                  K.CONDITION, source=cleanup_source)
     recovered = g.product('pcr_clean_kept', 'Recovered library in the bead-free eluate',
@@ -444,13 +451,13 @@ def protocol_graph():
     bead_residue = g.product('pcr_bead_residue', 'Spent beads with possible residual DNA',
                              K.MOLECULAR)
     g.react('pcr_clean', 'Elute the amplified library and magnetically retain the beads',
-            S.EXTRACTION, ((retained,R.TEMPLATE),(te,R.CONDITION)),
+            S.EXTRACTION, ((dried,R.TEMPLATE),(te,R.CONDITION)),
             (recovered,bead_residue), source=cleanup_source, changes_molecule=False)
     g.mark_terminal(Terminal(bead_residue.id,Disposition.UNRESOLVED,
                              'Spent beads remain outside the selected library.'))
     g.declare_reviewed_scope((
         'pcr_cleanup_beads', 'pcr_bind_beads', 'pcr_wash_ethanol',
-        *wash_steps, 'pcr_elution_buffer', 'pcr_clean',
+        *wash_steps, dry_conditions.id, 'pcr_bead_dry', 'pcr_elution_buffer', 'pcr_clean',
     ), cleanup_source)
     x = recovered
     transfer('final_transfer', 'Transfer 21 µL of 23 µL eluate to a new tube')

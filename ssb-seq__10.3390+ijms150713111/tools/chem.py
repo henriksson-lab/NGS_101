@@ -207,9 +207,13 @@ def protocol_graph():
         'Figure 4 describes the example tracks. Its exposure is recorded separately.',
         'The source does not establish which exposure applies to every sequenced sample.'))
     g.add_source_item(SourceItem(
-        'source_variant', 'Exposure assignment and historical sequencing library contacts',
-        'Published Methods §3.1 and Figure 4 print different exposure times. '
-        'The historical adapter and native PCR and sequencing contacts also remain open.'))
+        'native_library_contacts', 'Historical Illumina adapter and occupied library contacts',
+        'The selected Methods route models §3.5 terminal processing and amplification. '
+        'The actual adapter oligo mix and occupied native PCR and sequencing contacts remain open.'))
+    g.add_source_item(SourceItem(
+        'acquired_read_configuration', 'Native acquisition and processed 36-base read',
+        'Methods §3.7 establishes the length of aligned reads. It does not specify the '
+        'native instrument cycle mask, mate structure or index acquisition.'))
     return g
 
 PAGE_FILE = 'ssb-seq.html'

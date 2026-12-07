@@ -19,7 +19,6 @@ READOUT = ('The selected NA12878 NovaSeq S4 run used no index cycles. The HCT116
            'NovaSeq X run used a separate 161-base mate length and eight index cycles. '
            'Adapter UMIs support deduplication with paired alignment endpoints. The analysis '
            'classifies mates after trimming; exact UMI cycle placement remains open.')
-DEFERRED='Full12TableS1 oligo chemical orderings andquadruplex/USER/endgeometry unassembled although originaltablevisuallyread; source16ulpostconversioneluate vs20ulPCRinput unresolved; The cited CODEC analysis supports demultiplexing and trimming. The Q5U catalyst dilution and accompanying reaction components remain unassigned, along with exact historical kit formulations and remaining procedural dependencies.'
 
 PAGE_FILE = "methyl-codec.html"
 ADAP5_1_INDEX_ARM = "CTTGAACGGACTGTCCAC"
@@ -390,7 +389,14 @@ def protocol_graph():
          'pcr_clean_first', 'pcr_clean_first_condition', 'pcr_clean', 'pcr_clean_condition'),
         'Published Methods, PMC12135180 line 95 and Supplementary Methods, Library amplification; '
         'Roche KR0408 v8.17 pp. 1–2 and 5 for KK2623 primer roles. Exact occupied contacts remain open.')
-    g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
+    g.add_source_item(SourceItem(
+        'pending', 'Native adapter assembly, post-conversion PCR handoff and occupied contacts',
+        'Supplementary Figure S1 and Table S1 support representative terminal and bridge '
+        'contacts. Exact native quadruplex seals, USER products and occupied PCR contacts '
+        'remain open. Supplementary Methods give a 16 µL converted eluate and Main Methods '
+        'give 20 µL into PCR. The intervening allocation and Q5U assembly are unassigned. '
+        'The selected NA12878 Methods establish two 169-base mates with no index cycles. '
+        'Exact loaded sequencing-primer contacts remain open.'))
     return g
 
 def selftest():

@@ -298,11 +298,15 @@ def protocol_graph():
     graph.sequence(loaded, SequencingPlan(acquired_roles=("Read 1",),
                    limitation="Ion PGM acquisition begins at the RC-Ai-ligated end. The actual "
                               "physical sequencing primer and acquired length remain open."))
-    graph.add_source_item(SourceItem("library_completion", "Ligation, occupancy and acquisition geometry",
-                                     "The first RC-Ai ligation, occupied P1 splint contact and historical Ion workflow "
-                                     "remain unverified. OT2 guide MAN0007220 Rev. B.0 postdates the published paper and "
-                                     "pairs its reference template kit with Sequencing 200 Kit v2. The paper names "
-                                     "OneTouch 2 and the Ion 318 chip; the actual kits and read configuration are open."))
+    graph.add_source_item(SourceItem(
+        "native_ligation_occupancy", "Native RC-Ai and P1 ligation occupancy",
+        "Published Methods and Table 1 identify donor orders and report the two ligations. "
+        "Native RC-Ai junction geometry and the occupied P1 splint contact remain open."))
+    graph.add_source_item(SourceItem(
+        "ion_acquisition", "Actual Ion particle template and acquisition geometry",
+        "The paper names OneTouch 2 and the Ion 318 chip. The later comparator MAN0007220 "
+        "Rev. B.0 does not establish the study template-kit revision, loaded strand, "
+        "physical read primer or acquired native length."))
     return graph
 
 
