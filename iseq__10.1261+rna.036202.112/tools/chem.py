@@ -238,9 +238,28 @@ def protocol_graph():
     b_adapted = operation('b_ligate', 'Ligate a TruSeq RNA indexed adapter to dA-tailed cDNA',
                           K.LIGATION, tailed, adapter, ligase, source=TRUSEQ_RNA,
                           geometry=adapter_geometry)
-    b_lib = amplify(operation, reagent, 'b', b_adapted, TRUSEQ_RNA,
-                    'Enrich the already indexed cDNA by PCR',
-                    'TruSeq RNA forward', 'TruSeq RNA reverse')
+    ppc_source = TRUSEQ_RNA + ' Enrich DNA Fragments, PCR Primer Cocktail.'
+    cocktail, _ = reagent('b_primer_cocktail', 'TruSeq RNA PCR Primer Cocktail',
+                         M.MOLECULAR, R.STRUCTURAL, source=ppc_source)
+    forward = g.product('b_forward', 'Forward oligo in the cocktail, order unresolved',
+                        M.OLIGO)
+    reverse = g.product('b_reverse', 'Reverse oligo in the cocktail, order unresolved',
+                        M.OLIGO)
+    g.react('b_primer_components', 'Represent oligos supplied by one primer cocktail',
+            K.GENERIC, ((cocktail, R.TEMPLATE),), (forward, reverse),
+            source=ppc_source, changes_molecule=False)
+    master_mix = reagent('b_pcr_master_mix', 'TruSeq RNA PCR Master Mix',
+                          M.CATALYST, R.CATALYST, source=ppc_source)
+    b_lib = operation(
+        'b_pcr', 'Enrich the already indexed cDNA by PCR', K.PCR, b_adapted,
+        (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), master_mix,
+        state=strand('Amplified library', role('Library end'), role('cDNA insert'),
+                     role('Opposite library end')),
+        source=ppc_source,
+        geometry=PCRGeometry.unavailable(
+            b_adapted.state,
+            reason='The cocktail anneals at the adapter ends. Exact oligo orders '
+                   'and occupied geometry are unresolved.'))
     selection = reagent('b_selection_condition', 'Reported B-RNA size selection', M.SELECTION, R.SELECTION)
     b_lib = operation('b_selection', 'B-RNA library endpoint with reported size selection', K.MAGIC,
                       b_lib, selection, state=b_lib.state, output_kind=M.LIBRARY,

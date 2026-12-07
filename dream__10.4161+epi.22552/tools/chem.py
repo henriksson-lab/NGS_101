@@ -56,9 +56,18 @@ def end_classes(*, after_xmai=False, tailed=False, joined=False, filled=False):
 
 def protocol_graph():
     graph = ProtocolGraph(TITLE, authority=SOURCE)
-    source = graph.input("gdna", "Human genomic DNA with calibration standards",
-                         MaterialKind.MOLECULAR, primary=True,
-                         state=Scene.duplex([Segment("CCCGGG recognition site", "CCCGGG")]))
+    dna = graph.input("gdna", "Human genomic DNA",
+                      MaterialKind.MOLECULAR, primary=True,
+                      state=Scene.duplex([Segment("CCCGGG recognition site", "CCCGGG")]))
+    calibration_source = "Jelinek et al. 2012, PMC3528692 Methods, Methylation standards"
+    standards = graph.input("calibration_standards", "Five separately prepared methylation standards",
+                            MaterialKind.MOLECULAR, source=calibration_source)
+    source = graph.product("calibrated_input", "Human genomic DNA mixed with the calibration standards",
+                           MaterialKind.MOLECULAR, state=dna.state)
+    graph.react("add_methylation_standards", "Add calibration standards before restriction digestion",
+                StepKind.GENERIC, ((dna, InputRole.TEMPLATE), (standards, InputRole.SPIKE_IN)),
+                (source,), changes_molecule=False, source=calibration_source)
+    graph.declare_reviewed_scope((standards.id, "add_methylation_standards"), calibration_source)
     smai = graph.input("smai", "SmaI endonuclease", MaterialKind.CATALYST)
     blunt = graph.product("after_smai", "Blunt SmaI fragments and remaining uncleaved sites",
                           MaterialKind.MOLECULAR, state=end_classes())

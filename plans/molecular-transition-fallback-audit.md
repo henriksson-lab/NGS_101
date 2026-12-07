@@ -5803,3 +5803,11 @@ Compare each private graph with the original methods, sequence tables and
 directly delegated methods. Check visible sequence, source inventory and
 molecular connectivity independently. Keep the actual unresolved precursor
 or reagent named in the catalogue when a partial schematic stays disabled.
+
+### Checkpoint 10740 trace publication blockers to the graph
+
+Prioritize disabled entries with accessible original methods and a visible
+sequence-bearing reaction. Where local contact checks leave a critical
+production precursor unresolved, make that blocker explicit in the graph.
+Use the cited kit revision to distinguish a reagent cocktail from
+independently supplied oligos. Keep unspecified orders unassigned.

@@ -187,7 +187,17 @@ def sample_library(graph, sample):
     graph.react(sample + '_quantify', 'Measure DNA concentration', S.GENERIC,
                 ((aliquot, R.TEMPLATE), (instrument, R.CONDITION)), (measured,),
                 changes_molecule=False)
-    return retained, measured
+    contribution = graph.product(sample + '_pool_contribution',
+                                 'Selected contribution to the equal-mass pool',
+                                 K.MOLECULAR, state=retained.state)
+    remainder = graph.product(sample + '_pool_remainder', 'Untransferred cleaned stock',
+                              K.MOLECULAR, state=retained.state)
+    graph.react(sample + '_pool_allocation', 'Allocate DNA using its measured concentration',
+                S.SPLIT, ((retained, R.TEMPLATE), (measured, R.CONDITION)),
+                (contribution, remainder), changes_molecule=False)
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 'Untransferred stock. Amount and fate remain open.'))
+    return contribution, measured
 
 
 def protocol_graph():
@@ -254,7 +264,7 @@ def selftest():
     graph = protocol_graph()
     checks("Independent sample preparations enter the pool after cleanup",
            tuple(port.material for port in graph.steps["pool"].inputs),
-           ("normal_pool_stock", "tumor_pool_stock", "normal_quant_result", "tumor_quant_result"))
+           ("normal_pool_contribution", "tumor_pool_contribution", "normal_quant_result", "tumor_quant_result"))
     for sample in ('normal', 'tumor'):
         ligation = graph.steps[sample + '_patch_ligation']
         digestion = graph.steps[sample + '_exo_selection']

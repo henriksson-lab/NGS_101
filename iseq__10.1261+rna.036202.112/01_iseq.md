@@ -63,3 +63,11 @@ attachment during this pass. No reads were sampled.
 
 
 The Methods on page 266 submit the two libraries independently to Genome Analyzer IIx. The sequencing steps now retain their separate preparation states and paired 65-nt acquisition. The exact Supplemental Protocol remained inaccessible through the PMC article page and publisher supplement route. The conflicting I-RNA size-selection descriptions stay open.
+
+For the B-RNA library, the period TruSeq RNA guide supplies the
+enrichment oligos in one PCR Primer Cocktail. The graph gives both oligo
+roles that common stock and carries the separate PCR Master Mix into
+the same reaction. The individual oligo orders and their occupied sites
+on the selected library remain unresolved.
+
+[Illumina TruSeq RNA Sample Preparation Guide Rev. A, Enrich DNA Fragments](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqrna/truseq_rna_sampleprep_guide_15008136_a.pdf)

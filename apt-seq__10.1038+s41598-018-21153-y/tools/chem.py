@@ -147,11 +147,20 @@ def protocol_graph():
         'If copying reaches the complete flank, the primer binds the complementary copy '
         'with its Nextera tail left free. Whole mixed PCR and the opposite contact remain open.',
         aptamer_pcr_contact()))
-    transposase = g.input('nextera_enzyme', 'Source Nextera transposase component', K.CATALYST)
-    adapter = g.input('nextera_reagent', 'Source Nextera loaded adapter; exact stock open', K.ADAPTER)
+    tagmentation_source = 'Published PMC5811598 Methods, Single-cell experiments.'
+    nextera_stock = g.input('nextera_stock', 'Supplied Nextera tagmentation reagent',
+                            K.MOLECULAR, source=tagmentation_source)
+    transposase = g.product('nextera_enzyme', 'Transposase in the supplied Nextera reagent',
+                            K.CATALYST)
+    adapter = g.product('nextera_reagent', 'Loaded adapter in the same Nextera reagent', K.ADAPTER)
+    g.react('nextera_inventory', 'Identify the enzyme and loaded adapter in the Nextera reagent',
+            S.GENERIC, ((nextera_stock, R.TEMPLATE),), (transposase, adapter),
+            changes_molecule=False, source=tagmentation_source)
     x = g.product('nextera_product', 'Mixed preparation after Nextera treatment', K.MOLECULAR)
     g.react('nextera', 'Treat the co-amplified preparation with Nextera', S.TAGMENTATION,
-            ((product,R.TEMPLATE), (adapter,R.STRUCTURAL), (transposase,R.CATALYST)), (x,))
+            ((product,R.TEMPLATE), (adapter,R.STRUCTURAL), (transposase,R.CATALYST)), (x,),
+            source=tagmentation_source)
+    g.declare_reviewed_scope((nextera_stock.id, 'nextera_inventory'), tagmentation_source)
     x = op('neutralize', x, 'INFERRED — neutralize tagmentation before downstream amplification',
            'Drop-seq v3.1 Nextera neutralization reagent', state=x.state, kind=S.QUENCHING,
            changes_molecule=False)

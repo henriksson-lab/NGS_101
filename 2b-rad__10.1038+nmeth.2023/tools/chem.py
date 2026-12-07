@@ -168,8 +168,20 @@ def protocol_graph():
             S.THERMAL_TREATMENT, ((x, R.TEMPLATE), (heating, R.CONDITION)), (inactivated,),
             changes_molecule=False)
     x = inactivated
-    assay=g.product('digest_qc','Source1ul digestanalyticalgelaliquot;intactcomparisonDNAseparate',K.QC);remain=g.product('digest_remaining','Source5ulremainingdigest;allclasses/remnantsretained',K.MOLECULAR,state=x.state)
-    g.react('digest_qc_split','Source1ulQCversus5ulretaineddigest',S.SPLIT,((x,R.TEMPLATE),),(assay,remain));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Sourceagarosecheckisnotpreparativesequencingmaterial.'))
+    assay=g.product('digest_qc_sample','Source1ul digestanalyticalgelaliquot;intactcomparisonDNAseparate',K.QC);remain=g.product('digest_remaining','Source5ulremainingdigest;allclasses/remnantsretained',K.MOLECULAR,state=x.state)
+    digest_source = 'Published 2b-RAD Supplementary Methods, detailed SOLiD AlfI DNA digestion'
+    g.react('digest_qc_split', 'Reserve a separate digest sample for gel analysis',
+            S.SPLIT, ((x, R.TEMPLATE),), (assay, remain),
+            changes_molecule=False, source=digest_source)
+    intact = g.input('undigested_dna_reference', 'Separate intact genomic DNA comparison',
+                     K.MOLECULAR, source=digest_source)
+    gel = g.input('digest_qc_gel', 'Analytical agarose gel', K.CONDITION, source=digest_source)
+    profile = g.product('digest_qc', 'Digest and intact-reference gel profiles', K.QC)
+    g.react('measure_digest_qc', 'Compare the digest aliquot and intact DNA in separate gel lanes',
+            S.GENERIC, ((assay, R.TEMPLATE), (intact, R.TEMPLATE), (gel, R.CONDITION)),
+            (profile,), changes_molecule=False, source=digest_source)
+    g.mark_terminal(Terminal(profile.id, Disposition.QC, 'Independent analytical material.'))
+    g.declare_reviewed_scope(('digest_qc_split', intact.id, gel.id, 'measure_digest_qc'), digest_source)
     duplexes=[]
     for number,body,cap in ((1,LONG1,SHORT1),(2,LONG2,SHORT2)):
         a=g.input('adapter'+str(number)+'_long','SourceAlfIlongoligo;3primeNNcohesiveend,notUMI',K.OLIGO,state=oligo(body+'NN'))

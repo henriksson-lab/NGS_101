@@ -131,3 +131,9 @@ predecessor supplies the wash order. The selected 5PSeq route uses
 its own published common adapter and indexed primer family.
 
 [Delegated 3′T-fill Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/)
+
+The publication check requires a source-supported route to both PCR
+contacts. Table S2 supplies the PE1.0 order, and the reference panel shows
+how it can pair to a complementary copy of the P5 arm. Generation and
+retention of that copy in the selected bead-bound preparation remain
+unresolved, so the schematic stays disabled.

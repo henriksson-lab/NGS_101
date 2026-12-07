@@ -262,8 +262,15 @@ def protocol_graph():
             changes_molecule=False, source=run_source)
     g.mark_terminal(Terminal(analyzed.id, Disposition.QC, 'Independent analytical material.'))
     g.declare_reviewed_scope((analyzer.id,), run_source)
-    b.x = stock
-    own = b.aliquot('pool_input', 'Allocate the selected barcoded library contribution')
+    own = g.product('pool_input_selected', 'Selected indexed library contribution',
+                    K.MOLECULAR, state=stock.state)
+    remainder = g.product('pool_input_remainder', 'Untransferred indexed library',
+                          K.MOLECULAR, state=stock.state)
+    g.react('pool_input', 'Allocate the selected barcoded library contribution',
+            S.SPLIT, ((stock, R.TEMPLATE), (amount, R.CONDITION)),
+            (own, remainder), changes_molecule=False)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             'Untransferred stock. Amount and fate remain open.'))
     others = g.input('other_barcoded_libraries', 'Other quantified barcoded library aliquots',
                      K.MOLECULAR)
     pool = g.product('barcoded_pool', 'Barcoded library pool with selected contribution shown',

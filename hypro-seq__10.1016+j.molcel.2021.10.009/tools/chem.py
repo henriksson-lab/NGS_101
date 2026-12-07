@@ -253,8 +253,15 @@ def protocol_graph():
             reason='The assay observes amplifiable library. The measured value and study-specific '
                    'pooling volumes are unassigned.')
     g.mark_terminal(Terminal(assessment.id, Disposition.QC, 'Quantification measurement.'))
-    b.x = reserve
-    own = b.aliquot('pool_input', 'Allocate a contribution from the indexed library')
+    own = g.product('pool_input_selected', 'Selected indexed library contribution',
+                    K.MOLECULAR, state=reserve.state)
+    remainder = g.product('pool_input_remainder', 'Untransferred indexed library',
+                          K.MOLECULAR, state=reserve.state)
+    g.react('pool_input', 'Allocate a contribution from the indexed library',
+            S.SPLIT, ((reserve, R.TEMPLATE), (allocation, R.CONDITION)),
+            (own, remainder), changes_molecule=False)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             'Untransferred stock. Amount and fate remain open.'))
     others = g.input('other_libraries', 'Other indexed library aliquots', K.MOLECULAR)
     pool = g.product('pool', 'Pooled indexed sequencing libraries', K.MOLECULAR)
     g.react('pool_libraries', 'Pool indexed libraries after quantification', S.POOL,

@@ -135,8 +135,21 @@ def protocol_graph():
     c=qc('common_quant',c,'Source PicoGreen assay aliquot;not returned to common stock')
     stock=g.product('adapter_stock','Source1:1mixed barcode/common stocks;not a predicted ligation product ratio',K.MOLECULAR)
     g.react('adapter_mix','Source mixes separately quantified adapter stocks1:1',S.POOL,((b,R.TEMPLATE),(c,R.TEMPLATE)),(stock,))
-    pre=g.product('preplate','Source DNA plus1:1barcode/common adapters dried in the same well before digestion',K.MOLECULAR)
-    g.react('preplate_step','Source adapter/DNA plate setup;no invented simultaneous digestion/ligation',S.GENERIC,((dna,R.TEMPLATE),(stock,R.STRUCTURAL)),(pre,),changes_molecule=False)
+    plate_source = 'Elshire et al., PMC3087801, Preparation of Libraries for Next-Generation Sequencing'
+    dried_adapters = g.product('dried_adapter_well', 'Dried mixture of barcode and common adapters in the well',
+                               K.MOLECULAR)
+    g.react('dry_adapter_well', 'Dispense and dry the adapter mixture before adding sample DNA',
+            S.GENERIC, ((stock, R.TEMPLATE),), (dried_adapters,),
+            changes_molecule=False, source=plate_source)
+    pre = g.product('preplate', 'Source DNA and both adapters dried together before digestion', K.MOLECULAR)
+    g.react('preplate_step', 'Add sample DNA to the adapter-containing well and dry again',
+            S.GENERIC, ((dna, R.TEMPLATE), (dried_adapters, R.STRUCTURAL)), (pre,),
+            changes_molecule=False, source=plate_source)
+    g.declare_reviewed_scope((
+        'dna', 'barcode_top', 'barcode_bottom', 'common_top', 'common_bottom', 'anneal_condition',
+        'anneal_barcode', 'anneal_common', 'barcode_quant_allocate', 'common_quant_allocate',
+        'adapter_mix', 'dry_adapter_well', 'preplate_step',
+    ), plate_source + '; adapter sequences in Figure 1 and Table S1')
     digestion_buffer=g.input('digest_buffer','Actual source1xNEBBuffer3 in20ul digestion',K.MOLECULAR)
     cut=op('digest','ApeKI75°C2h with both unmodified adapters already present',S.DIGESTION,pre,'Actual source3.6U ApeKI',additional=((digestion_buffer,R.STRUCTURAL),))
     ligation_supply=g.input('ligation_supply','Actual30ul source solution containing1.66xligasebufferwithATP and640cohesiveendU T4ligase',K.MOLECULAR)
@@ -228,7 +241,8 @@ def protocol_graph():
             S.GENERIC, ((lib,R.TEMPLATE),(analyzer,R.CONDITION)), (loaded,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((analyzer.id, 'load_channel', loaded.id), run_source)
-    g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':86},limitation='Source GenomeAnalyzerII single-end86nt,inline4–8nt sample tags,no separate index read. Homotypic limited-readout classes are not transformed into heterotypic molecules;actual flowcell behavior and full primer landing unassembled. Computational64nt truncation/polyA padding is not physical DNA processing.'))
+    g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':86},
+        read_uses={'Read 1': 'extract_then_include'}, limitation='Source GenomeAnalyzerII single-end86nt,inline4–8nt sample tags,no separate index read. Homotypic limited-readout classes are not transformed into heterotypic molecules;actual flowcell behavior and full primer landing unassembled. Computational64nt truncation/polyA padding is not physical DNA processing.'))
     g.declare_reviewed_scope(('digest_reagent','digest_buffer','digest_step','ligation_supply','ligation_components','ligate','inactivate_reagent','inactivate_step','pool_aliquot_split','other_samples','pool_samples','pool_cleanup_procedure','pool_cleanup_step','pcr_aliquot_split','forward','reverse','taq_mix','pcr_components','fill_recessed_ends','amplify','pcr_cleanup_procedure','pcr_cleanup_step','experion_allocate','loading_allocate','assessment'),SOURCE+' MainMethods105–109/Discussion197; literal inspected operational subset, not complete source geometry or readout coverage.')
     g.add_source_item(SourceItem('readout','Historical flowcell/Solexa and complete nicked-library/read-primer geometry','Source discussion197–203 distinguishes original nicked inputs,selected PCR descendants and homotypic flowcell limitations;exact molecular recovery/cluster growth not predicted.'))
     return g

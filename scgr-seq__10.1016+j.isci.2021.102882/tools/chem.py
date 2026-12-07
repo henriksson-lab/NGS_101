@@ -294,6 +294,8 @@ def protocol_graph():
     g.sequence(barcode_acquisition, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 26, 'Read 2': 26},
         limitation='The Methods report the MiSeq v2 50-cycle kit and paired 26-base reads. '
+                   'Barcode analysis removes the first three bases before sequence matching. '
+                   'The source does not assign that processing rule to a specific mate. '
                    'Exact index acquisition and primer geometry remain open.'))
     rna = ramda_library(g, pellet, clean)
     rna, concentration = rna_library_qc(g, rna)

@@ -4,7 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import P7, TRUSEQ_P5_FULL, TRUSEQ_READ2
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan,DepositedReadLayout,Terminal,Disposition,DetailView,AnnotationSlot,SourceDiscrepancy,SourceClaim
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan,DepositedReadLayout,Terminal,Disposition,DetailView,AnnotationSlot,SourceDiscrepancy,SourceClaim,SourceItem
 from protocol_views import render_annotations, sequencing_limitation
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, StrandPCRGeometry
@@ -332,6 +332,11 @@ def protocol_graph():
          "library_phusion", "library_pcr"),
         TABLE_S2,
     )
+    g.add_source_item(SourceItem(
+        'native_pcr_precursor', 'Amplification-competent bead-bound precursor',
+        TABLE_S2 + ' lists both PCR primers. The first-cycle bead-bound material '
+        'supports the modeled PE2_MPX contact. How the complementary PE1.0 '
+        'binding tract is generated and retained remains unresolved.'))
     return g
 
 
@@ -391,7 +396,9 @@ def render_page():
 def selftest():
     from checks import Check
     c=Check();g=protocol_graph()
-    c('NativeinputretainsactualtotalRNAmixture',g.steps['native_ligation'].inputs[0].material,'source');c('Productionhasnocapenzymes',all('control'not in x.material for x in g.steps['native_ligation'].inputs),True);c('PolyAafterdirectnativeendligation',g.steps['poly_a_enrich'].inputs[0].material,'native_ligation_product');c('RNAfragmentationafterenrichment',g.steps['fragment'].inputs[0].material,'polya_enriched');c('RandomRTusesactualfragmentedRNA',g.steps['random_rt'].inputs[0].material,'fragment_product');c('Capture uses recovered second-strand cDNA',g.steps['streptavidin_capture'].inputs[0].material,'second_strand_cleanup_kept');c('Libraryusesretainedcapturefraction',g.steps['bound_cdna_wash'].inputs[0].material,'streptavidin_bound');c('CapcontrolTAPfollowsCIP',control_graph(cap_only=True).steps['cap_control_tap'].inputs[0].material,'cap_control_cip_product');c('CompositeTAPbypassesCIP',control_graph(cap_only=False).steps['composite_control_tap'].inputs[0].material,'composite_control_rna');c('Sequencing uses the recovered size-selected library',g.steps['library_load'].inputs[0].material,'library_size_selection_kept');c('Onlynativebranchsequencinginstantiated',set(g.sequencing),{'native_library'});c('Native graph has complete source inventory and connectivity',g.publication_problems(),[])
+    c('NativeinputretainsactualtotalRNAmixture',g.steps['native_ligation'].inputs[0].material,'source');c('Productionhasnocapenzymes',all('control'not in x.material for x in g.steps['native_ligation'].inputs),True);c('PolyAafterdirectnativeendligation',g.steps['poly_a_enrich'].inputs[0].material,'native_ligation_product');c('RNAfragmentationafterenrichment',g.steps['fragment'].inputs[0].material,'polya_enriched');c('RandomRTusesactualfragmentedRNA',g.steps['random_rt'].inputs[0].material,'fragment_product');c('Capture uses recovered second-strand cDNA',g.steps['streptavidin_capture'].inputs[0].material,'second_strand_cleanup_kept');c('Libraryusesretainedcapturefraction',g.steps['bound_cdna_wash'].inputs[0].material,'streptavidin_bound');c('CapcontrolTAPfollowsCIP',control_graph(cap_only=True).steps['cap_control_tap'].inputs[0].material,'cap_control_cip_product');c('CompositeTAPbypassesCIP',control_graph(cap_only=False).steps['composite_control_tap'].inputs[0].material,'composite_control_rna');c('Sequencing uses the recovered size-selected library',g.steps['library_load'].inputs[0].material,'library_size_selection_kept');c('Onlynativebranchsequencinginstantiated',set(g.sequencing),{'native_library'})
+    c('Missing PE1.0 precursor blocks publication', g.publication_problems(),
+      ["authoritative source item 'native_pcr_precursor' is not accounted for"])
     for step_id, retained in (('add_a', 'post_end_repair_wash_kept'),
                               ('library_ligation', 'post_da_wash_kept')):
         c(f'{step_id} receives the washed bead-bound preparation',

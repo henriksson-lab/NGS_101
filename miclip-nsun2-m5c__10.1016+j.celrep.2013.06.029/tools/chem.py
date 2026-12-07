@@ -118,7 +118,9 @@ def protocol_graph():
         g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),inp(k+'_conditions',label)),(y,w));g.discard(w,'Physicalsourceworkup, no perfect purity claim');x=y
     def split(k,label,qc=False):
         nonlocal x
-        y=g.product(k+'_used',label,K.QC if qc else K.MOLECULAR);r=g.product(k+'_rest','Otheractualstockfraction; amount/fateunassigned',K.MOLECULAR)
+        y = g.product(k + '_used', label, K.QC if qc else K.MOLECULAR, state=x.state)
+        r = g.product(k + '_rest', 'Untransferred stock fraction; amount and fate unassigned',
+                      K.MOLECULAR, state=x.state)
         g.react(k,label,S.SPLIT,((x,R.TEMPLATE),),(y,r))
         g.mark_terminal(Terminal((y if qc else r).id,Disposition.QC if qc else Disposition.UNRESOLVED,label if qc else 'Untransferredstock; amount/fateunassigned'));x=r if qc else y
     op('express_trap','SourceMycNSUN2C271A/Lipofectamine2000;24hharvest, noUV',(

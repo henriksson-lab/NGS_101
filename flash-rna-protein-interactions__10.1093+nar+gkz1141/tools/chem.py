@@ -162,7 +162,8 @@ def protocol_graph():
                 'The Table S1 410a primer has a checked terminal contact on the '
                 'first DNA arm of the representative circularized cDNA. Full-length '
                 'cDNA recovery, the 410b landing and analytical products remain open.'))
-    assay = g.product('qpcr_assessment', 'Measured analytical qPCR fraction', K.QC)
+    assay = g.product('qpcr_assessment', 'Analytical material after Ct measurement',
+                      K.QC, state=qdone.state)
     cycles = g.product('production_cycle_choice', 'Production cycling decision from the measured Ct',
                        K.CONDITION)
     g.react('read_qpcr', 'Use the measured Ct to set the production cycle count', S.GENERIC,

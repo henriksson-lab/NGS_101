@@ -264,7 +264,7 @@ def preparation_graph(branch='b'):
         ad=g.product('adaptor_duplex','Actualequimolarboil5min/slowcoolDNAadaptorstock; nucleotidelocalgeometryknown',K.OLIGO,state=adaptor_scene(),chemical_state=ADAPTOR_CHEMICAL_STATE.copy())
         g.react('adaptor_anneal','Sourceequimolaroligosboilingwater5min/slowcoolRT',S.BINDING,((at,R.TEMPLATE),(ab,R.STRUCTURAL),b.inp('anneal_conditions','Actualsourceannealprogramme')),(ad,))
         aq = g.product('adaptor_qc', 'Analytical PAGE aliquot of the annealed adapter stock',
-                       K.QC, state=ad.state)
+                       K.QC, state=ad.state, chemical_state=ADAPTOR_CHEMICAL_STATE.copy())
         used=g.product('adaptor_ligation_stock','Source1.5uMadaptorligationallocation; amountunassigned',K.OLIGO,state=ad.state,chemical_state=ADAPTOR_CHEMICAL_STATE.copy());rest=g.product('adaptor_remainder','Actualuntransferredadaptorstock; amountunassigned',K.OLIGO,state=ad.state,chemical_state=ADAPTOR_CHEMICAL_STATE.copy())
         g.react('adaptor_allocations','ActualPAGEQC/adaptorligationallocation/remainder, amountsunassigned',S.SPLIT,((ad,R.TEMPLATE),),(aq,used,rest));g.mark_terminal(Terminal(aq.id,Disposition.QC,'ActualsourcePAGEannealingcheck'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Noinventedadaptorstockvolume'))
         joined_insert = adaptor_scene('joining', phosphorylated=False)
