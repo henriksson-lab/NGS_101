@@ -41,7 +41,7 @@ def oligo_scene(name,seq,mod5='',mod3=''):
  s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
 
 def finish(g,x,limitation):
- acquisition_source = 'Ali et al. 2016, Sequencing, alignments, and coverage analysis, pp. 398–399'
+ acquisition_source = 'Ali et al. 2016, Fall River results p. 392 and Sequencing, alignments, and coverage analysis pp. 398–399'
  platform = g.input('hiseq_2500', 'Illumina HiSeq 2500 for paired-end 100-base sequencing',
                     K.CONDITION, source=acquisition_source)
  lib = g.product('library', 'Recovered rainbow trout capture-library preparation at sequencing',
@@ -55,7 +55,8 @@ def finish(g,x,limitation):
                                read_uses={'Read 1': 'extract_then_include', 'Read 2': 'extract_then_include'},
                                limitation=limitation))
  g.add_source_item(SourceItem('pending', 'Full source-specific substrate/adapter/end/read geometry and historical kit originals',
-                             'Selected original scope only; ordinary unresolved work is not confirmed source absence.'))
+                             'The institutional copy links File S1 (adapter orders) and File S3 (sample barcodes). '
+                             'Their historical downloads and the relevant original NEB and MYbaits kit records remain to be verified.'))
  return g
 
 from illumina import P5,P7,TRUSEQ_READ1
@@ -198,7 +199,13 @@ def protocol_graph():
      ('mybaits_hybridization_stock', 'mybaits_hybridization', 'mybaits_capture',
       'postcapture_pcr_p0', 'postcapture_pcr_p1', 'postcapture_pcr'),
      'Ali et al., Fig. 1, p. 391 and Rapture Methods pp. 398–399')
- return finish(g,x,'Source HiSeq2500PE100. Source8bp hamming well sample barcode plus separate plate index; exact full adapter/primer binding/indexcycle geometry unassembled. NewRAD wellbarcode/partialsite may occur on either read; do not impose traditionalRAD R1-only demultiplex. Random shear endpoints are not syntheticUMIs; read duplicate removal computational. Historical NEB andMYbaits source recipes deferred, not borrowed from current vendor kits.')
+ return finish(g, x,
+               'The published New RAD demultiplexer checks both mates for an exact well barcode '
+               'and partial restriction site and discards pairs with a match on both mates. '
+               'For the Fall River SNP analysis, the first 16 bases were removed only from '
+               'the cut-site mate, leaving 84 positions on that mate after trimming. '
+               'The separate plate index acquisition, full adapter and occupied primer sites '
+               'remain unassigned. Random shearing endpoints provide positional duplicate detection.')
 
 PAGE_FILE = "rapture.html"
 

@@ -278,7 +278,15 @@ def protocol_graph():
     g.declare_reviewed_scope(('wta_pool_aliquot', 'tso_pool_aliquot', 'pool', 'loading',
                               'phix', 'custom_read1', instrument.id, 'submit_pool', submitted.id),
                              run_source)
-    g.sequence(submitted,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 60, 'Read 2': 62}, limitation='Selected cell-line/Pdgfra runNovaSeq6000R1:60/R2:62; leukemia/HeLaR2:180 are separate run branches. Full bead/index/read landing and vendor library structures unassembled; custom primer literal retained without invented landing.'))
+    g.sequence(submitted, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 60, 'Read 2': 62},
+        limitation='The published cell-line mixture and Pdgfra runs use a NovaSeq 6000 SP 200 flow cell '
+                   'and includes a custom Read 1 primer. GEO GSE266160 and its colon RoCK/ROI '
+                   'sample GSM8241647 independently identify the Pdgfra comparison library and '
+                   'instrument. The same 8-base sample index is physically added to both library '
+                   'fractions. Index acquisition cycles, occupied primer sites and the complete '
+                   'native library geometry remain unassigned.'))
     g.add_source_item(SourceItem(
         'unassembled', 'Native bead, indexed amplicon and acquisition geometry',
         'The cited BD 210966 Rev. 1.0 and 23-21711-00 July 2019 establish capture, '

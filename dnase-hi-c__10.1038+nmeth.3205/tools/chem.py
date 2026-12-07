@@ -7,7 +7,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, MolecularState, Row, complement_segments, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import (AnnotationSlot, DetailView, Highlight, ProtocolGraph, InputRole as R,
+from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Highlight, ProtocolGraph, InputRole as R,
                             MaterialKind as K, StepKind as S, SequencingPlan,
                             SourceItem, SourceDiscrepancy, SourceClaim, Terminal, Disposition)
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
@@ -57,8 +57,9 @@ SOURCE='<a href="https://noble.gs.washington.edu/papers/ma2014fine-scale.pdf">Ma
 CAVEAT='Selected K562 whole-genome route. Genomic loci, ligation yields and full bridge/genomic duplex chemistry are unassigned. The adapter-ligated contact and PCR copying path are representative and inferred. The study index member remains unresolved.'
 READOUT=('The study uses HiSeq 2000 paired-end acquisition, 9–11-cycle KAPA library PCR and '
          'eight-base indexes. The selected K562 replicate uses the 101-base layout from the '
-         'library preparation Methods, supported by run metadata. The mapping Methods report '
-         '150 bases. Index-cycle mapping remains unassigned.')
+         'library preparation Methods. Both mates of the verified deposited subsets of '
+         'SRR1248177 and SRR1248178 have 101 bases. The mapping Methods report 150 bases. '
+         'Index-cycle mapping remains unassigned.')
 PREVIEWS=(('Whole-genome K562 route','library_at_acquisition'),('Prepare the streptavidin capture reagent','washed_beads'))
 BIO_TOP='GCTGAGGGATC'
 BIO_BOTTOM='CCTCAGCT'
@@ -550,10 +551,16 @@ def protocol_graph():
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 101, 'Read 2': 101},
+        deposited_reads=tuple(
+            DepositedReadLayout(run, (('Read 1', 101), ('Read 2', 101)),
+                                'https://www.ebi.ac.uk/ena/browser/view/' + run)
+            for run in ('SRR1248177', 'SRR1248178')
+        ),
         read_uses={'Read 1': mate_use, 'Read 2': mate_use},
         limitation='The published library preparation states 101 bases per mate. For the selected '
                    'K562 replicate SRX520273, all three deposited runs report 202 bases per paired '
-                   'spot on average. The published mapping method assigns demultiplexing and '
+                   'spot on average. The previously checked subsets of SRR1248177 and SRR1248178 '
+                   'establish the deposited mate lengths shown here. The published mapping method assigns demultiplexing and '
                    'adapter-fragment extraction to analysis of the acquired pairs. The retained '
                    '25–80-base intervals are mapping inputs. Physical primer and index geometry remain unresolved.'))
     g.declare_reviewed_scope(('cells','fix_reagent','fix','quench_reagent','quench','cell_wash_condition','cell_wash_step','sds_reagent','sds','nuclei_wash_condition','nuclei_wash_step','rnase_buffer_reagent','rnase_buffer','dnase_reagent','dnase','stop_dnase_reagent','stop_dnase','digest_ampure','mix_digest_beads','allocate_digest_tubes','digest_clean_condition','digest_clean_step','repair_reagent','repair','repair_clean_condition','repair_clean_step','a_tail_reagent','a_tail','tail_clean_condition','tail_clean_step','biotin_bridge','blunt_blocker','bridge_ligase','bridge_ligation','bridge_clean_condition','bridge_clean_step','phosphorylate_reagent','phosphorylate','gel','proximity_ligase','proximity','melt_reagent','melt','agarase_reagent','agarase','concentrate_condition','concentrate_step','proteinase_reagent','proteinase','glycoblue','precipitation_supplies','precipitate_dna','dna_recovery_condition','dna_recovery_step','dangling_treatment_reagent','dangling_treatment','stop_dangling_reagent','stop_dangling','dangling_concentrate_condition','dangling_concentrate_step','covaris_reagent','covaris','shear_clean_condition','shear_clean_step','library_repair_reagent','library_repair','library_repair_clean_condition','library_repair_clean_step','library_a_tail_reagent','library_a_tail_datp','library_a_tail_buffer','library_a_tail','library_tail_clean_condition','library_tail_clean_step','library_adapter','library_ligation_condition','library_ligation','library_adapter_clean_condition','library_adapter_clean_step','raw_beads','bead_wash_condition','wash_beads','capture','capture_transfer_buffer','transfer_capture','capture_bw_condition','capture_bw_step','capture_neb_condition','capture_neb_step','capture_eb_condition','capture_eb_step','capture_resuspend_buffer','capture_resuspend','forward','reverse','kapa','allocate_pcr','pcr','parallel_pcr','pool_pcr','library_condition','library_step'),g.authority)

@@ -494,7 +494,8 @@ def protocol_graph():
                     K.LIBRARY,state=tuple(row for library in libraries for row in library.state.rows()))
     g.react('pool_assay_libraries','Pool assay-indexed libraries for paired-end sequencing',S.POOL,
             tuple((library,R.TEMPLATE) for library in libraries),(final,),changes_molecule=False)
-    run_source = 'Published MINT-ChIP sequencing analysis, PMC4707994 JATS line 184'
+    run_source = ('MINT-ChIP manuscript PMC4707994, Data processing – demultiplexing and alignment; '
+                  'published Figure S4B and Table S2')
     platform = g.input('illumina_platform', 'Illumina NextSeq 500 or HiSeq 2500',
                        K.CONDITION, source=run_source)
     submitted = g.product('submitted_assay_library_pool', 'Pooled assay libraries at sequencing',
@@ -513,7 +514,11 @@ def protocol_graph():
         },
         limitation='NextSeq 500/HiSeq 2500 paired-end. Published Fig. S4B and Table S2 '
                    'place the inline T7 sample barcode in Read 1 and the assay barcode on P7. '
-                   'The acquired cycle counts and per-run member assignments remain open.'))
+                   'GSE74359 describes the four-assay K562 comparison in Exp004-2, '
+                   'including H3K27me3 sample GSM1918596. The separately deposited '
+                   'NextSeq 500 sample GSM1918628 (SRR2817317) is from the two-assay '
+                   'Exp015-2 comparison. Platform and cycle assignments for the modeled '
+                   'four-assay pool remain open.'))
     g.declare_reviewed_scope(
         ('source', 'mnase', 'lysis', 'digest', 'carrier_cells', 'carrier_mnase',
          'carrier_lysis', 'carrier_digest'),

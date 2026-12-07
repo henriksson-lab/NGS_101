@@ -307,7 +307,8 @@ def graph_for_branch(branch='optimized_gbm'):
     limitation = ('Exact adapter, copy and primer geometry and SI elution-to-indexing scaling remain open. '
                   'Unamplified copies and computational filtering do not physically remove DNA.')
     if branch=='optimized_gbm':
-        run_source = 'Associated published manuscript PMC10763687, Glioblastoma bioinformatics, line 227'
+        run_source = ('Published Nature Chemical Biology article DOI 10.1038/s41589-023-01318-1, '
+                      'Glioblastoma bioinformatics; associated manuscript PMC10763687 line 227')
         instrument = g.input('nextseq', 'Illumina NextSeq with High Output kit v2.5',
                              K.CONDITION, source=run_source)
         submitted = g.product('submitted_gbm_library', 'GBM DM-Seq library at instrument submission',
@@ -317,8 +318,14 @@ def graph_for_branch(branch='optimized_gbm'):
                 changes_molecule=False, source=run_source)
         g.declare_reviewed_scope((instrument.id, 'submit_gbm_library', submitted.id), run_source)
         x = submitted
-        plan = SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':75},
-                              limitation='GBM Illumina NextSeq High Output v2.5; the BS-Seq comparison was independently prepared and used the same reported acquisition configuration. '+limitation)
+        plan = SequencingPlan(
+            acquired_roles=('Read 1',), read_lengths={'Read 1': 75},
+            limitation='GBM Illumina NextSeq High Output v2.5, 75 bp single-end. The '
+                       'study names both indexing-primer families, with no GBM acquisition '
+                       'cycles for either index specified in Glioblastoma bioinformatics. '
+                       'The independently prepared BS-Seq comparison used the same reported '
+                       'genomic-read configuration. ' + limitation,
+        )
     else:
         plan = SequencingPlan(limitation='Commercial APOBEC comparison for Extended Data 7 and 8. '
                               'The supplement kit list does not identify a sample run. '+limitation)

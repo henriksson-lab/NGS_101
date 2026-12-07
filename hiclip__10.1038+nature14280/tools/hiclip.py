@@ -619,7 +619,10 @@ def protocol_graph():
         'The accessible Nature article preview gives the final article identity and figure captions. '
         'The publisher full Methods and PDF remain inaccessible in the latest check. The associated manuscript and the later expanded '
         'hiCLIP protocol remain separately versioned evidence. The final procedure and remaining '
-        'study-specific PCR and sequencing contacts still need verification.'))
+        'study-specific PCR and sequencing contacts still need verification. Published '
+        'Extended Data Fig. 1a, step 6 cites König et al. 2010 (10.1038/nsmb.1838) '
+        'for the cDNA library and sequencing. The native hiCLIP exceptions and the exact '
+        'surviving contacts still need a scoped comparison to that original.'))
     return g
 
 def render_page():

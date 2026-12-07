@@ -388,7 +388,7 @@ def protocol_graph():
                        'Index 1 (i7)': f'Identify the {branch} library with its N7XX member.',
                        'Index 2 (i5)': f'Identify the {branch} library with its S5XX member.'},
             limitation='Supplemental sequencing methods report MiSeq v3, at least 50 '
-                       'Read 1 cycles and two 8-cycle index reads. Exact Read 1 count, '
+                       'Read 1 cycles and two 8-cycle index reads. The lower bound describes Read 1. The actual Read 1 count, '
                        'additional read layout and primer/index identities remain open.'))
 
     g.declare_reviewed_scope(REVIEWED + (
@@ -403,7 +403,9 @@ def protocol_graph():
         'catalogue 634888 for its own procedure; the 2017 reagent lot and Primer II A order remain open. '
         'The defining Experimental section independently identifies the SMART-tagged random '
         'primer order. It retains the actual RNA/cDNA fraction as the amplification input. '
-        'The kit manual alone does not establish which copied termini are occupied in that mixed preparation.'))
+        'The kit manual alone does not establish which copied termini are occupied in that mixed preparation. '
+        'The accessible RSC article page identifies the published supplement but its Methods body '
+        'and linked ESI PDF were inaccessible in this review.'))
     return g
 
 

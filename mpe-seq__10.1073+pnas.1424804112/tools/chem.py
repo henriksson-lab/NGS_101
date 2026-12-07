@@ -224,9 +224,12 @@ def protocol_graph():
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 50, "Read 2": 50}, read_length_basis="minimum",
         read_uses={"Read 1": "include", "Read 2": "include"},
-        limitation="Ishii et al., Sequencing and Mapping: paired-end HiSeq 2000/2500 reads "
-                   "with at least 50 bases per end. Alignment used the first 50 bases from each read. "
-                   "Actual read and index cycle masks and primer geometry remain open."))
+        limitation="Ishii et al. report paired-end HiSeq 2000/2500 reads with at least "
+                   "50 bases per end. GEO GSM1692816 links a matching J1 mouse MPE-seq "
+                   "replicate to a HiSeq 2000 and SRA experiment SRX1034703. The study "
+                   "aligned the first 50 bases of each mate, and the GEO record specifies "
+                   "3′ trimming for 100-base reads. Actual cycle masks and primer geometry "
+                   "remain open."))
     graph.declare_reviewed_scope((
         "speedvac", "reduce_volume", "initial_gel_agarose", "initial_gel_select",
         "initial_gel_column", "initial_gel", "final_gel_agarose", "final_gel_select",

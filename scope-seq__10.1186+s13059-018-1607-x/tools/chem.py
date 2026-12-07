@@ -250,7 +250,19 @@ def protocol_graph():
     b.clean('lookup_page','SourceafterSYBRGoldstainingextract~180bpband/gelpurification; unselectedgelphysicalfractions')
     b.split('lookup_qc','SourceBioanalyzerQCaliquot vsstock; volumesunassigned',[('library','LookupDNAproductionstock',None),('qc','SourceBioanalyzerQCaliquot',Disposition.QC)])
     b.split('lookup_load','Sourcequalifiedlookupaliquotforloading',[('aliquot','SelectedlookupDNAaliquot',None),('rest','UntransferredlookupDNAstock',Disposition.UNRESOLVED)])
-    phix=g.input('lookup_phix','Source40percentPhiXDNAcontrollibrary contribution',K.MOLECULAR);lib=g.product('lookup_library','SourceDNAlookup+40percentPhiXloadingmixture',K.LIBRARY,state=b.x.state);g.react('lookup_phix_mix','Sourceactual40percentPhiXspike',S.GENERIC,((b.x,R.TEMPLATE),(phix,R.SPIKE_IN)),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(read_lengths={'Read 1': 26, 'Index 1': 8}, acquired_roles=('Read 1', 'Index 1'), limitation='SourceNextSeq50026baseR1/8baseI1 customRead1 '+READ1+'; barcode12nt/readlandingwholeproductsunassembled. LookupisbeadbatchtechnicalDNA, notsecondbiologicalmodality.'))
+    phix = g.input('lookup_phix', 'Source 40% PhiX contribution', K.MOLECULAR)
+    lib = g.product('lookup_library', 'Lookup DNA and PhiX loading mixture', K.LIBRARY, state=b.x.state)
+    g.react('lookup_phix_mix', 'Add the PhiX contribution to the lookup pool', S.GENERIC,
+            ((b.x, R.TEMPLATE), (phix, R.SPIKE_IN)), (lib,), changes_molecule=False)
+    g.sequence(lib, SequencingPlan(
+        read_lengths={'Read 1': 26, 'Index 1': 8},
+        acquired_roles=('Read 1', 'Index 1'),
+        read_uses={'Read 1': 'Identify the 12-base capture-bead barcode.',
+                   'Index 1': 'Identify the bead-free lookup library.'},
+        limitation='Additional File 1 reports NextSeq 500 with custom Read 1 primer ' + READ1 +
+                   '. GSM3207051 (SRX4240306) identifies the bead-free DNA pool and describes '
+                   'extraction of the 12-base barcode and 8-base index for the lookup counts. '
+                   'Whole primer landing and exact library membership remain open.'))
     # CellularRNA branch consumes anactualaliquotofretainedfactorybeads.
     b.x=final_beads;production,rest=b.split('bead_aliquot','Source500beads/ulloadingaliquot; actualvolumeunassigned',[('production','SelectedfactorybeadsforcellularRNAcapture',None),('rest','Untransferredpreparedbeadbatchstock; storage/lateruseunassigned',Disposition.UNRESOLVED)])
     cells=g.input('cells','SourceU87/3T3singlecellsforliveimage/microwellRNAcapture; actualmixproportionsunassigned',K.BIOLOGICAL,primary=True);b.x=cells
@@ -400,7 +412,10 @@ def protocol_graph():
         read_uses={'Read 1': 'Identify the cell barcode and UMI.',
                    'Read 2': 'Align the transcript-derived sequence.',
                    'Index 1': 'Identify the indexed regional library.'},
-        limitation='SourceNextSeq50021R1/66R2/8I1 customRead1 '+READ1+';12ntcellbarcodeandUMIexistenceexplicit, UMIlength/fullbeadsequence/wholelandingunassembled. TechnicalDNAlookupisnotsecondbiologicalmodality. Optical/celllinking/computationalfiltersnotphysicaldiscard.'))
+        limitation='Additional File 1 reports NextSeq 500 with custom Read 1 primer ' + READ1 +
+                   '. The matched U87/3T3 example GSM3207041 (SRX4240296; SRR7367347) confirms '
+                   'paired NextSeq 500 acquisition for PJ061-701. The physical UMI length, '
+                   'complete bead oligo, primer landing and study index member remain open.'))
     g.declare_reviewed_scope(
         ('other_lookup_preparation', 'other_lookup127', 'lookup_pool128',
          'lookup_spri_condition', 'lookup_spri', 'lookup_gel', 'lookup_gel_run',

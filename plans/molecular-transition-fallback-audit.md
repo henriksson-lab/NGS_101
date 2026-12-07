@@ -6672,3 +6672,12 @@ Where a note-only record has enough published evidence for the selected
 route, implement and verify a source-qualified schematic. For an existing
 graph, target the earliest missing physical material transition or a named
 source dependency that can be resolved. Preserve the publication gates.
+
+### Checkpoint 12380 verify the remaining library or acquisition requirement
+
+Select protocols with a concrete final source or molecular requirement.
+Check whether the latest reviewed originals already close part of it and
+whether a specific reachable original can resolve the rest. Distinguish
+index positions, instrument cycles and processed read lengths using the
+matched preparation. Verify the whole publication gate before changing
+status and record any surviving blocker by its actual source or geometry.

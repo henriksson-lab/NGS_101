@@ -263,8 +263,10 @@ def protocol_graph():
                    'acquisition at 2 × 150 bases. '
                    'The deposited five-million-cell HaeIII/two-step replicate BL01 '
                    '(GSM2465022) names HiSeq 2500 in its instrument field. '
-                   'The sample-to-run read mask remains open. The printed eight-base '
-                   'index window remains distinct from instrument index cycles.'))
+                   'BL01 is linked to SRA experiment SRX2510774. The BL01 run mask '
+                   'remains open. The supplementary oligo inventory prints the index window '
+                   'in the Index Primer 1.0 molecular order; §11 gives genomic read '
+                   'lengths for the HiSeq X Ten recipe and leaves index cycles open.'))
     g.declare_reviewed_scope(
         ('cells', 'fix_stock', 'fix', 'fix_quench_stock', 'fix_quench',
          'cell_wash_condition', 'cell_wash', 'lysis_condition', 'lysis'),

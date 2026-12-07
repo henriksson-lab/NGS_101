@@ -449,7 +449,8 @@ def graph_for_cleanup(short_fragments=None):
     others = g.input('other_libraries', 'Other independently prepared and QC-checked yeast '
                      'library contributions; exact batch membership and amounts unassigned',
                      K.LIBRARY, source='Published SLIC-CAGE Methods, PMC6280763 lines 185 and 201')
-    acquisition_source = 'SLIC-CAGE, published Methods, PMC6280763 JATS lines 185 and 201'
+    acquisition_source = ('SLIC-CAGE Methods, PMC6280763 JATS lines 185 and 201; '
+                          'E-MTAB-6519 SDRF, ERX2372893 and ERX2372895 experiment records')
     pool = g.product('sequencing_pool', 'Source sequencing pool showing the selected library contribution',
                      K.LIBRARY, state=x.state, chemical_state=x.chemical_state)
     g.react('pool', 'Pool individually prepared libraries immediately before sequencing', S.POOL,
@@ -467,10 +468,12 @@ def graph_for_cleanup(short_fragments=None):
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',),
         read_lengths={'Read 1': 50},
+        read_uses={'Read 1': 'Locate the cap-proximal genomic start after accounting for extra 5′ G.'},
         limitation=(
             'The selected yeast pool uses MiSeq single-end 50 bp in the published Methods. '
             'E-MTAB-6519 matches ERX2372893 and ERX2372895 to 10 ng yeast SLIC-CAGE samples '
-            'and MiSeq acquisition. These records leave deposited read lengths and the selected '
+            'and MiSeq acquisition. The corresponding runs are ERR2321827 and ERR2321829. '
+            'The archive construction notes also report single-end 50 bp. Exact stored read lengths and the selected '
             'pool membership open. Mouse libraries use a separate HiSeq 2500 route. '
             'The linker, index and read-primer geometry and batch QC results remain open. '
             'Carrier qPCR uses a separate physical aliquot. CAGEr handles extra 5′ G bases and '

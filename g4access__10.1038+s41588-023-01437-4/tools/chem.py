@@ -268,9 +268,11 @@ def protocol_graph():
             "Read 2": "Align jointly to hg19 with Bowtie2 for fragment inference and G4access peak calling.",
         },
         limitation="Published Raji NextSeq 500 paired 75-base acquisition. The supplementary "
-                   "methods report MACS2 peak calling from the paired alignments. Two matched Raji DMSO "
-                   "replicates average 151 deposited bases per paired spot. Exact sequencing primer "
-                   "landings and index acquisition remain unresolved."))
+                   "methods report MACS2 peak calling from the paired alignments. Raji DMSO "
+                   "replicates GSM5665731 (SRR16700957) and GSM5665732 (SRR16700958) "
+                   "are paired NextSeq 500 deposits averaging 151 bases per spot. The archive "
+                   "mean leaves each mate length and the native index cycle counts unassigned. "
+                   "Exact sequencing primer contacts remain unresolved."))
     graph.declare_reviewed_scope(("kit", "end_prep_buffer", "end_prep"),
                                  ARTICLE + "; " + KIT + ", End Prep component list")
     graph.add_source_item(SourceItem(

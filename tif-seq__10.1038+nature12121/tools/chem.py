@@ -83,9 +83,11 @@ def finish(g, x, label, limitation):
             'Read 1': 'Contribute one transcript end after demultiplexing and trimming',
             'Read 2': 'Contribute the other transcript end after demultiplexing and trimming',
         },
-        limitation=limitation + ' Internal chimera-control '
-                   'barcodes are assessed computationally. Both trimmed ends must map for the '
-                   'paired-transcript analysis.'))
+        limitation=limitation + ' After barcode removal, the analysis retained reads with '
+                   'both internal chimera-control tags and a poly(A) tail. The analysis '
+                   'discarded pairs with unlike A/B tags and required both trimmed transcript '
+                   'ends to map. The internal tag coordinates and the instrument index '
+                   'geometry remain unassigned.'))
     g.add_source_item(SourceItem('pending', 'Historical exact kit, substrate and sequencing geometry; exact A/B inline-control acquisition spans unassembled', 'Private partial graph; no full source audit or accepted absence.'))
     return g
 

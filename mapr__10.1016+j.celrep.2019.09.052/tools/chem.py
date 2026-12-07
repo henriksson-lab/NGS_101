@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SourceItem, SequencingPlan
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SourceItem, SequencingPlan, DepositedReadLayout
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
@@ -232,7 +232,13 @@ def protocol_graph():
             ((current, R.TEMPLATE), (sequencer, R.CONDITION)), (submission,),
             changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((sequencer.id, 'submit_library', submission.id), acquisition_source)
-    g.sequence(submission, SequencingPlan(acquisition='unspecified', limitation=READOUT))
+    g.sequence(submission, SequencingPlan(
+        acquisition='unspecified', limitation=READOUT,
+        deposited_reads=(DepositedReadLayout(
+            'SRR7942338', (('Read 1', 38), ('Read 2', 38)),
+            'https://www.ncbi.nlm.nih.gov/sra/SRR7942338',
+        ),),
+    ))
     # Display terminal aliases are physical material IDs, not new molecular transformations.
     g.declare_reviewed_scope(('target_inventory','calcium','mnase','yeast_spike','stop_buffer','stop_rnase','stop_mnase','release_condition','stop_rna_release'),'Associated manuscript PMC6870988 main Methods162 and detailed steps208–216. One STOP stock is represented by copresent components; no extra dosing or exact RNA/product geometry is claimed.')
     g.declare_reviewed_scope(

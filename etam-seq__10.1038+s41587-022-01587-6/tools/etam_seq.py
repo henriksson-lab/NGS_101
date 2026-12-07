@@ -401,7 +401,7 @@ def graph_for_control(control):
     )
     submitted = g.product('submitted_library', 'Purified eTAM-seq library submitted for sequencing',
                           MaterialKind.LIBRARY, state=library.state)
-    instrument_source = 'Published eTAM-seq Reporting Summary'
+    instrument_source = 'Published eTAM-seq Reporting Summary, Data collection (MOESM2)'
     if matched_sample:
         instrument_source += ' and matched SRX17085463 metadata'
     platform = 'Illumina NovaSeq 6000' if matched_sample else 'Illumina NovaSeq platform; model unassigned'
@@ -443,11 +443,13 @@ def graph_for_control(control):
     g.sequence(submitted, SequencingPlan(
         acquired_roles=paired_layout, acquisition='declared' if matched_sample else 'unspecified',
         deposited_reads=deposited_reads,
-        read_uses={'Read 2': 'extract_then_include'},
+        read_uses={'Read 1': 'Read the cDNA insert.',
+                   'Read 2': 'Trim adapters, extract the six-base UMI, and analyze the remaining read.'},
         limitation=acquisition_source + 'The published data processing assigns the UMI to '
                    'the first six Read 2 bases after adapter trimming. The longer-than-39-base '
                    'rule applies to Read 2 after barcode extraction, not to the programmed run. '
-                   'Exact cycles, index acquisitions, historical primer orders and binding sites remain unresolved.'))
+                   'The Reporting Summary assigns MiSeq to the separate amplicon deep-sequencing assay. '
+                   'Exact NovaSeq cycles, index acquisitions, historical primer orders and binding sites remain unresolved.'))
     g.add_source_item(SourceItem(
         'final_route', 'Production-library version and study-specific acquisition',
         'The accepted manuscript Methods specify 10–11 typical cycles on adapter-ligated cDNA '

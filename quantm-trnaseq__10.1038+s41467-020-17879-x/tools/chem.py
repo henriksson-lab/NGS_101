@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import AnnotationSlot,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition, SourceCoverage
+from protocol_graph import AnnotationSlot,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition, SourceCoverage,SourceDiscrepancy,SourceClaim
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -382,12 +382,23 @@ def protocol_graph():
          'bioanalyzer_library_measurement', 'quantification_assay', 'measure_for_pool',
          'pool_aliquot', 'other_library_aliquots', 'pool'),
         'Published PMC7428014 Methods line 189, final gel, recovery, QC and qPCR-directed multiplexing.')
+    g.annotate(SourceDiscrepancy(
+        lib.id, 'QuantM Read 1 trimming descriptions differ',
+        (SourceClaim('Published PMC7428014, preprocessing, JATS line 193',
+                     'Trim the first two bases before removing the 5′ and 3′ adapter motifs.'),
+         SourceClaim('GEO GSM4202814, Data processing',
+                     'Lists successive 5′ and 3′ Cutadapt passes without the initial cut.')),
+        'Use the published preprocessing for the method overview.',
+        'GSM4202814 (293_tRNA_1; SRX7267135) confirms the matched preparation and NextSeq 550.',
+        'The catalog description does not establish exact trim history, the index mask, or stored read length.',
+    ))
     g.sequence(lib, SequencingPlan(
         read_lengths={'Read 1': 110},
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Trim the first two bases and adapter motifs, then align to mature tRNA references'},
         limitation='Published NextSeq 550 single-end acquisition. The trimming and alignment '
-                   'are post-acquisition processing. Actual sample-index values, index cycles '
+                   'are post-acquisition processing. GSM4202814 links to SRX7267135 for the matched '
+                   'HEK293 NextSeq 550 preparation. Actual sample-index values, index cycles '
                    'and the occupied sequencing primer site remain unresolved.',
     ))
     return g

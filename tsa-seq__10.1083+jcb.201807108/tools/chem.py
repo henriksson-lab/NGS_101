@@ -37,7 +37,8 @@ TRIMMING_REFERENCE_NOTE = (
 )
 SEQUENCING_INTRO=(
     f'The paper reports {REPORTED_CYCLES} cycles on HiSeq 2000, 2500 or 4000 and '
-    f'{REPORTED_READ_NT}-base reads. Pulldown and input counts supply the enrichment signal. '
+    f'{REPORTED_READ_NT}-base reads after conversion. The Methods identify bcl2fastq demultiplexing. '
+    'Pulldown and input counts supply the enrichment signal. '
     'In the first 10,000 spots from each of SRR3538917, SRR3538918 and shared input SRR3538919, three reads per run '
     f'contain the same adapter-like interval {OBSERVED_READ_INTERVAL} at varying offsets.'
     f'{TRIMMING_REFERENCE_NOTE} The complete adapter order, index and physical junction remain open.'
@@ -291,7 +292,9 @@ def protocol_graph():
                                     read_uses={'Read 1': 'Map the genomic fragment from the selected SON library'},
                                     limitation=(
                                         f'The Methods report {REPORTED_CYCLES} sequencing cycles and '
-                                        f'{REPORTED_READ_NT}-base reads, with no cycle allocation by role. '
+                                        f'{REPORTED_READ_NT}-base reads after BCL conversion and demultiplexing. '
+                                        'The manuscript gives bcl2fastq versions 1.8.2 and 2.17.1.14. '
+                                        'The conversion does not establish a separate index read or its cycles. '
                                         + SEQUENCING_UNAVAILABLE)))
  g.annotate(SourceDiscrepancy(
      'pulldown_pcr', 'Reported KAPA HiFi amplification ranges',
@@ -310,7 +313,9 @@ def protocol_graph():
      'native_indexed_library_geometry', 'Native indexed adapter and PCR contacts',
      'The published Methods identify KAPA Hyper Prep and six-base adapter barcodes. '
      'The checked guide establishes a compatible end class. The observed read-through '
-     'interval does not identify the ordered adapter, occupied PCR primers, or sealed junctions.'))
+     'interval does not identify the ordered adapter, occupied PCR primers, or sealed junctions. '
+     'The matched SON archive group establishes single-end readout. The native sample sheet '
+     'and barcode acquisition remain unassigned.'))
  return g
 
 REVIEWED=('rnase_a','digest_rna','dna_extract_again_selection','dna_extract_again','dna_precipitate_selection','dna_precipitate','cells','peroxidase_quench','quench_peroxidase','wash_quench_selection','wash_quench','antibody','immunostain','wash_stain_selection','wash_stain','hrp','tyramide','label','wash_label_selection','wash_label','reversal','release','dna_extract_selection','dna_extract','sonication','sonicate','split_input','beads','capture','wash_capture_selection','wash_capture','capture_release','release_pulldown','pulldown_extraction_solvent','extract_pulldown','glycogen','pulldown_precipitation','recover_pulldown','input_adapters','input_ligase','input_ligate','input_forward','input_reverse','input_polymerase','input_pcr','input_library','pulldown_adapters','pulldown_ligase','pulldown_ligate','pulldown_forward','pulldown_reverse','pulldown_polymerase','pulldown_pcr','pulldown_library')

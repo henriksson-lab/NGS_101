@@ -201,12 +201,14 @@ def protocol_graph():
     g.react("ethanol_recover", "Recover the selected library by ethanol precipitation", S.CLEANUP,
             ((kept, R.TEMPLATE), (ethanol, R.SELECTION)), (recovered, wash))
     g.discard(wash, "Physical recovery; class-specific purity unquantified")
-    platform = g.input("nextseq", "Illumina NextSeq", K.CONDITION, source=ARTICLE)
+    run_source = ARTICLE + ' Methods and GEO GSM3450081 (treated HeLa small-RNA replicate 2)'
+    platform = g.input("nextseq", "Illumina NextSeq 500 for the matched HeLa small-RNA sample",
+                       K.CONDITION, source=run_source)
     loaded = g.product("sequencing_input", "Selected human small-RNA library on the NextSeq",
                        K.LIBRARY, state=recovered.state)
     g.react("submit_library", "Submit the recovered small-RNA pool to the NextSeq",
             S.GENERIC, ((recovered, R.TEMPLATE), (platform, R.CONDITION)), (loaded,),
-            changes_molecule=False, source=ARTICLE)
+            changes_molecule=False, source=run_source)
     g.declare_reviewed_scope(
         ('adapter3', 'ligase3', 'ligate3', 'rt_primer', 'anneal_rt',
          'adapter5', 'ligase5', 'ligate5', 'rt', 'reverse_transcribe',
@@ -220,13 +222,19 @@ def protocol_graph():
                               platform.id, 'submit_library', loaded.id),
                              ARTICLE + ' published Methods, Small RNA library preparation, p. 3')
     g.sequence(loaded, SequencingPlan(
-        limitation="Published Illumina NextSeq. The small-RNA reads omit the separate regular-RNA "
-                   "adapter barcode and its deduplication procedure. Actual kit indexes and raw "
-                   "read masks remain unassigned."))
+        acquired_roles=("Read 1",),
+        limitation="GEO GSM3450081 links the treated HeLa small-RNA sample to SRX4951904. "
+                   "ENA run SRR8130782 reports a single-end NextSeq 500 deposit averaging 76 bases "
+                   "per read. Original programmed cycles and index reads remain unassigned. "
+                   "The GEO record reports adapter removal and "
+                   "NextSeq-specific quality trimming after sequencing. Regular RNA's "
+                   "7-base barcode removal and deduplication were excluded for small RNA. "
+                   "Actual kit indexes, acquisition cycles and raw read masks remain unassigned."))
     g.add_source_item(SourceItem(
         "human_small_rna_source_completion",
         "Human small-RNA upstream preparation and historical library assembly",
-        "The selected library component starts from recovered human RNA. The HeLa treated small-RNA sample metadata identifies a study replicate. Historical kit revision, "
+        "The selected library component starts from recovered human RNA. GEO GSM3450081 (BioSample SAMN10342740) identifies the treated HeLa library. "
+        "The historical kit revision, "
         "sample index members, exact E-Gel lower cutoff and run geometry remain open."))
     return g
 
@@ -241,6 +249,7 @@ def render_page():
         info('Private preview of the source-reported human small-RNA library from recovered RNA through NextSeq handoff. The adapter and primer contact views use kit-family manuals as conditional references. The study guide revision, sample indexes and exact read mask remain open.'),
         info(ARTICLE),
         workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_input')),
+        info(graph.sequencing['sequencing_input'].limitation),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         "</main>",
     ))
