@@ -39,25 +39,26 @@ def oligos() -> str:
 
 
 def construction(graph) -> str:
-    return '<h2>Library construction</h2>\n'+protocol_graph_panels(graph,cls="long")
+    return '<h2>Library construction</h2>\n' + protocol_graph_panels(
+        graph, cls="long", collapse_precursors=True)
 
 
-def sequencing() -> str:
-    lib = S.final_library()
+def sequencing(plan) -> str:
+    lib = plan.library
     rows = []
-    for primer in S.SEQ_PRIMERS:
+    for primer in plan.primers:
         hit = sp.locate(lib, primer)
         rows.append((html.escape(primer.role), html.escape(primer.name),
                      html.escape(", ".join(hit.covers)),
                      f"<code>{html.escape(hit.reads)}</code>&hellip;"))
     return f'''<h2>Sequencing</h2>
 {info('NovaSeq layout: Read 1 21 cycles; Index 1 8; Index 2 16; Read 2 78. Read 1 carries the plate barcode and UMI; Index 2 carries the bead barcode. Index 1 identifies experiments when they are multiplexed. The 78 Read 2 cycles describe raw acquisition before poly(A) trimming during alignment.')}
-{sp.diagram(lib, S.SEQ_PRIMERS)}
+{sp.read_content_table(lib, plan.primers, plan.read_lengths, plan.read_uses, plan.acquired_roles)}
+<details><summary>Primer sites and Read 1 cycle positions</summary>
+{sp.diagram(lib, plan.primers)}
 {table(("Read", "Primer", "Primer site", "First bases"), rows)}
-<h3>Read 1 layout</h3>
 {table(("Cycles", "Content"), S.read1_layout(), scroll=False)}
-{sp.read_content_table(lib,S.SEQ_PRIMERS,
-    {"Read 1":21,"Index 1 (i7)":8,"Index 2 (i5)":16,"Read 2":78})}'''
+</details>'''
 
 
 def main() -> None:
@@ -65,7 +66,8 @@ def main() -> None:
     page = assemble_page(graph, [head("scifi-RNA-seq library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>scifi-RNA-seq &mdash; combinatorial fluidic indexing</h1>',
         info('Defining source: <a href="https://doi.org/10.1038/s41592-021-01153-z">Datlinger et al., Nature Methods (2021)</a>, its Supplementary Table 1 and Supplementary Protocol v2021-01-25. The gel-bead oligo is printed in no table; it is drawn only in the published Extended Data Fig. 3a (an image) and read from that rendered figure. The inferred enrichment precursor keeps the template-switch register symbolic.'),
-        AnnotationSlot.INTRO, oligos(), construction(graph), sequencing(), '</div>'])
+        AnnotationSlot.INTRO, sequencing(graph.sequencing["submitted_novaseq_pool"]), construction(graph),
+        '<details><summary>Oligo orders</summary>', oligos(), '</details></div>'])
     OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

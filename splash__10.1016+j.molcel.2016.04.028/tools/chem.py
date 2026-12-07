@@ -33,7 +33,10 @@ NEB_SET1_SOURCE = "NEB E7335S/L Index Primers Set 1 manual v3.1 (April 2016), pp
 TITLE=DEFINITION.title
 NOTES='01_splash.html'
 SOURCE='<a href="https://doi.org/10.1016/j.molcel.2016.04.028">Aw et al., Molecular Cell2016</a>, Experimental Procedures and original supplement; JoVE2017 identified explicitly as later detailed reference.'
-SUMMARY=DEFINITION.summary
+SUMMARY = ("Paired-end 150-base cDNA reads report RNA region pairs joined during proximity "
+           "ligation. The defining study used NextSeq 500. The later detailed protocol "
+           "also describes PE150. Native index acquisition and sequencing-primer positions "
+           "remain unassigned.")
 CAVEAT = DEFINITION.caveat + " The 2016 E7335 guide supplies the primer-family reference. " \
     "The study's selected index and occupied fragment geometries remain unresolved."
 INDEX=feature('splash_sample_index','sample_index','unknown',note='Native selected member/physical width unassigned')
@@ -41,7 +44,9 @@ FINAL_LIBRARY=Construct([role('native forward PCR end; full copied primer archit
 SEQ_PRIMERS=()
 FINAL_CAPTION='INFERRED native endpoint — no default completed library shell or selected later index is substituted.'
 SEQUENCING_UNAVAILABLE='Source custom RNA linker and two-spacer RT primer are explicit; complete native circle junction/first-copy/PCR geometry and acquired indexes remain unassigned.'
-SEQUENCING_ENDING='Defining2016 article: NextSeq500 sequencing after9–12PCR cycles. Existing FigureS2G review records PE150; later2017JoVE likewise states PE150, a reference rather than proof of native index acquisition.'
+SEQUENCING_ENDING = ("The 2016 Experimental Procedures report NextSeq 500 after 9–12 PCR cycles. "
+                     "Figure S2G supports paired 150-base reads. The later JoVE procedure "
+                     "does not establish the original run's index recipe.")
 READ_SPECS=(__import__('seqprimers').read_spec('Read 1',150,'chimera-derived cDNA; native primer landing unassigned','include'),__import__('seqprimers').read_spec('Read 2',150,'opposite chimera-derived cDNA end','include'),__import__('seqprimers').read_spec('Index 1 (i7)','unassigned','Native index identity/acquisition unassigned','undetermined'))
 
 def rt_segments():

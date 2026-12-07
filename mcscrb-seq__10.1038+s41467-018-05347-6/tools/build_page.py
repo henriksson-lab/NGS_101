@@ -5,18 +5,40 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SHARED = HERE.parents[1] / "scrb-seq__10.1101+003236" / "tools"
 sys.path.insert(0, str(SHARED))
-from page_parts import render_page
+from page_parts import oligos, preamble
 from chem import protocol_graph
 import scrb
+import seqprimers as sp
+from chemdraw import protocol_graph_panels
+from page import head
 from protocol_graph import AnnotationSlot
-from protocol_views import render_annotations
+from protocol_views import assemble_page
 
 OUT = HERE.parent / "mcscrb-seq.html"
-if __name__ == "__main__":
-    graph = protocol_graph()
-    render_page(scrb.MCSCRB, OUT, graph=graph)
-    page = OUT.read_text(encoding="utf-8")
-    heading = "<h2>Library generation</h2>"
-    annotations = render_annotations(graph, AnnotationSlot.INTRO)
-    OUT.write_text(page.replace(heading, annotations + heading, 1), encoding="utf-8")
 
+
+def render() -> str:
+    graph = protocol_graph().require_publishable()
+    plan, = graph.sequencing.values()
+    specs = (
+        sp.read_spec("Read 1", plan.read_lengths["Read 1"],
+                     "Six-base well barcode and ten-base UMI", "extract"),
+        sp.read_spec("Index 1 (i7)", "8 when multiplexed",
+                     "Library sample index", "demultiplex"),
+        sp.read_spec("Read 2", plan.read_lengths["Read 2"],
+                     "Transcript cDNA in the mRNA sense", "include"),
+    )
+    return assemble_page(graph, [
+        head(f"{scrb.MCSCRB} library chemistry"),
+        preamble(scrb.MCSCRB, complete=True), AnnotationSlot.INTRO,
+        '<h2>Read layout</h2>', sp.read_spec_table(specs, plan.limitation),
+        '<h2>Library generation</h2>', protocol_graph_panels(graph),
+        '<details><summary>Primer placement and oligo orders</summary>',
+        sp.diagram(plan.library, plan.primers), oligos(scrb.MCSCRB),
+        '</details></div>',
+    ])
+
+
+if __name__ == "__main__":
+    OUT.write_text(render(), encoding="utf-8")
+    print(f"wrote {OUT}")

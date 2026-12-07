@@ -34,7 +34,9 @@ excised linear cDNA band into PCR.
 
 The separate Science Express supplement mirror names the sequencing
 primer oNTI202 and prints the sequence without the extra A. The 2017
-course archive copy prints the oNT1202 ordering used by this model.
+course archive review records the oNT1202 ordering with the extra A.
+The oNTI202 order pairs across the PCR-primer and copied RT-primer
+boundary in the representative library and extends into the footprint.
 Both copies support the same post-APE1 gel step. The loaded physical
 primer remains unresolved. [Science Express supplement, p. 4](https://genetics.bwh.harvard.edu/courses/Biophysics205/Papers/All_papers/Ingolia_2009_supp.pdf#page=5)
 

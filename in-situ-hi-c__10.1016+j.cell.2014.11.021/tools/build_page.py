@@ -56,7 +56,7 @@ def sequencing(graph) -> str:
     plan, = graph.sequencing.values()
     content = {"Read 1": "genomic locus on one side of the contact junction",
                "Read 2": "genomic locus on the other side of the contact junction"}
-    return ('<h2>Sequencing</h2><p>Paired reads begin in the two genomic loci at opposite ends of the selected molecule. Rao et al. report paired-end sequencing on Illumina MiSeq, HiSeq 2000 and HiSeq 2500 (Extended Experimental Procedures I.a.10) without stating read or index cycle counts.</p>' +
+    return ('<h2>Sequencing readout</h2><p>Paired reads begin in the two genomic loci at opposite ends of the selected molecule. Rao et al. report paired-end sequencing on Illumina MiSeq, HiSeq 2000 and HiSeq 2500 (Extended Experimental Procedures I.a.10) without stating read or index cycle counts.</p>' +
         '<div class="info">Primer placement unavailable: Rao et al. name an Illumina indexed adapter and Illumina PCR primers but do not print or identify the sequencing-primer set.</div>' +
         sp.read_spec_table([
             sp.read_spec(role, plan.read_lengths.get(role), content[role], plan.read_uses[role])
@@ -72,8 +72,10 @@ def render() -> str:
         info('Defining source: <a href="https://doi.org/10.1016/j.cell.2014.11.021">Rao et al., <i>Cell</i> (2014)</a>.'),
         info('Crosslink chromatin, digest with MboI, fill the cohesive ends with biotin-dATP, and ligate while the nuclei remain intact.'),
         info(H.LIBRARY_CAVEAT),
-        '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
-        digest(), fill_and_ligate(), library(graph), sequencing(graph), '</div>'])
+        sequencing(graph),
+        '<h2>Library preparation</h2>', protocol_graph_panels(graph, cls="long"),
+        '<details><summary>Supporting digests, junctions and library diagrams</summary>',
+        digest(), fill_and_ligate(), library(graph), '</details></div>'])
 
 
 def main() -> None:

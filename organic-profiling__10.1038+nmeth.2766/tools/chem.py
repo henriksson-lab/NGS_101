@@ -216,12 +216,13 @@ def oligos():
 ORSI_REFERENCE, ORSI_REFERENCE_PRIMERS = organic_library()
 FINAL_LIBRARY = None
 SEQ_PRIMERS = ()
-TOPOLOGY_PANELS = (
-    ("Separate later Orsi adapter reference",
-     panel(orsi_adapter_scene().rows(),
-           caption="2015 Basic Protocol 3 reagent reference. Step 39 uses an optional 5 µL "
-                   "finished-library aliquot on a 2% agarose gel to check size, amplification and "
-                   "adapter dimers. Historical 2014 adapter identity and QC allocation remain unresolved.")),
+ORSI_ADAPTER_REFERENCE = (
+    '<details><summary>Separate later Orsi adapter reference</summary>'
+    + panel(orsi_adapter_scene().rows(),
+            caption="2015 Basic Protocol 3 reagent reference. Step 39 uses an optional 5 µL "
+                    "finished-library aliquot on a 2% agarose gel to check size, amplification and "
+                    "adapter dimers. Historical 2014 adapter identity and QC allocation remain unresolved.")
+    + '</details>'
 )
 TITLE = 'ORGANIC profiling — native affinity-purified chromatin footprints'
 NOTES = '01_organic_profiling.html'

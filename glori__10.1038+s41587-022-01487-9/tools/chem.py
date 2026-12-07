@@ -15,7 +15,9 @@ from rna_end_readout import BaseConversionReadout
 TITLE = 'GLORI — absolute m6A quantification by A-to-I conversion'
 NOTES = '01_glori.html'
 SOURCE = 'Liu et al., Nature Biotechnology (2023), <a href="https://doi.org/10.1038/s41587-022-01487-9">doi:10.1038/s41587-022-01487-9</a>; detailed protocol: Shen et al., Nature Protocols (2024), <a href="https://doi.org/10.1038/s41596-023-00937-1">doi:10.1038/s41596-023-00937-1</a>.'
-SUMMARY = 'Glyoxal-assisted nitrite treatment converts unmethylated adenosine to inosine while m6A resists conversion; RNA-sense A retention therefore reports methylation stoichiometry.'
+SUMMARY = ('The modified-eCLIP Methods report paired 150-base reads. Analysis uses the '
+           'RNA-sense Read 2 after removing its 10-base UMI. The conversion-sensitive '
+           'A-to-I signal distinguishes candidate methylated sites.')
 CAVEAT = ("INFERRED — outer library arms and exact sample-index member remain unassigned. "
           "The graph follows only Liu2023's modified-eCLIP branch. Its printed linker, RT primer "
           "and UMI adapter are explicit reagents; selected P5/indexed-P7 primer bases and landing "
@@ -305,7 +307,9 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.GENERIC, ((library, InputRole.TEMPLATE), (acquisition, InputRole.CONDITION)),
                 (submitted,), changes_molecule=False, source=M23)
     graph.declare_reviewed_scope((acquisition.id, "submit_library", submitted.id), M23)
-    graph.sequence(submitted, SequencingPlan(acquired_roles=("Read 1", "Read 2"), read_lengths=READ_LENGTHS,
+    retained_region = Construct(submitted.state.strands["top"].segs,
+                                name="INFERRED — retained GLORI library region")
+    graph.sequence(submitted, SequencingPlan(library=retained_region, acquired_roles=("Read 1", "Read 2"), read_lengths=READ_LENGTHS,
                     read_uses={"Read 1": "not_used", "Read 2": "extract_then_include"}, limitation=SEQUENCING_ENDING))
     graph.declare_reviewed_scope(("input", "fragment_condition", "fragment", "protect_g_condition", "protect_g",
         "deaminate_condition", "deaminate", "conversion_precipitation_condition", "conversion_precipitation",

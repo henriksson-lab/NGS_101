@@ -22,7 +22,10 @@ from protocol_model import molecule,role
 TITLE="m6A-seq / MeRIP-seq — antibody enrichment of methylated RNA"
 NOTES="01_m6a-seq.html"
 SOURCE='Defining source: <a href="https://doi.org/10.1038/nature11112">Dominissini et al., <i>Nature</i> (2012)</a>.'
-SUMMARY="Poly(A)-selected RNA is chemically fragmented to about 100 nt, immunoprecipitated with an anti-m6A antibody, competitively eluted with free N6-methyladenosine, and converted with an Illumina mRNA sequencing kit into a library alongside the matched input fragments."
+SUMMARY = ("The original GAIIx run yields 36-base cDNA reads from the m6A-enriched and "
+           "matched input libraries. Coverage analysis extends alignments to 100 bases "
+           "in silico to compare RNA-fragment enrichment. Primer and index assignments "
+           "remain unverified.")
 CAVEAT=("The GenElute selection view shows a short A/T pairing window. Total tract "
         "lengths remain open. The Illumina mRNA sequencing kit member, complete adapters "
         "and primer orders are unassigned. Kit stages are inferred from the authors’ 2013 "

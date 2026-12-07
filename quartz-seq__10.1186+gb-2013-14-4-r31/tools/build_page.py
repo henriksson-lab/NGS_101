@@ -50,10 +50,12 @@ def sequencing(graph) -> str:
                      f"<code>{html.escape(hit.reads)}</code>&hellip;"))
     return f'''<h2>Sequencing</h2>
 {info('Paired-end 50-base reads with a source 6-base index sequence; acquired index-cycle count remains unassigned in this capped pass. Cell identity is the library tube/index; there is no molecular cell barcode or UMI.')}
-{sp.diagram(lib, plan.primers)}
-{table(("Read", "Primer", "Primer site", "First bases"), rows)}
 {sp.read_content_table(lib, plan.primers, plan.read_lengths, read_uses=plan.read_uses,
     acquired_roles=plan.acquired_roles)}
+<details><summary>Sequencing-primer placement</summary>
+{sp.diagram(lib, plan.primers)}
+{table(("Read", "Primer", "Primer site", "First bases"), rows)}
+</details>
 '''
 
 
@@ -64,7 +66,9 @@ def main() -> None:
         '<div class="wrap" data-protocol-complete="true">',
         '<h1>Quartz-Seq &mdash; poly(A)-tagging whole-transcript amplification</h1>',
         info('Defining source: <a href="https://doi.org/10.1186/gb-2013-14-4-r31">Sasagawa et al., <i>Genome Biology</i> (2013)</a>.'),
-        info('RNase H and TdT act in the same source tailing mixture. Native second-strand and adapter-ligated precursors enter the two PCR stages; residual original polymers remain explicitly bounded.'), oligos(), construction, sequencing(graph), '</div>'])
+        info('RNase H and TdT act in the same source tailing mixture. Native second-strand and adapter-ligated precursors enter the two PCR stages; residual original polymers remain explicitly bounded.'),
+        sequencing(graph), construction,
+        '<details><summary>Oligo orders</summary>', oligos(), '</details></div>'])
     OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

@@ -11,7 +11,9 @@ from paris_2018_oligos import oligos as later_oligos
 TITLE='PARIS — psoralen analysis of RNA interactions and structures'
 NOTES='01_paris.html'
 SOURCE='Lu et al., Cell2016, <a href="https://doi.org/10.1016/j.cell.2016.04.028">doi:10.1016/j.cell.2016.04.028</a>; original mmc1 Steps1–3 and expressly inherited Flynn2016 icSHAPE Steps26–61, PMC4896316.'
-SUMMARY='AMT selects base-paired RNA partners; proximity ligation joins the selected fragments before photoreversal. The selected2016 HEK293/mES route then ligates an adapter, reverse-transcribes, circularizes ss-cDNA and amplifies.'
+SUMMARY=('The selected 2016 NextSeq library reports RNA-proximity fragments after tag-based '
+         'duplicate removal and demultiplexing. Gapped or chimeric alignments identify the RNA '
+         'partners. The physical run mask and primer placements remain open.')
 CAVEAT='Three distinct source scopes: original2016 HeLa random-hexamer RT is a separate route; selected2016 HEK293/mES inherits Flynn2016 adapter priming;2018 comparison reagents remain outside actual graph molecules/read plans. The source does not assign which inherited3′-biotin versus3′-ddC linker variant PARIS used. PostRT variant-specific capture/RNA handling remains an explicit unresolved recovery boundary. Native ss-circle PCR copying/amplicon and read acquisition are not reconstructed from later oligos.'
 ADAPTER='AGATCGGAAGAGCGGTTCAG'
 RT_BODY='AGATCGGAAGAGCGTCGTGGA'
@@ -272,7 +274,7 @@ def protocol_graph():
                 (loaded,), changes_molecule=False, source=run_source)
     graph.declare_reviewed_scope((companions.id, "pool_paris_libraries", multiplex.id,
                                   nextseq.id, "load_paris_libraries", loaded.id), run_source)
-    graph.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,acquisition="unspecified",limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
+    graph.sequence(loaded,SequencingPlan(library=loaded.state,acquisition="unspecified",limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(('rna','crosslinker','crosslink','s1_nuclease','s1_extract','extraction_proteinase_k','digest_proteins','trizol','trizol_extract','fragmentation_condition','fragment','selector','select_duplexes','proximity_ligase','proximity_ligation','photoreversal','photoreverse','rna_adapter','adapter_ligase','ligate_adapter','rna_gel','rna_size_select','library_rt_primer','library_rt_enzyme','library_rt','post_rt_handling','post_rt_recovery','cdna_gel','cdna_size_select','circle_ligase','circularize_cdna','circle_column','purify_circle','library_forward','library_reverse','library_polymerase','library_pcr','library_library'),SOURCE)
     return graph.require_publishable()
 

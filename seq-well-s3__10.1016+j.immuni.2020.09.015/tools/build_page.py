@@ -51,12 +51,14 @@ def sequencing(graph) -> str:
                      f"<code>{html.escape(hit.reads)}</code>&hellip;"))
     return f'''<h2>Sequencing</h2>
 {info('Read 1 reports the 12-nt cell barcode and 8-nt UMI; Index 1 reports the N700 sample index; Read 2 reports cDNA from the Tn5 end. The selected NextSeq library has a common P5 arm; technical Index 2 acquisition was not established.')}
-{sp.diagram(lib, plan.primers)}
-{table(("Read", "Primer", "Primer site", "First bases"), rows)}
 {info(html.escape(plan.limitation))}
 {sp.read_content_table(lib, plan.primers, plan.read_lengths,
     acquired_roles=plan.acquired_roles, unassigned_roles=plan.unassigned_roles,
-    read_length_basis=plan.read_length_basis, read_uses=plan.read_uses)}'''
+    read_length_basis=plan.read_length_basis, read_uses=plan.read_uses)}
+<details><summary>Sequencing-primer placement</summary>
+{sp.diagram(lib, plan.primers)}
+{table(("Read", "Primer", "Primer site", "First bases"), rows)}
+</details>'''
 
 
 def main() -> None:
@@ -64,8 +66,8 @@ def main() -> None:
     page = assemble_page(graph, [head("Seq-Well S3 library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>Seq-Well S3 &mdash; randomly primed second-strand capture</h1>',
         info("""Defining source: <a href="https://doi.org/10.1016/j.immuni.2020.09.015">Hughes et al., <i>Immunity</i> (2020)</a>. The <a href="https://shaleklab.com/wp-content/uploads/2024/02/Hughes.et_.al_.Master.Protocol.pdf">author Seq-Well S3 Master Protocol</a> (June 2019, pp. 18–24 and 39) prints the bead and custom Read 1 oligos and the Exonuclease I → NaOH → second-strand sequence. INFERRED — the S3 panels show one compatible internal randomer register and trace its product into the first productive WTA copy. The Nextera right-arm bases and standard Index 1/Read 2 binding sites use official vendor family context; the defining experiment's kit revision remains unassigned. The displayed cycle counts are the author guide’s recommended MiSeq/NextSeq 20/8/50 configuration. The paper names an N700 index family but not a selected index member; the final library therefore shows eight variable index bases."""),
-        AnnotationSlot.INTRO, oligos(), construction(graph), AnnotationSlot.AFTER_WORKFLOW,
-        sequencing(graph), '</div>'])
+        AnnotationSlot.INTRO, sequencing(graph), construction(graph), AnnotationSlot.AFTER_WORKFLOW,
+        '<details><summary>Oligo orders</summary>', oligos(), '</details></div>'])
     OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

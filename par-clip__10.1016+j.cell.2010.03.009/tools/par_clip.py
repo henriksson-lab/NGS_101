@@ -291,14 +291,38 @@ def inherited_library_trace(g,source_rna):
 LIBRARY_SCOPE=('three_adapter','ligase3','ligase3_buffer','ligate_three','recover_three_conditions','recover_three','five_adapter','ligase5','five_atp','five_buffer','ligate_five','reverse_carrier','recover_five_conditions','recover_five','library_rt','library_rt_enzyme','rt_nucleotides','library_cdna','library_koh','library_rna_hydrolysis','library_neutralization','library_neutralize','library_pcr_transfer','pcr_forward','pcr_reverse','library_pcr_enzyme','library_pcr_nucleotides','library_pcr_magnesium','library_pcr','library_finish_solvent','library_finish_extract','library_finish_ethanol','library_finish','library','library_loading','library_loaded','library_remaining')
 
 def render_page():
-    g=protocol_graph().require_publishable()
-    return assemble_page(g,(head(PAGE_TITLE),'<div class="wrap" data-protocol-complete="true"><h1>'+PAGE_TITLE+'</h1>',info(PAGE_SOURCE),'<p>'+PAGE_SUMMARY+'</p>',
-      info('INFERRED — exact target-study adapter members/variants and historical primer applicability remain unassigned. Displayed ancestral reagent polymers are source-verified references, inferred by constructor, not established individual-study orders. Whole occupied RNA/DNA strands, yield and read geometry remain unassembled. All inspected defining/predecessor sources are author manuscripts; full final-version equivalence is not asserted.'),
-      '<h2>Inherited component references</h2><p>INFERRED source-family 3DNA adapter: '+('unassigned pentamer + ' if BARCODED else '')+COMMON3+'; 5′App and terminal L block retained. '+('The family has twenty pentamer sample identifiers; no Ad01 is assigned to this study. ' if BARCODED else 'Specific 2010 adapter/ligase alternatives remain unassigned. ')+'</p>',
-      '<p>RNA5 adapter: '+RA5+'<br>Historical PCR forward: '+FORWARD+'<br>Historical PCR reverse / source carrier: '+REVERSE+'</p>',
-      '<h2>Actual DNA production and read setup</h2><p>The source explicitly reports cDNA-library generation using the cited small-RNA method. The graph includes source-inherited adapter ligations, reverse transcription, RNA-template hydrolysis, DNA PCR and finishing before its DNA sequencing terminal. It never sequences the RNA front end directly. '+READ_LIMIT+'</p>',
-      info(PAGE_LIMITS),'<p>The cited 2008 protocol describes phenol/chloroform extraction and ethanol precipitation after PCR. The schematic shows that reference workup. Study-specific settings, marker removal, controls and pooling remain open.</p>',
-      '<details open><summary>Full source-qualified preparation and unresolved molecular checks</summary>',WorkflowSection('RNA front end → source RT/PCR DNA library'),AnnotationSlot.AFTER_WORKFLOW,'</details>',
-      '<p><a href="'+NOTE_FILE+'">Source notes and remaining questions</a></p></div>'))
+    from seqprimers import read_spec, read_spec_table
+
+    graph = protocol_graph().require_publishable()
+    return assemble_page(graph, (
+        head(PAGE_TITLE), '<div class="wrap" data-protocol-complete="true">',
+        f'<h1>{PAGE_TITLE}</h1>', info(PAGE_SOURCE), f'<p>{PAGE_SUMMARY}</p>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((
+            read_spec("Sequencing output", "unassigned",
+                      "Solexa cDNA reads of RBP-associated RNA. T-to-C mismatches help locate "
+                      "crosslinks in the selected 4SU preparation.", "include"),
+        ), "The reported 32-base sequence context and 40-base mutation-control context "
+           "do not establish run length. Read-end count, primer and index/UMI assignment remain open."),
+        info(PAGE_LIMITS),
+        info('INFERRED — exact target-study adapter members/variants and historical primer '
+             'applicability remain unassigned. The displayed ancestral reagent polymers are '
+             'source-verified references. The inspected defining and predecessor texts are author '
+             'manuscripts. Full equivalence to the publisher version remains open.'),
+        WorkflowSection('Library preparation'),
+        '<details><summary>Inherited component references and study limits</summary>',
+        '<p>INFERRED source-family 3DNA adapter: '
+        + ('unassigned pentamer + ' if BARCODED else '') + COMMON3
+        + '; 5′App and terminal L block retained. '
+        + ('The family has twenty pentamer sample identifiers; no Ad01 is assigned to this study.'
+           if BARCODED else 'Specific 2010 adapter/ligase alternatives remain unassigned.') + '</p>',
+        '<p>RNA5 adapter: '+RA5+'<br>Historical PCR forward: '+FORWARD
+        +'<br>Historical PCR reverse / source carrier: '+REVERSE+'</p>',
+        '<p>The cited 2008 protocol describes phenol/chloroform extraction and ethanol '
+        'precipitation after PCR. Study-specific settings, marker removal, controls and pooling '
+        'remain open.</p>',
+        AnnotationSlot.AFTER_WORKFLOW, '</details>',
+        f'<p><a href="{NOTE_FILE}">Source notes and remaining questions</a></p></div>',
+    ))
 
 if __name__=='__main__':selftest()

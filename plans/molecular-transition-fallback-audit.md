@@ -7128,3 +7128,12 @@ fixed regions, and keep source-specific acquisition claims independent
 for each library. Continue from the refreshed first-view queue, excluding
 pages already recorded in the restart ledgers and retaining open chemistry
 questions in their source reviews.
+
+### Checkpoint 13120 compare the retained copy and the final library drawing
+
+The hydro-tRNAseq and TAPS reviews expose the difference between sequence
+on a checked conditional copy and unsupported native primer assignment.
+Use that copy for the library display where possible. When a separate
+display is needed for labels or feature spans, validate that its fixed
+bases agree with the represented copy. Keep exact acquired read roles
+open whenever the original source only supports a compatible scaffold.

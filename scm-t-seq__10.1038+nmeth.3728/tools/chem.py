@@ -10,7 +10,10 @@ import seqprimers as sp
 TITLE='scM&T-seq — transcriptome and DNA methylome'
 NOTES='01_scm-t-seq.html'
 SOURCE='<a href="https://doi.org/10.1038/nmeth.3728">Angermueller et al., Nature Methods2016</a>, OnlineMethods82–88; explicitly cited2015G&T-seq and2014scBS-seq component scopes are named locally.'
-SUMMARY='G&T-style bead capture physically separates poly(A) RNA from genomic DNA. The RNA route uses inherited template-switch cDNA amplification and scaled Nextera XT; the DNA route modifies scBS-seq with random hexamers and omission of first-strand biotin capture.'
+SUMMARY = ("Two libraries from the same cell use paired-end 125-base sequencing. "
+           "The RNA reads report transcripts. The bisulfite library reports genomic "
+           "methylation through C/T calls after copying. Acquired index cycles and "
+           "native sequencing-primer positions remain unassigned.")
 CAVEAT='The native graph retains source-specific intermediates and both125bp paired-end outputs. Historical Nextera XT end/primer geometry, selected index members and acquired index cycles remain unassigned. The cited2015G&T TSO has AC+rGrG+G; this is an explicitly source-qualified inherited reference, not a laterACAT substitution. The exact2016TSO/linker assignment remains inferred. Primer-derived sequenced DNA is not an experimentally discarded fraction; exact concatemer assembly remains unresolved.'
 
 # Exact components read in the cited2015G&T article, pp.13–14.

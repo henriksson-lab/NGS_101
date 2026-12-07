@@ -331,22 +331,28 @@ def oligo_section() -> OligoSection:
 
 
 def render_page() -> str:
+    from seqprimers import read_spec_table
+
     graph = protocol_graph()
     preamble = (f'<div class="wrap" data-protocol-complete="true"><h1>{PROTOCOL} '
                 f'&mdash; combinatorial single-cell chromatin accessibility</h1>\n'
                 + info(f'Defining source: <a href="https://doi.org/{SOURCE[0]}">'
                        f'doi:{SOURCE[0]}</a>.'))
-    return assemble_page(graph, [head(f"{PROTOCOL} library chemistry"),
-                                 preamble, AnnotationSlot.INTRO,
-                                 oligo_section(), WorkflowSection("Library generation"),
-                                 AnnotationSlot.AFTER_WORKFLOW,
-                                 ReadLayoutSection(
-                                     "library", READ_ROWS,
-                                     "Read 1/2 lengths (50 each) and the four barcode "
-                                     "components are stated in the Online Methods; the "
-                                     "index-read splits (barcode + dark + PCR index) are "
-                                     "derived from Table S12 geometry, because the custom "
-                                     "recipe is not printed there.", '</div>')])
+    note = ("Online Methods report 50 bases from each biological end. The index "
+            "barcode, dark-cycle and PCR-index splits are derived from Table S12. "
+            "The complete acquired index recipe remains open.")
+    return assemble_page(graph, [
+        head(f"{PROTOCOL} library chemistry"), preamble,
+        '<p><a href="01_sci-atac-seq-2018.html">Research notes</a></p>',
+        AnnotationSlot.INTRO,
+        '<h2>Sequencing readout</h2>',
+        read_spec_table(tuple(row.spec() for row in READ_ROWS), note),
+        '<h2>Library preparation</h2>', WorkflowSection("Library generation"),
+        '<details><summary>Full oligo orders and primer placement</summary>',
+        oligo_section(), AnnotationSlot.AFTER_WORKFLOW,
+        ReadLayoutSection("library", READ_ROWS, note),
+        '</details></div>',
+    ])
 
 
 def selftest() -> None:

@@ -17,24 +17,29 @@ import seqprimers as sp
 TITLE = "Ribo-seq — original 2009 poly(A)-tail workflow"
 NOTES = "01_ribo-seq.html"
 SUPPLEMENT = 'https://genetics.bwh.harvard.edu/courses/Biophysics205_2017_archive/Papers/All_papers/Ingolia_2009_supp.pdf'
+ALTERNATE_SUPPLEMENT = 'https://genetics.bwh.harvard.edu/courses/Biophysics205/Papers/All_papers/Ingolia_2009_supp.pdf#page=5'
 SOURCE = ('<a href="https://doi.org/10.1126/science.1168978">Ingolia et al. (2009)</a>, '
           f'Figure 1 and <a href="{SUPPLEMENT}">Supporting Online Material</a>, pp. 3–5; the authors’ later '
           '<a href="https://doi.org/10.1038/nprot.2012.086">2012 protocol</a>, '
           '“Linker ligation,” identifies what changed.')
-SUMMARY = ("Nuclease digestion retains ribosome-protected RNA footprints. The original "
-           "library route adds a poly(A) tail to each selected footprint before reverse "
-           "transcription and DNA library preparation.")
+SUMMARY = ("The Genome Analyzer 2 read starts in the ribosome-protected RNA footprint "
+           "and continues into added poly(A). The supplement analyzes 36 bases per read. "
+           "The original workflow adds the tail before reverse transcription.")
 RT_LEFT = "GATCGTCGGACTGTAGAACTCT"
 PCR_REVERSE = "CAAGCAGAAGACGGCATA"
 RT_RIGHT = PCR_REVERSE + "CGA"
 PCR_FORWARD = "AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGACG"
 READ_PRIMER = "CGACAGGTTCAGAGTTCTACAGATCCGACGATC"
+ALTERNATE_READ_PRIMER = sp.custom(
+    "Read 1", "oNTI202 (alternate supplement)", "CGACAGGTTCAGAGTTCTACAGTCCGACGATC",
+    ALTERNATE_SUPPLEMENT,
+)
 FORWARD_BINDING = 19
 CAVEAT = ("The supplement’s printed oNT1202 contains an extra A relative to the predicted "
           "2009 amplicon site (…TTCTACAGATCC… versus …TTCTACAGTCC…). "
-          'The <a href="https://genetics.bwh.harvard.edu/courses/Biophysics205/Papers/All_papers/Ingolia_2009_supp.pdf#page=5">other mirrored copy</a> names oNTI202 and prints '
-          "the sequence without the extra A. The model uses the archive's oNT1202 "
-          "ordering and leaves the experimentally loaded primer unresolved. "
+          f'The <a href="{ALTERNATE_SUPPLEMENT}">other mirrored copy</a> names oNTI202 and prints '
+          "the sequence without the extra A. That order matches the representative library "
+          "and reads into the footprint. The experimentally loaded primer remains unresolved. "
           "The homopolymer is shown as a local window.")
 VERSION_NOTICE = ("<p><b>Source versions:</b> The 2009 Results say that the chosen library "
                   "strategy avoids RNA ligase. The authors’ 2012 Nature Protocols “Linker "
@@ -94,6 +99,7 @@ def oligos():
         "oNT1200 PCR primer: 5′-" + PCR_REVERSE + "-3′",
         "oNT1201 PCR primer: 5′-" + PCR_FORWARD + "-3′",
         "oNT1202 custom sequencing primer, as printed: 5′-" + READ_PRIMER + "-3′",
+        "oNTI202 alternate printed order: 5′-" + ALTERNATE_READ_PRIMER.seq + "-3′",
     )
 
 
@@ -322,9 +328,9 @@ def protocol_graph():
                 StepKind.GENERIC, ((loaded, InputRole.TEMPLATE),
                                    (sequencing_primer, InputRole.STRUCTURAL)),
                 (configured,), changes_molecule=False, source=acquisition_source)
-    graph.sequence(configured, SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1",),
-                                          read_uses={"Read 1": "include"},
-                                          limitation=SEQUENCING_ENDING))
+    graph.sequence(configured, SequencingPlan(library=configured.state, acquired_roles=("Read 1",),
+                                              read_uses={"Read 1": "include"},
+                                              limitation=SEQUENCING_ENDING))
     graph.declare_reviewed_scope(("translated_mrna", "nuclease", "digest", "size_selection",
                                   "monosome_selection", "select_monosomes", "pnk", "dephosphorylate",
                                   "select", "tailing_enzyme", "adenylate", "polyadenylate",

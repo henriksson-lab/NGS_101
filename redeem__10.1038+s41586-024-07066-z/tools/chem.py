@@ -27,7 +27,9 @@ from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPl
 TITLE="ReDeeM — deep mitochondrial mutation profiling"
 NOTES="01_redeem.html"
 SOURCE='Weng et al., Nature(2024), <a href="https://doi.org/10.1038/s41586-024-07066-z">doi:10.1038/s41586-024-07066-z</a>; SupplementaryMethods/Data1 and explicitly cited originalCG000338RevA.'
-SUMMARY="Whole-cell Multiome retains nuclear DNA, mtDNA and RNA as separate populations; source-indexed ATAC aliquots are hybrid-captured in four mtDNA probe reactions and reamplified."
+SUMMARY=("ATAC and enriched mtDNA use paired 149-base reads. Index 1 reads the sample "
+         "index and Index 2 reads the spacer and cell barcode. The published RNA "
+         "run descriptions conflict; its readout keeps both alternatives in scope.")
 CAVEAT="Source-positive final structures follow the explicitly cited CG000338RevA appendix; this component scope does not establish procedural equivalence to RevB cited by the separate protocol. Native GEM/preamp/capture first-cycle assembly remains unassigned. The RNA-ligation 3′ dT is inferred from CG000338 Steps 7.1–7.3; its full adaptor strands remain unresolved. Barcode plus Tn5start/end defines a computational endogenous UMI, not an added physical UMI sequence. Published probe/revision/run discrepancies remain below."
 CELL_BARCODE = feature("cell_barcode", "cell_barcode", "whitelist",
                        whitelist="10x Multiome ATAC gel-bead barcodes (CG000338)")
