@@ -6,6 +6,7 @@ from chemdraw import Scene,Segment,Construct,feature,workflow_from_protocol_grap
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from page import head,info
 import illumina as il
+from pcr import PCRGeometry
 PAGE_FILE='chem.html'
 
 class Operations:
@@ -119,8 +120,27 @@ def protocol_graph():
             ((x, R.TEMPLATE), (econi, R.CATALYST)), (digested,), source=lam_source)
     x = digested
     f=g.input('p5','SourceTable8P5PCRIII whole primer body; occupied library landing unassembled',K.OLIGO,state=Construct([Segment('source P5 PCRIII',PCRIII_P5)]));r=g.input('p7','SourceTable8P7PCRIII whole primer body; occupied library landing unassembled',K.OLIGO,state=Construct([Segment('source P7 PCRIII',PCRIII_P7)]))
-    x=o.join('final_pcr',(x,f,r),'Source10–15cyclesP5/P7step-outPCRreconstructsMiSeqsequencearms; intact/cuttemplates/reagentsremainwithoutinventedcleanup')
-    x=o.opaque('loading',x,'MiSeq-directed library handoff; production cleanup, QC and loading allocation remain open')
+    precursor = Scene.duplex(
+        [Segment('Unassigned digest-retained molecule', 'XXXXXXXX', placeholder=True)],
+        label='Representative DNA eligible for the final PCR if both primer sites survived',
+    )
+    copied_arm = Scene.duplex(
+        [Segment('P5 PCRIII-derived end', PCRIII_P5, inferred=True)],
+        label='INFERRED — P5 arm on a copied final-PCR product',
+    )
+    copied_arm.note('top', 'Only the documented primer-derived end is shown. The rest of the molecule '
+                    'and both native landing sites remain open.')
+    enzyme = g.input('final_pcr_enzyme', 'Final PCR polymerase, identity unresolved', K.CATALYST)
+    amplified = g.product('final_pcr_out', 'Final PCR copies plus intact and cut digest companions',
+                          K.MOLECULAR, state=copied_arm, inferred=True)
+    g.react('final_pcr', 'INFERRED — copy the MiSeq sequencing arm in the reported 10–15-cycle PCR',
+            S.PCR, ((x, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (enzyme, R.CATALYST)),
+            (amplified,), source=lam_source + '; Published Supplemental Table 8 PCRIII',
+            geometry=PCRGeometry.unavailable(precursor, reason='The source defines both PCRIII '
+                'primer orders. Their occupied sites on surviving digest products remain open.'))
+    x = g.product(ENDPOINT, 'MiSeq-directed library material', K.MOLECULAR, state=amplified.state)
+    g.react('loading', 'MiSeq-directed library handoff', S.MAGIC, ((amplified, R.TEMPLATE),),
+            (x,), reason='Intervening cleanup, quality control and loading allocation remain open.')
     return finish(g,x,'The LAM Methods identify the MiSeq sequence tags. The adjacent emulsion-PCR method explicitly names paired-end sequencing. The selected LAM library run layout, read lengths and primer landings remain unassigned.')
 
 def selftest():

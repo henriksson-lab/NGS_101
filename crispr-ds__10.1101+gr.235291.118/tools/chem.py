@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Scene,Segment,revcomp,feature,workflow_from_protocol_graph,workflow_panel
+from page import head,info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
@@ -25,8 +26,21 @@ def split(g,key,x,labels):
 def assay(g,key,x,label):
  y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
 
-def pcr(g,key,x,label,primers):
- ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR);geom=PCRGeometry.unavailable(unknown('Whole operational PCR geometry not assembled'),reason='Source primer identities do not by themselves establish all inward sites/products.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
+def pcr(g, key, x, label, primers):
+    ps = [g.input(key + '_p' + str(i), lab, K.OLIGO, state=state)
+          for i, (lab, state) in enumerate(primers)]
+    enzyme = g.input(key + '_enzyme', label + ' source catalyst', K.CATALYST)
+    arm = Scene.duplex([Segment('MWS13-derived library arm', MWS13, inferred=True)],
+                       label='INFERRED — copied MWS13 interval')
+    arm.note('top', 'Only the source-primer-derived region of a representative product is drawn.')
+    product = g.product(key + '_product', 'New DNA copies plus original DNA/free primers/reagents',
+                        K.MOLECULAR, state=arm, inferred=True)
+    geometry = PCRGeometry.unavailable(x.state or unknown('Occupied incoming library sites unassembled'),
+                                       reason='The reported primer role supports this local product '
+                                              'interval. Native landing sites and full products remain open.')
+    g.react(key, label, S.PCR, ((x,R.TEMPLATE), *((p,R.STRUCTURAL) for p in ps), (enzyme,R.CATALYST)),
+            (product,), geometry=geometry)
+    return product
 
 def oligo_scene(name,seq,mod5='',mod3=''):
  s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
@@ -72,3 +86,18 @@ def selftest():
   t=''.join(src.path.read_text().split());c('WholeactualPCRprimers',all(s in t for s in (MWS13,MWS20)),True);c('WholeinosineblockerstranscribedwithoutUMInormalization',MWS60 in t and MSW61 in t,True)
  c.report()
 if __name__=='__main__':selftest()
+
+
+PAGE_FILE = 'crispr-ds.html'
+
+
+def render_page():
+    return '\n'.join((
+        head('CRISPR-DS'), '<main class="wrap"><h1>CRISPR-DS</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info('Private schematic of human DNA library preparation. INFERRED — the displayed MWS13 '
+             'interval represents the source primer incorporated in a copied library product. '
+             'The article reports 5′ dA tailing and a 3′ dT adapter. Their native pairing remains open.'),
+        workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'library')),
+        '</main>',
+    ))

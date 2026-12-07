@@ -14,6 +14,9 @@ from protocol_graph import (
 
 PAGE_FILE = "nested-patch-pcr.html"
 SOURCE = "Varley and Mitra, Genome Research 18:1844–1850, Figures 1–2 and Methods"
+PATENT = "Inventors’ published US20120289414A1, matching Example 2 and Table C, SEQ IDs 377–378"
+UNIVERSAL_ONE = 'ACACTCTTTCCCTACACGACGCTCTTCCGATC'
+UNIVERSAL_TWO = 'TCGTATGCCGTCTTCTGCTTG'
 
 
 def tailed_primer(sample, side):
@@ -30,12 +33,10 @@ def tailed_primer(sample, side):
 
 def patent_tumor_primer_reference():
     # Table C reports these orders for the matching tumor/normal experiment.
-    universal_one = 'ACACTCTTTCCCTACACGACGCTCTTCCGATC'
-    universal_two = 'TCGTATGCCGTCTTCTGCTTG'
     scene = Scene()
     arms = (
-        ('Forward', 'GCCTCCCTCGCGCCATCAG', 'GTCACA', universal_one[-21:]),
-        ('Reverse', 'GCCTTGCCAGCCCGCTCAG', 'CAGTCA', revcomp(universal_two)),
+        ('Forward', 'GCCTCCCTCGCGCCATCAG', 'GTCACA', UNIVERSAL_ONE[-21:]),
+        ('Reverse', 'GCCTTGCCAGCCCGCTCAG', 'CAGTCA', revcomp(UNIVERSAL_TWO)),
     )
     for name, tail, index, arm in arms:
         scene.strand(name, [
@@ -128,10 +129,12 @@ def select_nested_targets(graph, sample):
                              'Universal primer 2 with 5′ phosphate and 3′ C3 spacer', K.OLIGO)
     ligase = graph.input(sample + '_ampligase', 'Ampligase', K.CATALYST)
     patched_view = Scene()
-    universal_left = Segment('Universal 1 region', '[U1]', placeholder=True)
+    universal_left = Segment('Universal 1 region', UNIVERSAL_ONE, inferred=True)
     insert = Segment('Target strand', '[exon amplicon]', placeholder=True)
-    universal_right = Segment('Universal 2 region', '[U2]', placeholder=True)
+    universal_right = Segment('Universal 2 region', UNIVERSAL_TWO, inferred=True)
     patched_view.strand('Selected strand', (universal_left, insert, universal_right), mod3='C3 spacer')
+    patched_view.note('Selected strand', 'Patent Table C reports the two handles for the matching '
+                      'experiment. This selected strand leaves the exact locus and splint contacts open.')
     patched_view.junction('Selected strand', universal_left.name, insert.name, 'Universal 1 ligation')
     patched_view.junction('Selected strand', insert.name, universal_right.name, 'Universal 2 ligation')
     patched = graph.product(sample + '_patched', 'Selected universal-handle product in ligation mixture',
@@ -140,7 +143,7 @@ def select_nested_targets(graph, sample):
                 S.LIGATION, ((conditioned, R.TEMPLATE), (patches, R.STRUCTURAL),
                              (universal_1, R.STRUCTURAL), (universal_2, R.STRUCTURAL),
                              (ligase, R.CATALYST)), (patched,),
-                geometry=patch_ligation_geometry())
+                geometry=patch_ligation_geometry(), source=SOURCE + '; ' + PATENT)
     exo_mix = graph.input(sample + '_selection_exos', 'Exonuclease I and III', K.CATALYST)
     selected = graph.product(sample + '_selected', 'Exonuclease-treated patch-selection mixture',
                              K.MOLECULAR, state=patched_view)

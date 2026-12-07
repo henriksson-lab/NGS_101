@@ -6270,3 +6270,11 @@ Use the checklist export alongside pending linked targets. Prioritize a
 delegated library preparation or instrument method with a resolvable
 locator and a specific effect on the selected molecular route. Record
 inspection or concrete access failure against the applicable original.
+
+### Checkpoint 11560 resolve known sequence at the reaction boundary
+
+For disabled pages that lack visible sequence, seek a printed or
+independently verifiable oligo interval on an actual reaction input
+or product. For published pages, check that the source-supported
+interval survives to the step that uses it. Keep plausible reference
+sequences conditional on the source's kit and version evidence.

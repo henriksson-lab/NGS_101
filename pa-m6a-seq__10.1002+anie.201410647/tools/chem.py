@@ -212,7 +212,8 @@ def protocol_graph():
     g.react('polya_capture','SourceoligodT-conjugatedmagneticbeadspurify4SU-mRNA',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('oligodt_beads','ActualsourceoligodTmagneticbeads; wholecapturearm/formulationunassembled',K.SELECTION,R.SELECTION)),(mrna,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'NonretainedRNAfractionnotimplicitlysequenced.'));b.x=mrna
     recovered = Scene()
     recovered.strand('mRNA', [Segment('unknown mRNA body', '[mRNA]', placeholder=True),
-                              Segment('poly(A) region', '[poly(A)]', placeholder=True)])
+                              Segment('Local poly(A) interval', 'AAAAAA',
+                                      note='Regional view; complete tail length unassigned')])
     b.op('mrna_recover', 'Recover purified polyadenylated mRNA before immunoprecipitation',
          S.EXTRACTION,
          inputs=(b.cond('mrna_recovery_stock', 'Magnetic-bead recovery, exact elution conditions unresolved'),),
@@ -256,12 +257,12 @@ def render_page():
 
     graph = protocol_graph()
     title = 'PA-m6A-seq library preparation'
-    workflow = workflow_from_protocol_graph(graph, 'library', stop_steps={'pk_rna_workup'})
+    workflow = workflow_from_protocol_graph(graph, 'library')
     return "\n".join((
         head(title),
         '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_pa-m6a-seq.html">Research notes</a></p>',
-        info('The preview follows isolated, recovered RNA from the HeLa analytical preparation. The TruSeq Small RNA oligo orders and study gel window remain open.'),
+        info('The preview follows the HeLa RNA from poly(A) enrichment through the named kit workflow. The TruSeq Small RNA oligo orders and study gel window remain open.'),
         workflow_panel(workflow),
         '</main>',
     ))

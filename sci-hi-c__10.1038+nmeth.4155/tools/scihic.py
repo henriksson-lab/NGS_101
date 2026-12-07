@@ -150,17 +150,13 @@ Y_HI_A1 = il.TRUSEQ_READ1 + BC2_EXAMPLE + "CGT"
 Y_LO_A1 = "CGCAAGGTCAAG" + il.INDEX1_PRIMER[1:]
 SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["R2"])
 REQUIRED_ROLES = ("Read 1", "Read 2")
-def final_library():
-    read_prefix = BC2_EXAMPLE + "CGT"
+def final_library(retained_interval=None):
+    if retained_interval is None:
+        retained_interval = bc2_contact_interval(contact_product())
     lib = Construct([
         Segment("P5", il.P5, "p5"),
         Segment("Read 1 arm", il.TRUSEQ_READ1[4:], "r1"),
-        Segment("BC2 A1", BC2_EXAMPLE, "cbc",
-                feature=feature("cell_bc2_a", "cell_barcode", "combinatorial", group="cell_id", part="round 2, end A")), Segment("fixed read prefix", "CGT", "me"),
-        *list(contact_product()),
-        Segment("opposite fixed prefix", revcomp("CGT"), "me"),
-        Segment("BC2 end B", revcomp(BC2_EXAMPLE), "cbc",
-                feature=feature("cell_bc2_b", "cell_barcode", "combinatorial", group="cell_id", part="round 2, end B")),
+        *retained_interval,
         Segment("Read 2 site", revcomp(il.TRUSEQ_READ2), "r2", inferred=True,
                 note="canonical compatible arm; printed PCR primer junction differs"),
         Segment("PCR sample barcode", "I" * 10, "cbc", placeholder=True,
@@ -170,6 +166,17 @@ def final_library():
     errors = sp.verify(lib, SEQ_PRIMERS, required_roles=REQUIRED_ROLES)
     if errors: raise ValueError("invalid sci-Hi-C library: " + "; ".join(errors))
     return lib
+
+
+def bc2_contact_interval(contact):
+    return Construct([
+        Segment("BC2 A1", BC2_EXAMPLE, "cbc",
+                feature=feature("cell_bc2_a", "cell_barcode", "combinatorial", group="cell_id", part="round 2, end A")), Segment("fixed read prefix", "CGT", "me"),
+        *contact,
+        Segment("opposite fixed prefix", revcomp("CGT"), "me"),
+        Segment("BC2 end B", revcomp(BC2_EXAMPLE), "cbc",
+                feature=feature("cell_bc2_b", "cell_barcode", "combinatorial", group="cell_id", part="round 2, end B")),
+    ], name="Representative BC1/BC2 contact interval")
 
 
 def protocol_graph() -> ProtocolGraph:
@@ -275,33 +282,37 @@ def protocol_graph() -> ProtocolGraph:
     for suffix, well in (("a1", round2), ("other", other_round2)):
         deproteinized = graph.product("deproteinized_" + suffix,
                                       "reverse-crosslinked contact DNA in " + suffix,
-                                      MaterialKind.MOLECULAR)
+                                      MaterialKind.MOLECULAR, state=well.state)
         graph.react("reverse_crosslink_" + suffix, "Reverse crosslinks after second-well dilution",
                     StepKind.DEPROTEINIZATION,
                     ((well, InputRole.TEMPLATE),
                      (crosslink_reversal, InputRole.CONDITION)), (deproteinized,))
         purified = graph.product("purified_" + suffix, "AMPure-cleaned contact DNA in " + suffix,
-                                 MaterialKind.MOLECULAR)
+                                 MaterialKind.MOLECULAR, state=deproteinized.state)
         cleanup_waste = graph.product("cleanup_waste_" + suffix,
                                       "unretained cleanup material in " + suffix,
                                       MaterialKind.WASTE)
         graph.react("ampure_cleanup_" + suffix, "Clean contact DNA on AMPure beads",
                     StepKind.CLEANUP,
                     ((deproteinized, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)),
-                    (purified, cleanup_waste))
+                    (purified, cleanup_waste), changes_molecule=False)
         graph.discard(cleanup_waste, "unretained material leaves the well")
+        # Select a contact-bearing fragment. Actual distal cut positions remain open.
+        selected_interval = purified.state.slice("DpnII end A", "DpnII end B")
+        core = Construct([
+            Segment("locus A", "XXX...XXX", placeholder=True),
+            *selected_interval,
+            Segment("locus B", "XXX...XXX", placeholder=True),
+        ], name="Selected four-cutter fragment carrying the junction")
         digested_again = graph.product("four_cutter_product_" + suffix,
-                                       "MseI/HaeIII-digested contact DNA in " + suffix,
-                                       MaterialKind.MOLECULAR)
+                                       "Selected contact-bearing MseI/HaeIII fragment in " + suffix,
+                                       MaterialKind.MOLECULAR, state=core, inferred=True)
         graph.react("four_cutter_digest_" + suffix,
                     "Digest second-well contact DNA with MseI and HaeIII",
                     StepKind.DIGESTION,
                     ((purified, InputRole.TEMPLATE), (msei, InputRole.CATALYST),
                      (haeiii, InputRole.CATALYST)), (digested_again,))
-        # A local duplex core leaves the four-cutter endpoints and barcode member open.
-        core = Construct([Segment("contact fragment", "XXX...XXX", placeholder=True,
-                                  note="Exact sequence and length unassigned")])
-        repaired_view = blunt_duplex_scene(core, label="Representative blunt contact duplex")
+        repaired_view = blunt_duplex_scene(digested_again.state, label="Representative blunt contact duplex")
         repaired = graph.product("repaired_" + suffix, "end-repaired contact DNA in " + suffix,
                                  MaterialKind.MOLECULAR, state=repaired_view)
         end_source = source + " Supplementary Protocol §§9–10"
@@ -337,8 +348,8 @@ def protocol_graph() -> ProtocolGraph:
                             source=source + " Supplementary Data, SeqShort_BC1 HI/LO")
     y_ligase = graph.input("y_ligase", "T4 DNA ligase for Y-adaptor ligation",
                            MaterialKind.CATALYST)
-    final = final_library()
-    tagged_region = final.slice("BC2 A1", "BC2 end B")
+    tailed_contact = Construct(tailed_wells[0].state.strands["top"].segs)
+    tagged_region = bc2_contact_interval(tailed_contact.slice("locus A", "locus B"))
     tagged_contact = Scene.duplex(
         tagged_region.segments,
         label="INFERRED — regional BC1/BC2 contact; outer Y-adapter arms unresolved",
@@ -468,6 +479,7 @@ def protocol_graph() -> ProtocolGraph:
         graph.declare_reviewed_scope((step_id,), pcr_source)
         supplies.append(tuple((portion, role) for portion in portions))
     tube_inputs = tuple(zip(*supplies))
+    final = final_library(Construct(captured.state.strands["top"].segs))
     libraries = []
     for n, aliquot in enumerate(aliquots, start=1):
         product_id = "library" if n == 1 else f"library_{n}"

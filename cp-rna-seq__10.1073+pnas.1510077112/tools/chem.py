@@ -132,14 +132,40 @@ def original_preparation_graph():
                   S.END_REPAIR,reagent="T4 PNK",
                   state=end_selection("OH","2′,3′-dialdehyde",cyclic_5prime="",other_5prime=""))
     kit_input = clean(graph,"original_kit_input",repaired,"Recover PNK-treated RNA by phenol–chloroform purification")
+    # The source trimming motif and kit-family RA3 body identify this region only.
+    rna_region = Segment('PNK-treated RNA body', '[RNA]', placeholder=True)
+    adapter_region = Segment('Source-reported RA3 trimming interval', TRUSEQ_SMALL_RNA_RA3,
+                             inferred=True)
+    donor_view = Scene()
+    donor_view.strand('adapter region', [adapter_region],
+                      label='INFERRED — matching RA3 body in the kit reference')
+    adapter = graph.input('original_3_adapter', 'TruSeq Small RNA 3′ adapter, full stock unassigned',
+                          K.ADAPTER, state=donor_view, source=ORIGINAL_SOURCE, inferred=True)
+    attached_view = Scene()
+    attached_view.strand('selected adapted RNA', [rna_region, adapter_region],
+                         label='INFERRED — regional 3′-adapted RNA')
+    attached_view.junction('selected adapted RNA', rna_region.name, adapter_region.name,
+                           'Conditional RNA–RA3 junction')
+    adapted = graph.product('original_3_adapted', 'Selected representative 3′-adapted RNA',
+                            K.MOLECULAR, state=attached_view, inferred=True)
+    ligation_stock = graph.input('original_3_ligation_stock', 'Historical kit ligation stock',
+                                 K.CATALYST, source=ORIGINAL_SOURCE)
+    graph.react('original_3_ligation', 'INFERRED — attach the 3′ adapter in the named kit workflow',
+                S.LIGATION, ((kit_input, R.TEMPLATE), (adapter, R.STRUCTURAL),
+                             (ligation_stock, R.CATALYST)), (adapted,),
+                geometry=AdapterLigationGeometry.unavailable(
+                    'The printed read-trimming interval matches the vendor RA3 body. '
+                    'The kit revision, modified stock and native sealed junction remain open.',
+                    kit_input.state, adapter.state),
+                source=ORIGINAL_SOURCE + '; Bioinformatics Analyses and ' + ADAPTER_SOURCE)
     kit = graph.input('original_truseq_kit', 'Reported Illumina TruSeq Small RNA Sample Prep kit',
                       K.CONDITION, source=ORIGINAL_SOURCE)
     amplified = graph.product('original_amplified', 'Amplified cDNA from the 2015 kit preparation',
                               K.LIBRARY)
     graph.react('original_library_preparation', 'Prepare the reported TruSeq Small RNA library',
-                S.MAGIC, ((kit_input, R.TEMPLATE), (kit, R.CONDITION)), (amplified,),
+                S.MAGIC, ((adapted, R.TEMPLATE), (kit, R.CONDITION)), (amplified,),
                 source=ORIGINAL_SOURCE,
-                reason='The defining Methods specify directional adapter ligation, cDNA '
+                reason='The defining Methods specify continued directional adapter ligation, cDNA '
                        'synthesis and PCR. The kit revision, ordered stocks and contacts remain open.')
     hiseq = graph.input('original_hiseq', 'Illumina HiSeq 2000', K.CONDITION,
                         source=ORIGINAL_SOURCE)

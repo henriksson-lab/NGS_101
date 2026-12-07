@@ -452,9 +452,6 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((rt_input, InputRole.TEMPLATE), (carried_primer, InputRole.STRUCTURAL),
                  (library_rt, InputRole.CATALYST)), (pcr_template, retained_rna))
-    graph.mark_terminal(Terminal(
-        retained_rna.id, Disposition.UNRESOLVED,
-        "Co-present RNA after reverse transcription. Its later fate is unassigned."))
     note("randomhex_rt", "randomhex_dntps", "randomhex_heat", "prepare_randomhex_rt",
          "library_reverse_transcriptase",
          "library_reverse_transcription")
@@ -482,10 +479,13 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("library_pcr", "Amplify and index the sequencing library",
                 StepKind.PCR,
                 ((duplex, InputRole.TEMPLATE),
+                 (retained_rna, InputRole.TEMPLATE),
                  (forward_loaded, InputRole.STRUCTURAL),
                  (reverse_loaded, InputRole.STRUCTURAL),
                  (polymerase_loaded, InputRole.CATALYST)), (amplified,),
-                geometry=geometry)
+                geometry=geometry,
+                reason="PCR reagents are added to the RT reaction. The native RNA "
+                       "remains co-present at setup, with its subsequent fate unassigned.")
     note("pcr_forward", "pcr_reverse", "pcr_polymerase", "library_pcr",
          "amplified_library")
 

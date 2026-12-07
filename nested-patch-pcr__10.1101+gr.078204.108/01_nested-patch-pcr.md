@@ -62,3 +62,10 @@ occupied target contacts.
 ### Checkpoint 3980 source follow-up
 
 The issue-version Methods place NanoDrop quantification after separate QIAquick cleanups and before pooling equal DNA masses. The model now carries the two analytical measurements independently to the pooling step. Original Supplemental Material 1 and the historical 454 loading protocol remain open. [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC2577855/)
+
+The published patent’s Example 2 identifies the same human paired-sample
+experiment and Table C gives the two universal ligation handles as SEQ IDs
+377–378. The selected ligation products show those handle sequences as an
+inference for the matched experiment. The publication's original
+oligonucleotide supplement and exact occupied patch contacts remain open.
+[Published patent, Example 2 and Table C](https://patents.google.com/patent/US20120289414A1/en)

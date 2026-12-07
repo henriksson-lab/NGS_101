@@ -120,8 +120,14 @@ def protocol_graph():
     precursor.strand('Sheared RCA preparation', [
         Segment('Unassigned fragment and cassette extent', '[RCA fragment pool]', placeholder=True),
     ])
+    copied_arm = Scene.duplex(
+        [Segment('SI4 primer 1-derived arm', next(iter(f.state)).top, inferred=True)],
+        label='INFERRED — invariant copied primer interval in the human RCA library',
+    )
+    copied_arm.note('top', 'The arm is common to the SI4 library PCR products. Native fragment '
+                    'boundaries, cassette member and complete occupied contacts remain open.')
     amplified = g.product('library_pcr_out', 'Limited PCR product and accompanying DNA',
-                          K.MOLECULAR)
+                          K.MOLECULAR, state=copied_arm, inferred=True)
     g.react('library_pcr', 'Amplify the retained sheared RCA preparation with the SI4 primers',
             S.PCR, ((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(catalyst,R.CATALYST)),
             (amplified,), geometry=PCRGeometry.unavailable(

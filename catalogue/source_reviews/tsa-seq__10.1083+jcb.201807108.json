@@ -189,6 +189,20 @@
         "finding": "The selected SON condition 1 pulldown is single-end HiSeq 2000. Matched input, cycle mask and trimming remain open. No reads were obtained."
       },
       "pass_2": null
+    },
+    {
+      "id": "illumina_cd_trimming_reference",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/CDIndexes.htm",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina Adapter Sequences 1000000002694 v22",
+      "pass_1": {
+        "reviewer": "checkpoint_11560_source_reader",
+        "date": "2026-12-07",
+        "locations": "TruSeq DNA and RNA CD Indexes, Adapter Trimming Read 1 and Index 1 Adapters",
+        "finding": "The original Illumina Read 1 trimming interval exactly matches the complete 31-base interval previously observed in both deposited SON condition 1 pulldowns and the shared input. This comparison supports the identity of the sequenced interval as a known trimming motif. The older study's full kit stock, adapter order, index and physical placement remain unassigned."
+      }
     }
   ],
   "linked_information": {

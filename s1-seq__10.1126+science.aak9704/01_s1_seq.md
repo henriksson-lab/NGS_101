@@ -70,3 +70,11 @@ second end, and washes of the same captured DNA before ligation.
 Those operations now appear as a conditional reference. The 2017
 supplement and its exact second end, ligation stock and run
 assignments remain open.
+
+The representative genomic interval in the two-adapter substrate now carries
+through low-cycle PCR and sequencing allocation. The diagram shows an
+internal copy and possible remaining template and primer material. The
+NIHMS841208 supplement did not open from the candidate PMC Cloud path.
+The later authors’ method remains a separate reference for oligo orders
+until its applicability to the original library can be established.
+[Defining article](https://doi.org/10.1126/science.aak9704)

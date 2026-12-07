@@ -117,7 +117,9 @@ def protocol_graph():
         "PNAS DCSupplemental for doi:10.1073/pnas.1113536108. The Results identify "
         "two RNase H-eluted roX2 replicates for genome-wide sequencing. GEO GSM833475 reports "
         "a modified Illumina PE ChIP-seq preparation and a Genome Analyzer IIx for replicate 1. Their exact DNA "
-        "workup, adapter orders and occupied contacts remain unresolved."))
+        "workup, adapter orders and occupied contacts remain unresolved. The authors’ patent "
+        "US20150056615A1 Table 1 prints the R2.1–R2.3 oligos with C18 spacers and desthiobiotin–TEG. "
+        "It leaves the replicate-specific R2.1b–R2.3b orders and attachment chemistry open."))
     return graph
 
 

@@ -325,9 +325,14 @@ def add_library(g, current, *, prefix, stock_description):
     ])
     library = g.product(prefix + 'amplified_library', 'Amplified library with possible residual template and carryover',
                         K.LIBRARY, state=(*copied.rows(), *companions.rows()), inferred=True)
+    program_source = 'Published Halo-seq Methods, RNAseq, PMC8887463'
+    source_program = g.input(prefix + 'pcr_program', 'Source 14-cycle amplification',
+                             K.CONDITION, source=program_source)
+    g.declare_reviewed_scope((source_program.id,), program_source)
     g.react(prefix + 'pcr', 'INFERRED — amplify the retained library for the reported 14 cycles',
             S.PCR, ((pre, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
-                    (enzyme, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION)), (library,),
+                    (enzyme, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION),
+                    (source_program, R.CONDITION)), (library,), source=program_source,
             geometry=PCRGeometry.unavailable(
                 pre.state, reason='The matching-family guides support a local adapter junction. '
                 'Study-specific adapter stock, primer identities and binding sites remain open.'))

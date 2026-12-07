@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import TRIM_SEEN_IN_READ1, TRUSEQ_READ1, TRUSEQ_READ2
@@ -62,7 +62,26 @@ def protocol_graph():
     x=opaque(g,'resuspend','Source300ulPBS for10X thenPBS3mMMg/10umfilter/count; flowcytometrysecondary/DAPIbranchNOTincluded',x,(condition(g,'resuspend_buffer','SourcePBS/Mg/RNasehandling'),),S.GENERIC)
     own=aliquot(g,'nucleus_load','Source10000selectedstainedhashednuclei foroneHeLav3channel',x)
     other=g.input('other_hashed_nuclei','Actual10000other-treatmentstainedhashedHeLanuclei fromseparatepreparation, notcopyofselectedsample; upstreamstockallocationunassembled',K.BIOLOGICAL,primary=True)
-    pool=g.product('nucleus_pool','Sourceonechannel10000NT+10000TNFhashednuclei',K.MOLECULAR);g.react('pool_nuclei','Actualtwo-sampleHeLa nucleuspool',S.POOL,((own,R.TEMPLATE),(other,R.TEMPLATE)),(pool,));x=pool
+    hashtag_source = (
+        'Published inCITE-seq Methods and BioLegend TotalSeq-A Hashtags catalogue entries '
+        '682213 and 682215 (barcodes 0455 and 0456)'
+    )
+    hashtag_view = Scene()
+    for catalogue_number, barcode in (('682213', 'ATGATGAACAGCCAG'),
+                                      ('682215', 'CTCGAACGCTTATCG')):
+        barcode_feature = feature('incite_hto_' + catalogue_number, 'sample_index', 'fixed',
+                                  note='Nucleus hashtag; assignment to treatment unverified')
+        hashtag_view.strand(
+            'hashtag ' + catalogue_number,
+            [Segment('Source-known hashtag barcode', barcode, feature=barcode_feature)],
+            label='Barcode region on catalogued antibody ' + catalogue_number,
+        )
+    pool = g.product('nucleus_pool', 'Source one-channel pool of two hashed HeLa nucleus preparations',
+                     K.MOLECULAR, state=hashtag_view, source=hashtag_source)
+    g.react('pool_nuclei', 'Pool the two independently hashed HeLa nucleus preparations',
+            S.POOL, ((own,R.TEMPLATE),(other,R.TEMPLATE)), (pool,), source=hashtag_source)
+    g.declare_reviewed_scope(('pool_nuclei',), hashtag_source)
+    x = pool
     x=opaque(g,'gem','SourceChromium3primev3GEM;53C45minreversecrosslink/RNARTandDNA-tagcopyingthen85C5min;GEMrecovery',x,(add(g,'gem_preparation','Sourceactualhistorical3primev3beads/RT/structuralnucleotidesandothermolecularstocks; fullformulation/oligosunassembled'),))
     x=opaque(g,'cdna_amp','Sourcev3cDNAamplificationwithHTOadditive.1uM/ADTadditive.2uM',x,(add(g,'amp_preparation','Sourcev3amplificationpreparedstock+HTO/ADTadditiveprimers; fullenzyme/NT/wholeprimersunassembled'),))
     wta=g.product('wta_beads','Source.6xSPRIbead-boundWTAenrichedfraction; purityunassigned',K.MOLECULAR);tags=g.product('tag_supernatant','SourcesupernatantHTO/ADT-derivedDNAcopyenrichedfraction; purityunassigned',K.MOLECULAR)
@@ -155,6 +174,24 @@ def protocol_graph():
                    'treatment assignments. The physical tag and RNA libraries were pooled '
                    'before the run. Exact tag, bead, primer and index contacts remain open.'))
     g.add_source_item(SourceItem('unassembled','AssociatedAMrecipe;publishedreportingsummaryidentitychecked. Published GEX handoff verified; exact study revision, CITE-A and nucleus-hashing component orderings remain open.','No full-sourceabsenceorchemistryvalidationclaim.'));return g
+
+PAGE_FILE = 'incite-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    return '\n'.join((
+        head('inCITE-seq'), '<main class="wrap"><h1>inCITE-seq</h1>',
+        info('Private preview of the HeLa sequencing branch. The two BioLegend hashtag '
+             'regions are known. Their treatment assignments, complete oligo orders '
+             'and occupied library contacts remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check

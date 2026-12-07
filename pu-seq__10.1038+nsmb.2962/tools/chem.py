@@ -169,13 +169,19 @@ def protocol_graph():
             geometry=AdapterLigationGeometry.unavailable(
                 'The source ligates the end-prepared dU-copy duplex before USER. The E7370 '
                 'manual refers to a separately purchased oligo kit. The study stock and '
-                'occupied junction remain open.', x.state, donor.state))
+                'occupied junction remain open. The related E6000 vendor protocol names several '
+                'compatible adapter stocks and documents E7335 lot-dependent PCR primers; neither '
+                'assigns the historical Pu-seq stock.', x.state, donor.state))
     library_source = 'Associated PMC4789492, Library production and sequencing, line 115'
     beads = g.input('insert_selection_condition', 'AMPure XP for the 250–600 bp insert selection',
                     K.SELECTION, source=library_source)
+    selected_view = Scene.duplex(
+        [copy_body], label='Paired insert in the retained size-selected adapter-bearing DNA',
+    )
+    selected_view.note('bottom', 'The selected dU-bearing copy retains unassigned dU positions. '
+                       'Its adapter ends and occupied bonds lie outside this view.')
     x = g.product('insert_selection', 'Retained ligated duplex selected for USER',
-                  K.MOLECULAR, state=pop('Size-selected adapter-bearing DNA with dU copy; '
-                                                 'exact retained composition unresolved'))
+                  K.MOLECULAR, state=selected_view)
     excluded = g.product('insert_selection_waste', 'Material outside the retained size selection', K.WASTE)
     g.react('insert_selection_step', 'Select the 250–600 bp insert interval before USER', S.SELECTION,
             ((ligated, R.TEMPLATE), (beads, R.SELECTION)), (x, excluded),

@@ -9,6 +9,7 @@ from pcr import PCRGeometry
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
 import seqprimers as sp
+from illumina import TRIM_SEEN_IN_READ1
 TITLE='TSA-seq — distance mapping from a nuclear compartment'
 NOTES='01_tsa_seq.html'
 SOURCE='<a href="https://doi.org/10.1083/jcb.201807108">Chen et al., Journal of Cell Biology2018</a>, published Methods222–260.'
@@ -28,12 +29,18 @@ SEQ_PRIMERS=()
 FINAL_CAPTION='Native library roles; sample barcode6nt is source-positive, complete adapter architecture remains unassigned.'
 REPORTED_CYCLES=101
 REPORTED_READ_NT=100
+OBSERVED_READ_INTERVAL = 'AGATCGGAAGAGCACACGTCTGAACTCCAGTCA'
+ILLUMINA_CD_REFERENCE = 'https://support-docs.illumina.com/SHARE/AdapterSequences/Content/CDIndexes.htm'
+TRIMMING_REFERENCE_NOTE = (
+    f' It matches the <a href="{ILLUMINA_CD_REFERENCE}">Illumina TruSeq CD Read 1 '
+    'trimming reference</a>.' if OBSERVED_READ_INTERVAL == TRIM_SEEN_IN_READ1 else ''
+)
 SEQUENCING_INTRO=(
     f'The paper reports {REPORTED_CYCLES} cycles on HiSeq 2000, 2500 or 4000 and '
     f'{REPORTED_READ_NT}-base reads. Pulldown and input counts supply the enrichment signal. '
     'In the first 10,000 spots from each of SRR3538917, SRR3538918 and shared input SRR3538919, three reads per run '
-    'contain the same adapter-like interval AGATCGGAAGAGCACACGTCTGAACTCCAGTCA at varying '
-    'offsets. The complete adapter order, index and physical junction remain open.'
+    f'contain the same adapter-like interval {OBSERVED_READ_INTERVAL} at varying offsets.'
+    f'{TRIMMING_REFERENCE_NOTE} The complete adapter order, index and physical junction remain open.'
 )
 SEQUENCING_UNAVAILABLE = (
     'Both SON condition 1 pulldowns (SRR3538917 and SRR3538918) and their shared '

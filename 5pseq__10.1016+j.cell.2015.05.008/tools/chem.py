@@ -7,7 +7,7 @@ from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan,DepositedReadLayout,Terminal,Disposition,DetailView,AnnotationSlot,SourceDiscrepancy,SourceClaim,SourceItem
 from protocol_views import render_annotations, sequencing_limitation
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRStrandContact, StrandPCRGeometry
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
@@ -259,9 +259,16 @@ def protocol_graph():
                   state=Construct([pe1]), source=TABLE_S2)
     rev = b.stock('library_pe2', 'Published PE2_MPX primer family', K.OLIGO, R.STRUCTURAL,
                   state=pe2, source=TABLE_S2)
+    occupied_strand = b.x.state.strands['reverse side']
+    indexed_copy = PrimerExtension(
+        Construct(occupied_strand.segs, name='Selected washed P7MPX-bearing strand'),
+        rev[0].state, len(TRUSEQ_READ2),
+        'The source PE2_MPX contact can extend into the copied RNA adapter and UMI.',
+        template_mod3=occupied_strand.mod3,
+    ).product('Selected indexed strand')
     barcode_product = Scene.duplex(
-        [Segment('Unresolved adapter-side flank', 'XXXXXX', placeholder=True), *marked_insert],
-        label='INFERRED — amplified class retaining the original handle and random barcode',
+        list(indexed_copy),
+        label='INFERRED — duplex descendant of the modeled indexed primer copy',
     )
     b.op('library_pcr', 'Amplify the washed bead preparation (15–18 cycles)', S.PCR,
          (fwd, rev, b.stock('library_phusion', 'Phusion High-Fidelity PCR Master Mix with HF buffer')),

@@ -47,10 +47,21 @@ def protocol_graph():
  g=ProtocolGraph('D-seq selectedWTmRNA borohydrideroute',authority=SOURCE,representation='published_instance')
  x=g.input('total_rna','WT yeast total RNA recovered before poly(A) selection',
            K.MOLECULAR,primary=True)
+ tail_source = 'Published PLOS Biology D-seq Methods, yeast RNA isolation'
+ polyadenylated = Scene()
+ tail = Segment('Internal poly(A) binding window', 'AAAAAA',
+                note='Local bases only. Total tail length and binding register are unassigned.')
+ polyadenylated.strand('selected RNA', [Segment('Source RNA body', '[RNA]', placeholder=True), tail],
+                       label='Representative poly(A)-enriched yeast RNA')
+ dT_contact = Segment('Local oligo(dT) window', 'TTTTTT', inferred=True)
+ capture_view = Scene()
+ capture_view.strand('oligo(dT) cellulose contact', [dT_contact],
+                     label='Regional capture oligo, complete order and tether unassigned')
  for repeat in (1, 2):
-  beads=g.input(f'polya_beads_{repeat}',f'Source oligo-dT cellulose for round {repeat}',K.SELECTION)
+  beads=g.input(f'polya_beads_{repeat}',f'Source oligo-dT cellulose for round {repeat}',K.SELECTION,
+               state=capture_view, source=tail_source)
   selected=g.product(f'polya_selected_{repeat}',f'Poly(A)-enriched RNA after selection {repeat}',
-                     K.MOLECULAR)
+                     K.MOLECULAR, state=polyadenylated, source=tail_source)
   rejected=g.product(f'polya_rejected_{repeat}','Nonretained selection and wash fractions',K.WASTE)
   g.react(f'polya_capture_{repeat}',f'Recover poly(A)-enriched RNA by oligo-dT selection {repeat}',
           S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(selected,rejected))

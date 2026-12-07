@@ -351,10 +351,13 @@ def protocol_graph():
                  (deadenylase,InputRole.CATALYST)),(deadenylated,))
     lambda_exo=graph.input("lambda_exonuclease","lambda exonuclease",MaterialKind.CATALYST)
     adapter_waste=graph.product("adapter_waste","digested unligated RA3",MaterialKind.WASTE)
+    protected_rtp = graph.product("protected_rtp_after_digest",
+                                  "5′-biotinylated RTP retained in the same well",
+                                  MaterialKind.OLIGO, state=rtp.state, source=SOURCE)
     graph.react("digest_free_adapter","Digest free RA3 annealed to protected RTP",
                 StepKind.DIGESTION,
                 ((deadenylated,InputRole.TEMPLATE),(lambda_exo,InputRole.CATALYST)),
-                (adapter_waste,))
+                (adapter_waste, protected_rtp))
     graph.discard(adapter_waste,"unligated 3′ adapter is enzymatically destroyed")
     ra5_view = Scene()
     ra5_view.strand("RA5", ra5_parts(), mod5="NH2", mod3="OH")
@@ -370,7 +373,7 @@ def protocol_graph():
                 geometry=ra5_geometry)
     rt=graph.input("reverse_transcriptase","SuperScript II reverse transcriptase",
                    MaterialKind.CATALYST)
-    rt_extension = PrimerExtension(doubly.chemical_state, rtp.state,
+    rt_extension = PrimerExtension(doubly.chemical_state, protected_rtp.state,
                                    len(RTP), "RTP pairs to the ligated RA3 interval.", template_mod3="ddC")
     first_cdna = rt_extension.product("RTP-initiated first cDNA")
     first_view = Scene()
@@ -378,11 +381,11 @@ def protocol_graph():
     cdna=graph.product("cdna","small-RNA first-strand cDNA",MaterialKind.MOLECULAR,
                        state=first_view, chemical_state=first_cdna)
     excess_rtp = graph.product("rtp_carryover", "Unincorporated RTP retained in the RT mixture",
-                               MaterialKind.OLIGO, state=rtp.state)
+                               MaterialKind.OLIGO, state=protected_rtp.state)
     retained_rna = graph.product("rt_rna_carryover", "Ligated RNA retained in the RT mixture",
                                  MaterialKind.MOLECULAR, state=doubly.state)
     graph.react("reverse_transcribe", "Reverse-transcribe from RTP", StepKind.REVERSE_TRANSCRIPTION,
-                ((doubly,InputRole.TEMPLATE),(rtp,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),
+                ((doubly,InputRole.TEMPLATE),(protected_rtp,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),
                 (cdna,excess_rtp,retained_rna), geometry=rt_extension)
     rp1=graph.input("rp1","RP1 forward PCR primer",MaterialKind.OLIGO,state=Construct([Segment("RP1", RP1)]))
     pol=graph.input("polymerase","Phusion Hot Start II polymerase",MaterialKind.CATALYST)

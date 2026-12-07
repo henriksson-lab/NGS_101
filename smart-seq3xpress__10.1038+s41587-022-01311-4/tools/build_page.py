@@ -166,16 +166,19 @@ def index_pcr(graph, released, polymerase):
     mixture = ((forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
                (polymerase, InputRole.CATALYST), (buffer, InputRole.CONDITION),
                (dntps, InputRole.STRUCTURAL))
-    precursor = released.state
     filled = graph.product("gap_filled", "Extension intermediate before index PCR",
-                           MaterialKind.MOLECULAR, state=precursor)
+                           MaterialKind.MOLECULAR, state=released.state,
+                           chemical_state={
+                               "retained interval": "terminal tag and UMI or independent internal cDNA",
+                               "distal extension": "exact strand ends remain unresolved",
+                           })
     carried = tuple(
         (graph.product("after_extension_" + reagent.id, reagent.label, reagent.kind,
                        state=reagent.state, chemical_state=reagent.chemical_state), role_)
         for reagent, role_ in mixture
     )
     extension_source = "Published PMC9546772, Methods Sequence library preparation, lines 1501–1519"
-    graph.react("gap_fill", "Initial extension hold in the assembled indexing PCR mixture",
+    graph.react("gap_fill", "Extend at 72 °C for 3 min in the assembled indexing PCR mixture",
                 StepKind.EXTENSION, ((released, InputRole.TEMPLATE), *mixture),
                 (filled, *(reagent for reagent, _ in carried)), source=extension_source)
     def read_interval(strand):
@@ -431,7 +434,11 @@ def protocol_graph() -> ProtocolGraph:
         "Eight-N UMI region", "transcript")
     end_a = Segment("unresolved end A", "[native end A]", placeholder=True, inferred=True)
     end_b = Segment("unresolved end B", "[native end B]", placeholder=True, inferred=True)
-    tag = Segment("5-prime tag", diluted.state.segments[0].top[-len(TAG):], "r1")
+    (preamp_handle,) = diluted.state.slice("forward-primer handle", "forward-primer handle").segments
+    inherited_tag = preamp_handle.top[-len(TAG):]
+    if inherited_tag != TAG:
+        raise ValueError("The amplified forward-primer handle must end in the retained 5′ tag.")
+    tag = Segment("5-prime tag", inherited_tag, "r1")
     tagged_state.strand(
         "terminal fragments", [end_a, tag, *amplified_interval, end_b],
         label="Representative 5′ tag-retaining fragment",

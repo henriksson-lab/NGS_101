@@ -158,9 +158,16 @@ def protocol_graph():
     supplies=g.input('pcr_supplies','ActualsourcePCRsupplyinventory; identities/doses/stockpackaging behindgatedSI, notnamedfreshmastermix',K.MOLECULAR)
     poly=g.product('polymerase','ActualsourcePCRcatalyticfunction, identityunreviewed',K.CATALYST);nt=g.product('pcr_nt','ActualPCRnucleotidefunction, identities/doses/provenanceunassembled',K.MOLECULAR);other=g.product('pcr_other','OtheractualsourcePCRsupplies',K.MOLECULAR)
     g.react('pcr_components','ActualPCRsupplyfunctions, notcommercialpremixorindividualfreshdoseclaim',S.GENERIC,((supplies,R.TEMPLATE),),(poly,nt,other),changes_molecule=False)
-    out=g.product('amp','SourcelowcyclePCRDNAproducts plusoriginaltemplates/primers/reagents; noquantitativerecoveryclaim',K.MOLECULAR)
+    _, genomic_interval, _ = y.state.strands['fragment'].segs
+    amplified = Scene.duplex([genomic_interval],
+                             label='INFERRED — copied genomic interval within a low-cycle PCR product')
+    amplified.note('top', 'The source does not establish the primer-derived ends of this selected copy.')
+    amplified.strand('PCR companions', [Segment('Remaining material',
+                        '[original templates, primers and other reaction material]', placeholder=True)])
+    out = g.product('amp', 'Low-cycle PCR copies and reaction companions',
+                    K.MOLECULAR, state=amplified, inferred=True)
     g.react('pcr','SourcelowcyclelibraryPCR',S.PCR,((y,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(nt,R.STRUCTURAL),(other,R.STRUCTURAL)),(out,),geometry=PCRGeometry.unavailable(y.state, reason='Figure 1A places the first biotin adapter and the second adapter at opposite ends. The 2017 supplementary methods remain inaccessible, so exact adapter junctions and primer sites remain open.'))
-    loaded=g.product('loading_selected','ActualselectedlibraryDNAsequencing contribution; sourceamountunassigned',K.LIBRARY);rest=g.product('loading_remainder','UntransferredsourcePCRDNAstock; laterfateunassigned',K.MOLECULAR)
+    loaded=g.product('loading_selected','ActualselectedlibraryDNAsequencing contribution; sourceamountunassigned',K.LIBRARY,state=out.state);rest=g.product('loading_remainder','UntransferredsourcePCRDNAstock; laterfateunassigned',K.MOLECULAR)
     g.react('loading','SourceactualselectedDNA-librarycontribution, noentirestockconsumptionassumption',S.SPLIT,((out,R.TEMPLATE),),(loaded,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actualuntransferredstock.'))
     g.sequence(loaded,SequencingPlan(limitation='Actualsource deepsequencingandresectionendpointmapping; exactplatform/cycles/primersunreviewed. Genomicreadcoordinatesareinferredprocessed-boundarypositions,notnativeDSBcleavagepositionsoruniversalpreciseS1cuts.'))
     g.declare_reviewed_scope(('first_ligation', 'extract', 'sonicate', 'biotin_recover',

@@ -37,6 +37,15 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Typeset version of record, selected inCITE-seq Methods and tag library preparation lines 659–667. Also checked the pooled NextSeq acquisition and the adjacent inCITE-seq and snRNA-seq data preprocessing section. The final source makes the separate sequencing and computational hashtag assignment stages explicit."
+    },
+    {
+      "id": "biolegend_hto_catalogue",
+      "role": "vendor",
+      "locator": "https://fo-biolegend.mydwsite.com/fr-lu/totalseq/barcode-lookup/totalseq-a-hashtags",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "BioLegend TotalSeq-A Hashtags lookup, product numbers 682213 and 682215",
+      "inspection_scope": "Exact catalogue rows 0455 and 0456 identify the regional hashtag barcode sequences. Published Methods names both product numbers. The rows do not assign HeLa treatment labels or define complete oligo and linker orders."
     }
   ],
   "bounded_checks": [

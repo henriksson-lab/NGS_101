@@ -48,9 +48,14 @@ POLY_T = Segment("window into primer dT tract", "TTTTTT")
 ANCHOR = Segment("primer VN anchor", "VN", placeholder=True, bottom="BN")
 RT_PARTS = (Segment("oNTI223 5′ arm", RT_LEFT), role("abasic dSpacer"),
             Segment("oNTI223 3′ arm", RT_RIGHT), POLY_T, ANCHOR)
-LINEAR_CDNA = (*RT_PARTS, CDNA_INSERT)
-REOPENED = Construct((*RT_PARTS[2:], CDNA_INSERT, RT_PARTS[0]),
+def open_at_abasic_spacer(linear):
+    parts = linear.segments
+    (spacer,) = (i for i, part in enumerate(parts) if part.name == "abasic dSpacer")
+    return Construct((*parts[spacer + 1:], *parts[:spacer]),
                      name="APE1-relinearized first-strand ssDNA")
+
+
+REOPENED = open_at_abasic_spacer(Construct((*RT_PARTS, CDNA_INSERT)))
 FORWARD = Construct((Segment("oNT1201", PCR_FORWARD),), name="oNT1201")
 REVERSE = Construct((Segment("oNT1200", PCR_REVERSE),), name="oNT1200")
 FIRST_COPY = PrimerExtension(
@@ -149,14 +154,21 @@ def protocol_graph():
     rt_primer = graph.input("rt_primer", "5′-phosphorylated oNTI223",
                             MaterialKind.OLIGO, state=ss_state("oNTI223", RT_PARTS, mod5="p"))
     rtase = graph.input("rtase", "SuperScript III reverse transcriptase", MaterialKind.CATALYST)
+    primer_strand = rt_primer.state.strands["strand"]
+    first_view = ss_state("first-strand cDNA", (*primer_strand.segs, CDNA_INSERT),
+                          mod5=primer_strand.mod5)
+    first_view.strand("parent RNA", tailed.state.segments,
+                      label="Tailed RNA retained until alkaline hydrolysis")
     cdna = graph.product("cdna", "first-strand cDNA associated with RNA", MaterialKind.MOLECULAR,
-                         state=ss_state("first-strand cDNA", LINEAR_CDNA, mod5="p"))
+                         state=first_view)
     graph.react("rt", "Reverse-transcribe poly(A)-tailed footprints", StepKind.REVERSE_TRANSCRIPTION,
                 ((tailed, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
                  (rtase, InputRole.CATALYST)), (cdna,))
     recovery_source = "Ingolia et al. 2009 published Supplementary Methods, cDNA Synthesis and Circularization"
     alkali = graph.input("alkali", "NaOH for RNA hydrolysis", MaterialKind.CONDITION, source=recovery_source)
-    hydrolysed_view = ss_state("First-strand cDNA after RNA hydrolysis", LINEAR_CDNA, mod5="p")
+    first_strand = cdna.state.strands["strand"]
+    hydrolysed_view = ss_state("First-strand cDNA after RNA hydrolysis", first_strand.segs,
+                               mod5=first_strand.mod5)
     hydrolysed_view.strand("RNA remnants", [role("RNA hydrolysis products")],
                            label="Hydrolysate remains with the first-strand cDNA before PAGE")
     hydrolysed = graph.product("hydrolysed_cdna", "First-strand cDNA and RNA hydrolysate",
@@ -173,9 +185,11 @@ def protocol_graph():
                 (neutralised,), source=recovery_source, changes_molecule=False)
     gel = graph.input("linear_cdna_gel", "Denaturing TBE-urea gel and DNA eluate recovery",
                       MaterialKind.SELECTION, source=recovery_source)
+    selected_strand = neutralised.state.strands["strand"]
     purified = graph.product("purified_cdna", "Gel-purified first-strand ssDNA with closure-ready ends",
                              MaterialKind.MOLECULAR,
-                             state=ss_state("Gel-recovered linear ssDNA", LINEAR_CDNA, mod5="p"))
+                             state=ss_state("Gel-recovered linear ssDNA", selected_strand.segs,
+                                            mod5=selected_strand.mod5))
     waste = graph.product("cdna_cleanup_waste", "Gel-rejected material, including excluded hydrolysate",
                           MaterialKind.WASTE)
     graph.react("recover_cdna", "Excise and recover extended first-strand cDNA from the source gel",
@@ -204,9 +218,11 @@ def protocol_graph():
                 (inactivated,), source=recovery_source, changes_molecule=False)
     graph.declare_reviewed_scope((heat.id, "inactivate_circligase", inactivated.id), recovery_source)
     ape1 = graph.input("ape1", "APE1", MaterialKind.CATALYST)
+    opened_backbone = open_at_abasic_spacer(inactivated.state.linear)
     reopened = graph.product("reopened", "APE1-relinearized ssDNA", MaterialKind.MOLECULAR,
-                             state=ss_state("ssDNA opened at the dSpacer", REOPENED.segments, mod5="APE1 cleavage end"),
-                             chemical_state=REOPENED)
+                             state=ss_state("ssDNA opened at the dSpacer", opened_backbone.segments,
+                                            mod5="APE1 cleavage end"),
+                             chemical_state=opened_backbone)
     graph.react("relinearize", "Open the circle at the abasic spacer with APE1",
                 StepKind.DIGESTION, ((inactivated, InputRole.TEMPLATE), (ape1, InputRole.CATALYST)), (reopened,))
     reopen_gel = graph.input("reopened_cdna_gel", "Denaturing 10% TBE-urea gel",
@@ -238,29 +254,35 @@ def protocol_graph():
     reverse = graph.input("reverse_primer", "oNT1200 PCR primer", MaterialKind.OLIGO,
                           state=REVERSE)
     polymerase = graph.input("polymerase", "Phusion DNA polymerase", MaterialKind.CATALYST)
+    native_first_copy = PrimerExtension(selected_cdna.chemical_state, forward.state,
+                                        FORWARD_BINDING, FIRST_COPY.statement)
+    first_product = native_first_copy.product(FINAL_LIBRARY.name)
     first = graph.product("first_pcr_strand", "INFERRED — oNT1201-initiated PCR strand",
-                          MaterialKind.MOLECULAR,state=ss_state("First PCR strand",FINAL_LIBRARY.segments),
-                          chemical_state=FINAL_LIBRARY,inferred=True)
+                          MaterialKind.MOLECULAR,state=ss_state("First PCR strand",first_product.segments),
+                          chemical_state=first_product,inferred=True)
     graph.react("first_pcr_copy", "INFERRED — oNT1201 copies the reopened single strand",
                 StepKind.EXTENSION, ((selected_cdna, InputRole.TEMPLATE),(forward, InputRole.STRUCTURAL),
-                                     (polymerase, InputRole.CATALYST)),(first,),geometry=FIRST_COPY)
+                                     (polymerase, InputRole.CATALYST)),(first,),geometry=native_first_copy)
+    native_second_copy = PrimerExtension(first.chemical_state, reverse.state,
+                                         len(PCR_REVERSE), SECOND_COPY.statement)
+    opposite_product = native_second_copy.product(COMPLEMENT.name)
     duplex = Scene()
-    duplex.strand("oNT1201 daughter", FINAL_LIBRARY.segments)
-    duplex.anneal("oNT1200 daughter", COMPLEMENT.segments, to="oNT1201 daughter",
-                  pair=(COMPLEMENT.segments[0].name, FINAL_LIBRARY.segments[-1].name),
+    duplex.strand("oNT1201 daughter", first_product.segments)
+    duplex.anneal("oNT1200 daughter", opposite_product.segments, to="oNT1201 daughter",
+                  pair=(opposite_product.segments[0].name, first_product.segments[-1].name),
                   shift=len(RT_RIGHT)-len(PCR_REVERSE))
     founder = graph.product("pcr_founder","INFERRED — pair of founding PCR strands",MaterialKind.MOLECULAR,
-                            state=duplex,chemical_state=COMPLEMENT,inferred=True)
+                            state=duplex,chemical_state=opposite_product,inferred=True)
     graph.react("second_pcr_copy","INFERRED — oNT1200 copies the first PCR strand",
                 StepKind.EXTENSION,((first,InputRole.TEMPLATE),(reverse,InputRole.STRUCTURAL),
-                                    (polymerase,InputRole.CATALYST)),(founder,),geometry=SECOND_COPY)
+                                    (polymerase,InputRole.CATALYST)),(founder,),geometry=native_second_copy)
     amplified = graph.product("library_amplified", "Representative amplified footprint DNA",
-                              MaterialKind.MOLECULAR,state=FINAL_LIBRARY,chemical_state=COMPLEMENT,inferred=True)
+                              MaterialKind.MOLECULAR,state=first_product,chemical_state=opposite_product,inferred=True)
     graph.react("library_pcr", "Amplify the founder within the same source PCR program",
                 StepKind.PCR, ((founder, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.exact(
-                    COMPLEMENT, PCRPrimer("oNT1200", PCR_REVERSE, anneal_nt=len(PCR_REVERSE)),
+                    founder.chemical_state, PCRPrimer("oNT1200", PCR_REVERSE, anneal_nt=len(PCR_REVERSE)),
                     PCRPrimer("oNT1201", PCR_FORWARD, anneal_nt=FORWARD_BINDING),
                     statement="The source compares reactions with 8–14 cycles and selects a "
                               "reaction for recovery of the 115 bp product."),

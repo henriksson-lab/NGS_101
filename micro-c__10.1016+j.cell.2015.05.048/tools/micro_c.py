@@ -91,8 +91,9 @@ def mark_contact_region(scene):
     return scene
 
 
-def adapted_contact_scene():
-    insert = list(selected_insert())
+def adapted_contact_scene(tailed):
+    insert = list(Construct(tailed.strands["top"].segs).slice(
+        "nucleosome A read end", "nucleosome B read end"))
     tail = seg("insert dA", "A")
     donor = seg("adapter-derived dT", "T", inferred=True)
     left = seg("unresolved adapter arm 1", "[adapter arm]", placeholder=True)
@@ -238,7 +239,7 @@ def protocol_graph():
                           MaterialKind.ADAPTER, state=adapter_geometry.scenes[0],
                           inferred=True, source=SOURCE + " (adapter kit not identified)")
     adapted=graph.product("adapted_contacts","Illumina-adapter-ligated contacts",
-                          MaterialKind.MOLECULAR,state=adapted_contact_scene(),inferred=True,
+                          MaterialKind.MOLECULAR,state=adapted_contact_scene(tailed.state),inferred=True,
                           source=SOURCE+" (local dT join inferred from the source dA-tail route)")
     lib_ligase = graph.input("library_adapter_ligase", "Library adapter ligase; identity unassigned",
                              MaterialKind.CATALYST)
@@ -266,6 +267,8 @@ def protocol_graph():
     final=final_library(copied_insert)
     amplified=graph.product("amplified_library",final.name + " before final purification",
                             MaterialKind.MOLECULAR,state=final,inferred=True,
+                            chemical_state={"internal contact": "copied from the selected template",
+                                            "capture biotin": "belongs to the parent DNA; not copied"},
                             source=SOURCE+" (adapter architecture not identified)")
     graph.react("library_pcr","Amplify the captured library directly from the streptavidin beads (12–15 cycles)",StepKind.PCR,
                 ((captured,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
