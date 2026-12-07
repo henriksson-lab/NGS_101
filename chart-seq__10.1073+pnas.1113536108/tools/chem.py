@@ -40,7 +40,8 @@ def protocol_graph():
         "The deposited sample does not independently resolve whether a preclear was performed."))
 
 
-    beads = graph.input("streptavidin", "Streptavidin capture resin", MaterialKind.SELECTION)
+    beads = graph.input("streptavidin", "Invitrogen MyOne C1 streptavidin capture beads",
+                        MaterialKind.SELECTION, source=SOURCE)
     captured = graph.product("captured", "Bead-associated C-oligo hybrids and chromatin",
                              MaterialKind.MOLECULAR)
     unbound = graph.product("wash_fraction", "Separated unbound material and washes",
@@ -48,10 +49,13 @@ def protocol_graph():
     graph.react("capture", "Capture biotinylated C-oligos and wash the bound preparation",
                 StepKind.AFFINITY_CAPTURE,
                 ((hybrid, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
-                (captured, unbound))
+                (captured, unbound), source=SOURCE)
+    graph.declare_reviewed_scope((beads.id, "capture"),
+                                 "Published CHART Materials and Methods, CHART enrichment and RNase H elution")
     graph.discard(unbound, "Only the retained bead fraction proceeds to enzymatic elution.")
 
-    rinse = graph.input("rnase_h_final_rinse", "RNase H rinse buffer", MaterialKind.CONDITION)
+    rinse = graph.input("rnase_h_final_rinse", "Source RNase H rinse and resuspension buffer",
+                        MaterialKind.CONDITION, source=SOURCE)
     rinsed = graph.product("rinsed_resin", "Capture resin after the final RNase H buffer rinse",
                            MaterialKind.MOLECULAR)
     rinse_remainder = graph.product("rinse_remainder", "Physically separated final rinse",
@@ -60,15 +64,17 @@ def protocol_graph():
                 StepKind.CLEANUP, ((captured, InputRole.TEMPLATE), (rinse, InputRole.CONDITION)),
                 (rinsed, rinse_remainder), source=SOURCE)
     graph.discard(rinse_remainder, "The final rinse is separated before resuspension for RNase H.")
-    reaction_buffer = graph.input("rnase_h_resuspension", "RNase H rinse buffer for resuspension",
-                                  MaterialKind.CONDITION)
     enzyme = graph.input("rnase_h", "RNase H added after resuspension", MaterialKind.CATALYST)
     digested = graph.product("digested", "Resin and soluble mixture after RNA cleavage",
                              MaterialKind.MOLECULAR)
     graph.react("digest_hybrid_rna", "Cleave hybridized RNA in the resuspended bead preparation",
                 StepKind.DIGESTION,
-                ((rinsed, InputRole.TEMPLATE), (reaction_buffer, InputRole.CONDITION),
-                 (enzyme, InputRole.CATALYST)), (digested,), source=SOURCE)
+                ((rinsed, InputRole.TEMPLATE), (rinse, InputRole.CONDITION),
+                 (enzyme, InputRole.CATALYST)), (digested,), source=SOURCE,
+                reason="The published RNase H variant uses a fresh aliquot of the same "
+                       "buffer formulation after removing the final rinse.")
+    graph.declare_reviewed_scope((rinse.id, "final_rinse", enzyme.id, "digest_hybrid_rna"),
+                                 "Published CHART Materials and Methods, RNase H elution")
 
     eluate = graph.product("eluate", "Recovered CHART eluate containing associated chromatin DNA",
                            MaterialKind.MOLECULAR)

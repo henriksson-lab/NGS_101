@@ -370,7 +370,14 @@ def preparation_graph(branch='b'):
         b.op('stop','Sourceice10mMEDTAstop',ports=(b.inp('stop_conditions','Actual10mMEDTAonice'),),kind=S.QUENCHING,state=b.x.state)
         recover('b_recover')
         retained_junction = b.x.state
-        b.op('terminal_biotin_removal','SourceT4DNApolymerasewithdATP/dTTPremovesterminal-adaptorbiotinylatednucleotides',ports=(b.cat('terminal_t4pol','ActualfreshT4DNApolymeraseoperation'),b.inp('terminal_dntp','ActualdATPanddTTP',K.MOLECULAR,R.STRUCTURAL),b.inp('terminal_conditions','Sourceincubationdose/timeunassembled')),product='Sourceintendedterminal-adaptorbiotinremoval/internalbiotinretainedclasses; exactbackbone/byproducts/offproductsunassembled',
+        terminal_source = 'Published PMC7596052 JATS line 176, terminal adaptor processing'
+        b.op('terminal_biotin_removal', 'Remove terminal adaptor biotinylated nucleotides',
+             ports=(b.cat('terminal_t4pol', 'Fresh T4 DNA polymerase'),
+                    b.inp('terminal_dntp', 'Supplied dATP and dTTP', K.MOLECULAR, R.STRUCTURAL),
+                    b.inp('terminal_conditions', 'Source incubation dose and time unassigned')),
+             kind=S.CHEMICAL_CONVERSION, source=terminal_source,
+             product='DNA after terminal adaptor processing; internal biotin-bearing junction class retained. '
+                     'Exact terminal products and off-products remain open.',
              state=retained_junction)
         b.cleanup('terminal_biotin_workup', 'Recover purified DNA after terminal-adaptor processing',
                   state=b.x.state)

@@ -1,4 +1,5 @@
 """Protocol-owned source-limited model; no finished-publication marker."""
+from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 import sys
@@ -365,7 +366,7 @@ def protocol_graph():
     current=cleanup(g,'purify_product','Reverse crosslinks and purify DNA with the source proteinase K, organic extraction and precipitation workup',current,current.state)
     strip_enzyme = g.input('strip_enzyme', 'T4 DNA polymerase exonuclease activity', K.CATALYST)
     strip_nts = g.input('strip_nts', 'dATP and dGTP in the terminal biotin removal reaction', K.MOLECULAR)
-    strip_view = hindiii_junction()
+    strip_view = deepcopy(current.state)
     strip_view.strand('Unligated DNA', [role('DNA with terminal biotin removed in the selected class')])
     stripped = g.product('stripped', 'Hi-C DNA after terminal-biotin removal', K.MOLECULAR,
                          state=strip_view, inferred=True)
@@ -375,7 +376,8 @@ def protocol_graph():
     current = cleanup(g, 'strip_cleanup', 'Phenol–chloroform extraction and ethanol precipitation',
                       stripped, stripped.state)
     reagent=g.input('shear_reagent','Shear purified DNA',K.CONDITION)
-    product=g.product('shear_product','Shear purified DNA',K.MOLECULAR,state=hindiii_junction(), inferred=True)
+    product=g.product('shear_product','Shear purified DNA',K.MOLECULAR,state=mark_contact(Scene.duplex(
+                          list(current.state.strands['top'].segs))), inferred=True)
     g.react('shear','Shear purified DNA',S.FRAGMENTATION,((current,R.TEMPLATE),(reagent,R.CONDITION)),(product,))
     current=product
     repair = g.input('repair_enzymes', 'T4 DNA polymerase, T4 polynucleotide kinase and Klenow', K.CATALYST)

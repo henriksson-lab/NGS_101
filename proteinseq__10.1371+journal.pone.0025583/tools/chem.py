@@ -306,14 +306,16 @@ def protocol_graph():
             changes_molecule=False, source=SOURCE)
     g.discard(excluded, 'Gel fractions outside the reported product.')
     x = selected
-    x=measure(g,'quantify',x,'Source qPCR quantification of separate analytical aliquot;amount unreviewed')
+    x = measure(g, 'quantify', x, 'Quantify a separate analytical aliquot by qPCR')
     peers = g.input('other_indexed_reactions',
                     'Other independently indexed and quantified reactions in the selected group',
                     K.MOLECULAR)
-    pooled = g.product('pool_product', 'Physical sequencing pool for one reported index group',
+    pool_source = 'Published PMC3183061, Library preparation for sequencing, line 252'
+    pooled = g.product('pool_product', 'Selected group from seven reported 12-index pools',
                        K.LIBRARY, state=x.state)
     g.react('pool', 'Combine quantified indexed reactions into one sequencing group', S.POOL,
-            ((x, R.TEMPLATE), (peers, R.TEMPLATE)), (pooled,), changes_molecule=False)
+            ((x, R.TEMPLATE), (peers, R.TEMPLATE)), (pooled,), changes_molecule=False,
+            source=pool_source)
     run_source = 'Published PMC3183061, Sequencing, line 256'
     instrument = g.input('gaiix', 'Illumina Genome Analyzer IIx', K.CONDITION,
                          source=run_source)
@@ -326,7 +328,8 @@ def protocol_graph():
             (loaded,), changes_molecule=False, source=run_source)
     end(g, loaded, 'The published GAIIx single-end run generated 95 bases. Demultiplexing uses '
                     'the six-base sample index recovered from the read before reporter assignment. '
-                    'Exact sequencing-primer landing and physical '
+                    'The seven index groups and eight available channels do not identify a '
+                    'group-to-channel assignment. Exact sequencing-primer landing and physical '
                     'index coordinates remain open.')
     return incomplete(g)
 def selftest():

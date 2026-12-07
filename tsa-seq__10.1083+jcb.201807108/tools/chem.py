@@ -227,7 +227,16 @@ def protocol_graph():
   g.declare_reviewed_scope((cleanup_beads.id,key+'_ligation_cleanup'),guide)
   f=g.input(key+'_forward','native KAPA-compatible PCR primerA',MaterialKind.OLIGO)
   r=g.input(key+'_reverse','native KAPA-compatible PCR primerB',MaterialKind.OLIGO)
-  pol=g.input(key+'_polymerase','KAPA HiFi;8–16cycles',MaterialKind.CATALYST)
+  pcr_guide = 'KAPA Hyper Prep KR0961 v2.15, §4 Library Amplification'
+  mix = g.input(key+'_pcr_mix', 'KAPA HiFi polymerase supply; guide reference is HiFi HotStart ReadyMix',
+                MaterialKind.MOLECULAR, inferred=True, source=pcr_guide)
+  pol = g.product(key+'_polymerase', 'Source KAPA HiFi activity', MaterialKind.CATALYST)
+  dntps = g.product(key+'_pcr_dntps', 'Nucleotides in the guide-reference PCR mix', MaterialKind.MOLECULAR)
+  buffer = g.product(key+'_pcr_buffer', 'Buffer in the guide-reference PCR mix', MaterialKind.CONDITION)
+  g.react(key+'_pcr_components', 'Identify the constituents of one PCR supply',
+          StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (pol, dntps, buffer),
+          changes_molecule=False, source=pcr_guide)
+  g.declare_reviewed_scope((mix.id, key+'_pcr_components'), pcr_guide)
   copied_interior = Segment('Copied genomic DNA interior', interior.top, placeholder=True)
   left_arm = role('Left library arm with unassigned sequence and length')
   right_arm = role('Right library arm with unassigned sequence and length')
@@ -256,7 +265,8 @@ def protocol_graph():
                    MaterialKind.LIBRARY, state=pcr_mixture, inferred=True)
   g.react(key+'_pcr', 'Amplify the recovered ' + key + ' ligation (8–16 cycles)', StepKind.PCR,
           ((ligation_eluate, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL),
-           (r, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (lib,),
+           (r, InputRole.STRUCTURAL), (pol, InputRole.CATALYST),
+           (dntps, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION)), (lib,),
           geometry=PCRGeometry.unavailable(ligation_eluate.state,
                reason='The recovered ligation eluate is the template. Original biotin remains on the original '
                       'strand. Ordered amplification primers and occupied sites remain unassigned.'),
@@ -265,13 +275,13 @@ def protocol_graph():
   post_pcr_beads = g.input(key+'_post_pcr_beads', 'Guide post-amplification SPRI cleanup',
                            MaterialKind.SELECTION, inferred=True, source=post_pcr_source)
   recovered_library = g.product(key+'_clean_library', 'Recovered amplified '+key+' library eluate',
-                                MaterialKind.LIBRARY, state=product_view, inferred=True)
+                                MaterialKind.LIBRARY, state=lib.state, inferred=True)
   post_pcr_waste = g.product(key+'_post_pcr_waste', 'Removed SPRI cleanup fractions',
                             MaterialKind.WASTE)
   g.react(key+'_post_pcr_cleanup', 'INFERRED — wash beads and transfer the amplified '+key+' eluate',
           StepKind.CLEANUP, ((lib,InputRole.TEMPLATE),(post_pcr_beads,InputRole.SELECTION)),
           (recovered_library,post_pcr_waste), changes_molecule=False,source=post_pcr_source)
-  g.discard(post_pcr_waste,'The guide retains the cleared eluate. Molecular recovery remains unquantified.')
+  g.discard(post_pcr_waste,'The guide retains the cleared eluate. Recovery and carryover of original templates remain unassigned.')
   g.declare_reviewed_scope((post_pcr_beads.id,key+'_post_pcr_cleanup'),post_pcr_source)
   retained_libraries.append(allocate_library_qc(g, key, recovered_library, size_assay, concentration_assay))
  pool_state = MolecularState(

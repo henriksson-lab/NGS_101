@@ -9,7 +9,7 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "inspection_scope": "Actualofficial2017mainPDFstandardextra-sourceattemptHTTP403; definingMethods/chemistrybodyunread. DirectScienceDirect2017pagealso403.",
-      "reason": "The author-lab publication list points to the same DOI without an alternate Methods file. The exact Cell PDF still did not open; the published supplements and sample-specific deposited record remain separately scoped. Checkpoint 12500: exact study Mendeley DOI 10.17632/74kw2kwjz6.5 (11 April 2017) describes original autoradiography and directs reproducibility to STAR Methods; it supplies no alternate copy of the procedure. ScienceDirect exposed only the article preview.",
+      "reason": "The author-lab publication list points to the same DOI without an alternate Methods file. The exact Cell PDF still did not open; the published supplements and sample-specific deposited record remain separately scoped. Checkpoint 12500: exact study Mendeley DOI 10.17632/74kw2kwjz6.5 (11 April 2017) describes original autoradiography and directs reproducibility to STAR Methods; it supplies no alternate copy of the procedure. ScienceDirect exposed only the article preview. Checkpoint 12680: the independent IBS Center for RNA Research publication directory identifies the defining Molecular Cell item and provides a publication link, with no alternate Methods file listed there.",
       "pass_1": null,
       "pass_2": null
     },

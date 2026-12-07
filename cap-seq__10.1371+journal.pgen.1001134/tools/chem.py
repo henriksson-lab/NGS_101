@@ -193,11 +193,14 @@ def protocol_graph():
  adapters = g.input("adapters", "Illumina paired-end adapter family named in the cited MAP preparation",
                     M.ADAPTER, state=end_geometry.scenes[0], inferred=True)
  ligase = g.input("ligase", "T4 DNA ligase named in the cited MAP preparation", M.CATALYST)
+ ligation_buffer = g.input("map_ligation_buffer", "Cited MAP ligation buffer with PEG-6000",
+                           M.CONDITION, source=stop_source)
  genomic, _ = clean_tail.state.strands["top"].segs
  adapted = g.product("adapted", "Adapter-ligated genomic DNA before CAP", M.MOLECULAR,
                      state=dna_state(genomic, adapted=True))
  g.react("ligate", "INFERRED — representative 3′ dA/dT ends at adapter ligation", K.LIGATION,
-         ((clean_tail, I.TEMPLATE), (adapters, I.STRUCTURAL), (ligase, I.CATALYST)), (adapted,),
+         ((clean_tail, I.TEMPLATE), (adapters, I.STRUCTURAL), (ligase, I.CATALYST),
+          (ligation_buffer, I.CONDITION)), (adapted,),
          geometry=end_geometry)
  g.annotate(DetailView(
      "ligate", "INFERRED — ligating end of the legacy PE DNA adapter reference",
@@ -432,7 +435,7 @@ def protocol_graph():
  g.declare_reviewed_scope((
      "genomic_dna", "sonication", "fragment", "repair", "repair_ends", "repair_workup", "recover_blunt", "klenow",
      "tail_datp", "tail_buffer", "a_tail", "tail_workup", "recover_tailed",
-     "adapters", "ligase", "ligate", "cxxc_protein", "dnase", "clean_cxxc", "nickel",
+     "adapters", "ligase", "map_ligation_buffer", "ligate", "cxxc_protein", "dnase", "clean_cxxc", "nickel",
      "immobilize", "binding_buffer", "bind", "wash_buffer", "wash", "elution", "elute",
      "concentration_filter", "concentrate", "concentration_precipitation", "precipitate", "primer_a", "primer_b", "pcr_premix", "pcr_premix_components",
      "polymerase", "pcr_nucleotides", "pcr_conditions",

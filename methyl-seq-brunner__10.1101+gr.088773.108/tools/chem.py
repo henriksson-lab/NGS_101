@@ -108,6 +108,17 @@ def protocol_graph(enzyme="HpaII"):
     graph.react("digest_dna", f"INFERRED — representative {enzyme} fragment with two 5′ CG ends",
                 S.DIGESTION, ((allocated, R.TEMPLATE), (nuclease, R.CATALYST)), (digest,),
                 source=SOURCE)
+    graph.declare_reviewed_scope(("dna", "allocate_digest_input", nuclease.id, "digest_dna"),
+                                 SOURCE + "; 5 µg genomic DNA and separate isoschizomer reactions")
+    incoming = graph.product("library_preligation_feed",
+                             "Digest-derived DNA entering the historical kit preparation",
+                             K.MOLECULAR, state=digest.state)
+    graph.react("enter_historical_library_prep", "Transfer the recovered digest to library preparation",
+                S.GENERIC, ((digest, R.TEMPLATE),), (incoming,),
+                changes_molecule=False, source=SOURCE,
+                reason="The article identifies the digest-derived DNA as the library preparation "
+                       "input. Unspecified end processing remains part of the ligation boundary.")
+    graph.declare_reviewed_scope(("enter_historical_library_prep",), SOURCE)
     adapter_view = Scene()
     adapter_view.strand("Historical Illumina adapter stock", [
         Segment("Ordered kit strands", "[historical stock members and ends unassigned]", placeholder=True),
@@ -115,7 +126,7 @@ def protocol_graph(enzyme="HpaII"):
     adapter = graph.input("adapter", "Historical Illumina Library Construction Kit adapters",
                           K.ADAPTER, state=adapter_view, source=SOURCE)
     ligase = graph.input("ligase", "Library adaptor ligase", K.CATALYST)
-    interior, = (segment for segment in digest.state.strands["Top"].segs
+    interior, = (segment for segment in incoming.state.strands["Top"].segs
                  if segment.name == "Genomic duplex interval")
     adapted = Scene.duplex(
         [interior],
@@ -127,12 +138,12 @@ def protocol_graph(enzyme="HpaII"):
     ligated = graph.product("ligated", "Adaptor-bearing fragment preparation",
                             K.MOLECULAR, state=adapted)
     graph.react("ligation", "Ligate library adapters", S.LIGATION,
-                ((digest, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (ligated,),
+                ((incoming, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (ligated,),
                 geometry=AdapterLigationGeometry.unavailable(
                     "The retained digest reference has 5′ CG ends. It does not establish "
                     "what ligation received after any preligation workup. The distinct historical "
                     "Illumina Rev. A dA-tailed comparator does not resolve that boundary. "
-                    "The original Supplemental Protocol 1 remains necessary.", digest.state, adapter.state),
+                    "The original Supplemental Protocol 1 remains necessary.", incoming.state, adapter.state),
                 source=SOURCE)
     first = amplify(graph, ligated, "initial_pcr", "Amplify adaptor-bearing DNA", K.MOLECULAR)
     gel = graph.input("gel", "Gel selection of 100–350 bp DNA with adapters included",
@@ -151,6 +162,7 @@ def protocol_graph(enzyme="HpaII"):
                 S.EXTRACTION, ((band, R.TEMPLATE), (extraction, R.CONDITION)),
                 (recovered,), source=SOURCE)
     amplified = amplify(graph, recovered, "second_pcr", "Amplify the recovered gel fraction", K.LIBRARY)
+    graph.declare_reviewed_scope(("adapter", "ligation", "initial_pcr", "second_pcr"), SOURCE)
     run_source = "Brunner et al., Illumina sequencing and primary analysis"
     instrument = graph.input("genome_analyzer", "Illumina 1G Genome Analyzer", K.CONDITION,
                              source=run_source)

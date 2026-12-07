@@ -157,7 +157,23 @@ def protocol_graph():
   g.discard(waste, 'Physical source fraction; no complete molecular-class depletion assumed.')
   return retained
  x=g.input('chromatin','crosslinked chromatin',M.BIOLOGICAL,state=chromatin_scene(),primary=True)
- son=inp('sonication','ChIP version 2 Covaris S220 sonication');x=op('sonicate','Sonicate version 2 crosslinked chromatin',K.FRAGMENTATION,x,((son,I.CONDITION),),x.state)
+ version2 = 'Schmidl et al., published Supplementary Note, ChIP version 2, sonication and immunoprecipitation.'
+ son = g.input('sonication', 'Covaris S220 sonication of the RIPA lysate', M.CONDITION, source=version2)
+ sheared_view = chromatin_scene()
+ sheared_view.note('A', 'Representative sonicated chromatin fragment; individual fragment length and ends are unassigned.')
+ x = op('sonicate', 'Sonicate the crosslinked chromatin in the lysate', K.FRAGMENTATION,
+        x, ((son, I.CONDITION),), sheared_view)
+ clarification = g.input('chromatin_clarification', 'Centrifuge the sonicated lysate for 5 minutes at 4 °C',
+                         M.CONDITION, source=version2)
+ soluble = g.product('sonicated_supernatant', 'Transferred supernatant containing sonicated chromatin',
+                     M.MOLECULAR, state=x.state)
+ sediment = g.product('sonication_sediment', 'Pellet left after transferring the supernatant', M.WASTE)
+ g.react('clarify_chromatin', 'Transfer the sonicated chromatin supernatant before immunoprecipitation',
+         K.CLEANUP, ((x, I.TEMPLATE), (clarification, I.CONDITION)), (soluble, sediment),
+         changes_molecule=False, source=version2)
+ g.discard(sediment, 'Material left in the original tube; its DNA content is unassigned.')
+ g.declare_reviewed_scope((clarification.id, 'clarify_chromatin'), version2)
+ x = soluble
  ab=inp('antibody','H3K4me1 antibody on magnetic Protein A or Protein G beads; bead identity unassigned',M.SELECTION);bound=g.product('bound','bead-bound ChIP selected chromatin',M.MOLECULAR,state=x.state);flow=g.product('flowthrough','IP supernatant',M.WASTE)
  g.react('chip','Immunoprecipitate target-associated chromatin',K.AFFINITY_CAPTURE,((x,I.TEMPLATE),(ab,I.SELECTION)),(bound,flow));g.discard(flow,'Removed ChIP flowthrough; no complete target/background partition assumed.')
  x=recover('chip_ripa','Wash the ChIP beads twice using RIPA',bound)

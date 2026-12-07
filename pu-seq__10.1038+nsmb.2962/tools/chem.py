@@ -97,7 +97,15 @@ def select_source_input(g,key,current,label):
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
     cells=g.input('cells','Individual sourceearly-logS.pombe strains, rnh201 background/polymerasemutants not pooledbiologicaldefaults',K.MOLECULAR,state=pop('source genomicDNA with embeddedrNMP sites and othercellularmaterial'),primary=True)
-    x=op(g,'extract','Source QIAGEN100/GGenomic-tip DNA preparation',S.MAGIC,cells,pop('recovered genomicDNA and unquantifiedcarryover; nativeends/rNMP sites unassigned'),'source historicalGenomic-tip kit, exact internals unreviewed')
+    preparation = 'Published Pu-seq Methods, DNA preparation and sequencing (PMC4789492, line 115)'
+    harvested = cleanup(g, 'harvest_cells', 'Harvest the early-log fission yeast by centrifugation',
+                        cells, cells.state)
+    x = op(g, 'extract', 'Extract genomic DNA using the QIAGEN 100/G Genomic-tip',
+           S.EXTRACTION, harvested,
+           pop('Recovered genomic DNA with unassigned native ends and embedded ribonucleotide sites'),
+           'QIAGEN 100/G Genomic-tip. The exact study preparation and buffer stocks remain open.')
+    g.declare_reviewed_scope(('cells', 'harvest_cells_condition', 'harvest_cells_step',
+                              'extract_stock', 'extract'), preparation)
     x=select_source_input(g,'hydrolysis_input',x,'Actual20ug genomicDNA input to alkaline treatment')
     naoh=g.input('naoh','Actual0.23M NaOH molecular reagent',K.MOLECULAR)
     x=op(g,'alkali','Source20µgDNA/0.23MNaOH55C2h; cleavage3′ofembeddedrNMP',S.CHEMICAL_CONVERSION,x,pop('upstream rNMP2′,3′cyclicphosphate classes plusdownstreamDNA5′OH fragments and all other cleavage/background/remnant classes'),'Source55C2h reaction environment; molecular NaOH supplied separately',additional=((naoh,R.STRUCTURAL),))

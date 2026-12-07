@@ -202,8 +202,11 @@ def graph_for_cleanup(short_fragments=None):
     capture_source = ('SLIC-CAGE Methods line 185 delegates Murata et al. 2014 '
                       '§§3.1–3.13, pp. 73–77; sample separation and no complete drying')
     hybrids = Scene()
-    hybrids.strand('RNA/cDNA hybrid class', [role('Biotin-tagged RNA with paired cDNA')],
-                   label='Cap-trapping input after RNase treatment; completeness unassigned')
+    rna_window = Segment('Retained RNA interval', 'XXXX', placeholder=True)
+    cdna_window = Segment('Retained cDNA interval', 'XXXX', placeholder=True)
+    hybrids.strand('RNA', [rna_window], label='RNA carrying the cap-associated biotin tag')
+    hybrids.anneal('cDNA', [cdna_window], to='RNA', pair=(cdna_window.name, rna_window.name),
+                   label='Paired first-strand cDNA; ends unassigned')
     x = opaque(g, 'cage', x,
                'Form RNA/cDNA hybrids, oxidize and tag RNA diols, then digest exposed RNA',
                state=hybrids)
@@ -495,7 +498,7 @@ def graph_for_cleanup(short_fragments=None):
             'E-MTAB-6519 matches ERX2372893 and ERX2372895 to 10 ng yeast SLIC-CAGE samples '
             'and MiSeq acquisition. The corresponding runs are ERR2321827 and ERR2321829. '
             'The archive construction notes also report single-end 50 bp. Exact stored read lengths and the selected '
-            'pool membership open. Mouse libraries use a separate HiSeq 2500 route. '
+            'pool membership remain open. Mouse libraries use a separate HiSeq 2500 route. '
             'The linker, index and read-primer geometry and batch QC results remain open. '
             'Carrier qPCR uses a separate physical aliquot. CAGEr handles extra 5′ G bases and '
             'the analysis retains uniquely mapped reads. The carrier digestions are physical '

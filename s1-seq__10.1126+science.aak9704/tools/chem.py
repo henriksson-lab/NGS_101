@@ -102,9 +102,14 @@ def protocol_graph():
     )
     processed.note('top', 'The drawn interval omits the cleavage register and native ligatable ends.')
     x = op(g, 'digest', x, 'Process the 3′ single-stranded tails in the plug', S.DIGESTION,
-           reagent='Source S1-seq nuclease; end-processing reagents and conditions unreviewed',
+           reagent='S1 nuclease class from the author method; historical polishing conditions open',
            catalyst=True, state=processed,
            product='Processed genomic DNA and remaining cleavage products in the plug')
+    g.declare_reviewed_scope(
+        ('digest', 'digest_stock'),
+        '2017 Science Fig. 1A caption reports in-plug ssDNA digestion. Mimitou and '
+        'Keeney 2018 Fig. 1 identifies S1 nuclease and later T4 DNA polymerase polishing. '
+        'The exact 2017 native end and polishing recipe remain open.')
     donor = adapter_stock(TRUSEQ_READ1, biotin=True)
     a = g.input('first_adapter', 'Published wt2.1 P5 adapter duplex', K.ADAPTER,
                 state=donor, source=STUDY_SAMPLE)
@@ -197,7 +202,7 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         'gated_si', '2017 Supplemental_material.pdf (NIHMS841208)',
         'The original supplementary Materials and Methods and Tables S1–2 could not be retrieved. '
-        'The 2018 chapter is a method reference whose library chemistry has not been established for the 2017 run.'))
+        'The 2018 chapter Fig. 1 identifies S1 nuclease and T4 DNA polymerase polishing. Its full chemistry has not been established for the 2017 run.'))
     return g
 
 PAGE_FILE = 's1-seq.html'

@@ -358,7 +358,8 @@ def protocol_graph():
     dttp = g.product('fill_dttp', '3 µL of 10 mM unlabelled dTTP', K.MOLECULAR)
     phusion_fill = g.product('fill_phusion', '3 µL non-hot-start Phusion polymerase at 2 U/µL', K.CATALYST)
     taq_fill = g.product('fill_taq', '2 µL Taq polymerase E at 5 U/µL', K.CATALYST)
-    fill_buffer = g.product('fill_buffer', '20 µL 5× Phusion HF buffer with 101 µL added water', K.CONDITION)
+    fill_buffer = g.product('fill_buffer', '20 µL of 5× Phusion HF buffer', K.CONDITION)
+    fill_water = g.product('fill_water', '101 µL water in the same T-fill solution', K.CONDITION)
     primer_environment = g.product(
         'fill_template', 'Surface-bound template in the replacement T-fill solution',
         K.MOLECULAR, state=x.state, inferred=True)
@@ -372,7 +373,7 @@ def protocol_graph():
     g.discard(replaced_buffer, 'The study replaces this buffer before primer alignment.')
     g.react('fill_components', 'Identify the contributors in the same T-fill solution',
             S.GENERIC, ((carried_fill, R.TEMPLATE),),
-            (sequencing_primer, dttp, phusion_fill, taq_fill, fill_buffer),
+            (sequencing_primer, dttp, phusion_fill, taq_fill, fill_buffer, fill_water),
             changes_molecule=False, source=fill_source)
     primed = g.product('fill_primed', 'Cluster preparation with sequencing primer aligned '
                        'upstream of the poly(A) tract', K.MOLECULAR,
@@ -382,7 +383,7 @@ def protocol_graph():
                                  K.CONDITION, source=fill_source)
     fill_reagents = (
         (dttp, R.STRUCTURAL), (phusion_fill, R.CATALYST), (taq_fill, R.CATALYST),
-        (fill_buffer, R.CONDITION), (priming_conditions, R.CONDITION),
+        (fill_buffer, R.CONDITION), (fill_water, R.CONDITION), (priming_conditions, R.CONDITION),
     )
     retained_fill = tuple(
         (g.product('retained_' + reagent.id, reagent.label, reagent.kind,

@@ -567,7 +567,9 @@ def protocol_graph():
         'to standard Illumina demultiplexing. The explicit barcode 1–6 assignment in '
         'Figure 1D is for a separate human–mouse, three-assay comparison. The selected '
         'four-assay K562 pool still lacks exact per-library identifier assignments, occupied '
-        'junctions and an exact acquisition recipe.'))
+        'junctions and an exact acquisition recipe. Figure S4A is another distinct '
+        'design with 24 inputs split over two MNase pools and three assays per pool. '
+        'Its six distinct PCR labels establish that design only.'))
     return g
 
 # Metadata columns interrupt the printed sequence in the extracted Table S2.

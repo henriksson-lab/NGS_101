@@ -179,9 +179,14 @@ def protocol_graph():
         role("Barcoded P3-side primer-derived region",
              molecular_feature=p3.chemical_state["sample_index"]),
     ), label="Selected FLASH production amplicon class")
-    b.op('production_pcr', 'Amplify the retained circularized cDNA with the production primers',
+    pcr_source = 'Published PMC7026646 Methods line 126, FLASH circle and production PCR'
+    water = g.input('production_pcr_water', '8 µL water in the reported production PCR',
+                    K.CONDITION, source=pcr_source)
+    g.declare_reviewed_scope((water.id,), pcr_source)
+    b.op('production_pcr', 'Amplify the retained 9 µL circularized cDNA with the production primers',
          S.PCR, ((p5, R.STRUCTURAL), (p3, R.STRUCTURAL), (enz, R.CATALYST),
-                 (nt, R.STRUCTURAL), (buffer, R.CONDITION), (cycles, R.CONDITION)),
+                 (nt, R.STRUCTURAL), (buffer, R.CONDITION), (water, R.CONDITION),
+                 (cycles, R.CONDITION)),
          geometry=PCRGeometry.unavailable(
              prod.state, reason='The production primer orders, native landing sites and exact duplex remain open.'),
          product='Source production PCR reaction, including library products', state=library_view)

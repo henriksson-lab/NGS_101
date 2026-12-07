@@ -305,7 +305,8 @@ def protocol_graph():
     g.react('describe_epf','Represent the RNA and primer roles within the same eluate',
             S.GENERIC,((current,R.TEMPLATE),),(rfp_rna,priming_mix),changes_molecule=False,
             source=guide)
-    incubation = g.input('rfp_incubation','Incubate RFP phase from the cited kit family',K.CONDITION)
+    incubation = g.input('rfp_incubation', 'Incubate RFP on the existing EPF eluate',
+                         K.CONDITION, source=guide)
     fragments = g.product('rfp_fragments','Representative fragmented RNA in the EPF mixture',
                           K.MOLECULAR,inferred=True,source=guide)
     g.react('rfp_fragment','INFERRED — fragment RNA during the Incubate RFP phase',
@@ -319,7 +320,8 @@ def protocol_graph():
     current = g.product('first_cdna_product','Representative first-strand cDNA with RNA template',
                         K.MOLECULAR,inferred=True,source=guide)
     g.react('first_cdna','INFERRED — synthesize first-strand cDNA',S.REVERSE_TRANSCRIPTION,
-            ((primed,R.TEMPLATE),(priming_mix,R.STRUCTURAL),(rt,R.CATALYST)),(current,),source=guide)
+            ((primed, R.TEMPLATE), (primed, R.SELF_PRIMER), (rt, R.CATALYST)), (current,),
+            source=guide)
     current=op(g,'second_cdna',current,'INFERRED — prepare double-stranded cDNA',
                S.EXTENSION,reagent='TruSeq v2 second-strand enzyme mixture',catalyst=True,
                product='Representative double-stranded cDNA before library finishing')

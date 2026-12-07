@@ -14,6 +14,8 @@ if have(c,s):
  match=re.search(r"(24) cycles of 98°C",text)
  c("analyticalqPCR cyclecount",M.QPCR_CYCLES,int(match.group(1)))
 graph = M.protocol_graph()
+c('Immunoprecipitation uses the clarified chromatin supernatant',
+  graph.steps['chip'].inputs[0].material, 'sonicated_supernatant')
 for key in ('q_nick', 'main_nick'):
  incoming = graph.materials[graph.steps[key].inputs[0].material].state
  product = graph.materials[key + '_out'].state

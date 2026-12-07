@@ -132,12 +132,21 @@ def protocol_graph():
                       representation='published_instance')
     cells = g.input('cells', 'IMR90 cells', K.BIOLOGICAL, primary=True)
     geo_methods = 'GEO GSM1001125, NOMe-seq IMR90 extraction protocol'
+    wash_buffer = g.input('cells_pbs', '1× PBS for the post-trypsinization cell wash',
+                          K.CONDITION, source=geo_methods)
+    washed_cells = g.product('washed_cells', 'Washed IMR90 cells before nuclei extraction',
+                             K.BIOLOGICAL)
+    wash_waste = g.product('cells_wash_waste', 'Separated cell wash', K.WASTE)
+    g.react('wash_cells', 'Wash the harvested IMR90 cells before nuclei extraction',
+            S.CLEANUP, ((cells, R.TEMPLATE), (wash_buffer, R.CONDITION)),
+            (washed_cells, wash_waste), changes_molecule=False, source=geo_methods)
+    g.discard(wash_waste, 'The wash is separated from the cell input before extraction.')
     isolation = g.input('isolation_conditions', 'Source NP-40 nuclei extraction buffer',
                         K.CONDITION, source=geo_methods)
     lysate = g.product('cell_extract', 'Cell extract retaining the nuclei before centrifugation',
                        K.BIOLOGICAL)
     g.react('extract_nuclei', 'Extract nuclei into the reported NP-40 buffer', S.EXTRACTION,
-            ((cells, R.TEMPLATE), (isolation, R.CONDITION)), (lysate,), source=geo_methods)
+            ((washed_cells, R.TEMPLATE), (isolation, R.CONDITION)), (lysate,), source=geo_methods)
     pellet_conditions = g.input('nuclei_pellet_conditions', 'Source cold centrifugation',
                                 K.SELECTION, source=geo_methods)
     nuclei = g.product('nuclei', 'Recovered IMR90 nuclei pellet', K.BIOLOGICAL)
@@ -147,7 +156,7 @@ def protocol_graph():
             changes_molecule=False, source=geo_methods)
     g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
                              'The separated material has no assigned downstream role.'))
-    g.declare_reviewed_scope(('extract_nuclei', 'nuclei_pellet_conditions'), geo_methods)
+    g.declare_reviewed_scope(('cells_pbs', 'wash_cells', 'extract_nuclei', 'nuclei_pellet_conditions'), geo_methods)
     enzyme1 = g.input('enzyme_first', '200 U M.CviPI in the first source dose', K.CATALYST)
     incubation = g.input('footprint_incubation', '37 °C for 7.5 min in each of the two incubations',
                          K.CONDITION, source=SOURCE)
@@ -370,7 +379,9 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         'miranda_nuclear_isolation', 'Delegated IMR90 nuclear isolation procedure',
         'Kelly et al. Methods cite Miranda 2010. Basic Protocol 1 materials and Fig. 21.17.3 '
-        'were located, while applicability of the actual isolation workup remains unchecked.'))
+        'were located. Wiley did not return the full procedure in the follow-up retrieval. '
+        'GSM1001125 independently describes the preceding PBS cell wash and cold NP-40 '
+        'extraction. The delegated isolation instructions still require verification.'))
     g.add_source_item(SourceItem(
         'native_library_interfaces', 'Historical methylated adapters, end preparation and PCR contacts',
         'Kelly et al. cite Lister 2009, Kelly 2010 and Berman 2012. Lister Methods Summary '

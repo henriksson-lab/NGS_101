@@ -195,7 +195,22 @@ def graph_for_control(control='dms'):
     if control=='dms':x=op(g,'probe',x,'Source100mMDMS30°C2min',S.CHEMICAL_CONVERSION,reagent='Actual DMS/ethanol molecular contribution',molecular=True,product='RNA/cell material with chemically methylated RNA classes; stop probabilities/site occupancy not predicted')
     x=op(g,'quench',x,'Source ice and0.6Mbeta-mercaptoethanol/isoamylalcohol quench',S.QUENCHING,reagent='Actual source molecular quenching solution',molecular=True)
     if control=='stop':x=op(g,'postquench_dms',x,'Source STOPcontrol receivesDMS only after quencher addition',S.CHEMICAL_CONVERSION,reagent='Actual sourceDMS afterquencher; no assumed zero residual reaction',molecular=True)
-    x=clean(g,'harvest',x,'Source5000g5min pellet/wash, phenolRNAextraction andethanolrecovery')
+    harvest_source = 'Published Mod-seq Materials and Methods, DMS probing (PMC3988572, line 98)'
+    x = clean(g, 'harvest', x, 'Pellet yeast cells, wash with cold β-mercaptoethanol and repellet')
+    phenol = g.input('rna_extract_phenol', 'Source phenol extraction reagent', K.CONDITION,
+                     source=harvest_source)
+    aqueous = g.product('phenol_extracted_rna', 'RNA-containing fraction from the washed cell pellet',
+                        K.MOLECULAR)
+    other = g.product('phenol_other_fractions', 'Physically separated phenol extraction fractions',
+                      K.MOLECULAR)
+    g.react('extract_yeast_rna', 'Extract total RNA from the washed cell pellet',
+            S.EXTRACTION, ((x, R.TEMPLATE), (phenol, R.CONDITION)), (aqueous, other),
+            changes_molecule=False, source=harvest_source,
+            reason='Talkish et al. delegate the extraction details to Horsey et al. (2004).')
+    g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED,
+                             'The study does not assign individual fractions or their later fates.'))
+    x = clean(g, 'rna_recovery', aqueous, 'Ethanol-precipitate the extracted RNA and recover it in RNase-free water')
+    g.declare_reviewed_scope((phenol.id, 'extract_yeast_rna', 'rna_recovery'), harvest_source)
     x=op(g,'fragment',x,'Source3µgtotalRNA AmbionFragmentationReagents70°C3min',S.FRAGMENTATION,reagent='source historicalfragmentation reagents')
     x=clean(g,'fragment_cleanup',x,'SourceZymoRNAclean>17ntprotocol')
     inhibitor=g.input('end_rnase_inhibitor','Actual20U SUPERase-In in first PNK reaction',K.MOLECULAR)
@@ -362,7 +377,7 @@ def graph_for_control(control='dms'):
                               'pool_libraries','hiseq','load_pool'),acquisition_source)
     g.sequence(loaded,SequencingPlan(acquisition='unspecified',limitation='Published Methods identifies HiSeq 2000; acquired cycles and primer geometry remain open. The computational 5′ adapter filter is separate from physical subtraction. '+CORRECTION))
     g.declare_reviewed_scope(('end_rnase_inhibitor','dephosphorylate_reagent','dephosphorylate','end_atp','end_supplement','phosphorylate_reagent','phosphorylate','three_adapter','lig3_heat','lig3_coheat','rnl2','lig3','five_adapter','lig5_heat','lig5_linker_heat','rnl1','lig5','rna_capture_probe','rna_probe_conditions','rna_probe_anneal','capture_beads','rna_capture'),'Published archived main PMC3988572 Methods106–112. Literal inspected end-preparation, heating and capture scope only; whole junctions and historical/predecessor obligations not fulfilled.')
-    g.add_source_item(SourceItem('pending','Publisher supplemental package and unresolved historic kit chemistry', 'The native library method is described in the defining article. The package is cited for Mod-seeker analysis, and the Europe PMC archive exposes only figure aliases. The publisher archive and exact historical chemistry remain unresolved; the separate corrigendum was read.'))
+    g.add_source_item(SourceItem('pending','Publisher supplemental package and unresolved historic kit chemistry', 'The native library method is described in the defining article. The package is cited for Mod-seeker analysis, and the Europe PMC archive exposes only figure aliases. The publisher archive and exact historical chemistry remain unresolved; the separate corrigendum was read. The defining article specifies phenol extraction and ethanol recovery. The delegated Horsey et al. (2004), DOI 10.1261/rna.5255804, subsection for the bench extraction remains unread.'))
     return g
 
 def protocol_graph():return graph_for_control()

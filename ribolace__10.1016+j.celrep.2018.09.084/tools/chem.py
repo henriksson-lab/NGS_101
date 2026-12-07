@@ -51,7 +51,9 @@ def prepare_library(graph, footprints):
                         "Selected RNA prior to end preparation")
     phosphatase = graph.input("end_repair_enzyme", "Footprint 3′-phosphatase activity",
                               MaterialKind.CATALYST, inferred=True, source=LIBRARY_REFERENCE)
-    rna = role("Selected footprint RNA", inferred=True)
+    footprint_strand, = purified.state.strands.values()
+    original, = footprint_strand.segs
+    rna = replace(original, inferred=True)
     ready = Scene()
     ready.strand("rna", [rna], label="Selected footprint with ligatable 3′ end", mod3="OH")
     repaired = graph.product("end_prepared_rna", "End-prepared RNA and reaction companions",
@@ -216,11 +218,14 @@ def protocol_graph():
         graph.discard(washes, "Physical wash fraction separated from the retained beads.")
         wash_scope.append(step)
         washed = retained
-    release_buffer = graph.input("release_buffer", "W-buffer with SUPERase In", MaterialKind.CONDITION)
+    release_inhibitor = graph.input(
+        "release_buffer_inhibitor", "SUPERase In added to the W-buffer resuspension",
+        MaterialKind.CONDITION, source=SOURCE)
     suspended = graph.product("resuspended_beads", "Washed bead complexes resuspended for RNA extraction",
                               MaterialKind.MOLECULAR, state=washed.state)
     graph.react("resuspend", "Resuspend the washed complexes in inhibitor-containing buffer",
-                StepKind.GENERIC, ((washed, InputRole.TEMPLATE), (release_buffer, InputRole.CONDITION)),
+                StepKind.GENERIC, ((washed, InputRole.TEMPLATE), (wash_buffer, InputRole.CONDITION),
+                                     (release_inhibitor, InputRole.CONDITION)),
                 (suspended,), changes_molecule=False, source=SOURCE)
     sds = graph.input("sds", "SDS treatment before acid phenol extraction", MaterialKind.CONDITION)
     proteinase = graph.input("proteinase_k", "Proteinase K for footprint release", MaterialKind.CATALYST)
@@ -299,7 +304,7 @@ def protocol_graph():
     ))
     graph.declare_reviewed_scope(
         ("nuclease_digest", "digestion_stop", "stop_digest", "quenched_digest", "capture_beads", "capture",
-         "wash_buffer", *wash_scope, "release_buffer", "resuspend", "sds",
+         "wash_buffer", *wash_scope, "release_buffer_inhibitor", "resuspend", "sds",
          "proteinase_k", "deproteinize", "extraction", "extract"),
         SOURCE,
     )

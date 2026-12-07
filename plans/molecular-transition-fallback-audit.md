@@ -6813,3 +6813,12 @@ supported stock or operation to its source. Where the source establishes
 the incoming material, propagate that state into subsequent reactions.
 Keep uncertain contacts and absent sections open, and compare the
 publication findings of the revised graph with the starting graph.
+
+### Checkpoint 12680 follow the earliest open source dependency
+
+Use the live publication findings and the most recent ledger to select
+preparations with a concrete missing link to an original source. Trace
+that dependency into the first affected reaction and its downstream
+material. Carry forward known sequence and geometry where supported.
+For an unresolved source, record its locator and retrieval result so
+a later pass can resume from that original.
