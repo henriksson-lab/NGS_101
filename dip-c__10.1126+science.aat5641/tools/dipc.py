@@ -133,18 +133,22 @@ def protocol_graph() -> ProtocolGraph:
                         "The first PCR consumes META-tagged genomic DNA. " if stage == 1 else
                         "This PCR consumes the preparation after the preceding primer-removal step. "
                     ) + "Round-specific primer orders and occupied contacts remain unresolved. "
-                    + META_PATENT + " identifies a staged single-copy comparator. Applicability to "
-                    "the full 2018 preparation remains open."))
+                    + META_PATENT + " identifies a staged single-copy comparator. The precise 2018 "
+                    "workflow depends on the linked NIHMS1005600-supplement-All.pdf, which remains open."))
         if stage == 3:
             library = product
             continue
         removal = g.input(prefix + "_removal", "Inter-round exonuclease treatment; exact original mix unresolved",
                           MaterialKind.CATALYST)
+        removed = g.product(prefix + "_primer_products", "Primer-derived digestion products in the same tube",
+                            MaterialKind.MOLECULAR)
         cleaned = g.product(prefix + "_retained", "META DNA after primer removal",
                             MaterialKind.MOLECULAR, state=product.state)
         g.react(prefix + "_remove_primers", "Remove primers before the next META PCR",
                 StepKind.DIGESTION, ((product, InputRole.TEMPLATE),
-                                     (removal, InputRole.CATALYST)), (cleaned,))
+                                     (removal, InputRole.CATALYST)), (cleaned, removed))
+        g.mark_terminal(Terminal(removed.id, Disposition.UNRESOLVED,
+                                 "Primer digestion does not specify a physical separation or recovery."))
         precursor = cleaned
     g.sequence(library, SequencingPlan(
         acquired_roles=("Read 1","Read 2"),

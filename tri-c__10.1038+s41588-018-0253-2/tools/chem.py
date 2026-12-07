@@ -2,9 +2,10 @@
 from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, feature, complement_segments
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
+from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy,DetailView
 from adapter_ligation import reported_adapter_end
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
+import illumina as il
 from endprep import EndPreparedDuplex,blunt_duplex_scene,dA_tailed_scene
 import seqprimers as sp
 TITLE='Tri-C — targeted multiway chromatin contacts'
@@ -91,15 +92,15 @@ def adapted_state(*, opened=False):
     return scene
 
 
-def post_pcr_state(*,capture_round=0):
- sc=duplex(list(FINAL_LIBRARY),'expected amplified multiway library population')
+def post_pcr_state(parts, *, capture_round=0):
+ sc=duplex(parts,'expected amplified multiway library population')
  sc.strand('native templates',[role('possible co-carried native adapted/captured templates; abundance, integrity and partition unassigned')],label='independent residual template lineage; no physical separation asserted')
  if capture_round:
   sc.strand('capture probes',[role('possible co-carried biotinylated capture oligos through round'+str(capture_round)+'; integrity/partition unassigned')],label='separate capture-probe molecules')
  return sc
 
-def capture_state(n):
- sc=post_pcr_state(capture_round=n)
+def capture_state(n, parts):
+ sc=post_pcr_state(parts, capture_round=n)
  sc.strand('hybridizing probes',[role('round'+str(n)+' biotinylated120nt viewpoint probes; exact sequence/site mapping unassigned')],label='separate hybridized capture oligos; no covalent library join')
  return sc
 
@@ -284,7 +285,7 @@ def _tri_c_graph(definition, final: Construct,
     beads_ligation = graph.input("ligation_ampure", "AMPure XP, 1.8:1 bead-to-sample",
                                  MaterialKind.SELECTION, source=ARTICLE)
     cleaned = graph.product("cleaned_adapter_ligated_dna", "bead-recovered adapter-ligated DNA",
-                            MaterialKind.MOLECULAR, state=adapted_state(opened=True), source=ARTICLE)
+                            MaterialKind.MOLECULAR, state=user_treated.state, source=ARTICLE)
     cleaned_waste = graph.product("ligation_cleanup_supernatant",
                                   "bead supernatant after ligation/USER",
                                   MaterialKind.WASTE, source=ARTICLE)
@@ -300,8 +301,10 @@ def _tri_c_graph(definition, final: Construct,
                           source=PROTEX)
     reverse = graph.input("index_reverse_primer", "NEB Index primer (E7335/E7500 sets)",
                           MaterialKind.OLIGO, source=PROTEX)
+    adapter_carried = cleaned.state.strands['top'].segs[2:-2]
+    selected_indexed = (FINAL_LIBRARY.segments[0], *adapter_carried, FINAL_LIBRARY.segments[-1])
     indexed = graph.product("indexed_library", "indexed adapter-ligated 3C library",
-                            MaterialKind.MOLECULAR, state=post_pcr_state(), source=ARTICLE)
+                            MaterialKind.MOLECULAR, state=post_pcr_state(selected_indexed), source=ARTICLE)
     graph.react("index_pcr", "Seven-cycle indexing PCR", StepKind.PCR,
                 ((cleaned, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
@@ -315,7 +318,7 @@ def _tri_c_graph(definition, final: Construct,
                          "other differentially indexed Tri-C libraries",
                          MaterialKind.MOLECULAR, source=ARTICLE)
     pooled = graph.product("multiplexed_library", "multiplexed indexed libraries, "
-                           "1.5 µg per library", MaterialKind.MOLECULAR, state=post_pcr_state(),
+                           "1.5 µg per library", MaterialKind.MOLECULAR, state=indexed.state,
                            source=ARTICLE)
     graph.react("pool_libraries", "Pool libraries for one multiplexed capture", StepKind.POOL,
                 ((indexed, InputRole.TEMPLATE), (others, InputRole.TEMPLATE)),
@@ -341,7 +344,7 @@ def _tri_c_graph(definition, final: Construct,
                              MaterialKind.OLIGO, source=ARTICLE)
         hybrid = graph.product(f"capture_hybrids_round{n}",
                                f"round-{n} library/probe hybridization mix",
-                               MaterialKind.MOLECULAR, state=capture_state(n), source=PROTEX)
+                               MaterialKind.MOLECULAR, state=capture_state(n, current.state.strands["top"].segs), source=PROTEX)
         graph.react(f"hybridize_round{n}",
                     f"Denature at 95 °C and hybridize with probes at 47 °C for {hours}",
                     StepKind.HYBRIDIZATION,
@@ -414,7 +417,8 @@ def _tri_c_graph(definition, final: Construct,
                         StepKind.GENERIC, ((primer_mix, InputRole.TEMPLATE),), (oligo_1, oligo_2),
                         changes_molecule=False, source=PROTEX)
             replicate_scope.extend((mix.id, mix_inventory, primer_inventory))
-            state = post_pcr_state(capture_round=n)
+            retained = aliquot.state.strands['top'].segs
+            state = post_pcr_state(retained, capture_round=n)
             product = graph.product(f"{pcr_id}_product", f"Round {n} PCR product {replicate}",
                                     MaterialKind.MOLECULAR, state=state, source=PROTEX)
             graph.react(pcr_id, f"Amplify round-{n} capture aliquot {replicate} on beads",
@@ -427,6 +431,23 @@ def _tri_c_graph(definition, final: Construct,
                                                   "primer supply. The two oligo orders and their occupied "
                                                   "sites on the retained captured library remain open."),
                         source=PROTEX)
+            if n == 1 and replicate == 1:
+                reference = Construct(
+                    (Segment('Reference P5 interval', il.P5, inferred=True),
+                     *retained[1:-1],
+                     Segment('Reference P7 interval', il.P7_RC, inferred=True)),
+                    name='Representative captured DNA with period Roche TruSeq comparison ends',
+                )
+                primer_reference = PCRGeometry.exact(
+                    reference, PCRPrimer('TS-PCR Oligo 1', il.P5[:21], 21),
+                    PCRPrimer('TS-PCR Oligo 2', il.P7[:21], 21),
+                    statement='The Roche TruSeq/SeqCap technical note prints these comparison primers. '
+                              'They pair to the corresponding reference arms; the exact study Post-LM '
+                              'primer kit and occupied native contacts remain open.',
+                )
+                graph.annotate(DetailView(
+                    pcr_id, 'INFERRED — period Roche comparison on the retained capture interior',
+                    primer_reference.statement, state=primer_reference.rows()))
             recovered = graph.product(f"{cleanup_id}_kept", f"Purified PCR replicate {replicate}",
                                       MaterialKind.MOLECULAR, state=state, source=PROTEX)
             waste = graph.product(f"{cleanup_id}_waste", "Discarded AMPure supernatant and washes",

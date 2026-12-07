@@ -6690,3 +6690,12 @@ or whether the actual retained material supports an already known local
 contact. Repair the molecular model and published annotation together where
 possible. Recheck the public preview and preserve the source limit when a
 complete primer pair or product remains unproved.
+
+### Checkpoint 12420 prioritize fallback instances in built graphs
+
+Use the runtime inventory of documented graphs to prioritize PCR steps
+that actually retain unavailable geometry. Start with protocols containing
+several related fallback steps. Verify each input and identify whether
+earlier synthesis or capture established one of its contacts. Repair the
+affected operations and recheck the published output, keeping independently
+prepared aliquots separate and preserving genuine unresolved source limits.

@@ -87,15 +87,21 @@ def protocol_graph():
  rest=g.product('remaining_cdna','RT product not used in this PCR',MaterialKind.MOLECULAR,state=clean.state)
  sample=g.input('aliquot_rule','5µL of recovered10µL RT product',MaterialKind.CONDITION)
  g.react('aliquot','Use half of the recovered RT product for PCR',StepKind.SAMPLING,((clean,InputRole.TEMPLATE),(sample,InputRole.CONDITION)),(aliquot,rest),changes_molecule=False);g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Not used in the source PCR aliquot; physical disposal is unassigned.'))
- f=g.input('pcr_forward','P7/i7 indexing primer; physical species unassigned',MaterialKind.OLIGO)
- r=g.input('pcr_reverse','P5/i5 indexing primer; physical species unassigned',MaterialKind.OLIGO)
- pcr_source = 'Upton et al. (2021), OTTR Library Generation and Sequencing, PMC8594491 JATS line 194'
+ pcr_source = ('Upton et al. (2021), Figure 3B and OTTR Library Generation and Sequencing, '
+               'PMC8594491 JATS lines 132–134 and 194')
+ f=g.input('pcr_forward','P7/i7 indexing primer; physical species unassigned',
+           MaterialKind.OLIGO,source=pcr_source)
+ r=g.input('pcr_reverse','P5/i5 indexing primer; physical species unassigned',
+           MaterialKind.OLIGO,source=pcr_source)
  q5=g.input('q5','Q5 high-fidelity polymerase (NEB M0491S)',MaterialKind.CATALYST,source=pcr_source)
  program=g.input('pcr_program','4–8 PCR cycles in the universal-adapter branch',MaterialKind.CONDITION,source=pcr_source)
- amp=g.product('amplified_library','universal-adapter indexed PCR product',MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
- g.react('library_pcr','Amplify actual ss universal-adapter relay cDNA',StepKind.PCR,((aliquot,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(q5,InputRole.CATALYST),(program,InputRole.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(aliquot.state,reason='Actual ss relay cDNA enters Q5; complete source primer/AT sequences and first-copy geometry await published TableS1 verification.'))
+ indexed = Construct((*FINAL_LIBRARY.segments[:2], *aliquot.state.strands['cDNA'].segs,
+                      *FINAL_LIBRARY.segments[-2:]), name=FINAL_LIBRARY.name)
+ amp=g.product('amplified_library','universal-adapter indexed PCR product',
+               MaterialKind.MOLECULAR,state=indexed)
+ g.react('library_pcr','Amplify actual ss universal-adapter relay cDNA',StepKind.PCR,((aliquot,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(q5,InputRole.CATALYST),(program,InputRole.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(aliquot.state,reason='Universal Figure 3B cDNA enters Q5. The source reports the P5/i5 and P7/i7 families separately from the independently prepared full-length adapter libraries. The original Table S1, precise primer species and both first-copy contacts remain open.'))
  select=g.input('final_recovery','Column cleanup,7.5%ureaPAGE;37°C overnight diffusion,PCI/ethanol',MaterialKind.SELECTION)
- lib=g.product('library','purified universal-adapter OTTR library',MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+ lib=g.product('library','purified universal-adapter OTTR library',MaterialKind.LIBRARY,state=amp.state)
  off=g.product('final_waste','column/PAGE excluded fractions including adapter dimer',MaterialKind.WASTE)
  g.react('purify_library','Remove adapter dimers and recover the amplified library',StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(select,InputRole.SELECTION)),(lib,off));g.discard(off,'Physically excluded column/gel and extraction fractions.')
  quant_source = "Upton et al. (2021), OTTR Library Generation and Sequencing, PMC8594491 JATS line 194"

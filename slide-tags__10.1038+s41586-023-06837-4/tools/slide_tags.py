@@ -453,7 +453,17 @@ def protocol_graph():
  stored=g.product("multi_stored85","remaining85µl sourceeluate",MaterialKind.MOLECULAR,state=eluate.state)
  g.react("multi_split_eluate","Aliquot160µleluate:40ATAC+35cDNA+85stored",StepKind.SPLIT,((eluate,InputRole.TEMPLATE),),(atac,cdna,stored),changes_molecule=False)
  g.mark_terminal(Terminal(stored.id,Disposition.STORED,"Source remainingeluate stored; mixed aliquots do notpurify modalities."))
- atac_amp=_pcr(g,"multi_atac_index_pcr",atac,ATAC,"CG338§5.1 nativeATACindexPCR")
+ atac_source = "10x Multiome User Guide CG000338 Rev F, §5.1, Sample Index PCR"
+ atac_primer = g.input("multi_atac_index_pcr_forward", "SI-PCR Primer B, PN-2000128",
+                       MaterialKind.OLIGO, source=atac_source)
+ atac_index = g.input("multi_atac_index_pcr_reverse", "Individual Sample Index N, Set A",
+                      MaterialKind.OLIGO, source=atac_source)
+ atac_amp=_pcr(g,"multi_atac_index_pcr",atac,ATAC,"CG338§5.1 nativeATACindexPCR",
+               atac_primer, atac_index, enzyme_label="Amp Mix, PN-2000047 or PN-2000103",
+               geometry=PCRGeometry.unavailable(
+                   atac.state, reason="The Guide identifies SI-PCR Primer B and a distinct "
+                   "Sample Index N, Set A addition to the 40 µL mixed eluate. Selected index "
+                   "identity and native primer contacts on the preamplified ATAC fraction remain open."))
  atac_clean=_clean(g,"multi_atac_double_spri",atac_amp,"CG338§5.2 doublesidedSPRI; exactretentionratiosunassigned")
  _library(g,"multi_atac_library",atac_clean,ATAC,ATAC_P)
  cdna_amp=_pcr(g,"multi_cdna_pcr",cdna,mixed("multi","cdna_amp"),"CG338§6.1 cDNAamplification")

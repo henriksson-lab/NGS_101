@@ -76,19 +76,18 @@ def dpni_fragment(insert_nt: int = 28) -> Construct:
     ], name="DpnI-selected genomic fragment")
 
 
-def adapted_end_scene() -> Scene:
+def adapted_end_scene(substrate, adaptor) -> Scene:
     """One local strand junction in the conventional-adaptor reference."""
-    fragment = list(dpni_fragment())
-    tail = predecessor("AdRt 5′ tail", ADRT[:-len(ADRB)])
-    end = predecessor("AdRt paired end", ADRT[-len(ADRB):])
+    fragment = substrate.strands["top"].segs
+    tail, end = adaptor.strands["AdRt"].segs
+    adrb, = adaptor.strands["AdRb"].segs
     scene = Scene()
     scene.strand("ligated reference", [tail, end, *fragment],
                  label="INFERRED conventional-adaptor junction")
     scene.anneal("genomic partner", complement_segments(fragment),
                  to="ligated reference",
                  pair=(fragment[0].name + "'", fragment[0].name))
-    scene.anneal("AdRb", [predecessor("paired AdRb", ADRB)],
-                 to="ligated reference", pair=("paired AdRb", end.name))
+    scene.anneal("AdRb", (adrb,), to="ligated reference", pair=(adrb.name, end.name))
     scene.junction("ligated reference", end.name, fragment[0].name,
                    "AdRt 3′ end to genomic 5′ end")
     return scene
@@ -111,8 +110,8 @@ def preamp_primer_stock() -> Construct:
     ], name="N4-tailed conventional DamID primer reference")
 
 
-def filled_end_contact() -> PrimerExtension:
-    top = [predecessor("AdRt", ADRT), *dpni_fragment()]
+def filled_end_contact(adapted: Scene) -> PrimerExtension:
+    top = adapted.strands["ligated reference"].segs
     template = Construct(complement_segments(top), name="AdRt-complementary filled end")
     return PrimerExtension(
         template, preamp_primer_stock(), len(ADR_PCR),
@@ -196,14 +195,14 @@ def protocol_graph() -> ProtocolGraph:
                           source=secondary_source)
     ligase = graph.input("ligase", "DNA ligase", MaterialKind.CATALYST)
     adapted = graph.product("adapted_fragments", "DamID-adaptor-ligated fragments",
-                            MaterialKind.MOLECULAR, state=adapted_end_scene(),
+                            MaterialKind.MOLECULAR, state=adapted_end_scene(fragments.state, adaptor.state),
                             inferred=True, source=secondary_source)
     graph.react("adaptor_ligation", "Ligate the DamID adaptor to both blunt ends",
                 StepKind.LIGATION,
                 ((fragments, InputRole.TEMPLATE), (adaptor, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (adapted,),
                 geometry=AdapterLigationGeometry.known(
-                    "blunt", damid_adaptor_scene(), fragments.state,
+                    "blunt", adaptor.state, fragments.state,
                     statement="INFERRED — the conventional AdRt/AdRb pair gives a blunt "
                               "ligating end, consistent with the DpnI digest and reported adaptor ligation."))
     preamp_primer = graph.input("preamp_primer", "N4-tailed pre-amplification primer pool",
@@ -226,7 +225,7 @@ def protocol_graph() -> ProtocolGraph:
                     reason="The source states the N4 tail. The conventional oligo gives a "
                            "junction-spanning candidate after fill-in, shown in a separate reference. "
                            "The selected initial template and opposite-strand copying path remain unresolved."))
-    contact = filled_end_contact()
+    contact = filled_end_contact(adapted.state)
     graph.annotate(DetailView(adapted.id, "INFERRED — N4-tailed primer contact after adaptor fill-in",
                               contact.statement, state=contact.rows()))
     graph.annotate(SourceDiscrepancy(
@@ -314,7 +313,9 @@ def protocol_graph() -> ProtocolGraph:
                 ((adapter_ligated, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (library_polymerase, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.unavailable(
-                    adapter_ligated.state, reason="The paper names no library-prep kit or PCR primer, and Table S2 is unavailable."))
+                    adapter_ligated.state, reason="The source names indexed adapter ligation and references Table S2 "
+                    "for the indexing primers (PMC supplement NIHMS718969-supplement-8.doc). "
+                    "The linked table and exact study adapter arms remain unverified."))
     other_libraries = graph.input(
         "other_indexed_libraries", "Other independently indexed scDamID libraries",
         MaterialKind.LIBRARY, source=source,

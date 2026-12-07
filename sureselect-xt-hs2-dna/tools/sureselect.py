@@ -187,11 +187,17 @@ def protocol_graph():
                 changes_molecule=False,source=precapture_source)
     polymerase=graph.input("pcr_polymerase","Herculase II Fusion DNA Polymerase",MaterialKind.CATALYST,
                            source=src("Chapter 3 Step 5 and Chapter 4 Step 5"))
+    herculase_buffer = graph.input(
+        "herculase_buffer", "10 µL of 5× Herculase II buffer with dNTPs per PCR",
+        MaterialKind.MOLECULAR, source=src("Chapter 3 Table 25 and Chapter 4 Table 41"),
+    )
+    graph.declare_reviewed_scope((herculase_buffer.id,), src("Chapter 3 Table 25 and Chapter 4 Table 41"))
     indexed_mixture=graph.product("indexed_mixture","PCR mixture containing indexed pre-capture HS2 library",
                                   MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
     graph.react("precapture_pcr","Index the library by PCR (98 °C 2 min; 8–14 cycles by input amount and quality; 72 °C 5 min)",StepKind.PCR,
                 ((ligated_clean,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
-                 (i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
+                 (i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
+                 (herculase_buffer,InputRole.STRUCTURAL)),
                 (indexed_mixture,),source=precapture_source,geometry=PCRGeometry.unavailable(
                     ligated_clean.state,reason="Published index bases identify the barcode windows. The complete adapter and kit primer orders are needed to verify the contacts."))
     precapture=graph.product("precapture","Purified indexed pre-capture HS2 library",
@@ -275,6 +281,11 @@ def protocol_graph():
     graph.react("post_capture_primer_components", "Identify the two primer functions of the same supply",
                 StepKind.GENERIC, ((post_mix, InputRole.TEMPLATE),), (post_f, post_r),
                 changes_molecule=False, source=capture_source)
+    post_water = graph.input(
+        "postcapture_pcr_water", "13 µL of nuclease-free water in the 25 µL PCR mix",
+        MaterialKind.CONDITION, source=src("Chapter 4 Table 41"),
+    )
+    graph.declare_reviewed_scope((post_water.id,), src("Chapter 4 Table 41"))
     pcr_mixture = graph.product("postcapture_pcr_mixture",
                                 "Amplified library and streptavidin beads in the PCR tube",
                                 MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
@@ -285,10 +296,12 @@ def protocol_graph():
     graph.react("postcapture_pcr","Amplify the captured library on the beads (98 °C 2 min; 10–16 cycles by probe size; 72 °C 5 min)",StepKind.PCR,
                 ((capture_pcr_input,InputRole.TEMPLATE),(post_f,InputRole.STRUCTURAL),
                  (post_r,InputRole.STRUCTURAL),
-                 (polymerase,InputRole.CATALYST)),
+                 (polymerase,InputRole.CATALYST),(herculase_buffer,InputRole.STRUCTURAL),
+                 (post_water,InputRole.CONDITION)),
                 (pcr_mixture,),geometry=PCRGeometry.unavailable(
-                    capture_pcr_input.state, reason="The incoming selected DNA is bead-associated. "
-                    "The manual identifies the primer mix without disclosing its oligo sequences."))
+                    capture_pcr_input.state, reason="The 25 µL PCR mix is added directly to 25 µL bead-bound target DNA "
+                    "without prior elution. The manual identifies the primer mix without "
+                    "disclosing its oligo sequences."))
     graph.react("remove_postcapture_beads", "Separate on a magnet and transfer the supernatant to a fresh tube",
                 StepKind.CLEANUP, ((pcr_mixture, InputRole.TEMPLATE),),
                 (amplified, spent_beads), changes_molecule=False, source=capture_source)

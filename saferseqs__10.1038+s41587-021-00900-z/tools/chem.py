@@ -221,7 +221,7 @@ def oligos():
 
 
 
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim,
                             SourceDiscrepancy, StepKind)
 from protocol_model import molecule, role
@@ -294,7 +294,7 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
                           MaterialKind.CATALYST)
     sealed = graph.product("sealed", "duplex-barcoded library precursor",
                            MaterialKind.MOLECULAR,
-                           state=_state("inferred sealed local duplex UID", sealed_end))
+                           state=sealed_end)
     graph.react("ligate_five_prime", "INFERRED — Ligation 2 seal phase: ligate the copied "
                 "adapter to the original 5′ end (1.05× SPRI). The Supplementary Note reports "
                 "the bond in the same reaction as copying. Activation of the recipient 5′ "
@@ -324,16 +324,28 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
         return (enzyme, InputRole.CATALYST), (components, InputRole.STRUCTURAL)
 
     library_mix = q5_contributions("library", "library amplification")
-    amplified = graph.product("amplified_library", "redundant copies of both original strands",
-                              MaterialKind.MOLECULAR, state=sealed.state)
+    library_geometry = StrandPCRGeometry(
+        sealed.state,
+        (PCRStrandContact("original plus adapter", lib_primer2.id, lib_primer2.state,
+                          len(LIBRARY_PRIMER_2)),),
+        "Supplementary Table 7 primer #2 pairs across the landing and distal regions "
+        "on the retained adapter-bearing strand after denaturation. The opposite end "
+        "and full product geometry remain unresolved.",
+        template_id=sealed.id)
+    copied_interval = library_geometry.bindings()[0].product("Primer #2 copy interval")
+    amplified_view = Scene()
+    amplified_view.strand("selected PCR copy", copied_interval.segments,
+                           label="INFERRED — local library PCR copy with complementary UID")
+    amplified_view.strand("other PCR classes", [
+        role("Other amplicons, possible original templates and reagents"),
+    ])
+    amplified = graph.product("amplified_library", "Redundant copies of both original strands",
+                              MaterialKind.MOLECULAR, state=amplified_view, inferred=True)
     graph.react("library_pcr", "Library PCR: 5, 7 or 11 cycles (98 °C 10 s, 65 °C 75 s)",
                 StepKind.PCR,
                 ((sealed, InputRole.TEMPLATE), (lib_primer1, InputRole.STRUCTURAL),
-                 (lib_primer2, InputRole.STRUCTURAL),
-                 *library_mix), (amplified,),
-                geometry=PCRGeometry.unavailable(
-                    sealed.state, reason="The retained sealed duplex carries the local copied UID. "
-                    "The model leaves the opposite end and complete primer footprints unresolved."))
+                 (lib_primer2, InputRole.STRUCTURAL), *library_mix), (amplified,),
+                geometry=library_geometry)
     recovery_source = "PMC8627329 Methods, Library preparation and Anchored hemi-nested PCR"
     post_pcr_beads = graph.input("library_pcr_beads", "1.8× SPRI before strand-specific enrichment",
                                 MaterialKind.SELECTION, source=recovery_source)
@@ -375,7 +387,8 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
                                                       note=anchor_order + " (* phosphorothioate)")]),
                              source=authority + " Supplementary Table 7")
         first = graph.product(prefix + "_gsp1_product", prefix.title() + " first-round hemi-nested product",
-                              MaterialKind.MOLECULAR, state=sealed.state)
+                              MaterialKind.MOLECULAR, state=molecule(prefix.title() + " GSP1 products",
+                                  (role("Nested amplicons and possible remaining input; exact ends open"),)))
         graph.react(prefix + "_gsp1_pcr", prefix.title() + " first-round anchored PCR: GSP1 + "
                     + prefix.title() + " GSP1 anchor, 19 cycles",
                     StepKind.PCR,

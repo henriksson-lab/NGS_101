@@ -328,9 +328,11 @@ def protocol_graph() -> ProtocolGraph:
         recovered_parts = []
         for suffix, portion in (("", primary), ("_parallel", parallel)):
             well_id = f"{n}{suffix}"
+            captured = portion.state.strands["captured library strand"]
+            copied = Construct(captured.segs, name=f"Representative copied round-{n} captured DNA")
             amplified = graph.product(f"capture_round{well_id}_amplified",
                                       f"Round-{n} PCR products from the selected bead contribution",
-                                      MaterialKind.MOLECULAR, state=final)
+                                      MaterialKind.MOLECULAR, state=copied)
             pcr_id = f"post_capture_pcr_round{well_id}"
             graph.react(pcr_id, f"Amplify round-{n} captured material from the allocated beads",
                         StepKind.PCR,
@@ -340,7 +342,8 @@ def protocol_graph() -> ProtocolGraph:
                         (amplified,), source=source,
                         geometry=PCRGeometry.unavailable(
                             portion.state, reason="The washed bead aliquot is the PCR template. "
-                            "The Post LM-PCR orders and occupied registers remain unresolved."))
+                            "The copy preserves the selected captured DNA and its index. The Post LM-PCR "
+                            "orders and occupied registers remain unresolved."))
             cleanup_id = f"post_capture_cleanup_{well_id}"
             cleanup_beads = graph.input(cleanup_id + "_beads", "AMPure XP", MaterialKind.SELECTION)
             recovered = graph.product(f"capture_round{well_id}_eluate",
@@ -360,13 +363,13 @@ def protocol_graph() -> ProtocolGraph:
         template = graph.product("sequencing_library" if last else "second_capture_input",
                                  "Combined second-capture library for sequencing" if last
                                  else "Combined first-capture products for a single recapture",
-                                 MaterialKind.LIBRARY if last else MaterialKind.MOLECULAR, state=final)
+                                 MaterialKind.LIBRARY if last else MaterialKind.MOLECULAR, state=recovered_parts[0].state)
         pool_id = f"pool_capture_round{n}_pcr"
         graph.react(pool_id, f"Combine the recovered round-{n} PCR products",
                     StepKind.POOL, tuple((stock, InputRole.TEMPLATE) for stock in recovered_parts),
                     (template,), changes_molecule=False, source=multiplex_source if not last else source)
         graph.declare_reviewed_scope((pool_id,), multiplex_source if not last else source)
-    graph.sequence(template,SequencingPlan(final,acquired_roles=("Read 1","Read 2"),limitation=SEQUENCING))
+    graph.sequence(template,SequencingPlan(template.state,acquired_roles=("Read 1","Read 2"),limitation=SEQUENCING))
     graph.annotate(SourceDiscrepancy(
         target="capture_round2_step",
         title="Reported double-capture enrichment",

@@ -144,9 +144,17 @@ def protocol_graph():
                                  name="Recovered template-switched cDNA")
     _, preamp = preamp_geometry(recovered_strand, forward, reverse)
     pol = graph.input("preamp_polymerase", "Amp Mix PN-2000047/2000103 (not Library Amp Mix)", MaterialKind.CATALYST)
+    preamp_program = graph.input(
+        "preamp_program", "98 °C for 45 s, then cycles of 98 °C for 20 s, 63 °C for 30 s "
+        "and 72 °C for 1 min, followed by 72 °C for 1 min and a 4 °C hold. "
+        "The guide recommends 11–13 cycles based on targeted cell recovery.",
+        MaterialKind.CONDITION, source=primer_stock_source,
+    )
+    graph.declare_reviewed_scope((preamp_program.id,), primer_stock_source)
     amplified = graph.product("amplified", "amplified cDNA", MaterialKind.MOLECULAR, state=preamp.template, inferred=True)
-    graph.react("preamp", "INFERRED — amplify recovered cDNA (98/63/72 °C, 11–13 total cycles by targeted cell recovery; §2.2)", StepKind.PCR,
-                ((recovered, InputRole.TEMPLATE), (pf, InputRole.STRUCTURAL), (pr, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)),
+    graph.react("preamp", "INFERRED — amplify recovered cDNA (§2.2)", StepKind.PCR,
+                ((recovered, InputRole.TEMPLATE), (pf, InputRole.STRUCTURAL), (pr, InputRole.STRUCTURAL),
+                 (pol, InputRole.CATALYST), (preamp_program, InputRole.CONDITION)),
                 (amplified,), geometry=PCRGeometry.unavailable(
                     recovered.state, reason="The SILANE eluate supplies the first template. "
                     "The companion PCR reference assumes PN-2000089 sequence continuity "
@@ -262,11 +270,19 @@ def protocol_graph():
                 StepKind.GENERIC, ((index_pair, InputRole.TEMPLATE),),
                 (index_f, index_r), changes_molecule=False, source=index_source)
     index_pol = graph.input("index_polymerase", "Library Amp Mix PN-2000531 or Amp Mix PN-2000047/2000103", MaterialKind.CATALYST)
+    index_program = graph.input(
+        "index_program", "98 °C for 45 s, then cycles of 98 °C for 20 s, 54 °C for 30 s "
+        "and 72 °C for 20 s, followed by 72 °C for 1 min and a 4 °C hold. "
+        "The guide recommends 5–16 cycles based on cDNA input.",
+        MaterialKind.CONDITION, source=index_source,
+    )
+    graph.declare_reviewed_scope((index_program.id,), index_source)
     final = final_library()
     indexed = graph.product("indexed", "sample-index PCR product", MaterialKind.LIBRARY, state=final)
-    graph.react("index_pcr", "Select the barcode-bearing end and add sample indexes (98/54/72 °C, 5–16 total cycles by cDNA input; §3.5)", StepKind.PCR,
+    graph.react("index_pcr", "Select the barcode-bearing end and add sample indexes (§3.5)", StepKind.PCR,
                 ((ligated, InputRole.TEMPLATE), (index_f, InputRole.STRUCTURAL), (index_r, InputRole.STRUCTURAL),
-                 (index_pol, InputRole.CATALYST)), (indexed,), geometry=PCRGeometry.unavailable(ligated.state,
+                 (index_pol, InputRole.CATALYST), (index_program, InputRole.CONDITION)),
+                (indexed,), geometry=PCRGeometry.unavailable(ligated.state,
                     reason="The recovered adapter-ligated cDNA enters this reaction with retained cell "
                            "barcode and UMI. The TT table establishes sample-index pairs. Full ordered "
                            "primers and their occupied sites on this precursor remain unresolved."),

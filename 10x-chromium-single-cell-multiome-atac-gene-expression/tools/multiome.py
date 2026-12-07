@@ -306,10 +306,21 @@ def protocol_graph():
     cf, cr = primer_stock("cdna_primer_stock", "cDNA Primers PN-2000089",
                           "cdna_forward", "cdna_reverse", "Step 6.1")
     camp=g.input("cdna_amp","Amp Mix PN-2000047",MaterialKind.CATALYST)
+    cdna_pcr_source = "CG000338 Rev G §6.1, cDNA Amplification"
+    cdna_program = g.input(
+        "cdna_program", "98 °C for 3 min, then cycles of 98 °C for 15 s, 63 °C "
+        "for 20 s and 72 °C for 1 min, then 72 °C for 1 min and hold at 4 °C. "
+        "Recommended starting cycles are 9 for ≤2,000, 7 for 2,001–6,000, and 6 for ≥6,001 targeted nuclei.",
+        MaterialKind.CONDITION, source=cdna_pcr_source,
+    )
+    g.declare_reviewed_scope((cdna_program.id,), cdna_pcr_source)
     cdna=g.product("cdna","amplified cell-barcoded cDNA",MaterialKind.MOLECULAR,state=molecule("Multiome cDNA",(role("cell barcode"),role("UMI"),role("cDNA"))))
-    g.react("cdna_amplification","Amplify barcoded cDNA",StepKind.PCR,((rna,InputRole.TEMPLATE),(cf,InputRole.STRUCTURAL),(cr,InputRole.STRUCTURAL),(camp,InputRole.CATALYST)),(cdna,),geometry=PCRGeometry.unavailable(rna.state,reason="The allocated cDNA preparation carries products of shared pre-amplification. "
+    g.react("cdna_amplification","Amplify barcoded cDNA",StepKind.PCR,
+            ((rna,InputRole.TEMPLATE),(cf,InputRole.STRUCTURAL),(cr,InputRole.STRUCTURAL),
+             (camp,InputRole.CATALYST),(cdna_program,InputRole.CONDITION)),
+            (cdna,),geometry=PCRGeometry.unavailable(rna.state,reason="The allocated cDNA preparation carries products of shared pre-amplification. "
                    "Rev G names PN-2000089 but does not establish ordered primer ends and contacts "
-                   "on that cDNA population."),source="CG000338 Rev G §6.1")
+                   "on that cDNA population."),source=cdna_pcr_source)
     def double_sided_selection(prefix, material_label, sample, section, second_cut, output_kind):
         source = f"CG000338 Rev G §{section}, double-sided SPRIselect"
         first = g.input(prefix + "_first_beads", "SPRIselect, first 0.6× cut",

@@ -203,11 +203,12 @@ def protocol_graph():
     mix=g.product("pcr_mix","One actual 200µl source setup: 800ng template, combined 10µl primer set and source Phire/dNTP/buffer contributions",K.MOLECULAR,state=purified.state)
     g.react("make_pcr_mix","Assemble one source PCR setup before dividing it",S.GENERIC,
         [(selected,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL),(pcr_buffer,R.CONDITION),(water,R.CONDITION)],[mix],changes_molecule=False)
-    aliquots=[g.product("pcr"+str(i)+"_aliquot","Actual 25µl reaction aliquot"+str(i)+" from the same 200µl setup",K.MOLECULAR,state=purified.state) for i in range(1,PCR_COUNT+1)]
+    aliquots=[g.product("pcr"+str(i)+"_aliquot","Actual 25µl reaction aliquot"+str(i)+" from the same 200µl setup",K.MOLECULAR,state=mix.state) for i in range(1,PCR_COUNT+1)]
     g.react("divide_pcr_mix","Divide the source 200µl setup into8x25µl reactions",S.SPLIT,[(mix,R.TEMPLATE)],aliquots)
     pcr_state=duplex("INFERRED linear chimeric amplicon class", "anchor primer boundary A", "captured fragments across the circle", "anchor primer boundary B")
     pcr_program = g.input(
-        "tla_pcr_program", "Supplementary TLA PCR program: 34 cycles, then final extension",
+        "tla_pcr_program", "98 °C for 30 s; 34 cycles of 98 °C for 5 s, 55 °C for 5 s and "
+        "72 °C for 2 min; 72 °C for 5 min",
         K.CONDITION, source="de Vree et al., Supplementary Protocol, TLA PCR protocol")
     g.declare_reviewed_scope(("tla_pcr_program",), "de Vree et al., Supplementary Protocol, TLA PCR protocol")
     products=[]
@@ -215,7 +216,7 @@ def protocol_graph():
         key="pcr"+str(i)
         # These ports expose copresent components of that same physical aliquot.
         # They are not fresh stocks, separate physical fractions or new doses.
-        template=g.product(key+"_template","Copresent template in aliquot"+str(i),K.MOLECULAR,state=purified.state)
+        template=g.product(key+"_template","Copresent template in aliquot"+str(i),K.MOLECULAR,state=aliquot.state)
         f=g.product(key+"_f","Copresent unselected forward primer in that same aliquot",K.OLIGO)
         r=g.product(key+"_r","Copresent unselected reverse primer in that same aliquot",K.OLIGO)
         enzyme=g.product(key+"_enzyme","Copresent Phire component of that same aliquot",K.CATALYST)

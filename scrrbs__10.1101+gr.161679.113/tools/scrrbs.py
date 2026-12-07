@@ -157,7 +157,12 @@ def population(stage,*,carrier=False,host_fill=None,incoming=None):
             paired = complement_segments(body)
             sc.anneal(species + " daughter insert complement", paired, to=daughter,
                       pair=(insert.name + "'", insert.name), label="Paired PCR insert interval")
-            sc.strand(species+" originals",[role(species+" possible carried U-bearing originals / protected methylated adaptors; recovery and second-round transfer unassigned",indexed=True)],label="independent original polymers; not chemically erased by PCR")
+            for orientation in ("a", "b"):
+                key = species + orientation
+                original = incoming.strands[key]
+                sc.strand(key, original.segs,
+                          label="Possible original U-bearing strand in the PCR mixture")
+
         else:
             raise ValueError(stage)
     if carrier:
@@ -263,7 +268,7 @@ def protocol_graph():
     recovered_fill = purified.state.strands["mouse genomica"].segs[-2]
     copied_fill = Segment("representative PCR copy of ordinary fill",
                           recovered_fill.top.replace("U", "T"))
-    first=g.product("first_pcr","firstPCR ordinary daughters plus possible originalDNA/tRNA",M.MOLECULAR,state=population("first_pcr", carrier=True, host_fill=copied_fill))
+    first=g.product("first_pcr","firstPCR ordinary daughters plus possible originalDNA/tRNA",M.MOLECULAR,state=population("first_pcr", carrier=True, host_fill=copied_fill, incoming=purified.state))
     g.react("library_pcr","First PCR with uracil-tolerant PfuTurbo Cx",K.PCR,((purified,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(cx,I.CATALYST),(first_program,I.CONDITION)),(first,),geometry=PCRGeometry.unavailable(purified.state,reason="Actual recovered U-bearing native ligation population plus possible tRNA. Exact study primer species, first-cycle sites and native adaptor ends remain unassigned. The companion view describes the later protocol only."))
     template = g.product("second_template", "First-round material entering second PCR",
                          M.MOLECULAR, state=first.state)
@@ -279,7 +284,7 @@ def protocol_graph():
     )
     g.declare_reviewed_scope((first_program.id, second_program.id), pcr_source)
     first_round_fill = template.state.strands["mouse genomic daughters"].segs[-2]
-    second=g.product("amplified","secondPCR ordinary daughters;possible carried originalDNA/tRNA",M.MOLECULAR,state=population("second_pcr", carrier=True, host_fill=first_round_fill))
+    second=g.product("amplified","secondPCR ordinary daughters;possible carried originalDNA/tRNA",M.MOLECULAR,state=population("second_pcr", carrier=True, host_fill=first_round_fill, incoming=template.state))
     g.react("second_pcr","Second PCR with Phusion",K.PCR,((template,I.TEMPLATE),(sf,I.STRUCTURAL),(sr,I.STRUCTURAL),(phusion,I.CATALYST),(second_program,I.CONDITION)),(second,),geometry=PCRGeometry.unavailable(template.state,reason="The second PCR consumes first-round material. Methods do not establish separation of newly copied DNA from U-bearing originals and tRNA during the transfer, or identify the second-round primer orders and contacts."))
     later_contacts = later_protocol_contacts()
     g.annotate(DetailView(template.id, 'INFERRED — PCR contacts for the separate 2015 protocol',

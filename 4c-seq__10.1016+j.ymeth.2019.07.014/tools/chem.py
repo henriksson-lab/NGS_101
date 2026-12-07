@@ -137,6 +137,22 @@ def protocol_graph():
     r1=g.input('nonreading_primer','source non-reading inverse-PCR primer; genomic arm unassigned',MaterialKind.OLIGO,state=REVERSE1)
     pol=g.input('polymerase','Expand Long Template Polymerase mix',MaterialKind.CATALYST)
     first_pcr_source = g.authority + ", Section 5.2, Step 1, typical four-reaction preparation"
+    first_buffer = g.input('first_pcr_buffer', '5 µL of 10× PCR buffer I per tube',
+                           MaterialKind.CONDITION, source=first_pcr_source)
+    first_dntp = g.input('first_pcr_dntp', '1 µL of 10 mM dNTP per tube',
+                         MaterialKind.MOLECULAR, source=first_pcr_source)
+    first_water = g.input('first_pcr_water', 'Milli-Q water to 50 µL per tube',
+                          MaterialKind.CONDITION, source=first_pcr_source)
+    first_program = g.input(
+        'first_pcr_program',
+        '94 °C for 2 min; 16 cycles of 94 °C for 10 s, primer-specific annealing '
+        'for 1 min and 68 °C for 3 min; 68 °C for 5 min',
+        MaterialKind.CONDITION, source=first_pcr_source,
+    )
+    g.declare_reviewed_scope(
+        (first_buffer.id, first_dntp.id, first_water.id, first_program.id),
+        first_pcr_source,
+    )
     aliquots = [
         g.product(f'first_pcr_template_{number}', f'200 ng of purified 4C template for first PCR {number}',
                   MaterialKind.MOLECULAR, state=ready.state, inferred=ready.inferred)
@@ -168,7 +184,10 @@ def protocol_graph():
         step = 'inverse_pcr' + suffix
         g.react(step, f'INFERRED — outward viewpoint PCR {number}', StepKind.PCR,
                 ((template, InputRole.TEMPLATE), (f1, InputRole.STRUCTURAL),
-                 (r1, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (product,),
+                 (r1, InputRole.STRUCTURAL), (pol, InputRole.CATALYST),
+                 (first_buffer, InputRole.CONDITION), (first_dntp, InputRole.STRUCTURAL),
+                 (first_water, InputRole.CONDITION), (first_program, InputRole.CONDITION)),
+                (product,),
                 geometry=geometry, source=first_pcr_source)
         g.declare_reviewed_scope((step,), first_pcr_source)
     pooled = g.product('first_pcr_pool', 'Physical pool of first-PCR products',

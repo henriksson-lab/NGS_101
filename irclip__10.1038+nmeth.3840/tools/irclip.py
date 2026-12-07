@@ -8,7 +8,7 @@ from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition, SourceDiscrepancy, SourceClaim, DetailView, Highlight
 from illumina import PE_PCR_PRIMER_2
 from circular import CircularizationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import Drawing
 from protocol_views import WorkflowSection,assemble_page
 from page import head,info
@@ -353,7 +353,13 @@ def protocol_graph():
         '65 °C for 30 s and 72 °C for 30 s. Acquire at extension and stop at the fluorescence knee.',
         K.CONDITION, source=pcr_source,
     )
-    product1=g.product('pcr1_product','Actual source linear PCR1 product class; full occupied products/C18fates unassembled',K.MOLECULAR,state=Construct([Segment('source PCR1 product','[unassembled occupied product]',placeholder=True,inferred=True)]))
+    pcr1_interval = Scene()
+    pcr1_interval.strand('P6tall complement', [
+        Segment('PCR1 interior', '[PCR1 interval]', placeholder=True, inferred=True),
+        Segment('Copied PCR1 P6tall primer', revcomp(p6.state.top()), inferred=True),
+    ], label='INFERRED — P6tall-complement strand in the linear PCR1 product')
+    product1=g.product('pcr1_product','Linear PCR1 product classes; complete structures unassigned',
+                       K.MOLECULAR,state=pcr1_interval,inferred=True,source=pcr_source)
     g.react('pcr1','Source real-time PCR1: programmed15cycles but stop at exponential-growth knee',S.PCR,((clean_circle,R.TEMPLATE),(p3tall,R.STRUCTURAL),(p6,R.STRUCTURAL),(nt1,R.STRUCTURAL),(enzyme1,R.CATALYST),(buf1,R.CONDITION),(dye,R.STRUCTURAL),(pcr1_program,R.CONDITION)),(product1,),geometry=PCRGeometry.unavailable(clean_circle.state,reason='Source actual two-primer amplification retained; full cycle-dependent occupied C18 products and binding geometry unassembled. Analytical first-extension hypothesis is not substituted for whole PCR.'))
     selected1=clean('pcr1_size1',product1,'Actual first size selection:4.5µlisopropanol+54µlAMPure;10µlwater')
     selected2=clean('pcr1_size2',selected1,'Actual second size selection:1.5µlisopropanol+18µlAMPure; elution step follows')
@@ -376,7 +382,12 @@ def protocol_graph():
         Segment('Complementary PCR2 P6 arm', revcomp(P6SOLEXA), inferred=True),
     ])
     product2=g.product('pcr2_product','Source final PCR2 library with inferred copied P6 interval; complete molecule unresolved',K.MOLECULAR,state=pcr2_reference)
-    g.react('pcr2','Actual PCR2 three cycles; source known primer polymers retained',S.PCR,((eluate2,R.TEMPLATE),(p3s,R.STRUCTURAL),(p6s,R.STRUCTURAL),(nt2,R.STRUCTURAL),(enzyme2,R.CATALYST),(buf2,R.CONDITION),(pcr2_program,R.CONDITION)),(product2,),geometry=PCRGeometry.unavailable(eluate2.state,reason='Source known primers and actual3cycle amplification; whole occupied sourcePCR1 template/primer sites and full product remain unassembled.'))
+    g.react('pcr2','Actual PCR2 three cycles; source known primer polymers retained',S.PCR,((eluate2,R.TEMPLATE),(p3s,R.STRUCTURAL),(p6s,R.STRUCTURAL),(nt2,R.STRUCTURAL),(enzyme2,R.CATALYST),(buf2,R.CONDITION),(pcr2_program,R.CONDITION)),(product2,),geometry=StrandPCRGeometry(
+        eluate2.state, (PCRStrandContact('P6tall complement', p6s.id, p6s.state,
+                                         len(P6TALL)),),
+        'The full P6tall sequence is the 3′ portion of P6solexa and can pair to its '
+        'copied interval in the selected PCR1 product. The P3 contact, C18-dependent '
+        'founding copy and complete library remain unassigned.', template_id=eluate2.id))
     library=clean('final_cleanup',product2,'Source36µlAMPure;2x70percentwash;20µlwater')
     qc_source = 'Zarnegar et al. 2016, Online Methods, PMC5477425 JATS line 77'
     qc_aliquot=g.product('library_qc_qc','Source 1–2 µl final library aliquot',K.QC,state=library.state)

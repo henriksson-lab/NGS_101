@@ -117,14 +117,34 @@ def protocol_graph():
     uv=g.input('uv','Source8minUV BlakRayXX15L',K.CONDITION)
     joint_program=g.input('joint_program','Source95C10min;20x95C30s/72C10s/61C4min/72C30s;72C2min;4Chold',K.CONDITION)
     amplified={}
+    runx_source = ("Published PMC7952600 Methods, Microfluidic single-cell DNA genotyping and "
+                   "antibody capture; Supplementary Tables 1 and 2, RUNX1_4 and reporter order")
+    tag_template = Scene()
+    tag_template.strand('antibody reporter', tag().segments, label='Selected antibody reporter DNA')
+    tag_template.strand('other droplet templates', [
+        Segment('Genomic and other template classes', '[other lysate DNA]', placeholder=True),
+    ])
+    runx_primer = Construct([
+        Segment('Unassigned 5′ handle and barcode', '[cell barcode and handle]', placeholder=True,
+                feature=feature('dab.cell', 'cell_barcode', 'unknown')),
+        Segment('RUNX1_4 3′ arm', RUNX4, note=RUNX4_WRITTEN),
+    ], name='One represented RUNX1_4 forward primer in the released panel')
     for key in tube_keys:
-        primer=g.product(key+'_released_primers','Co-present cell-barcoded forwardprimer classes in '+key+'; wholebodies unassembled',K.OLIGO)
-        material=g.product(key+'_photoreleased','Copresent lysate/matrix material after primer release in '+key,K.MOLECULAR)
+        primer=g.product(key+'_released_primers','Co-present released forward primer panel in '+key,
+                         K.OLIGO,state=runx_primer,source=runx_source)
+        material=g.product(key+'_photoreleased','Copresent lysate/matrix material after primer release in '+key,
+                           K.MOLECULAR,state=tag_template,source=runx_source)
         g.react(key+'_photorelease','Photorelease source bead primers in technicaltube '+key,S.CHEMICAL_CONVERSION,((tubes[key],R.TEMPLATE),(uv,R.CONDITION)),(primer,material))
         out=g.product(key+'_amplicons','Joint DNA/tag amplicon classes in technicaltube '+key,K.MOLECULAR)
         g.react(key+'_joint_pcr','Source20cycle joint DNA/antibody barcodingPCR in '+key,S.PCR,
             ((material,R.TEMPLATE),(primer,R.STRUCTURAL),(reverse,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(joint_program,R.CONDITION)),(out,),
-            geometry=PCRGeometry.unavailable(runx_binding(),reason='Source local RUNX1_4 binding only; full cell-barcoded primer/genomic/wholeamplicon geometry unassembled. Reagent ports refer to the same already encapsulated barcoding supplies.'))
+            source=runx_source,geometry=StrandPCRGeometry(
+                material.state, (PCRStrandContact('antibody reporter', primer.id, primer.state,
+                                                   len(RUNX4)),),
+                'The released RUNX1_4 forward 3′ arm pairs to one antibody reporter. The '
+                'design omits its matched genomic reverse primer; the genomic panel and '
+                'the full barcoded amplicon geometry remain unresolved.',
+                template_id=material.id))
         amplified[key]=out
     probe_scene=Scene();probe_scene.strand('capture',[Segment('capture probe',TAG_PREFIX)],mod5='biotin',mod3='C6 spacer')
     probe=g.input('capture_probe','Actualsource /5Biosg/.../3C6/ probe supply;0.6uM in antibody fraction before denaturation',K.OLIGO,state=probe_scene)

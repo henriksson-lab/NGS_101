@@ -123,7 +123,7 @@ def oriented_pool_state(inserts):
         pool.strand(mix, list(insert), label=f'Unjoined PCR product, mix {mix}')
         pool.anneal(f'{mix} opposite strand', [opposite_interior], to=mix,
                     pair=(opposite_interior.name, interior.name),
-                    label='Paired insert interior; segmentation ends unassigned')
+                    label='Paired insert interior; opposite-strand end geometry unassigned')
     return pool
 
 
@@ -321,9 +321,13 @@ def protocol_graph():
         product = graph.product(
             f"oriented_{i}", f"orientation-specific Kinnex PCR product {i}",
             MaterialKind.MOLECULAR,
-            state=Construct(list(template.state), name=f"orientation-specific Kinnex product {i}"),
+            state=Construct([
+                role(f"Mix {mix} upstream segmentation region before cleavage", 8, "r3"),
+                *template.state,
+                role(f"Mix {mix} downstream segmentation region before cleavage", 8, "r3"),
+            ], name=f"orientation-specific Kinnex product {i}"),
             inferred=True,
-            source=SOURCE + " (segmentation-junction bases unverified)")
+            source=FULL_LENGTH_ARRAY_SOURCE + " (pre-cleavage PCR products, p. 26)")
         step_id = f"orientation_pcr_{i}"
         graph.react(
             step_id, f"INFERRED — install orientation-{i} segmentation ends by PCR with primer mix {mix} "
@@ -337,7 +341,9 @@ def protocol_graph():
                 template.state,
                 reason="The kit fixes the eight primer-mix identities (A–G, HQ). "
                        "The analysis motifs identify segmentation registers after assembly. "
-                       "Complete physical primer sequences and positions on native cDNA remain open."))
+                       "The training figure places dU in the installed segmentation regions "
+                       "before Kinnex enzyme cleavage. Exact dU positions and complete physical "
+                       "primer sequences and contacts on native cDNA remain open."))
         transfer = graph.product(tube + "_pool_aliquot", f"23 µL from tube {i} for the pool",
                                  MaterialKind.MOLECULAR, state=product.state)
         remainder = graph.product(tube + "_remainder", f"Untransferred PCR mixture from tube {i}",

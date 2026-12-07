@@ -12,6 +12,7 @@ SUMMARY='Separate V1/S1 digests mark structure-sensitive5′phosphates. Subseque
 CAVEAT='This graph follows the defining2010 supplementary methods, not the later2013 protocol. The ligation panels show inferred local Mix A termini. Exact Mix A strands, hybridization footprints and native RT/PCR geometry remain unresolved. Known2009 kit common P1 primer is retained; a selected indexed reverse-primer member is not invented. Generated35–50bp sequence lengths are distinct from35bp mapping truncation and do not define color-space cycle chemistry.'
 P1='CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT'
 P2_OUTER='CTGCCCCGGGTTCCTCATTCTCT'
+P2_INNER='CTGCTGTACGGCCAAGGCG'
 SEQ_PRIMERS=()
 READ_LENGTHS=None
 SEQUENCING_INTRO='Both V1 and S1 libraries undergo source SOLiD emulsionPCR/bead deposition. SupplementaryMethods reports35–50bp sequences generated; analysis truncates to35bp. Index acquisition/color-space run-cycle allocation is unassigned.'
@@ -177,8 +178,15 @@ def protocol_graph():
                              MaterialKind.MOLECULAR, source=pcr_stock_source)
   f = g.product(prefix+'_pcr_forward', 'Common SOLiD P1 PCR primer', MaterialKind.OLIGO,
                 state=P1, source='SOLiD Small RNA Expression Kit 4399434 Rev C, Appendix A')
+  p2_family = Construct([
+      Segment('SOLiD reverse-primer shared outer arm', P2_OUTER),
+      Segment('Unassigned six-base kit index', 'N' * 6, placeholder=True,
+              feature=feature('pars.' + prefix + '.index', 'sample_index', 'unknown')),
+      Segment('SOLiD reverse-primer shared 3′ suffix', P2_INNER),
+  ], name='SOLiD indexed reverse-primer family')
   r = g.product(prefix+'_pcr_reverse', 'Indexed reverse primer from the same kit; member unassigned',
-                MaterialKind.OLIGO)
+                MaterialKind.OLIGO, state=p2_family,
+                source='SOLiD Small RNA Expression Kit 4399434 Rev C, Appendix A p.21')
   g.react(prefix+'_library_primer_components', 'Identify the two library PCR primer roles',
           StepKind.GENERIC, ((primer_inventory, InputRole.TEMPLATE),), (f, r),
           changes_molecule=False, source=pcr_stock_source)
@@ -207,7 +215,8 @@ def protocol_graph():
           (lib, residual), source=pcr_stock_source,
           geometry=PCRGeometry.unavailable(
               target.state, reason='The actual post-RNase H first strand enters PCR. Native '
-              'adapter, RT and reverse-primer species and first-copy geometry remain unresolved.'))
+              'adapter and RT species are unassigned, so neither the shared P1 order nor '
+              'the conserved indexed reverse suffix can be placed on this actual first strand.'))
   g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Product identity and recovery outside the tracked library class are unassigned.'))
   acquisition_source = "Kertesz et al. published Supplementary Information, SOLiD Sequencing, lines 137–143"
   bead_stock = g.input(prefix+'_solid_beads', 'SOLiD emulsion PCR sequencing beads',

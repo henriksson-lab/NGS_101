@@ -235,13 +235,24 @@ def protocol_graph():
                 StepKind.GENERIC, ((index_stock, InputRole.TEMPLATE),),
                 (index_f, index_r), changes_molecule=False)
     index_pol = graph.input("index_polymerase", "50 µL Library Amp Mix PN-2000531 or Amp Mix PN-2000047/2000103 (§5.5)", MaterialKind.CATALYST)
+    index_source = "CG000733 Rev A §5.5, GEX Sample Index PCR"
+    index_program = graph.input(
+        "index_program", "98 °C for 45 s, then cycles of 98 °C for 20 s, 54 °C for 30 s "
+        "and 72 °C for 20 s, followed by 72 °C for 1 min and a 4 °C hold. "
+        "The guide recommends 5–16 cycles according to the estimated carry-forward cDNA mass.",
+        MaterialKind.CONDITION, source=index_source,
+    )
+    graph.declare_reviewed_scope((index_program.id,), index_source)
     final = final_library()
     indexed = graph.product("indexed", "sample-index PCR product", MaterialKind.LIBRARY, state=final)
-    graph.react("index_pcr", "Select the barcode-bearing end and add sample indexes (98/54/72 °C, 5–16 total cycles by cDNA input; §5.5)", StepKind.PCR,
+    graph.react("index_pcr", "Select the barcode-bearing end and add sample indexes (§5.5)", StepKind.PCR,
                 ((ligated, InputRole.TEMPLATE), (index_f, InputRole.STRUCTURAL), (index_r, InputRole.STRUCTURAL),
-                 (index_pol, InputRole.CATALYST), (cycle_input, InputRole.CONDITION)),
+                 (index_pol, InputRole.CATALYST), (cycle_input, InputRole.CONDITION),
+                 (index_program, InputRole.CONDITION)),
                 (indexed,), geometry=PCRGeometry.unavailable(ligated.state,
-                    reason="The TT table supplies index pairs, not full physical PCR oligos; exact primer geometry is not declared."))
+                    reason="The TT table supplies index pairs. Whole ordered PCR oligos and their "
+                           "contacts on the retained adapter-ligated cDNA remain unassigned."),
+                source=index_source)
     library = double_sided(graph, indexed, "library_size_selection",
                            "Recover indexed library from the second bead cut (§5.6)", "size_selected_library",
                            "dual-index GEX library", kind=MaterialKind.LIBRARY, state=final)

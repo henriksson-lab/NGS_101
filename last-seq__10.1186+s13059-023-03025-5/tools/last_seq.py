@@ -282,8 +282,26 @@ def protocol_graph():
     t7=inp("t7","T7RNApolymerase2.5U/µl",M.CATALYST);ntp=inp("ivt_mix","sourceNTP1.25mM/Mg/DTT;37°Covernight≤16h")
     x=op("ivt","DirectlinearIVT from originalRNA–DNApromotertemplate",K.TRANSCRIPTION,x,((t7,I.CATALYST),(ntp,I.CONDITION)),arna_scene())
     x=clean("arna_cleanup","0.8×beads+1×buffer;7µlwater",x)
-    rp=inp("random_rt","RandomRTprimer6",M.OLIGO,Construct([seg("RandomRT",RANDOM_RT)]));rt=inp("ssiv","SSIV;23°C10min50°C15min80°C10min",M.CATALYST)
-    x=op("rt","Random-prime actualaRNAcopies; RTafterIVT",K.REVERSE_TRANSCRIPTION,x,((rp,I.STRUCTURAL),(rt,I.CATALYST)),random_rt_scene())
+    rt_source = "Published LAST-seq Methods, PMC10413806, Library preparation of the amplified products"
+    rp = g.input("random_rt", "RandomRT primer 6", M.OLIGO,
+                 state=Construct([seg("RandomRT", RANDOM_RT)]), source=rt_source)
+    annealing_program = g.input("random_rt_program", "70 °C for 2 min, then cool on ice",
+                                M.CONDITION, source=rt_source)
+    rt_dntps = g.input("random_rt_dntps", "0.5 µL of 10 mM dNTPs in the annealing mix",
+                       M.MOLECULAR, source=rt_source)
+    annealed = g.product("random_rt_annealed", "Heated and cooled aRNA with random RT primer",
+                         M.MOLECULAR, state=x.state)
+    rt_primer = g.product("random_rt_carried", "RandomRT primer already in the annealing mix",
+                          M.OLIGO, state=rp.state)
+    rt_nt = g.product("random_rt_dntps_carried", "dNTPs already in the annealing mix", M.MOLECULAR)
+    g.react("random_rt_anneal", "Incubate the aRNA with random RT primer and dNTPs",
+            K.THERMAL_TREATMENT, ((x,I.TEMPLATE),(rp,I.STRUCTURAL),(rt_dntps,I.STRUCTURAL),
+                                  (annealing_program,I.CONDITION)),
+            (annealed,rt_primer,rt_nt), source=rt_source, changes_molecule=False)
+    g.declare_reviewed_scope((rt_dntps.id, annealing_program.id, "random_rt_anneal"), rt_source)
+    rt = inp("ssiv", "SuperScript IV; 23 °C for 10 min, 50 °C for 15 min and 80 °C for 10 min", M.CATALYST)
+    x = op("rt", "Copy the aRNA after random-primer annealing", K.REVERSE_TRANSCRIPTION,
+           annealed, ((rt_primer,I.STRUCTURAL),(rt_nt,I.STRUCTURAL),(rt,I.CATALYST)), random_rt_scene())
     p5=inp("methods_p5","MethodsfirstPCRP5;TableS3shortP5 stageapplicabilityunresolved",M.OLIGO,Construct([seg("shortP5",LIB_P5)]));p7=inp("methods_p7","MethodsfirstPCRP7;TableS3shortP7 stageapplicabilityunresolved",M.OLIGO,Construct([seg("shortP7",LIB_P7)]))
     first_pcr_source = "Published LAST-seq Methods, PMC10413806 JATS line 167"
     q5 = g.input("q5", "Q5 High-Fidelity Master Mix for the first library PCR",
