@@ -25,23 +25,26 @@ def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation
 def cleanup(g,key,x,label):
  st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
 
-def bioanalyzer_qc(g, x):
-    kept = g.product('bioanalyzer_0', 'Retained library stock after assay allocation',
+def bioanalyzer_qc(g, x, key, stage):
+    source = 'Published CATS Figure 2B, Agilent Bioanalyzer profiles of the 5 pg controls'
+    kept = g.product(key + '_0', 'Retained library stock after assay allocation',
                      K.MOLECULAR, state=x.state)
-    analytic = g.product('bioanalyzer_1', 'Separate library aliquot for Bioanalyzer QC',
+    analytic = g.product(key + '_1', 'Separate library aliquot for Bioanalyzer QC',
                          K.QC, state=x.state)
-    g.react('bioanalyzer', 'Allocate a separate analytical fraction', S.SPLIT,
-            ((x, R.TEMPLATE),), (kept, analytic))
-    chip = g.input('high_sensitivity_chip', 'Agilent Bioanalyzer High Sensitivity DNA chip',
-                   K.CONDITION)
-    measured = g.product('bioanalyzer_measured', 'Analysed library aliquot', K.QC,
+    g.react(key, 'Reserve analytical material ' + stage, S.SPLIT,
+            ((x, R.TEMPLATE),), (kept, analytic), changes_molecule=False, source=source)
+    chip = g.input(key + '_chip', 'Agilent Bioanalyzer High Sensitivity DNA chip',
+                   K.CONDITION, source=source)
+    measured = g.product(key + '_measured', 'Analysed library aliquot', K.QC,
                          state=analytic.state)
-    profile = g.product('bioanalyzer_profile', 'Measured DNA size profile', K.QC)
-    g.react('measure_bioanalyzer', 'Analyse the recovered DNA on the Bioanalyzer',
+    profile = g.product(key + '_profile', 'Measured DNA size profile', K.QC)
+    assay = 'measure_' + key
+    g.react(assay, 'Measure the control DNA size profile ' + stage,
             S.GENERIC, ((analytic, R.TEMPLATE), (chip, R.CONDITION)), (measured, profile),
-            changes_molecule=False)
+            changes_molecule=False, source=source)
     g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Outside the production library.'))
     g.mark_terminal(Terminal(profile.id, Disposition.QC, 'Analytical size profile.'))
+    g.declare_reviewed_scope((key, chip.id, assay), source)
     return kept
 
 
@@ -149,7 +152,7 @@ def finish(g,x,reference,limitation,template):
  g.declare_reviewed_scope((peer.id, 'pool_miseq', custom.id, miseq.id, 'load_miseq', lib.id), acquisition_source)
  g.declare_reviewed_scope(
      ('column_condition', 'column', 'gel_condition', 'gel', 'gel_extraction_condition',
-      'gel_extraction', 'bioanalyzer', 'high_sensitivity_chip', 'measure_bioanalyzer',
+      'gel_extraction',
       'dilute_for_denaturation_stock', 'dilute_for_denaturation',
       'loading_naoh', 'denature_load', 'loading_dilution', 'dilute_to_load'),
      'Published CATS Materials and Methods, tissue/library preparation and Deep Sequencing; '
@@ -290,6 +293,7 @@ def graph_for_template(template,rt_aliquot=1):
          changes_molecule=False, source=column_source)
  g.declare_reviewed_scope((binding.id, 'prepare_qiaquick_column'), column_source)
  x=cleanup(g,'column',load_mix,'Source QIAquick PCR purification; class-specific recovery remains open')
+ x = bioanalyzer_qc(g, x, 'column_bioanalyzer', 'after column purification')
  gel = g.input('gel_condition', 'Preparative 4% agarose gel', K.SELECTION)
  selected = g.product('gel_selected', 'Excised DNA-bearing agarose fraction',
                       K.MOLECULAR, state=x.state)
@@ -299,7 +303,7 @@ def graph_for_template(template,rt_aliquot=1):
  g.discard(excluded, 'Outside the gel slice selected for extraction.')
  x = cleanup(g, 'gel_extraction', selected,
              'Recover the selected DNA with the PureLink gel extraction column')
- x = bioanalyzer_qc(g, x)
+ x = bioanalyzer_qc(g, x, 'bioanalyzer', 'after preparative gel extraction')
  reference = x.state
  x = op(g, 'dilute_for_denaturation', x, 'Dilute the library to 5 nM before denaturation',
         S.GENERIC, 'Library dilution; diluent composition unresolved', state=reference)
@@ -339,6 +343,8 @@ def render_page():
              'for the control comparison. The Methods use 4% agarose for preparative '
              'library recovery. The selected RNA-control excision interval is open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'column_bioanalyzer_measured',
+                                                    stop_steps={'column'})),
         workflow_panel(workflow_from_protocol_graph(graph, 'bioanalyzer_measured',
                                                     stop_steps={'gel_extraction'})),
         sp.diagram(graph.sequencing['library'].library, (CUSTOM_PRIMER,),

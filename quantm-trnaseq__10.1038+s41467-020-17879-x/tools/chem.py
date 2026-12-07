@@ -210,8 +210,15 @@ def protocol_graph():
     b.clean('page','Excise the observed tRNA-derived cDNA bands from denaturing PAGE',
             inputs=(b.stock('sybr_gold','Actual SYBR Gold stain'),))
     g.cover_source_item(SourceCoverage('boundary', 'modelled', 'page'))
-    b.clean('elute_cdna', 'Recover cDNA from crushed PAGE slices by freeze and overnight elution',
-            inputs=(b.cond('page_elution', 'NaCl/Tris/EDTA; dry ice for 30 min, then room temperature overnight'),))
+    b.op('shear_cdna_gel', 'Shear the excised PAGE slices into the receiving tube',
+         S.GENERIC, inputs=(b.cond('nested_tubes', 'Nested tubes centrifuged to shear the gel'),),
+         product='Crushed PAGE gel containing the selected cDNAs', state=b.x.state)
+    b.op('elute_cdna', 'Elute cDNA from the crushed PAGE gel during freeze and overnight incubation',
+         S.GENERIC,
+         inputs=(b.cond('page_elution', 'NaCl/Tris/EDTA; dry ice for 30 min, then room temperature overnight'),),
+         product='Elution slurry with cDNA released from the crushed gel', state=b.x.state)
+    g.declare_reviewed_scope(('nested_tubes', 'shear_cdna_gel', 'page_elution', 'elute_cdna'),
+                             'Published QuantM Methods, PMC7428014 line 189.')
     b.clean('extract_cdna', 'Isopropanol-precipitate the eluted cDNA, wash twice and resuspend',
             inputs=(b.stock('glycoblue_extract', 'GlycoBlue carrier for cDNA precipitation'),))
     retained = b.x.state.strands['cDNA']

@@ -97,20 +97,20 @@ def library_adapter_scene():
     return scene
 
 
-def adapted_contact_scene(adapter, tailed=None):
-    tailed = library_tailed_scene() if tailed is None else tailed
-    *insert, tail = tailed.strands["top"].segs
-    strand = [*adapter.strands["hi"].segs, *insert, tail, *adapter.strands["lo"].segs]
+def adapted_contact_scene(adapter, tailed):
+    """Use both physical contact strands and both supplied Y-adapter arms."""
+    hi = adapter.strands['hi'].segs
+    lo = adapter.strands['lo'].segs
+    top = tailed.strands['top'].segs
+    bottom = tailed.strands['bottom'].segs
     scene = Scene()
-    scene.strand("top", strand, label="Representative adapter-ligated contact")
-    opposite_insert = complement_segments(insert, suffix=" complement")
-    opposite_strand = [*adapter.strands["hi"].segs, *opposite_insert, tail, *adapter.strands["lo"].segs]
-    scene.anneal("bottom", opposite_strand, to="top",
-                 pair=(opposite_insert[-1].name, insert[0].name),
-                 label="", unpaired=("Hi fork arm", "Lo fork arm"))
-    for name, interior in (("top", insert), ("bottom", opposite_insert)):
-        scene.junction(name, "Hi terminal T", interior[0].name, "ligation")
-        scene.junction(name, tail.name, "Lo paired stem", "ligation")
+    scene.strand('top', [*hi, *top, *lo], label='Representative adapter-ligated contact')
+    scene.anneal('bottom', [*hi, *bottom, *lo], to='top',
+                 pair=(bottom[-2].name, top[0].name),
+                 label='', unpaired=('Hi fork arm', 'Lo fork arm'))
+    for name, interior in (('top', top), ('bottom', bottom)):
+        scene.junction(name, hi[-1].name, interior[0].name, 'ligation')
+        scene.junction(name, interior[-1].name, lo[0].name, 'ligation')
     return scene
 
 
@@ -374,7 +374,11 @@ def protocol_graph():
     condition=g.input('library_ligation_condition','source Rapid ligation buffer,room temperature30min; historical formulation unreviewed',K.CONDITION)
     adapted=g.product('library_adapted','sequencing-adapter-bearing source DNA classes',K.MOLECULAR,
         state=adapted_contact_scene(adapter.state, recovered.state),inferred=True)
-    g.react('library_ligation','Ligate source sequencing adapters',S.LIGATION,((recovered,R.TEMPLATE),(adapter,R.STRUCTURAL),(condition,R.CONDITION)),(adapted,),geometry=AdapterLigationGeometry.known('cohesive', adapter.state, recovered.state, statement='The Table 23 adapter pairing exposes one 3′ dT, compatible with the source A-tailed DNA.'))
+    g.react('library_ligation','Ligate source sequencing adapters',S.LIGATION,((recovered,R.TEMPLATE),(adapter,R.STRUCTURAL),(condition,R.CONDITION)),(adapted,),geometry=AdapterLigationGeometry.known(
+        'cohesive', adapter.state, recovered.state,
+        contact_pairs=tuple((adapter.state.overhangs[0], end) for end in recovered.state.overhangs),
+        statement='The Table 23 adapter exposes a 3′ dT compatible with each selected contact-fragment dA. '
+                  'The product is the representative duplex receiving this adapter at both ends.'))
     library_scope = 'Published version of record, Online Methods pp. 9–10'
     stopped_adapter = treatment(g, 'stop_library_ligation', 'Stop the completed adapter ligation with SDS',
                                 S.QUENCHING, adapted, 'Source 0.5% SDS', K.CONDITION,

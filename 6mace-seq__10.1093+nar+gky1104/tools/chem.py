@@ -8,7 +8,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, complement_segments, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from endprep import blunt_duplex_scene
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, AnnotationSlot
+from protocol_graph import DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, AnnotationSlot
 from protocol_views import render_annotations
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
@@ -210,9 +210,11 @@ def protocol_graph():
     extension_view.strand('recovered', list(protected.segments), label=protected.name)
     extension_view.anneal('Phi29 copy', [unassigned_arm, annealed_arm, *copied.segments[1:]],
                           to='recovered', pair=(annealed_arm.name, pg160.name),
-                          label=copied.name, unpaired=(unassigned_arm.name,))
+                          label=copied.name, mod3='OH', unpaired=(unassigned_arm.name,))
     extension_view.note('Phi29 copy', 'Representative copied duplex interval. The actual '
                         'protected end and its ligation competence remain open.')
+    extension_view.note('recovered', 'The copied strand has a 3′ hydroxyl after synthesis. '
+                        'The reciprocal end register and sealing competence are unassigned.')
     extended = g.product('extended', 'Selected PG162/Phi29 extension product',
                          K.MOLECULAR, state=extension_view, chemical_state=copied,
                          inferred=True)
@@ -236,9 +238,7 @@ def protocol_graph():
     adapter_arm = forward_adapter.strands['PG164']
     after_forward_ligation.strand(
         'PG164 in adapter-bearing class',
-        [role('Unassigned connection to the captured fragment'),
-         Segment('Source PG164 paired arm', adapter_arm.segs[0].top, inferred=True),
-         *adapter_arm.segs[1:]],
+        [role('Unassigned connection to the captured fragment'), *adapter_arm.segs],
         label='INFERRED — contiguous PG164 order within the adapter-bearing class',
     )
     ligated = source_ligation(
@@ -367,8 +367,14 @@ def source_pcr(g,ident,label,template):
     g.react(ident + '_master_mix_roles', 'Identify the polymerase in the supplied Phusion mix',
             S.GENERIC, ((mix, R.TEMPLATE),), (polymerase, remaining_mix), changes_molecule=False,
             source=g.authority)
+    represented_arm = template.state.strands['PG164 in adapter-bearing class'].segs[1:]
+    reference = Construct(represented_arm, name='Carried PG164 regional primer template')
+    contact = PrimerExtension(reference, rp1, len(rp1.segments[-1]),
+                              'Conditional RP1 contact on the carried PG164 order; '
+                              'the copy into the actual captured fragment remains open.')
     amplicons = Scene.duplex(
-        [Segment('Source amplicon interval', 'X' * 24, placeholder=True)],
+        [*contact.product().segments,
+         Segment('Remaining source amplicon interval', 'X' * 24, placeholder=True)],
         label='Representative amplified DNA duplex',
     )
     amplicons.strand('companions', [role('Unassigned residual templates and reaction components')],
@@ -381,4 +387,6 @@ def source_pcr(g,ident,label,template):
                    "representative adapter-associated substrate. Native RP1 assignment, the opposite "
                    "PCR contact and the adapter–insert seal remain open.",
             ))
+    g.annotate(DetailView(ident, 'INFERRED — RP1 on the carried PG164 region',
+                          contact.statement, state=contact))
     return out

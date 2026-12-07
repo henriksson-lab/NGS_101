@@ -352,12 +352,14 @@ def protocol_graph():
                             K.CONDITION, source=pcr_source)
     first_view = Scene()
     first_view.strand('parent class', [role('C-tailed parent templates and retained reaction material')])
-    p7_tail = Segment('P7T12 dT tract', P7T12[-14:-2])
+    p5_parts = denatured_ports[0][0].state.strands['molecule'].segs
+    p7_parts = denatured_ports[1][0].state.strands['molecule'].segs
+    p7_tail = Segment('P7T12 dT tract', p7_parts[0].top[-12:])
     linear_primer = ChimericPrimerState()
     deoxy_block = linear_primer.backbone[:linear_primer.deoxy_count]
     copied_daughter_interval = Segment('Conditional copy of the dT block',
                                        revcomp(deoxy_block[-len(p7_tail.top):]), inferred=True)
-    first_daughter = (*primer_parts('P5G10',P5G10),
+    first_daughter = (*p5_parts,
                      role('Copied DNA interval; exact traversal unresolved', inferred=True),
                      copied_daughter_interval)
     first_view.strand('candidate first copy', first_daughter,
@@ -374,7 +376,7 @@ def protocol_graph():
     second_program = g.input('second_copy_program', 'Second copy: 94 °C for 30 s, 37 °C for 1 min, ramp at 2 °C/min to 72 °C and hold for 2 min',
                              K.CONDITION, source=pcr_source)
     second_view = Scene()
-    second_view.strand('retained first daughter',first_daughter,
+    second_view.strand('retained first daughter',first.state.strands['candidate first copy'].segs,
                        label='Retained first-copy class')
     p5_fixed = first.state.strands['candidate first copy'].segs[0]
     source_g_run = p5_fixed.top[-10:]
@@ -382,7 +384,7 @@ def protocol_graph():
     copied_p5_fixed = Segment('Copied P5G10 adapter body', revcomp(p5_fixed.top[:-len(source_g_run)]),
                               inferred=True)
     second_view.strand('candidate second copy', [
-        *primer_parts('P7T12',P7T12),
+        *first_ports[1][0].state.strands['molecule'].segs,
         role('Copied intervening interval and unresolved HN register', inferred=True),
         copied_g_run, copied_p5_fixed,
     ], label='INFERRED — second-copy class reaching the fixed P5G10 body')

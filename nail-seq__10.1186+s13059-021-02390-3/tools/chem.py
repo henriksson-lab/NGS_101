@@ -3,10 +3,10 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature,complement_segments, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct,Scene,Segment,revcomp,feature,complement_segments, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, StrandPCRGeometry
 class B:
     def __init__(self,title,authority,start):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,K.BIOLOGICAL,primary=True)
@@ -55,14 +55,13 @@ def primer(seq):
     else:raise ValueError('Source primers only')
     s.strand('primer',segs);return s
 
-def tagging_footprint(precursor, primer_stock, *, first):
-    # The second window exists only on a complement of the Bridge-2 handle.
+def copied_bridge_two_footprint(precursor, primer_stock):
     bridge_segments = precursor.strands['bridge-tagged DNA'].segs
-    handle = bridge_segments[-1].top[-20:] if first else revcomp(bridge_segments[0].top[:20])
+    handle = revcomp(bridge_segments[0].top[:20])
     footprint = primer_stock.strands['primer'].segs[-1].top[-20:]
     scene = Scene()
-    scene.strand('bridge window',[Segment('template window',handle,inferred=True)],
-                 label='Bridge-1 source window' if first else 'INFERRED copied Bridge-2 window')
+    scene.strand('bridge window', [Segment('template window', handle, inferred=True)],
+                 label='INFERRED copied Bridge-2 window')
     scene.anneal('tag primer',[Segment('primer 3′ footprint',footprint)],to='bridge window',
                  pair=('primer 3′ footprint','template window'))
     return scene
@@ -197,16 +196,20 @@ def protocol_graph():
                  start.state.strands['genomic ssDNA'].segs, left, right))
         b.clean(name+'_wash','Source carefullywashligatedDNA')
         stock=g.input(name+'_tagging_stock','ActualsourceP5/P7taggingpreparation perref70; whole chemistry/formulationunassembled',K.MOLECULAR)
-        f=g.product(name+'_p5','Source fixedP5-I5 primer component fromsamepreparation',K.OLIGO,state=primer(P5_I5),chemical_state={'source_ordering':SOURCE_ORDERINGS['P5-I5']})
+        forward_state = primer(P5_I5)
+        forward = Construct(forward_state.strands['primer'].segs, name='Source P5-I5 primer')
+        f = g.product(name+'_p5', 'Source fixed P5-I5 primer component of the same preparation',
+                      K.OLIGO, state=forward_state, chemical_state=forward, source=TAG_SOURCE)
         r=g.product(name+'_p7','SourceP7-I7N6primer component fromsamepreparation',K.OLIGO,state=primer(P7_I7),chemical_state={'source_ordering':SOURCE_ORDERINGS['P7-I7-Index']})
         rest=g.product(name+'_tagging_rest','Other components ofsametaggingstock; internalidentitiesunassembled',K.MOLECULAR)
         enzyme=g.product(name+'_tagging_polymerase','Polymerase component; study-specific identity unassigned',K.CATALYST)
         g.react(name+'_tagging_components','Samepreparedstockcomponents, not freshduplicateprimers',S.GENERIC,((stock,R.TEMPLATE),),(f,r,rest,enzyme),changes_molecule=False)
-        for first,label in ((True,'P5 on Bridge-1'),(False,'P7 on copied Bridge-2')):
-            g.annotate(DetailView(b.x.id,'INFERRED — '+label,
-                                  'Local 20-base 3′ footprint. The complete historical primer '
-                                  'transition and product remain unassigned.',
-                                  state=tagging_footprint(b.x.state, (f if first else r).state, first=first)))
+        g.annotate(DetailView(
+            b.x.id, 'INFERRED — P7 on copied Bridge-2',
+            'Local 20-base 3′ footprint on a conditional daughter. The complete historical '
+            'primer transition and product remain unassigned.',
+            state=copied_bridge_two_footprint(b.x.state, r.state),
+        ))
         amplicon = Scene.duplex([
             *f.state.strands['primer'].segs,
             Segment('Unassigned bridge-derived and genomic interval', 'X' * 24, placeholder=True),
@@ -216,12 +219,16 @@ def protocol_graph():
         amplification.strand('parental DNA', [
             Segment('Bridge-tagged parental ssDNA', '[bridge-tagged DNA]', placeholder=True),
         ], label='Parental template class in the amplification mixture')
+        geometry = StrandPCRGeometry(
+            b.x.state,
+            (PCRStrandContact('bridge-tagged DNA', f.id, forward, 20),),
+            'Conditional first P5-I5 contact on the retained representative Bridge-1 arm. '
+            'The P7-I7 contact requires a daughter through Bridge-2. Complete native precursor '
+            'alignment and study cycle count remain open.',
+        )
         b.op(name+'_tag','INFERRED — amplify the washed bridge-tagged DNA with P5-I5 and P7-I7',
              S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(rest,R.STRUCTURAL),(enzyme,R.CATALYST)),
-             geometry=PCRGeometry.unavailable(b.x.state,
-                 reason=TAG_SOURCE + ' establishes the delegated PCR operation. The native '
-                        'precursor, exact first-copy contacts and study cycle count remain open.'),
-             state=amplification)
+             geometry=geometry, state=amplification)
         lib = g.product(name + '_library', 'Selected ' + name + ' NAIL library duplex class',
                         K.LIBRARY, state=amplicon, inferred=True)
         run_source = 'Published NAIL-seq Methods, library preparation of labeled ssDNA, line 183'

@@ -142,7 +142,7 @@ def protocol_graph():
     denatured=g.product('l_denatured','denatured L-eluate DNA',K.MOLECULAR,state=left.state)
     g.react('l_denature','Denature L DNA before customP7 ligation',S.THERMAL_TREATMENT,((left,R.TEMPLATE),(heat,R.CONDITION)),(denatured,))
     left=source_ligation(g,'l_p7','L-P7 Instant Sticky-End ligase25Covernight',denatured,p7_scene())
-    left=cleanup(g,'l_ligation_cleanup','Main1xVAHTS DNA Clean Beads after L ligation',left,downstream_state('L adapter-ligation products retained by bead cleanup'))
+    left=cleanup(g,'l_ligation_cleanup','Main1xVAHTS DNA Clean Beads after L ligation',left,left.state)
     left=source_pcr(g,'l_pcr','Main VAHTSHiFi/i5/i7PCR15cycles',left)
     selected_left = cleanup(g, 'l_size_selected', 'Size-select L amplicons with VAHTS DNA Clean Beads',
                             left, left.state)
@@ -174,35 +174,39 @@ def protocol_graph():
                  K.CATALYST, source=activation_source)
     program = g.input('r_extension_program', 'Shared Q5 buffer and R-extension thermal program',
                       K.CONDITION, source=activation_source)
+    activated_view = rhp5_activation_products(primer.state)
+    activated_view.strand('co-carried template', right.state.strands['s0'].segs,
+                          label='Formamide-recovered R template; occupied register unresolved')
     activated = g.product('r_activation_mixture', 'Conditional activated primer complexes with remnants',
-                          K.MOLECULAR, state=mixture(
-                              ('potential activated primer', (role('rhP5 activated at a compatible contact; native site unassigned'),)),
-                              ('co-carried material', (role('Unactivated primer, cleaved remnants and original templates'),)),
-                          ), inferred=True)
+                          K.MOLECULAR, state=activated_view, inferred=True)
     g.react('r_activate', 'INFERRED — activate compatible rhP5 complexes in the shared reaction',
             S.DIGESTION, ((right, R.TEMPLATE), (primer, R.STRUCTURAL),
                           (rnase_h2, R.CATALYST), (program, R.CONDITION)),
             (activated,), source=activation_source)
     extension_nt = g.input('r_extension_dntps', 'Source R-extension dNTPs; per-base or total convention unassigned',
                            K.MOLECULAR, source=activation_source)
+    extension_view = Scene()
+    prefix = activated.state.strands['activated primer']
+    extension_view.strand('s0', [*prefix.segs, role('R extension interval; extent unassigned', inferred=True)],
+                          label='INFERRED — activated rhP5 extension subclass', mod5=prefix.mod5)
+    extension_view.strand('template and remnants', right.state.strands['s0'].segs,
+                          label='Unextended R template and possible reaction companions')
+    extension_view.note('s0', 'The source does not establish a native occupied rhP5 or terminal P7 contact.')
     extension = g.product('r_extended', 'R-extension mixture with cleaved primer remnants',
-                          K.MOLECULAR, state=mixture(
-                              ('extension product class', (role('R-primer extension DNA; occupied native end unassembled'),)),
-                              ('reaction remnants', (role('Cleaved and unactivated primer classes and residual templates; physical partition unassigned'),)),
-                          ))
+                          K.MOLECULAR, state=extension_view, inferred=True)
     g.react('r_activation_extension', 'Extend activated primer complexes with Q5 in the same tube',
             S.EXTENSION, ((activated, R.TEMPLATE), (q5, R.CATALYST),
                           (extension_nt, R.STRUCTURAL), (program, R.CONDITION)),
             (extension,), source=activation_source)
     g.declare_reviewed_scope(('r_activate', q5.id, program.id), activation_source)
     right=cleanup(g,'r_extension_cleanup','Recover R-extension DNA on a Zymo-Spin IC column after extension',
-                  extension,downstream_state('recovered R-extension DNA; remnant carryover unquantified'))
+                  extension,extension.state)
     g.declare_reviewed_scope((
         'r_elution_cleanup_condition', 'r_elution_cleanup_step',
         'r_extension_cleanup_condition', 'r_extension_cleanup_step',
     ), 'Published R-library Methods, PMC13443447 PDF lines 316–340.')
     right=source_ligation(g,'r_p7','R-P7 Instant Sticky-End ligase25Covernight',right,p7_scene())
-    right=cleanup(g,'r_ligation_cleanup','Main1xVAHTS DNA Clean Beads after R ligation',right,downstream_state('R adapter-ligation products retained by bead cleanup'))
+    right=cleanup(g,'r_ligation_cleanup','Main1xVAHTS DNA Clean Beads after R ligation',right,right.state)
     right=source_pcr(g,'r_pcr','Main R-PCR15cycles followsLcyclingprogram; exactRformulationunassigned',
                      right, product_id='r_library')
     for library in (left, right):
@@ -367,15 +371,17 @@ def rhp5_contact_scene():
     return scene
 
 
-def rhp5_activation_products():
+def rhp5_activation_products(primer=None):
     """Conditional RNase H2 cut 5′ of the embedded rG on a compatible duplex."""
+    primer = rhp5_scene() if primer is None else primer
+    DNA, ribo_g, tail = primer.strands['rhp5'].segs
     sc=Scene()
     sc.strand('activated primer',[
-        Segment('rhP5 DNA prefix', RHP5_SEQUENCE[:-5], inferred=True),
+        replace(DNA, name='rhP5 DNA prefix', inferred=True),
     ], label='Activated primer', mod5='C6 amino', mod3='OH')
     sc.strand('released tail',[
-        Segment('riboguanosine', RHP5_SEQUENCE[-5], note='RNA sugar', inferred=True),
-        Segment('blocked DNA tail', RHP5_SEQUENCE[-4:], inferred=True),
+        replace(ribo_g, name='riboguanosine', inferred=True),
+        replace(tail, name='blocked DNA tail', inferred=True),
     ], label='Separate released tail', mod5='phosphate', mod3='C3 spacer')
     return sc
 

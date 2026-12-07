@@ -1,4 +1,5 @@
 """Published2014 SSB-Seq nick-translation/DIG capture branch, private partial model."""
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -144,10 +145,13 @@ def protocol_graph():
     pcrstock=g.input('pcr_stock','Sourceprepared18cyclePCRreactionstock; exactstockquantitiesunassembled',K.MOLECULAR)
     f=g.product('pcr_forward','SourcewholeFwprimer',K.OLIGO,state=oligo(FORWARD));rev=g.product('pcr_reverse','SourcewholeRvprimer',K.OLIGO,state=oligo(REVERSE));e=g.product('pcr_enzyme','SourcePCRpolymerasecomponent; identityunassembled',K.CATALYST);nts=g.product('pcr_nts','SourcedNTPcomponentofsamePCRstock',K.MOLECULAR);buf=g.product('pcr_buffer','SourceconditioncomponentofsamePCRstock',K.CONDITION)
     g.react('pcr_components','Representcomponentsofsamepreparedstock, notfreshduplicateadditions',S.GENERIC,((pcrstock,R.TEMPLATE),),(f,rev,e,nts,buf),changes_molecule=False)
+    carried_insert = x.state.strands['fragment'].segs[1]
+    forward_order = f.state.strands['primer'].segs[0]
+    reverse_order = rev.state.strands['primer'].segs[0]
     amplified = Scene.duplex((
-        Segment('Forward-primer-derived end', FORWARD, inferred=True),
-        Segment('Unassigned amplified interval', 'XXXX', placeholder=True),
-        Segment('Reverse-primer-derived complement', revcomp(REVERSE), inferred=True),
+        replace(forward_order, name='Forward-primer-derived end', inferred=True),
+        replace(carried_insert, name='Copy of the gel-recovered genomic interval', inferred=True),
+        Segment('Reverse-primer-derived complement', revcomp(reverse_order.top), inferred=True),
     ), label='INFERRED — selected product of both source PCR primers')
     amplified.note('top', 'The primer-derived ends bound one product class. '
                    'Adapter landings and the intervening sequence remain open.')

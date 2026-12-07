@@ -31,6 +31,7 @@ class UracilFates:
     original_dna: bool=True
     rna_remnants: bool=True
     adapter_ligated: bool=False
+    index_interval: tuple[Segment, ...]=()
 
     def scene(self):
         sc=Scene()
@@ -48,6 +49,9 @@ class UracilFates:
         if self.heated:label+='; heat-derived strand/fragment distribution unassigned'
         sc.strand('copy',[Segment(label,'[copied DNA/backbone class]',placeholder=True)])
         if self.rna_remnants:sc.strand('rna',[Segment('source RNA/cleavage remnants; recovery unknown','[RNA/remnants]',placeholder=True)])
+        if self.index_interval:
+            sc.strand('reported index context', self.index_interval,
+                      label='Separate view of the reported index in this preparation')
         if self.processed:sc.strand('released',[Segment('uracil nucleobases released by UNG; still in reaction','[free uracil]',placeholder=True)])
         return sc
 
@@ -156,7 +160,8 @@ def protocol_graph():
         'The actual terminal base, historical adapter strands and junction remain unresolved.',
         x.state.scene(), adapters.state)
     x=op('adapter_ligation',x,'Source indexed adapter ligation',S.LIGATION,((adapters,R.STRUCTURAL),(ligase,R.CATALYST),
-          (ligation_buffer,R.CONDITION)),state=replace(x.state,adapter_ligated=True),geometry=geom)
+          (ligation_buffer,R.CONDITION)),state=replace(x.state,adapter_ligated=True,
+                        index_interval=index_state.strands['index_component'].segs),geometry=geom)
     x=clean('ligation_cleanup',x,'Zymo cleanup after adapter ligation')
     f=inp('forward','1.75 µL of 10 µM forward PCR primer; order unresolved',K.OLIGO)
     r=inp('reverse','1.75 µL of 10 µM reverse PCR primer; order unresolved',K.OLIGO)
@@ -196,14 +201,16 @@ def protocol_graph():
                       '72 °C for 15 s; 72 °C for 10 min, then 4 °C hold',
                       K.CONDITION, source=ung_source)
     g.declare_reviewed_scope((program.id,), ung_source)
+    original = x.state.scene().strands['original']
+    interior = replace(original.segs[1], name='Copy of '+original.segs[1].name,
+                       top='X' * 24, placeholder=True)
     copied = Scene.duplex(
-        [Segment('New genomic DNA copy', 'X' * 24, placeholder=True)],
+        [interior],
         label='Representative duplex interior after directional library amplification',
     )
-    original = x.state.scene().strands['original']
     copied.strand('retained original template', original.segs,
                   label='INFERRED — original DNA carried into the directional PCR mixture')
-    copied.strand('assigned index interval', index_state.strands['index_component'].segs,
+    copied.strand('assigned index interval', x.state.index_interval,
                   label='Separate view of the source IMR-90 RDIP adapter index')
     copied.note('top', 'This view preserves the copied duplex and the reported index interval. '
                 'Their exact position relative to the primers and companion template fates remain open.')

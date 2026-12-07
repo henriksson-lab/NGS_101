@@ -224,9 +224,25 @@ def protocol_graph():
     current=cleanup(g,'organic','Source-cited MapR DNA extraction, retaining RNA needed for hybrid protection; no perfect purity asserted',current,current.state)
     current=cleanup(g,'ethanol','Source-cited MapR DNA recovery; full version-specific conditions unassembled',current,current.state)
     current=operation(g,'bisulfite','Non-denaturing EZDNA Methylation-GoldCTreagent25C3h; selected exposed C-to-U',S.CHEMICAL_CONVERSION,current,HybridPopulation('bisulfite'),'source10µlsample+10µlwater+130µlCTreagent')
-    current=operation(g,'desulfonate','Source kit chemical desulfonation; full reactive end intermediates unassembled',S.CHEMICAL_CONVERSION,current,current.state,'source EZDNA Methylation-Gold desulfonation reagents/conditions; exact kit protocol unreviewed')
+    column_source = ('BisMapR Methods 144 and Zymo D5005/D5006 manufacturer guide, '
+                     'pp. 8–9, column purification. Historical guide revision unassigned.')
+    current = cleanup(g, 'bind_conversion_column', 'Retain the converted nucleic acids on the spin column',
+                      current, current.state)
+    current = cleanup(g, 'desulfonation_prewash', 'Wash the bound material before desulfonation',
+                      current, current.state)
+    current = operation(g, 'desulfonate', 'Desulfonate the column-bound nucleic acids',
+                        S.CHEMICAL_CONVERSION, current, current.state,
+                        'Zymo M-Desulphonation Buffer applied to the spin column')
+    current = cleanup(g, 'desulfonation_wash', 'Wash the column before elution',
+                      current, current.state)
     current = cleanup(g, 'desulfonation', 'Recover the desulfonated nucleic acids by column elution in 20 µL M-Elution buffer',
                       current, current.state)
+    g.declare_reviewed_scope((
+        'bind_conversion_column_condition', 'bind_conversion_column_step',
+        'desulfonation_prewash_condition', 'desulfonation_prewash_step', 'desulfonate_stock',
+        'desulfonate', 'desulfonation_wash_condition', 'desulfonation_wash_step',
+        'desulfonation_condition', 'desulfonation_step',
+    ), column_source)
     second_strand_source = 'BisMapR Library preparation; NEB E7550 Second Strand Module and E7760 directional kit'
     second_strand_stock = g.input(
         'second_strand_stock', 'NEB E7760 directional second-strand reaction buffer with dUTP mix',
@@ -318,6 +334,6 @@ def protocol_graph():
     # Independently reviewed literal source input/operation inventory. Unknown
     # precursor-specific washes/ConA/permeabilization/recovery and kit/product
     # obligations are not declared reviewed merely because MapR was cited.
-    g.declare_reviewed_scope(('cells','target_stock','target','stop_release_stock','stop_mnase','release_condition','stop_release','bisulfite_stock','bisulfite','desulfonate_stock','desulfonate','desulfonation_condition','desulfonation_step','second_strand_water','second_strand_enzymes','second_strand','second_cleanup_condition','second_cleanup_step','end_repair_stock','end_repair','a_tail_stock','a_tail','preligation_condition','preligation_step','adapter_ligation_adapter','adapter_ligation_enzyme','adapter_ligation','size_select_condition','size_select_step','udg_stock','udg','pcr_forward','pcr_reverse','pcr_enzyme','pcr','library_condition','library_step','library'),g.authority)
+    g.declare_reviewed_scope(('cells','target_stock','target','stop_release_stock','stop_mnase','release_condition','stop_release','bisulfite_stock','bisulfite','second_strand_water','second_strand_enzymes','second_strand','second_cleanup_condition','second_cleanup_step','end_repair_stock','end_repair','a_tail_stock','a_tail','preligation_condition','preligation_step','adapter_ligation_adapter','adapter_ligation_enzyme','adapter_ligation','size_select_condition','size_select_step','udg_stock','udg','pcr_forward','pcr_reverse','pcr_enzyme','pcr','library_condition','library_step','library'),g.authority)
     g.add_source_item(SourceItem('pending_originals','MapR2020, named vendor documents and exact UDG/adapter/primer assembly','Methods144 cites Yan2020 DOI10.1002/cpmb.113 and Yan2019; Current E7600 comparator reviewed. Study-era E7600 revision, remaining vendor and MapR originals and full assembly remain open.'))
     return g

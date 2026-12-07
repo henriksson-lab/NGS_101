@@ -198,10 +198,16 @@ def protocol_graph():
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_uses={
-            'Read 1': 'Together with Read 2, recover tags and the genomic endpoints used for duplicate removal.',
-            'Read 2': 'Together with Read 1, recover tags and the genomic endpoints used for duplicate removal.',
+            'Read 1': 'Recover tags and the first mate endpoint. After adapter removal, '
+                      'clip five bases from its 3′ end to exclude potential read-through into '
+                      'the opposite semi-random tag.',
+            'Read 2': 'Recover tags and the second mate endpoint. After adapter removal, '
+                      'clip ten bases from its 3′ end to exclude potential read-through into '
+                      'the opposite tag and UMI.',
         },
-        limitation='Paired-end sequencing is the published default. Exact cycles, instrument, '
+        limitation='Paired-end sequencing is the published default. Deduplication combines both '
+                   'mapped starts with the UMIs. The pair-specific clipping in Methods line 201 '
+                   'is a processing boundary. Exact cycles, instrument, '
                    'sample and index assignments, and occupied sequencing contacts remain open.'))
     g.add_source_item(SourceItem('pending','FulloperationalRT/linker/circle/cut/PCR/run and sourcecoverage','Publishedselectedscope only; otherfiles/experiments/linkedpredecessors/vendororiginalsunread,notconfirmedabsent.'))
     return g

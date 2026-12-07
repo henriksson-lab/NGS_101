@@ -9,7 +9,7 @@ from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_
 from page import head, info, table
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
-                            Disposition, SequencingPlan, SourceItem, StepKind, Terminal)
+                            Disposition, SequencingPlan, SourceClaim, SourceDiscrepancy, SourceItem, StepKind, Terminal)
 from protocol_model import molecule, role
 from seqprimers import READ_USES
 
@@ -35,22 +35,31 @@ def recover(graph, name, label, material, *, selection=False, kind=MaterialKind.
 
 def protocol_graph():
     graph = ProtocolGraph("Squires RNA-BS-seq SOLiD library handoff", authority=SOURCE)
+    preparation_source = SOURCE + ", p. 5025, Library preparation and SOLiD sequencing"
+    fragment = role("Selected bisulfite-converted HeLa RNA fragment")
+    converted_view = Scene()
+    converted_view.strand("fragment", [fragment],
+                           label="Converted RNA fragment with initially unassigned termini")
     converted = graph.input("converted_rna", "500 ng of bisulfite-converted HeLa RNA fragments",
-                            MaterialKind.MOLECULAR, primary=True)
-    tap = graph.input("tap", "Tobacco acid pyrophosphatase", MaterialKind.CATALYST)
+                            MaterialKind.MOLECULAR, primary=True, state=converted_view,
+                            source=preparation_source)
+    tap = graph.input("tap", "Tobacco acid pyrophosphatase", MaterialKind.CATALYST,
+                      source=preparation_source)
+    tap_conditions = graph.input("tap_conditions", "5 units TAP, 37 °C for 45 min",
+                                 MaterialKind.CONDITION, source=preparation_source)
     decapped_view = Scene()
-    decapped_view.strand("fragment", [role("Converted RNA fragment")],
-                         label="Selected decapped RNA class")
+    decapped_view.strand("fragment", [fragment], label="Selected decapped RNA class")
     decapped = graph.product("decapped", "Decapped RNA fragment preparation",
                             MaterialKind.MOLECULAR, state=decapped_view)
     graph.react("decap", "Decap bisulfite-converted RNA",
                 StepKind.CHEMICAL_CONVERSION,
-                ((converted, InputRole.TEMPLATE), (tap, InputRole.CATALYST)), (decapped,))
+                ((converted, InputRole.TEMPLATE), (tap, InputRole.CATALYST),
+                 (tap_conditions, InputRole.CONDITION)), (decapped,), source=preparation_source)
     decapped = recover(graph, "decap_recovery", "Phenol/chloroform workup after decapping", decapped)
 
     pnk = graph.input("pnk", "T4 polynucleotide kinase", MaterialKind.CATALYST)
     prepared_rna = Scene()
-    prepared_rna.strand("fragment", [role("Converted RNA fragment; internal sequence unassigned")],
+    prepared_rna.strand("fragment", decapped.state.strands["fragment"].segs,
                         label="Selected 5′-phosphorylated RNA class", mod5="p")
     phosphorylated = graph.product("phosphorylated", "RNA prepared for kit adapter ligation",
                                     MaterialKind.MOLECULAR, state=prepared_rna)
@@ -58,6 +67,11 @@ def protocol_graph():
                 StepKind.PHOSPHORYLATION,
                 ((decapped, InputRole.TEMPLATE), (pnk, InputRole.CATALYST)), (phosphorylated,))
     ready = recover(graph, "ready", "Phenol/chloroform workup after kinase treatment", phosphorylated)
+
+    graph.declare_reviewed_scope((
+        converted.id, tap.id, tap_conditions.id, "decap", "decap_recovery_step",
+        "decap_recovery_method", pnk.id, "phosphorylate", "ready_step", "ready_method",
+    ), preparation_source)
 
     adapters = graph.input("adapters", "SOLiD kit RNA adapter mix",
                            MaterialKind.ADAPTER,
@@ -236,8 +250,20 @@ def protocol_graph():
         read_lengths={"SOLiD color-space read": 50},
         read_uses={"SOLiD color-space read": "include"},
         limitation="The study reports SOLiD v3 templated beads and 50-nt color-space reads. "
-                   "The kit supports optional multiplex barcodes. Their acquisition "
-                   "and the exact study sequencing-primer geometry remain unresolved."))
+                   "The paper cites submission SRA027832.1. The linked SRR088928 run "
+                   "reports a single-end SOLiD System 3.0 run with a mean 50 bases per spot. "
+                   "Its taxon field conflicts with the human HeLa sample description. "
+                   "Optional multiplex barcode acquisition and the exact study "
+                   "sequencing-primer geometry remain unresolved."))
+    graph.annotate(SourceDiscrepancy(
+        deposited.id, "Taxon label in the archived run differs from the paper",
+        (SourceClaim("Squires et al. 2012, Methods and SRA027832 submission description",
+                     "Human HeLa RNA."),
+         SourceClaim("NCBI RunInfo for SRR088928, SRS150871",
+                     "Sample name describes human RNA, while the scientific name is Phasianidae sp.")),
+        "Model the human HeLa sample described in the paper and submission.",
+        "The paper names this submission and the run is linked through its experiment SRX036806.",
+        "The reason for the conflicting taxon field is unresolved."))
     graph.add_source_item(SourceItem(
         "open", "Study-specific adapter and bead workflow",
         "Squires et al. 2012, p. 5025, enters kit adapter hybridization with already "
@@ -249,6 +275,9 @@ def protocol_graph():
 
 
 def render_page():
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+
     graph = protocol_graph()
     plan = graph.sequencing["deposited_beads"]
     read, = plan.acquired_roles
@@ -259,6 +288,7 @@ def render_page():
              "contact remain open. The cited Schaefer et al. RNA bisulfite assay "
              "supplies conversion precedent and uses separate target-specific validation primers. "
              "The transcriptome library instead follows the SOLiD kit workflow."),
+        render_annotations(graph, AnnotationSlot.INTRO),
         workflow_panel(workflow_from_protocol_graph(graph, "deposited_beads")),
         '<h2>Readout</h2>',
         info(plan.limitation),

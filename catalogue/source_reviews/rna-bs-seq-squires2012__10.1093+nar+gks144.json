@@ -198,5 +198,10 @@
       ],
       "verification": "Private suite and preview, direct graph gates, pairing lint and source review validator"
     }
-  ]
+  ],
+  "checkpoint_12140_scoped_evidence": {
+    "scope": "Published Squires et al. journal PDF p. 5025, Library preparation and SOLiD sequencing; ENA SRA027832 and NCBI RunInfo for SRR088928.",
+    "finding": "The study cites SRA027832.1. The submission describes human HeLa RNA. ENA and NCBI map it to one run, SRR088928, and SRX036806. NCBI RunInfo calls this single-end SOLiD 3.0 (50 average bases); its human RNA sample name conflicts with the Phasianidae sp. taxon entry.",
+    "remaining": "Reason for taxonomy discrepancy and physical adapter/primer mapping remain open. No reads sampled."
+  }
 }

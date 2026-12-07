@@ -14,7 +14,7 @@ from chemdraw import (Construct, Scene, Segment, feature, revcomp, panel,
                       workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, ProtocolGraph, InputRole as R, MaterialKind as K,
     StepKind as S, SequencingPlan, SourceItem, Terminal)
-from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from page import head, info
@@ -404,6 +404,16 @@ def protocol_graph():
                 (PCRStrandContact('bottom', p5.id, p5.state, 20),),
                 'Table 6 supplies the terminal indexed P5 contact on the retained inferred reporter. '
                 'Native P7 orientation and the division between amplification stages remain open.'))
+    carried_reporter = Construct(pcr_precursor.state.strands['bottom'].segs,
+                                 name='Retained short-reporter complementary strand')
+    first_copy = PrimerExtension(
+        carried_reporter, p5.state, 20,
+        'Table 6 indexed P5 initiates a conditional copy of the recovered short reporter. '
+        'The sample index is already in the primer overhang and its position in the '
+        'first copy follows from that supplied order.')
+    g.annotate(DetailView('protein_pcr', 'INFERRED — indexed P5 first-copy interval',
+                          first_copy.statement + ' The opposite P7 contact remains open.',
+                          state=first_copy))
     printed_p7 = Scene()
     printed_p7.strand('Table 6 P7', [Segment('Printed P7 order', P7_AS_WRITTEN, 'p7')])
     g.annotate(DetailView('protein_pcr', 'P7 sequence printed in Supplementary Table 6',

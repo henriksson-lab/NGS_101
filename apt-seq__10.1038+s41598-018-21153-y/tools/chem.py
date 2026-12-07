@@ -64,20 +64,31 @@ class AptamerPopulation:
 DROPSEQ_REFERENCE = 'Cited Drop-seq laboratory protocol v3.1, 28 December 2015, p. 3'
 
 
-def mixed_amp_reference(tagmented=False):
-    """Show the source-qualified contributions without assigning complete library ends."""
+def mixed_amp_reference():
+    """Show the source-qualified contributions before tagmentation."""
     scene = Scene()
     scene.strand('Aptamer amplicon', [
         Segment('Primer-derived Nextera tail', APT_EXTENSION, inferred=True),
         Segment('Primer-derived aptamer flank', APT_HANDLE, inferred=True),
         Segment('Continuing aptamer-derived DNA', '[aptamer-derived DNA]', placeholder=True),
     ], label='Selected aptamer PCR descendant; full duplex and opposite end open')
-    if tagmented:
-        scene.note('Aptamer amplicon', 'The authors expect short aptamer amplicons to escape tagmentation. This view follows that class; occupancy is unmeasured.')
     scene.strand('Transcript-derived DNA', [
-        Segment('Transcript-derived sequence', '[cDNA fragment]' if tagmented else '[cDNA amplicon]', placeholder=True),
-    ], label='Separate transcript-derived class; native adapter junctions open' if tagmented
-       else 'Separate transcript cDNA amplicon class in the same preparation')
+        Segment('Transcript-derived sequence', '[cDNA amplicon]', placeholder=True),
+    ], label='Separate transcript cDNA amplicon class in the same preparation')
+    return scene
+
+
+def tagmented_reference(precursor):
+    """Distinguish installed transcript and preinstalled short-aptamer handles."""
+    scene = Scene()
+    scene.strand('Aptamer amplicon', precursor.strands['Aptamer amplicon'].segs,
+                 label='INFERRED — short descendant retaining the primer-derived Nextera tail')
+    scene.note('Aptamer amplicon', 'The authors expect this class to escape tagmentation. Occupancy is unmeasured.')
+    scene.strand('Transcript-derived DNA', [
+        Segment('Source Nextera-installed transcript tract', nx.S7, inferred=True),
+        Segment('Transcript-derived sequence', '[cDNA fragment]', placeholder=True),
+    ], label='INFERRED — selected transcript fragment with a source-described 5′ tract')
+    scene.note('Transcript-derived DNA', 'The Methods describe this fixed tract. The complete native junction and opposite end remain open.')
     return scene
 
 
@@ -171,7 +182,7 @@ def protocol_graph():
             S.GENERIC, ((nextera_stock, R.TEMPLATE),), (transposase, adapter),
             changes_molecule=False, source=tagmentation_source)
     x = g.product('nextera_product', 'Mixed preparation after Nextera treatment', K.MOLECULAR,
-                  state=mixed_amp_reference(tagmented=True), inferred=True)
+                  state=tagmented_reference(product.state), inferred=True)
     g.react('nextera', 'INFERRED — follow the expected short aptamer class through Nextera treatment', S.TAGMENTATION,
             ((product,R.TEMPLATE), (adapter,R.STRUCTURAL), (transposase,R.CATALYST)), (x,),
             source=tagmentation_source)
@@ -190,7 +201,15 @@ def protocol_graph():
                  state=p5_reference, inferred=True, source=DROPSEQ_REFERENCE + '; oligo table')
     n70x = g.input('index_n70x', 'Cited Drop-seq Nextera N70X index oligo; member unassigned', K.OLIGO)
     index_mix = g.input('index_mix', 'Cited Drop-seq Nextera PCR mix', K.CATALYST)
-    indexed = g.product('indexed_mixture', 'Indexed aptamer and transcript library classes in a shared preparation', K.MOLECULAR)
+    indexed_view = Scene()
+    for name in ('Aptamer amplicon', 'Transcript-derived DNA'):
+        native = x.state.strands[name].segs
+        indexed_view.strand(name, [Segment('Unassigned outer library arm', '[outer arm]', placeholder=True),
+                                   *native],
+                            label='INFERRED — carried sequence intervals in a selected library class')
+        indexed_view.note(name, 'Physical amplification and index contacts remain unresolved.')
+    indexed = g.product('indexed_mixture', 'Indexed aptamer and transcript library classes in a shared preparation',
+                        K.MOLECULAR, state=indexed_view, inferred=True)
     g.react('index_pcr', 'Continue with the cited Drop-seq indexing PCR',
             S.PCR, ((x,R.TEMPLATE), (p5,R.STRUCTURAL), (n70x,R.STRUCTURAL),
                     (index_mix,R.CATALYST)), (indexed,),

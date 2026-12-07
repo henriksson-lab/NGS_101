@@ -85,22 +85,22 @@ UNIVERSAL_FORWARD = "CGATTCGAGAACGTGACTGC"
 UNIVERSAL_REVERSE = "GCGAAACCTGGTCCGGTATC"
 
 
-def indexing_precursor():
-    """Conditional amplified product with the two universal primer sites."""
-    left = PROBE_1_ACCEPTOR.index(UNIVERSAL_FORWARD) + len(UNIVERSAL_FORWARD)
-    right = PROBE_1_DONOR.index(revcomp(UNIVERSAL_REVERSE))
+def indexing_precursor(reporter):
+    """Conditional amplified core copied from the carried joined reporter."""
+    sequence = reporter.top()
+    left = sequence.index(UNIVERSAL_FORWARD) + len(UNIVERSAL_FORWARD)
+    right = sequence.index(revcomp(UNIVERSAL_REVERSE))
     return Construct([
         Segment("Index forward binding arm", UNIVERSAL_REVERSE, inferred=True),
-        Segment("Copy of probe 1 donor interior", revcomp(PROBE_1_DONOR[:right]), inferred=True),
-        Segment("Copy of probe 1 acceptor interior", revcomp(PROBE_1_ACCEPTOR[left:]), inferred=True),
+        Segment("Copy of selected reporter interior", revcomp(sequence[left:right]), inferred=True),
         Segment("Index reverse binding arm", revcomp(UNIVERSAL_FORWARD), inferred=True),
     ], name="Conditional preamplified probe 1 reporter")
 
 
-def first_index_extension(template):
+def first_index_extension(template, forward, reverse):
     """Show the two separate duplex classes produced by one indexing extension."""
-    forward_tail = tuple(replace(part, inferred=True) for part in index_primer().segments[:-1])
-    reverse_tail = Segment("P7 extension", P7, inferred=True)
+    forward_tail = tuple(replace(part, inferred=True) for part in forward.segments[:-1])
+    reverse_tail = replace(reverse.segments[0], name="P7 extension", inferred=True)
     paired_core = complement_segments(template.segments)
     anchor = template.segments[0].name
     scene = Scene()
@@ -179,9 +179,9 @@ def protocol_graph():
                           K.MOLECULAR, source=SOURCE)
     buffer = g.input('universal_buffer', 'Source potassium acetate, Tris acetate and magnesium acetate buffer',
                      K.CONDITION, source=SOURCE)
+    reporter = Construct(x.state.strands['probe pair 1'].segs, name='Selected joined probe 1 reporter')
     y = g.product('universal_pcr_product', 'New PCR copies plus original reaction classes',
-                  K.MOLECULAR, state=indexing_precursor(), inferred=True, source=SOURCE)
-    reporter = Construct(joined.strands['probe pair 1'].segs, name='Selected joined probe 1 reporter')
+                  K.MOLECULAR, state=indexing_precursor(reporter), inferred=True, source=SOURCE)
     reverse_probe = PCRPrimer('Table S7 universal reverse', UNIVERSAL_REVERSE,
                               len(UNIVERSAL_REVERSE))
     initial_copy = PrimerExtension(
@@ -222,7 +222,7 @@ def protocol_graph():
             S.GENERIC, ((index_stock,R.TEMPLATE),), (f,r,index_mix,index_nt,index_buffer),
             changes_molecule=False, source=index_source)
     y = g.product("indexed", "Indexed DNA extensions and carried-through material",
-                  K.MOLECULAR, state=first_index_extension(x.state), inferred=True, source=SOURCE)
+                  K.MOLECULAR, state=first_index_extension(x.state, f.state, r.state), inferred=True, source=SOURCE)
     reference = PCRGeometry.exact(
         x.state,
         PCRPrimer("Table S8 Index 1 forward", INDEX1, anneal_nt=len(x.state.segments[0])),

@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from pcr import PCRGeometry
-from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceClaim,SourceDiscrepancy,SequencingPlan,Terminal,Disposition
 
 @dataclass(frozen=True)
 class SelectedDeamination:
@@ -270,9 +270,18 @@ def protocol_graph():
         read_uses={'Read 1': paired_alignment, 'Read 2': paired_alignment,
                    'Index 1 (i7)': 'Identify multiplexed samples'},
         limitation='HiSeq 2500 paired-end 100-base reads and a single sample index are published. '
-                   'The matched MCF-7 control run SRR5547798 reports 202 bases per paired spot on average. '
+                   'The matched MCF-7 control run SRR5547798 specifies application reads starting '
+                   'at positions 1 and 102 and reports 202 bases per paired spot on average. '
                    'Index cycle count and actual Pico-MethylSeq primer and adapter contacts remain open. '
                    'The discarded read bases do not establish an observed adapter or index footprint.'))
+    g.annotate(SourceDiscrepancy(
+        submitted.id, 'Published acquisition and archive spot layout',
+        (SourceClaim('Published eLife v2 Methods, library sequencing', 'Paired-end 100-base reads.'),
+         SourceClaim('ENA SRR5547798, matched MCF-7 control run',
+                     'Application reads start at positions 1 and 102, with a mean of 202 bases per spot.')),
+        'Keep the published acquisition setting and deposited layout distinct.',
+        'The deposited layout does not establish exact instrument cycle counts or index cycles.',
+        'The relation between the reported acquisition and the extra deposited base interval remains open.'))
     g.add_source_item(SourceItem('pending','Exact Pico-MethylSeq study revision, primers, index and end geometry;source-linkedGinno2012/ Yu2003/Hayatsu2004','Source main standardIProuteinspected;controlroutesidentifiedbutnotfullymodeled;noacceptedabsence.'))
     return g
 
@@ -280,12 +289,17 @@ PAGE_FILE = 'bisdrip-seq.html'
 
 
 def render_page():
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations, sequencing_limitation
+
     graph = protocol_graph()
     return '\n'.join((
         head('bisDRIP-seq'), '<main class="wrap"><h1>bisDRIP-seq</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         info('Private schematic. ' + 'The selected mammalian DNA analysis and library path keeps the kit-derived terminal and primer views conditional. Exact historical Pico Methyl-Seq stocks and occupied primer contacts remain open.'),
+        render_annotations(graph, AnnotationSlot.INTRO),
         workflow_panel(workflow_from_protocol_graph(graph, 'submitted_pool')),
+        sequencing_limitation(graph.sequencing['submitted_pool']),
         '</main>',
     ))
 

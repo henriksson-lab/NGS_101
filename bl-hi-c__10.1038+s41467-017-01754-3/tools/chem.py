@@ -248,6 +248,35 @@ def protocol_graph():
                    '(GSM2465022) names HiSeq 2500 in its instrument field. '
                    'The sample-to-run read mask remains open. The printed eight-base '
                    'index window remains distinct from instrument index cycles.'))
+    g.declare_reviewed_scope(
+        ('cells', 'fix_stock', 'fix', 'fix_quench_stock', 'fix_quench',
+         'cell_wash_condition', 'cell_wash', 'lysis_condition', 'lysis'),
+        'Published BL-Hi-C Supplementary Methods §§2–3. The fixation and quench are '
+        'reported operations. The incompatible printed amounts remain unresolved.')
+    g.declare_reviewed_scope(
+        ('open_stock', 'open', 'open_quench_stock', 'open_quench', 'haeiii_stock',
+         'haeiii', 'a_tail_stock', 'a_tail', 's2_bridge', 's2_ligase', 's2_ligate',
+         'postligation_pellet_condition', 'postligation_pellet', 'exo_stock', 'exo'),
+        'Published BL-Hi-C Supplementary Methods §§1, 4a–d and 5a–c, S2 orders pp. 10–11. '
+        'Scope is the HaeIII/two-step S2 material and its local contact.')
+    g.declare_reviewed_scope(
+        ('proteinase_stock', 'proteinase', 'partition_pci_condition', 'partition_pci',
+         'precipitation_incubation_stock', 'precipitation_incubation', 'extract_condition',
+         'extract', 'shear_stock', 'shear', 'beads', 'bead_wash_condition', 'bead_wash',
+         'salmon_dna', 'block', 'block_wash_condition', 'block_wash', 'capture',
+         'capture_wash_condition', 'capture_wash'),
+        'Published BL-Hi-C Supplementary Methods §§6–8, DNA recovery, shearing and pull-down.')
+    g.declare_reviewed_scope(
+        ('repair_stock', 'repair', 'repair_wash_condition', 'repair_wash', 'second_a_stock',
+         'second_a', 'a_wash_condition', 'a_wash', 'y_f', 'y_r', 'anneal_temperature',
+         'anneal_y', 'quick_ligase', 'y_ligate', 'ligate_wash_condition', 'ligate_wash',
+         'pcr_allocate'),
+        'Published BL-Hi-C Supplementary Methods §§1 and 9, Y-adapter orders pp. 10–11. '
+        'Scope includes the representative retained end and the selected bead aliquot.')
+    g.declare_reviewed_scope(
+        ('primer_universal', 'primer_index', 'primer_ntr_f', 'primer_ntr_r', 'q5', 'pcr'),
+        'Published BL-Hi-C Supplementary Methods §10 and PCR primer orders pp. 10–11. '
+        'The representative index-primer contact is the only assigned occupied site.')
     g.add_source_item(SourceItem('pending','Fixationnumericformulation/fulljunction/end/readgeometry and unreviewed sourcealternatives','PublishedSIp12values internally incompatible aswritten; no silentvolume repair. Sourceone-stepS1/overhangenzymevariants outside selectedHaeIII/two-stepS2 route; privateincomplete.'))
     return g
 

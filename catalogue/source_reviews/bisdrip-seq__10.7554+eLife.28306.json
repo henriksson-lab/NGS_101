@@ -142,5 +142,10 @@
     "source_scope": "Defining eLife 28306 v2 Methods, standard IP and Library preparation; Zymo D5455/D5456 v1.2.0 §§2–5 as the vendor version reference.",
     "assessment": "Retained already sonicated and bisulfite-treated DNA as the supplied substrate and kept manufacturer treatment stages out of the selected route.",
     "open": "Study revision, PCR/index and ligation contacts remain open; private graph did not pass visible sequence gate."
+  },
+  "checkpoint_12140_scoped_evidence": {
+    "scope": "Published v2 eLife Methods line 592 and ENA SRR5547798, linking SRX2815780 / GSM2626678.",
+    "finding": "The Methods describe paired 100-base acquisition. ENA gives application-read starts 1 and 102 and 7,170,884,860 bases across 35,499,430 spots, for the matched MCF-7 control.",
+    "remaining": "Exact index cycles and native Pico-MethylSeq primer and adapter contacts remain open. No reads sampled."
   }
 }

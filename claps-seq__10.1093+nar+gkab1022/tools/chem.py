@@ -366,6 +366,19 @@ def protocol_graph():
          'release_ethanol_condition','release_ethanol'),
         'Published CLAPS-seq Figure 1A, Affinity purification and primer extension Methods '
         '(PMC8643665 JATS lines 113–117), and Supplementary Table S1.')
+    capture_source = ('Published CLAPS-seq Methods, Affinity purification and primer extension, '
+                      'PMC8643665 lines 115–117.')
+    wash_steps = tuple(
+        step
+        for stage, count in (('capture', len(capture_washes)), ('extension', 6))
+        for number in range(1, count + 1)
+        for step in (f'{stage}_wash_{number}', f'{stage}_wash_{number}_condition')
+    )
+    g.declare_reviewed_scope(
+        ('c1', 'salmon', 'capture_buffer', 'capture', *wash_steps,
+         'capture_resuspension', 'resuspend_capture'),
+        capture_source,
+    )
     g.add_source_item(SourceItem('pending','Completeextensionreactionformulation/wholeproducts/readlanding unassembled. OnlygenomicCLAPSbranch; controlOGT/ELISA/inputkitroute notmerged.','Twooriginalcappedsourcepass,noconfirmedabsence.'));return g
 
 

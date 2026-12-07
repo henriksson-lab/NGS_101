@@ -299,7 +299,24 @@ def graph_for_cleanup(short_fragments=None):
          'cage_second_strand', 'cage_exonuclease',
          'cage_primer_digest', 'cage_clean_selection', 'cage_clean', 'cage_concentrator',
          'cage_concentrate'), inherited)
-    x=diagnostic(g,'initial_bioanalyzer',x,'Source1ulHS DNA Bioanalyzer from15ul; nominal14ul remains')
+    initial_qc_source = 'Published SLIC-CAGE Methods, PMC6280763 lines 185–189.'
+    assay = g.product('initial_bioanalyzer_assay', 'One µL of the recovered sample for QC',
+                      K.QC, state=x.state)
+    retained = g.product('initial_bioanalyzer_production', 'Remaining 14 µL for carrier digestion',
+                         K.MOLECULAR, state=x.state)
+    g.react('initial_bioanalyzer', 'Withdraw the Bioanalyzer aliquot before carrier digestion',
+            S.SPLIT, ((x, R.TEMPLATE),), (retained, assay),
+            changes_molecule=False, source=initial_qc_source)
+    chip = g.input('initial_bioanalyzer_chip', 'Agilent Bioanalyzer HS DNA chip',
+                   K.CONDITION, source=initial_qc_source)
+    assayed = g.product('initial_bioanalyzer_assayed', 'Measured aliquot outside production', K.QC)
+    g.react('measure_initial_bioanalyzer', 'Check the recovered library on the Bioanalyzer',
+            S.GENERIC, ((assay, R.TEMPLATE), (chip, R.CONDITION)), (assayed,),
+            changes_molecule=False, source=initial_qc_source)
+    g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Separate analytical aliquot.'))
+    g.declare_reviewed_scope(('initial_bioanalyzer', chip.id, 'measure_initial_bioanalyzer'),
+                             initial_qc_source)
+    x = retained
     x=digest(g,'digest1',x)
     x=cleanup(g,'clean1',x,'Source1.8xAMPure;42ulwater elution thenconcentrate20ul')
     # Separate diagnostic reactions; never place all three primers in one tube.

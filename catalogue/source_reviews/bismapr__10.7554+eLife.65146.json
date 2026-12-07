@@ -48,6 +48,21 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "STAR Methods MapR procedure and detailed protocol, JATS lines 162, 174–180 and 208–220. Establishes pre-immobilization cell washes and calcium activation of prebound fusion. BisMapR has its own explicit RNase A omission at stopping. The MapR 2020 details and full agreement of versions remain open."
+    },
+    {
+      "id": "zymo_d5005_d5006_sample_processing",
+      "role": "vendor",
+      "locator": "https://files.zymoresearch.com/protocols/_d5005_d5006_ez_dna_methylation-goldga_o_kit.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Catalog-matched D5005/D5006 manufacturer guide hosted by Zymo. The study revision remains unassigned.",
+      "pass_1": {
+        "reviewer": "checkpoint_12140_library_source_reader",
+        "date": "2026-12-07",
+        "locations": "Manufacturer guide printed pp. 8–9, Sample Processing steps 3–9, compared with published BisMapR PMC7901872 Methods line 144.",
+        "finding": "The manufacturer orders spin-column binding, washing, on-column desulphonation, further washes and elution. BisMapR specifies its own non-denaturing conversion and 20 µL elution. Only the column retention and reaction order are adopted from this reference."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

@@ -286,8 +286,17 @@ def protocol_graph():
         limitation='The published Quality filtering section describes 35-base reads before '
                    'exclusion of tag positions 1 and 33. SRP008452 RunInfo identifies the Ler-1 '
                    'AlfI preparation as SRX098731 / SRR374361, single-end on SOLiD System 3.0, '
-                   'with 50 mean deposited bases per spot. Neither figure establishes the '
+                   'with one forward application read starting at spot position 1 and '
+                   '50 mean deposited bases per spot. Neither figure establishes the '
                    'exact instrument cycle count for the selected run.'))
+    g.annotate(SourceDiscrepancy(
+        submitted.id, 'Published analysis length and deposited length differ',
+        (SourceClaim('Wang et al. version of record, Quality filtering', '35-base reads.'),
+         SourceClaim('ENA SRR374361, linked Ler-1 AlfI SOLiD run',
+                     'One forward application read and 50 bases per spot on average.')),
+        'Keep the paper’s reported length and deposit average distinct.',
+        'The deposited spot is an archive field, and the Methods report a length used for the analysis.',
+        'Actual instrument cycles and trimming before the reported analysis remain open.'))
     g.annotate(SourceDiscrepancy(
         'prep_pcr', 'Two published SOLiD amplification descriptions',
         (SourceClaim('Wang et al. version of record, Online Methods',
@@ -306,8 +315,10 @@ def protocol_graph():
          'ligation_buffer', 'ligate'),
         'Published 2b-RAD Supplementary Methods, SOLiD Ligation and Appendix 1 oligo orders')
     g.declare_reviewed_scope(
-        ('allocate_ligation', 'p3', 'p4', 'p5', 'p6', 'test_pcr_phusion', 'test_pcr',
-         'test_pcr_gel_condition', 'measure_test_pcr', 'prep_pcr_phusion', 'prep_pcr'),
+        ('allocate_ligation', 'p3', 'p4', 'p5', 'p6',
+         'test_pcr_phusion', 'test_pcr_dntps', 'test_pcr_hf_buffer', 'test_pcr_water', 'test_pcr',
+         'test_pcr_gel_condition', 'measure_test_pcr',
+         'prep_pcr_phusion', 'prep_pcr_dntps', 'prep_pcr_hf_buffer', 'prep_pcr_water', 'prep_pcr'),
         pcr_source)
     g.declare_reviewed_scope(
         ('gel_condition', 'gel'), 'Published 2b-RAD Supplementary Methods, SOLiD Purification')

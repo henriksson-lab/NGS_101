@@ -6565,3 +6565,15 @@ and distinguish read-length metadata, trimming and actual index-read
 roles. Close a reactor or primer gate only when the reviewed oligo and
 retained precursor support the contact. Leave the protocol disabled
 where any mandatory source or molecular gate remains open.
+
+### Checkpoint 12140 reconcile read originals with the remaining model gates
+
+The source inventory identifies 114 disabled, in-progress entries where
+the listed relevant originals are marked read and no separate linked
+target is recorded. Use that list as a triage queue. First verify which
+sections the recorded readers actually inspected and whether the list
+covers the selected preparation. Prioritize a specific retained molecule,
+primer contact or acquisition fact that can close a model or inventory
+gate. Record any newly identified source dependency before considering
+public reads. Preserve the outstanding checks on source identity, scope
+and publication when the reviewed facts resolve only part of the gate.
