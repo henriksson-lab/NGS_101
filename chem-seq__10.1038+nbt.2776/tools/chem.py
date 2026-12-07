@@ -1,19 +1,70 @@
-"""Source-qualified Chem-seq page; historical library finishing remains unassembled."""
+"""Chem-seq with an inferred legacy Solexa genomic DNA library."""
 from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,SourceCoverage
-from chemdraw import Construct, Scene, Segment, complement_segments
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,SourceCoverage
+from chemdraw import Construct, Scene, Segment, oligo, revcomp
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
-from illumina import TRUSEQ_READ1
-from pcr import PCRGeometry
-from protocol_model import role
-AUTHORITY='AssociatedAMPMC4189815/NIHMS616754 titledGenome-wide determination of drug localization, Methods114–120/Results60–64/actualFig1PDFp14; publishedSI5actualp3ligandscheme. FinalpublishedmainGenome-wide localization of small molecules fullbodyunread, nofullversionequivalence. Source-qualifiedJQ1routesonly.'
+from illumina import TRUSEQ_P5_FULL, TRUSEQ_READ1
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
+import seqprimers as sp
+AUTHORITY = ("Anders et al. 2014, associated manuscript PMC4189815, Methods for the selected "
+             "bio-JQ1 routes, and published Supplementary Figure 5 for the affinity probe. "
+             "The full published Methods remain to be checked.")
 LIBRARY_SOURCE = ("Marson et al. 2008 Experimental Procedures, ChIP-seq; "
-                  "Illumina Adapter Sequences 1000000002694 v00, Legacy Genomic DNA")
-READ1_INTERVAL = Segment("Solexa genomic DNA adapter Read 1 interval", TRUSEQ_READ1, inferred=True)
+                  "Illumina Adapter Sequences 1000000002694, Legacy Genomic DNA")
+OLIGO_URL = "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsgDNA.htm"
+SOLEXA_PCR2 = "CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT"
+SOLEXA_PHOSPHORYLATED = "GATCGGAAGAGCTCGTATGCCGTCTTCTGCTTG"
+
+
+def inferred_oligo(name, bases, tag=None):
+    return Construct([Segment(name, bases, tag, inferred=True)], name=name)
+
+
+def legacy_adapter():
+    unmodified = TRUSEQ_READ1
+    phosphorylated = SOLEXA_PHOSPHORYLATED
+    stem = unmodified[:-1][-12:]
+    if revcomp(stem) != phosphorylated[:len(stem)] or not unmodified.endswith("T"):
+        raise ValueError("The Solexa adapter orders must form a 12-base stem with a 3′ dT.")
+    long = (
+        Segment("Read 1 fork arm", unmodified[:-len(stem) - 1], "r1", inferred=True),
+        Segment("Read 1 stem", stem, "r1", inferred=True),
+        Segment("Adapter 3′ dT", unmodified[-1:], "r1", inferred=True),
+    )
+    short = (
+        Segment("Phosphorylated adapter stem", phosphorylated[:len(stem)], inferred=True),
+        Segment("Opposite fork arm", phosphorylated[len(stem):], inferred=True),
+    )
+    adapter = Scene()
+    adapter.strand("long", long, label="Solexa adapter strand with 3′ dT")
+    adapter.anneal("short", short, to="long", pair=(short[0].name, long[1].name),
+                   label="5′-phosphorylated Solexa adapter strand", mod5="p",
+                   unpaired=(short[1].name,))
+    adapter.ligation_end("long", long[-1].name, kind="cohesive", polarity="3-prime",
+                         owner="adapter", text="3′ dT")
+    return adapter
+
+
+def ligated_reference(tailed, adapter):
+    genomic, tail = tailed.strands["top"].segs
+    left = adapter.strands["long"].segs
+    right = adapter.strands["short"].segs
+    strand = (*left, genomic, tail, *right)
+    scene = Scene()
+    scene.strand("top", strand, label="INFERRED — adapter-ligated genomic strand")
+    scene.anneal("bottom", strand, to="top", pair=(genomic.name, genomic.name),
+                 label="Opposite adapter-ligated strand",
+                 unpaired=(left[0].name, right[-1].name))
+    for name in ("top", "bottom"):
+        scene.junction(name, left[-1].name, genomic.name, "Sealed adapter–insert junction")
+        scene.junction(name, tail.name, right[0].name, "Sealed insert–adapter junction")
+    return scene
+
+
 PROBE={'source_name':'bio-JQ1(S)','ligand_class':'active-enantiomerBETbromodomainligand','capture_handle':'biotin','probe_covalent_linkage':'sourcePEG-linkedamideclass','probe_target_binding':'sourceaffinity/noncovalentclass','not_an_identifier':'NoDNAbarcode, UMI orgenomicsequenceencodedbybiotin','full_atommap':'unassembled'}
 IN_VIVO={'cells_per_sample':200000000,'probe_uM':5,'formaldehyde_percent':1,'minutes':20,'simultaneous':True}
 IN_VITRO={'formaldehyde_percent':1,'fix_minutes':20,'probe_on_beads_uM':200,'bead_loading_hours':6,'bead_loading_washes':4}
@@ -24,15 +75,15 @@ class Trace:
     def inp(self,key,label,kind=K.CONDITION,role=R.CONDITION,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cat(self,key,label):return self.inp(key,label,K.CATALYST,R.CATALYST)
     def op(self,key,label,ports=(),kind=S.MAGIC,product=None,chemical_state=None):
-        y=self.g.product(key+'_product',product or 'Sourcepreparation; wholeoccupiedmolecules/yields/atommaps/offproductsunassembled',K.MOLECULAR,**({'chemical_state':chemical_state}if chemical_state else{}))
-        kw={'reason':'Sourcepositiveoperation; fulloccupiedsubstrates/products/atommaps/conversionunassembled, notsourceabsence.'}if kind==S.MAGIC else({'changes_molecule':False}if kind==S.GENERIC else{})
+        y=self.g.product(key+'_product',product or 'Preparation carried into the next step',K.MOLECULAR,**({'chemical_state':chemical_state}if chemical_state else{}))
+        kw={'reason':'The source identifies the operation.'}if kind==S.MAGIC else({'changes_molecule':False}if kind==S.GENERIC else{})
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(ports),(y,),**kw);self.x=y
     def cleanup(self,key,label,ports=()):
-        y=self.g.product(key+'_kept','Actualretainedsourcefraction; exactrecovery/carryoverunassigned',K.MOLECULAR);w=self.g.product(key+'_excluded','Actualexcludedsourceworkupfraction',K.WASTE)
-        self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),)+tuple(ports)+(self.inp(key+'_conditions',label),),(y,w));self.g.discard(w,'Actualsourceexcludedworkupfraction; noquantitativepurityclaim');self.x=y
+        y=self.g.product(key+'_kept','Retained fraction',K.MOLECULAR);w=self.g.product(key+'_excluded','Removed fraction',K.WASTE)
+        self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),)+tuple(ports)+(self.inp(key+'_conditions',label),),(y,w));self.g.discard(w,'Removed during cleanup');self.x=y
     def allocation(self,key,label):
-        a=self.g.product(key+'_selected','ActualsourceDNAcontributionforsequencing; amountunassigned',K.MOLECULAR);r=self.g.product(key+'_remainder','UntransferredsourceDNAstock; amount/fateunassigned',K.MOLECULAR)
-        self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(a,r));self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'No inventedstockquantityorconsumptionofentireeluate'));self.x=a
+        a=self.g.product(key+'_selected','Purified DNA taken into library preparation',K.MOLECULAR);r=self.g.product(key+'_remainder','Purified DNA left in the original stock',K.MOLECULAR)
+        self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(a,r));self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'The original stock has no reported downstream use.'));self.x=a
 
 
 # Explicitly reviewed source inventory: fixed target groups, NOT derived from graph keys.
@@ -40,8 +91,8 @@ REVIEWED_COMMON = ('cells', 'bio_jq1', 'quench', 'tris_quench', 'quench_conditio
 REVIEWED_IN_VIVO = ('drug_fix', 'fa', 'drug_fix_conditions')
 REVIEWED_IN_VITRO = ('fix', 'fa', 'fix_conditions', 'bead_loading_wash', 'loading_wash_bsa', 'loading_wash_conditions')
 def reviewed_inventory(g, route):
-    g.declare_reviewed_scope(REVIEWED_COMMON, 'AssociatedAMPMC4189815Methods114–116 JQ1capture/recovery and namedpreparedligand; publishedSI5p3 supportsbio-JQ1componentclass. The cited sequencing method identifies the Solexa genomic DNA family. Exact stock and first-copy geometry remain open.')
-    g.declare_reviewed_scope(REVIEWED_IN_VIVO if route=='in_vivo' else REVIEWED_IN_VITRO, 'AssociatedAMMethods114 versus116 independently reviewed selectedroute: simultaneouscellprobe/fix versusfixedchromatin/preloadedwashedbeads; recipes notmerged.')
+    g.declare_reviewed_scope(REVIEWED_COMMON, 'Anders et al. associated manuscript Methods, JQ1 capture and recovery. Published Supplementary Figure 5 identifies the probe. Marson et al. identifies the Solexa library family.')
+    g.declare_reviewed_scope(REVIEWED_IN_VIVO if route=='in_vivo' else REVIEWED_IN_VITRO, 'Anders et al. associated manuscript Methods, in vivo and in vitro Chem-seq.')
     g.cover_source_item(SourceCoverage('source_version','modelled','library'))
     g.cover_source_item(SourceCoverage('molecular_relations','modelled','capture'))
     g.cover_source_item(SourceCoverage('finishing_scope','modelled','ngs_finishing'))
@@ -50,34 +101,34 @@ def protocol_graph():return preparation_graph('in_vivo')
 
 def preparation_graph(route='in_vivo'):
     if route not in ('in_vivo','in_vitro'):raise ValueError('Select a sourceJQ1route, notAT7519/psoralenrecipeinheritance')
-    g=ProtocolGraph('Chem-seq sourcequalifiedMM1S/bio-JQ1 '+route,authority=AUTHORITY,representation='published_instance')
-    cells=g.input('cells','ActualsourceexponentiallygrowingMM1.S cells; in-vivo2x10^8/sample, upstreamcultureoutsidegraph',K.BIOLOGICAL,primary=True);b=Trace(g,cells)
-    g.add_source_item(SourceItem('source_version','PublishedfinaltitleGenome-wide localization of small molecules; actualassociatedAMtitleGenome-wide determination of drug localization.','FinalmainPDFreturnedHTML. RecipequalifiedtoAMMethods; publishedSIligandsynthesisreadasnamedcomponentauthority, no fullfinal/AMequivalence orpublicationerrorclaim.'))
-    g.add_source_item(SourceItem('molecular_relations','Bio-JQ1hascovalentPEG-linkedbiotin; BETbindingretrieveschromatinassociatedviaprotein/DNAformaldehydefixation; streptavidincaptureisaffinity.','Drug–DNAcovalentadductnotinferred; occupancy/bindingstoichiometry/crosslinkatommap andallwholeDNAfragmentsunassembled. No perfectcompound-specificcapture.'))
-    g.add_source_item(SourceItem('finishing_scope','Manuscript Methods references 34 for DNA purification and 33 for sequencing.','Reference 33 describes modified Solexa genomic DNA preparation and linker-mediated PCR. The inferred common adapter interval is rendered in the library.'))
-    probe=g.input('bio_jq1','Actualsourcepreparedbio-JQ1(S) contribution; synthesisoutsidecapturegraph',K.MOLECULAR,chemical_state=PROBE.copy())
+    g=ProtocolGraph('Chem-seq, MM1.S bio-JQ1, '+route,authority=AUTHORITY,representation='published_instance')
+    cells=g.input('cells','Exponentially growing MM1.S cells, 200 million per in vivo sample',K.BIOLOGICAL,primary=True);b=Trace(g,cells)
+    g.add_source_item(SourceItem('source_version','The final paper is titled Genome-wide localization of small molecules. The author manuscript is titled Genome-wide determination of drug localization.','The preparation follows the author manuscript. Published Supplementary Figure 5 identifies the probe. The final Methods remain open.'))
+    g.add_source_item(SourceItem('molecular_relations','Biotin is covalently linked to JQ1. The probe binds BET proteins, formaldehyde fixes the associated chromatin, and streptavidin captures the biotin.','Probe occupancy and the exact crosslinks remain unassigned.'))
+    g.add_source_item(SourceItem('finishing_scope','Manuscript Methods references 34 for DNA purification and 33 for sequencing.','Reference 33 describes modified Solexa genomic DNA preparation and linker-mediated PCR. The modeled adapter, PCR and Read 1 geometry use the legacy Illumina orders as an inference.'))
+    probe=g.input('bio_jq1','Prepared biotinylated JQ1(S)',K.MOLECULAR,chemical_state=PROBE.copy())
     if route=='in_vivo':
-        b.op('drug_fix','AMsource5uMbio-JQ1AND1percentFA20minSIMULTANEOUSLY',ports=((probe,R.STRUCTURAL),b.inp('fa','Actual1percentformaldehyde',K.MOLECULAR,R.STRUCTURAL),b.inp('drug_fix_conditions','Actualcellmedium20minprogramme')),kind=S.CROSS_LINKING,product='Sourcecell/ligand/protein/chromatinfixationclasses; occupiedcomplexesandunreactedmaterialunassembled',chemical_state={'probe':PROBE.copy(),'protein_DNA':'Sourceformaldehyde-crosslinkedclasses','drug_target':'Noncovalentaffinityclass, notdrugDNAbond'})
-    else:b.op('fix','AMsourceuntreatedcells1percentFA20min',ports=(b.inp('fa','Actual1percentformaldehyde',K.MOLECULAR,R.STRUCTURAL),b.inp('fix_conditions','Actualsource20minmediumfixation')),kind=S.CROSS_LINKING,product='Sourcefixedcell/chromatinclassesbeforeex-vivoprobeaddition; noinvivoprobeaddition')
-    b.op('quench','AMsourceTRISpH7.5final300mM',ports=(b.inp('tris_quench','ActualTRISchemicalquenchcontribution',K.MOLECULAR,R.STRUCTURAL),b.inp('quench_conditions','Actualfinal300mMTRISpH7.5')),kind=S.QUENCHING)
+        b.op('drug_fix','Add 5 µM bio-JQ1 and 1% formaldehyde together for 20 min',ports=((probe,R.STRUCTURAL),b.inp('fa','1% formaldehyde',K.MOLECULAR,R.STRUCTURAL),b.inp('drug_fix_conditions','20 min in culture medium')),kind=S.CROSS_LINKING,product='Fixed cells containing ligand-associated chromatin',chemical_state={'probe':PROBE.copy(),'protein_DNA':'Sourceformaldehyde-crosslinkedclasses','drug_target':'Noncovalentaffinityclass, notdrugDNAbond'})
+    else:b.op('fix','Fix untreated cells with 1% formaldehyde for 20 min',ports=(b.inp('fa','1% formaldehyde',K.MOLECULAR,R.STRUCTURAL),b.inp('fix_conditions','20 min in culture medium')),kind=S.CROSS_LINKING,product='Fixed cells before probe capture')
+    b.op('quench','Quench fixation with 300 mM Tris, pH 7.5',ports=(b.inp('tris_quench','Tris quench reagent',K.MOLECULAR,R.STRUCTURAL),b.inp('quench_conditions','300 mM Tris, pH 7.5, final concentration')),kind=S.QUENCHING)
     b.cleanup('cell_pellet', 'Harvest cells and retain the pellet after centrifugation')
     b.cleanup('pellet_wash', 'Wash the retained cell pellet three times with PBS')
-    b.op('cell_lysis','AMsourceHEPES7.5/140mMNaCl/EDTA/glycerol/NP40/Triton/PIC',ports=(b.inp('cell_lysis_conditions','Actualsourcecelllysisbuffer'),),kind=S.EXTRACTION)
-    b.cleanup('nuclei','Sourceactualretainednuclei/washonceTris8/200mMNaCl/EDTA/EGTA/PIC')
-    b.op('sonication','AMsource18W/10x30sice/30sintervals',ports=(b.inp('sonication_conditions','ActualHEPES7.5/140mMNaCl/EDTA/EGTA/1percentTriton/.1percentdeoxycholate/.1percentSDS/PIC'),),kind=S.FRAGMENTATION,product='Sourceshearedfixedchromatin/nucleicacidclasses; fragmentsequences/enddistributionunassembled')
-    supernatant=g.product('clarified_sonicate','Actualclearednuclearsonicatesupernatant',K.MOLECULAR);pellet=g.product('clarification_pellet','Actualexcludedinsolublefraction',K.WASTE)
-    g.react('clarification','Sourcecentrifugeclearedsonicate/retainsupernatant',S.CLEANUP,((b.x,R.TEMPLATE),b.inp('clarify_conditions','Sourcecentrifugationparametersunassigned')),(supernatant,pellet));g.discard(pellet,'Actualexcludedsourcefraction');b.x=supernatant
-    raw=g.input('t1_beads','ActualMyOneStreptavidinT1beadpreparation; amountunassigned',K.MOLECULAR);bsa=g.input('bead_bsa','Actual0.5percentBSAmolecularproteinblocker inPBS',K.MOLECULAR)
-    prepared=g.product('capture_beads','ActualsourcepreparedT1selectionbeadstock; occupiedbiotin/probe/blockingclassesunassembled',K.SELECTION,chemical_state={'support':'StreptavidinT1','BSA':'Actual0.5percentblocker','probe':PROBE.copy()if route=='in_vitro'else'Bindsbio-JQ1fromsourcechromatinpreparation, notfreshbeadloadingdose'})
-    prep_ports=((raw,R.TEMPLATE),(bsa,R.STRUCTURAL),b.inp('bead_preparation_conditions','ActualPBS/0.5percentBSA sourcebeadpreparation'))+(((probe,R.STRUCTURAL),)if route=='in_vitro'else())
+    b.op('cell_lysis','Lyse the cells and release nuclei',ports=(b.inp('cell_lysis_conditions','HEPES, NaCl, EDTA, glycerol, NP-40, Triton X-100 and protease inhibitors'),),kind=S.EXTRACTION)
+    b.cleanup('nuclei','Retain the nuclei and wash once in Tris buffer with 200 mM NaCl')
+    b.op('sonication','Sonicate the nuclei on ice at 18 W for ten 30 s pulses with 30 s intervals',ports=(b.inp('sonication_conditions','HEPES buffer with NaCl, EDTA, EGTA, Triton X-100, deoxycholate, SDS and protease inhibitors'),),kind=S.FRAGMENTATION,product='Sheared crosslinked chromatin')
+    supernatant=g.product('clarified_sonicate','Cleared chromatin supernatant',K.MOLECULAR);pellet=g.product('clarification_pellet','Insoluble pellet',K.WASTE)
+    g.react('clarification','Centrifuge the sonicate and retain the supernatant',S.CLEANUP,((b.x,R.TEMPLATE),b.inp('clarify_conditions','Centrifugation conditions')),(supernatant,pellet));g.discard(pellet,'Discard the insoluble pellet.');b.x=supernatant
+    raw=g.input('t1_beads','MyOne Streptavidin T1 beads',K.MOLECULAR);bsa=g.input('bead_bsa','0.5% BSA in PBS',K.MOLECULAR)
+    prepared=g.product('capture_beads','Prepared streptavidin capture beads',K.SELECTION,chemical_state={'support':'StreptavidinT1','BSA':'Actual0.5percentblocker','probe':PROBE.copy()if route=='in_vitro'else'Bindsbio-JQ1fromsourcechromatinpreparation, notfreshbeadloadingdose'})
+    prep_ports=((raw,R.TEMPLATE),(bsa,R.STRUCTURAL),b.inp('bead_preparation_conditions','PBS with 0.5% BSA'))+(((probe,R.STRUCTURAL),)if route=='in_vitro'else())
     if route=='in_vitro':
-        loaded=g.product('probe_loaded_beads','Actual6h200uMbio-JQ1/0.5percentBSA/T1beadloadingpreparation',K.MOLECULAR)
-        g.react('prepare_beads','AMsourceinvitro6h200uMprobepreloading',S.BINDING,prep_ports,(loaded,),changes_molecule=False)
-        unbound=g.product('unbound_loading_probe','Actualexcludedfreeprobebeadloadingwashfractions',K.WASTE)
-        g.react('bead_loading_wash','Source4xPBS/0.5percentBSAwashBEFOREchromatincapture',S.CLEANUP,((loaded,R.TEMPLATE),b.inp('loading_wash_bsa','ActualBSAproteininthe4sourcewashbuffers',K.MOLECULAR,R.STRUCTURAL),b.inp('loading_wash_conditions','ActualPBSsourcewashconditions')),(prepared,unbound));g.discard(unbound,'Actualunbounddrug/loadingwashfractionexcluded, no quantitativebindingclaim')
-    else:g.react('prepare_beads','AMsourcePBS/0.5percentBSApreblock; nopreblockwashasserted',S.BINDING,prep_ports,(prepared,),changes_molecule=False)
-    bound=g.product('captured_chromatin','ActualselectedT1/biotinligand/protein/chromatinheterogeneouscomplexpreparation',K.MOLECULAR,chemical_state={'biotin_streptavidin':'Affinitycaptureclass','probe_target':'NoncovalentBETbindingclass','protein_DNA':'Sourcefixedchromatinclasses','exact_occupancy':'unassembled'});unbound=g.product('unbound_chromatin','Actualexcludedunboundsonicatefraction',K.WASTE)
-    g.react('capture','AMsource16to20h4Cchemicalaffinitychromatincapture',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(prepared,R.SELECTION)),(bound,unbound));g.discard(unbound,'Sourceunboundcapturefractionexcluded, notperfectspecificity');b.x=bound
+        loaded=g.product('probe_loaded_beads','T1 beads loaded with bio-JQ1',K.MOLECULAR)
+        g.react('prepare_beads','Load the beads with 200 µM bio-JQ1 for 6 h',S.BINDING,prep_ports,(loaded,),changes_molecule=False)
+        unbound=g.product('unbound_loading_probe','Bead washes containing free probe',K.WASTE)
+        g.react('bead_loading_wash','Wash the loaded beads four times in PBS with 0.5% BSA',S.CLEANUP,((loaded,R.TEMPLATE),b.inp('loading_wash_bsa','BSA in the wash buffer',K.MOLECULAR,R.STRUCTURAL),b.inp('loading_wash_conditions','PBS wash buffer')),(prepared,unbound));g.discard(unbound,'Remove free probe with the washes.')
+    else:g.react('prepare_beads','Block streptavidin beads in PBS with 0.5% BSA',S.BINDING,prep_ports,(prepared,),changes_molecule=False)
+    bound=g.product('captured_chromatin','Bead-bound ligand and associated chromatin',K.MOLECULAR,chemical_state={'biotin_streptavidin':'Affinitycaptureclass','probe_target':'NoncovalentBETbindingclass','protein_DNA':'Sourcefixedchromatinclasses','exact_occupancy':'unassembled'});unbound=g.product('unbound_chromatin','Unbound sonicate',K.WASTE)
+    g.react('capture','Capture ligand-associated chromatin on the beads for 16–20 h at 4°C',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(prepared,R.SELECTION)),(bound,unbound));g.discard(unbound,'Remove the unbound fraction.');b.x=bound
     wash_source = 'Associated PMC4189815 Methods, in vivo and in vitro JQ1 bead recovery'
     capture_washes = (
         ('capture_sonication_wash_1', 'First sonication-buffer wash', 'Sonication buffer'),
@@ -96,11 +147,11 @@ def preparation_graph(route='in_vivo'):
         g.discard(excluded, 'Separated wash liquid; molecular recovery remains unassigned.')
         g.declare_reviewed_scope((key, conditions.id), wash_source)
         b.x = retained
-    eluate=g.product('protein_dna_eluate','Actualsourceprotein-DNAeluate; fullprobe/beadcarryoverunassembled',K.MOLECULAR);residual=g.product('residual_beads','ActualresidualT1beads/retainedmaterial',K.MOLECULAR)
-    g.react('elute','AMsourceTris8/10mMEDTA/10percentSDS65C15min',S.EXTRACTION,((b.x,R.TEMPLATE),b.inp('elution_conditions','Actualsource10percentSDSnotAT7519onepercent')),(eluate,residual));g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Residualbead/ligandmaterialfateunassigned'));b.x=eluate
-    b.op('reverse_crosslinks','AMsourceeluateovernight65Ccrosslinkreversal',ports=(b.inp('reverse_conditions','Actualsourceovernight65C'),),kind=S.CHEMICAL_CONVERSION,product='Sourceintendedcrosslink-reversedDNA/protein/ligandclasses; exactbondchanges/completenessunassembled')
-    b.op('rnase','AMsourceRNasedigestion; exactdose/subtypeunassigned',ports=(b.cat('rnase_enzyme','ActualsourceRNase'),),kind=S.DIGESTION)
-    b.op('pk','AMsourceProteinaseKdigestion; doseunassigned',ports=(b.cat('proteinase_k','ActualsourceProteinaseK'),),kind=S.DEPROTEINIZATION)
+    eluate=g.product('protein_dna_eluate','Eluted protein–DNA complexes',K.MOLECULAR);residual=g.product('residual_beads','Residual streptavidin beads',K.MOLECULAR)
+    g.react('elute','Elute in 10% SDS at 65°C for 15 min',S.EXTRACTION,((b.x,R.TEMPLATE),b.inp('elution_conditions','50 mM Tris, pH 8, 10 mM EDTA and 10% SDS')),(eluate,residual));g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'The fate of residual beads is unassigned.'));b.x=eluate
+    b.op('reverse_crosslinks','Reverse crosslinks overnight at 65°C',ports=(b.inp('reverse_conditions','65°C overnight'),),kind=S.CHEMICAL_CONVERSION,product='Eluate after crosslink reversal')
+    b.op('rnase','Digest RNA with RNase',ports=(b.cat('rnase_enzyme','RNase'),),kind=S.DIGESTION)
+    b.op('pk','Digest proteins with proteinase K',ports=(b.cat('proteinase_k','Proteinase K'),),kind=S.DEPROTEINIZATION)
     purification_source = 'Chem-seq Methods reference 34; Lee et al. 2006, Purification of DNA, steps 36–40'
     solvent = b.inp('dna_workup_supplies', 'Phenol, chloroform and isoamyl alcohol',
                     K.MOLECULAR, R.STRUCTURAL, inferred=True, source=purification_source)
@@ -123,7 +174,7 @@ def preparation_graph(route='in_vivo'):
                               'dna_precipitation_conditions', 'dna_wash_ethanol',
                               'dna_pellet_wash', 'dna_pellet_wash_conditions',
                               'dna_resuspension_buffer', 'dna_resuspension'), purification_source)
-    b.allocation('sequencing_allocation','ActualpurifiedDNAallocationforNGSlibrarypreparation; amountunassigned')
+    b.allocation('sequencing_allocation','Take purified DNA into library preparation')
     end_reference = "Marson et al. 2008 Experimental Procedures and WO2010017518A2 §166"
     insert = Construct([Segment("Selected captured genomic fragment", "XXXX", placeholder=True)])
     repaired = g.product("repaired_precursor", "Representative blunt repaired fragment",
@@ -141,59 +192,51 @@ def preparation_graph(route='in_vivo'):
     g.react("library_a_tail", "INFERRED — add the dA ends described for directional ligation",
             S.TAILING, ((repaired, R.TEMPLATE), (tail_polymerase, R.CATALYST), (datp, R.STRUCTURAL)),
             (tailed,), source=end_reference)
-    adaptor_stock = Scene()
-    adaptor_stock.strand("Solexa adaptor stock", [role("Historical adaptor strands and termini unassigned")])
-    finishing = g.input("ngs_finishing_inventory", "Solexa adaptor oligo mix; native strands unassigned",
-                        K.ADAPTER, state=adaptor_stock, source=end_reference)
-    ligase = g.input("library_ligase", "Library ligase role", K.CATALYST)
-    recipient = tailed.state.strands["top"]
-    opposite = tailed.state.strands["bottom"]
-    ligated_view = Scene()
-    ligated_view.strand("top", [
-        role("historical left Solexa arm", inferred=True), *recipient.segs,
-        role("historical right Solexa arm", inferred=True),
-    ], label="INFERRED — adapter-bearing genomic fragment")
-    ligated_view.anneal("bottom", opposite.segs, to="top",
-                        pair=(opposite.segs[0].name, recipient.segs[0].name),
-                        unpaired=(opposite.segs[-1].name,),
-                        label="Retained opposite genomic strand and dA contribution")
-    ligated_view.note("top", "The end-prep-derived dA bases are preserved in this example. "
-                      "Native adaptor bodies, paired ends and sealed junctions remain unresolved.")
-    template = g.product("ligated_precursor", "Linker-ligated DNA entering library PCR",
-                         K.MOLECULAR, state=ligated_view, inferred=True)
-    g.react("ngs_finishing", "Ligate the Solexa adaptors to the end-prepared DNA", S.LIGATION,
+    adaptor_stock = legacy_adapter()
+    finishing = g.input("ngs_finishing_inventory", "Inferred Solexa genomic DNA adapter mix",
+                        K.ADAPTER, state=adaptor_stock, inferred=True, source=LIBRARY_SOURCE)
+    ligase = g.input("library_ligase", "Library DNA ligase", K.CATALYST)
+    template = g.product("ligated_precursor", "Linker-ligated genomic DNA",
+                         K.MOLECULAR, state=ligated_reference(tailed.state, adaptor_stock),
+                         inferred=True)
+    g.react("ngs_finishing", "INFERRED — ligate the forked Solexa adapters", S.LIGATION,
             ((tailed, R.TEMPLATE), (finishing, R.STRUCTURAL), (ligase, R.CATALYST)),
-            (template,), source=end_reference, geometry=AdapterLigationGeometry.unavailable(
-                "The cited procedure gives the selected dA end class and names the adaptor mix. "
-                "Historical adapter ends and occupied junctions remain open.",
-                tailed.state, finishing.state))
+            (template,), source=end_reference, geometry=AdapterLigationGeometry.known(
+                "cohesive", finishing.state, tailed.state,
+                statement="The inferred adapter's 3′ dT pairs with the genomic 3′ dA."))
     g.declare_reviewed_scope(("library_end_enzymes", "library_end_repair", "library_tail_polymerase",
                               "library_datp", "library_a_tail", "library_ligase"), end_reference)
-    forward = g.input("library_forward", "Solexa forward PCR oligo role", K.OLIGO)
-    reverse = g.input("library_reverse", "Solexa reverse PCR oligo role", K.OLIGO)
-    polymerase = g.input("library_polymerase", "Library amplification enzyme; study-specific formulation open",
-                         K.CATALYST)
-    amplicon = Scene()
-    amplicon.strand("amplicon reference strand",
-                    [role("outer adapter arm"), READ1_INTERVAL, *insert.segments,
-                     role("opposite arm")])
-    core_complement = complement_segments(insert.segments)
-    amplicon.anneal("amplicon duplex core", core_complement, to="amplicon reference strand",
-                    pair=(core_complement[0].name, insert.segments[0].name))
-    amplicon.note("amplicon reference strand",
-                  "Only the genomic core is drawn as paired. Historical adapter and primer-derived arm boundaries remain open.")
-    amplified = g.product("amplified_library", "Chem-seq amplified DNA before size selection",
-                         K.LIBRARY, state=amplicon, inferred=True)
+    forward_oligo = inferred_oligo("Genomic PCR primer 1.1", TRUSEQ_P5_FULL, "p5")
+    reverse_oligo = inferred_oligo("Genomic PCR primer 2.1", SOLEXA_PCR2, "p7")
+    forward = g.input("library_forward", forward_oligo.name, K.OLIGO,
+                      state=forward_oligo, inferred=True, source=LIBRARY_SOURCE)
+    reverse = g.input("library_reverse", reverse_oligo.name, K.OLIGO,
+                      state=reverse_oligo, inferred=True, source=LIBRARY_SOURCE)
+    polymerase = g.input("library_polymerase", "Library PCR polymerase", K.CATALYST)
+    reverse_copy = PrimerExtension(
+        Construct(template.state.strands["top"].segs), reverse_oligo, len(reverse_oligo),
+        "Primer 2.1 pairs across the adapter arm and the adjacent genomic dA.")
+    forward_copy = PrimerExtension(
+        reverse_copy.product("First strand copied with primer 2.1"), forward_oligo,
+        len(TRUSEQ_READ1),
+        "The 3′ end of primer 1.1 pairs with the copied Read 1 arm. Its 5′ extension adds P5.")
+    amplicon = forward_copy.product("Inferred amplified Solexa library")
+    amplified = g.product("amplified_library", "Chem-seq PCR library before size selection",
+                         K.LIBRARY, state=Scene.duplex(amplicon.segments), inferred=True)
     sample = "GEO GSM1078906, InVivo_Chemseq_JQ1S_20mins, extraction protocol"
     matched = route == 'in_vivo'
-    amplification = "amplify the captured DNA library with 18 cycles of LM-PCR" if matched else "amplify the captured DNA library"
-    g.react("library_pcr", f"INFERRED Solexa adapter interval — {amplification}", S.PCR,
+    amplification = "amplify with 18 cycles of linker-mediated PCR" if matched else "amplify the ligated DNA"
+    g.react("library_pcr", f"INFERRED — {amplification}", S.PCR,
             ((template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (polymerase, R.CATALYST)), (amplified,), source=sample if matched else LIBRARY_SOURCE,
-            geometry=PCRGeometry.unavailable(template.state,
-                reason=("The matched native chromatin sample identifies linker-mediated PCR on adaptor-ligated DNA. "
-                        if matched else "The cited preparation supports amplification after adaptor ligation. ")
-                       + "The exact orders and founding contacts remain open."))
+            geometry=StrandPCRGeometry(
+                template.state,
+                (PCRStrandContact("top", reverse.id, reverse_oligo, reverse_copy.anneal_nt),),
+                "Inferred legacy geometry. Primer 2.1 binds a ligated strand. "
+                "Primer 1.1 binds the daughter copied from it."))
+    g.annotate(DetailView(
+        "library_pcr", "INFERRED — primer 1.1 binds the daughter strand",
+        forward_copy.statement + " " + LIBRARY_SOURCE, state=forward_copy.rows()))
     selection_source = sample if matched else "Marson et al. 2008, published Experimental Procedures, ChIP-seq, p. 530"
     window = "150–300 bp agarose band" if matched else "size-selected agarose band"
     gel = g.input("library_size_gel", f"Select DNA in the {window}", K.SELECTION,
@@ -228,10 +271,12 @@ def preparation_graph(route='in_vivo'):
         g.declare_reviewed_scope((platform.id,"load_library",loaded.id),acquisition_source)
         library = loaded
     if matched:
-        plan = SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 40},
-                              limitation="SRX226004/SRR675382 records single-end 40-base average "
-                                         "HiSeq 2000 acquisition. Index acquisition and the exact "
-                                         "historical sequencing-primer landing remain open.")
+        read1 = sp.custom("Read 1", "Solexa Genomic DNA sequencing primer",
+                          TRUSEQ_READ1, "Inferred stock assignment from " + LIBRARY_SOURCE)
+        plan = SequencingPlan(library=amplicon, primers=(read1,), acquired_roles=("Read 1",),
+                              limitation="SRR675382 reports a 40-base average for single-end "
+                                         "HiSeq 2000 reads. The drawn primer landing follows the "
+                                         "inferred Solexa library. Index acquisition is unassigned.")
     else:
         plan = SequencingPlan(limitation="The selected sample's gel window, instrument, run length "
                               "and index acquisition remain open. The 26-base acquisition in Marson "
@@ -273,18 +318,39 @@ def selftest():
 
 PAGE_FILE = 'chem_seq.html'
 def render_page():
-    from html import escape
-    from page import head,info
-    from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
-    g=protocol_graph().require_publishable()
-    return assemble_page(g,[head('Chem-seq — bio-JQ1 chromatin capture'),'<div class="wrap" data-protocol-complete="true"><h1>Chem-seq</h1>',
-      '<p>Map chromatin associated with a biotinylated small-molecule ligand. The selected in-vivo bio-JQ1 route combines ligand treatment with formaldehyde fixation, captures chromatin on streptavidin beads, and recovers DNA for sequencing.</p>',
-      info('Source scope: <a href="https://doi.org/10.1038/nbt.2776">Anders et al., 2014</a>. Operational recipe: associated manuscript PMC4189815/NIHMS616754, titled <em>Genome-wide determination of drug localization</em>; published title: <em>Genome-wide localization of small molecules</em>. Published supplement supports the ligand component. Full final/manuscript equivalence remains unverified.'),
-      '<h2>Preparation</h2><p>MM1.S cells receive 5 µM bio-JQ1 and 1% formaldehyde together for 20 min. Nuclei are isolated and sonicated; BSA-blocked streptavidin T1 beads capture the biotin-linked ligand and associated chromatin. Washing precedes eluate recovery, crosslink reversal, RNase/proteinase K treatment and DNA purification.</p>',
-      '<h2>Molecular relationships</h2><p>Biotin is covalently linked to the prepared ligand through a PEG-linked amide class. Ligand–BET binding and biotin–streptavidin capture are affinity interactions. The model does not assign a covalent drug–DNA bond, binding occupancy or perfect capture specificity. No DNA barcode or UMI is encoded by biotin.</p>',
-      info('The selected manuscript specifies <strong>10% SDS, 65°C for 15 min</strong> for JQ1 eluate recovery. The separate AT7519 branch uses different conditions and is not substituted. In vitro Chem-seq instead fixes untreated cells and preloads beads with 200 µM ligand for 6 h, washing four times before capture; it is not a second dose added to the in-vivo sample.'),
-      '<h2>Library and reads</h2><p>Actual DNA sequencing is reported, with purification and sequencing delegated to references 34 and 33. The cited method supports the inferred blunt and dA-tailed precursors and a Solexa adapter interval in the amplified library. Exact oligo stocks, PCR settings and run configuration remain open.</p>',PlanLimitationSection('loaded_library'),
-      WorkflowSection('In-vivo bio-JQ1 preparation'),
-      '<p><a href="01_chem-seq.html">Source notes and remaining questions</a></p></div>'])
+    from page import head, info
+    from protocol_views import PrimerBindingSection, WorkflowSection, assemble_page
+
+    graph = protocol_graph().require_publishable()
+    adapter = graph.materials["ngs_finishing_inventory"].state
+    forward = graph.materials["library_forward"].state
+    reverse = graph.materials["library_reverse"].state
+    read1 = inferred_oligo("Genomic DNA sequencing primer", TRUSEQ_READ1, "r1")
+    return assemble_page(graph, [
+        head("Chem-seq — bio-JQ1 chromatin capture"),
+        '<div class="wrap" data-protocol-complete="true"><h1>Chem-seq</h1>',
+        "<p>Capture chromatin associated with biotinylated JQ1 in MM1.S cells. "
+        "Recover the DNA and prepare it for single-end sequencing.</p>",
+        info('The capture workflow follows the <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4189815/">'
+             'Anders et al. author manuscript</a>. <inf>Inferred</inf> library geometry follows '
+             'the cited Solexa preparation and the legacy Illumina orders below. The exact study '
+             'stocks and final published Methods remain open.'),
+        "<h2>Solexa oligos</h2>",
+        f'<p>The <a href="{OLIGO_URL}">Illumina legacy genomic DNA reference</a> supplies these '
+        "orders. Their use in the selected Chem-seq sample is inferred.</p>",
+        oligo("Adapter strand with 3′ dT", adapter.strands["long"].segs),
+        oligo("5′-phosphorylated adapter strand", adapter.strands["short"].segs, five="5′-P-"),
+        oligo(forward.name, forward.segments),
+        oligo(reverse.name, reverse.segments),
+        oligo(read1.name, read1.segments),
+        WorkflowSection("Capture, DNA recovery and library preparation"),
+        AnnotationSlot.AFTER_WORKFLOW,
+        PrimerBindingSection("loaded_library", "Sequencing", "Inferred Read 1 primer landing",
+                             intro_html="<p>The matched 20-minute sample used linker-mediated PCR "
+                                        "for 18 cycles and a 150–300 bp gel band. Its HiSeq 2000 "
+                                        "deposit contains one read per fragment, averaging 40 bases.</p>"),
+        '<p><a href="01_chem-seq.html">Source notes and remaining questions</a></p></div>',
+    ])
+
 
 if __name__=='__main__':selftest()

@@ -19,7 +19,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4189815.1/PMC4189815.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "AssociatedAMPMC4189815/NIHMS616754 titleGenome-wide determination of drug localization; Methods114\u2013120/Results60\u201364/actualsameAMFig1PDFp14. PublishedfinaltitleGenome-wide localization of small molecules; nofullfinal/AMequivalence.",
+      "inspection_scope": "AssociatedAMPMC4189815/NIHMS616754 titleGenome-wide determination of drug localization; Methods114–120/Results60–64/actualsameAMFig1PDFp14. PublishedfinaltitleGenome-wide localization of small molecules; nofullfinal/AMequivalence.",
       "pass_1": null,
       "pass_2": null
     },
@@ -44,12 +44,68 @@
       "pass_1": {
         "reviewer": "checkpoint_2700_source_reader",
         "date": "2026-12-05",
-        "locations": "Lee et al. Purification of DNA steps 33\u201342; Chem-seq associated PDF in vivo and in vitro Methods text lines 365\u2013366 and 403\u2013405",
-        "finding": "Both Chem-seq capture routes delegate physical DNA purification. Apply aqueous extraction and precipitation/recovery from steps 36\u201340 downstream of the local nuclease and protease treatment. The delegate\u2019s later microarray preparation is outside this handoff."
+        "locations": "Lee et al. Purification of DNA steps 33–42; Chem-seq associated PDF in vivo and in vitro Methods text lines 365–366 and 403–405",
+        "finding": "Both Chem-seq capture routes delegate physical DNA purification. Apply aqueous extraction and precipitation/recovery from steps 36–40 downstream of the local nuclease and protease treatment. The delegate’s later microarray preparation is outside this handoff."
       }
+    },
+    {
+      "id": "marson2008",
+      "role": "predecessor",
+      "locator": "https://bartellab.wi.mit.edu/publication_reprints/Marson_Cell08.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Version of record, pp. 529–530. The ChIP-seq procedure names modified Solexa Genomic DNA, Illumina-provided oligos, and linker-mediated PCR. The paper sends detailed methods to its Supplemental Text.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "marson2008_supplement",
+      "role": "supplement",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2586071/bin/NIHMS65551-supplement-01.pdf",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "The associated XML names NIHMS65551-supplement-01.pdf. PMC returned a preparation gate, and the file was unavailable in the PMC Cloud object set.",
+      "inspection_scope": "Identity and cited scope only. The original methods supplement remains open.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "solexa_genomic_oligos",
+      "role": "vendor",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsgDNA.htm",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Illumina document 1000000002694 v22, Obsolete Genomic DNA, adapters, PCR primers, genomic DNA sequencing primer. Vendor reference orders, inferred assignment to the selected study.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "marson2008_patent",
+      "role": "other",
+      "locator": "https://patents.google.com/patent/WO2010017518A2/en",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Paragraphs 101 and 166–168. Contemporaneous description corroborates dA tailing, adapter mix and linker-mediated PCR for the Marson precedent.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
+    {
+      "round": "2026-12-07-chem-seq-solexa",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-07",
+      "documents": 3,
+      "scope": "Reconstruct the native human library with a visibly inferred legacy Solexa model.",
+      "locations": "Marson p. 530 and its cited supplement retrieval, plus Illumina document 1000000002694 v22 legacy genomic DNA orders. Reused previously reviewed patent scope and matched deposit metadata.",
+      "findings": "Shows both adapter strands with 5′ phosphate and 3′ dT, coherent ligation, the 2.1 site on ligated DNA, the 1.1 contact on its daughter, and the inferred Read 1 site. Sample SRR675382 and sibling SRR675383 are single-end HiSeq 2000 deposits averaging 40 bases. GEO text does not state adapter trimming. No reads were sampled while the cited supplement and final Chem-seq Methods remain open.",
+      "deferred": [
+        "Final Chem-seq Methods and the Marson methods supplement",
+        "Exact stock assignments and index acquisition"
+      ],
+      "oligo_scraper": "Defining Chem-seq bundle yielded no oligo hits. Both adapter and both PCR orders, and the sequencing primer, were read in the original Illumina reference.",
+      "verification": "Both capture routes pass graph publication. Public page builds and scoped pairing and source-oligo lint pass."
+    },
     {
       "round": "2026-12-03-publication-gate",
       "reviewer": "curation",
@@ -69,7 +125,7 @@
       "date": "2026-10-30",
       "documents": 3,
       "scope": "Twoactualpreparationoriginalsread plusoneconservativefailedpublished-mainidentityslot, within10min/3identitycombinedcap. Sourcepassclosedbeforeimplementation.",
-      "locations": "Publishedtitle/DOIidentityfromselectedledger andfailedmainidentity/bodyattempt only; notchemistryauthority.; AssociatedAMPMC4189815/NIHMS616754 titleGenome-wide determination of drug localization; Methods114\u2013120/Results60\u201364/actualsameAMFig1PDFp14. PublishedfinaltitleGenome-wide localization of small molecules; nofullfinal/AMequivalence.; PublishedSI5actualPDFp3 bio-JQ1(S/R) andbio-AT7519 synthesis/chemicalmarks; selectedpreparedbio-JQ1capturehandleclass only. Compoundfactory/othercomparativeSIresults notmerged.",
+      "locations": "Publishedtitle/DOIidentityfromselectedledger andfailedmainidentity/bodyattempt only; notchemistryauthority.; AssociatedAMPMC4189815/NIHMS616754 titleGenome-wide determination of drug localization; Methods114–120/Results60–64/actualsameAMFig1PDFp14. PublishedfinaltitleGenome-wide localization of small molecules; nofullfinal/AMequivalence.; PublishedSI5actualPDFp3 bio-JQ1(S/R) andbio-AT7519 synthesis/chemicalmarks; selectedpreparedbio-JQ1capturehandleclass only. Compoundfactory/othercomparativeSIresults notmerged.",
       "findings": "ActualAMJQ1in-vivo/in-vitrocapturebranches sourcequalified; publishedSIprobehandlecomponentverified. Distinctcovalentbiotinlinkage/noncovalentdrugtarget/FAproteinDNA/streptavidinaffinity relations, sourceBSA/blockedbeads/retainedeluate/residuals explicit. No genericChIPNGSrecipe/fullfinalequivalence inherited.",
       "deferred": [
         "ActualfullpublishedmainPDFneededforversionverification; operationalrecipequalifiedtoassociatedAMonly.",
@@ -85,8 +141,8 @@
       "reviewer": "targeted_publication_owner",
       "date": "2026-10-30",
       "documents": 2,
-      "scope": "Boundedpublicationreadinesspass; SameassociatedAMPMC4189815Methods114\u2013120selectedJQ1routes andpublishedSI5actualp3preparedligandscheme; no neworiginalidentity/retrieval. Closed2actualsourceoriginals rechecked.",
-      "locations": "SameassociatedAMPMC4189815Methods114\u2013120selectedJQ1routes andpublishedSI5actualp3preparedligandscheme; no neworiginalidentity/retrieval. Closed2actualsourceoriginals rechecked.",
+      "scope": "Boundedpublicationreadinesspass; SameassociatedAMPMC4189815Methods114–120selectedJQ1routes andpublishedSI5actualp3preparedligandscheme; no neworiginalidentity/retrieval. Closed2actualsourceoriginals rechecked.",
+      "locations": "SameassociatedAMPMC4189815Methods114–120selectedJQ1routes andpublishedSI5actualp3preparedligandscheme; no neworiginalidentity/retrieval. Closed2actualsourceoriginals rechecked.",
       "findings": "Fixedcurator-written source-inventorygroups mapped to actualsourceparagraphs, never runtimegraph-keyreflection. Sourceversion/branchlimits andwholeunknownfinishing/readgeometry explicitlydisplayed; fullgraphandchemistrywarnings retained in collapsedWorkflowSection. No source-absence or wholechemistry-completion claim. BothindependentlysourcequalifiedJQ1routevariants pass inventorychecks.",
       "deferred": [
         "Full final/main-manuscriptequivalence remainsunverified asbefore; no newaccessattempt.",
@@ -101,7 +157,7 @@
       "reviewer": "protocol_curator",
       "documents": 1,
       "scope": "Associated defining manuscript, the selected JQ1 routes only. Bundle scraper run.",
-      "locations": "PMC4189815 associated manuscript PDF in vivo and in vitro JQ1 Methods lines 353\u2013379.",
+      "locations": "PMC4189815 associated manuscript PDF in vivo and in vitro JQ1 Methods lines 353–379.",
       "findings": "Distinguish five sequential post-capture washes and their liquid fractions from the in vitro pre-capture bead-loading washes. Final retained beads feed SDS elution.",
       "deferred": [
         "Recovery and carryover by molecular class",
@@ -128,12 +184,11 @@
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Citedpurification/sequencingoriginals33/34ordinaryunread, notinventeddisclosuretargets. FullfinalmainactualfailedneededURL retained; no acceptedabsence.",
+    "notes": "Reviewed Lee for DNA purification, Marson main for the Solexa method, and the original Illumina legacy oligo table. The Marson supplement and final Chem-seq Methods remain unavailable. Raw-read sampling is deferred.",
     "deferred_targets": [
-      "ActualfullpublishedmainPDFneededforversionverification; operationalrecipequalifiedtoassociatedAMonly.",
-      "AMsupplementNIHMS616754-supplement-1, citedDNApurification34/sequencing33/vendor/predecessor originalsordinaryunread.",
-      "ExactoccupiedDNA/ligand/proteincomplexes/crosslinkatommap/recovery/yield andhistoricalNGSlibraryadapters/PCR/platform/readgeometryunassembled.",
-      "AT7519/psoralen/photoreversal/inactiveenantiomer/vehicle/antibodyChIPcomparisons remainseparate, no branchparametermerging."
+      "Full published Chem-seq Methods",
+      "Marson NIHMS65551-supplement-01.pdf, detailed ChIP-seq methods",
+      "Associated Chem-seq manuscript supplement scope beyond the previously reviewed ligand evidence"
     ]
   },
   "missing_claims": [],
@@ -141,15 +196,19 @@
     {
       "url": "https://www.nature.com/articles/nbt.2776.pdf",
       "why": "ActualdeclaredpublishedmainPDFreturnedHTMLnotPDF; fullfinal/associatedAMpreparationequivalenceunverified."
+    },
+    {
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/instance/2586071/bin/NIHMS65551-supplement-01.pdf",
+      "why": "Marson refers to its Supplemental Text for detailed materials and methods. PMC gated the attachment and the Cloud object was unavailable."
     }
   ],
-  "conclusion": "Source-qualifiedpublicschematicreadywithversionandmolecularlimits; graphpublicationchecks pass, completechemistry/sourceabsenceaudit notclaimed.",
+  "conclusion": "Source-qualified public schematic with both adapter strands, both PCR primers and Read 1 placement under the stated legacy Solexa inference. The precise historical stocks, source version comparison and raw-read check remain open.",
   "independent_implementation_recheck": {
     "reviewer": "dna_peer_round42",
     "date": "2026-10-30",
     "type": "same_source_implementation_recheck_not_absence_pass_2",
     "documents": 2,
-    "scope": "Same associatedAM PMC4189815/NIHMS616754 Methods114\u2013120 and actualFig1originalPDFp14; same publishedSI5 actualp3 synthesis scheme. No finalmain/predecessor/vendor/neworiginal opened.",
+    "scope": "Same associatedAM PMC4189815/NIHMS616754 Methods114–120 and actualFig1originalPDFp14; same publishedSI5 actualp3 synthesis scheme. No finalmain/predecessor/vendor/neworiginal opened.",
     "findings": [
       "Verified simultaneous in-vivo5uMbio-JQ1/1%FA20min versus separate in-vitro preloadedbead route. ActualPEG-amide-biotin smallmolecule and noncovalentBETtargetbinding remain distinct from nucleotide identifiers and protein/DNAformaldehyde classes.",
       "ActualBSA-blockedT1stock/sourceinvitro200uM6hpreloading andfourwashfractions precede capture; no fictitious invivo freshprobe loading orpreblockwash. Actualclearedsonicatesupernatant, captureunboundfraction, source10%SDS65C15mineluate/residualbeadfate andovernightreversecrosslink/RNase/PK order agree with selectedAM.",

@@ -1,4 +1,6 @@
 """Protocol-owned source, oligos, molecular workflow and reaction graph."""
+from copy import deepcopy
+
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, Workflow
 from circular import CircularizationGeometry, circularize_ssdna
@@ -177,14 +179,21 @@ def protocol_graph() -> ProtocolGraph:
     enzyme = graph.input("rt_enzyme", "SuperScript III, 20 µL reaction at 52 °C", MaterialKind.CATALYST,
                           source=DMS_METHODS)
     cdna_parts = (role("RT-primer-derived end, sequence unassigned"),
-                  role("antisense cDNA terminating at a DMS-dependent stop"))
+                  Segment("Antisense cDNA terminating at a DMS-dependent stop", "N" * 24,
+                          placeholder=True, note="Known strand role, schematic width. "
+                          "The selected extension spans 25–50 nt above the primer."))
     cdna_state = Scene()
     cdna_state.strand("cdna", cdna_parts, label="stop-defined single-strand cDNA", mod5="P", mod3="OH")
-    cdna = graph.product("rt_product", "DMS-stop cDNA population", MaterialKind.MOLECULAR, state=cdna_state)
+    rt_mixture = deepcopy(purified.state)
+    rt_mixture.strand("cdna", cdna_parts, label="New stop-defined cDNA", mod5="P", mod3="OH")
+    rt_mixture.note("cdna", "Schematic first strand. The original RNA–DNA-linker template "
+                    "is shown separately; hybrid occupancy is unassigned.")
+    cdna = graph.product("rt_product", "Stop cDNA and input RNA–DNA-linker template",
+                         MaterialKind.MOLECULAR, state=rt_mixture)
     graph.react("rt", "Reverse-transcribe with SuperScript III at 52 °C", StepKind.REVERSE_TRANSCRIPTION,
                 ((purified, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)), (cdna,))
     short = _gel(graph, "cdna_size", cdna, "Gel select truncated cDNA 25–50 nt above RT-primer size",
-                  cdna_state, "cDNA outside the selected stop-product band")
+                  cdna_state, "Template and other material outside the recovered cDNA fraction")
     recovery = graph.input("cdna_recovery_condition", "Recovery from the selected cDNA gel band",
                            MaterialKind.SELECTION, source=DMS_METHODS)
     recovered = graph.product("recovered_stop_cdna", "Extracted truncated cDNA for circularization",
@@ -210,12 +219,15 @@ def protocol_graph() -> ProtocolGraph:
     forward = graph.input("library_forward", "DMS-seq library forward PCR primer (member unassigned)", MaterialKind.OLIGO)
     reverse = graph.input("library_reverse", "DMS-seq library reverse PCR primer (indexing unassigned)", MaterialKind.OLIGO)
     polymerase = graph.input("library_polymerase", "DMS-seq library PCR mix (identity unassigned)", MaterialKind.CATALYST)
+    _, stop_insert = circle.state.linear.segments
     product = Scene.duplex(
-        [Segment("Adapter-bounded PCR product with unresolved sequence", "N" * 24,
-                 placeholder=True)],
-        label="New amplified duplex class from circular cDNA (schematic width)",
+        [Segment("Illumina-compatible library end", "N" * 8, placeholder=True),
+         stop_insert,
+         Segment("Opposite Illumina-compatible library end", "N" * 8, placeholder=True)],
+        label="New amplified duplex carrying the DMS-stop cDNA insert",
     )
-    product.note("top", "PCR adds Illumina-compatible ends; actual arm lengths and insert are unassigned.")
+    product.note("top", "The insert interval is copied from the circle. Exact primer-derived "
+                 "ends, index assignment and junction bases remain unassigned.")
     library = graph.product("library_library", "DMS-seq Illumina sequencing library",
                             MaterialKind.LIBRARY, state=product)
     graph.react("library_pcr", "Introduce Illumina sequencing adapters by 8–10 PCR cycles", StepKind.PCR,

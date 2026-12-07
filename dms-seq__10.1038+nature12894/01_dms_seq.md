@@ -68,3 +68,14 @@ eluted from crushed gel, precipitated and resuspended before PNK treatment. The
 Methods refer back to the same recovery procedure for linker-ligated RNA before
 reverse transcription. The graph shows these two RNA recoveries independently of
 the subsequent size selection of truncated cDNA. [Defining paper](https://doi.org/10.1038/nature12894)
+
+## DNA continuity through reverse transcription and PCR
+
+The reverse-transcription product shows the existing RNA–DNA-linker
+template alongside the new stop cDNA. The cDNA fraction becomes the
+retained material at the subsequent denaturing gel selection. The
+circularization step closes that selected first strand. The PCR product
+shows the copied stop-cDNA interval between symbolic Illumina-compatible
+ends. The defining Methods leave the exact study primer junctions and
+the hybrid occupancy after reverse transcription unassigned.
+[Defining paper, Library Generation](https://pmc.ncbi.nlm.nih.gov/articles/PMC3966492/)

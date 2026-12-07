@@ -10,7 +10,21 @@ from checks import Check, Source, have
 from storage import sources_root
 graph = chem.protocol_graph()
 check = Check()
-pcr_geometry = graph.steps['library_pcr'].geometry
+rt = graph.steps["rt"]
+template = graph.materials[rt.inputs[0].material].state
+rt_output = graph.materials[rt.outputs[0]].state
+check("RT retains the input RNA–DNA-linker strands alongside cDNA",
+      all(rt_output.strands[name].segs == strand.segs
+          for name, strand in template.strands.items()), True)
+selection = graph.steps["cdna_size"]
+selected = graph.materials[selection.outputs[0]].state
+check("The cDNA gel band keeps only the new stop cDNA", tuple(selected.strands), ("cdna",))
+pcr = graph.steps["library_pcr"]
+circle = graph.materials[pcr.inputs[0].material].state
+library = graph.materials[pcr.outputs[0]].state
+check("The PCR duplex carries the circular substrate's stop-derived insert",
+      library.strands["top"].segs[1], circle.linear.segments[1])
+pcr_geometry = pcr.geometry
 check('unassigned PCR geometry renders the actual closed substrate',
       any(isinstance(visual, CircleClosureVisual)
           for row in pcr_geometry.rows() if isinstance(row.visual, tuple)
