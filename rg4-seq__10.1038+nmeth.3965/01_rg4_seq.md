@@ -107,3 +107,16 @@ workup decisions open.
 [Thermo Fisher GeneJET guide](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0012661_GeneJET_Gel_Extraction_UG.pdf)
 
 The standard TruSeq Index 1 primer also matches the submitted representative I2 construct. In that orientation, its first six reported bases are CGATGT, the reverse complement of the barcode in the Table 1 reverse PCR primer. This local calculation assigns neither an index acquisition nor an I2 barcode to a study replicate.
+
+### Deposited libraries and measured reads
+
+GEO series GSE77282 assigns four independent biological libraries to each
+condition. Its Overall design reports single-end 150-base sequencing on
+NextSeq 500. The K⁺ replicate 1 sample GSM2047247 links experiment
+SRX1549460 and describes compatibility with six-base sample indices.
+The sample record describes trimming Illumina adapters and low-quality
+tails before alignment. The example I2 order remains a conditional
+reference. GEO does not tie that order to K⁺ replicate 1 or specify the
+actual index cycle mask. No raw reads were sampled.
+[GEO series GSE77282](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE77282)
+[GEO sample GSM2047247](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2047247)

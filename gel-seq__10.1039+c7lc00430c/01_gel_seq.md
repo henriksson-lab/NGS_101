@@ -90,3 +90,11 @@ order and its native initiating contact still need evidence.
 ### Inferred Nextera XT terminal geometry
 
 🟡 Both selected branches use the reported Nextera XT preparation. The preview shows one fragment bearing the distinct S5 and S7 adapter classes. It follows the transferred handle windows into the filled duplex, checks the inward contacts of the carried N7XX and S5XX primer families, and places the symbolic index members in the selected PCR product. The individual index sequences and recovery of other tagmentation products remain open. The SMART-Seq v4 first-copy ambiguity is upstream of this reconstruction. [Cited Nextera XT Rev. E](https://manualzilla.com/doc/5986296/nextera-xt-dna-library-preparation-guide-part---support) · [Illumina Adapter Sequences, February 2016, p. 12](https://eurofinsgenomics.eu/media/1610545/illumina-adapter-sequences.pdf#page=12)
+
+### Custom PCR Primer II A comparison
+
+The eLife 101918 key resources table prints an IDT order named PCR
+Primer II A. Its 23 bases match the shared SMART tract used in the
+copied-duplex reference. The comparison leaves the study’s Takara stock
+and the initiating contact on the actual gel-recovered hybrid open.
+[eLife key resources table](https://pmc.ncbi.nlm.nih.gov/articles/PMC12327943/pdf/#page=26)

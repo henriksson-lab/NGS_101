@@ -97,3 +97,8 @@ cut limits and extraction conditions remain unassigned.
 ### Checkpoint 4300 source follow-up
 
 The associated manuscript m1A-MAP Methods explicitly heat-inactivate PNK before ethanol recovery. All three preview branches now show the separate inactivation while carrying forward the dephosphorylated RNA view. The 2016 m1A-ID-seq supplement was consulted for the cited IP context. It describes the enrichment control and points to Online Methods, which remain inaccessible for the operative study conditions.
+
+
+### Checkpoint 13380
+
+The source reports 150-base paired acquisition. The archive describes its files as single-end because it contains only Read 2. The preview places that distinction next to the ten-base barcode extraction and keeps the separate IP libraries folded. The PMC Methods S1 attachment and the cited Li et al. IP Methods remain inaccessible through the tested links. [Study archive](https://www.ncbi.nlm.nih.gov/bioproject/PRJNA396456) · [Methods S1](https://pmc.ncbi.nlm.nih.gov/articles/instance/5722686/bin/NIHMS915125-supplement-2.pdf) · [Cited IP paper](https://doi.org/10.1038/nchembio.2040)

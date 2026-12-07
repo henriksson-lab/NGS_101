@@ -169,3 +169,8 @@ The defining SI reports Bioanalyzer measurement of library concentration, follow
 ### Poly(A) processing after the lane
 
 The defining paper, Bioinformatics Methods, describes adapter trimming and Novoalign mapping to standard and bisulfite hg19 reference indexes with chromosomes, scaffolds and splice junctions. It subsequently realigns selected small and repetitive RNA classes against a distinct reference. These operations apply to the observed reads and do not resolve competing physical adapter assignments. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6452723/)
+
+
+### Checkpoint 13380
+
+The SI Appendix supplies paired 101-cycle acquisition and distinguishes the primary library from separate analytical measurements. The private page now puts the acquired reads before the library reactions and moves the two Bioanalyzer views under a separate disclosure. The author-linked RBSSeqTools root lists a utilities directory, but its source listing could not be retrieved. No native adapter assignment follows from that inventory. [Published SI Appendix](https://www.pnas.org/doi/suppl/10.1073/pnas.1817334116/suppl_file/pnas.1817334116.sapp.pdf) · [Author repository](https://github.com/HuntsmanCancerInstitute/RBSSeqTools)

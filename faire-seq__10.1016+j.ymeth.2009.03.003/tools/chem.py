@@ -37,22 +37,27 @@ def render_page():
     plan = g.sequencing[terminal]
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p class="research-notes"><a href="' + NOTES + '">Research notes</a></p>',
-             info(SOURCE), info(SUMMARY), info('Private partial source model. ' + CAVEAT)]
+             info(SOURCE), info(SUMMARY), info('Private partial source model. ' + CAVEAT),
+             '<h2>Sequencing readout</h2>',
+             sp.read_spec_table(READ_SPECS, plan.limitation),
+             '<h2>Source-qualified library preparation</h2>',
+             workflow_panel(workflow_from_protocol_graph(g, terminal, stop_steps={'end_repair'})),
+             '<details><summary>Full extraction and library preparation</summary>',
+             workflow_panel(workflow_from_protocol_graph(g, terminal)), '</details>',
+             '<details><summary>Source oligos and reference geometry</summary>']
     if callable(globals().get('oligos')):
         parts.extend(['<h2>Source oligos</h2>', *oligos()])
-    parts.extend(['<h2>Source-qualified preparation</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
     for title, content in globals().get('TOPOLOGY_PANELS', ()):
         parts.extend(['<h2>' + html.escape(title) + '</h2>', content])
     parts.append(render_annotations(g, AnnotationSlot.AFTER_WORKFLOW))
     sc = Scene(); sc.strand('final', list(plan.library), label='conditional GAII library')
-    parts.extend([panel(sc.rows(), caption=FINAL_CAPTION), '<h2>Sequencing boundary</h2>',
-                  '<p>' + html.escape(SEQUENCING_UNAVAILABLE) + '</p>',
+    parts.extend([panel(sc.rows(), caption=FINAL_CAPTION),
                   sp.section(plan.library, SEQ_PRIMERS,
                              heading='INFERRED — legacy GAII genomic read primer on the kit reference',
                              intro='The listed primer starts the read inside the representative '
                                    'genomic insert. The study run primer remains unverified.',
-                             required_roles=plan.acquired_roles, read_lengths=plan.read_lengths),
-                  '<p>' + html.escape(SEQUENCING_ENDING) + '</p>', '</main>'])
+                             required_roles=plan.acquired_roles, show_read_content=False),
+                  '</details></main>'])
     return '\n'.join(parts)
 
 def selftest():
@@ -141,11 +146,8 @@ FINAL_CAPTION = 'INFERRED GAII library from the two checked primer extensions on
 SEQ_PRIMERS = (
     sp.custom('Read 1', 'Legacy Genomic DNA sequencing primer', TRUSEQ_READ1, OLIGO_SOURCE),
 )
-SEQUENCING_UNAVAILABLE = ('The paper describes 36-base genomic end reads and a Genome Analyzer II. '
-                          'The exact cycle mask and study primer remain unassigned. The vendor '
-                          'Genomic DNA sequencing primer is a compatible reference.')
-SEQUENCING_ENDING = 'The paper computationally extends mapped 36 bp reads to 200 bp for density estimation. That operation does not synthesize DNA or acquire 200 sequenced bases.'
-READ_SPECS = (sp.read_spec('Read 1', None, 'Reported 36-base genomic end aligned for FAIRE mapping', 'include'),)
+READ_SPECS = (sp.read_spec('Read 1', '36 bases reported', 'Genomic end aligned for FAIRE mapping',
+                          'include'),)
 def chromatin(crosslinked=False, fragmented=False):
     sc = mixture(('genomic DNA', (role('fragmented genomic DNA' if fragmented else 'genomic DNA'),)), ('protein-associated genomic DNA', (role('protein-crosslinked genomic DNA' if crosslinked else 'chromatin-associated DNA'),)))
     sc.note('species_1', 'Source chromatin association; protein crosslinks are labelled, not base-resolved covalent structures.')
@@ -497,11 +499,10 @@ def protocol_graph():
     g.declare_reviewed_scope((instrument.id, 'ga2_acquisition', loaded.id), acquisition_source)
     g.sequence(loaded, SequencingPlan(
         library=loaded.state,
-        limitation=SEQUENCING_UNAVAILABLE + ' The reported analysis extends each aligned 36-base '
-                                            'read to 200 bases in software before F-seq density estimation. '
-                                            'This extension does not add acquired bases or identify a mate read.',
+        limitation='The GAII methods describe sequencing 36 bases at the genomic end and '
+                   'extending that mapped interval to 200 bases in software for F-seq. '
+                   'The actual programmed cycles, loaded primer and mate acquisition remain open.',
         acquired_roles=('Read 1',),
-        read_lengths={'Read 1': 36},
         read_uses={'Read 1': 'include'},
     ))
     g.declare_reviewed_scope(('cells','formaldehyde','fixed','fix','glycine','quenched','quench','cell_wash_condition','cell_wash_dna','cell_wash_waste','cell_wash','lysed','lysis','sonication','sheared','shear','clear_condition','clear_dna','clear_waste','clear','precipitate_condition','precipitate_dna','precipitate_waste','precipitate','rnase','rnase_treated','rna_digest','dna_cleanup_condition','dna_cleanup_dna','dna_cleanup_waste','dna_cleanup','end_repair_reagent','blunt','end_repair','a_tail_reagent','tailed','a_tail','adapter','ligation_condition','ligated','ligate','gel_select_condition','gel_select_dna','gel_select_waste','gel_select','forward','reverse','pfu','library','pcr'), g.authority)

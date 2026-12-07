@@ -8,7 +8,7 @@ from chemdraw import Scene, Segment, complement_segments, workflow_from_protocol
 from protocol_model import role, molecule
 from protocol_graph import (ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S,
                             Terminal, Disposition, SourceItem, SourceCoverage, SequencingPlan,
-                            SourceClaim, SourceDiscrepancy)
+                            AnnotationSlot, SourceClaim, SourceDiscrepancy)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from page import head, info
@@ -29,13 +29,31 @@ def cleanup(g, ident, source, template, state):
 
 def render_page():
     import html
+    from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
+
     g = protocol_graph()
+    plan = g.sequencing['submitted_library']
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             info('Private incomplete model. ' + CAVEAT)]
-    for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), '</main>'])
+             info('Private incomplete model. ' + CAVEAT),
+             '<h2>Sequencing readout</h2>',
+             read_spec_table(
+                 (read_spec(role, plan.read_lengths[role], 'Complementary DNA from the selected OG preparation',
+                            plan.read_uses[role]) for role in plan.acquired_roles),
+                 'Paired acquisition. The exact primer assignments and index cycles remain open.',
+             ),
+             info(READOUT),
+             render_annotations(g, AnnotationSlot.AFTER_WORKFLOW)]
+    parts.extend((
+        '<h2>Complementary DNA library preparation</h2>',
+        workflow_panel(workflow_from_protocol_graph(g, 'submitted_library',
+                                                    stop_steps={'transfer_to_core'})),
+        '<details><summary>Full OG enrichment and complementary-strand route</summary>',
+        workflow_panel(workflow_from_protocol_graph(g, 'submitted_library')),
+        '</details>',
+    ))
+    parts.append('</main>')
     return '\n'.join(parts)
 
 def selftest():
@@ -59,7 +77,6 @@ READOUT = ('The supplement specifies paired-end 125-cycle HiSeq v4 acquisition. 
            'the far end of the insert. The study maps reads to NCBI37/mm9 and compares '
            'the enrichment to matched input with MACS; trimming and index cycles remain open. '
            '<a href="' + RUNINFO + '">Selected WT-MEF run metadata</a>.')
-PREVIEWS = (('Selected OG enrichment and complementary-strand route', 'submitted_library'),)
 SI_SOURCE = 'ACS Supporting Information 10.1021/jacs.6b12604.s001, pp. S2–S3'
 KIT_SOURCE = 'Swift Accel-NGS 1S Plus DNA Library Kit for Illumina, DL-IL1SP-12/48 manual pp. 5–11'
 INSERT = role('complement-derived mouse genomic interval')

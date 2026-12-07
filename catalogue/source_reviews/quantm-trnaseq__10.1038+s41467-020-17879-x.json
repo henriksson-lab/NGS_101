@@ -266,7 +266,7 @@
     ]
   },
   "missing_claims": [],
-  "conclusion": "Selected capture and RT primer landing now have a sequence-bearing private preview. The final library and complete source review remain unresolved. No accepted absence claim.",
+  "conclusion": "The selected, source-qualified HEK293 preparation is publishable with the documented and inferred regions identified in the schematic. Exact adapter stock for the disputed variant, the index mask, full product occupancy and exact sequencing primer landing remain open.",
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round39",
     "date": "2026-10-30",
@@ -279,5 +279,11 @@
     "assessment": "Separated library Qubit and Bioanalyzer observations from qPCR, the stated pooling driver. The measured physical material remains outside the pool.",
     "open": "The pooling qPCR orders, actual multiplex contributions, complete products and rU/rT assignment remain open.",
     "verification": "Private graph tests and preview passed; 23 visible sequence-bearing states; publication blocked."
+  },
+  "checkpoint_13380_publication_check": {
+    "source_scope": "Published Methods JATS 189 and 193, Figure 1, Supplementary Data 1 5′ AD orders, previously reviewed Protocol Exchange v1 and Epicentre CircLigase reference.",
+    "assessment": "The RT operation consumes the primer retained in the annealed material. The conflicting rGrT/rGrU source notation is resolved for display by citing the explicit workbook order. The rGrA reference is an independent variant. The CircLigase reference supports the ATP contribution with the study dose unassigned.",
+    "verification": "Native source and graph checks, rendered first-reading scope, visible sequence and pairing passed.",
+    "open": "The actual stock corresponding to the conflicting notation, index acquisition and exact held primer geometry remain open."
   }
 }

@@ -186,3 +186,8 @@ The occupied study primer, exact tail sequence and length, and the
 study's trimming decisions remain open.
 [Swift 16-0853](https://doczz.net/doc/8123629/accel-ngs-1s-plus-and-methyl-seq--tail) ·
 [ENA SRR5140161](https://www.ebi.ac.uk/ena/browser/view/SRR5140161)
+
+
+### Checkpoint 13380
+
+The ACS supplement pp. S2–S3 identifies the retained complementary DNA as the Swift library input and reports paired 125-cycle sequencing. The preview now places the archived mate-1 composition finding beside the kit-reference Read 2 tail position. These support different assignments, so the exact study orientation and Swift indexing stock remain open. No reads were resampled in this pass. [ACS Supporting Information](https://doi.org/10.1021/jacs.6b12604.s001) · [Selected run](https://www.ebi.ac.uk/ena/browser/view/SRR5140161)

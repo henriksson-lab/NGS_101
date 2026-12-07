@@ -279,16 +279,15 @@ def protocol_graph():
              'insert-side dA on the displayed sealed strand. PE1.0 occupancy '
              'and the selected index remain open.'),
          state=barcode_product, inferred=True)
-    p5_copy = Segment('Complementary copy of the biotin-primer P5 arm',
-                      revcomp(SECOND_STRAND_PRIMER[-len(pe1.top):]), inferred=True)
-    pe1_reference = Scene()
-    pe1_reference.strand('P5 copy', (p5_copy,))
-    pe1_reference.anneal('PE1.0', (pe1,), to='P5 copy', pair=(pe1.name, p5_copy.name))
+    pe1_reference = PrimerExtension(
+        indexed_copy, fwd[0].state, len(copied_adapter.top),
+        'The modeled PE2_MPX daughter carries the complementary end of the P5 handle. '
+        'The PE1.0 three-prime footprint is checked on this daughter.',
+    )
     g.annotate(DetailView(
-        'library_pcr', 'INFERRED — PE1.0 contact if the full P5 arm has been copied',
-        TABLE_S2 + ' identifies the PE1.0 order. BioNotI-P5-PET '
-        'introduces the P5 arm. A full complementary copy can bind PE1.0, but its '
-        'presence in the native bead-bound first-cycle input remains unresolved.',
+        'library_pcr', 'INFERRED — regional PE1.0 contact on the modeled indexed daughter',
+        pe1_reference.statement + ' The upstream flank and first-cycle occupancy in the '
+        'native bead-bound preparation remain unresolved.',
         state=pe1_reference))
     g.annotate(SourceDiscrepancy(
         'library_pcr', 'Indexed PCR primer names differ',
@@ -346,8 +345,9 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         'native_pcr_precursor', 'Amplification-competent bead-bound precursor',
         TABLE_S2 + ' lists both PCR primers. The first-cycle bead-bound material '
-        'supports the modeled PE2_MPX contact. How the complementary PE1.0 '
-        'binding tract is generated and retained remains unresolved.'))
+        'supports the modeled PE2_MPX contact. The conditional daughter supports a local '
+        'PE1.0 footprint. The native early-cycle contact and retention of the complete '
+        'P5-side precursor remain unresolved.'))
     g.add_source_item(SourceItem(
         'native_index_and_cycles', 'Selected index and physical run cycles',
         'The Supplemental Experimental Procedures specify the indexed primer family. '

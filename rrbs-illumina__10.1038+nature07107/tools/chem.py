@@ -59,15 +59,21 @@ def render_page():
         'Historical kit-family oligos resolve a representative ligation-ready adapter. '
         'The period EpiTect handbook supports the spin-column workup. Exact occupied '
         'strands, study stock revisions and physical run-primer sites remain open.</p>',
-        info(SEQUENCING_ENDING),
+        sp.read_spec_table(READ_SPECS, SEQUENCING_ENDING),
         info(f'<a href="{EPITECT_GUIDE}">QIAGEN EpiTect Bisulfite Handbook, April 2006</a>.'),
         info(f'<a href="{ILLUMINA_GUIDE}">Illumina genomic DNA prep Rev. A</a> and '
              f'<a href="{ILLUMINA_2008_OLIGOS}">Illumina December 2008 oligonucleotide letter, p. 1</a>. '
              'Oligonucleotide sequences © 2007-2012 Illumina, Inc. All rights reserved.'),
-        '<details open><summary>Full private workflow and unresolved molecular checks</summary>',workflow_panel(workflow_from_protocol_graph(g,next(iter(g.sequencing)))),'</details>', AnnotationSlot.AFTER_WORKFLOW,
-        '<h2>Analytical PCR and selection of preparative cycles</h2>',
+        '<h2>Representative adapter and library preparation</h2>',
         workflow_panel(workflow_from_protocol_graph(
-            g, 'assessed_titration_products', stop_steps={'pcr_allocation'})),
+            g, 'final_dna', stop_steps={'end_cleanup'})),
+        '<details><summary>Full private workflow and unresolved molecular checks</summary>',
+        workflow_panel(workflow_from_protocol_graph(g,next(iter(g.sequencing)))),
+        '</details>', AnnotationSlot.AFTER_WORKFLOW,
+        '<details><summary>Analytical PCR and selection of preparative cycles</summary>',
+        workflow_panel(workflow_from_protocol_graph(
+            g, 'assessed_titration_products', stop_steps={'pcr_allocation'}), reference=True),
+        '</details>',
         '<p><a href="'+NOTES+'">Research notes and remaining sources</a></p></main>'))
 
 def selftest():

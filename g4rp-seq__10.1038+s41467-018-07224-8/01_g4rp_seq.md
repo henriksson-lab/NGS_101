@@ -190,3 +190,8 @@ The shared second-strand stages in the TruSeq RNA v2 and Stranded Total RNA guid
 ### Input-control library finishing
 
 GSM3090949 names the TruSeq library family without an edition. The input preview now follows a conditional RNA v2 end-repair operation, recovered blunt duplex, shared dA/dT adapter contact, and the guide-based bead cleanups and enrichment PCR. The two primer roles derive from one reference cocktail. The exact study edition, used stocks, native contact and read geometry remain open. [Untreated input GEO record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3090949).
+
+
+### Checkpoint 13380
+
+The published G4RP-seq Methods report NextSeq 500 paired 75-base sequencing for the pull-down and input. Both readouts now precede the selected pull-down finishing view. The untreated input and independent HPRT1 RT-qPCR each have a separate disclosure, with the analytical contact excluded from the visible production sequence gate. The study's specific Ribo-Zero and TruSeq editions and native library contacts remain open. [Published G4RP-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6226477/) · [Untreated input](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3090949)

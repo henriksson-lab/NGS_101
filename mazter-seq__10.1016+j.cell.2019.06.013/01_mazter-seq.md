@@ -142,3 +142,13 @@ index acquisitions and loaded primer stocks remain open.
 🟡 The named mRNA-DIRECT 61012 guide verifies the bead-bound dT25 probe. The preview shows its full contact on a selected sufficiently long poly(A) tail. The study also names a separate large-input kit, and the archived replicate does not assign the capture kit or tail occupancy. [Thermo Fisher 61012 guide](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/dynabeads_mRNA_direct_man.pdf)
 
 🟡 The inferred standard TruSeq Read 1 starts in the copied insert. Read 2 first passes through the ten-base variable 3ILL tract and enters the insert in the opposite direction. The diagram derives these boundaries from the same PCR product carried into the sequencer. The actual primer stocks, cycle mask and index acquisition remain open. No reads were sampled because the selected source review still has delegated procedures to check. [Defining Methods](https://weizmann.elsevierpure.com/ws/portalfiles/portal/111306132/ss_Cell_DecipheringThe-m6ACode_PV2019.pdf)
+
+### Cited first-strand procedure
+
+The STAR Methods identify standalone SuperScript III 18080-093 and
+delegate to its first-strand procedure. The matching Invitrogen guide
+covers nucleotides, first-strand buffer, DTT and RNase inhibitor. The
+workflow keeps the published rTd primer and the study’s 50 °C incubation
+with no heat inactivation. ExoSAP acts on the retained RNA–cDNA mixture.
+The exact run primer, programmed cycles and index acquisition remain open.
+[Invitrogen guide, pp. 1–2](https://www.thermofisher.com/TFS-Assets/LSG/manuals/superscriptIII_man.pdf)

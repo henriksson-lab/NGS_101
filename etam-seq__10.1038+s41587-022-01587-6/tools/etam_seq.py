@@ -166,14 +166,16 @@ def render_page():
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         info('Partial workflow from prepared bead-bound RNA through sequencing submission.'),
+        '<h2>Sequencing readout</h2>',
         info('Transcriptome-wide libraries were sequenced on Illumina NovaSeq. The manuscript '
              'extracts the first six Read 2 bases after adapter trimming as a UMI. '
              'The analysis uses Read 2 sequences longer than 39 nt before mapping and deduplication. '
              f'<a href="{REPORTING_SUMMARY}">Published Reporting Summary</a>.'),
-        info('Source: ' + SOURCE + '.'), preview,
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        info('Source: ' + SOURCE + '.'),
         sequencing_limitation(graph.sequencing['submitted_library']),
         deposited_read_layouts(graph.sequencing['submitted_library']),
+        '<h2>Selected library preparation</h2>', preview,
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<p><a href="01_etam_seq.html">Research notes and remaining source review</a></p></main>',
     ))
 

@@ -1,9 +1,9 @@
-"""Private source-qualified partial preparation; no complete molecular/absence claim."""
+"""Source-qualified QuantM tRNA library and readout."""
 from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from protocol_graph import AnnotationSlot,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition, SourceCoverage,SourceDiscrepancy,SourceClaim
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
@@ -184,6 +184,20 @@ def protocol_graph():
     b.op('deacylate','Remove terminal amino acids from the RNA preparation',S.CHEMICAL_CONVERSION,inputs=(b.cond('deacyl_conditions','Actualsourcebasicdeacylation'),),product='Source deacylated totalRNA mixture; matureCCA5P/3OH subset and other RNA classes, conversion unassembled')
     b.aliquot('one_ug','Actual1ug deacylatedRNA selected','Actual1ug selected RNA','Untransferred deacylated RNA stock')
     ad5=[source_oligo(b,'ad5_'+x,'ad5_'+x)for x in ('A','G','U','C')];ad3=source_oligo(b,'ad3','ad3')
+    g.cover_source_item(SourceCoverage(
+        'rna_variant_notation', 'modelled', 'ad5_u',
+        'Represent the explicit ribouridine order from Supplementary Data 1. The representative '
+        'ligation uses the rGrA branch. The printed Methods discrepancy and uncertainty remain visible.'))
+    g.annotate(SourceDiscrepancy(
+        'ad5_u', 'The published 5′ adapter variant has two spellings',
+        (SourceClaim('Published Methods, JATS line 189', 'rGrT'),
+         SourceClaim('Supplementary Data 1, 5′ AD order', 'rGrU')),
+        'Use the explicit Data 1 oligo order for the rGrU stock reference.',
+        'Figure 1 identifies the terminal positions as ribonucleotides. '
+        'The representative ligation shows the separate rGrA variant.',
+        'The exact oligo ordered for the disputed variant is unassigned.',
+        slot=AnnotationSlot.INTRO,
+    ))
     duplex=g.product('annealed_adapters','ActualRNA+10pmol3adapter/10pmoltotal4member5adapter mixture; occupiedRNA/complexstatesunassembled',K.MOLECULAR)
     g.react('adapter_anneal','SourceRNA+adapters95C2min/37C15min5mMTris8/.5mMEDTA/10mMMgCl2',S.HYBRIDIZATION,((b.x,R.TEMPLATE),)+tuple((x,R.STRUCTURAL)for x in ad5)+((ad3,R.STRUCTURAL),b.cond('adapter_hyb_conditions','Actual5mMTris8/.5mMEDTA/10mMMgCl2')),(duplex,));b.x=duplex
     acceptor = Scene()
@@ -195,11 +209,26 @@ def protocol_graph():
     b.op('capture_ligation','INFERRED — selected product of ligation at both tRNA ends',S.LIGATION,((adapter_component,R.STRUCTURAL),b.cat('rnl2','ActualsourceRnl2'),b.cond('rnl2_conditions','SourceRNA-ligasebuffer; fullmanufacturerrecipeunassembled')),geometry=AdapterLigationGeometry.known('splinted',rna_component.state,adapter_component.state,statement='Known source14bp duplex and two ligation legs; representative rGrA/actual4variantmix, whole tRNA/occupied/sealed products unassembled.'),product='Ligation preparation with representative doubly sealed tRNA; other product classes unassigned',state=captured_trna_scene())
     b.clean('lig_precip','Sourceethanol/two75percentethanol/10ulwater',inputs=(b.stock('glycoblue_lig','ActualGlycoBluecarrier forligationprecipitation'),))
     rt=source_oligo(b,'rt_primer','rt')
-    b.op('rt_anneal','INFERRED — RT primer anneals to the selected ligated tRNA',S.HYBRIDIZATION,((rt,R.STRUCTURAL),b.cond('rt_anneal_conditions','10 pmol RT primer at 0.5 pmol/µL, 70 °C for 2 min, cool at 0.1 °C/s to 37 °C')),product='Representative tRNA RT priming complex',state=captured_trna_scene(with_rt_primer=True))
-    rtstock=g.input('rt_inventory','Aggregate sourceSSIV reactioninventory; actualpackaging/NTdoseunassigned',K.MOLECULAR);enzyme=g.product('rt_ssiv','SourceSSIV component',K.CATALYST);nt=g.product('rt_nt','SourceRTnucleotideinventory, formulationunassembled',K.MOLECULAR)
-    g.react('rt_inventory_components','Inventory grouping, notclaimedsourcepremix or extra enzymeaddition',S.GENERIC,((rtstock,R.TEMPLATE),),(enzyme,nt),changes_molecule=False)
+    rt_source = 'Published QuantM Methods, PMC7428014 JATS line 189, primer hybridization and cDNA synthesis'
+    annealed = g.product('rt_anneal_product', 'Representative tRNA RT priming complex',
+                         K.MOLECULAR, state=captured_trna_scene(with_rt_primer=True))
+    carried_rt = g.product('rt_primer_carried', 'RT primer in the same annealed mixture',
+                           K.OLIGO, state=rt.state, chemical_state=rt.chemical_state)
+    g.react('rt_anneal', 'INFERRED — RT primer anneals to the selected ligated tRNA',
+            S.HYBRIDIZATION,
+            ((b.x, R.TEMPLATE), (rt, R.STRUCTURAL),
+             b.cond('rt_anneal_conditions', 'Source primer hybridization and cooled anneal')),
+            (annealed, carried_rt), source=rt_source)
+    b.x = annealed
+    rtstock=g.input('rt_inventory','SuperScript IV synthesis supplies; packaging and nucleotide dose unassigned',
+                    K.MOLECULAR, source=rt_source)
+    enzyme=g.product('rt_ssiv','SuperScript IV enzyme contribution',K.CATALYST)
+    nt=g.product('rt_nt','Nucleotide contribution; formulation unassigned',K.MOLECULAR)
+    g.react('rt_inventory_components','Account for the reverse transcription supplies',
+            S.GENERIC,((rtstock,R.TEMPLATE),),(enzyme,nt),changes_molecule=False,source=rt_source)
+    g.declare_reviewed_scope(('rt_inventory', 'rt_inventory_components'), rt_source)
     b.op('rt','Reverse-transcribe the RNA using its annealed primer',S.REVERSE_TRANSCRIPTION,
-         inputs=((rt,R.STRUCTURAL),(enzyme,R.CATALYST),(nt,R.STRUCTURAL)),product='SourceRNA/cDNAhybrids includingfull-length and modification/structure-truncatedcDNAs; wholeproductsunassembled')
+         inputs=((carried_rt,R.STRUCTURAL),(enzyme,R.CATALYST),(nt,R.STRUCTURAL)),product='SourceRNA/cDNAhybrids includingfull-length and modification/structure-truncatedcDNAs; wholeproductsunassembled')
     body = Construct((*rt_parts(), role('full-length or truncated cDNA; copied span unassigned')),
                      name='Representative RT-primer-bearing cDNA')
     linear_view = Scene()
@@ -243,6 +272,8 @@ def protocol_graph():
     b.op('circle_heat_stop','Terminate the CircLigase reaction at 80°C for 20 min',
          S.THERMAL_TREATMENT, inputs=(b.cond('circle_stop_condition','Source heat termination'),),
          state=b.x.state, chemical_state=b.x.chemical_state, product='Heat-treated circularization mixture')
+    g.declare_reviewed_scope(('circ_atp',), CIRCLIGASE_REFERENCE +
+                             ' ATP-dependent enzyme reference; actual study ATP amount unassigned.')
     b.clean('circle_precip','Sourceethanol/two75percentwashes/12.5ulwater',inputs=(b.stock('glycoblue_circle','ActualGlycoBluecarrier'),))
     pf=source_oligo(b,'pcr_forward','pcr_f');pr=source_oligo(b,'pcr_reverse','pcr_r')
     q5_scope = ('Published PMC7428014, methods and Supplementary Data 1. NEB M0544 product '
@@ -404,21 +435,29 @@ def protocol_graph():
     return g
 
 def render_page():
+    import seqprimers as sp
+    from chemdraw import protocol_graph_panels
     from page import head, info
-    from protocol_views import render_annotations
 
-    graph = protocol_graph()
+    graph = protocol_graph().require_publishable()
+    plan = graph.sequencing['library']
     return '\n'.join((
-        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
-        info('Private partial preview of published Figure 1a and Supplementary Data 1. '
-             'The terminal pairing selects a tRNA with an inferred U discriminator '
-             'for the published rGrA adapter. The tRNA body varies. The CircLigase '
-             'reference supports the ATP-dependent closure and possible unclosed classes.'),
-        info('The article writes rGrT for one adapter variant. Supplementary Data 1 '
-             'lists the corresponding RNA order ending rGrU. The model follows that '
-             'published ordering table. The exact ordered stock remains unverified.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>' + TITLE + '</h1>',
+        info('Pinkard et al. <a href="https://doi.org/10.1038/s41467-020-17879-x">Nature Communications (2020)</a>. '
+             'The selected HEK293 preparation captures both mature tRNA ends and recovers full-length '
+             'and truncated cDNAs before circularization.'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table((sp.read_spec('Read 1', plan.read_lengths['Read 1'],
+                                       'tRNA-derived sequence, with the primer-derived regions trimmed',
+                                       'include'),),
+                           'NextSeq 550 single-end. The paper trims two initial bases '
+                           'and adapter motifs before alignment to mature tRNAs. '
+                           'Exact sequencing primer landing and index acquisition remain open.'),
+        '<h2>How the sequencing library is made</h2>',
+        info('The representative capture uses the rGrA adapter on a tRNA with an inferred U '
+             'discriminator and mature CCA end. The open view starts from cDNA recovered by PAGE.'),
+        protocol_graph_panels(graph, cls='long', annotations=True, collapse_precursors=True,
+                              first_view=(('final_precipitation_kept', 'extract_cdna_kept'),)),
         '<p><a href="01_quantm-trnaseq.html">Research notes and remaining source review</a></p></main>',
     ))
 
@@ -441,5 +480,7 @@ def selftest():
     if have(c,Source(p,'https://doi.org/10.1038/s41467-020-17879-x')):
         z=zipfile.ZipFile(p);ns={'s':'http://schemas.openxmlformats.org/spreadsheetml/2006/main'};root=E.fromstring(z.read('xl/sharedStrings.xml'));strings=[''.join(x.itertext())for x in root.findall('s:si',ns)];actual={''.join(x.split())for x in strings}
         for k,v in SOURCE_ORDERS.items():c('Wholemodifiedsourceorder '+k,''.join(v.split())in actual,True)
-    c('Privatepartial',bool(g.publication_problems()),True);c.report()
+    c('RT reuses the primer from the annealed mixture',
+      g.steps['rt'].inputs[1].material, 'rt_primer_carried')
+    c('Publication graph source and material gate',g.publication_problems(),[]);c.report()
 if __name__=='__main__':selftest()

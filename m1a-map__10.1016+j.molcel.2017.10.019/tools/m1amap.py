@@ -383,6 +383,14 @@ LIBRARY_TARGETS=tuple("""pnk dephosphorylate pnk_stop_heat stop_pnk repaired_cle
 
 def render_page():
     g = protocol_graph()
+    plan = g.sequencing['input_loaded_library']
+    readout = sp.read_spec_table((
+        sp.ReadContent('Read 1', str(plan.read_lengths['Read 1']),
+                       'cDNA reads with unresolved barcode placement', 'Omitted from m1A-MAP analysis'),
+        sp.ReadContent('Read 2', str(plan.read_lengths['Read 2']),
+                       'First ten bases are the molecular barcode, followed by cDNA',
+                       'Extract the barcode and align the remainder'),
+    ), 'HiSeq X Ten paired acquisition. The archive contains only Read 2.')
     first_copy, reference_library = paired_copy('input')
     rt_step = g.steps['input_reverse_transcribe']
     rt_template = g.materials[rt_step.inputs[0].material].state
@@ -392,17 +400,24 @@ def render_page():
             '<main class="wrap"><h1>m1A-MAP</h1><p><a href="01_m1a-map.html">Research notes</a></p>' +
             info('Private incomplete associated-manuscript model. Input/IP-minus/IP-plus are separate; IP is not perfectly pure and AlkB is not assumed to erase every modification. '
                  'RNA modification, reference-oriented mutation call and physical cDNA base are different quantities. The first PCR copy and the expected duplex are derived from the printed oligos. Methods S1, the cycling program and actual sequencing-primer stocks remain open.') +
+            '<h2>Sequencing readout</h2>' + readout +
+            '<p><a href="https://www.ncbi.nlm.nih.gov/bioproject/PRJNA396456">Archive scope for BioProject PRJNA396456</a></p>' +
+            '<h2>Input library preparation from purified cDNA</h2>' +
+            workflow_panel(workflow_from_protocol_graph(g, 'input_library',
+                                                        stop_steps={'input_cdna_clean_cleanup'})) +
+            '<details><summary>Full input preparation and acquisition</summary>' +
+            workflow_panel(workflow_from_protocol_graph(g, 'input_loaded_library')) +
+            '</details>' +
+            '<details><summary>Reference primer contacts</summary>' +
             panel(contact.rows(), caption='Printed RT-primer contact on the recovered RNA-linked adapter.') +
             panel(first_copy.rows(), caption='Initial reverse-primer binding on the adapter-ligated first strand.') +
             sp.diagram(reference_library, read_reference(reference_library),
                        caption='INFERRED — standard paired-read contacts on the selected PCR duplex.') +
-            info('The reference Read 2 primer crosses the copied adapter base next to the PCR-derived '
-                 'sequence. The study uses only Read 2 for m1A-MAP analysis and removes its first ten '
-                 'bases as the molecular barcode. The archive describes the submitted reads as '
-                 'Read 2 only, although the study acquired paired-end reads. '
-                 '<a href="https://www.ncbi.nlm.nih.gov/bioproject/PRJNA396456">BioProject PRJNA396456</a>.') +
-            ''.join('<h2>' + name + '</h2>' + workflow_panel(workflow_from_protocol_graph(g, name + '_loaded_library'))
-                    for name in ('input', 'minus', 'plus')) + '</main></html>')
+            '</details>' +
+            ''.join('<details><summary>' + label + '</summary>' +
+                    workflow_panel(workflow_from_protocol_graph(g, name + '_loaded_library')) + '</details>'
+                    for name, label in (('minus', 'Immunoprecipitate without demethylase'),
+                                        ('plus', 'Immunoprecipitate with demethylase'))) + '</main></html>')
 
 
 def selftest():

@@ -654,19 +654,30 @@ def render_page():
                             ('input_library_submitted', 'Baseline input-control library')):
         plan = graph.sequencing[endpoint]
         parts.extend((
-            f'<h2>{label}</h2>',
-            workflow_panel(workflow_from_protocol_graph(graph, endpoint)),
+            f'<h2>{label} readout</h2>',
             unresolved_read_content_table(
                 plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
                 declared_only=True, read_uses=plan.read_uses,
             ),
         ))
-    parts.append(render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW))
+    parts.extend((
+        '<h2>Baseline pull-down library finishing</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library',
+                                                   stop_steps={'tail_cdna'})),
+        '<details><summary>Full baseline pull-down preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library_submitted')),
+        '</details>',
+        '<details><summary>Baseline input-control preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'input_library_submitted')),
+        '</details>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+    ))
     parts.extend((info('The aliquot diagram tracks each material’s destination. Exact '
                        'input-control timing and BioTASQ exposure are unassigned.'),
-                  '<h2>Independent RT-qPCR validation</h2>',
-                  workflow_panel(workflow_from_protocol_graph(validation_graph(), 'validation_qpcr_result')),
-                  '</main>'))
+                  '<details><summary>Independent RT-qPCR validation</summary>',
+                  workflow_panel(workflow_from_protocol_graph(validation_graph(), 'validation_qpcr_result'),
+                                 reference=True),
+                  '</details></main>'))
     return '\n'.join(parts)
 
 

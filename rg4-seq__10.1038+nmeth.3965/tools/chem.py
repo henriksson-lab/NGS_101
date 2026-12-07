@@ -410,7 +410,8 @@ def graph_for_condition(condition='K+'):
             ((own, R.TEMPLATE), (other, R.TEMPLATE)), (pool,),
             changes_molecule=False, source=pooling_source)
     g.declare_reviewed_scope(('allocate_pool_input', own.id, remainder.id, 'pool'), pooling_source)
-    run_source = 'Kwok et al., Protocol Exchange DOI 10.1038/protex.2016.060, step 32.'
+    run_source = ('Kwok et al., Protocol Exchange DOI 10.1038/protex.2016.060, step 32; '
+                  'deposited GEO series GSE77282, Overall design.')
     sequencer = g.input("nextseq", "Illumina NextSeq 500", K.CONDITION, source=run_source)
     submitted = g.product("sequencing_pool", "Pool submitted for single-end acquisition", K.LIBRARY,
                           state=pool.state)
@@ -421,9 +422,11 @@ def graph_for_condition(condition='K+'):
     g.sequence(submitted,SequencingPlan(library=submitted.state,acquired_roles=("Read 1",),read_lengths={"Read 1":150},
                read_uses={"Read 1": "Trim sequencing adapters and low-quality tails with Trim Galore, "
                                     "then map inserts and compare RT stops between folding conditions."},
-               limitation="NextSeq 500, single-end 150 bases. The published negative-strand "
-                          "and positive-strand RTS scoring scripts compare KPDS and Li signals from aligned inputs. "
-                          "Those labels do not establish the index assignments or the acquired index layout."))
+               limitation="GEO GSE77282 confirms 150-base single-end NextSeq 500 libraries "
+                          "and four independent libraries per condition. The K replicate 1 "
+                          "record GSM2047247 links SRX1549460 and describes compatibility "
+                          "with six-base sample indices. The loaded index sequence, index "
+                          "cycles, and sequencing-primer orders remain open."))
     g.declare_reviewed_scope((
        "cells", "extract_reagent", "extract", "enrich_reagent", "enrich", "fragmentation_buffer",
        "fragment", "fragment_cleanup_reagent", "fragment_cleanup", "pnk", "dephosphorylate",
@@ -439,12 +442,12 @@ def graph_for_condition(condition='K+'):
     ), SOURCE)
     if condition=="K++PDS":
         g.declare_reviewed_scope(("pds",),SOURCE)
-    g.add_source_item(SourceItem("blocked_main","Remaining cited kit originals and per-library run and index assignments",
-                                  "The supplement's RTSscoring_minus_4reps_inds_seq script names four "
-                                  "Li and four K+PDS analysis columns. Supplementary Figure 3 and the "
-                                  "cited Protocol Exchange Anticipated Results report four biological "
-                                  "replicates per condition. Individual run assignments, physical "
-                                  "indices and remaining delegated kit originals are open."))
+    g.add_source_item(SourceItem("blocked_main","Remaining cited kit originals and physical index assignments",
+                                  "GSE77282 assigns the four biological replicates of each condition "
+                                  "to named library samples and confirms their single-end 150-base layout. "
+                                  "The selected conditional I2 structure does not identify a deposited "
+                                  "library's physical index. Delegated kit originals, physical indices, "
+                                  "and the instrument's index program remain open."))
     return g
 
 
@@ -464,17 +467,32 @@ def render_page():
         info("Private representative K⁺ workflow. Supplementary Figure 3 reports four independent biological "
              "replicates per condition across the Li⁺, K⁺ and K⁺/PDS comparisons. "
              "Index I2 is an example of a published primer. In vitro stalling does not determine cellular folding."),
+        '<h2>Sequencing readout</h2>',
+        f'<p>{plan.limitation}</p>',
+        '<p><a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE77282">GSE77282 series</a> · '
+        '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2047247">K⁺ replicate 1 metadata</a></p>',
+        sp.read_spec_table(
+            (sp.read_spec('Read 1', plan.read_lengths['Read 1'],
+                          'RNA-sense cDNA insert for comparing RT stops between folding conditions',
+                          'include'),),
+            'The deposited metadata identifies the biological libraries separately from the index chemistry.'),
+        '<h2>Selected cDNA to recovered library</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "library_gel_kept", stop_steps={"preheat_cdna_adapter"})),
+        '<details><summary>Full selected K⁺ preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "sequencing_pool")),
-        "<h2>Library quantification</h2>",
+        '</details>',
+        '<details><summary>Library quantification</summary>',
         info("The library aliquot and conditional kit-reference standards occupy separate wells. "
              "The concentration estimate informs the pool made from retained library stocks."),
         workflow_panel(workflow_from_protocol_graph(
-            graph, "qpcr_reaction", stop_steps={"sample_qpcr"})),
+            graph, "qpcr_reaction", stop_steps={"sample_qpcr"}), reference=True),
         "<h3>Separate kit-reference calibration wells</h3>",
         workflow_panel(workflow_from_protocol_graph(
-            graph, "qpcr_standard_wells", stop_steps={"qpcr_inventory"})),
+            graph, "qpcr_standard_wells", stop_steps={"qpcr_inventory"}), reference=True),
+        '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        f'<p>{plan.limitation}</p>',
+        '<details><summary>Conditional sequencing-primer footprints</summary>',
         sp.section(
             plan.library,
             (sp.TRUSEQ["R1"],),
@@ -489,7 +507,7 @@ def render_page():
                    caption='INFERRED — conditional standard Index 1 contact. The I2 example yields '
                            + index_prefix + ' in the shown orientation. The actual index read and '
                            'replicate-by-index assignments remain open.'),
-        '</main>',
+        '</details></main>',
     ))
 
 

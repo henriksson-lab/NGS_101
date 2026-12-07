@@ -37,19 +37,22 @@ def render_page():
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p class="research-notes"><a href="' + NOTES + '">Research notes</a></p>',
              info(SOURCE), info(SUMMARY), info('Private partial source model. ' + CAVEAT)]
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source oligos</h2>', *oligos()])
-    parts.extend(['<h2>Source-qualified preparation</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    for title, content in globals().get('TOPOLOGY_PANELS', ()):
-        parts.extend(['<h2>' + html.escape(title) + '</h2>', content])
-    from protocol_views import render_annotations
-    parts.append(render_annotations(g, AnnotationSlot.AFTER_WORKFLOW))
     parts.extend(['<h2>Sequencing boundary</h2>',
-                  sp.diagram(plan.library, plan.primers, caption=FINAL_CAPTION),
                   '<p>' + html.escape(plan.limitation) + '</p>',
                   sp.read_content_table(plan.library, plan.primers, acquired_roles=plan.acquired_roles,
                                         unassigned_roles=plan.unassigned_roles, read_uses=plan.read_uses),
-                  '</main>'])
+                  '<h2>Source-qualified tag preparation</h2>',
+                  workflow_panel(workflow_from_protocol_graph(g, terminal, stop_steps={'mmei_digest'})),
+                  '<details><summary>Full DNase tag preparation and original oligos</summary>',
+                  workflow_panel(workflow_from_protocol_graph(g, terminal))])
+    if callable(globals().get('oligos')):
+        parts.extend(['<h2>Source oligos</h2>', *oligos()])
+    for title, content in globals().get('TOPOLOGY_PANELS', ()):
+        parts.extend(['<h2>' + html.escape(title) + '</h2>', content])
+    from protocol_views import render_annotations
+    parts.extend([sp.diagram(plan.library, plan.primers, caption=FINAL_CAPTION),
+                  render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
+                  '</details>', '</main>'])
     return '\n'.join(parts)
 
 PAGE_FILE = 'dnase-seq-boyle-2008.html'

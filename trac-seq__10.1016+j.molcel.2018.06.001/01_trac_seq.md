@@ -127,3 +127,12 @@ sequencing-primer placement remain open.
 Steps 60–62 of the dataset-linked protocol distinguish the analytical library size measurement from the retained production library. Bioanalyzer or ScreenTape sizing yields its own analytical output. The method used for each archived sample is unassigned.
 
 The selected TRAC Methods identify both AlkB proteins before the reduction stage. The graph starts with isolated small RNA and includes this treatment. The neighboring meRIP recipe belongs to a different preparation. TRAC formulation, recovered substrate and site-level conversion remain open.
+
+### Adapter read-through in the authors’ processing example
+
+The dataset-linked protocol’s step 65 names
+`AGATCGGAAGAGCACA` for trimming read-through in the selected original
+wild-type mouse ES cell run SRR6936912. It matches the start of the
+inferred vendor-reference 3′ adapter. It establishes the motif used in
+processing and leaves the full adapter order and original stock open.
+[TRAC-seq protocol, steps 62 and 65](https://pmc.ncbi.nlm.nih.gov/articles/PMC8959837/)

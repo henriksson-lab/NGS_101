@@ -7257,3 +7257,14 @@ bounded set of disabled records against the actual originals or verified
 access failures and record the precise missing evidence. Count a repaired
 protocol in public first-reading coverage only after it passes the
 publication gate and its rendered default view has been checked.
+
+### Checkpoint 13380 test narrow blockers against their exact originals
+
+Refresh the findings for selected disabled protocols. Start from routes
+with visible sequence and a named remaining source obligation. Check the
+specific article, supplement, kit revision or deposited run that could
+resolve that obligation. Preserve supported regional contacts and recoveries
+even when the full assembly remains open. Record the resulting graph and
+preview checks per protocol. Restore a page only once the remaining source
+obligations and normal publication gates pass and its first-reading view
+is ready.

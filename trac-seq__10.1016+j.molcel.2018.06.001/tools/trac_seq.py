@@ -53,6 +53,7 @@ ADAPTER_3 = Segment('3′ SR adapter', TRIM_SEEN_IN_READ1[:21], inferred=True)
 ADAPTER_5 = Segment('5′ SR RNA adapter', TRUSEQ_SMALL_RNA_RA5.replace('T', 'U'), inferred=True)
 RT_PRIMER = Segment('SR RT primer', revcomp(ADAPTER_3.top), inferred=True)
 RNA_FRAGMENT = role('Selected cleavage fragment; sequence unassigned')
+PROCESSING_ADAPTER = 'AGATCGGAAGAGCACA'
 
 LIBRARY_SOURCE = (
     'Lin et al. 2019, 10.1038/s41596-019-0226-7, Steps 52–62; '
@@ -70,8 +71,13 @@ def render_page():
              'conditional PCR primer contacts and amplified library. The study lot and index assignment remain open. '
              'The cleavage view includes a representative upstream product alongside the selected downstream fragment. '
              'Published Supplemental Figure S2B applies to the separate 18S rRNA assay.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'trac_submission')),
+        '<h2>Sequencing readout</h2>',
         sequencing_limitation(graph.sequencing['trac_submission']),
+        info(f'The authors’ dataset-linked processing example trims {PROCESSING_ADAPTER} '
+             'when adapter sequence is present. This motif describes the read-through interval. '
+             'The full stock order and run-specific index and primer remain open.'),
+        '<h2>Selected library preparation</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'trac_submission')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
@@ -242,7 +248,7 @@ def inferred_library(g, rna):
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1',),
         read_lengths={'Read 1': 75},
-        read_uses={'Read 1': 'Align to mature mouse tRNAs and locate cleavage-associated '
+        read_uses={'Read 1': 'Trim adapter read-through when present. Align to mature mouse tRNAs and locate cleavage-associated '
                                'read starts downstream of candidate m7G sites.'},
         limitation='The dataset-linked protocol steps 61–62 specify single-end 75 bp on NextSeq 500 '
                    'and identify GSM3076144 / SRR6936912 as the treated wild-type R1/E mouse ES cell '

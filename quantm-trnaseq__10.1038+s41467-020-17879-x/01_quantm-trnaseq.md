@@ -107,3 +107,12 @@ The published forward primer is now checked against its RT-derived
 landing on the recovered circular cDNA. The indexed primer contact
 remains conditional on a first copy that reaches the other arm.
 The model leaves copy extent and the full amplicon geometry open.
+
+## Publication recheck
+
+The selected RT step consumes the primer retained in the annealed
+tRNA preparation. The 5′ adapter notation in Methods and the ordered
+rGrU variant in Supplementary Data 1 are both shown on the schematic.
+The selected rGrA ligation view has its own source order. The
+NextSeq 550 readout presents the reported 110-base single-end run
+separately from trimming, index acquisition and primer landing.

@@ -6,6 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, MolecularState, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from protocol_views import render_annotations
+import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
 PAGE_FILE = 'crac.html'
@@ -349,16 +350,26 @@ def render_page():
     from page import head, info
 
     graph = protocol_graph()
+    plan = graph.sequencing['solexa_library']
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_crac.html">Research notes</a></p>',
         info('Private preview of the 2009 in vivo budding yeast protocol. The historical '
              'linker and RT-primer sequences and local first-strand product are inferred. '
              'The original Table S5 is required to verify the 2009 orders.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'solexa_library')),
-        '<h2>TEV eluate Northern analysis</h2>',
+        '<h2>Solexa readout</h2>',
+        sp.read_spec_table((sp.read_spec(
+            'Read 1', None, 'Selected cDNA from protein-associated RNA', 'include'),),
+            plan.limitation),
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'tev_northern_signal', stop_steps={'allocate_tev_northern'})),
+            graph, 'solexa_library', stop_steps={'repair3'})),
+        '<details><summary>Full yeast preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'solexa_library')),
+        '</details>',
+        '<details><summary>Separate TEV eluate Northern analysis</summary>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'tev_northern_signal', stop_steps={'allocate_tev_northern'}), reference=True),
+        '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         f'<p>The <a href="{SUPPLEMENT}">linked original supplement</a> is required for '
         f'the Solexa oligos and detailed preparation. A <a href="{LINKER_ATTRIBUTION}">'

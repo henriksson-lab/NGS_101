@@ -541,8 +541,10 @@ def protocol_graph():
 def render_page():
     from page import head, info
     from protocol_views import render_annotations
+    from seqprimers import ReadContent, read_spec_table
 
     graph = protocol_graph()
+    plan = graph.sequencing['library']
     precursor = graph.materials[graph.steps['pcr'].inputs[0].material].state
     universal_contact = vendor_universal_contact(precursor)
     conditional_product = Scene()
@@ -554,15 +556,26 @@ def render_page():
         info('Private preview of the 293T poly(A) RNA preparation. The published '
              'ligations show their source-defined donor ends. Exact occupied cDNA, '
              'preparative PCR primers and full sequencing-library geometry remain open.'),
+        '<h2>Sequencing readout</h2>',
+        read_spec_table(
+            (ReadContent(role, str(plan.read_lengths[role]), 'RNA-derived cDNA',
+                         plan.read_uses[role]) for role in plan.acquired_roles),
+            plan.limitation,
+        ),
         render_annotations(graph, AnnotationSlot.INTRO),
-        '<h2>Reaction workflow</h2>',
+        '<h2>Library preparation from purified cDNA</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'pcr_clean_kept',
+                                                   stop_steps={'cdna_occ'})),
+        '<details><summary>Full chemical enrichment and library workflow</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        '<h2>Separate qPCR aliquot and production cycle decision</h2>',
+        '</details>',
+        '<details><summary>Separate qPCR aliquot and production cycle decision</summary>',
         info('The measured qPCR aliquot supplies a cycle decision. Production PCR uses the retained cDNA stock.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'cycle_qc_assay',
-                                                    stop_steps={'cycle_qc_split'})),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '<h2>RT primer binding</h2>',
+                                                    stop_steps={'cycle_qc_split'}), reference=True),
+        '</details>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '<details><summary>RT primer binding and conditional preparative PCR contacts</summary>',
         panel(rt_binding_scene().rows(),
               caption='INFERRED — the source-defined local linker–primer duplex, with the upstream RNA unassembled.'),
         '<h2>Conditional preparative PCR contacts</h2>',
@@ -577,7 +590,7 @@ def render_page():
         panel(conditional_product.rows(),
               caption='INFERRED — conditional PCR product retaining the source fragment barcode '
                       'and a separate unassigned library-index window.'),
-        '</main>',
+        '</details></main>',
     ))
 
 

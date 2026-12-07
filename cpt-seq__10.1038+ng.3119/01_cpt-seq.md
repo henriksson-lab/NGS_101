@@ -222,3 +222,10 @@ A1/B1 library. These positions are offsets from the primer's 3′ end.
 Corrected Figure 4 reports the concatenated index bases and the companion
 supplement identifies the intervening dark interval. The exact original
 instrument program and Index 2 primer remain open.
+
+A later SCI-seq implementation cites Amini for its custom sequencing
+primers and reports 27 and 21 dark cycles in the two index reads. These
+lengths agree with the connector spans computed for the CPT-seq
+reference. Its NextSeq 500 run uses a different PCR-index width and
+genomic read length. The 2014 HiSeq 2000 mask remains unassigned.
+[WO2018018008A1, Library quantification and sequencing](https://patents.google.com/patent/WO2018018008A1/en)

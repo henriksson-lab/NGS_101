@@ -93,9 +93,10 @@ def primer_iia_reference():
                        len(rt.SMART_HANDLE))
     return PCRGeometry.symmetric(
         template, primer,
-        statement='The named reference primer binds the shared SMART ends if the switched '
-                  'cDNA has already been copied. The 2017 kit oligo and first copying '
-                  'events in the recovered hybrid preparation remain unresolved.')
+        statement='The custom PCR Primer II A order reported in eLife 101918 is the shared '
+                  'SMART tract. It binds the two ends of this copied duplex reference. '
+                  'The 2017 kit order and the first copying events in the gel-recovered '
+                  'hybrid remain unresolved.')
 
 
 

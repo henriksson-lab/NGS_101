@@ -131,3 +131,8 @@ the step description. RunInfo identifies paired HiSeq X Ten run
 SRR16301592, averaging 300 bases per spot, consistent with the reported
 150-base mates. No reads were sampled.
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX12580374)
+
+
+### Checkpoint 13380
+
+The paper-linked analysis repository's README and top-level inventory describe trimming, mapping, peak calling and stop-site analysis. The linked mapping script could not be retrieved. The inventory supplies no study-specific primer set or selected index assignment. The private page now places the reported paired 150-base library readout before the selected cDNA route and gives the isolated qPCR aliquot and conditional PCR contacts their own disclosures. [Author repository](https://github.com/sqhan-whu/m6A-ORL-Seq) · [Published ESI](https://www.rsc.org/suppdata/d2/sc/d2sc03181g/d2sc03181g2.pdf)

@@ -284,6 +284,39 @@ def protocol_graph():
             ((b.x, R.TEMPLATE), (platform, R.CONDITION)), (lib,), changes_molecule=False,
             source=run_source)
     g.declare_reviewed_scope((platform.id, 'load', lib.id), run_source)
+    g.declare_reviewed_scope(
+        ('source', 'deacyl_condition', 'deacylate', 'sodium_acetate', 'neutralize',
+         'deacyl_clean_condition', 'deacyl_clean'),
+        'Published MSR-seq Methods, Standard tRNA deacylation, PMC9072684 lines 163–165. '
+        'The selected recovery uses the stated ethanol precipitation route.')
+    g.declare_reviewed_scope(
+        ('cho', 'first_rnl1', 'first_atp', 'first_lig_conditions', 'first_ligate',
+         'dilute_water', 'dilute', 'c1', 'capture', 'capture_wash_condition', 'capture_wash',
+         'pool_aliquot', 'other_barcoded_bead_aliquots', 'pool'),
+        'Published MSR-seq Methods, First barcode ligation and immobilization, '
+        'PMC9072684 lines 169–175, and Supplementary Data 5 CHO orders. '
+        'The sample-to-order mapping remains unassigned.')
+    g.declare_reviewed_scope(
+        ('cip_enzyme', 'cip_conditions', 'cip', 'cip_wash_condition', 'cip_wash',
+         'vilo_master', 'vilo_components', 'rt', 'rt_high_salt_condition', 'rt_high_salt',
+         'rt_wash_condition', 'rt_wash'),
+        'Published MSR-seq Methods, dephosphorylation and reverse transcription, '
+        'PMC9072684 lines 177–183, with the MAN0015862 VILO component reference.')
+    g.declare_reviewed_scope(
+        ('rnase_h_enzyme', 'rnase_h_buffer', 'rnase_h', 'rnase_h_wash_condition', 'rnase_h_wash',
+         'periodate_reagent', 'periodate_conditions', 'periodate', 'ribose', 'ribose_conditions',
+         'quench_periodate', 'periodate_wash_condition', 'periodate_wash'),
+        'Published MSR-seq Methods, RNA hydrolysis and periodate treatment, PMC9072684 lines 185–191.')
+    g.declare_reviewed_scope(
+        ('second_rnl1', 'second_atp', 'second_lig_conditions', 'second_ligate', 'second_water',
+         'second_dilute', 'second_wash_condition', 'second_wash'),
+        'Published MSR-seq Methods, Second ligation, PMC9072684 lines 193–195.')
+    g.declare_reviewed_scope(
+        ('pcr_template', 'pcr_f', 'pcr_r', 'q5', 'pcr_nt', 'pcr_buffer', 'pcr',
+         'pcr_cleanup_condition', 'pcr_cleanup', 'gel_conditions', 'gel',
+         'gel_extract_condition', 'gel_extract', 'gel_precip_condition', 'gel_precip'),
+        'Published MSR-seq Methods, Library amplification and TBE-PAGE extraction, '
+        'PMC9072684 lines 197–203 and Supplementary Data 5 primer orders.')
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_uses={

@@ -194,3 +194,12 @@ checked.
 
 
 The legacy Genomic DNA sequencing primer can start an insert-facing read on the kit-reference amplicon. The actual acquisition declaration records the article’s 36-base genomic end read without assigning that vendor primer to the study run. The separate one-page cultured-cell procedure remains unavailable.
+
+### GAII read length and analysis interval
+
+The High-throughput sequencing section describes sequencing 36 bases at
+the genomic end. F-seq uses the mapped interval extended to 200 bases in
+software. The programmed cycle mask, study primer and mate acquisition
+remain unassigned. The defining one-page cultured-cell bench attachment
+remains open after checking the publisher article and attachment route.
+[Giresi and Lieb, High-throughput sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC2710428/)

@@ -8,6 +8,7 @@ from illumina import P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 from page import head, info
 from protocol_graph import SourceClaim, SourceDiscrepancy, AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from protocol_views import render_annotations
+from seqprimers import ReadContent, read_spec_table
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 SOURCE='Khoddami et al.2019 DOI10.1073/pnas.1817334116; published main/SI Methodspp3–6/9–11; correction 10.1073/pnas.1905628116 adds a funding acknowledgment'
@@ -39,6 +40,7 @@ def selected_ligated_rna():
 
 def render_page():
     graph = protocol_graph()
+    plan = graph.sequencing['library']
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_rbs_seq.html">Research notes</a></p>',
@@ -46,18 +48,30 @@ def render_page():
              'INFERRED — the displayed 5′ RNA adapter matches the legacy Illumina '
              'sequence and the reverse complement of the source’s second trimming string. '
              'The full study oligo order remains unresolved.'),
+        '<h2>Sequencing readout</h2>',
+        read_spec_table(
+            (ReadContent(role, str(plan.read_lengths[role]), 'Poly(A)-RNA-derived cDNA',
+                         plan.read_uses[role]) for role in plan.acquired_roles),
+            'The SI describes paired 101-cycle sequencing. Primer contacts and index '
+            'acquisition remain unresolved.'),
         f'<p>The SI names the v1.5 3′ adapter. The <a href="{LEGACY_OLIGOS}">'
         'Illumina v1.5 table</a> gives ATCTCGTATGCCGTCTTCTGCTTG; the study’s '
         'first trimming string begins TGGAATTCTCGGGTGCCAAGG. The two strings '
         'support different terminal regions, so the preview leaves the 3′ identity open.</p>',
+        '<h2>Library preparation from end-repaired RNA</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'ampure_kept',
+                                                   stop_steps={'repair5'})),
+        '<details><summary>Full poly(A) RNA preparation and separate lane loading</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        '<h2>Separate Bioanalyzer measurements</h2>',
+        '</details>',
+        '<details><summary>Separate Bioanalyzer measurements</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'initial_rna_measured',
-                                                    stop_steps={'initial_rna_qc_split'})),
+                                                    stop_steps={'initial_rna_qc_split'}), reference=True),
         workflow_panel(workflow_from_protocol_graph(graph, 'library_qc_assayed',
-                                                    stop_steps={'library_qc_allocate'})),
+                                                    stop_steps={'library_qc_allocate'}), reference=True),
+        '</details>',
         render_annotations(graph, AnnotationSlot.INTRO),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         info('The poly(A) analysis trims adapter sequence before Novoalign mapping against '
              'standard and bisulfite hg19 indexes that include scaffolds and splice junctions. '
              'A separate reference is used when realigning reads from classes of repetitive small RNAs.'),

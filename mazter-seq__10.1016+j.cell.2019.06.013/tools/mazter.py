@@ -27,6 +27,9 @@ ORIGINAL = ('https://weizmann.elsevierpure.com/ws/portalfiles/portal/111306132/'
 PCR_CYCLES = 13
 OLIGO_URL = 'https://ars.els-cdn.com/content/image/1-s2.0-S0092867419306762-mmc7.xlsx'
 OLIGO_SOURCE = 'Publisher workbook mmc7, TableS6 worksheet, library preparation rows 2–6'
+RT_GUIDE = 'https://www.thermofisher.com/TFS-Assets/LSG/manuals/superscriptIII_man.pdf'
+RT_SOURCE = ('Cell STAR Methods, Library preparation and Invitrogen standalone '
+             'SuperScript III 18080-093 instructions, First-Strand cDNA Synthesis')
 RNA_ADAPTER_TAIL = 'AGAUCGGAAGAGCACACGUCU'
 RT_PRIMER = 'AGACGTGTGCTCTTCCG'
 DNA_ADAPTER = 'AGATCGGAAGAGCGTCGTGTAG'
@@ -264,11 +267,19 @@ def protocol_graph():
             source=SOURCE)
     primer = g.input('rt_primer', 'Published rTd cDNA primer', K.OLIGO,
                      state=Construct([Segment('rTd', RT_PRIMER)]), source=OLIGO_SOURCE)
-    rt = g.input('rt', 'SuperScript III, 50°C for 1 h; omit heat inactivation', K.CATALYST)
+    rt = g.input('rt', 'SuperScript III, 50°C for 1 h; omit heat inactivation',
+                 K.CATALYST, source=RT_SOURCE)
+    rt_bases = g.input('rt_nucleotides', 'dNTPs from the cited first-strand procedure',
+                       K.MOLECULAR, source=RT_SOURCE)
+    rt_conditions = g.input('rt_buffer', 'First-strand buffer, DTT and RNase inhibitor from the cited procedure',
+                            K.CONDITION, source=RT_SOURCE)
     hybrid = g.product('hybrid', 'RNA/cDNA hybrids plus residual primers; full geometry unassembled',
                        K.MOLECULAR, state=rt_hybrid_view(), inferred=True)
     g.react('reverse_transcribe', 'Adapter-primed reverse transcription; preserve RNA/cDNA hybrid', S.REVERSE_TRANSCRIPTION,
-            ((pooled, R.TEMPLATE), (primer, R.STRUCTURAL), (rt, R.CATALYST)), (hybrid,))
+            ((pooled, R.TEMPLATE), (primer, R.STRUCTURAL), (rt, R.CATALYST),
+             (rt_bases, R.NUCLEOTIDES), (rt_conditions, R.CONDITION)),
+            (hybrid,), source=RT_SOURCE)
+    g.declare_reviewed_scope((rt_bases.id, rt_conditions.id), RT_SOURCE)
     exosap = g.input('exosap', 'ExoSAP-IT, 37°C for 12 min', K.CATALYST)
     treated = g.product('primer_digested', 'RNA/cDNA hybrid plus primer-digestion products; no physical debris removal yet',
                         K.MOLECULAR, state=hybrid.state)
@@ -456,14 +467,12 @@ def protocol_graph():
                              'pcr_f', 'pcr_r', 'kapa', 'pcr_f_copy', 'pcr_r_copy', 'pcr_reciprocal_copy', 'pcr', 'final_cleanup', 'final_ampure',
                              'allocate_qc', 'library'), SOURCE)
     g.add_source_item(SourceItem(
-        'sequencing_geometry', 'Remaining delegated RT scope and selected acquisition details',
+        'sequencing_geometry', 'Study-specific sequencing entry and acquisition',
         'STAR Methods Library preparation and Table S7 establish the PCR primer stocks, '
         'library cleanup and NextSeq 500 endpoint. STAR Methods Read Alignment defines '
         'coverage using aligned mate boundaries. In SRR8903048, 42 bases per mate describe '
         'deposited application reads. The compatible reference contacts on the selected PCR '
-        'product support a reference readout with actual stocks, cycle recipe and index acquisition open. '
-        'The defining protocol also delegates first-strand synthesis to the original '
-        'SuperScript III 18080093 instruction, with a stated no-heat-inactivation exception.'))
+        'product support a reference readout with actual stocks, cycle recipe and index acquisition open.'))
     return g
 
 
@@ -541,13 +550,16 @@ def render_page():
                  'The Methods cite Table S7 and the matching workbook labels its worksheet TableS6. '
                  'The model derives a primer-bounded duplex. Exact sequencing contacts and run assignments remain open. '
                  '<a href="' + OLIGO_URL + '">Publisher workbook</a>.') +
+            '<h2>Sequencing readout</h2>' +
+            deposited_read_layouts(graph.sequencing['submitted_library']) +
+            sequencing_limitation(graph.sequencing['submitted_library']) +
+            '<h2>Selected library preparation</h2>' +
             workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')) +
             '<h2>Independent library quality checks</h2>' + qc_panels + read_reference +
-            sequencing_limitation(graph.sequencing['submitted_library']) +
-            deposited_read_layouts(graph.sequencing['submitted_library']) +
             '<h2>Independent sequence-bias control</h2>' + bias_control_panel() +
             '<p>Optional two-round m6A IP and calibration branches remain outside this route. '
-            '<a href="' + ORIGINAL + '">Published original, Results p732 and STAR Methods e3–e4</a>.</p></main></html>')
+            '<a href="' + ORIGINAL + '">Published original, Results p732 and STAR Methods e3–e4</a> · '
+            '<a href="' + RT_GUIDE + '">Cited standalone reverse transcriptase guide</a></p></main></html>')
 
 
 def selftest():
