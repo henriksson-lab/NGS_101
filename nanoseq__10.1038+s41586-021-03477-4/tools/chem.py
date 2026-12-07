@@ -154,7 +154,7 @@ def protocol_graph():
                        adapted, beads, adapted.state)
     kapa_source = "Roche KAPA Library Quantification Kit KR0405 v8.17 (January 2017), pp. 1–2, KK4835."
     qpcr_mix = graph.input("kapa_qpcr", "KK4835 SYBR FAST ABI Prism qPCR Master Mix",
-                           MaterialKind.CATALYST, source=kapa_source)
+                           MaterialKind.MOLECULAR, source=kapa_source)
     premix = graph.input("kapa_primer_premix", "KK4835 library quantification primer premix",
                          MaterialKind.MOLECULAR, source=kapa_source)
     p5_sequence, p7_sequence = il.KAPA_LIBRARY_QUANTIFICATION_PRIMERS
@@ -170,18 +170,42 @@ def protocol_graph():
     curve = graph.product("kapa_calibration_curve", "Concentration calibration curve",
                           MaterialKind.CONDITION)
     measured_standards = graph.product("kapa_standards_qc", "Analyzed standard wells", MaterialKind.QC)
-    graph.react("calibrate_kapa", "Calibrate separately with the supplied DNA standards",
-                StepKind.GENERIC, ((standards, InputRole.TEMPLATE),), (measured_standards, curve),
-                changes_molecule=False, source=VOR)
-    graph.mark_terminal(Terminal(measured_standards.id, Disposition.QC, "Independent reference wells."))
-    graph.declare_reviewed_scope((premix.id, standards.id, "inventory_kapa_primers", "calibrate_kapa"),
-                                 kapa_source)
     qpcr1 = graph.input("nanoqpcr1", "Published NanoPCR1 (HPLC), added to the KAPA mix", MaterialKind.OLIGO,
                         state=oligo_scene(NANOQPCR1),
                         source=VOR)
     qpcr2 = graph.input("nanoqpcr2", "Published NanoPCR2 (HPLC), added to the KAPA mix", MaterialKind.OLIGO,
                         state=oligo_scene(NANOQPCR2),
                         source=VOR)
+    assay_mix = graph.product("supplemented_qpcr_mix", "KAPA master mix with both supplied and NanoPCR oligos",
+                              MaterialKind.MOLECULAR)
+    graph.react("prepare_qpcr_mix", "Supplement one master mix for sample and standard wells",
+                StepKind.GENERIC, ((qpcr_mix, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                                   (p7, InputRole.STRUCTURAL), (qpcr1, InputRole.STRUCTURAL),
+                                   (qpcr2, InputRole.STRUCTURAL)), (assay_mix,),
+                changes_molecule=False, source=VOR)
+    sample_mix = graph.product("sample_qpcr_mix", "Master mix allocated to the sample assay",
+                               MaterialKind.MOLECULAR)
+    standard_mix = graph.product("standard_qpcr_mix", "Master mix allocated to standard wells",
+                                 MaterialKind.MOLECULAR)
+    graph.react("allocate_qpcr_mix", "Allocate the prepared mix to sample and standard wells",
+                StepKind.SPLIT, ((assay_mix, InputRole.TEMPLATE),), (sample_mix, standard_mix),
+                changes_molecule=False, source=VOR)
+    graph.react("calibrate_kapa", "Calibrate separately with the supplied DNA standards",
+                StepKind.GENERIC, ((standards, InputRole.TEMPLATE), (standard_mix, InputRole.STRUCTURAL)),
+                (measured_standards, curve), changes_molecule=False, source=VOR)
+    graph.mark_terminal(Terminal(measured_standards.id, Disposition.QC, "Independent reference wells."))
+    graph.declare_reviewed_scope((premix.id, standards.id, "inventory_kapa_primers"), kapa_source)
+    graph.declare_reviewed_scope(("prepare_qpcr_mix", "allocate_qpcr_mix", "calibrate_kapa"), VOR)
+    sample_primers = tuple(
+        graph.product(primer.id + "_sample", primer.label, MaterialKind.OLIGO, state=primer.state)
+        for primer in (qpcr1, qpcr2, p5, p7)
+    )
+    sample_enzyme = graph.product("sample_qpcr_enzyme", "Polymerase activity in the allocated master mix",
+                                  MaterialKind.CATALYST)
+    graph.react("identify_sample_qpcr_components", "Identify components of the sample-well allocation",
+                StepKind.GENERIC, ((sample_mix, InputRole.TEMPLATE),), (*sample_primers, sample_enzyme),
+                changes_molecule=False, source=VOR)
+    graph.declare_reviewed_scope(("identify_sample_qpcr_components",), VOR)
     dilution_500=graph.input("qpcr_dilution","1:500 aliquot dilution; 2µl sample in10µl qPCR",MaterialKind.CONDITION)
     aliquot=graph.product("qpcr_aliquot","diluted qPCR aliquot",MaterialKind.MOLECULAR,state=ligated.state)
     quantified=graph.product("quantified","retained main library stock; concentration inferred from aliquot",MaterialKind.MOLECULAR,state=ligated.state)
@@ -193,9 +217,9 @@ def protocol_graph():
                                 role("analytical amplicon interior; assay primer occupancy unassigned"),
                                 Segment("possible NanoPCR2-derived end", revcomp(NANOQPCR2.top()), inferred=True))))
     graph.react("qpcr", "qPCR-quantify a 1:500 aliquot", StepKind.PCR,
-                ((aliquot, InputRole.TEMPLATE), (qpcr1, InputRole.STRUCTURAL),
-                 (qpcr2, InputRole.STRUCTURAL), (p5, InputRole.STRUCTURAL),
-                 (p7, InputRole.STRUCTURAL), (qpcr_mix, InputRole.CATALYST)),
+                ((aliquot, InputRole.TEMPLATE),
+                 *((primer, InputRole.STRUCTURAL) for primer in sample_primers),
+                 (sample_enzyme, InputRole.CATALYST)),
                 (qpcr_products,),
                 geometry=PCRGeometry.unavailable(
                     aliquot.state, reason="Only the diluted analytical aliquot enters this reaction. "
@@ -253,7 +277,7 @@ def protocol_graph():
                      first_recovery, beads, first_recovery.state, kind=MaterialKind.LIBRARY)
     graph.declare_reviewed_scope(("post_pcr_first", "post_pcr_first_cleanup"),
                                  AM + " NanoSeq library preparation, two successive post-PCR cleanups.")
-    graph.sequence(final, SequencingPlan(library=FINAL, acquired_roles=("Read 1","Read 2"), read_lengths=READ_LENGTHS,
+    graph.sequence(final, SequencingPlan(library=final.state, acquired_roles=("Read 1","Read 2"), read_lengths=READ_LENGTHS,
         limitation="Paired 150-base reads are reported. UDI acquisition cycles and native primer landing sites remain unresolved."))
     graph.declare_reviewed_scope(("dna","ampure","bead_bound_cleanup","hpych4v","digest","fragments_clean_cleanup","klenow","datp_ddbtp","a_tail","duplex_adapters","ligase","ligate","ligated_clean_cleanup","kapa_qpcr","qpcr_dilution","sample_qpcr","nanoqpcr1","nanoqpcr2","qpcr","dilution_target","bottleneck","udi_forward","udi_reverse","q5","library_pcr","library_cleanup","library"),source)
     return graph.require_publishable()

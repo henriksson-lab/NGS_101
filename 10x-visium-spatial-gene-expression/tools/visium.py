@@ -121,7 +121,7 @@ def _index_copy(graph, key, template, primer, polymerase, footprint, label, scop
     return product
 
 
-def _index_amplification(graph, native, forward, reverse, polymerase):
+def _index_amplification(graph, native, forward, reverse, polymerase, cdna_yield):
     location = "CG000239 Rev F §4.5 and Appendix p71"
     denaturation = graph.input("index_heat", "Initial 98 °C for 45 s in the sample-index PCR",
                                MaterialKind.CONDITION, source=location)
@@ -158,7 +158,8 @@ def _index_amplification(graph, native, forward, reverse, polymerase):
                             MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("visium_pcr", "Amplify the indexed duplex in the same thermal program", StepKind.PCR,
                 ((full_i7, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (indexed,),
+                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                 (cdna_yield, InputRole.CONDITION)), (indexed,),
                 geometry=PCRGeometry.exact(
                     Construct(full_i7.state.strands["top"].segs, name="Derived indexed duplex top strand"),
                     PCRPrimer(forward.label, forward.state.top(), 13),
@@ -314,10 +315,37 @@ def protocol_graph():
             geometry=PCRGeometry.unavailable(main.state,reason="The actual template is the conditional transferred single strand. "
                 "Printed primer identities/scaffolds are known; native first-cycle geometry is not declared by substituting the amplified duplex."))
     clean=_cleanup(g,"cdna_cleanup",amp,"Step3.3 SPRIselect cleanup")
+    cdna_qc_source = "10x CG000239 Rev F §3.4 and §§4.1, 4.5"
+    assay = g.product("amplified_cdna_qc", "1 µL amplified cDNA analytical aliquot",
+                      MaterialKind.QC, state=clean.state)
+    stock = g.product("amplified_cdna_stock", "Recovered cDNA remaining after QC sampling",
+                      MaterialKind.MOLECULAR, state=clean.state, chemical_state=clean.chemical_state)
+    g.react("sample_amplified_cdna", "Reserve the separate amplified-cDNA assay aliquot",
+            StepKind.SPLIT, ((clean, InputRole.TEMPLATE),), (assay,stock),
+            changes_molecule=False, source=cdna_qc_source)
+    sizing = g.input("cdna_sizing_chip", "Agilent Bioanalyzer High Sensitivity chip",
+                     MaterialKind.CONDITION, source=cdna_qc_source)
+    assayed = g.product("assayed_amplified_cdna", "Assayed cDNA sample", MaterialKind.QC)
+    cdna_yield = g.product("measured_cdna_yield", "Measured amplified cDNA yield for selecting index PCR cycles",
+                           MaterialKind.CONDITION)
+    g.react("measure_amplified_cdna", "Measure size and concentration on the separate cDNA aliquot",
+            StepKind.GENERIC, ((assay, InputRole.TEMPLATE),(sizing, InputRole.CONDITION)),
+            (assayed,cdna_yield), changes_molecule=False, source=cdna_qc_source)
+    g.mark_terminal(Terminal(assayed.id, Disposition.QC, "Independent cDNA quality assessment."))
+    fragmentation_input = g.product("cdna_fragmentation_input", "10 µL of amplified cDNA for fragmentation",
+                                    MaterialKind.MOLECULAR, state=stock.state)
+    saved = g.product("remaining_amplified_cdna", "Untransferred amplified cDNA",
+                      MaterialKind.MOLECULAR, state=stock.state)
+    g.react("allocate_cdna_fragmentation", "Withdraw the fixed production cDNA volume",
+            StepKind.SPLIT, ((stock, InputRole.TEMPLATE),), (fragmentation_input,saved),
+            changes_molecule=False, source=cdna_qc_source)
+    g.mark_terminal(Terminal(saved.id, Disposition.STORED, "The guide permits storage of the remainder."))
+    g.declare_reviewed_scope(("sample_amplified_cdna", sizing.id, "measure_amplified_cdna",
+                              "allocate_cdna_fragmentation"), cdna_qc_source)
     fragmentase=g.input("fragmentation","Step4.1 Fragmentation Mix/Enzyme",MaterialKind.CATALYST)
     fragments=g.product("fragments","fragmented cDNA population (end classes unresolved)",MaterialKind.MOLECULAR,
                          state=molecule("fragment population",(role("variable cDNA fragments; barcode-retention classes not reconstructed"),)))
-    g.react("fragment","Fragment amplified cDNA",StepKind.FRAGMENTATION,((clean,InputRole.TEMPLATE),(fragmentase,InputRole.CATALYST)),(fragments,))
+    g.react("fragment","Fragment amplified cDNA",StepKind.FRAGMENTATION,((fragmentation_input,InputRole.TEMPLATE),(fragmentase,InputRole.CATALYST)),(fragments,))
     endmix=g.input("endprep","Step4.1 end-repair/A-tailing components in same tube",MaterialKind.CATALYST)
     da_view = Scene()
     body = Segment("Variable cDNA duplex interval", "N" * 12, placeholder=True)
@@ -349,7 +377,7 @@ def protocol_graph():
             StepKind.GENERIC, ((index_well, InputRole.TEMPLATE),), (forward, reverse),
             changes_molecule=False, source=index_source)
     pol=g.input("visium_polymerase","Step4.5 Amp Mix; cycles input-dependent per guide table",MaterialKind.CATALYST)
-    indexed=_index_amplification(g,ligclean,forward,reverse,pol)
+    indexed=_index_amplification(g,ligclean,forward,reverse,pol,cdna_yield)
     library=_cleanup(g,"index_size_select",indexed,"Recover the indexed library from the second bead cut (§4.6)",final=True,double=True)
     kapa_source = "Roche KAPA Library Quantification KR0405 v8.17 (January 2017), pp. 1–2, KK4824."
     premix = g.input("kapa_primer_premix", "KK4824 Library Quantification Primer Premix",

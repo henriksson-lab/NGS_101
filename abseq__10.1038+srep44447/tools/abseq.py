@@ -234,8 +234,19 @@ def protocol_graph():
     g.react('final_qc_allocate', 'Allocate aliquots for library QC and quantification',
             S.SPLIT, ((library, R.TEMPLATE),), (qubit, bioanalyzer, qpcr, stock),
             changes_molecule=False)
-    for aliquot in (qubit, bioanalyzer, qpcr):
-        g.mark_terminal(Terminal(aliquot.id, Disposition.QC, 'Assay aliquot volume unassigned.'))
+    qc_source = "Shahi et al., published Methods, NGS sample preparation and qualification, PMC5349531"
+    for key, aliquot, assay in (
+        ("qubit",qubit,"Qubit dsDNA HS fluorescence quantification"),
+        ("bioanalyzer",bioanalyzer,"Agilent High Sensitivity DNA library sizing"),
+        ("qpcr",qpcr,"NEBNext Library Quant Kit qPCR"),
+    ):
+        instrument = g.input(key + "_assay", assay, K.CONDITION, source=qc_source)
+        result = g.product(key + "_analysis_result", assay + " result", K.QC)
+        step = "measure_" + key
+        g.react(step, assay, S.GENERIC, ((aliquot,R.TEMPLATE),(instrument,R.CONDITION)), (result,),
+                changes_molecule=False, source=qc_source)
+        g.mark_terminal(Terminal(result.id, Disposition.QC, "Independent analytical result."))
+        g.declare_reviewed_scope((instrument.id,step),qc_source)
     load=g.product('sequenced','Actual selected 15 pM MiSeq loading allocation',K.LIBRARY,
                    state=stock.state,inferred=True)
     rest=g.product('library_stock','Untransferred prepared library stock; amount unassigned',K.LIBRARY,
@@ -303,8 +314,12 @@ def selftest():
     c("Loading preserves the typed linked-product region through production recovery",
       g.materials["sequenced"].state is g.materials["treated"].state, True)
     c('Bulk reagents not inherited from SOE',any(i.material=='bulk_supplies_enzyme'for i in g.steps['bulk_pcr'].inputs),True)
-    c('All three QC aliquots are separate from production',
-      tuple(g.terminals[key].disposition for key in ('qubit_qc', 'bioanalyzer_qc', 'qpcr_qc')),
+    assays = ('qubit', 'bioanalyzer', 'qpcr')
+    c('Each QC measurement consumes its matching analytical aliquot',
+      tuple(g.steps[f'measure_{key}'].inputs[0].material for key in assays),
+      tuple(f'{key}_qc' for key in assays))
+    c('All three analytical results end outside production',
+      tuple(g.terminals[f'{key}_analysis_result'].disposition for key in assays),
       (Disposition.QC, Disposition.QC, Disposition.QC))
     c('Known phenotype barcode meaning retained',g.materials['barcode_template'].chemical_state['unpositioned_identifier'].role,'cell_barcode')
     c('Normal publication gate',g.publication_problems(),[])

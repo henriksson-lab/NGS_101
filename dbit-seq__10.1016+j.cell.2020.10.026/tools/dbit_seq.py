@@ -385,24 +385,32 @@ def protocol_graph():
     graph.discard(clean_waste,"2021 steps49–53 physically discard supernatant/ethanol; not substituted for2020 Cell0.6×modality split")
     from protocol_graph import Disposition, Terminal
 
-    def allocate_size_qc(key, library, title):
+    def allocate_size_qc(key, library, title, *, guides_allocation=False):
         sample = graph.product(key + "_sample", "Bioanalyzer analytical sample",
                                MaterialKind.QC, state=library.state)
         retained = graph.product(key + "_retained", title, library.kind, state=library.state)
         graph.react(key, "Allocate a separate Bioanalyzer sample and retain the preparation",
                     StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (sample, retained),
                     changes_molecule=False, source=detailed)
-        graph.mark_terminal(Terminal(sample.id, Disposition.QC, "Size and concentration analysis."))
-        graph.declare_reviewed_scope((key, retained.id), detailed)
-        return retained
+        analyzer = graph.input(key + "_bioanalyzer", "Bioanalyzer", MaterialKind.CONDITION, source=detailed)
+        trace = graph.product(key + "_trace", "Bioanalyzer size and concentration result",
+                              MaterialKind.CONDITION if guides_allocation else MaterialKind.QC)
+        assayed = graph.product(key + "_assayed", "Assayed Bioanalyzer aliquot", MaterialKind.QC)
+        graph.react(key + "_measure", "Measure size and concentration on the separate aliquot",
+                    StepKind.GENERIC, ((sample, InputRole.TEMPLATE),(analyzer, InputRole.CONDITION)),
+                    (assayed,trace), changes_molecule=False, source=detailed)
+        graph.mark_terminal(Terminal(assayed.id, Disposition.QC, "Size and concentration analysis."))
+        graph.declare_reviewed_scope((key, retained.id, analyzer.id, key + "_measure"), detailed)
+        return retained, trace
 
-    clean = allocate_size_qc("cdna_size_qc", clean, "Purified cDNA retained for tagmentation")
+    clean, concentration = allocate_size_qc(
+        "cdna_size_qc", clean, "Purified cDNA retained for tagmentation", guides_allocation=True)
     tagmentation_input = graph.product("tagmentation_aliquot", "0.75–1 ng purified cDNA for tagmentation",
                                        MaterialKind.MOLECULAR, state=clean.state)
     cdna_remainder = graph.product("cdna_remainder", "Purified cDNA outside the tagmentation aliquot",
                                    MaterialKind.MOLECULAR, state=clean.state)
     graph.react("allocate_tagmentation", "Withdraw the defined cDNA input for library preparation",
-                StepKind.SPLIT, ((clean, InputRole.TEMPLATE),), (tagmentation_input, cdna_remainder),
+                StepKind.SPLIT, ((clean, InputRole.TEMPLATE), (concentration, InputRole.CONDITION)), (tagmentation_input, cdna_remainder),
                 changes_molecule=False, source=detailed)
     graph.mark_terminal(Terminal(cdna_remainder.id, Disposition.UNRESOLVED,
                                  "The detailed protocol does not track the unallocated fraction further."))
@@ -444,7 +452,8 @@ def protocol_graph():
     graph.react("index_cleanup","Purify indexed library with0.7×KAPA Pure",StepKind.CLEANUP,
         ((raw,InputRole.TEMPLATE),(final_beads,InputRole.SELECTION)),(final,final_waste),changes_molecule=False,source=detailed)
     graph.discard(final_waste,"2021step66 follows physical supernatant/wash removals")
-    read_stock = allocate_size_qc("indexed_size_qc", final, "Indexed library retained for sequencing")
+    read_stock, final_qc = allocate_size_qc("indexed_size_qc", final, "Indexed library retained for sequencing")
+    graph.mark_terminal(Terminal(final_qc.id, Disposition.QC, "Sizing and concentration result for sequencing."))
     graph.sequence(read_stock,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquisition="unspecified",read_uses=READ_USES,
         limitation="Geometry-only2021 TableS2 endpoint reference; acquired reads/cycles unassigned. Published2020PE100/100 remains a separate historical narrative, not a run declaration for this later implementation. Exact2020oligo-table identity unresolved."))
     graph.declare_reviewed_scope(("tissue_rna","a_oligo","reverse_transcriptase","reverse_transcribe","b_oligo","ligation_splint","prepare_b_oligo","prepared_b_oligo","ligase","ligate_ba","streptavidin","lysis","recover","tso","template_switch","primer1","primer2","preamp_polymerase","copy_tso_end","copy_b_end","preamp_on_beads","magnet","remove_dynabeads","preamp","cdna_beads","cdna_cleanup","transposome","tn5","tagment","i5_primer","i7_primer","index_polymerase","index_pcr","final_beads","index_cleanup","library"),detailed)

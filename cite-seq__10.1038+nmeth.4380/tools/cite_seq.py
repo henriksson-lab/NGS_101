@@ -344,7 +344,27 @@ def protocol_graph():
     g.react("adt_final_cleanup","Purify the ADT PCR with1.6×SPRI",StepKind.CLEANUP,
             ((adt_raw,InputRole.TEMPLATE),(final_beads,InputRole.SELECTION)),(adt_final,final_waste),changes_molecule=False)
     g.discard(final_waste,"Author protocol p5 physically removes supernatant and ethanol washes")
-    g.sequence(adt_final, SequencingPlan(library=ADT, primers=ADT_P, acquisition="unspecified",
+    adt_qc_source = "Stoeckius et al., published CITE-seq protocol MOESM3, ADT library finishing, p. 6"
+    sizing = g.product("adt_sizing_aliquot", "ADT library aliquot for sizing", MaterialKind.QC,
+                       state=adt_final.state)
+    quantification = g.product("adt_quant_aliquot", "ADT library aliquot for quantification", MaterialKind.QC,
+                               state=adt_final.state)
+    retained_adt = g.product("adt_sequencing_stock", "ADT library retained for sequencing",
+                             MaterialKind.LIBRARY,state=adt_final.state)
+    g.react("allocate_adt_qc", "Reserve ADT library aliquots for sizing and quantification",
+            StepKind.SPLIT, ((adt_final,InputRole.TEMPLATE),), (sizing,quantification,retained_adt),
+            changes_molecule=False,source=adt_qc_source)
+    for name, aliquot, assay in (("size",sizing,"Bioanalyzer sizing"),
+                                 ("concentration",quantification,"Qubit or qPCR quantification")):
+        analytical = g.input("adt_" + name + "_assay", assay, MaterialKind.CONDITION,source=adt_qc_source)
+        result = g.product("adt_" + name + "_result", assay + " result",MaterialKind.QC)
+        g.react("measure_adt_" + name, assay, StepKind.GENERIC,
+                ((aliquot,InputRole.TEMPLATE),(analytical,InputRole.CONDITION)), (result,),
+                changes_molecule=False,source=adt_qc_source)
+        g.mark_terminal(Terminal(result.id,Disposition.QC,"Independent analytical result."))
+        g.declare_reviewed_scope((analytical.id,"measure_adt_" + name),adt_qc_source)
+    g.declare_reviewed_scope(("allocate_adt_qc",retained_adt.id),adt_qc_source)
+    g.sequence(retained_adt, SequencingPlan(library=ADT, primers=ADT_P, acquisition="unspecified",
                limitation="Compatible TruSeq Read 1 geometry. The source assigns ADT and cDNA lane proportions. "
                           "Selected small-RNA primers and acquisition roles remain open."))
     reviewed.extend(("adt_forward","adt_reverse","adt_polymerase","adt_pcr","adt_pcr_product","adt_final_beads","adt_final_cleanup","adt_library","adt_final_waste"))

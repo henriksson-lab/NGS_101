@@ -298,13 +298,30 @@ def protocol_graph():
     graph.react("allocate_meb_template", "Allocate separate Qubit and MeB-tagmentation aliquots",
                 StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (meb_template, post_gem_qc),
                 changes_molecule=False,source=SOURCE)
-    graph.mark_terminal(Terminal(post_gem_qc.id, Disposition.QC,
-                                 "Only the retained 38 µL is used for P7 tagmentation."))
-    meb_adapter = graph.input("loaded_meb", "MeB-loaded standard Tn5 adapter",
-                              MaterialKind.ADAPTER,
-                              state=loaded(meb_parts(), "MeB mosaic end", "MeB-only Tn5"))
-    standard_tn5 = graph.input("standard_tn5", "standard Tn5 transposase",
-                               MaterialKind.CATALYST)
+    qubit_source = SOURCE + " Methods, second tagmentation and library preparation"
+    qubit_assay = graph.input("post_gem_qubit_assay", "Qubit dsDNA HS assay",
+                               MaterialKind.CONDITION, source=qubit_source)
+    assayed = graph.product("post_gem_qc_measured", "Assayed 2 µL Qubit sample",
+                             MaterialKind.QC)
+    concentration = graph.product("post_gem_dna_concentration", "Measured DNA concentration for P7 Tn5 dosing",
+                                  MaterialKind.CONDITION)
+    graph.react("measure_post_gem_dna", "Measure the withdrawn sample to calculate the P7 Tn5 addition",
+                StepKind.GENERIC, ((post_gem_qc, InputRole.TEMPLATE),
+                                   (qubit_assay, InputRole.CONDITION)),
+                (assayed, concentration), changes_molecule=False, source=qubit_source)
+    graph.mark_terminal(Terminal(assayed.id, Disposition.QC, "Independent analytical material."))
+    meb_stock = graph.input("meb_stock", "One MeB-loaded standard Tn5 preparation",
+                            MaterialKind.MOLECULAR, source=qubit_source)
+    meb_adapter = graph.product("loaded_meb", "Adapter contribution of the loaded P7 stock",
+                                MaterialKind.ADAPTER,
+                                state=loaded(meb_parts(), "MeB mosaic end", "MeB-only Tn5"))
+    standard_tn5 = graph.product("standard_tn5", "Catalyst contribution of the same P7 stock",
+                                 MaterialKind.CATALYST)
+    graph.react("inventory_meb_stock", "Identify adapter and catalyst contributions of the P7 Tn5 stock",
+                StepKind.GENERIC, ((meb_stock, InputRole.TEMPLATE),),
+                (meb_adapter, standard_tn5), changes_molecule=False, source=qubit_source)
+    graph.declare_reviewed_scope((qubit_assay.id, "measure_post_gem_dna", meb_stock.id,
+                                  "inventory_meb_stock"), qubit_source)
     meb_buffer = graph.input("meb_tagmentation_buffer", "Magnesium-containing TD buffer for second tagmentation",
                              MaterialKind.CONDITION, source=SOURCE)
     mixture = second_tagmentation_mixture()
@@ -313,7 +330,8 @@ def protocol_graph():
     graph.react("meb_tagment", "Install the opposite MeB end on linear products",
                 StepKind.TAGMENTATION,
                 ((meb_template, InputRole.TEMPLATE), (meb_adapter, InputRole.STRUCTURAL),
-                 (standard_tn5, InputRole.CATALYST), (meb_buffer, InputRole.CONDITION)), (twice_tagged,))
+                 (standard_tn5, InputRole.CATALYST), (meb_buffer, InputRole.CONDITION),
+                 (concentration, InputRole.CONDITION)), (twice_tagged,))
     zymo = graph.input("zymo_dcc5", "Zymo DNA Clean & Concentrator-5", MaterialKind.SELECTION,
                        source=SOURCE)
     pcr_template = graph.product("purified_twice_tagged", "column-purified twice-tagmented DNA",

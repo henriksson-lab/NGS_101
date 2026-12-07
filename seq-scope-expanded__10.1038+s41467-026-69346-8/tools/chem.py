@@ -251,7 +251,8 @@ def graph_for_assay(assay):
  x=cleanup(g,'at_clean',x,'Source1.8xAMPure,30ulelution')
  used,rest=split(g,'index_aliquot',x,('Source3ulATPCRproduct toindexPCR','Untransferred27ulATPCRstock;subsequentfateunassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actual3of30ultransferdoesnotconsumewholeATstock.'))
  x=pcr(g,'index_pcr',used,'Source40ulindexPCR:20ul2xKAPA/4uleachprinted10mMP5TR1andP7SR1/3ulproduct/9ulwater;source6–8cyclesbasedonconcentration,exactchosenbranchunassigned',(('SourceP5TR1PSprimer',index_primer('P5TR1')),('SourceP7SR1PSprimer',index_primer('P7SR1'))), mix_ul=20, water_ul=9)
- x=cleanup(g,'index_clean',x,'Source1xAMPure30uleluate andagarose250bpband/ZymocleanGelDNARecovery')
+ x=cleanup(g,'index_clean',x,'Purify the index PCR product with 1× AMPure XP and elute in 30 µL')
+ x=cleanup(g,'index_size_recovery',x,'Excise and recover the 250 bp agarose band with Zymoclean')
  return finish(g,x,'SourceTotalSeqAproteinreadoutIlluminaNovaSeqX;dual10ntsampleindexprimerssourcepatterns,actualindexmembers/cyclemaskunassigned. Nativeprotein isreadthroughADTDNA;customoYoTR2oligos/primersremainseparatevariant,notinterchangedwithTotalSeqASR2. Printed100mM/10mMprimerstocksnotnormalizedbyguess. Primarycopydirectionandfullreadgeometryunassembled.',
                acquisition_source='Published PMC13000175, proteome analysis Methods, line 321')
 def protocol_graph():return graph_for_assay('rna')

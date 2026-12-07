@@ -215,11 +215,49 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope(extraction_scope,SOURCE)
     pellet_conditions=graph.input("pellet_conditions","Separate Appendix 2 pellet workup beginning "
                                   "in 1× STOP without RNase or glycogen",MaterialKind.CONDITION)
-    qc=graph.product("pellet_qc","optional extracted pellet DNA for gel analysis",MaterialKind.QC)
-    graph.react("pellet_qc_extraction","Optional — extract pellet DNA for gel QC",StepKind.DEPROTEINIZATION,
-                ((pellet,InputRole.TEMPLATE),(pk,InputRole.CATALYST),
-                 (pellet_conditions,InputRole.CONDITION)),(qc,))
-    graph.mark_terminal(Terminal(qc.id,Disposition.QC,"Appendix 2 explicitly offers pellet-fraction gel analysis: the bead pellet is taken up in 1XSTOP without RNase or glycogen, extracted, dissolved in 0.1xTE8 and spun 10 min to pellet insoluble bead material. This optional branch is not mandatory physical discard."))
+    pellet_source = "Skene and Henikoff, eLife 2017, Appendix 2, optional pellet gel analysis"
+    pellet_pk = graph.input("pellet_qc_proteinase", "Proteinase K for the separately handled bead pellet",
+                            MaterialKind.CATALYST, source=pellet_source)
+    digested_pellet = graph.product("digested_qc_pellet", "Deproteinized bead-pellet preparation",
+                                    MaterialKind.MOLECULAR)
+    graph.react("pellet_qc_extraction", "Optional — deproteinize the separate bead pellet",
+                StepKind.DEPROTEINIZATION,
+                ((pellet, InputRole.TEMPLATE), (pellet_pk, InputRole.CATALYST),
+                 (pellet_conditions, InputRole.CONDITION)), (digested_pellet,), source=pellet_source)
+    pellet_solvent = graph.input("pellet_qc_solvent", "Phenol–chloroform–isoamyl alcohol extraction",
+                                 MaterialKind.CONDITION, source=pellet_source)
+    aqueous_qc = graph.product("aqueous_qc_pellet_dna", "Aqueous DNA from the bead pellet",
+                                MaterialKind.MOLECULAR)
+    excluded_qc = graph.product("excluded_qc_phase", "Other extracted phases and bead material",
+                                 MaterialKind.WASTE)
+    graph.react("recover_pellet_qc_aqueous", "Transfer the separately extracted aqueous pellet fraction",
+                StepKind.EXTRACTION, ((digested_pellet, InputRole.TEMPLATE),
+                                      (pellet_solvent, InputRole.CONDITION)),
+                (aqueous_qc, excluded_qc), changes_molecule=False, source=pellet_source)
+    graph.discard(excluded_qc, "Excluded during the separate pellet workup.")
+    carrier = graph.input("pellet_qc_carrier", "Glycogen added after the aqueous transfer",
+                          MaterialKind.MOLECULAR, source=pellet_source)
+    qc_conditions = graph.input("pellet_qc_recovery", "Ethanol precipitation, wash and TE recovery",
+                                MaterialKind.CONDITION, source=pellet_source)
+    qc = graph.product("recovered_pellet_qc_dna", "Optional recovered pellet DNA for gel analysis", MaterialKind.QC)
+    excluded_qc = graph.product("excluded_qc_recovery", "Precipitation liquids and insoluble pellet debris",
+                                 MaterialKind.WASTE)
+    graph.react("recover_pellet_qc_dna", "Precipitate, wash and clear the analytical pellet DNA",
+                StepKind.CLEANUP, ((aqueous_qc, InputRole.TEMPLATE), (carrier, InputRole.STRUCTURAL),
+                                   (qc_conditions, InputRole.CONDITION)),
+                (qc, excluded_qc), changes_molecule=False, source=pellet_source)
+    graph.discard(excluded_qc, "Excluded while recovering the analytical DNA.")
+    gel = graph.input("pellet_qc_gel", "Analytical agarose gel", MaterialKind.CONDITION,
+                       source=pellet_source)
+    profile = graph.product("pellet_qc", "Measured pellet DNA size distribution",
+                             MaterialKind.QC)
+    graph.react("measure_pellet_qc", "Run the optional pellet DNA gel",
+                StepKind.GENERIC, ((qc, InputRole.TEMPLATE), (gel, InputRole.CONDITION)), (profile,),
+                changes_molecule=False, source=pellet_source)
+    graph.mark_terminal(Terminal(profile.id, Disposition.QC, "Optional analytical material."))
+    graph.declare_reviewed_scope((pellet_pk.id, pellet_solvent.id, "recover_pellet_qc_aqueous",
+                                  carrier.id, qc_conditions.id, "recover_pellet_qc_dna", gel.id,
+                                  "measure_pellet_qc"), pellet_source)
     end_prep = graph.input("end_prep_mix", "KAPA Hyper Prep End Repair & A-Tailing mix",
                            MaterialKind.CATALYST)
     tailed_view = dA_tailed_scene(EndPreparedDuplex(Construct((FRAGMENT,))),

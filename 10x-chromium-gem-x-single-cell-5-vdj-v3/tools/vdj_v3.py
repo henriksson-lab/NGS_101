@@ -360,10 +360,18 @@ def protocol_graph() -> ProtocolGraph:
             changes_molecule=False, source=kapa_source)
     assay = g.input("quantification_assay", "KAPA SYBR FAST qPCR Master Mix, formulation unassigned",
                       MaterialKind.CATALYST, source=kapa_source)
+    diluent = g.input("vdj_qpcr_diluent", "Deionized water for analytical dilution",
+                       MaterialKind.CONDITION, source=qc_source)
+    diluted = g.product("diluted_vdj_quantification", "Prepared analytical V(D)J library dilution",
+                        MaterialKind.MOLECULAR,state=quantification.state)
+    g.react("dilute_vdj_qpcr", "Dilute the analytical aliquot to the KAPA assay range",
+            StepKind.GENERIC, ((quantification,InputRole.TEMPLATE),(diluent,InputRole.CONDITION)),
+            (diluted,),changes_molecule=False,source=qc_source)
+    g.declare_reviewed_scope((diluent.id,"dilute_vdj_qpcr"),qc_source)
     amplified_qc = g.product("amplified_kapa_sample", "Amplified analytical aliquot",
                              MaterialKind.MOLECULAR, state=quantification.state)
     g.react("kapa_quantification_pcr", "Amplify the separate library aliquot for quantification",
-            StepKind.PCR, ((quantification, InputRole.TEMPLATE), (p5_primer, InputRole.STRUCTURAL),
+            StepKind.PCR, ((diluted, InputRole.TEMPLATE), (p5_primer, InputRole.STRUCTURAL),
                            (p7_primer, InputRole.STRUCTURAL), (assay, InputRole.CATALYST)),
             (amplified_qc,), geometry=PCRGeometry.exact(
                 quantification.state, PCRPrimer("KAPA Primer 1", p5_sequence),

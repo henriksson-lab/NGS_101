@@ -177,7 +177,7 @@ def protocol_graph():
                      "final_size_selection","final_cleanup"))
     qc_source = "CG000185 Rev B §4.3 and Appendix, Post Library Construction Quantification."
     sizing = g.product("feature_size_qc", "Feature library aliquot for fragment-size QC",
-                       MaterialKind.MOLECULAR)
+                       MaterialKind.MOLECULAR, state=library.state)
     quantification = g.product("feature_quant_qc", "2 µL feature-library aliquot for KAPA qPCR dilution",
                                MaterialKind.MOLECULAR, state=library.state)
     stock = g.product("retained_feature_stock", "Retained Cell Surface Protein library",
@@ -185,12 +185,21 @@ def protocol_graph():
     g.react("allocate_feature_qc", "Withdraw separate sizing and quantification aliquots",
             StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (sizing, quantification, stock),
             source=qc_source, changes_molecule=False)
+    diluted_sizing = g.product("diluted_feature_sizing_sample", "Prepared feature-library sizing dilution",
+                               MaterialKind.MOLECULAR, state=sizing.state)
+    g.react("dilute_feature_sizing_sample", "Dilute the sizing aliquot 1:10",
+            StepKind.GENERIC, ((sizing, InputRole.TEMPLATE),), (diluted_sizing,),
+            changes_molecule=False, source=qc_source)
+    sizing_instrument = g.input("feature_sizing_instrument", "Agilent Bioanalyzer High Sensitivity chip",
+                                MaterialKind.CONDITION, source=qc_source)
+    g.declare_reviewed_scope(("dilute_feature_sizing_sample", sizing_instrument.id), qc_source)
     measured_sizing = g.product("feature_sizing_assayed", "Assayed fragment-sizing aliquot",
                                 MaterialKind.QC)
-    average_size = g.product("feature_average_size", "Mean fragment size from Bioanalyzer or TapeStation",
+    average_size = g.product("feature_average_size", "Mean fragment size from the Bioanalyzer",
                              MaterialKind.CONDITION)
     g.react("measure_feature_size", "Measure the average feature-library fragment size",
-            StepKind.GENERIC, ((sizing, InputRole.TEMPLATE),), (measured_sizing, average_size),
+            StepKind.GENERIC, ((diluted_sizing, InputRole.TEMPLATE), (sizing_instrument, InputRole.CONDITION)),
+            (measured_sizing, average_size),
             changes_molecule=False, source=qc_source)
     g.mark_terminal(Terminal(measured_sizing.id, Disposition.QC, "Outside the sequencing stock."))
     kapa_source = "Roche KAPA Library Quantification KR0405 v8.17 (January 2017), pp. 1–2, KK4824."

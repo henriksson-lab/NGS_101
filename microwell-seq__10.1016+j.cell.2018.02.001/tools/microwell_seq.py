@@ -394,7 +394,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(excluded, "Cleanup targets primer dimers and large fragments; "
                             "recovery of each internal-fragment class remains unassigned.")
     size_sample = graph.product("indexed_size_sample", "Library aliquot for Agilent 2100 Bioanalyzer",
-                                MaterialKind.QC, source=star)
+                                MaterialKind.QC, state=eluate.state, source=star)
     graph.react("allocate_size_qc", "Sample the eluate for Bioanalyzer size analysis",
                 StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),), (size_sample, library),
                 changes_molecule=False, source=star)

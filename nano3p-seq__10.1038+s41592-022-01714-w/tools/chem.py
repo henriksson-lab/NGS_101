@@ -1,4 +1,7 @@
 """Nano3P source-owned starter duplex, native3′ capture and AMX boundary."""
+
+from copy import deepcopy
+from dataclasses import replace
 from chemdraw import Construct,Scene,Segment
 from adapter_ligation import reported_adapter_end
 from protocol_graph import Disposition,Terminal,InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Highlight,AnnotationSlot
@@ -32,9 +35,9 @@ def starter_scene():
 def cdna_scene():
     sc=Scene();sc.strand('cDNA',dna_parts(copied=True),label='tracked first-strand cDNA target',mod5='P',mod3='OH');return sc
 
-def ready_scene():
-    sc=cdna_scene()
-    sc.anneal('CompA',[Segment('CompA paired core',COMPA_DNA[:-1]),Segment('CompA3′A overhang',COMPA_DNA[-1])],to='cDNA',pair=('CompA paired core','D_DNA core'),label='source CompA local complement')
+def ready_scene(cdna, compa):
+    sc = deepcopy(cdna)
+    sc.anneal('CompA',[Segment('CompA paired core',compa[:-1]),Segment('CompA3′A overhang',compa[-1])],to='cDNA',pair=('CompA paired core','D_DNA core'),label='source CompA local complement')
     sc.overhang('CompA','CompA3′A overhang',polarity='3-prime',owner='substrate',text='reported CompA3′A end')
     return sc
 
@@ -49,13 +52,14 @@ def amx_ligation_geometry(prepared_cdna):
     )
 
 
-def amx_ligated_scene():
+def amx_ligated_scene(prepared):
+    cdna = prepared.strands["cDNA"]
+    compa = prepared.strands["CompA"]
     parts = [Segment('unknown AMX body', '[AMX body]', placeholder=True, inferred=True),
-             Segment('AMX-derived dT', 'T', inferred=True), *dna_parts(copied=True)]
+             Segment('AMX-derived dT', 'T', inferred=True), *cdna.segs]
     scene = Scene()
-    scene.strand('cDNA', parts, label='Inferred AMX ligation to the sequenced strand', mod3='OH')
-    scene.anneal('CompA', [Segment('CompA paired core', COMPA_DNA[:-1]),
-                          Segment('CompA terminal dA', COMPA_DNA[-1])],
+    scene.strand('cDNA', parts, label='Inferred AMX ligation to the sequenced strand', mod3=cdna.mod3)
+    scene.anneal('CompA', [*compa.segs[:-1], replace(compa.segs[-1], name='CompA terminal dA')],
                  to='cDNA', pair=('CompA paired core', 'D_DNA core'), label='CompA complement')
     scene.junction('cDNA', 'AMX-derived dT', 'D_DNA core', 'inferred sealed cDNA junction')
     return scene
@@ -90,12 +94,20 @@ def protocol_graph():
     wash=g.product('first_cleanup_wash','excluded small molecules/adapters and ethanol washes',MaterialKind.WASTE)
     g.react('purify_cdna','Purify cDNA targets on0.8×AMPureXP',StepKind.CLEANUP,((digested,InputRole.TEMPLATE),(fragments,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(purified,wash),changes_molecule=False);g.discard(wash,'physical magnet/supernatant and ethanol removals in source')
     comp=g.input('compa','CompA_DNA1µL10µM;Methods94°C1min→25°C',MaterialKind.OLIGO,state=COMPA_DNA,source='Published Methods243/SuppProtocol')
-    ready=g.product('ligation_ready','partially duplex CompA-bound cDNA;3′A on CompA',MaterialKind.MOLECULAR,state=ready_scene())
-    g.react('anneal_compa','Anneal CompA to actual cDNA handle',StepKind.HYBRIDIZATION,((purified,InputRole.TEMPLATE),(comp,InputRole.STRUCTURAL)),(ready,))
+    ready=g.product('ligation_ready','partially duplex CompA-bound cDNA;3′A on CompA',MaterialKind.MOLECULAR,state=ready_scene(purified.state, comp.state))
+    compa_buffer = g.input('compa_annealing_buffer', 'Tris, NaCl and water for the reported CompA anneal',
+                          MaterialKind.CONDITION, source=stop_source)
+    g.react('anneal_compa','Anneal CompA to actual cDNA handle',StepKind.HYBRIDIZATION,
+            ((purified,InputRole.TEMPLATE),(comp,InputRole.STRUCTURAL),
+             (compa_buffer,InputRole.CONDITION)),(ready,),source=stop_source)
     amx=g.input('motor_adapter','SQK-DCS109 AMX motor adapter; inferred compatible 3′ dT end',MaterialKind.ADAPTER)
-    ligase=g.input('adapter_ligase','Blunt/TA LigaseMix50µL;22.5µLcDNA,5µLAMX,22.5µLwater;RT10min',MaterialKind.CATALYST)
-    ligated=g.product('amx_ligated','AMX-ligated cDNA target',MaterialKind.MOLECULAR,state=amx_ligated_scene(),inferred=True)
-    g.react('ligate_motor','INFERRED — ligate AMX to the CompA-bound cDNA end',StepKind.LIGATION,((ready,InputRole.TEMPLATE),(amx,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),geometry=amx_ligation_geometry(ready.state))
+    ligase=g.input('adapter_ligase','Blunt/TA Ligase Mix',MaterialKind.CATALYST)
+    water = g.input('ligation_water', 'RNase-free water for the article ligation mixture',
+                    MaterialKind.CONDITION, source=stop_source)
+    ligated=g.product('amx_ligated','AMX-ligated cDNA target',MaterialKind.MOLECULAR,state=amx_ligated_scene(ready.state),inferred=True)
+    g.react('ligate_motor','INFERRED — ligate AMX to the CompA-bound cDNA end',StepKind.LIGATION,((ready,InputRole.TEMPLATE),(amx,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST),(water,InputRole.CONDITION)),(ligated,),
+            geometry=amx_ligation_geometry(ready.state),source=stop_source)
+    g.declare_reviewed_scope((compa_buffer.id, water.id), stop_source)
     post=g.input('motor_cleanup','0.8×AMPureXP;WSB washes,elutionbuffer',MaterialKind.SELECTION)
     lib=g.product('library','purified PCR-free Nano3P library',MaterialKind.LIBRARY,
                   state=ligated.state,inferred=True)

@@ -141,10 +141,14 @@ def _local_graph():
     decoded = graph.product("decoded", "coordinate-decoded clusters with Read1-DraI duplex",
                             MaterialKind.MOLECULAR,
                             state=native("decoded"))
+    coordinates = graph.product("first_seq_coordinates", "First sequencing base calls and tile coordinates",
+                                MaterialKind.QC)
     graph.react("first_seq", "1st-Seq: read the HDMI with Read1-DraI",
                 StepKind.EXTENSION,
                 ((clusters, InputRole.TEMPLATE), (read1_drai, InputRole.STRUCTURAL),
-                 (sbs, InputRole.CATALYST)), (decoded,))
+                 (sbs, InputRole.CATALYST)), (decoded,coordinates))
+    graph.mark_terminal(Terminal(coordinates.id, Disposition.QC,
+                                 "Bottom-tile calls are used for the spatial barcode whitelist."))
     retrieved = graph.product("retrieved_flow_cell", "Retrieved flow cell with decoded clusters",
                               MaterialKind.MOLECULAR, state=decoded.state)
     graph.react("retrieve_flow_cell", "Retrieve the flow cell after the first read",

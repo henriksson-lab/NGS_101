@@ -192,10 +192,18 @@ def protocol_graph():
         g.react(pair + '_allocate_dna_input_qc', 'Reserve a DNA panel aliquot for Qubit before library PCR',
                 S.SPLIT, ((dna, R.TEMPLATE),), (dna_measurement, measured_dna),
                 changes_molecule=False, source=dna_qc_scope)
-        g.mark_terminal(Terminal(dna_measurement.id, Disposition.QC,
-                                 'Step 27 uses Qubit to measure the barcoded DNA concentration.'))
+        qubit = g.input(pair + '_dna_input_qubit', 'Qubit dsDNA HS assay', K.CONDITION,
+                        source=dna_qc_scope)
+        measured = g.product(pair + '_dna_input_assayed', 'Independent analyzed DNA input aliquot', K.QC)
+        concentration = g.product(pair + '_dna_input_concentration', 'Measured DNA eluate concentration',
+                                  K.CONDITION)
+        g.react(pair + '_measure_dna_input_qc', 'Measure DNA concentration for indexing input allocation',
+                S.GENERIC, ((dna_measurement,R.TEMPLATE),(qubit,R.CONDITION)), (measured,concentration),
+                changes_molecule=False, source=dna_qc_scope)
+        g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Independent analytical material.'))
         dna = measured_dna
-        g.declare_reviewed_scope((pair + '_allocate_dna_input_qc',), dna_qc_scope)
+        g.declare_reviewed_scope((pair + '_allocate_dna_input_qc',qubit.id,pair + '_measure_dna_input_qc'),
+                                 dna_qc_scope)
         premix=g.product(pair+'_probe_mix','Actualcopresent antibodyproduct/probe mixture before heat',K.MOLECULAR)
         g.react(pair+'_add_probe','Add same sourcecaptureprobe before denaturation',S.GENERIC,((protein,R.TEMPLATE),(probe,R.STRUCTURAL)),(premix,),changes_molecule=False,reason='Source0.6uMprobe is added before95C; ensuinghybridization uses the same copresent reagent, not a fresh stock.')
         single=g.product(pair+'_denatured','Denatured antibody/probe mixture',K.MOLECULAR)
@@ -222,7 +230,11 @@ def protocol_graph():
             template=g.product(key+'_template','Selected4ngDNA; template+water15uL, sourceeluateallocationvolumeunassigned' if assay=='dna' else 'Actual15uL beadbound antibodytemplate selectedfrom30uL',K.MOLECULAR,
                                state=dna_library_template() if assay=='dna' else stock.state)
             remainder=g.product(key+'_template_remainder','UntransferredDNAeluate; amount/volumeunassigned' if assay=='dna' else 'Untransferred15uL beadbound antibody stock',K.MOLECULAR)
-            g.react(key+'_select_template','Select actualsource libraryPCRtemplate contribution',S.SPLIT,((stock,R.TEMPLATE),),(template,remainder),changes_molecule=False)
+            selection_inputs = ((stock,R.TEMPLATE),)
+            if assay == 'dna':
+                selection_inputs += ((concentration,R.CONDITION),)
+            g.react(key+'_select_template','Select actualsource libraryPCRtemplate contribution',S.SPLIT,
+                    selection_inputs,(template,remainder),changes_molecule=False)
             g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'DNA4ng in15uL does not mean15uLof30uLeluate. Antibody explicitly uses15uLof30uLbeadsuspension; retainedstockfateunassigned.'))
             libenz, libnts, libbuf = _inventory(
                 g, key + '_library_mix', '25 µL Mission Bio Library Mix for this reaction', (

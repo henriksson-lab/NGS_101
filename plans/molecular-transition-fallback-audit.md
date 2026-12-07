@@ -5788,3 +5788,11 @@ extensions, trace the same initial reagent mixture between them.
 Where the original names a stop and physical cleanup before index PCR,
 carry co-present fragment populations to that workup and derive the
 PCR input from the recovered aliquot.
+
+### Checkpoint 10700 trace analytical stocks and preparative transfers
+
+Check what the original sends into analytical wells and what continues to
+the production route. Track shared assay stock before allocating its
+reagents. Use the actual recovered strand and declared oligo in
+downstream annealing and ligation views, with separate buffer charges
+where the reviewed source assigns them.

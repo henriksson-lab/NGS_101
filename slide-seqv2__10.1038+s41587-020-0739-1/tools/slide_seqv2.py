@@ -308,16 +308,33 @@ def protocol_graph():
         graph.discard(excluded, "Physical supernatant and washes.")
         cdna_cleanup_scope.extend((step, beads.id))
         current = eluate
-    qc_cdna = graph.product("cdna_assay", "One microlitre for Bioanalyzer quantification", MaterialKind.QC)
-    clean = graph.product("clean_cdna", "600 pg of purified amplified cDNA for tagmentation",
-                          MaterialKind.MOLECULAR,state=amplified.state)
-    rest = graph.product("clean_cdna_remainder", "Remaining purified cDNA", MaterialKind.MOLECULAR,
-                         state=amplified.state)
-    graph.react("allocate_clean_cdna", "Reserve the Bioanalyzer sample and allocate cDNA to tagmentation",
-                StepKind.SPLIT, ((current,InputRole.TEMPLATE),), (qc_cdna,clean,rest),
+    cdna_qc_source = "Stickels et al. published Methods, Slide-seqV2 cDNA library preparation"
+    qc_cdna = graph.product("cdna_assay", "One microlitre for Bioanalyzer quantification",
+                            MaterialKind.QC, state=current.state)
+    stock = graph.product("cdna_stock_after_qc", "Unassayed amplified cDNA stock",
+                          MaterialKind.MOLECULAR, state=current.state)
+    graph.react("allocate_clean_cdna", "Reserve the separate Bioanalyzer sample",
+                StepKind.SPLIT, ((current,InputRole.TEMPLATE),), (qc_cdna,stock),
                 changes_molecule=False)
-    graph.mark_terminal(Terminal(qc_cdna.id,Disposition.QC,"Source pre-tagmentation concentration check."))
+    cdna_analyzer = graph.input("cdna_bioanalyzer", "Bioanalyzer High Sensitivity DNA chip",
+                                MaterialKind.CONDITION, source=cdna_qc_source)
+    assayed = graph.product("cdna_assayed", "Assayed cDNA aliquot", MaterialKind.QC)
+    concentration = graph.product("cdna_concentration", "Measured cDNA concentration",
+                                  MaterialKind.CONDITION)
+    graph.react("quantify_amplified_cdna", "Quantify the separate amplified cDNA aliquot",
+                StepKind.GENERIC, ((qc_cdna,InputRole.TEMPLATE),(cdna_analyzer,InputRole.CONDITION)),
+                (assayed,concentration), changes_molecule=False, source=cdna_qc_source)
+    graph.mark_terminal(Terminal(assayed.id,Disposition.QC,"Source pre-tagmentation concentration check."))
+    clean = graph.product("clean_cdna", "600 pg of purified amplified cDNA for tagmentation",
+                          MaterialKind.MOLECULAR,state=stock.state)
+    rest = graph.product("clean_cdna_remainder", "Remaining purified cDNA", MaterialKind.MOLECULAR,
+                         state=stock.state)
+    graph.react("withdraw_tagmentation_cdna", "Use the measured concentration to select 600 pg",
+                StepKind.SPLIT, ((stock,InputRole.TEMPLATE),(concentration,InputRole.CONDITION)),
+                (clean,rest), changes_molecule=False, source=cdna_qc_source)
     graph.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,"Subsequent use is unassigned."))
+    graph.declare_reviewed_scope((cdna_analyzer.id,"quantify_amplified_cdna","withdraw_tagmentation_cdna"),
+                                 cdna_qc_source)
     transposome=graph.input("transposome","Nextera XT tagmentation reagent (FC-131-1096)",
                             MaterialKind.ADAPTER)
     tn5=graph.input("tn5","Tn5 transposase (in Nextera XT)",MaterialKind.CATALYST)
