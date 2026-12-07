@@ -21,7 +21,7 @@ CUTTAG = True
 TITLE = 'spatial-CUT&amp;Tag–RNA-seq'
 NOTES = '01_spatial_cuttag_rna_seq.html'
 SOURCE = 'Zhang et al., <a href="https://doi.org/10.1038/s41586-023-05795-1">Nature2023, published Methods244–292 and SupplementaryTables4–6</a>.'
-SUMMARY = 'Independent tissue DNA and RNA-derived cDNA receive the same two channel coordinates; streptavidin separates biotinylated originals before distinct native library preparations.'
+SUMMARY = 'Independent tissue DNA and RNA-derived cDNA receive the same two channel coordinates; streptavidin separates biotinylated originals before distinct native library preparations. In both PE150 libraries, Read 2 carries spatial coordinates. Read 1 supplies genomic sequence for CUT&amp;Tag or transcript sequence for RNA. The RNA barcode read also carries the UMI. Native index acquisition is unassigned.'
 CAVEAT = ('The graph uses the2023 publication. A1/B1 and N501/N701 are source-printed reference members; actual study-specific primer/index assignments remain unverified. The DNA reference readout is INFERRED, including compatible standardNextera sequencing primers. Native transposition gaps, first-cycle completion and exact RNA-library primer ends remain unassigned. Biotin stays on the original RT-primer cDNA; PCR copying does not reproduce that modification. Residual RNA/DNA and other molecular classes have unresolved recovery unless a physical separation is specified.')
 FINAL_LIBRARY = None
 SEQ_PRIMERS = ()

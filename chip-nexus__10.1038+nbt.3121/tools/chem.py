@@ -407,21 +407,29 @@ def render_page():
         '<p>Part C of the published December 2014 protocol starts with bead-bound ChIP '
         'chromatin. This page follows one selected library strand through exonuclease '
         'treatment, circularization, BamHI reopening, and amplification.</p>',
+        caveat('INFERRED: the retained dA and selected first-copy register are derived '
+               'from the printed oligos. The B01 index is a table example. Native genomic '
+               'bases and alternative product classes remain variable.'),
+        '<h2>Sequencing readout</h2>',
+        '<p>On the selected construct, Read 1 traverses the five-base UMI and four-base '
+        'fixed barcode before reaching the inferred Lambda stop base at cycle 10.</p>',
+        sp.read_content_table(plan.library, plan.primers, plan.read_lengths, plan.read_uses,
+                              plan.acquired_roles, unassigned_roles=plan.unassigned_roles),
+        '<h2>Library preparation</h2>',
+        protocol_graph_panels(graph, collapse_precursors=True),
+        '<details><summary>Primer placement and precursor detail</summary>',
+        '<h2>Primer binding after BamHI reopening</h2>',
+        panel(geometry.rows(), caption='INFERRED — representative first-copy-derived duplex'),
+        sp.section(plan.library, plan.primers, required_roles=plan.required_roles,
+                   read_lengths=plan.read_lengths, read_uses=plan.read_uses,
+                   unassigned_roles=plan.unassigned_roles, show_read_content=False),
+        '</details>',
+        '<details><summary>Cited ChIP-exo method</summary>',
         '<p>The cited 2012 ChIP-exo method establishes on-bead end processing and '
         'exonuclease trimming. ChIP-nexus follows its own Part C Dynabead workups and '
         'Illumina adapter-ligation route. The predecessor’s SOLiD adapter and '
         'downstream finishing do not supply this library.</p>',
-        caveat('INFERRED: the retained dA and selected first-copy register are derived '
-               'from the printed oligos. The B01 index is a table example. Native genomic '
-               'bases and alternative product classes remain variable.'),
-        protocol_graph_panels(graph),
-        '<h2>Primer binding after BamHI reopening</h2>',
-        panel(geometry.rows(), caption='INFERRED — representative first-copy-derived duplex'),
-        '<p>On the selected construct, Read 1 traverses the five-base UMI and four-base '
-        'fixed barcode before reaching the inferred Lambda stop base at cycle 10.</p>',
-        sp.section(plan.library, plan.primers, required_roles=plan.required_roles,
-                   read_lengths=plan.read_lengths, read_uses=plan.read_uses,
-                   unassigned_roles=plan.unassigned_roles),
+        '</details>',
         '</main>',
     ))
 

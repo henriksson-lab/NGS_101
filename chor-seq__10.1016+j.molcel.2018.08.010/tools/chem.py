@@ -350,8 +350,10 @@ def selftest():
         t=p.read_text();c('Publishedpoolbeforeclicksequence','indexed DNA from all time points in the same time course were then mixed together. Then, Click-IT' in t,True);c('PublishedpostPCRsupernatant','the supernatant was cleaned-up with Agencourt AMPure XP beads' in t,True)
     c('Selected source scope satisfies publication requirements',g.publication_problems(),[]);c.report()
 def render_page():
-    from page import head, info, table
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
     from protocol_views import assemble_page, WorkflowSection
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     return assemble_page(graph, [
@@ -364,15 +366,18 @@ def render_page():
              'Reverón-Gómez et al. (2018)</a>. Inferred dA:dT contact and KAPA '
              'P5/P7 intervals are shown locally. Exact adapter stock, index '
              'sequences and primer sites remain open.'),
-        AnnotationSlot.BEFORE_WORKFLOW,
-        WorkflowSection("EdU-based qChOR library preparation"),
         '<h2>Sequencing readout</h2>',
-        table(("Read", "Published length", "Content"), ((
-            "Read 1", "50 bases (HiSeq 4000) or 75 bases (NextSeq 500)",
-            "Captured H3K4me3-associated DNA; Drosophila reads normalize the library",
-        ),)),
-        '<p>The source leaves the selected sample’s instrument, loaded primer '
-        'and index acquisition unassigned.</p>',
+        read_spec_table([
+            read_spec("Read 1", "50 (HiSeq 4000) or 75 (NextSeq 500)",
+                      "H3K4me3-associated DNA. Drosophila reads normalize the library.", "include"),
+        ], "The selected sample’s instrument, loaded primer and index acquisition remain unassigned."),
+        AnnotationSlot.BEFORE_WORKFLOW,
+        '<h2>Library preparation from recovered ChIP DNA</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "pcr_supernatant", stop_steps=frozenset({"library_input"}))),
+        '<details><summary>Full qChOR workflow and bench preparation</summary>',
+        WorkflowSection("EdU-based qChOR workflow"),
+        '</details>',
         '<details><summary>Additional ligation diagrams and analysis</summary>',
         AnnotationSlot.AFTER_WORKFLOW,
         '<p>After alignment, duplicates are removed computationally and '

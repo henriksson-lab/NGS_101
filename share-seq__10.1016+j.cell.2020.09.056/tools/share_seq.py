@@ -15,7 +15,10 @@ from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, Pro
 TITLE="SHARE-seq"
 NOTES="01_share-seq.html"
 SOURCE='Defining source: <a href="https://doi.org/10.1016/j.cell.2020.09.056">Ma et al., <i>Cell</i> (2020)</a>.'
-SUMMARY="Fixed permeabilized cells are first tagmented and reverse-transcribed. Three split-pool hybridization rounds assemble the same barcode chain on ATAC fragments and biotinylated cDNA; blocking oligos sequester free adapters, then one ligation seals the chain before the modalities are separated."
+SUMMARY=("ATAC fragments and RNA-derived cDNA share three cell barcodes on Index 1 and "
+         "a sub-library barcode on Index 2. In the RNA library, Read 1 supplies transcript "
+         "sequence and Read 2 starts with the UMI. The ATAC library uses both mates for "
+         "accessible-DNA fragments.")
 CAVEAT=("Published STAR Methods and TableS1 establish the shared5′ligation anchor, distinct three-round linkers and final Ad1/P7 ends. Superseded preprint wording is not a published-source conflict. The checked targets represent selected cDNA and barcode-bearing ATAC/RNA classes. Template-switch and gap-fill structures are inferred; the inserts and other preparation classes stay variable. Blocking is hybridization, not physical disposal; well-path/collision filtering remains computational. Source NextSeq30/99/8/30 is selected; NovaSeq50/99/8/50 is separate. Sequencing primer compatibility is inferred, while acquired cycle allocation is source-positive.")
 BC1=feature("cell_barcode_round1","cell_barcode","combinatorial",group="cell_barcode",part="round 1")
 BC2=feature("cell_barcode_round2","cell_barcode","combinatorial",group="cell_barcode",part="round 2")

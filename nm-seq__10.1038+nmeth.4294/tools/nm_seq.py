@@ -14,6 +14,7 @@ from illumina import TRIM_SEEN_IN_READ1
 SOURCE='Dai et al.2017 DOI10.1038/nmeth.4294; published SupplementaryProtocol1 steps1–19 controls the selected preparation; associated manuscript NIHMS922173 supplies qualified mechanism/sequencing context, not final procedural equivalence.'
 PAGE_FILE='nm-seq.html'
 TRIM_SOURCE = 'Associated manuscript PMC5712428, Identification of Nm sites in the transcriptome, line 133'
+READ2_TRIM = "GATCGTCGGACTGTAGAACTCTGAACGTGTAGATCTCGGTGGTCGCCGTATCATT"
 
 @dataclass(frozen=True)
 class EndPath:
@@ -161,12 +162,11 @@ def _finish_small_rna_kit(g, ligated, remainder, *, prefix, library_id):
             ((adapted, R.TEMPLATE), (priming_component, R.STRUCTURAL), (polymerase, R.CATALYST)),
             (cdna,), source=finishing_guide)
     library_view = Scene()
-    library_view.strand('read-oriented strand', (
-        Segment('Candidate Read 1 adapter interval', TRIM_SEEN_IN_READ1, inferred=True),
-    ), label='INFERRED — read-oriented regional DNA evidence')
-    library_view.note('read-oriented strand',
-                      'Associated manuscript Read 1 trimming target. Its exact physical '
-                      'boundary, occupancy and correspondence to a stock oligo are open.')
+    for role_name, trim in (("Read 1", TRIM_SEEN_IN_READ1), ("Read 2", READ2_TRIM)):
+        library_view.strand(role_name, (
+            Segment(f'{role_name} candidate adapter interval', trim, inferred=True),
+        ), label=f'INFERRED — {role_name} interval in read orientation')
+        library_view.note(role_name, 'Published trimming target. Physical placement and stock oligo remain open.')
     library = g.product(library_id, 'Amplified DNA-library material from the named kit',
                         K.LIBRARY, state=library_view, source=TRIM_SOURCE, inferred=True)
     g.react(prefix + 'kit_pcr', 'INFERRED — amplify the first-strand preparation',
@@ -368,24 +368,58 @@ def mechanism_workflow():
 
 
 def render_page():
-    from page import head,info
-    from chemdraw import panel
-    from protocol_views import assemble_page,WorkflowSection
-    return assemble_page(protocol_graph(),(head('Nm-seq — terminal enrichment of2prime-O-methylatedRNA'),'<div class="wrap" data-protocol-complete="true"><h1>Nm-seq</h1>',
-      '<p class="research-notes"><a href="01_nm_seq.html">Research notes</a></p>',info('<a href="https://doi.org/10.1038/nmeth.4294">Published SupplementaryProtocol1 and associated Nm-seq manuscript</a>'),
-      '<h2>Expose protected RNA ends, then build a DNA library</h2>',
-      '<p>The selected preparation fragments10µg totalRNA and repairs3′ends. Eight oxidation–elimination–dephosphorylation cycles progressively remove susceptible terminal residues. A final oxidation/elimination omits dephosphorylation, leaving different3′end classes. PNK adds5′phosphate without removing the final3′block, followed by actual column cleanup, overnight3′adapterligation and the source smallRNA-kit library workflow.</p>',
-      info('INFERRED — molecular classes below do not assign biological RNA sequences, Nm sites or complete reaction conversion. The separate 13-mer demonstration uses source synthetic model oligos, not the preparative RNA library. Exact historical kit polymers and run masks remain unassembled.'),
-      WorkflowSection('Preparation, molecule by molecule'),
-      '<h2>Why terminal methylation stops shortening</h2>',workflow_panel(mechanism_workflow()),
-      panel(end_classes().rows(),caption='Source end classes after finalOE/PNK: selected Nm-ended3′OH versus susceptible shortened3′P. This is not a literal genomic sequence or a prediction of perfect enrichment/ligation.'),
-      '<h2>Source wording and version boundaries</h2>',
-      '<p>The published protocol controls the preparation:20mMperiodate and30minPNK. Its section heading says5′phosphorylation, whileStep16calls the ATP/PNK reaction5′dephosphorylation. The model uses the heading and ATP-supported kinase direction; the printed wording difference is retained. The associated manuscript uses10mMperiodate in a synthetic-model assay and describes60minPNK for Nm-seq. These values are not imported into the selected supplementary route. Different experimental contexts and unreconciled versions are not declared errors in a reconciled final paper.</p>',
-      '<h2>Known finishing stages, unassembled kit geometry</h2>',
-      '<p>PublishedStep18purifies the PNKreaction and elutes8µL before Step19libraryconstruction with NEBNextE7330S. The3′ligation override is16°Covernight. The sequencing library is a source-positive DNA product; individual historical adapters, later RT/PCR/workups and whole-library geometry remain unassembled. The fluorescent synthetic ligation-control adapter is not substituted for sequencing reagents. Kit inventories are collections, not invented premixes.</p>',
-      '<p>The <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6397781/#S6">later optimized Nm-seq protocol</a> specifies randomized adapter ends, an ATCACG interval on the 3′ adapter and a distinct SR RT primer dilution. Copying that interval can distinguish adapter-primed cDNA in the optimized workflow. The selected original Step 19 workflow supplies the kit and the overnight 3′ ligation override. The later orders and dilution describe their own workflow.</p>',
-      '<p>The associated manuscript reports HiSeq2500 pairedreads with10pMtemplate. The candidate Read 1 adapter interval is the associated manuscript’s trimming target in read orientation. Its physical position and complete oligo remain open. Raw cycle/index masks and exact runprimers remain unassigned. The associated manuscript separately reports untreated input libraries. Their independent kit workflow shows the reported overnight 3′ ligation and later guide-reference steps. Earlier control end handling, historical reagent identity and run grouping remain open. Enrichment and a read-end pileup do not directly establish modification stoichiometry, site identity, specificity or yield.</p>',
-      '</div>'))
+    from page import head, info
+    from chemdraw import panel, workflow_from_protocol_graph
+    from protocol_views import assemble_page, WorkflowSection
+    from seqprimers import read_spec, read_spec_table
+
+    graph = protocol_graph()
+    plan = graph.sequencing["sequencing_input"]
+    reads = (
+        read_spec("Read 1", plan.read_lengths.get("Read 1"),
+                  "RNA-derived library read with a published adapter trim target", "include"),
+        read_spec("Read 2", plan.read_lengths.get("Read 2"),
+                  "The start is used to locate captured RNA 3′ ends", "include"),
+    )
+    return assemble_page(graph, (
+        head("Nm-seq — RNA 2′-O-methylation"),
+        '<div class="wrap" data-protocol-complete="true"><h1>Nm-seq</h1>',
+        '<p><a href="https://doi.org/10.1038/nmeth.4294">Published protocol and manuscript</a> · '
+        '<a href="01_nm_seq.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table(reads, "Paired-end HiSeq 2500. Exact cycles, index acquisition "
+                        "and loaded primers remain open."),
+        '<p>The published trimming targets identify candidate adapter intervals in each '
+        'read orientation. Their physical boundaries and complete historical oligos remain unassigned.</p>',
+        '<details><summary>Published trim targets</summary>',
+        f'<p>Read 1 <code>{TRIM_SEEN_IN_READ1}</code></p>',
+        f'<p>Read 2 <code>{READ2_TRIM}</code></p>',
+        '</details>',
+        '<h2>Library preparation</h2>',
+        '<p>Eight shortening cycles expose resistant RNA ends. The last cycle leaves '
+        'a 3′ phosphate on susceptible ends and a 3′ hydroxyl on the selected class.</p>',
+        info('The published phosphorylation heading and Step 16 use opposite words '
+             'for the ATP/PNK reaction. The model follows the heading and adds a 5′ '
+             'phosphate. Manuscript assay conditions describe a separate context.'),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "library", stop_steps=frozenset({"cleanup_8"}))),
+        '<details><summary>Full enriched and untreated-input workflows</summary>',
+        WorkflowSection("Complete preparation and untreated control"),
+        '</details>',
+        '<details><summary>Terminal methylation mechanism</summary>',
+        workflow_panel(mechanism_workflow()),
+        panel(end_classes().rows(), caption="INFERRED — resistant 3′ hydroxyl and susceptible 3′ phosphate classes."),
+        '</details>',
+        '<details><summary>Historical kit and later protocol</summary>',
+        '<p>The published protocol uses 20 mM periodate and 30 min PNK. The manuscript '
+        'uses 10 mM periodate in the synthetic assay and describes 60 min PNK for Nm-seq. '
+        'Step 19 specifies E7330S with overnight 3′ adapter ligation at 16 °C. '
+        'The <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6397781/#S6">optimized protocol</a> '
+        'describes randomized adapter ends, an ATCACG interval on the 3′ adapter and '
+        'a distinct SR RT primer dilution for its own workflow.</p>',
+        '</details></div>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have
@@ -410,8 +444,10 @@ def selftest():
         c('mechanism reference RNA is the source synthetic13-mer',MODEL_RNA in model_source.path.read_text(),True)
         trim_method = next((line for line in model_source.path.read_text().splitlines()
                             if 'removed from R1 (forward)' in line), '')
-        c('Read 1 interval matches the manuscript trim target',
-          TRIM_SEEN_IN_READ1 in ''.join(trim_method.split()), True)
+        trim_targets = trim_method.split('adaptor sequences ', 1)[-1].split(' were removed', 1)[0]
+        c('Both read intervals match the manuscript trimming targets in order',
+          tuple(''.join(target.split()) for target in trim_targets.split(' and ')),
+          (TRIM_SEEN_IN_READ1, READ2_TRIM))
     g=protocol_graph()
     c('eight rounds repair and final ninthOE preserves blocking',sum(k.startswith('dephosphorylate_')for k in g.steps),8)
     c('source post-PNK purification feeds actual ligation',[p.material for p in g.steps['ligation3'].inputs if p.role is R.TEMPLATE],['post_pnk_cleanup_rna'])

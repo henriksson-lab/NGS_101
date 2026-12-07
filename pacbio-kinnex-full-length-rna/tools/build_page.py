@@ -25,14 +25,14 @@ def render():
     parts=[head(K.TITLE),'<div class="wrap" data-protocol-complete="true">',f'<h1>{K.TITLE}</h1>',
            '<p class="research-notes"><a href="01_kinnex-full-length-rna.html">Research notes</a></p>',
            info(K.SOURCE),info(K.SUMMARY),f'<div class="caveat">{K.CAVEAT}</div>']
-    parts.extend(['<h2>Library preparation</h2>',
-                  protocol_graph_panels(graph, cls="long"),
-                  '<h2>HiFi sequencing and segmentation</h2>',
+    parts.extend(['<h2>HiFi sequencing and segmentation</h2>',
                   sp.read_spec_table([acquired_read],
                       'The number of polymerase passes depends on the molecule and recording time.'),
                   '<p>HiFi consensus is formed before segmentation. Seven ordered junctions '
                   'delimit eight original cDNAs. The exact native primer site and extension '
                   'direction remain unresolved.</p>',
+                  '<h2>Library preparation</h2>',
+                  protocol_graph_panels(graph, cls="long", collapse_precursors=True),
                   '<details><summary>Source-known analysis references</summary>',
                   '<p>PacBio’s <a href="https://www.pacb.com/wp-content/uploads/Kinnex_barcoded_adapter_indexes.fasta_.zip">Kinnex index FASTA</a> prints the four terminal-adapter barcode cores: '
                   + ', '.join(f'{name} <code>{bases}</code>' for name,bases in K.KINNEX_TERMINAL_BARCODES.items()) + '. '

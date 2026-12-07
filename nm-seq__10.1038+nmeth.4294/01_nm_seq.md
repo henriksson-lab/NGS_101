@@ -22,7 +22,7 @@ The discovery ledger previously pointed to nmeth0318-226b as a purported Nm-seq 
 
 The source reports paired-end HiSeq2500 and an asymmetric read pileup whose RNA3′end corresponds to Nm (manuscript Methods125–129/Fig1). The model does not invent a fully acquired read plan from trimming strings. It covers eight OED cycles, finalOE, physical cleanups and5′phosphorylation, with an explicit downstream boundary at post-PNK cleanup/historical kit/adapters/PCR/read geometry. Notes status. Publisher SI figures, workbook, cited ProtocolExchange DOI10.1038/protex.2017.088 and applicable historical kit guide remain deferred; no information is claimed absent.
 
-🟡 The associated manuscript's *Identification of Nm sites in the transcriptome* section reports a Read 1 adapter trimming target (XML text line 133). The amplified-library view shows that candidate interval in read orientation. Its position relative to the insert, complete adapter, and occupied sequencing geometry remain open. No reads were sampled.
+🟡 The associated manuscript's *Identification of Nm sites in the transcriptome* section reports different first-pass adapter trimming targets for Read 1 and Read 2 (XML text line 133). The amplified-library view shows them separately in their respective read orientations. Their positions relative to the insert and each other, complete adapter orders, and occupied sequencing geometry remain open. No reads were sampled.
 
 No explicit catalogue-parent lineage established. Manuscript Introduction cites periodate/nucleoside chemistry predecessors and compares2OMe-seq/RiboMeth-seq, but conceptual comparison is not derivation of their library components. Do not infer family inheritance from shared small-RNA adapters.
 

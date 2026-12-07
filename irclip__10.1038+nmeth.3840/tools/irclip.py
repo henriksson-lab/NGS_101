@@ -485,6 +485,8 @@ def selftest():
 ADDITIONAL_SOURCE_INVENTORY=('phosphorylate_atp','adenylate_atp','click_conditions','phospho_precipitation_conditions','phospho_precipitation','preadapter_half','preadapter_precipitation_conditions','preadapter_precipitation','adapter_pni','adapter_dilution','adapter_column_split','adapter_columns_conditions','adapter_columns','peer_adapter_columns_conditions','peer_adapter_columns','adapter_elution_pool','adapter_ligation_aliquot','proteinase_qc','rna_extraction_conditions','rna_extraction','linear_polyacrylamide','rna_precipitation_conditions','rna_precipitation','rna_recovery_qc','rna_rt_aliquot','anneal_rt','rt_nucleotides','rt_preincubation','conditional_extend','pcr1_primer_stock','pcr1_primer_components','pcr1_mix_stock','pcr1_mix_components','sybr_green','pcr1','pcr1_size1_conditions','pcr1_size1','pcr1_size2_conditions','pcr1_size2','pcr2_elution_primers','pcr2_elution_conditions','pcr2_elute','pcr2_mix_stock','pcr2_mix_components','pcr2','final_cleanup_conditions','final_cleanup','library_qc','loading','loading_selected')
 
 def render_page():
+    from seqprimers import read_spec, read_spec_table
+
     g=protocol_graph()
     primer=rt_primer_backbone();circle=linear_cdna_backbone().close();first=conditional_first_extension(circle)
     _, p3_site = conditional_pcr1_landings(circle,first)
@@ -492,14 +494,26 @@ def render_page():
       AnnotationSlot.INTRO,info('<a href="https://doi.org/10.1038/nmeth.3840">Zarnegar et al. 2016, Nature Methods</a>. The adapter, ligation and library sections were checked in the publisher-formatted Online Methods and compared with PMC5477425.'),
       '<p>A preadenylated, infrared-dye/biotin DNA adapter makes crosslinked RNA complexes visible and supports streptavidin capture after TGIRT reverse transcription. Source cDNA circularization and two PCR stages produce sequencing libraries. The graph starts from actual trimmed, dephosphorylated post-IP RNA; it does not invent an upstream RBP preparation.</p>',
       info('INFERRED — RT landing and the conditional C18-stop calculation are sequence-derived hypotheses. The whole occupied cDNA, PCR populations, linker readthrough and exact acquired run geometry remain unassembled. The source describes the actual PCR finish; it does not establish a unique nucleotide-by-nucleotide product or the displayed first-extension mechanism.'),
-      WorkflowSection('Adapter activation, RNA ligation and cDNA library construction'),AnnotationSlot.AFTER_WORKFLOW,
-      '<h2>Source oligos</h2>',
+      '<p><a href="01_irclip.html">Source notes and limitations</a></p>',
+      '<h2>Sequencing readout</h2>',
+      read_spec_table((
+          read_spec('Sequencing output', 'unassigned',
+                    'Source lists the custom P6 sequencing primer; native read placement unresolved',
+                    'include'),
+      ), 'Read-end count, cycles, and pooling or loading amounts remain unassigned.'),
+      '<p>The RT primer carries the inline ATCACG sample identifier. The W3/N3/N5 '
+      'molecular-identifier role is inferred from duplicate processing.</p>',
+      '<h2>Library preparation</h2>',
+      WorkflowSection('Adapter activation, RNA ligation and cDNA library construction'),
+      '<details><summary>Source oligos and reaction settings</summary>',
       panel(primer.rows(),caption='Source barcode1 RT primer: both non-nucleotide C18 linkers retained; they are not DNA bases.'),
-      '<p>P3short (elution): <seq>'+P3SHORT+'</seq><br>PCR1 P3tall: <seq>'+P3TALL+'</seq><br>PCR1 P6tall: <seq>'+P6TALL+'</seq><br>PCR2 P3solexa: <seq>'+P3SOLEXA+'</seq><br>PCR2 P6solexa: <seq>'+P6SOLEXA+'</seq></p>',
-      '<h2>Read setup and identifiers</h2><p>Source custom P6 sequencing primer: <seq>'+P6SEQUENCING+'</seq>. Acquired read cycles, read-end count, final primer landing and sample pooling/loading amounts are unassigned in this model. ATCACG is the source barcode1 sample identifier; it is inline in the RT primer, not a separately asserted index read. The W3/N3/N5 composite molecular-identifier role is inferred from the source degenerate-barcode/duplicate-processing context and remains labelled as such.</p>',
+      '<p>P3short (elution): <seq>'+P3SHORT+'</seq><br>PCR1 P3tall: <seq>'+P3TALL+'</seq><br>PCR1 P6tall: <seq>'+P6TALL+'</seq><br>PCR2 P3solexa: <seq>'+P3SOLEXA+'</seq><br>PCR2 P6solexa: <seq>'+P6SOLEXA+'</seq><br>Custom P6 sequencing primer: <seq>'+P6SEQUENCING+'</seq></p>',
       '<p>PCR1 is monitored in real time and stopped at the exponential-growth knee within the programmed 15 cycles. Two bead size selections precede elution into the actual PCR2 primer mix, addition of fresh master mix and three PCR2 cycles. The conditional first-copy panel below is an analytical reference, not an extra physical aliquot or PCR reaction.</p>',
+      '</details>',
+      '<details><summary>Conditional PCR contacts and C18 topology</summary>',
+      AnnotationSlot.AFTER_WORKFLOW,
       panel(p3_site.rows(),caption='INFERRED PCR1 footprint — P3tall lands across the copied '
             'adapter-arm and RT-tail boundary on the conditional P6tall copy. This match '
             'depends on the C18-stop hypothesis.'),
-      '<details><summary>Conditional C18 topology reference</summary>',panel(circle.rows(),caption='INFERRED — circle opened only for display; both source C18 nodes remain.'),panel(first.product.rows(),caption='INFERRED analytical reference only — first P6 extension under explicit stop hypothesis; not the unique actual PCR1 product.'),'</details>',
-      '<p><a href="01_irclip.html">Source notes and limitations</a></p></div>'))
+      panel(circle.rows(),caption='INFERRED — circle opened only for display; both source C18 nodes remain.'),panel(first.product.rows(),caption='INFERRED analytical reference only — first P6 extension under explicit stop hypothesis; not the unique actual PCR1 product.'),'</details>',
+      '</div>'))

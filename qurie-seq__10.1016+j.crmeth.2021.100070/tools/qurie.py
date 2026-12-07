@@ -451,9 +451,15 @@ def protocol_graph():
 
 def render_page():
     from protocol_views import assemble_page, WorkflowSection, OligoSection, OligoEntry
-    from protocol_views import PlanLimitationSection
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    plan = graph.sequencing['loading_aliquot']
+    readout = read_spec_table((
+        read_spec('Read 1', 'unassigned', 'Custom primer listed; read content unassigned', 'undetermined'),
+        read_spec('Index 1 (i7)', 'unassigned', 'PE1 sample index; member unassigned', 'demultiplex'),
+        read_spec('Read 2', 'unassigned', 'Custom primer listed; read content unassigned', 'undetermined'),
+    ), plan.limitation)
     return assemble_page(graph, [
         head('QuRIE-seq — intracellular protein and RNA'),
         '<div class="wrap" data-protocol-complete="true"><h1>QuRIE-seq</h1>',
@@ -464,13 +470,13 @@ def render_page():
              'Published STAR Methods and Supplementary Table S3</a>. '
              'Local repeat contacts are inferred. Full reporter, bead and library '
              'strand sequences and native occupancy remain unassigned.'),
+        '<p><a href="01_qurie_seq.html">Research notes</a></p>',
         AnnotationSlot.BEFORE_WORKFLOW,
         '<p>The protein-IVT Methods call the supply dNTPs but list ATP, CTP, GTP '
         'and UTP. The model uses the listed ribonucleotides. The printed 10 nM '
         'per dNTP in the RT description remains unresolved.</p>',
-        WorkflowSection('RNA and protein library preparation'),
-        '<h2>Sequencing readout</h2>',
-        PlanLimitationSection('loading_aliquot'),
+        '<h2>Sequencing readout</h2>', readout,
+        '<h2>Library preparation</h2>', WorkflowSection('RNA and protein library preparation'),
         '<details><summary>Full primer orders and branch procedure</summary>',
         OligoSection('Printed primer orders', (
             OligoEntry('PE1 index pattern', tuple(pe1())),
@@ -485,7 +491,7 @@ def render_page():
         '50 °C). The protein branch retains half of the 20 µL post-IVT eluate as '
         'backup. Both branches allocate 0.5 µL for qPCR and 9.5 µL for PCR.</p>',
         '</details>',
-        '<p><a href="01_qurie_seq.html">Research notes</a></p></div>',
+        '</div>',
     ])
 
 

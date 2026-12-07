@@ -1286,6 +1286,10 @@ source_readout=SimpleNamespace(TITLE="Source-declared endpoint",NOTES="notes.htm
 source_readout_html=render_multimodal(source_readout)
 check("multimodal source reads render without invented primer sequences",
       "source-declared payload" in source_readout_html and "Loaded primer sequence remains unverified." in source_readout_html)
+linked_source_readout = render_multimodal(source_readout, compact_first_view=True)
+check("compact multimodal view links directly to the final library readout",
+      linked_source_readout.index('href="#sequencing-library-1"') <
+      linked_source_readout.index('id="sequencing-library-1"'), True)
 check.raises("missing primer geometry requires an explicit source read layout",
     lambda:render_multimodal(SimpleNamespace(**{**vars(source_readout),"READ_SPECS":{}})))
 check.raises("source read layout cannot hide an unexplained missing primer",

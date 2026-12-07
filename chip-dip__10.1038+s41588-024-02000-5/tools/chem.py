@@ -377,11 +377,13 @@ def protocol_graph():
     return g
 
 def render_page():
+    import seqprimers as sp
     from page import head, info
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from protocol_views import assemble_page, PlanLimitationSection, WorkflowSection
 
     graph = protocol_graph().require_publishable()
+    plan = graph.sequencing["joint_library"]
     return assemble_page(graph, [
         head('ChIP-DIP — multiplexed chromatin immunoprecipitation'),
         '<main class="wrap" data-protocol-complete="true"><h1>ChIP-DIP</h1>',
@@ -391,17 +393,27 @@ def render_page():
         info('Source: <a href="https://doi.org/10.1038/s41588-024-02000-5">Pérez-Goronzy et al. '
              '(2024)</a>, Methods and Supplementary Information. This view follows the '
              'equal-bead-pool preparation and its reported 100/200-cycle Illumina branch.'),
+        '<h2>Read layout</h2>',
+        sp.unresolved_read_content_table(
+            None, plan.limitation, read_lengths=plan.read_lengths,
+            acquired_roles=plan.acquired_roles, read_uses=plan.read_uses,
+            declared_only=True),
+        PlanLimitationSection('joint_library'),
+        '<details><summary>Column workup</summary>',
         info('The Zymo-Spin workup uses the D4014 vendor guide for the column wash. '
              'The study specifies six volumes of binding buffer and a 21 µL water eluate. '
              'The study wash settings and recovery of individual DNA species remain open.'),
-        AnnotationSlot.INTRO, AnnotationSlot.BEFORE_WORKFLOW,
+        '</details>',
+        AnnotationSlot.INTRO,
+        '<details><summary>Ordered antibody-ID oligo</summary>',
+        AnnotationSlot.BEFORE_WORKFLOW, '</details>',
         WorkflowSection('Antibody bead preparation, immunoprecipitation and library construction'),
-        '<h2>Oligo load on a representative bead well</h2>',
+        '<details><summary>Oligo load on a representative bead well</summary>',
         workflow_panel(workflow_from_protocol_graph(
             graph, 'oligo_qc_result', stop_steps={'oligo_qc'})),
-        AnnotationSlot.AFTER_WORKFLOW,
-        '<h2>Read layout</h2>',
-        AnnotationSlot.SEQUENCING, PlanLimitationSection('joint_library'),
+        '</details>',
+        '<details><summary>Conditional contacts and library reference</summary>',
+        AnnotationSlot.AFTER_WORKFLOW, AnnotationSlot.SEQUENCING, '</details>',
         '<p><a href="01_chip-dip.html">Research notes and source scope</a></p></main>',
     ])
 

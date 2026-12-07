@@ -8,7 +8,7 @@ import seqprimers as sp
 TITLE='LiMCA — source-separated cytoplasm and nuclear contacts'
 NOTES='01_limca.html'
 SOURCE='<a href="https://doi.org/10.1038/s41592-024-02239-0">Wu et al., Nature Methods2024</a>; directly cited pex2423v1 protocol and its original attachedLiMCAOligos workbook.'
-SUMMARY='Physical5µl cytoplasmic supernatant and nuclear pellet from one cell follow distinct Smart-seq2/TruePrep and NlaIII/META20 routes. Matching uses experimental tube labels, not a shared molecular cell barcode.'
+SUMMARY='The 5 µl cytoplasmic supernatant and nuclear pellet from one cell follow distinct Smart-seq2/TruePrep and NlaIII/META20 routes. PE150 reads report transcript sequence from the cytoplasm and genomic contacts from the nucleus. Tube labels pair the libraries by cell. Native index acquisition is unassigned.'
 CAVEAT='Version scope: primary2024Methods oligo-dT preheat72°C5min and RNA0.6×/0.2×selection are selected; citedauthorprotocolv1 says70°C5min and0.55×/0.25×. These ordinary source-version differences are not silently merged. The v1 workbook supplies native Smartseq2/META/UDP components. Printed META20transfer strands end in13ntME sequence while the companion ME is19nt; the drawing preserves13bppairing and6ntcompanion overhang, without appending missing bases or proving loaded transposase geometry. The nuclear preamplification accounts for two opposing primer roles from one 20-member META20 pool. Native insertion, occupied PCR sites and DM5xx/DM7xx index assembly remain unassigned. Molecularindex widths are separate from acquisition; no generic8nt shell.'
 RT_HANDLE='AAGCAGTGGTATCAACGCAGAGTAC'
 TSO_DNA='AAGCAGTGGTATCAACGCAGAGTACAT'

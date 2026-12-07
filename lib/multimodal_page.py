@@ -10,7 +10,7 @@ from protocol_graph import AnnotationSlot
 from protocol_views import deposited_read_layouts, render_annotations, handoff_section, sequencing_limitation
 
 
-def render(m) -> str:
+def render(m, *, compact_first_view: bool = False) -> str:
     graph_factory = getattr(m, "protocol_graph", None)
     graph = graph_factory() if callable(graph_factory) else None
     if graph is not None:
@@ -22,16 +22,29 @@ def render(m) -> str:
     if graph is not None:parts.append(handoff_section(graph))
     def annotations(slot):
         if graph is not None:
-            markup = render_annotations(graph, slot)
+            markup = render_annotations(graph, slot, collapse_detail_views=(
+                compact_first_view and slot is AnnotationSlot.AFTER_WORKFLOW))
             if markup:
                 parts.append(markup)
     if getattr(m, "CAVEAT", ""):
         parts.append(f'<div class="caveat">{m.CAVEAT}</div>')
     annotations(AnnotationSlot.INTRO)
+    finals = tuple(getattr(m, "FINAL_LIBRARIES", ()))
+    if not finals:
+        raise ValueError(f"{m.TITLE}: no final sequencing libraries declared")
+    if compact_first_view:
+        links = (f'<a href="#sequencing-library-{i}">{heading}</a>'
+                 for i, (heading, *_rest) in enumerate(finals, start=1))
+        parts.append('<p>Sequencing readouts · ' + ' · '.join(links) + '</p>')
+    order_markup = []
     if callable(getattr(m, "oligos", None)):
         rows = oligo_rows(m.oligos())
         if rows:
-            parts.extend(['<h2>Key oligos</h2>', '<seq>', *rows, '</seq>'])
+            if compact_first_view:
+                order_markup = ['<details><summary>Oligo orders</summary><seq>',
+                                *rows, '</seq></details>']
+            else:
+                parts.extend(['<h2>Key oligos</h2>', '<seq>', *rows, '</seq>'])
     if graph is not None:
         workflow = None
     elif callable(getattr(m, "workflow", None)):
@@ -46,9 +59,6 @@ def render(m) -> str:
     elif workflow is not None:
         parts.extend(['<h2>Reaction workflow</h2>',
                       workflow_panel(workflow, cls="long")])
-    finals = tuple(getattr(m, "FINAL_LIBRARIES", ()))
-    if not finals:
-        raise ValueError(f"{m.TITLE}: no final sequencing libraries declared")
     for index, (heading, library, primers, caption, intro) in enumerate(finals):
         if index == 0:
             annotations(AnnotationSlot.SEQUENCING)
@@ -71,7 +81,8 @@ def render(m) -> str:
         # Bracketed role tokens stand for undisclosed sequence; they are placed by the
         # Scene but are not base-paired as if "[adapter]" had a complement.
         unknown = tuple(s.name + "'" for s in library if s.is_role_token())
-        parts.extend([f'<h2>{heading}</h2>',
+        anchor = f' id="sequencing-library-{index + 1}"' if compact_first_view else ""
+        parts.extend([f'<h2{anchor}>{heading}</h2>',
                       panel(duplex_rows(library, label="library", unpaired=unknown),
                             cls="long", caption=caption)])
         exact_plan = plan is not None and bool(plan.primers)
@@ -102,5 +113,5 @@ def render(m) -> str:
             parts.append(sp.read_spec_table(specs, note))
         if plan is not None and plan.deposited_reads:
             parts.append(deposited_read_layouts(plan, heading))
-    parts.append('</div>')
+    parts.extend((*order_markup, '</div>'))
     return "\n".join(parts)

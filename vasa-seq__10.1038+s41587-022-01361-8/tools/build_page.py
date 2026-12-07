@@ -50,7 +50,7 @@ def oligos() -> str:
         oligo("VD_ILMN8_i5", list(i5)),
         oligo("VD_ILMN8_i7", list(i7)),
     ]
-    return "<h2>Oligos printed by the paper</h2><seq>" + "\n".join(rows) + "</seq>"
+    return "<details><summary>Oligos printed by the paper</summary><seq>" + "\n".join(rows) + "</seq></details>"
 
 
 def capture_scene(fmt: str) -> Scene:
@@ -119,17 +119,18 @@ def sequencing(graph) -> str:
         for fmt, rows, limitation in V.read_layouts(graph)
     ]
     return f'''<h2>Read layout</h2>
+{"".join(readouts)}
+<details><summary>Primer placement limits</summary>
 {sp.unavailable_diagram(graph.materials["plate_library"].state, "the VASA-plate library-primer sequences are not printed")}
 {sp.unavailable_diagram(graph.materials["drop_library"].state, "the complete VASA-drop primer landing sites are not published")}
-{"".join(readouts)}
-</div>'''
+</details>'''
 
 
 def main() -> None:
     graph = V.protocol_graph()
-    OUT.write_text("\n".join([head("VASA-seq library chemistry"), preamble(), oligos(),
+    OUT.write_text("\n".join([head("VASA-seq library chemistry"), preamble(), sequencing(graph),
                               '<h2>Reaction workflow</h2>',
-                              protocol_graph_panels(graph, cls="long"), sequencing(graph)]),
+                              protocol_graph_panels(graph, cls="long"), oligos(), "</div>"]),
                    encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

@@ -405,23 +405,36 @@ PAGE_FILE='simple_seq.html'
 def render_page():
  from page import head,info,caveat,table
  from chemdraw import panel
- from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
+ from protocol_views import assemble_page,WorkflowSection
+ from seqprimers import read_spec, read_spec_table
  from chemistry_validation import check_graph,Status
  g=protocol_graph();g.require_publishable()
  start='<div class="wrap" data-protocol-complete="true"><h1>SIMPLE-seq</h1><p>Measure 5mC and 5hmC from the same nucleus using combinatorial barcoding and sequential chemical recording.</p>'
  start+=info('Source: <a href="https://doi.org/10.1038/s41587-024-02148-9">Bai et al., Nature Biotechnology</a>, published online9February2024. Published Methods and original SupplementaryTable1 govern this page. The authors’ bench-protocol and GEO alternatives are not substituted.')
  start+=caveat('The inferred local views trace a representative DNA01, R01_#01 and R02_#01 combination through the barcode joins and the bridge ligation. The selected bridge junction uses a compatible but unknown genomic end. The final PCR view shows the source primer-derived ends on a successful product class. Individual occupied genomic molecules, conversion fractions, complete PCR products and sequencing-primer landings remain open. The 48-well tagmentation and subsequent barcode plates remain separate reaction arrays.')
- start+='<h2>Preparation</h2>'+table(('Stage','Published route'),(
+ start+='<p><a href="01_simple-seq.html">Research note and source differences</a></p>'
+ start+=caveat('Published Methods print5Phos on barcoded Tn5 DNA, while the workbook barcode rows omit that modification. The model uses the explicit Methods5′P and retains the difference. Methods specify KAPA2GRobustHS,48wells and~2,000nuclei/sub-library; the authors’ separately dated bench protocol uses KAPAHiFi,96wells and5,000–10,000nuclei. These documents are not treated as equivalent versions. Historical GEO protocols give MGI150+8+150; the published layouts above govern this page, but individual deposited-run assignment remains unresolved. The source6ntP7index versus8index cycles and index-free Universal primer versus NovaSeqIndex2 are not silently repaired.')
+ readout = '<h2>Sequencing readout</h2>'
+ for label, r1, i7, i5, r2 in (('Published MGISEQ 2000', 200, 6, None, 100),
+                               ('Published NovaSeq', 150, 8, 8, 150)):
+  rows = [read_spec('Read 1', r1, 'DNA mate; exact primer landing unassigned', 'include'),
+          read_spec('Index 1 (i7)', i7, 'Sample index; selected values unassigned', 'demultiplex')]
+  if i5 is not None:
+   rows.append(read_spec('Index 2 (i5)', i5, 'Content unassigned', 'undetermined'))
+  rows.append(read_spec('Read 2', r2, 'First 10 bases are the UMI', 'extract_then_include'))
+  readout += f'<h3>{label}</h3>' + read_spec_table(
+      rows, 'Published workflow settings. The exact run and sample assignment remain open.')
+ readout += '<p>Three barcode components jointly identify cells. Their complete read positions remain open.</p>'
+ details='<details><summary>Written preparation and local oligo references</summary><h2>Preparation</h2>'+table(('Stage','Published route'),(
  ('Barcode nuclei','Fix/isolate nuclei; load12barcoded Tn5stocks; tagment48wells (fourwells/barcode), pool, then perform two ligation-barcode rounds with blocking. Select~2,000nuclei per sublibrary.'),
  ('Tag genomic DNA','ProteinaseK lysis and cleanup; ExonucleaseI workup; denature and ligate the source5′-phosphorylated bridge with a randomN6 capture overhang and3′-amine-blocked partner.'),
  ('Record5hmC','Add controlDNA; NaOH denature; K2RuO4 oxidation and malononitrile labelling. KAPA2GRobustHS extends the two-5caC indicator primer, producing complementary copied DNA.'),
  ('Record5mC','Treat with mTET1CD, protease and pic-borane. Original-strand and copied-strand signals remain distinct; chemistry is not implemented as universal literal C-to-T replacement.'),
  ('Finish','KAPAU+HiFi indexPCR4–6cycles,1.8×AMPure cleanup and source20µl elution. A selected library contribution goes to sequencing; untransferred stock remains explicit.'),))
- start+='<h2>Known local oligo interfaces</h2>'+panel(transposon().rows(),caption='Source representative DNA01/pMENTs pair:19bpME stem; the additional terminalddC is retained and explicitly outside asserted pairing.')+panel(bridge().rows(),caption='Source bridge duplex with a paired core, top 5′ phosphate and 3′-amine-blocked bottom N6 overhang. The reaction workflow shows the selected genomic junction.')
- start+=table(('Component','Source ordering'),tuple(RAW_ORDERINGS.items()))
- start+='<h2>Read setup and source differences</h2>'+table(('Source','Declaration'),(
- ('Published MGI','MGISEQ2000: Read1 200,Index1 6,Read2 100.'),('Published Illumina','NovaSeq: Read1 150,Index1 8,Index2 8,Read2 150.'),('Source processing','First10basesRead2 are UMIs; three barcode components jointly identify cells. Whole member installation/occupied layout remains unassembled.'),('Unresolved assignment','Exact run/sample choice, index values, primer landings and NovaSeqIndex2 contents are unassigned. No computed complete read mask is claimed.'),))
- start+=caveat('Published Methods print5Phos on barcoded Tn5 DNA, while the workbook barcode rows omit that modification. The model uses the explicit Methods5′P and retains the difference. Methods specify KAPA2GRobustHS,48wells and~2,000nuclei/sub-library; the authors’ separately dated bench protocol uses KAPAHiFi,96wells and5,000–10,000nuclei. These documents are not treated as equivalent versions. Historical GEO protocols give MGI150+8+150; the published layouts above govern this page, but individual deposited-run assignment remains unresolved. The source6ntP7index versus8index cycles and index-free Universal primer versus NovaSeqIndex2 are not silently repaired.')
+ details+='<h2>Known local oligo interfaces</h2>'+panel(transposon().rows(),caption='Source representative DNA01/pMENTs pair:19bpME stem; the additional terminalddC is retained and explicitly outside asserted pairing.')+panel(bridge().rows(),caption='Source bridge duplex with a paired core, top 5′ phosphate and 3′-amine-blocked bottom N6 overhang. The reaction workflow shows the selected genomic junction.')
+ details+=table(('Component','Source ordering'),tuple(RAW_ORDERINGS.items()))
  claims=check_graph(g)
- start+='<h2>Validation scope</h2>'+table(('Molecular claim','Count'),tuple((x.value,str(sum(c.status==x for c in claims)))for x in Status))
- return assemble_page(g,[head('SIMPLE-seq — joint5mC/5hmC preparation'),start,WorkflowSection('Reaction workflow'),PlanLimitationSection('library'),'<p><a href="01_simple-seq.html">Research note and source differences</a></p></div>'])
+ details+='<h2>Validation scope</h2>'+table(('Molecular claim','Count'),tuple((x.value,str(sum(c.status==x for c in claims)))for x in Status))+'</details>'
+ return assemble_page(g,[head('SIMPLE-seq — joint 5mC/5hmC preparation'),start,readout,
+                         '<h2>Library preparation</h2>', WorkflowSection('Reaction workflow'),
+                         details,'</div>'])

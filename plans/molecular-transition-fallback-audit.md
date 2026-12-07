@@ -7058,3 +7058,13 @@ Keep experimental read assignments visible and put conditional order
 tables and detached compatibility diagrams behind disclosures. Carry
 in-progress sequence repairs into this batch only after checking their
 built first views against the restarted rules.
+
+### Checkpoint 12980 check readout structure during first-view review
+
+The site adds a generic readout when a custom builder omits structured
+read content. Check each rendered page against that build behavior.
+Keep a source-qualified read table in the render even if the opening
+readout uses a shorter diagram or summary. For directly linked readouts,
+check that the link precedes the workflow and reaches a unique visible
+destination. Preserve separate acquisition sections when a preparation
+has distinct modalities.
