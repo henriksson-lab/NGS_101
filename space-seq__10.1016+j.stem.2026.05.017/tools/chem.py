@@ -56,7 +56,6 @@ def unknown():
 
 def capture_end_inventory():
     sc=Scene();sc.strand('capture_oligo',[Segment('capture_sequence','[CS1/CS2/CS2L unassembled]',placeholder=True)],mod5='P')
-    sc.strand('splint',[Segment('splint_sequence','[Splint Oligo unassembled]',placeholder=True)],label='Independent source splint inventory; no pairing assigned')
     return sc
 
 def protocol_graph():
@@ -90,9 +89,25 @@ def protocol_graph():
         g.react(key,label,S.PCR,((x,R.TEMPLATE),(b,R.CONDITION),(e,R.CATALYST),*((p,R.STRUCTURAL)for p in ps)),(y,),geometry=geometry)
         x=y
     puck=g.input('puck','SourcepredecodedSlide-seqbarcodedbeadpuck;fullpuckassembly/versionunassembled',K.MOLECULAR,state=inventory(),chemical_state={'literal_ordering':PRINTED_BEAD,'PC_after_first_bases':3,'scope':NOTICE})
-    cs=g.input('capture_oligos','Source5primephosphorylatedCS1/CS2/CS2Lmixture;wholeorderingunassembled',K.OLIGO,chemical_state={'five_prime':'P'})
-    spl=g.input('splint','SourceSplintOligo;wholeorderingunassembled',K.OLIGO);lig=g.input('capture_ligase','SourceT4DNAligase37C1hM0202',K.CATALYST);targetpuck=g.product('targeted_puck','Sourcecapture-modifiedpuckwithretainedpolyTandtarget-specificcapturepopulation;fractionunassigned',K.MOLECULAR)
-    g.react('modify_puck','AssociatedMS248sourcecaptureligations',S.LIGATION,((puck,R.TEMPLATE),(cs,R.STRUCTURAL),(spl,R.STRUCTURAL),(lig,R.CATALYST)),(targetpuck,),geometry=AdapterLigationGeometry('unavailable','unavailable',(capture_end_inventory(),),'Source5primephosphorylatedcaptureoligosandsplintnamed;TableS1gated,fullcapture/bead3primejunctionunassembled.No sourceabsenceconclusion.'))
+    capture_source = 'Associated Cell Stem Cell author manuscript, STAR Methods line 248 and Key Resources Table'
+    cs = g.input('capture_oligos', 'Source 5′-phosphorylated CS1/CS2/CS2L mixture',
+                 K.OLIGO, state=capture_end_inventory(), chemical_state={'five_prime':'P'},
+                 source=capture_source)
+    splint_view = Scene()
+    splint_view.strand('splint', [
+        Segment('splint_sequence', '[Splint Oligo]', placeholder=True)
+    ], label='Separately supplied splint; no occupied pairing assigned')
+    spl = g.input('splint', 'Source Splint Oligo', K.OLIGO, state=splint_view, source=capture_source)
+    lig = g.input('capture_ligase', 'Source T4 DNA ligase M0202, 37 °C for 1 hour', K.CATALYST, source=capture_source)
+    targetpuck = g.product('targeted_puck',
+                           'Modified puck with retained poly(dT) and target-specific capture molecules',
+                           K.MOLECULAR)
+    g.react('modify_puck', 'Splint-ligate target-specific capture oligos to the puck',
+            S.LIGATION, ((puck,R.TEMPLATE),(cs,R.STRUCTURAL),(spl,R.STRUCTURAL),(lig,R.CATALYST)),
+            (targetpuck,), geometry=AdapterLigationGeometry.unavailable(
+                'The associated Methods specify phosphorylated capture oligos and a separately '
+                'supplied splint. The occupied pairing on the bead and sealed junction remain open.',
+                puck.state, cs.state, spl.state), source=capture_source)
     b=g.input('hyb_buffer','Source6xSSC/RNaseinh2Uul/minimum15minRT',K.CONDITION);cap=g.product('captured','Sourcepuck-associatedRNA/tissuepreparation;RNAsequences/occupancyunassembled',K.MOLECULAR);g.react('capture_rna','SourceRNAhybridizationoncapturepuck',S.HYBRIDIZATION,((x,R.TEMPLATE),(targetpuck,R.STRUCTURAL),(b,R.CONDITION)),(cap,));x=cap
     clean('rt_dip','Sourcepuckdippedin1xMaximaRTbuffer')
     template=g.product('rna_component','SamepuckRNAtemplatecomponent;notphysicalfraction',K.MOLECULAR);primer=g.product('retained_bead_primers','Co-retainedbeadpolyT/customcaptureprimercomponent;notnewstockaddition',K.OLIGO);g.react('bead_components','Representretainedpucktemplate/primercomponents',S.GENERIC,((x,R.TEMPLATE),),(template,primer),changes_molecule=False);x=template

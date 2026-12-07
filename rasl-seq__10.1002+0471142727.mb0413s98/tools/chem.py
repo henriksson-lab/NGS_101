@@ -63,8 +63,25 @@ def protocol_graph():
     wash('capture_washes','Sourcemagneticstandaspirationsleaveapproximately10ul;5x50ulwashingbufferthen1x50ulligationbuffer')
     template=g.product('retained_rna','Same-tubeRNA/oligodT/beadtemplatecomponent;notphysicalseparation',K.MOLECULAR);ret=g.product('retained_probes','Same-tubeco-retainedDNAprobecomponent;notnewfreeprobeaddition',K.OLIGO)
     g.react('retained_components','Representretainedligationtemplatesandprobes',S.GENERIC,((x,R.TEMPLATE),),(template,ret),changes_molecule=False)
-    lig=g.input('ligase','Sourceadd20ul1xligationbuffercontaining5WeissUT4DNAligase;residualwashvolumeunassigned',K.CATALYST);y=g.product('ligated','SourceRNA-templatedligatedDNAprobeproductsplusRNA/beads/unligated/randomligationcompanions',K.MOLECULAR,state=ligated_probe_reference(template_retained=True))
-    g.react('ligate','SourceT4DNAligation37C60min',S.LIGATION,((template,R.TEMPLATE),(ret,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(probe_end_inventory(),),'Sourceadjacent20ntDNAprobesonRNAanddonor5Pknown;actualtarget/wholeprobeorderingsandfullRNA-splintedendstateunassembled.Notasourceabsenceclaim.'));x=y
+    ligation_source = 'Published PMC3325489 Basic Protocol, steps 10–13'
+    stock = g.input('ligation_mix', 'One 20 µL aliquot of 1× ligation buffer containing 5 Weiss U T4 DNA ligase',
+                    K.MOLECULAR, source=ligation_source)
+    lig = g.product('ligase', 'T4 DNA ligase contribution in the same aliquot', K.CATALYST)
+    buffer = g.product('ligation_buffer', 'Ligation buffer contribution in the same aliquot',
+                       K.CONDITION)
+    g.react('ligation_mix_components', 'Identify the two contributions from the same ligation mix',
+            S.GENERIC, ((stock,R.TEMPLATE),), (lig,buffer), changes_molecule=False,
+            source=ligation_source)
+    y = g.product('ligated', 'RNA-templated ligated DNA probes plus RNA, beads and companion molecules',
+                  K.MOLECULAR,state=ligated_probe_reference(template_retained=True))
+    g.react('ligate', 'Resuspend the retained beads in ligation mix and incubate at 37 °C for 60 minutes',
+            S.LIGATION, ((template,R.TEMPLATE),(ret,R.STRUCTURAL),(lig,R.CATALYST),
+                         (buffer,R.CONDITION)), (y,), source=ligation_source,
+            geometry=AdapterLigationGeometry.unavailable(
+                'The retained RNA and co-carried DNA probes share one bead preparation. '
+                'The source names adjacent 20-nt probe arms and a 5′-phosphorylated donor. '
+                'The complete oligo orders and occupied contacts remain open.', probe_end_inventory()))
+    x = y
     wash('ligation_washes','Source3washingbufferwashes')
     water=g.input('resuspend_water','Source30ulwaterresuspension',K.CONDITION);hot=g.product('released','Source65C5minreleaseofDNAprobesfromRNA;completeeluatecompositionunassigned',K.MOLECULAR,state=ligated_probe_reference());g.react('release','Sourcewaterresuspension/65C5min',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(water,R.CONDITION)),(hot,))
     selected=g.product('five_ul','Source5ulsupernatanttransferredaftermagneticstand',K.MOLECULAR,state=hot.state);backup=g.product('backup_plate','Originalplatewithremainingmaterialincludingbeads;approximately25uluntransferredliquidif30ulretained',K.MOLECULAR);g.react('aliquot','Source5ulreleased-probeallocation',S.SPLIT,((hot,R.TEMPLATE),),(selected,backup));term(backup,'Sourceoriginalplatestoredminus20Casbackup');x=selected

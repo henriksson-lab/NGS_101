@@ -121,15 +121,22 @@ def graph_for_route(route='core'):
              S.EXTENSION,((pol,R.CATALYST),(dntp,R.STRUCTURAL)),
              state=core_fragment_state(filled=True), source=core_source)
         adapter=inp('neb_loop','Historical sourceNEBNext loop adapter containing uracil;full polymer/ends unreviewed',K.ADAPTER,state=unknown('Source NEBNext loop adapter'))
-        ligase=inp('core_ligation','SourceT4DNAligase/KAPArapidbuffer25°C10min')
-        geometry=AdapterLigationGeometry('unavailable','unavailable',(unknown('Source CoRE genomic/adapter end geometry not assembled'),),'Source names loop-adapter ligation;historical adapter/genomic junction geometry unassembled,not claimed unreported.')
+        ligase=inp('core_ligation','T4 DNA ligase in the source ligation mixture',source=core_source)
+        buffer=inp('core_rapid_buffer','KAPA rapid ligation buffer in the same mixture',K.CONDITION,
+                   source=core_source)
+        geometry=AdapterLigationGeometry.unavailable(
+            'The appendix adds the NEBNext loop adapter to the CoRE copy products. '
+            'The historical adapter ends and exact genomic junction remain open.',
+            x.state, adapter.state)
         ligated_view = Scene.duplex(
             [Segment('CoRE copy interior', 'X' * 24, placeholder=True)],
             label='Selected duplex core of the loop-adapter product',
         )
         ligated_view.note('top', 'The attached loop adapter contains dU. Full junction geometry lies outside this view.')
         x=op('core_ligate',x,'Source NEBNext loop-adapter ligation',S.LIGATION,
-             ((adapter,R.STRUCTURAL),(ligase,R.CATALYST)),geometry=geometry,state=ligated_view)
+             ((adapter,R.STRUCTURAL),(ligase,R.CATALYST),(buffer,R.CONDITION)),
+             geometry=geometry,state=ligated_view,source=core_source)
+        g.declare_reviewed_scope(('core_rapid_buffer',), core_source)
         user_source = 'Published SI §I.3 and NEB FAQ on cleavage of NEBNext DNA loop adaptors'
         user = inp('loop_user', 'Source USER enzyme stock for adapter opening', K.MOLECULAR,
                    source=user_source)

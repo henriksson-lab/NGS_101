@@ -64,12 +64,6 @@ def selftest():
     source_checks(c,g)
     c.report()
 from adapter_ligation import AdapterLigationGeometry
-def unreviewed_ligation_geometry(reason):
-    sc=Scene()
-    sc.strand('unassembled end',[Segment('source geometry not assembled','[unreviewed molecular geometry]',placeholder=True)],label='Local reading/assembly boundary')
-    sc.note('unassembled end',reason+' This is not a claim that the original source fails to report an end.')
-    return AdapterLigationGeometry('unavailable','unavailable',(sc,),reason)
-
 TITLE='RAID — fixed-cell RNA reporter capture and indexed library preparation'
 NOTE='01_raid.html'
 SOURCE='Published PMC6365588 DOI10.1038/s41598-018-37977-7 Methods62–90; published SI FigS2 and Detailed Protocol 2018-05-15 pp. 8–12'
@@ -165,11 +159,23 @@ class Reporter:
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
     reporter=g.input('reporter','Source IVT-produced capped polyA28 RNA reporter; DNA-template/IVT details upstream',K.MOLECULAR,primary=True,state=Reporter().scene(),chemical_state=Reporter())
-    pcp=g.input('pcp','Source pCp-Azide; detailed cytidyl/linker structure unassembled',K.MOLECULAR)
-    ligase=g.input('rna_ligase','Source T4RNA ligase;16°Covernight/DMSO conditions retained; supply packaging unassigned',K.CATALYST)
-    atp=g.input('label_atp','Source ATP contribution to pCp-Azide labeling; supply packaging and separate-stock count unassigned',K.MOLECULAR)
-    azide=g.product('azide','RNA bearing source3prime pCp-Azide label plus free labeling reagents',K.MOLECULAR,chemical_state=Reporter().pcp())
-    g.react('label_azide','Source3prime RNA end labeling, not conversion of RNA to DNA',S.LIGATION,((reporter,R.TEMPLATE),(pcp,R.STRUCTURAL),(atp,R.STRUCTURAL),(ligase,R.CATALYST)),(azide,),geometry=unreviewed_ligation_geometry('Source pCp-Azide labeling is explicit; complete donor cytidyl modification and phosphodiester/linker geometry have not been assembled.'))
+    label_source = 'Published PMC6365588 Methods, RNA to antibody conjugation, JATS line 72'
+    donor = Scene()
+    donor.strand('pCp-Azide', [Segment('Source pCp-Azide', '[modified cytidyl donor]', placeholder=True)])
+    pcp = g.input('pcp', 'pCp-Azide donor', K.MOLECULAR, state=donor, source=label_source)
+    ligase = g.input('rna_ligase', 'Source T4 RNA ligase', K.CATALYST, source=label_source)
+    atp = g.input('label_atp', 'Source ATP cofactor', K.CONDITION, source=label_source)
+    conditions = g.input('label_conditions', 'T4 RNA ligase buffer, DMSO and RNasin Plus',
+                         K.CONDITION, source=label_source)
+    labeled_reporter = Reporter().pcp()
+    azide = g.product('azide', 'RNA bearing a 3′ pCp-Azide label plus free labeling reagents',
+                      K.MOLECULAR, state=labeled_reporter.scene(), chemical_state=labeled_reporter)
+    g.react('label_azide', 'Attach pCp-Azide to the 3′ end of the RNA reporter', S.LIGATION,
+            ((reporter,R.TEMPLATE),(pcp,R.STRUCTURAL),(atp,R.CONDITION),
+             (ligase,R.CATALYST),(conditions,R.CONDITION)),(azide,),source=label_source,
+            geometry=AdapterLigationGeometry.unavailable(
+                'The source establishes the purified reporter and named pCp-Azide donor. '
+                'Detailed cytidyl/linker bonds remain open.', reporter.state, pcp.state))
     clean=cleanup(g,'pcp_cleanup',azide,'Column-recovered RNA-Azide','MicroprepRNA column removes excess pCp-Azide')
     linker=g.input('dbco_tco','20fold molar DBCO-PEG12-TCO;roomtemperatureovernight',K.MOLECULAR)
     tco_condition=g.input('tco_condition','Roomtemperature overnight per source',K.CONDITION)
@@ -421,4 +427,4 @@ def source_checks(c,g):
     c('Transcribed reporter marker is RNA, not DNA/readout spelling',next(s.top for s in Reporter().scene().strands['reporter'].segs if s.name=='identification marker'),'AUCAGUCAACAG')
     c('ExoI products reach actual bead cleanup',g.steps['firststrand_clean'].inputs[0].material,'exoi_products')
 
-REVIEWED=('reporter', 'pcp', 'label_atp', 'rna_ligase', 'azide', 'pcp_cleanup_selection', 'pcp_cleanup_kept', 'pcp_cleanup_waste', 'dbco_tco', 'tco_condition', 'rna_tco', 'tco_cleanup_selection', 'tco_cleanup_kept', 'tco_cleanup_waste', 'antibody_tz', 'conjugation_condition', 'arc_mixture', 'cells', 'fixatives', 'fixed', 'quench_buffer', 'quenched', 'permeabilization', 'permeabilized', 'stained', 'cell_washes_selection', 'cell_washes_kept', 'cell_washes_waste', 'sorter', 'well', 'other_cells', 'dtt', 'released', 'rt_primers', 'rt', 'firststrand', 'compensation', 'prepared', 'other_wells', 'pooled', 'oil_separation_selection', 'oil_separation_kept', 'oil_separation_waste', 'exoi', 'exoi_products', 'firststrand_clean_selection', 'firststrand_clean_kept', 'firststrand_clean_waste', 'label_azide', 'pcp_cleanup', 'install_tco', 'tco_cleanup', 'arc_coupling', 'fix', 'quench', 'permeabilize', 'stain', 'cell_washes', 'sort', 'release', 'first_rt', 'compensation_step', 'pool', 'oil_separation', 'digest_primers', 'firststrand_clean')
+REVIEWED=('reporter', 'pcp', 'label_atp', 'label_conditions', 'rna_ligase', 'azide', 'pcp_cleanup_selection', 'pcp_cleanup_kept', 'pcp_cleanup_waste', 'dbco_tco', 'tco_condition', 'rna_tco', 'tco_cleanup_selection', 'tco_cleanup_kept', 'tco_cleanup_waste', 'antibody_tz', 'conjugation_condition', 'arc_mixture', 'cells', 'fixatives', 'fixed', 'quench_buffer', 'quenched', 'permeabilization', 'permeabilized', 'stained', 'cell_washes_selection', 'cell_washes_kept', 'cell_washes_waste', 'sorter', 'well', 'other_cells', 'dtt', 'released', 'rt_primers', 'rt', 'firststrand', 'compensation', 'prepared', 'other_wells', 'pooled', 'oil_separation_selection', 'oil_separation_kept', 'oil_separation_waste', 'exoi', 'exoi_products', 'firststrand_clean_selection', 'firststrand_clean_kept', 'firststrand_clean_waste', 'label_azide', 'pcp_cleanup', 'install_tco', 'tco_cleanup', 'arc_coupling', 'fix', 'quench', 'permeabilize', 'stain', 'cell_washes', 'sort', 'release', 'first_rt', 'compensation_step', 'pool', 'oil_separation', 'digest_primers', 'firststrand_clean')

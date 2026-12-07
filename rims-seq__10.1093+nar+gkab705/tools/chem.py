@@ -126,11 +126,21 @@ def protocol_graph():
  g.declare_reviewed_scope(('end_prep_enzyme', 'end_prep_buffer', 'historical_preligation'),
                           end_source)
  x = prepared
- adapter=g.input('loop_adapter','Source regular UNMETHYLATED loop-shaped adapter; exact sequence/end geometry and USER substrate positions unassembled',K.ADAPTER)
- enzyme=g.input('ligation_reagents','Historical kit ligation enzyme/reagents, exact identities and conditions not assembled from selected main',K.CATALYST)
+ ligation_source = 'Published PMC8565308 RIMS-seq library preparation; NEB E7645 v6.1_5/20 §2'
+ adapter=g.input('loop_adapter', 'Source unmethylated loop-shaped adapter', K.ADAPTER,
+                 state=unknown('native loop adapter ends unassigned'), source=ligation_source)
+ enzyme=g.input('ligation_reagents', 'Guide NEBNext Ultra II Ligation Master Mix', K.CATALYST,
+                source=ligation_source)
+ enhancer=g.input('ligation_enhancer', 'Guide NEBNext Ligation Enhancer', K.CONDITION,
+                  source=ligation_source)
  y=g.product('adapter_ligation_product','Source ligated/unligated DNA, free unmethylated-loop adapter and all reaction companions',K.MOLECULAR)
  from adapter_ligation import AdapterLigationGeometry
- g.react('adapter_ligation','Source standard unmethylated-loop adapter ligation',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state, unknown('Historical adapter geometry unassembled')),'Historical kit version, literal oligos/ends and exact sealed junctions not assembled; no source absence assertion or current kit substitution.'))
+ g.react('adapter_ligation','Ligate the unmethylated loop adaptor in the end-prep mixture',
+         S.LIGATION, ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(enzyme,R.CATALYST),
+                      (enhancer,R.CONDITION)), (y,), source=ligation_source,
+         geometry=AdapterLigationGeometry.unavailable(
+             'The guide specifies same-mixture ligation. Study-specific oligo orders, ends and occupied '
+             'junctions remain open.', x.state, adapter.state))
  x=op(g,'user',y,'Source included USER treatment BEFORE alkaline exposure; exact adapter cleavage/end inventory unassembled',S.DIGESTION,'Source kit USER reagent; not a second post-deamination removal of newly formed genomic U')
  x=op(g,'limited_deamination',x,'Selected source add1MNaOHpH13stock to0.1Mfinal,60C3h; limitedm5C→T/C→U and other original/damaged classes retained, no perfect conversion prediction',S.CHEMICAL_CONVERSION,'Source NaOH and heat; no invented enzyme-mediated conversion')
  x=op(g,'neutralization',x,'Source immediately cool onice and add1Maceticacidstock to0.1Mfinal; other0.5/1MNaOH conditions are separate source tests',S.QUENCHING,'Source acetic acid and cooling; actual final pH not assumed from nominal equal molarity')

@@ -67,9 +67,6 @@ class JoinedRNA:
 def adapter():
     sc=Scene();sc.strand('adapter',[Segment('body',ADAPTER_BODY),Segment('terminal_ddc','C',note='Actualsource3ddCcytidinenucleotide')],mod5='rApp',mod3='ddC:no3OH');sc.ligation_end('adapter','body',through='terminal_ddc',kind='single-strand',owner='adapter',polarity='5-prime');return sc
 
-def unknown_ends():
-    sc=Scene();sc.strand('unassembled',[Segment('ends','[exactRNAend/junctiongeometryunassembled]',placeholder=True)]);return sc
-
 def prepare_p4p6_rna(graph):
     source = 'Published PMC8854666 Methods, In vitro SHARC-exo analysis of the P4–P6 RNA'
     template = Scene.duplex([
@@ -126,21 +123,30 @@ def graph_for_branch(branch='vivo',trim=True):
     shortcut=g.input('rnaseiii_buffer','Actual1x supplied Shortcut buffer',K.CONDITION)
     x=op(g,'rnaseiii',x,'SourceRNaseIII/Mn2+37°C5minfragmentation',S.DIGESTION,catalyst=True,reagent='Actual10ul source RNaseIII catalyst',additional=((mn,R.STRUCTURAL),(shortcut,R.CONDITION)),product='CrosslinkedRNAfragmentcomplexes,unlinkedRNAandcleavageproductsretaineduntilworkup; exactendsunassembled')
     x=clean(g,'fragment_recover',x,'SourcephenolstopandNaOAc/GlycoBlue/ethanolrecovery')
-    x=clean(g,'dd2d',x,'Source8%first/16%seconddenaturingureaMOPS2Dgels;exciseabovediagonal/gelcrushRNArecovery')
+    crosslinked_rna = Scene()
+    crosslinked_rna.strand('recovered RNA class', [
+        Segment('Gel-selected crosslinked RNA', '[partner identities and ligating ends unassigned]',
+                placeholder=True),
+    ])
+    x=clean(g,'dd2d',x,'Source8%first/16%seconddenaturingureaMOPS2Dgels;exciseabovediagonal/gelcrushRNArecovery',
+            state=crosslinked_rna)
     if branch=='p4p6':
-        selected=g.product('p4p6_selected_fraction','Source DD2D RNA aliquot selected for'+('RNaseR' if trim else 'noRNaseR')+' branch',K.MOLECULAR)
-        companion=g.product('p4p6_companion_fraction','Paired source DD2D aliquot for'+('noRNaseR' if trim else 'RNaseR')+' comparison; separate physical material',K.MOLECULAR)
+        selected=g.product('p4p6_selected_fraction','Source DD2D RNA aliquot selected for'+('RNaseR' if trim else 'noRNaseR')+' branch',K.MOLECULAR,state=x.state)
+        companion=g.product('p4p6_companion_fraction','Paired source DD2D aliquot for'+('noRNaseR' if trim else 'RNaseR')+' comparison; separate physical material',K.MOLECULAR,state=x.state)
         g.react('p4p6_split','Published main221 divides DD2D RNA into two actual fractions',S.SPLIT,((x,R.TEMPLATE),),(selected,companion));g.mark_terminal(Terminal(companion.id,Disposition.UNRESOLVED,'Paired control library follows its separate graph_for_branch invocation; no aliquot duplicated into selected route.'));x=selected
     if trim:
         trim_atp=g.input('rnaser_atp','Actual5mM ATP molecular contribution to RNaseR',K.MOLECULAR)
         trim_buffer=g.input('rnaser_buffer','Actual1xRNaseR digestion buffer',K.CONDITION)
         x=op(g,'rnaser',x,'SourceRNaseR'+('45°C2/12/24h' if branch=='vivo' else '37°C2hP4P6fraction')+'; noexactcrosslink-to-stopdistanceimposed',S.DIGESTION,catalyst=True,reagent='Actual20U source RNaseR catalyst',additional=((trim_atp,R.STRUCTURAL),(trim_buffer,R.CONDITION)),product='SelectedtrimmedcrosslinkedRNAs plusreleasedresidueproducts/untrimmedRNAs/enzymes; noinstantphysicalpurification')
-        x=clean(g,'trim_recover',x,'SourceNaOAc/GlycoBlue/ethanolrecoveryaftertrimming')
+        x=clean(g,'trim_recover',x,'SourceNaOAc/GlycoBlue/ethanolrecoveryaftertrimming',
+                state=crosslinked_rna)
     lig=g.input('proximity_rnl1','Actual5ul sourceT4RNA ligase1 catalyst',K.CATALYST);y=g.product('proximity_mix','NewphosphodiesterjoinedRNAclassesretainchemicalcrosslinks,plusalternative/unligatedRNA/reagents',K.MOLECULAR)
     lig_atp=g.input('proximity_atp','Actual1ul0.1mM ATP contribution',K.MOLECULAR)
     lig_inhibitor=g.input('proximity_inhibitor','Actual1ulSuperaseIn contribution',K.MOLECULAR)
     lig_buffer=g.input('proximity_buffer','Actual2ul10xligation buffer',K.CONDITION)
-    g.react('proximity_ligate','SourceRNAproximityligation BEFORE decrosslinking',S.PROXIMITY_LIGATION,((x,R.TEMPLATE),(lig,R.CATALYST),(lig_atp,R.STRUCTURAL),(lig_inhibitor,R.STRUCTURAL),(lig_buffer,R.CONDITION)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(unknown_ends(),),'SourceRNAproximityligationknown; noexactterminalgeometryoruniqueproductpopulationassigned.'))
+    g.react('proximity_ligate','SourceRNAproximityligation BEFORE decrosslinking',S.PROXIMITY_LIGATION,((x,R.TEMPLATE),(lig,R.CATALYST),(lig_atp,R.STRUCTURAL),(lig_inhibitor,R.STRUCTURAL),(lig_buffer,R.CONDITION)),(y,),geometry=AdapterLigationGeometry.unavailable(
+        'The retained crosslinked RNA fraction enters proximity ligation before crosslink reversal. '
+        'The receiving ends, partner register and occupied junctions remain open.', x.state))
     stopped = op(g, 'prox_lig_heat_stop', y, 'Stop proximity ligation by heating',
                  S.QUENCHING, reagent='Two-minute boil',
                  product='Heat-stopped ligation mixture with precipitate still present')

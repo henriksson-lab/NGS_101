@@ -87,12 +87,22 @@ def protocol_graph():
          S.END_REPAIR,(b.stock('ont_repair_mix','NEBNext FFPE DNA Repair Mix'),
                        b.stock('ont_end_prep_mix','NEBNext Ultra II End Repair/dA-Tailing module')),
          product='End-prepared DNA with representative opposing 3′ dA tails',state=ends)
+    adapter_stock = Scene()
+    adapter_stock.strand('AMX-F', [Segment('Historical adapter', '[strands and ends unassigned]',
+                                           placeholder=True)])
+    adapter = b.stock('ont_adapter','Adapter Mix F (AMX-F)',K.ADAPTER,R.STRUCTURAL,
+                      state=adapter_stock)
+    ligation_buffer = b.cond('ont_ligation_buffer', 'ONT Ligation Buffer (LNB) in the SQK-LSK110 reference')
     b.op('ont_ligation','INFERRED — ligate Adapter Mix F to prepared genomic DNA',
-         S.LIGATION,(b.stock('ont_adapter','Adapter Mix F (AMX-F)',K.ADAPTER,R.STRUCTURAL),
+         S.LIGATION,(adapter,ligation_buffer,
                      b.stock('ont_ligase','NEBNext Quick T4 DNA Ligase')),
-         geometry=AdapterLigationGeometry('unavailable','unavailable',(ends,),
-             'The kit guide identifies dA-tailed genomic DNA and Adapter Mix F. Exact adapter strands and the sealed junction remain unresolved.'),
+         geometry=AdapterLigationGeometry.unavailable(
+             'The kit guide identifies dA-tailed genomic DNA and Adapter Mix F. '
+             'The choice of optional end-prep cleanup, exact adapter strands and sealed junction remain unresolved.',
+             b.x.state, adapter[0].state),
          product='Adapter-bearing library with other ligation products')
+    g.declare_reviewed_scope(('ont_ligation_buffer',),
+                             'ONT Ligation sequencing gDNA (SQK-LSK110), Adapter ligation and clean-up')
     b.clean('ont_ligation_cleanup','INFERRED — recover the ligated library by the kit guide’s bead cleanup; study buffer choice unresolved')
     b.split('loading','Sourceapproximately1.5ugfinishedlibraryselectedforflowcell',[('selected','Sourceapproximately1.5ugloadingaliquot',None),('remainder','Untransferredfinishedlibrarystock; actualmass/fateunassigned',Disposition.UNRESOLVED)])
     library = g.product('library', 'Selected native DNA nanopore library aliquot', K.LIBRARY)

@@ -119,7 +119,7 @@ def protocol_graph():
         kw={}
         if kind==S.MAGIC:kw['reason']='Source-specific compound transition or molecular geometry remains unassembled in this selected model.'
         if kind==S.GENERIC:kw['changes_molecule']=False
-        if kind==S.LIGATION:kw['geometry']=geometry or AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Actual source ligation; full source-specific substrate/junction geometry unassembled, not a source absence claim.')
+        if kind==S.LIGATION:kw['geometry']=geometry
         if kind==S.PCR:kw['geometry']=geometry or PCRGeometry.unavailable(x.state or unknown_scene(),reason='Source amplification known; whole source-specific primer landing and product geometry unassembled.',symmetric_species=symmetric)
         y=g.product(key+'_product',product,K.MOLECULAR,state=state,inferred=inferred);g.react(key,label,kind,ins,(y,),**kw);x=y
     def clean(key,label):

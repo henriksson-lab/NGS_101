@@ -5486,3 +5486,12 @@ Check whether a direct fallback is called by any graph route. Delete unused
 branches and keep live fallbacks tied to the physical material they describe.
 Where reagents are heated or recovered together before ligation, carry their
 separate roles from that preparation into the contact view.
+
+### Checkpoint 9900 audit generic ligation branches against actual callers
+
+Check each helper's active operation types before treating a fallback as
+part of the protocol. Retain the graph's explicit ligation stages and
+record separately sourced additives as their own inputs. Check material
+continuity and publication readiness after removing unused branches.
+Use the constructed graph to count active fallback steps. A source scan also
+finds unused branches and cannot establish the remaining graph workload.

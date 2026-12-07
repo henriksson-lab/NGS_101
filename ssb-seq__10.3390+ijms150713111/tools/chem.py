@@ -95,8 +95,15 @@ def protocol_graph():
     adapter_view.strand("historical Illumina adapter", [
         Segment("adapter reagent", "[stock strands and ends unresolved]", placeholder=True),
     ])
-    op('ligate','Source.1ulIlluminaadaptoroligomix/1000UT4ligaseRT30min',S.LIGATION,(inp('adapter','SourceactualIlluminaAdaptoroligomix; historicalwholeoligos/endsunassembled',K.ADAPTER,R.STRUCTURAL,state=adapter_view),inp('ligase','SourceT4DNAligase1000U',K.CATALYST,R.CATALYST),inp('ligation_conditions','SourceRT30min; fullbufferunassembled')),
-       geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state, adapter_view),'The prepared duplex has representative reciprocal 3′ dA ends. The native adapter ends and sealed junction remain unresolved.'),state=adapted_fragment(x.state))
+    adapter = inp('adapter', 'Source 0.1 µL Illumina adapter oligo mix',
+                  K.ADAPTER, R.STRUCTURAL, state=adapter_view)
+    ligase = inp('ligase', 'Source 1000 U T4 DNA ligase', K.CATALYST, R.CATALYST)
+    conditions = inp('ligation_conditions', 'Source room temperature for 30 minutes')
+    op('ligate', 'Ligate the Illumina adapters to the dA-tailed fragments', S.LIGATION,
+       (adapter, ligase, conditions), geometry=AdapterLigationGeometry.unavailable(
+           'The prepared duplex has representative reciprocal 3′ dA ends. '
+           'The native adapter ends and sealed junction remain unresolved.',
+           x.state, adapter[0].state), state=adapted_fragment(x.state))
     clean('ligation_clean','SourceQIAquickPCRpurification')
     clean('pre_pcr_gel','Source2percentEgel/200–400bpbandexcise/MinEluteelute12ul; retainedbandandactualrejectedgel separate')
     pcrstock=g.input('pcr_stock','Sourceprepared18cyclePCRreactionstock; exactstockquantitiesunassembled',K.MOLECULAR)

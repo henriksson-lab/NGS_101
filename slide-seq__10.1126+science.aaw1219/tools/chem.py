@@ -120,8 +120,15 @@ def protocol_graph():
  bead=g.input("bead","Sequence2native bead puck; independently synthesized variant",MaterialKind.BIOLOGICAL,state=bead_scene(),primary=True)
  decoder=inp("decoder","10source5′phosphorylated SOLiDdecoding primers",MaterialKind.OLIGO,decoder_scene())
  dec=op("decoder_hybridize","Hybridize decodingprimer4×SSC;20min",StepKind.HYBRIDIZATION,((bead,InputRole.TEMPLATE),(decoder,InputRole.STRUCTURAL)),decoding_scene("annealed constant handle"))
- probe=inp("solid_probes","SOLiDSR75 sequencing probes; exact probe species unassigned",MaterialKind.OLIGO);lig=inp("decoding_ligase","T4DNAligase;2ligations/primer for10primers")
- geo=AdapterLigationGeometry("unavailable","unavailable",(decoding_scene("annealed constant handle"),),"Native primer/probe ligation is separate from bead DNA; source probe geometry not assigned.")
+ dec=clean("decode_primer_wash","Wash the flow cell with SOLiD buffer F after primer hybridization",dec,dec.state)
+ g.declare_reviewed_scope(("decode_primer_wash_selection","decode_primer_wash"),
+                          "Published Supplementary Materials, Puck sequencing")
+ probe_view=Scene()
+ probe_view.strand("SOLiD probe stock",[role("Fluorescent probe orders and terminal chemistry unassigned")])
+ probe=inp("solid_probes","SOLiDSR75 sequencing probes; exact probe species unassigned",MaterialKind.OLIGO,probe_view);lig=inp("decoding_ligase","T4DNAligase;2ligations/primer for10primers")
+ geo=AdapterLigationGeometry.unavailable(
+     "The annealed decoding strand receives the probe. The bead DNA supplies the template; "
+     "the probe orders, docking register and occupied bond remain open.",dec.state,probe.state)
  dec=op("decode_ligate","Ligate SOLiDprobe onto annealed decoder strand; image",StepKind.LIGATION,((dec,InputRole.TEMPLATE),(probe,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),decoding_scene("ligated SOLiDprobe"),geometry=geo)
  buffer=inp("cleave_buffers","SOLiDbuffersC/B cleave fluorophore; bufferF washes",MaterialKind.CONDITION)
  dec=op("decode_cleave","Cleave fluorophore; repeat probe ligation for optical decoding",StepKind.CHEMICAL_CONVERSION,((dec,InputRole.TEMPLATE),(buffer,InputRole.CONDITION)),decoding_scene("probe cleavage products; exact residue state unassigned"))

@@ -7,7 +7,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
-from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from circular import ClosedCircle
 from page import head, info
@@ -25,10 +25,6 @@ def cleanup(g, ident, source, template, state):
     g.react(ident + '_step', source, S.CLEANUP, ((template, R.TEMPLATE), (reagent, R.CONDITION)), (out, waste))
     g.discard(waste, 'Actual source physical separation; no perfect recovery/depletion asserted.')
     return out
-
-def end_boundary(label):
-    sc = molecule('unassembled ligation-ready geometry', (role(label),))
-    return AdapterLigationGeometry('unavailable', 'unavailable', (sc,), label + '; no source-absence claim.')
 
 def render_page():
     import html
@@ -281,11 +277,15 @@ def protocol_graph():
     g.react('anneal_adaptor', 'Anneal the SMRTbell adapter working stock', S.THERMAL_TREATMENT,
             ((diluted, R.TEMPLATE), (anneal_condition, R.CONDITION)), (donor,),
             source=adapter_source)
-    enzyme=g.input('ligase','Source manufacturer SMRTbell ligation reagents',K.CATALYST)
+    enzyme=g.input('ligase','Source manufacturer SMRTbell ligation reagents',K.CATALYST,
+                   source=adapter_source)
     ligated=g.product('ligated','source SMRTbell-ligatedDNA preparation',K.LIBRARY,state=SMRTbellPreparation('possible unligated DNA, free adapters and reagents'))
-    g.react('ligate','Source SMRTbell ligation',S.LIGATION,((x,R.TEMPLATE),(donor,R.STRUCTURAL),(enzyme,R.CATALYST)),(ligated,),geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state, donor.state),'The selected K562 end-prepared DNA receives the separately annealed SMRTbell donor. '
-        'The paper identifies the stock class and working preparation; its ordered stem, '
-        'end chemistry and sealing geometry remain open.'))
+    g.react('ligate','Ligate the annealed SMRTbell working stock to the end-prepared K562 DNA',
+            S.LIGATION,((x,R.TEMPLATE),(donor,R.STRUCTURAL),(enzyme,R.CATALYST)),(ligated,),
+            source=adapter_source, geometry=AdapterLigationGeometry.unavailable(
+                'The entire recovered sample enters the reported library preparation. '
+                'The annealed working stock is distinct from the DNA substrate. '
+                'Its ordered stem, end chemistry and seals remain open.', x.state, donor.state))
     x=op(g,'exonuclease','Source exonuclease cleanup reaction; digestedDNA remains until bead workup',S.DIGESTION,ligated,SMRTbellPreparation('possible residual DNA, exonuclease products and reagents'),'source historical exonuclease module',K.CATALYST,R.CATALYST)
     x=cleanup(g,'cleanup_one','First source0.45xAMPurePB cleanup',x,x.state)
     x=cleanup(g,'library','Second source0.45xAMPurePB cleanup;Qubit/Bioanalyzer then acquisition',

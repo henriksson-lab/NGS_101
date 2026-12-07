@@ -25,7 +25,7 @@ def oligo(g, key, name, bases, **mods):
     return g.input(key, name, K.OLIGO, state=sc)
 
 def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), state=None, pcr_limit=None):
-    catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.LIGATION, S.DEPHOSPHORYLATION}
+    catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.DEPHOSPHORYLATION}
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
     inputs.extend((a, R.STRUCTURAL) for a in structural)
@@ -39,10 +39,6 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
                 inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
     if kind == S.REVERSE_TRANSCRIPTION and not structural:
         inputs.append((g.input(key + '_primer', 'Source RT primer; geometry unassembled', K.OLIGO, state=scene(key + '_primer', '[source RT primer]')), R.STRUCTURAL))
-    if kind == S.LIGATION:
-        kwargs['geometry'] = AdapterLigationGeometry('unavailable', 'unavailable', (scene(key + '_ends', '[source ligation; complete substrate/end geometry unassembled]'),), 'This incomplete model does not claim publication absence.')
-        if not structural:
-            inputs.append((g.input(key + '_adapter', 'Source ligating adapter; full geometry unassembled', K.ADAPTER, state=scene(key + '_adapter', '[source adapter]')), R.STRUCTURAL))
     y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR, state=state)
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 
@@ -131,16 +127,22 @@ def cap_ligation(graph, template, adapter):
     sealed.strand("target", [*donor.strands["capping"].segs, transcript],
                   label="Representative mixed-oligo-tagged transcript")
     sealed.junction("target", "RNA block", transcript.name, "Capping ligation")
-    ligase = graph.input("cap_ligation_reagent", "T4 RNA ligase 1, DMSO and RNase inhibitor",
-                         K.CATALYST)
+    reagent_source = "TIF-seq associated manuscript PMC3705217, 5′ cap-oligo ligation"
+    ligase = graph.input("cap_ligation_reagent", "T4 RNA ligase 1", K.CATALYST,
+                         source=reagent_source)
+    dmso = graph.input("cap_ligation_dmso", "DMSO for cap-oligo ligation", K.CONDITION,
+                       source=reagent_source)
+    inhibitor = graph.input("cap_ligation_inhibitor", "RNase inhibitor for cap-oligo ligation",
+                            K.CONDITION, source=reagent_source)
     out = graph.product("cap_ligation_product", "Tagged RNA and possible reaction companions",
                         K.MOLECULAR, state=sealed)
     graph.react("cap_ligation", "Ligate the mixed DNA/RNA oligo to formerly capped RNA",
                 S.LIGATION, ((template, R.TEMPLATE), (adapter, R.STRUCTURAL),
-                (ligase, R.CATALYST)), (out,),
+                (ligase, R.CATALYST), (dmso, R.CONDITION), (inhibitor, R.CONDITION)), (out,),
                 geometry=AdapterLigationGeometry.known(
                     "single-strand", donor, target,
                     statement="The source oligo's RNA 3′ OH joins the decapped transcript's 5′ P."))
+    graph.declare_reviewed_scope((ligase.id, dmso.id, inhibitor.id), reagent_source)
     return out
 
 

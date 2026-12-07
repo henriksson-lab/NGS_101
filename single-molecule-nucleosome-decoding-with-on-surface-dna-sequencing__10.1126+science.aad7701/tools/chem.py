@@ -54,13 +54,23 @@ def surface_dna_view(stage):
 
 def protocol_graph():
     b=B('Single-molecule nucleosome decoding followed by same-surface DNA sequencing',AUTHORITY,'Actual ESC preparation selectedforH3K27me3/H3K4me3 surfaceDNAsequencing; othercell/drug/peptidebranchesoutsidegraph');g=b.g
+    nucleosomal_dna = Scene.duplex(
+        [Segment('Nucleosomal DNA interval', 'XXXXXX', placeholder=True)],
+        label='Selected DNA duplex in the nucleosome fraction',
+    )
+    nucleosomal_dna.note('top', 'The duplex interior is shown. Neither ligation-facing end is assigned.')
     b.op('mnase', 'Digest chromatin with micrococcal nuclease', S.DIGESTION,
          (b.stock('mnase_stock', 'Source MNase; dose unassigned'),
           b.cond('mnase_conditions', 'Source digestion conditions unassigned')),
          product='Nucleosomal DNA fragments before adapter ligation; native end geometry and '
-                 'fragment distributions unassigned')
+                 'fragment distributions unassigned', state=nucleosomal_dna)
     adapter=g.input('adapter_stock','Actual fluorescent biotinylated adaptor preparation with dU-containing non-biotinylated strand; wholeendgeometryunassembled',K.MOLECULAR,state=adapter_scene(),chemical_state={'biotin':'Present on biotinylated adapterstrand, exactpositionunassigned','uracil':'Present on NON-biotinylated adapterstrand, exactpositionsunassigned','fluorophore':'SourceAlexa555 adapterlabel; exactcovalentstrand/position/linkageunassigned','whole_pairing':'Unassembled; two sourcecomponentclasses drawnwithoutinventedduplexregistration'})
-    b.op('ligate','Source ligate fluorescent/biotin adaptors to free nucleosomal DNA ends',S.LIGATION,((adapter,R.STRUCTURAL),b.stock('ligation_mix','Actualsourceadapterligationpreparation; catalyst/nucleotide/buffercompositionunassembled',K.MOLECULAR,R.STRUCTURAL)),geometry=AdapterLigationGeometry('unavailable','unavailable',(adapter_scene(),),'Sourcebiotin/fluorophore/dUcomponentidentity known, complete nativeDNAends/adapterstrands/junctiongeometryunassembled.'),reason='Actual nucleosomalendligation positive; exactDNAends/adapterjunctions and productoccupancyunassembled.')
+    b.op('ligate','Source ligate fluorescent/biotin adaptors to free nucleosomal DNA ends',
+         S.LIGATION,((adapter,R.STRUCTURAL),b.stock('ligation_mix','Actualsourceadapterligationpreparation; catalyst/nucleotide/buffercompositionunassembled',K.MOLECULAR,R.STRUCTURAL)),
+         geometry=AdapterLigationGeometry.unavailable(
+             'The MNase-released nucleosomal DNA receives fluorescent, biotinylated adapters. '
+             'Complete substrate ends, donor registers and sealed junctions remain open.',
+             b.x.state,adapter.state))
     keep=g.product('gradient_mono','Actualglycerol-gradient selected adaptor-ligated mononucleosome fraction',K.MOLECULAR);rest=g.product('gradient_other','Actualotherglycerolgradientfractions; fatesunassigned',K.MOLECULAR)
     g.react('gradient','Sourceglycerolgradientpurifiesadapter-ligatedmononucleosomes',S.CLEANUP,((b.x,R.TEMPLATE),b.cond('gradient_conditions','Sourceglycerolgradient; composition/rotor/fractionnumbersunassembled')),(keep,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actualunselectedgradientfractions notsame-surfaceproduction.'));b.x=keep
     surface=g.product('captured_surface','ActualPEG-streptavidinboundnucleosomes, captureoccupancy/purityunassigned',K.MOLECULAR);flow=g.product('capture_other','Actualnoncapturedloadingfraction',K.MOLECULAR)
