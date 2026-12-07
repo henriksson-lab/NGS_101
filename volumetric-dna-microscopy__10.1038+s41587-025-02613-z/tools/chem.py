@@ -190,13 +190,17 @@ def protocol_graph():
         g.discard(excluded, 'Physical cleanup fractions excluded from the library')
         cleaned[family] = kept
     custom=oligo_input(b,'custom_sbs3b_stock','SBS3B','Actualcustomspike-insequencingprimerstock, exactrunallocationunassembled');g.mark_terminal(Terminal(custom.id,Disposition.UNRESOLVED,'SourcecustomSBS3Baddedtosequencerrun; physicalper-library/poolallocationsoutsidepartialgraph, notinventedtwodoses.'))
+    run_source = 'Published PMC12339006 Methods line 234, embryo library acquisition'
+    platform = g.input('embryo_nextseq_500', 'Illumina NextSeq 500', K.CONDITION,
+                       source=run_source)
     for kind, stock in cleaned.items():
         b.x=stock;b.split(kind+'_quant','Actualsourceanalyticalquantificationaliquot, method/amountunassembled','Actualremainingproductionlibrary','Actualanalyticalaliquotnotreturned',Disposition.QC)
-        b.split(kind+'_load_input','ActualNGSloadingcontribution, pooling/amountunassembled','ActualNGSinput','Actualuntransferredlibrary stock')
         library = g.product(kind + '_library', kind + ' sequencing library', K.LIBRARY,
                             state=b.x.state)
         g.react(kind + '_load', 'Select library for NextSeq 500', S.GENERIC,
-                ((b.x, R.TEMPLATE),), (library,), changes_molecule=False)
+                ((b.x, R.TEMPLATE), (platform, R.CONDITION)), (library,),
+                changes_molecule=False, source=run_source)
+        g.declare_reviewed_scope((kind + '_load', library.id), run_source)
         g.sequence(library, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': 112, 'Read 2': 44},
@@ -205,6 +209,7 @@ def protocol_graph():
                        'Mid and High Output v2.5 reagents. Their allocation to these libraries, '
                        'primer landing, index acquisition and pooling remain open.',
         ))
+    g.declare_reviewed_scope((platform.id,), run_source)
     g.add_source_item(SourceItem('context_and_names','SelecteddetailedembryoRT32uMaminoallyldUTP, Summaryinitialculturedoptimization32nM, contextsnotmerged. SI1S1/S2labels24.006/007 versusTable3labels21.006/007 retained; localfactoryusesexplicitTable3Circ6/7mapping.','No wholealias/versionequivalence/publicationerrorclaim. Source3PshortTn5/adapters/T7promoter/interferenceoligos/PS preserved; RCA dU/USER releases precedeIVTdiffusion.'));return g
 PAGE_FILE = 'volumetric-dna-microscopy.html'
 

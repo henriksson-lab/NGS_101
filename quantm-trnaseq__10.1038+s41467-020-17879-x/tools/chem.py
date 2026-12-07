@@ -305,8 +305,15 @@ def protocol_graph():
     b.aliquot('pool_aliquot','ActualqPCR-directedmultiplexingselectedcontribution, amountunassigned')
     other=g.input('other_library_aliquots','Actualotherqualifiedlibrarycontributions; stocks/normalizationvolumesunassembled',K.MOLECULAR)
     pool=g.product('library_pool','Actual multiplexed library pool, selected contribution shown',K.MOLECULAR,state=b.x.state);g.react('pool','SourceqPCR-directedmultiplexing, notassumed equimolar',S.POOL,((b.x,R.TEMPLATE),(other,R.TEMPLATE),(concentration,R.CONDITION)),(pool,));b.x=pool
-    b.aliquot('loading','ActualNextSeqloadingallocation, amountunassigned')
-    lib=g.product('library','Selected QuantM contribution to the sequencing pool',K.LIBRARY,state=b.x.state);g.react('load','SourceNextSeq550v2.5 single-end110cycles',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    run_source = 'Published PMC7428014, QuantM-tRNA-seq library preparation, line 189'
+    instrument = g.input('nextseq_550', 'Illumina NextSeq 550 (v2.5), Genomics Core Facility',
+                         K.CONDITION, source=run_source)
+    lib = g.product('library', 'Selected QuantM contribution to the sequencing pool',
+                    K.LIBRARY, state=pool.state)
+    g.react('load', 'Submit the multiplexed pool for single-end acquisition',
+            S.GENERIC, ((pool, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((instrument.id, 'load', lib.id), run_source)
     g.sequence(lib, SequencingPlan(
         read_lengths={'Read 1': 110},
         acquired_roles=('Read 1',),
@@ -350,7 +357,7 @@ def selftest():
     c('ActualRTprimeronlyoneexternalinput',sum(x.id=='rt_primer' for x in g.materials.values()),1)
     c('Circligaseaftertruncatedproductselection',g.steps['circle'].inputs[0].material,'extract_cdna_kept')
     c('Multiplexinghasotherlibrarycontributor',g.steps['pool'].inputs[1].material,'other_library_aliquots')
-    c('Loadingstockremainderpreserved','loading_remainder'in g.terminals,True)
+    c('Sequencing submission receives the multiplexed pool', g.steps['load'].inputs[0].material, 'library_pool')
     p=sources_root()/Path(__file__).resolve().parents[1].name/'s41467-020-17879-x_supp_41467_2020_17879_MOESM5_ESM.xlsx'
     if have(c,Source(p,'https://doi.org/10.1038/s41467-020-17879-x')):
         z=zipfile.ZipFile(p);ns={'s':'http://schemas.openxmlformats.org/spreadsheetml/2006/main'};root=E.fromstring(z.read('xl/sharedStrings.xml'));strings=[''.join(x.itertext())for x in root.findall('s:si',ns)];actual={''.join(x.split())for x in strings}

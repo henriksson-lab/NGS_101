@@ -257,10 +257,12 @@ def protocol_graph():
             "Read 1": "Trim the listed 5′ adapter motif before paired-read merging.",
             "Read 2": "Trim the listed 3′ adapter motif before paired-read merging.",
         },
-        limitation="Matched GSM2459873 / SRR5179103 records two 151-base archived reads on "
-                   "HiSeq 2500. Physical library ends, acquisition mask and sequencing-primer "
-                   "placement remain open. GEO documents trimming and joining the paired reads before "
-                   "alignment. The drawn duplex follows the selected fully copied descendant.",
+        limitation="The source review records paired 151-base archived reads on HiSeq 2500 "
+                   "for GSM2459873 / SRR5179103. The GEO processing entry reports Cutadapt "
+                   "trimming, PEAR merging and STAR "
+                   "alignment to hg38 before cleavage-site analysis. Physical library ends, "
+                   "acquisition mask and sequencing-primer placement remain open. The drawn "
+                   "duplex follows the selected fully copied descendant.",
     ))
     graph.declare_reviewed_scope(
         ("size_selected_rna", "three_prime_adapter", "truncated_kq", "attach_three_prime",

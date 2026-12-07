@@ -189,7 +189,12 @@ def protocol_graph():
     graph.sequence(acquired, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 75, "Read 2": 75},
-        limitation="Published Raji NextSeq 500 paired 75-base acquisition. Two matched Raji DMSO "
+        read_uses={
+            "Read 1": "Align jointly to hg19 with Bowtie2 for fragment inference and G4access peak calling.",
+            "Read 2": "Align jointly to hg19 with Bowtie2 for fragment inference and G4access peak calling.",
+        },
+        limitation="Published Raji NextSeq 500 paired 75-base acquisition. The supplementary "
+                   "methods report MACS2 peak calling from the paired alignments. Two matched Raji DMSO "
                    "replicates average 151 deposited bases per paired spot. Exact sequencing primer "
                    "landings and index acquisition remain unresolved."))
     graph.declare_reviewed_scope(("kit", "end_prep_buffer", "end_prep"),

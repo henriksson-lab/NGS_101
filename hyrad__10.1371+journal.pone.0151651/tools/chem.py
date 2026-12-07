@@ -271,8 +271,19 @@ def protocol_graph():
     clean('capture_pcr_clean','Source1xAMPure')
     alloc('final_pool_allocation','Actualequimolarcapture-librarycontribution; amountunassigned')
     others=g.input('other_capture_libraries','Otheractualcapture-enrichedlibrarycontributions; identities/amountsunassigned',K.MOLECULAR);fp=g.product('final_pool','Actualequimolarcapture-librarysequencingpool',K.MOLECULAR);g.react('final_pooling','Sourceequimolarlibrarypoolforsequencing',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(fp,));x=fp
-    alloc('loading','ActualMiSeqloadingallocation; volumeunassigned')
-    lib=g.product('captured_library','ActualbutterflyhyRADcapturelibraryNGSmaterial; wholegeometryunassembled',K.LIBRARY);g.react('load','SourcebutterflyMiSeqPE150; grasshopperPE100separate',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150}, limitation='Butterfly capture MiSeq paired-end acquisition. Exact occupied amplicons, sequencing primers and separate index acquisition remain open.'))
+    run_source = 'Published PMC4801390, Library sequencing, line 248, butterfly capture library'
+    instrument = g.input('miseq', 'Illumina MiSeq, one lane for the butterfly capture libraries',
+                         K.CONDITION, source=run_source)
+    lib = g.product('captured_library', 'Butterfly hyRAD capture library at acquisition',
+                    K.LIBRARY, state=x.state)
+    g.react('load', 'Submit the pooled butterfly capture libraries to the MiSeq',
+            S.GENERIC, ((x, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((instrument.id, 'load', lib.id), run_source)
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
+        limitation='Butterfly capture MiSeq paired-end acquisition. Exact occupied amplicons, '
+                   'sequencing primers and separate index acquisition remain open.'))
     g.add_source_item(SourceItem('source_literals','Main234/PDFp8prints4mMGTP;main236/PDFp8printsP2primer15mM;Table3wholeILLPCR1asprinted.','SourcevaluesretainedwithoutdGTP/uM/canonicalprimersubstitution; tailactualsugar/concentrationinterpretation/wholeprimerlandingunassembled.'))
     g.add_source_item(SourceItem('scope','Published2016selectedbutterflyintacttarget+RADprobefactory;twoactualsequencingbranches.','No2016equivalencetoupdatedGitHubchiasto/hyRAD; BioNick reagent classes are documented. Other RAD and capture procedural predecessors remain open. X6/indexessamplemeaning, BOsixIphysicalinosinesnotUMI.'))
     return g

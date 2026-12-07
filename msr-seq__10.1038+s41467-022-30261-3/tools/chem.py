@@ -269,14 +269,15 @@ def protocol_graph():
     b.clean('gel_extract', 'Crush the selected gel band and extract overnight in '
             '500 mM sodium acetate, pH 5.0')
     b.clean('gel_precip', 'Recover gel-extracted DNA by ethanol precipitation')
-    b.aliquot('loading','Actualsequencingloadingallocation, pool/massvolumeunassigned')
+    run_source = 'Published PMC9072684, Read processing and mapping, line 301'
     platform = g.input('sequencing_platform', 'Illumina HiSeq or NextSeq, sample assignment open',
-                       K.CONDITION)
+                       K.CONDITION, source=run_source)
     lib = g.product('library', 'Selected MSR library contribution on the instrument', K.LIBRARY,
                     state=b.x.state)
     g.react('load', 'Transfer the retained library for paired-end sequencing', S.GENERIC,
             ((b.x, R.TEMPLATE), (platform, R.CONDITION)), (lib,), changes_molecule=False,
-            source='Published MSR-seq Methods, Read processing and mapping, JATS line 301')
+            source=run_source)
+    g.declare_reviewed_scope((platform.id, 'load', lib.id), run_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_uses={

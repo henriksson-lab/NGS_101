@@ -264,12 +264,13 @@ def protocol_graph():
         (pc,R.CONDITION),(cycles,R.CONDITION)), state=copied_view,
        geometry=PCRGeometry.unavailable(x.state,reason='The retained post-ligation cDNA supplies the production PCR after the analytical aliquot is removed. Table S1 supports the arm classes in the single-strand reference. The NEB primer orders and first-copy contact remain unassigned.'))
     clean('library_clean','SelectedsourceNEBNextSamplePurificationBeads; lowmeltingagarosealternativeexcluded',state=x.state)
-    loaded=g.product('loading_fraction','Actualsequencerloadingfraction; amountunassigned',K.MOLECULAR,state=x.state)
-    rest=g.product('retained_stock','Untransferredlibrarystock; fateunassigned',K.MOLECULAR,state=x.state)
-    g.react('loading_split','Actualloadingallocationfrompurifiedlibrarystock',S.SPLIT,((x,R.TEMPLATE),),(loaded,rest))
-    g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Retainedstocknotautomaticallydiscarded'))
-    lib=g.product('library','SourceSlicseqNGSlibrary, wholemolecules/readlandingunassembled',K.LIBRARY,state=loaded.state)
-    g.react('load','SourceHiSeqXTenPE150',S.GENERIC,((loaded,R.TEMPLATE),),(lib,),changes_molecule=False)
+    run_source = 'Published PMC10484733 Methods, Preprocessing of SLIC-seq data'
+    platform = g.input('hiseq_x_ten', 'Illumina HiSeq X Ten', K.CONDITION, source=run_source)
+    lib = g.product('library', 'SLIC-seq library at sequencing submission', K.LIBRARY, state=x.state)
+    g.react('load', 'Submit the recovered library for paired-end HiSeq X Ten acquisition',
+            S.GENERIC, ((x, R.TEMPLATE), (platform, R.CONDITION)), (lib,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((platform.id, 'load', lib.id), run_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},

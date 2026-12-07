@@ -111,7 +111,6 @@ def protocol_graph():
     b.clean('pico_final_clean', 'INFERRED — recover the library from the finishing reaction')
     g.declare_reviewed_scope(('pico_cdna', 'kit', 'pico_first_clean', 'pico_zapr', 'pico_r_probes',
                               'pico_zapr_digest', 'pico_finishing', 'pico_final_clean'), guide)
-    b.aliquot('loading','Source selected sequencing loading allocation; mass/volume unassigned')
     b.finish();return g
 
 PAGE_FILE = 'endoviper-seq.html'
@@ -147,7 +146,7 @@ def selftest():
     c('BSA not fresh duplicate stock','buffer_bsa' in g.steps['binding_buffer_components'].outputs,True)
     c('Only source kit index oligos, no analytical primers',sorted(m.id for m in g.materials.values() if m.kind==K.OLIGO),['kit_i5','kit_i7'])
     c('Both actual kit index components consumed',tuple(i.material for i in g.steps['kit'].inputs[1:3]),('kit_i5','kit_i7'))
-    c('Finished loading remainder retained','loading_remainder' in g.terminals,True)
+    c('Submission uses the recovered library',g.steps['library_load'].inputs[0].material,'pico_final_clean_kept')
     c('Frozen comparator actual storage fates',tuple(g.terminals[k].disposition for k in ('control1','control2')),(Disposition.STORED,Disposition.STORED))
     p=sources_root()/Path(__file__).resolve().parents[1].name/'jacs.9b13406_PMC7286354.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1021/jacs.9b13406')):

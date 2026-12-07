@@ -136,19 +136,15 @@ def protocol_graph():
          product='Motor-associated native RNA library preparation', state=b.x.state, changes_molecule=False,
          source=MOTOR_SOURCE)
     g.declare_reviewed_scope(('native_finish','motor','associate_motor'), MOTOR_SOURCE)
-    lib = g.product('library', 'Native RNA library fraction allocated for sequencing', K.LIBRARY,
-                    state=b.x.state, inferred=True)
-    remainder = g.product('loading_remainder', 'Unassigned remainder of the motor-associated stock',
-                          K.MOLECULAR, inferred=True)
-    acquisition_source = 'Published Extended Data Fig. 4f–i caption'
-    g.react('loading', 'INFERRED — allocate motor-associated RNA to native sequencing',
-            S.SPLIT, ((b.x, R.TEMPLATE),), (lib, remainder), changes_molecule=False,
+    lib = g.product('library', 'Motor-associated native RNA at sequencing submission',
+                    K.LIBRARY, state=b.x.state, inferred=True)
+    acquisition_source = 'Published Extended Data Fig. 4 caption'
+    g.react('loading', 'Submit the motor-associated preparation for native RNA sequencing',
+            S.GENERIC, ((b.x, R.TEMPLATE),), (lib,), changes_molecule=False,
             source=acquisition_source)
-    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
-                             'Loading amount and subsequent fate of any retained material are open.'))
     g.declare_reviewed_scope(('loading',), acquisition_source)
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',),
-                                 read_uses={'Read 1': 'Variable-length native RNA read'}, limitation='Published main abstract/ExtendedData4 native long-read RNA sequencing. Source bioinformatic length>50percent annotated transcript and100modified/200unmodified read thresholds are computational filters, not physical RNA size selection. The deposited Tetrahymena NAI-N3 sample GSM4490616 identifies MinION. The exact plotted exposure, flow cell, motor junction and read landing remain open.'))
+                                 read_uses={'Read 1': 'Basecall the variable-length RNA read and map it with GraphMap. Nanopolish aligns current signals for feature extraction.'}, limitation='Published main abstract/ExtendedData4 native long-read RNA sequencing. Source bioinformatic length>50percent annotated transcript and100modified/200unmodified read thresholds are computational filters, not physical RNA size selection. The deposited Tetrahymena NAI-N3 sample GSM4490616 identifies MinION. The exact plotted exposure, flow cell, motor junction and read landing remain open.'))
     g.add_source_item(SourceItem(
         'tetrahymena_adapter_role', 'Published Supplementary Table 3, Oligo A and Oligo B Tetrahymena',
         'The table identifies the annealed pair as a replacement for the reverse transcription '
@@ -194,7 +190,8 @@ def selftest():
     c('Selected preparation and replacement-summary requirements remain open',
       all(any(repr(k) in p for p in g.publication_problems())
           for k in ('publisher_correction', 'selected_scope')), True)
-    c('Loading stock remainder retained','loading_remainder' in g.terminals,True)
+    c('Submission uses the motor-associated preparation',
+      g.steps['loading'].inputs[0].material, 'associate_motor_product')
     c('No copied cDNA transition imported',all(x.kind!=S.REVERSE_TRANSCRIPTION for x in g.steps.values()),True)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'s41587-020-0712-z.html.txt'
     if have(c,Source(p,'https://www.nature.com/articles/s41587-020-0712-z')):

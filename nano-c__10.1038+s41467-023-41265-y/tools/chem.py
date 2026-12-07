@@ -284,23 +284,25 @@ def protocol_graph():
         ('kit_bead_retain_conditions', 'kit_bead_retain', 'kit_bead_wash_conditions',
          'kit_bead_wash', 'kit_cleanup_conditions', 'kit_cleanup'), cleanup_source,
     )
-    retained_rna002 = x
-    allocate('loading','ActualMinIONloadingallocation; volumeunassigned','Untransferredfinallibrarystock; volume/fateunassigned')
-    g.annotate(DetailView(
-        'loading', 'INFERRED — regional RNA002 hybrid retained for acquisition',
-        'This view follows the RMX-associated RNA through bead cleanup and the loading allocation. '
-        'The copied cDNA span, actual adapter receiving strand and sealed bond remain open.',
-        state=retained_rna002.state))
-    lib=g.product('native_rna_library','Nano-C library made from RNA transcribed from the captured DNA; whole geometry unresolved',K.LIBRARY,state=x.state)
+    lib = g.product('native_rna_library', 'Nano-C direct-RNA library at acquisition',
+                    K.LIBRARY, state=x.state)
     flowcell_source = 'Published Nano-C Methods, Direct-RNA sequencing, PMC10497529 line 245'
-    flowcell = g.input('minion_flowcell','FLO-MIN106 flow cell with R9 chemistry',K.CONDITION,
-                       source=flowcell_source)
+    flowcell = g.input('minion_flowcell', 'FLO-MIN106 flow cell with R9 chemistry',
+                       K.CONDITION, source=flowcell_source)
+    device = g.input('minion', 'MinION (MK 2.0) with MinKNOW',
+                     K.CONDITION, source=flowcell_source)
     duration = g.input('minion_run_duration', 'Reported 48–72-hour acquisition window',
                        K.CONDITION, source=flowcell_source)
-    g.react('load','Load the Nano-C RNA library on a MinION MK 2.0 flow cell',
-            S.GENERIC,((x,R.TEMPLATE),(flowcell,R.CONDITION),(duration,R.CONDITION)),(lib,),
-            changes_molecule=False,source=flowcell_source)
-    g.declare_reviewed_scope((flowcell.id,duration.id,'load'),flowcell_source)
+    g.react('load', 'Submit the Nano-C RNA library for direct-RNA sequencing',
+            S.GENERIC, ((x, R.TEMPLATE), (flowcell, R.CONDITION),
+                        (device, R.CONDITION), (duration, R.CONDITION)), (lib,),
+            changes_molecule=False, source=flowcell_source)
+    g.annotate(DetailView(
+        'load', 'INFERRED — regional RNA002 hybrid retained for acquisition',
+        'This view follows the RMX-associated RNA through bead cleanup to sequencing submission. '
+        'The copied cDNA span, actual adapter receiving strand and sealed bond remain open.',
+        state=x.state))
+    g.declare_reviewed_scope((flowcell.id, device.id, duration.id, 'load', lib.id), flowcell_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'include'},

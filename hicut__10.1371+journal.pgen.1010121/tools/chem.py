@@ -243,7 +243,7 @@ def protocol_graph():
     assay_source = 'Published PMC8979432 JATS Methods line 157, Library amplification'
     qubit = g.product('qubit_fraction', 'Library portion for Qubit fluorometry', K.MOLECULAR, state=eluate.state)
     qpcr = g.product('qpcr_fraction', 'Library portion for qPCR', K.MOLECULAR, state=eluate.state)
-    lib = g.product('library', 'HiCuT library retained for paired-end NextSeq acquisition', K.LIBRARY, state=eluate.state)
+    lib = g.product('library_after_qc', 'HiCuT library retained for paired-end NextSeq acquisition', K.LIBRARY, state=eluate.state)
     g.react('allocate_library_qc', 'Allocate Qubit and qPCR portions from recovered indexed DNA',
             S.SPLIT, ((eluate, R.TEMPLATE),), (qubit, qpcr, lib),
             changes_molecule=False, source=assay_source)
@@ -274,7 +274,15 @@ def protocol_graph():
     g.declare_reviewed_scope(('allocate_library_qc', 'measure_qubit', 'quantification_primers',
                               'quantification_primer_roles', 'quantification_polymerase',
                               'measure_qpcr', lib.id), assay_source)
-    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+    run_source = 'Published PMC8979432, HiCuT library preparation, line 157'
+    instrument = g.input('nextseq', 'Illumina NextSeq, paired-end acquisition',
+                         K.CONDITION, source=run_source)
+    submitted = g.product('library', 'HiCuT library at acquisition', K.LIBRARY, state=lib.state)
+    g.react('load', 'Submit the retained HiCuT library to the NextSeq',
+            S.GENERIC, ((lib, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((instrument.id, 'load', submitted.id), run_source)
+    g.sequence(submitted,SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 75, 'Read 2': 75},
         limitation='The published library method uses NextSeq paired-end 75-base reads. '
                    'Matching GM12878 CTCF deposits SRR16356490 and SRR16356489 '

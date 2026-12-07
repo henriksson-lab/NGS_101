@@ -257,7 +257,6 @@ def protocol_graph():
        product='Selected motor-adapted native RNA library region with unresolved RLA contact',
        inputs=((rla,R.STRUCTURAL),reagent('rla_ligase','Actual3ulT4DNAligase catalyst',K.CATALYST,R.CATALYST),reagent('rla_conditions','Actual8ulT4buffer')))
     clean('final_cleanup','Source1.8xAMPure/ONTWSB washes; completeRNA004vendoroperationsunassembled')
-    aliquot('loading','Actualsequencerloadingallocation fromfinishedstock')
     lib=g.product('library','Source aa-tRNA direct RNA library; exact motor junction unassigned',
                   K.LIBRARY,state=x.state)
     acquisition_source = 'Published aa-tRNA-seq Sequencing, PMC12368100 JATS line 248'
@@ -266,7 +265,7 @@ def protocol_graph():
     g.react('load', 'Load the native RNA library on a PromethION RNA flow cell', S.GENERIC,
             ((x, R.TEMPLATE), (platform, R.CONDITION)), (lib,), changes_molecule=False,
             source=acquisition_source)
-    g.declare_reviewed_scope((platform.id,), acquisition_source)
+    g.declare_reviewed_scope((platform.id, 'load', lib.id), acquisition_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Nanopore strand',),
         read_uses={'Nanopore strand': 'Native RNA passes through the pore 3′ to 5′. Basecalled reads are displayed 5′ to 3′.'},

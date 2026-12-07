@@ -118,6 +118,9 @@ def protocol_graph():
     library=g.product('surface_library','Actualsame-surfaceDNApreparation fordirectsinglemoleculeSBS; nosolubleIlluminalibraryinvented',K.LIBRARY,state=b.x.state)
     g.react('sequencing_ready','Source directsame-surface singlemolecule sequencing substrate',S.GENERIC,((b.x,R.TEMPLATE),),(library,),changes_molecule=False)
     g.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Align the DNA sequence to the genome and link each molecule '
+                               'to its antibody images by surface coordinate.'},
         limitation='Direct same-surface single-molecule SBS with TIRF imaging. Figure 4A '
                    'illustrates one thymine incorporation, removal of its fluorophore and '
                    'terminator, and a subsequent cytosine incorporation. These are illustrated '

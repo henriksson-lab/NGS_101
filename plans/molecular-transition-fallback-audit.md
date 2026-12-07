@@ -5618,3 +5618,9 @@ Check how the selected library reaches the reported instrument or chip.
 Keep source-supported acquisition facts separate from any conditional
 template preparation, primer selection or index cycles. Record the
 source of each loading condition in the graph inventory.
+
+### Checkpoint 10240 verify acquired reads and downstream processing
+
+Use archive metadata at the scope explicitly supported by the matched
+sample. Keep source-reported acquisition and computational processing
+distinct from unresolved cycle masks and adapter geometry.

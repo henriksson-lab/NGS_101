@@ -424,6 +424,9 @@ def protocol_graph():
     d5000 = g.input('d5000_screentape', 'Agilent D5000 ScreenTape assay',
                     K.CONDITION, source=qc_source)
     g.declare_reviewed_scope((d5000.id,), qc_source)
+    run_source = 'Published PMC13509204 Methods, library QC and NGS, JATS line 288'
+    platform = g.input('novaseq_x_plus', 'Illumina NovaSeq X Plus', K.CONDITION, source=run_source)
+    g.declare_reviewed_scope((platform.id,), run_source)
     for name, start in (('hic', hic), ('rna', rna)):
         kept = g.product(name + '_qc_selected', 'Production stock after analytical allocation',
                          K.MOLECULAR, state=start.state, inferred=start.inferred)
@@ -439,12 +442,13 @@ def protocol_graph():
                 changes_molecule=False, source=qc_source)
         g.mark_terminal(Terminal(result.id, Disposition.QC, 'Analytical material is used for QC.'))
         g.declare_reviewed_scope((name + '_qc', name + '_qc_measure'), qc_source)
-        b.x = kept
-        b.split(name+'_loading','ActualNGSloadingallocation, amount/poolingunassembled','ActualNGScontribution','Actualuntransferredlibrary stock')
         lib = g.product(name + '_library', 'Separate ' + name + ' sequencing library', K.LIBRARY,
-                        state=b.x.state, inferred=b.x.inferred)
-        g.react(name + '_load', 'Allocate selected library to NovaSeq X Plus acquisition',
-                S.GENERIC, ((b.x, R.TEMPLATE),), (lib,), changes_molecule=False)
+                        state=kept.state, inferred=kept.inferred)
+        load_step = name + '_load'
+        g.react(load_step, 'Submit the retained library to NovaSeq X Plus',
+                S.GENERIC, ((kept, R.TEMPLATE), (platform, R.CONDITION)), (lib,),
+                changes_molecule=False, source=run_source)
+        g.declare_reviewed_scope((load_step, lib.id), run_source)
         read_2_use = {
             'hic': 'Filter Read 2 by ligation linker 1 or 2 before Hi-C alignment.',
             'rna': 'Extract spatial barcodes A and B and the UMI from Read 2.',

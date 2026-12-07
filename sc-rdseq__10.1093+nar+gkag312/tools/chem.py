@@ -208,7 +208,8 @@ def protocol_graph():
     clean('library_clean','Source.7xAMPure/elute20ulwater')
     library_source = 'Published PMC13076218 library preparation and Sequencing Methods, lines 118 and 136'
     qc_aliquot = g.product('library_qc_selected', 'TapeStation analytical aliquot', K.QC)
-    production = g.product('library_qc_remainder', 'Library retained for sequencing', K.LIBRARY)
+    production = g.product('library_qc_remainder', 'Library retained for sequencing',
+                           K.LIBRARY, state=x.state)
     g.react('library_qc', 'Allocate a separate TapeStation aliquot', S.SPLIT,
             ((x, R.TEMPLATE),), (qc_aliquot, production), source=library_source)
     tape = g.input('d1000_screentape', 'Agilent 2200 TapeStation with High Sensitivity D1000 dsDNA kit', K.CONDITION)
@@ -218,23 +219,15 @@ def protocol_graph():
             changes_molecule=False, source=library_source)
     g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical material.'))
 
-    selected = g.product('loading_selected', 'Selected sc-rDSeq library for NovaSeq acquisition',
-                         K.LIBRARY, state=production.state, source=library_source)
-    remainder = g.product('loading_remainder', 'Library outside the selected loading', K.LIBRARY)
-    g.react('loading', 'Allocate the selected library for NovaSeq acquisition', S.SPLIT,
-            ((production, R.TEMPLATE),), (selected, remainder), source=library_source)
     nova = g.input('nova_seq_6000', 'Illumina NovaSeq 6000', K.CONDITION,
                    source=library_source)
     lib = g.product('library', 'Retained sc-rDSeq library at acquisition', K.LIBRARY,
-                    state=selected.state, source=library_source)
+                    state=production.state, source=library_source)
     g.react('submit_library', 'Submit the selected sc-rDSeq library to NovaSeq',
-            S.GENERIC, ((selected, R.TEMPLATE), (nova, R.CONDITION)), (lib,),
+            S.GENERIC, ((production, R.TEMPLATE), (nova, R.CONDITION)), (lib,),
             changes_molecule=False, source=library_source)
-    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
-                             'Untransferred library volume and fate are unassigned.'))
-    g.declare_reviewed_scope(('library_qc', 'd1000_screentape', 'library_qc_measure', 'loading',
-                              selected.id, nova.id, 'submit_library', lib.id),
-                             library_source)
+    g.declare_reviewed_scope(('library_qc', 'd1000_screentape', 'library_qc_measure',
+                              nova.id, 'submit_library', lib.id), library_source)
     g.sequence(lib,SequencingPlan(acquired_roles=tuple(RUN_LENGTHS),read_lengths=RUN_LENGTHS,limitation='Sourceactualsinglecell50/70/8/8; kitlabel100cycles retainedwithoutkiterrorclaim. No55/65bulkmerge. Read 1 contains the cell-barcode and UMI intervals per raw data filtering Methods; exact cycle spans and primer landings remain open; rRNAalignmentfilter/dedup/trimmingcomputational.'))
     g.declare_reviewed_scope(('fragment_reagent','fragment_arna','fragment_conditions',
                               'stop_arna_fragmentation','pe2_random','rt2_enzyme','rt2_nts',
