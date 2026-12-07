@@ -19,8 +19,7 @@ from page import head, info, table
 OUT = HERE.parent / "scmnase-seq.html"
 
 
-def sequencing(plan) -> str:
-    lib = S.final_library()
+def sequencing(plan, lib) -> str:
     rows = []
     for primer in S.SEQ_PRIMERS:
         hit = sp.locate(lib, primer)
@@ -41,8 +40,8 @@ def sequencing(plan) -> str:
 
 
 def render() -> str:
-    lib = S.final_library()
     graph = S.protocol_graph()
+    lib = graph.materials["library"].state
     return "\n".join([
         head("scMNase-seq library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>scMNase-seq &mdash; MNase-protected DNA from one cell</h1>',
@@ -58,17 +57,17 @@ def render() -> str:
         '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
         '<h2>Molecular details</h2>',
         '<h3>(1) Digest one lysed cell with micrococcal nuclease</h3>',
-        panel(S.digested_fragment_scene().rows(), cls="small",
+        panel(graph.materials["digested_fragments"].state.rows(), cls="small",
               caption="MNase removes exposed linker DNA and leaves protected genomic fragments."),
         '<h3>(2) INFERRED &mdash; end-repair and add one 3-prime A at each end</h3>',
-        panel(S.a_tailed_fragment_scene().rows(), cls="small",
+        panel(graph.materials["a_tailed_fragments"].state.rows(), cls="small",
               caption="INFERRED — the dA-tail intermediate follows the cited Barski end preparation."),
         '<h3>(3) INFERRED &mdash; ligate the forked adapter</h3>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<h3>(4) Amplify with indexed primers and size-select</h3>',
         panel([*Scene.duplex(list(lib), label="library",unpaired=("i7 reverse complement'",)).rows(), *annotation_rows(lib)],
               cls="small", caption="INFERRED — PCR-completed scMNase-seq library, P5 to P7'. The i7 sample index identifies the cell."),
-        sequencing(graph.sequencing["submitted_library"]),
+        sequencing(graph.sequencing["submitted_library"], lib),
         '</div>',
     ])
 

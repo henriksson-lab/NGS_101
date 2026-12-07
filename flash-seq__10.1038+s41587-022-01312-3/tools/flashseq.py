@@ -149,18 +149,20 @@ def protocol_graph():
     first_strand = Scene()
     first_strand.strand(
         "switched cDNA", [*first.state.strands["first cDNA"].segs,
-                          Segment("Copied switch end", "[switch extent unassigned]", placeholder=True)],
+                          Segment("Switch junction", "[junction unresolved]", placeholder=True),
+                          Segment("Copied FS TSO DNA handle", revcomp(switch.state.segments[0].top),
+                                  inferred=True)],
         label="Selected first-strand cDNA with incorporated FS dT primer",
     )
     switched = graph.product("switched", "Template-switched cDNA; terminal pairing geometry unassigned",
-                             MaterialKind.MOLECULAR, state=first_strand)
+                             MaterialKind.MOLECULAR, state=first_strand, inferred=True)
     pcr_tso = graph.product("tso_in_pcr", "FS TSO co-present at preamplification",
                             retained_tso.kind, state=retained_tso.state)
     pcr_dt = graph.product("dt_in_pcr", "FS dT30VN co-present at preamplification",
                            retained_dt.kind, state=retained_dt.state)
     pcr_kapa = graph.product("kapa_in_pcr", "KAPA HiFi co-present at preamplification",
                              retained_kapa.kind)
-    graph.react("template_switch", "Template-switch with the FS RNA-G tail", StepKind.TEMPLATE_SWITCHING,
+    graph.react("template_switch", "INFERRED — Copy the FS TSO handle after template switching", StepKind.TEMPLATE_SWITCHING,
                 ((first, InputRole.TEMPLATE), (retained_tso, InputRole.STRUCTURAL),
                  (retained_rt, InputRole.CATALYST), (retained_dt, InputRole.STRUCTURAL),
                  (retained_kapa, InputRole.CATALYST)),
@@ -176,7 +178,8 @@ def protocol_graph():
                  (pcr_dt, InputRole.STRUCTURAL), (pcr_kapa, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(
                     switched.state, reason="The actual first strand precedes creation of both duplex "
-                    "contacts. The copied switch extent and earliest primer placements remain unresolved."))
+                    "contacts. The FS TSO DNA handle is shown as a copied interval. The junction "
+                    "across the RNA G tail and earliest primer placements remain unresolved."))
     graph.annotate(DetailView("preamp", "Conditional amplified reference", geometry.statement,
                               state=geometry))
     beads = graph.input("beads", "SeraMag cleanup beads", MaterialKind.SELECTION)

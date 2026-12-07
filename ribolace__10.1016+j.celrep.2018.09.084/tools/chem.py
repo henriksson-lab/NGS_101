@@ -150,7 +150,10 @@ def prepare_library(graph, footprints):
     amplified_state.note("top", "The representative PCR daughter preserves the footprint "
                          "interval from the retained circle. Widths are symbolic. Primer "
                          "orders, native junctions and index placement remain unassigned.")
-    amplified_state.strand("companions", [role("Other PCR and original circular DNA populations")])
+    amplified_state.strand("original circular precursor window", circle_parts,
+                           label="Possible unamplified circles in the PCR mixture")
+    amplified_state.note("original circular precursor window",
+                         "This is a linear view of the closed starting circle. Its residual recovery is unassigned.")
     amplified = graph.product("amplified_library", "Amplified footprint library and PCR companions",
                               MaterialKind.MOLECULAR, state=amplified_state, inferred=True)
     graph.react("library_amplification", "Amplify with a forward and an indexed reverse primer",
@@ -161,6 +164,14 @@ def prepare_library(graph, footprints):
                     circles.state, reason="Table S2 orders, native circle contacts and "
                                           "any intervening affinity depletion remain unresolved."),
                 source=SOURCE)
+    graph.declare_reviewed_scope((
+        "library_forward_primer", "library_indexed_primer", "library_amplification",
+    ), SOURCE + "; footprint PCR roles established, exact Table S2 orders open")
+    graph.declare_reviewed_scope((
+        rt_primer.id, rt_enzyme.id, "copy_footprints", template_removal.id,
+        "remove_rna_template", "recover_cdna_condition", "recover_cdna",
+        circle_enzyme.id, "circle_footprints", polymerase.id,
+    ), LIBRARY_REFERENCE + "; only shared or reference-class operations")
     return amplified
 
 

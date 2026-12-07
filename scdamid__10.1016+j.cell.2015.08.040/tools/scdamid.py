@@ -137,12 +137,14 @@ def preamp_product(insert_nt: int = 28) -> Construct:
 SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"])
 
 
-def final_library(insert_nt: int = 28) -> Construct:
+def final_library(insert_nt: int = 28, *, amplicon=None) -> Construct:
     """Single-index Illumina library; no outer base is established for this paper."""
+    if amplicon is None:
+        amplicon = preamp_product(insert_nt)
     lib = Construct([
         predecessor("P5", il.P5, "p5"),
         predecessor("Read 1 remainder", il.TRUSEQ_READ1[4:], "r1"),
-        *preamp_product(insert_nt),
+        *amplicon,
         predecessor("Read 2 reverse complement", revcomp(il.TRUSEQ_READ2), "r2"),
         predecessor("i7", "I" * INDEX_NT, "cbc", placeholder=True,
                     feature=feature("cell_i7", "cell_barcode", "unknown")),
@@ -251,14 +253,15 @@ def protocol_graph() -> ProtocolGraph:
     end_repair = graph.input("end_repair_enzymes", "end-repair enzymes",
                              MaterialKind.CATALYST)
     repaired = graph.product("repaired_product", "end-repaired DamID amplicon",
-                             MaterialKind.MOLECULAR, state=Scene.duplex(preamp.state.segments),
+                             MaterialKind.MOLECULAR, state=Scene.duplex(sequencing_stock.state.segments),
                              inferred=True, source=secondary_source)
     graph.react("end_repair", "INFERRED — end-repair the DamID amplicon", StepKind.END_REPAIR,
                 ((sequencing_stock, InputRole.TEMPLATE), (end_repair, InputRole.CATALYST)), (repaired,))
     tailing = graph.input("tailing_polymerase", "dA-tailing polymerase", MaterialKind.CATALYST)
     tailed = graph.product("da_tailed_product", "dA-tailed DamID amplicon",
                            MaterialKind.MOLECULAR, state=dA_tailed_scene(
-                               EndPreparedDuplex(sequencing_stock.state, five_prime_phosphates=(None, None),
+                               EndPreparedDuplex(Construct(repaired.state.strands["top"].segs),
+                                                 five_prime_phosphates=(None, None),
                                                  overhang_inferred=True),
                                label="Inferred dA-tailed DamID amplicon; 5′ chemistry unresolved"),
                            inferred=True, source=secondary_source)
@@ -289,7 +292,7 @@ def protocol_graph() -> ProtocolGraph:
                      inferred=True, source=secondary_source)
     p7 = graph.input("p7_primer", "indexed P7 library PCR primer", MaterialKind.OLIGO,
                      inferred=True, source=secondary_source)
-    final = final_library()
+    final = final_library(amplicon=adapter_ligated.state.strands["top"].segs)
     library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final,
                             inferred=True, source=secondary_source)
     graph.react("library_pcr", "INFERRED — PCR-complete the indexed Illumina library", StepKind.PCR,

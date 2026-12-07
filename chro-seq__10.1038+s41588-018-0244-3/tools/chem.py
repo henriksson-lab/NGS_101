@@ -225,14 +225,19 @@ def protocol_graph():
     vra3_dna_notation = replace(vra3, top=vra3.top.replace("U", "T"))
     vra3_cdna = Segment("VRA3-complementary interval",
                         revcomp(vra3_dna_notation.top), inferred=True)
+    cdna_core = Segment("Nascent-RNA-derived cDNA", "X" * 22, placeholder=True,
+                        note="Schematic span; transcript identity and length vary")
     cdna_view = molecule("INFERRED — Jurkat cDNA region", (
         role("RT primer 5′ region; exact primer unresolved"),
         vra3_cdna,
-        role("nascent-RNA-derived cDNA"),
+        cdna_core,
         role("study 5′ adapter-derived region"),
     ))
-    cdna_view.note("molecule", "The view shows the first-strand contribution. RNA and RT "
-                   "oligo carryover at the Q5 input were not resolved.")
+    cdna_view.strand("original RNA", recovered_rna.segs,
+                     mod5=recovered_rna.mod5, mod3=recovered_rna.mod3,
+                     label="Possible original RNA retained after reverse transcription")
+    cdna_view.note("original RNA", "The Methods proceed from reverse transcription to Q5 PCR. "
+                   "RNA integrity, pairing and oligo carryover are unassigned.")
     cdna = graph.product("cdna", "RT preparation containing nascent-RNA-derived first-strand cDNA", MaterialKind.MOLECULAR,
                          state=cdna_view, inferred=True)
     graph.react("reverse_transcribe", "Reverse-transcribe adapter-ligated RNA", StepKind.REVERSE_TRANSCRIPTION,
@@ -247,13 +252,12 @@ def protocol_graph():
                          MaterialKind.CONDITION, source=Q5_REFERENCE, inferred=True)
     blunt_dna = Scene.duplex(
         [Segment("Unassigned left library arm", "X" * 8, placeholder=True),
-         vra3_cdna,
-         Segment("Nascent-RNA-derived cDNA", "X" * 22, placeholder=True),
+         *cdna.state.strands["molecule"].segs[1:3],
          Segment("Unassigned right library arm", "X" * 8, placeholder=True)],
         label="INFERRED — representative blunt Q5 duplex",
     )
-    blunt_dna.note("top", "The depicted daughter retains the inferred VRA3-complementary "
-                   "interval from the first strand. The PCR boundary and retention of the "
+    blunt_dna.note("top", "The depicted daughter retains the nascent cDNA and inferred "
+                   "VRA3-complementary interval from the first strand. The PCR boundary and retention of the "
                    "entire interval are conditional on the study primer positions. Other "
                    "lengths, sample-specific primer orders and index geometry remain unassigned.")
     final = graph.product("library", "ChRO-seq sequencing library", MaterialKind.LIBRARY,

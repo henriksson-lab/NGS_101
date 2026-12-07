@@ -252,7 +252,8 @@ def protocol_graph():
  pol=g.input('polymerase','PfuTurbo Cx Hotstart DNA polymerase in the H1 whole-genome library reference',
              MaterialKind.CATALYST, inferred=True, source=H1_LIBRARY_SOURCE)
  library=g.product('library','Amplified H1 library before gel purification',MaterialKind.LIBRARY,state=sites('copied',True))
- originals=g.product('originals','modified original genomic/control strands and byproducts; recovery unassigned',MaterialKind.MOLECULAR,state=converted.state)
+ originals=g.product('originals','Modified original DNA and spike-in templates from the production aliquot',
+                     MaterialKind.MOLECULAR,state=retained.state)
  g.react('library_pcr','INFERRED — Amplify converted adapter-bearing templates in the H1 reference',
          StepKind.PCR,((retained,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),
                        (pol,InputRole.CATALYST),(cycles,InputRole.CONDITION)),(library,originals),

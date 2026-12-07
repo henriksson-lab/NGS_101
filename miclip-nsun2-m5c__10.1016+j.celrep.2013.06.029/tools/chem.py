@@ -219,9 +219,23 @@ def protocol_graph():
     pcrsup=g.input('pcr_inventory','ActualPCRreagents; packaging andidentities/dosesunassembled',K.MOLECULAR)
     f=g.product('pcr_f','Sourceadapter-complementaryforwardprimerclass',K.OLIGO);r=g.product('pcr_r','Sourceadapter-complementaryreverseprimerclass',K.OLIGO);pol=g.product('pcr_pol','ActualDNApolymeraseclass',K.CATALYST);nt=g.product('pcr_nt','ActualPCRnucleotideclass',K.MOLECULAR)
     g.react('pcr_components','ActualPCRinventorycomponents; no inventedkit/premix/freeprimerextraaddition',S.GENERIC,((pcrsup,R.TEMPLATE),),(f,r,pol,nt),changes_molecule=False)
-    op('pcr','Amplify the selected 25-cycle branch',((f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST),(nt,R.STRUCTURAL)),
-       kind=S.PCR, product='Amplified miCLIP library population; complete products unresolved',
+    pcr_scope = 'Published miCLIP Supplementary Experimental Procedures (mmc9), miCLIP pp. 1–2'
+    programme = g.input('pcr_programme', 'Published 25-cycle miCLIP branch',
+                        K.CONDITION, source=pcr_scope)
+    core = Segment('Variable cDNA in the miCLIP amplicon', 'X' * 24,
+                   placeholder=True, inferred=True)
+    amplified = Scene.duplex((core,), label='Paired amplified cDNA interval')
+    amplified.strand('possible original opened cDNA', x.state.strands['cDNA'].segs,
+                     label='Independent original cDNA with conditional iCLIP-derived ends')
+    amplified.note('top', 'The copied interior is paired. Occupied native primer sites and complete end geometry remain open.')
+    op('pcr','Amplify the selected 25-cycle branch',((f,R.STRUCTURAL),(r,R.STRUCTURAL),
+       (pol,R.CATALYST),(nt,R.STRUCTURAL),(programme,R.CONDITION)),
+       kind=S.PCR, product='Amplified miCLIP library population', state=amplified,
        geometry=PCRGeometry.unavailable(x.state,reason='The opened reference uses the cited iCLIP handle. Actual miCLIP primer orders, occupied contacts and full products remain open.'))
+    g.declare_reviewed_scope((
+        'circligase', 'circle_conditions', 'circle', 'bamhi_oligo', 'bamhi_anneal', 'bamhi',
+        'bamhi_conditions', 'bamhi_cut', pcrsup.id, 'pcr_components', programme.id, 'pcr',
+    ), pcr_scope)
     split('gel_qc','ActualsourcepostPCRgel/EtBranalyticalallocation; amountunassigned',qc=True)
     run_source = 'Published miCLIP Supplementary Experimental Procedures (mmc9), miCLIP'
     device = g.input('ga2', 'Illumina GA2', K.CONDITION, source=run_source)
@@ -254,6 +268,7 @@ def selftest():
     c('BamHIafterannealing',g.steps['bamhi_cut'].inputs[0].material,'bamhi_anneal_product')
     c('KnownPCRprimersfromactualinventory',g.producer_of('pcr_f').id,'pcr_components')
     c('QCalicannotsequence',g.terminals['gel_qc_used'].disposition,Disposition.QC)
-    c('Wholelibraryunassembled',g.materials['library'].state,None)
+    c('Library renders only the regional duplex core',
+      g.materials['library'].state.strands['top'].segs[0].placeholder,True)
     c('Incompleteprivategraph',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

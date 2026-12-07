@@ -2,7 +2,7 @@
 from chemdraw import Construct,Scene,Segment,feature,oligo
 from protocol_model import molecule,role
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
 import seqprimers as sp
 TITLE='PARS — parallel analysis of RNA structure'
@@ -204,8 +204,11 @@ def protocol_graph():
   primer_stock = g.input(prefix+'_solid_epcr_primer_stock',
                          'Functional primer inventory for SOLiD emulsion PCR',
                          MaterialKind.MOLECULAR, source=acquisition_source)
+  epcr_reference = 'SOLiD Small RNA Expression Kit 4399434 Rev C, p. 5 and Appendix A'
+  p1_primer = Construct([Segment('SOLiD P1', P1)], name='Common SOLiD P1 primer')
   bead_primer = g.product(prefix+'_solid_bead_primer',
-                         'Priming role associated with the bead-bound product', MaterialKind.OLIGO)
+                         'P1 emulsion PCR primer role; tethering unassigned',
+                         MaterialKind.OLIGO, state=p1_primer, inferred=True, source=epcr_reference)
   opposing_primer = g.product(prefix+'_solid_opposing_primer',
                              'Opposing emulsion PCR priming role', MaterialKind.OLIGO)
   g.react(prefix+'_solid_epcr_components', 'Track the unassigned emulsion PCR primer roles',
@@ -219,9 +222,12 @@ def protocol_graph():
           StepKind.PCR, ((lib, InputRole.TEMPLATE), (bead_stock, InputRole.STRUCTURAL),
                          (bead_primer, InputRole.STRUCTURAL), (opposing_primer, InputRole.STRUCTURAL),
                          (epcr_pol, InputRole.CATALYST)), (templated_beads,), source=acquisition_source,
-          geometry=PCRGeometry.unavailable(
-              lib.state, reason='The source specifies on-bead emulsion PCR. Exact bead-tether '
-                                'geometry, primer sequences and occupancy remain unassigned.'))
+          geometry=StrandPCRGeometry(
+              lib.state,
+              (PCRStrandContact('bottom', bead_primer.id, p1_primer, len(P1)),),
+              'The kit guide identifies the common P1 sequence as the emulsion PCR P1 primer. '
+              'This reference contact is on the representative amplified library entering ePCR. '
+              'The opposing site, bead tether and exact study configuration remain open.'))
   g.declare_reviewed_scope((primer_stock.id, epcr_pol.id, prefix+'_solid_epcr_components'),
                            acquisition_source)
   slide = g.input(prefix+'_solid_slide', 'SOLiD glass sequencing slide', MaterialKind.CONDITION)

@@ -10,6 +10,7 @@ from assembly_geometry import OverlapExtension
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from illumina import P5, P7, TRUSEQ_READ1, TRUSEQ_READ2
 from pcr import PCRGeometry, PCRPrimer
+from protocol_model import role
 from seqprimers import TRUSEQ, locate
 from protocol_graph import (
     Disposition, InputRole as R, MaterialKind as K, MolecularRelation, ProtocolGraph,
@@ -444,6 +445,15 @@ def protocol_graph():
                 ((beacon, R.TEMPLATE), (target, R.STRUCTURAL)), (pair,))
     joined = geometry.product('Local beacon–target concatemer')
     displayed = library_scene('joined', joined)
+    displayed.strand(
+        'retained precursor classes', [
+            role('Possible unjoined tagged cDNA parents and separate overlap-ready copies')
+        ],
+        label='Independent DNA lineages carried in the same gel',
+    )
+    displayed.note('retained precursor classes',
+                   'The extension join does not consume every molecular class. '
+                   'Their recovery after gel dissolution and bead cleanup remains unassigned.')
     amplified = graph.product('in_situ_overlap_product', 'Beacon–target concatemer in the gel', K.MOLECULAR,
                               state=displayed, chemical_state=joined)
     graph.react('extend_overlap', 'Extend across the paired copies in the same thermal program', S.EXTENSION,

@@ -130,6 +130,7 @@ def protocol_graph():
              (nucleotide_pool, R.STRUCTURAL), (conditions, R.CONDITION)), (labelled,),
             reason='The source selected a 15-minute incubation. Actual initiation sites, '
                    'nucleotide occupancies and exact extract composition remain open.')
+    g.declare_reviewed_scope((nucleotide_pool.id, conditions.id), assay)
     current=operation(g,'stop','Source stop by ice-coldPBS',S.QUENCHING,labelled,labelled.state,'ice-coldPBS')
     current=cleanup(g,'nuclei_recovery','Source centrifugation recovery of nuclei',current,current.state)
     current=operation(g,'proteolyze','Source sarcosinate/proteinaseK2mg/ml55C18h',S.DEPROTEINIZATION,current,DigPopulation('proteolyzed'),'source proteinaseK inDNApurificationbuffer',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
@@ -170,10 +171,18 @@ def protocol_graph():
     )
     # Recovery includes the actual source aqueous extraction and precipitation, not assumed molecular disappearance.
     for ident,branch in (('ip',current),('input',control)):
-        recovered=cleanup(g,ident+'_organic','Source phenol/chloroform extraction of '+ident+'DNA',branch,unassembled('source '+ident+' DNA; residual tag/protein/RNA recovery unquantified'))
+        core = Segment('Selected ' + ident + ' genomic DNA interval', 'X' * 24, placeholder=True)
+        recovered_view = Scene.duplex((core,), label='Representative recovered ' + ident + ' duplex interior')
+        recovered_view.note('top', 'Fragment ends and sequences remain unassigned.')
+        recovered=cleanup(g,ident+'_organic','Source phenol/chloroform extraction of '+ident+'DNA',
+                          branch,recovered_view)
         recovered=cleanup(g,ident+'_ethanol','Source ethanol precipitation of '+ident+'DNA',recovered,recovered.state)
-        kit=g.input(ident+'_kit','Aggregate actual Illumina ChIP-seq kit reagent allocations; historical version, packaging/stock count and full operations unreviewed; no invented single premix',K.MOLECULAR)
-        library=g.product('library' if ident=='ip' else 'input_library','source '+ident+' HiSeq2000 library roles',K.LIBRARY,state=unassembled('source '+ident+' ChIP-kit-derived library; exact ends/PCR/run/index geometry unassembled'))
+        kit=g.input(ident+'_kit','Aggregate historical Illumina ChIP-seq sample-prep reagents; stock choice open',
+                    K.MOLECULAR)
+        library_view = Scene.duplex((core,), label='Selected ' + ident + ' library duplex interior')
+        library_view.note('top', 'Study-specific adapters and library primer sites remain open.')
+        library=g.product('library' if ident=='ip' else 'input_library','source '+ident+' HiSeq2000 library roles',
+                          K.LIBRARY,state=library_view)
         g.react(ident+'_library_boundary','Prepare a separate library from the recovered '+ident+' DNA stock',S.MAGIC,((recovered,R.TEMPLATE),(kit,R.STRUCTURAL)),(library,),source='Ini-seq published Methods, Next-generation sequencing (PMC5137433)',reason='The study names the historical Illumina ChIP-seq sample-prep family without identifying its release or oligo orders. The supplement prints locus-specific validation probes, including the B6 background site. Neither those probes nor the source locus sequence establishes an occupied primer in the selected sequencing library.')
         g.annotate(DetailView(
             ident + '_library_boundary',

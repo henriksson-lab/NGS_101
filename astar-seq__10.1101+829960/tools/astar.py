@@ -270,14 +270,46 @@ def protocol_graph():
     atac_i7=graph.input("atac_i7","per-cell v2_Ad2.N i7 primer",MaterialKind.OLIGO,state=atac_reverse)
     index_pol=graph.input("index_polymerase","Nextera index PCR polymerase",MaterialKind.CATALYST)
     atac_final=atac_library()
-    atac_lib=graph.product("atac_library",atac_final.name,MaterialKind.LIBRARY,state=atac_final)
+    indexed_atac = graph.product("atac_index_product", "Indexed ATAC DNA from one well",
+                                 MaterialKind.MOLECULAR, state=atac_final)
     graph.react("atac_index_pcr","Index the ATAC fraction",StepKind.PCR,
                 ((filled,InputRole.TEMPLATE),(atac_i5,InputRole.STRUCTURAL),
-                 (atac_i7,InputRole.STRUCTURAL),(index_pol,InputRole.CATALYST)),(atac_lib,),
+                 (atac_i7,InputRole.STRUCTURAL),(index_pol,InputRole.CATALYST)),(indexed_atac,),
                 geometry=PCRGeometry.exact(
                     filled.state, *atac_primers,
                     statement="Published Supplemental Table 5 places the v2 Ad1 and Ad2 "
                               "3′ contacts across the entry sites and adjoining mosaic-end bases."))
+    atac_workup = "ASTAR bioRxiv v1 supplement §2.4, historical ATAC library workup"
+    peers = graph.input("peer_atac_indexes", "Indexed ATAC products from other wells",
+                        MaterialKind.MOLECULAR, source=atac_workup)
+    pooled_atac = graph.product("pooled_atac_indexes", "Pooled indexed ATAC products",
+                                MaterialKind.MOLECULAR, state=indexed_atac.state)
+    graph.react("pool_atac_indexed", "Pool indexed ATAC wells (historical recipe)",
+                StepKind.POOL, ((indexed_atac, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+                (pooled_atac,), changes_molecule=False, source=atac_workup,
+                reason="The published Methods delegate downstream workup to Supplemental Methods. "
+                       "The displayed pool is from the v1 supplement.")
+    retained_atac = pooled_atac
+    for step, medium, selected in (
+        ("precipitate_atac", "Ethanol and sodium acetate", "Recovered ATAC DNA pellet"),
+        ("minelute_atac", "MinElute column", "MinElute ATAC eluate"),
+        ("ampure_atac", "AMPure XP beads", "Final pooled ATAC eluate"),
+    ):
+        selection = graph.input(step + "_medium", medium, MaterialKind.SELECTION, source=atac_workup)
+        final_step = step == "ampure_atac"
+        recovered = graph.product("atac_library" if final_step else step + "_retained", selected,
+                                  MaterialKind.LIBRARY if final_step else MaterialKind.MOLECULAR,
+                                  state=retained_atac.state)
+        removed = graph.product(step + "_discarded", "Material outside the retained fraction",
+                                MaterialKind.WASTE)
+        graph.react(step, "Recover " + selected.lower() + " (historical recipe)", StepKind.CLEANUP,
+                    ((retained_atac, InputRole.TEMPLATE), (selection, InputRole.SELECTION)),
+                    (recovered, removed), changes_molecule=False, source=atac_workup)
+        graph.discard(removed, "Excluded by the historical ATAC library workup.")
+        graph.declare_reviewed_scope((step, selection.id), atac_workup)
+        retained_atac = recovered
+    graph.declare_reviewed_scope(("pool_atac_indexed", peers.id), atac_workup)
+    atac_lib = retained_atac
     graph.sequence(atac_lib, SequencingPlan(
         library=atac_final, primers=SEQ_PRIMERS, acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 50, "Read 2": 50},

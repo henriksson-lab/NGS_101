@@ -98,12 +98,14 @@ def indexed_p7_primer() -> list[Segment]:
 SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["R2"])
 
 
-def final_library(insert_nt: int = 44) -> Construct:
+def final_library(insert_nt: int = 44, *, genomic_interval=None) -> Construct:
     """PCR-completed single-index library; required primer sites are validated here."""
+    if genomic_interval is None:
+        genomic_interval = (seg("MNase-protected genomic insert", "X" * insert_nt, placeholder=True),)
     lib = Construct([
         inferred("P5", il.P5, "p5"),
         inferred("Read 1 arm", il.TRUSEQ_READ1[4:], "r1"),
-        seg("MNase-protected genomic insert", "X" * insert_nt, placeholder=True),
+        *genomic_interval,
         inferred("dA junction", "A"),
         inferred("Index 1 / Read 2 arm", il.INDEX1_PRIMER, "r2"),
         role("i7 reverse complement",tag="cbc",molecular_feature=feature("cell_i7","cell_barcode","unknown"),inferred=True),
@@ -198,7 +200,8 @@ def protocol_graph():
     p7 = g.input("indexed_p7_primer", "Source indexed PCR primer role; oligo and index unassigned",
                  MaterialKind.OLIGO, source=source)
     polymerase=g.input("pcr_polymerase","index PCR polymerase (formulation unassigned)",MaterialKind.CATALYST)
-    amplified=g.product("indexed_amplicons","indexed amplified protected fragments (conditional arms)",MaterialKind.MOLECULAR,state=final_library(),inferred=True,source=inferred_source)
+    amplified=g.product("indexed_amplicons","indexed amplified protected fragments (conditional arms)",MaterialKind.MOLECULAR,state=final_library(genomic_interval=ligated.state.strands["top"].segs),
+        inferred=True,source=inferred_source)
     g.react("indexed_pcr","Index-amplify adapter-ligated fragments:23 cycles",StepKind.PCR,
         ((ligated,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
         geometry=PCRGeometry.unavailable(ligated.state,

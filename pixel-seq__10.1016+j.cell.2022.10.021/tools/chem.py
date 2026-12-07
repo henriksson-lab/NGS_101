@@ -359,13 +359,22 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
     extension_polymerase = graph.input("umi_extension_polymerase",
                                        "Q5 Ultra II master mix (95 °C 30 s, 65 °C 30 s, 72 °C 5 min)",
                                        MaterialKind.CATALYST)
+    umi_extension_view = Scene()
+    umi_extension_view.strand(
+        "UMI-extended cDNA", [
+            seg("UMI-primer TruSeq arm", UMI_PRIMER_TRUSEQ, "r1"),
+            *transcript_parts(),
+            seg("Copied TSO-primer interval", revcomp(TSO_PRIMER_BASES), inferred=True),
+        ],
+        label="INFERRED — UMI-primer copy of the eluted second strand",
+    )
+    umi_extension_view.strand(
+        "eluted parent DNA", [role("Eluted second-strand templates and any extension companions")],
+        label="Separate precursor DNA remains in the tube",
+    )
     umi_cdna = graph.product(
         "umi_cdna", "barcode–UMI–transcript cDNA",
-        MaterialKind.MOLECULAR,
-        state=molecule("UMI-extended cDNA", (
-            role("TruSeq Read 1 arm"), role("seven-base UMI"), role("T7-promoter anchor"),
-            role("24-base spatial barcode"), role("polony sequencing-primer site"),
-            role("poly(T)"), role("cDNA (antisense)"), role("TSO complement"))))
+        MaterialKind.MOLECULAR, state=umi_extension_view)
     graph.react(
         "umi_extension", "Anneal the UMI primer to the T7-promoter complement and extend once",
         StepKind.EXTENSION,
@@ -404,8 +413,9 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
          (universal_polymerase, InputRole.CATALYST)), (amplified,), source=universal_source,
         geometry=PCRGeometry.unavailable(
             exo_cleaned.state,
-            reason="The source amplifies the exonuclease-treated UMI-extension mixture in the same tube. "
-                   "The TSO and TruSeq orders are identified, while occupied sites on actual founding strands remain open."))
+            reason="The exonuclease-treated UMI-extension mixture stays in the same tube, including "
+                   "the selected UMI daughter and residual eluted template DNA. The original source "
+                   "does not establish the occupied founding sites for both PCR primers."))
 
     transposome = graph.input("nextera_transposome", "Nextera XT (FC-131-1024) tagmentation mix",
                               MaterialKind.ADAPTER)

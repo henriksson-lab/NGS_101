@@ -20,7 +20,7 @@ from chemdraw import Scene,Segment,complement_segments
 from adapter_ligation import reported_adapter_end
 seg=Segment
 from chemdraw import Construct, feature, revcomp
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Disposition,Terminal,Highlight)
 
@@ -146,7 +146,7 @@ def rna_fragment_state(*,a_tailed=False,adapted=False):
     return sc
 
 def capture_state():
-    sc=Scene();sc.strand("captured DNA",list(MT_LIBRARY),label="source-denatured indexed DNA strand bound through capture probe")
+    sc=Scene();sc.strand("captured DNA",list(MT_LIBRARY),label="representative indexed strand retained through hybrid capture")
     sc.strand("probes",[role("biotinylated mtDNA capture probes; exact bound-strand extent unassigned")],label="independent probe oligos")
     sc.strand("background",[role("co-retained off-target indexedDNA; quantitative specificity unassigned")],label="independent background")
     return sc
@@ -414,10 +414,13 @@ def protocol_graph():
                  (mt_reverse, InputRole.STRUCTURAL), (mt_enzyme, InputRole.CATALYST),
                  (mt_mix_other, InputRole.STRUCTURAL), (mt_syb, InputRole.CONDITION),
                  (mt_program, InputRole.CONDITION)),
-                (mt_amplified,), geometry=PCRGeometry.unavailable(
-                    captured.state, reason="The washed beads carry captured indexed DNA. The primers "
-                    "re-amplify its flow-cell ends. Native strand occupancy after heating "
-                    "and the complete first-cycle geometry remain unassigned."), source=capture_pcr_source)
+                (mt_amplified,), geometry=StrandPCRGeometry(
+                    captured.state,
+                    (PCRStrandContact("captured DNA", mt_reverse.id, mt_reverse.state, len(REDEEM_P7)),),
+                    "The P7 primer pairs to the P7-complement interval of the represented retained "
+                    "indexed strand. This checks only the adapter interval. Probe occupancy after "
+                    "heating, complementary-strand availability and full PCR remain unresolved."),
+                source=capture_pcr_source)
     peer_capture_pcrs = tuple(
         graph.input(f"mt_peer_pcr_{i}", f"Post-capture PCR product from parallel probe-set well {i}",
                     MaterialKind.MOLECULAR)

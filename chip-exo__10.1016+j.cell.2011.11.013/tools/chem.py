@@ -95,10 +95,17 @@ def unknown_pcr(g,key,x,label,reagent):
     f = g.input(key + '_f', 'Source forward PCR primer; exact order unresolved', K.OLIGO)
     r = g.input(key + '_r', 'Source reverse PCR primer; exact order unresolved', K.OLIGO)
     cat = g.input(key + '_enzyme', reagent, K.CATALYST)
-    amplified = Scene.duplex([
-        Segment('Amplified P1/P2 library interval with unassigned sequence',
-                'XXXXXXXX', placeholder=True),
-    ], label='Selected PCR duplex among residual reaction material')
+    copied = Segment('P1/P2-flanked genomic PCR copy', 'X' * 24, placeholder=True)
+    amplified = Scene()
+    amplified.strand('PCR daughter', (Segment('P2-derived arm', '[P2 end]', placeholder=True),
+                                     copied,
+                                     Segment('P1-derived arm', '[P1 end]', placeholder=True)),
+                      label='Representative amplified P1/P2 library')
+    partner, = complement_segments((copied,))
+    amplified.anneal('paired PCR core', (partner,), to='PCR daughter',
+                     pair=(partner.name, copied.name))
+    amplified.strand('original P1/P2 template', x.state.strands['regional library path'].segs,
+                     label='Possible original template in the PCR mixture')
     y = g.product(key + '_product', 'Amplified DNA and unresolved reaction companions',
                   K.MOLECULAR, state=amplified)
     g.react(key, label, S.PCR,
@@ -230,6 +237,8 @@ def protocol_graph():
                 'The exact native end chemistry and strand pairing remain open.',y.state,a.state))
     x=unknown_pcr(g,'pcr',x,'SourcePCRamplification;cycles/completegeometryunreviewed','SourceoriginalSOLiDlibraryPCR')
     source = 'Rhee and Pugh 2011, published Cell p. 1417, Experimental Procedures.'
+    g.declare_reviewed_scope(('p1_adapter', 'p1_ligase', 'p1_ligate',
+                              'pcr_f', 'pcr_r', 'pcr_enzyme', 'pcr'), source)
     gel = g.input('gel_selection', 'Preparative gel purification; selected interval unresolved',
                   K.SELECTION, source=source)
     selected = g.product('selected_gel_fraction', 'Gel fraction containing amplified library',

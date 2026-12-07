@@ -4,10 +4,11 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import complement_segments, Scene, Segment, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import reported_adapter_end
 from page import head, info
 from pcr import PCRGeometry
+from protocol_model import role
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 
 PAGE_FILE = "mpe-seq.html"
@@ -169,8 +170,18 @@ def protocol_graph():
                                   MaterialKind.CONDITION, source=SOURCE)
     graph.declare_reviewed_scope((mix.id, "pcr_components", master_mix.id, "pcr_master_mix_components",
                                   salt.id, thermal_program.id), SOURCE)
-    amplified = graph.product("amplified", "Amplified sequencing library family", MaterialKind.MOLECULAR,
-                              state=adapted_dna, inferred=True)
+    genomic = pcr_input.state.strands["top"].segs[1]
+    pcr_view = Scene()
+    pcr_view.strand("PCR daughter", [role("Unassigned copied arm A"), genomic,
+                                    role("Unassigned copied arm B")],
+                    label="Representative amplified genomic DNA")
+    opposite, = complement_segments((genomic,))
+    pcr_view.anneal("Amplified genomic complement", (opposite,), to="PCR daughter",
+                    pair=(opposite.name, genomic.name))
+    pcr_view.strand("Original adapter-bearing strand", pcr_input.state.strands["top"].segs,
+                    label="Independent possible original molecule in the PCR mixture")
+    amplified = graph.product("amplified", "Amplified sequencing library family",
+                              MaterialKind.MOLECULAR, state=pcr_view, inferred=True)
     graph.react("pcr", "Amplify the selected sequencing library for nine cycles", StepKind.PCR,
                 ((pcr_input, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
@@ -202,6 +213,10 @@ def protocol_graph():
         "initial_gel_column", "initial_gel", "final_gel_agarose", "final_gel_select",
         "final_gel_column", "final_gel", "load", "library",
     ), SOURCE + ", published SI, Preparation of Sequencing Libraries and Sequencing and Mapping")
+    graph.declare_reviewed_scope((
+        "qpcr_split", "qpcr_forward", "qpcr_reverse", "qpcr_enzyme", "estimate_concentration",
+        "allocate_pcr_input", "pcr", "post_pcr_column", "post_pcr",
+    ), SOURCE + ", Preparation of Sequencing Libraries, analytical qPCR and preparative PCR")
     graph.add_source_item(SourceItem(
         "remaining_library", "Versioned End-It and TruSeq specifics and downstream library geometry",
         "The published SI names the TruSeq primer mix without assigning the library oligo orders. Relevant originals are the matching study-era TruSeq and qPCR stock instructions. The exact adapter and the acquired read structure remain open.",

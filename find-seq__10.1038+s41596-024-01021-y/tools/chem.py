@@ -2,7 +2,8 @@
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from protocol_model import molecule, role
 from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
-from pcr import PCRGeometry
+from protocol_graph import DetailView
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 import seqprimers as sp
 SEQ_PRIMERS=()
 SEQUENCING_INTRO=''
@@ -16,13 +17,13 @@ def recover(g,key,template,label,state=None,kind=M.MOLECULAR):
  g.discard(waste,'Physical non-retained fraction; complete species-specific depletion is not inferred.')
  return kept
 
-def pcr(g,key,template,state,label,forward,reverse,polymerase,symmetric=False,*,companions=()):
+def pcr(g,key,template,state,label,forward,reverse,polymerase,*,geometry,companions=()):
  product=g.product(key+'_product',label+' product',M.MOLECULAR,state=state)
  residual=g.product(key+'_residual','original-template and other co-carried molecular classes; recovery unassigned',M.MOLECULAR,state=template.state)
  inputs=[(template,I.TEMPLATE),(forward,I.STRUCTURAL),(polymerase,I.CATALYST)]
  if reverse is not None:inputs.insert(2,(reverse,I.STRUCTURAL))
  inputs.extend(companions)
- g.react(key,label,K.PCR,inputs,(product,residual),geometry=PCRGeometry.unavailable(template.state,reason='Actual incoming native precursor is shown; first-cycle/end geometry remains unvalidated. Completed library is a separate output.',symmetric_species=symmetric))
+ g.react(key,label,K.PCR,inputs,(product,residual),geometry=geometry)
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'PCR does not chemically erase original templates or physically purify co-carried polymers; later recovery is unassigned.'))
  return product
 
@@ -114,7 +115,7 @@ def protocol_graph():
  g.react('sort','Physically sort selected single droplets into separate wells',K.SELECTION,((measured,I.TEMPLATE),(gate,I.SELECTION)),(selected,reject));g.discard(reject,'Not deflected into selected collection.')
  cond=g.input('melt','freeze−80C≥2h;thaw;60C10min;aqueous transfer',M.CONDITION)
  x=op(g,'recover_sorted','Melt agarose and transfer aqueous material; matrix linkage retained',K.EXTRACTION,selected,selected.state,condition=cond)
- f=g.input('wta_f','nativeSmart3forward twoPS bonds',M.OLIGO,state=mol('native protectedforward',Segment('forward',FWD,note='terminalA*T*G twoPSbonds')));v=g.input('wta_r','nativeSmart3reverse protectedterminal sourceoligo',M.OLIGO,state=mol('native protectedreverse',Segment('reverse',REV,note='source terminalAC*G* typography;PSmarkers preserved')))
+ f=g.input('wta_f','nativeSmart3forward twoPS bonds',M.OLIGO,state=Construct([Segment('forward',FWD,note='terminalA*T*G twoPSbonds')]));v=g.input('wta_r','nativeSmart3reverse protectedterminal sourceoligo',M.OLIGO,state=mol('native protectedreverse',Segment('reverse',REV,note='source terminalAC*G* typography;PSmarkers preserved')))
  wta_source = "FIND-seq Nature Protocols, steps 93 and 98–100, selected scFIND-seq recipe"
  stock = g.input('wta_pol', 'KAPA HiFi ReadyMix for single-cell WTA', M.MOLECULAR, source=wta_source)
  pol = g.product('wta_enzyme', 'Polymerase in the ReadyMix', M.CATALYST)
@@ -123,8 +124,24 @@ def protocol_graph():
          ((stock, I.TEMPLATE),), (pol, other), changes_molecule=False, source=wta_source)
  cycles = g.input('wta_cycle_setting', 'Cycle count chosen empirically from a separate calibration',
                   M.CONDITION, source=wta_source)
+ founding_contact = StrandPCRGeometry(
+     x.state, (PCRStrandContact('cDNA', f.id, f.state, len(TSO[0].top)),),
+     'The forward WTA primer pairs through its 3′ suffix with the copied Smart-seq3 '
+     'switch handle on matrix-linked first-strand cDNA. The reverse primer requires '
+     'a reciprocal daughter copy. Matrix recovery and full amplification remain unresolved.',
+ )
  x=pcr(g,'wta',x,amplified(),'Amplify actual matrix-linked ss cDNA into free WTA daughters',f,v,pol,
-       companions=((other,I.STRUCTURAL),(cycles,I.CONDITION)))
+       geometry=founding_contact, companions=((other,I.STRUCTURAL),(cycles,I.CONDITION)))
+ first_extension, = founding_contact.bindings()
+ reverse_contact = PrimerExtension(
+     first_extension.product('Representative free first WTA copy'),
+     Construct(v.state.strands['molecule'].segs),
+     len(REV),
+     'The copied matrix oligo(dT) handle supplies this reverse-primer contact '
+     'after forward extension reaches the handle.',
+ )
+ g.annotate(DetailView('wta', 'INFERRED — reverse-primer contact on a first copy',
+                       reverse_contact.statement, state=reverse_contact))
  x=recover(g,'wta_cleanup',x,'0.8XAMPureXP;elute20µl; matrix/original class partition unassigned')
  kit=g.input('xt_kit','referenced NexteraXT kit; exactexecutionrevision unassigned',M.CONDITION)
  library=g.product('library','native NexteraXT-derived selected-cell library',M.LIBRARY,state=mol('native library',role('native platform ends/index selection unassigned'),role('selected-cell daughter cDNA'),role('UMI-bearing tag population where retained',molecular_feature=UMI)))

@@ -10,7 +10,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Segment, feature, oligo, revcomp
+from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
 import illumina as il
 from nanoseq_chem import (oligo_scene, a_tailed_fragment, ddbtp_blocked_nick, duplex_adapter_end,
                           hpych4v_fragment, umi,
@@ -53,7 +53,17 @@ def core_parts():
 
 
 def adapted_precursor():
- return molecule("actual ligated native xGen fragment; strand/end occupancy unassigned",(role("native xGen left arm"),*core_parts(),role("native xGen right arm")))
+    left = role("Native xGen left arm", inferred=True)
+    right = role("Native xGen right arm", inferred=True)
+    core = core_parts()
+    scene = Scene.duplex(
+        [left, *core, right], on=core[2].name,
+        label="INFERRED — paired ligated genomic core retaining the adapter barcodes",
+        unpaired=tuple(part.name + "'" for part in (left, *core, right) if part.is_role_token()),
+    )
+    scene.note("top", "The paired core is shown locally. Native xGen arms and "
+               "separate qPCR and UDI primer contacts remain unassigned.")
+    return scene
 
 
 def udi_parts(platform, arm, index_feature):

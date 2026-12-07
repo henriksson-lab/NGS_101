@@ -24,7 +24,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import Construct,Scene,Segment,feature
+from chemdraw import Construct,Scene,Segment,feature, revcomp
 from pcr import PCRGeometry
 from protocol_graph import (InputRole,MaterialKind,ProtocolGraph,SequencingPlan,SourceClaim,
                             SourceDiscrepancy,StepKind,Disposition,Terminal)
@@ -234,8 +234,21 @@ def protocol_graph():
                 tuple((product, InputRole.TEMPLATE) for product in products), (pooled,))
     amplified = spri_cleanup(graph, pooled, "rpe_pcr_cleanup", "Purify the combined RPE PCR product")
     index_source = source + "; BD Rhapsody WTA alpha guide, Performing WTA Index PCR, steps 1 and 4"
+    index_precursor = Scene()
+    retained_segments = amplified.state.segments
+    randomer_handle = retained_segments[0]
+    index_precursor.strand("RPE-derived strand", retained_segments,
+                           label="RPE-derived orientation of purified amplicon")
+    index_precursor.anneal(
+        "copied Randomer interval",
+        [_s("copied handle", revcomp(randomer_handle.top), "r2", inferred=True)],
+        to="RPE-derived strand", pair=("copied handle", randomer_handle.name),
+        label="INFERRED — complementary Randomer interval only",
+    )
+    index_precursor.note("copied Randomer interval",
+                         "This interval is internal sequence evidence. The PCR-defined ends are unresolved.")
     diluted = graph.product("diluted_rpe", "RPE PCR product after guide-reference concentration adjustment",
-                            MaterialKind.MOLECULAR, state=amplified.state, inferred=True)
+                            MaterialKind.MOLECULAR, state=index_precursor, inferred=True)
     diluent = graph.input("rpe_index_diluent", "Teknova DNA Suspension Buffer, when dilution is required",
                           MaterialKind.CONDITION, source=index_source)
     graph.react("dilute_rpe_for_index_pcr", "INFERRED — adjust the recovered RPE product concentration if required",
@@ -268,7 +281,8 @@ def protocol_graph():
                 ((index_template,InputRole.TEMPLATE),(library_forward,InputRole.STRUCTURAL),
                  (library_reverse,InputRole.STRUCTURAL),(library_pol,InputRole.CATALYST)),
                 (index_product,),geometry=PCRGeometry.unavailable(
-                    index_template.state, reason="The guide transfers an aliquot after concentration adjustment when needed. Study-specific orders and occupied contacts remain unresolved."))
+                    index_template.state, reason="The guide transfers an aliquot after concentration adjustment when needed. The local duplex view carries the RPE-derived interval through that transfer. "
+                    "Study-specific orders, complete primer-defined ends and occupied contacts remain unresolved."))
     cleanup_source = "BD WTA alpha guide 23-21179-00, Purification of the WTA Index PCR product, steps 1–21"
     water = graph.input("index_cleanup_water", "Nuclease-free water for post-PCR dilution",
                         MaterialKind.CONDITION, source=cleanup_source)

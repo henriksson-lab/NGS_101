@@ -6203,3 +6203,10 @@ trace both the upstream source oligo and the physical copy that
 reaches PCR. Verify the supported local contact against those
 independently derived inputs. Continue source and visible sequence
 checks on disabled entries with a plausible repair.
+
+### Checkpoint 11400 separate first-copy and continuing PCR geometry
+
+When the first extension changes primer access, review the founding
+and continuing reactions separately. A verified daughter duplex can
+support both continuing contacts even when only one founding contact
+is established. Carry the retained daughter into downstream workups.

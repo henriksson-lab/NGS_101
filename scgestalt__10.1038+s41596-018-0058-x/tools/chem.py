@@ -3,7 +3,7 @@ from types import SimpleNamespace
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from protocol_model import role
 from protocol_graph import InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,SourceClaim,SourceDiscrepancy,Terminal,Disposition
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from illumina import P5,P7
 import seqprimers as sp
 TITLE='scGESTALT — matched lineage and transcriptome libraries'
@@ -123,7 +123,13 @@ def scgestalt_graph(definition) -> ProtocolGraph:
     graph.react('lineage_nested_pcr2', 'INFERRED — PCR round 2 primer-derived ends; 8 µl recovered input, Phusion at 60 °C anneal', StepKind.PCR, ((nested, InputRole.TEMPLATE), (nested2_forward, InputRole.STRUCTURAL), (nested2_reverse, InputRole.STRUCTURAL), (phusion, InputRole.CATALYST)), (short,), geometry=PCRGeometry.unavailable(nested.state, reason='The barcode-array and PE1 bead bases are unassigned in inspected scope, so primer landing is not assembled.'))
     short = _ampure(graph, 'pcr2_cleanup', 'Purify round-2 PCR (0.6× AMPure XP)', short, '0.6×')
     lineage_library = graph.product('lineage_library', 'scGESTALT lineage library', MaterialKind.LIBRARY, inferred=True, state=native_state('indexed'))
-    graph.react('lineage_final_pcr', 'Final PCR on 1:10 diluted eluate: R1-PCRix + R2-PCR, KAPA HiFi (2 cycles 55 °C, 6–8 cycles 65 °C)', StepKind.PCR, ((short, InputRole.TEMPLATE), (r1, InputRole.STRUCTURAL), (r2, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (lineage_library,), geometry=PCRGeometry.unavailable(short.state, reason='R1-PCRix overlaps the GP12 arm and R2-PCR the PE1 overlap, but the bead PE1/cell-ID native component geometry is deferred to inDrops ref. 73.'))
+    graph.react('lineage_final_pcr', 'Final PCR on 1:10 diluted eluate: R1-PCRix + R2-PCR, KAPA HiFi (2 cycles 55 °C, 6–8 cycles 65 °C)', StepKind.PCR, ((short, InputRole.TEMPLATE), (r1, InputRole.STRUCTURAL), (r2, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (lineage_library,), geometry=StrandPCRGeometry(
+        short.state,
+        (PCRStrandContact('bottom', r1.id, r1.state, len(R1_PCR_IX1.segments[-1].top)),),
+        'The R1-PCRix 3′ suffix pairs with the copied GP12 arm on the retained round-2 '
+        'amplicon. The R2-PCR footprint is not established by the copied PE1Sb core '
+        'alone, and the complete readout amplicon remains unresolved.',
+    ))
     lineage_library = _ampure(graph, 'final_cleanup', 'Purify final library (0.6× AMPure XP)', lineage_library, '0.6×', kind=MaterialKind.LIBRARY, kept_label='sequencing-ready scGESTALT lineage library')
     qubit = graph.product('lineage_qubit_sample', '1 µl Qubit concentration sample', MaterialKind.QC)
     bioanalyzer = graph.product('lineage_size_sample', '1 µl BioAnalyzer DNA HS sample', MaterialKind.QC)
