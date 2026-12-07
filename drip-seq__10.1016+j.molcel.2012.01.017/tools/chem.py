@@ -150,11 +150,28 @@ def protocol_graph():
             StepKind.CLEANUP, ((digested, InputRole.TEMPLATE), (extraction, InputRole.SELECTION)),
             (recovered, recovery_waste), changes_molecule=False, source=MEDIP_REFERENCE)
     g.discard(recovery_waste, "Physical workup fractions; RNA carryover remains unassigned.")
+    assay_source = "Ginno et al. 2012, Genome-wide R-loop profiling, PMC3319272 JATS line 113"
+    retained = g.product("capture_for_library", "Recovered capture stock for library production",
+                         MaterialKind.MOLECULAR, state=recovered.state)
+    assay = g.product("capture_validation_sample", "Separate captured-material qPCR sample",
+                      MaterialKind.QC, state=recovered.state)
+    g.react("allocate_capture_qc", "Reserve an analytical sample to check enrichment",
+            StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (retained, assay),
+            changes_molecule=False, source=assay_source)
+    qpcr = g.input("capture_qpcr_assay", "Reported enrichment-validation qPCR",
+                   MaterialKind.CONDITION, source=assay_source)
+    report = g.product("capture_qpcr_result", "Enrichment-validation result", MaterialKind.QC)
+    g.react("assess_capture_qc", "Check enrichment in the separate analytical sample",
+            StepKind.GENERIC, ((assay, InputRole.TEMPLATE), (qpcr, InputRole.CONDITION)),
+            (report,), changes_molecule=False, source=assay_source)
+    g.mark_terminal(Terminal(report.id, Disposition.QC,
+                             "Analytical validation; primer orders and aliquot size are unassigned."))
+    g.declare_reviewed_scope(("allocate_capture_qc", qpcr.id, "assess_capture_qc"), assay_source)
     sonication=g.input("sonication","post-pull-down sonication condition (settings unassigned)",MaterialKind.CONDITION)
     fragmented=g.product("captured_dna_fragments","sonicated captured material; RNA fate unresolved",
         MaterialKind.MOLECULAR,state=sonicated_material())
     g.react("fragment_captured_dna","Sonicate the pulled-down material",StepKind.FRAGMENTATION,
-        ((recovered,InputRole.TEMPLATE),(sonication,InputRole.CONDITION)),(fragmented,))
+        ((retained,InputRole.TEMPLATE),(sonication,InputRole.CONDITION)),(fragmented,))
     size_rule=g.input("size_selection","physical size selection; numeric window unassigned",MaterialKind.SELECTION)
     selected=g.product("size_selected_dna","size-selected hybrid-associated material",
         MaterialKind.MOLECULAR,state=fragmented.state)

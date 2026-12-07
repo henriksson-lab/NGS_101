@@ -236,8 +236,14 @@ def graph_for_scope(targeted=False):
                            'The phosphorylated, dA-tailed genomic end forms a local A:T contact.'))
     x=clean(g,'ligation_cleanup',y,
             'Recover the hairpin-ligation fraction by 0.9× SPRI and elute in 40 µL LowTE')
-    x=op(g,'exonucleases',x,'SourceExoIII+ExoVII37C1h digest incompletely protected species',S.DIGESTION,reagent='Actual2.5ulExoIII100Uul+2.5ulExoVII10Uul+5ul10xCutsmart to40ulDNA',product='Closed selectedDNAclass plus digestedDNA products and any incompletely digested material; no perfect enrichment asserted',
-         state=x.state)
+    exo_companions = Scene()
+    exo_companions.strand('exonuclease products', [role('Possible digestion fragments and incomplete substrates')],
+                          label='Other classes in the same post-exonuclease reaction')
+    exo_state = [*x.state.rows(), *exo_companions.rows()]
+    x=op(g,'exonucleases',x,'Digest incompletely protected species with ExoIII and ExoVII at 37 °C for 1 h',
+         S.DIGESTION,reagent='2.5 µL ExoIII and 2.5 µL ExoVII with 5 µL 10× CutSmart in the 40 µL DNA preparation',
+         product='Selected hairpin DNA plus digestion products and any incompletely digested material',
+         state=exo_state)
     x=clean(g,'exo_cleanup',x,
             'Recover the exonuclease-treated DNA by the Zymo D4060 80-nt procedure and elute in 40 µL LowTE')
     x=selected(g,'nick_allocation',x,'Actual39ulfrom40ulcolumneluate forsource48ulUDG/EndoIVreaction')

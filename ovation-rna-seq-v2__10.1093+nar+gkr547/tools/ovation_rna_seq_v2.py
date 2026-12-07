@@ -111,8 +111,6 @@ def _ovation_graph(source: str) -> ProtocolGraph:
             StepKind.EXTENSION,
             ((first, InputRole.TEMPLATE), (heat, InputRole.CONDITION),
              (polymerase, InputRole.CATALYST)), (duplex, heat_products))
-    g.mark_terminal(Terminal(heat_products.id, Disposition.UNRESOLVED,
-                            "Heat degradation is not physical separation; later bead partition unassigned."))
     rnaclean = g.input("rnaclean_xp", "Agencourt RNAClean XP beads", MaterialKind.SELECTION)
     purified = g.product("purified_duplex", "bead-purified double-stranded cDNA retained on RNAClean beads",
                          MaterialKind.MOLECULAR, state=duplex.state)
@@ -120,9 +118,10 @@ def _ovation_graph(source: str) -> ProtocolGraph:
                            MaterialKind.WASTE)
     g.react("purify_duplex", "Purify double-stranded cDNA with RNAClean XP beads",
             StepKind.CLEANUP,
-            ((duplex, InputRole.TEMPLATE), (rnaclean, InputRole.SELECTION)),
+            ((duplex, InputRole.TEMPLATE), (heat_products, InputRole.TEMPLATE),
+             (rnaclean, InputRole.SELECTION)),
             (purified, bead_waste))
-    g.discard(bead_waste, "unbound reaction components removed by the bead purification")
+    g.discard(bead_waste, "Bead-cleanup supernatant and washes. Partition of individual heat products remains unassigned.")
     guide = "NuGEN Ovation RNA-Seq V2 guide M01206 v9, §§ IV.D–E; historical study revision unassigned"
     spia_primer = g.input("spia_primer", "SPIA primer", MaterialKind.OLIGO,
                           inferred=True, source=source + " (primer bases not printed)")

@@ -1,4 +1,5 @@
 """Published easyCLIP workbook case; source alternatives and full mixtures stay explicit."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
@@ -65,9 +66,9 @@ def pcr_contacts():
 def unknown(label):
     s=Scene();s.strand('mixture',[Segment('unassembled','['+label+']',placeholder=True)]);return s
 
-def prepared_rna_end(*, five_prime=False, ligated_three=False, ligated_five=False):
+def prepared_rna_end(*, five_prime=False, ligated_three=False, ligated_five=False, retained=None):
     view = Scene()
-    parts = [Segment('RNA interval', '[RNA fragment]', placeholder=True, inferred=True)]
+    parts = [Segment('RNA interval', '[RNA fragment]', placeholder=True, inferred=True)] if retained is None else list(retained.segs)
     if ligated_three:
         parts.append(Segment('Ligated L3', '[L3]', placeholder=True))
     if ligated_five:
@@ -88,8 +89,8 @@ def op(g,key,x,label,kind=S.MAGIC,reagent='Source conditions; full mixture unass
     kw={'reason':'Source operation known; complete substrate/product/condition inventory unassembled.'}if kind==S.MAGIC else {}
     g.react(key,label,kind,((x,R.TEMPLATE),(stock,role)),(y,),**kw);return y
 
-def clean(g,key,x,label):
-    r=g.input(key+'_reagent',label,K.SELECTION);y=g.product(key+'_kept','Source physically retained fraction; no perfect recovery/purity assertion',K.MOLECULAR,state=x.state);w=g.product(key+'_removed','Actual separated source wash/unbound fractions',K.WASTE)
+def clean(g,key,x,label,*,retained_state=None):
+    r=g.input(key+'_reagent',label,K.SELECTION);y=g.product(key+'_kept','Source physically retained fraction; no perfect recovery/purity assertion',K.MOLECULAR,state=x.state if retained_state is None else retained_state);w=g.product(key+'_removed','Actual separated source wash/unbound fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(r,R.SELECTION)),(y,w));g.discard(w,'Physical separation only; no molecular classification or perfect selection prediction.');return y
 
 def ligate(g,key,x,label,adapter_label, *, state, reaction_additions):
@@ -119,10 +120,24 @@ def protocol_graph():
     x=op(g,'lysis',x,'Workbook CLIPlysis/freeze/thaw/sonicate20–30s in7sbursts; main6x5s alternative separate')
     x=clean(g,'clarify',x,'14krcf10min4C; transfer source supernatant')
     x=clean(g,'ip',x,'AntiHA orantibodyProteinG beadIP1h4C;highstringency/highsalt/lowsalt washes')
-    e=g.input('rnase','WorkbookRNaseONE0.01–0.1Uul,30C3–10min;main0.025Uul8–12min separate',K.CATALYST);y=g.product('digested','Cleaved RNAs, protein complexes and reagent remnants; no predicted exact fragments',K.MOLECULAR);g.react('rnase_digest','Selected workbook on-bead RNA digestion',S.DIGESTION,((x,R.TEMPLATE),(e,R.CATALYST)),(y,));x=clean(g,'rnase_wash',y,'RemoveRNasemixture/addcoldHighStr then2NT2washes')
+    nuclease = g.input('rnase','Workbook RNase ONE, 0.01–0.1 U/µL at 30 °C for 3–10 min; main-text conditions differ',K.CATALYST)
+    digested_view = Scene()
+    digested_view.strand('bead-retained RNA', [
+        Segment('RNA interval', '[RNA fragment]', placeholder=True, inferred=True),
+    ], label='Representative RNA fragment on the bead-bound protein')
+    digest_view = deepcopy(digested_view)
+    digest_view.strand('other RNA', [Segment('Released RNA fragments and possible residual RNA',
+                                             '[other RNA]', placeholder=True)],
+                       label='Co-present material before the RNase wash')
+    digested = g.product('digested','Cleaved RNAs and bead-bound protein complexes',
+                        K.MOLECULAR,state=digest_view)
+    g.react('rnase_digest','Selected workbook on-bead RNA digestion',S.DIGESTION,
+            ((x,R.TEMPLATE),(nuclease,R.CATALYST)),(digested,))
+    x=clean(g,'rnase_wash',digested,'Remove RNase mixture, add cold HighStr and wash twice with NT2',
+            retained_state=digested_view)
     x=op(g,'pnk3',x,'Dephosphorylate the RNA 3′ end with ATP-free PNK',
          S.DEPHOSPHORYLATION, reagent='Workbook ATP-free PNK in pH 6.2–6.8 buffer',
-         state=prepared_rna_end())
+         state=prepared_rna_end(retained=x.state.strands['bead-retained RNA']))
     x=clean(g,'pnk3_remove',x,'Magnetic removalPNKreaction; no extra wash before3ligation')
     x=ligate(g,'lig3',x,'Workbook3prime ligation16C2h-to-overnight','Source L3barcoded/IR800labelled reagent; precursor azide/3biotin inventory known, final conjugate/end state unassembled',
              state=prepared_rna_end(ligated_three=True),

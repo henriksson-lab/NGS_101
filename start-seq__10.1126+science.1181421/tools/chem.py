@@ -110,7 +110,8 @@ def protocol_graph():
         enriched_view = Scene()
         enriched_view.strand("substrate", [role("cap-enriched short RNA")],
                              label="Representative 3′-linker acceptor", mod3="OH")
-        enriched_view.note("substrate", "RNA digestion products remain in the preparation.")
+        enriched_view.strand("Other RNA", [role("Digested uncapped RNA and possible residual substrates")],
+                             label="Co-carried RNA; exact partition remains unassigned")
         enriched=product('cap_enriched','Cap-enriched short RNA and co-carried digestion products',
                          scene=enriched_view)
         react('digest_uncapped','Digest susceptible RNA with Terminator exonuclease',StepKind.DIGESTION,
@@ -134,7 +135,7 @@ def protocol_graph():
         adapter3 = reagent('adapter3', kind + ' 3′ small-RNA linker; ordered strand unassigned',
                            MaterialKind.ADAPTER, scene=adapter3_view)
         ligase3 = reagent('ligase3', '3′-linker ligase; actual formulation unassigned', MaterialKind.CATALYST)
-        insert = role("Variable source RNA")
+        insert = enriched.state.strands["substrate"].segs[0]
         linked3_view = molecule(kind + " 3′-linked RNA", (insert, linker3),
                                 junctions=((insert.name, linker3.name, "RNA 3′–linker 5′ junction"),))
         ligation_mix = deepcopy(linked3_view)

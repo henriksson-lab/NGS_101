@@ -368,22 +368,29 @@ def protocol_graph():
         'adapter_resuspension_buffer', 'resuspend_adapter_beads',
     ), 'Published Additional file 1, DNA library preparation, lines 127–130')
     spike=g.input('lambda','SourceSI0.1%400bpstubby-ligatedunmethylatedlambda control; exact adaptergeometryunassembled',K.MOLECULAR);mix=g.product('spiked','BeadDNA andsourceadaptedlambda mixture',K.MOLECULAR);g.react('spike','Sourcecontrolspikebeforeconversion',S.POOL,((dna,R.TEMPLATE),(spike,R.TEMPLATE)),(mix,))
-    converted=Scene()
+    sulfonated = Scene()
+    sulfonated.strand('parent', [
+        role('methylated adapter-derived end; exact sequence unassigned'),
+        role('treated contact DNA; sulfonated uracil at converted sites'),
+        role('opposite methylated adapter-derived end; exact sequence unassigned'),
+    ], label='Representative strand before desulfonation')
+    converted = Scene()
     converted.strand('parent',[role('methylated stubby-derived end; exact sequence unassigned'),
                                role('converted contact DNA; U at converted cytosines, 5mC at retained sites'),
                                role('opposite methylated stubby-derived end; exact sequence unassigned')],
-                     label='Representative strand from bead-recovered bisulfite-converted DNA')
+                     label='Representative strand after column desulfonation')
     dna=op(g,'bisulfite',mix,'Source EZ DNA Methylation-Gold D5006 conversion',
            S.CHEMICAL_CONVERSION,reagent='Historical Zymo D5006',
-           product='Converted DNA and reaction companions before separation from beads',state=converted)
+           product='Converted DNA and reaction companions before separation from beads',state=sulfonated)
     dna = clean(g, 'converted_recover', dna,
-                'Separate treated DNA from streptavidin beads after CT conversion')
+                'Separate treated DNA from streptavidin beads after CT conversion',
+                state=dna.state)
     zymo_reference = ('Zymo EZ DNA Methylation-Gold D5005/D5006 manual, '
                       'Sample Processing steps 3–9, conditional kit-family reference.')
     column = g.input('bisulfite_spin_column', 'Reference Zymo-Spin IC column and M-Binding Buffer',
                      K.SELECTION, inferred=True, source=zymo_reference)
     bound = g.product('bisulfite_column_bound', 'Treated DNA retained by the reference spin column',
-                      K.MOLECULAR, inferred=True)
+                      K.MOLECULAR, state=dna.state, inferred=True)
     flow = g.product('bisulfite_column_flowthrough', 'Separated column flow-through',
                      K.WASTE, inferred=True)
     g.react('bisulfite_column_bind', 'INFERRED — bind treated DNA to the Zymo spin column',

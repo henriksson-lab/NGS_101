@@ -167,7 +167,7 @@ def protocol_graph():
  prep=g.input("rna_prep","5′ HT v2 fragmentation and end preparation reagents",MaterialKind.CONDITION)
  fragment=Segment("endogenous cDNA fragment","N",placeholder=True)
  prepared=g.product("rna_prepared","end-prepared endogenous transcriptome cDNA fragments",MaterialKind.MOLECULAR,
-                    state=dA_tailed_scene(EndPreparedDuplex((fragment,), five_prime_phosphate=False,
+                    state=dA_tailed_scene(EndPreparedDuplex((fragment,), five_prime_phosphate=None,
                                                           overhang_inferred=True)),inferred=True)
  g.react("rna_fragment","INFERRED — fragment, end-repair and dA-tail transcriptome cDNA",
          StepKind.FRAGMENTATION,((large,InputRole.TEMPLATE),(prep,InputRole.CONDITION)),(prepared,))
@@ -187,8 +187,10 @@ def protocol_graph():
  adapter=g.input("rna_adapter","5′ HT GEX ligation adapter; study strand order unassigned",
                  MaterialKind.ADAPTER, state=native_adapter, inferred=True, source=GEX_SOURCE)
  ligase=g.input("rna_ligase","5′ HT v2 GEX ligation mix",MaterialKind.CATALYST)
+ ligated_view=Scene.duplex((fragment,), label="Selected endogenous cDNA duplex interval")
+ ligated_view.note("top", "Native adapter strands and junctions are unassigned.")
  ligated=g.product("rna_ligated","Adapter-ligated cDNA; native junctions unassigned",
-                   MaterialKind.MOLECULAR,state=Construct((role("Adapter-ligated endogenous cDNA"),)),inferred=True)
+                   MaterialKind.MOLECULAR,state=ligated_view,inferred=True)
  g.react("rna_ligate","INFERRED — attach the GEX library adapter",StepKind.LIGATION,
          ((selected,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),
          geometry=AdapterLigationGeometry.unavailable(

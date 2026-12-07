@@ -221,9 +221,11 @@ def protocol_graph():
          product='Adapter-bearing cDNA after USER treatment with local ligation junctions retained',
          state=opened_view, source=finish_source)
     b.clean('kit_ligation_bind', 'INFERRED — retain USER-treated cDNA on 0.9× purification beads and wash')
-    b.clean('kit_ligation_cleanup', 'INFERRED — elute the retained cDNA and transfer 15 µL to the PCR tube')
+    b.clean('kit_ligation_cleanup', 'INFERRED — elute retained cDNA from the beads in 17 µL')
+    b.aliquot('kit_pcr_transfer', 'INFERRED — transfer 15 µL of eluate to the PCR tube')
     g.declare_reviewed_scope(('kit_ligation_bind_condition', 'kit_ligation_bind',
-                              'kit_ligation_cleanup_condition', 'kit_ligation_cleanup'), finish_source)
+                              'kit_ligation_cleanup_condition', 'kit_ligation_cleanup',
+                              'kit_pcr_transfer'), finish_source)
     primer_source = (
         'Published fastGRO Key Resources Table lists E7335S and E7500S. '
         'NEB Multiplex Oligos Index Primer Sets 1–2 list the Universal PCR Primer '
@@ -273,7 +275,9 @@ def selftest():
     c('Residual beads not automatic discard',g.terminals['residual_beads'].disposition,Disposition.UNRESOLVED)
     c('DNase after capture/release',g.steps['column_dnase'].inputs[0].material,'column_bind_product')
     c('Library index primer orders remain unresolved',g.materials['kit_reverse_primer'].state,None)
-    c('Index PCR receives the recovered USER-treated cDNA',g.steps['library_finish'].inputs[0].material,'kit_ligation_cleanup_kept')
+    c('Index PCR receives the transferred aliquot of the recovered USER-treated cDNA',
+      (g.steps['kit_pcr_transfer'].inputs[0].material, g.steps['library_finish'].inputs[0].material),
+      ('kit_ligation_cleanup_kept', 'kit_pcr_transfer_selected'))
     c('Both fragment comparison allocations feed the analytical trace',
       tuple(item.material for item in g.steps['compare_fragmentation_traces'].inputs[:2]),
       ('unfragmented_qc_selected', 'fragmented_qc_selected'))

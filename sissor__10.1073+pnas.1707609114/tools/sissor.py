@@ -61,8 +61,10 @@ def core_fragment_state(*, filled):
     scene = Scene()
     prefix = 'INFERRED representative CoRE DNA'
     if filled:
-        scene.strand('duplex',[role('local double-stranded product from a nick or gap')],
-                     label=prefix+' after Klenow copying')
+        scene = Scene.duplex(
+            [Segment('CoRE copy interior', 'X' * 24, placeholder=True)],
+            label=prefix+' after Klenow copying',
+        )
     else:
         scene.strand('gapped',[role('MDA DNA with an incised dU-derived site')],
                      label=prefix+' before copying')
@@ -137,13 +139,17 @@ def graph_for_route(route='core'):
             'The historical adapter ends and exact genomic junction remain open.',
             x.state, adapter.state)
         ligated_view = Scene.duplex(
-            [Segment('CoRE copy interior', 'X' * 24, placeholder=True)],
+            x.state.strands['top'].segs,
             label='Selected duplex core of the loop-adapter product',
         )
         ligated_view.note('top', 'The attached loop adapter contains dU. Full junction geometry lies outside this view.')
-        x=op('core_ligate',x,'Source NEBNext loop-adapter ligation',S.LIGATION,
-             ((adapter,R.STRUCTURAL),(ligase,R.CATALYST),(buffer,R.CONDITION)),
-             geometry=geometry,state=ligated_view,source=core_source)
+        ligated = g.product('core_ligate_mixture', 'Loop-adapter-bearing CoRE products',
+                            K.MOLECULAR, state=ligated_view)
+        free_adapter = g.product('core_unligated_adapter', 'Unligated loop adapter in the same mixture',
+                                 K.MOLECULAR)
+        g.react('core_ligate', 'Source NEBNext loop-adapter ligation', S.LIGATION,
+                ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST),(buffer,R.CONDITION)),
+                (ligated, free_adapter), geometry=geometry, source=core_source)
         g.declare_reviewed_scope(('core_rapid_buffer',), core_source)
         user_source = 'Published SI §I.3 and NEB FAQ on cleavage of NEBNext DNA loop adaptors'
         user = inp('loop_user', 'Source USER enzyme stock for adapter opening', K.MOLECULAR,
@@ -156,30 +162,38 @@ def graph_for_route(route='core'):
                 S.GENERIC, ((user, R.TEMPLATE),), (user_udg, user_endo),
                 changes_molecule=False, source=user_source)
         opened_view = Scene.duplex(
-            x.state.strands['top'].segs,
+            ligated.state.strands['top'].segs,
             label='Selected duplex core retained after adapter opening',
         )
         opened_view.note('top', 'The adapter loop is open. The physical end chemistry remains unassigned.')
-        x = op('loop_open', x, 'Excise the loop uracil and cleave the backbone around the abasic site',
-               S.DIGESTION, ((user_udg, R.CATALYST), (user_endo, R.CATALYST)),
-               state=opened_view,
-               source=user_source,
-               reason='The source treats the ligated material with USER. Other susceptible DNA '
-                      'and exact native cleavage products remain open.')
+        x = g.product('loop_open_mixture', 'Adapter-opened CoRE precursor', K.MOLECULAR,
+                      state=opened_view)
+        adapter_products = g.product('loop_adapter_products',
+                                     'Unligated adapter and possible USER-generated fragments',
+                                     K.MOLECULAR)
+        g.react('loop_open', 'Excise the loop uracil and cleave the backbone around the abasic site',
+                S.DIGESTION, ((ligated,R.TEMPLATE),(free_adapter,R.TEMPLATE),
+                              (user_udg,R.CATALYST),(user_endo,R.CATALYST)),
+                (x, adapter_products), source=user_source)
         beads = inp('loop_beads', 'Source AMPure XP bead suspension (50 µL)', K.SELECTION)
         bound = g.product('loop_bead_bound', 'CoRE library precursor retained on AMPure XP beads',
                           K.MOLECULAR, state=x.state)
         rejected = g.product('loop_cleanup_reject', 'Removed material enriched in unligated adapter',
                              K.WASTE)
         g.react('loop_bead_capture', 'Capture the CoRE precursor and remove excess unligated adapter',
-                S.CLEANUP, ((x, R.TEMPLATE), (beads, R.SELECTION)), (bound, rejected))
+                S.CLEANUP, ((x, R.TEMPLATE), (adapter_products, R.TEMPLATE), (beads, R.SELECTION)),
+                (bound, rejected), changes_molecule=False)
         g.discard(rejected, 'Removed workup fractions; exact composition and recovery remain open.')
         water = inp('loop_elution_water', 'Source water for elution (20 µL)', K.CONDITION)
         x = g.product('loop_cleanup', 'Water eluate of the CoRE library precursor',
                       K.MOLECULAR, state=bound.state)
+        remaining_beads = g.product('loop_elution_beads', 'Beads left after collecting the water eluate',
+                                    K.MOLECULAR)
         g.react('loop_water_elution', 'Elute the bead-retained CoRE precursor for indexed PCR',
-                S.GENERIC, ((bound, R.TEMPLATE), (water, R.CONDITION)), (x,),
-                changes_molecule=False)
+                S.EXTRACTION, ((bound, R.TEMPLATE), (water, R.CONDITION)), (x, remaining_beads),
+                changes_molecule=False, source=core_source)
+        g.mark_terminal(Terminal(remaining_beads.id, Disposition.UNRESOLVED,
+                                 'DNA remaining with the eluted beads is unassigned.'))
         f=inp('core_f','SourceforwardPCRprimer;historical exactpolymer unreviewed',K.OLIGO)
         r=inp('core_index','SourceNEBNext sequencing index primer;actualchambermember/width unassigned',K.OLIGO,state=index_inventory('Chamber sequencing index'))
         poly=inp('core_poly','SourceKAPASYBRmastermix;12cycles98/65/72')

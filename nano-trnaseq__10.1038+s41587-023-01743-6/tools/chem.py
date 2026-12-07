@@ -116,7 +116,7 @@ def rta_core_scene():
     return sc
 
 
-def native_rta_contact(*, copied=False, motor=False, paired=True):
+def native_rta_contact(*, copied=False, motor=False, paired=True, retained=None):
     """Show the nick-adjacent RTA register for one productive padded tRNA."""
     rta = rta_scene()
     rta_a = rta.strands["RTA A"].segs
@@ -140,7 +140,8 @@ def native_rta_contact(*, copied=False, motor=False, paired=True):
     ]
     sc = Scene()
     motor_arm = role("RMX motor-bearing continuation", inferred=True)
-    covalent_strand = [*upstream, *tail, *rta_a]
+    covalent_strand = ([*upstream, *tail, *rta_a] if retained is None
+                       else list(retained.strands["padded RNA"].segs))
     if motor:
         covalent_strand.append(motor_arm)
     sc.strand("padded RNA", covalent_strand, mod3="" if motor else "OH",
@@ -153,7 +154,9 @@ def native_rta_contact(*, copied=False, motor=False, paired=True):
                   label="RTA B with illustrative complete protective cDNA" if copied else
                         "RTA B 3′ end positioned to prime RT")
     else:
-        sc.strand("RTA B", [*rta_b, *complement],
+        cdna_parts = ([*rta_b, *complement] if retained is None
+                      else retained.strands["RTA B"].segs)
+        sc.strand("RTA B", cdna_parts,
                   label="Protective cDNA lineage; pairing and recovery unassigned")
     sc.junction("padded RNA", tail[-1].name, rta_a[0].name, "inferred nick seal")
     if copied:
@@ -319,7 +322,7 @@ def protocol_graph():
         inp('rmx_buffer', 'Actual QuickLigation buffer')),
        kind=S.LIGATION, product='Source motor-adapted nativeRNA/cDNA-containing library mixture; whole RMX geometry unassembled',
        geometry=rmx_ligation_geometry(x.state, rmx.state), source=rmx_source,
-       state=native_rta_contact(copied=True, motor=True, paired=False))
+       state=native_rta_contact(copied=True, motor=True, paired=False, retained=x.state))
     clean('rmx_cleanup', 'Source2xRNACleanXP/RT10min;two150ulWSB washes/elute20ulELB10min',
           recovered_state=x.state)
     loading_source = 'Published Nano-tRNAseq Methods, PMC10791586 line 206'

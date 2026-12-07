@@ -237,20 +237,24 @@ def protocol_graph(*, human=False):
                            MaterialKind.CATALYST)
     circle = graph.product("circle", "Gibson-assembled full-length cDNA circle",
                            MaterialKind.MOLECULAR, state=CIRCLE)
+    linear = graph.product("unclosed_assembly_products", "Non-circularized DNA in the same assembly mixture",
+                           MaterialKind.MOLECULAR)
     graph.react("assemble_circle", "INFERRED — regional ISPCR overlap in splint-mediated circle assembly (55 °C, 60 min)",
                 StepKind.CIRCULARIZATION,
                 ((cdna, InputRole.TEMPLATE), (splint, InputRole.STRUCTURAL),
-                 (assembly, InputRole.CATALYST)), (circle,),
+                 (assembly, InputRole.CATALYST)), (circle, linear),
                 geometry=CircularizationGeometry.known(
                     "overlap assembly",
                     statement="The source uses NEBuilder HiFi and a roughly 200-bp DNA splint with terminal overlaps matching both cDNA ends."))
     exonucleases = graph.input("exonucleases", "exonuclease I, III and lambda exonuclease",
                                MaterialKind.CATALYST)
-    digested = graph.product("digested_assembly", "Surviving circles with possible digestion remnants",
-                             MaterialKind.MOLECULAR, state=circle.state)
+    digested = graph.product("digested_assembly", "Surviving circles", MaterialKind.MOLECULAR,
+                             state=circle.state)
+    digest_products = graph.product("linear_digest_products", "Products from linear DNA digestion",
+                                    MaterialKind.MOLECULAR)
     graph.react("digest_linear", "Digest non-circularized DNA in the assembly reaction", StepKind.DIGESTION,
-                ((circle, InputRole.TEMPLATE), (exonucleases, InputRole.CATALYST)),
-                (digested,))
+                ((circle, InputRole.TEMPLATE), (linear, InputRole.TEMPLATE),
+                 (exonucleases, InputRole.CATALYST)), (digested, digest_products))
     selection = graph.input("circle_spri", "SPRI cleanup for the 500 bp size cutoff",
                             MaterialKind.SELECTION)
     selected_circle = graph.product("selected_circle", "Size-selected R2C2 circles",
@@ -258,7 +262,8 @@ def protocol_graph(*, human=False):
     linear_waste = graph.product("linear_waste", "Physical SPRI flow-through and washes",
                                  MaterialKind.WASTE)
     graph.react("recover_circles", "Recover the selected circles by SPRI cleanup", StepKind.CLEANUP,
-                ((digested, InputRole.TEMPLATE), (selection, InputRole.SELECTION)),
+                ((digested, InputRole.TEMPLATE), (digest_products, InputRole.TEMPLATE),
+                 (selection, InputRole.SELECTION)),
                 (selected_circle, linear_waste))
     graph.discard(linear_waste, "Excluded during SPRI recovery; precise molecular partition is unassigned.")
     rca_input = graph.product("rca_selected_aliquot", "One aliquot of the recovered circles",
@@ -287,19 +292,22 @@ def protocol_graph(*, human=False):
                 ((rca_sample, InputRole.TEMPLATE), (rca_other, InputRole.TEMPLATE)),
                 (branched,), changes_molecule=False)
     pre_size = graph.input("pre_debranch_selection", "0.5x SPRI selection above 2 kb before debranching", MaterialKind.SELECTION)
-    retained_branched = graph.product("retained_branched", "size-selected branched RCA", MaterialKind.MOLECULAR, state=branched.state)
+    retained_branched = graph.product("retained_branched", "Size-selected branched RCA DNA on SPRI beads", MaterialKind.MOLECULAR, state=branched.state)
     pre_short = graph.product("pre_debranch_short", "short RCA products before debranching", MaterialKind.WASTE)
     graph.react("select_before_debranch", "Select RCA products above 2 kb (0.5x SPRI) before T7 treatment", StepKind.SELECTION,
                 ((branched, InputRole.TEMPLATE), (pre_size, InputRole.SELECTION)), (retained_branched, pre_short))
     graph.discard(pre_short, "physical SPRI size-selection fraction")
-    t7 = graph.input("t7_endonuclease", "T7 endonuclease I", MaterialKind.CATALYST)
-    debranched = graph.product("debranched", "debranched R2C2 concatemers",
-                               MaterialKind.MOLECULAR, state=debranched_rca_scene())
-    graph.react("debranch", "Debranch RCA with T7 endonuclease (37°C, 2 h)",
-                StepKind.DIGESTION,
-                ((retained_branched, InputRole.TEMPLATE), (t7, InputRole.CATALYST)),
-                (debranched,))
     release_source = "Volden et al. 2018, PMC6166824 Methods, Rolling circle amplification"
+    t7 = graph.input("t7_endonuclease", "T7 endonuclease I", MaterialKind.CATALYST)
+    t7_buffer = graph.input("t7_buffer", "Water and NEB Buffer 2 for simultaneous elution and debranching",
+                            MaterialKind.CONDITION, source=release_source)
+    debranched = graph.product("debranched", "Debranched concatemers in the bead-containing mixture",
+                               MaterialKind.MOLECULAR, state=debranched_rca_scene())
+    graph.react("debranch", "Elute and debranch RCA with T7 endonuclease (37 °C, 2 h)",
+                StepKind.DIGESTION,
+                ((retained_branched, InputRole.TEMPLATE), (t7, InputRole.CATALYST),
+                 (t7_buffer, InputRole.CONDITION)), (debranched,), source=release_source)
+    graph.declare_reviewed_scope((t7_buffer.id,), release_source)
     recovered_debranched = graph.product("debranched_supernatant",
                                          "Transferred supernatant containing debranched concatemers",
                                          MaterialKind.MOLECULAR,state=debranched.state)

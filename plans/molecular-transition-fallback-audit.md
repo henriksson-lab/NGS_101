@@ -5740,3 +5740,11 @@ interval through adapter addition. After nuclease treatment, keep
 digestion products with the surviving library until a source-described
 physical separation. Assign exact adapter ends only where the source
 supports them.
+
+### Checkpoint 10580 distinguish digestion from physical removal
+
+Track two effects separately when a reaction changes one population while
+the selected product survives. Carry the digest products into the next
+workup. When the original describes simultaneous elution and enzyme
+treatment on bead-containing material, show their shared reaction and
+the later magnetic transfer.

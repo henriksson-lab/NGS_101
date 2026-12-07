@@ -9,6 +9,7 @@ from chemdraw import Construct,Segment,Scene,revcomp,workflow_from_protocol_grap
 from protocol_graph import (ProtocolGraph,MaterialKind as K,InputRole as R,
     StepKind as S,SequencingPlan,SourceItem,Terminal,Disposition,DetailView)
 from pcr import PCRGeometry, PCRPrimer
+from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 
 SOURCE='Published PMC6280763 Methods 169–201; Supplemental Material Tables S1/2/5/6 and Fig. S20; Murata 2014 §§2.3 and 3.21, Fig. 1.'
@@ -127,7 +128,15 @@ def cleanup(g,key,x,label,measurement=None):
     g.react(key,label,S.CLEANUP,inputs,(kept,waste));g.discard(waste,'Actual source workup only; no perfect selectivity claim.');return kept
 def digest(g,key,x):
     enzymes=g.input(key+'_enzymes','Source I-SceI5U/I-CeuI5U/CutSmart; genomic off-target sites and carrier copy distribution unassigned',K.CATALYST)
-    y=g.product(key+'_mixture','Selected cut carrier/other site-bearing DNA fragments plus uncut/partly cut DNA, enzymes and buffers; no chemical deletion or perfect depletion',K.MOLECULAR)
+    mixture = Scene()
+    mixture.strand('library DNA', [role('Library DNA without a recognized carrier restriction site')],
+                   label='Representative retained library class')
+    mixture.strand('carrier fragments', [role('Cleaved carrier and other site-bearing DNA fragments')],
+                   label='Fragment recovery after bead selection is unassigned')
+    mixture.strand('residual DNA', [role('Possible uncut or partly cut carrier DNA')],
+                   label='Residual carrier can remain; abundance unassigned')
+    y=g.product(key+'_mixture','Library DNA, restriction fragments and possible uncut material',
+                K.MOLECULAR,state=mixture)
     g.react(key,'Source carrier digestion37C3h',S.DIGESTION,((x,R.TEMPLATE),(enzymes,R.CATALYST)),(y,))
     y=physical_treatment(g,key+'_heat',y,'Heat-inactivate the restriction enzymes; retain the DNA mixture')
     return y

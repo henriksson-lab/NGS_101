@@ -148,7 +148,16 @@ def protocol_graph():
     b.op('rt53','Source53C45minRT/TSthen85C5min',S.REVERSE_TRANSCRIPTION,inputs=((g.materials['rt_enzyme'],R.CATALYST),(g.materials['capture_beads'],R.STRUCTURAL),b.cond('rt_program','Source53C45min/85C5min, originalRTenzyme/PAP/TSO/beads/NTstocksretained; nofreshprimers'),),product='SourcecDNAofRNA plusADT/HTOreporterDNAs, free/reactionresidualclasses unassembled')
     b.clean('recover','SourceRecoveryAgentdemulsification/Dynabeads/silanecleanup followinghistoricalv3.1; eluteDNAstock')
     b.aliquot('udg_input','Source30uleluteselected','Actual30ulelutedDNA','Otherrecoveredelutedstock, amount/fateunassembled')
-    b.op('udg','Source7ulUDGmix/37C30min85C5min',S.DIGESTION,(b.cat('udg_enzyme','Source3.5ulUDG-DNAglycosylaseNEBM0280S'),b.cond('udg_buffer','Source3.5ulUDGbuffer')),product='Source37ulDNA/cleavagepreparation; unreactedTSOremovalintended, cleavagepositions/completeproductsunassembled',state=copied_tso_precursor())
+    udg_view = copied_tso_precursor()
+    udg_view.strand('free TSO and products', [
+        Segment('Residual TSO and possible abasic or heat-processed material',
+                '[free TSO and processing products]', placeholder=True),
+    ], label='Separate from the copied TSO on cDNA')
+    b.op('udg','Treat residual free TSO with UDG at 37 °C for 30 min, then heat at 85 °C for 5 min',
+         S.DIGESTION,(b.cat('udg_enzyme','Source3.5ulUDG-DNAglycosylaseNEBM0280S'),
+                      b.cond('udg_buffer','Source3.5ulUDGbuffer')),
+         product='UDG-treated preparation containing copied cDNA, tag templates and possible TSO remnants',
+         state=udg_view)
     # Same source100ulpreparedpreampmix contributes three actual whole oligos and molecularNT/enzyme components.
     stock=g.input('preamp_stock','Actualsourcepreampreagentstock:50ul2xAmpMix, final1.5uMforward/reverse/.005uMHTOadd,100ultotalwith37ulDNA',K.MOLECULAR)
     f=g.product('preamp_f','Samepreampforward',K.OLIGO,state=oligo(PRE_F));r=g.product('preamp_r','Samepreampreverse',K.OLIGO,state=oligo(PRE_R));h=g.product('preamp_h','SamepreampHTOadditive',K.OLIGO,state=oligo(HTO_ADD),chemical_state={'source_ordering':SOURCE_ORDERINGS['HTOadd'],'PS_last_two_bonds':True});e=g.product('preamp_enzyme','SameAmpMixenzyme',K.CATALYST);nt=g.product('preamp_nt','SameAmpMixnucleotidecomponent',K.MOLECULAR);buf=g.product('preamp_buffer','Samepreparedpreampconditions',K.CONDITION)
@@ -159,7 +168,7 @@ def protocol_graph():
                           state=copied_tso_precursor(show_primer=True)))
     b.op('preamp','Source100ul12cyclepreamp98C15s63C20s72C1min;98C3mininitial/final72C1min',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(h,R.STRUCTURAL),(e,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION)),product='Amplified RNA cDNA, ADT and HTO libraries carried together before the four-way allocation',
          geometry=PCRGeometry.unavailable(
-             b.x.state, reason='The UDG-treated mixture retains RNA-derived cDNA and tag molecules. '
+             b.x.state, reason='The entire UDG-treated mixture, including RNA-derived cDNA and tag molecules, enters PCR. '
                                'The checked reverse contact projects onto the copied TSO on the RNA '
                                'class only; forward occupancy and ADT/HTO geometry remain open.'),
          source=AUTHORITY)
