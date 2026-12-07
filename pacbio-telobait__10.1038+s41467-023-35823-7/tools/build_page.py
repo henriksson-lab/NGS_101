@@ -15,8 +15,11 @@ def render():
     return render_page(title="PacBio telobait HiFi sequencing",notes="01_pacbio-telobait.html",
                      citation_html='Tham et al. 2023, <a href="https://doi.org/10.1038/s41467-023-35823-7">doi:10.1038/s41467-023-35823-7</a>. '
                                    f'<a href="{M.KIT_GUIDE}">PacBio Express 2.0 guide 101-853-100 v05</a>.',
-                     panels=M.panels(),caveat=CAVEAT,
-                     entry="PacBio sequencing primer + polymerase ---> hairpin primer site ---> repeated passes around the telobait SMRTbell",
-                     graph=graph)
+                     panels=[],caveat=CAVEAT,
+                     entry="HiFi consensus across the enriched insert, including subtelomeric DNA, telomeric repeats and the capture-oligo marker.",
+                     graph=graph, first_view=(("library", "tagged_telomeres"),),
+                     opening="A primer in the SMRTbell hairpin supports repeated polymerase "
+                             "passes. Telomap finds the capture-oligo marker in either read "
+                             "orientation and uses the associated barcode to demultiplex samples.")
 def main(): OUT.write_text(render(),encoding="utf-8"); print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 if __name__=="__main__": main()

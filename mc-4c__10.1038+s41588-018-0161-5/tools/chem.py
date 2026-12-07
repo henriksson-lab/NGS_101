@@ -259,20 +259,53 @@ def molecular_walkthrough():
 
 
 def render_page():
-    from page import head,caveat,table
+    import seqprimers as sp
+    from page import head, caveat, table
     from chemdraw import panel
-    from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
-    g=protocol_graph()
-    return assemble_page(g,[head('MC-4C'),'<main class="wrap" data-protocol-complete="true"><h1>MC-4C</h1><p>Long-read multi-contact chromatin libraries with viewpoint-specific amplification and Cas9 depletion of uninformative template classes.</p><p><a href="https://doi.org/10.1038/s41588-018-0161-5">Defining published article</a> · <a href="01_mc-4c.html">Research note</a></p>',
-      caveat('Selected published fetal-liver HS2 preparation, beginning with prepared crosslinked chromatin. Regular4C base conditions, occupied genomic contact molecules, complete guideRNA bodies, whole PCR products and historical ONT adapters/kit-flowcell assignment remain unassembled. Partial DNA guide-template primers below are not reconstructed functional guideRNAs. The workflow records source operations and actual stocks, not complete reaction validation or perfect Cas9 depletion.'),
-      '<h2>Step by step: contacts → circles → viewpoint-spanning reads</h2>',
-      '<p>The visible workflow distinguishes a multi-contact concatemer, a secondary-digest circle, Cas9-opened template and the bounded PCR product. Bracketed regions denote unresolved molecular intervals.</p>',
-      workflow_panel(molecular_walkthrough(),caption='MC-4C selected HS2 route: proximity ligation, circularization, Cas9 opening, inverse PCR and long-read library boundary'),
-      '<h2>HS2 reverse-primer contact</h2>',
-      '<p>The <a href="https://github.com/aallahyar/MC-4C_Processed-Datasets/blob/d04613670c559a2a62d6f7161a09397eff710b2d/MC4C_LVR-HS2_run-info.txt">authors’ fetal-liver HS2 run record</a> identifies the mm9 viewpoint. The printed reverse primer matches a contiguous mouse reference window within that viewpoint. The graph checks this contact on the selected representative template in each of the 96 allocations. Exact occupied native sites and the complete joined molecules remain open.</p>',
-      panel(g.steps['pcr0'].geometry.bindings()[0].rows()),
-      '<h2>Source HS2 primer inventory</h2>',table(('DNA oligo','Whole source ordering'),tuple((name,ORDERS[name])for name in ('FWD','REV','gRNA_A_template','gRNA_VP_template','gRNA_B_template'))),
-      '<h2>Read setup and scope</h2><p>The source lists SQK-NSK007, SQK-LSK108 or SQK-LSK208 and R9/R9.4/R9.5 flow cells according to the run. Exact kit-to-flowcell assignment and primer landing remain unassembled; no current ONT constructor is substituted.</p><p>Primary/secondary contact classification, validity filtering and far-cis/trans-fragment fingerprints are computational analyses. They do not physically remove molecules and are not synthetic UMIs. Supplementary Figure5 compares ligation-derived contact classes; it is not an extra wet cleanup.</p>',
-      '<details><summary>Complete source preparation, all96PCRs and unresolved transitions</summary>',WorkflowSection('Actual physical preparation and fractions'),PlanLimitationSection('library'),'</details></main>'])
+    from protocol_views import assemble_page, WorkflowSection
+
+    g = protocol_graph()
+    materials = g.materials
+    workflow = Workflow(MolecularState(
+        'Primary DpnII contact concatemer',
+        tuple(materials['first_ligation_product'].state.rows())), track_graph=False)
+    for title, material in (
+        ('Digest with HindIII to create the secondary ends', 'hindiii_product'),
+        ('Circularize the multi-contact fragment', 'circularize_product'),
+        ('Recover the treated template after Cas9 cleavage', 'cas9_clean_kept'),
+        ('Amplify outward from the HS2 viewpoint', 'pcr0_product'),
+        ('Retain the selected long products from the PCR pool', 'pippin_product'),
+    ):
+        workflow.react(title, materials[material].state.rows())
+    return assemble_page(g, [
+        head('MC-4C'),
+        '<main class="wrap" data-protocol-complete="true"><h1>MC-4C</h1>'
+        '<p>Read successive chromatin contacts on a long DNA molecule anchored at the HS2 viewpoint.</p>'
+        '<p><a href="https://doi.org/10.1038/s41588-018-0161-5">Defining article</a> · '
+        '<a href="01_mc-4c.html">Research note</a></p>',
+        '<h2>MinION readout</h2>',
+        sp.read_spec_table((sp.read_spec('Sequencing output', 'Variable',
+            'Several ligated contact fragments in one HS2-anchored long read', 'include'),),
+            'Read analysis classifies junctions and uses far-cis or trans fragment combinations '
+            'as duplicate fingerprints. No synthetic UMI is assigned.'),
+        caveat('The selected fetal-liver HS2 route yields a size-selected PCR pool before '
+               'historical ONT preparation. Exact ONT ends, kit–flow-cell assignment, occupied '
+               'genomic contacts and whole PCR products remain unresolved.'),
+        '<h2>From the primary contact concatemer to long DNA</h2>',
+        workflow_panel(workflow, caption='Selected fetal-liver HS2 route'),
+        '<details><summary>HS2 primer contact and published DNA orders</summary>',
+        '<p>The reverse primer matches a contiguous mouse reference window in the '
+        '<a href="https://github.com/aallahyar/MC-4C_Processed-Datasets/blob/d04613670c559a2a62d6f7161a09397eff710b2d/MC4C_LVR-HS2_run-info.txt">authors’ fetal-liver HS2 run record</a>. '
+        'The graph checks the local contact. Occupied native sites remain unresolved.</p>',
+        panel(g.steps['pcr0'].geometry.bindings()[0].rows()),
+        table(('DNA oligo','Whole source ordering'), tuple((name, ORDERS[name])
+            for name in ('FWD','REV','gRNA_A_template','gRNA_VP_template','gRNA_B_template'))),
+        '<p>The guide-template rows are partial DNA orders. Full guide RNA bodies are unresolved.</p></details>',
+        '<details><summary>Detailed selected route and historical sequencing options</summary>',
+        workflow_panel(molecular_walkthrough(), caption='Detailed representative HS2 route'),
+        '</details>',
+        '<details><summary>Complete preparation, independent PCR allocations and material outcomes</summary>',
+        WorkflowSection('Actual physical preparation and fractions'), '</details></main>',
+    ])
 
 if __name__=='__main__':selftest()

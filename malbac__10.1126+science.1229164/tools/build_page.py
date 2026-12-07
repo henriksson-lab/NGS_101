@@ -11,39 +11,12 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import malbac as M
 import seqprimers as sp
-from chemdraw import Scene, Segment, oligo, panel, protocol_graph_panels, strand_row
+from chemdraw import oligo, protocol_graph_panels
 from page import head, info
+from protocol_graph import AnnotationSlot
+from protocol_views import render_annotations
 
 OUT = HERE.parent / "malbac.html"
-
-
-def random_priming() -> str:
-    template = [Segment("template", "X" * 42, placeholder=True)]
-    primer = list(M.random_primer().segments)
-    sc = Scene()
-    sc.strand("genome", template, label="genomic DNA", rev=True)
-    sc.anneal("primer", primer, to="genome", pair=("N8", "template"), label="random primer")
-    sc.arrow("primer", "strand-displacing extension")
-    return panel(sc.rows(), cls="small",
-                 caption="The N8 foot anneals at many genomic positions; the common handle "
-                         "remains as a 5' overhang.")
-
-
-def products() -> str:
-    semi = M.semi_amplicon()
-    full = M.full_amplicon()
-    duplex = Scene.duplex(full.segments)
-    duplex.strands["top"].label = duplex.strands["bottom"].label = ""
-    return (panel([strand_row(semi, "top")], cls="small",
-                  caption="A first-generation semi-amplicon carries the common handle at one end.")
-            + panel(duplex.rows(), cls="small",
-                    caption="Copying a semi-amplicon produces a full amplicon with complementary "
-                            "27-nt ends.")
-            + M.loop_topology().folded_panel(
-                    "At 58 °C the complementary 27-nt ends pair intramolecularly. N marks "
-                    "both the unassigned handle bases and the representative genomic tract; "
-                    "the fold, lengths and end pairing are defined. The looped product is "
-                    "withdrawn from further random priming."))
 
 
 def render() -> str:
@@ -59,29 +32,27 @@ def render() -> str:
         '<h1>MALBAC &mdash; quasi-linear single-cell whole-genome amplification</h1>',
         info('Defining source: <a href="https://doi.org/10.1126/science.1229164">'
              'Zong et al., Science 2012</a>.'),
-        '<div class="caveat"><b>Bounded source scope.</b> Original main-article text40 establishes a 27-nt common handle plus eight variable bases, the four temperatures and five preamplification cycles. The candidate handle is inferred; downstream preparation and run layout remain unassigned. The identified Supplementary Online Material is not checked in this capped pass; unassigned regions are not confirmed unpublished. N denotes the random foot and X a schematic genomic interval.</div>',
-        info('<b>Published-source difference.</b> The <a href="https://pmc.ncbi.nlm.nih.gov/'
-             'articles/PMC3600412/">Science author manuscript</a> describes a common '
-             '27-nt handle followed by <b>8 variable bases</b>, but does not print the '
-             'handle. The inventors\' <a href="https://patents.google.com/patent/'
-             'US20140200146A1/en">MALBAC patent</a> prints a candidate 27-nt handle '
-             'in Example II; its worked preamplification primers use <b>5 random bases '
-             'followed by GGG or TTT</b>. These may describe different embodiments, so '
-             'the patent sequence does not establish the Science experiment\'s primer. '
-             'The later <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4566271/">Daphnia study</a> '
-             'explicitly follows Zong and prints the same common PCR handle. This page uses '
-             'that corroborated sequence as an inferred candidate within the Science paper’s 27 + 8 architecture.'),
-        '<h2>Primers</h2><seq>', oligos, '</seq>',
-        '<h2>Step-by-step amplification</h2>',
-        protocol_graph_panels(graph, cls="long", annotations=True),
-        '<h2>Sequencing library</h2>',
-        sp.unavailable_diagram(M.full_amplicon(),
-            plan.limitation,
-            roles=(),
-            caption='Sequencing entry unresolved for the MALBAC amplification product'),
-        info('MALBAC ends at amplified genomic DNA. Downstream library preparation '
-             'remains a warning boundary until the original SOM and the study-specific choices are checked.'),
-        sp.unresolved_read_content_table(plan.library, plan.limitation, declared_only=True),
+        '<h2>Sequencing readout</h2>',
+        sp.unresolved_read_content_table(
+            plan.library, plan.limitation, declared_only=True),
+        info('The displayed route ends at amplified DNA from a human single cell. '
+             'The original supplementary methods remain to be checked for the handoff '
+             'to library preparation and the instrument run layout.'),
+        info('<b>Primer evidence.</b> Figure 1 describes a 27-nt common handle followed '
+             'by eight variable bases. Example II of the MALBAC patent uses five random '
+             'bases followed by GGG or TTT in its worked primers. The common handle '
+             'shown here is an inferred candidate in the Science paper’s 27 + 8 architecture.'),
+        '<h2>How MALBAC amplifies genomic DNA</h2>',
+        protocol_graph_panels(graph, cls="long", collapse_precursors=True,
+                              first_view=(("amplified_genome", "genome"),)),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '<details><summary>Primer evidence and orders</summary><seq>', oligos, '</seq>',
+        info('The inventors’ <a href="https://patents.google.com/patent/US20140200146A1/en">'
+             'MALBAC patent, Example II</a>, and the later '
+             '<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4566271/">Daphnia study</a> '
+             'give the candidate common handle. N marks the random foot and X the '
+             'schematic genomic interval.'),
+        '</details>',
         '</div>',
     ])
 

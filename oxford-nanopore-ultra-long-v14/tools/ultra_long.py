@@ -49,7 +49,7 @@ TAGGED = Construct([
 ], name="sparsely tagged uHMW DNA")
 FINAL_LIBRARY = Construct([
     role("motor-loaded Rapid Adapter", "[motor-loaded Rapid Adapter]", "r2"),
-    role("tagged uHMW DNA", "[transposase-tagged ultra-long genomic DNA]", "me"),
+    role("the tagged ultra-long genomic fragment", "[transposase-tagged ultra-long genomic DNA]"),
 ], name="SQK-ULK114 logical sequencing endpoint")
 def adapted_library_view() -> Scene:
     # Separate strands expose the disclosed RA component without assigning a
@@ -65,24 +65,20 @@ def adapted_library_view() -> Scene:
 SEQ_PRIMERS = ()
 SEQUENCING_MECHANISM = "nanopore_motor"
 MOTOR_ADAPTER_NAME = "Rapid Adapter"
-SEQUENCING_ENDING = ("No synthesis primer binds. The motor carried by the Rapid Adapter "
-                     "docks at the nanopore and meters the attached DNA strand through the "
-                     "pore, adapter-bearing end first.")
-SEQUENCING_UNAVAILABLE = ("Nanopore sequencing uses motor-controlled translocation, not "
-                          "primer extension; the RA strand is published but the complete "
-                          "motor/attachment structure is not assembled in this model.")
-FINAL_CAPTION = ("Logical component relationship only. The source-printed RA strand is "
-                 "listed separately; its physical attachment to the FRA tag and the "
-                 "motor-bearing assembly are not reconstructed here. The protocol "
-                 "supplies no ligase for this attachment.")
+SEQUENCING_ENDING = ("The recovered ultra-long library supplies a PromethION loading portion. "
+                     "The motor feeds a tagged strand through the pore from its adapter-bearing end. "
+                     "Read length depends on the individual molecule.")
+ATTACHMENT_LIMITATION = ("The position of the published Rapid Adapter strand in the motor "
+                          "assembly and the junction to the FRA tag remain unresolved.")
+FINAL_CAPTION = ("Components retained in the loading mixture. The published adapter strand "
+                 "and tagged DNA are shown separately because the attachment register is unassigned.")
 FRA_DILUTION_UL = (6, 244)
 TAGMENTATION_PROGRAM = (("room temperature", 10), (75, 10), ("ice", 10))
 RAPID_ADAPTER_MIN = 30
 
 
 def final_rows():
-    # An explicitly incomplete component assembly, not a covalent strand.
-    return single_strand_rows(FINAL_LIBRARY)
+    return protocol_graph().materials["loaded_library"].state.rows()
 
 
 def sections():
@@ -198,9 +194,18 @@ def protocol_graph(*, quantify_input=True):
                                (sequencing_buffer, InputRole.CONDITION),
                                (loading_solution, InputRole.CONDITION)),
             (load,), changes_molecule=False)
-    g.sequence(load, SequencingPlan(
+    loading_source = "ONT ULK_9177_v114 Rev Q, §9 Priming and loading the PromethION Flow Cell"
+    flowcell = g.input("primed_flowcell", "Primed PromethION flow cell", MaterialKind.CONDITION,
+                       source=loading_source)
+    loaded = g.product("loaded_library", "Ultra-long library in the PromethION flow cell",
+                       MaterialKind.LIBRARY, state=load.state)
+    g.react("load_flowcell", "Transfer the prepared library through the inlet port",
+            StepKind.GENERIC, ((load, InputRole.TEMPLATE), (flowcell, InputRole.CONDITION)),
+            (loaded,), changes_molecule=False, source=loading_source)
+    g.declare_reviewed_scope(("primed_flowcell", "load_flowcell", "loaded_library"), loading_source)
+    g.sequence(loaded, SequencingPlan(
         library=FINAL_LIBRARY, primers=(), acquired_roles=("Nanopore strand",),
-        read_uses={"Nanopore strand": "include"}, limitation=SEQUENCING_UNAVAILABLE))
+        read_uses={"Nanopore strand": "include"}, limitation=ATTACHMENT_LIMITATION))
     g.declare_reviewed_scope(("dna", "tag_complex", "transposase", "fra_dilution_buffer",
                               "tag", "rapid_adapter", "attach", "precipitant",
                               "elution_buffer", "recover", "library", "allocate_loading",

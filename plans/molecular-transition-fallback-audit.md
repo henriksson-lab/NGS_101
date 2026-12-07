@@ -7237,3 +7237,12 @@ primer diagram. If the source reports different libraries or run settings,
 identify which one the open workflow traces, and fold independent
 preparations separately. For non-sequencing assays, give the instrument
 or imaging endpoint its own readout without implying sequencing.
+
+### Checkpoint 13340 give alternate preparations their own readout scope
+
+Use the reported readout to identify the preparation the page follows.
+When a source contrasts a control, optional branch, or later kit revision,
+state the distinction near the affected result. Give each independent
+preparation its own labelled disclosure and keep its primer contacts and
+run settings scoped to that route. For vendor workflows, identify the
+point where the guide ends and platform loading or acquisition begins.

@@ -181,7 +181,7 @@ def _dna_prep_graph(d, library, primers):
     graph.discard(large, "is discarded with the first bead plate")
     graph.discard(small, "is discarded with the second-bind supernatant")
     graph.sequence(final, SequencingPlan(
-        library=library, primers=tuple(primers),
+        library=final.state, primers=tuple(primers),
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
         read_lengths={"Read 1": 151, "Index 1 (i7)": 10, "Index 2 (i5)": 10, "Read 2": 151},
         read_length_basis="recommended",

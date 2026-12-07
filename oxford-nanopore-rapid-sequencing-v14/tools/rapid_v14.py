@@ -42,17 +42,16 @@ TAGGED = Construct([role("left transposase tag", "[transposase tag]", "me"),
                    name="transposase-tagged genomic DNA")
 FINAL_LIBRARY = Construct([
     role("motor-associated Rapid Adapter", "[motor-associated Rapid Adapter]", "r2"),
-    role("tagged genomic DNA", "[transposase-tagged genomic DNA]", "me"),
+    role("the tagged genomic fragment", "[transposase-tagged genomic DNA]"),
 ], name="SQK-RAD114 logical sequencing endpoint")
 SEQ_PRIMERS = ()
 SEQUENCING_MECHANISM = "nanopore_motor"
 MOTOR_ADAPTER_NAME = "Rapid Adapter"
-SEQUENCING_ENDING = ("No synthesis primer binds. The adapter motor docks at a nanopore "
-                     "and meters the attached DNA strand through the pore, adapter-bearing "
-                     "end first.")
-SEQUENCING_UNAVAILABLE = ("SQK-RAD114 uses motor-controlled nanopore translocation, not "
-                          "primer extension; the RA strand is published but the complete "
-                          "motor/attachment structure is not assembled in this model.")
+SEQUENCING_ENDING = ("After adapter attachment, the reaction enters the loading mix. "
+                     "The motor feeds one tagged genomic strand through the pore from its "
+                     "adapter-bearing end. The first base retained after processing is unassigned.")
+ATTACHMENT_LIMITATION = ("ONT reports the Rapid Adapter top strand. Its placement in the "
+                          "complete motor-bearing assembly and the FRA junction remain unresolved.")
 FINAL_CAPTION = ("Regional view of the Rapid Adapter and tagged DNA in the adapted library. "
                  "The molecular junction and motor-bearing strand remain open.")
 FRAGMENTATION_PROGRAM = ((30, 2), (80, 2))
@@ -94,7 +93,7 @@ def adapted_components() -> Scene:
 
 
 def final_rows():
-    return adapted_components().rows()
+    return protocol_graph().materials["loaded_library"].state.rows()
 
 
 def protocol_graph():
@@ -190,7 +189,7 @@ def protocol_graph():
             (loaded,), changes_molecule=False)
     g.sequence(loaded, SequencingPlan(
         library=FINAL_LIBRARY, primers=(), acquired_roles=("Nanopore strand",),
-        read_uses={"Nanopore strand": "include"}, limitation=SEQUENCING_UNAVAILABLE))
+        read_uses={"Nanopore strand": "include"}, limitation=ATTACHMENT_LIMITATION))
     g.declare_reviewed_scope(("dna", "tag_complex", "transposase", "tag",
                               "rapid_adapter", "adapter_buffer", "dilute_rapid_adapter", "allocate_rapid_adapter", "attach", "library",
                               "loading_buffer", "assemble_loading_mix", "flow_cell", "priming_mix",

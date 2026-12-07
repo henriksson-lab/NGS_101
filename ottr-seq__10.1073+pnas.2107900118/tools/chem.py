@@ -17,10 +17,11 @@ CAVEAT=(f'Selected universal-adapter/Q5 branch. INFERRED — the terminating tem
         'Both relay phases occur within one reverse-transcription incubation.')
 SEQ_PRIMERS=()
 READ_LENGTHS=None
-SEQUENCING_INTRO='MiniSeq75-cycle high-output kit; read/index allocation is unassigned, not inferred from the kit name.'
+SEQUENCING_INTRO='The study used a MiniSeq 75-cycle high-output kit. The read and index cycle allocations remain unassigned.'
 SEQUENCING_ENDING=SEQUENCING_INTRO
 SEQUENCING_UNAVAILABLE='Native sequencing-primer sites and acquired read/index mask have not been reconstructed.'
-READ_SPECS=tuple(sp.read_spec(name,None,'Acquisition allocation unassigned; source specifies75-cycle kit only','undetermined') for name in ('Read 1','Read 2','Index 1 (i7)','Index 2 (i5)'))
+READ_SPECS=(sp.read_spec('Sequencing output', 'unassigned',
+                         'RNA-derived cDNA in the indexed library', 'undetermined'),)
 
 def copy_parts(*,relay=False):
  p=[role('universal DNA primer; complement of R2'),Segment('primer terminalY','Y',placeholder=True,length_bp=1,note='source +1T/+1C mixture; not identifier'),role('input-RNA-derived cDNA excluding matched added ddR')]
@@ -122,6 +123,6 @@ def protocol_graph():
  g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Assay volume and selected primer sequences remain open.'))
  g.declare_reviewed_scope(('allocate_library_qpcr', assay.id, 'measure_library_qpcr', retained.id),
                           quant_source)
- g.sequence(retained,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
+ g.sequence(retained,SequencingPlan(library=retained.state,acquisition="unspecified",limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
  g.declare_reviewed_scope(('rna','tailing_bomoc','cap_end','sap','deplete_ddntp','starter','relay_bomoc','first_jump','terminating_at','second_jump','rnase','digest_rna','rt_recovery','recover_cdna','aliquot_rule','aliquot','pcr_forward','pcr_reverse','q5','pcr_program','library_pcr','final_recovery','purify_library','library'),SOURCE)
  return g.require_publishable()

@@ -13,7 +13,9 @@ from protocol_model import molecule, role as molecular_role
 TITLE = "Oxford Nanopore Direct RNA Sequencing — SQK-RNA004"
 NOTES = "01_direct-rna.html"
 SOURCE = 'Commercial protocol: Oxford Nanopore <a href="https://nanoporetech.com/document/direct-rna-sequencing-sqk-rna004">Direct RNA sequencing (SQK-RNA004)</a>, DRS_9195_v4_revL_29June2026; architecture paper: <a href="https://doi.org/10.1038/nmeth.4577">Garalde et al. (2018)</a>.'
-SUMMARY = "The RT Adapter (RTA) is ligated to the RNA 3′ end with T4 DNA ligase. The route shown uses water in the optional RNA CS control slot. Induro reverse transcriptase then makes a stabilizing cDNA, and the hybrid is cleaned up on RNAClean XP beads. A second T4 DNA ligase step attaches the RNA Ligation Adapter (RLA) sequencing adapter, and the library is washed with WSB and eluted in REB. The nanopore reads the native RNA strand from its 3′ end toward 5′."
+SUMMARY = ("The RNA004 preparation attaches an RT adapter at the native RNA 3′ end, "
+           "copies a stabilizing cDNA and adds the pore-entry adapter. "
+           "The illustrated route uses water in the optional RNA control slot.")
 RTA_TARGET_SOURCE = "https://nanoporetech.com/resources/document-repository/document/direct-rna-sequencing-sequence-specific-sqk-rna004"
 POLY_A_WINDOW = Segment("representative poly(A) interval", "A" * 10)
 CAVEAT = (f'The supplied RNA004 RTA targets the 3′ poly(A) tail, as documented in the '
@@ -23,15 +25,23 @@ CAVEAT = (f'The supplied RNA004 RTA targets the 3′ poly(A) tail, as documented
 FINAL_LIBRARY = motor_library([
     role("RLA/RTA boundary", "[RLA attachment register unassigned]", "me"),
     role("RT Adapter (RTA)", "[RTA]", "r2"),
-    role("native RNA:cDNA hybrid", "[native RNA with stabilizing cDNA]"),
+    role("native RNA, from its 3′ end toward 5′", "[native RNA]"),
 ], adapter="sequencing adapter", name="SQK-RNA004 pore-entry complex")
 SEQ_PRIMERS = ()
 SEQUENCING_MECHANISM = "nanopore_motor"
 MOTOR_ADAPTER_NAME = "RNA sequencing adapter"
-SEQUENCING_ENDING = "No sequencing primer extends this library. The motor-loaded sequencing adapter captures the RNA–cDNA hybrid at the pore and controls passage of the native RNA strand, beginning at its poly(A)/3′ end and proceeding toward the RNA 5′ end. The cDNA stabilizes the RNA but is not the strand base-called in direct-RNA mode."
-SEQUENCING_UNAVAILABLE = ("Direct RNA sequencing is motor-driven; current RTA and "
-                          "sequencing-adapter sequences are proprietary.")
-FINAL_CAPTION = "The motor presents native RNA from its poly(A)/3-prime end; cDNA is stabilizing material."
+SEQUENCING_ENDING = ("The motor feeds native RNA through the pore from the poly(A)/3′ end "
+                     "toward 5′. Base calls come from the RNA strand. The accompanying "
+                     "cDNA stabilizes the preparation.")
+ATTACHMENT_LIMITATION = ("The bases and attachment sites of the current RTA and RLA "
+                          "remain unassigned in the recovered library.")
+FINAL_CAPTION = "The loaded library carries native RNA and stabilizing cDNA with an unresolved pairing register."
+
+
+def final_rows():
+    return protocol_graph().materials["loaded_library"].state.rows()
+
+
 def protocol_graph():
     g = ProtocolGraph(TITLE, authority=SOURCE)
     rna_view = molecule("native RNA", (molecular_role("RNA body"), POLY_A_WINDOW))
@@ -172,8 +182,8 @@ def protocol_graph():
     g.declare_reviewed_scope(("sequencing_buffer", "library_solution", "mix_for_loading",
                               "primed_flowcell", "load_flowcell", "loaded_library"), loading_source)
     g.sequence(loaded, motor_sequencing_plan(
-        FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE,
-        read_uses={"Nanopore strand": "include native RNA; stabilizing cDNA is not base-called"}))
+        FINAL_LIBRARY, limitation=ATTACHMENT_LIMITATION,
+        read_uses={"Nanopore strand": "include"}))
     g.declare_reviewed_scope(("rna", "rta", control_slot.id, "ligase", "rta_ligation_buffer", "rta_rnase_inhibitor",
                               "ligate_rta", "rt_substrate", "rt", "rt_dntps", rt_buffer.id, rt_water.id,
                               "reverse_transcribe", "rt_beads", "rt_cleanup",

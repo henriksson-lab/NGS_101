@@ -17,10 +17,13 @@ SOURCE_OLIGO_EXCEPTIONS={'oligo_dt':'Published SI p.3 prints poly(T)30VN shortha
 SEQ_PRIMERS=()
 FINAL_LIBRARY=Construct([role('PCR-completed end A; native geometry unassigned'),Segment('S5–ME',nx.ADAPTOR_S5),role('transcript-derived insert'),Segment('opposite S7–ME',revcomp(nx.ADAPTOR_S7)),role('PCR-completed end B; native geometry unassigned'),role('sample index acquisition/placement unassigned',molecular_feature=feature('sherry_sample','sample_index','unknown'))],name='SHERRY source-limited amplifiable heterologous endpoint')
 FINAL_CAPTION='Role-level heterologous endpoint; complete TD202 primers and molecular PCR derivation remain unassigned.'
-SEQUENCING_INTRO='Published instruments: NextSeq500 or HiSeq4000. Read and index acquisition lengths are unassigned in this bounded source scope.'
+SEQUENCING_INTRO=('The study lists NextSeq 500 and HiSeq 4000. The displayed route reads '
+                  'a purified transcript-derived library. Its acquired read and index roles '
+                  'and cycle counts remain unassigned.')
 SEQUENCING_ENDING=SEQUENCING_INTRO
 SHOW_READ_CONTENT=False
-READ_SPECS=tuple(sp.read_spec(n,None,'Acquisition unassigned in selected source scope','undetermined') for n in ('Read 1','Read 2','Index 1 (i7)','Index 2 (i5)'))
+READ_SPECS = (sp.read_spec("Sequencing output", None, "Transcript-derived insert",
+                          "include"),)
 def seg(*args,**kw): return Segment(*args,**kw)
 def rna_scene():
  sc=Scene(); sc.strand('RNA',[role('poly(A) RNA')],label='independent RNA molecules'); return sc
@@ -98,6 +101,6 @@ def protocol_graph():
          ((library,InputRole.TEMPLATE),),(qubit,sizing,retained),changes_molecule=False)
  g.mark_terminal(Terminal(qubit.id,Disposition.QC,'Used for Qubit 2.0 quantification.'))
  g.mark_terminal(Terminal(sizing.id,Disposition.QC,'Used for Fragment Analyzer quality control.'))
- g.sequence(retained,SequencingPlan(library=FINAL_LIBRARY, acquisition='unspecified', limitation='Study platforms known; exact cycle allocation and selected indexed primer synthesis unassigned.'))
+ g.sequence(retained,SequencingPlan(library=retained.state, acquisition='unspecified', limitation='Study platforms known; exact cycle allocation and selected indexed primer synthesis unassigned.'))
  g.declare_reviewed_scope(('tn5','opposite_primer','rna','oligo_dt','reverse_transcriptase','reverse_transcribe','hybrid','loaded_transposome','tagged','tagment','q5','extended','gap_extend','indexed_primers','amplified','index_pcr','clean_beads','purify','library','allocate_final_qc',retained.id),SOURCE)
  return g.require_publishable()

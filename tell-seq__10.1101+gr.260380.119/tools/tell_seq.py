@@ -266,6 +266,7 @@ def protocol_graph():
                 (pool,), changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope((peers.id, "pool_human_libraries", pool.id), acquisition_source)
     graph.sequence(pool, SequencingPlan(
+        library=pool.state,
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
         limitation=SEQUENCING_UNAVAILABLE + " The selected acquisition is the pooled human NovaSeq route.",
         read_lengths={"Read 1": 146, "Index 1 (i7)": 18, "Index 2 (i5)": 8, "Read 2": 146},

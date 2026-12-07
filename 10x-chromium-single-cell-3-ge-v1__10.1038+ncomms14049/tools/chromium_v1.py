@@ -396,7 +396,7 @@ def protocol_graph():
                                   "measure_kapa_sample", retained.id), qc_source)
     graph.declare_reviewed_scope((premix.id, "inventory_kapa_primers", qmix.id, standards.id),
                                  kapa_source)
-    graph.sequence(retained, SequencingPlan(library=final, primers=SEQ_PRIMERS,
+    graph.sequence(retained, SequencingPlan(library=retained.state, primers=SEQ_PRIMERS,
                    acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
                    read_lengths={"Read 1": 98, "Index 1 (i7)": 14, "Index 2 (i5)": 8, "Read 2": 10}))
     # Checked 2026-10-17 against paper Methods (JATS line 252) and CG00026 Rev B Steps 1–4.

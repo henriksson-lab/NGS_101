@@ -72,7 +72,7 @@ TYPE1_LINKER_SITE = next(s.top for s in AMPLICON_SEGMENTS
                          if s.name == "type-1 linker-binding site")
 TYPE2_LINKER_SITE = next(s.top for s in AMPLICON_SEGMENTS
                          if s.name == "type-2 linker-binding site")
-TOPOLOGY_PANELS = ProximityNetworkTopology(
+LINK_TOPOLOGY_PANELS = ProximityNetworkTopology(
     TYPE1_LINKER_SITE, TYPE2_LINKER_SITE, len(AMPLICON_SEGMENTS[3])).panels()
 
 # The paper datasets were made with the earlier UM001 / Proxiome v1 chemistry. Pixelator's
@@ -120,7 +120,7 @@ FINAL_CAPTION = (
     "because this assay-definition file specifies the internal amplicon, not the physical primer ends. "
     "UM002 STEP 6.1 states the cleaned indexed library is approximately 271 bp."
 )
-EXTRA_MOLECULAR_STATES = ((
+PAPER_V1_REFERENCE = (
     "Paper dataset: Proxiome v1 internal amplicon",
     PAPER_V1_AMPLICON,
     "The manuscript's released FASTQs are from UM001 / Proxiome v1. Pixelator defines "
@@ -128,9 +128,9 @@ EXTRA_MOLECULAR_STATES = ((
     "contains UMI-1(28) + PID-1(10) + 6 nt of LBS-1; R2 (78 nt) contains, in reverse-"
     "complement view, UMI-2(28) + PID-2(10) + LBS-2(18) + UEI(15) + 7 nt of LBS-1. "
     "The current v2 construct above shortens LBS-1 by 4 nt and LBS-2 by 4 nt.",
-),)
+)
 SEQUENCING_ENDING = (
-    "The v2 manual specifies paired-end Illumina-compatible sequencing: Read 1 44 cycles, "
+    "The v2 manual recommends paired-end Illumina-compatible sequencing: Read 1 44 cycles, "
     "Read 2 78 cycles, i7 8 cycles and i5 8 cycles. Both indexes are acquired, but the "
     "recommended default demultiplexes on i7 and masks i5."
 )
@@ -163,10 +163,10 @@ def _read_window(cycles: int, *, from_right: bool = False) -> str:
 
 
 READ_SPECS = (
-    sp.read_spec("Read 1", 44, _read_window(44), "include"),
-    sp.read_spec("Index 1 (i7)", 8, "i7 sample index", "demultiplex"),
-    sp.read_spec("Index 2 (i5)", 8, "i5 sample index; acquired but masked by default", "technical"),
-    sp.read_spec("Read 2", 78, _read_window(78, from_right=True), "include"),
+    sp.read_spec("Read 1", "44 (recommended)", _read_window(44), "include"),
+    sp.read_spec("Index 1 (i7)", "8 (recommended)", "i7 sample index", "demultiplex"),
+    sp.read_spec("Index 2 (i5)", "8 (recommended)", "i5 sample index; acquired but masked by default", "technical"),
+    sp.read_spec("Read 2", "78 (recommended)", _read_window(78, from_right=True), "include"),
 )
 
 
@@ -368,7 +368,7 @@ def protocol_graph():
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
         read_lengths={"Read 1": 44, "Index 1 (i7)": 8, "Index 2 (i5)": 8, "Read 2": 78},
         read_uses={"Index 1 (i7)": "demultiplex", "Index 2 (i5)": "technical"},
-        limitation=SEQUENCING_UNAVAILABLE))
+        read_length_basis="recommended", limitation=SEQUENCING_UNAVAILABLE))
 
     reviewed = [
         "cells", "pfa", "fix", "hashtags", "hashtag", "antibodies", "stain",
