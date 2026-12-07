@@ -222,8 +222,12 @@ def graph_for_control(control):
     boil = g.input('sds_heat', 'Boil for 10 minutes', MaterialKind.CONDITION)
     eluate = g.product('cdna_eluate', 'Released cDNA in SDS eluate',
                        MaterialKind.MOLECULAR, state=released_cdna())
+    bead_state = Scene()
+    bead_template = hybrid.state.strands['template']
+    bead_state.strand('template', bead_template.segs,
+                      label='RNA–adapter template class on the residual beads')
     beads = g.product('retained_beads', 'Residual beads and bead-associated materials',
-                      MaterialKind.MOLECULAR)
+                      MaterialKind.MOLECULAR, state=bead_state, inferred=True)
     g.react('release_cdna', 'Release first-strand cDNA from the bead-bound preparation',
             StepKind.STRAND_SEPARATION,
             ((hybrid, InputRole.TEMPLATE), (sds, InputRole.STRUCTURAL), (boil, InputRole.CONDITION)),

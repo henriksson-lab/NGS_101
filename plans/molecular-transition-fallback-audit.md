@@ -5811,3 +5811,11 @@ sequence-bearing reaction. Where local contact checks leave a critical
 production precursor unresolved, make that blocker explicit in the graph.
 Use the cited kit revision to distinguish a reagent cocktail from
 independently supplied oligos. Keep unspecified orders unassigned.
+
+### Checkpoint 10760 use private previews to prioritize restoration
+
+Use the presentation audit's restoration queue to find disabled entries
+with qualifying sequence in a local preview and fewer recorded source
+blockers. Rebuild stale previews and check the graph, selected route and
+originals before restoring any entry. An empty recorded blocker list can
+reflect an incomplete source inventory.

@@ -145,20 +145,39 @@ def protocol_graph():
     graph.react('post_pcr_cleanup', 'Recover amplified library by bead cleanup', StepKind.CLEANUP,
                 ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (eluate, waste))
     graph.discard(waste, 'Outside the retained library eluate.')
-    qc = graph.product('analytical', 'Library material sampled for gel and concentration checks',
-                       MaterialKind.QC)
+    qc_source = 'CATCH-IT chapter, §3.7 steps 3–4.'
+    gel_sample = graph.product('gel_sample', 'Analytical library aliquot for agarose gel',
+                               MaterialKind.QC, state=eluate.state)
+    concentration_sample = graph.product('concentration_sample', 'Analytical library aliquot for quantification',
+                                         MaterialKind.QC, state=eluate.state)
     retained = graph.product('library_before_loading', 'Retained CATCH-IT library after analytical sampling',
                              MaterialKind.MOLECULAR, state=eluate.state, inferred=True)
-    graph.react('assay_allocation', 'Check a portion of the recovered library', StepKind.SPLIT,
-                ((eluate, InputRole.TEMPLATE),), (retained, qc))
-    graph.mark_terminal(Terminal(qc.id, Disposition.QC, 'Analytical material outside the loaded library.'))
-    dilution = graph.input('loading_dilution', 'Source concentration-based dilution before flow-cell loading',
-                           MaterialKind.CONDITION)
-    library = graph.product('library', 'CATCH-IT library prepared for flow-cell loading',
-                            MaterialKind.LIBRARY, state=retained.state, inferred=True)
-    graph.react('prepare_loading', 'Dilute the retained library after analytical measurement',
-                StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (dilution, InputRole.CONDITION)),
-                (library,), changes_molecule=False)
+    graph.react('assay_allocation', 'Allocate recovered library to the gel and concentration assays',
+                StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),),
+                (retained, gel_sample, concentration_sample), changes_molecule=False, source=qc_source)
+    gel = graph.input('agarose_gel', '2% agarose gel with ethidium bromide',
+                      MaterialKind.CONDITION, source=qc_source)
+    gel_result = graph.product('checked_gel', 'Library detected on the analytical gel', MaterialKind.QC)
+    graph.react('check_gel', 'Check the library size distribution on an agarose gel',
+                StepKind.GENERIC, ((gel_sample, InputRole.TEMPLATE), (gel, InputRole.CONDITION)),
+                (gel_result,), changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(gel_result.id, Disposition.QC, 'Analytical gel material.'))
+    assay = graph.input('concentration_assay', 'Fluorescence assay or Illumina qPCR; selected option unresolved',
+                        MaterialKind.CONDITION, source=qc_source)
+    used_sample = graph.product('analytical', 'Assayed concentration aliquot', MaterialKind.QC)
+    concentration = graph.product('concentration', 'Measured DNA concentration', MaterialKind.CONDITION)
+    graph.react('quantify_library', 'Measure library concentration',
+                StepKind.GENERIC, ((concentration_sample, InputRole.TEMPLATE), (assay, InputRole.CONDITION)),
+                (used_sample, concentration), changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(used_sample.id, Disposition.QC, 'Analytical concentration aliquot.'))
+    dilution = graph.input('loading_dilution', 'Loading dilution conditions; exact dilution unresolved',
+                           MaterialKind.CONDITION, source=qc_source)
+    library = graph.product('library', 'Diluted CATCH-IT library prepared for loading',
+                            MaterialKind.LIBRARY, state=retained.state, inferred=retained.inferred)
+    graph.react('prepare_loading', 'Dilute the retained library using the measured concentration',
+                StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (concentration, InputRole.CONDITION),
+                                   (dilution, InputRole.CONDITION)),
+                (library,), changes_molecule=False, source=qc_source)
     acquisition_source = 'CATCH-IT chapter, Figure 7.4 and Library analysis §4'
     instrument = graph.input('hiseq_2000', 'Illumina HiSeq 2000, one lane per sample',
                              MaterialKind.CONDITION, source=acquisition_source)

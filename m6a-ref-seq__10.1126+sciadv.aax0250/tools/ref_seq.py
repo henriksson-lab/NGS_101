@@ -192,7 +192,7 @@ def add_library_boundary(graph, arm, recovered):
                         source=SOURCE)
     concentration = graph.product(arm + '_rna_concentration', 'Measured RNA concentration', K.CONDITION)
     assayed = graph.product(arm + '_qubit_assayed', 'RNA aliquot after concentration measurement',
-                            K.QC, state=qc.state)
+                            K.QC, state=qc.state, chemical_state=qc.chemical_state)
     graph.react(arm + '_qubit_measure', 'Measure the concentration of the analytical RNA aliquot',
                 S.GENERIC, ((qc, R.TEMPLATE), (qubit, R.CONDITION)), (concentration, assayed),
                 changes_molecule=False, source=SOURCE)

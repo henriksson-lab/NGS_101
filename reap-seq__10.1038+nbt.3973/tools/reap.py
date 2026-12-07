@@ -317,7 +317,7 @@ def protocol_graph():
     pcr_precursor = recover_reporter(stopped, recoveries[1])
     p5 = g.input('p5_index','Indexed P5 representative primer (Table 6)',K.OLIGO,
                  state=indexed_protein_primer())
-    p7 = g.input('p7','P7 primer as printed in Table 6; strand use unresolved',K.OLIGO)
+    p7 = g.input('p7', 'P7 primer contribution; production orientation unresolved', K.OLIGO)
     polymerase = g.input('polymerase','PCR polymerase; exact formulation/conditions outside inspected supplement scope',K.CATALYST)
     amplified = g.product('protein_amplified','Indexed REAP protein library; strand reconstruction inferred',K.LIBRARY,
                     state=Scene.duplex(list(protein_library())),inferred=True,
@@ -329,6 +329,12 @@ def protocol_graph():
                 (PCRStrandContact('bottom', p5.id, p5.state, 20),),
                 'Table 6 supplies the terminal indexed P5 contact on the retained inferred reporter. '
                 'Native P7 orientation and the division between amplification stages remain open.'))
+    printed_p7 = Scene()
+    printed_p7.strand('Table 6 P7', [Segment('Printed P7 order', P7_AS_WRITTEN, 'p7')])
+    g.annotate(DetailView('protein_pcr', 'P7 sequence printed in Supplementary Table 6',
+                          'The source ordering is shown in its printed orientation. '
+                          'The occupied site and production orientation remain open.',
+                          state=printed_p7))
     qc_source = "Peterson et al., published Online Methods, REAP-seq assay, PDF p. 6"
     lib = g.product('protein_library', 'Protein library retained for paired-end sequencing',
                     K.LIBRARY, state=amplified.state)

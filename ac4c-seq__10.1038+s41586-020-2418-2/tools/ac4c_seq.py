@@ -129,7 +129,14 @@ def graph_for_control(control='reduced', *, spike_reference=False):
     g.react('rt_inventory','Copresent actual copying-supply classes; not physical separation or a claimed premix',S.GENERIC,((supplies,R.TEMPLATE),),(nts,buffer),changes_molecule=False)
     scope+=['rt_supplies','rt_inventory','rt_nts','rt_buffer']
     copied=site.copy_selected('A' if site.residue=='N4-acetyltetrahydrocytidine' else 'G')
-    hybrid=g.product('hybrid','Selected complementary DNA path with original RNA retained; C>T is a reference-oriented report, not RNA thymidine',K.MOLECULAR,chemical_state={'site':copied,'RNA_retained':True},inferred=True)
+    copying_products = Scene()
+    copying_products.strand('RNA template',
+                            [Segment('Adapted RNA template', '[adapted RNA]', placeholder=True)])
+    copying_products.strand('First strand',
+                            [Segment('First-strand cDNA', '[cDNA]', placeholder=True)])
+    hybrid = g.product('hybrid', 'First-strand cDNA and original RNA in the TGIRT reaction',
+                       K.MOLECULAR, state=copying_products, inferred=True,
+                       chemical_state={'site': copied, 'RNA_retained': True})
     g.react('rt','Source TGIRT copying; selected mismatch/nonmutation class only',S.REVERSE_TRANSCRIPTION,((tagged,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(hybrid,));scope+=['tgirt','rt']
     separated = Scene()
     first_strand = Segment('First-strand cDNA', 'X' * 24, placeholder=True)

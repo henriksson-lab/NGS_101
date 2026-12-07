@@ -292,14 +292,23 @@ def protocol_graph():
                        'their contacts on this converted precursor remain open.'))
     gel = g.input('library_size_gel', '2% agarose for selection of the reported 200–500 bp fraction',
                   K.SELECTION, source=geo_methods)
-    selected = g.product('selected_library', 'Purified 200–500 bp library input to clustering',
-                         K.LIBRARY, state=library.state)
+    band = g.product('selected_library_gel', 'Excised region containing the 200–500 bp library fraction',
+                     K.MOLECULAR, state=library.state)
     excluded = g.product('outside_library_window', 'Material outside the retained gel fraction', K.WASTE)
-    g.react('select_library_size', 'Recover the selected library fraction after PCR', S.CLEANUP,
-            ((library, R.TEMPLATE), (gel, R.SELECTION)), (selected, excluded),
+    g.react('select_library_size', 'Select the reported library fraction after PCR', S.SELECTION,
+            ((library, R.TEMPLATE), (gel, R.SELECTION)), (band, excluded),
             changes_molecule=False, source=geo_methods)
-    g.discard(excluded, 'Outside the selected library fraction.')
-    g.declare_reviewed_scope(('library_size_gel', 'select_library_size', 'selected_library'), geo_methods)
+    g.discard(excluded, 'Gel regions outside the selected band.')
+    selected = g.product('selected_library', 'Purified 200–500 bp library input to clustering',
+                         K.LIBRARY, state=band.state)
+    spent = g.product('selected_library_gel_waste', 'Gel matrix and material outside the recovered DNA',
+                      K.WASTE)
+    g.react('recover_selected_library', 'Recover DNA from the selected gel fraction', S.CLEANUP,
+            ((band, R.TEMPLATE),), (selected, spent), changes_molecule=False, source=geo_methods,
+            reason='The sample describes recovered size-selected DNA. The exact gel extraction chemistry remains open.')
+    g.discard(spent, 'Separated from the retained library; exact losses remain unassigned.')
+    g.declare_reviewed_scope(('library_size_gel', 'select_library_size', 'recover_selected_library',
+                              'selected_library'), geo_methods)
     cluster_reference = ('Illumina cBot User Guide, 15006165 Rev C (May 2010), '
                          'Appendix A, Cluster Generation, pp. 71–72; period comparator')
     denaturant = g.input('cluster_denaturant', 'Reference library denaturation condition',

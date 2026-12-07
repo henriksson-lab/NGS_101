@@ -208,7 +208,7 @@ def selftest():
 def full_mrna_graph():
     from protocol_graph import DetailView, SequencingPlan
     from pcr import PCRGeometry
-    from chemdraw import Construct, Scene, Segment
+    from chemdraw import Construct, Scene, Segment, complement_segments
     from endprep import EndPreparedDuplex, dA_tailed_scene
     g=ProtocolGraph('Holo-seq — single-cell mRNA / NotI preparation',authority=SOURCE,representation='published_instance')
     def inp(k,label,kind=K.MOLECULAR,primary=False):return g.input(k,label,kind,primary=primary)
@@ -308,8 +308,14 @@ def full_mrna_graph():
     second=inp('second_mix','Actual2ul Second-Strand Synthesis Enzyme Mix; polymerase/nuclease species and packaging unassembled',K.CATALYST)
     secondbuf = inp('second_buffer', '4 µL 10× Second-Strand Synthesis Reaction Buffer', K.CONDITION)
     second_water = inp('second_strand_water', '24 µL nuclease-free water', K.CONDITION)
+    duplexes = Scene()
+    for population in ('Cellular', 'Carrier-derived'):
+        segment = Segment(population + ' cDNA interval', 'X' * 24, placeholder=True)
+        duplexes.strand(population + ' strand', [segment])
+        duplexes.anneal(population + ' complement', complement_segments([segment]),
+                        to=population + ' strand', pair=(segment.name + "'", segment.name))
     ds=op('second_strand','Synthesize the second cDNA strand at 16 °C for 60 minutes',stopped,((second, R.CATALYST), (secondbuf, R.CONDITION), (second_water, R.CONDITION)),
-          S.EXTENSION,state=regions('double-stranded cDNA','cellular cDNA duplex','carrier-derived cDNA duplex'))
+          S.EXTENSION,state=duplexes)
     g.declare_reviewed_scope((second_water.id,), 'Published Additional file 4, second-strand synthesis')
     ds=clean('ds_cleanup',ds,'1.8x')
     ds=aliquot('end_template',ds,'27.75ul purified ds-cDNA selected for source end preparation')

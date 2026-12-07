@@ -194,7 +194,18 @@ class Presentation(HTMLParser):
         for report in self.reports:
             if level(report)!='unassessed':
                 for key in SIGNALS:result['model_signals'][key]+=report['signals'][key]
+        result['visible_sequence_gate'] = self.has_sequence_step()
         return result
+
+    def has_sequence_step(self):
+        return any(
+            diagram['workflow'] and not diagram['hidden']
+            and any(output['label']
+                    and max(input_state['longest_sequence'], output['longest_sequence'])
+                    >= MIN_PUBLISHED_SEQUENCE
+                    for input_state, output in zip(diagram['groups'], diagram['groups'][1:]))
+            for diagram in self.diagrams
+        )
 
 
 def measure(text):
@@ -206,14 +217,7 @@ def has_sequence_step(text: str) -> bool:
     presentation=Presentation()
     presentation.feed(text)
     presentation.close()
-    return any(
-        diagram['workflow'] and not diagram['hidden']
-        and any(output['label']
-                and max(input_state['longest_sequence'], output['longest_sequence'])
-                >= MIN_PUBLISHED_SEQUENCE
-                for input_state, output in zip(diagram['groups'], diagram['groups'][1:]))
-        for diagram in presentation.diagrams
-    )
+    return presentation.has_sequence_step()
 
 
 def has_contiguous_sequence_step(text: str) -> bool:

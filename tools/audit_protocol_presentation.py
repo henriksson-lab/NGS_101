@@ -20,7 +20,7 @@ from presentation_audit import measure,priority
 
 FINISHED={'documented','construct','assay'}
 COLUMNS=('score','protocol','dir','catalogue_status','page_status','page','model_level',
-    'visible_steps','visible_molecular_steps','visible_sequence_steps',
+    'visible_steps','visible_molecular_steps','visible_sequence_steps','visible_sequence_gate',
     'visible_contiguous_sequence_steps','visible_longest_sequence','hidden_steps',
     'visible_strand_states','visible_sequence_states','visible_words','legacy_panels',
     'visible_max_diagram_width','visible_max_strand_prefix_columns',
@@ -63,6 +63,7 @@ def main(argv=None):
     p.add_argument('protocols',nargs='*',help='Exact catalogue directories; default: all published finished schematics')
     p.add_argument('--include-unfinished',action='store_true',help='Also inventory notes/draft entries; missing pages are a separate build queue')
     p.add_argument('--exclude-source-blocked',action='store_true',help='Exclude blocked reviews or explicitly unavailable relevant originals; ordinary unread sources stay reported')
+    p.add_argument('--restoration-queue',action='store_true',help='Rank disabled published entries by locally rendered sequence and recorded source blockers')
     p.add_argument('--built-only',action='store_true',help='Exclude missing pages from the presentation ranking')
     p.add_argument('--site',type=Path,help='Read pages from an assembled site directory instead of sibling build outputs')
     p.add_argument('--format',choices=['table','tsv','json'],default='table')
@@ -74,7 +75,13 @@ def main(argv=None):
     records=list(build_index.cat.ours());known={r['dir']:r for r in records}
     unknown=set(a.protocols)-known.keys()
     if unknown:p.error('Unknown protocol directories: '+', '.join(sorted(unknown)))
-    selected=[known[n] for n in a.protocols] if a.protocols else [r for r in records if r['section']=='published' and (a.include_unfinished or r['status'] in FINISHED)]
+    if a.restoration_queue:
+        if a.site is not None:
+            p.error('--restoration-queue reads private previews from the checkout')
+        records = [known[n] for n in a.protocols] if a.protocols else records
+        selected = [r for r in records if r['section'] == 'published' and r['status'] == 'disabled']
+    else:
+        selected=[known[n] for n in a.protocols] if a.protocols else [r for r in records if r['section']=='published' and (a.include_unfinished or r['status'] in FINISHED)]
     historical={}
     with (ROOT/'catalogue/molecular_state_audit.tsv').open() as handle:
         historical={r['slug']:r for r in csv.DictReader(handle,delimiter='\t')}
@@ -86,7 +93,13 @@ def main(argv=None):
         if a.built_only and row['page_status']!='built':continue
         if a.exclude_source_blocked and row['source_blocked']:continue
         rows.append(row)
-    rows.sort(key=lambda r:(-r['score'],r['protocol'].casefold(),r['dir']))
+    if a.restoration_queue:
+        rows.sort(key=lambda r: (
+            r['page_status'] != 'built', not r['visible_sequence_gate'],
+            r['source_blocked'], r['source_review_status'] == 'unreviewed',
+            r['unread_relevant_sources'], r['protocol'].casefold(), r['dir']))
+    else:
+        rows.sort(key=lambda r:(-r['score'],r['protocol'].casefold(),r['dir']))
     total=len(rows);limit=(30 if a.format=='table' else 0) if a.limit is None else a.limit
     if limit:rows=rows[:limit]
     import io
@@ -94,15 +107,28 @@ def main(argv=None):
     if a.format=='json':
         json.dump({'schema_version':1,'generated_at':datetime.now(timezone.utc).isoformat(),
                    'scope':'Heuristic rendered-page review queue, not scientific validation or a human visual audit.',
+                   'queue':'restoration' if a.restoration_queue else 'presentation',
                    'input':'site:'+str(a.site) if a.site else 'sibling generated protocol HTML',
                    'matching_protocols':total,'rows':rows},out,indent=2);out.write('\n')
     elif a.format=='tsv':
         writer=csv.DictWriter(out,fieldnames=COLUMNS,delimiter='\t',extrasaction='ignore',lineterminator='\n');writer.writeheader()
         for row in rows:writer.writerow({**row,'reasons':'; '.join(row['reasons'])})
     else:
-        out.write('Priority = review need (0–100), not a quality verdict. Rebuild pages before comparing changes.\n')
-        out.write(f'{len(rows)} of {total} entries; larger score = earlier inspection.\n\n')
+        if a.restoration_queue:
+            out.write('Restoration queue uses private previews and recorded source checks. Verify current graph and source coverage before promotion.\n')
+            out.write(f'{len(rows)} of {total} disabled entries.\n\n')
+        else:
+            out.write('Priority = review need (0–100), not a quality verdict. Rebuild pages before comparing changes.\n')
+            out.write(f'{len(rows)} of {total} entries; larger score = earlier inspection.\n\n')
         for r in rows:
+            if a.restoration_queue:
+                gate = ('passes' if r['visible_sequence_gate'] else 'fails') if r['page_status'] == 'built' else 'unchecked'
+                out.write(f'{r["protocol"]}  [{r["dir"]}]\n')
+                out.write(f'       {r["page_status"]}; sequence gate {gate}; '
+                          f'{r["source_review_status"]} source review; '
+                          f'{r["unread_relevant_sources"]} relevant originals unread, '
+                          f'of which {r["unavailable_relevant_sources"]} unavailable\n')
+                continue
             out.write(f'{r["score"]:5.1f}  {r["protocol"]}  [{r["page_status"]}; model {r["model_level"]}]\n')
             out.write(f'       steps {r["visible_steps"]} visible / {r["hidden_steps"]} hidden; '
                       f'{r["visible_sequence_steps"]} sequence-bearing, '

@@ -252,10 +252,14 @@ def protocol_graph():
                          MaterialKind.CONDITION, source=AMPLIFICATION_SOURCE)
     pilot_qc = graph.product("pilot_qc", "Sanger quality-control result from pilot clones",
                              MaterialKind.QC)
+    clone_material = graph.product("assayed_pilot_clones", "Analytical clone preparation",
+                                   MaterialKind.QC, state=pilot_clones.state)
     graph.react("pilot_sanger", "Check the pilot clones by Sanger sequencing",
                 StepKind.GENERIC, ((pilot_clones, InputRole.TEMPLATE), (sanger, InputRole.CONDITION)),
-                (pilot_qc,), changes_molecule=False, source=AMPLIFICATION_SOURCE)
+                (pilot_qc, clone_material), changes_molecule=False, source=AMPLIFICATION_SOURCE)
     graph.mark_terminal(Terminal(pilot_qc.id, Disposition.QC, "Analytical check of the pilot preparation."))
+    graph.mark_terminal(Terminal(clone_material.id, Disposition.QC,
+                                 "Physical pilot clone material stays in the analytical branch."))
     polymerase = graph.input("production_polymerase", "Production PCR polymerase",
                              MaterialKind.CATALYST)
     # Both platform preparations consume the reported duplex cDNA. Their

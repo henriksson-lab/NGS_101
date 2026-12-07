@@ -351,16 +351,26 @@ def protocol_graph():
                                source=finishing_source)
     tape_instrument = g.input('tapestation_instrument', 'Agilent TapeStation', K.CONDITION,
                               source=finishing_source)
-    measured = g.product('qubit_measured', 'Assayed Qubit material', K.QC)
-    sized = g.product('tapestation_measured', 'Assayed TapeStation material', K.QC)
+    measured = g.product('qubit_measured', 'Assayed Qubit material', K.QC,
+                         chemical_state=qubit.chemical_state)
+    sized = g.product('tapestation_measured', 'Assayed TapeStation material', K.QC,
+                      chemical_state=tape.chemical_state)
+    concentration = g.product('qubit_concentration', 'Measured library concentration',
+                              K.CONDITION)
+    distribution = g.product('tapestation_distribution', 'Measured library size distribution',
+                             K.CONDITION)
     g.react('measure_library_concentration', 'Quantify the analytical library aliquot',
-            S.GENERIC, ((qubit, R.TEMPLATE), (qubit_instrument, R.CONDITION)), (measured,),
+            S.GENERIC, ((qubit, R.TEMPLATE), (qubit_instrument, R.CONDITION)), (measured, concentration),
             changes_molecule=False, source=finishing_source)
     g.react('measure_library_size', 'Measure the analytical library size distribution',
-            S.GENERIC, ((tape, R.TEMPLATE), (tape_instrument, R.CONDITION)), (sized,),
+            S.GENERIC, ((tape, R.TEMPLATE), (tape_instrument, R.CONDITION)), (sized, distribution),
             changes_molecule=False, source=finishing_source)
     g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analyzed material stays outside sequencing.'))
     g.mark_terminal(Terminal(sized.id, Disposition.QC, 'Sizing result has no stated production threshold.'))
+    g.mark_terminal(Terminal(concentration.id, Disposition.UNRESOLVED,
+                             'No loading calculation is stated.'))
+    g.mark_terminal(Terminal(distribution.id, Disposition.UNRESOLVED,
+                             'No library acceptance threshold is stated.'))
     nextseq = g.input('nextseq', 'Illumina NextSeq 500', K.CONDITION, source=finishing_source)
     loaded = g.product('submitted_library', 'Purified MAZTER-seq library submitted for sequencing',
                        K.LIBRARY, state=library.state, chemical_state=library.chemical_state, inferred=True)

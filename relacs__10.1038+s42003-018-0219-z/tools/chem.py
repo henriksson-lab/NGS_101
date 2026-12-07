@@ -447,6 +447,12 @@ def protocol_graph():
     ))
     g.add_source_item(SourceItem('source_literals','Main145prints100mMstock/15mManneal; Table2physical5P/dU/PSbondbeforeterminalT.','RetainliteralunitswithoutuMrepair/publicationerrorclaim.20baselinebarcodes+15UMIvariants; representativeBar1doesnotassignactualexperimentalsample.'))
     g.cover_source_item(SourceCoverage('source_literals', 'modelled', 'hairpin_stock'))
+    g.add_source_item(SourceItem(
+        'native_pcr_oligos', 'Study-specific indexed and universal PCR primer orders',
+        'Published RELACS Methods, Library amplification for RELACS ChIP-seq '
+        'samples, line 189. The Methods identify the primer classes and amounts. '
+        'The vendor reference contacts do not establish which orders were used '
+        'or the occupied sites of the selected library.'))
     return g
 
 def selftest():

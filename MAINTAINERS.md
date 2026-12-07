@@ -298,6 +298,7 @@ a bounded review batch:
 python3 build_site.py                         # refresh generated page inputs
 python3 tools/audit_protocol_presentation.py  # top 30 finished published pages
 python3 tools/audit_protocol_presentation.py --built-only --exclude-source-blocked
+python3 tools/audit_protocol_presentation.py --restoration-queue --limit 20
 python3 tools/audit_protocol_presentation.py --format tsv --output /tmp/presentation.tsv
 python3 tools/audit_protocol_presentation.py --format json --output /tmp/presentation.json
 python3 tools/audit_protocol_presentation.py --site _site --limit 20
@@ -312,6 +313,13 @@ comparing a change; JSON includes the input HTML SHA256. Missing build outputs
 score100 **as a separate build/discovery queue**, not a verdict on the protocol.
 Use `--built-only` for presentation-only work or `--include-unfinished` to inventory
 notes/draft entries too. Explicit directory arguments can inspect any catalogue row.
+
+Use `--restoration-queue` for disabled published entries. It sorts private previews
+with passing visible-sequence checks first, then uses recorded source-review
+blockers to prioritize inspection. Build the candidate's private preview directly
+before relying on its rendered result. Check the current graph and all applicable
+originals before restoring a catalogue entry. The count of unread originals
+covers sources already listed in the review.
 
 Higher0–100 scores mean earlier inspection. The additive contributions are:
 

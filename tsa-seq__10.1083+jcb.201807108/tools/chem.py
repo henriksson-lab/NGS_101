@@ -1,4 +1,5 @@
 """Chen2018 TSA-seq: native pulldown and matched-input chemistry."""
+from copy import deepcopy
 from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, feature
 from protocol_model import role
@@ -213,17 +214,25 @@ def protocol_graph():
       label='INFERRED — representative amplified DNA duplex')
   product_view.strand('adapter index', [INDEX_ROLE],
                       label='Source six-base adapter barcode; position unassigned')
-  lib=g.product(key+'_library',key+' TSA sequencing library',MaterialKind.LIBRARY,state=product_view,inferred=True)
-  original=g.product(key+'_originals','original biotin-bearing DNA/carrier and nonamplified polymers; recovery unassigned',MaterialKind.MOLECULAR,state=ligation_eluate.state)
-  g.react(key+'_pcr','Amplify adapted '+key+' DNA8–16cycles',StepKind.PCR,((ligation_eluate,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,original),geometry=PCRGeometry.unavailable(ligation_eluate.state,reason='The recovered ligation eluate is the template. Original biotin remains on the original '
-                       'strand. Ordered amplification primers and occupied sites on the picked branch '
-                       'remain unassigned.'),source=guide)
-  g.mark_terminal(Terminal(original.id,Disposition.UNRESOLVED,'Nonamplification does not physically remove originals or carrier; native recovery unassigned.'))
+  # The PCR leaves amplified DNA and its original templates in the same tube.
+  pcr_mixture = deepcopy(product_view)
+  pcr_mixture.strand('reaction companions',
+                     [role('Original DNA, carrier and possible nonamplified classes')],
+                     label='Co-present material before cleanup')
+  lib = g.product(key+'_library', key + ' PCR products and co-present reaction material',
+                   MaterialKind.LIBRARY, state=pcr_mixture, inferred=True)
+  g.react(key+'_pcr', 'Amplify the recovered ' + key + ' ligation (8–16 cycles)', StepKind.PCR,
+          ((ligation_eluate, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL),
+           (r, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (lib,),
+          geometry=PCRGeometry.unavailable(ligation_eluate.state,
+               reason='The recovered ligation eluate is the template. Original biotin remains on the original '
+                      'strand. Ordered amplification primers and occupied sites remain unassigned.'),
+          source=guide)
   post_pcr_source = 'KAPA Hyper Prep KR0961 v2.15, §5 Post-amplification Cleanup'
   post_pcr_beads = g.input(key+'_post_pcr_beads', 'Guide post-amplification SPRI cleanup',
                            MaterialKind.SELECTION, inferred=True, source=post_pcr_source)
   recovered_library = g.product(key+'_clean_library', 'Recovered amplified '+key+' library eluate',
-                                MaterialKind.LIBRARY, state=lib.state, inferred=True)
+                                MaterialKind.LIBRARY, state=product_view, inferred=True)
   post_pcr_waste = g.product(key+'_post_pcr_waste', 'Removed SPRI cleanup fractions',
                             MaterialKind.WASTE)
   g.react(key+'_post_pcr_cleanup', 'INFERRED — wash beads and transfer the amplified '+key+' eluate',
