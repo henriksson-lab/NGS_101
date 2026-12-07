@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, Scene, Segment, complement_segments, feature, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from page import head, info
 from illumina import P7, TRUSEQ_P5_FULL, TRUSEQ_READ1, TRUSEQ_READ2
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, ProtocolGraph,
@@ -92,9 +92,9 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembl
     kw={'reason':'Source operation established; exact molecular ends, companion species and geometry unassembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
     g.react(key,label,kind,((x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION))+tuple(extra_inputs),(out,),**kw);return out
 
-def cleanup(g,key,x,label):
+def cleanup(g,key,x,label,*,state=None):
     stock=g.input(key+'_condition',label,K.CONDITION)
-    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR)
+    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR,state=state)
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
@@ -129,8 +129,15 @@ def protocol_graph():
     g.react('input_allocate','Allocate native sheared input and the mTAG enrichment stock',
             S.SPLIT,((x,R.TEMPLATE),),(selected,inputdna),changes_molecule=False)
     x=selected
-    x=op(g,'end_repair',x,'SourcehistoricalFastDNAEndRepair20°C10min;75°C20min/stepcool',S.END_REPAIR,reagent='sourceFastDNAEndRepairenzymeMix',catalyst=True)
-    x=cleanup(g,'repair_clean',x,'SourceZR96DNAcleanConcentrator5')
+    repaired_end = blunt_duplex_scene(
+        Construct([Segment('Human genomic duplex', 'X' * 24, placeholder=True)]),
+        label='Representative end-filled genomic DNA; phosphate status unassigned',
+    )
+    x=op(g,'end_repair',x,'End-fill the sheared genomic DNA in the historical Fast DNA End Repair kit',
+         S.END_REPAIR,reagent='Fermentas End Repair Enzyme Mix, 20 °C for 10 min, then 75 °C for 20 min and step cooling',
+         catalyst=True,state=repaired_end)
+    x=cleanup(g,'repair_clean',x,'Purify end-filled DNA with ZR-96 DNA Clean & Concentrator-5',
+              state=x.state)
     em=g.input('tag_enzyme','Actual source Mediumclick eM.SssI90nM contribution, not amine or optimization conditions',K.CATALYST)
     donor=g.input('tag_donor','Actual source Ado6azide25uM donor contribution',K.MOLECULAR)
     x=op(g,'tag',x,'SourceMediumIntensityeM.SssI90nM/Ado6azide25µM37°C30or60min;80°C10min',S.CHEMICAL_CONVERSION,reagent='Source Mediumclick37C30or60min/80C10min and buffer conditions; no inferred identity for unnamed mainbuffer component',product='SelectedazidoalkylatedCpG DNA plus otherDNA/enzyme/cofactorremnants; tagnotglucosyl5hmC',extra_inputs=((em,R.CATALYST),(donor,R.STRUCTURAL)))

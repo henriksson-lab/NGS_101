@@ -3,7 +3,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 from chemdraw import Construct, Row, Scene, Segment, bases_pair, feature, revcomp
 from batch_ngs import joined_scene
-from endprep import dA_tailed_scene, repair_and_dA_tail
+from endprep import blunt_duplex_scene, dA_tailed_scene, repair_and_dA_tail
 import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
@@ -289,19 +289,37 @@ def protocol_graph():
     # 2018 Methods "DNA Repair" (JATS lines 953-967): three bead-bound enzymatic
     # steps, each quenched with Modified RLT and buffer-exchanged.
     pnk=graph.input("t4_pnk","T4 Polynucleotide Kinase (NEB), 37 °C 1 h",MaterialKind.CATALYST)
+    fragment_body = Segment("Retained genomic duplex interior", "XXXX", placeholder=True)
+    phosphorylated_ends = Scene()
+    phosphorylated_ends.strand(
+        "top", [Segment("unassigned native end geometry", "X", placeholder=True),
+                fragment_body, Segment("unassigned opposite native end", "X", placeholder=True)],
+        mod5="p", label="Bead-associated fragment, 5′ phosphorylated")
+    phosphorylated_ends.anneal(
+        "bottom", [Segment("unassigned native end geometry", "x", placeholder=True),
+                   Segment("paired genomic interior", "xxxx", placeholder=True),
+                   Segment("unassigned opposite native end", "x", placeholder=True)],
+        to="top", pair=("paired genomic interior", fragment_body.name), mod5="p",
+        unpaired=("unassigned native end geometry", "unassigned opposite native end"),
+        label="Opposing retained strand; initial end shape unassigned")
     phosphorylated=graph.product("phosphorylated_complex","immobilized complex with 5′-phosphorylated DNA ends",
-                                 MaterialKind.MOLECULAR)
+                                 MaterialKind.MOLECULAR, state=phosphorylated_ends)
     graph.react("phosphorylate","Phosphorylate DNA ends with T4 PNK",StepKind.PHOSPHORYLATION,
                 ((immobilized,InputRole.TEMPLATE),(pnk,InputRole.CATALYST)),(phosphorylated,))
     end_enzyme=graph.input("end_repair_enzymes","NEBNext End Repair Enzyme cocktail (T4 DNA polymerase, T4 PNK), 20 °C 1 h",
                            MaterialKind.CATALYST)
+    insert = Construct([phosphorylated.state.strands["top"].segs[1]],
+                       name="Retained bead-associated DNA fragment")
+    blunt_view = blunt_duplex_scene(
+        insert, label="Bead-associated DNA with repaired blunt ends",
+        five_prime_phosphates=(True, True))
     blunted=graph.product("blunted_complex","immobilized complex with blunt, phosphorylated DNA ends",
-                          MaterialKind.MOLECULAR)
+                          MaterialKind.MOLECULAR, state=blunt_view)
     graph.react("end_repair","Blunt and phosphorylate DNA ends",StepKind.END_REPAIR,
                 ((phosphorylated,InputRole.TEMPLATE),(end_enzyme,InputRole.CATALYST)),(blunted,))
     klenow=graph.input("klenow_exo_minus","Klenow fragment 3′→5′ exo− (NEBNext dA-tailing Module), 37 °C 1 h",
                        MaterialKind.CATALYST)
-    duplex = repair_and_dA_tail(Construct([Segment("Genomic insert", "XXXX", placeholder=True)]))
+    duplex = repair_and_dA_tail(Construct(blunted.state.strands["top"].segs))
     repaired=graph.product("repaired_complex","immobilized complex with dA-tailed DNA ends",
                            MaterialKind.MOLECULAR, state=dA_tailed_scene(duplex))
     graph.react("da_tail","dA-tail DNA ends",StepKind.TAILING,

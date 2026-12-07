@@ -197,13 +197,23 @@ def protocol_graph():
     b=Preparation(g,rna)
     b.op('fragment','Fragment70°C14min',S.FRAGMENTATION,(b.cond('fragment_buffer','Actual source RNA fragmentation reagent'),))
     b.clean('fragment_cleanup','RNA Clean and Concentrator recovery',(b.material('fragment_column','Actual RNA cleanup materials',K.SELECTION),))
-    b.op('end_repair','PNK first45min37°C in30µl',S.END_REPAIR,(b.cat('pnk_first','Actual 3 µlPNK'),b.cond('pnk_buffer','Actual 3 µl10xPNK buffer and water to30µl')))
-    b.op('phosphorylate','Then freshPNK/ATP45min37°C',S.END_REPAIR,(b.cat('pnk_second','Actual fresh1.5µlPNK'),b.material('pnk_atp','Actual 1.5µl10 mM ATP')),chemical_state={'intended_source_ends':'Source3prime repair and5prime phosphorylation; actual occupancy/whole transcript/end distribution unassembled'})
+    fragment = role(RNA_INSERT)
+    repaired_3p = Scene()
+    repaired_3p.strand('RNA', [fragment], mod3='OH',
+                       label='Selected 3′-repaired RNA; incoming 5′ state unassigned')
+    b.op('end_repair', 'Repair 3′ ends with PNK before ATP addition', S.END_REPAIR,
+         (b.cat('pnk_first', 'Actual 3 µl PNK'),
+          b.cond('pnk_buffer', 'Actual 3 µl 10× PNK buffer and water to 30 µl')),
+         state=repaired_3p)
     repaired = Scene()
-    repaired.strand('RNA', [role(RNA_INSERT)], mod5='P', mod3='OH',
-                    label='Selected PNK-treated RNA end class')
-    b.clean('end_cleanup','RNA cleanup; actual10µl eluate',
-            (b.material('end_column','Actual RNA cleanup materials',K.SELECTION),), state=repaired)
+    repaired.strand('RNA', repaired_3p.strands['RNA'].segs, mod5='P', mod3='OH',
+                    label='Selected 5′-phosphorylated and 3′-repaired RNA')
+    b.op('phosphorylate', 'Add fresh PNK and ATP to phosphorylate the 5′ end',
+         S.PHOSPHORYLATION, (b.cat('pnk_second', 'Actual fresh 1.5 µl PNK'),
+                             b.material('pnk_atp', 'Actual 1.5 µl 10 mM ATP')),
+         state=repaired)
+    b.clean('end_cleanup', 'RNA cleanup; actual 10 µl eluate',
+            (b.material('end_column', 'Actual RNA cleanup materials', K.SELECTION),))
     donor=g.input('rna3_adapter','Actual 1 µl20µM source RNA3 adapter; free DNA stock pattern',K.OLIGO,state=adapter3_scene(),chemical_state={'source_ends':'5rApp activation and non-nucleotide3SpC3 block','source_index':'PrintedATCACG inline barcode; full final library/index architecture unassembled'})
     b.op('rna3_ligation','RNA3 ligation after70°C2min/ice:25°C2h then16°C10h',S.LIGATION,((donor,R.STRUCTURAL),b.cat('rnl2','Actual 2 µlRnl2truncatedKQ'),b.material('rnl2_peg','Actual 7.5µl50% PEG8000'),b.material('rnl2_inhibitor','Actual 1 µlSUPERaseIn'),b.cond('rnl2_buffer','Actual 2.5µl10xligasebuffer;10µlRNA+1µladapter')),geometry=AdapterLigationGeometry.known('single-strand',b.x.state,donor.state,statement='Source activated5rApp donor; source-intended repairedRNA3OH. Whole occupied acceptor, releasedAMP distribution and sealed junction unassembled.'),state=template_scene(five_end=True))
     b.op('deadenylate','Dilute reaction to47µl; add2µldeadenylase30°C30min',S.DIGESTION,(b.cat('deadenylase','Actual 2 µl5prime deadenylase; AMP/byproducts remain copresent until physical cleanup'),), state=b.x.state)

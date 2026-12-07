@@ -114,14 +114,18 @@ def protocol_graph():
  heat=g.input('heat','§1 RNA denaturation; native reaction preparation',M.CONDITION)
  melted=g.product('melted','denatured eligible RNA',M.MOLECULAR,state=INPUT)
  g.react('denature','RNA denaturation §1',K.THERMAL_TREATMENT,((rna,I.TEMPLATE),(heat,I.CONDITION)),(melted,),changes_molecule=False)
+ donor_3 = role('commercial 3′ adapter; full strand and activation unresolved')
+ adapter3_view = ss('native 3′ adapter', (donor_3,))
+ adapter3_view.note('molecule', 'Its 5′ end joins the RNA 3′ hydroxyl in the productive junction. '
+                    'Exact adapter chemistry remains unresolved.')
  a3=g.input('adapter3','1 µL prepared NEBNext LB 3′ adapter; dilution depends on input',M.ADAPTER,
-            state=ss('native 3′ adapter',(role('commercial adapter; pairing register unresolved'),)))
+            state=adapter3_view)
  l3=g.input('ligase3','NEBNextLB3-prime ligase',M.CATALYST)
  buffer3=g.input('ligation3_buffer','NEBNext LB Ligation Reaction Buffer',M.CONDITION,source=SOURCE+' §2.2')
  ligation3_program=g.input('ligation3_program','25 °C for 30 min, then hold at 4 °C',M.CONDITION,
                            source=SOURCE+' §2.4')
  three=g.product('three','3-prime-adapter-ligated RNA',M.MOLECULAR,state=three_prime_product(melted.state))
- free=g.product('free_adapter','excess unligated3-prime adapter',M.MOLECULAR)
+ free=g.product('free_adapter','excess unligated3-prime adapter',M.MOLECULAR,state=a3.state)
  g.react('ligate3','Ligate native3-prime adapter §2',K.LIGATION,((melted,I.TEMPLATE),(a3,I.STRUCTURAL),(l3,I.CATALYST),(buffer3,I.CONDITION),(ligation3_program,I.CONDITION)),(three,free),geometry=AdapterLigationGeometry.unavailable(
      'The template RNA 3′ hydroxyl is shown. Commercial adapter terminal chemistry and occupancy remain unresolved.',
      melted.state,a3.state))
@@ -129,8 +133,11 @@ def protocol_graph():
  processed=g.product('processed','ligated RNA after enzyme processing',M.MOLECULAR,state=three.state)
  debris=g.product('processed_adapter','enzymatically processed excess adapter products',M.MOLECULAR)
  g.react('process_adapter','Enzymatically process excess adapter §3',K.DIGESTION,((three,I.TEMPLATE),(free,I.TEMPLATE),(nuc,I.CATALYST)),(processed,debris))
- a5=g.input('adapter5','nativeLB5-prime adapter',M.ADAPTER,
-            state=ss('native 5′ adapter',(role('commercial adapter; pairing register unresolved'),)))
+ acceptor_5 = role('commercial 5′ adapter; full strand and splint register unresolved')
+ adapter5_view = ss('native 5′ adapter', (acceptor_5,))
+ adapter5_view.note('molecule', 'Its 3′ end joins the retained RNA 5′ phosphate in the productive junction. '
+                    'Exact adapter chemistry and splint contacts remain unresolved.')
+ a5=g.input('adapter5','nativeLB5-prime adapter',M.ADAPTER,state=adapter5_view)
  splint=g.input('splint','native randomized ligation splint; strand unassigned',M.OLIGO,
                 state=ss('separate randomized splint',(role('randomized splint; length and register unresolved'),)))
  l5=g.input('ligase5','NEBNext LB 5′ ligase',M.CATALYST)

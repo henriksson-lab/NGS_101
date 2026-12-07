@@ -55,7 +55,7 @@ def role(name,*,indexed=False):
     return Segment(name,"["+name+"]",placeholder=True,feature=INDEX if indexed else None)
 
 
-def add_mspi_duplex(scene, species, *, stage, reference_window=None):
+def add_mspi_duplex(scene, species, *, stage, reference_window=None, incoming=None):
     """Illustrate the two cut ends on a reference window or unknown duplex."""
     site_length = len(MSPI.site)
     if reference_window is None:
@@ -66,19 +66,32 @@ def add_mspi_duplex(scene, species, *, stage, reference_window=None):
         ]:
             raise ValueError("Reference window must be bounded by two adjacent MspI sites")
         middle = Segment("lambda reference fragment interior", reference_window[site_length:-site_length])
+    top_key = species + " a"
+    bottom_key = species + " b"
+    if incoming is None:
+        overhang = Segment("MspI 5′ cohesive end", MSPI.overhang)
+        left_pair = Segment("retained left genomic base", MSPI.site[MSPI.bottom_cut:])
+        right_pair = Segment("retained right genomic base", MSPI.site[:MSPI.top_cut])
+        center = [left_pair, middle, right_pair]
+        bottom_center = complement_segments(center)
+    else:
+        overhang, *top_parts = incoming.strands[top_key].segs
+        _, *bottom_parts = incoming.strands[bottom_key].segs
+        center = top_parts[:3]
+        bottom_center = bottom_parts[:3]
+        middle = center[1]
     digest = Digest(MSPI, middle.top, middle.top)
     filled = digest.fill_in()
-    overhang = Segment("MspI 5′ cohesive end", MSPI.overhang)
-    left_pair = Segment("retained left genomic base", MSPI.site[MSPI.bottom_cut:])
-    right_pair = Segment("retained right genomic base", MSPI.site[:MSPI.top_cut])
-    center = [left_pair, middle, right_pair]
-    bottom_center = complement_segments(center)
     if stage != "digested":
         addition = Segment("Klenow fill-in (ordinary dCTP)", filled.left_new_top)
         opposite_addition = Segment("Klenow fill-in (ordinary dCTP)", filled.right_new_bottom)
         tail = Segment("new 3′ dA tail", "A")
-        top = [overhang, *center, addition]
-        bottom = [overhang, *bottom_center, opposite_addition]
+        if stage == "prepared" and incoming is not None:
+            top = list(incoming.strands[top_key].segs)
+            bottom = list(incoming.strands[bottom_key].segs)
+        else:
+            top = [overhang, *center, addition]
+            bottom = [overhang, *bottom_center, opposite_addition]
         label = "representative blunt, filled " + species + " duplex"
         if stage == "prepared":
             top.append(tail)
@@ -88,11 +101,9 @@ def add_mspi_duplex(scene, species, *, stage, reference_window=None):
         top = [overhang, *center]
         bottom = [overhang, *bottom_center]
         label = "representative MspI-cut " + species + " duplex"
-    top_key = species + " a"
-    bottom_key = species + " b"
-    scene.strand(top_key, top, label=label)
+    scene.strand(top_key, top, label=label, mod5="p", mod3="OH")
     scene.anneal(bottom_key, bottom, to=top_key,
-                 pair=(middle.name + "'", middle.name), label=label)
+                 pair=(middle.name + "'", middle.name), label=label, mod5="p", mod3="OH")
     for key in (top_key, bottom_key):
         if stage == "digested":
             scene.overhang(key, overhang.name, polarity="5-prime", owner="substrate",
@@ -103,7 +114,7 @@ def add_mspi_duplex(scene, species, *, stage, reference_window=None):
                 scene.overhang(key, tail.name, polarity="3-prime", owner="substrate", text="new 3′ dA")
 
 
-def population(stage,*,carrier=False,host_fill=None):
+def population(stage,*,carrier=False,host_fill=None,incoming=None):
     """Each row is an independent polymer class, not a covalent species mixture."""
     sc=Scene()
     for species in ("mouse genomic","unmethylated lambda spike-in"):
@@ -112,7 +123,8 @@ def population(stage,*,carrier=False,host_fill=None):
                       label="independent genomic DNA source")
         elif stage in {"digested", "filled", "prepared"}:
             add_mspi_duplex(sc, species, stage=stage,
-                            reference_window=LAMBDA_MSPI_WINDOW if species == "unmethylated lambda spike-in" else None)
+                            reference_window=LAMBDA_MSPI_WINDOW if species == "unmethylated lambda spike-in" else None,
+                            incoming=incoming)
         elif stage in {"ligated","sulfonated","converted"}:
             for strand in ("a","b"):
                 text=(species+" "+strand+" native premethylated-indexed-adaptor-ligated DNA; strands/junctions/index coordinate unassigned")
@@ -183,14 +195,14 @@ def protocol_graph():
     klenow=g.input("klenow","5U Klenow exo-minus;20µl reaction",M.CATALYST)
     nucleotides=g.input("nucleotides","1mM dATP +0.1mM dGTP +0.1mM unmodified dCTP",M.MOLECULAR)
     filled = g.product("filled", "Representative blunt fragments after MspI end fill-in",
-                       M.MOLECULAR, state=population("filled"))
+                       M.MOLECULAR, state=population("filled", incoming=digested.state))
     carried_klenow=g.product("carried_klenow","Klenow retained in the same reaction",M.CATALYST)
     carried_nt=g.product("carried_endprep_nt","Nucleotide supply remaining after fill-in",M.MOLECULAR)
     g.react("end_prepare", "Fill the recessed MspI ends in the Klenow reaction", K.END_REPAIR,
             ((digested, I.TEMPLATE), (klenow, I.CATALYST), (nucleotides, I.STRUCTURAL)),
             (filled,carried_klenow,carried_nt))
     prepared = g.product("prepared", "Filled fragments with opposing 3′ dA overhangs",
-                         M.MOLECULAR, state=population("prepared"))
+                         M.MOLECULAR, state=population("prepared", incoming=filled.state))
     g.react("a_tail", "Add dA to the blunt ends in the same Klenow reaction", K.TAILING,
             ((filled, I.TEMPLATE), (carried_klenow, I.CATALYST), (carried_nt, I.STRUCTURAL)),
             (prepared,))

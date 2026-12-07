@@ -1,5 +1,6 @@
 """VanInsberghe et al. single-cell ribosome profiling."""
 from __future__ import annotations
+from copy import deepcopy
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
@@ -23,7 +24,8 @@ CAVEAT = ("Supplementary Table 1 (MOESM3 XLSX) prints the RNA/DNA adapters, RT p
           "Read 1 sequence. The sequencing primers themselves are not printed in Table 1: Read 1 and i5 are inferred to be the "
           "standard TruSeq primers, and the i7 read primer is inferred from the RPI 3′ region (the standard TruSeq index primer "
           "would pair over only 12 nt); the Methods name no custom sequencing primer. Reaction order and conditions were re-read in "
-          "the published article Methods (open repository copy, 2026-10-17).")
+          "the published article Methods (open repository copy, 2026-10-17). The end-repair drawing follows "
+          "the ligation-compatible population. End conversion and occupancy are unassigned.")
 
 # Supplementary Table 1 (MOESM3 XLSX, Sheet1) ordering strings, transcribed verbatim.
 OMV630_3APP_ORDER = "/5rApp/TGGAATTCTCGGGTGCCAAGG/3ddC/"
@@ -140,13 +142,38 @@ INITIAL_ROWS = tuple(_initial.rows())
 INITIAL_NAME = "Single-cell translating mRNA"
 
 
-def _three_prime_geometry():
-    ready3=Scene()
-    ready3.strand("substrate",[seg("RPF","R"*35,placeholder=True)],label="5′-phosphorylated, 3′-OH footprint")
-    ready3.strand("adapter",[seg("3′ adapter",OMV630_3APP)],label="/5rApp/ adapter, /3ddC/ blocked")
-    ready3.ligation_end("substrate","RPF",kind="single-strand",polarity="3-prime",owner="substrate")
-    ready3.ligation_end("adapter","3′ adapter",kind="single-strand",polarity="5-prime",owner="adapter")
-    return AdapterLigationGeometry.known("single-strand",ready3,statement="Supplementary Table 1 prints the 5′ pre-adenylated, 3′ dideoxy-C adapter; its 5′ end ligates to the RPF 3′-OH.")
+def _footprint_scene(*, repaired=False):
+    scene = Scene()
+    scene.strand("substrate", [seg("RPF", "R" * 35, placeholder=True)],
+                 label="Ligation-compatible footprint" if repaired else "MNase-resistant footprint",
+                 mod5="p" if repaired else "", mod3="OH" if repaired else "")
+    return scene
+
+
+def _adapter_3p():
+    return Construct([seg("3′ adapter", OMV630_3APP, "r2")],
+                     name="OMV630_miRNA4_3App " + OMV630_3APP_ORDER)
+
+
+def _three_prime_geometry(footprint, adapter):
+    ready = deepcopy(footprint)
+    ready.strand("adapter", list(adapter), label="Pre-adenylated OMV630",
+                 mod5="rApp", mod3="ddC")
+    ready.ligation_end("substrate", "RPF", kind="single-strand", polarity="3-prime", owner="substrate")
+    ready.ligation_end("adapter", "3′ adapter", kind="single-strand", polarity="5-prime", owner="adapter")
+    return AdapterLigationGeometry.known(
+        "single-strand", ready,
+        statement="Supplementary Table 1 prints the 5′ pre-adenylated, 3′ dideoxy-C adapter. Its 5′ end ligates to the footprint 3′-OH.",
+    )
+
+
+def _three_prime_product(footprint, adapter):
+    rpf = footprint.strands["substrate"]
+    product = Scene()
+    product.strand("substrate", [*rpf.segs, *adapter], label="3′-adapter-ligated footprint",
+                   mod5=rpf.mod5, mod3="ddC")
+    product.junction("substrate", "RPF", "3′ adapter", "RNA ligation")
+    return product
 
 
 def _five_prime_geometry():
@@ -169,8 +196,7 @@ def workflow():
     ligated.junction("RNA", "ten-base UMI", "RPF", "RNA ligation")
     ligated.junction("RNA", "RPF", "3-prime pre-adenylated adapter", "RNA ligation")
     ligated.labels("RNA")
-    repaired = Scene(); repaired.strand("RPF", [seg("end-repaired RPF", "R" * 35, placeholder=True)], label="5′-phosphate / 3′-hydroxyl RPF")
-    repaired.mark("RPF", "end-repaired RPF", "T4 PNK prepares both ends")
+    repaired = _footprint_scene(repaired=True)
     indexed = Scene.duplex(list(FINAL_LIBRARY), label="indexed single-cell RPF library")
     # Size selection removes molecules, not sequence features from a retained molecule.
     # Keep the complete indexed construct so the final Workflow state still carries the
@@ -182,8 +208,9 @@ def workflow():
             note="MNase (37 °C, 30 min) leaves the ribosome-shielded footprint in each single-cell well; Proteinase K/EGTA/EDTA/GuSCN stop mix ends digestion.")
     w.react("Repair footprint ends", repaired.rows(), name="Ligatable RPF",
             note="T4 PNK prepares both ends for the two RNA ligations.")
-    g3=_three_prime_geometry()
-    three=Scene(); three.strand("RNA",[seg("RPF","R"*35,placeholder=True),seg("3′ adapter",OMV630_3APP)],label="3′-adapter-ligated RPF"); three.junction("RNA","RPF","3′ adapter","RNA ligation")
+    adapter3 = _adapter_3p()
+    g3 = _three_prime_geometry(repaired, adapter3)
+    three = _three_prime_product(repaired, adapter3)
     w.ligate_adapter("Ligate the pre-adenylated 3′ RNA adapter",g3,three.rows(),name="3′-adapter-ligated RPF",note="T4 Rnl2(tr) KQ performs the ATP-independent single-strand ligation (4 °C, 18 h). OMV572_miRNA4_RT is then pre-annealed (65 °C → 37 °C → 25 °C) before the 5′ ligation.")
     g5=_five_prime_geometry()
     w.ligate_adapter("Ligate the UMI-bearing 5′ RNA adapter",g5,ligated.rows(),name="Adapter-ligated RPF",note="T4 Rnl1 joins the second single-strand RNA adapter (37 °C, 2 h) to the RT-primer-annealed molecule.")
@@ -199,28 +226,30 @@ def protocol_graph():
     mrna = graph.input("translated_mrna", "cycloheximide-stalled translating mRNA",
                        MaterialKind.BIOLOGICAL, state=INITIAL_ROWS, primary=True)
     mnase = graph.input("mnase", "micrococcal nuclease", MaterialKind.CATALYST)
-    rpf = graph.product("rpf", "ribosome-protected RNA fragment", MaterialKind.MOLECULAR)
+    rpf = graph.product("rpf", "ribosome-protected RNA fragment", MaterialKind.MOLECULAR,
+                        state=_footprint_scene())
     exposed = graph.product("digested_rna", "MNase-digested exposed RNA", MaterialKind.WASTE)
     graph.react("mnase_digest", "Digest exposed RNA around each ribosome",
                 StepKind.DIGESTION, ((mrna, InputRole.TEMPLATE), (mnase, InputRole.CATALYST)),
                 (rpf, exposed))
     graph.discard(exposed, "unprotected RNA is digested and does not enter the library")
     pnk = graph.input("pnk", "T4 polynucleotide kinase", MaterialKind.CATALYST)
-    repaired = graph.product("repaired_rpf", "5′-phosphate/3′-hydroxyl RPF",
-                             MaterialKind.MOLECULAR)
+    repaired = graph.product("repaired_rpf", "Ligation-compatible 5′-phosphate/3′-hydroxyl RPF",
+                             MaterialKind.MOLECULAR, state=_footprint_scene(repaired=True))
     graph.react("end_repair", "Repair both footprint ends", StepKind.END_REPAIR,
-                ((rpf, InputRole.TEMPLATE), (pnk, InputRole.CATALYST)), (repaired,))
+                ((rpf, InputRole.TEMPLATE), (pnk, InputRole.CATALYST)), (repaired,),
+                reason="The drawing follows the ligation-compatible population. End conversion and occupancy are unassigned.")
     adapter3 = graph.input("adapter_3p", "OMV630_miRNA4_3App pre-adenylated, 3′-ddC-blocked DNA adapter",
                            MaterialKind.ADAPTER,
-                           state=Construct([seg("OMV630_miRNA4_3App", OMV630_3APP, "r2")],
-                                           name="OMV630_miRNA4_3App " + OMV630_3APP_ORDER),
+                           state=_adapter_3p(),
                            source=SOURCE + " Supplementary Table 1")
     rnl2 = graph.input("rnl2", "T4 RNA ligase 2 truncated KQ", MaterialKind.CATALYST)
-    lig3 = graph.product("ligated_3p", "3′-adapter-ligated footprint", MaterialKind.MOLECULAR)
+    lig3 = graph.product("ligated_3p", "3′-adapter-ligated footprint", MaterialKind.MOLECULAR,
+                         state=_three_prime_product(repaired.state, adapter3.state))
     graph.react("ligate_3p", "Ligate the pre-adenylated 3′ adapter", StepKind.LIGATION,
                 ((repaired, InputRole.TEMPLATE), (adapter3, InputRole.STRUCTURAL),
                  (rnl2, InputRole.CATALYST)), (lig3,),
-                geometry=_three_prime_geometry())
+                geometry=_three_prime_geometry(repaired.state, adapter3.state))
     rt_primer = graph.input("rt_primer", "OMV572_miRNA4_RT primer (complements the 3′ adapter including its ddC)",
                             MaterialKind.OLIGO,
                             state=Construct([seg("OMV572_miRNA4_RT", OMV572_RT)], name="OMV572_miRNA4_RT"),

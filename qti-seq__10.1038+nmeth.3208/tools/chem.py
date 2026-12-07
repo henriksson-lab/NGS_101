@@ -170,12 +170,30 @@ def protocol_graph():
          (b.cond('rna_band_elution', 'Source sodium acetate, EDTA and SUPERase-In'),),
          product='RNA eluate with gel debris before filtration')
     b.clean('rna_gel_filter', 'Remove gel debris with a Spin-X column')
-    b.clean('rna_band', 'Recover and resuspend purified RNA after ethanol precipitation')
-    b.op('pap_denature','SourceRNA65C30s in10mMTris8',S.THERMAL_TREATMENT,(b.cond('pap_denature_conditions','Actual65C30s'),))
-    b.op('pap','Source8ulPAP3U/1mMATP/.75UulSUPERase37C45min',S.TAILING,(b.cat('pap_enzyme','Actual3UEcoliPAP'),b.stock('pap_atp','Actual1mMATP covalentsubstrate'),b.cat('pap_inhib','Source.75UulSUPERaseIn'),b.cond('pap_buffer','Actual1xPAPbuffer')))
+    pap_source = 'Published QTI-seq PMC4344187 Methods, cDNA library construction of ribosome-protected mRNA fragments'
+    footprint = role('Footprint RNA interior; bases unassigned')
+    substrate = Scene()
+    substrate.strand('RNA', (footprint,), mod3='OH',
+                     label='Footprint RNA end competent for PAP')
+    b.clean('rna_band', 'Recover and resuspend purified RNA after ethanol precipitation', state=substrate)
+    b.op('pap_denature', 'Denature the purified footprint RNA at 65 °C for 30 s', S.THERMAL_TREATMENT,
+         (b.cond('pap_denature_conditions', 'Source 10 mM Tris pH 8'),),
+         state=b.x.state, source=pap_source)
+    tailed_footprint = Scene()
+    tailed_footprint.strand('RNA', (footprint, role('Variable poly(A) extension'),
+                                  Segment('3′ terminal rA', 'A')), mod3='OH',
+                           label='RNA carrying a 3′ poly(A) tail of unassigned length')
+    b.op('pap', 'Add a 3′ poly(A) tail to footprint RNA', S.TAILING,
+         (b.cat('pap_enzyme', '3 U E. coli poly(A) polymerase'),
+          b.stock('pap_atp', '1 mM ATP'), b.cat('pap_inhib', '0.75 U/µL SUPERase-In'),
+          b.cond('pap_buffer', '1× poly(A) polymerase buffer, 37 °C for 45 min')),
+         product='Tailed footprint RNA with unresolved tail lengths and reaction companions',
+         state=tailed_footprint, source=pap_source)
     primer=g.input('rt_primer','SourcewholeMCA02representativeRTordering; biologicalsamplechoiceunassigned',K.OLIGO,state=primer_left_scene(),chemical_state={'source_ordering':SourceRTPrimer().ordering,'ordered_parts':SourceRTPrimer().parts,'five_prime':'P','sample_index_role':feature('qti.sample','sample_index','unknown'),'barcode_window':'unassembled; source variableleadingprefixes notmoleculeUMI','whole_primer_context':'PartialleftDNAblockdrawn; Ø/rightDNAblocksremainexplicitorderedparts'})
-    b.op('rt_prepare','Source.5mMdNTP/printed2.5mMRTprimer65C5min/ice5min',S.THERMAL_TREATMENT,((primer,R.STRUCTURAL),b.stock('rt_nt','Actualsource.5mMdNTP, perbase/totalconventionunassigned'),b.cond('rt_anneal','Literal2.5mMprimerretained; notsilentlyuMcorrected')))
-    tmp=g.product('rt_template','Same-tubeRNAtail/templatecomponent',K.MOLECULAR);pr=g.product('retained_rt_primer','Same-tube retainedexternalMCA02primercomponent',K.OLIGO,state=primer_left_scene(),chemical_state={'source_ordering':SourceRTPrimer().ordering,'ordered_parts':SourceRTPrimer().parts})
+    b.op('rt_prepare','Source.5mMdNTP/printed2.5mMRTprimer65C5min/ice5min',S.THERMAL_TREATMENT,((primer,R.STRUCTURAL),b.stock('rt_nt','Actualsource.5mMdNTP, perbase/totalconventionunassigned'),b.cond('rt_anneal','Literal2.5mMprimerretained; notsilentlyuMcorrected')),
+         state=b.x.state, source=pap_source)
+    tmp=g.product('rt_template','Same-tube footprint RNA with the applied 3′ poly(A) tail',
+                  K.MOLECULAR, state=b.x.state);pr=g.product('retained_rt_primer','Same-tube retainedexternalMCA02primercomponent',K.OLIGO,state=primer_left_scene(),chemical_state={'source_ordering':SourceRTPrimer().ordering,'ordered_parts':SourceRTPrimer().parts})
     g.react('rt_components','Copresenttemplate andretainedexternalprimer, notphysicalfractions/freshaddition',S.GENERIC,((b.x,R.TEMPLATE),),(tmp,pr),changes_molecule=False);b.x=tmp
     primer_reference=SourceRTPrimer()
     cdna_parts=(Segment('5′ primer DNA',primer_reference.left),

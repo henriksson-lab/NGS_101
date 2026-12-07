@@ -153,7 +153,8 @@ def _bulk_library(g,prefix,dna,cycles):
   view.strand('parent DNA', parts, label='INFERRED — parent with first adaptor')
   view.anneal('copied DNA', [extension_primer, complement], to='parent DNA',
               pair=(complement.name, parent.name), unpaired=(extension_primer.name,),
-              label='INFERRED — adaptor-primed copy of the genomic interval')
+              mod3="OH", label='INFERRED — adaptor-primed copy of the genomic interval')
+  view.mark('copied DNA', complement.name, 'Extension-derived 3′ hydroxyl at the ligation side')
   view.note('copied DNA', 'Swift places the first truncated adaptor primer region at this copy’s 5′ end. '
             'The native primer sequence and occupied contact remain unassigned.')
   return view
@@ -169,7 +170,9 @@ def _bulk_library(g,prefix,dna,cycles):
  clean=_cleanup(g,prefix+'_swift_extension_cleanup',duplex,
                 'Swift reference — recover extended DNA by bead cleanup')
  adapter_view=Scene()
- adapter_view.strand('kit adaptor',[role('Second truncated adaptor; sequence and end geometry open')])
+ second_adaptor = role('Second truncated adaptor', inferred=True)
+ adapter_view.strand('kit adaptor', [second_adaptor], label='Swift workflow adaptor 2')
+ adapter_view.mark('kit adaptor', second_adaptor.name, 'Inferred ligating 5′ side; terminal chemistry unassigned')
  adapter=stock('swift_second_adapter','Reference second truncated adaptor in the ligation reagents',
                K.ADAPTER,R.STRUCTURAL,state=adapter_view)
  ligase=stock('swift_ligase','Reference ligation enzyme B3',K.CATALYST,R.CATALYST)
@@ -179,16 +182,18 @@ def _bulk_library(g,prefix,dna,cycles):
  retained_copy = clean.state.strands['copied DNA']
  ligated_view = Scene()
  ligated_view.strand('parent DNA', retained_parent.segs, label=retained_parent.label)
- second_adaptor = role('Second truncated adaptor', inferred=True)
  ligated_view.anneal('copied DNA', [*retained_copy.segs, second_adaptor], to='parent DNA',
                      pair=(retained_copy.segs[1].name, retained_parent.segs[0].name),
                      unpaired=(retained_copy.segs[0].name, second_adaptor.name), label=retained_copy.label)
- ligated_view.note('copied DNA', 'The second adaptor is shown regionally. Occupied terminal bases and the seal remain open.')
+ ligated_view.junction('copied DNA', retained_copy.segs[-1].name, second_adaptor.name,
+                       'Workflow reference: copied-strand 3′ end to adaptor 2')
+ ligated_view.note('copied DNA', 'The Swift workflow places truncated adaptor 2 at this end. '
+                   'Native terminal bases and adaptor activation remain open.')
  ligated=g.product(prefix+'_swift_ligated','Reference DNA with the second truncated adaptor',
                    K.MOLECULAR,state=ligated_view,inferred=True)
  g.react(prefix+'_swift_ligate','INFERRED — ligate the second truncated adaptor after extension',
          S.LIGATION,((clean,R.TEMPLATE),adapter,ligase,ligation_buffer),(ligated,),source=SWIFT_GUIDE,
-         geometry=AdapterLigationGeometry.unavailable('The exact second-adaptor ligating ends remain open.',
+         geometry=AdapterLigationGeometry.unavailable('Swift v2.0 p. 2 places adaptor 2 on the copied strand. Its exact donor chemistry and terminal bases remain open.',
                                                       clean.state, adapter[0].state))
  prepared=_cleanup(g,prefix+'_swift_ligation_cleanup',ligated,
                    'Swift reference — recover adaptor-bearing DNA by bead cleanup')

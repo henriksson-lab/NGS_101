@@ -66,21 +66,29 @@ def adapter_scene() -> Scene:
     return sc
 
 
-def ligated_fragment_scene(tailed=None):
-    left_arm = inferred("5′ adapter arm", "[5′ arm]", placeholder=True)
-    join_t = inferred("adapter-derived T", "T")
-    source_tail = a_tailed_fragment_scene() if tailed is None else tailed
-    core, tail = source_tail.strands["top"].segs
-    join_a = inferred("insert-derived A", tail.top)
-    right_arm = inferred("3′ adapter arm", "[3′ arm]", placeholder=True)
-    parts = [left_arm, join_t, core, join_a, right_arm]
+def ligated_fragment_scene(tailed):
+    """Regional T/A product drawn from the actual two recipient strands."""
+    top_body, top_a = tailed.strands["top"].segs
+    bottom_body, bottom_a = tailed.strands["bottom"].segs
+    left_arm = role("Top strand left adapter arm", inferred=True)
+    right_arm = role("Top strand right adapter arm", inferred=True)
+    bottom_left = role("Bottom strand 5′ adapter arm", inferred=True)
+    bottom_right = role("Bottom strand 3′ adapter arm", inferred=True)
+    donor_t = adapter_bottom()[-1].top
+    top_t = inferred("Top adapter-derived T", donor_t)
+    bottom_t = inferred("Bottom adapter-derived T", donor_t)
     scene = Scene()
-    scene.strand("top", parts, label="Inferred ligated local junctions")
-    scene.anneal("bottom", parts, to="top", pair=(core.name, core.name), label="",
-                 unpaired=(left_arm.name, right_arm.name))
-    for strand in ("top", "bottom"):
-        scene.junction(strand, join_t.name, core.name, "adapter ligation")
-        scene.junction(strand, join_a.name, right_arm.name, "adapter ligation")
+    scene.strand("top", [left_arm, top_t, top_body, top_a, right_arm],
+                 label="INFERRED — conditional two-ended ligation product")
+    scene.anneal("bottom", [bottom_left, bottom_t, bottom_body, bottom_a, bottom_right],
+                 to="top", pair=(bottom_body.name, top_body.name),
+                 unpaired=(bottom_left.name, bottom_right.name))
+    for strand, donor, body, tail, arm in (
+        ("top", top_t, top_body, top_a, right_arm),
+        ("bottom", bottom_t, bottom_body, bottom_a, bottom_right),
+    ):
+        scene.junction(strand, donor.name, body.name, "Conditional adapter junction")
+        scene.junction(strand, tail.name, arm.name, "Conditional adapter junction")
     return scene
 
 

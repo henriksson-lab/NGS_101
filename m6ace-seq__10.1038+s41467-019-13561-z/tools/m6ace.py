@@ -222,16 +222,29 @@ def protocol_graph():
     b.clean('polya_ethanol','Actual ethanol recovery of polyA RNA',(b.material('polya_ethanol_reagent','Actual precipitation materials'),))
     b.op('fragment','RNA fragmentation70°C7.5min;120–150ntdistribution',S.FRAGMENTATION,(b.cond('fragment_buffer','Actual source RNA fragmentation buffer; composition unassembled'),))
     b.clean('fragment_ethanol','Actual fragment ethanol precipitation',(b.material('fragment_ethanol_reagent','Actual precipitation materials'),))
-    b.op('pnk','Actual 10 U PNK37°C30min beforeATP',S.END_REPAIR,(b.cat('pnk_enzyme','Actual 10 U PNK'),))
-    b.op('pnk_atp','Then actual1mMATP andadditional37°C30min',S.END_REPAIR,((g.materials['pnk_enzyme'],R.CATALYST),b.material('atp','Actual source1mMATP addition; carriedPNK notfreshenzyme'),),chemical_state={'bulkRNA':'Source end-treatedbulkRNA; intendedRNA5P/3OHclasses, occupancyunassembled','spike':'Not yet added; no earlierPNKassignedto laterpreligatedspike'})
+    rna_region = role("End-repaired bulk RNA")
+    dephosphorylated = Scene()
+    dephosphorylated.strand("RNA", [rna_region], mod3="OH",
+                             label="Selected RNA 3′-OH class after the ATP-free PNK interval")
+    b.op('pnk','Remove 3′ phosphates during the initial T4 PNK interval',S.END_REPAIR,
+         (b.cat('pnk_enzyme','Actual 10 U T4 PNK (NEB M0201)'),), state=dephosphorylated)
     repaired = Scene()
-    repaired.strand("RNA", [role("End-repaired bulk RNA")], mod3="OH",
-                    label="Selected ligation-competent 3′ end")
-    b.clean('end_cleanup','Oligo Clean and Concentrator recovery',(b.material('end_column','Actual source cleanup materials',K.SELECTION),), state=repaired)
+    repaired.strand("RNA", dephosphorylated.strands["RNA"].segs, mod5="P", mod3="OH",
+                    label="Selected RNA with 5′ phosphate and 3′ hydroxyl")
+    repaired.ligation_end("RNA", rna_region.name, kind="single-strand", polarity="3-prime",
+                          owner="substrate", text="Repaired 3′-OH recipient")
+    b.op('pnk_atp','Add 1 mM ATP and continue 5′ phosphorylation for 30 min',S.PHOSPHORYLATION,
+         ((g.materials['pnk_enzyme'],R.CATALYST),
+          b.material('atp','Actual source ATP addition to the carried PNK')), state=repaired,
+         chemical_state={'bulkRNA':'Selected source-intended 5′-P/3′-OH RNA; distribution unassigned',
+                         'spike':'Added after bulk repair and adapter ligation'})
+    b.clean('end_cleanup','Oligo Clean and Concentrator recovery',
+            (b.material('end_column','Actual source cleanup materials',K.SELECTION),),
+            state=b.x.state)
     a=g.input('adapter3','Actual 200 pmol sourceDNA3adapter with5rApp/terminalddC',K.OLIGO,state=adapter3_scene(),chemical_state={'raw_order':'/5rApp/'+Adapter().body+'/3ddC/','terminal':'Physical2,3dideoxycytidinenucleotide; no3OH','limits':'Knownfreeadapter, notwhole occupied RNA or maturePCRcopy'})
     sealed = Scene()
-    sealed.strand("RNA3-linked RNA", (*repaired.strands["RNA"].segs, *Adapter().construct()),
-                  mod3="ddC", label="Selected RNA3 covalent product")
+    sealed.strand("RNA3-linked RNA", (*b.x.state.strands["RNA"].segs, *Adapter().construct()),
+                  mod5=b.x.state.strands["RNA"].mod5, mod3="ddC", label="Selected RNA3 covalent product")
     sealed.junction("RNA3-linked RNA", "End-repaired bulk RNA", "adapter body",
                     "RNA 3′ end–RNA3 adapter bond")
     b.op('ligate3','Source3ligation25°C2h inATP-freebuffer',S.LIGATION,((a,R.STRUCTURAL),b.cat('rnl2','Actual 400 U truncatedT4RNA ligase2'),b.material('lig3_bsa','Actual60µg/mlBSAcarrier'),b.material('lig3_peg','Actual 12.5% PEG8000'),b.cond('lig3_buffer','Actual50mMTris7.5/10mMMg/10mMDTT ATP-freebuffer')),geometry=AdapterLigationGeometry.known('single-strand',b.x.state,a.state,statement='Knownactivated5rAppdonor; source-intendedend-treatedRNA3OHacceptor. Whole occupied RNA and end distributions remain open.'), state=sealed)

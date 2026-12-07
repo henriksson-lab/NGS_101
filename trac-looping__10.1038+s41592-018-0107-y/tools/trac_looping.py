@@ -8,7 +8,7 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp,
-                      annotation_rows, oligo)
+                      annotation_rows, complement_segments, oligo)
 from circular import CircularizationGeometry, ClosedCircle
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -76,6 +76,25 @@ def bridge_scene():
     sc.note("top", "tetrameric Tn5 inserts the same short linker into two chromatin regions in trans")
     sc.labels("top")
     return sc
+
+
+
+def local_transposition_gap(*, extended=False):
+    """One local repair site in the orientation of a continuous template strand."""
+    left = Segment("Genomic flank A", "X" * 8, placeholder=True)
+    gap = Segment("Nine-base template interval", "X" * 9, placeholder=True)
+    right = Segment("Genomic flank B", "X" * 8, placeholder=True)
+    left_copy, gap_copy, right_copy = tuple(reversed(complement_segments((left, gap, right))))
+    scene = Scene()
+    scene.strand("template", [left, gap, right], label="Selected continuous genomic template")
+    scene.anneal("left strand", [left_copy], to="template", pair=(left_copy.name, left.name),
+                 label="Adjacent genomic strand")
+    scene.anneal("extended strand", [right_copy, gap_copy] if extended else [right_copy],
+                 to="template", pair=(right_copy.name, right.name), mod3="OH",
+                 label="Gap-filled projection; adjacent nick state open" if extended
+                 else "Recessed 3′ end before gap repair")
+    scene.mark("template", gap.name, "Copied during gap repair" if extended else "Unpaired nine-base interval")
+    return scene
 
 
 N501 = il.P5 + "TAGATCGC" + nx.READ1_PRIMER
@@ -182,17 +201,31 @@ def protocol_graph():
                 (purified,waste),changes_molecule=False)
     graph.discard(waste,"Outside the recovered DNA preparation.")
     repair = graph.input("gap_polymerase", "T4 DNA polymerase with dNTPs", MaterialKind.CATALYST)
-    repaired = graph.product("repaired", "gap-repaired transposition products", MaterialKind.MOLECULAR)
-    graph.react("gap_repair", "Repair transposition gaps with T4 DNA polymerase", StepKind.END_REPAIR,
-                ((purified, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (repaired,))
+    repair_source = "Lai et al. published PMC7212307 Methods line 157"
+    repaired = graph.product("repaired", "gap-repaired transposition products",
+                             MaterialKind.MOLECULAR, state=purified.state)
+    graph.react("gap_repair", "Fill the transposition gaps with T4 DNA polymerase",
+                StepKind.END_REPAIR, ((purified, InputRole.TEMPLATE), (repair, InputRole.CATALYST)),
+                (repaired,), source=repair_source)
+    graph.annotate(DetailView(purified.id, "INFERRED — local nine-base transposition gap",
+                              "The publication specifies the gap length. The drawing selects one orientation "
+                              "without assigning the genomic sequence or its exact register on the bivalent bridge.",
+                              state=local_transposition_gap()))
+    graph.annotate(DetailView(repaired.id, "INFERRED — local paired bases after gap repair",
+                              "T4 DNA polymerase supplies the copied interval. A nick may remain at the adjacent "
+                              "strand junction; the figure assigns no covalent seal there.",
+                              state=local_transposition_gap(extended=True)))
     ampure = graph.input("ampure", "AMPure XP recovery of fragments greater than 300 bp", MaterialKind.SELECTION)
-    selected = graph.product("selected", "size-retained gap-repaired DNA", MaterialKind.MOLECULAR)
+    selected = graph.product("selected", "size-retained gap-repaired DNA",
+                             MaterialKind.MOLECULAR, state=repaired.state)
     short = graph.product("short", "unrecovered short DNA", MaterialKind.WASTE)
     graph.react("initial_size_selection", "Recover greater-than 300 bp DNA before restriction digestion", StepKind.SELECTION,
                 ((repaired, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (selected, short))
     graph.discard(short, "not recovered in the selected DNA fraction")
-    nla = graph.product("nla_aliquot", "NlaIII digestion aliquot", MaterialKind.MOLECULAR)
-    mlu = graph.product("mlu_aliquot", "parallel MluCI aliquot", MaterialKind.MOLECULAR)
+    nla = graph.product("nla_aliquot", "NlaIII digestion aliquot",
+                        MaterialKind.MOLECULAR, state=selected.state)
+    mlu = graph.product("mlu_aliquot", "parallel MluCI aliquot",
+                        MaterialKind.MOLECULAR, state=selected.state)
     graph.react("split_digests", "Split eluate into NlaIII and MluCI aliquots", StepKind.SPLIT,
                 ((selected, InputRole.TEMPLATE),), (nla, mlu), changes_molecule=False)
     graph.mark_terminal(Terminal(mlu.id, Disposition.UNRESOLVED, "The source processes this parallel aliquot with MluCI; its full downstream molecular path is outside the selected NlaIII trace."))

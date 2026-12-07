@@ -38,11 +38,13 @@ def historical_hairpin_contact(prepared, donor):
     scene = deepcopy(prepared)
     body = donor.strands["PacBio kit hairpin stock"].segs[0]
     tail = Segment("inferred hairpin 3′ dT", "T", inferred=True)
-    scene.anneal("reference hairpin arm", (body, tail), to="top",
-                 pair=(tail.name, "top 3-prime dA"), unpaired=(body.name,),
-                 label="INFERRED — historical PacBio A/T contact")
-    scene.overhang("reference hairpin arm", tail.name, polarity="3-prime", owner="adapter",
-                   text="Reference hairpin dT pairs with insert dA")
+    for substrate in ("top", "bottom"):
+        arm = f"reference hairpin arm at the {substrate} strand end"
+        scene.anneal(arm, (body, tail), to=substrate,
+                     pair=(tail.name, f"{substrate} 3-prime dA"), unpaired=(body.name,),
+                     label="INFERRED — historical PacBio A/T contact")
+        scene.overhang(arm, tail.name, polarity="3-prime", owner="adapter",
+                       text="Reference hairpin dT pairs with insert dA")
     return scene
 
 
@@ -280,7 +282,7 @@ def protocol_graph():
     graph.annotate(DetailView(
         "ligate_hairpins", "INFERRED — period PacBio 250 bp A/T ligation contact",
         "PacBio checklist 001-214-501-06 uses A-tailed amplicons and an overhang adapter. "
-        "The dT is inferred as the complementary base for the reported A-tailed substrate. "
+        "Each local dT is inferred as the complementary base at an opposite insert end. "
         "The exact Yale protocol revision and complete hairpin remain unassigned.",
         historical_hairpin_contact(prepared.state, hairpins.state),
     ))

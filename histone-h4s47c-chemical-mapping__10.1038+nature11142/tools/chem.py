@@ -5,7 +5,8 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from pcr import PCRGeometry
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Scene,Segment,complement_segments,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Construct,Scene,Segment,complement_segments,workflow_from_protocol_graph,workflow_panel
+from endprep import blunt_duplex_scene
 from page import head,info
 from adapter_ligation import AdapterLigationGeometry
 @dataclass(frozen=True)
@@ -17,15 +18,6 @@ class SelectedCleavage:
         if not self.dna or set(self.dna)-set('ACGT') or tuple(sorted(set(self.cuts)))!=self.cuts or any(type(i)is not int or not 0<i<len(self.dna) for i in self.cuts):raise ValueError('Explicit distinct sorted internal cuts required; not histone-position predictor')
     def fragments(self):
         ends=(0,)+self.cuts+(len(self.dna),);return tuple(self.dna[a:b] for a,b in zip(ends,ends[1:]))
-def _prepared_duplex():
-    body = (Segment("mapped genomic insert", "XXXXXX", placeholder=True),)
-    scene = Scene()
-    scene.strand("top", body, mod5="P", label="Representative repaired blunt DNA")
-    scene.anneal("bottom", complement_segments(body), to="top",
-                 pair=("mapped genomic insert'", "mapped genomic insert"), mod5="P")
-    return scene
-
-
 def _adapter_stock(label):
     scene = Scene()
     scene.strand(label, [Segment("unresolved stock", "[oligo strands unresolved]", placeholder=True)])
@@ -96,8 +88,20 @@ def protocol_graph_for(high_mw=False):
     clean('extract','Source phenol-chloroform extraction and ethanol precipitation')
     op('rnase','Source RNase1mgml42Covernight',S.DIGESTION,'Source RNase identity beyond RNase unassigned','DNA plus RNA digest products/reagents; no invented intervening cleanup')
     c=g.input('gel_condition','Source2percentagarose gel and extraction',K.SELECTION);keep=g.product('gel_kept','Source200–500bp higherMW fraction' if high_mw else 'Source shortest DNA band; source nominal~150–200bp mainMethods versus~125–200bp Results',K.MOLECULAR);w=g.product('gel_rest','Other physical gel fractions',K.WASTE);g.react('gel','Source gel-band selection',S.SELECTION,((x,R.TEMPLATE),(c,R.SELECTION)),(keep,w));g.discard(w,'Source physical band choice, not computational nucleosome call.');x=keep
-    op('klenow','Source FIRST Klenow large fragment blunting',S.END_REPAIR,'NEB Klenow largefragmentM0210L','Source blunted-end preparation plus residualoverhangs/uncut DNA/reagents; actual end bases unassembled')
-    op('terminator','Source THEN DNATerminator end repair/phosphorylation',S.END_REPAIR,'Lucigen DNATerminator40035-2','Further sourceblunted/phosphorylated DNA with reactionremnants; no silent cleanup',state=_prepared_duplex())
+    mapped_end = Construct([Segment("mapped genomic insert", "XXXXXX", placeholder=True)])
+    klenow_duplex = blunt_duplex_scene(
+        mapped_end, label="Blunted class after Klenow; some residual overhangs may remain",
+    )
+    op('klenow', 'Remove 3′ protrusions and fill 5′ overhangs with Klenow large fragment',
+       S.END_REPAIR, 'NEB Klenow large fragment M0210L',
+       'Blunted DNA plus possible residual overhanging DNA and reaction reagents', state=klenow_duplex)
+    phosphorylated = blunt_duplex_scene(
+        mapped_end, five_prime_phosphates=(True, True),
+        label="Blunt mapped DNA with 5′ phosphate after DNATerminator",
+    )
+    op('terminator', 'Blunt residual overhangs and phosphorylate the 5′ ends',
+       S.END_REPAIR, 'Lucigen DNATerminator 40035-2',
+       'Blunted and phosphorylated DNA with reaction companions', state=phosphorylated)
     if high_mw:
         first_adapter = g.input('shortening_adapter', 'Biotinylated adapter with an MmeI site', K.ADAPTER,
                                 state=_blunt_adapter_end('biotinylated MmeI adapter ligating end'))

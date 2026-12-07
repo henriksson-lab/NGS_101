@@ -17,9 +17,9 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from batch_ngs import seg
-from chemdraw import circle_rows, complement_segments, feature
+from chemdraw import bases_pair, circle_rows, complement_segments, feature
 from endprep import (ThreePrimeOverhangAdapter,
-                     dA_tailed_scene, repair_and_dA_tail)
+                     blunt_duplex_scene, dA_tail_only, dA_tailed_scene)
 from chemdraw import Construct, Segment
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, Terminal, Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -109,7 +109,8 @@ SOURCE = ('Commercial defining source: Illumina, <a href="https://support.illumi
 SUMMARY = ("Long genomic fragments are Tn5-tagged, gap-filled and circularized. After shearing, "
            "streptavidin selects short fragments spanning the old circle-closing bond; TruSeq "
            "adapters turn those distant genomic ends into an outward-facing read pair.")
-CAVEAT = "The drawn duplicated junction is the common product; the vendor also documents single-junction products."
+CAVEAT = ("The drawn duplicated junction is the common product. The vendor also documents single-junction "
+          "products. The guide establishes blunt-to-dA geometry and leaves the 5′ chemical states unassigned here.")
 
 FINAL_LIBRARY, SEQ_PRIMERS = recovered_truseq_library()
 FINAL_CAPTION = ("Single-index TruSeq library containing a selected duplicated mate-pair junction. "
@@ -118,8 +119,8 @@ SEQUENCING_INTRO = ("Standard TruSeq Read 1, six-base Index 1 and Read 2 primers
                     "library. The genomic mates map outward because circularization inverted their relationship.")
 
 
-def adapter_ligation_scene() -> Scene:
-    insert = junction_insert()
+def adapter_ligation_scene(captured_insert: Construct | None = None) -> Scene:
+    insert = list(captured_insert) if captured_insert is not None else junction_insert()
 
     def joined_strand(body):
         return [
@@ -156,7 +157,8 @@ def sections():
         ("Shear and recover the old circle junction", recovery_scene().rows(),
          "Covaris shearing yields short pieces. Streptavidin beads retain the biotin-marked junction-spanning subset."),
         ("End-repair and add one 3-prime dA to each end",
-         dA_tailed_scene(repair_and_dA_tail(Construct(junction_insert()))).rows(),
+         dA_tailed_scene(dA_tail_only(Construct(junction_insert()),
+                                      top_five_prime_phosphate=None, bottom_five_prime_phosphate=None)).rows(),
          "The captured junction fragment is shown after dA-tailing and before the index adapter is added."),
         ("Ligate TruSeq index adapter", adapter_ligation_scene().rows(),
          "The final library uses the TruSeq DNA LT single-index workflow, not Nextera sequencing primers."),
@@ -237,12 +239,17 @@ def protocol_graph():
                 (captured,uncaptured))
     graph.discard(uncaptured,"supernatant and washes are discarded; the technote notes that incomplete enrichment can carry some over")
     endrepair=graph.input("endrepair","End Repair Mix, on bead (30 °C, 30 min)",MaterialKind.CATALYST)
+    insert = Construct(captured.state.strands["top"].segs, name="captured junction insert")
     repaired=graph.product("repaired","end-repaired captured junction fragments",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR,
+                           state=blunt_duplex_scene(insert, label="Bead-associated blunt junction fragment"),
+                           chemical_state=insert)
     graph.react("end_repair","Repair captured fragment ends",StepKind.END_REPAIR,
-                ((captured,InputRole.TEMPLATE),(endrepair,InputRole.CATALYST)),(repaired,))
+                ((captured,InputRole.TEMPLATE),(endrepair,InputRole.CATALYST)),(repaired,),
+                reason="The guide describes blunt fragments before A-tailing. The 5′ terminal groups are unassigned here.")
     tailing=graph.input("tailing_polymerase","A-Tailing Mix, on bead (37 °C, 30 min)",MaterialKind.CATALYST)
-    tailed_duplex = repair_and_dA_tail(Construct(junction_insert()))
+    tailed_duplex = dA_tail_only(repaired.chemical_state, top_five_prime_phosphate=None,
+                                bottom_five_prime_phosphate=None)
     tailed=graph.product("tailed","3-prime-dA-tailed junction fragments",
                          MaterialKind.MOLECULAR, state=dA_tailed_scene(tailed_duplex))
     graph.react("da_tail","Add one 3-prime dA to each end",StepKind.TAILING,
@@ -252,8 +259,8 @@ def protocol_graph():
                         source="Illumina Mate Pair 15035209 v02, Ligate Adapters")
     ligase=graph.input("adapter_ligase","Ligation Mix, on bead (30 °C, 10 min; Ligation Stop Buffer, bead washes)",MaterialKind.CATALYST)
     adapted=graph.product("adapted","TruSeq-adapted mate-pair junction fragments",
-                          MaterialKind.MOLECULAR,state=adapter_ligation_scene())
-    if not adapter.chemical_state.accepts(tailed_duplex):
+                          MaterialKind.MOLECULAR,state=adapter_ligation_scene(tailed_duplex.insert))
+    if not bases_pair(adapter.chemical_state.overhang_3, tailed_duplex.three_prime_overhang):
         raise ValueError("The TruSeq stem must pair with the prepared mate-pair dA end")
     adapter_geometry=AdapterLigationGeometry.known(
         "cohesive", tailed.state, adapter.chemical_state.scene(),

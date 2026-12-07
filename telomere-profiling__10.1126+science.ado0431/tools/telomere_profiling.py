@@ -351,6 +351,17 @@ def protocol_graph() -> ProtocolGraph:
     g.react("prepare_ont_ends", "INFERRED — repair and dA-tail the released DNA before ONT ligation",
             StepKind.END_REPAIR, ((sequencing_stock, InputRole.TEMPLATE), (end_prep, InputRole.CATALYST)),
             (end_prepared,), source=ONT_SOURCE)
+    end_beads = g.input("ont_end_cleanup_beads", "AMPure XP for the reference post-end-prep recovery",
+                        MaterialKind.SELECTION, source=ONT_SOURCE, inferred=True)
+    ligation_ready = g.product("ont_ligation_ready", "Recovered tagged DNA with prepared ends",
+                               MaterialKind.MOLECULAR, state=end_prepared.state,
+                               source=ONT_SOURCE, inferred=True)
+    end_waste = g.product("ont_end_cleanup_waste", "Reference bead cleanup supernatant and washes",
+                          MaterialKind.WASTE)
+    g.react("recover_ont_ends", "INFERRED — recover the end-prepared DNA before ligation",
+            StepKind.CLEANUP, ((end_prepared, InputRole.TEMPLATE), (end_beads, InputRole.SELECTION)),
+            (ligation_ready, end_waste), changes_molecule=False, source=ONT_SOURCE)
+    g.discard(end_waste, "The reference removes the wash fractions during bead recovery.")
     motor = g.input("motor_adapter", "SQK-LSK110 sequencing adapter stock (AMX-F in the guide)",
                     MaterialKind.ADAPTER,
                     state=molecule("SQK-LSK110 adapter stock", (role("motor-bearing adapter assembly"),)),
@@ -361,15 +372,15 @@ def protocol_graph() -> ProtocolGraph:
                               MaterialKind.CONDITION, source=ONT_SOURCE, inferred=True)
     library_state = Scene()
     library_state.strand(
-        "retained tagged DNA", end_prepared.state.strands["telomere"].segs[:-1],
+        "retained tagged DNA", ligation_ready.state.strands["telomere"].segs[:-1],
         label="Representative retained telomere and NB50 sequence interval")
     library_state.anneal(
-        "retained NB50 splint region", end_prepared.state.strands["retained splint"].segs,
+        "retained NB50 splint region", ligation_ready.state.strands["retained splint"].segs,
         to="retained tagged DNA", pair=("telomere-complement arm", "G-rich overhang"),
         label="Representative internal splint and tag duplex",
     )
     library_state.anneal(
-        "native C-rich region", end_prepared.state.strands["C-rich"].segs,
+        "native C-rich region", ligation_ready.state.strands["C-rich"].segs,
         to="retained tagged DNA", pair=("duplex telomere'", "duplex telomere"),
         label="Native complementary telomere DNA",
     )
@@ -382,12 +393,12 @@ def protocol_graph() -> ProtocolGraph:
     geometry = AdapterLigationGeometry.unavailable(
         "The SQK-LSK110 guide supports the representative dA-tailed TeloTag end. The "
         "historical motor adapter’s exact assembly and the sealed junction remain open.",
-        end_prepared.state, motor.state)
+        ligation_ready.state, motor.state)
     g.react("ligate_motor", "Standard ONT ligation library preparation", StepKind.LIGATION,
-            ((end_prepared, InputRole.TEMPLATE), (motor, InputRole.STRUCTURAL),
+            ((ligation_ready, InputRole.TEMPLATE), (motor, InputRole.STRUCTURAL),
              (ligation_buffer, InputRole.CONDITION), (kit, InputRole.CATALYST)),
             (library,), source=PUBLISHED, geometry=geometry)
-    ready_ref, joined_ref = _ont_ligation_reference(end_prepared.state)
+    ready_ref, joined_ref = _ont_ligation_reference(ligation_ready.state)
     g.annotate(DetailView("ligate_motor", "INFERRED — compatible ONT adapter contact",
         "The SQK-LSK110 guide names AMX-F and uses dA-tailed DNA. The 3′ dT is inferred "
         "as a compatible partner for the released tag's terminal A. The historical motor tip "

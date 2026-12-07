@@ -1,6 +1,7 @@
 """Digital Telomere Measurement workflow (Sanchez et al. 2024)."""
 from __future__ import annotations
 import sys
+from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
@@ -42,29 +43,28 @@ def _duplex():
     sc.mark("capture","capture barcode",f"{len(CAPTURE_BARCODE)}-nt capture barcode (variable region of Supplementary Data 3)")
     return sc
 
-def _telomere_capture(*, fill_gap=False):
-    end = TelomereEnd(repeat="TTAGGG", duplex_copies=3, overhang_copies=2, subtelomere_bases=16)
-    sc = end.scene()
+def _telomere_capture(*, chromosome=None, capture_duplex=None, fill_gap=False):
+    sc = deepcopy(chromosome) if chromosome is not None else TelomereEnd().scene()
+    duplex = capture_duplex if capture_duplex is not None else _duplex()
+    donor = duplex.strands["capture"]
+    tether_arm, barcode, telomere_arm = donor.segs
+    capture_parts = [tether_arm, barcode, telomere_arm]
+    overhang = sc.strands["G-rich strand"].segs[-1]
     shift = 4
-    capture_parts = [
-        Segment("capture tether arm", CAPTURE_TETHER_ARM),
-        Segment("capture barcode", CAPTURE_BARCODE, "cbc",
-                feature=feature("capture_sample", "sample_index", "whitelist",
-                                whitelist="Sanchez 2024 Supplementary Data 3")),
-        Segment("CCTAACC telomere arm", CAPTURE_TELOMERE_ARM, inferred=True),
-    ]
     if fill_gap:
-        capture_parts.append(Segment("Conditional Pol IV fill", revcomp(end.overhang[:shift]),
+        capture_parts.append(Segment("Conditional Pol IV fill", revcomp(overhang.top[:shift]),
                                      inferred=True))
     sc.anneal("capture oligo", capture_parts, to="G-rich strand",
-              pair=("CCTAACC telomere arm", "G-rich 3-prime overhang"), shift=shift,
-              unpaired=("capture tether arm", "capture barcode"),
+              pair=(telomere_arm.name, overhang.name), shift=shift,
+              unpaired=(tether_arm.name, barcode.name),
               label="Capture oligo with inferred extension" if fill_gap else "Capture oligo",
-              mod5="p", mod3="OH")
-    sc.anneal("seqTether", [Segment("paired seqTether", SEQ_TETHER[:22]),
-                           Segment("seqTether 3-prime tail", SEQ_TETHER[22:])],
-              to="capture oligo", pair=("paired seqTether", "capture tether arm"),
-              unpaired=("seqTether 3-prime tail",), label="seqTether")
+              mod5=donor.mod5, mod3="OH")
+    tether = duplex.strands["tether"]
+    sc.anneal("seqTether", tether.segs,
+              to="capture oligo", pair=(tether.segs[0].name, tether_arm.name),
+              unpaired=(tether.segs[1].name,), label="seqTether")
+    sc.mark("capture oligo", telomere_arm.name,
+            "Source capture arm positioned in a representative telomere register")
     capture_start, _ = sc.strands["capture oligo"].span(capture_parts[-1].name)
     _, chromosome_end = sc.strands["C-rich strand"].span("duplex telomere'")
     gap = capture_start - chromosome_end
@@ -280,7 +280,9 @@ def protocol_graph() -> ProtocolGraph:
     g.declare_reviewed_scope(("allocate_hmw_quantification", qubit.id, "measure_hmw_concentration",
                               "allocate_hmw_capture"), input_qc_source)
     hybrid = g.product("capture_hybrid", "INFERRED — representative capture register at native telomere",
-        MaterialKind.MOLECULAR, state=_telomere_capture(), source=METHODS + "; annealing register is schematic")
+        MaterialKind.MOLECULAR,
+        state=_telomere_capture(chromosome=capture_input.state, capture_duplex=duplex.state),
+        source=METHODS + "; annealing register is schematic")
     g.react("anneal_capture", "INFERRED — capture telomere arm annealed in one representative register",
         StepKind.HYBRIDIZATION, ((capture_input, InputRole.TEMPLATE), (duplex, InputRole.STRUCTURAL)), (hybrid,),
         source=METHODS, changes_molecule=False)

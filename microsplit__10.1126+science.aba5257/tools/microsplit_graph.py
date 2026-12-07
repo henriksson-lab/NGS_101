@@ -11,6 +11,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 import splitseq as S
 from adapter_ligation import reported_adapter_end
 from chemdraw import Construct, Scene, Segment, revcomp
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 
@@ -137,13 +138,21 @@ def protocol_graph() -> ProtocolGraph:
 
     fragmentation = graph.input("fragmentation_mix", "WGS enzymatic fragmentation mix",
                                 MaterialKind.CATALYST)
+    fragment_body = Segment("Internal cDNA duplex interval", "X" * 24, placeholder=True)
+    fragmented_view = Scene.duplex([fragment_body],
+                                  label="Fragment interior; breakpoints and terminal shape unresolved")
     fragmented = graph.product("fragmented_cdna", "enzymatically fragmented barcoded cDNA",
-                               MaterialKind.MOLECULAR)
+                               MaterialKind.MOLECULAR, state=fragmented_view)
     graph.react("fragment", "Fragment amplified cDNA", StepKind.FRAGMENTATION,
                 ((amplified, InputRole.TEMPLATE),
                  (fragmentation, InputRole.CATALYST)), (fragmented,))
+    prepared_end = EndPreparedDuplex(
+        Construct(fragmented.state.strands["top"].segs),
+        five_prime_phosphate=None, three_prime_overhang="A", overhang_inferred=True)
+    prepared_view = dA_tailed_scene(
+        prepared_end, label="INFERRED selected cDNA fragment with opposing 3′ dA ends")
     prepared = graph.product("prepared_fragments", "end-repaired, dA-tailed cDNA fragments",
-                             MaterialKind.MOLECULAR, inferred=True,
+                             MaterialKind.MOLECULAR, state=prepared_view, inferred=True,
                              source=source + " (dA tail inferred from the disclosed 3′-T adapter)")
     graph.react("end_prepare", "Prepare fragment ends for the 3-prime-T adapter",
                 StepKind.END_REPAIR,
@@ -167,7 +176,7 @@ def protocol_graph() -> ProtocolGraph:
                  (library_ligase, InputRole.CATALYST)), (template,),
                 geometry=reported_adapter_end(
                     "BC_0243/BC_0244 adapter", kind="cohesive", polarity="3-prime",
-                    terminal_sequence="T",
+                    terminal_sequence="T", substrate_scenes=(prepared.state,),
                     statement="The mirrored 2021 Table S3 discloses a duplex adapter with a terminal 3′ T and marks BC_0243 C*T as phosphorothioated; the original publisher attachment is gated."))
 
     forward = graph.input("pcr_forward", "library PCR forward primer", MaterialKind.OLIGO,

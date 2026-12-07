@@ -12,7 +12,7 @@ from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPl
 SOURCE=('Sholes et al. 2022, <a href="https://doi.org/10.1101/gr.275868.121">'
         'doi:10.1101/gr.275868.121</a>.')
 TITLE="Yeast TeloTag nanopore sequencing"
-KIT_SOURCE="ONT NBE_9065_v109 revV, pp. 8–14"
+KIT_SOURCE="ONT NBE_9065_v109 revV, overview p. 3 and procedure pp. 8–14"
 
 # Supplemental Table S5 (the Methods text points to S6, which is the plasmid table).
 TELOTAG_CORE="CAGTCTACACATATTCTCTG"
@@ -130,8 +130,10 @@ def protocol_graph() -> ProtocolGraph:
     retained_tagged_interval = large.state.strands["G-rich"].segs
     genomic_window = Construct(retained_tagged_interval, name="Retained TeloTag-bearing duplex interval")
     end_prepared = dA_tailed_scene(
-        EndPreparedDuplex(genomic_window, five_prime_phosphate=None, overhang_inferred=True),
-        label="Representative kit-prepared tagged DNA with opposing 3′ dA")
+        EndPreparedDuplex(genomic_window, five_prime_phosphates=(True, True), overhang_inferred=True),
+        label="INFERRED for the study — RevV duplex with 5′ phosphates and opposing 3′ dA")
+    end_prepared.junction("bottom", "native 3′ telomere overhang'",
+                          "unassigned telomere sequence'", "Retained TeloTag–chromosome junction")
     prepared = g.product("kit_end_prepared", "End-prepared tagged genomic DNA",
                          MaterialKind.MOLECULAR, state=end_prepared, inferred=True)
     g.react("kit_endprep", "INFERRED RevV geometry — repair ends and add 3′ dA before barcoding",
@@ -184,8 +186,8 @@ def protocol_graph() -> ProtocolGraph:
             StepKind.LIGATION, ((barcode_portion, InputRole.TEMPLATE), (barcodes, InputRole.STRUCTURAL),
                                 (barcode_ligase, InputRole.CATALYST)), (barcoded,),
             geometry=AdapterLigationGeometry.unavailable(
-                "The matching RevV protocol identifies the recovered end-prepared DNA and "
-                "Blunt/TA Ligase Master Mix. The historical barcode donor's termini, member and "
+                "The matching RevV overview shows 5′ phosphates and opposing 3′ dA on the receiving "
+                "DNA class. The historical barcode donor's termini, member and "
                 "occupied junction remain unresolved.", barcode_portion.state, barcodes.state),
             source=KIT_SOURCE)
     barcode_cleanup = g.input("barcode_cleanup", "AMPure XP cleanup, ethanol washes and water elution",

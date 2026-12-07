@@ -73,9 +73,9 @@ def poly_a(name: str = "added poly(A)", display_bases: int = 12) -> Segment:
     return seg(name, "A" * display_bases, inferred=True)
 
 
-def repaired_fragment() -> Construct:
+def repaired_fragment(fragment=None) -> Construct:
     return Construct([
-        seg("RNA fragment", "X" * 24, placeholder=True),
+        fragment if fragment is not None else seg("RNA fragment", "X" * 24, placeholder=True),
         poly_a(),
     ], name="fragmented, repaired and poly(A)-tailed cellular RNA")
 
@@ -247,25 +247,39 @@ def protocol_graph() -> ProtocolGraph:
                       primary=True)
     heat = graph.input("heat_condition", "heat-fragmentation condition",
                        MaterialKind.CONDITION)
+    fragment = seg("RNA fragment", "X" * 24, placeholder=True)
+    fragmented_view = Scene()
+    fragmented_view.strand("fragment", [fragment],
+                           label="RNA-fragment class; breakpoints and end groups unassigned")
     fragmented = graph.product("fragmented_rna", "heat-fragmented total RNA",
-                               MaterialKind.MOLECULAR)
+                               MaterialKind.MOLECULAR, state=fragmented_view)
     graph.react("fragmentation", "Heat-fragment total RNA", StepKind.FRAGMENTATION,
                 ((rna, InputRole.TEMPLATE), (heat, InputRole.CONDITION)), (fragmented,))
-    repair = graph.input("repair_enzymes", "RNA end-repair enzymes", MaterialKind.CATALYST)
+    repair_source = "Published VASA-seq Methods, VASA-plate and VASA-drop PNK/poly(A) reaction"
+    repair = graph.input("repair_enzymes", "T4 polynucleotide kinase in the repair/poly(A) mix",
+                         MaterialKind.CATALYST)
+    repaired_view = Scene()
+    repaired_view.strand("fragment", fragmented.state.strands["fragment"].segs, mod3="OH",
+                         label="Selected 3′-repaired RNA fragment; 5′ end remains unassigned")
     repaired = graph.product("repaired_rna", "end-repaired RNA fragments",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=repaired_view)
     graph.react("end_repair", "Repair fragmented RNA ends", StepKind.END_REPAIR,
-                ((fragmented, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (repaired,))
+                ((fragmented, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (repaired,),
+                source=repair_source)
     tailing = graph.input("poly_a_polymerase", "poly(A) polymerase", MaterialKind.CATALYST)
-    tailed = graph.product("polya_rna", repaired_fragment().name, MaterialKind.MOLECULAR,
-                           state=repaired_fragment())
-    graph.react("poly_a_tailing", "Add poly(A) to every repaired RNA fragment",
+    tailed_state = repaired_fragment(repaired.state.strands["fragment"].segs[0])
+    tailed = graph.product("polya_rna", tailed_state.name, MaterialKind.MOLECULAR,
+                           state=tailed_state)
+    graph.react("poly_a_tailing", "Add poly(A) to an eligible repaired RNA end",
                 StepKind.TAILING,
-                ((repaired, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)), (tailed,))
+                ((repaired, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)), (tailed,),
+                source=repair_source,
+                reason="The separate states identify activities in one source reaction. No transfer "
+                       "or complete processing of all fragments is implied.")
     plate_input = graph.product("plate_rna", "VASA-plate RNA aliquot", MaterialKind.MOLECULAR,
-                                state=repaired_fragment())
+                                state=tailed.state)
     drop_input = graph.product("drop_rna", "VASA-drop RNA aliquot", MaterialKind.MOLECULAR,
-                               state=repaired_fragment())
+                               state=tailed.state)
     graph.react("format_split", "Split into VASA-plate and VASA-drop formats", StepKind.SPLIT,
                 ((tailed, InputRole.TEMPLATE),), (plate_input, drop_input),
                 changes_molecule=False)
