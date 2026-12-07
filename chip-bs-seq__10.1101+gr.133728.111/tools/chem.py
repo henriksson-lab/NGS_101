@@ -273,9 +273,9 @@ def protocol_graph():
         g.declare_reviewed_scope((matrix.id, branch + '_final_band_select',
                                   branch + '_final_gel_procedure', branch + '_final_gel_step'),
                                  gel_source)
-        lib = g.product(branch + '_library', 'Source'+branch+' library after gel/qc/Quant-iT; exact duplex/end geometry unassembled', K.LIBRARY)
-        gel_qa=g.product(branch+'_final_gel_qa','Source final analytical-gel material; amount unassigned',K.QC)
-        quant_qa=g.product(branch+'_quant_qa','Source Quant-iT dsDNA analytical material; amount unassigned',K.QC)
+        lib = g.product(branch + '_library', 'Source'+branch+' library after gel/qc/Quant-iT; exact duplex/end geometry unassembled', K.LIBRARY, state=product.state)
+        gel_qa=g.product(branch+'_final_gel_qa','Source final analytical-gel material; amount unassigned',K.QC, state=product.state)
+        quant_qa=g.product(branch+'_quant_qa','Source Quant-iT dsDNA analytical material; amount unassigned',K.QC, state=product.state)
         g.react(branch+'_assessment','Separate actual final-gel/Quant-iT allocations from retained production library',S.SPLIT,((product,R.TEMPLATE),),(gel_qa,quant_qa,lib))
         for key, aliquot, assay in (
             ('gel_qc', gel_qa, '4%–20% TBE Criterion precast analytical gel'),

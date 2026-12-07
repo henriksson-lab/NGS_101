@@ -237,7 +237,7 @@ def protocol_graph():
                   'shows a conditional splinted contact, with selected member and target bases unassigned.'), state=ad2_product())
     clean('ad2_clean','Source0.8xFragSelectbeadpurification',state=x.state)
     qc_source = 'Published CLAPS-seq Methods, second adaptor ligation, PMC8643665 line 121'
-    qc = g.product('ligation_qc', 'Ligation product allocated for library quality assessment',
+    qc = g.product('ligation_qc', 'Reported 2% of ligated DNA allocated for library quality assessment',
                    K.QC, state=x.state)
     prod = g.product('production', 'Remaining ligation product retained for production PCR',
                      K.MOLECULAR, state=x.state)
@@ -250,12 +250,17 @@ def protocol_graph():
             changes_molecule=False, source=qc_source)
     g.mark_terminal(Terminal(analyzed.id, Disposition.QC, 'The assay chemistry and acceptance threshold remain open.'))
     g.declare_reviewed_scope(('qc_split', 'assess_ligation_quality'), qc_source)
+    first_copy = first_pcr_copy_reference(prod.state)
+    copy = first_copy.strands['Conditional first copy']
+    retained_interval = copy.segs[-1]
     amplified_state = Scene.duplex(
-        [Segment('Unassigned left library arm', 'X' * 8, placeholder=True),
-         Segment('Copied native genomic interval', 'X' * 24, placeholder=True),
-         Segment('Unassigned right library arm', 'X' * 8, placeholder=True)],
-        label='INFERRED — representative amplified library duplex')
-    amplified_state.note('top', 'The selected multiplex kit and native adapter positions remain open.')
+        [Segment('Unassigned amplified interval on the universal side', 'X' * 24, placeholder=True),
+         retained_interval,
+         Segment('Unassigned indexed library arm', 'X' * 8, placeholder=True)],
+        label='INFERRED — amplified class from a copy reaching the Extension Primer',
+    )
+    amplified_state.note('top', 'The selected copy carries the complement of the Extension Primer. '
+                         'The kit member, index and complete opposing library arm remain open.')
     pcr_source = 'Published CLAPS-seq Methods, PMC8643665 line 121'
     primer_stock = g.input('pcr_oligo_kit', 'One selected NEBNext multiplex oligo kit: E7335L or E7600S',
                            K.MOLECULAR, source=pcr_source)
@@ -291,7 +296,6 @@ def protocol_graph():
     g.declare_reviewed_scope(
         ('sticky_ligase', 'ligate2', 'ad2_clean_condition', 'ad2_clean', 'pcr_polymerase', 'pcr'),
         pcr_source)
-    first_copy = first_pcr_copy_reference(prod.state)
     g.annotate(DetailView(
         'pcr', 'INFERRED — first copy creates an E7335 index-primer site',
         'A complete extension from the conditional universal contact copies the source '
@@ -337,6 +341,8 @@ def protocol_graph():
     g.react('pool', 'Pool qualified library aliquots', S.POOL,
             ((load_aliquot, R.TEMPLATE), (others, R.TEMPLATE)), (lib,),
             changes_molecule=False, source=qc_source)
+    g.declare_reviewed_scope(('loading_split', others.id, 'pool'), qc_source +
+                             '. Qualified libraries were pooled; stock count and volumes remain open.')
     acquisition_source = ('Published CLAPS-seq Methods, PMC8643665 line 121; '
                           'matched HeLa GSE181312 RunInfo')
     instrument = g.input('novaseq_acquisition', 'NovaSeq 6000 acquisition for the represented HeLa runs',

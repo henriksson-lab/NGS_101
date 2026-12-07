@@ -6621,3 +6621,11 @@ the reviewed primer stock. Add a verified regional or single-strand contact
 only where the source and retained material establish it. Record the
 specific missing contact or kit identity when the published method warrants
 only an amplification step.
+
+### Checkpoint 12260 trace evidence through actual isolation and copying steps
+
+Prioritize molecular intervals established on an input or first daughter
+whose identity becomes ambiguous after isolation, copying or pooling.
+Carry the interval through only the documented material handoffs, preserving
+its strand and index identity. Check source-described independent
+preparations separately and keep the remaining native geometry open.

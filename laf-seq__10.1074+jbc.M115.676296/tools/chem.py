@@ -1,4 +1,5 @@
 """Private LAF-Seq preview of the source A primer's first extension."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 
@@ -186,8 +187,14 @@ def protocol_graph():
     graph.mark_terminal(Terminal(profile.id, Disposition.QC, "Analytical measurement."))
     other_libraries = graph.input("other_barcoded_libraries", "Other independently barcoded libraries",
                                   MaterialKind.LIBRARY, primary=True)
-    pool = graph.product("pool", "Pooled barcoded libraries (selected duplex shown)", MaterialKind.LIBRARY,
-                         state=production.state, chemical_state=production.chemical_state)
+    pool_state = deepcopy(production.state)
+    pool_state.strand(
+        "other barcoded libraries",
+        [role("Independently barcoded libraries; source barcode assignments unassigned")],
+        label="Other library contributions in the same pool",
+    )
+    pool = graph.product("pool", "Pool of separately barcoded libraries", MaterialKind.LIBRARY,
+                         state=pool_state)
     graph.react("pool_libraries", "Pool the barcoded libraries", StepKind.POOL,
                 ((production, InputRole.TEMPLATE), (other_libraries, InputRole.TEMPLATE)), (pool,))
     graph.declare_reviewed_scope(

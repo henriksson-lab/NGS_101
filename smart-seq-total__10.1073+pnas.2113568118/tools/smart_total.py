@@ -547,15 +547,21 @@ def full_v2_graph():
         g.declare_reviewed_scope((tracr.id, assembly), SOURCE)
         cb = inp(key+'_cas9_buffer','Source 1× Cas9 buffer in the plate-pool reaction', K.CONDITION)
         survivor = Scene()
-        survivor.strand('copy', p.state.strands['copy'].segs[1:-1],
-                        label='INFERRED — internal region of a surviving library class')
-        survivor.note('copy', 'Retention requires an insert that avoids DASH cleavage and passes size selection. '
-                      'The founding primer ends and complete indexed assembly are outside this regional view.')
+        survivor.strand('copy', p.state.strands['copy'].segs,
+                        label='INFERRED — retained founding-copy strand in an uncleaved library class')
+        survivor.note('copy', 'An uncleaved insert retains its founding-copy ends and UMI. '
+                      'Completed well-index order and library occupancy remain unresolved.')
+        after_dash = Scene()
+        after_dash.strand('copy', survivor.strands['copy'].segs,
+                          label='INFERRED — uncleaved founding-copy strand')
+        after_dash.strand('cleaved', [Segment('DASH cut product classes',
+                                              '[possible separate cleavage fragments]', placeholder=True)],
+                          label='Separate cleaved library material')
         p=op(key+'_dash','INFERRED — DASH leaves cleaved and uncleaved library classes in the same tube',
-             p,((active,R.CATALYST),(cb,R.CONDITION)),S.DIGESTION,state=survivor)
+             p,((active,R.CATALYST),(cb,R.CONDITION)),S.DIGESTION,state=after_dash)
         pk=inp(key+'_proteinase_supply','Actual source proteinase K allocation',K.CATALYST)
         p=op(key+'_proteinase','Inactivate Cas9 with proteinase K before physical cleanup',
-             p,((pk,R.CATALYST),),S.DEPROTEINIZATION,state=survivor)
+             p,((pk,R.CATALYST),),S.DEPROTEINIZATION,state=p.state)
         p=clean(key+'_dash_cleanup',p,'1.2x')
         gel=inp(key+'_pippin','Actual source 2% Pippin gel selection of 210–600 bp',K.SELECTION)
         kept=g.product(key+'_size_kept','Size-selected DNA from actual plate pool',

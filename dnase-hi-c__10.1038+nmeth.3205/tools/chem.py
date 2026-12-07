@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, complement_segments, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, Construct, MolecularState, Row, complement_segments, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import (AnnotationSlot, DetailView, Highlight, ProtocolGraph, InputRole as R,
                             MaterialKind as K, StepKind as S, SequencingPlan,
@@ -462,13 +462,18 @@ def protocol_graph():
     whole_genome_program = g.input('whole_genome_pcr_program', 'Whole-genome DNase Hi-C 9–11-cycle range',
                                    K.CONDITION, source=amplification_source)
     g.declare_reviewed_scope((whole_genome_program.id,), amplification_source)
+    original_label = Row(chunks=[('Possible residual starting material on the capture beads', None, False)])
+    pcr_mix = MolecularState(
+        'Selected PCR daughter and separately retained template class',
+        tuple(daughter.rows()) + (original_label,) + tuple(selected.state.rows()),
+    )
     products = []
     for key, precursor, label, output_label in (
         ('pcr', aliquot, 'Amplify the representative aliquot for 9–11 cycles', 'Representative aliquot products'),
         ('parallel_pcr', rest, 'Amplify the other aliquots in parallel for 9–11 cycles', 'Other aliquot products'),
     ):
         amplified = g.product(key + '_products', output_label,
-                              K.MOLECULAR, state=daughter, inferred=True)
+                              K.MOLECULAR, state=pcr_mix, inferred=True)
         g.react(key, label, S.PCR,
                 ((precursor, R.TEMPLATE), (forward, R.STRUCTURAL),
                  (reverse, R.STRUCTURAL), (kapa, R.CATALYST),
@@ -487,7 +492,7 @@ def protocol_graph():
     size_source = 'Published whole-genome library amplification; Agencourt AMPure XP 000387v001, PCR purification'
     size_bound = cleanup(g, 'library_bind',
                          'INFERRED reference — retain the selected PCR fraction on AMPure XP beads',
-                         pooled, pooled.state)
+                         pooled, daughter)
     size_washed = cleanup(g, 'library_bead_wash',
                           'INFERRED reference — wash the library while it remains bead-bound',
                           size_bound, size_bound.state)

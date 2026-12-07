@@ -1,4 +1,5 @@
 """Protocol-owned, source-qualified incomplete preparation graph."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -126,12 +127,19 @@ def finish(g,x,reference,limitation,template):
   raise ValueError('Figure S4 custom primer does not pair across the selected control library')
  acquisition_source = ("Published CATS Results and Deep Sequencing, PMC4179956 XML lines "
                        "102, 106 and 166, and Supplementary Figure 4 option 1")
+ peer_sequence = Segment('Independent library strands', '[peer library strands]',
+                         placeholder=True)
+ peer_view = Scene()
+ peer_view.strand('peer library', (peer_sequence,), label='Peer library identities and ends open')
  peer = g.input('miseq_peer_library',
                 'R10 poly(A)-enriched RNA library' if template == 'RNA' else
                 'Circulating DNA library pool',
-                K.LIBRARY, source=acquisition_source)
+                K.LIBRARY, state=peer_view, source=acquisition_source)
+ pooled_state = deepcopy(x.state)
+ pooled_state.strand('peer library', peer_view.strands['peer library'].segs,
+                     label='Independent peer library in the same loading pool')
  pooled = g.product('miseq_pool', 'MiSeq loading pool showing its control contribution',
-                    K.LIBRARY, state=x.state, inferred=True)
+                    K.LIBRARY, state=pooled_state, inferred=True)
  g.react('pool_miseq', 'Combine the control library with its documented sequencing pool',
          S.POOL, ((x,R.TEMPLATE),(peer,R.TEMPLATE)), (pooled,), changes_molecule=False,
          source=acquisition_source)

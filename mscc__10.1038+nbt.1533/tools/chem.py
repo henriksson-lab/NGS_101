@@ -26,20 +26,20 @@ def qc(g,key,x,label):
     keep=g.product(key+'_retained','Sourceproductionremainder; analyticalaliquotamountnotinvented',K.MOLECULAR);test=g.product(key+'_assay','Separateanalyticalaliquotforthe sourceassay',K.QC)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(keep,test));g.mark_terminal(Terminal(test.id,Disposition.QC,'Analyticalmaterialdoesnotbecomethepreparativesequencingtemplate.'));return keep
 
-def tag_library_precursor():
-    """Regional A/tag/B duplex classes carried through the native PAGE step."""
+def tag_library_precursor(tags, *, adapter_b=False):
+    """Carry the selected MmeI tag intervals with their adapter roles."""
     sc = Scene()
-    for size in (18, 19):
+    for tag in tags:
+        size = len(tag)
         name = f'{size} bp tag'
-        sc.strand(name, [
-            Segment('adapter A arm', '[adapter A]', placeholder=True),
-            Segment('genomic tag', 'N' * size, placeholder=True),
-            Segment('adapter B arm', '[adapter B]', placeholder=True),
-        ], label=f'Representative {name}')
+        parts = [Segment('adapter A arm', '[adapter A]', placeholder=True), tag]
+        if adapter_b:
+            parts.append(Segment('adapter B arm', '[adapter B]', placeholder=True))
+        sc.strand(name, parts, label=f'Representative {name}')
         sc.anneal(name + ' complement',
                   [Segment('tag complement', 'n' * size, placeholder=True)],
-                  to=name, pair=('tag complement', 'genomic tag'),
-                  label='Genomic duplex portion')
+                  to=name, pair=('tag complement', tag.name),
+                  label='Genomic duplex portion; cleavage termini unassigned')
     return sc
 
 PATENT_PCR_A = 'CAAGCAGAAGACGGCATACGA'
@@ -226,9 +226,9 @@ def graph_for_channel(channel='hpaii'):
     x=cleanup(g,'ethanol_a',x,'SourceethanolprecipitationafteradapterAligation')
     x=op(g,'bst',x,'SourceBstfragment/dNTP50C20min/85C20min',S.EXTENSION,reagent='Source8UBstfragment/Thermopol/dNTP;exactboundpriminggeometryunreviewed',catalyst=True,product='Selectedadapter/genomiccopiesplusoriginalnativeDNA/marks,unextendedadaptersandreagents;copyingnotnativeDNAconversion')
     x=cleanup(g,'ethanol_bst',x,'SourceethanolprecipitationafterBstextension')
-    receiving = Scene()
-    receiving.strand('retained tag', [Segment('MmeI tag-bearing interval', '[Adapter A–genomic tag]',
-                                            placeholder=True)], label='Receiving end unassigned')
+    tags = tuple(Segment('genomic tag', 'N' * size, placeholder=True)
+                 for size in (18, 19))
+    receiving = tag_library_precursor(tags)
     receiving.strand('companion products', [
         Segment('Distal and uncut products', '[other MmeI reaction material]', placeholder=True),
     ])
@@ -238,7 +238,9 @@ def graph_for_channel(channel='hpaii'):
     adapter=g.input('adapter_b','Source Adapter B with a degenerate 3′ NN cohesive end',
                     K.ADAPTER,state=reference.scenes[0],source=adapter_source)
     cat=g.input('b_ligase','SourceT4ligase/ATP',K.CATALYST)
-    y=g.product('ligate_b_product','A/tag/B library classes plus ligation companions until PAGE',K.MOLECULAR,state=tag_library_precursor())
+    y=g.product('ligate_b_product','A/tag/B library classes plus ligation companions until PAGE',K.MOLECULAR,state=tag_library_precursor(
+        (part for strand in x.state.strands.values() for part in strand.segs
+         if part.name == 'genomic tag'), adapter_b=True))
     g.react('ligate_b','SourceadapterB16C4h/65C15min',S.LIGATION,
             ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),source=adapter_source,
             geometry=AdapterLigationGeometry.known('cohesive', x.state, adapter.state,

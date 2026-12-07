@@ -192,14 +192,14 @@ def protocol_graph():
                        state=selected_state.scene(),chemical_state=selected_state)
     reject=g.product('sort_reject','Uncollected gating fractions',K.WASTE)
     g.react('sort','Physically collect gated fluorescent droplets',S.SELECTION,((stained,R.TEMPLATE),(gate,R.SELECTION)),(selected,reject));g.discard(reject,'Physical FACS collection boundary; positive gating does not prove all selected molecules contain target')
-    recovered=cleanup(g,'first_release',selected,'Recovered aqueous DNA after droplet coalescence','20µl PicoBreak;mix/centrifuge;aqueous transfer',selected_state.scene())
+    recovered=cleanup(g,'first_release',selected,'Recovered aqueous DNA after droplet coalescence','20µl PicoBreak;mix/centrifuge;aqueous transfer',selected.state)
     prior=aliquot(g,'first_transfer',recovered,'3–10µl aqueous template for first dMDA')
     for n in (1,2):
         mix=g.input('mda_mix_'+str(n),'Source Samplix dMDA reaction mixture;Phi29 stated in Results; full formulation unresolved',K.CATALYST)
-        state=selected_state.amplify() if n==1 else selected_state.amplify().amplify()
+        state=prior.chemical_state.amplify()
         product=g.product('mda_'+str(n),'Droplet-MDA reaction '+str(n)+'; genomic and detector-derived populations unquantified',K.MOLECULAR,state=state.scene(),chemical_state=state)
         g.react('amplify_'+str(n),'Emulsify on source dMDA cartridge;30°C16h then65°C10min',S.EXTENSION,((prior,R.TEMPLATE),(mix,R.CATALYST)),(product,))
-        prior=cleanup(g,'first_mda_release' if n==1 else 'second_release',product,'Coalesced dMDA aqueous product','20µl PicoBreak and source phase recovery',state.scene())
+        prior=cleanup(g,'first_mda_release' if n==1 else 'second_release',product,'Coalesced dMDA aqueous product','20µl PicoBreak and source phase recovery',product.state)
         if n==1:prior=aliquot(g,'second_transfer',prior,'About6µl first dMDA template for second round')
     library_input = aliquot(g, 'smrtbell_input', prior,
                             'Select 1 µg of enriched Jurkat DNA for the nominal 5 kb SMRTbell 1.0 library')
@@ -211,8 +211,8 @@ def prepare_smrtbell(graph, library_input):
                              K.CATALYST, inferred=True, source=SMRTBELL_GUIDE)
     damage_repaired = graph.product('smrtbell_damage_repaired',
                                     'Damage-repair-treated template preparation; fragment distribution open',
-                                    K.MOLECULAR, inferred=True)
-    graph.react('smrtbell_damage_repair', 'INFERRED — treat sheared-library DNA with damage repair mix',
+                                    K.MOLECULAR, state=library_input.state, inferred=True)
+    graph.react('smrtbell_damage_repair', 'INFERRED — treat recovered genomic enrichment with damage repair mix',
                 S.CHEMICAL_CONVERSION,
                 ((library_input, R.TEMPLATE), (damage_mix, R.CATALYST)),
                 (damage_repaired,), source=SMRTBELL_GUIDE)

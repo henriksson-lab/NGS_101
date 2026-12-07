@@ -1,7 +1,7 @@
 """Chen2018 TSA-seq: native pulldown and matched-input chemistry."""
 from copy import deepcopy
 from types import SimpleNamespace
-from chemdraw import Construct, Scene, Segment, feature
+from chemdraw import Construct, MolecularState, Scene, Segment, feature
 from protocol_model import role
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import reported_adapter_end
@@ -181,9 +181,12 @@ def protocol_graph():
           ((template, InputRole.TEMPLATE), (erat, InputRole.CATALYST), (erat_buffer, InputRole.CONDITION)),
           (tailed,), source=guide)
   g.declare_reviewed_scope((erat.id, erat_buffer.id, key + '_end_repair'), guide)
+  branch_index = feature('tsa.' + key + '.sample_index', 'sample_index', 'unknown',
+                         note='Six-base barcode; member, position and acquisition unassigned')
+  index_role = role(key + ' adapter barcode', length_bp=6, molecular_feature=branch_index)
   stock=Scene()
   stock.strand('indexed adapter stock',[role('6-nt index and unresolved adapter ends',
-                                            molecular_feature=SAMPLE_INDEX)])
+                                            molecular_feature=branch_index)])
   adapters=g.input(key+'_adapters','source6nt-indexed adapters; native strands/member/count/position unassigned',
                    MaterialKind.ADAPTER,state=stock)
   ligase=g.input(key+'_ligase','KAPA HyperPrep ligation enzymes',MaterialKind.CATALYST)
@@ -194,7 +197,7 @@ def protocol_graph():
   adapted_view = Scene.duplex([interior], label='Selected ligated DNA duplex interior')
   adapted_view.note('top', 'The indexed adapters lie outside this view. Their orientations '
                     'and the sealed junctions remain unassigned.')
-  adapted_view.strand('adapter index', [INDEX_ROLE],
+  adapted_view.strand('adapter index', [index_role],
                       label='Source six-base adapter barcode; position unassigned')
   if is_carrier:
    carrier_strand = tailed.state.strands['glycogen']
@@ -230,8 +233,8 @@ def protocol_graph():
   product_view = Scene.duplex(
       [left_arm, copied_interior, right_arm], on=copied_interior.name,
       unpaired=(left_arm.name + "'", right_arm.name + "'"),
-      label='INFERRED — representative amplified DNA duplex')
-  product_view.strand('adapter index', [INDEX_ROLE],
+      label='INFERRED — representative amplified ' + key + ' DNA duplex')
+  product_view.strand('adapter index', [index_role],
                       label='Source six-base adapter barcode; position unassigned')
   # Preserve the input duplex separately from the copies until cleanup.
   pcr_mixture = deepcopy(product_view)
@@ -267,8 +270,11 @@ def protocol_graph():
   g.discard(post_pcr_waste,'The guide retains the cleared eluate. Molecular recovery remains unquantified.')
   g.declare_reviewed_scope((post_pcr_beads.id,key+'_post_pcr_cleanup'),post_pcr_source)
   retained_libraries.append(allocate_library_qc(g, key, recovered_library, size_assay, concentration_assay))
+ pool_state = MolecularState(
+     'Separate input and pulldown contributions to the study multiplexing',
+     tuple(row for stock in retained_libraries for row in stock.state.rows()))
  pooled = g.product('pooled_library', 'Study sequencing pools containing independently prepared libraries; lane assignments open',
-                    MaterialKind.LIBRARY, state=retained_libraries[0].state, inferred=True)
+                    MaterialKind.LIBRARY, state=pool_state, inferred=True)
  g.react('library_pool', 'Contribute quantified input and pulldown libraries to study sequencing pools',
          StepKind.POOL, tuple((stock, InputRole.TEMPLATE) for stock in retained_libraries),
          (pooled,), changes_molecule=False)

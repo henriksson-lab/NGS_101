@@ -1,4 +1,5 @@
 """Published D-seq WT borohydride/RT-stop route; source-owned private partial graph."""
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -172,10 +173,15 @@ def protocol_graph():
      ('silane_beads', 'silane_capture', 'silane_wash_conditions', 'silane_wash',
       'silane_elution_conditions', 'silane'), silane_source)
  x = eluate
+ reporter = x.state.strands['stop product']
  amplified_view = Scene.duplex(
-  [Segment('Amplified cDNA interval', 'X' * 24, placeholder=True)],
-  label='Representative D-seq amplicon duplex',
+  [replace(part, top=width) for part, width in zip(reporter.segs, ('XXXX', 'X' * 24, 'XXXX'), strict=True)],
+  label='Representative copied interval of the two-linker RT-stop cDNA',
  )
+ amplified_view.junction('top', 'truncated RNA copy', 'linker at RT stop',
+                         'INFERRED copied RT-stop boundary from Figure 1D')
+ amplified_view.note('top', 'The library copies the represented RT-stop boundary. '
+                     'Exact PCR-defined termini and placement of the UMI remain unassigned.')
  p1=g.input('pcr_forward','SourcePCRforwardprimerwholeorderingunassembled',K.OLIGO);p2=g.input('pcr_reverse','SourcePCRreverseprimerwholeorderingunassembled',K.OLIGO);pol=g.input('phusion','SourcePhusionDNApolymerase',K.CATALYST);y=g.product('pcr_product','Sourceampliconandoriginaltemplate/freeprimer/backgroundmixture;wholeproductunassembled',K.MOLECULAR,state=amplified_view);g.react('pcr','SourcePhusionPCRfrombothlinkers;cycles/unassignedsampleindexesnotinvented',S.PCR,((x,R.TEMPLATE),(p1,R.STRUCTURAL),(p2,R.STRUCTURAL),(pol,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state, reason='PCR receives recovered linker-ligated cDNA. Figure 1D places the added linker at the RT-stop end and supports a two-linker substrate, but the ordered primers and exact contacts remain open.'),source=SOURCE);x=y
  size_select('pcr_gel','SourcePCRproductgelpurification;exactproductionwindowunassigned');clean('pcr_precip','SourceprecipitationafterPCRgelpurification')
  other=g.input('other_libraries','ActualotherPCRproductsinthestudypool;number/compositionunassembled',K.MOLECULAR);pool=g.product('pool','Sourcepooledsequencingpreparation',K.MOLECULAR,state=x.state);g.react('pooling','SourcephysicalPCRlibrarypool',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))

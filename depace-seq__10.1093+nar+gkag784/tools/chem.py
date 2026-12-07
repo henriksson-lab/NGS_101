@@ -268,10 +268,13 @@ def source_ligation(g,ident,label,template,adapter):
         recipient = ('Denatured, column-recovered L eluate' if ident == 'l_p7'
                      else 'Column-recovered R primer-extension preparation')
         state = mixture(
-            ('source adapter-ligated DNA', (role('P7-attached DNA; occupied junction unassigned'),)),
+            ('source adapter-ligated DNA', template.state.strands['s0'].segs),
             ('possible unchanged recipient', template.state.strands['s0'].segs),
             ('other reaction material', (role('Possible free P7 adapter and other reagents'),)),
         )
+        state.note('s0',
+                   'The carried recipient interval belongs to the ligation-product class. '
+                   'The attached P7 strand and position remain unassigned.')
         geometry = AdapterLigationGeometry.unavailable(
             recipient + ' receives the separately prepared P7 adapter. '
             'The fixed P7 interval pairs in the supplied adapter. Its occupied degenerate '
@@ -313,8 +316,11 @@ def source_pcr(g,ident,label,template,*,product_id=None):
                       '60 °C for 15 s and 72 °C for 30 s; 72 °C for 5 min',
                       K.CONDITION, source=setting_source)
     g.declare_reviewed_scope((program.id,), setting_source)
-    out = g.product(product_id or ident + '_product', label, K.LIBRARY,
-                    state=downstream_state('Source amplicon library with unassigned primer sites'))
+    amp_state = downstream_state('Source amplicon library with unassigned primer sites')
+    amp_state.strand('possible original PCR template',
+                     template.state.strands['s0'].segs,
+                     label='Pre-PCR recipient interval carried into reaction; recovery unassigned')
+    out = g.product(product_id or ident + '_product', label, K.LIBRARY, state=amp_state)
     g.react(ident, label, S.PCR,
             ((template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (polymerase, R.CATALYST), (nts, R.STRUCTURAL), (program, R.CONDITION)),

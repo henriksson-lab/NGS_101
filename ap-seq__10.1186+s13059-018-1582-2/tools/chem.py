@@ -211,14 +211,23 @@ def protocol_graph():
             return out
 
         repaired = repair_precr(prefix, selected, 'Treat the complete pulldown suspension with PreCR')
+        history = ' after OGG1 pretreatment' if exposed else ' from the direct AP route'
+        soluble_state = mixture((
+            'PreCR pulldown supernatant' + history,
+            (role('Soluble repair-treated pulldown DNA; residual adducts unassigned'),),
+        ))
+        bound_state = mixture((
+            'PreCR pulldown bead fraction' + history,
+            (role('Bead-associated material with possible retained DNA; occupancy unassigned'),),
+        ))
         soluble = g.product(prefix + '_repair_soluble', 'Soluble PreCR-treated pulldown DNA',
-                            K.MOLECULAR, state=repaired.state)
+                            K.MOLECULAR, state=soluble_state)
         bound = g.product(prefix + '_repair_bound', 'Retained bead-associated material',
-                          K.MOLECULAR, state=repaired.state)
+                          K.MOLECULAR, state=bound_state)
         g.react(prefix + '_separate_repair', 'Separate the supernatant for purification and retain the beads',
                 S.SPLIT, ((repaired, R.TEMPLATE),), (soluble, bound), changes_molecule=False)
         purified=cleanup(g,prefix+'_soluble_clean','AMPure purification of pulldown supernatant',soluble,soluble.state)
-        recombined=g.product(prefix+'_recombined','purified soluble pulldownDNA recombined with source beads',K.MOLECULAR,state=DamageHistory('precr_unknown',exposed))
+        recombined=g.product(prefix+'_recombined','purified soluble pulldownDNA recombined with source beads',K.MOLECULAR,state=tuple(purified.state.rows()) + tuple(bound.state.rows()))
         g.react(prefix+'_recombine','Recombine recovered supernatantDNA with bead-associated material',S.POOL,((purified,R.TEMPLATE),(bound,R.TEMPLATE)),(recombined,))
         repaired_input = repair_precr(prefix + '_input', input_dna,
                                       'Treat the matched tagged input with a separate PreCR addition')

@@ -217,18 +217,19 @@ def protocol_graph():
     inputs.extend(((cat, R.CATALYST), (water, R.CONDITION), (buffer, R.CONDITION),
                    (dntps, R.STRUCTURAL)))
     g.declare_reviewed_scope((water.id, buffer.id, dntps.id), pcr_source)
-    amplified = Scene.duplex([
-        Segment('Amplified junction fragment and unassigned primer-derived ends',
-                'XXXXXXXX', placeholder=True),
-    ], label='Selected duplex within PCR mixture')
-    y = g.product('pcr_product', 'Amplified duplexes and reaction companions',
-                  K.MOLECULAR, state=amplified)
     index = g.materials['primer_index'].chemical_state
     contact = PCRStrandContact('joined DNA', 'primer_index', index, len(index.segments[-1]))
     geometry = StrandPCRGeometry(
         x.state, (contact,),
         'The ordered Index Primer 1.0 suffix pairs on the retained representative Y-F strand. '
         'Native two-strand template assignment, occupied sites and the remaining contacts remain open.')
+    daughter = geometry.bindings()[0].product('Conditional Index Primer 1.0 daughter')
+    amplified = Scene.duplex(
+        list(daughter), label='INFERRED — selected indexed copy in the PCR mixture')
+    amplified.note('top', 'The index-bearing interval comes from the ordered primer. '
+                   'This local copy leaves the opposite adapter and complete contact insert unresolved.')
+    y = g.product('pcr_product', 'Amplified duplexes and reaction companions',
+                  K.MOLECULAR, state=amplified, inferred=True)
     g.react('pcr', 'INFERRED — local contact in the source four-primer Q5 PCR',
             S.PCR, inputs, (y,), source=pcr_source, geometry=geometry)
     x=cleanup(g,'remove_dynabeads',y,'SourcePCRproduct transferred withoutDynabeads',state=y.state)

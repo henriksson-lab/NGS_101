@@ -118,11 +118,11 @@ def build_library(b):
         state=cdna, product="Single-stranded first cDNA with adapter-derived PCR regions",
     )
     library = Construct([
-        region("5′ adapter and common primer region"),
-        region("protected RNA-derived insert"),
-        region("3′ adapter and indexed primer region"),
+        region("Indexed primer outer arm"),
         region("sample index", molecular_feature=feature("sample_index", "sample_index", "unknown")),
-    ], name="TruSeq Small RNA family library regions")
+        *cdna.strands["cDNA"].segs,
+        region("Common primer outer arm"),
+    ], name="INFERRED — indexed daughter in the first-cDNA polarity")
     b.op(
         "library_pcr", "TruSeq Small RNA family: amplify and index the first-strand cDNA",
         S.PCR, (
@@ -171,7 +171,7 @@ def build_library(b):
     )
     selected = g.product(
         "gel_selected", "Recovered adapter-bearing DNA in the kit-family size fraction",
-        K.MOLECULAR, state=library, source=KIT_GUIDE, inferred=True,
+        K.MOLECULAR, state=b.x.state, source=KIT_GUIDE, inferred=True,
     )
     excluded = g.product("gel_excluded", "Amplicon material outside the recovered gel fraction",
                          K.WASTE, source=KIT_GUIDE, inferred=True)
@@ -184,7 +184,7 @@ def build_library(b):
     )
     g.discard(excluded, "Only the recovered gel fraction continues in this kit-family route.")
     b.x = selected
-    endpoint = g.product("library", "PA-m6A-seq sequencing library", K.LIBRARY, state=library)
+    endpoint = g.product("library", "PA-m6A-seq sequencing library", K.LIBRARY, state=selected.state)
     g.react("library_load", "Submit the prepared library for sequencing", S.GENERIC,
             ((b.x, R.TEMPLATE),), (endpoint,), changes_molecule=False)
     g.sequence(endpoint, SequencingPlan(

@@ -1,5 +1,6 @@
 """Bounded, source-local molecular workflow; not a complete protocol review."""
 from dataclasses import replace
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -117,7 +118,7 @@ def protocol_graph():
     g.react('ligation','Join bead3primeOH to custom primer5primephosphate',S.LIGATION,
         ((bead_first,R.TEMPLATE),(first_probe,R.STRUCTURAL),(ligase,R.CATALYST),(ligation_conditions,R.CONDITION)),(joined,),
         geometry=AdapterLigationGeometry.known('splinted',ligation_scene(),statement='Source IgG primer11-base interface and terminal12T pairing window only; no full bead-length or upstream architecture inference.'))
-    heated=g.product('heated','Heat-treated ligation mixture, including free splint/oligos',K.MOLECULAR,chemical_state=joined.chemical_state)
+    heated=g.product('heated','Heat-treated ligation mixture, including free splint/oligos',K.MOLECULAR,state=joined.state, chemical_state=joined.chemical_state)
     heat=g.input('heat','65°C3min then ice',K.CONDITION)
     g.react('inactivate','Thermally inactivate ligase',S.THERMAL_TREATMENT,((joined,R.TEMPLATE),(heat,R.CONDITION)),(heated,))
     other_ligase=g.input('other_ligation_supplies','Actual repeated source2µlT4ligase per each remaining5–9reaction; stock counts/formulation unassigned',K.CATALYST)
@@ -133,20 +134,24 @@ def protocol_graph():
     g.react('other_inactivate', 'Heat-inactivate and cool the other tubes before pooling',
             S.THERMAL_TREATMENT, ((other_joined, R.TEMPLATE), (heat, R.CONDITION)),
             (other_products,))
-    pooled_beads=g.product('pooled_beads','Actual source6–10cooledligation preparations pooled',K.MOLECULAR,chemical_state={'selected_full_source_bead':source_bead(extended=True),'other_source_pool_members':'actual remaining source array and other members unimplemented'})
+    pool_view = deepcopy(heated.state)
+    pool_view.strand('other bead preparations', [role('Other cooled bead reactions and probe species')])
+    pooled_beads=g.product('pooled_beads','Actual source6–10cooledligation preparations pooled',
+                          K.MOLECULAR, state=pool_view, chemical_state=heated.chemical_state)
     g.react('bead_product_pool','Pool actual distinct representative and remaining reaction products',S.POOL,((heated,R.TEMPLATE),(other_products,R.TEMPLATE)),(pooled_beads,))
     washed=clean(g,'bead_washes',pooled_beads,'Washed DART-seq beads','TE-SDS once and TE-TW twice; remove wash supernatants')
     cells=g.input('cells','Human peripheral-blood B-cell transcripts in the source droplet workflow',K.BIOLOGICAL,primary=True)
     capture_cond=g.input('droplet_conditions','Source microfluidic cell/bead co-encapsulation/lysis and RNAhybridization; occupancy/yield unassigned',K.CONDITION)
-    emulsion=g.product('captured_emulsion','Source droplet mixture with bead-captured RNA and other cellular material; not yet reverse-transcribed',K.MOLECULAR)
+    emulsion=g.product('captured_emulsion','Source droplet mixture with bead-captured RNA and other cellular material; not yet reverse-transcribed',
+                       K.MOLECULAR, state=washed.state, chemical_state=washed.chemical_state)
     g.react('droplet_capture','Celllysis/RNAcapture on modified and unmodified bead oligos',S.BINDING,((cells,R.TEMPLATE),(washed,R.STRUCTURAL),(capture_cond,R.CONDITION)),(emulsion,))
     breaker=g.input('emulsion_break_conditions','Source SSC/perfluorooctanol emulsionbreak and physical bead recovery',K.CONDITION)
-    recovered=g.product('recovered_bead_rna','Actual RNA-bearing recovered bead stock; background/cellmaterial carryover unassigned',K.MOLECULAR,chemical_state=washed.chemical_state)
+    recovered=g.product('recovered_bead_rna','Actual RNA-bearing recovered bead stock; background/cellmaterial carryover unassigned',K.MOLECULAR,state=emulsion.state, chemical_state=emulsion.chemical_state)
     oil=g.product('oil_reject','Source physically removed excess oil/phase fractions',K.WASTE)
     g.react('break_emulsion','Break emulsion and collect aqueous RNA-bearing beads BEFORE RT',S.EXTRACTION,((emulsion,R.TEMPLATE),(breaker,R.CONDITION)),(recovered,oil));g.discard(oil,'Source physically removed oil/phase fractions; not computational filtering.')
     recovered=clean(g,'pre_rt_washes',recovered,'Recovered source RNA-bearing beads ready for bulkRT','Source6xSSC and5xMaxima-buffer washes; no complete-purity inference')
     template=g.product('rt_template','Same-tube bead-associated capturedRNA template component; whole RNA unassembled',K.MOLECULAR)
-    bead_primers=g.product('rt_bead_primers','Same recovered-bead-stock primer components, not fresh free oligos; selectedIgG fullbead component shown',K.OLIGO,state=source_bead(extended=True))
+    bead_primers=g.product('rt_bead_primers','Same recovered-bead-stock primer components, not fresh free oligos; selectedIgG fullbead component shown',K.OLIGO,state=recovered.chemical_state['selected_full_source_bead'])
     g.react('rt_bead_components', 'View RNA and bead-bound primers in the same recovered material; occupied RNA unresolved', S.GENERIC,
             ((recovered,R.TEMPLATE),), (template,bead_primers), changes_molecule=False)
     mix=g.input('rt_mix','Source fresh200µlpreparedRTmix perbeadaliquot:80water/40Maxima5xbuffer/40Ficoll/20dNTP/5RNaseinhibitor/10Maxima/5TSO',K.MOLECULAR)
@@ -164,7 +169,7 @@ def protocol_graph():
     g.react('rt','Source bulkRT after emulsionbreak/washes:30minroomtemperature then45C2h',S.REVERSE_TRANSCRIPTION,((template,R.TEMPLATE),(bead_primers,R.STRUCTURAL),(tso,R.STRUCTURAL),(nt,R.STRUCTURAL),(rt,R.CATALYST),(rtbuf,R.CONDITION)),(cdna,))
     targeted_copy = Scene()
     targeted_copy.strand('IgG-primed bead strand', [
-        *source_bead(extended=True),
+        *bead_primers.state,
         role('copied endogenous RNA; length and endpoint unassigned'),
     ], label='INFERRED — selected IgG-primed cDNA in the human B-cell comparison')
     targeted_copy.junction('IgG-primed bead strand', 'sourceT30', 'selected source IgGextension',

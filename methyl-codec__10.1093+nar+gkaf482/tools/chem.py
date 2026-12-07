@@ -1,4 +1,5 @@
 """Published selected preparation; private partial molecular model, not a complete audit."""
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -95,30 +96,29 @@ def linked_strands(*, annealed, protected=False):
     return scene
 
 
-def conversion_products(base):
+def conversion_products():
     scene = Scene()
     for native, protected, prefix, suffix in (
         ('first', 'second', P5, P7_RC), ('second', 'first', P7, P5_RC),
     ):
         regions = (
             role('native ' + native + ' strand fragment'),
-            Segment('representative deamination-derived base', base, inferred=True),
+            Segment('representative deamination-derived base', 'U', inferred=True),
             role('remaining native strand interval'),
             role('adapter linking native and copied intervals'),
             role('protected reverse copy of the ' + protected + ' strand'),
         )
-        if base == 'U':
-            regions = (
-                Segment('native adapter flow-cell arm', prefix, inferred=True),
-                role('native-side adapter interval'),
-                *regions[:3],
-                Segment("Adapter UMI", "DDD", "umi", placeholder=True, inferred=True,
-                        bottom="HHH", feature=feature(f"bridge_{native}_umi", "umi", "random"),
-                        note="Supplementary Table S1: D = A, G or T"),
-                *regions[3:],
-                role('copied-side adapter interval'),
-                Segment('copied opposite flow-cell arm', suffix, inferred=True),
-            )
+        regions = (
+            Segment('native adapter flow-cell arm', prefix, inferred=True),
+            role('native-side adapter interval'),
+            *regions[:3],
+            Segment("Adapter UMI", "DDD", "umi", placeholder=True, inferred=True,
+                    bottom="HHH", feature=feature(f"bridge_{native}_umi", "umi", "random"),
+                    note="Supplementary Table S1: D = A, G or T"),
+            *regions[3:],
+            role('copied-side adapter interval'),
+            Segment('copied opposite flow-cell arm', suffix, inferred=True),
+        )
         scene.strand(native, regions,
                      label='INFERRED representative product containing the ' + native + ' native strand')
     return scene
@@ -269,7 +269,7 @@ def protocol_graph():
        '4 µL formamide added to the 16 µL oxidation eluate, 85 °C for ten minutes, then ice',
        'Two separated strand classes with covalently linked native and copy intervals',
        state=linked_strands(annealed=False, protected=True))
-    op('deaminate','Add68ulwater/10ulbuffer/1ulAPOBEC/1ulBSA;37C3h',S.CHEMICAL_CONVERSION,'SourceAPOBEC/E7125S','SourceconvertednativeDNAcontaininguracil and protectedcopyclasses; conversionfractions/offproducts unassigned',state=conversion_products('U'))
+    op('deaminate','Add68ulwater/10ulbuffer/1ulAPOBEC/1ulBSA;37C3h',S.CHEMICAL_CONVERSION,'SourceAPOBEC/E7125S','SourceconvertednativeDNAcontaininguracil and protectedcopyclasses; conversionfractions/offproducts unassigned',state=conversion_products())
     clean('converted_clean','Source0.75xAMPure/elute16ul; mainPCRstates20ulinput,volume bridgeunassigned')
     primer_source = 'Roche KAPA KR0408 v8.17, pp. 1–2 and 5, KK2623 (07958994001)'
     primer_mix = g.input('pcr_primer_mix', 'One KAPA KK2623 library-amplification primer mix',
@@ -290,8 +290,20 @@ def protocol_graph():
             S.GENERIC, ((q5u_stock, R.TEMPLATE),), (polymerase,), changes_molecule=False,
             source=q5u_source)
     g.declare_reviewed_scope(('pcr_stock_inventory',), q5u_source)
+    amplified_view = Scene()
+    for name in ('first', 'second'):
+        strand = x.state.strands[name]
+        daughter = [
+            replace(part, top='T', name='representative thymine in an amplified descendant')
+            if part.name == 'representative deamination-derived base' else part
+            for part in strand.segs
+        ]
+        amplified_view.strand(name, daughter,
+                              label=f'INFERRED — same-polarity amplified descendant of the {name} class')
+        amplified_view.note(name, 'The template-derived UMI is preserved in the represented '
+                                  'descendant. Exact commercial primer boundaries remain open.')
     amplified = g.product('pcr_product', 'Amplified DNA reporting copied uracil as thymine',
-                          K.MOLECULAR, state=conversion_products('T'))
+                          K.MOLECULAR, state=amplified_view)
     g.react('pcr', 'Amplify the converted library', S.PCR,
             ((x, R.TEMPLATE), (polymerase, R.CATALYST), (p5, R.STRUCTURAL), (p7, R.STRUCTURAL)),
             (amplified,), source=q5u_source,

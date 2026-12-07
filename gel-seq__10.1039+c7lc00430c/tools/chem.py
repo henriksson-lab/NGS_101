@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass
-from chemdraw import Construct, Scene, Segment, panel, revcomp, workflow_from_protocol_graph, workflow_panel, complement_segments
+from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel, complement_segments
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from protocol_model import role
 from pcr import PCRGeometry, PCRPrimer
@@ -119,12 +119,22 @@ def nextera_xt_library(g, branch, material):
                             K.MOLECULAR, state=tagged_state)
     g.react(prefix + 'xt_quench', 'Neutralize transposome activity before PCR', S.QUENCHING,
             ((tagged, R.TEMPLATE), (stop, R.CONDITION)), (neutralized,), changes_molecule=False)
-    i7 = g.input(prefix + 'xt_i7', 'Nextera XT N7XX Index 1 primer; member unassigned', K.OLIGO)
-    i5 = g.input(prefix + 'xt_i5', 'Nextera XT S5XX Index 2 primer; member unassigned', K.OLIGO)
+    index_primers = []
+    for key, family, role_name in (('i7', 'N7XX', 'Index 1'), ('i5', 'S5XX', 'Index 2')):
+        index = feature('gel_seq.' + branch + '.' + key, 'sample_index', 'unknown')
+        view = Scene()
+        view.strand(role_name, (
+            role('Unassigned Nextera XT primer body'),
+            role(f'{role_name} member', molecular_feature=index),
+        ), label=f'{family} primer family; order and member unassigned')
+        index_primers.append(g.input(prefix + 'xt_' + key, f'Nextera XT {family} {role_name}',
+                                     K.OLIGO, state=view))
+    i7, i5 = index_primers
     mix = g.input(prefix + 'xt_mix', 'Nextera PCR Master Mix', K.CATALYST)
     extension_supplies = ((mix, R.CATALYST), (i7, R.STRUCTURAL), (i5, R.STRUCTURAL))
     retained_supplies = tuple(
-        (g.product(stock.id + '_retained', stock.label + ' carried in the same PCR mix', stock.kind), role)
+        (g.product(stock.id + '_retained', stock.label + ' carried in the same PCR mix',
+                   stock.kind, state=stock.state), role)
         for stock, role in extension_supplies
     )
     extended = g.product(prefix + 'xt_extended', f'{branch.capitalize()} library after initial extension',
@@ -135,6 +145,9 @@ def nextera_xt_library(g, branch, material):
     regional_library = Scene.duplex((
         mosaic_end, Segment('Variable insert interval', 'XXXXXXXX', placeholder=True),
     ), label='INFERRED — regional indexed library')
+    for role_name, (primer, _) in zip(('Index 1', 'Index 2'), retained_supplies[1:]):
+        regional_library.strand(role_name, [primer.state.strands[role_name].segs[-1]],
+                                label=f'{branch.capitalize()} library {role_name}; position unassigned')
     regional_library.note('top', 'Both indexing members and the opposite ends remain open.')
     indexed = g.product(prefix + 'xt_indexed', f'Dual-indexed {branch} PCR library', K.LIBRARY,
                         state=regional_library, inferred=True)

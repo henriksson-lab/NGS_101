@@ -514,8 +514,13 @@ def protocol_graph():
     g.mark_terminal(Terminal(check.id, Disposition.QC, 'Later-protocol analytical gel allocation.'))
     beads = g.input('reference_post_pcr_beads', 'AMPure XP for the reference PCR recovery',
                     K.SELECTION, source=recovery_source)
+    retained_daughter = Scene.duplex(
+        stock.state.strands['top'].segs,
+        label='INFERRED — representative daughter duplex in the recovered library')
+    retained_daughter.note('top', 'The copied Rt15clip identifier remains associated with '
+                           'this daughter. Recovery of original strands is unassigned.')
     recovered = g.product('reference_recovered_library', 'Reference recovered hiCLIP library',
-                          K.LIBRARY, state=stock.state, inferred=True)
+                          K.LIBRARY, state=retained_daughter, inferred=True)
     rejected = g.product('reference_post_pcr_excluded', 'Material outside the recovered fraction', K.WASTE)
     g.react('reference_post_pcr_cleanup', 'INFERRED — recover the retained PCR stock by AMPure cleanup',
             S.CLEANUP, ((stock, R.TEMPLATE), (beads, R.SELECTION)), (recovered, rejected),

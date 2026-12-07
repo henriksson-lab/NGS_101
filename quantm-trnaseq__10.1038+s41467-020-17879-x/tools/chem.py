@@ -1,8 +1,9 @@
 """Private source-qualified partial preparation; no complete molecular/absence claim."""
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import AnnotationSlot,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition, SourceCoverage
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
@@ -258,11 +259,16 @@ def protocol_graph():
     retained_rt_parts = b.x.chemical_state.linear.segments[:4]
     contact = PCRStrandContact('circle', pf.id, pf.chemical_state, len(forward_contact))
     geometry = StrandPCRGeometry(b.x.chemical_state, (contact,), pcr_contact_scope)
+    copied_indexed_primer = tuple(
+        replace(segment, inferred=True)
+        for segment in complement_segments(pr.state.strands['oligo'].segs)
+    )
     library_view = Scene.duplex([
-        Segment('unassigned indexed library end', 'X' * 8, placeholder=True, inferred=True),
-        Segment('copied indexed-primer target', revcomp(INDEXED_CONTACT), inferred=True),
         Segment('unassigned copied DNA interval', 'X' * 20, placeholder=True, inferred=True),
-    ], label='INFERRED — indexed PCR duplex carrying the local RT-derived contact')
+        *copied_indexed_primer,
+    ], label='INFERRED — duplex carrying the incorporated indexed-primer interval',
+       unpaired=tuple(segment.name + "'" for segment in copied_indexed_primer
+                      if segment.is_role_token()))
     b.op('pcr','SourceNEBNextUltraIIQ5master/7cycles selectedHEK293',S.PCR,geometry=geometry,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pol,R.CATALYST),(pnt,R.STRUCTURAL),(pbuf,R.CONDITION)),product='Source indexed amplified full/truncated cDNA library preparation',state=library_view)
     g.annotate(DetailView('pcr', 'INFERRED — indexed primer on the conditional first copy',
                           'A selected DNA copy crosses the closure junction and reaches the opposite RT-derived arm.',

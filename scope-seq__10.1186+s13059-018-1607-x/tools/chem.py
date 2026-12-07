@@ -1,4 +1,5 @@
 """Original2018 SCOPE-seq; source-ownedfactory/DNAlookup/cellularRNA partial graph."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -232,7 +233,17 @@ def protocol_graph():
     selected_lookup=b.x
     otherpool=g.product('other_lookup127_aliquots','127separatelyindexedlookupPCR5ulaliquots; atthisoutputstillseparate',K.MOLECULAR);otherrest=g.product('other_lookup127_remainders','UntransferredDNA/extension/PCRstocksforother127separatewells',K.MOLECULAR)
     g.react('other_lookup127','Actualother127wells:5ulDNA/10ul1uMpolyA/Klenow;4ulPCR/14cycles;5ulaliquot, fullperwellstatesunassembled',S.MAGIC,((other63,R.TEMPLATE),(lookup[1],R.TEMPLATE),b.stock('other_lookup_preparation','Sourceother127actualseparateKlenow/PCRpreparedreagents/primers; wellassignmentsunassembled',K.MOLECULAR,R.STRUCTURAL)),(otherpool,otherrest),reason='Sourceparallelpreparationpositive; do notpoolDNAtemplatesorimport128indexchoices.');g.mark_terminal(Terminal(otherrest.id,Disposition.UNRESOLVED,'Actualuntransferredparallelstocks.'))
-    lp=g.product('lookup_pool','Actual128lookupPCRaliquotpool',K.MOLECULAR,state=selected_lookup.state);g.react('lookup_pool128','Sourcepool5ulperreaction AFTERindexedPCR',S.POOL,((selected_lookup,R.TEMPLATE),(otherpool,R.TEMPLATE)),(lp,));b.x=lp
+    pool_state = deepcopy(selected_lookup.state)
+    pool_state.strand(
+        'other lookup well products',
+        [role('Other separately indexed well contributions; member sequences unassigned')],
+        label='Other well products in the same post-PCR pool',
+    )
+    lp = g.product('lookup_pool', 'Pool of separately indexed lookup well products',
+                   K.MOLECULAR, state=pool_state)
+    g.react('lookup_pool128', 'Pool 5 µL from each well after indexed PCR', S.POOL,
+            ((selected_lookup, R.TEMPLATE), (otherpool, R.TEMPLATE)), (lp,))
+    b.x = lp
     b.clean('lookup_spri','SourceSPRI2:1')
     b.op('lookup_gel_run','Source10percentTBEpolyacrylamidegelelectrophoresis BEFOREstaining',S.GENERIC,(b.cond('lookup_gel','Source10percentTBEgel/electrophoresis'),),product='SourceelectrophoreticallyseparatedDNAclassesinactualgel; desired bandnotyetcut',state=b.x.state)
     b.op('lookup_stain','Source1xSYBRGoldDNAgelstain',S.GENERIC,(b.stock('sybr','SourceSYBRGoldphysicaldye',K.MOLECULAR,R.STRUCTURAL),),state=b.x.state)
