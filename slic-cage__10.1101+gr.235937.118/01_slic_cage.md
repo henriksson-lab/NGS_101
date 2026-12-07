@@ -77,3 +77,14 @@ After the second carrier-depletion round and any indicated size selection,
 the final whole-library and carrier-selective qPCRs have separate aliquots.
 Figure S20 also shows a PicoGreen concentration check. These are separate
 from the earlier qPCR used to choose the production cycle count.
+
+## Release after cap trapping
+
+The cited Murata chapter §§3.9–3.14 shows two successive releases from the same
+beads. The pooled supernatants enter an RNase H and RNase ONE digestion.
+AMPure recovery precedes a distinct RNase ONE digestion and a further AMPure
+recovery. The selected single-stranded cDNA proceeds into linker ligation.
+SLIC-CAGE Methods line 185 gives the local exception to complete centrifugal
+drying. The original chapter's precursor quantification and optional qPCR stay
+outside the depicted production branch.
+[Murata et al. 2014, chapter 7, pp. 76–79](https://doi.org/10.1007/978-1-4939-0805-9_7)

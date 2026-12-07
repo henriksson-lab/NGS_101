@@ -542,7 +542,8 @@ def protocol_graph():
         'pending', 'Historical exact kit, substrate and sequencing geometry',
         'The authors identify detailed Protocol Exchange revision pex-398/v1 '
         '(DOI 10.21203/rs.2.10045/v1). The original body remains a source obligation '
-        'for the PCR and SMRTbell handoffs. The Figure 1D workbook (MOESM4) tabulates '
+             'for the PCR and SMRTbell handoffs. The DOI and cited Research Square '
+             'article route did not return the original body. The Figure 1D workbook (MOESM4) tabulates '
         'raw, processed and mapped read-length distributions. Those distributions do not specify '
         'the preparation or SMRTbell primer stock. GEO GSE126465 identifies candidate '
         'HeLa S3 runs; read analysis awaits the cited library procedure review.'))
@@ -593,10 +594,18 @@ def render_page():
         head('FLAM-seq'), '<main class="wrap"><h1>FLAM-seq</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         info('The RT primer and template-switch oligo come from the published supplement. The displayed extension represents a selected molecule. Exact SMRTbell and primer geometry remain open.'),
+        '<h2>Sequencing readout</h2>',
+        '<p>A Sequel polymerase movie supplies repeated passes of the same SMRTbell '
+        'insert. The analysis uses the resulting circular consensus sequence to read '
+        'the transcript and its poly(A) tail together.</p>',
+        info(graph.sequencing['library'].limitation),
+        '<h2>Library preparation</h2>',
         workflow_panel(workflow),
-        '<h2>Independent analytical checks of the cleaned SMRTbell library</h2>',
-        *(workflow_panel(workflow_from_protocol_graph(graph, endpoint, stop_steps={'smrt_qc'}))
+        '<details><summary>Independent checks of the cleaned SMRTbell library</summary>',
+        *(workflow_panel(workflow_from_protocol_graph(graph, endpoint,
+                                                      stop_steps={'smrt_qc'}), reference=True)
           for endpoint in ('smrt_bioanalyzer_result', 'smrt_qubit_result')),
+        '</details>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))

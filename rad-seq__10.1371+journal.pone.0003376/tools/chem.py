@@ -343,32 +343,41 @@ def render_page():
     if (read1 is None or not read1.reads.startswith(barcode.top + remnant)
             or len(barcode_spans) != 1 or barcode_spans[0].cycle_start != 1):
         raise ValueError('The period genomic sequencing primer must read the barcode and SbfI remnant')
+    plan = graph.sequencing['solexa_submitted']
     return '\n'.join([
         head('RAD-seq'), '<main class="wrap"><h1>RAD-seq</h1>',
         '<p><a href="01_rad_seq.html">Research notes</a></p>', info(SOURCE),
-        info('Private incomplete source model. INFERRED — the regional junctions and founding '
-             'PCR copies describe a selected fragment with P1 and P2. The P2 ligase identity, '
-             'exact acquired cycles and loaded historical primer remain open.'),
+        info('Private incomplete source model for the selected SbfI stickleback library.'),
+        '<h2>Sequencing readout</h2>',
+        sp.diagram(daughter, (GENOMIC_PRIMER_REFERENCE,),
+                   caption='INFERRED — period genomic primer landing on the SbfI library reference'),
+        sp.read_spec_table(
+            (sp.read_spec('Read 1', None, f'Inline sample barcode at positions {barcode_spans[0].cycles}, '
+                          f'then the SbfI remnant {remnant} and genomic sequence',
+                          'extract_then_include'),),
+            'The December 2008 Illumina primer supports this inferred register. The study '
+            'cites SRA submission ' + RUN_ARCHIVE + '. The loaded primer and acquired cycles are open.'),
+        info(plan.read_uses['Read 1']),
+        '<h2>Attach the sample barcode at the SbfI end</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'p1_ligate_mixture',
+                                                    stop_steps={'digest_inactivation'})),
+        '<h2>Add the P2 adapter to the sheared end and copy the library</h2>',
+        info('Pool the P1-tagged material, shear it and polish the distal ends before tailing.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'pcr', stop_steps={'blunt_cleanup_step'})),
+        '<details><summary>Full selected SbfI preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'solexa_submitted')), '</details>',
+        '<details><summary>Ordering oligos and adapter reference</summary>',
         panel(p1_scene().rows(), caption='Source SbfI P1 adapter component'),
         panel(p2_ordering().rows(), caption='Separate P2 ordering strands'),
         panel(p2_binding_reference().rows(), caption='INFERRED — P2 Y adapter from both printed strands'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'solexa_submitted')),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</details>',
+        '<details><summary>Founding PCR contacts and source references</summary>',
         panel(first.rows(), caption='INFERRED — P1-forward primer creates the first RAD library strand'),
         panel(second.rows(), caption='INFERRED — P2-reverse primer contacts the copied P2 arm'),
-        sp.diagram(daughter, (GENOMIC_PRIMER_REFERENCE,),
-                   caption='INFERRED — period genomic primer landing on the SbfI library reference'),
-        info(f'The selected reference begins with the inline barcode at read positions '
-             f'{barcode_spans[0].cycles}, followed by the SbfI remnant {remnant}. The Methods '
-             'specify the downstream read use below.'),
-        info(graph.sequencing['solexa_submitted'].read_uses['Read 1']),
         info(f'<a href="{QUICK_BLUNTING_GUIDE}">NEB Quick Blunting kit reference</a>.'),
         info('Oligonucleotide sequences © 2006-2008 Illumina, Inc. All rights reserved.'),
-        info('The December 2008 Illumina genomic sequencing primer is compatible with the '
-             'selected RAD product. It starts at the inline barcode and then reads the '
-             'restriction-site remnant. The paper cites SRA submission ' + RUN_ARCHIVE +
-             '. The loaded primer and acquired cycles are unassigned. The barcode-plus-26-base '
-             'boundary belongs to downstream trimming.'),
+        '</details>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ])
 

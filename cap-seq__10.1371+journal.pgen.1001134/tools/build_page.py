@@ -27,15 +27,20 @@ def render_private():
         head(chem.TITLE),
         f'<main class="wrap"><h1>{chem.TITLE}</h1>',
         f'<p><a href="{chem.NOTES}">Research notes</a></p>',
-        info(chem.SOURCE), info(chem.CAVEAT),
+        info(chem.SOURCE),
+        '<h2>Sequencing readout</h2>',
+        info(chem.SEQUENCING_ENDING),
+        '<details><summary>Deposited lengths and reference primer placement</summary>',
+        deposited_read_layouts(graph.sequencing['acquired_library']),
+        first_read,
+        '</details>',
+        '<h2>Native enriched library preparation</h2>',
+        info(chem.CAVEAT),
         AnnotationSlot.INTRO,
         workflow_panel(workflow_from_protocol_graph(graph, 'acquired_library')),
         AnnotationSlot.AFTER_WORKFLOW,
-        first_read,
-        info(chem.SEQUENCING_ENDING),
-        deposited_read_layouts(graph.sequencing['acquired_library']),
         '</main>',
-    ))
+    ), collapse_detail_views=True)
 
 
 if __name__ == "__main__":

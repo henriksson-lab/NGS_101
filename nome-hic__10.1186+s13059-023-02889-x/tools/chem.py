@@ -5,6 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
+import seqprimers as sp
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
@@ -574,21 +575,46 @@ def protocol_graph():
 
 def render_page():
     graph = protocol_graph()
-    rna = next(material_id for material_id in graph.sequencing
-               if material_id != 'dna_sequencing_pool')
+    dna = graph.sequencing['dna_sequencing_pool']
+    rna_id = next(material_id for material_id in graph.sequencing
+                  if material_id != 'dna_sequencing_pool')
+    rna = graph.sequencing[rna_id]
     return "\n".join((
         head("NOMe-HiC"), '<main class="wrap"><h1>NOMe-HiC</h1>',
-        info("Private preview. DNA and RNA libraries each have a shallow MiSeq QC acquisition "
-             "before deep sequencing. The source does not assign an aliquot volume, pass threshold "
-             "or shallow cycle mask to either library."),
         '<p><a href="01_nome_hic.html">Research notes</a></p>',
-        '<h2>DNA library</h2>',
+        info('Private preview. NOMe-HiC pairs a bisulfite-treated DNA contact library with a '
+             'separate RNA library from the same preparation.'),
+        '<h2>Sequencing readout</h2>',
+        '<h3>DNA library</h3>',
+        sp.read_spec_table(
+            (sp.read_spec(role, dna.read_lengths[role],
+                          'One end of a bisulfite-treated contact fragment', 'include')
+             for role in dna.acquired_roles), dna.limitation),
+        '<h3>RNA library</h3>',
+        sp.read_spec_table(
+            (sp.read_spec(role, None, 'One end of a transcript-derived cDNA fragment', 'include')
+             for role in rna.acquired_roles), rna.limitation),
+        '<h2>Join biotin-filled DNA ends</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'contact_ligation_product',
+                                                    stop_steps={'heat_inactivate'})),
+        '<h2>Add the methylated adapter to captured DNA</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'stubby_ligate_product',
+                                                    stop_steps={'repair_wash'})),
+        '<h2>Convert the template and copy it by indexing PCR</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'bisulfite_product',
+                                                    stop_steps={'resuspend_adapter_beads'})),
+        workflow_panel(workflow_from_protocol_graph(graph, 'index_pcr_product',
+                                                    stop_steps={'allocate_index_pcr'})),
+        '<details><summary>Full DNA library preparation</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'dna_sequencing_pool')),
-        '<h3>Analytical check of the converted DNA</h3>',
+        '</details>',
+        '<details><summary>Analytical check of the converted DNA</summary>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'converted_dna_profile', stop_steps={'allocate_converted_dna_qc'})),
-        '<h2>RNA library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, rna, stop_steps={'split_branches'})),
+            graph, 'converted_dna_profile', stop_steps={'allocate_converted_dna_qc'}), reference=True),
+        '</details>',
+        '<details><summary>Separate RNA library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, rna_id, stop_steps={'split_branches'})),
+        '</details>',
         '</main>',
     ))
 

@@ -462,6 +462,7 @@ def render_page():
  return assemble_page(g,(
   head(TITLE),'<div class="wrap" data-protocol-complete="false"><h1>'+TITLE+'</h1>',
   '<p class="research-notes"><a href="'+NOTES+'">Research notes and source checklist</a></p>',info(SOURCE),
+  '<h2>Sequencing readout</h2>',info(SEQUENCING_ENDING),PlanLimitationSection('sequencing_input'),
   '<h2>Copy the lesion boundary</h2>',
   '<p>Damage-seq maps bulky cisplatin adducts by extending a primer until the polymerase stalls. The platinum adduct stays on the original genomic template. The newly synthesized strand reports the nearby boundary without containing the adduct itself.</p>',
   '<p>Genomic DNA is fragmented, end-repaired and given a first adapter. Anti-Pt enrichment selects damaged strands after denaturation. A biotinylated adapter-binding primer is extended with Q5; streptavidin recovery is followed by a second adapter and indexed PCR.</p>',
@@ -469,21 +470,25 @@ def render_page():
          'uses a representative A–GG context supported by Figure 2. The detailed SI Appendix remains '
          'behind the recorded download gate. The original cisplatin sample metadata specifies the adapters and two possible extension primers. The Bio3 landing view is conditional. Other oligo orders, '
          'occupied genomic bases, separation details and the run mask remain open.'),
-  '<h2>Keep molecular background separate from read filtering</h2>',
+  '<details><summary>Background products and analytical controls</summary>',
   table(('Material or output','Interpretation'),(
    ('Stalled extension','Primer-derived DNA ends near a blocking template lesion; exact molecular geometry remains unresolved.'),
    ('Unblocked extension','Background products remain in the preparation and sequencing library; no perfect antibody selection or stalling efficiency is assumed.'),
    ('One-percent QC aliquot','The source compares two primer sets on a reserved ligation-product aliquot. The model records the analytical branch without inventing its oligos or treating it as a sequencing library.'),
    ('Read filtering','Adapter-1-starting background reads are discarded after sequencing. This is a computational filter, not a physical discard of every background molecule.'),
    ('Lesion coordinate','The source places the lesion immediately upstream of the aligned boundary read. This readout interpretation does not locate a Pt group in the new DNA strand.'))),
-  '<h2>Sequencing scope</h2>',info(SEQUENCING_ENDING),PlanLimitationSection('sequencing_input'),
-  '<h2>Source-qualified preparation and unresolved molecular fates</h2>',
-  workflow_panel(workflow_from_protocol_graph(g, 'sequencing_input')),
   '<h2>Separate diagnostic PCRs</h2>',
-  workflow_panel(workflow_from_protocol_graph(g, 'qc')),
+  workflow_panel(workflow_from_protocol_graph(g, 'qc'), reference=True),
   '<h2>Library quantification</h2>',
   '<p>PicoGreen measures an aliquot. The reserved library proceeds to sequencing.</p>',
-  workflow_panel(workflow_from_protocol_graph(g, 'picogreen_result', stop_steps={'allocate_picogreen'})),
+  workflow_panel(workflow_from_protocol_graph(g, 'picogreen_result', stop_steps={'allocate_picogreen'}),
+                 reference=True),
+  '</details>',
+  '<h2>Library preparation</h2>',
+  workflow_panel(workflow_from_protocol_graph(g, 'sequencing_input', stop_steps={'recover_ip'})),
+  '<details><summary>Full preparation and material outcomes</summary>',
+  workflow_panel(workflow_from_protocol_graph(g, 'sequencing_input')),
+  '</details>',
   AnnotationSlot.AFTER_WORKFLOW,
   '<p>The distinct Pt-XR-seq branch in the same paper uses different chemistry and is outside this graph.</p></div>'))
 

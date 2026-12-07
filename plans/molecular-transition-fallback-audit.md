@@ -7046,8 +7046,24 @@ In each batch of twenty, inspect the default page with disclosures closed.
 Check that the readout is easy to reach, the meaningful molecular changes
 explain it, and independent material or workflows are clearly separated.
 Use the full graph's states in the visible view. Record the revised
-first-view disposition per page and run the existing graph, sequence and
-pairing checks before publication.
+first-view disposition per page, including the readout location and the
+open workflow's starting material and retained endpoint. Check the
+assembled HTML for build-injected sections. Run the existing graph,
+sequence and pairing checks before publication.
+
+Use scMNase-seq as the concrete review example. The open readout states
+what both mates measure and how cell identity enters the library. It
+labels the TruSeq library as a reference and keeps the unassigned study
+adapter and run details visible. The open workflow traces recovered
+MNase-protected DNA into indexed amplicons. Digestion and recovery, the
+complete preparation, full oligo orders and additional diagrams stay in
+closed disclosures. Review similarly any earlier chemistry sign-off
+that lacks a rendered first-view review.
+
+The refreshed assembled-site queue has 508 catalogue entries, of which
+418 have a rendered first-reading record. Continue with the 90 remaining
+entries in ranked order, with user-reported pages first. A completed
+chemistry-only review does not count toward that coverage.
 
 ### Checkpoint 12960 pair first-view sign-off with sequence repairs
 
@@ -7268,3 +7284,21 @@ even when the full assembly remains open. Record the resulting graph and
 preview checks per protocol. Restore a page only once the remaining source
 obligations and normal publication gates pass and its first-reading view
 is ready.
+
+### Checkpoint 13400 distinguish source coverage from exact sample assignment
+
+Use current graph and preview findings to identify a specific missing local
+transition, source revision or readout. QuantM shows that a documented
+discrepancy can be represented from its explicit original order while
+the actual stock and acquisition remain qualified. Where a genuinely
+required original or native input is still unresolved, preserve the
+hold. Use a traceable regional or conditional contact wherever evidence
+supports it, and verify any restoration against both catalogue and site
+eligibility.
+
+The [checkpoint ledger](../catalogue/curation_rounds/2026-12-08-disabled-source-13400.tsv)
+records twenty rebuilt private previews. All lead with sequencing and
+retain one specific source obligation. ac4C-seq and m1A-ID-seq also lack
+visible production sequence once their analytical controls are folded.
+Keep the twenty disabled and return to the ranked public first-view queue
+while the recorded source dependencies are pursued in later rounds.

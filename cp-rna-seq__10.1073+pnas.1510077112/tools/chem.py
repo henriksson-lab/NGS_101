@@ -207,6 +207,8 @@ def original_preparation_graph():
                 S.GENERIC, ((amplified, R.TEMPLATE), (hiseq, R.CONDITION)), (sequenced,),
                 changes_molecule=False, source=ORIGINAL_SOURCE)
     graph.sequence(sequenced, SequencingPlan(
+        acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Trim the reported 3′ adapter and align the RNA-derived insert.'},
         limitation='The 2015 paper reports the HiSeq 2000 and a computational 3′ adapter '
                    'trimming interval. The matched BT-474 experiment SRX1060214 archives '
                    'a single biological read per spot in SRR2064659, with 50 bases per spot '
@@ -218,22 +220,22 @@ def original_preparation_graph():
 def render_page():
     graph = protocol_graph()
     original = original_preparation_graph()
-    title = "cP-RNA-seq — private 2016 procedure preview"
+    title = "cP-RNA-seq — BT-474 library"
     return "\n".join((
         head(title), '<main class="wrap">', f"<h1>{title}</h1>",
         '<p><a href="01_chem.html">Research notes</a></p>',
-        info("The preview follows the published 2016 detailed procedure. The 2015 study prints the 3′ adapter trimming interval, which matches the vendor RA3 body. The RA5 "
-             "sequence and primer contacts are inferred for this procedure. The 2015 paper "
-             "reports HiSeq 2000 for its own library. Full PCR and run geometry remain open."),
+        '<h2>Sequencing readout</h2>',
+        info(original.sequencing["original_sequencing_library"].limitation),
         '<h2>2015 BT-474 input preparation</h2>',
         info('The 2015 paper prints 35–50 nt in Methods and 30–50 nt in Results. '
              'The original preparation diagram uses the procedural Methods window.'),
         workflow_panel(workflow_from_protocol_graph(original, "original_sequencing_library")),
-        info(original.sequencing["original_sequencing_library"].limitation),
-        '<h2>2016 detailed procedure</h2>',
+        '<details><summary>2016 detailed procedure</summary>',
+        info("The 2015 study prints a 3′ adapter trimming interval matching the vendor RA3 body. "
+             "The RA5 sequence and primer contacts shown here are inferred for the 2016 procedure."),
         workflow_panel(workflow_from_protocol_graph(graph, "library"), reference=True),
         info(graph.sequencing["library"].limitation),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), "</main>",
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), '</details>', "</main>",
     ))
 
 

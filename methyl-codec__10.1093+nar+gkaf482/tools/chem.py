@@ -57,17 +57,11 @@ def render_page():
         '<p><a href="01_methyl-codec.html">Research notes</a></p>',
         info("Private preview. INFERRED — the two representative product classes show U before PCR and copied T afterward. The "
              "converted strands carry the Figure S1A flow-cell arms. The full quadruplex fold, USER cleavage and final library geometry remain unresolved."),
-        info('The article reports 25 µL of Q5U and cites NEB M0515. The manufacturer '
-             '<a href="https://www.neb.com/en/protocols/pcr-using-q5u-hot-start-high-fidelity-dna-polymerase-neb-m0515">'
-             'lists M0515 as an enzyme supplied with a separate buffer</a>. '
-             'The reaction formulation that supplied the reported volume remains unresolved. '
-             'The separately named KAPA KK2623 primer mix targets P5 and P7.'),
-        markup(graph), workflow_panel(workflow_from_protocol_graph(graph, "library")),
-        '<h2>Selected NA12878 sequencing and read classification</h2>',
+        '<h2>Sequencing readout for NA12878</h2>',
         unresolved_read_content_table(plan.library, plan.limitation, plan.read_lengths,
                                       plan.acquired_roles, declared_only=True,
                                       read_uses=plan.read_uses),
-        '<h3>INFERRED — candidate UMI position in the parallel 5mC preparation</h3>',
+        '<details><summary>Candidate UMI position in the separate 5mC preparation</summary>',
         '<p>The first 2,000 paired spots from SRR32914307 contained 169 bases per mate. '
         'Read 1 showed <code>CTTGAACGGACTGTCCACT</code> at cycles 4–22 '
         '(1,783 exact matches), and Read 2 showed <code>CACCGAGCGTTAGACTACT</code> '
@@ -77,6 +71,13 @@ def render_page():
         'mate of the 5mC preparation. The selected hydroxy-dCTP archive SRR32914310 '
         'did not return reads. Exact loaded sequencing primers and covalent adapter '
         'geometry remain open.</p>',
+        '</details>',
+        '<h2>Selected library preparation</h2>',
+        info('The article reports 25 µL of Q5U and cites NEB M0515. The manufacturer '
+             '<a href="https://www.neb.com/en/protocols/pcr-using-q5u-hot-start-high-fidelity-dna-polymerase-neb-m0515">'
+             'lists M0515 as an enzyme supplied with a separate buffer</a>. '
+             'The formulation and transfer used in the study remain unresolved.'),
+        markup(graph), workflow_panel(workflow_from_protocol_graph(graph, "library")),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), "</main>",
     ))
 

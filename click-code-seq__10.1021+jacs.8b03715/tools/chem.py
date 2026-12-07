@@ -512,7 +512,8 @@ def protocol_graph():
                                   "miseq_flow_cell", "load_miseq", "loaded_yeast_library"), SOURCE)
     graph.add_source_item(SourceItem("library_completion", "Defining publication full-text coverage",
                                      "The checked supporting information includes the yeast library procedure and Table S1. "
-                                     "The article body remains inaccessible. Exact kit revision, primer stock and selected "
+                                     "The Academia.edu record displays a copy of that supporting information. "
+                                     "The article body remains unread. Exact kit revision, primer stock and selected "
                                      "index stay open assignments on the conditional reference."))
     return graph
 
@@ -528,19 +529,24 @@ def render_page():
     index_contact = sp.locate(library, index1, min_anneal=len(index1.seq))
     if index_contact is None or index_contact.reads_from != "P7 index":
         raise ValueError("The reference index contact must lead into the published P7 index interval")
+    plan = graph.sequencing["loaded_yeast_library"]
     return "\n".join([
         head("Click-code-seq"), '<main class="wrap"><h1>Click-code-seq</h1>',
         '<p><a href="01_click-code-seq.html">Research notes</a></p>', info(SOURCE),
+        '<h2>Sequencing readout</h2>',
+        info(plan.limitation),
+        '<details><summary>Inferred primer contacts</summary>',
+        info("The modeled Read 1 contact starts at the locator. The compatible Index 1 contact "
+             "begins at the six-base Table S1 P7 index region."),
+        sp.diagram(library, (read1, index1), caption="INFERRED — standard Read 1 and Index 1 reference contacts"),
+        '</details>',
+        '<h2>Yeast library preparation</h2>',
         info("Private yeast library preview. The selected lesion-side intermediate follows "
              "Supporting Figures S1 and S7. The released strand and indexed-duplex termini "
              "are inferred from the printed adapter and indexing primers. The insert and sample index are symbolic."),
         render_annotations(graph, AnnotationSlot.INTRO),
         workflow_panel(workflow_from_protocol_graph(graph, "loaded_yeast_library")),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        info("The modeled Read 1 contact starts at the eight locator bases reported by the yeast Methods. "
-             "The compatible Index 1 contact begins at the six-base Table S1 P7 index region. "
-             "The actual index member, separate index acquisition and physical run primers remain unassigned."),
-        sp.diagram(library, (read1, index1), caption="INFERRED — standard Read 1 and Index 1 reference contacts"),
         "</main>",
     ])
 

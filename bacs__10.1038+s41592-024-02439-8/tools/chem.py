@@ -10,7 +10,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import TRIM_SEEN_IN_READ1, TRIM_SEEN_IN_READ2, TRUSEQ_READ1, TRUSEQ_READ2
-from page import head, info
+from page import head, info, table
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 from protocol_model import role
@@ -318,21 +318,30 @@ def protocol_graph():
 
 def render_page():
     graph = protocol_graph()
+    plan = graph.sequencing["loaded_library"]
     return "\n".join([
         head("BACS human control"), '<main class="wrap"><h1>BACS human untreated control</h1>',
         '<p><a href="01_pending_review.html">Research notes</a></p>',
         info(SOURCE),
-        info("Private preview of reverse transcription, adapter attachment, indexing and cleanup of the untreated HeLa control."),
+        '<h2>Sequencing readout</h2>',
+        '<p>The untreated HeLa control was sequenced on NextSeq 2000. '
+        'The raw UMI coordinates, index acquisition and exact primer contacts remain open.</p>',
+        table(("Read", "Bases", "Processing"),
+              [(read, str(plan.read_lengths[read]), plan.read_uses[read])
+               for read in plan.acquired_roles]),
+        '<h2>Native control library preparation</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, "loaded_library")),
+        '<details><summary>Concentration check, index stock and read evidence</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<h2>Separate library concentration check</h2>',
         workflow_panel(workflow_from_protocol_graph(
             graph, "qubit_measurement", stop_steps={"allocate_qubit"})),
-        info(graph.sequencing["loaded_library"].limitation),
+        info(plan.limitation),
         info('The <a href="https://www.neb.com/products/e6440-nebnext-multiplex-oligos-for-illumina-96-unique-dual-index-primer-pairs">'
              'E6440 vendor index table</a> describes the nominal eight-base index members. '
              'NEB lists NextSeq Systems under its reverse-complement i5 workflow if Index 2 '
              'is acquired. This reference leaves study acquisition and the assigned indices open.'),
+        '</details>',
         "</main>",
     ])
 

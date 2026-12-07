@@ -13,6 +13,7 @@ from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Hig
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
+import seqprimers as sp
 from illumina import PE_READ2_PRIMER, TRUSEQ_READ1
 from page import head, info
 from protocol_views import render_annotations
@@ -34,33 +35,45 @@ def cleanup(g, ident, source, template, state):
 def render_page():
     import html
     g = protocol_graph()
-    parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
-             '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             info('Private incomplete model. ' + CAVEAT),
-             render_annotations(g, AnnotationSlot.INTRO)]
-    if callable(globals().get('oligos')):
-        parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
-    for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend((
-        '<h2>Final whole-genome library quantification</h2>',
+    plan = g.sequencing['library_at_acquisition']
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
+        '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
+        info('Private incomplete model. ' + CAVEAT),
+        render_annotations(g, AnnotationSlot.INTRO),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table(
+            (sp.read_spec(role, plan.read_lengths[role],
+                          'One end of the contact fragment after adapter and primer removal',
+                          'include') for role in plan.acquired_roles),
+            plan.limitation),
+        info(READOUT),
+        '<h2>Join the biotin bridges in gel</h2>',
+        workflow_panel(workflow_from_protocol_graph(g, 'joined', stop_steps={'tail_clean_step'})),
+        '<h2>Make the sequencing library from the captured contact DNA</h2>',
+        workflow_panel(workflow_from_protocol_graph(g, 'library_at_acquisition',
+                                                    stop_steps={'capture_resuspend'})),
+        '<details><summary>Full selected K562 preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(g, 'library_at_acquisition')), '</details>',
+        '<details><summary>Streptavidin capture reagent preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(g, 'washed_beads')), '</details>',
+        '<details><summary>Final library quantification</summary>',
         workflow_panel(workflow_from_protocol_graph(
-            g, 'nanodrop_measurement', stop_steps={'allocate_library_qc'})),
+            g, 'nanodrop_measurement', stop_steps={'allocate_library_qc'}), reference=True),
+        '</details>',
+        '<details><summary>Ordering oligos</summary>', *oligos(), '</details>',
+        render_annotations(g, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True), '</main>',
     ))
-    parts.extend([render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), info(READOUT), '</main>'])
-    return '\n'.join(parts)
 
 PAGE_FILE='dnase-hi-c.html'
 TITLE='DNase Hi-C — biotin bridges and whole-genome in-gel ligation'
 NOTES='01_dnase-hi-c.html'
 SOURCE='<a href="https://noble.gs.washington.edu/papers/ma2014fine-scale.pdf">Ma et al., version of record</a>, Online Methods and Table 23.'
 CAVEAT='Selected K562 whole-genome route. Genomic loci, ligation yields and full bridge/genomic duplex chemistry are unassigned. The adapter-ligated contact and PCR copying path are representative and inferred. The study index member remains unresolved.'
-READOUT=('The study uses HiSeq 2000 paired-end acquisition, 9–11-cycle KAPA library PCR and '
-         'eight-base indexes. The selected K562 replicate uses the 101-base layout from the '
-         'library preparation Methods. Both mates of the verified deposited subsets of '
-         'SRR1248177 and SRR1248178 have 101 bases. The mapping Methods report 150 bases. '
-         'Index-cycle mapping remains unassigned.')
-PREVIEWS=(('Whole-genome K562 route','library_at_acquisition'),('Prepare the streptavidin capture reagent','washed_beads'))
+READOUT=('The library preparation Methods specify 101-base HiSeq 2000 mates. The mapping '
+         'Methods report 150 bases. Deposited SRR1248177 and SRR1248178 subsets support 101 bases '
+         'for the selected K562 example. The Table 23 PCR order carries an eight-base sample '
+         'index. Its acquisition and the selected index member remain open.')
 BIO_TOP='GCTGAGGGATC'
 BIO_BOTTOM='CCTCAGCT'
 BLOCK_TOP='GCTGAGGGAC'

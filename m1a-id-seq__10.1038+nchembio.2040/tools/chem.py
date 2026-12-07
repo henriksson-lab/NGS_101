@@ -60,6 +60,18 @@ def render_page():
     demethylated = library_graph('demethylated', 'GSM1906565')
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+        '<p><a href="01_m1a_id_seq.html">Research notes and remaining source review</a></p>',
+        '<h2>Sequencing readout</h2>',
+        '<p>The authors sequenced untreated and demethylated IP RNA as separate paired libraries. '
+        'The sample records describe removing two artificial 5′ bases during data processing.</p>',
+        sequencing_limitation(native.sequencing['native_submission'], 'untreated IP RNA'),
+        sequencing_limitation(demethylated.sequencing['demethylated_submission'], 'demethylated IP RNA'),
+        '<h2>Deposited native IP-RNA library</h2>',
+        workflow_panel(workflow_from_protocol_graph(native, 'native_submission')),
+        '<details><summary>Deposited demethylated IP-RNA library</summary>',
+        workflow_panel(workflow_from_protocol_graph(demethylated, 'demethylated_submission')),
+        '</details>',
+        '<details><summary>28S reverse-transcription comparison</summary>',
         info('Private preview of the 28S rRNA comparison in Supplementary Figures 4–5. '
              'The cDNA sequences are inferred selected outcomes for reference positions 1313–1331. Fragment ends and full '
              'library assembly remain unassigned.'),
@@ -68,16 +80,9 @@ def render_page():
              'matching title, authors and publisher attachment identify 10.1038/nchembio.2040. '
              'Supplementary Table 1 lists validation primers. The production library '
              'oligo identities remain unresolved.'),
-        '<h2>28S reverse-transcription comparison</h2>',
-        workflow_panel(workflow_from_protocol_graph(comparison, 'native_hybrid')),
-        workflow_panel(workflow_from_protocol_graph(comparison, 'hybrid')),
-        '<h2>Deposited native IP-RNA library</h2>',
-        workflow_panel(workflow_from_protocol_graph(native, 'native_submission')),
-        sequencing_limitation(native.sequencing['native_submission']),
-        '<h2>Deposited demethylated IP-RNA library</h2>',
-        workflow_panel(workflow_from_protocol_graph(demethylated, 'demethylated_submission')),
-        sequencing_limitation(demethylated.sequencing['demethylated_submission']),
-        '<p><a href="01_m1a_id_seq.html">Research notes and remaining source review</a></p></main>',
+        workflow_panel(workflow_from_protocol_graph(comparison, 'native_hybrid'), reference=True),
+        workflow_panel(workflow_from_protocol_graph(comparison, 'hybrid'), reference=True),
+        '</details></main>',
     ))
 
 

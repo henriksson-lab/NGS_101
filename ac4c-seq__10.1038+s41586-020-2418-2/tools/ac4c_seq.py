@@ -385,20 +385,25 @@ def render_page():
         head('ac4C-seq — selection and library preparation'),
         '<main class="wrap"><h1>ac4C-seq — selection and library preparation</h1>',
         '<p><a href="01_ac4c_seq.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        '<p>Paired reads map the RNA fragment. After chemical reduction, a selected '
+        'ac4C copying outcome gives a C-to-T call in RNA-reference orientation.</p>',
+        unresolved_read_content_table(
+            acquisition.library, acquisition.limitation, acquisition.read_lengths,
+            acquisition.acquired_roles, declared_only=True, read_uses=acquisition.read_uses),
         info('Private preview of the reduced-RNA route. The RNA degradation step is inferred '
              'from the cited RNAtag-Seq library method and the downstream single-stranded cDNA '
              'substrate. Exact oligo orders, study cleanup and sequencing primer sites are open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'submission')),
-        '<h2>Native analytical RNA acquisition</h2>',
-        unresolved_read_content_table(
-            acquisition.library, acquisition.limitation, acquisition.read_lengths,
-            acquisition.acquired_roles, declared_only=True, read_uses=acquisition.read_uses),
         *(render_annotations(graph, slot) for slot in AnnotationSlot),
-        '<h2>Published ac4C-seq spike-in control</h2>',
+        '<details><summary>Published ac4C-seq spike-in control</summary>',
         info('Supplementary Table 1a prints the template for ac4C_spike1. Figure 1e reports '
              'sequencing of these controls. The sequence-bearing reaction below depicts that control. The original endogenous library adapters and priming sites remain unresolved. The view tracks the selected chemical conversion '
              'within the corresponding RNA sequence window.'),
-        workflow_panel(workflow_from_protocol_graph(graph_for_control(spike_reference=True), 'treated')),
+        workflow_panel(workflow_from_protocol_graph(graph_for_control(spike_reference=True), 'treated'),
+                       reference=True),
+        '</details>',
+        '<details><summary>Primer validation and later protocol</summary>',
         '<h2>Sanger validation primer contact</h2>',
         panel(sanger_primer_contact().rows(),
               caption='The Table 1a primer pairs with the printed 3′ end '
@@ -406,6 +411,7 @@ def render_page():
                       'sequencing-library primer remains unassigned.'),
         '<h2>Later ac4C-seq protocol reference</h2>',
         panel(ready.rows(), caption='Later reference workflow after RNA hydrolysis and cleanup'),
+        '</details>',
         '</main>',
     ))
 

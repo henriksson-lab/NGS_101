@@ -271,7 +271,7 @@ def protocol_graph():
             'https://www.ncbi.nlm.nih.gov/sra/SRR2028291',
         ),),
         read_uses={'Read 1': 'Map as a pair and compare immunoprecipitated DNA with matched input',
-                   'Read 2': 'Map as a pair and compare immunoprecipitated DNA with matched input'},
+                   'Read 2': 'Use the mapped mate orientation to identify the original RNA strand'},
         limitation='The Methods and GEO report HiSeq 2500 PE150. NCBI run SRR2028291 '
                    'archives two 101-base reads from the selected GSM1687554 deposit. '
                    'The original instrument mask, loaded primer sites and index cycles remain open.'))
@@ -299,12 +299,18 @@ def protocol_graph():
 
 def render_page():
     from protocol_graph import AnnotationSlot
-    from protocol_views import deposited_read_layouts, render_annotations
+    from protocol_views import deposited_read_layouts, render_annotations, sequencing_limitation
 
     graph = protocol_graph()
+    acquisition = graph.sequencing['library']
     return '\n'.join((
         head('RDIP-seq — source-limited model'),
         '<main class="wrap"><h1>RDIP-seq</h1><p><a href="01_rdip.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        '<p>The mapped orientation of Read 2 identifies the original RNA strand of the recovered human hybrid. '
+        'The two mates together locate the fragment in the genome.</p>',
+        deposited_read_layouts(acquisition),
+        sequencing_limitation(acquisition),
         info(LIMIT),
         info('The PCR precursor shows one inferred eligible adapter-bearing original DNA strand '
              'among post-UNG products. Its historical primer landing sites remain unresolved.'),
@@ -315,8 +321,11 @@ def render_page():
              'dUTP-containing RNA strand. The model distinguishes newly copied DNA from the '
              'original RNA and preserves the printed reagent values.'),
         render_annotations(graph, AnnotationSlot.INTRO),
+        '<h2>Library preparation</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library', stop_steps={'ip_release'})),
+        '<details><summary>Full preparation and material outcomes</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        deposited_read_layouts(graph.sequencing['library']),
+        '</details>',
         '</main>',
     ))
 

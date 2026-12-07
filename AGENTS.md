@@ -364,7 +364,12 @@ distinction does not waive source checks or establish that information is absent
   same for full reaction conditions, alternate material outcomes, detailed
   provenance and detached reference diagrams. Keep a necessary source
   discrepancy visible. Use separate labelled disclosures for independent
-  molecular workflows. Verify the built page with disclosures closed.
+  molecular workflows. Keep the actual read assignments visible even when
+  their primer-site calculations are folded. A numbered bench procedure
+  cannot serve as the open molecular walkthrough. Verify the built page
+  with disclosures closed. Record where to find the readout, which retained
+  material the open workflow traces, and any consequential detail that
+  remains unresolved.
 - **Keep unrelated molecules visibly separate in reaction states.** Use one
   single strand, duplex or molecular complex as the main view of each state.
   Pair aligned strands through `chemdraw.Scene.anneal()`, including a short

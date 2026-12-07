@@ -609,13 +609,18 @@ def render_page():
         '<p><a href="01_chem.html">Research notes</a></p>',
         info('Private schematic of the published 5TERA3 human transcriptome route. '
              'The exact historical motor attachment and remaining source review are open.'),
-        '<h2>Assemble the custom reverse-transcription adapter</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'rta')),
-        '<h2>Check total RNA integrity</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'rna_integrity_measured')),
-        '<h2>Tag and sequence native RNA</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),
+        '<h2>Sequencing readout</h2>',
+        '<p>MinION reads the native RNA from the 3′ end toward the 5′ end. The terminal '
+        'tags are detected after basecalling.</p>',
         info(graph.sequencing['loaded_library'].limitation),
+        '<h2>Tag native RNA for sequencing</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),
+        '<details><summary>Prepare the custom reverse-transcription adapter</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'rta')),
+        '</details>',
+        '<details><summary>Total RNA integrity check</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'rna_integrity_measured'), reference=True),
+        '</details>',
         '</main>',
     ))
 

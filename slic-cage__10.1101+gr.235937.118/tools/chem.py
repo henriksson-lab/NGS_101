@@ -140,14 +140,14 @@ def opaque(g,key,x,label,measurement=None,*,state=None):
         reason = 'The assay drives cleanup, but this unresolved branch has no assigned assay result.'
     g.react(key,label,S.MAGIC,inputs,(y,),reason=reason)
     return y
-def cleanup(g,key,x,label,measurement=None):
+def cleanup(g,key,x,label,measurement=None,*,source=None):
     z=g.input(key+'_selection',label,K.SELECTION)
     kept=g.product(key+'_kept','Actual source-retained DNA preparation; purity/yield not predicted',K.MOLECULAR,state=x.state)
     waste=g.product(key+'_removed','Source physically separated fractions; carrier/target purity not assumed',K.WASTE)
     inputs = ((x,R.TEMPLATE),(z,R.SELECTION))
     if measurement is not None:
         inputs += ((measurement,R.CONDITION),)
-    g.react(key,label,S.CLEANUP,inputs,(kept,waste));g.discard(waste,'Actual source workup only; no perfect selectivity claim.');return kept
+    g.react(key,label,S.CLEANUP,inputs,(kept,waste),source=source);g.discard(waste,'Actual source workup only; no perfect selectivity claim.');return kept
 def digest(g,key,x):
     enzymes=g.input(key+'_enzymes','Source I-SceI5U/I-CeuI5U/CutSmart; genomic off-target sites and carrier copy distribution unassigned',K.CATALYST)
     mixture = deepcopy(x.state)
@@ -279,10 +279,35 @@ def graph_for_cleanup(short_fragments=None):
             S.AFFINITY_CAPTURE, ((x, R.TEMPLATE), (beads, R.SELECTION)), (bound, other),
             source=capture_source)
     g.discard(other, 'The protocol removes the cleared supernatant and washes.')
-    x = opaque(g, 'cage_release', bound,
-               'Recover cDNA in the release supernatants and process residual RNA before linker ligation',
-               state=released_cdna)
-    g.declare_reviewed_scope((beads.id, 'cage_capture', 'cage_release'), capture_source)
+    release_source = ('SLIC-CAGE Methods line 185 and delegated Murata et al. 2014 '
+                      '§§3.9–3.14, pp. 76–79; no complete drying in SLIC-CAGE')
+    x = cleanup(g, 'cage_release', bound, 'Pool the two cDNA release supernatants from the beads',
+                source=release_source)
+    release_rnase_h = g.input('cage_release_rnase_h', 'RNase H', K.CATALYST, source=release_source)
+    release_rnase_one = g.input('cage_release_rnase_one', 'RNase ONE', K.CATALYST,
+                                source=release_source)
+    digested = g.product('cage_release_digested', 'Released cDNA and digested RNA material',
+                         K.MOLECULAR, state=released_cdna)
+    g.react('cage_release_digest', 'Digest residual RNA in the released fraction', S.DIGESTION,
+            ((x, R.TEMPLATE), (release_rnase_h, R.CATALYST), (release_rnase_one, R.CATALYST)),
+            (digested,), source=release_source)
+    x = cleanup(g, 'cage_release_recovery', digested, 'Recover cDNA with AMPure XP',
+                source=release_source)
+    second_rnase = g.input('cage_residual_rnase_one', 'Fresh RNase ONE', K.CATALYST,
+                           source=release_source)
+    processed = g.product('cage_residual_rna_digested', 'Further RNA-depleted cDNA preparation',
+                          K.MOLECULAR, state=released_cdna)
+    g.react('cage_residual_digest', 'Digest remaining RNA after cDNA recovery', S.DIGESTION,
+            ((x, R.TEMPLATE), (second_rnase, R.CATALYST)), (processed,), source=release_source)
+    x = cleanup(g, 'cage_ligation_recovery', processed,
+                'Recover the single-stranded cDNA for linker ligation', source=release_source)
+    g.declare_reviewed_scope((beads.id, 'cage_capture'), capture_source)
+    g.declare_reviewed_scope(
+        ('cage_release', 'cage_release_selection', release_rnase_h.id, release_rnase_one.id,
+         'cage_release_digest', 'cage_release_recovery', 'cage_release_recovery_selection',
+         second_rnase.id, 'cage_residual_digest', 'cage_ligation_recovery',
+         'cage_ligation_recovery_selection'),
+        release_source)
     five_linker = Segment('5′ CAGE linker', '[cap-proximal linker]', placeholder=True)
     three_linker = Segment('3′ CAGE linker', '[opposite linker]', placeholder=True)
     for side, cleanup_label in (
@@ -597,7 +622,12 @@ def graph_for_cleanup(short_fragments=None):
         ('final_qc', 'measure_picogreen', 'picogreen_reagent'),
         'SLIC-CAGE Methods line 199 and Supplemental Fig. S20, '
         'separate carrier assessment and library concentration measurements.')
-    g.add_source_item(SourceItem('pending','Remaining Murata 2014 preparation sections and full carrier, cap, RT and library geometry','Publishedchild explicitly inherits named2014component with local pooling/drying exceptions; no whole recipe imported. Additional source records/code/results remain uninspected, not declared irrelevant or chemically absent.'))
+    g.add_source_item(SourceItem(
+        'pending', 'Native carrier, cap, RT and library geometry',
+        'Murata et al. 2014 §§3.9–3.14 establish cap-capture workup and the two '
+        'successive RNA digestions before linker ligation. The selected carrier production, '
+        'RT and linker contact geometry and acquisition primer remain open. The Murata '
+        'precursor QC assay and drying instructions are outside the modeled release steps.'))
     return g
 def protocol_graph():return graph_for_cleanup()
 
@@ -616,22 +646,27 @@ def render_page():
         '<p><a href="01_slic_cage.html">Research notes</a></p>',
         info('Private schematic. Inferred sequence shows the retained second-strand oligo from the '
              'delegated nAnT-iCAGE method. The study library and primer geometry remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_pool')),
+        '<h2>Sequencing readout</h2>',
         info(graph.sequencing['loaded_pool'].limitation),
-        '<h2>Cycle-selection qPCR</h2>',
+        '<h2>Library preparation</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_pool')),
+        '<details><summary>Cycle-selection qPCR</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'whole_assay',
-                                                    stop_steps={'diagnostic_allocate'})),
-        '<h2>Independent carrier-selective qPCR</h2>',
+                                                    stop_steps={'diagnostic_allocate'}), reference=True),
+        '</details>',
+        '<details><summary>Independent carrier-selective qPCR</summary>',
         info('This separate assay estimates residual carrier. The whole-library assay supplies the cycle decision.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'carrier_assay',
-                                                    stop_steps={'diagnostic_allocate'})),
-        '<h2>Final library quality checks</h2>',
+                                                    stop_steps={'diagnostic_allocate'}), reference=True),
+        '</details>',
+        '<details><summary>Final library quality checks</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'final_whole_assay',
-                                                    stop_steps={'final_qc'})),
+                                                    stop_steps={'final_qc'}), reference=True),
         workflow_panel(workflow_from_protocol_graph(graph, 'final_carrier_assay',
-                                                    stop_steps={'final_qc'})),
+                                                    stop_steps={'final_qc'}), reference=True),
         workflow_panel(workflow_from_protocol_graph(graph, 'picogreen_assay',
-                                                    stop_steps={'final_qc'})),
+                                                    stop_steps={'final_qc'}), reference=True),
+        '</details>',
         AnnotationSlot.AFTER_WORKFLOW,
         '</main>',
     ))

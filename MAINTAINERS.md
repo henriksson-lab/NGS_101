@@ -296,6 +296,10 @@ identifiers and limitations are understandable. Then follow the open
 molecular workflow and check how the represented material acquires those
 features. Move bench instructions, repeated unchanged states and independent
 reference workflows to labelled disclosures or the research notes.
+For each reviewed page, record the location of the experimental readout,
+the start and endpoint of the open molecular workflow, and any unresolved
+detail that affects their interpretation. Check the assembled HTML for any
+readout or secondary material added during the site build.
 Use offline triage to choose a bounded review batch.
 
 ```sh

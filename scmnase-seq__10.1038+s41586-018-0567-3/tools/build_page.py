@@ -39,8 +39,7 @@ def sequencing(plan, lib) -> str:
         f'<p>{html.escape(mates)} sequence opposite ends of each MNase-protected '
         'DNA fragment on HiSeq 2500. The indexed PCR adds a cell identifier. '
         'The study’s exact adapter stock, index acquisition and run lengths remain unassigned.</p>',
-        '<p><strong>INFERRED</strong> — Final library and read directions for the TruSeq reference.</p>',
-        sp.diagram(lib, S.SEQ_PRIMERS, caption="Inferred TruSeq reference library and read directions"),
+        sp.diagram(lib, S.SEQ_PRIMERS, caption="INFERRED — TruSeq reference library and read directions"),
         '<details><summary>Read settings and conditional TruSeq primer sites</summary>',
         sp.read_spec_table(read_specs, "Reported paired-end acquisition. Exact cycle counts are unassigned."),
         table(("Read", "Primer", "Primer site", "First bases"), rows),
@@ -57,8 +56,7 @@ def render() -> str:
         info('<a href="https://doi.org/10.1038/s41586-018-0567-3">Lai et al., <i>Nature</i> (2018)</a>.'),
         sequencing(graph.sequencing["submitted_library"], lib),
         '<h2>How the library is built</h2>',
-        '<p class="caveat">The ligation diagram uses an inferred Illumina 1005709 adapter. '
-        'The reference illustrates a compatible junction.</p>',
+        '<p class="caveat">The inferred ligation junction uses the Illumina 1005709 adapter as a reference.</p>',
         workflow_panel(workflow_from_protocol_graph(
             graph, "indexed_amplicons", stop_steps=frozenset({"recover_dna"})),
             caption="From recovered MNase-protected DNA to indexed library"),

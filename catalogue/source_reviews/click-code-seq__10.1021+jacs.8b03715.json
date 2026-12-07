@@ -8,7 +8,7 @@
       "locator": "https://doi.org/10.1021/jacs.8b03715",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Canonical fetcher: no open full text found; no chemistry original inspected. Distinct later implementations excluded."
+      "reason": "Publisher article request returned HTTP 403. The Academia.edu mirror shows the 28-page published supplement under the article title. The original article body remains unread. Distinct later implementations are outside the selected scope."
     },
     {
       "id": "supporting_information",

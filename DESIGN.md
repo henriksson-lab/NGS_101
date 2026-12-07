@@ -1390,7 +1390,14 @@ and use its states for the shorter view. Keep the main molecular workflow
 and affected source discrepancies visible. The existing source, graph
 and sequence publication gates still apply.
 
+Keep the experimental read assignments visible at the readout, including
+what a mate or index measures when known. Primer tables and compatibility
+calculations may be folded. Where a reference provides the final-library
+drawing, label the reference at the drawing and state the experimental
+readout separately nearby.
+
 Restart presentation review from the rendered public pages with every
 disclosure closed. Check that the readout and its molecular explanation
-work as a first reading. The advisory presentation audit ranks candidates
-for this human review.
+work as a first reading. Record the visible readout, the retained-molecule
+route, and any consequential limits. The advisory presentation audit ranks
+candidates for this human review.

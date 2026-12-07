@@ -299,7 +299,8 @@ def assemble_page(graph: ProtocolGraph, parts: Iterable[str | AnnotationSlot |
                                                        OligoSection | WorkflowSection |
                                                        PrimerBindingSection | ReadLayoutSection |
                                                        OffsetPrimerSection |
-                                                       PlanLimitationSection | HandoffSection]) -> str:
+                                                       PlanLimitationSection | HandoffSection], *,
+                  collapse_detail_views: bool = False) -> str:
     """Place declared view slots and reject annotations a page forgot to render."""
     parts=tuple(parts)
     output = []
@@ -311,7 +312,7 @@ def assemble_page(graph: ProtocolGraph, parts: Iterable[str | AnnotationSlot |
             if part in seen:
                 raise ValueError(f"annotation slot {part.value!r} appears twice")
             seen.add(part)
-            output.append(render_annotations(graph, part))
+            output.append(render_annotations(graph, part, collapse_detail_views=collapse_detail_views))
         elif isinstance(part, OligoSection):
             output.append(part.render())
         elif isinstance(part, (WorkflowSection, PrimerBindingSection,

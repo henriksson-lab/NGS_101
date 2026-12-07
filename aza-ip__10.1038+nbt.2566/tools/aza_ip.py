@@ -11,7 +11,7 @@ from illumina import P7, P7_RC, TRUSEQ_SMALL_RNA_RA5
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
 from page import head,info
-from protocol_views import render_annotations
+from protocol_views import render_annotations, sequencing_limitation
 PUBLISHED = ('https://go.gale.com/ps/i.do?id=GALE%7CA331007014&it=r&p=AONE')
 SOURCE = ('Khoddami and Cairns 2013, DOI 10.1038/nbt.2566, published Online Methods, '
           'hDNMT2 and hNSUN2 Aza-IP recovery and library preparation; ' + PUBLISHED)
@@ -389,22 +389,29 @@ def render_page():
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_aza_ip.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        '<p>Mapped reads identify RNA enriched by the methyltransferase pull-down. '
+        'The study evaluated C-to-G signal at candidate sites in transcript orientation.</p>',
+        sequencing_limitation(graph.sequencing['submitted_library']),
         info('Private preview using the published Online Methods. '
              'Adapter ligation, reverse transcription, PCR and AMPure cleanup follow RNA recovery. '
-             'The HiSeq 2000 single-end run is reported as 50 cycles. The matching NSUN2 '
-             '<a href="https://www.ncbi.nlm.nih.gov/sra/?term=SRR727006">IP replicate SRR727006</a> '
-             'has a 50-base mean in NCBI RunInfo. '
              'The inferred ligations, RT aliquot and primer annealing follow the period guide. '
              'The v1.5 3′ adapter reference shows the vendor’s DNA body and terminal '
              'modifications and a conditional SRA RT contact. The study stock and PCR primer contacts remain open.'),
         info(f'The period <a href="{VENDOR_CARD}">Illumina directional library card</a> '
              'supports the order of the library stages. The study does not identify its exact kit revision.'),
+        '<h2>Library preparation</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library', stop_steps={'extract'})),
+        '<details><summary>Full preparation and material outcomes</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')),
-        '<h2>Historical guide reference for library validation</h2>',
+        '</details>',
+        '<details><summary>Historical guide reference for library validation</summary>',
         workflow_panel(workflow_from_protocol_graph(
-            graph, 'reference_library_qc', stop_steps={'allocate_library_validation'})),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+            graph, 'reference_library_qc', stop_steps={'allocate_library_validation'}),
+                       reference=True),
         f'<p><a href="{VENDOR_GUIDE}">Illumina Directional mRNA-Seq 15018460 Rev. A, pp. 19–20</a></p>',
+        '</details>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
 

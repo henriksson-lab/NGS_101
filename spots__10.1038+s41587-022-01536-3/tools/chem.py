@@ -7,6 +7,7 @@ from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, St
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head,info
+import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from rt import SMART_HANDLE
 from protocol_views import render_annotations
@@ -602,15 +603,36 @@ def selftest():
     c.report()
 
 def render_page():
-    g=protocol_graph()
-    return (head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)
-            + '<p><a href="01_spots.html">Research notes</a></p>'
-            + ''.join(workflow_panel(workflow_from_protocol_graph(g,x))
-                      for x in ('gene_library_product','adt_sequencing_library'))
-            + info('The published Extended Data Fig. 2 shows distinct GEX and ADT outputs after '
-                   'cDNA amplification. Exact study primer and acquisition details remain open.')
-            + info(g.sequencing['gene_library_product'].limitation)
-            + info(g.sequencing['adt_sequencing_library'].limitation)
-            + render_annotations(g, AnnotationSlot.AFTER_WORKFLOW)
-            + panel(blocker_contact().rows(), caption='INFERRED — blocker pairing on a TotalSeq-A reference')
-            + '</main>')
+    g = protocol_graph()
+    gene = g.sequencing['gene_library_product']
+    tags = g.sequencing['adt_sequencing_library']
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
+        '<p><a href="01_spots.html">Research notes</a></p>', info(LIMIT),
+        '<h2>Sequencing readout</h2>',
+        '<h3>Gene expression library</h3>',
+        sp.read_spec_table(
+            (sp.read_spec('Read 1', None, gene.read_uses['Read 1'], 'extract'),
+             sp.read_spec('Read 2', None, gene.read_uses['Read 2'], 'include')),
+            gene.limitation),
+        '<h3>Antibody-derived tag library</h3>',
+        sp.read_spec_table(
+            (sp.read_spec(role, None, 'Read-specific assignment open', 'undetermined')
+             for role in tags.acquired_roles),
+            tags.limitation),
+        '<h2>Index the antibody-derived tags</h2>',
+        workflow_panel(workflow_from_protocol_graph(g, 'adt_sequencing_library',
+                                                   stop_steps={'size_separate'})),
+        '<details><summary>Shared preparation up to size separation</summary>',
+        workflow_panel(workflow_from_protocol_graph(g, 'adt_supernatant')),
+        '</details>',
+        '<details><summary>Separate gene expression library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(g, 'gene_library_product',
+                                                   stop_steps={'size_separate'})),
+        '</details>',
+        '<details><summary>Antibody tag reference and source details</summary>',
+        render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
+        panel(blocker_contact().rows(), caption='INFERRED — blocker pairing on a TotalSeq-A reference'),
+        '</details>',
+        '</main>',
+    ))

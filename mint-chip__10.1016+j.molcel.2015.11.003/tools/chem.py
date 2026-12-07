@@ -157,6 +157,12 @@ def render_page():
         info('The PCR1 contact is conditional on copying through both adapter-derived '
              'regions. Exact occupied contacts, assay index assignments and sequencing '
              'primer geometry remain open.'),
+        '<h2>Sequencing readout</h2>',
+        '<ul><li>Read 1 starts with the six-base sample barcode from the T7 adapter.</li>'
+        '<li>Index 1 reads the assay barcode on P7.</li>'
+        '<li>Read 2 supplies the mate for alignment with trimmed Read 1.</li></ul>',
+        info(graph.sequencing['submitted_assay_library_pool'].limitation),
+        '<h2>Library preparation</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'submitted_assay_library_pool')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',

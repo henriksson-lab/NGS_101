@@ -382,18 +382,29 @@ def render_page():
     return '\n'.join([
         head('GBS'), '<main class="wrap"><h1>GBS</h1>',
         '<p><a href="01_gbs.html">Research notes</a></p>', info(SOURCE),
-        info('Private incomplete model. Both adapter types are unphosphorylated and '
-             'ligation leaves an unsealed junction per end. Recessed-end copying supplies '
-             'a duplex with both primer sites for the representative barcode/common class. '
-             'The graph leaves the other products and residual precursor populations unresolved.'),
-        panel(barcode_adapter().rows(), caption='Published CTCC barcode-adapter component'),
-        panel(common_adapter().rows(), caption='Source common-adapter component'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),
+        info('Private incomplete model of a representative ApeKI fragment with a barcode '
+             'adapter at one end and a common adapter at the other.'),
         render_annotations(graph, AnnotationSlot.INTRO),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<h2>Sequencing readout</h2>',
         sp.diagram(plan.library, plan.primers,
                    caption='INFERRED — PE1 contact on the retained heterotypic reference'),
-        info(plan.limitation),
+        sp.read_spec_table(
+            (sp.read_spec('Read 1', plan.read_lengths['Read 1'],
+                          'Inline sample barcode, ApeKI remnant and genomic sequence',
+                          plan.read_uses['Read 1']),),
+            plan.limitation),
+        '<h2>Ligate the adapters and copy the recessed ends</h2>',
+        info('Both adapters are unphosphorylated. Ligation leaves one unsealed junction per end, '
+             'and copying the recessed ends supplies a duplex with both PCR primer sites.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'pcr', stop_steps={'preplate_step'})),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '<details><summary>Library assessment and inferred flow-cell preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library', stop_steps={'amplify'})),
+        '</details>',
+        '<details><summary>Ordering oligos and adapter stocks</summary>',
+        panel(barcode_adapter().rows(), caption='Published CTCC barcode-adapter component'),
+        panel(common_adapter().rows(), caption='Source common-adapter component'),
+        '</details>',
         '</main>',
     ])
 
