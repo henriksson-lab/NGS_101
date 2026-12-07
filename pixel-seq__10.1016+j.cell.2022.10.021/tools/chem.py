@@ -268,7 +268,7 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
         ((copied, InputRole.TEMPLATE), (copy_plus, InputRole.STRUCTURAL),
          (copy_minus, InputRole.STRUCTURAL), (copy_polymerase, InputRole.CATALYST)),
         (dense_copy,), geometry=PCRGeometry.unavailable(
-            dense_copy.state,
+            copied.state,
             reason="The surface contains a spatial family of random-barcode polonies, not one fixed amplicon."))
 
     taqi = graph.input("taqi", "TaqI restriction endonuclease (60 °C, 1.5 h)", MaterialKind.CATALYST)
@@ -374,19 +374,17 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
 
     exo = graph.input("thermolabile_exo_i", "thermolabile Exonuclease I (37 °C 4 min, 80 °C 1 min)",
                       MaterialKind.CATALYST)
-    exo_cleaned = graph.product("exo_cleaned_cdna", "UMI-extended cDNA after primer removal",
-                                MaterialKind.MOLECULAR, state=umi_cdna.state)
-    digested_primer = graph.product("digested_umi_primer", "Exonuclease I-digested unincorporated UMI primer",
-                                    MaterialKind.WASTE)
+    universal_source = "Published Pixel-seq STAR Methods, RNA extraction and library construction"
+    exo_cleaned = graph.product(
+        "exo_cleaned_cdna", "UMI-extended cDNA in the same tube after Exonuclease I",
+        MaterialKind.MOLECULAR, state=umi_cdna.state,
+        chemical_state={"reaction companions": "Digested free primer and heat-inactivated Exonuclease I"},
+        source=universal_source)
     graph.react(
-        "exo_cleanup", "Digest non-incorporated UMI primer with thermolabile Exonuclease I",
+        "exo_cleanup", "Digest non-incorporated UMI primer and heat-inactivate Exonuclease I",
         StepKind.DIGESTION,
         ((umi_cdna, InputRole.TEMPLATE), (exo, InputRole.CATALYST)),
-        (exo_cleaned, digested_primer))
-    graph.mark_terminal(Terminal(
-        digested_primer.id, Disposition.UNRESOLVED,
-        "degraded in the same tube and carried into PCR; no physical separation is described"))
-
+        (exo_cleaned,), source=universal_source)
     universal_forward = graph.input("universal_forward", "TSO primer (Methods: 'TSO' primer for cDNA PCR)",
                                     MaterialKind.OLIGO)
     universal_reverse = graph.input("universal_reverse",
@@ -403,7 +401,7 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
         "universal_pcr", "PCR-amplify cDNA with the TSO and TruSeq sequencing primers", StepKind.PCR,
         ((exo_cleaned, InputRole.TEMPLATE), (universal_forward, InputRole.STRUCTURAL),
          (universal_reverse, InputRole.STRUCTURAL),
-         (universal_polymerase, InputRole.CATALYST)), (amplified,),
+         (universal_polymerase, InputRole.CATALYST)), (amplified,), source=universal_source,
         geometry=PCRGeometry.unavailable(
             exo_cleaned.state,
             reason="The source amplifies the exonuclease-treated UMI-extension mixture in the same tube. "

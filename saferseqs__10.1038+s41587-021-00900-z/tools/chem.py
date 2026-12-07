@@ -31,6 +31,12 @@ UID = feature("saferseqs_duplex_uid", "umi", "random", group="duplex_uid", part=
 I5 = feature("saferseqs_i5", "sample_index", "unknown")
 I7 = feature("saferseqs_i7", "sample_index", "unknown")
 REPRESENTATIVE_INDEX = "ACGTACGT"
+# Supplementary Tables 5 and 7. Asterisks mark phosphorothioate linkages.
+TP53_342_GSP1_ORDER = "GGGCATCCTTGAGTTCC*A*A"
+GSP1_ANCHOR_ORDERS = {
+    "watson": "GACTGGAGTTCAGACGT*G*T",
+    "crick": "ACACTCTTTCCCTACACG*A*C",
+}
 # Supplementary Table 5, amplicon TP53_342 GSP2 (printed CTTGAGTTCCAAGGCCTC*A*T).
 TP53_342_GSP2 = "CTTGAGTTCCAAGGCCTCAT"
 CRICK_TARGET_HANDLE = "CACACAGGAAACAGCTATGACCATG"
@@ -199,8 +205,9 @@ def oligos():
         "3′ Adapter Oligo #2: 5′-GCCGUCGUUUUA/33dT/-3′",
         f"5′ Adapter / library amplification primer #1: 5′-{il.TRUSEQ_READ1}-3′",
         f"Library amplification primer #2: 5′-{LIBRARY_PRIMER_2}-3′",
-        "Watson GSP1 anchor primer: 5′-GACTGGAGTTCAGACGT*G*T-3′",
-        "Crick GSP1 anchor primer: 5′-ACACTCTTTCCCTACACG*A*C-3′",
+        f"TP53_342 GSP1: 5′-{TP53_342_GSP1_ORDER}-3′",
+        f"Watson GSP1 anchor primer: 5′-{GSP1_ANCHOR_ORDERS['watson']}-3′",
+        f"Crick GSP1 anchor primer: 5′-{GSP1_ANCHOR_ORDERS['crick']}-3′",
         "Watson GSP2 primer shell: 5′-AATGATACGGCGACCACCGAGATCTACACXXXXXXXXCGACGTAAAACGACGGCCAGT[GSP2]-3′",
         "Crick GSP2 primer shell: 5′-CAAGCAGAAGACGGCATACGAGATXXXXXXXXCACACAGGAAACAGCTATGACCATG[GSP2]-3′",
         "Watson GSP2 anchor/indexing primer: 5′-CAAGCAGAAGACGGCATACGAGATXXXXXXXXGTGACTGGAGTTCAGACGTGTGCTCTTCCGAT*C*T-3′",
@@ -352,13 +359,21 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
                 "five_prime_adapter", "five_prime_ligase", "ligate_five_prime",
                 "library_primer_1", "library_primer_2", "library_pcr", "orient"]
     gsp1 = graph.input("gsp1", "GSP1 primer (same for both strands; Supplementary Table 5)",
-                       MaterialKind.OLIGO, source=authority + " Supplementary Tables 5 and 7")
+                       MaterialKind.OLIGO,
+                       state=Construct([Segment("TP53_342 GSP1", TP53_342_GSP1_ORDER.replace("*", ""),
+                                                note=TP53_342_GSP1_ORDER + " (* phosphorothioate)")]),
+                       source=authority + " Supplementary Tables 5 and 7")
     reviewed.append(gsp1.id)
     for prefix, template, library_state, seq_primers, uses in (
             ("watson", watson, watson_final, watson_primers, watson_read_uses),
             ("crick", crick, final, primers, read_uses)):
+        anchor_order = GSP1_ANCHOR_ORDERS[prefix]
         anchor = graph.input(prefix + "_gsp1_anchor", prefix.title() + " GSP1 anchor primer (Table 7)",
-                             MaterialKind.OLIGO, source=authority + " Supplementary Table 7")
+                             MaterialKind.OLIGO,
+                             state=Construct([Segment(prefix.title() + " GSP1 anchor",
+                                                      anchor_order.replace("*", ""),
+                                                      note=anchor_order + " (* phosphorothioate)")]),
+                             source=authority + " Supplementary Table 7")
         first = graph.product(prefix + "_gsp1_product", prefix.title() + " first-round hemi-nested product",
                               MaterialKind.MOLECULAR, state=sealed.state)
         graph.react(prefix + "_gsp1_pcr", prefix.title() + " first-round anchored PCR: GSP1 + "
@@ -367,7 +382,10 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
                     ((template, InputRole.TEMPLATE), (gsp1, InputRole.STRUCTURAL),
                      (anchor, InputRole.STRUCTURAL),
                      *q5_contributions(prefix + "_gsp1", prefix.title() + " GSP1 PCR")),
-                    (first,), geometry=PCRGeometry.unavailable(template.state, reason=limitation))
+                    (first,), geometry=PCRGeometry.unavailable(
+                        template.state, reason="The depicted TP53_342 GSP1 and branch-specific anchor "
+                        "are the ordered input oligos. Their joint contacts on the selected starting "
+                        "fragment and the complete first amplicon remain unresolved."))
         second_template = graph.product(prefix + "_gsp1_transfer",
                                         prefix.title() + " 1% first-round PCR aliquot for round two",
                                         MaterialKind.MOLECULAR, state=first.state)

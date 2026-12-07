@@ -197,7 +197,9 @@ def protocol_graph():
  pcr=g.input('pcr_supplies','ActualPCRaggregateinventory;stocknumber/packagingunassigned',K.MOLECULAR)
  f=g.product('pcr_forward','ActualIlluminaprimerforwardfunctionalclass;body/role/indexlayoutunassembled',K.OLIGO);r=g.product('pcr_reverse','ActualIlluminaprimerreversefunctionalclass;body/role/indexlayoutunassembled',K.OLIGO);cat=g.product('pcr_enzyme','ActualPCRpolymeraseclassfromsourcesupplies;identityunassigned',K.CATALYST);nt=g.product('pcr_nt','ActualPCRnucleotideclassfromsourcesupplies;dosesunassigned',K.MOLECULAR);buff=g.product('pcr_other','OtheractualPCRsupplies;packagingunassembled',K.MOLECULAR)
  g.react('pcr_inventory','ActualPCRcomponents inventory;notnewindependentadditions',S.GENERIC,((pcr,R.TEMPLATE),),(f,r,cat,nt,buff),changes_molecule=False)
- b.op('pcr','Source13–19cyclesPCRwithIlluminaprimers',((f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buff,R.STRUCTURAL)),kind=S.PCR,state=finishing_scene('amplified', b.x.state.strands['top'].segs[1:-1]),geometry=PCRGeometry.unavailable(b.x.state,reason='The ligated HiCoP linker-library substrate enters the 13–19-cycle PCR. '
+ cycle_program=g.input('hicop_pcr_cycles','13–19 amplification cycles; sample-specific count open',
+                       K.CONDITION,source=ligation_source)
+ b.op('pcr','Source13–19cyclesPCRwithIlluminaprimers',((f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buff,R.STRUCTURAL),(cycle_program,R.CONDITION)),kind=S.PCR,state=finishing_scene('amplified', b.x.state.strands['top'].segs[1:-1]),geometry=PCRGeometry.unavailable(b.x.state,reason='The ligated HiCoP linker-library substrate enters the 13–19-cycle PCR. '
                        'The selected Illumina primer and adaptor bodies remain unresolved. '
                        'Rao step 60 is a distinct preparation rather than an assignment of these sites.'),
       source='Published HiCoP Methods, HiCoP procedure line 143')
@@ -275,7 +277,7 @@ SOURCE_TARGETS=(
  ('Same publishedMethods143:5ulC1/200ulprewash/50ulbindingbuffer/RT15mincapture/repeatedTWB55C2minwash. Whole capture occupancy unassembled.',
   ('c1_raw','c1_prewash_conditions','c1_prewash','c1_binding_buffer','c1_resuspend','biotin_capture','capture_wash_first_condition','capture_wash_first','capture_wash_condition','capture_wash')),
  ('Same publishedMethods143: endrepair/dAtail/adapteraddition/13–19cyclesPCR/0.55–0.75xbeads/Qubit/NovaSeqPE150. End repair and dA tailing follow the explicit delegation to Rao Extended Experimental Procedures steps 42–51. HiCoP primer pair and adapter identities remain open.',
-  ('repair_mix','end_repair','repair_wash_condition','repair_wash','tail_enzyme','tail_datp','a_tail','tail_wash_condition','tail_wash','adapters','adapter_ligation_supplies','adapter_ligation','pcr_supplies','pcr_inventory','pcr','size_beads','size_select','library_qc','loading_allocation','hicop_loading','hicop_sequencer','hicop_library')),
+  ('repair_mix','end_repair','repair_wash_condition','repair_wash','tail_enzyme','tail_datp','a_tail','tail_wash_condition','tail_wash','adapters','adapter_ligation_supplies','adapter_ligation','pcr_supplies','pcr_inventory','hicop_pcr_cycles','pcr','size_beads','size_select','library_qc','loading_allocation','hicop_loading','hicop_sequencer','hicop_library')),
 )
 
 def _publication_coverage(g):

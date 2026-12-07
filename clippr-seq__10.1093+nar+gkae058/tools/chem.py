@@ -1,4 +1,5 @@
 """Source-qualified public preparation with partial molecular detail; no full source/absence audit."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
@@ -127,16 +128,31 @@ def _finish(g,x,prefix,ng):
      library_regions, label='INFERRED indexed cDNA with a representative copied interval',
      unpaired=tuple(part.name + "'" for part in library_regions if part.is_role_token()))
  indexed.note('top', 'The terminal regions are schematic. Their strand pairing and widths remain open.')
+ pcr_mixture = deepcopy(indexed)
+ original = b.x.state.strands['cDNA']
+ pcr_mixture.strand('parent cDNA', original.segs,
+                    label='Original first-strand cDNA, independent of the amplified duplex')
  b.op(prefix + '_library_finish', 'INFERRED — amplify and index the first-strand preparation',
       ((pcr_f, R.STRUCTURAL), (pcr_r, R.STRUCTURAL), (polymerase, R.CATALYST)),
-      kind=S.PCR, state=indexed, source=vendor,
+      kind=S.PCR, state=pcr_mixture, source=vendor,
       geometry=PCRGeometry.unavailable(
           b.x.state, reason='The guide’s first-strand cleanup precedes PCR on this branch’s '
           'recovered cDNA. No complete index-primer contact can be assigned from the '
           'separate study validation-oligo table. The indexed amplicon is a product class, '
           'with the actual primer orders and study index unresolved.'))
- b.clean(prefix + '_pcr_cleanup', 'INFERRED — recover amplified cDNA after bead cleanup',
-         ports=((beads[2], R.SELECTION),))
+ pcr_cleanup = prefix + '_pcr_cleanup'
+ indexed.note('top', 'The selected amplified class is shown after cleanup. '
+                     'Recovery of the original first strands remains unassigned.')
+ cleanup_buffer = g.input(pcr_cleanup + '_condition', 'Reference bead wash and elution supply',
+                          K.CONDITION, source=vendor)
+ kept = g.product(pcr_cleanup + '_kept', 'Recovered amplified cDNA library',
+                  K.MOLECULAR, state=indexed, inferred=True)
+ waste = g.product(pcr_cleanup + '_excluded', 'Removed bead-cleanup fractions', K.WASTE)
+ g.react(pcr_cleanup, 'INFERRED — recover the amplified cDNA after bead cleanup',
+         S.CLEANUP, ((b.x, R.TEMPLATE), (beads[2], R.SELECTION), (cleanup_buffer, R.CONDITION)),
+         (kept, waste), changes_molecule=False, source=vendor)
+ g.discard(waste, 'The guide separates the removed fractions. Molecular recovery is unassigned.')
+ b.x = kept
  g.declare_reviewed_scope(tuple(prefix + '_' + item for item in (
      'helper_hybridization', 'helper_ligation', 'rt', 'cdna_cleanup', 'cdna_cleanup_condition',
      'index_primer_components', 'library_finish', 'pcr_cleanup', 'pcr_cleanup_condition')), vendor)

@@ -149,9 +149,9 @@ def gem_state():
     return molecule("GEM products", (CELL, role("transposed ChAIR DNA"), role("cDNA")))
 
 
-def _pcr(g, ident, label, template, primer_supply, hifi, out):
+def _pcr(g, ident, label, template, primer_supply, hifi, out, *, source=None):
     """Preserve the protocol's separate additions and its combined primer stocks."""
-    source = "Published ChAIR Supplementary Information, DNA and RNA library construction"
+    source = source or "Published ChAIR Supplementary Information, DNA and RNA library construction"
     if isinstance(primer_supply, tuple):
         a, b = (
             g.input(f"{ident}_primer_{position}", name, MaterialKind.OLIGO, source=source)
@@ -173,7 +173,7 @@ def _pcr(g, ident, label, template, primer_supply, hifi, out):
     g.react(ident, label, StepKind.PCR,
             ((template, InputRole.TEMPLATE), (a, InputRole.STRUCTURAL),
              (b, InputRole.STRUCTURAL), (hifi, InputRole.CATALYST)), (out,),
-            geometry=PCRGeometry.unavailable(template.state, reason=(
+            source=source, geometry=PCRGeometry.unavailable(template.state, reason=(
                 supply_description + " comes from a 10x kit. The kit revision, ordered "
                 "primer sequences and occupied precursor sites remain unassigned.")))
 
@@ -499,9 +499,12 @@ def protocol_graph():
         "gex_ligation_cleanup", "Recover the 0.8× SPRI bead-bound cDNA and transfer 30 µL of cleared eluate (Rev G reference)",
         adapted, waste_label="Post-ligation supernatant, washes and residual material after eluate transfer")
     indexed = g.product("gex_indexed", "ChAIR-RNA indexed PCR product", M, state=RNA_LIBRARY)
-    gex_polymerase = g.input("gex_index_polymerase", "GEX index-PCR mix", MaterialKind.CATALYST)
+    gex_index_source = "ChAIR Supplementary Information, step 81; Multiome CG000338 Rev G §7.5"
+    gex_polymerase = g.input("gex_index_polymerase", "Guide GEX Amp Mix PN-2000047/2000131",
+                             MaterialKind.CATALYST, source=gex_index_source, inferred=True)
     _pcr(g, "gex_index_pcr", "Amplify with GEX sample-index primers", recovered,
-         "GEX sample-index primer stock", gex_polymerase, indexed)
+         "one well of Dual Index Plate TT Set A (guide PN-3000431)", gex_polymerase,
+         indexed, source=gex_index_source)
     indexed_sup = gex_cleanup("gex_index_upper", "Retain the 0.6× SPRI supernatant after index PCR",
                               indexed, waste_label="Excluded first bead-bound fraction")
     rna_lib = gex_cleanup("gex_index_cleanup",

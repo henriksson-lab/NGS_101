@@ -226,9 +226,20 @@ def protocol_graph():
     xt_adapter = g.product('xt_adapter', 'Loaded adapter DNA component; whole strands unresolved', K.ADAPTER)
     g.react('xt_components', 'Identify the co-present transposase and adapter components',
             S.GENERIC, ((xt_stock, R.TEMPLATE),), (xt_enzyme, xt_adapter), changes_molecule=False)
-    op('tagment', 'Tagment purified cDNA with Nextera XT', S.TAGMENTATION,
+    tag_parts = x.state.strands['top'].segs
+    insert_index = next(i for i, segment in enumerate(tag_parts) if segment.name == 'RNA-derived cDNA / switch')
+    retained_parts = [*tag_parts[:insert_index],
+                      role('Retained RNA-derived fragment; endpoint open', inferred=True),
+                      role('Tn5-derived end; strand and junction open', inferred=True)]
+    tagged_view = Scene.duplex(
+        retained_parts, unpaired=tuple(seg.name + "'" for seg in retained_parts if seg.is_role_token()),
+        label='INFERRED — tag-retaining fragment class selected for 5′ enrichment',
+    )
+    tagged_view.note('top', 'MOLseq explicitly enriches tag-bearing 5′ fragments. This view follows '
+                            'that class and leaves the tagmentation junction unassigned.')
+    op('tagment', 'INFERRED — follow a tag-retaining fragment after Nextera XT', S.TAGMENTATION,
        ((xt_enzyme, R.CATALYST), (xt_adapter, R.STRUCTURAL)),
-       product='Tagmented cDNA preparation; occupied adapter junctions remain open')
+       state=tagged_view, product='Tagmented cDNA preparation; occupied adapter junctions remain open')
     pcr('enrich','Source5primeenrichmentPCR, not unbiased wholetranscriptome molecule recovery',ENRICH_FORWARD,ENRICH_REVERSE,
         state=reference_scene('enriched'))
     clean('enrich_clean','Source0.8xAMPureXP')

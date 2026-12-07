@@ -6112,3 +6112,18 @@ tagmented duplex. DR-seq has checked local contacts on both strands
 for one physical P3 primer species. Preserve the remaining
 second-end or product limitations even when those local checks
 replace an unavailable-geometry declaration.
+
+### Checkpoint 11240 review remaining published dual-fallback paths
+
+Continue down the published inventory for routes with unresolved
+adapter ligation and PCR geometry. Trace the selected substrate
+through its native workup. Keep a later kit guide scoped to its
+documented reagent, local end geometry or operation program.
+Document study-era contacts independently from that comparator.
+
+Use the graph as a second screen for the static list. The runtime
+inventory traces selected sequencing outputs to their preceding
+reactions and records the step IDs for unavailable PCR or adapter
+ligation geometry. A conditional geometry attached to a production
+step still needs source review. Reusable reference helpers and
+condition-only analytical branches stay outside this inventory.

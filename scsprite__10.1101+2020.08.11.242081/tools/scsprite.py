@@ -451,6 +451,9 @@ def protocol_graph():
      list(FINAL_LIBRARY), label=FINAL_LIBRARY.name,
      unpaired=tuple(part.name + "'" for part in FINAL_LIBRARY if part.is_role_token()),
  )
+ original = purified.state.strands["six-tag DNA"]
+ pcr_companions.strand("original six-tag DNA", original.segs,
+                       label="Original six-tag DNA carried into the real-time PCR")
  pcr_products = (*paired_library.rows(), *pcr_companions.rows())
  amplified=graph.product("amplified","Amplified six-tag DNA and possible off-size PCR products",
                          MaterialKind.LIBRARY,state=pcr_products)

@@ -338,9 +338,21 @@ def protocol_graph():
         label='INFERRED — representative indexed ex-situ library duplex')
     indexed_view.note('top', 'The tagged fragment window is retained. The library arms '
                       'and insert widths are schematic; native PCR boundaries remain open.')
+    pcr_reference = 'Illumina Nextera XT 15031942 Rev. C, Amplify Libraries, pp. 25–27'
+    pcr_mix = g.input('xt_pcr_reference_mix', 'Reference Nextera PCR Master Mix',
+                      K.MOLECULAR, inferred=True, source=pcr_reference)
+    pcr_enzyme = g.product('xt_pcr_enzyme', 'Polymerase from that reference mix',
+                           K.CATALYST, inferred=True)
+    pcr_nucleotides = g.product('xt_pcr_nucleotides', 'Other molecular contributions of that mix',
+                                K.MOLECULAR, inferred=True)
+    g.react('xt_pcr_inventory', 'INFERRED — identify the shared PCR stock contributions',
+            S.GENERIC, ((pcr_mix, R.TEMPLATE),), (pcr_enzyme, pcr_nucleotides),
+            changes_molecule=False, source=pcr_reference)
+    g.declare_reviewed_scope((pcr_mix.id, 'xt_pcr_inventory'), pcr_reference)
     b.op('ex_situ_library', 'Index-amplify the tagged ex-situ fragments',
          kind=S.PCR,
-         ins=(b.stock('index_forward', 'Forward functional primer class from Nextera XT Index Kit', K.OLIGO),
+         ins=((pcr_enzyme, R.CATALYST), (pcr_nucleotides, R.STRUCTURAL),
+              b.stock('index_forward', 'Forward functional primer class from Nextera XT Index Kit', K.OLIGO),
               b.stock('index_reverse', 'Reverse functional primer class from the same kit', K.OLIGO)),
          geometry=PCRGeometry.unavailable(
              tagged, reason='The source names the index kit; primer sites and selected index members are unresolved.'),

@@ -4,7 +4,7 @@ import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,SourceCoverage
-from chemdraw import Construct, Scene, Segment
+from chemdraw import Construct, Scene, Segment, complement_segments
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from illumina import TRUSEQ_READ1
@@ -162,10 +162,17 @@ def preparation_graph(route='in_vivo'):
     reverse = g.input("library_reverse", "Solexa reverse PCR oligo role", K.OLIGO)
     polymerase = g.input("library_polymerase", "Library amplification enzyme; study-specific formulation open",
                          K.CATALYST)
-    amplified = g.product("amplified_library", "Chem-seq amplified DNA before size selection", K.LIBRARY,
-                        state=Construct([role("outer adapter arm"), READ1_INTERVAL,
-                                         role("captured DNA insert and junctions"), role("opposite arm")]),
-                        inferred=True)
+    amplicon = Scene()
+    amplicon.strand("amplicon reference strand",
+                    [role("outer adapter arm"), READ1_INTERVAL, *insert.segments,
+                     role("opposite arm")])
+    core_complement = complement_segments(insert.segments)
+    amplicon.anneal("amplicon duplex core", core_complement, to="amplicon reference strand",
+                    pair=(core_complement[0].name, insert.segments[0].name))
+    amplicon.note("amplicon reference strand",
+                  "Only the genomic core is drawn as paired. Historical adapter and primer-derived arm boundaries remain open.")
+    amplified = g.product("amplified_library", "Chem-seq amplified DNA before size selection",
+                         K.LIBRARY, state=amplicon, inferred=True)
     sample = "GEO GSM1078906, InVivo_Chemseq_JQ1S_20mins, extraction protocol"
     matched = route == 'in_vivo'
     amplification = "amplify the captured DNA library with 18 cycles of LM-PCR" if matched else "amplify the captured DNA library"

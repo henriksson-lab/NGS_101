@@ -1,7 +1,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature
+from chemdraw import complement_segments, Construct, Scene, Segment, feature
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from protocol_model import molecule, role
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, InputRole as R,
@@ -168,9 +168,12 @@ def protocol_graph():
              'its full ordered strand and study assignment remain open.')
     dpm_beads = antibody_scene()
     dpm_beads.strand('DPM-tagged DNA', (
-        role('bead-associated genomic DNA'),
+        insert,
         role('DPM-derived common sticky end; exact sequence unassigned'),
     ), label='DPM-tagged genomic DNA on the same bead')
+    complement, = complement_segments((insert,))
+    dpm_beads.anneal('DPM-tagged DNA core complement', [complement], to='DPM-tagged DNA',
+                     pair=(complement.name, insert.name), label='Paired genomic core')
     b.op('dpm_tag', 'Ligate the DPM tag to bead-associated genomic DNA', S.LIGATION, (
         b.stock('dpm_stock', 'Source DPM tag', K.ADAPTER, R.STRUCTURAL, state=dpm),
         b.stock('dpm_ligase', 'Ligase activity of the DPM reaction'),
@@ -234,7 +237,7 @@ def protocol_graph():
         'dna_binding_buffer', 'dna_spin_column', 'dna_column_bind', 'dna_column_wash_buffer',
         'dna_column_wash', 'dna_elution_water', 'dna_isolate',
     ), ZYMOSPIN)
-    b.op('pcr', 'Amplify the 21 µL purified aliquot with its unique i5/i7 pair', S.PCR, (
+    b.op('pcr', 'Amplify the 21 µL purified aliquot for 9–12 cycles with its unique i5/i7 pair', S.PCR, (
         b.stock('pcr_mix', '25 µL Q5 Hot-Start High-Fidelity 2× Master Mix (M0294L)'),
         b.stock('pcr_i5', '2 µL of aliquot-specific i5 primer (12.5 µM)', K.OLIGO, R.STRUCTURAL),
         b.stock('pcr_i7', '2 µL of aliquot-specific i7 primer (12.5 µM)', K.OLIGO, R.STRUCTURAL),

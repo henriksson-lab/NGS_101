@@ -1,5 +1,5 @@
 """Hu et al. 2016: native scMT-seq branches; unassigned inherited strands stay roles."""
-from chemdraw import Construct, Scene, Segment, revcomp
+from chemdraw import complement_segments, Construct, Scene, Segment, revcomp
 from protocol_model import molecule, role
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import reported_adapter_end
@@ -253,8 +253,16 @@ def protocol_graph():
     rna_f = g.input('rna_f', 'native RNA-library PCR primer A', MaterialKind.OLIGO)
     rna_r = g.input('rna_r', 'native RNA-library PCR primer B', MaterialKind.OLIGO)
     rna_pol = g.input('rna_pol', 'Nextera library PCR polymerase', MaterialKind.CATALYST)
+    rna_product_state = Scene()
+    insert = Segment('transcript/ERCC-derived cDNA insert', 'X' * 24, placeholder=True)
+    rna_product_state.strand('amplified library strand', (RNA.segments[0], insert, RNA.segments[-1]))
+    opposite_insert, = complement_segments((insert,))
+    rna_product_state.anneal('amplified cDNA complement', (opposite_insert,),
+                             to='amplified library strand', pair=(opposite_insert.name, insert.name))
+    rna_product_state.note('amplified library strand',
+                           'The paired cDNA insert is shown with symbolic native PCR arms.')
     rna_pcr_product = g.product('rna_pcr_product', 'Amplified Nextera RNA library',
-                                MaterialKind.MOLECULAR, state=RNA)
+                                MaterialKind.MOLECULAR, state=rna_product_state)
     g.react('rna_pcr', 'Complete native Nextera library; cycle count unassigned', StepKind.PCR,
             ((tagged, InputRole.TEMPLATE), (rna_f, InputRole.STRUCTURAL),
              (rna_r, InputRole.STRUCTURAL), (rna_pol, InputRole.CATALYST)), (rna_pcr_product,),

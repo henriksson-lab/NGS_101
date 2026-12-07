@@ -241,12 +241,19 @@ def _low_library(g,prefix,dna,i5,i7,*,enriched=False):
                           'Tn5-tagged; extension-stage end boundaries unresolved')
  filled = g.product(prefix+'_extended', 'Low-input DNA after initial extension', K.MOLECULAR,
                     state=extended_state)
+ program_source = 'Published Supplementary Protocol MOESM1 low-input step 14'
+ extension_program = g.input(prefix+'_extension_program', '72 °C for 5 minutes',
+                             K.CONDITION, source=program_source)
+ cycling_program = g.input(prefix+'_cycling_program', '15 cycles of 98 °C for 10 s, '
+                           '60 °C for 30 s and 72 °C for 1 min',
+                           K.CONDITION, source=program_source)
+ g.declare_reviewed_scope((extension_program.id, cycling_program.id), program_source)
  supplies = ((i5,R.STRUCTURAL),(i7,R.STRUCTURAL),(polymerase,R.CATALYST),
              (nts,R.STRUCTURAL),(buf,R.CONDITION))
  carried = tuple((g.product(prefix+'_carried_'+item.id, item.label+' carried in the same reaction',
                             item.kind, state=item.state), role) for item,role in supplies)
  g.react(prefix+'_initial_extension', 'Initial extension in the assembled PCR reaction',
-         S.EXTENSION, ((sample,R.TEMPLATE), *supplies),
+         S.EXTENSION, ((sample,R.TEMPLATE), *supplies, (extension_program,R.CONDITION)),
          (filled, *(item for item,_ in carried)),
          source='Published Supplementary Protocol MOESM1 low-input steps 12–14')
  preheat = g.input(prefix+'_preheat_condition', '95 °C for 10 minutes', K.CONDITION)
@@ -257,7 +264,7 @@ def _low_library(g,prefix,dna,i5,i7,*,enriched=False):
  g.react(prefix+'_preheat', 'Preheat before cycling', S.THERMAL_TREATMENT,
          ((filled,R.TEMPLATE),(preheat,R.CONDITION)), (heated,))
  amplified=g.product(prefix+'_amplified','low-input indexed PCR products',K.MOLECULAR,state=LOW_LIBRARY)
- g.react(prefix+'_pcr','Cycle the same i5/i7 PCR reaction',S.PCR,((heated,R.TEMPLATE),*carried),(amplified,),geometry=PCRGeometry.unavailable(heated.state, reason='Illumina 20027213 identifies the IDT Set A tagmentation index family. The selected index pair, historical loaded arms, and primer contacts remain unresolved.'))
+ g.react(prefix+'_pcr','Cycle the same i5/i7 PCR reaction',S.PCR,((heated,R.TEMPLATE),*carried,(cycling_program,R.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(heated.state, reason='Illumina 20027213 identifies the IDT Set A tagmentation index family. The selected index pair, historical loaded arms, and primer contacts remain unresolved.'))
  library=_cleanup(g,prefix+'_cleanup',amplified,'Remove beads if enriched; MinElute PCR purification;200–600bp',output_kind=K.LIBRARY)
  g.sequence(_loading_portion(g,prefix,library),SequencingPlan(library=LOW_LIBRARY,limitation='Publisher low-input protocol specifies single-end; exact cycle lengths, Tn5 adapter polymers, i5/i7 members and loaded run primers remain unassigned.',acquired_roles=('Read 1',)))
 

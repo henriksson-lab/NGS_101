@@ -72,7 +72,7 @@ REVIEWED_SCOPE = (
         "t1_tris_wash_condition", "t1_resuspend", "t1_water",
     )),
     ("Methods 393: bead-bound PCR and cleanup", (
-        "pcr_stock", "pcr_components", "onbead_pcr", "postpcr_magnetic_rack", "postpcr_magnet",
+        "pcr_stock", "pcr_components", "pcr_primer_stock", "pcr_primer_components", "onbead_pcr", "postpcr_magnetic_rack", "postpcr_magnet",
         "final_ampure", "final_ampure_condition",
     )),
     ("Methods 399: library loading and single-end sequencing", (
@@ -232,11 +232,19 @@ def protocol_graph():
          (b.cond('t1_water', 'Double-distilled water'),),
          product='Washed bead suspension bearing indexed DNA', state=on_bead)
     kit_source = 'ChOR-seq Key Resources Table, KK8504; KAPA HyperPrep KR0961 v5.16, kit components'
-    bulk = g.input('pcr_stock', 'PCR preparation from the KAPA HyperPrep KK8504 kit',
+    bulk = g.input('pcr_stock', 'KAPA HiFi HotStart ReadyMix from the KK8504 kit',
                    K.MOLECULAR, source=kit_source)
-    e=g.product('pcr_enzyme','PCR enzyme in the prepared mixture',K.CATALYST);nt=g.product('pcr_nt','Nucleotide component of the prepared mixture',K.MOLECULAR);f=g.product('pcr_forward','Forward primer in the prepared mixture',K.OLIGO);r=g.product('pcr_reverse','Reverse primer in the prepared mixture',K.OLIGO);buf=g.product('pcr_buffer','PCR buffer in the prepared mixture',K.CONDITION)
-    g.react('pcr_components','Account for the PCR preparation components',S.GENERIC,
-            ((bulk,R.TEMPLATE),),(e,nt,f,r,buf),changes_molecule=False,source=kit_source)
+    e = g.product('pcr_enzyme', 'Polymerase in the ReadyMix', K.CATALYST)
+    nt = g.product('pcr_nt', 'Nucleotides in the ReadyMix', K.MOLECULAR)
+    buf = g.product('pcr_buffer', 'Buffer in the ReadyMix', K.CONDITION)
+    g.react('pcr_components', 'Account for components of the ReadyMix', S.GENERIC,
+            ((bulk, R.TEMPLATE),), (e, nt, buf), changes_molecule=False, source=kit_source)
+    primer_mix = g.input('pcr_primer_stock', 'KAPA Library Amplification Primer Mix from KK8504',
+                         K.MOLECULAR, source=kit_source)
+    f = g.product('pcr_forward', 'Forward oligo in the primer mix', K.OLIGO)
+    r = g.product('pcr_reverse', 'Reverse oligo in the primer mix', K.OLIGO)
+    g.react('pcr_primer_components', 'Account for the two oligos in the supplied primer mix', S.GENERIC,
+            ((primer_mix, R.TEMPLATE),), (f, r), changes_molecule=False, source=kit_source)
     copies = indexed_fragment(index, copied=True)
     pcr_suspension = Drawing((*on_bead.rows(), Row(), *copies.rows()))
     b.op('onbead_pcr', 'INFERRED P5/P7 intervals — amplify captured DNA from the washed beads for 10–15 cycles',

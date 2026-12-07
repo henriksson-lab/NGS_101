@@ -127,7 +127,13 @@ def _finish_small_rna_kit(g, ligated, remainder, *, prefix, library_id):
     finishing_guide = 'NEB E7330 small RNA manual v9.0 (July 2025), §§4–5, later kit reference'
     polymerase = g.product(prefix + 'kit_reverse_transcriptase', 'Kit reverse-transcriptase contribution', K.CATALYST)
     forward = g.product(prefix + 'kit_pcr_forward', 'Kit universal PCR primer class', K.OLIGO)
-    reverse = g.product(prefix + 'kit_pcr_reverse', 'Kit indexed PCR primer class', K.OLIGO)
+    reverse = g.product(prefix + 'kit_pcr_reverse', 'One index-primer contribution per reaction in the later guide; member open', K.OLIGO)
+    guide_program = g.input(
+        prefix + 'kit_pcr_program_reference',
+        'Later guide reference: 94 °C for 30 s, 12–15 cycles at 94 °C for 15 s, '
+        '62 °C for 30 s and 70 °C for 15 s, then 70 °C for 5 min. Study cycle count open.',
+        K.CONDITION, inferred=True, source=finishing_guide,
+    )
     pcr_mix = g.product(prefix + 'kit_pcr_mix', 'Kit PCR master mix contribution', K.CATALYST)
     g.react(prefix + 'kit_finish_inventory', 'Identify the separately supplied RT and PCR components',
             S.GENERIC, ((finishing_supplies, R.TEMPLATE),),
@@ -154,14 +160,15 @@ def _finish_small_rna_kit(g, ligated, remainder, *, prefix, library_id):
                         K.LIBRARY, state=library_view, source=TRIM_SOURCE, inferred=True)
     g.react(prefix + 'kit_pcr', 'INFERRED — amplify the first-strand preparation',
             S.PCR, ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL),
-                    (reverse, R.STRUCTURAL), (pcr_mix, R.CATALYST)), (library,),
+                    (reverse, R.STRUCTURAL), (pcr_mix, R.CATALYST),
+                    (guide_program, R.CONDITION)), (library,),
             geometry=PCRGeometry.unavailable(
                 cdna.state, reason='The later guide establishes the reference template class. The candidate forward side is the copied 5′ adapter; the source does not qualify its historical sequence. '
                                    'The historical primer identities, contacts and product geometry remain open.'),
             source=finishing_guide)
     g.declare_reviewed_scope((prefix + 'kit_rt_primer', prefix + 'kit_adapter5', prefix + 'kit_ligase5', prefix + 'kit_5prime_inventory',
                               prefix + 'kit_anneal', prefix + 'kit_ligate5'), guide)
-    g.declare_reviewed_scope((prefix + 'kit_finish_inventory', prefix + 'kit_reverse_transcription', prefix + 'kit_pcr'),
+    g.declare_reviewed_scope((prefix + 'kit_finish_inventory', prefix + 'kit_reverse_transcription', guide_program.id, prefix + 'kit_pcr'),
                              finishing_guide)
     g.declare_reviewed_scope((library_id,), TRIM_SOURCE)
     return library

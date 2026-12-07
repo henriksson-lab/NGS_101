@@ -105,12 +105,15 @@ def protocol_graph():
     bead_waste = g.product("bead_waste", "physically removed bead-cleanup fraction; composition unassigned", M.WASTE)
     g.react("cleanup", "Purify PTA reaction with AMPure XP", K.CLEANUP, ((amplified,I.TEMPLATE),(beads,I.SELECTION)),(purified,bead_waste),changes_molecule=False)
     g.discard(bead_waste,"Source bead-cleanup removal; no specific terminated-product depletion is inferred.")
-    kit = g.input("kapa", "KAPA HyperPlus end-repair/A-tailing reagents without fragmentation",
+    kit = g.input("kapa", "KAPA ERAT enzyme contribution; exact variant unassigned",
                   M.CATALYST, source=END_PREP_SOURCE, inferred=True)
+    erat_buffer = g.input("erat_buffer", "Guide End Repair & A-Tailing Buffer",
+                         M.CONDITION, source=END_PREP_SOURCE, inferred=True)
+    g.declare_reviewed_scope((erat_buffer.id,), END_PREP_SOURCE)
     prepared = g.product("prepared", "Native KAPA-prepared population with a compatible duplex reference",
                          M.MOLECULAR, state=populations("prepared"), inferred=True)
     g.react("native_preparation", "INFERRED compatible duplex — prepare PTA DNA ends without fragmentation",
-            K.END_REPAIR, ((purified,I.TEMPLATE),(kit,I.CATALYST)),(prepared,),
+            K.END_REPAIR, ((purified,I.TEMPLATE),(kit,I.CATALYST),(erat_buffer,I.CONDITION)),(prepared,),
             source=END_PREP_SOURCE)
     stock = Scene()
     stock.strand("IDT UDI adapter stock", [role("ordered strands, termini and selected index pair unassigned")])

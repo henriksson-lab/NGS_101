@@ -245,10 +245,18 @@ def protocol_graph():
                  'XXXXXXXX', placeholder=True)],
         label='Selected indexed DNA duplex',
     )
+    pcr_program = g.input(
+        'kit_pcr_program',
+        'Reference E7760 program: 98 °C for 30 s, then cycles of 98 °C for 10 s '
+        'and 65 °C for 75 s, with 65 °C for 5 min final extension. '
+        'Native cycle count unassigned.',
+        K.CONDITION, source=finish_source, inferred=True)
+    g.declare_reviewed_scope((pcr_program.id,), finish_source)
     b.op('library_finish', 'INFERRED — enrich and index the recovered library precursor', S.PCR,
          state=indexed_duplex,
          inputs=((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-                 b.stock('kit_q5', 'Ultra II Q5 Master Mix', K.CATALYST, R.CATALYST)),
+                 b.stock('kit_q5', 'Ultra II Q5 Master Mix', K.CATALYST, R.CATALYST),
+                 (pcr_program, R.CONDITION)),
          product='Indexed library and remaining PCR reagents',
          geometry=PCRGeometry.unavailable(b.x.state, reason='The recovered USER-treated adapter-bearing cDNA supplies the template in the vendor-based reference. The study guide revision, primer identities, contacts and cycles remain open.'),
          source=finish_source)

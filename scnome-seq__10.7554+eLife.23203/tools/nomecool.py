@@ -274,12 +274,14 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                     (inner_clean, inner_waste), source=PICO_AUTHORITY)
         graph.discard(inner_waste, "The recovered LibraryAmp products carry forward.")
         forward = graph.input("forward_p5", "Published forward_p5 primer", MaterialKind.OLIGO,
-                              state=Construct([seg("forward_p5", FORWARD_P5)]))
+                              state=Construct([seg("forward_p5", FORWARD_P5)]),
+                              source=source + " (Supplementary file 1, Supplemental Table 2, forward_p5)")
         reverse = graph.input("indexed_p7", "Published INDEX16 reverse primer for GM_3", MaterialKind.OLIGO,
                               state=Construct([
-                                  seg("P7", il.P7), seg("INDEX16", NOME_GM3_INDEX16),
+                                  seg("P7", il.P7),
+                                  seg("INDEX16", NOME_GM3_INDEX16, "cbc", feature=feature("sample_i7", "sample_index", "fixed")),
                                   seg("Read 2 arm", il.TRUSEQ_READ2),
-                              ]))
+                              ]), source=source + " (Supplementary file 1, Supplemental Table 1, GM_3, and Supplemental Table 2, INDEX16)")
         pcr_template = inner_clean
         pcr_id = "indexed_pcr"
         pcr_label = "Amplify with published forward_p5 and GM_3 INDEX16 primers"
@@ -352,7 +354,7 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                     pcr_template.state,
                     reason=("The retained Pico LibraryAmp eluate precedes the source forward_p5 and "
                             "sample-index amplification. The guide identifies the commercial precursor stage. "
-                            "Its terminal sequences and first occupied primer sites remain open." if protocol == SCNOME else
+                            "The ordered INDEX16 reagent carries the GM_3 sample identifier. The precursor terminal sequences and first occupied primer sites remain open." if protocol == SCNOME else
                             "The dual-handle precursor does not establish both ordered primer contacts.")))
     extra_reviewed = ()
     if protocol == SCNOME:

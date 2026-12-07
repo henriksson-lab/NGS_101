@@ -209,8 +209,15 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
                  (index, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (filled,),
                 source=METHODS)
     final = final_library(protocol)
+    recovered_interval = None
+    if not sci:
+        recovered_interval = Scene.duplex(
+            [*bead_published_segments(), _s("ME", nx.ME, "me"),
+             _s("genomic interval", "XXXX...XXXX", placeholder=True)],
+            label="INFERRED — selected bead-end interval from the copied Table 6 oligo",
+        )
     amplicons = graph.product("droplet_amplicons", "bead-barcoded s5/s7 amplicons in droplets",
-                              MaterialKind.MOLECULAR, inferred=True,
+                              MaterialKind.MOLECULAR, state=recovered_interval, inferred=True,
                               source=SUPP_NOTE + "; bead/P5 arm unresolved")
     same_end = graph.product("same_end_amplicons",
                              "s5/s5 (bead primer only) and s7/s7 (index primer only) products",
@@ -256,8 +263,10 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
                  (cell_free, InputRole.TEMPLATE)), (broken,),
                 source=METHODS, changes_molecule=False)
     ampure = graph.input("cleanup_beads", "AMPure XP beads", MaterialKind.SELECTION, source=METHODS)
-    reamp_view = Scene()
-    reamp_view.strand("barcoded amplicons", [role("AMPure-purified droplet PCR products; ends unresolved")])
+    reamp_view = recovered_interval
+    if reamp_view is None:
+        reamp_view = Scene()
+        reamp_view.strand("barcoded amplicons", [role("AMPure-purified droplet PCR products; ends unresolved")])
     clean1 = graph.product("cleaned_amplicons", "AMPure-purified barcoded amplicons",
                            MaterialKind.MOLECULAR, state=reamp_view)
     waste1 = graph.product("ampure_1_waste", "material not retained by AMPure XP", MaterialKind.WASTE)
@@ -285,7 +294,7 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
                 ((clean1, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL),
                  (rev, InputRole.STRUCTURAL), (second_pol, InputRole.CATALYST)),
                 (amplified,), source=METHODS, geometry=PCRGeometry.unavailable(
-                    clean1.state, reason="The Guide names a single ATAC Primer Mix for this PCR on AMPure-recovered droplet amplicons. The individual primer sequences and their founding contacts on that recovered population remain unassigned."))
+                    clean1.state, reason="The Guide names a single ATAC Primer Mix for this PCR on AMPure-recovered droplet amplicons. The drawn interval is the retained bead-barcode side of the selected class. The individual primer sequences and their founding contacts on the recovered population remain unassigned."))
     library = graph.product("library", final.name, MaterialKind.LIBRARY, inferred=True,
                             source=SOURCE + " (bead/P5 arm unresolved from checked sources)")
     purified = graph.product("purified_library", "Indexed library after AMPure recovery",

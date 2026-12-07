@@ -176,18 +176,21 @@ def _ovation_graph(source: str) -> ProtocolGraph:
     g.react("size_select", "Gel size-select 250–350 bp fragments", StepKind.SELECTION,
             ((fragmented, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (sized, gel_rest))
     g.discard(gel_rest, "left in the gel outside the excised size range")
+    automation_source = source + " Library preparation for cDNA (PMC3185437 JATS line 60)"
+    liquid_handler = g.input("library_liquid_handler", "NorDiag Magnatrix 8000 plus",
+                             MaterialKind.CONDITION, source=automation_source)
     end_repair = g.input("end_repair_enzymes", "NEB library-kit end-repair enzymes",
                          MaterialKind.CATALYST, source=source + " (kit and enzyme mix not named)")
     blunt = g.product("blunt_cdna", "blunt-ended cDNA fragments", MaterialKind.MOLECULAR,
                       state=_duplex("blunt-ended transcript-derived cDNA"))
     g.react("end_repair", "Blunt the fragments by end repair", StepKind.END_REPAIR,
-            ((sized, InputRole.TEMPLATE), (end_repair, InputRole.CATALYST)), (blunt,))
+            ((sized, InputRole.TEMPLATE), (end_repair, InputRole.CATALYST), (liquid_handler, InputRole.CONDITION)), (blunt,))
     tailing = g.input("da_tailing_enzyme", "NEB library-kit dA-tailing enzyme",
                       MaterialKind.CATALYST, source=source + " (kit and enzyme not named)")
     tailed = g.product("da_tailed_cdna", "dA-tailed cDNA fragments", MaterialKind.MOLECULAR,
                        state=_tailed())
     g.react("da_tail", "dA-tail the fragments (Illumina libraries)", StepKind.TAILING,
-            ((blunt, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)), (tailed,))
+            ((blunt, InputRole.TEMPLATE), (tailing, InputRole.CATALYST), (liquid_handler, InputRole.CONDITION)), (tailed,))
     adapters = g.input("library_adapters", "platform-specific double-stranded bar-coded adapters",
                        MaterialKind.ADAPTER,
                        state=_duplex("NEB adapter stock duplex region; ends unassigned"),
@@ -207,7 +210,7 @@ def _ovation_graph(source: str) -> ProtocolGraph:
                         MaterialKind.MOLECULAR, state=ligated_view)
     g.react("ligate_adapters", "Ligate bar-coded adapters", StepKind.LIGATION,
             ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
-             (ligase, InputRole.CATALYST)), (ligated,),
+             (ligase, InputRole.CATALYST), (liquid_handler, InputRole.CONDITION)), (ligated,),
             source=source + " Materials and methods, Library preparation for cDNA (PMC3185437 JATS line 60)",
             geometry=AdapterLigationGeometry.unavailable(
                 "The study describes dA-tailed Illumina fragments and double-stranded bar-coded "
@@ -227,7 +230,7 @@ def _ovation_graph(source: str) -> ProtocolGraph:
     cleaned_waste = g.product("purification_waste", "unligated adapters and reaction components",
                               MaterialKind.WASTE)
     g.react("purify_ligation", "Purify the ligation (automated)", StepKind.CLEANUP,
-            ((ligated, InputRole.TEMPLATE), (purification, InputRole.SELECTION)),
+            ((ligated, InputRole.TEMPLATE), (purification, InputRole.SELECTION), (liquid_handler, InputRole.CONDITION)),
             (cleaned, cleaned_waste))
     g.discard(cleaned_waste, "removed by the automated purification")
     gel2 = g.input("library_gel", "manual gel purification (size range not stated)",
@@ -330,7 +333,7 @@ def _ovation_graph(source: str) -> ProtocolGraph:
         "template_heating", "dna_polymerase", "second_strand", "rnaclean_xp",
         "purify_duplex", "spia_primer", "rnase_h", "spia", "second_strand_hexamers",
         "hexamer_second_strand", "shear_condition", "fragment", "agarose_gel",
-        "size_select", "end_repair_enzymes", "end_repair", "da_tailing_enzyme", "da_tail",
+        "size_select", "library_liquid_handler", "end_repair_enzymes", "end_repair", "da_tailing_enzyme", "da_tail",
         "library_adapters", "adapter_ligase", "ligate_adapters", "ligation_purification",
         "purify_ligation", "library_gel", "gel_purify", "pcr_forward", "pcr_reverse",
         "pcr_polymerase", "pcr_program", "library_pcr", "library"), source)
