@@ -274,7 +274,16 @@ def protocol_graph():
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':20,'Read 2':130},limitation='Main Methods and published detailed protocol specify NextSeq500,Read1=20,Read2=130; detailed protocol also specifies customRead1 primer. The compatible contact on the retained P5-derived daughter is conditional. Native occupancy, barcode membership and the distal arm remain unverified.'))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     g.declare_reviewed_scope(ADDITIONAL_REVIEWED,SOURCE)
-    g.add_source_item(SourceItem('unassembled_source','Full source primer-pool, intermediate and final-strand assembly',LIMIT+' Source material is available for follow-up; not an absence finding.'))
+    g.add_source_item(SourceItem(
+        'native_capture_and_library_assembly', 'Native occupied capture and amplified library ends',
+        'The detailed protocol and oligo table establish the selected library operations. '
+        'Local contact models do not establish complete capture pool occupancy, '
+        'all retained molecular populations or the distal Nextera arm.'))
+    g.add_source_item(SourceItem(
+        'native_paired_primer_assignment', 'Native paired sequencing and sample index contacts',
+        'The Methods give NextSeq 500, 20/130-base mate cycles and a custom Read 1 '
+        'oligo. The local Read 1 result is conditional. The actual distal primer and '
+        'sample-index acquisitions for the selected library are unassigned.'))
     return g
 
 def detail():
@@ -318,7 +327,10 @@ def selftest():
     from checks import Check
     c=Check(); g=protocol_graph()
     issues=g.publication_problems()
-    c('Only explicit unassembled-source coverage blocks publication',issues,["authoritative source item 'unassembled_source' is not accounted for"])
+    c('Only explicit unassembled-source coverage blocks publication',issues,[
+        "authoritative source item 'native_capture_and_library_assembly' is not accounted for",
+        "authoritative source item 'native_paired_primer_assignment' is not accounted for",
+    ])
     c('Private preview does not claim protocol completion','data-protocol-complete="true"' in render_page(),False)
     extra_checks(c,g)
     ports=lambda key:tuple(p.material for p in g.steps[key].inputs)
@@ -339,7 +351,7 @@ def selftest():
     c('known N8 source semanticUMI',source_bead().get('sourceN8 UMI').feature.role,'umi')
     c('source selected600pg remainder retained',g.terminals['nextera_input_remainder'].disposition,Disposition.UNRESOLVED)
     c('source actual finalQC typed',g.materials['final_bioanalyzer_qc'].kind,K.QC)
-    c('required fullassembly not excluded','unassembled_source' in g.source_coverage,False)
+    c('required fullassembly not excluded','native_capture_and_library_assembly' in g.source_coverage,False)
     from checks import Source,have
     from storage import sources_root
     source=Source(sources_root()/Path(__file__).resolve().parents[1].name/'s41592-018-0259-9_supp_NIHMS1512056-supplement-2.pdf.txt','ExactpublishedMOESM3protocolp3')

@@ -283,7 +283,11 @@ def protocol_graph():
               b.cond(name+'_abcond','Rotate overnight4C')), state=start.state)
         bound=g.product(name+'_bound','Actual ProteinG retained fraction, occupancy/carryover unassigned',K.MOLECULAR,state=b.x.state);flow=g.product(name+'_flow','Actual nonretained fraction',K.WASTE)
         g.react(name+'_capture','25ulProteinG Dynabeads2–4h4C',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock(name+'_beads','Actual25ulProteinG',K.SELECTION,R.SELECTION)),(bound,flow));g.discard(flow,'Source magnetic nonretained fraction');b.x=bound
-        b.clean(name+'_wash', 'Wash twice with 200 µL RIPA buffer', state=b.x.state)
+        b.clean(name+'_wash', 'Wash the captured chromatin with the first RIPA aliquot', state=b.x.state)
+        b.clean(name+'_second_ripa_wash', 'Wash the retained beads with the second RIPA aliquot',
+                state=b.x.state)
+        g.declare_reviewed_scope((name + '_second_ripa_wash_condition', name + '_second_ripa_wash'),
+                                 'Mint-ChIP manuscript PMC4707994 Methods line 156, DNA isolation')
         b.clean(name+'_high_salt_wash', 'Wash with 200 µL RIPA buffer containing 360 mM NaCl', state=b.x.state)
         b.clean(name+'_licl_wash', 'Wash with 200 µL buffer containing 250 mM LiCl', state=b.x.state)
         b.clean(name+'_te_wash', 'Wash with 200 µL TE buffer before elution', state=b.x.state)

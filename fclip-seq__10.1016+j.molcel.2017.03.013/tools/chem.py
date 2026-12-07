@@ -22,9 +22,27 @@ TABLE_S5 = "https://ars.els-cdn.com/content/image/1-s2.0-S1097276517302034-mmc6.
 
 
 def prepare_library_rna(graph, transcript):
-    current = graph.input('purified_ip_rna', 'RNA recovered from the DROSHA IP',
-                          MaterialKind.MOLECULAR, primary=True)
+    ip_source = 'Authors’ HEK293T replicate 1 preparation, GEO GSM2459873, Extraction protocol'
+    ip_eluate = graph.input('ip_eluate', 'Recovered HEK293T DROSHA–RNA IP supernatant',
+                            MaterialKind.MOLECULAR, primary=True, source=ip_source)
+    protease = graph.input('ip_proteinase_k', 'Proteinase K for the recovered IP supernatant',
+                           MaterialKind.CATALYST, source=ip_source)
+    digest = graph.product('ip_protease_digest', 'Released RNA and remaining proteolysis material',
+                           MaterialKind.MOLECULAR, source=ip_source)
+    graph.react('digest_ip_protein', 'Release RNA from the immunoprecipitated protein',
+                StepKind.DEPROTEINIZATION, ((ip_eluate, InputRole.TEMPLATE),
+                                           (protease, InputRole.CATALYST)), (digest,), source=ip_source)
     phenol = graph.input('phenol_workup', 'Phenol extraction', MaterialKind.SELECTION)
+    current = graph.product('purified_ip_rna', 'RNA recovered after phenol extraction of the DROSHA IP',
+                            MaterialKind.MOLECULAR, source=ip_source)
+    removed = graph.product('ip_extract_fractions', 'Excluded IP phenol extraction fractions',
+                            MaterialKind.WASTE)
+    graph.react('recover_ip_rna', 'Recover RNA from the digested IP supernatant',
+                StepKind.CLEANUP, ((digest, InputRole.TEMPLATE), (phenol, InputRole.SELECTION)),
+                (current, removed), source=ip_source)
+    graph.discard(removed, 'Outside the recovered IP RNA input.')
+    graph.declare_reviewed_scope((ip_eluate.id, protease.id, 'digest_ip_protein', 'recover_ip_rna'),
+                                 ip_source)
     for key, label, enzyme_label, kind, ends in (
         ('dnase', 'Digest residual DNA', 'Takara DNase I', StepKind.DIGESTION, ('', '')),
         ('phosphatase', 'INFERRED — prepare a dephosphorylated RNA end class',

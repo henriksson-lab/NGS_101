@@ -256,13 +256,23 @@ def protocol_graph():
             g.annotate(DetailView(key, 'INFERRED — sld-5/sld-6 sites after the first copies',
                                   later_contacts.statement, state=later_contacts.rows()))
         if key == 'test_pcr':
+            checkpoints = tuple(
+                g.product(f'test_checkpoint_{number}', f'5 µL sample after cycle {number}',
+                          K.MOLECULAR, state=out.state)
+                for number in (6, 8, 10, 12)
+            )
+            g.react('sample_test_checkpoints', 'Collect the four serial diagnostic PCR samples',
+                    S.SPLIT, ((out, R.TEMPLATE),), checkpoints, source=pcr_source,
+                    changes_molecule=False,
+                    reason='The checkpoints are serial withdrawals during the analytical reaction. '
+                           'The common PCR view does not imply a common final cycle history.')
             assay = g.product('test_pcr_gel', 'Analytical gel lanes from the four cycle checkpoints', K.QC)
             cycles = g.product('cycle_choice', 'Minimum cycle count giving a visible band near 130 bp',
                                K.CONDITION)
             gel = g.input('test_pcr_gel_condition', '2% agarose gel with low-molecular-weight marker',
                           K.CONDITION)
             g.react('measure_test_pcr', 'Compare the 6, 8, 10 and 12 cycle samples on the gel',
-                    S.GENERIC, ((out, R.TEMPLATE), (gel, R.CONDITION)), (assay, cycles),
+                    S.GENERIC, (*((sample, R.ANALYTE) for sample in checkpoints), (gel, R.CONDITION)), (assay, cycles),
                     changes_molecule=False, source=pcr_source)
             g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical gel material remains separate.'))
         else:
@@ -319,7 +329,7 @@ def protocol_graph():
     g.declare_reviewed_scope(
         ('allocate_ligation', 'p3', 'p4', 'p5', 'p6',
          'test_pcr_phusion', 'test_pcr_dntps', 'test_pcr_hf_buffer', 'test_pcr_water', 'test_pcr',
-         'test_pcr_gel_condition', 'measure_test_pcr',
+         'sample_test_checkpoints', 'test_pcr_gel_condition', 'measure_test_pcr',
          'prep_pcr_phusion', 'prep_pcr_dntps', 'prep_pcr_hf_buffer', 'prep_pcr_water', 'prep_pcr'),
         pcr_source)
     g.declare_reviewed_scope(

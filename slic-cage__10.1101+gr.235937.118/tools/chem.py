@@ -304,20 +304,28 @@ def graph_for_cleanup(short_fragments=None):
     g.react('cage_primer_digest', 'Digest residual primer before bead purification', S.DIGESTION,
             ((second, R.TEMPLATE), (exo, R.CATALYST)), (digested,), source=inherited)
     recovered = cleanup(g, 'cage_clean', digested, 'Recover cDNA in the final nAnT-iCAGE AMPure cleanup')
-    concentration = g.input('cage_concentrator', 'Centrifugal concentration and volume adjustment',
-                            K.CONDITION)
+    initial_qc_source = 'Published SLIC-CAGE Methods, PMC6280763 lines 185–189.'
+    concentration = g.input('cage_concentrator', 'Centrifugal concentration without drying',
+                            K.CONDITION, source=initial_qc_source)
+    concentrated = g.product('cage_concentrated', 'Concentrated library with liquid remaining',
+                             K.MOLECULAR, state=recovered.state, inferred=True)
+    g.react('cage_concentrate', 'Concentrate the recovered sample while monitoring residual volume',
+            S.GENERIC, ((recovered, R.TEMPLATE), (concentration, R.CONDITION)),
+            (concentrated,), changes_molecule=False, source=initial_qc_source)
+    water = g.input('cage_volume_water', 'Water for the study-specific volume adjustment',
+                    K.CONDITION, source=initial_qc_source)
     x = g.product('cage_concentrate_product', 'Recovered library adjusted to 15 µL without drying',
-                  K.MOLECULAR, state=selected_copy, inferred=True)
-    g.react('cage_concentrate', 'Adjust the recovered library to 15 µL without drying',
-            S.GENERIC, ((recovered, R.TEMPLATE), (concentration, R.CONDITION)), (x,),
-            changes_molecule=False)
+                  K.MOLECULAR, state=concentrated.state, inferred=True)
+    g.react('cage_adjust_volume', 'Adjust the remaining sample to 15 µL with water',
+            S.GENERIC, ((concentrated, R.TEMPLATE), (water, R.CONDITION)), (x,),
+            changes_molecule=False, source=initial_qc_source)
     g.declare_reviewed_scope(
         ('cage_sap', 'cage_phosphatase', 'cage_user', 'cage_user_digest', 'cage_linker_cleanup_selection',
          'cage_linker_cleanup', 'cage_second_primer', 'cage_polymerase', 'cage_primer_anneal',
          'cage_second_strand', 'cage_exonuclease',
-         'cage_primer_digest', 'cage_clean_selection', 'cage_clean', 'cage_concentrator',
-         'cage_concentrate'), inherited)
-    initial_qc_source = 'Published SLIC-CAGE Methods, PMC6280763 lines 185–189.'
+         'cage_primer_digest', 'cage_clean_selection', 'cage_clean'), inherited)
+    g.declare_reviewed_scope((concentration.id, 'cage_concentrate', water.id, 'cage_adjust_volume'),
+                             initial_qc_source)
     assay = g.product('initial_bioanalyzer_assay', 'One µL of the recovered sample for QC',
                       K.QC, state=x.state)
     retained = g.product('initial_bioanalyzer_production', 'Remaining 14 µL for carrier digestion',

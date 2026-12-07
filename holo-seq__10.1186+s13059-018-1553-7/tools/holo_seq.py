@@ -171,7 +171,11 @@ def selftest():
         c('source lateDNA carrier retained in recipe','Add100ng~2KbDNAcarrier' in text,True)
         c('source detailed smallRNA count kept distinct','22cyclesof' in text,True)
     full=protocol_graph()
-    c('Unreviewed historical polymers and USER/read obligation remains required',full.publication_problems(),["authoritative source item 'unreviewed_full_library' is not accounted for"])
+    c('Native mRNA kit, PCR contacts and acquisition remain required', full.publication_problems(), [
+        "authoritative source item 'native_holo_mrna_kit' is not accounted for",
+        "authoritative source item 'native_holo_pcr_occupancy' is not accounted for",
+        "authoritative source item 'native_holo_acquisition' is not accounted for",
+    ])
     c('NotI library is cleaned before selected PCR input',full._consumers['digest_noti_product'],['digest_cleanup'])
     pcr=full.steps['index_pcr']
     c('Index PCR geometry references the recovered carrier-removal aliquot',
@@ -434,15 +438,19 @@ def full_mrna_graph():
     ))
     g.declare_reviewed_scope(('single_cell','carrier_rna','lysis_supplies','lysis','oligodt_beads','polya_capture','fragment_mix','fragment_components','add_rna_elution_mix','fragmentation_hold','fragment','random_prime','first_template','protoscript','rri','rt_water','first_strand','second_mix','second_buffer','second_strand','ds_cleanup_beads','ds_cleanup','end_template','end_mix','end_buffer','end_prep','adapter','ligase_mix','ligation_water','adapter_ligation','user','user_before_noti','late_dna_carrier','ligation_cleanup_beads','ligation_cleanup','digest_template','noti','cutsmart','digest_noti','digest_cleanup_beads','digest_cleanup','pcr_template','q5_master','q5_components','pcr_i7','pcr_i5','index_pcr','final_cleanup_beads','final_cleanup','library_handoff_product'),SOURCE)
     g.add_source_item(SourceItem(
-        'unreviewed_full_library',
-        'Study-era E7490/E7530 procedure, study oligo pack, native PCR and sequencing geometry',
-        'Main Methods and Additional file 4, mRNA library construction, PCR Enrichment. '
-        'The supplement assigns an Index Primer/i7 Primer and a Universal PCR Primer/i5 Primer '
-        'to the sixteen-cycle PCR on the purified carrier-removal preparation. These are '
-        'reported stock roles. The exact study primers, occupied contacts on the recovered '
-        'NotI-treated DNA and sequencing-primer landing remain open. The inspected May 2020 '
-        'E7530 v10.1 guide is a later kit comparison. The E7335 footprint belongs to the '
-        'compatible reference. The study-era E7490/E7530 procedural versions remain open.'))
+        'native_holo_mrna_kit', 'Historical mRNA E7490/E7530 preparation and ordered stocks',
+        'Main Methods and Additional file 4 define the selected mRNA route and NotI cleanup. '
+        'The inspected May 2020 E7530 v10.1 guide is a later comparator; the historical '
+        'procedure revision and exact study stock remain unassigned.'))
+    g.add_source_item(SourceItem(
+        'native_holo_pcr_occupancy', 'Native PCR footprints after NotI carrier removal',
+        'The published supplement identifies the two primer roles and the 16-cycle '
+        'PCR. The compatible E7335 footprint does not identify native occupancy on '
+        'the selected recovered DNA or full molecule topology.'))
+    g.add_source_item(SourceItem(
+        'native_holo_acquisition', 'Study-specific mRNA acquisition and index contacts',
+        'Deposited single-end mRNA lengths identify archive output, while actual '
+        'native cycles, sequencing primer, loading allocation and index remain open.'))
     return g
 
 PAGE_FILE = 'holo-seq.html'

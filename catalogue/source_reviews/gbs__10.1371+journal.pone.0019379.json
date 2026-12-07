@@ -95,6 +95,15 @@
         "locations": "Printed pp. 8–9, automated workflow stages 2–3 and Cluster Station instrumentation. Compared with original GBS Methods 109 and Discussion 197–203.",
         "finding": "The guide identifies distinct channel application, surface cluster generation, and transfer to the Genome Analyzer. The selected heterotypic GBS reference depicts that instrument handoff. The guide does not establish native surface sequences, kit lot, or cluster recovery of individual GBS product classes."
       }
+    },
+    {
+      "id": "vos_first_copy_mechanism",
+      "role": "predecessor",
+      "locator": "https://aau.ac.in/NAHEP/lectures/Dhubri_Lectures/Dhubri_Lecture_3/Vos%20et%20al.%201995.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Vos et al. 1995, Nucleic Acids Research 23:4407–4414",
+      "inspection_scope": "Page 4410, nonphosphorylated adapters and recessed-end filling. Conditional mechanism support only; the two proposed routes are unresolved and AFLP oligo orders and cycling do not transfer to GBS."
     }
   ],
   "linked_information": {

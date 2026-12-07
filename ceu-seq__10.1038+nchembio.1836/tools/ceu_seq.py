@@ -50,15 +50,15 @@ def protocol_graph():
     adapted = prepare_linker_bearing_rna(g)
     add_linearization(g, add_cdna_preparation(g, adapted))
     g.add_source_item(SourceItem(
-        'defining_library_methods', 'Study-specific occupied PCR and sequencing geometry',
-        'The published Online Methods (Library construction) have been checked for the local '
-        'iCLIP modifications and both PCR primer orders. The cited König et al. iCLIP '
-        'original supports the library architecture where retained by CeU-seq. The local '
-        'PCR footprints use successive reference strands. The selected GSM1554813 study '
-        'recipe reports 50-base single-end sequencing, and the linked SRR1663494 archive '
-        'averages 51 bases per spot. Native PCR occupancy, instrument cycles and occupied '
-        'read and index contacts remain open.',
-    ))
+        'native_pcr_occupancy', 'Study-specific occupied PCR geometry',
+        'Published Online Methods give both oligo orders and explain modifications to '
+        'the König iCLIP architecture. Conditional checks on successive local strand '
+        'references do not establish native occupancy or complete molecular products.'))
+    g.add_source_item(SourceItem(
+        'native_ceu_acquisition', 'Native single-end run and assigned read/index contacts',
+        'The selected GSM1554813 recipe reports 50-base single-end sequencing. The '
+        'linked SRR1663494 archive averages 51 bases per spot. The discrepancy does '
+        'not establish native cycles, read-primer occupancy or physical index acquisition.'))
     return g
 
 

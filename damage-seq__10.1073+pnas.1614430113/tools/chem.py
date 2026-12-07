@@ -174,7 +174,8 @@ def protocol_graph():
  a1=g.input('adapter1','Ad1 oligo pair',K.ADAPTER,state=ad1_stock(),source=GEO_METHOD)
  ligase=g.input('first_ligase','NEBNext Quick Ligase',K.CATALYST,source=GEO_METHOD)
  ligated=g.product('adapter1_ligated','First-adapter-ligated DNA',K.MOLECULAR,
-                   state=molecule('Ad1-bearing DNA',(role('Ad1 region'),*core,role('Ad1 region at opposite end'))))
+                   state=molecule('Ad1-bearing DNA',(role('Ad1 region'),*tailed.state.strands['top'].segs,
+                                                    role('Ad1 region at opposite end'))))
  g.react('ligate_first','INFERRED contact — ligate Ad1 to the dA-tailed DNA',S.LIGATION,
          ((tailed,R.TEMPLATE),(a1,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),
          geometry=AdapterLigationGeometry.known(

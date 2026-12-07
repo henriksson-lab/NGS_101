@@ -1,5 +1,6 @@
 """Protocol-owned source-qualified incomplete graph; no publication marker."""
 from dataclasses import dataclass, replace
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -224,7 +225,17 @@ def graph_for_channel(channel='hpaii'):
         "Published MSCC, PMC3566772, Methods: Methyl sensitive cut counting library "
         "creation and Figure 4a. The selected CCGG site and Adapter A contact are local views.")
     x=cleanup(g,'ethanol_a',x,'SourceethanolprecipitationafteradapterAligation')
-    x=op(g,'bst',x,'SourceBstfragment/dNTP50C20min/85C20min',S.EXTENSION,reagent='Source8UBstfragment/Thermopol/dNTP;exactboundpriminggeometryunreviewed',catalyst=True,product='Selectedadapter/genomiccopiesplusoriginalnativeDNA/marks,unextendedadaptersandreagents;copyingnotnativeDNAconversion')
+    bst_state = deepcopy(x.state)
+    anchor = bst_state.strands["Selected adapter-bearing fragment"]
+    bst_state.note(anchor.name, "The Adapter A-bearing interval is retained. The source reports "
+                   "Bst extension, leaving initiating contacts and full copied boundaries unresolved.")
+    bst_state.strand("Bst daughter classes", [
+        Segment("Possible copied DNA", "[copy length and start unassigned]", placeholder=True),
+    ], label="Bst copies shown separately from retained original molecules")
+    x=op(g,'bst',x,'SourceBstfragment/dNTP50C20min/85C20min',S.EXTENSION,
+         reagent='Source8UBstfragment/Thermopol/dNTP; exact bound priming geometry unreviewed',
+         catalyst=True,product='Bst products with retained Adapter A-bearing templates',
+         state=bst_state)
     x=cleanup(g,'ethanol_bst',x,'SourceethanolprecipitationafterBstextension')
     tags = tuple(Segment('genomic tag', 'N' * size, placeholder=True)
                  for size in (18, 19))

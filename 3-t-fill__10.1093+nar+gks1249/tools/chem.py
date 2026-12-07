@@ -231,14 +231,23 @@ def protocol_graph():
                               (rt_nt, R.STRUCTURAL), (rt_condition, R.CONDITION)),
             (primed,), source=rt_source)
     enzyme = g.input("rt_reagent", "SuperScript II reverse transcriptase", K.CATALYST)
-    rt_buffer = g.input("rt_conditions", "First-strand buffer, DTT, actinomycin D and RNasin; "
-                        "42 °C for 2 min before RT, then 42 °C for 50 min",
-                        K.CONDITION)
+    rt_buffer = g.input("rt_conditions", "First-strand buffer, DTT, actinomycin D and RNasin",
+                        K.CONDITION, source=rt_source)
+    prehold = g.input("rt_buffer_prehold", "Two-minute hold at 42 °C before enzyme addition",
+                      K.CONDITION, source=rt_source)
+    prepared = g.product("rt_ready", "Primed RNA prepared for reverse transcriptase addition",
+                         K.MOLECULAR, state=primed.state, inferred=True)
+    g.react("equilibrate_rt", "Equilibrate the primed RNA with the remaining RT reagents",
+            S.THERMAL_TREATMENT, ((primed, R.TEMPLATE), (rt_buffer, R.CONDITION),
+                                  (prehold, R.CONDITION)), (prepared,), changes_molecule=False,
+            source=rt_source)
+    copying_hold = g.input("rt_copying_hold", "Source 42 °C, 50-minute copying incubation",
+                           K.CONDITION, source=rt_source)
     first = g.product("rt_product", "Selected biotinylated RNA/cDNA hybrid and reaction companions",
                      K.MOLECULAR, state=anchored_rt_contact(rt_state, copied=True), inferred=True)
     g.react("rt", "INFERRED — extend the anchored first-strand primer",
-            S.REVERSE_TRANSCRIPTION, ((primed, R.TEMPLATE), (primer, R.STRUCTURAL),
-                                       (enzyme, R.CATALYST), (rt_buffer, R.CONDITION)),
+            S.REVERSE_TRANSCRIPTION, ((prepared, R.TEMPLATE), (primer, R.STRUCTURAL),
+                                       (enzyme, R.CATALYST), (copying_hold, R.CONDITION)),
             (first,), source=rt_source)
     stop_heat = g.input('rt_stop_heat', '70 °C for 15 min', K.CONDITION)
     stopped_rt = g.product('stopped_rt', 'Heat-inactivated first-strand preparation',
@@ -397,7 +406,8 @@ def protocol_graph():
             S.GENERIC, ((filled,R.TEMPLATE),(hiseq,R.CONDITION)), (lib,),
             changes_molecule=False, source=fill_source)
     g.declare_reviewed_scope((hiseq.id, 'transfer_hiseq', lib.id), fill_source)
-    g.declare_reviewed_scope(("rt_dntps", "rt_preanneal_conditions", "rt_preanneal", "rt_conditions"), rt_source)
+    g.declare_reviewed_scope(("rt_dntps", "rt_preanneal_conditions", "rt_preanneal", "rt_conditions",
+                              prehold.id, "equilibrate_rt", copying_hold.id), rt_source)
     g.declare_reviewed_scope(
         ('fill_solution', 'fill_components', 'exchange_fill_buffer', 'fill_priming_incubation', 'fill_anneal', 't_fill'),
         fill_source + '; compatible legacy primer reference from Illumina document 1000000002694 v01 p. 33')
@@ -463,9 +473,9 @@ def selftest():
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();g=protocol_graph()
-    c('RT uses the primed 11.2 µL aliquot',
-      (g.steps['rt_preanneal'].inputs[0].material, g.steps['rt'].inputs[0].material),
-      ('rt_input', 'rt_primed'))
+    c('RT uses the primed aliquot after equilibration',
+      tuple(g.steps[key].inputs[0].material for key in ('rt_preanneal', 'equilibrate_rt', 'rt')),
+      ('rt_input', 'rt_primed', 'rt_ready'))
     c('PCRusesactual24ulaliquot',g.steps['pcr'].inputs[0].material,'pcr_beads')
     end_repaired = g.materials[g.steps['end_repair'].outputs[0]].state.strands['cDNA']
     tailed = g.materials[g.steps['a_tail'].outputs[0]].state.strands['cDNA']

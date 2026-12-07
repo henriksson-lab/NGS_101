@@ -227,9 +227,10 @@ def protocol_graph():
     g.react(
         'fill_recessed_ends', 'INFERRED — extend recessed genomic 3′ ends before PCR cycling',
         S.EXTENSION, ((selected,R.TEMPLATE),(taq,R.CATALYST),(nts,R.STRUCTURAL),(other,R.STRUCTURAL)),
-        (filled,), reason='Elshire Discussion describes extension after displacement or dissociation '
-        'of the unligated adapter strands. The aliquot stays in the same PCR mixture, and '
-        'the drawing follows only a filled barcode/common class.')
+        (filled,), source='Elshire et al., Discussion; Vos et al. 1995, p. 4410',
+        reason='Both sources consider dissociation during heating and polymerase displacement '
+        'during setup. The selected duplex shows the resulting copied arms without assigning '
+        'the path or timing. Unligated adapter strands remain in the PCR mixture.')
     reverse_copy = PrimerExtension(
         copy_contacts.template, r.state, len(COMMON), copy_contacts.statement)
     forward_copy = PrimerExtension(
@@ -338,7 +339,9 @@ def protocol_graph():
                    f'barcode ({BARCODE}) and then its selected ApeKI remnant ({remnant}) in the '
                    'heterotypic amplicon. The loaded primer stock and native '
                    'flow-cell occupancy remain open. Match and remove the inline sample barcode. '
-                   'The initial four-base ApeKI remnant is retained in the 64-base analysis tag.',
+                   'The initial four-base ApeKI remnant is retained in the 64-base analysis tag. '
+                   'Early full ApeKI sites or common-adapter sequence trigger truncation followed '
+                   'by computational A-padding. Padding is not sequenced DNA.',
     ))
     g.declare_reviewed_scope(('digest_reagent','digest_buffer','digest_step','ligation_supply','ligation_components','ligate','inactivate_reagent','inactivate_step','pool_aliquot_split','other_samples','pool_samples','pool_cleanup_procedure','pool_cleanup_step','pcr_aliquot_split','forward','reverse','taq_mix','pcr_components','fill_recessed_ends','amplify','pcr_cleanup_procedure','pcr_cleanup_step','experion_allocate','loading_allocate','assessment'),SOURCE+' MainMethods105–109/Discussion197; literal inspected operational subset, not complete source geometry or readout coverage.')
     g.add_source_item(SourceItem(

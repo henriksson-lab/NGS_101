@@ -20,7 +20,7 @@ XMAI = Digest(RestrictionEnzyme("XmaI", "CCCGGG", 1, 5), "N", "N")
 XMAI_FILL = XMAI.fill_in()
 
 
-def end_classes(*, after_xmai=False, tailed=False, joined=False):
+def end_classes(*, after_xmai=False, tailed=False):
     """Show one right-hand end from each selected product class."""
     scene = Scene()
     for cut in (SMAI, XMAI):
@@ -38,18 +38,13 @@ def end_classes(*, after_xmai=False, tailed=False, joined=False):
             if tailed:
                 bottom.append(Segment("new fill-in bases", XMAI_FILL.right_new_bottom))
         if tailed:
-            bottom.append(Segment("fragment 3′ dA", "A", inferred=joined))
-        if joined:
-            top.insert(0, Segment("Reference adapter terminal dT", "T", inferred=True))
+            bottom.append(Segment("fragment 3′ dA", "A"))
         label = f"Representative {name} end"
         scene.strand(name, top, label=label)
         scene.anneal(name + " opposite", bottom, to=name,
                      pair=("opposite paired restriction end", paired.name),
-                     unpaired=("fragment 3′ dA",) if tailed and not joined else ())
-        if joined:
-            scene.note(name, "Representative paired-end adapter contact. The remaining "
-                       "adapter material and exact strand seals lie outside this view.")
-        elif tailed:
+                     unpaired=("fragment 3′ dA",) if tailed else ())
+        if tailed:
             scene.overhang(name + " opposite", "fragment 3′ dA",
                            polarity="3-prime", owner="substrate")
     return scene
@@ -97,9 +92,6 @@ def protocol_graph():
                                      (fill_buffer, InputRole.CONDITION)), (ready,))
     guide = "Cited Quail et al. 2008, Fig. 1 and Supplementary Protocols 2 and 4"
     ligase = graph.input("ligase", "Rapid T4 DNA ligase (Enzymatics)", MaterialKind.CATALYST)
-    available = end_classes(after_xmai=True, tailed=True, joined=True)
-    adapted = graph.product("adapted_dna", "Adapter-ligation products and reaction companions",
-                            MaterialKind.MOLECULAR, state=available, inferred=True)
     geometry = reported_adapter_end(
         "Paired-end adapter reference", kind="cohesive", polarity="3-prime",
         terminal_sequence="T", substrate_scenes=(ready.state,), inferred=True,
@@ -107,6 +99,20 @@ def protocol_graph():
                   "The exact study adapter choice and complete sealed strands remain open.")
     adapter = graph.input("paired_adapter", "Conditional historical Illumina paired-end adapter",
                           MaterialKind.ADAPTER, state=geometry.scenes[0], source=guide, inferred=True)
+    adapter_tip = next(iter(adapter.state.strands.values())).segs[-1]
+    available = Scene()
+    for cut in (SMAI, XMAI):
+        name = cut.enzyme.name
+        strand = ready.state.strands[name]
+        partner = ready.state.strands[name + " opposite"]
+        available.strand(name, [adapter_tip, *strand.segs], label=strand.label)
+        available.anneal(name + " opposite", partner.segs, to=name,
+                         pair=("opposite paired restriction end", "paired restriction end"),
+                         label="Retained opposite strand")
+        available.note(name, "A:T ligation reference at this retained fragment end. "
+                       "The complete donor and exact covalent seals remain open.")
+    adapted = graph.product("adapted_dna", "Adapter-ligation products and reaction companions",
+                            MaterialKind.MOLECULAR, state=available, inferred=True)
     graph.react("ligate", "INFERRED — attach paired-end adapters to either prepared end class",
                 StepKind.LIGATION,
                 ((ready, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
@@ -150,7 +156,7 @@ def protocol_graph():
         for cut in (SMAI, XMAI):
             name = cut.enzyme.name
             interval = [part for part in fraction.state.strands[name].segs
-                        if part.name != "Reference adapter terminal dT"]
+                        if part is not adapter_tip]
             signature = Scene.duplex(interval, label=f"INFERRED — copied {name} signature interval")
             signature.note("top", "Local base sequence copied from the selected gel eluate. "
                            "The outer adapter and primer-derived ends remain unassigned.")

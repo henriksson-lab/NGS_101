@@ -8,7 +8,7 @@ from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_
 from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot,SourceClaim,SourceDiscrepancy
 from protocol_views import render_annotations
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from illumina import P7, NEBNEXT_UNIVERSAL_PRIMER, NEBNEXT_ARM_READ1, NEBNEXT_ARM_READ2, TRUSEQ_READ2
@@ -342,6 +342,16 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
                          K.CONDITION, source=run_source)
         run_inputs = ((device, R.CONDITION),)
         run_scope = (device.id,)
+        g.annotate(SourceDiscrepancy(
+            device.id, 'The manuscript and selected archive name different instruments',
+            (SourceClaim('Associated manuscript Methods, m1A-seq, line 160', 'Illumina HiSeq 2500'),
+             SourceClaim('HeLa replicate B RunInfo, SRR2086046 and SRR2086047',
+                         'Illumina HiSeq 2000')),
+            'The selected HeLa acquisition uses the archive instrument.',
+            'Both archive records identify the selected immunoprecipitated and input libraries.',
+            'The link between these runs and the manuscript cluster recipe remains open.',
+            slot=AnnotationSlot.AFTER_WORKFLOW,
+        ))
     else:
         run_source = loading_source
         device = g.input('acquisition_instrument', 'Illumina HiSeq 2500',

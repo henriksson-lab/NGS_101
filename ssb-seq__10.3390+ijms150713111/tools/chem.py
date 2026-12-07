@@ -117,7 +117,7 @@ def protocol_graph():
     blunt = Scene.duplex(tuple(body), label='Selected blunt end-repaired duplex', mod5='p', mod3='OH')
     blunt.strands['top'].mod5 = 'p'
     blunt.strands['top'].mod3 = 'OH'
-    op('end_repair','SourceEpicentreENDRepair45minRT',S.END_REPAIR,(inp('end_enzyme','Source1ulT4DNApolymerase+T4PNKmix',K.CATALYST,R.CATALYST),inp('end_nts','Source.25mMeachdNTP+1mMATP',K.MOLECULAR,R.STRUCTURAL),inp('end_conditions','Source33mMTrisacetate7/66mMpotassiumacetate/10mMMgacetate/.5mMDTT')),
+    op('end_repair','SourceEpicentreENDRepair45minRT',S.END_REPAIR,(inp('end_enzyme','Source1ulT4DNApolymerase+T4PNKmix',K.CATALYST,R.CATALYST),inp('end_nts','0.25 mM each dNTP for end repair',K.MOLECULAR,R.STRUCTURAL),inp('end_atp','1 mM ATP for the end-repair PNK component',K.MOLECULAR,R.STRUCTURAL),inp('end_conditions','Source33mMTrisacetate7/66mMpotassiumacetate/10mMMgacetate/.5mMDTT')),
        product='Selected blunt end-repaired DNA and other reaction material',
        state=blunt)
     clean('end_clean','Sourcepurification afterENDRepair; exactworkupunassembled')
@@ -189,7 +189,7 @@ def protocol_graph():
         'Published PMC4139894 §3.3, selected DIG route',
     )
     g.declare_reviewed_scope(
-        ('end_enzyme', 'end_nts', 'end_conditions', 'end_repair', 'end_clean_conditions',
+        ('end_enzyme', 'end_nts', 'end_atp', 'end_conditions', 'end_repair', 'end_clean_conditions',
          'end_clean', 'klenow', 'tail_nt', 'tail_conditions', 'a_tail', 'adapter',
          'ligase', 'ligation_conditions', 'ligate', 'ligation_clean_conditions', 'ligation_clean',
          'pre_pcr_gel_matrix', 'pre_pcr_gel_excise', 'pre_pcr_gel_extraction', 'pre_pcr_gel',

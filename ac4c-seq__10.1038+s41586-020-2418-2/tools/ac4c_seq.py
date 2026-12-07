@@ -312,9 +312,11 @@ def graph_for_control(control='reduced', *, spike_reference=False):
     g.declare_reviewed_scope(scope,SOURCE)
     g.add_source_item(SourceItem(
         'unreviewed_chemistry_library', 'Native HeLa library reagent orders and acquisition',
-        'The associated manuscript specifies the two ligations, TGIRT copy, 9–12-cycle PCR and paired '
-        'acquisition. Engreitz Table S5 and the later ac4C-seq protocol independently identify their '
-        'own oligos. The 2020 HeLa treatment workup, native adapter and primer assignments, '
+        'The associated manuscript Methods identifies the two ligations, TGIRT copy, 9–12-cycle '
+        'PCR and paired 25–55-base acquisition across NextSeq 500 and NovaSeq 6000. The sample '
+        'description separates the chosen HeLa total-RNA experiment from the later poly(A)-enriched '
+        'HeLa set and HEK-293T experiments. Engreitz Table S5 and the later ac4C-seq protocol '
+        'identify their own oligos. Exact selected workup, native adapter and primer assignments, '
         'occupied contacts and sample-specific acquisition remain open.'))
     return g
 

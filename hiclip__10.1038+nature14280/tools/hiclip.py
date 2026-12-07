@@ -599,13 +599,12 @@ def protocol_graph():
     ))
     g.add_source_item(SourceItem(
         'unreviewed_final_vor', 'Final published hiCLIP Methods and local library geometry',
-        'The accessible Nature article preview gives the final article identity and figure captions. '
-        'The publisher full Methods and PDF remain inaccessible in the latest check. The associated manuscript and the later expanded '
-        'hiCLIP protocol remain separately versioned evidence. The final procedure and remaining '
-        'study-specific PCR and sequencing contacts still need verification. Published '
-        'Extended Data Fig. 1a, step 6 cites König et al. 2010 (10.1038/nsmb.1838) '
-        'for the cDNA library and sequencing. The native hiCLIP exceptions and the exact '
-        'surviving contacts still need a scoped comparison to that original.'))
+        'The Nature preview supplies the published Extended Data Fig. 1a caption. The direct '
+        'publisher PDF route returns that preview, and the final procedural body remains '
+        'unverified. Step 6 specifically delegates cDNA library preparation and sequencing '
+        'to König et al. 2010 (10.1038/nsmb.1838). The manuscript and the expanded 2017 '
+        'hiCLIP protocol preserve their own scopes. Native hiCLIP exceptions and exact '
+        'occupied PCR and sequencing contacts remain open.'))
     return g
 
 def render_page():

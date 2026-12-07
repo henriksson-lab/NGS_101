@@ -6768,3 +6768,12 @@ whether the source finding covers a missing operation or records a
 run-specific uncertainty. Resolve the physical gate first. On restoration,
 verify catalogue status, reviewed search facets, the public link and the
 rendered output together.
+
+### Checkpoint 12580 distinguish scoped evidence from unresolved implementations
+
+Refresh each candidate’s graph and catalogue status before selecting it.
+For a delegated platform description, verify which contact, operation
+or acquisition setting is supported for the selected study. Scope any
+predecessor mechanism to the evidence that transfers. When a single
+finding contains several dependencies, identify the exact original for
+the next pass and retain any independent publication blocker.

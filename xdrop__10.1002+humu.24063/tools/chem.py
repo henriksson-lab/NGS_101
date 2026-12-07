@@ -60,7 +60,13 @@ def finish_sequencing(g, library):
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     g.declare_reviewed_scope(('rsii_sequencing_primer', 'rsii_anneal_primer',
                               'rsii_p6_polymerase', 'rsii_bind_polymerase'), binding_reference)
-    g.add_source_item(SourceItem('unassembled_source','Remaining source library/input chemistry and full strand/read assembly',LIMIT))
+    g.add_source_item(SourceItem(
+        'unassembled_source', 'Native TP53 dMDA and 5 kb SMRTbell library chemistry',
+        'Published Methods §2.9 assigns the selected Jurkat DNA input to the 5 kb SMRTbell '
+        'Kit 1.0 workflow and the RS II C4/P6 run. The period kit-family material supports '
+        'a blunt double-hairpin reference. The named 5 kb checklist is separately listed '
+        'in the vendor documentation through Customer Portal or SampleNet. Study applicability '
+        'and exact contents, native loading-primer contacts and dMDA formulation remain open.'))
     return g
 
 def render_page():

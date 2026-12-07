@@ -329,7 +329,10 @@ def protocol_graph():
                                       g.materials['gdna_pcr_mix_n70x'].state))
     b.clean('hic_library_clean', '0.7× SPRI, elute the Hi-C library')
     hic = b.x
-    b.x=cdna;b.clean('cdna_wash','2x400ulB&W/Tween/inhibitor;Tris/Tween/inhibitor;water')
+    b.x = cdna
+    b.clean('cdna_wash', 'Wash the captured cDNA beads twice with B&W, Tween and RNase inhibitor')
+    b.clean('cdna_tris_wash', 'Wash the retained cDNA beads with Tris, Tween and RNase inhibitor')
+    b.clean('cdna_water_wash', 'Wash the retained cDNA beads with RNase-free water before template switching')
     tso=mix(b,'tso','ONEsourceTSOpremixdescribed200ul, listed22+44+44+88+5.5+11+5.5=220ul; exactdoseunassembled',[('enzyme',K.CATALYST,R.CATALYST,'Actual11ulMaximaHMinus'),('nt',K.MOLECULAR,R.STRUCTURAL,'Actual22ul10mMdNTP'),('oligo',K.OLIGO,R.STRUCTURAL,'Table S7 template-switching oligo from this premix'),('inhibitor',K.CATALYST,R.CATALYST,'Actual5.5ulinhibitor'),('buffer',K.CONDITION,R.CONDITION,'Actual44ul5xbuffer/44ulFicoll/88ulwater')], states={'oligo': tso_primer_scene()})
     switched = Scene()
     switched.strand("Bead-bound cDNA", [role("Native cDNA transcript interval"),
@@ -506,7 +509,8 @@ def protocol_graph():
         'The exact splint register and assigned index members remain open.',
     )
     g.declare_reviewed_scope(
-        ('cdna_wash_condition', 'cdna_wash', 'tso_stock', 'tso_components', 'tso',
+        ('cdna_wash_condition', 'cdna_wash', 'cdna_tris_wash_condition', 'cdna_tris_wash',
+         'cdna_water_wash_condition', 'cdna_water_wash', 'tso_stock', 'tso_components', 'tso',
          'tso_wash_condition', 'tso_wash', 'cdna_pcr_mix_stock', 'cdna_pcr_mix_components',
          'prepare_cdna_pcr', 'cdna_50ul', 'release_pcr', 'sybr_stock', 'sybr',
          'cdna_qpcr_inventory', 'cdna_qpcr_program', 'cdna_qpcr'),

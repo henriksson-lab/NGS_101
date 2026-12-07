@@ -306,10 +306,16 @@ def graph_for_version(version=2,collection=False):
     if version==2:g.declare_reviewed_scope(['capping_enzyme','cap_donors'],SOURCE)
     if version == 1:
         source_gap = 'Native v1 indexing contacts, ensuing workup and acquired read geometry'
+        source_detail = 'Published Methods 115–133, Supplementary Protocol and Table S2.'
     else:
         source_gap = 'v2 whole-well RNA end occupancy and loaded custom Read 1 primer identity'
-    g.add_source_item(SourceItem('unreviewed_remaining_preparation', source_gap,
-                                'Published Methods 115–133, Supplementary Protocol and Table S2'))
+        source_detail = (
+            'Published Methods and Table S2 give conflicting custom Read 1 orders. '
+            'The selected archive supports the mate lengths and UMI boundary. '
+            'The reported dual 12-cycle index recipe and custom Index 2 order do not '
+            'resolve the loaded Read 1 stock or the distribution of native RNA ends.'
+        )
+    g.add_source_item(SourceItem('unreviewed_remaining_preparation', source_gap, source_detail))
     if version==1:
         g.annotate(Highlight('tso','Source TSO notation: explicit dU table used',
             'Published main Methods117/PDFp6 prints UCGUCGGCAGCGUCAGUUGUAUCAACUCAGACAUrGrG+G, whereas SI TableS2p37 explicitly marks internal deoxyU as dU. Bare U in the main oligo string does not by itself specify RNA sugar and can abbreviate dU; no RNA-versus-DNA conflict or publication error is established. Local ordered residues follow the explicit TableS2 notation, without claiming an independently verified order sheet.'))
