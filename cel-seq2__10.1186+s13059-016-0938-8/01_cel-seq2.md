@@ -111,3 +111,12 @@ The cDNA used for library PCR begins with the previously supplied
 randomhexRT primer. The fragmented aRNA remains present alongside the
 DNA copy after RT. Its eventual fate remains unassigned. The
 following RP1 extension uses the selected single DNA strand.
+
+### Independent well barcodes survive pooling
+
+Additional file 4 pools the wells assigned to a single IVT after second-strand
+synthesis, then applies the bead cleanup to that pool. The view tracks the
+representative well’s duplex and an independent class of promoter-bearing DNA
+from the other wells. The IVT output shows separate RNA copies from those
+additional templates alongside the representative and ERCC RNA classes.
+[Published CEL-seq2 article and Additional file 4](https://pmc.ncbi.nlm.nih.gov/articles/PMC4848782/)

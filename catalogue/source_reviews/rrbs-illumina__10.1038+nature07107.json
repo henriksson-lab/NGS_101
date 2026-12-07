@@ -141,6 +141,14 @@
         "locations": "April 2008 dated pp. 10–14, including Appendix A",
         "finding": "Pre-converted starting DNA and whole-bisulfitome amplification are distinct from the delegated EpiTect Bisulphite Kit conversion."
       }
+    },
+    {
+      "id": "gu_2009_pool_comparator",
+      "role": "other",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2864123/",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Gu et al. published 2009 Bisulfite Conversion and Scaling of the Final Library, lines 195–201. This related later protocol describes combining eight preparative PCR products before cleanup. Meissner 2008 places preparative PCR before purification and final gel selection without an explicit historic pooling instant in the defining section."
     }
   ],
   "linked_information": {

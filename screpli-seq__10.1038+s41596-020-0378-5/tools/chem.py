@@ -2,7 +2,7 @@
 from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import (DetailView, Disposition, InputRole as I, MaterialKind as M,
                             ProtocolGraph, SequencingPlan, StepKind as K, Terminal)
@@ -261,6 +261,14 @@ def protocol_graph():
                   changes_molecule=False, source=tpc_source)
             return first, second
 
+        def retained_tpc2_contact(template, primer):
+            return StrandPCRGeometry(
+                template.state,
+                (PCRStrandContact("local_join", primer.id, primer.state, len(primer.state)),),
+                "The written TPC2 order pairs to the retained catalogue-based P7-complement "
+                "window on this aliquot. The TPC1 contact and full native first-cycle geometry remain open.",
+            )
+
         qf, qr = tpc_components(diagnostic_mix, "diagnostic_tpc_components", "_diagnostic")
         pf, pr = tpc_components(production_mix, "tpc_mix_components", "")
         diagnostic_water = inp("qpcr_water", "3.15 µL water added separately to the diagnostic PCR", M.CONDITION,
@@ -282,7 +290,7 @@ def protocol_graph():
         react("qpcr","Amplify the diagnostic aliquot and record the fluorescence trace",K.PCR,
               ((q,I.TEMPLATE),(qf,I.STRUCTURAL),(qr,I.STRUCTURAL),(qenzyme,I.CATALYST),
                (qother,I.STRUCTURAL),(diagnostic_water,I.CONDITION),(qprogramme,I.CONDITION)),(qc,),
-              geometry=PCRGeometry.unavailable(q.state,reason="Source catalogue footprints do not establish native first-cycle geometry."),
+              geometry=retained_tpc2_contact(q, qr),
               source=diagnostic_source)
         standard = inp("qpcr_standard", "Standard 2 fluorescence threshold measured in separate control wells",
                        M.CONDITION, source=diagnostic_source)
@@ -307,7 +315,7 @@ def protocol_graph():
         react("library_pcr","Amplify separate bulk-library aliquot with TPC1/TPC2",K.PCR,
               ((bulk,I.TEMPLATE),(pf,I.STRUCTURAL),(pr,I.STRUCTURAL),(enzyme,I.CATALYST),
                (mix_other,I.STRUCTURAL),(program,I.CONDITION),(cycle_choice,I.CONDITION)),(amplified,),
-              geometry=PCRGeometry.unavailable(bulk.state,reason="Catalogue-derived footprints do not establish native first-cycle product ends."))
+              geometry=retained_tpc2_contact(bulk, pr))
         x=cleanup("post_pcr_cleanup",amplified,"0.9×AMPure XP;repeat if adaptor dimers remain;Steps72–78","pcr")
         library=prod("library","individual indexed library retained for pooled sequencing","pcr",kind=M.LIBRARY)
         qc=prod("final_library_qc","Material for library size and concentration checks",kind=M.QC)
@@ -325,12 +333,21 @@ def protocol_graph():
                                 "The protocol lists alternative assays. Sample volumes are unspecified."))
         peers = inp("pool_peers", "Other independently indexed cell libraries; lane assignment open",
                     M.LIBRARY)
-        pool = prod("sequencing_pool", "Representative sequencing pool containing this cell library",
-                    "pcr", kind=M.LIBRARY)
+        pool = g.product(prefix + "_pooled_cell_libraries",
+                         "Representative sequencing pool containing the selected " + label + " library",
+                         M.LIBRARY, state=library.state)
         react("pool_for_sequencing", "Combine selected cell libraries for sequencing",
               K.POOL, ((library,I.TEMPLATE),(peers,I.TEMPLATE)), (pool,), changes_molecule=False)
-        reviewed.extend((library.id, pool.id))
-        g.sequence(pool, SequencingPlan(
+        loading_source = AUTHORITY + "; Procedure Step 79 and HiSeq 1500 equipment"
+        sequencer = inp("hiseq_1500", "HiSeq 1500 receiving the indexed-cell pool",
+                        M.CONDITION, source=loading_source)
+        submitted = g.product(prefix + "_sequencing_pool", "Cell-library pool submitted to the HiSeq 1500",
+                              M.LIBRARY, state=pool.state)
+        react("submit_pool", "Present the retained indexed-cell pool to the HiSeq 1500",
+              K.GENERIC, ((pool,I.TEMPLATE),(sequencer,I.CONDITION)), (submitted,),
+              changes_molecule=False, source=loading_source)
+        reviewed.extend((library.id, pool.id, submitted.id))
+        g.sequence(submitted, SequencingPlan(
             acquired_roles=("Read 1","Index 1 (i7)"), read_lengths={"Read 1":80},
             limitation="Published HiSeq 1500 single-read example uses 80 bases; "
             "Step 79 recommends longer reads. "

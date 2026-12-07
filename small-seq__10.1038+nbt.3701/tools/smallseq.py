@@ -444,12 +444,18 @@ def protocol_graph():
     graph.mark_terminal(Terminal(
         remainder.id, Disposition.UNRESOLVED, "Later use of the remainder is outside the illustrated route.",
     ))
+    peer_state = Scene()
+    peer_state.strand("other indexed wells", [Segment(
+        "Other members", "[independently indexed small-RNA library aliquots]", placeholder=True)])
     peers = graph.input("other_indexed_aliquots", "1 µL aliquots from the other indexed PCR wells",
-                        MaterialKind.LIBRARY)
+                        MaterialKind.LIBRARY, state=peer_state)
+    pool_view = Scene.duplex(aliquot.state.segments, label="Selected SR001 well contribution")
+    pool_view.strand("other indexed wells", peers.state.strands["other indexed wells"].segs)
     pooled = graph.product("pooled_library", "Pool of separately indexed small-RNA libraries",
-                           MaterialKind.LIBRARY, state=unselected.state)
+                           MaterialKind.LIBRARY, state=pool_view)
     graph.react("pool_libraries", "Pool the separately indexed well aliquots", StepKind.POOL,
-                ((aliquot, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (pooled,))
+                ((aliquot, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (pooled,),
+                changes_molecule=False)
     cleanup_source = "Hagemann-Jensen et al. (2018), Step 32A(i–iv)"
     binding_buffer = graph.input("pool_binding_buffer", "Zymo DNA binding buffer",
                                  MaterialKind.CONDITION, source=cleanup_source)
@@ -520,8 +526,8 @@ def protocol_graph():
         graph.declare_reviewed_scope((reagent.id,key + "_measure"), pool_qc_source)
     size=graph.input("size_selection","130–160-bp Pippin or 120–200-bp gel selection",
                      MaterialKind.SELECTION)
-    final = size_input.state
-    selected=graph.product("library",final.name,MaterialKind.LIBRARY,state=final,
+    final = unselected.state
+    selected=graph.product("library",final.name,MaterialKind.LIBRARY,state=size_input.state,
                            source=SOURCE)
     offsize=graph.product("offsize","off-size library and some adapter dimers",MaterialKind.WASTE)
     graph.react("size_select","Select the small-RNA library size range",StepKind.SELECTION,
@@ -556,7 +562,7 @@ def protocol_graph():
                 ((retained,InputRole.TEMPLATE),(diluent,InputRole.CONDITION), *measured_values),(loading_pool,),
                 changes_molecule=False)
     graph.sequence(loading_pool,SequencingPlan(
-        library=loading_pool.state,primers=(SEQ_PRIMERS[0], SEQ_PRIMERS[3]),
+        library=final,primers=(SEQ_PRIMERS[0], SEQ_PRIMERS[3]),
         acquired_roles=("Read 1",), unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
         read_lengths={"Read 1": MIN_READ_LEN}, read_length_basis="minimum",
         read_uses={"Read 1": "extract_then_include"},

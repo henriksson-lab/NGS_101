@@ -9,9 +9,6 @@ and footnotes).  Supplementary Figure 3 (MOESM1 PDF p. 3, rendered) draws the
 final 10x product.
 """
 from __future__ import annotations
-from protocol_handoff import declare_input_origin
-
-
 import sys
 from pathlib import Path
 
@@ -20,6 +17,7 @@ from chemdraw import Construct, Segment, feature, revcomp
 import illumina as il
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer
+from protocol_handoff import declare_input_origin
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 
@@ -152,37 +150,61 @@ def protocol_graph():
                        MaterialKind.MOLECULAR, state=template, primary=True)
     dilution = graph.input("pcr1_dilution", "Source dilution to 20 ng in 16 µl per reaction",
                            MaterialKind.CONDITION)
-    input_pool = graph.product("pcr1_template", "Diluted 20 ng cDNA aliquot for one PCR1 reaction",
-                               MaterialKind.MOLECULAR, state=cdna.state)
-    graph.react("prepare_pcr1_template", "Dilute and allocate the sample cDNA for PCR1",
-                StepKind.GENERIC, ((cdna, InputRole.TEMPLATE), (dilution, InputRole.CONDITION)),
-                (input_pool,), changes_molecule=False)
-    mt = graph.input("mt_primers", "12 mitochondrial primer mixes (2–11 handle-tailed primers each, 65 total)",
-                     MaterialKind.OLIGO, source=SOURCE + " (Supplementary Table 3)")
-    p5 = graph.input("got_p5", "GoT-P5-i5-BCXX indexed P5 primer", MaterialKind.OLIGO,
-                     state=Construct([Segment("GoT-P5-i5", GOT_P5)]), source=SOURCE + " (Supplementary Table 3)")
+    mix_source = SOURCE + " (10x PCR1 Methods; Supplementary Table 3)"
+    mixes = (("1", 11), ("2", 11), ("3", 10), ("4", 8), ("5", 5), ("6", 5),
+             ("7", 4), ("8", 2), ("R1", 3), ("R2", 2), ("R3", 2), ("R4", 2))
+    templates = tuple(graph.product(
+        f"pcr1_template_{mix.lower()}", f"Separate sample cDNA aliquot for mix {mix}",
+        MaterialKind.MOLECULAR, state=cdna.state) for mix, _ in mixes)
+    graph.react("prepare_pcr1_template", "Dilute and allocate the sample cDNA to 12 PCR1 tubes",
+                StepKind.SPLIT, ((cdna, InputRole.TEMPLATE), (dilution, InputRole.CONDITION)),
+                templates, changes_molecule=False, source=mix_source)
+    p5 = graph.input("got_p5", "GoT-P5-i5-BCXX indexed P5 primer",
+                     MaterialKind.OLIGO,
+                     state=Construct([Segment("GoT-P5-i5", GOT_P5)]), source=mix_source)
     kapa1 = graph.input("pcr1_polymerase", "KAPA HiFi HotStart ReadyMix; 6 cycles 98/65/72 °C",
                         MaterialKind.CATALYST)
-    pcr1 = graph.product("pcr1", "Representative PCR1 mitochondrial amplicon reaction", MaterialKind.MOLECULAR,
-                         state=pcr1_product())
-    graph.react("pcr1_multiplex", "PCR1: amplify one of 12 parallel primer-mix reactions", StepKind.PCR,
-                ((input_pool, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL), (mt, InputRole.STRUCTURAL),
-                 (kapa1, InputRole.CATALYST)), (pcr1,),
-                geometry=PCRGeometry.regional(
-                    input_pool.state, PCRPrimer("GoT-P5-i5-BCXX", GOT_P5, anneal_nt=_OVERLAP),
-                    reverse_pool="12 mitochondrial primer mixes (65 primers)", reverse_region=MT_SITES,
-                    statement="GoT-P5-i5 overlaps the 10x Read 1 end by 13 nt; each mitochondrial primer anneals at its own transcript site."))
-    other_pcr1 = graph.input("other_pcr1", "Other 11 PCR1 reactions from this sample",
-                             MaterialKind.MOLECULAR)
+    shares = []
+    for (mix, count), aliquot in zip(mixes, templates, strict=True):
+        mt = graph.input(f"mt_primers_{mix.lower()}", f"Mix {mix}, {count} handle-tailed mitochondrial primers",
+                         MaterialKind.OLIGO, source=mix_source)
+        pcr1 = graph.product(f"pcr1_{mix.lower()}", f"PCR1 products of mix {mix}",
+                             MaterialKind.MOLECULAR, state=pcr1_product(), inferred=True)
+        pcr_id = f"pcr1_multiplex_{mix.lower()}"
+        graph.react(pcr_id, f"PCR1 with mitochondrial primer mix {mix}", StepKind.PCR,
+                    ((aliquot, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                     (mt, InputRole.STRUCTURAL), (kapa1, InputRole.CATALYST)),
+                    (pcr1,), source=mix_source,
+                    geometry=PCRGeometry.regional(
+                        aliquot.state, PCRPrimer("GoT-P5-i5-BCXX", GOT_P5, anneal_nt=_OVERLAP),
+                        reverse_pool=f"Mix {mix} ({count} mitochondrial primers)",
+                        reverse_region=MT_SITES,
+                        statement="The common primer contacts the 10x Read 1 end. "
+                                  "Each reverse primer has a distinct transcript site."))
+        share = graph.product(f"pcr1_share_{mix.lower()}", f"Contribution from mix {mix} to the sample pool",
+                              MaterialKind.MOLECULAR, state=pcr1.state)
+        remainder = graph.product(f"pcr1_remainder_{mix.lower()}", f"Untransferred mixture from mix {mix}, if any",
+                                  MaterialKind.MOLECULAR, state=pcr1.state)
+        transfer_id = f"pcr1_transfer_{mix.lower()}"
+        graph.react(transfer_id, f"Withdraw the pooling contribution from mix {mix}", StepKind.SPLIT,
+                    ((pcr1, InputRole.TEMPLATE),), (share, remainder),
+                    changes_molecule=False, source=mix_source)
+        graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                     "The preparation does not assign a downstream use."))
+        graph.declare_reviewed_scope((mt.id, pcr_id, transfer_id), mix_source)
+        shares.append(share)
+
     mixture = graph.product("pcr1_mixture", "Combined PCR1 products", MaterialKind.MOLECULAR,
-                            state=pcr1.state)
+                            state=shares[0].state)
     graph.react("pool_pcr1", "Pool contributions from the 12 PCR1 reactions",
-                StepKind.POOL, ((pcr1, InputRole.TEMPLATE), (other_pcr1, InputRole.TEMPLATE)),
-                (mixture,))
+                StepKind.POOL, tuple((share, InputRole.TEMPLATE) for share in shares),
+                (mixture,), changes_molecule=False, source=mix_source,
+                reason="The representative duplex shows the common amplicon ends. "
+                       "The distinct mitochondrial target intervals from each mix remain symbolic.")
     ampure1 = graph.input("ampure_1x", "1× AMPure XP; elute 20 µl H2O",
                           MaterialKind.SELECTION)
     pooled = graph.product("pooled_pcr1", "pooled, purified PCR1 amplicons", MaterialKind.MOLECULAR,
-                           state=pcr1.state)
+                           state=mixture.state)
     waste1 = graph.product("pcr1_primers", "free primers and short products", MaterialKind.WASTE)
     graph.react("pool_cleanup", "Purify the combined PCR1 reactions", StepKind.CLEANUP,
                 ((mixture, InputRole.TEMPLATE), (ampure1, InputRole.SELECTION)), (pooled, waste1))
@@ -230,7 +252,7 @@ def protocol_graph():
         "The final product drawn in Supplementary Figure 3 matches the Table 3 GoT-P5-i5 and GoT-P7-i7 sequences.",
         "No separate XV-series sequence is printed; the XV names are treated as aliases, not distinct oligos."))
     graph.declare_reviewed_scope((
-        "cdna", "pcr1_dilution", "prepare_pcr1_template", "mt_primers", "got_p5", "pcr1_polymerase", "pcr1_multiplex", "other_pcr1", "pool_pcr1", "ampure_1x", "pool_cleanup",
+        "cdna", "pcr1_dilution", "prepare_pcr1_template", "got_p5", "pcr1_polymerase", "pool_pcr1", "ampure_1x", "pool_cleanup",
         "allocate_pcr2",
         "p5_generic", "got_p7", "pcr2_polymerase", "pcr2_index", "ampure_08x", "final_cleanup", "library"),
         SOURCE)

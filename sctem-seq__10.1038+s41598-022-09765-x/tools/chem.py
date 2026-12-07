@@ -182,12 +182,24 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(postwaste, "removed during source-stated 0.9X AMPure cleanup")
     peer_libraries = graph.input("peer_indexed_pools", "Other purified, dual-indexed TE pools",
                                  MaterialKind.LIBRARY)
-    sequencing_pool = graph.product("dna_sequencing_pool", "Combined normalized TE sequencing pool",
+    te_pool = graph.product("dna_combined_te_pools", "Combined normalized TE sequencing pool",
                                     MaterialKind.LIBRARY, state=final)
     graph.react("combine_indexed_pools", "Normalize and combine indexed pools for sequencing",
                 StepKind.POOL,
                 ((purified_library, InputRole.TEMPLATE), (peer_libraries, InputRole.TEMPLATE)),
-                (sequencing_pool,), changes_molecule=False)
+                (te_pool,), changes_molecule=False)
+    acquisition_source = "Hunt et al. published scTEM-seq, PMC8986802 Sequencing lines 132–134"
+    dna_phix = graph.input("dna_phix", "PhiX sequencing control for the TE pool",
+                           MaterialKind.LIBRARY, source=acquisition_source)
+    miseq_conditions = graph.input("dna_miseq_loading", "MiSeq loading concentration 8–10 pM",
+                                    MaterialKind.CONDITION, source=acquisition_source)
+    sequencing_pool = graph.product("dna_sequencing_pool", "Combined TE library with separate PhiX at loading",
+                                    MaterialKind.LIBRARY, state=te_pool.state)
+    graph.react("dna_add_phix", "Combine the indexed TE pool with 1% PhiX for MiSeq loading",
+                StepKind.POOL, ((te_pool, InputRole.TEMPLATE), (dna_phix, InputRole.TEMPLATE),
+                                (miseq_conditions, InputRole.CONDITION)), (sequencing_pool,),
+                changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope((dna_phix.id, miseq_conditions.id, "dna_add_phix"), acquisition_source)
     graph.sequence(sequencing_pool, SequencingPlan(library=final, acquired_roles=("Read 1", "Read 2"),
         read_uses={"Read 1": "extract_then_include", "Read 2": "extract_then_include"},
         limitation="DNA branch: paired MiSeq reads are source-stated, but acquired cycle counts and selected NEBNext primer/site assignments are not declared here. The two internal eight-base well indexes are not the outer kit indexes."))
@@ -306,12 +318,16 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope((transposase.id, tags.id, "rna_xt_tagment",
                                   neutralizer.id, "rna_xt_stop", i5.id, i7.id, index_mix.id,
                                   "rna_xt_index", rna_cleanup.id, "rna_library_construction"), xt_source)
-    phix = graph.input("rna_phix", "PhiX sequencing control", MaterialKind.MOLECULAR)
-    rna_pool = graph.product("rna_sequencing_pool", "Matched RNA sequencing preparation with PhiX",
-                             MaterialKind.LIBRARY)
-    graph.react("rna_add_phix", "Add PhiX to the matched RNA library for NextSeq loading",
-                StepKind.POOL, ((rna_library, InputRole.TEMPLATE), (phix, InputRole.TEMPLATE)),
-                (rna_pool,), changes_molecule=False)
+    phix = graph.input("rna_phix", "PhiX sequencing control for the RNA library", MaterialKind.LIBRARY)
+    nextseq_conditions = graph.input("rna_nextseq_loading", "NextSeq loading concentration 1.5 pM",
+                                     MaterialKind.CONDITION, source=acquisition_source)
+    rna_pool = graph.product("rna_sequencing_pool", "Matched RNA sequencing preparation with separate PhiX",
+                             MaterialKind.LIBRARY, state=rna_library.state)
+    graph.react("rna_add_phix", "Combine the matched RNA library with 1% PhiX for NextSeq loading",
+                StepKind.POOL, ((rna_library, InputRole.TEMPLATE), (phix, InputRole.TEMPLATE),
+                                (nextseq_conditions, InputRole.CONDITION)),
+                (rna_pool,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope((nextseq_conditions.id,), acquisition_source)
     graph.sequence(rna_pool, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
         read_uses={"Read 1": "include", "Read 2": "include"},
         limitation="Published Methods report paired-end processing on NextSeq. The insert read "

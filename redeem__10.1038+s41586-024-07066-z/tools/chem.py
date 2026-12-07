@@ -374,20 +374,41 @@ def protocol_graph():
     graph.declare_reviewed_scope((rna_beads.id,), rna_workup_source)
     graph.sequence(sequenced_rna,SequencingPlan(library=GEX_LIBRARY,primers=GEX_PRIMERS,acquisition="unspecified",limitation="Conflicting published RNA masks; no acquired roles/cycles selected."))
 
-    probes = graph.input("capture_probes", "one of four staggered biotinylated 120-nt mtDNA probe sets (mitoV1–V4; Supplementary Data 1)",
-                         MaterialKind.SELECTION)
-    blockers = graph.input("hyb_condition", "Cot DNA, xGen Universal Blockers NXT, xGen hybridization buffer + enhancer; 95 °C 30 s then 65 °C 16 h; streptavidin Dynabeads and xGen washes",
-                           MaterialKind.CONDITION)
-    captured = graph.product("captured_mt", "bead-bound captured mtDNA library fragments",
-                             MaterialKind.MOLECULAR, state=capture_state())
-    rejected = graph.product("rejected_mt", "source unboundDNA/capturewashes; exact mtDNA/off-target recovery unassigned",
-                             MaterialKind.WASTE)
-    graph.react("capture_mt", "Hybrid-capture mtDNA from the indexed ATAC library (one of four parallel probe-set reactions)",
-                StepKind.AFFINITY_CAPTURE,
-                ((atac_for_capture, InputRole.TEMPLATE), (probes, InputRole.SELECTION),
-                 (blockers, InputRole.CONDITION)),
-                (captured, rejected))
-    graph.discard(rejected, "removed with the supernatant and xGen washes")
+    capture_source = "Supplementary ReDeeM protocol MOESM3, steps 28–31 and Table 4"
+    aliquots = tuple(
+        graph.product(f"mt_capture_v{version}_input", f"500 ng indexed ATAC library for mitoV{version}",
+                      MaterialKind.LIBRARY, state=atac_for_capture.state)
+        for version in range(1, 5)
+    )
+    graph.react("allocate_mt_capture_wells", "Divide the indexed ATAC material into four capture inputs",
+                StepKind.SPLIT, ((atac_for_capture, InputRole.TEMPLATE),), aliquots,
+                changes_molecule=False, source=capture_source)
+    blockers = graph.input(
+        "hyb_condition", "xGen buffer and enhancer, NXT blockers, then streptavidin beads and washes. "
+        "Hybridization uses 95 °C for 30 s then 65 °C for 16 h in each probe-set reaction.",
+        MaterialKind.CONDITION, source=capture_source)
+    graph.declare_reviewed_scope(("allocate_mt_capture_wells",), capture_source)
+    capture_wells = []
+    for version, aliquot in enumerate(aliquots, 1):
+        suffix = "" if version == 1 else f"_v{version}"
+        probes = graph.input("capture_probes" + suffix,
+                             f"Staggered biotinylated mitoV{version} probe set",
+                             MaterialKind.SELECTION, source=capture_source)
+        captured = graph.product("captured_mt" + suffix, f"mitoV{version} bead-bound library fragments",
+                                 MaterialKind.MOLECULAR, state=capture_state())
+        rejected = graph.product("rejected_mt" + suffix, f"mitoV{version} unbound DNA and washes",
+                                 MaterialKind.WASTE)
+        capture_id = "capture_mt" + suffix
+        graph.react(capture_id, f"Capture indexed library DNA with mitoV{version}",
+                    StepKind.AFFINITY_CAPTURE,
+                    ((aliquot, InputRole.TEMPLATE), (probes, InputRole.SELECTION),
+                     (blockers, InputRole.CONDITION)),
+                    (captured, rejected), source=capture_source)
+        graph.discard(rejected, "removed with the supernatant and xGen washes")
+        graph.declare_reviewed_scope((aliquot.id,), capture_source)
+        if suffix:
+            graph.declare_reviewed_scope((probes.id, capture_id), capture_source)
+        capture_wells.append((suffix, captured))
     mt_forward = graph.input("mt_forward", "P5 primer (Supplementary Data 1)", MaterialKind.OLIGO,
                              state=Construct([seg("P5 primer", REDEEM_P5, "p5")], name="ReDeeM P5"))
     mt_reverse = graph.input("mt_reverse", "P7 primer (Supplementary Data 1)", MaterialKind.OLIGO,
@@ -407,32 +428,34 @@ def protocol_graph():
     mt_program = graph.input("mt_pcr_program", "Stop based on the amplification curve at 3–5 cycles",
                              MaterialKind.CONDITION, source=capture_pcr_source)
     graph.declare_reviewed_scope(("mt_pcr_mix_inventory", mt_syb.id, mt_program.id), capture_pcr_source)
-    mt_amplified = graph.product("mt_amplified", "post-capture amplified mtDNA library",
-                                 MaterialKind.MOLECULAR, state=MT_LIBRARY)
-    graph.react("mt_pcr", "Post-capture P5/P7 PCR on the washed beads", StepKind.PCR,
-                ((captured, InputRole.TEMPLATE), (mt_forward, InputRole.STRUCTURAL),
-                 (mt_reverse, InputRole.STRUCTURAL), (mt_enzyme, InputRole.CATALYST),
-                 (mt_mix_other, InputRole.STRUCTURAL), (mt_syb, InputRole.CONDITION),
-                 (mt_program, InputRole.CONDITION)),
-                (mt_amplified,), geometry=StrandPCRGeometry(
-                    captured.state,
-                    (PCRStrandContact("captured DNA", mt_reverse.id, mt_reverse.state, len(REDEEM_P7)),),
-                    "The P7 primer pairs to the P7-complement interval of the represented retained "
-                    "indexed strand. This checks only the adapter interval. Probe occupancy after "
-                    "heating, complementary-strand availability and full PCR remain unresolved."),
-                source=capture_pcr_source)
-    peer_capture_pcrs = tuple(
-        graph.input(f"mt_peer_pcr_{i}", f"Post-capture PCR product from parallel probe-set well {i}",
-                    MaterialKind.MOLECULAR)
-        for i in range(2, 5)
-    )
+    capture_products = []
+    for suffix, captured in capture_wells:
+        amplified = graph.product("mt_amplified" + suffix,
+                                  "Post-capture PCR product from " + captured.label,
+                                  MaterialKind.MOLECULAR, state=MT_LIBRARY)
+        pcr_id = "mt_pcr" + suffix
+        graph.react(pcr_id, "Run the individual post-capture P5/P7 PCR on the washed beads",
+                    StepKind.PCR,
+                    ((captured, InputRole.TEMPLATE), (mt_forward, InputRole.STRUCTURAL),
+                     (mt_reverse, InputRole.STRUCTURAL), (mt_enzyme, InputRole.CATALYST),
+                     (mt_mix_other, InputRole.STRUCTURAL), (mt_syb, InputRole.CONDITION),
+                     (mt_program, InputRole.CONDITION)),
+                    (amplified,), geometry=StrandPCRGeometry(
+                        captured.state,
+                        (PCRStrandContact("captured DNA", mt_reverse.id, mt_reverse.state, len(REDEEM_P7)),),
+                        "The P7 primer pairs to the P7-complement interval of the represented retained "
+                        "indexed strand. This checks only the adapter interval. Probe occupancy after "
+                        "heating, complementary-strand availability and full PCR remain unresolved."),
+                    source=capture_pcr_source)
+        if suffix:
+            graph.declare_reviewed_scope((pcr_id,), capture_pcr_source)
+        capture_products.append(amplified)
     mt_pool = graph.product("mt_pooled", "Combined products from four capture PCR wells",
-                            MaterialKind.MOLECULAR, state=mt_amplified.state)
+                            MaterialKind.MOLECULAR, state=MT_LIBRARY)
     graph.react("pool_mt_pcrs", "Pool four post-capture PCR products from the same sample", StepKind.POOL,
-                tuple((product, InputRole.TEMPLATE) for product in (mt_amplified, *peer_capture_pcrs)),
+                tuple((product, InputRole.TEMPLATE) for product in capture_products),
                 (mt_pool,), changes_molecule=False)
-    graph.declare_reviewed_scope(("pool_mt_pcrs", *(peer.id for peer in peer_capture_pcrs)),
-                                 "Supplementary ReDeeM protocol MOESM3, step 33")
+    graph.declare_reviewed_scope(("pool_mt_pcrs",), "Supplementary ReDeeM protocol MOESM3, step 33")
     mt_spri = graph.input("mt_spri", "1.6× SPRI for the four-well pool", MaterialKind.SELECTION)
     mt_library = graph.product("mt_library", MT_LIBRARY.name, MaterialKind.LIBRARY,
                                state=MT_LIBRARY)

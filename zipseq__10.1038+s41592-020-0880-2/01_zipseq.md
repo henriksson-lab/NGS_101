@@ -44,3 +44,11 @@ depend on the study-specific primer and recovered product.
 [CITE-seq published supplemental protocol](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fnmeth.4380/MediaObjects/41592_2017_BFnmeth4380_MOESM3_ESM.pdf)
 
 The selected tumor protocol uses Chromium v3. CG000183 Rev A Appendix p. 54 prints PN-2000094 as a 32-base top strand ending `CAGTCA`, then shows `CAGTCAC` in its resulting construct. The later Chromium v3.1 Dual Index guide CG000315 Rev F Appendix, Step 3.3, prints the same part number with a 33-base top strand ending `CAGTCAC`. The schematic uses the v3 oligo list, and both guide figures support the same local cohesive end. The precise historical distal base remains open.
+
+### Sequencing pool inputs
+
+The sequencing pool carries the RNA and Zipcode library strands from their
+respective production stocks after analytical aliquots have been allocated.
+Any possible molecular companions follow those same stock views. The
+pooling operation does not determine which companions are present.
+[Published Methods, Library construction and sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC7891292/)

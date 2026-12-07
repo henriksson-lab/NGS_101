@@ -221,9 +221,47 @@ def protocol_graph():
             g.react("well_lysis","Lyse cells in wells before second ligation",StepKind.THERMAL_TREATMENT,((current,InputRole.TEMPLATE),(lysis,InputRole.CONDITION)),(lysed,));current=lysed
         product=g.product(f"indexed_{number}",f"DNA/cDNA populations after round{number}",MaterialKind.MOLECULAR,state=mixed_scene("barcoded",number))
         g.react(f"ligate_{number}",f"Ligate source barcode round{number}",StepKind.LIGATION,((current,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(product,),geometry=barcode_geometry(number, substrate=current.state, prepared=adapter.state));current=product
-    pk=g.input("proteinase_k","proteinaseK reverse-crosslink60°C20h; pooled isopropanol precipitation",MaterialKind.CONDITION)
-    released=g.product("released","deproteinized precipitated DNA/cDNA populations",MaterialKind.MOLECULAR,state=current.state)
-    g.react("release","Reverse crosslinks and recover pooled nucleic acids",StepKind.DEPROTEINIZATION,((current,InputRole.TEMPLATE),(pk,InputRole.CONDITION)),(released,))
+    pool_source = "Published GAGE-seq, PMC11323187 Methods lines 163–167"
+    pk = g.input("proteinase_k", "Proteinase K digestion and reverse crosslinking in each well",
+                 MaterialKind.CATALYST, source=pool_source)
+    released_well = g.product("released_well", "DNA and cDNA recovered in the selected well",
+                              MaterialKind.MOLECULAR, state=current.state)
+    g.react("release", "Reverse crosslinks before the plate pooling step",
+            StepKind.DEPROTEINIZATION, ((current, InputRole.TEMPLATE), (pk, InputRole.CATALYST)),
+            (released_well,), source=pool_source)
+    other_wells = g.input("other_released_wells", "Other deproteinized wells contributing to the selected tube",
+                          MaterialKind.MOLECULAR, source=pool_source)
+    tube = g.product("selected_pool_tube", "Representative one of the 12 plate pools",
+                     MaterialKind.MOLECULAR, state=released_well.state)
+    g.react("pool_plate_wells", "Collect released wells into separate plate-pool tubes",
+            StepKind.POOL, ((released_well, InputRole.TEMPLATE), (other_wells, InputRole.TEMPLATE)),
+            (tube,), changes_molecule=False, source=pool_source)
+    def precipitate_pool(key, template, label):
+        conditions = g.input(key + "_conditions", "Isopropanol precipitation and centrifugation",
+                             MaterialKind.CONDITION, source=pool_source)
+        pellet = g.product(key + "_recovered", label, MaterialKind.MOLECULAR, state=template.state)
+        supernatant = g.product(key + "_supernatant", "Removed precipitation supernatant",
+                                MaterialKind.WASTE)
+        g.react(key, label, StepKind.CLEANUP,
+                ((template, InputRole.TEMPLATE), (conditions, InputRole.CONDITION)),
+                (pellet, supernatant), changes_molecule=False, source=pool_source)
+        g.discard(supernatant, "The selected DNA and cDNA remain in the recovered pellet fraction.")
+        g.declare_reviewed_scope((conditions.id, key), pool_source)
+        return pellet
+
+    recovered = precipitate_pool("first_pool_precipitation", tube,
+                                 "Recover each initial pool and resuspend in NEBuffer 2 with SDS")
+    peers = g.input("other_recovered_plate_pools", "Other eleven precipitated and resuspended plate pools",
+                    MaterialKind.MOLECULAR, source=pool_source)
+    combined = g.product("combined_plate_pool", "One RNA/DNA preparation from all 12 pools",
+                         MaterialKind.MOLECULAR, state=recovered.state)
+    g.react("combine_resuspended_plate_pools", "Combine resuspended pellets in one tube",
+            StepKind.POOL, ((recovered, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+            (combined,), changes_molecule=False, source=pool_source)
+    released = precipitate_pool("second_pool_precipitation", combined,
+                                "Recover the combined pool and resuspend in EB for streptavidin capture")
+    g.declare_reviewed_scope((other_wells.id, "pool_plate_wells", peers.id,
+                              "combine_resuspended_plate_pools"), pool_source)
     beads=g.input("streptavidin","MyOne C1 streptavidin beads",MaterialKind.SELECTION)
     rna=g.product("rna_branch","biotinylated single-strand cDNA on beads",MaterialKind.MOLECULAR,state=molecule("barcoded ss cDNA",tuple(rna_parts(2))))
     dna=g.product("dna_branch","chromatin-contact DNA supernatant",MaterialKind.MOLECULAR,state=dna_scene("source DNA branch"))

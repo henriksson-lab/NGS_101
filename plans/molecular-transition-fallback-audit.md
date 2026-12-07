@@ -6405,3 +6405,14 @@ reaction and check whether it retains an established primer contact,
 end, or identifier. If the source supports only a local or conditional
 view, record what that view establishes and which evidence is still
 needed for the physical pool.
+
+### Checkpoint 11840 verify what a delegated preparation supplies to a pool
+
+Follow pools that enter a second capture, PCR, IVT or library handoff.
+Check the cited source's prepared intermediate and the local preparation's
+changes before replacing an anonymous peer input. Carry stable features and
+checked ends through the transfer when those are established for the cited
+version. Keep another contributor as an explicit class when its identity or
+preparation is unassigned. Record the original and sections that establish
+each contributor, and retain an open source item where the evidence is
+incomplete.

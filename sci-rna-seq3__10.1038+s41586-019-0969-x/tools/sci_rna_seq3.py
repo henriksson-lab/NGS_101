@@ -204,17 +204,24 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("dilute_rt_well", "Dilute the indexed RT well before combining nuclei",
                 StepKind.GENERIC, ((first, InputRole.TEMPLATE), (dilution_buffer, InputRole.CONDITION)),
                 (diluted_rt_well,), changes_molecule=False)
+    other_rt_state = Scene()
+    other_rt_state.strand("other RT well nuclei", [
+        role("Nuclei with independently RT-indexed cDNA; other barcode members unassigned"),
+    ])
     other_rt_wells = graph.input("other_rt_wells", "Nuclei with independently RT-indexed cDNA from other wells",
-                                  MaterialKind.MOLECULAR, primary=True)
+                                  MaterialKind.MOLECULAR, state=other_rt_state, primary=True)
+    rt_pool_view = Scene()
+    rt_pool_view.strand("selected RT well cDNA", diluted_rt_well.state.segments)
+    rt_pool_view.strand("other RT well nuclei", other_rt_wells.state.strands["other RT well nuclei"].segs)
     rt_pool = graph.product("rt_nuclei_pool", "Pool of RT-indexed nuclei",
-                            MaterialKind.MOLECULAR, state=first.state)
+                            MaterialKind.MOLECULAR, state=rt_pool_view)
     graph.react("pool_rt_wells", "Pool nuclei from the first indexing plates",
                 StepKind.POOL, ((diluted_rt_well,InputRole.TEMPLATE),(other_rt_wells,InputRole.TEMPLATE)),
                 (rt_pool,), changes_molecule=False)
     recovery_buffer = graph.input("rt_recovery_buffer", "Nuclei wash buffer for resuspension after pelleting",
                                   MaterialKind.CONDITION)
     recovered = graph.product("recovered_rt_nuclei", "Recovered RT-indexed nuclei resuspended for ligation",
-                              MaterialKind.MOLECULAR, state=first.state)
+                              MaterialKind.MOLECULAR, state=rt_pool.state)
     supernatant = graph.product("rt_nuclei_supernatant", "Excluded supernatant after nuclei recovery",
                                MaterialKind.WASTE)
     graph.react("recover_rt_nuclei", "Pellet the pooled nuclei and resuspend them",
@@ -246,10 +253,18 @@ def protocol_graph() -> ProtocolGraph:
                 ((ligation_well,InputRole.TEMPLATE),(hairpin,InputRole.STRUCTURAL),
                  (ligase,InputRole.CATALYST)),(ligated,),geometry=ligation_geometry)
     recovery_source = "Cao et al. 2019, Methods, nuclei redistribution before second-strand synthesis"
+    other_ligation_state = Scene()
+    other_ligation_state.strand("other hairpin-indexed wells", [
+        role("Nuclei with independently ligated hairpins; other barcode members unassigned"),
+    ])
     peers = graph.input("other_hairpin_wells", "Nuclei from the other hairpin ligation wells",
-                        MaterialKind.MOLECULAR)
+                        MaterialKind.MOLECULAR, state=other_ligation_state, source=recovery_source)
+    ligation_pool_view = Scene()
+    ligation_pool_view.strand("selected hairpin-indexed cDNA", ligated.state.segments)
+    ligation_pool_view.strand("other hairpin-indexed wells",
+                              peers.state.strands["other hairpin-indexed wells"].segs)
     ligation_pool = graph.product("ligation_pool", "Pool of hairpin-indexed nuclei",
-                                  MaterialKind.MOLECULAR, state=ligated.state)
+                                  MaterialKind.MOLECULAR, state=ligation_pool_view)
     graph.react("pool_ligation_wells", "Pool nuclei from the hairpin ligation wells",
                 StepKind.POOL, ((ligated, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
                 (ligation_pool,), changes_molecule=False)
@@ -380,12 +395,15 @@ def protocol_graph() -> ProtocolGraph:
                 (amplified,),geometry=geometry)
     graph.annotate(DetailView("library_pcr","INFERRED — primer binding on the selected gap-filled precursor",
                              geometry.statement,state=geometry))
-    peers = graph.input("other_pcr_wells", "Other independently indexed PCR well products",
-                        MaterialKind.MOLECULAR)
-    pool_view = Scene.duplex(amplified.state.segments, label="Representative selected indexed duplex")
-    pool_view.strand("other wells", [
+    peer_pcr_state = Scene()
+    peer_pcr_state.strand("other wells", [
         role("Other indexed libraries; independent molecules, exact well members unassigned"),
     ], label="Separate library contributions")
+    peers = graph.input("other_pcr_wells", "Other independently indexed PCR well products",
+                        MaterialKind.MOLECULAR, state=peer_pcr_state)
+    pool_view = Scene.duplex(amplified.state.segments, label="Representative selected indexed duplex")
+    pool_view.strand("other wells", peers.state.strands["other wells"].segs,
+                     label="Separate library contributions")
     pooled = graph.product("pcr_pool", "Pool of the indexed PCR well products",
                            MaterialKind.MOLECULAR, state=pool_view)
     graph.react("pool_pcr_wells", "Pool the separately indexed PCR products", StepKind.POOL,

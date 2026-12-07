@@ -425,10 +425,16 @@ def protocol_graph():
     g.react('final_dna_cleanup', 'Purify DNA library0.7×AMPure', StepKind.CLEANUP,
             ((amplified_dna, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (dna_library, final_waste))
     g.mark_terminal(Terminal(final_waste.id, Disposition.DISCARD, reason='Physical final library cleanup fraction.'))
+    pooled_dna = Scene()
+    pooled_dna.strand('selected EL16 library', list(dna_library.state), label=dna_library.label)
+    peer_class = role('independent purified scBS-seq libraries; well and index members unassigned')
+    peer_state = Scene()
+    peer_state.strand('peer library class', [peer_class])
     dna_peers = g.input('peer_dna_libraries', 'Other purified indexed scBS-seq libraries',
-                        MaterialKind.LIBRARY)
+                        MaterialKind.LIBRARY, state=peer_state, source=SOURCE)
+    pooled_dna.strand('peer library class', peer_state.strands['peer library class'].segs)
     dna_pool = g.product('dna_sequencing_pool', 'Multiplexed pool of purified scBS-seq libraries',
-                         MaterialKind.LIBRARY, state=DNA_LIBRARY)
+                         MaterialKind.LIBRARY, state=pooled_dna)
     g.react('pool_dna_libraries', 'Pool purified DNA libraries for sequencing', StepKind.POOL,
             ((dna_library, InputRole.TEMPLATE), (dna_peers, InputRole.TEMPLATE)),
             (dna_pool,), changes_molecule=False)

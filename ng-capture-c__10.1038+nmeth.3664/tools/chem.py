@@ -241,7 +241,15 @@ def protocol_graph() -> ProtocolGraph:
                              MaterialKind.OLIGO)
     lm_reverse = graph.input("post_capture_primer_2", "SeqCap EZ Post LM-PCR oligo, second of pair (sequence not printed)",
                              MaterialKind.OLIGO)
-    template = indexed
+    multiplex_source = "Davies et al. accepted manuscript Online Methods, Multiplexed library capture, pp. 19–20"
+    peers = graph.input("other_indexed_libraries", "Independently prepared and differently indexed 3C libraries",
+                        MaterialKind.LIBRARY, source=multiplex_source)
+    template = graph.product("indexed_capture_pool", "Multiplexed indexed 3C libraries for first capture",
+                             MaterialKind.MOLECULAR, state=indexed.state)
+    graph.react("pool_indexed_libraries", "Pool distinct indexed 3C libraries before the first capture",
+                StepKind.POOL, ((indexed, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+                (template,), changes_molecule=False, source=multiplex_source)
+    graph.declare_reviewed_scope((peers.id, "pool_indexed_libraries"), multiplex_source)
     for n, hours in ((1, "64–72 h"), (2, "24 h")):
         probes = graph.input(f"capture_oligo_round{n}",
                              f"5′-biotinylated 120-nt viewpoint capture oligo pool, round {n} (13 pmol)",
@@ -253,8 +261,8 @@ def protocol_graph() -> ProtocolGraph:
         hybrid = graph.product(f"capture_hybrid_round{n}",
                                f"round-{n} library hybridized to biotinylated probes",
                                MaterialKind.MOLECULAR, state=captured_state(template.state))
-        substrate = ("1.5–2 µg indexed library, or pooled indexed libraries"
-                     if n == 1 else "75% of round-1 amplified material, up to 2 µg")
+        substrate = ("the multiplexed indexed library pool"
+                     if n == 1 else "the pooled first-capture PCR products")
         graph.react(f"capture_hybridization_round{n}",
                     f"Denature and hybridize {substrate} to capture oligos at 47 °C for {hours}",
                     StepKind.HYBRIDIZATION,
@@ -307,49 +315,57 @@ def protocol_graph() -> ProtocolGraph:
                                      "18 cycles with SeqCap EZ mix or 14 with KAPA accessory kit v2",
                                      MaterialKind.CONDITION, source=source)
         graph.declare_reviewed_scope((lm_polymerase.id,capture_cycles.id), source)
-        amplified = graph.product(
-            f"capture_round{n}_amplified", f"Round-{n} PCR mixture with amplified and residual material",
-            MaterialKind.MOLECULAR, state=final)
-        graph.react(f"post_capture_pcr_round{n}",
-                    f"Amplify round-{n} captured material from the beads",
-                    StepKind.PCR,
-                    ((bound, InputRole.TEMPLATE),
-                     (lm_forward, InputRole.STRUCTURAL),
-                     (lm_reverse, InputRole.STRUCTURAL),
-                     (lm_polymerase, InputRole.CATALYST), (capture_cycles, InputRole.CONDITION)),
-                    (amplified,), source=source,
-                    geometry=PCRGeometry.unavailable(
-                        bound.state, reason=(
-                            "The resuspended washed beads are the selected template for this round. "
-                            "The adapter-region labels track the retained library ends. "
-                            "The supplement names the Post LM-PCR oligos without resolving their orders "
-                            "or occupied registers on the captured library.")))
-        cleanup_id = f"post_capture_cleanup_{n}"
-        cleanup_beads = graph.input(cleanup_id + "_beads", "AMPure XP", MaterialKind.SELECTION)
-        recovered = graph.product("sequencing_library" if last else "first_capture_eluate",
-                                  f"Recovered round-{n} library",
-                                  MaterialKind.LIBRARY if last else MaterialKind.MOLECULAR,
-                                  state=amplified.state)
-        excluded = graph.product(cleanup_id + "_excluded", "Fractions not recovered in the eluate",
-                                 MaterialKind.WASTE)
-        graph.react(cleanup_id, f"Recover round-{n} PCR products with AMPure",
-                    StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE),
-                                       (cleanup_beads, InputRole.SELECTION)),
-                    (recovered, excluded))
-        graph.discard(excluded, "Excluded during AMPure cleanup; class-specific recovery is unassigned.")
-        graph.declare_reviewed_scope((cleanup_id, cleanup_beads.id), source)
-        template = recovered
-        if not last:
-            template = graph.product("second_capture_input", "Selected library portion for recapture",
-                                     MaterialKind.MOLECULAR, state=recovered.state)
-            remainder = graph.product("first_capture_remainder", "Recovered library outside recapture",
-                                      MaterialKind.MOLECULAR, state=recovered.state)
-            graph.react("allocate_recapture", "Select the reported portion for the second capture",
-                        StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (template, remainder),
-                        changes_molecule=False)
-            graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
-                                         "Fate of the remaining library is unassigned."))
-            graph.declare_reviewed_scope(("allocate_recapture",), source)
+        primary = graph.product(f"capture_round{n}_pcr_aliquot", f"One round-{n} bead-PCR contribution",
+                                MaterialKind.MOLECULAR, state=bound.state)
+        parallel = graph.product(f"capture_round{n}_parallel_beads",
+                                 f"Remaining round-{n} bead-PCR contributions",
+                                 MaterialKind.MOLECULAR, state=bound.state)
+        split = f"allocate_capture_round{n}_pcr"
+        graph.react(split, f"Allocate washed beads among the parallel round-{n} PCRs",
+                    StepKind.SPLIT, ((bound, InputRole.TEMPLATE),), (primary, parallel),
+                    changes_molecule=False, source=multiplex_source)
+        graph.declare_reviewed_scope((split,), multiplex_source)
+        recovered_parts = []
+        for suffix, portion in (("", primary), ("_parallel", parallel)):
+            well_id = f"{n}{suffix}"
+            amplified = graph.product(f"capture_round{well_id}_amplified",
+                                      f"Round-{n} PCR products from the selected bead contribution",
+                                      MaterialKind.MOLECULAR, state=final)
+            pcr_id = f"post_capture_pcr_round{well_id}"
+            graph.react(pcr_id, f"Amplify round-{n} captured material from the allocated beads",
+                        StepKind.PCR,
+                        ((portion, InputRole.TEMPLATE), (lm_forward, InputRole.STRUCTURAL),
+                         (lm_reverse, InputRole.STRUCTURAL), (lm_polymerase, InputRole.CATALYST),
+                         (capture_cycles, InputRole.CONDITION)),
+                        (amplified,), source=source,
+                        geometry=PCRGeometry.unavailable(
+                            portion.state, reason="The washed bead aliquot is the PCR template. "
+                            "The Post LM-PCR orders and occupied registers remain unresolved."))
+            cleanup_id = f"post_capture_cleanup_{well_id}"
+            cleanup_beads = graph.input(cleanup_id + "_beads", "AMPure XP", MaterialKind.SELECTION)
+            recovered = graph.product(f"capture_round{well_id}_eluate",
+                                      f"Recovered round-{n} amplified DNA",
+                                      MaterialKind.MOLECULAR, state=amplified.state)
+            excluded = graph.product(cleanup_id + "_excluded", "Fractions not recovered in the eluate",
+                                      MaterialKind.WASTE)
+            graph.react(cleanup_id, f"Recover round-{n} PCR products with AMPure",
+                        StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE),
+                                           (cleanup_beads, InputRole.SELECTION)),
+                        (recovered, excluded))
+            graph.discard(excluded, "Excluded during AMPure cleanup; class-specific recovery is unassigned.")
+            graph.declare_reviewed_scope((cleanup_id, cleanup_beads.id), source)
+            if suffix:
+                graph.declare_reviewed_scope((pcr_id,), source)
+            recovered_parts.append(recovered)
+        template = graph.product("sequencing_library" if last else "second_capture_input",
+                                 "Combined second-capture library for sequencing" if last
+                                 else "Combined first-capture products for a single recapture",
+                                 MaterialKind.LIBRARY if last else MaterialKind.MOLECULAR, state=final)
+        pool_id = f"pool_capture_round{n}_pcr"
+        graph.react(pool_id, f"Combine the recovered round-{n} PCR products",
+                    StepKind.POOL, tuple((stock, InputRole.TEMPLATE) for stock in recovered_parts),
+                    (template,), changes_molecule=False, source=multiplex_source if not last else source)
+        graph.declare_reviewed_scope((pool_id,), multiplex_source if not last else source)
     graph.sequence(template,SequencingPlan(final,acquired_roles=("Read 1","Read 2"),limitation=SEQUENCING))
     graph.annotate(SourceDiscrepancy(
         target="capture_round2_step",

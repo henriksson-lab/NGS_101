@@ -313,10 +313,48 @@ def protocol_graph() -> ProtocolGraph:
         template = graph.product(f"{fmt}_ivt_template", ivt_template_state.name,
                                  MaterialKind.MOLECULAR, state=template_view,
                                  chemical_state=ivt_template_state, inferred=True, source=unresolved)
+        if fmt == "drop":
+            drop_source = "Salmen et al. published VASA-drop Methods, PMC9750877 JATS line 386"
+            demulsifier = graph.input("drop_demulsifier", "HFE-7500 and perfluoro-1-octanol workup",
+                                       MaterialKind.CONDITION, source=drop_source)
+            recovered_droplets = graph.product("drop_recovered_cdna", "First-strand cDNA recovered from one drop fraction",
+                                               MaterialKind.MOLECULAR, state=first.state)
+            oil = graph.product("drop_discarded_oil", "Physically removed mineral and fluorocarbon oil",
+                                MaterialKind.WASTE)
+            graph.react("drop_demulsify_cdna", "Break the emulsion and recover the fraction for inDrop workup",
+                        StepKind.EXTRACTION, ((first, InputRole.TEMPLATE), (demulsifier, InputRole.CONDITION)),
+                        (recovered_droplets, oil), changes_molecule=False, source=drop_source)
+            graph.discard(oil, "The removed oil leaves the preparation. Loss of individual cDNA classes is unassigned.")
+            graph.declare_reviewed_scope((demulsifier.id, "drop_demulsify_cdna"), drop_source)
+            first = recovered_droplets
         graph.react(f"{fmt}_second_strand", f"Make the VASA-{fmt} double-stranded IVT template",
                     StepKind.EXTENSION,
                     ((first, InputRole.TEMPLATE), (ds_polymerase, InputRole.CATALYST)),
                     (template,), source=unresolved)
+        if fmt == "plate":
+            plate_source = ("Salmen et al. published VASA-plate Methods, PMC9750877 line 288; "
+                            "Muraro et al. cited SORT-seq, PMC5092539 line 250")
+            peers = graph.input("plate_other_well_cdna", "Independently synthesized barcoded cDNA from other wells",
+                                MaterialKind.MOLECULAR, source=plate_source)
+            pooled = graph.product("plate_cdna_pool", "Pool of completed plate cDNA reactions before phase separation",
+                                   MaterialKind.MOLECULAR, state=template.state,
+                                   chemical_state=template.chemical_state)
+            graph.react("plate_pool_cdna", "Pool barcoded double-stranded cDNA from the plate wells",
+                        StepKind.POOL, ((template, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+                        (pooled,), changes_molecule=False, source=plate_source)
+            phase_method = graph.input("plate_phase_separation", "Cited SORT-seq aqueous/oil separation",
+                                       MaterialKind.CONDITION, source=plate_source)
+            aqueous = graph.product("plate_aqueous_ivt_template", "Aqueous cDNA pool entering IVT",
+                                    MaterialKind.MOLECULAR, state=pooled.state,
+                                    chemical_state=pooled.chemical_state)
+            oil = graph.product("plate_discarded_oil", "Separate oil phase", MaterialKind.WASTE)
+            graph.react("plate_recover_aqueous", "Recover the pooled aqueous cDNA for IVT",
+                        StepKind.EXTRACTION, ((pooled, InputRole.TEMPLATE), (phase_method, InputRole.CONDITION)),
+                        (aqueous, oil), changes_molecule=False, source=plate_source)
+            graph.discard(oil, "The separated oil is outside the IVT preparation.")
+            graph.declare_reviewed_scope((peers.id, phase_method.id, "plate_pool_cdna", "plate_recover_aqueous"),
+                                         plate_source)
+            template = aqueous
         coding = template.chemical_state
         copied_parts = (
             replace(part, name="copied poly(U)" if part.name == "oligo-dT" else part.name,

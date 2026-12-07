@@ -279,10 +279,18 @@ def protocol_graph() -> ProtocolGraph:
     note("second_strand_enzymes", "second_strand")
 
     pool_scope = source + "; Additional file 4, second-strand synthesis and cDNA cleanup"
+    peer_view = Scene()
+    peer_view.strand("peer DNA", [
+        Segment("Promoter-bearing duplexes from other wells", "[independently barcoded cDNA]",
+                placeholder=True),
+    ], label="Other wells' duplex cDNA population")
     peers = graph.input("peer_wells", "Independently barcoded duplex cDNA from other wells assigned to this IVT",
-                        MaterialKind.MOLECULAR, source=pool_scope)
-    pooled = graph.product("pooled", "Pooled well-barcoded duplex cDNA (one represented well)",
-                           MaterialKind.MOLECULAR, state=duplex.state,
+                        MaterialKind.MOLECULAR, source=pool_scope, state=peer_view)
+    pooled_view = deepcopy(duplex.state)
+    pooled_view.strand("peer DNA", peers.state.strands["peer DNA"].segs,
+                       label=peers.state.strands["peer DNA"].label)
+    pooled = graph.product("pooled", "Pooled independently barcoded duplex cDNA",
+                           MaterialKind.MOLECULAR, state=pooled_view,
                            chemical_state=duplex.chemical_state)
     graph.react("pool", "Pool the separately barcoded wells assigned to one IVT", StepKind.POOL,
                 ((duplex, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
@@ -324,6 +332,10 @@ def protocol_graph() -> ProtocolGraph:
     arna_view.strand("ERCC aRNA", [Segment("Separate ERCC-derived amplified RNA population",
                                          "[ERCC antisense RNA]", placeholder=True)],
                      label="Independent spike-in RNA copies")
+    arna_view.strand("peer aRNA", [
+        Segment("Separate copies from other well barcodes", "[peer antisense RNA]",
+                placeholder=True),
+    ], label="Independent RNA copies of retained peer-well cDNA")
     arna = graph.product("arna", "Released amplified antisense RNA",
                          MaterialKind.MOLECULAR, state=arna_view)
     copied_templates = graph.product("ivt_retained_templates", "Co-present pooled duplex cDNA templates, prior beads and possible primer carryover",

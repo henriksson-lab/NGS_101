@@ -98,19 +98,19 @@ def mixture(stage):
     else:
         dna = [role('native random-primer-derived contactDNA; full strand/endassembly unassigned')]
 
-    if stage in ('enriched','indexed','pooled'): dna.append(role('native i5-bearing DNA/carryover classes',molecular_feature=I5_FEATURE))
-    if stage in ('indexed','pooled'): dna.append(role('native i7-bearing DNA/carryover classes',molecular_feature=I7_FEATURE))
+    if stage in ('enriched','indexed'): dna.append(role('native i5-bearing DNA/carryover classes',molecular_feature=I5_FEATURE))
+    if stage == 'indexed': dna.append(role('native i7-bearing DNA/carryover classes',molecular_feature=I7_FEATURE))
     sc.strand('DNA', dna, label='actual DNA/contact lineage; ' + stage)
     if stage == 'digested':
         opposite=complement_segments([dna[1]])
         sc.anneal('DNA opposite',opposite,to='DNA',pair=(opposite[0].name,dna[1].name),unpaired=(opposite[0].name,),mod5='p',label='opposite restriction strand; native extents unassigned')
         sc.overhang('DNA',dna[0].name,polarity='5-prime',owner='substrate',text='sourceMboI5′GATC cohesive end')
     cdna = [*rt_parts(), role('antisense transcript cDNA')]
-    if stage in ('tagged', 'extended', 'enriched', 'indexed', 'pooled'):
+    if stage in ('tagged', 'extended', 'enriched', 'indexed'):
         cdna.append(role('native TruePrep/RNA-P7extension footprint; gap/strand/retention unassigned'))
-    if stage in ('enriched', 'indexed', 'pooled'):
+    if stage in ('enriched', 'indexed'):
         cdna.append(role('installed i5 primer lineage; member/extent unassigned', molecular_feature=I5_FEATURE))
-    if stage in ('indexed', 'pooled'):
+    if stage == 'indexed':
         cdna.append(role('installed i7 primer lineage; member/extent unassigned', molecular_feature=I7_FEATURE))
     sc.strand('cDNA', cdna, label='independent RNAderivedDNA/copy population; ' + stage)
     if stage == 'enriched':
@@ -226,7 +226,13 @@ def protocol_graph():
             StepKind.GENERIC, ((enriched, InputRole.TEMPLATE), (i7, InputRole.STRUCTURAL)),
             (indexing_mix,), changes_molecule=False, source=pcr_source)
     g.declare_reviewed_scope(('assemble_indexing_mix',), pcr_source)
-    indexed = g.product('indexed', 'per-well dual-indexed HiRES library', MaterialKind.LIBRARY, inferred=True, source=source + ' (TruePrep adapter bases unavailable)', state=mixture('indexed'))
+    indexed_view = mixture('indexed')
+    rna_p7_product = indexing_mix.state.strands['RNA-P7 product']
+    indexed_view.strand('RNA-P7 product', rna_p7_product.segs,
+                        label='INFERRED — RNA-P7-derived interval retained in the per-well mixture')
+    indexed = g.product('indexed', 'per-well dual-indexed HiRES library', MaterialKind.LIBRARY,
+                        inferred=True, source=source + ' (TruePrep adapter bases unavailable)',
+                        state=indexed_view)
     g.react('index_pcr', 'Run 5 index PCR cycles with i5, RNA-P7 and KAPA HiFi carried over',
             StepKind.PCR, ((indexing_mix, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL),
                            (i7, InputRole.STRUCTURAL), (rna_p7, InputRole.STRUCTURAL),
@@ -234,14 +240,28 @@ def protocol_graph():
             geometry=PCRGeometry.unavailable(
                 indexing_mix.state, reason='The i7 primer was added to the actual enrichment mixture. '
                                            'The native i7 contact and complete end geometry remain open.'))
-    others = g.input('other_well_libraries', 'other independently indexed wells; same nativejointclass', MaterialKind.LIBRARY, state=mixture('indexed'))
-    pooled = g.product('pooled', 'physicaljoint library pool', MaterialKind.LIBRARY, state=mixture('pooled'))
-    g.react('pool_wells', 'Pool indexed wells', StepKind.POOL, ((indexed, InputRole.TEMPLATE), (others, InputRole.TEMPLATE)), (pooled,), changes_molecule=False)
-    indexed = pooled
+    pool_source = "Authors' Bio-protocol 4886, Procedure H, step 15"
+    peer_view = Scene()
+    peer_view.strand("peer libraries", [
+        role("contact DNA and transcript-derived molecules from other indexed wells")
+    ], label="Separate library contributions with their own well indexes")
+    others = g.input('other_well_libraries', 'Other independently indexed wells',
+                     MaterialKind.LIBRARY, state=peer_view, source=pool_source)
+    pool_view = Scene()
+    for stock in (indexed, others):
+        for name, strand in stock.state.strands.items():
+            pool_view.strand(name, strand.segs, label=strand.label)
+    pooled = g.product('pooled', 'Same sequencing pool contains independently indexed well libraries',
+                       MaterialKind.LIBRARY, state=pool_view)
+    g.react('pool_wells', 'Pool indexed wells', StepKind.POOL,
+            ((indexed, InputRole.TEMPLATE), (others, InputRole.TEMPLATE)), (pooled,),
+            changes_molecule=False, source=pool_source)
     ampure = g.input('ampure', '0.6x then 0.15x AMPure XP double-sided selection', MaterialKind.SELECTION)
-    joint = g.product('joint_library', 'pooled, size-selected joint HiRES library', MaterialKind.LIBRARY, inferred=True, source=source + ' (TruePrep adapter bases unavailable)', state=mixture('pooled'))
+    joint = g.product('joint_library', 'pooled, size-selected joint HiRES library', MaterialKind.LIBRARY, inferred=True, source=source + ' (TruePrep adapter bases unavailable)', state=pooled.state)
     size_waste = g.product('size_waste', 'fragments outside the bead size window and leftover primers', MaterialKind.WASTE)
-    g.react('pool_select', 'Pool wells and size-select with AMPure XP', StepKind.CLEANUP, ((indexed, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (joint, size_waste), changes_molecule=False)
+    g.react('pool_select', 'Size-select the indexed well pool with AMPure XP', StepKind.CLEANUP,
+            ((pooled, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)),
+            (joint, size_waste), changes_molecule=False, source=pool_source)
     g.discard(size_waste, 'removed by the double-sided AMPure selection')
     g.sequence(joint, SequencingPlan(
         acquired_roles=tuple(JOINT_READ_LENGTHS), read_lengths=JOINT_READ_LENGTHS,

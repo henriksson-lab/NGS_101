@@ -194,6 +194,7 @@ def protocol_graph():
  rna=adapted
  rna=clean("rna_lig_cleanup","Post-ligation cleanup3.4",rna)
  outputs=[]
+ pool_stocks=[]
  for prefix,x,iszip in (("rna",rna,False),("zip",z,True)):
   f=inp(prefix+"_forward","CITE10xP5 class" if iszip else "native10x forward index-PCR primer",MaterialKind.OLIGO)
   r=inp(prefix+"_reverse","CITE smallRNA RPIx class; member/extent unassigned" if iszip else "native10x sample-index primer",MaterialKind.OLIGO)
@@ -226,6 +227,7 @@ def protocol_graph():
   g.declare_reviewed_scope((prefix + "_allocate_qc", prefix + "_measure_molarity",
                             assay.id), qc_source)
   outputs.extend(((retained, InputRole.TEMPLATE), (assay, InputRole.CONDITION)))
+  pool_stocks.append((prefix, retained))
  g.annotate(DetailView(
   "zip_index_pcr", "INFERRED — CITE RPI1 terminal match on copied Zipcode 1",
   "The published CITE-seq protocol prints RPI1. This local match uses the complement "
@@ -234,9 +236,12 @@ def protocol_graph():
   "study primer member, amplified precursor ends and occupied sites remain unresolved.",
   zipcode_rpi_reference()))
  poolstate=Scene()
- for name,lib in (("RNA",RNA_LIB),("zipcode",ZIP_LIB)):
-  add_duplex(poolstate,name,list(lib),"independent "+name+" library molecules")
- poolstate.strand("residual",[role("possible co-carried original/templates/anchor/blocker fragments; fate unresolved")],label="independent residual populations")
+ for name,stock in pool_stocks:
+  library = stock.state.strands["library"]
+  residual = stock.state.strands["residual"]
+  add_duplex(poolstate,name,library.segs,"Independent "+name+" library molecules")
+  poolstate.strand(name+" residual",residual.segs,
+                   label=name+" stock: possible companion material")
  pooled=prod("sequencing_pool","1:10 zipcode:RNA molar pool after library quantification",poolstate,MaterialKind.LIBRARY)
  g.react("pool","Mix zipcode and associated RNA libraries1:10molar",StepKind.POOL,tuple(outputs),(pooled,),changes_molecule=False)
  g.sequence(pooled,SequencingPlan(primers=(),acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths=READ_LENGTHS[HEADINGS[0]],limitation=LIMIT))

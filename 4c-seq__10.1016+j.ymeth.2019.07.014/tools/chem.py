@@ -148,6 +148,13 @@ def protocol_graph():
             ((ready, InputRole.TEMPLATE),), (*aliquots, unallocated), source=first_pcr_source)
     g.mark_terminal(Terminal(unallocated.id, Disposition.UNRESOLVED, 'Amount and later use are unassigned.'))
     g.declare_reviewed_scope(('allocate_inverse_pcrs',), first_pcr_source)
+    first_pcr_view = Scene.duplex(
+        FIRST_AMPLICON.segments, label=FIRST_AMPLICON.name,
+        unpaired=tuple(part.name + "'" for part in FIRST_AMPLICON if part.is_role_token()),
+    )
+    first_pcr_view.strand("PCR companions", [
+        role("possible self-ligation products, alternative amplicons and unused primers")
+    ], label="Other molecular classes in a first-PCR mixture")
     amplicons = []
     geometry = PCRGeometry.unavailable(
         ready.state, reason='Figure 2 establishes outward orientation on the circular precursor. Table 3 gives one '
@@ -156,7 +163,7 @@ def protocol_graph():
     for number, template in enumerate(aliquots, 1):
         suffix = '' if number == 1 else f'_{number}'
         product = g.product('first_amplicon' + suffix, f'First-PCR mixture {number}',
-                            MaterialKind.MOLECULAR, state=FIRST_AMPLICON, inferred=True)
+                            MaterialKind.MOLECULAR, state=first_pcr_view, inferred=True)
         amplicons.append(product)
         step = 'inverse_pcr' + suffix
         g.react(step, f'INFERRED — outward viewpoint PCR {number}', StepKind.PCR,
@@ -165,7 +172,7 @@ def protocol_graph():
                 geometry=geometry, source=first_pcr_source)
         g.declare_reviewed_scope((step,), first_pcr_source)
     pooled = g.product('first_pcr_pool', 'Physical pool of first-PCR products',
-                       MaterialKind.MOLECULAR, state=FIRST_AMPLICON, inferred=True)
+                       MaterialKind.MOLECULAR, state=first_pcr_view, inferred=True)
     g.react('pool_first_pcr', 'Pool all completed first-PCR reactions', StepKind.POOL,
             tuple((product, InputRole.TEMPLATE) for product in amplicons), (pooled,),
             changes_molecule=False, source=first_pcr_source)
@@ -173,9 +180,9 @@ def protocol_graph():
     # A branch through the representative target class within the actual pool.
     # The source split allocates material by volume, not by product identity.
     cleanup_aliquot = g.product('first_pcr_cleanup_aliquot', '50 μL first-PCR pool aliquot',
-                                MaterialKind.MOLECULAR, state=FIRST_AMPLICON, inferred=True)
+                                MaterialKind.MOLECULAR, state=pooled.state, inferred=True)
     stored = g.product('first_pcr_stored', 'Remaining pooled first-PCR product',
-                       MaterialKind.MOLECULAR, state=FIRST_AMPLICON, inferred=True)
+                       MaterialKind.MOLECULAR, state=pooled.state, inferred=True)
     g.react('allocate_first_pcr', 'Allocate an aliquot from the pooled first-PCR reactions',
             StepKind.SPLIT, ((pooled, InputRole.TEMPLATE),), (cleanup_aliquot, stored))
     g.mark_terminal(Terminal(stored.id, Disposition.STORED,

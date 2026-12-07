@@ -1,5 +1,5 @@
 """Source-owned bounded model; no inherited historical library recipe."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from copy import deepcopy
 from pathlib import Path
 import sys
@@ -150,6 +150,7 @@ class BisulfiteState:
     stage: str
     adapters: bool = False
     debris: bool = False
+    pooled_tubes: tuple[str, ...] = ()
     def __post_init__(self):
         if self.stage not in {'input', 'sulfonated', 'converted', 'copied'}:
             raise ValueError('unknown RRBS molecular stage')
@@ -166,6 +167,9 @@ class BisulfiteState:
             if self.stage == 'sulfonated' and n == 0:
                 chemical = 'sulfonated uracil before column desulfonation'
             sc.note(str(n), 'Physical product: ' + chemical + '; representative base path')
+        if self.pooled_tubes:
+            sc.note('0', f'Representative copy class contributed by {len(self.pooled_tubes)} '
+                         'independent PCR tubes. The contributions remain separate molecules.')
         if self.debris:
             sc.strand('carryover', [role('reaction components; not covalently joined to DNA')], label='same tube until cleanup')
         return sc.rows()
@@ -428,13 +432,17 @@ def protocol_graph():
                 source=prep_source)
         g.declare_reviewed_scope((reaction,), prep_source)
         amplified_tubes.append(amplified)
-    amplified = g.product('amplified', 'Preparative PCR products of the selected size fraction',
-                          K.MOLECULAR, state=copied_state, chemical_state=full_copy, inferred=True, source=prep_source)
+    retained_view = replace(amplified_tubes[0].state,
+                            pooled_tubes=tuple(product.id for product in amplified_tubes))
+    amplified = g.product('amplified', 'Combined preparative PCR products of one selected size fraction',
+                          K.MOLECULAR, state=retained_view,
+                          chemical_state=amplified_tubes[0].chemical_state, inferred=True, source=prep_source)
     g.react('pool_preparative_pcr', 'INFERRED — collect the eight preparative PCR products for purification',
             S.POOL, tuple((product, R.TEMPLATE) for product in amplified_tubes), (amplified,),
             changes_molecule=False, source=prep_source,
-            reason='The source describes eight reactions and purification of their products. '
-                   'The point at which the tubes were combined remains open.')
+            reason='The defining source describes preparative PCR and subsequent purification. '
+                   'Gu et al. 2009, Bisulfite Conversion and Scaling, describes eight products combined '
+                   'before cleanup in the later related RRBS protocol. Its pooling order is a comparison.')
     g.declare_reviewed_scope(('allocate_preparative_pcr', 'pool_preparative_pcr'), prep_source)
     g.annotate(DetailView(
         'pcr', 'INFERRED — primer 2.1 on a retained methylated adapter junction',
@@ -455,7 +463,7 @@ def protocol_graph():
     read1_landing = sp.locate(full_copy, read1_reference)
     if read1_landing is None or 'Unknown genomic flank' not in read1_landing.reads_from:
         raise ValueError('The Genome Analyzer reference primer must start reading the adjacent genomic flank')
-    purified = cleanup(g, 'pcr_cleanup', 'QIAquick purification of PCR products', amplified, BisulfiteState('copied', adapters=True))
+    purified = cleanup(g, 'pcr_cleanup', 'QIAquick purification of PCR products', amplified, replace(amplified.state, debris=False))
     final_gel = g.input('final_nusieve_gel', '4% NuSieve 3:1 agarose preparative gel', K.SELECTION)
     resolved = g.product('final_resolved_library', 'Amplified RRBS DNA separated on the preparative gel',
                          K.MOLECULAR, state=purified.state, chemical_state=purified.chemical_state)
@@ -464,7 +472,7 @@ def protocol_graph():
             changes_molecule=False, source='Published Online Methods, MspI RRBS library construction')
     g.declare_reviewed_scope((final_gel.id, 'run_final_preparative_gel'), g.authority)
     dye=g.input('sybr_green','Actual source SYBR-green stain for final selected agarose gel; amount/carryover unassigned',K.MOLECULAR)
-    stained=g.product('stained_library','Source PCR products in SYBR-green-stained gel; dye carryover unquantified',K.MOLECULAR,state=BisulfiteState('copied', adapters=True, debris=True), chemical_state=resolved.chemical_state)
+    stained=g.product('stained_library','Source PCR products in SYBR-green-stained gel; dye carryover unquantified',K.MOLECULAR,state=replace(resolved.state, debris=True), chemical_state=resolved.chemical_state)
     g.react('stain_final_gel','Source SYBR-green staining before band excision/recovery',S.BINDING,((resolved,R.TEMPLATE),(dye,R.STRUCTURAL)),(stained,),changes_molecule=False)
     observed = g.product('final_observed_gel', 'SYBR-green-stained library gel with size windows located',
                          K.MOLECULAR, state=stained.state, chemical_state=stained.chemical_state)

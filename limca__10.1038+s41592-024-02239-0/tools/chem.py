@@ -1,4 +1,5 @@
 """LiMCA2024 native compartment-specific chemistry, cited pex2423v1 scope explicit."""
+from copy import deepcopy
 from chemdraw import Construct,Scene,Segment,feature,revcomp,complement_segments
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,Terminal,Disposition,SequencingPlan
@@ -185,7 +186,23 @@ def protocol_graph():
          reason='This PCR receives the product of the preceding 72 °C extension in the same '
                 'program. The shown UDP examples do not identify the study members or their '
                 'occupied sites on the tagmented molecules.')
- others=inp('rna_others','other independentlyindexedRNAcelllibraries',M.MOLECULAR,native_state('RNA','indexed',True));pool=g.product('rna_pool','pooledRNAcelllibraries',M.MOLECULAR,state=rna.state);g.react('rna_pooling','PoolRNAcelllibraries',K.POOL,((rna,I.TEMPLATE),(others,I.TEMPLATE)),(pool,),changes_molecule=False)
+ def pool_independent_libraries(key, library, label, provenance):
+  peer_view = Scene()
+  peer_view.strand("peer libraries", [role("Independently indexed " + label + " libraries; members unassigned")])
+  peers = g.input(key + "_others", "Other independently indexed " + label + " libraries",
+                  M.MOLECULAR, state=peer_view, source=provenance)
+  view = deepcopy(library.state)
+  peer_strand = peers.state.strands["peer libraries"]
+  view.strand("peer libraries", peer_strand.segs, label="Separate library molecules in this pool")
+  pooled = g.product(key + "_pool", "Pooled " + label + " cell libraries",
+                     M.MOLECULAR, state=view)
+  g.react(key + "_pooling", "Pool independently indexed " + label + " libraries",
+          K.POOL, ((library,I.TEMPLATE),(peers,I.TEMPLATE)), (pooled,),
+          changes_molecule=False, source=provenance)
+  return pooled
+
+ pool=pool_independent_libraries("rna", rna, "RNA",
+                                 "Published Wu et al. LiMCA Methods, Library construction, JATS line 201")
  rna=clean('rna_dcc','SourceDCC5purification',pool);rna=clean('rna_size1','Primary2024RNA0.6×selection',rna);rna=clean('rna_size2','Primary2024RNA0.2×recovery',rna)
  rna_qc=g.product('rna_library_qc','Purified RNA-library aliquot for Qubit',M.QC)
  rf=g.product('rna_library',RNA_LIB.name,M.LIBRARY,state=rna.state)
@@ -244,7 +261,26 @@ def protocol_graph():
    mf=inp('meta40_f','META40-1example sourcepool',M.OLIGO,META40_1);mr=inp('meta40_r','META40-2example sourcepool',M.OLIGO,META40_2);nuc=pcr('meta40_pcr','IncorporateMETA40adapterarms2cycles',nuc,mf,mr,q,native_state('nuclear','META40'))
   else:
    df=inp('dm5','DM5xxnativeindexprimer; fullsource/memberunassigned',M.OLIGO);dr=inp('dm7','DM7xxnativeindexprimer; fullsource/memberunassigned',M.OLIGO);nuc=pcr('dna_index','DM5/DM7libraryPCR2cycles',nuc,df,dr,q,native_state('nuclear','indexed',True))
- nuc=clean('dna_dcc','PerwellDCC5elute20µl',nuc);others=inp('dna_others','other independentlyindexednuclear libraries',M.MOLECULAR,native_state('nuclear','indexed',True));pool=g.product('dna_pool','pooled nuclear libraries',M.MOLECULAR,state=nuc.state);g.react('dna_pooling','Pool independently indexednuclear libraries',K.POOL,((nuc,I.TEMPLATE),(others,I.TEMPLATE)),(pool,),changes_molecule=False);nuc=clean('dna_cleanup','0.8×AMPure afterpooling',pool)
+ nuc=clean('dna_dcc','PerwellDCC5elute20µl',nuc)
+ nuclear_pool_source = "LiMCA cited Protocol Exchange v1, Part 2 step 6 nuclear DNA purification"
+ aliquot = g.product("dna_pool_qc_aliquot", "Analytical aliquot of the purified single-nucleus library",
+                     M.QC, state=nuc.state)
+ retained = g.product("dna_pool_retained", "Purified library available for nuclear pooling",
+                      M.MOLECULAR, state=nuc.state)
+ g.react("allocate_nuclear_pool_qc", "Withdraw a Qubit aliquot before pooling the nuclear libraries",
+         K.SPLIT, ((nuc,I.TEMPLATE),), (aliquot,retained),
+         changes_molecule=False, source=nuclear_pool_source)
+ qubit = g.input("dna_pool_qubit", "Qubit fluorometer for the individual nuclear library",
+                 M.CONDITION, source=nuclear_pool_source)
+ measured = g.product("dna_pool_qc_measured", "Quantified individual nuclear library aliquot", M.QC)
+ g.react("measure_nuclear_pool_qc", "Quantify the separate purified nuclear aliquot",
+         K.GENERIC, ((aliquot,I.TEMPLATE),(qubit,I.CONDITION)), (measured,),
+         changes_molecule=False, source=nuclear_pool_source)
+ g.mark_terminal(Terminal(measured.id,Disposition.QC,"Analytical volume and pooling normalization are unassigned."))
+ g.declare_reviewed_scope(("allocate_nuclear_pool_qc",qubit.id,"measure_nuclear_pool_qc"),
+                          nuclear_pool_source)
+ pool=pool_independent_libraries("dna", retained, "nuclear", nuclear_pool_source)
+ nuc=clean('dna_cleanup','0.8×AMPure afterpooling',pool)
  df=g.product('dna_library',DNA_LIB.name,M.LIBRARY,state=nuc.state);g.react('dna_retain','Retainnuclearfraction',K.GENERIC,((nuc,I.TEMPLATE),),(df,),changes_molecule=False)
  for x,lib in ((rf,RNA_LIB),(df,DNA_LIB)):g.sequence(x,SequencingPlan(library=lib,acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope(REVIEWED,SOURCE)

@@ -294,10 +294,16 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope(("allocate_silane_eluate",), allocation_source)
     spri = graph.input("first_spri", "first SPRI cleanup (step 3.2d)", MaterialKind.SELECTION,
                        source=vendor)
+    atac_state = Scene()
+    atac_state.strand("ATAC DNA", eluate.state.strands["population 1"].segs,
+                      label="Cell-barcoded ATAC DNA retained on beads")
+    tag_fraction_state = Scene()
+    tag_fraction_state.strand("tag DNA", eluate.state.strands["population 2"].segs,
+                              label="Cell-barcoded antibody-tag and hashing product classes")
     atac = graph.product("atac_branch", "bead-bound ATAC DNA", MaterialKind.MOLECULAR,
-                         state=barcoded.state)
+                         state=atac_state)
     sup = graph.product("tag_supernatant", "saved supernatant with hash and antibody tags",
-                        MaterialKind.MOLECULAR, state=barcoded.state)
+                        MaterialKind.MOLECULAR, state=tag_fraction_state)
     graph.react("first_spri_split", "First SPRI: ATAC DNA on beads; supernatant saved (not discarded)",
                 StepKind.CLEANUP, ((eluate, InputRole.TEMPLATE), (spri, InputRole.SELECTION)),
                 (atac, sup))
@@ -345,21 +351,27 @@ def protocol_graph() -> ProtocolGraph:
     spri32 = graph.input("tag_spri_beads", "32 µl SPRI beads; 80% EtOH; elute 42 µl EB",
                          MaterialKind.SELECTION)
     tags = graph.product("tag_clean", "cleaned tag fraction", MaterialKind.MOLECULAR,
-                         state=barcoded.state)
+                         state=sup.state)
     tag_waste = graph.product("tag_spri_waste", "unbound supernatant", MaterialKind.WASTE)
     graph.react("tag_spri", "Bind supernatant to 32 µl SPRI 5 min; wash; elute 42 µl EB",
                 StepKind.CLEANUP, ((sup, InputRole.TEMPLATE), (spri32, InputRole.SELECTION)),
                 (tags, tag_waste))
     graph.discard(tag_waste, "removed from the SPRI-bound tag fraction")
+    tag_pool_state = Scene()
+    tag_pool_state.strand("SPRI tag products", tags.state.strands["tag DNA"].segs,
+                          label="42 µL contribution: SPRI-recovered tag products")
+    for name, strand in aside.state.strands.items():
+        tag_pool_state.strand("set-aside " + name, strand.segs,
+                              label="3 µL contribution: " + strand.label)
     pooled = graph.product("tag_input", "42 µl tag eluate + 3 µl set-aside eluate",
-                           MaterialKind.MOLECULAR, state=barcoded.state)
+                           MaterialKind.MOLECULAR, state=tag_pool_state)
     graph.react("combine_tag_input", "Combine with the 3 µl set-aside eluate", StepKind.POOL,
                 ((tags, InputRole.TEMPLATE), (aside, InputRole.TEMPLATE)), (pooled,),
                 changes_molecule=False)
     tsa_in = graph.product("tsa_input", "22.5 µl input for TotalSeq-A PCR", MaterialKind.MOLECULAR,
-                           state=barcoded.state)
+                           state=pooled.state)
     tsb_in = graph.product("tsb_input", "22.5 µl input for TotalSeq-B PCR", MaterialKind.MOLECULAR,
-                           state=barcoded.state)
+                           state=pooled.state)
     graph.react("split_tag_pcr", "Split into TotalSeq-A and TotalSeq-B PCRs", StepKind.SPLIT,
                 ((pooled, InputRole.TEMPLATE),), (tsa_in, tsb_in), changes_molecule=False)
     tag_pcr_source = "Published Phospho-seq Methods, tag-library PCR, PMC11794950 line 243"

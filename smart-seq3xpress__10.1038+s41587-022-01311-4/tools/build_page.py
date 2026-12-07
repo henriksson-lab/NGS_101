@@ -198,13 +198,17 @@ def index_pcr(graph, released, polymerase):
                                          "The indexed A1/A1 endpoint establishes primer-derived ends; "
                                          "the precursor binding footprints remain unresolved."))
     pooling_source = "Published PMC9546772, Methods Sequence library preparation, extracted lines 1501–1519"
+    peer_state = Scene()
+    peer_state.strand("other indexed wells", [Segment(
+        "Other wells and index members", "[independently indexed well products]", placeholder=True)])
     peers = graph.input("other_indexed_wells", "Indexed products from independently prepared wells",
-                        MaterialKind.MOLECULAR, source=pooling_source,
+                        MaterialKind.MOLECULAR, state=peer_state, source=pooling_source,
                         chemical_state={"allocation": "independent PCR wells",
                                         "scope": "Wells and index identities beyond the example are unassigned."})
     pool_view = Scene()
-    pool_view.strand("five_prime", list(five), label=five.name)
-    pool_view.strand("internal", list(internal), label=internal.name)
+    pool_view.strand("five_prime", list(library.state), label=library.state.name)
+    pool_view.strand("internal", list(other.state), label=other.state.name)
+    pool_view.strand("other indexed wells", peers.state.strands["other indexed wells"].segs)
     reservoir = graph.product("reservoir_pool", "Indexed library mixture recovered in the reservoir",
                               MaterialKind.MOLECULAR, state=pool_view)
     graph.react("pool_plates", "Spin indexed wells into the pooling reservoir", StepKind.POOL,
@@ -257,9 +261,13 @@ def index_pcr(graph, released, polymerase):
     graph.react("allocate_final_qc", "Reserve sizing and concentration samples from the pooled library",
                 StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),),
                 (remaining_stock, sizing, quantification), changes_molecule=False, source=qc_source)
-    graph.react("represent_retained_library_classes", "Track the 5-prime and internal fragments in the same pool",
-                StepKind.GENERIC, ((remaining_stock, InputRole.TEMPLATE),), (pooled, pooled_internal),
-                changes_molecule=False, source=qc_source)
+    peer_library_class = graph.product("retained_peer_library_class", "Retained peer-well classes in the same pool",
+                                       MaterialKind.MOLECULAR, state=peers.state)
+    graph.react("represent_retained_library_classes", "Identify library classes still present in the same pool",
+                StepKind.GENERIC, ((remaining_stock, InputRole.TEMPLATE),),
+                (pooled, pooled_internal, peer_library_class), changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(peer_library_class.id, Disposition.UNRESOLVED,
+                                 "Co-present library class with unresolved member assignments."))
     size_result = graph.product("final_size_result", "Fragment-size profile and median length",
                                 MaterialKind.QC)
     concentration = graph.product("final_concentration", "Pool concentration estimate",

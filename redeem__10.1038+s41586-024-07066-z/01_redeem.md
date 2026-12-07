@@ -72,3 +72,11 @@ Rev A §2.4 places recovery of intact GEMs from the chip wells into a
 chilled tube strip before incubation. The diagram shows partitioning
 and this reference transfer separately. Native barcoding geometry and
 the experiment-specific guide revision remain unresolved.
+
+### Four capture reactions feed the mitochondrial library pool
+
+Supplementary protocol steps 28–33 divide a sample’s indexed ATAC library
+into four aliquots for mitoV1–V4 capture. Each bead-retained route goes to its
+own monitored PCR. The four outputs are then pooled for SPRI purification.
+Probe-specific captured molecules and their relative recovery remain open.
+[Published article and supplementary protocol](https://doi.org/10.1038/s41586-024-07066-z)

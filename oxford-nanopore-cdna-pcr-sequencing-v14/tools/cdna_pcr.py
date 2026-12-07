@@ -127,8 +127,8 @@ def reaction_state(stage):
     return sc
 
 
-def amplified_state(*, adapted=False, digested=False):
-    sc=Scene.duplex(list(AMPLIFIED_CDNA), label="INFERRED selected cPRM product reference")
+def amplified_state(segments, *, adapted=False, digested=False):
+    sc = Scene.duplex(segments, label="INFERRED selected cPRM product reference")
     if digested:
         sc.strand("residual digestion constituents", [role("possible free primers and ExoI hydrolysates; partition unassigned", inferred=True)],
                   label="independent residual molecular class")
@@ -246,7 +246,7 @@ def protocol_graph():
     reactions=[]
     for i, aliquot in enumerate(aliquots,1):
         amplified=g.product(f"amplified_{i}", f"PCR{i} cPRM-selected cDNA and residual original templates",
-                            MaterialKind.MOLECULAR, state=amplified_state(), inferred=True)
+                            MaterialKind.MOLECULAR, state=amplified_state(AMPLIFIED_CDNA.segments), inferred=True)
         original=g.product(f"original_{i}", f"PCR{i} RNA/SSPII/original cDNA and unselected molecules",
                            MaterialKind.MOLECULAR, state=aliquot.state, inferred=True)
         g.react(f"pcr_{i}", f"PCR{i}:5cycles98/50/68°C then17cycles98/68°C", StepKind.PCR,
@@ -260,23 +260,30 @@ def protocol_graph():
         g.mark_terminal(Terminal(original.id, Disposition.UNRESOLVED,
                                  "Amplification does not physically remove original templates; later component-specific partition unassigned."))
         digested=g.product(f"digested_{i}", f"PCR{i} after excess-ss-primer digestion; hydrolysates remain in reaction",
-                           MaterialKind.MOLECULAR, state=amplified_state(digested=True), inferred=True)
+                           MaterialKind.MOLECULAR,
+                           state=amplified_state(amplified.state.strands["top"].segs, digested=True),
+                           inferred=True)
         g.react(f"exo1_{i}", "Digest excess single-stranded primers; heat-inactivate", StepKind.DIGESTION,
                 ((amplified, InputRole.TEMPLATE),(exo, InputRole.CATALYST)), (digested,))
         reactions.append(digested)
-    exo_done=g.product("primers_digested", "204µl pool of four digested PCR reactions", MaterialKind.MOLECULAR,
-                       state=amplified_state(digested=True), inferred=True)
-    g.react("pool_pcr", "Pool all four51µl PCR/ExoI reactions", StepKind.POOL,
-            tuple((item,InputRole.TEMPLATE) for item in reactions), (exo_done,), changes_molecule=False)
+    exo_done = g.product("primers_digested", "204 µL pool of four digested PCR reactions",
+                         MaterialKind.MOLECULAR, state=reactions[0].state, inferred=True)
+    g.react("pool_pcr", "Pool all four 51 µL PCR/ExoI reactions", StepKind.POOL,
+            tuple((item, InputRole.TEMPLATE) for item in reactions), (exo_done,),
+            changes_molecule=False,
+            reason="All four reactions carry the same representative product class from one cDNA eluate. "
+                   "The figure draws the class once; the pool contains four separate reaction outputs.")
     ampure2 = g.input("ampure_pcr", "AMPure XP beads (140 µl to the 204 µl pool), 80% ethanol washes",
                       MaterialKind.SELECTION)
     pcr_clean = g.product("pcr_purified", "purified amplified cDNA in 15 µl EB",
-                          MaterialKind.MOLECULAR, state=exo_done.state, inferred=True)
+                          MaterialKind.MOLECULAR,
+                          state=amplified_state(exo_done.state.strands["top"].segs), inferred=True)
     pcr_waste = g.product("ampure_pcr_supernatant", "AMPure supernatant and ethanol washes",
                           MaterialKind.WASTE)
-    g.react("purify_pcr", "Pool the four PCRs and purify on AMPure XP beads", StepKind.CLEANUP,
+    g.react("purify_pcr", "Purify the pooled cDNA on AMPure XP beads", StepKind.CLEANUP,
             ((exo_done, InputRole.TEMPLATE), (ampure2, InputRole.SELECTION)),
-            (pcr_clean, pcr_waste))
+            (pcr_clean, pcr_waste),
+            reason="The guide retains the bead-purified cDNA. Partition of other molecular constituents remains unassigned.")
     g.discard(pcr_waste, "removed with the bead supernatant and washes")
     take50 = g.input("take50", "50fmol amplified cDNA in11µlEB", MaterialKind.CONDITION)
     selected = g.product("selected50", "50fmol for adapter addition", MaterialKind.MOLECULAR,
@@ -310,7 +317,8 @@ def protocol_graph():
     g.declare_reviewed_scope((adapter_buffer.id, "dilute_rapid_adapter", "allocate_rapid_adapter"),
                              dilution_source)
     library = g.product("library", "motor-adapted amplified-cDNA library",
-                        MaterialKind.LIBRARY, state=amplified_state(adapted=True, digested=True), inferred=True,
+                        MaterialKind.LIBRARY,
+                        state=amplified_state(selected.state.strands["top"].segs, adapted=True), inferred=True,
                         source=SOURCE + " (complete motor-bearing assembly unverified in inspected sources)")
     g.react("attach", "Add 1 µl diluted RA to 50 fmol amplified cDNA (5 min RT)",
             StepKind.ADAPTER_ATTACHMENT,

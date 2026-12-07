@@ -230,7 +230,19 @@ def protocol_graph():
                                    'The A/B filled duplex in the comparison is conditional.'))
         b.clean(k+'_pcr_clean','65ul1.3xAMPure10min/two80%EtOH/elute25ul10mMTris5min')
         qc(b,k+'_qc');b.split(k+'_pool_select','Balanced selectedlibrary contribution','Actual balancedpool contribution','Untransferred QCedlibrary stock');shares.append(b.x)
-    pool=g.product('balanced_pool','Actual balancedfive-library samplepool',K.MOLECULAR,state=shares[0].state);g.react('balanced_pool_step','Pool actualfive selectedsamplelibrary contributions',S.POOL,tuple((x,R.TEMPLATE)for x in shares),(pool,));b.x=pool
+    pooled_state = Scene()
+    for sample, share in enumerate(shares, start=1):
+        top = share.state.strands['top'].segs
+        bottom = share.state.strands['bottom'].segs
+        strand = pooled_state.strand(f'PCR tube {sample}', top,
+                                     label=f'PCR tube {sample} contribution; index members unassigned')
+        pooled_state.anneal(f'PCR tube {sample} complement', bottom, to=strand,
+                            pair=(top[0].name + "'", top[0].name))
+    pool = g.product('balanced_pool', 'Balanced five-library sample pool', K.MOLECULAR,
+                     state=pooled_state, inferred=True)
+    g.react('balanced_pool_step', 'Pool the five selected sample-library contributions', S.POOL,
+            tuple((share, R.TEMPLATE) for share in shares), (pool,), changes_molecule=False)
+    b.x = pool
     # Explicit first supernatant and second bead-bound physical fates.
     y=g.product('first_supernatant','Actual RETAINED0.4xsupernatant',K.MOLECULAR,state=b.x.state);w=g.product('first_beads','Actual excludedfirstbead-boundfraction',K.WASTE);g.react('first_size','0.4xAMPure15minRT; RETAINsupernatant',S.CLEANUP,((b.x,R.TEMPLATE),b.stock('first_ampure','Actual0.4xAMPure allocation',K.SELECTION,R.SELECTION)),(y,w));g.discard(w,'Actualfirstbeadboundfraction excluded');b.x=y
     b.clean('second_size','Add1.3xAMPuretosupernatant15min,RETAINbeads/two80%EtOH/elute40ul10mMTris; ratio-referencevolumeconvention unassigned')
