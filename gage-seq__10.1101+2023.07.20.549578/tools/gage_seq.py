@@ -251,8 +251,12 @@ def protocol_graph():
                           "12 available G bases. Tail length and register vary. The view does not "
                           "assign occupancy or establish the opposite first-cycle contact.",
                           state=tail_reference))
+    tdt_pcr_source = "Published GAGE-seq Supplementary Methods, scRNA-seq sequencing library construction"
+    tdt_pcr_programme = g.input("rna_pre_programme", "Published 13–18-cycle post-TdT PCR programme",
+                                MaterialKind.CONDITION, source=tdt_pcr_source)
+    g.declare_reviewed_scope((tdt_pcr_programme.id,), tdt_pcr_source)
     rna_pre=g.product("rna_preamp","post-TdT amplified cDNA; full native assembly unassigned",MaterialKind.MOLECULAR,state=dna_scene("duplex amplified RNA-derived cDNA"))
-    g.react("amplify_rna_pre","Amplify post-TdT cDNA13–18cycles",StepKind.PCR,((washed,InputRole.TEMPLATE),(af,InputRole.STRUCTURAL),(ar,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(rna_pre,),geometry=PCRGeometry.unavailable(washed.state,reason="Actual precursor is single-strand cDNA with variable G tail. The final sequencing library is not this PCR template."))
+    g.react("amplify_rna_pre","Amplify post-TdT cDNA13–18cycles",StepKind.PCR,((washed,InputRole.TEMPLATE),(af,InputRole.STRUCTURAL),(ar,InputRole.STRUCTURAL),(q5,InputRole.CATALYST),(tdt_pcr_programme,InputRole.CONDITION)),(rna_pre,),source=tdt_pcr_source,geometry=PCRGeometry.unavailable(washed.state,reason="Actual precursor is single-strand cDNA with variable G tail. The final sequencing library is not this PCR template."))
     p5=g.input("p5_adapter","Nextera-P5-AD F-TNA/TA+R and HiC-AD1-Block",MaterialKind.ADAPTER)
     cap_geometry, cap_products = p5_cap_geometry()
     capped=g.product("dna_capped","P5AD-capped contact DNA; selected local junctions",
@@ -333,10 +337,16 @@ def protocol_graph():
         g.declare_reviewed_scope((stock.id,prefix+"_tn5_roles",td.id,nt.id,prefix+"_neutralize"),tag_source)
         f=g.input(prefix+"_final_f","source indexed forward primer",MaterialKind.OLIGO,state=Construct([Segment("F",fs)]))
         r=g.input(prefix+"_final_r","source indexed reverse primer",MaterialKind.OLIGO,state=Construct([Segment("R",rs)]))
-        npm=g.input(prefix+"_npm",f"NPM; 72 °C for 5 min then {cycles} cycles",MaterialKind.CATALYST)
+        npm = g.input(prefix+"_npm", "Nextera PCR Master Mix", MaterialKind.CATALYST, source=tag_source)
+        water = g.input(prefix+"_index_water", "51 µL water per Hi-C mixture" if prefix == "dna"
+                        else "4 µL water per RNA tube", MaterialKind.CONDITION, source=tag_source)
+        programme = g.input(prefix+"_index_programme", f"Published initial 72 °C hold and {cycles}-cycle index PCR",
+                            MaterialKind.CONDITION, source=tag_source)
+        g.declare_reviewed_scope((water.id, programme.id), tag_source)
         amplified=g.product(prefix+"_amplified","conditional source-primer-derived "+prefix+" endpoint",MaterialKind.MOLECULAR,state=final)
         g.react(prefix+"_index_pcr","INFERRED native assembly — index "+prefix+" branch",StepKind.PCR,
-                ((neutral,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(npm,InputRole.CATALYST)),(amplified,),
+                ((neutral,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(npm,InputRole.CATALYST),
+                 (water,InputRole.CONDITION),(programme,InputRole.CONDITION)),(amplified,),source=tag_source,
                 geometry=PCRGeometry.unavailable(neutral.state,reason="The neutralized pre-index mixture enters the PCR programme. Gap filling and native primer contacts remain unassigned."))
         cleaned = cleanup(g, prefix+"_final", amplified, "0.7×AMPure;40µl elution")
         other_libraries = g.input(prefix+"_other_libraries",

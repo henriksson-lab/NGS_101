@@ -402,19 +402,42 @@ def protocol_graph():
     digested = op(graph, 'exoi', washed, 'Treat with 40 µl Exo I mix at 37°C for 40 min',
                   S.DIGESTION, '1.4 U/µl exonuclease I in 1× buffer')
     washed = cleanup(graph, 'post_exoi_wash', digested, 'Wash three times with PBS, then rinse with water')
-    gel = op(graph, 'hydrogel', washed, 'Add 20 µl PEG mix and polymerize for 1 h at room temperature',
-             S.GENERIC, 'Separately mixed four-arm PEG acrylate and two-arm PEG thiol solutions')
+    gel_source = 'Published DNA microscopy STAR Methods, In situ amplification (PMC6697087 lines 216–218)'
+    gel_stock = graph.input('hydrogel_stock', 'PEG thiol with BSA/glycerol and separate PEG acrylate fraction',
+                            K.MOLECULAR, source=gel_source)
+    inputs = pcr_inputs(graph, 'in_situ_overlap', amplification_primers(), 'Platinum Taq DNA polymerase')
+    dntps = graph.input('gel_dntp', 'dNTPs charged with the PEG acrylate fraction',
+                        K.MOLECULAR, source=gel_source)
+    gel_buffer = graph.input('gel_pcr_buffer', 'Platinum Taq reaction buffer and MgCl₂',
+                             K.CONDITION, source=gel_source)
+    gel = graph.product('hydrogel_product', 'Polymerized gel containing tagged cDNA',
+                        K.MOLECULAR, state=washed.state, chemical_state=washed.chemical_state)
+    charged = tuple(
+        (graph.product(material.id + '_in_gel', material.label + ' carried in the gel',
+                       material.kind, state=material.state), role)
+        for material, role in inputs + ((dntps, R.STRUCTURAL), (gel_buffer, R.CONDITION))
+    )
+    graph.react('hydrogel', 'Mix the loaded PEG fractions, add them to the cells and polymerize the gel',
+                S.GENERIC, ((washed, R.TEMPLATE), (gel_stock, R.STRUCTURAL), *inputs,
+                            (dntps, R.STRUCTURAL), (gel_buffer, R.CONDITION)),
+                (gel, *(material for material, _ in charged)), changes_molecule=False,
+                source=gel_source)
     geometry = overlap_geometry()
     beacon = graph.product('beacon_copy', 'Beacon copy in the gel', K.MOLECULAR,
                            state=overlap_precursor_scene(geometry, 'beacon'), chemical_state=geometry.left)
     target = graph.product('target_copy', 'Target copy in the gel', K.MOLECULAR,
                            state=overlap_precursor_scene(geometry, 'target'), chemical_state=geometry.right)
-    inputs = pcr_inputs(graph, 'in_situ_overlap', amplification_primers(), 'Platinum Taq DNA polymerase')
+    gel_programme = graph.input('gel_pcr_programme', 'Published 4-plex in-gel amplification programme',
+                                K.CONDITION, source=gel_source)
+    graph.declare_reviewed_scope((dntps.id, gel_buffer.id, gel_programme.id), gel_source)
     gel_polymerase = graph.product('overlap_carried_polymerase', 'Polymerase in the same gel reaction',
                                   K.CATALYST)
-    graph.react('in_situ_overlap', 'Copy tagged cDNA in the gel', S.PCR,
-                ((gel, R.TEMPLATE), *inputs), (beacon, target, gel_polymerase), geometry=PCRGeometry.unavailable(
-                    monomers(), reason='Source-derived end regions; whole-template primer placement unresolved.'))
+    graph.react('in_situ_overlap', 'Copy tagged cDNA with reagents already present in the gel', S.PCR,
+                ((gel, R.TEMPLATE), *charged, (gel_programme, R.CONDITION)),
+                (beacon, target, gel_polymerase), source=gel_source,
+                geometry=PCRGeometry.unavailable(
+                    gel.state, reason='The tagged cDNA in the polymerized gel is the PCR precursor. '
+                    'The overlap-ready copied strands are products. Complete native primer contacts remain open.'))
     pair = graph.product('overlap_pair', 'INFERRED — annealed copies', K.MOLECULAR,
                          state=overlap_scene(annealed=True, geometry=geometry), chemical_state=geometry)
     graph.react('anneal_copies', 'Pair the two copied 3′ ends within the same gel', S.HYBRIDIZATION,

@@ -257,15 +257,25 @@ def protocol_graph():
                                  "Library not taken into the diluted PCR input; its storage or "
                                  "reuse (e.g. undiluted matched-normal libraries) is not assigned "
                                  "per sample."))
-    fwd = graph.input("udi_forward", UDI_I5.name, MaterialKind.OLIGO, state=UDI_I5, source=PE)
-    rev = graph.input("udi_reverse", UDI_I7.name, MaterialKind.OLIGO, state=UDI_I7, source=PE)
-    q5 = graph.input("q5", "NEBNext Ultra II Q5 Master Mix; 98/65 °C cycling, 10–16 cycles by input",
-                     MaterialKind.CATALYST)
+    production_source = AM + " Methods, DNA quantification, dilution and PCR amplification"
+    udi_well = graph.input("dried_udi_well", "Dried paired UDI PCR primers from one selected well",
+                           MaterialKind.MOLECULAR, source=production_source)
+    fwd = graph.product("udi_forward", UDI_I5.name, MaterialKind.OLIGO, state=UDI_I5, source=PE)
+    rev = graph.product("udi_reverse", UDI_I7.name, MaterialKind.OLIGO, state=UDI_I7, source=PE)
+    graph.react("identify_udi_well", "Identify the two dried primer contributions from one UDI well",
+                StepKind.GENERIC, ((udi_well, InputRole.TEMPLATE),), (fwd, rev),
+                changes_molecule=False, source=production_source)
+    q5 = graph.input("q5", "25 µL NEBNext Ultra II Q5 Master Mix",
+                     MaterialKind.CATALYST, source=production_source)
+    programme = graph.input("production_pcr_programme", "98/65 °C cycling, 14 cycles at the modeled 0.3 fmol input",
+                             MaterialKind.CONDITION, source=production_source)
+    graph.declare_reviewed_scope((udi_well.id, "identify_udi_well", programme.id), production_source)
     amplified = graph.product("amplified", "UDI-indexed NanoSeq library", MaterialKind.LIBRARY,
                               state=FINAL)
     graph.react("library_pcr", "INFERRED — UDI PCR with the cited primer-defined product ends", StepKind.PCR,
                 ((diluted, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL),
-                 (rev, InputRole.STRUCTURAL), (q5, InputRole.CATALYST)), (amplified,),
+                 (rev, InputRole.STRUCTURAL), (q5, InputRole.CATALYST),
+                 (programme, InputRole.CONDITION)), (amplified,),
                 geometry=PCRGeometry.unavailable(
                     diluted.state, reason="Production uses the bottlenecked ligated stock. Quantification PCR "
                     "products are separate and do not supply sites for the UDI primers. The cited arms "

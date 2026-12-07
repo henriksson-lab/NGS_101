@@ -235,6 +235,12 @@ def graph_for_control(control):
                   MaterialKind.MOLECULAR, inferred=True, source=QPCR_REFERENCE)
     water = g.input('qpcr_water', 'Water added separately in the later analytical recipe',
                     MaterialKind.CONDITION, inferred=True, source=QPCR_REFERENCE)
+    reference_program = g.input(
+        'qpcr_program_reference', 'Later protocol reference: 98 °C for 30 s, then '
+        '25–35 cycles of 98 °C for 10 s and 65 °C for 15 s and 65 °C for 60 s, '
+        'then 65 °C for 5 min and hold at 4 °C',
+        MaterialKind.CONDITION, inferred=True, source=QPCR_REFERENCE,
+    )
     measured = g.product('qpcr_readout', 'Spent analytical qPCR with amplified DNA and dye',
                          MaterialKind.QC)
     cycles = g.product('qpcr_cycle_choice', 'Production cycle selection from analytical fluorescence',
@@ -243,7 +249,7 @@ def graph_for_control(control):
             StepKind.PCR,
             ((qc, InputRole.TEMPLATE), *qc_parts, (qc_forward, InputRole.STRUCTURAL),
              (qc_reverse, InputRole.STRUCTURAL), (dye, InputRole.STRUCTURAL),
-             (water, InputRole.CONDITION)),
+             (water, InputRole.CONDITION), (reference_program, InputRole.CONDITION)),
             (measured, cycles),
             geometry=PCRGeometry.unavailable(
                 qc.state, reason='The study reports qPCR. The later author protocol supports '
@@ -290,7 +296,7 @@ def graph_for_control(control):
     g.declare_reviewed_scope(
         ('qpcr_supplies', 'qpcr_supplies_inventory', 'qpcr_supplies_enzyme',
          'qpcr_supplies_nts', 'qpcr_supplies_buffer', 'qpcr_forward', 'qpcr_reverse',
-         'qpcr_dye', 'qpcr_water', 'qpcr', 'qpcr_readout', 'qpcr_cycle_choice'),
+         'qpcr_dye', 'qpcr_water', reference_program.id, 'qpcr', 'qpcr_readout', 'qpcr_cycle_choice'),
         QPCR_REFERENCE,
     )
     if control=='FTO+':g.declare_reviewed_scope(REVIEWED_FTO,SOURCE)

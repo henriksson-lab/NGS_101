@@ -389,13 +389,22 @@ def protocol_graph() -> ProtocolGraph:
     )
     extended = graph.product("library_extended", "Tagmented substrate after the initial extension",
                              MaterialKind.MOLECULAR, state=stopped.state, source=proto)
+    extension_program = graph.input("library_initial_extension_program", "72 °C for 3 min",
+                                    MaterialKind.CONDITION, source=proto)
+    library_program = graph.input(
+        "library_program", "98 °C for 30 s, then 16 cycles of 98 °C for 10 s, 63 °C for 30 s "
+        "and 72 °C for 1 min, then 72 °C for 5 min and hold at 12 °C",
+        MaterialKind.CONDITION, source=proto,
+    )
+    graph.declare_reviewed_scope((extension_program.id, library_program.id),
+                                 proto + ", Tagmentation and enrichment PCR, step 8")
     graph.react("library_initial_extension", "Initial extension at 72 °C in the assembled library PCR",
-                StepKind.EXTENSION, ((stopped, InputRole.TEMPLATE), *library_reagents),
+                StepKind.EXTENSION, ((stopped, InputRole.TEMPLATE), *library_reagents, (extension_program, InputRole.CONDITION)),
                 (extended, *(reagent for reagent, _ in carried_reagents)), source=proto)
     pcr_product = graph.product("indexed_pcr", "indexed bead-end library PCR product", MaterialKind.MOLECULAR,
                                 state=final, source=proto)
     graph.react("library_pcr", "Denature and run 16 cycles (63 °C anneal) with P5 SMART PCR + i7 index primer",
-                StepKind.PCR, ((extended, InputRole.TEMPLATE), *carried_reagents),
+                StepKind.PCR, ((extended, InputRole.TEMPLATE), *carried_reagents, (library_program, InputRole.CONDITION)),
                 (pcr_product,), source=proto,
                 geometry=PCRGeometry.unavailable(
                     extended.state,

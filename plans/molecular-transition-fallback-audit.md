@@ -6143,3 +6143,10 @@ remainder alongside the repeated-PCR review. For a PCR fallback with
 intact aliquot provenance, distinguish a missing native priming
 contact from separately resolvable inputs, thermal programs and
 sample-to-run assignments.
+
+### Checkpoint 11280 verify distinct PCR programs
+
+A single preparation can contain PCRs with different primer stocks,
+sources and functions. Attach each source-reported program to the
+specific aliquot it treats. Keep a qualitative or regional primer
+contact separate from any unverified native amplification geometry.

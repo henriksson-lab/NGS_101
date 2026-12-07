@@ -454,14 +454,30 @@ def _bag_graph(spec):
                             state=P5_ADAPTER3)
     n7_primer = graph.input("n7_primer", "Nextera N70x indexed final PCR primer (N701 representative)", MaterialKind.OLIGO,
                             state=N701_PRIMER)
-    final_polymerase = graph.input("final_polymerase", "Nextera PCR mix, 10 cycles", MaterialKind.CATALYST)
+    index_source = "Hybrid BAG-seq author protocol v1, steps 38.3–38.4."
+    final_mix = graph.input("final_polymerase", "Nextera PCR mix", MaterialKind.MOLECULAR,
+                            source=index_source)
+    final_polymerase = graph.product("final_pcr_enzyme", "Polymerase in the Nextera PCR mix",
+                                     MaterialKind.CATALYST)
+    final_mix_other = graph.product("final_pcr_mix_other", "Other constituents of the same Nextera mix",
+                                    MaterialKind.MOLECULAR)
+    graph.react("final_pcr_mix_roles", "Identify co-present Nextera PCR mix contributions",
+                StepKind.GENERIC, ((final_mix, InputRole.TEMPLATE),), (final_polymerase, final_mix_other),
+                changes_molecule=False, source=index_source)
+    final_water = graph.input("final_pcr_water", "Water added separately to the neutralized preparation",
+                              MaterialKind.CONDITION, source=index_source)
+    final_program = graph.input("final_pcr_program", "Source 10-cycle 95/55/72 °C indexing program",
+                                MaterialKind.CONDITION, source=index_source)
+    graph.declare_reviewed_scope(("final_pcr_mix_roles", final_water.id, final_program.id), index_source)
     pcr_product = graph.product("index_pcr_product", "indexed PCR product", MaterialKind.MOLECULAR,
                                 state=spec.FINAL_LIBRARY)
     graph.react("index_pcr", "Add P5 and the N7 sample index by PCR", StepKind.PCR,
                 ((neutralized, InputRole.TEMPLATE),
                  (p5_primer, InputRole.STRUCTURAL),
-                 (n7_primer, InputRole.STRUCTURAL), (final_polymerase, InputRole.CATALYST)),
-                (pcr_product,), geometry=PCRGeometry.unavailable(
+                 (n7_primer, InputRole.STRUCTURAL), (final_polymerase, InputRole.CATALYST),
+                 (final_mix_other, InputRole.STRUCTURAL), (final_water, InputRole.CONDITION),
+                 (final_program, InputRole.CONDITION)),
+                (pcr_product,), source=index_source, geometry=PCRGeometry.unavailable(
                     neutralized.state, reason="The input is the neutralized tagmentation mixture from pooled "
                                                "third-round PCR products. A selected retained Adapter3 arm gives the "
                                                "conditional P5 contact shown separately. Native fragment termini and "

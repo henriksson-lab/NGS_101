@@ -284,9 +284,20 @@ def protocol_graph():
     x=clean("arna_cleanup","0.8×beads+1×buffer;7µlwater",x)
     rp=inp("random_rt","RandomRTprimer6",M.OLIGO,Construct([seg("RandomRT",RANDOM_RT)]));rt=inp("ssiv","SSIV;23°C10min50°C15min80°C10min",M.CATALYST)
     x=op("rt","Random-prime actualaRNAcopies; RTafterIVT",K.REVERSE_TRANSCRIPTION,x,((rp,I.STRUCTURAL),(rt,I.CATALYST)),random_rt_scene())
-    p5=inp("methods_p5","MethodsfirstPCRP5;TableS3shortP5 stageapplicabilityunresolved",M.OLIGO,Construct([seg("shortP5",LIB_P5)]));p7=inp("methods_p7","MethodsfirstPCRP7;TableS3shortP7 stageapplicabilityunresolved",M.OLIGO,Construct([seg("shortP7",LIB_P7)]));pol=inp("q5","Q5HighFidelityMasterMix",M.CATALYST)
+    p5=inp("methods_p5","MethodsfirstPCRP5;TableS3shortP5 stageapplicabilityunresolved",M.OLIGO,Construct([seg("shortP5",LIB_P5)]));p7=inp("methods_p7","MethodsfirstPCRP7;TableS3shortP7 stageapplicabilityunresolved",M.OLIGO,Construct([seg("shortP7",LIB_P7)]))
+    first_pcr_source = "Published LAST-seq Methods, PMC10413806 JATS line 167"
+    q5 = g.input("q5", "Q5 High-Fidelity Master Mix for the first library PCR",
+                 M.MOLECULAR, source=first_pcr_source)
+    pol = g.product("q5_polymerase", "Polymerase from that Q5 master mix", M.CATALYST)
+    q5_components = g.product("q5_components", "Other molecular components of that master mix",
+                              M.MOLECULAR)
+    g.react("q5_inventory", "Identify co-present Q5 master mix contributions", K.GENERIC,
+            ((q5,I.TEMPLATE),),(pol,q5_components),changes_molecule=False,source=first_pcr_source)
+    program = g.input("first_pcr_program", "Eight amplification cycles before 0.9× bead recovery",
+                      M.CONDITION, source=first_pcr_source)
+    g.declare_reviewed_scope((program.id, "q5_inventory"), first_pcr_source)
     amp=g.product("first_pcr","source8cyclePCRoutput; firstcycleassemblyunassigned",M.MOLECULAR,state=native_pcr_state("first"))
-    g.react("first_pcr_step","Methods8cyclePCR withnamedP5/P7; sourcephaseconflictbounded",K.PCR,((x,I.TEMPLATE),(p5,I.STRUCTURAL),(p7,I.STRUCTURAL),(pol,I.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(x.state,reason="ActualrandomRTssDNA input; TableS3shortP5/P7 lack fullnativefirstcyclesites. Sourceknown8cyclePCRpreserved without silentlyusingNEBNext endpointsastemplate or assertedreactionreagents."))
+    g.react("first_pcr_step","Methods8cyclePCR withnamedP5/P7; sourcephaseconflictbounded",K.PCR,((x,I.TEMPLATE),(p5,I.STRUCTURAL),(p7,I.STRUCTURAL),(pol,I.CATALYST),(q5_components,I.STRUCTURAL),(program,I.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(x.state,reason="ActualrandomRTssDNA input; TableS3shortP5/P7 lack fullnativefirstcyclesites. Sourceknown8cyclePCRpreserved without silentlyusingNEBNext endpointsastemplate or assertedreactionreagents."))
     x=clean("pcr1_cleanup","0.9×Alinebeads",amp)
     f=inp("further_forward","sourcefurtherPCRforwardprimer; familyassignmentunresolved",M.OLIGO);r=inp("further_reverse","sourcefurtherPCRreverseprimer; familyassignmentunresolved",M.OLIGO)
     further_pol = inp("further_polymerase", "Further PCR catalyst; formulation unassigned", M.CATALYST)

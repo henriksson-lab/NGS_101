@@ -334,7 +334,7 @@ def protocol_graph():
                  (concentration, InputRole.CONDITION)), (twice_tagged,))
     zymo = graph.input("zymo_dcc5", "Zymo DNA Clean & Concentrator-5", MaterialKind.SELECTION,
                        source=SOURCE)
-    pcr_template = graph.product("purified_twice_tagged", "column-purified twice-tagmented DNA",
+    pcr_template = graph.product("purified_twice_tagged", "40 µL column eluate of twice-tagmented DNA",
                                  MaterialKind.MOLECULAR, state=mixture)
     zymo_waste = graph.product("zymo_flowthrough", "Tn5 reaction components and column washes",
                                MaterialKind.WASTE)
@@ -343,18 +343,23 @@ def protocol_graph():
                 ((twice_tagged, InputRole.TEMPLATE), (zymo, InputRole.SELECTION)),
                 (pcr_template, zymo_waste))
     graph.discard(zymo_waste, "is removed by the column")
-    forward = graph.input("si_pcr_forward", "10x SI-PCR Primer B, forward role",
+    pcr_source = "Published Nano-CUT&Tag Methods, Single-cell indexing and library prep"
+    forward = graph.input("si_pcr_forward", "7.5 µL 10x SI-PCR Primer B",
                           MaterialKind.OLIGO, state=si_pcr_forward(), source=ATAC_GUIDE)
-    reverse = graph.input("si_pcr_reverse", "10x Single Index N Set A reverse primer, A1 shown as reference",
+    reverse = graph.input("si_pcr_reverse", "2.5 µL Single Index N Set A primer, A1 shown as reference",
                           MaterialKind.OLIGO, state=si_pcr_reverse(), inferred=True, source=ATAC_GUIDE)
-    polymerase = graph.input("pcr_polymerase", "10x Amp Mix polymerase", MaterialKind.CATALYST)
+    polymerase = graph.input("pcr_polymerase", "50 µL 10x Amp Mix", MaterialKind.CATALYST,
+                              source=pcr_source)
+    programme = graph.input("si_pcr_programme", "Published SI-PCR programme starting with 98 °C",
+                             MaterialKind.CONDITION, source=pcr_source)
+    graph.declare_reviewed_scope((programme.id,), pcr_source)
     library = graph.product("sequencing_library", FINAL_LIBRARY.name,
                             MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     graph.react("library_pcr", "Amplify with the 10x scATAC SI-PCR reagents (11–15 cycles)",
                 StepKind.PCR,
                 ((pcr_template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (library,), geometry=PCRGeometry.unavailable(
+                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                 (programme, InputRole.CONDITION)), (library,), source=pcr_source, geometry=PCRGeometry.unavailable(
                     pcr_template.state, reason="The Zymo eluate enters SI-PCR with Primer B and a Set A index. "
                                                "The study does not identify the selected well or the completed "
                                                "founding ends in the recovered mixture."))

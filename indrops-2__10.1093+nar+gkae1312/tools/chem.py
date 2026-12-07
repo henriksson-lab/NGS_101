@@ -8,6 +8,7 @@ corrected Supplementary Tables workbook, Table S1 (xlsx.txt lines 16-55), S2/S4 
 The two branches use different beads (v1 vs v2) and different library construction, so
 they split before encapsulation rather than after a shared RT.
 """
+import illumina as il
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
 from assembly_geometry import pcr_product
@@ -67,6 +68,21 @@ _IVT_SEQ = ("IVT branch: R1 54 cycles (cell barcode + UMI), i7 8 cycles, R2 ≥3
             "(insert), per Methods 'inDrops-2 (IVT) sequencing library preparation'.")
 _TS_SEQ = ("TS branch: R1 28 cycles (8+4+8 cell barcode/linker + 8 UMI), i7 8 cycles, R2 35–92 "
            "cycles (insert), per Methods 'inDrops-2 (TS) sequencing library preparation'.")
+
+
+PE2_INDEX_TAIL = "GTGACTGGAGTTC"
+TS_PE2_INDEX_TAIL = PE2_INDEX_TAIL + "AGACGTGT"
+
+
+def pe2_index_primer(*, ts=False):
+    """Common Table S1 order with the selected six-base member unresolved."""
+    return Construct([
+        Segment("P7", il.P7),
+        Segment("Six-base i7 sample index", "N" * 6, placeholder=True,
+                feature=SAMPLE.feature),
+        Segment("PE2 primer 3′ arm", TS_PE2_INDEX_TAIL if ts else PE2_INDEX_TAIL,
+                note="Terminal G*T phosphorothioate bond in Table S1" if ts else ""),
+    ], name="PE2-ind family, selected member unassigned")
 
 
 IVT_INDEX_FWD = "AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGA"
@@ -376,7 +392,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(cdna_waste, "Removed during cDNA cleanup; class-specific recovery is unassigned.")
     pe1 = inp("ivt_pe1", "PE1 PCR primer", MaterialKind.OLIGO,
               state=Construct([Segment("Published PE1 primer", IVT_INDEX_FWD)]))
-    pe2ind = inp("ivt_pe2_ind", "PE2-Ind1–6 indexing primer", MaterialKind.OLIGO)
+    pe2ind = inp("ivt_pe2_ind", "PE2-Ind1–6 indexing primer", MaterialKind.OLIGO,
+                 state=pe2_index_primer(), source="Published corrected Table S1, inDrops-2 (IVT).")
     kapa = inp("ivt_kapa", "KAPA HiFi HotStart PCR mix", MaterialKind.CATALYST)
     ivt_amp = graph.product("ivt_amplified", "inDrops-2 (IVT) sequencing library",
                             MaterialKind.LIBRARY, state=final)
@@ -588,7 +605,8 @@ def protocol_graph() -> ProtocolGraph:
     fidx = inp("ts_forward_index", "Forward PCR index primer", MaterialKind.OLIGO,
                state=Construct([Segment("Published forward index primer", TS_INDEX_FWD)]),
                chemical_state={"source_ordering": TS_INDEX_FWD[:-1] + "*" + TS_INDEX_FWD[-1]})
-    ridx = inp("ts_pe2_ind", "PE2-ind1–6 indexing primer", MaterialKind.OLIGO)
+    ridx = inp("ts_pe2_ind", "PE2-ind1–6 indexing primer", MaterialKind.OLIGO,
+               state=pe2_index_primer(ts=True), source="Published corrected Table S1, inDrops-2 (TS).")
     q5 = inp("ts_q5", "NEBNext Ultra II Q5 Master Mix", MaterialKind.CATALYST)
     ts_amp = graph.product("ts_indexed", "inDrops-2 (TS) sequencing library",
                            MaterialKind.LIBRARY, state=final)

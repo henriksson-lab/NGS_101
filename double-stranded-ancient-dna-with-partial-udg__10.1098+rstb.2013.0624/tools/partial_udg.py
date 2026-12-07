@@ -187,6 +187,11 @@ def protocol_graph():
                           MaterialKind.CATALYST)
     prehyb_buffer=graph.input("prehyb_buffer","Pfu Turbo Cx reaction buffer",MaterialKind.CONDITION)
     prehyb_dntps=graph.input("prehyb_dntps","dNTPs for PreHyb PCR",MaterialKind.MOLECULAR)
+    prehyb_program = graph.input(
+        "prehyb_program",
+        "Activate at 95 °C for 2 min; 30 cycles of 95 °C for 30 s, 55 °C for 30 s "
+        "and 72 °C for 1 min; final extension at 72 °C for 5 min",
+        MaterialKind.CONDITION, source="Published partial-UDG Methods §2e")
     prehyb=graph.product("prehyb","PreHyb-amplified short-adapter library",
                          MaterialKind.MOLECULAR,state=short_adapter_precursor(filled=True),inferred=True,
                          source=ligated.source)
@@ -194,7 +199,8 @@ def protocol_graph():
                 StepKind.PCR,
                 ((filled,InputRole.TEMPLATE),(prehyb_forward,InputRole.STRUCTURAL),
                  (prehyb_reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
-                 (prehyb_buffer,InputRole.CONDITION),(prehyb_dntps,InputRole.STRUCTURAL)),
+                 (prehyb_buffer,InputRole.CONDITION),(prehyb_dntps,InputRole.STRUCTURAL),
+                 (prehyb_program,InputRole.CONDITION)),
                 (prehyb,),geometry=PCRGeometry.unavailable(
                     filled.state,reason="The accessible paper names PreHyb PCR with primer assignment still unresolved."))
     cleanup=graph.input("prehyb_cleanup","Two MinElute columns and pooled eluates from PreHyb PCR",
@@ -226,12 +232,18 @@ def protocol_graph():
                                 MaterialKind.CATALYST)
     index_buffer=graph.input("index_buffer","Herculase II reaction buffer",MaterialKind.CONDITION)
     index_dntps=graph.input("index_dntps","dNTPs for indexing PCR",MaterialKind.MOLECULAR)
+    index_program = graph.input(
+        "index_program",
+        "Initial denaturation at 95 °C for 2 min; 20 cycles of 95 °C for 30 s, "
+        "58 °C for 30 s and 72 °C for 30 s; final extension at 72 °C for 10 min",
+        MaterialKind.CONDITION, source="Published partial-UDG Methods §2i, long-adapter comparison")
     indexed=graph.product("indexed_products","Amplified dual-index library and reaction companions",
                           MaterialKind.MOLECULAR,state=FINAL_LIBRARY,inferred=True,source=ligated.source)
     graph.react("index_pcr","Complete i5 and i7 arms by 20-cycle indexing PCR",StepKind.PCR,
                 ((index_template,InputRole.TEMPLATE),(index_forward,InputRole.STRUCTURAL),
                  (index_reverse,InputRole.STRUCTURAL),(index_polymerase,InputRole.CATALYST),
-                 (index_buffer,InputRole.CONDITION),(index_dntps,InputRole.STRUCTURAL)),
+                 (index_buffer,InputRole.CONDITION),(index_dntps,InputRole.STRUCTURAL),
+                 (index_program,InputRole.CONDITION)),
                 (indexed,),geometry=PCRGeometry.unavailable(
                     index_template.state,reason="Index identities vary by experiment and the supplementary adapter table remains deferred."))
     index_cleanup=graph.input("index_cleanup","MinElute purification after indexing",MaterialKind.SELECTION)
@@ -270,8 +282,8 @@ def protocol_graph():
         "ancient_dna","udg","endonuclease_viii","partial_user","repair_enzymes",
         "ugi","inhibit_udg","end_repair","barcoded_adapters","adapter_ligase","ligate_adapters",
         "fill_polymerase","fill_in","prehyb_forward","prehyb_reverse",
-        "pcr_polymerase","prehyb_buffer","prehyb_dntps","prehyb_pcr","prehyb_cleanup",
+        "pcr_polymerase","prehyb_buffer","prehyb_dntps","prehyb_program","prehyb_pcr","prehyb_cleanup",
         "clean_prehyb","index_dilution","allocate_index_pcr","index_forward","index_reverse",
-        "index_polymerase","index_buffer","index_dntps","index_pcr","index_cleanup","clean_indexed_library",
+        "index_polymerase","index_buffer","index_dntps","index_program","index_pcr","index_cleanup","clean_indexed_library",
         "library"),SOURCE)
     return graph.require_publishable()

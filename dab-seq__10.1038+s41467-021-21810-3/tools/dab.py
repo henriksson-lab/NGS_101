@@ -149,7 +149,17 @@ def protocol_graph():
     p5=g.input('p5','ActualsourcecustomP5primer family; sample memberunassigned',K.OLIGO,state=Construct((Segment('P5',il.P5),Segment('unassignedsourcei5member','N'*8,placeholder=True,feature=feature('dab.sample.i5','sample_index','unknown')),Segment('customP5arm',P5_ARM))))
     dp7=g.input('dna_p7','SourceNexteraP7N7XXprimer family; exact selectedmember unassigned',K.OLIGO)
     ap7=g.input('antibody_p7','ActualsourceantibodyP7family; samplememberunassigned, terminalPSbonds sourcequalified',K.OLIGO,state=Construct((Segment('P7',il.P7),Segment('unassignedsourceantibodyi7member','N'*8,placeholder=True,feature=feature('dab.sample.antibody.i7','sample_index','unknown')),Segment('AbP7arm',AB_P7_INDEX1[len(il.P7)+8:],note=AB_P7_INDEX1_WRITTEN))))
-    library_program=g.input('library_program','Source95C3min;10DNAor20Abcycles98C20s/62C20s/72C45s;72C2min;4Chold',K.CONDITION)
+    amplification_source = 'Published DAb-seq Methods, Recovery and cleanup, PMC7952600 line 164'
+    programs = {
+        assay: g.input(
+            assay + '_library_program',
+            f'95 °C for 3 min, then {cycles} cycles of 98 °C for 20 s, 62 °C for 20 s and '
+            '72 °C for 45 s, then 72 °C for 2 min and hold at 4 °C',
+            K.CONDITION, source=amplification_source,
+        )
+        for assay, cycles in (('dna', 10), ('antibody', 20))
+    }
+    g.declare_reviewed_scope(tuple(program.id for program in programs.values()), amplification_source)
     phix=g.input('phix','ActualsourcePhiXcontrolDNA, source20percent sequencing spike-in; fraction convention/allocations unassigned',K.LIBRARY)
     dna_plan=SequencingPlan(acquired_roles=('Read 1','Read 2','Index 1 (i7)','Index 2 (i5)'),read_lengths={'Read 1':150,'Read 2':150},
         read_uses={'Read 1': 'extract_then_include', 'Read 2': 'include',
@@ -261,7 +271,7 @@ def protocol_graph():
                 geometry_limit = ('The conditional antibody P7 footprint is shown in the primer reference panel. '
                                   'Its opposing P5 contact, complete copied tag and selected index members remain unresolved.')
             g.react(key+'_library_pcr','Source'+str(cycles)+'cycle '+assay+'libraryPCR',S.PCR,
-                ((template,R.TEMPLATE),(p5,R.STRUCTURAL),(primer,R.STRUCTURAL),(libenz,R.CATALYST),(libnts,R.STRUCTURAL),(libbuf,R.CONDITION),(library_program,R.CONDITION)),(product,),
+                ((template,R.TEMPLATE),(p5,R.STRUCTURAL),(primer,R.STRUCTURAL),(libenz,R.CATALYST),(libnts,R.STRUCTURAL),(libbuf,R.CONDITION),(programs[assay],R.CONDITION)),(product,),
                 geometry=PCRGeometry.unavailable(template.state,reason=geometry_limit))
             lib=_cleanup(g,key+'_final_cleanup',product,'Actual0.7xAMPureXP; elute12uLwater','Source12uL '+assay+'library eluate',K.LIBRARY)
             qc_source = 'Demaree et al. 2021, published library QC and sequencing, PMC7952600 JATS line 168'
@@ -304,7 +314,7 @@ def protocol_graph():
             g.sequence(loading,plan)
     # Independently curated source inventory: exact technical counts, not graph enumeration.
     g.declare_reviewed_scope((
-        'blocking_dextran','blocking_dna','staining_wash_conditions','joint_program','library_program','cells','antibody_conjugates','blocking_supply','stain','staining_washes_reagent','staining_washes',
+        'blocking_dextran','blocking_dna','staining_wash_conditions','joint_program','cells','antibody_conjugates','blocking_supply','stain','staining_washes_reagent','staining_washes',
         'lysis_supply','lysis_supply_components','lysis_oil','encapsulate_lysis','lysis','heat','heat_inactivate',
         'barcoded_beads','reverse_panel','polymerase','polymerase_components','barcoding_oil','encapsulate_barcoding','distribute_tubes','uv',
         'capture_probe','streptavidin','capture_condition','denature','p5','dna_p7','antibody_p7','phix',

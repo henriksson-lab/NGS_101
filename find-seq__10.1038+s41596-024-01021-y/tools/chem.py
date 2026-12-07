@@ -16,11 +16,12 @@ def recover(g,key,template,label,state=None,kind=M.MOLECULAR):
  g.discard(waste,'Physical non-retained fraction; complete species-specific depletion is not inferred.')
  return kept
 
-def pcr(g,key,template,state,label,forward,reverse,polymerase,symmetric=False):
+def pcr(g,key,template,state,label,forward,reverse,polymerase,symmetric=False,*,companions=()):
  product=g.product(key+'_product',label+' product',M.MOLECULAR,state=state)
  residual=g.product(key+'_residual','original-template and other co-carried molecular classes; recovery unassigned',M.MOLECULAR,state=template.state)
  inputs=[(template,I.TEMPLATE),(forward,I.STRUCTURAL),(polymerase,I.CATALYST)]
  if reverse is not None:inputs.insert(2,(reverse,I.STRUCTURAL))
+ inputs.extend(companions)
  g.react(key,label,K.PCR,inputs,(product,residual),geometry=PCRGeometry.unavailable(template.state,reason='Actual incoming native precursor is shown; first-cycle/end geometry remains unvalidated. Completed library is a separate output.',symmetric_species=symmetric))
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'PCR does not chemically erase original templates or physically purify co-carried polymers; later recovery is unassigned.'))
  return product
@@ -113,12 +114,21 @@ def protocol_graph():
  g.react('sort','Physically sort selected single droplets into separate wells',K.SELECTION,((measured,I.TEMPLATE),(gate,I.SELECTION)),(selected,reject));g.discard(reject,'Not deflected into selected collection.')
  cond=g.input('melt','freeze−80C≥2h;thaw;60C10min;aqueous transfer',M.CONDITION)
  x=op(g,'recover_sorted','Melt agarose and transfer aqueous material; matrix linkage retained',K.EXTRACTION,selected,selected.state,condition=cond)
- f=g.input('wta_f','nativeSmart3forward twoPS bonds',M.OLIGO,state=mol('native protectedforward',Segment('forward',FWD,note='terminalA*T*G twoPSbonds')));v=g.input('wta_r','nativeSmart3reverse protectedterminal sourceoligo',M.OLIGO,state=mol('native protectedreverse',Segment('reverse',REV,note='source terminalAC*G* typography;PSmarkers preserved')));pol=g.input('wta_pol','KAPAHiFiReadyMix;empiricallyselected20–26cycle startingrange forscFIND',M.CATALYST)
- x=pcr(g,'wta',x,amplified(),'Amplify actual matrix-linked ss cDNA into free WTA daughters',f,v,pol)
+ f=g.input('wta_f','nativeSmart3forward twoPS bonds',M.OLIGO,state=mol('native protectedforward',Segment('forward',FWD,note='terminalA*T*G twoPSbonds')));v=g.input('wta_r','nativeSmart3reverse protectedterminal sourceoligo',M.OLIGO,state=mol('native protectedreverse',Segment('reverse',REV,note='source terminalAC*G* typography;PSmarkers preserved')))
+ wta_source = "FIND-seq Nature Protocols, steps 93 and 98–100, selected scFIND-seq recipe"
+ stock = g.input('wta_pol', 'KAPA HiFi ReadyMix for single-cell WTA', M.MOLECULAR, source=wta_source)
+ pol = g.product('wta_enzyme', 'Polymerase in the ReadyMix', M.CATALYST)
+ other = g.product('wta_mix_other', 'Other constituents of the same ReadyMix', M.MOLECULAR)
+ g.react('wta_components', 'Identify co-present ReadyMix contributions', K.GENERIC,
+         ((stock, I.TEMPLATE),), (pol, other), changes_molecule=False, source=wta_source)
+ cycles = g.input('wta_cycle_setting', 'Cycle count chosen empirically from a separate calibration',
+                  M.CONDITION, source=wta_source)
+ x=pcr(g,'wta',x,amplified(),'Amplify actual matrix-linked ss cDNA into free WTA daughters',f,v,pol,
+       companions=((other,I.STRUCTURAL),(cycles,I.CONDITION)))
  x=recover(g,'wta_cleanup',x,'0.8XAMPureXP;elute20µl; matrix/original class partition unassigned')
  kit=g.input('xt_kit','referenced NexteraXT kit; exactexecutionrevision unassigned',M.CONDITION)
  library=g.product('library','native NexteraXT-derived selected-cell library',M.LIBRARY,state=mol('native library',role('native platform ends/index selection unassigned'),role('selected-cell daughter cDNA'),role('UMI-bearing tag population where retained',molecular_feature=UMI)))
  g.react('xt_boundary','NexteraXT tagmentation/library preparation per referenced manufacturer instructions',K.MAGIC,((x,I.TEMPLATE),(kit,I.CONDITION)),(library,),reason='Step 102 delegates to the manufacturer. Illumina reference 15031942 v07 describes the general kit workflow; the selected experiment’s kit revision, installed termini and occupied PCR sites remain unassigned.')
  g.sequence(library,SequencingPlan(limitation=SOURCE_LIMITATION))
  return manual_scope(g)
-REVIEWED=('cell','matrix_dt','agarose','conjugate','lysis','encapsulate_lyse','break_emulsion_selection','break_emulsion','wash2a_selection','wash2a','wash2b_selection','wash2b','rtwash1_selection','rtwash1','rtwash2_selection','rtwash2','rt','tso','rt_copy','switch','stop','stop_rt','tween1_selection','tween1','tween2_selection','tween2','tween3_selection','tween3','markers','marker_reverse','marker_probes','taq','marker_pcr','gate','sort','melt','recover_sorted','wta_f','wta_r','wta_pol','wta','wta_cleanup_selection','wta_cleanup','xt_kit','xt_boundary','library')
+REVIEWED=('cell','matrix_dt','agarose','conjugate','lysis','encapsulate_lyse','break_emulsion_selection','break_emulsion','wash2a_selection','wash2a','wash2b_selection','wash2b','rtwash1_selection','rtwash1','rtwash2_selection','rtwash2','rt','tso','rt_copy','switch','stop','stop_rt','tween1_selection','tween1','tween2_selection','tween2','tween3_selection','tween3','markers','marker_reverse','marker_probes','taq','marker_pcr','gate','sort','melt','recover_sorted','wta_f','wta_r','wta_pol','wta_components','wta_cycle_setting','wta','wta_cleanup_selection','wta_cleanup','xt_kit','xt_boundary','library')

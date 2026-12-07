@@ -208,8 +208,11 @@ def protocol_graph() -> ProtocolGraph:
     graph.annotate(DetailView("post_ligation_cleanup", "INFERRED — cleanup placement",
                               "E6000 §1.6 places a cleanup after ligation. The study supplement "
                               "gives the bead ratio for its cleanups collectively.", state=cleaned.state))
-    polymerase = graph.input("pcr_polymerase", "Herculase II PCR kit (Agilent), 6–8 cycles",
-                             MaterialKind.CATALYST)
+    polymerase = graph.input("pcr_polymerase", "Herculase II PCR kit (Agilent)",
+                             MaterialKind.CATALYST, source=prep_source)
+    index_cycles = graph.input("index_pcr_cycles", "6–8 cycles during sample indexing",
+                                MaterialKind.CONDITION, source=prep_source)
+    graph.declare_reviewed_scope((index_cycles.id,), prep_source)
     forward = graph.input("index_forward_primer", "library PCR primer 1 (sequence not printed)",
                           MaterialKind.OLIGO)
     reverse = graph.input("index_reverse_primer", "INFERRED — index-bearing library PCR primer role",
@@ -220,8 +223,8 @@ def protocol_graph() -> ProtocolGraph:
                 ((cleaned, InputRole.TEMPLATE),
                  (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)), (indexed,),
-                geometry=PCRGeometry.unavailable(
+                 (polymerase, InputRole.CATALYST),(index_cycles, InputRole.CONDITION)),
+                (indexed,), source=prep_source, geometry=PCRGeometry.unavailable(
                     cleaned.state, reason=(
                         "The Online Methods report indexing with Herculase II after ligation. "
                         "The catalog-linked NEB sets suggest a primer-borne index; the study's "
@@ -299,7 +302,10 @@ def protocol_graph() -> ProtocolGraph:
             f"round{n}_post_capture_pcr_mix",
             "SeqCap EZ Post-Capture LM-PCR master mix or KAPA accessory kit v2 mix",
             MaterialKind.CATALYST, source=source)
-        graph.declare_reviewed_scope((lm_polymerase.id,), source)
+        capture_cycles = graph.input(f"round{n}_post_capture_cycles",
+                                     "18 cycles with SeqCap EZ mix or 14 with KAPA accessory kit v2",
+                                     MaterialKind.CONDITION, source=source)
+        graph.declare_reviewed_scope((lm_polymerase.id,capture_cycles.id), source)
         amplified = graph.product(
             f"capture_round{n}_amplified", f"Round-{n} PCR mixture with amplified and residual material",
             MaterialKind.MOLECULAR, state=final)
@@ -309,7 +315,8 @@ def protocol_graph() -> ProtocolGraph:
                     ((bound, InputRole.TEMPLATE),
                      (lm_forward, InputRole.STRUCTURAL),
                      (lm_reverse, InputRole.STRUCTURAL),
-                     (lm_polymerase, InputRole.CATALYST)), (amplified,),
+                     (lm_polymerase, InputRole.CATALYST), (capture_cycles, InputRole.CONDITION)),
+                    (amplified,), source=source,
                     geometry=PCRGeometry.unavailable(
                         bound.state, reason=(
                             "The resuspended washed beads are the selected template for this round. "

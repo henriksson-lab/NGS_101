@@ -306,12 +306,23 @@ def protocol_graph():
     graph.discard(spent,"eluate is transferred to a new plate; beads are not carried forward")
     c1_primer2=graph.input("c1_primer_2","C1-P2-PCR2 primer (biotin not stated in this step)",
                            MaterialKind.OLIGO,state=tuple(c1_pcr_oligo()))
-    q5=graph.input("cdna_pcr2_polymerase","NEBNext Ultra II Q5 master mix",MaterialKind.CATALYST)
+    reamp_source = "ASTAR bioRxiv v1 supplement, §2.2, prepublication cDNA re-amplification"
+    q5_stock = graph.input("cdna_pcr2_polymerase", "NEBNext Ultra II Q5 PCR Master Mix",
+                           MaterialKind.MOLECULAR, source=reamp_source)
+    q5 = graph.product("cdna_pcr2_enzyme", "Q5 polymerase in the re-amplification master mix",
+                       MaterialKind.CATALYST)
+    q5_other = graph.product("cdna_pcr2_mix_other", "Other constituents of the same master mix",
+                             MaterialKind.MOLECULAR)
+    graph.react("cdna_pcr2_mix_inventory", "Identify co-present re-amplification mix contributions",
+                StepKind.GENERIC, ((q5_stock, InputRole.TEMPLATE),), (q5, q5_other),
+                changes_molecule=False, source=reamp_source)
+    graph.declare_reviewed_scope(("cdna_pcr2_mix_inventory",), reamp_source)
     reamp=graph.product("reamplified_cdna","re-amplified full-length cDNA",
                         MaterialKind.MOLECULAR,state=c1_cdna())
     graph.react("cdna_pcr2","Re-amplify eluted cDNA off chip, 9 + 11 cycles",StepKind.PCR,
                 ((released,InputRole.TEMPLATE),(c1_primer2,InputRole.STRUCTURAL),
-                 (q5,InputRole.CATALYST)),(reamp,),
+                 (q5,InputRole.CATALYST),(q5_other,InputRole.STRUCTURAL)),(reamp,),
+                source=reamp_source,
                 geometry=PCRGeometry.unavailable(
                     released.state, symmetric_species=True,
                     reason="The source names one primer. The physical eluate strand form and "

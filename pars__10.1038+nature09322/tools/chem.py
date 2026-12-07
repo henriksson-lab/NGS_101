@@ -175,11 +175,28 @@ def protocol_graph():
           changes_molecule=False, source=pcr_stock_source)
   g.declare_reviewed_scope((primer_inventory.id, prefix+'_library_primer_components'),
                            pcr_stock_source)
-  pol=g.input(prefix+'_polymerase','source kit PCR;18–20rounds',MaterialKind.CATALYST)
-  final=endpoint(label)
-  lib=g.product(prefix+'_pcr_library',label+' amplified SOLiD library',MaterialKind.LIBRARY,state=final)
-  residual=g.product(prefix+'_pcr_residual',label+' other nucleic acids following PCR',MaterialKind.MOLECULAR)
-  g.react(prefix+'_pcr','Amplify actual '+label+' first-strand target18–20cycles',StepKind.PCR,((target,InputRole.TEMPLATE),(debris,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,residual),geometry=PCRGeometry.unavailable(target.state,reason='Actual postRNaseH ss cDNA enters PCR. Native adapter/RT/reverse-primer species and first-copy geometry are not reconstructed; the expected final endpoint is not the template.'))
+  pol = g.input(prefix+'_polymerase', 'Source kit PCR polymerase', MaterialKind.CATALYST)
+  cycles = g.input(prefix+'_library_pcr_cycles', '18–20 library PCR cycles',
+                   MaterialKind.CONDITION, source=pcr_stock_source)
+  g.declare_reviewed_scope((cycles.id,), pcr_stock_source)
+  final = endpoint(label)
+  paired_library = Scene.duplex(
+      final.segments, label=label+' representative amplified library duplex',
+      unpaired=tuple(part.name + "'" for part in final.segments if part.is_role_token()),
+  )
+  paired_library.note('top', 'Opposing bases are drawn only from the known common P1 interval. '
+                             'The insert and indexed end remain symbolic.')
+  lib = g.product(prefix+'_pcr_library', label+' amplified SOLiD library',
+                  MaterialKind.LIBRARY, state=paired_library)
+  residual = g.product(prefix+'_pcr_residual', label+' other nucleic acids following PCR',
+                       MaterialKind.MOLECULAR)
+  g.react(prefix+'_pcr', 'Amplify the '+label+' first-strand preparation', StepKind.PCR,
+          ((target, InputRole.TEMPLATE), (debris, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL),
+           (r, InputRole.STRUCTURAL), (pol, InputRole.CATALYST), (cycles, InputRole.CONDITION)),
+          (lib, residual), source=pcr_stock_source,
+          geometry=PCRGeometry.unavailable(
+              target.state, reason='The actual post-RNase H first strand enters PCR. Native '
+              'adapter, RT and reverse-primer species and first-copy geometry remain unresolved.'))
   g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Product identity and recovery outside the tracked library class are unassigned.'))
   acquisition_source = "Kertesz et al. published Supplementary Information, SOLiD Sequencing, lines 137–143"
   bead_stock = g.input(prefix+'_solid_beads', 'SOLiD emulsion PCR sequencing beads',
@@ -197,7 +214,7 @@ def protocol_graph():
   epcr_pol = g.input(prefix+'_solid_epcr_polymerase', 'Emulsion PCR polymerase; stock unassigned',
                      MaterialKind.CATALYST, source=acquisition_source)
   templated_beads = g.product(prefix+'_solid_templated', label+' sequence-bearing beads',
-                              MaterialKind.MOLECULAR, state=lib.state, inferred=True)
+                              MaterialKind.MOLECULAR, state=final, inferred=True)
   g.react(prefix+'_solid_epcr', 'Amplify the '+label+' library on sequencing beads',
           StepKind.PCR, ((lib, InputRole.TEMPLATE), (bead_stock, InputRole.STRUCTURAL),
                          (bead_primer, InputRole.STRUCTURAL), (opposing_primer, InputRole.STRUCTURAL),

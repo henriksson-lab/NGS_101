@@ -128,7 +128,7 @@ def protocol_graph():
          (spun,), changes_molecule=False, source=preparation_source)
  g.declare_reviewed_scope((spin.id, "spin_wga_precursor"), preparation_source)
  amplification_source = "Beagrie et al., Whole genome amplification; Sigma WGA4 Technical Bulletin SG,AD,PHC 10/18-1, pp. 1–2 (later product reference)"
- primer_mix = g.input("wga_amplification_mix", "WGA4 10× Amplification Master Mix (A5604 in the later manufacturer bulletin)",
+ primer_mix = g.input("wga_amplification_mix", "10.8 µL WGA4 10× Amplification Master Mix (A5604 in the later manufacturer bulletin)",
                       MaterialKind.MOLECULAR, source=amplification_source)
  f = g.product("wga_forward", "WGA4 universal primer contribution for one end",
                MaterialKind.OLIGO, inferred=True)
@@ -137,19 +137,21 @@ def protocol_graph():
  g.react("wga_mix_components", "Identify co-present primer roles without assigning species",
          StepKind.GENERIC, ((primer_mix, InputRole.TEMPLATE),), (f, r),
          changes_molecule=False, source=amplification_source)
- pol = g.input("wga_polymerase", "Separately supplied WGA DNA Polymerase",
+ pol = g.input("wga_polymerase", "7.2 µL separately supplied WGA DNA Polymerase",
                MaterialKind.CATALYST, source=amplification_source)
- water = g.input("wga_pcr_water", "Water added to each spun profile well",
+ water = g.input("wga_pcr_water", "69.8 µL water added to each spun profile well",
                  MaterialKind.CONDITION, source=amplification_source)
+ wga_pcr_programme = g.input("wga_pcr_programme", "Supplier WGA4 amplification programme cited in Methods",
+                            MaterialKind.CONDITION, source=amplification_source)
  amp=g.product("amplified","WGA-amplified independent profile loci",MaterialKind.MOLECULAR,state=nuclear_profile_scene("amplified",amplified=True))
  g.react("wga","Amplify actual WGA4-prepared profile DNA",StepKind.PCR,
          ((spun,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),
-          (pol,InputRole.CATALYST),(water,InputRole.CONDITION)),
+          (pol,InputRole.CATALYST),(water,InputRole.CONDITION),(wga_pcr_programme,InputRole.CONDITION)),
          (amp,),source=amplification_source,geometry=PCRGeometry.unavailable(
              spun.state,reason="The spun well supplies OmniPlex-prepared fragment classes. "
              "The source identifies the WGA4 mix but leaves the physical primer species, "
              "ordered sequences and paired footprint open."))
- g.declare_reviewed_scope((water.id,),amplification_source)
+ g.declare_reviewed_scope((water.id,wga_pcr_programme.id),amplification_source)
  minelute=g.input("wga_cleanup","Qiagen MinElute PCR Purification;elute50µl",MaterialKind.SELECTION)
  clean=g.product("clean_wga","purified WGA profile DNA",MaterialKind.MOLECULAR,state=amp.state)
  wash=g.product("wga_cleanup_waste","MinElute flowthrough/washes",MaterialKind.WASTE)

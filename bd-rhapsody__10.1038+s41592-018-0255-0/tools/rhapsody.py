@@ -255,13 +255,54 @@ def protocol_graph():
     library_pol = graph.input("library_polymerase", "BD PCR MasterMix for WTA Index PCR",
                               MaterialKind.CATALYST, source=source + "; WTA Index PCR Mix")
     final=final_library()
-    library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final,
+    index_product=graph.product("index_pcr_product", "WTA Index PCR product before fractionation",
+                                MaterialKind.MOLECULAR,state=final,
                           inferred=True,source=source+" (outer arms unresolved)")
     graph.react("library_pcr","INFERRED — Add the indexed sequencing-library arms",StepKind.PCR,
                 ((index_template,InputRole.TEMPLATE),(library_forward,InputRole.STRUCTURAL),
                  (library_reverse,InputRole.STRUCTURAL),(library_pol,InputRole.CATALYST)),
-                (library,),geometry=PCRGeometry.unavailable(
+                (index_product,),geometry=PCRGeometry.unavailable(
                     index_template.state, reason="The guide transfers an aliquot after concentration adjustment when needed. Study-specific orders and occupied contacts remain unresolved."))
+    cleanup_source = "BD WTA alpha guide 23-21179-00, Purification of the WTA Index PCR product, steps 1–21"
+    water = graph.input("index_cleanup_water", "Nuclease-free water for post-PCR dilution",
+                        MaterialKind.CONDITION, source=cleanup_source)
+    diluted_pcr = graph.product("diluted_index_pcr", "Diluted post-index PCR preparation",
+                                MaterialKind.MOLECULAR, state=index_product.state)
+    graph.react("dilute_index_product", "Dilute the completed WTA Index PCR",
+                StepKind.GENERIC, ((index_product, InputRole.TEMPLATE), (water, InputRole.CONDITION)),
+                (diluted_pcr,), changes_molecule=False, source=cleanup_source)
+    transfer = graph.product("index_cleanup_transfer", "Transferred portion of diluted PCR",
+                             MaterialKind.MOLECULAR, state=diluted_pcr.state)
+    remainder = graph.product("index_cleanup_remainder", "Untransferred diluted PCR",
+                              MaterialKind.MOLECULAR, state=diluted_pcr.state)
+    graph.react("allocate_index_cleanup", "Transfer the source aliquot into the size-selection tube",
+                StepKind.SPLIT, ((diluted_pcr, InputRole.TEMPLATE),), (transfer, remainder),
+                changes_molecule=False, source=cleanup_source)
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 "The guide carries only the transferred aliquot into size selection."))
+    first_beads = graph.input("index_first_cut_beads", "SPRIselect for the first cut",
+                              MaterialKind.SELECTION, source=cleanup_source)
+    supernatant = graph.product("index_first_cut_supernatant", "First-cut supernatant carried forward",
+                                MaterialKind.MOLECULAR, state=index_product.state)
+    first_bound = graph.product("index_first_cut_bound", "First-cut bead-bound fraction",
+                                MaterialKind.WASTE)
+    graph.react("index_first_cut", "Retain the first-cut supernatant",
+                StepKind.CLEANUP, ((transfer, InputRole.TEMPLATE), (first_beads, InputRole.SELECTION)),
+                (supernatant, first_bound), source=cleanup_source)
+    graph.discard(first_bound, "The guide transfers the supernatant away from the first bead fraction.")
+    second_beads = graph.input("index_second_cut_beads", "Fresh SPRIselect for the second cut",
+                               MaterialKind.SELECTION, source=cleanup_source)
+    library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final,
+                          inferred=True,source=source+" (outer arms unresolved)")
+    second_removed = graph.product("index_second_cut_removed", "Second-cut supernatant and washes",
+                                   MaterialKind.WASTE)
+    graph.react("index_second_cut", "Retain, wash and elute the second-cut bead-bound library",
+                StepKind.CLEANUP, ((supernatant, InputRole.TEMPLATE), (second_beads, InputRole.SELECTION)),
+                (library, second_removed), source=cleanup_source)
+    graph.discard(second_removed, "The guide carries the second-cut bead eluate to sequencing.")
+    graph.declare_reviewed_scope((water.id, "dilute_index_product", "allocate_index_cleanup",
+                                  first_beads.id, "index_first_cut", second_beads.id,
+                                  "index_second_cut"), cleanup_source)
     graph.sequence(library,SequencingPlan(
         acquired_roles=("Read 1","Index 1 (i7)","Read 2"),
         read_lengths={"Read 1":101,"Read 2":101},

@@ -271,15 +271,23 @@ def protocol_graph():
     reverse = graph.input("pcr_reverse",
                           f"TS-PCR Oligo2 5′-{TS_PCR_OLIGO2_WRITTEN}-3′, HPLC-purified, 0.5 µM",
                           MaterialKind.OLIGO, state=molecule("TS-PCR Oligo2",(Segment("primer",TS_PCR_OLIGO2,note="one terminal3′ phosphorothioate"),)), source=SI_PCR)
-    polymerase = graph.input("pcr_polymerase",
-                             "Q5 Hot Start High-Fidelity 2x Master Mix (NEB), 50 µL; 98 °C 30 s, "
-                             "18 or 20 x (98 °C 10 s, 69 °C 30 s, 72 °C 30 s), 72 °C 2 min",
-                             MaterialKind.CATALYST, source=SI_PCR)
+    mix = graph.input("pcr_master_mix", "NEB Q5 Hot Start High-Fidelity 2× Master Mix, "
+                      "1× final in the 50 µL PCR", MaterialKind.MOLECULAR, source=SI_PCR)
+    polymerase = graph.product("pcr_polymerase", "Polymerase from that master mix", MaterialKind.CATALYST)
+    mix_components = graph.product("pcr_mix_components", "Other molecular components of that master mix",
+                                   MaterialKind.MOLECULAR)
+    graph.react("pcr_mix_inventory", "Identify co-present master mix contributions",
+                StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (polymerase, mix_components),
+                changes_molecule=False, source=SI_PCR)
+    program = graph.input("pcr_program", "98 °C for 30 s, then 18 or 20 cycles of 98 °C for 10 s, "
+                          "69 °C for 30 s and 72 °C for 30 s, then 72 °C for 2 min",
+                          MaterialKind.CONDITION, source=SI_PCR)
     amplified = graph.product("amplified_library", "redundantly amplified BotSeqS PCR product",
                               MaterialKind.MOLECULAR, state=library)
     graph.react("library_pcr", "PCR-amplify the bottlenecked library", StepKind.PCR,
                 ((bottleneck, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                 (mix_components, InputRole.STRUCTURAL), (program, InputRole.CONDITION)),
                 (amplified,), source=SI_PCR, geometry=PCRGeometry.unavailable(
                     bottleneck.state,
                     reason="The incoming PCR-free Y-adapter population is the PCR substrate. "
@@ -321,7 +329,8 @@ def protocol_graph():
         "genomic_dna", "shearing_condition", "shear", "end_repair_mix", "end_repair",
         "size_selection", "select_size", "a_tailing_enzyme", "a_tail", "truseq_y_adapters", "adapter_ligase",
         "adapter_ligation", "reference_split_condition", "reference_split", "wgs_forward", "wgs_reverse", "wgs_polymerase", "wgs_pcr", "wgs_beads", "wgs_cleanup", "wgs_library", "dilution_bottleneck", "bottleneck_sampling",
-        "pcr_forward", "pcr_reverse", "pcr_polymerase", "library_pcr", "amplified_library",
+        "pcr_forward", "pcr_reverse", "pcr_master_mix", "pcr_mix_inventory", "pcr_polymerase",
+        "pcr_program", "library_pcr", "amplified_library",
         "ampure", "pcr_cleanup", "pcr_cleanup_waste", "sequencing_library",
     ), source)
     return graph.require_publishable()

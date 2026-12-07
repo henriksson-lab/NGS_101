@@ -344,8 +344,14 @@ def protocol_graph():
         return enz,nt,buf
     enzyme1,nt1,buf1=mastermix('pcr1_mix','Source15µl2xPhusionHF-PCRMasterMix')
     dye=g.input('sybr_green','Source0.5µl15xSYBRGreenI actual molecular qPCR dye',K.MOLECULAR)
+    pcr_source = 'Zarnegar et al. 2016, Online Methods, PMC5477425 JATS line 77'
+    pcr1_program = g.input(
+        'pcr1_program', '98 °C for 2 min, then up to 15 cycles of 98 °C for 15 s, '
+        '65 °C for 30 s and 72 °C for 30 s. Acquire at extension and stop at the fluorescence knee.',
+        K.CONDITION, source=pcr_source,
+    )
     product1=g.product('pcr1_product','Actual source linear PCR1 product class; full occupied products/C18fates unassembled',K.MOLECULAR,state=Construct([Segment('source PCR1 product','[unassembled occupied product]',placeholder=True,inferred=True)]))
-    g.react('pcr1','Source real-time PCR1: programmed15cycles but stop at exponential-growth knee',S.PCR,((clean_circle,R.TEMPLATE),(p3tall,R.STRUCTURAL),(p6,R.STRUCTURAL),(nt1,R.STRUCTURAL),(enzyme1,R.CATALYST),(buf1,R.CONDITION),(dye,R.STRUCTURAL)),(product1,),geometry=PCRGeometry.unavailable(clean_circle.state,reason='Source actual two-primer amplification retained; full cycle-dependent occupied C18 products and binding geometry unassembled. Analytical first-extension hypothesis is not substituted for whole PCR.'))
+    g.react('pcr1','Source real-time PCR1: programmed15cycles but stop at exponential-growth knee',S.PCR,((clean_circle,R.TEMPLATE),(p3tall,R.STRUCTURAL),(p6,R.STRUCTURAL),(nt1,R.STRUCTURAL),(enzyme1,R.CATALYST),(buf1,R.CONDITION),(dye,R.STRUCTURAL),(pcr1_program,R.CONDITION)),(product1,),geometry=PCRGeometry.unavailable(clean_circle.state,reason='Source actual two-primer amplification retained; full cycle-dependent occupied C18 products and binding geometry unassembled. Analytical first-extension hypothesis is not substituted for whole PCR.'))
     selected1=clean('pcr1_size1',product1,'Actual first size selection:4.5µlisopropanol+54µlAMPure;10µlwater')
     selected2=clean('pcr1_size2',selected1,'Actual second size selection:1.5µlisopropanol+18µlAMPure; elution step follows')
     pcr2stock=g.input('pcr2_elution_primers','Source10µl500nMP3solexa/P6solexa oligo mix used as size-selection eluent',K.MOLECULAR)
@@ -355,8 +361,14 @@ def protocol_graph():
     elution_conditions=g.input('pcr2_elution_conditions','Source bead elution in primer-containing mix; time/temperature unassigned',K.CONDITION)
     g.react('pcr2_elute','Elute selected product directly into source PCR2 primer mix; no later fresh primer addition',S.EXTRACTION,((selected2,R.TEMPLATE),(pcr2stock,R.STRUCTURAL),(elution_conditions,R.CONDITION)),(eluate2,p3s,p6s))
     enzyme2,nt2,buf2=mastermix('pcr2_mix','Source fresh10µl2xPhusionHFmastermix')
+    pcr2_program = g.input(
+        'pcr2_program', '98 °C for 2 min, then three cycles of 98 °C for 15 s, '
+        '65 °C for 30 s and 72 °C for 30 s',
+        K.CONDITION, source=pcr_source,
+    )
+    g.declare_reviewed_scope((pcr1_program.id, pcr2_program.id), pcr_source)
     product2=g.product('pcr2_product','Source three-cycle final PCR2 library class; whole occupied product unassembled',K.MOLECULAR,state=Construct([Segment('final library','[source final library class]',placeholder=True,inferred=True)]))
-    g.react('pcr2','Actual PCR2 three cycles; source known primer polymers retained',S.PCR,((eluate2,R.TEMPLATE),(p3s,R.STRUCTURAL),(p6s,R.STRUCTURAL),(nt2,R.STRUCTURAL),(enzyme2,R.CATALYST),(buf2,R.CONDITION)),(product2,),geometry=PCRGeometry.unavailable(eluate2.state,reason='Source known primers and actual3cycle amplification; whole occupied sourcePCR1 template/primer sites and full product remain unassembled.'))
+    g.react('pcr2','Actual PCR2 three cycles; source known primer polymers retained',S.PCR,((eluate2,R.TEMPLATE),(p3s,R.STRUCTURAL),(p6s,R.STRUCTURAL),(nt2,R.STRUCTURAL),(enzyme2,R.CATALYST),(buf2,R.CONDITION),(pcr2_program,R.CONDITION)),(product2,),geometry=PCRGeometry.unavailable(eluate2.state,reason='Source known primers and actual3cycle amplification; whole occupied sourcePCR1 template/primer sites and full product remain unassembled.'))
     library=clean('final_cleanup',product2,'Source36µlAMPure;2x70percentwash;20µlwater')
     qc_source = 'Zarnegar et al. 2016, Online Methods, PMC5477425 JATS line 77'
     qc_aliquot=g.product('library_qc_qc','Source 1–2 µl final library aliquot',K.QC,state=library.state)
