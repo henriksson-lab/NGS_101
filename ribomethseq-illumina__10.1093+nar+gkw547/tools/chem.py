@@ -317,7 +317,11 @@ def protocol_graph() -> ProtocolGraph:
         ("pe75",pe,"MiSeq",{"Read 1":75,"Read 2":75},
          "Paired-end reads support RNA-end counting. Exact primer landing and index cycles remain open."),
         ("sr50",sr,"HiSeq 1000",{"Read 1":50},
-         "Single-end reads support the 5′-end profile. Exact primer landing and index cycles remain open."),
+         "Single-end reads support the 5′-end profile. The later analysis paper lists "
+         "PRJEB34951 among datasets used for optimization, including the yeast total-RNA "
+         "deposit ERR3607378. Its submitted 47.1 bases per spot on average do not identify "
+         "the original study's particular run or assign E7330S versus the stated Illumina "
+         "alternative. Exact primer landing and index cycles remain open."),
     ):
         peers = graph.input(prefix+"_other_libraries", "Other libraries multiplexed for this source run",
                             MaterialKind.LIBRARY, source=M16)

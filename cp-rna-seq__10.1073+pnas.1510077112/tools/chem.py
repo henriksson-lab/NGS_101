@@ -208,13 +208,16 @@ def original_preparation_graph():
                 changes_molecule=False, source=ORIGINAL_SOURCE)
     graph.sequence(sequenced, SequencingPlan(
         limitation='The 2015 paper reports the HiSeq 2000 and a computational 3′ adapter '
-                   'trimming interval. Physical adapter bodies, acquired roles and cycle mask remain open.',
+                   'trimming interval. The matched BT-474 experiment SRX1060214 archives '
+                   'a single biological read per spot in SRR2064659, with 50 bases per spot '
+                   'on average. The library junction, loaded primers and index cycles remain open.',
     ))
     return graph
 
 
 def render_page():
     graph = protocol_graph()
+    original = original_preparation_graph()
     title = "cP-RNA-seq — private 2016 procedure preview"
     return "\n".join((
         head(title), '<main class="wrap">', f"<h1>{title}</h1>",
@@ -225,7 +228,8 @@ def render_page():
         '<h2>2015 BT-474 input preparation</h2>',
         info('The 2015 paper prints 35–50 nt in Methods and 30–50 nt in Results. '
              'The original preparation diagram uses the procedural Methods window.'),
-        workflow_panel(workflow_from_protocol_graph(original_preparation_graph(), "original_sequencing_library")),
+        workflow_panel(workflow_from_protocol_graph(original, "original_sequencing_library")),
+        info(original.sequencing["original_sequencing_library"].limitation),
         '<h2>2016 detailed procedure</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, "library"), reference=True),
         info(graph.sequencing["library"].limitation),
@@ -462,6 +466,8 @@ def protocol_graph():
         'attachment remains unread. The main article assigns its Table S1 to RACE and '
         'Table S6 to mature-tRNA qRT-PCR. Figure 5B independently reports the size of the '
         'native amplified cDNA. The 2016 procedure supplies a separate reference preview. '
+        'The cited BT-474 deposit SRR2064659 matches the original library. Analysis of '
+        'its bases awaits review of the original appendix and historic kit preparation. '
         'Study-specific indexed primer, occupied contacts and run mask remain open.'))
     return g
 

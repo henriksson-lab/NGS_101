@@ -299,6 +299,20 @@
       "deferred": [
         "The checkpoint checked the downstream analytic source scope. Native precursor representation and run-level primer applicability remain open."
       ]
+    },
+    {
+      "round": "12840",
+      "reviewer": "checkpoint_12840_native_source_reader",
+      "date": "2026-12-07",
+      "documents": 3,
+      "scope": "Original v1 host direct-indexing compatibility reference",
+      "locations": "Isakova et al. PMC8713755 Methods line 117, Supplementary Figure 3 and Table S2 p. 37; Illumina #1000000002694 v01 p. 12 adapter family tracts.",
+      "findings": "The source-amplified v1 cDNA retains both inward-compatible Nextera-family terminal tracts. Show conditional i5/i7 contact views on the selected aliquot and carry its same insert into an inferred indexed body with symbolic outer regions.",
+      "deferred": [
+        "Exact study i5/i7 orders and v1 acquisition remain unassigned. Default v2 still has conflicting custom Read 1 orders and whole-well end occupancy limits."
+      ],
+      "oligo_scraper": "Ran the cached source-bundle locator and verified the cited source sections.",
+      "verification": "21 self-tests, private page build, pairing lint and scoped source validation."
     }
   ],
   "integration_verification": {

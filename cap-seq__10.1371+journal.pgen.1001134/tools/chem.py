@@ -282,8 +282,13 @@ def protocol_graph():
          (pcr_template, column_exclusions), changes_molecule=False, source=sample_source)
  g.discard(column_exclusions, "Physical MiniElute workup fractions; molecular recovery remains unassigned.")
  g.declare_reviewed_scope((pre_pcr_column.id, "blood_pre_pcr_cleanup"), sample_source)
- primer_a = g.input("primer_a", "Adapter-complementary PCR primer at end A", M.OLIGO)
- primer_b = g.input("primer_b", "Adapter-complementary PCR primer at end B", M.OLIGO)
+ genomic_interval = pcr_template.state.strands["DNA"].segs[1]
+ first_copy, second_copy = legacy_pe_reference_copies(genomic_interval)
+ primer_reference = "Illumina paired-end DNA sample preparation oligo table, PCR primers 1.0 and 2.0"
+ primer_a = g.input("primer_a", "Reference candidate for the native end-A PCR primer", M.OLIGO,
+                    state=second_copy.primer, inferred=True, source=primer_reference)
+ primer_b = g.input("primer_b", "Reference candidate for the native end-B PCR primer", M.OLIGO,
+                    state=first_copy.primer, inferred=True, source=primer_reference)
  premix = g.input("pcr_premix", "One Phusion 2× premix from the cited Solexa preparation",
                   M.MOLECULAR)
  polymerase = g.product("polymerase", "Phusion polymerase in the premix", M.CATALYST)
@@ -296,8 +301,6 @@ def protocol_graph():
  g.react("pcr_premix_components", "Identify components of the same PCR premix", K.GENERIC,
          ((premix, I.TEMPLATE),), (polymerase, nucleotides, conditions),
          changes_molecule=False, source=source)
- genomic_interval = pcr_template.state.strands["DNA"].segs[1]
- first_copy, second_copy = legacy_pe_reference_copies(genomic_interval)
  amplified_reference = second_copy.product("INFERRED — legacy PE reference amplicon")
  library_view = Scene.duplex(list(amplified_reference), label=amplified_reference.name)
  amplified_view = Scene.duplex(list(amplified_reference), label=amplified_reference.name)

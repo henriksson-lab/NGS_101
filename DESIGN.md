@@ -1336,3 +1336,23 @@ It participates in the current check only if selected for that contact.
 Keep mutually exclusive or reference-only material classes in separately
 scoped geometry views. The legacy scan of available ends remains available
 during migration.
+
+## 2026-12-07 — Fill supported gaps with explicitly inferred models
+
+Use reviewed evidence to reconstruct missing parts of the selected
+preparation. Where raw data could distinguish the possible sequences or
+junctions, review the cited library and sequencing methods first, then
+check a matched public deposit and record a bounded attempt. Record what
+was observed in the reads and which physical assignment follows from it.
+If the reads are unavailable or cannot distinguish the alternatives, give
+the concrete limit and use other sources where they support an inference.
+
+The notes identify the evidence, reasoning, and remaining uncertainty.
+Mark the affected step and bases according to the schematic evidence
+rules. Show the common supported region when several interpretations fit,
+or identify a specific alternative as a conditional reference. Inferred
+steps can satisfy publication when the source-supported route is usable
+and meets the ordinary graph, source-inventory and visible-sequence gates.
+An unresolved exact lot, study index, or full oligo order can remain a
+stated limit when the schematic makes claims only about established or
+supported intervals.

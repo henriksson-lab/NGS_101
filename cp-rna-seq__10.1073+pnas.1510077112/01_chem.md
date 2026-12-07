@@ -103,3 +103,15 @@ symbolic. The 2015 SI Appendix and native run geometry remain open.
 
 
 Step 72 of the detailed procedure calls for a quality check before Illumina sequencing. The graph illustrates a separate analytical allocation and carries the retained library into sequencing. The source leaves the assay and allocation volume unassigned.
+
+### The original BT-474 deposit
+
+The paper cites experiment SRX1060214 for the 2015 BT-474 5′-SHOT-RNA
+library. Its run SRR2064659 contains 50,220,564 single-read spots on HiSeq
+2000, averaging 50 bases per spot. The Methods identify the trimmed RA3-like
+interval and the TruSeq Small RNA workflow; this supports the labelled
+regional adapter inference. The unread 2015 appendix and unassigned
+historical kit procedure block independent read analysis. The six-base
+index in the separate 2016 procedure preview remains a symbolic kit example.
+[2015 cP-RNA-Seq and Bioinformatics Analyses](https://pmc.ncbi.nlm.nih.gov/articles/PMC4517238/) ·
+[ENA experiment SRX1060214](https://www.ebi.ac.uk/ena/browser/view/SRX1060214)

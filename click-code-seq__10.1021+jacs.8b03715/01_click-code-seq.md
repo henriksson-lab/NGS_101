@@ -134,3 +134,7 @@ The selected yeast replicate GSM3061026 names 1× ThermoPol buffer in the Vent e
 ### Checkpoint 3740 source follow-up
 
 Wu’s 2019 ETH thesis places the yeast study in Chapter 2 and names Appendix B as a detailed Click-code-seq library-preparation protocol. The library item viewed here exposes front matter. The actual appendix and its applicability to the 2018 yeast preparation remain to be checked. NCBI RunInfo for PRJNA445275 independently corroborates the selected GEO sample and the other two BY4741 replicates, all single-end MiSeq runs with 151 mean deposited bases per spot. [ETH thesis 26118](https://www.research-collection.ethz.ch/server/api/core/bitstreams/fe0b5a2c-bab8-40ca-93f3-b5f677f1b61b/content) [NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA445275)
+
+### Reference index read contact
+
+🟡 The source PCR orders place the six-base P7 index next to the standard TruSeq Index 1 contact. The diagram checks this contact on the same duplex as the locator-bearing Read 1 contact. A physical index interval in the library leaves the acquired Index 1 role and the selected index member unresolved. The ACS full article and the ETH thesis appendix remain open source items. [Published Supporting Information](https://doi.org/10.1021/jacs.8b03715.s001)

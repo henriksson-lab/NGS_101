@@ -155,3 +155,15 @@ and the physical strand-end geometry remain outside this check.
 · [ENA experiment SRX520273](https://www.ebi.ac.uk/ena/browser/view/SRX520273)
 
 The whole-genome library now gives each parallel PCR allocation the source 9–11-cycle program. The targeted-library precursor uses a separate 8- or 9-cycle route with truncated primers. The selected whole-genome route retains its original HiSeq 2000 paired 101-base handoff.
+
+### Outer-adapter and index check in the deposited mates
+
+The first 2,000 pairs of K562 run SRR1248177 were screened for exact
+Table 23 Adaptor-Hi and Adaptor-Lo tracts, the common indexed PCR arm
+and P7 tract, and each of the eight source index members with its
+flanking PCR sequence. The screen checked both orientations and
+read-end prefixes of at least 12 bases. Neither mate contained a
+matching tract. The two 101-base genomic mate files can support the
+internal bridge, but this subset did not expose an outer read-through
+or an index context. The source-qualified adapter and primer candidates
+remain the basis for the inferred schematic. [ENA run SRR1248177](https://www.ebi.ac.uk/ena/browser/view/SRR1248177)

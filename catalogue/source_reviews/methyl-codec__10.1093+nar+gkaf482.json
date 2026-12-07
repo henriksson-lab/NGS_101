@@ -182,5 +182,12 @@
     "assessment": "The CODEC citation establishes shared demultiplexing and trimming, while the parent wet-lab recipe uses different polymerase and primer supplies. Retained the local Methyl-CODEC PCR model and exact source-reported acquisition roles.",
     "open": "Exact selected KAPA primer contacts and the volume bridge from converted eluate remain open.",
     "verification": "Private graph tests and preview passed with 6 sequence-bearing states; publication blockers remain."
+  },
+  "checkpoint_12840_public_read_check": {
+    "scope": "Ordinary human NA12878 libraries. Defining published Methods 95–103 and SI Figure S1/Table S1, cited original CODEC wet-lab versus trimming scope, and manufacturer protocol and primer-role review precede sequence sampling.",
+    "source": "ENA PRJNA1243995 run table identifies NA12878_5mC SRR32914307 and NA12878_hydroxyC SRR32914310 as separate NovaSeq 6000 paired runs.",
+    "method": "ENA byte-range fetch timed out with zero bytes. SRA Toolkit 3.1.1 then streamed first 2,000 spots per run with fastq-dump -N 1 -X 2000 --split-files --skip-technical. Counted mate lengths and exact 19-mer match at zero-based offset 3 in each successful mate, then tabulated the preceding three base-position counts.",
+    "finding": "SRR32914307 recovered all 2,000 pairs of 169 bases. The Read 1 and Read 2 19-mers match cycles 4–22 in 1783 and 1496 spots, respectively. Their three preceding positions were predominantly A/C/T (at most six G calls in any position), consistent with complementary HHH from the Table S1 DDD UMI. This supports a candidate 1–3 UMI window only in the inspected 5mC deposit.",
+    "remaining": "ENA reported zero deposited read and base counts and no FASTQs for SRR32914310. SRA resolver returned 404 no data for that exact hydroxy-dCTP accession. Occupied native primer contacts, physical linkage and the 16-to-20 μL preparation bridge remain open."
   }
 }

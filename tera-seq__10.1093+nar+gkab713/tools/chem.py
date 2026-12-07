@@ -466,7 +466,9 @@ def protocol_graph_for(mode='both'):
     geometry = AdapterLigationGeometry.unavailable(
         'The study describes ligating a sequencing adapter to the RTA-bearing RNA/cDNA hybrid. '
         'The historical RNA002 comparator names RMX and shows a hybrid before adapter attachment. '
-        'The junction and motor strand architecture remain open.',
+        'The source used the RNA002 Guppy configuration for data processing; that setting '
+        'does not identify the physical stock in this reaction. The junction and motor '
+        'strand architecture remain open.',
         x.state, motor.state)
     motor_in_library = deepcopy(x.state)
     if custom_rta:
@@ -556,7 +558,9 @@ def protocol_graph_for(mode='both'):
         acquisition += (' RunInfo identifies HeLa 5TERA3 replicate 1 as SRX9413821/SRR12961083, '
                         'a MinION single-read deposit. The workbook Reads sheet matches 1,721,453 spots. '
                         'Its Mappings and Transcripts sheets summarize analysis outputs. '
-                        'Exact occupied kit and motor interfaces remain open.')
+                        'The reported untrimmed Guppy basecalling and later cutadapt steps describe processing; '
+                        'they do not independently establish whether the submitted reads preserve a motor-proximal '
+                        'interval. Historical kit and probe originals remain open.')
     flow_cell = g.input('minion_flow_cell', 'MinION with R9.4 FLO-MIN106 flow cell',
                         K.CONDITION, source=loading_source)
     loaded = g.product('loaded_library', 'Allocated native RNA library on the flow cell',

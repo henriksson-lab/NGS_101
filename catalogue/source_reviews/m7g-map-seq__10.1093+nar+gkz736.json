@@ -60,19 +60,83 @@
         "finding": "The period E7300 source gives individually supplied Index 1–12 stocks. Index Primer 1 has a six-base source index, the common 3′ arm and a terminal phosphorothioate bond. The article does not identify this particular Set 1 document or the indexing member."
       },
       "pass_2": null
+    },
+    {
+      "id": "published_supplement_table1",
+      "role": "supplement",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6847341/#suppl-data",
+      "source_version": "Published NAR gkz736 supplementary PDF, PMC Cloud PMC6847341",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "pass_1": {
+        "reviewer": "checkpoint-12840-hela-review",
+        "date": "2026-12-07",
+        "locations": "Published Materials and Methods, Library amplification by PCR and Small RNA library preparation; Supplementary Table 1 and supplementary contents.",
+        "finding": "The oligos in Supplementary Table 1 are cited by the separate custom regular-RNA library. The selected small-RNA paragraph delegates to the NEBNext kit and supplies its own gel and NextSeq workup. The supplemental analytical methods provide no separate delegated preparation for the selected HeLa kit branch."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "trizol_15596026_rna",
+      "role": "vendor",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/trizol_reagent.pdf",
+      "source_version": "Manufacturer MAN0001271 Rev D March 2025",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "pass_1": {
+        "reviewer": "checkpoint-12840-hela-review",
+        "date": "2026-12-07",
+        "locations": "Lyse samples and separate phases, Isolate RNA, and revision history on p. 4.",
+        "finding": "The same named reagent supports retaining the aqueous phase and precipitating, washing and resuspending RNA. The update history identifies earlier versions and the study does not identify a revision."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "qiagen_79254_product_sheet",
+      "role": "vendor",
+      "locator": "https://www.qiagen.com/en-US/resources/download/KitHandbook/hb-0456-004-1113572-ps-rnase-free-dnase-set-0518-ww",
+      "source_version": "Manufacturer HB-0456-004 June 2018",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "pass_1": {
+        "reviewer": "checkpoint-12840-hela-review",
+        "date": "2026-12-07",
+        "locations": "Product description, procedure and ordering information.",
+        "finding": "The named catalogue number supplies DNase I and Buffer RDD. Both on-column and solution treatments are supported, and the study does not specify the format."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "qiagen_dnase_solution_comparator",
+      "role": "vendor",
+      "locator": "https://archive.jgi.doe.gov/wp-content/uploads/sites/8/2014/02/Qiagen_RNeasy_MinElute_Cleanup_Handbook.pdf#page=24",
+      "source_version": "Manufacturer RNeasy MinElute Cleanup Handbook October 2010",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "pass_1": {
+        "reviewer": "checkpoint-12840-hela-review",
+        "date": "2026-12-07",
+        "locations": "Appendix C DNase Digestion of RNA before RNA Cleanup.",
+        "finding": "The appendix documents the separate in-solution option. The selected paper does not name the MinElute workflow, so no cleanup or format is assigned from this comparator."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
       "reviewer": "cap_repair",
       "date": "2026-12-04",
       "locations": "Published small-RNA Methods; vendor manual revision-history and oligo table.",
-      "finding": "Named vendor kit family reviewed; historical study revision and index assignments unresolved."
+      "finding": "The selected human small-RNA route delegates to the NEBNext kit. The 2018 and current kit manuals and study supplement were reviewed. The historical study kit and index remain unassigned."
     }
   },
   "missing_claims": [],
-  "conclusion": "Private human small-RNA kit component modeled conditionally. Full source and publication review remains open.",
+  "conclusion": "Finished selected HeLa small-RNA schematic, with read-supported 3′ adaptor and source-qualified inferred kit geometry. Exact revision, physical DNase format, library-primer orders, lower E-Gel cutoff and index acquisition remain open.",
   "bounded_checks": [
     {
       "round": "post-6600",
@@ -171,5 +235,12 @@
       ],
       "oligo_scraper": "Ran bundle scraper; no source files available for HyPR or m7G-MAP. Directly consulted original tables where cached."
     }
-  ]
+  ],
+  "hela_small_rna_read_check": {
+    "source_scope": "Published Small RNA library preparation, Reads pre-processing and mapping, and Supplementary Table 1. Reviewed NEB E7300 May 2018 and later related kit original before sampling.",
+    "sample": "SRR8130782, SRX4951904, GSM3450081 treated HeLa small-RNA replicate 2. First 50,000 FASTQ records from the start of the ENA gzip file, all 76 bases and single-end. The study describes adapter and NextSeq quality trimming in downstream processing.",
+    "method": "Downloaded the first 4 MiB gzip range outside the repo, checked FASTQ headers and lengths, then searched exact full kit 3′ and 5′ adapter sequences and custom regular-RNA 3′ adapter sequence in both orientations.",
+    "result": "14,852 reads contain the full sense 3′ kit adapter body AGATCGGAAGAGCACACGTCT. The sampled reads do not contain the full 5′ kit or alternative regular-RNA 3′ body in either orientation. The 3′ kit motif corroborates the illustrated interval, independent of the post-sequencing trimming command.",
+    "open": "The full 5′ adapter, exact reagent modifications, primer orders and index settings are not independently assigned by this read sample. The corresponding 5′ and PCR reaction views are expressly vendor-based inferences."
+  }
 }

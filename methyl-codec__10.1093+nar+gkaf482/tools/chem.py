@@ -18,7 +18,9 @@ INITIAL='SourceNA12878genomicDNA;20ngfragmentedDNAusedforlibrary; selected5hydro
 READOUT = ('The selected NA12878 NovaSeq S4 run used no index cycles. The HCT116 '
            'NovaSeq X run used a separate 161-base mate length and eight index cycles. '
            'Adapter UMIs support deduplication with paired alignment endpoints. The analysis '
-           'classifies mates after trimming; exact UMI cycle placement remains open.')
+           'classifies mates after trimming. The separate NA12878 5mC archive '
+           'supports a candidate 3-base UMI interval before the adapter tracts; exact '
+           'placement in the selected hydroxy-dCTP library remains open.')
 
 PAGE_FILE = "methyl-codec.html"
 ADAP5_1_INDEX_ARM = "CTTGAACGGACTGTCCAC"
@@ -65,6 +67,16 @@ def render_page():
         unresolved_read_content_table(plan.library, plan.limitation, plan.read_lengths,
                                       plan.acquired_roles, declared_only=True,
                                       read_uses=plan.read_uses),
+        '<h3>INFERRED — candidate UMI position in the parallel 5mC preparation</h3>',
+        '<p>The first 2,000 paired spots from SRR32914307 contained 169 bases per mate. '
+        'Read 1 showed <code>CTTGAACGGACTGTCCACT</code> at cycles 4–22 '
+        '(1,783 exact matches), and Read 2 showed <code>CACCGAGCGTTAGACTACT</code> '
+        'at the same cycles (1,496 exact matches). The variable preceding bases '
+        'were mostly A, C or T, consistent with the complementary HHH of the '
+        'Table S1 DDD UMI. This supports a candidate UMI at cycles 1–3 on each '
+        'mate of the 5mC preparation. The selected hydroxy-dCTP archive SRR32914310 '
+        'did not return reads. Exact loaded sequencing primers and covalent adapter '
+        'geometry remain open.</p>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), "</main>",
     ))
 

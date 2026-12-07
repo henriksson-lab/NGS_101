@@ -191,3 +191,15 @@ Separate analytical contributions cover the source's Bioanalyzer and
 Qubit measurements. The retained library view carries its RNA-end
 information into the multiplexed 8 pM run alternatives, using both
 mates for MiSeq paired-end analysis and Read 1 for the HiSeq end profile.
+
+### Candidate public dataset for the single-end route
+
+The 2020 analysis paper lists PRJEB34951 among datasets used for optimization.
+Within it, ERR3607378 is yeast total RNA sequenced on HiSeq 1000, distinct
+from the T7-transcribed rRNA control. The ENA totals average 47.1 bases per
+single-read spot. The archive and follow-up paper leave its exact match to
+the 2016 table rows and adapter-trimming status unresolved. The 2016 named
+E7330S pathway therefore retains its separately supported kit-family
+inference and the published SR50 and PE2×75 declarations.
+[Optimization paper, Materials and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7031861/) ·
+[ENA run ERR3607378](https://www.ebi.ac.uk/ena/browser/view/ERR3607378)

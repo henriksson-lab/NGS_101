@@ -1,6 +1,6 @@
 """Protocol-owned source-qualified partial chemistry. No public schematic endpoint."""
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
@@ -248,8 +248,13 @@ def protocol_graph():
         template_id=pcr_template.id)
     derived = first_geometry.bindings()[0].product('Selected Primer II A copy')
     copied = Scene()
-    copied.strand('II A-derived copy', derived.segments,
+    copied.strand('II A-derived copy',
+                  [replace(segment, inferred=True) for segment in derived.segments],
                   label='INFERRED — sequence copied from the eligible switch-complete strand')
+    copied.note('II A-derived copy',
+                'The published isoTSO and the vendor Primer II A support this selected '
+                'first copy if both the copied handle and that primer are present. '
+                'The inferred product does not assign the other founding contact.')
     copied.strand('other PCR material', [
         role('Other amplicons, possible original template and co-present oligos'),
     ])
@@ -539,7 +544,8 @@ def protocol_graph():
         '(DOI 10.21203/rs.2.10045/v1). The original body remains a source obligation '
         'for the PCR and SMRTbell handoffs. The Figure 1D workbook (MOESM4) tabulates '
         'raw, processed and mapped read-length distributions. Those distributions do not specify '
-        'the preparation or SMRTbell primer stock.'))
+        'the preparation or SMRTbell primer stock. GEO GSE126465 identifies candidate '
+        'HeLa S3 runs; read analysis awaits the cited library procedure review.'))
     return g
 
 

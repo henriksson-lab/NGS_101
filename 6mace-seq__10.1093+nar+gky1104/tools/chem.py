@@ -70,7 +70,11 @@ NOTES='01_6mace-seq.html'
 SOURCE='<a href="https://doi.org/10.1093/nar/gky1104">Defining article</a>; Published main Methods82–84; published TableS1 rows3–7; Supplementary Methods/legends relevant headings and FigS1–S2'
 PHI29_AUTHORITY = "NEB M0269 Product Information, strand-displacing DNA synthesis"
 PHI29_REFERENCE = "https://www.neb.com/en/products/m0269-phi29-dna-polymerase"
-CAVEAT='Human DNA protection branch. INFERRED — the shown post-release PG162 contact is the interval established by the PG160 order. The selected Phi29 product shows the locally copied duplex. The selected on-bead reverse-adapter seal and possible Phi29 fill show one end. The protected-strand identity and forward closure remain open. Antibody protection is incomplete/selective in practice; no perfect specificity, complete digestion or complete protein removal is asserted. Exact assembled end transitions and full TruSeq PCR/read geometry are deferred. Lambda and RecJf are separate reactions with washes; RNA XRN1 is not substituted.'
+CAVEAT=('Human DNA protection branch. The post-release PG162 contact uses the PG160 order. '
+        'The inferred forward seal and RP1 copy require sufficient end repair and a ligation-ready '
+        'PG164 donor. The protected-strand identity, actual forward seal and sequencing primers '
+        'remain open. Protection and digestion can leave other DNA classes. Lambda and RecJf '
+        'are separate reactions with washes.')
 READOUT='Source MiSeq/NextSeq single-end; read-start pileups report protected6mA positions computationally, not a chemical conversion of adenine.'
 PREVIEWS=(("Source-qualified partial molecular route","library"),)
 
@@ -245,17 +249,22 @@ def protocol_graph():
         'The sealed PG163/PG164 junction is outside this partial view.',
     )
     adapter_arm = forward_adapter.strands['PG164']
+    copy_parts = extended.state.strands['Phi29 copy'].segs
     after_forward_ligation.strand(
-        'PG164 in adapter-bearing class',
-        [role('Unassigned connection to the captured fragment'), *adapter_arm.segs],
-        label='INFERRED — contiguous PG164 order within the adapter-bearing class',
+        'PG164 in adapter-bearing class', [*copy_parts, *adapter_arm.segs],
+        label='INFERRED — candidate PG164 seal on the Phi29 daughter',
     )
+    after_forward_ligation.junction('PG164 in adapter-bearing class', copy_parts[-1].name,
+                                    adapter_arm.segs[0].name, 'Conditional Phi29 3′–PG164 5′ seal')
+    after_forward_ligation.note('PG164 in adapter-bearing class',
+                                'This strand requires a sealable Phi29 end and a 5′-phosphorylated '
+                                'PG164 donor. The PG164 order does not specify that phosphorylation.')
     ligated = source_ligation(
         g, 'forward_ligation', 'INFERRED — PG163/PG164 adapter end during T4 DNA ligation',
         extended, forward_adapter, geometry=forward_geometry, state=after_forward_ligation,
     )
     purified=cleanup(g,'forward_cleanup','Source1.7xAMPure purification',ligated,ligated.state)
-    amplified = source_pcr(g, 'pcr', 'Amplify the human library with Phusion and TruSeq primers (18 cycles)',
+    amplified = source_pcr(g, 'pcr', 'INFERRED — one human library copy during Phusion/TruSeq PCR (18 cycles)',
                            purified)
     final_state = deepcopy(amplified.state)
     final_state.note('companions', 'The source removes primer and adapter dimers. '
@@ -271,7 +280,10 @@ def protocol_graph():
                    'replicates on MiSeq (GSM3432533–GSM3432535). NCBI RunInfo for the three '
                    'NextSeq replicates (SRR7759388–SRR7759390) records single-end runs with '
                    'average spot lengths of 73, 73 and 74 bases. Instrument cycles, '
-                   'occupied read-primer sites and index geometry remain open.',
+                   'occupied read-primer sites and index geometry remain open. A bounded '
+                   'comparison of two HEK293T deposits supports the PG160-compatible '
+                   '17-base interval, including repeated copies in some records. It leaves '
+                   'the native adapter boundary open.',
     ))
     # Independently reviewed published preparation inventory; literal inputs and
     # operations, never derived by enumerating graph construction or graph nodes.
@@ -279,8 +291,10 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         'pending_assembly', 'Native adapter seals and amplification geometry',
         'Table S1 supports the PG162/Phi29 contact and the separate PG163/PG164 adapter. '
-        'The selected Phi29-product end and both forward seals are unresolved. '
-        'The named TruSeq primers, exact index and selected sequencing contacts remain open.'))
+        'One conditional forward seal carries the complete depicted donor and template intervals. '
+        'Native PG164 activation, the reciprocal seal and paired amplification remain open. '
+        'Two human deposits corroborate the PG160-compatible read-through interval. '
+        'Exact loaded primer stocks, index and instrument mask remain open.'))
     return g
 
 # Published TableS1, source strings retain the terminal phosphate.
@@ -379,15 +393,13 @@ def source_pcr(g,ident,label,template):
     g.react(ident + '_master_mix_roles', 'Identify the polymerase in the supplied Phusion mix',
             S.GENERIC, ((mix, R.TEMPLATE),), (polymerase, remaining_mix), changes_molecule=False,
             source=g.authority)
-    represented_arm = template.state.strands['PG164 in adapter-bearing class'].segs[1:]
-    reference = Construct(represented_arm, name='Carried PG164 regional primer template')
+    joined_strand = template.state.strands['PG164 in adapter-bearing class'].segs
+    reference = Construct(joined_strand, name='Selected Phi29-to-PG164 strand')
     contact = PrimerExtension(reference, rp1, len(rp1.segments[-1]),
-                              'Conditional RP1 contact on the carried PG164 order; '
-                              'the copy into the actual captured fragment remains open.')
+                              'Conditional RP1 contact on the carried PG164 order. The selected '
+                              'copy crosses the candidate seal and retains the PG162-derived interval.')
     amplicons = Scene.duplex(
-        [*contact.product().segments,
-         Segment('Remaining source amplicon interval', 'X' * 24, placeholder=True)],
-        label='Representative amplified DNA duplex',
+        contact.product().segments, label='INFERRED — selected RP1-founded duplex interval',
     )
     amplicons.strand('companions', [role('Unassigned residual templates and reaction components')],
                      label='Other material present before cleanup')
@@ -397,7 +409,7 @@ def source_pcr(g,ident,label,template):
                     PCRStrandContact('PG164 in adapter-bearing class', forward.id, rp1, len(rp1.segments[-1])),
                 ), "The reference RP1 3′ arm pairs to the published PG164 sequence carried in the "
                    "representative adapter-associated substrate. Native RP1 assignment, the opposite "
-                   "PCR contact and the adapter–insert seal remain open.",
+                   "PCR contact and the actual adapter–insert seal remain open.",
             ))
     g.annotate(DetailView(ident, 'INFERRED — RP1 on the carried PG164 region',
                           contact.statement, state=contact))

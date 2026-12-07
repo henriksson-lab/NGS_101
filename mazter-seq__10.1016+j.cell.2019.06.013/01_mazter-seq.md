@@ -136,3 +136,9 @@ forward and reverse reads starting at coordinates 1 and 43. The
 deposited layout is 42 bases per mate on NextSeq 500. Instrument cycles,
 index acquisitions and loaded primer stocks remain open.
 [GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3723218) · [ENA run XML](https://www.ebi.ac.uk/ena/browser/api/xml/SRR8903048)
+
+### Small-input capture and selected duplex readout
+
+🟡 The named mRNA-DIRECT 61012 guide verifies the bead-bound dT25 probe. The preview shows its full contact on a selected sufficiently long poly(A) tail. The study also names a separate large-input kit, and the archived replicate does not assign the capture kit or tail occupancy. [Thermo Fisher 61012 guide](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/dynabeads_mRNA_direct_man.pdf)
+
+🟡 The inferred standard TruSeq Read 1 starts in the copied insert. Read 2 first passes through the ten-base variable 3ILL tract and enters the insert in the opposite direction. The diagram derives these boundaries from the same PCR product carried into the sequencer. The actual primer stocks, cycle mask and index acquisition remain open. No reads were sampled because the selected source review still has delegated procedures to check. [Defining Methods](https://weizmann.elsevierpure.com/ws/portalfiles/portal/111306132/ss_Cell_DecipheringThe-m6ACode_PV2019.pdf)

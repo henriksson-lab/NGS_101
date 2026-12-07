@@ -90,3 +90,6 @@ The downloaded Illumina v00 document gives both adapter orders and PCR primers i
 ### From the acquired read to regional signal
 
 The published sequence mapping Methods restrict the analysis to uniquely mapped reads on human build 36.1 and count coincident reads of the same orientation once. These computational rules apply after single-end acquisition. The graph retains the unresolved historical instrument primer and does not infer methylated bases from individual read calls. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC2811030/)
+
+
+The same non-indexed vendor-reference construct provides an insert-facing Genomic DNA Sequencing Primer contact in each HCT116 lane. This assigns neither study-specific GAII primer usage nor indexing status.

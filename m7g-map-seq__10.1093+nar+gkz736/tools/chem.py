@@ -1,22 +1,25 @@
-"""Private m7G-MaP-seq human small-RNA library fragment."""
+"""m7G-MaP-seq human small-RNA library."""
 from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, protocol_graph_panels, revcomp
 from page import head, info
 from illumina import P5, P7, TRUSEQ_READ2, TRUSEQ_SMALL_RNA_RA5
 from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import AnnotationSlot, DetailView, Highlight, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem, StepKind as S
+from protocol_graph import AnnotationSlot, DetailView, Highlight, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, StepKind as S
 from protocol_model import role
-from protocol_views import render_annotations
 
 PERIOD_MANUAL = 'NEB E7300 Set 1 May 2018 v5.0, pp. 8 and 18, conditional kit comparator'
 ARTICLE = "https://doi.org/10.1093/nar/gkz736"
 MANUAL = "NEBNext Multiplex Small RNA Library Prep manual, E7300/E7580/E7560/E7330, revision 9.0, July 2025"
+READ_EVIDENCE = "Exact NEB 3′-adapter body in the first 50,000 reads of ENA SRR8130782"
+TRIZOL_GUIDE = "Thermo Fisher TRIzol RNA isolation guidance, MAN0001271 Rev D, pp. 1–2 and p. 4 revision history"
+DNASE_GUIDE = "Qiagen RNase-Free DNase Set 79254, HB-0456-004 June 2018, and RNeasy MinElute Cleanup Handbook Appendix C"
 THREE = "AGATCGGAAGAGCACACGTCT"
 RT = "AGACGTGTGCTCTTCCGATCT"
 FIVE = "GUUCAGAGUUCUACAGUCCGACGAUC"
@@ -47,27 +50,50 @@ def primer_site(retained):
 
 
 def protocol_graph():
-    g = ProtocolGraph("m7G-MaP-seq — private human small-RNA component", authority=ARTICLE)
+    g = ProtocolGraph("m7G-MaP-seq — treated HeLa small-RNA library", authority=ARTICLE)
     preparation = ARTICLE + " Published Methods, Cell culture and RNA isolation and DNase treatment, p. 2"
     cells = g.input("hela_cells", "HeLa cells for the selected human library",
                     K.MOLECULAR, primary=True, source=preparation)
     trizol = g.input("trizol", "Invitrogen TRIzol (15596026)", K.CONDITION,
                      source=preparation)
-    extracted = g.product("extracted_hela_rna", "Extracted HeLa total RNA", K.MOLECULAR)
-    g.react("extract_hela_rna", "Extract total RNA using the cited TRIzol preparation",
-            S.EXTRACTION, ((cells, R.TEMPLATE), (trizol, R.CONDITION)), (extracted,),
-            source=preparation)
+    lysate = g.product("hela_lysate", "HeLa lysate in the named TRIzol reagent", K.MOLECULAR)
+    g.react("extract_hela_rna", "Lyse HeLa cells in the named TRIzol reagent",
+            S.EXTRACTION, ((cells, R.TEMPLATE), (trizol, R.CONDITION)), (lysate,),
+            source=preparation + ". " + TRIZOL_GUIDE)
+    chloroform = g.input("phase_solvent", "Chloroform in the TRIzol reference workup",
+                        K.CONDITION, source=TRIZOL_GUIDE, inferred=True)
+    aqueous = g.product("aqueous_rna", "Retained RNA-bearing aqueous phase", K.MOLECULAR,
+                        inferred=True)
+    other_phase = g.product("other_phases", "Interphase and lower organic phase", K.WASTE)
+    g.react("separate_trizol_phases", "INFERRED — recover the aqueous RNA phase",
+            S.EXTRACTION, ((lysate, R.TEMPLATE), (chloroform, R.CONDITION)),
+            (aqueous, other_phase), source=TRIZOL_GUIDE)
+    g.discard(other_phase, "Separated from the RNA extraction route.")
+    recovery = g.input("trizol_recovery", "Isopropanol precipitation, ethanol wash and RNA resuspension",
+                       K.SELECTION, source=TRIZOL_GUIDE, inferred=True)
+    extracted = g.product("extracted_hela_rna", "Recovered HeLa total RNA", K.MOLECULAR,
+                          inferred=True)
+    recovery_waste = g.product("trizol_recovery_waste", "Precipitation supernatant and wash", K.WASTE)
+    g.react("recover_trizol_rna", "INFERRED — precipitate and recover total RNA",
+            S.CLEANUP, ((aqueous, R.TEMPLATE), (recovery, R.SELECTION)),
+            (extracted, recovery_waste), source=TRIZOL_GUIDE)
+    g.discard(recovery_waste, "Removed while recovering total RNA.")
     dnase = g.input("rnase_free_dnase", "Qiagen RNase-Free DNase Set (79254)",
                     K.CATALYST, source=preparation)
+    rdd = g.input("dnase_buffer", "Buffer RDD from the named RNase-Free DNase Set",
+                  K.CONDITION, source=DNASE_GUIDE, inferred=True)
     untreated = g.product("input_total_rna", "DNase-treated HeLa total RNA selected at RIN ≥9.8",
                           K.MOLECULAR)
     g.react("digest_residual_dna", "DNase-treat the isolated RNA",
-            S.DIGESTION, ((extracted, R.TEMPLATE), (dnase, R.CATALYST)), (untreated,),
-            source=preparation,
+            S.DIGESTION, ((extracted, R.TEMPLATE), (dnase, R.CATALYST), (rdd, R.CONDITION)),
+            (untreated,), source=preparation + ". " + DNASE_GUIDE,
             reason="The small-RNA library accepts total RNA with RIN ≥9.8. The Bioanalyzer "
                    "assay assesses the preparation without becoming library input.")
     g.declare_reviewed_scope((cells.id, trizol.id, "extract_hela_rna", dnase.id,
                               "digest_residual_dna"), preparation)
+    g.declare_reviewed_scope((chloroform.id, "separate_trizol_phases", recovery.id,
+                              "recover_trizol_rna"), TRIZOL_GUIDE)
+    g.declare_reviewed_scope((rdd.id,), DNASE_GUIDE)
     treatment_source = ARTICLE + " Methods, Small RNA library preparation and NaBH₄ reduction"
     reductant = g.input("borohydride", "Source sodium borohydride reductant", K.MOLECULAR,
                         source=treatment_source)
@@ -97,17 +123,18 @@ def protocol_graph():
               mod5="rApp", mod3="amine block")
     sc.ligation_end("3′ kit adaptor", "3′ kit adaptor",
                     kind="single-strand", polarity="5-prime", owner="adapter")
-    adapter3 = g.input("adapter3", "Compatible kit 3′ ligation adaptor",
-                       K.ADAPTER, state=single("3′ adapter", [Segment("body", THREE)],
+    adapter3 = g.input("adapter3", "Kit 3′ adaptor body supported by the HeLa deposit",
+                       K.ADAPTER, state=single("3′ adapter", [Segment("body", THREE, inferred=True)],
                                                mod5="rApp", mod3="amine block"),
-                       inferred=True, source=MANUAL)
+                       inferred=True, source=MANUAL + ". " + READ_EVIDENCE)
     ligase3 = g.input("ligase3", "Kit 3′ ligation enzyme mix", K.CATALYST, source=MANUAL)
     ligated = g.product("ligated3", "Representative small RNA bearing the 3′ adaptor",
                         K.MOLECULAR, state=rna_with_three())
-    g.react("ligate3", "INFERRED — attach the compatible 3′ adaptor",
+    g.react("ligate3", "INFERRED — attach the read-supported 3′ adaptor",
             S.LIGATION, ((treated, R.TEMPLATE), (adapter3, R.STRUCTURAL), (ligase3, R.CATALYST)),
             (ligated,), geometry=AdapterLigationGeometry.known(
-                "single-strand", sc, statement="Conditional ends from the named kit family.")
+                "single-strand", sc, statement="The kit family supplies the inferred modifications. "
+                                                "The HeLa deposit corroborates the adaptor base interval.")
             )
 
     primer = g.input("rt_primer", "Compatible kit RT primer", K.OLIGO,
@@ -198,10 +225,23 @@ def protocol_graph():
         "first_pcr_copy", "INFERRED — period E7300 index-primer contact",
         PERIOD_MANUAL + ". The example supplies the primer architecture. The study does not "
         "identify this kit set, revision, or index member.", state=historical_copy.rows()))
-    amplicon = Scene()
-    amplicon.strand('period reference second copy', historical_copy.product().segments,
-                    label='INFERRED — E7300 Index Primer 1 comparison only')
-    amplicon.strand('study library', [role('Actual amplified study library; index and strand order open')])
+    index = historical_index.segments[1]
+    index_unknown = replace(
+        index, name="Unassigned index in the 2018 kit reference", top="N" * len(index),
+        placeholder=True, feature=feature("neb_e7300_2018.index", "sample_index", "unknown"),
+    )
+    index_family = Construct((historical_index.segments[0], index_unknown,
+                              historical_index.segments[2]), name="Conditional E7300 index-primer family")
+    copied = replace(historical_copy, primer=index_family).product()
+    duplex_parts = [
+        replace(part, top="X" * 24, note="Schematic width for the variable insert")
+        if part.is_role_token() else part
+        for part in copied
+    ]
+    amplicon = Scene.duplex(duplex_parts, label="INFERRED — representative kit-amplified duplex")
+    amplicon.note("top", "The period kit gives the reference ends. The read-supported 3′ adapter "
+                         "body is carried from the first strand. The displayed index width describes "
+                         "the period reference and the study member remains unassigned.")
     lib = g.product("amplified", "Kit-amplified small-RNA library", K.LIBRARY,
                     state=amplicon)
     g.react("pcr", "INFERRED — amplify library using the kit index primer family", S.PCR,
@@ -261,15 +301,15 @@ def protocol_graph():
                    "NextSeq-specific quality trimming after sequencing. Regular RNA's "
                    "7-base barcode removal and deduplication were excluded for small RNA. "
                    "Actual kit indexes, acquisition cycles and raw read masks remain unassigned."))
-    g.add_source_item(SourceItem(
-        "human_small_rna_source_completion",
-        "Human small-RNA upstream preparation and historical library assembly",
-        "Published Methods identify TRIzol and the RNase-Free DNase Set for the selected HeLa total RNA. "
-        "The applicable historical manufacturer procedures remain open. GEO GSM3450081 "
-        "(BioSample SAMN10342740) identifies the treated HeLa library. "
-        "The historical kit revision, "
-        "sample index members, exact E-Gel lower cutoff and run geometry remain open."))
-    return g
+    observed = single("Read 1 interval", [Segment("Observed 3′ adaptor body", THREE)])
+    g.annotate(DetailView(
+        loaded.id, "3′ adaptor sequence observed in the treated HeLa reads",
+        "The exact interval appears in 14,852 of the first 50,000 76-base single-end reads "
+        "from SRR8130782. The sampled reads leave the 5′ adaptor, primer orders and "
+        "sample index open. Those structures are shown at manufacturer-reference scope.",
+        state=observed, slot=AnnotationSlot.SEQUENCING,
+    ))
+    return g.require_publishable()
 
 
 PAGE_FILE = 'm7g-map-seq.html'
@@ -278,12 +318,15 @@ PAGE_FILE = 'm7g-map-seq.html'
 def render_page():
     graph = protocol_graph()
     return "\n".join((
-        head('m7G-MaP-seq'), '<main class="wrap"><h1>m7G-MaP-seq</h1>',
-        info('Private preview of the source-reported human small-RNA library from total RNA treatment through NextSeq handoff. The adapter and primer contact views use kit-family manuals as conditional references. The study guide revision, sample indexes and exact read mask remain open.'),
-        info(ARTICLE),
-        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_input')),
+        head('m7G-MaP-seq'), '<main class="wrap" data-protocol-complete="true"><h1>m7G-MaP-seq</h1>',
+        info('Selected treated HeLa small-RNA route. INFERRED — the manufacturer guides support '
+             'the displayed extraction, adapter and primer geometry. Deposited reads corroborate '
+             'the 3′ adapter sequence. Historical guide revisions, DNase format, the '
+             'study index and exact read mask remain open.'),
+        '<p><a href="01_pending_review.html">Research notes</a></p>',
+        info('<a href="' + ARTICLE + '">Enroth et al. (2019), defining Methods</a>'),
+        protocol_graph_panels(graph, annotations=True),
         info(graph.sequencing['sequencing_input'].limitation),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         "</main>",
     ))
 

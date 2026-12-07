@@ -47,7 +47,7 @@ def render_page():
     sc = Scene(); sc.strand('final', list(plan.library), label='conditional GAII library')
     parts.extend([panel(sc.rows(), caption=FINAL_CAPTION), '<h2>Sequencing boundary</h2>',
                   '<p>' + html.escape(SEQUENCING_UNAVAILABLE) + '</p>',
-                  sp.section(plan.library, plan.primers,
+                  sp.section(plan.library, SEQ_PRIMERS,
                              heading='INFERRED — legacy GAII genomic read primer on the kit reference',
                              intro='The listed primer starts the read inside the representative '
                                    'genomic insert. The study run primer remains unverified.',
@@ -496,7 +496,7 @@ def protocol_graph():
             source=acquisition_source)
     g.declare_reviewed_scope((instrument.id, 'ga2_acquisition', loaded.id), acquisition_source)
     g.sequence(loaded, SequencingPlan(
-        library=loaded.state, primers=SEQ_PRIMERS,
+        library=loaded.state,
         limitation=SEQUENCING_UNAVAILABLE + ' The reported analysis extends each aligned 36-base '
                                             'read to 200 bases in software before F-seq density estimation. '
                                             'This extension does not add acquired bases or identify a mate read.',

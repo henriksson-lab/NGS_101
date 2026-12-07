@@ -100,3 +100,7 @@ The eight genomic PCR aliquots show the selected doubly adapter-ligated DNA as a
 The bounded review covered the published genomic Methods and references 34–35, S13 Table Oligos 1–2 and the S1 Figure adapter and read caption. The original papers cited for single-primer PCR remain unread in this pass, as does the cited full-length RT original for the RNA branch. The Data Availability statement identifies the study BioProjects. Public reads remain deferred until the relevant original methods are reviewed and the study variants are matched to runs.
 
 The published Methods distinguish main-library Bioanalyzer sizing and pairing-library gel and Bioanalyzer sizing from qPCR quantification of cluster-forming DNA. Both types of measurement use analytical samples separate from production contributions to the sequencing pool. The Methods leave analytical aliquot volumes and exact qPCR reagent orders open.
+
+### Inferred human cDNA LongAmp contact
+
+🟡 The mRNA methods hand doubly barcoded cDNA to the same LongAmp stage. The S13 physical Oligo 2, including its dU residues, pairs across its full length to the copied Oligo 13 tract on the selected first cDNA. An inferred daughter carries both barcode intervals into the pool of LongAmp products. The opposite initiating contact, products after USER treatment, and overall reaction occupancy remain open. [Published mRNA Methods and Supplementary Table S13](https://pmc.ncbi.nlm.nih.gov/articles/PMC4720449/)

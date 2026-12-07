@@ -567,13 +567,17 @@ def protocol_graph():
                 ((output, R.TEMPLATE), (instrument, R.CONDITION)), (submission,),
                 changes_molecule=False, source=acquisition_source)
         g.declare_reviewed_scope((step, submission.id), acquisition_source)
+        archive = ('SRR6973955 and SRR6973956 are the two untreated pulldowns.'
+                   if output is library else 'SRR6973961 is the untreated input.')
         g.sequence(submission, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': 75, 'Read 2': 75},
             read_uses={'Read 1': 'Map the pair to hg19 for gene-level counting',
                        'Read 2': 'Map the pair to hg19 for gene-level counting'},
-            limitation='NextSeq 500 paired-end 2 × 75. The matched untreated pulldowns and '
-                       'input average 150 bases per paired spot. Exact adapter, primer and '
-                       'index geometry remain open.'))
+            limitation='The published Methods specify NextSeq 500 paired-end 2 × 75. '
+                       f'{archive} NCBI RunInfo reports an average of 150 bases per spot, '
+                       'while ENA totals average about 151. Neither aggregate identifies '
+                       'individual deposited mate lengths. Exact adapter, primer '
+                       'and index geometry remain open.'))
     g.declare_reviewed_scope((instrument.id,), acquisition_source)
     g.declare_reviewed_scope((
         'cells', 'formaldehyde', 'fixation_environment', 'crosslink', 'glycine',

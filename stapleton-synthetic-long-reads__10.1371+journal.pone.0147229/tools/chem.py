@@ -16,7 +16,10 @@ PAGE_FILE='chem.html'
 TITLE='Stapleton synthetic long reads — source-specific barcode pairing'
 SOURCE='Published PMC4720449 DOI10.1371/journal.pone.0147229 Methods183–212,S13Table and S1Note;no BAsE/Loop kit recipe inheritance'
 TABLE='journal.pone.0147229_supp_pone.0147229.s030.docx.txt'
-LIMIT='Private partial model. Complete dU/USER-cut/barcode/circle/biotin-bound products,end geometry and final sequencing-primer assembly remain unassembled. Operational source continuity is distinct from validated full molecular chemistry. Single-tube and two-tube routes are separate source variants. The genomic dT-tail drawing models one inferred 3′ dT on each strand.'
+LIMIT=('Private partial model. Complete dU/USER-cut, circle and biotin-bound products and final '
+       'sequencing-primer assembly remain unassembled. The human cDNA branch shows one inferred '
+       'Oligo 2-founded copy from the copied Oligo 13 tract. Single-tube and two-tube routes are '
+       'separate source variants. The genomic dT-tail drawing models one inferred 3′ dT on each strand.')
 
 @dataclass(frozen=True)
 class PhysicalOligo:
@@ -156,7 +159,10 @@ def variant_graph(variant):
         )
         return op(key, x, label, S.LIGATION, ((adapter, R.STRUCTURAL), (enzyme, R.CATALYST)),
                   geometry or AdapterLigationGeometry.unavailable(limitation, *scenes), state=state)
-    ol2=inp('oligo2','Physical dU-containing Oligo2 selected variant',K.OLIGO,PRIMER2)
+    oligo2_view = PRIMER2.as_scene()
+    oligo2_order = Construct(oligo2_view.strands['oligo'].segs, name=PRIMER2.name)
+    ol2 = g.input('oligo2', 'Physical dU-containing Oligo 2 selected variant', K.OLIGO,
+                  state=oligo2_view, chemical_state=oligo2_order)
     if variant.startswith('rna'):
         rna=g.input('rna','Source mRNA;upstream extraction outside graph',K.MOLECULAR,primary=True)
         rt=inp('rt12','Source barcoded oligo-dT Oligo12',K.OLIGO,RT12);tso=inp('tso13','Source mixed-sugar TSO Oligo13',K.OLIGO,TSO13)
@@ -270,11 +276,32 @@ def variant_graph(variant):
             S.SPLIT, ((chosen, R.TEMPLATE),), aliquots)
     longamp = inp('long_pcr_polymerase', 'Source LongAmp Taq allocation across the eight PCRs')
     long_pcr_ids = ('long_pcr', *(f'long_pcr_{i}' for i in range(1,8)))
-    reactions = tuple(pcr(key, material, (ol2,), 'Single-primer LongAmp PCR',
-                          symmetric=True, enzyme=longamp)
-                      for key, material in zip(long_pcr_ids, aliquots))
+    if variant.startswith('rna'):
+        geometry = StrandPCRGeometry(
+            chosen.state,
+            (PCRStrandContact('selected barcoded cDNA', ol2.id, oligo2_order, len(oligo2_order),
+                              primer_deoxyuridines=PRIMER2.deoxy_u),),
+            'The full physical dU-containing Oligo 2 pairs to the copied Oligo 13 tract '
+            'on this selected first cDNA. Full-length occupancy and the reciprocal site '
+            'in the reaction remain unresolved.',
+            symmetric_species=True,
+        )
+        founder, = geometry.bindings()
+        rna_longamp = Scene()
+        rna_longamp.strand('selected first extension', founder.product().segments,
+                           label='INFERRED — Oligo 2-founded copy retaining both barcode intervals')
+        rna_longamp.strand('prior barcoded cDNA', chosen.state.strands['selected barcoded cDNA'].segs,
+                           label='Original cDNA template remains in the reaction')
+        rna_longamp.strand('other species', [role('Other LongAmp products and templates')])
+        reactions = tuple(pcr(key, material, (ol2,), 'INFERRED — Oligo 2 founds a LongAmp copy',
+                              symmetric=True, enzyme=longamp, geometry=geometry, state=rna_longamp)
+                          for key, material in zip(long_pcr_ids, aliquots))
+    else:
+        reactions = tuple(pcr(key, material, (ol2,), 'Single-primer LongAmp PCR',
+                              symmetric=True, enzyme=longamp)
+                          for key, material in zip(long_pcr_ids, aliquots))
     pooled = g.product('long_pcr_pool_product', 'LongAmp PCR products collected for source gel purification',
-                       K.MOLECULAR)
+                       K.MOLECULAR, state=reactions[0].state)
     g.react('long_pcr_pool', 'Collect the eight PCR products for gel purification',
             S.POOL, tuple((product, R.TEMPLATE) for product in reactions), (pooled,))
     x = clean('long_pcr_gel', pooled, 'Qiagen gel purification')

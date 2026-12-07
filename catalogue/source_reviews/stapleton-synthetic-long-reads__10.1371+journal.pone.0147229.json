@@ -173,6 +173,20 @@
       ],
       "verification": "all 24 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "12840",
+      "reviewer": "checkpoint_12840_native_source_reader",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Human native barcoded mRNA first copy into LongAmp",
+      "locations": "Stapleton et al. PMC4720449 mRNA Methods line 204 and shared library amplification Methods, and original S13 physical Oligos 2, 12 and 13.",
+      "findings": "The copied Oligo 13 tract on the actual barcoded first strand has one complete Oligo 2 contact with physical dU explicitly retained. Infer a copy retaining both barcode intervals in each LongAmp aliquot and in the pooled class.",
+      "deferred": [
+        "Reciprocal full reaction occupancy and later USER-cut, circle, biotin and final sequencing geometry remain open."
+      ],
+      "oligo_scraper": "Ran the cached source-bundle locator and verified the cited source sections.",
+      "verification": "24 self-tests, private page build, pairing lint and scoped source validation."
     }
   ],
   "linked_information": {

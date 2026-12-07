@@ -143,8 +143,11 @@ and input-specific steps within the library preparation remain open.
 The matched input and two BioTASQ pulldowns are SRR6973961, SRR6973955
 and SRR6973956. RunInfo reports paired NextSeq 500 reads averaging
 150 bases per spot in all three runs, consistent with the paper's
-75-base mates. GEO describes mapping the paired reads to hg19.
-No reads were sampled.
+75-base mates. ENA lists the same accessions and averages of about
+151 bases per spot. The aggregate records cannot explain the difference or
+assign individual deposited mate lengths. GEO describes mapping paired reads
+to hg19. The exact study TruSeq and Ribo-Zero kit procedures remain open.
+[ENA release metadata](https://www.ebi.ac.uk/ena/browser/view/SRP139120)
 [GEO input sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3090949)
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX3915698%2CSRX3915699%2CSRX3915704)
 

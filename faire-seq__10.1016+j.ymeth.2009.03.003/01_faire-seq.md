@@ -191,3 +191,6 @@ parental DNA. The acquisition diagram uses the same amplified
 representative sequence carried to the Genome Analyzer II. The separate
 cultured-cell attachment remains inaccessible through the routes
 checked.
+
+
+The legacy Genomic DNA sequencing primer can start an insert-facing read on the kit-reference amplicon. The actual acquisition declaration records the article’s 36-base genomic end read without assigning that vendor primer to the study run. The separate one-page cultured-cell procedure remains unavailable.

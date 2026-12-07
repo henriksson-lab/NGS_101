@@ -282,8 +282,9 @@ def protocol_graph():
                       "start of the trimmed mate before merging the two insert mates.",
         },
         limitation="Published NextSeq 2000 paired-end 60 bp run, with no PhiX added. "
-                   "The matched HeLa total-RNA control SRR27276083 reports 120 bases "
-                   "per paired spot on average. "
+                   "The matched HeLa total-RNA control GSM7979764 (SRR27276083) reports "
+                   "120 bases per paired spot on average. The archive offers two biological "
+                   "mate files. Run metadata gives no index cycles or raw UMI coordinates. "
                    "Both released human analysis workflows extract the UMI from the first six "
                    "bases of Read 2 after adapter trimming. fastp then merges the read mates before "
                    "the downstream alignment and UMI-aware deduplication. "

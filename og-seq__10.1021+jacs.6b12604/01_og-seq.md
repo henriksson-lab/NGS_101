@@ -169,3 +169,20 @@ oligo assignment and trimming open. No reads were sampled.
 ### WT-MEF input comparison after acquisition
 
 Supporting Information p. S3, Data analysis, maps FASTQ reads to NCBI37/mm9 with NovoAlign and calls enriched regions with MACS 2.03 using the input sample as control. This records the analytical handoff between the two deposited libraries. The Swift library stock and exact occupied primer contacts remain open. [Published Supporting Information](https://doi.org/10.1021/jacs.6b12604.s001)
+
+### Terminal composition in the deposited WT-MEF mates
+
+The published Supporting Information specifies paired 125-cycle
+acquisition and names Accel-NGS 1S Plus. Swift technical note 16-0853
+(04/16) describes a variable low-complexity Adaptase tail normally
+visible at the start of Read 2 in the kit reference. In the first
+1,500 complete pairs of SRR5140161, with matching spot identifiers,
+the 125-base deposited mate 1 had 1,208 G and 289 A calls at its first
+base. At position 16, all four bases were common. The first base of
+mate 2 had all four bases represented (336–487 calls each).
+The mate-1 bias is consistent with a terminal low-complexity tract.
+The observed archive orientation differs from the vendor reference.
+The occupied study primer, exact tail sequence and length, and the
+study's trimming decisions remain open.
+[Swift 16-0853](https://doczz.net/doc/8123629/accel-ngs-1s-plus-and-methyl-seq--tail) ·
+[ENA SRR5140161](https://www.ebi.ac.uk/ena/browser/view/SRR5140161)

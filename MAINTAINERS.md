@@ -524,6 +524,15 @@ step, and an `<inf>` element (dotted underline) around the bases themselves. Col
 what a region *is*; `<inf>` says how well it is *known*. The two are orthogonal and nest
 freely.
 
+**Filling source gaps.** Prefer a supported reconstruction to a placeholder
+when the evidence distinguishes it for the selected preparation. Review
+the cited library and sequencing methods first, then check matching public
+raw reads when they could resolve the gap. Record the accession, read subset,
+method, result and scope of the inference. If raw reads are inaccessible or
+uninformative, record the reason and cite the evidence supporting any
+inferred model. An observed sequence interval and the inferred physical
+oligo or junction have separate evidence.
+
 **Open questions are switches, not prose.** Where a length or structure is genuinely
 uncertain, make it a module constant with both options documented
 (e.g. `D_ARM_INCLUDES_CCGATCT`). Flip it, rebuild, and every diagram re-aligns — and a

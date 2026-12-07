@@ -510,9 +510,10 @@ def protocol_graph():
                                   "q5", "second_pcr", "final_beads", "final_cleanup",
                                   "allocate_size_qc", "tapestation", "measure_size", "final_library",
                                   "miseq_flow_cell", "load_miseq", "loaded_yeast_library"), SOURCE)
-    graph.add_source_item(SourceItem("library_completion", "Full defining methods and study-specific run geometry",
-                                     "Published defining full text, exact extraction-kit revision and antioxidant allocation, source-specific "
-                                     "physical adapter and index assignments, and MiSeq primer geometry"))
+    graph.add_source_item(SourceItem("library_completion", "Defining publication full-text coverage",
+                                     "The checked supporting information includes the yeast library procedure and Table S1. "
+                                     "The article body remains inaccessible. Exact kit revision, primer stock and selected "
+                                     "index stay open assignments on the conditional reference."))
     return graph
 
 
@@ -523,6 +524,10 @@ def render_page():
     contact = sp.locate(library, read1)
     if contact is None or not contact.reads.startswith(P5_UNI_SUFFIX[:-1]):
         raise ValueError("The reference Read 1 contact must lead into the eight locator bases")
+    index1 = sp.TRUSEQ["I1"]
+    index_contact = sp.locate(library, index1, min_anneal=len(index1.seq))
+    if index_contact is None or index_contact.reads_from != "P7 index":
+        raise ValueError("The reference index contact must lead into the published P7 index interval")
     return "\n".join([
         head("Click-code-seq"), '<main class="wrap"><h1>Click-code-seq</h1>',
         '<p><a href="01_click-code-seq.html">Research notes</a></p>', info(SOURCE),
@@ -532,9 +537,10 @@ def render_page():
         render_annotations(graph, AnnotationSlot.INTRO),
         workflow_panel(workflow_from_protocol_graph(graph, "loaded_yeast_library")),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        info("The modeled Read 1 contact starts the read at the eight locator bases, "
-             "as reported by the yeast Methods. The physical run oligo remains unassigned."),
-        sp.diagram(library, (read1,), caption="INFERRED — standard Read 1 reference contact"),
+        info("The modeled Read 1 contact starts at the eight locator bases reported by the yeast Methods. "
+             "The compatible Index 1 contact begins at the six-base Table S1 P7 index region. "
+             "The actual index member, separate index acquisition and physical run primers remain unassigned."),
+        sp.diagram(library, (read1, index1), caption="INFERRED — standard Read 1 and Index 1 reference contacts"),
         "</main>",
     ])
 

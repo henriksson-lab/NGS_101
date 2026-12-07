@@ -169,3 +169,9 @@ the Ab151230 replicates GSM3432533–GSM3432535 list MiSeq. The schematic
 keeps both reported platform assignments. Read length, primer placement
 and index geometry remain open. No reads were sampled.
 [Study deposit](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE119094)
+
+### Conditional forward seal and archived human reads
+
+🟡 Joining the Phi29 daughter’s 3′ hydroxyl to PG164 gives a candidate continuous template through the compatible RP1 contact. This strand requires a sealable end and a 5′ phosphate on PG164. The source order omits the phosphate assignment. The inferred RP1 copy carries the selected insert into the PG162-derived interval. The reciprocal native seal and the full library PCR remain open.
+
+Two original human HEK293T NextSeq 500 single-end replicates were checked after the defining Methods, Table S1 and the named TruSeq family reference. For each run, the first 2,000 complete reads were decoded from a 256 KiB ENA byte range. The exact PG160-compatible 17-base motif occurred in 18 reads from SRR7759388 and eight from SRR7759389. Four and six reads, respectively, contained two consecutive copies of that motif. Neither subset contained the full 22-base reverse complement of PG162. This supports a recurrent deposited sequence interval. The repeats may come from adapter-containing products, and the published Cutadapt processing targets 3′ adapter bases. The check leaves the native insert–adapter junction and loaded primer settings open. [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6294517/) · [SRR7759388](https://www.ebi.ac.uk/ena/browser/view/SRR7759388) · [SRR7759389](https://www.ebi.ac.uk/ena/browser/view/SRR7759389)

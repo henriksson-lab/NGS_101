@@ -134,6 +134,20 @@
         "Full defining article still inaccessible on the checked ACS route, Roche extraction and exact preparative front-end, post-click purification implementation, actual occupied products and MiSeq index/primer binding. No public sequencing reads sampled."
       ],
       "verification": "3 checks, private page, zero duplex lint issues, notes build, and source review validation. Direct publication gate retains uncovered library_completion."
+    },
+    {
+      "round": "12840",
+      "reviewer": "checkpoint_12840_native_source_reader",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Ordinary BY4741 yeast Click-code-seq inferred index contact",
+      "locations": "Published ACS Supporting Information 10.1021/jacs.8b03715.s001 pp. S6–S7, Table S1 and Fig. S7; original ACS landing and visible abstract.",
+      "findings": "The printed P7 primer orders support the candidate standard Index 1 contact and all six index positions on the same duplex as the already modeled locator Read 1. Narrow the source finding to full-text coverage. Exact index member and acquisition remain declared open assignments rather than requirements for the inferred sequence view.",
+      "deferred": [
+        "The defining main article body remains gated. The separate ETH thesis appendix and actual replicate assignment remain unverified. No raw read sampling before defining-source completion."
+      ],
+      "oligo_scraper": "Ran the cached source-bundle locator and verified the cited source sections.",
+      "verification": "3 self-tests, private page build, pairing lint and scoped source validation."
     }
   ],
   "integration_verification": {

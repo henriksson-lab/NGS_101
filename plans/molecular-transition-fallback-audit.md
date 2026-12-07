@@ -6910,3 +6910,30 @@ gate and had one graph finding. Six had zero graph findings and failed
 the sequence gate. No disabled entry passed both checks in that scan.
 The sequence result comes from the current local private preview when
 one exists. Rebuild the selected preview before using it as evidence.
+
+### Checkpoint 12840 re-audit gaps with explicitly inferred models
+
+Reopen previously audited routes whose schematics omit an adapter, primer,
+index, junction or physical transition. Start with one-finding disabled
+routes and published schematics with a concrete missing sequence. Inspect the
+last ledger and current graph for the exact question, then review the
+defining and cited procedures for the selected preparation.
+
+Prefer a bounded check of the matching public raw reads if it could
+distinguish candidate intervals. Record the matched run and trimming
+information, the exact subset, and the result or concrete blocker. Update
+the workflow for the interval or transition the evidence supports, mark
+the inference visibly, and document its basis and limits. Source-backed
+conditional models can show the checked part of a route whose actual
+assignment remains open. Restore a disabled entry when the revised page
+passes the ordinary source, graph and visible-sequence checks.
+
+Keep a per-protocol disposition in the checkpoint ledgers and continue
+through the catalogue gap queue. The earlier first passes determine the
+starting inventory. They do not count as this re-audit.
+
+Use `tools/audit_protocol_sources.py --open-sources` for direct source
+dependencies and `tools/audit_protocol_presentation.py --include-unfinished
+--restoration-queue --format tsv` for visible gaps on locally built pages.
+Read a ledger and the live `publication_problems()` for each candidate
+before assigning it to a batch.

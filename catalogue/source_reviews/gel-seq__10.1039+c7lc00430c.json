@@ -186,6 +186,20 @@
       "deferred": [
         "The exact Primer II A order and occupied first-copy sites on the actual hybrid remain unassigned."
       ]
+    },
+    {
+      "round": "12840",
+      "reviewer": "checkpoint_12840_native_source_reader",
+      "date": "2026-12-07",
+      "documents": 3,
+      "scope": "Host genomic and transcript Nextera XT terminal inference",
+      "locations": "Lab Chip version of record Experimental section, text lines 489–504; cited Illumina Nextera XT Guide 15031942 Rev. E pp. 8–16; Illumina 1000000002694 v01 p. 12.",
+      "findings": "Represent one fragment with the two standard opposing adapter classes in the exactly named Nextera XT workflow. Derive the paired substrate after the initial extension, check the two physical primer-family contacts and carry symbolic index members into each terminal branch library.",
+      "deferred": [
+        "Selected indexes and whole-pool ends remain unresolved. Founding Primer II A contact and exact SMART-Seq v4 stock on the gel-recovered hybrid remain the publication finding."
+      ],
+      "oligo_scraper": "Ran the cached source-bundle locator and verified the cited source sections.",
+      "verification": "9 self-tests, private page build, pairing lint and scoped source validation."
     }
   ],
   "linked_information": {

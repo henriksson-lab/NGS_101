@@ -87,6 +87,18 @@
       "inspection_scope": "Published PMC11541003, BACS for Ψ detection and data preprocessing, and Illumina NextSeq 1000/2000 cartridge compatibility Table 1.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "neb_e6440_standalone",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale6440.pdf",
+      "source_version": "Stand-alone NEB E6440 instructions linked from the manufacturer FAQ",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "reason": "The manufacturer FAQ identifies the standalone E6440 PDF. Its link did not deliver the original instructions. The reviewed later combined guide does not establish historical BACS PCR/indexing applicability.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {

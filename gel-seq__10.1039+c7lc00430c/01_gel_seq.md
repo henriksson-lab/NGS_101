@@ -86,3 +86,7 @@ substrate. RNA and original primers remain possible companions of the PCR
 mixture, with post-cleanup recovery unresolved. The original Primer II A
 order and its native initiating contact still need evidence.
 [Published article, pp. 2623–2624](https://escholarship.org/content/qt4120h56x/qt4120h56x.pdf?t=pgbs82#page=5)
+
+### Inferred Nextera XT terminal geometry
+
+🟡 Both selected branches use the reported Nextera XT preparation. The preview shows one fragment bearing the distinct S5 and S7 adapter classes. It follows the transferred handle windows into the filled duplex, checks the inward contacts of the carried N7XX and S5XX primer families, and places the symbolic index members in the selected PCR product. The individual index sequences and recovery of other tagmentation products remain open. The SMART-Seq v4 first-copy ambiguity is upstream of this reconstruction. [Cited Nextera XT Rev. E](https://manualzilla.com/doc/5986296/nextera-xt-dna-library-preparation-guide-part---support) · [Illumina Adapter Sequences, February 2016, p. 12](https://eurofinsgenomics.eu/media/1610545/illumina-adapter-sequences.pdf#page=12)

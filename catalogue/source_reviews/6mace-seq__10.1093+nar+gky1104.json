@@ -150,6 +150,20 @@
       "round": "checkpoint-9120",
       "reviewer": "checkpoint-9120-root",
       "date": "2026-12-06"
+    },
+    {
+      "round": "12840",
+      "reviewer": "checkpoint_12840_native_source_reader",
+      "date": "2026-12-07",
+      "documents": 3,
+      "scope": "Ordinary HEK293T human DNA conditional forward adapter seal and archived sequence evidence",
+      "locations": "Wang et al. PMC6294517 Methods lines 82–88, published Table S1 PG160–164, period Illumina #1000000002694 v00 TruSeq Small RNA p. 18; source-matched human SRR7759388 and SRR7759389 ENA deposits.",
+      "findings": "Draw a conditional Phi29 3′ hydroxyl–PG164 5′ seal and use the actual carried joined strand in the RP1-family first copy. The copy preserves the PG162-derived interval. ENA metadata matched both runs to human HEK293T NextSeq 500 single-end. Each first 256 KiB range was verified HTTP 206 and screened for exact motifs in the first 2,000 complete reads. PG160-compatible 17-mer hits were 18 and 8, including 4 and 6 runs of two consecutive motifs; full 22-base reverse-complement PG162 matches were 0 and 0.",
+      "deferred": [
+        "Actual PG164 activation, recipient terminal competence and reciprocal seal remain real chemistry gaps. Repeated PG160 intervals can reflect adapter-containing products and do not establish native junction occupancy. Exact selected primer and index/run settings remain open."
+      ],
+      "oligo_scraper": "Ran the cached source-bundle locator and verified the cited source sections.",
+      "verification": "12 self-tests, private page build, pairing lint and scoped source validation."
     }
   ]
 }

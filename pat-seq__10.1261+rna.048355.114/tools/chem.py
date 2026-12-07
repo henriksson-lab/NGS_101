@@ -493,13 +493,17 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         'splint_rt_identity', 'Chemical identity of the source rT residues',
         'The Supplementary Methods oligo list prints (rA)(rT)(rC)(rT). The local geometry '
-        'retains the printed base letters. The order record or a source clarification is '
-        'needed to settle the physical residue chemistry.'))
+        'retains the printed base letters. The inferred copied cDNA register is compatible '
+        'with pairing to either uracil or ribothymidine at the printed rT positions. '
+        'Standard library basecalls cannot identify that methyl group. An oligo order '
+        'or a source clarification is needed to settle the residue chemistry.'))
     g.add_source_item(SourceItem(
         'indexed_pcr_occupancy', 'Selected ScriptSeq index and the occupied cDNA endpoint',
         'Supplementary Methods Step 7 identifies ScriptSeq. Epicentre Lit. 312 §3.B '
         'establishes the family and distinguishes it from TruSeq, while the study-specific '
-        'member and its occupied native cDNA endpoint remain open.'))
+        'member and its occupied native cDNA endpoint remain open. The submitted single-end '
+        'read layout does not establish a separately acquired index read. The legacy '
+        'gel reagent original remains unreviewed before any raw-read analysis.'))
     return g
 
 PAGE_FILE = 'pat-seq.html'

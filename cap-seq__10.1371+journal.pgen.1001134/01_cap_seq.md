@@ -220,3 +220,6 @@ motif matches with at least two downstream bases. Of these, 1,145
 continue with AC. The flanking bases extend an observed read interval.
 The native adapter order and physical provenance of either flank
 remain open. [SRR040506](https://www.ncbi.nlm.nih.gov/sra/SRR040506)
+
+
+The PCR inputs display the legacy PE Primer 1.0 and Primer 2.0 orders as **inferred reference candidates**. The cited Skene library method nominates the stock family, and the vendor table supplies those orders. The observed donor-body motif in one blood run supports a sequenced interval but does not establish either PCR reagent or its occupied site.

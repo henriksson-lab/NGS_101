@@ -380,7 +380,8 @@ def protocol_graph():
             Construct([Segment("Legacy Genomic DNA Sequencing Primer", TRUSEQ_READ1, inferred=True)]),
             len(TRUSEQ_READ1),
             "The legacy sequencing oligo lands directly on the retained complementary strand "
-            "and faces the genomic insert. The study-selected GAII primer is unassigned.",
+            "and faces the genomic insert. The vendor reference has no sample-index segment. "
+            "The study-selected GAII primer and indexing status remain unassigned.",
         )
         g.annotate(DetailView(step, "INFERRED — sequencing contact on the retained MiGS library",
                               read_contact.statement, read_contact.rows()))

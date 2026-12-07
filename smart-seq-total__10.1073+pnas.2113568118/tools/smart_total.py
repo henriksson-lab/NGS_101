@@ -7,7 +7,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,Scene,Segment,feature
 import nextera as nx
 import seqprimers as sp
-from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SourceDiscrepancy,SourceClaim,Highlight
 UDG_CATALYSIS='NEB M0280 official current product description,2026-10-29: monofunctional glycosylase hydrolyzes deoxyuridine N-glycosidic bond; current formulation/units not substituted for2021 reagent'
 CAP_AUTHORITY = ('NEB M2080 Product Information, '
@@ -266,17 +266,28 @@ def graph_for_version(version=2,collection=False):
         program = g.input('v1_index_program', 'Source 5 µL indexing PCR with eight cycles', K.CONDITION)
         indexed_state = Scene()
         indexed_state.strand('v1 indexed library class', [
-            Segment('Copied cDNA with unassigned index and terminal arms', '[indexed v1 cDNA]', placeholder=True),
-        ])
+            Segment('Unassigned outer arm and index', '[index arm]', placeholder=True),
+            *[replace(part, inferred=True) for part in aliquot.state],
+            Segment('Unassigned opposite outer arm and index', '[opposite index arm]', placeholder=True),
+        ], label='INFERRED — representative indexed copy retaining both preamplification handles')
+        index_reference = PCRGeometry.exact(
+            aliquot.state, PCRPrimer('Nextera-family i7 contact', nx.S7, len(nx.S7)),
+            PCRPrimer('Nextera-family i5 contact', nx.S5, len(nx.S5)),
+            statement='The source-derived v1 preamplified cDNA has both inward-facing '
+                      'Nextera-family terminal tracts. This compatibility supports '
+                      'the shown reference contacts. The actual primer orders are unassigned.',
+        )
         endpoint = g.product('v1_indexed', 'v1 indexed cDNA; final molecular structure unresolved',
                              K.MOLECULAR, state=indexed_state)
-        g.react('v1_index', 'Directly index the selected v1 cDNA', S.PCR,
+        g.react('v1_index', 'INFERRED — retain the cDNA interval during direct v1 indexing', S.PCR,
                 ((aliquot, R.TEMPLATE), (i5, R.STRUCTURAL), (i7, R.STRUCTURAL),
                  (master, R.CATALYST), (program, R.CONDITION)), (endpoint,),
                 geometry=PCRGeometry.unavailable(
                     aliquot.state, reason='The defining v1 Methods specify direct PCR indexing, '
                                          'with no selected i5/i7 orders or occupied contact on this copy.'),
                 source=cleanup_source)
+        g.annotate(DetailView('v1_index', 'INFERRED — compatible v1 indexing-primer contact tracts',
+                              index_reference.statement, state=index_reference.rows()))
         g.declare_reviewed_scope((dye.id, reader.id, 'v1_split_for_measurement', 'v1_measure_cdna',
                                   diluent.id, 'v1_normalize', 'v1_index_allocate',
                                   i5.id, i7.id, master.id, program.id, 'v1_index'), cleanup_source)
@@ -706,6 +717,8 @@ def render_page():
       workflow_panel(workflow_from_protocol_graph(graph, 'measured_picogreen_aliquots')),
       AnnotationSlot.AFTER_WORKFLOW,
       '<h2>Smart-seq-total v1 through direct indexing</h2>',
+      info('The v1 reference shows indexing-primer contact tracts supported by the preamplified cDNA. '
+           'The exact i5 and i7 primer orders and acquired sequence geometry remain open.'),
       workflow_panel(workflow_from_protocol_graph(v1, 'v1_clean_plate_pool')),
       render_annotations(v1, AnnotationSlot.AFTER_WORKFLOW),
       '</div>'))

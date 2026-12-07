@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel, complement_segments
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from protocol_model import role
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from protocol_views import render_annotations
 from page import head,info
 PAGE_FILE='chem.html'
@@ -53,18 +53,21 @@ def selftest():
     source_checks(c,g)
     c.report()
 import rt
-from nextera import ME
+from illumina import P5, P7
+from nextera import ME, S5, S7
 TITLE='Gel-seq — pre-separation RT and independent genomic/cDNA branches'
 NOTE='01_gel_seq.html'
 SOURCE='Published LabChip2017 VOR DOI10.1039/c7lc00430c; institutional qt4120h56x.pdf pp2620–2624'
 LIMIT = ('The two fractions generate independent libraries. The RT diagram shows an '
-         'inferred primer-derived cDNA interval. Exact SMART-Seq and Nextera XT reagent '
-         'reagent members, native PCR contacts and selected indexes remain open. '
-         'The common Nextera XT mosaic end is inferred from the named stock and Illumina adapter table. '
+         'inferred primer-derived cDNA interval. Exact SMART-Seq reagent members, '
+         'founding SMART PCR contacts and selected indexes remain open. '
+         'The selected Nextera XT adapter pair and indexing contacts are inferred from the named kit and Illumina adapter table. '
          'The primer companion view shows a conditional copied SMART duplex.')
 ESI = 'https://www.rsc.org/suppdata/c7/lc/c7lc00430c/c7lc00430c1.pdf'
 XT_URL = 'https://manualzilla.com/doc/5986296/nextera-xt-dna-library-preparation-guide-part---support'
 XT_SOURCE = 'Illumina Nextera XT DNA Library Preparation Guide 15031942 Rev. E, January 2015, pp. 8–16'
+XT_OLIGO_SOURCE = ('Illumina Adapter Sequences 1000000002694 v01, February 2016, p. 12, '
+                   'Nextera transposase adapters and index PCR primers')
 XT_TARGETS = ('xt_atm', 'xt_atm_inventory', 'xt_transposase', 'xt_loaded_adapters', 'xt_buffer', 'xt_tagged',
               'xt_tagment', 'xt_neutralizer', 'xt_neutralized', 'xt_quench',
               'xt_i7', 'xt_i5', 'xt_mix', 'xt_initial_extension', 'xt_extended', 'xt_indexed', 'xt_pcr',
@@ -104,31 +107,40 @@ def nextera_xt_library(g, branch, material):
     g.react(prefix + 'xt_atm_inventory', 'Track the catalyst and loaded arms in the same ATM stock',
             S.GENERIC, ((atm, R.TEMPLATE),), (transposase, adapters), changes_molecule=False)
     tagment_buffer = g.input(prefix + 'xt_buffer', 'TD tagmentation buffer', K.CONDITION)
-    mosaic_end = Segment('Shared Nextera XT mosaic end', ME, 'me', inferred=True)
+    left = (Segment('Nextera S5 handle', S5, inferred=True),
+            Segment('S5-side mosaic end', ME, 'me', inferred=True))
+    right = (Segment('Nextera S7 handle', S7, inferred=True),
+             Segment('S7-side mosaic end', ME, 'me', inferred=True))
+    interior = Segment('Variable insert interval', 'XXXXXXXX', placeholder=True)
     tagged_state = Scene()
-    tagged_state.strand('selected tagged fragment', (
-        role('Transferred ATM handle; arm identity unassigned'), mosaic_end, role('Fragment interior'),
-    ), label='INFERRED — regional Nextera XT tagged end')
+    tagged_state.strand('S5-side transfer', (*left, role('Connected fragment interior')),
+                        label='INFERRED — transferred S5-side adapter window')
+    tagged_state.strand('S7-side transfer', (*right, role('Connected opposite fragment interior')),
+                        label='INFERRED — transferred S7-side adapter window')
+    tagged_state.note('S5-side transfer', 'The selected product has different terminal handles. '
+                                          'Pre-extension duplex gaps are outside these local windows.')
     tagged = g.product(prefix + 'xt_tagged', f'Tagmented {branch} DNA', K.MOLECULAR, state=tagged_state)
     scale = 'half-volume reactions specified' if branch == 'transcript' else 'half-volume option reported'
-    g.react(prefix + 'xt_tagment', f'INFERRED — regional tagged end in the {branch} DNA ({scale})', S.TAGMENTATION,
+    g.react(prefix + 'xt_tagment', f'INFERRED — selected end pair in the {branch} DNA ({scale})', S.TAGMENTATION,
             ((material, R.TEMPLATE), (transposase, R.CATALYST), (adapters, R.STRUCTURAL),
-             (tagment_buffer, R.CONDITION)), (tagged,), source=XT_SOURCE)
+             (tagment_buffer, R.CONDITION)), (tagged,), source=XT_SOURCE + '; ' + XT_OLIGO_SOURCE)
     stop = g.input(prefix + 'xt_neutralizer', 'NT Neutralize Tagment Buffer', K.CONDITION)
     neutralized = g.product(prefix + 'xt_neutralized', f'Neutralized {branch} fragments',
                             K.MOLECULAR, state=tagged_state)
     g.react(prefix + 'xt_quench', 'Neutralize transposome activity before PCR', S.QUENCHING,
             ((tagged, R.TEMPLATE), (stop, R.CONDITION)), (neutralized,), changes_molecule=False)
     index_primers = []
-    for key, family, role_name in (('i7', 'N7XX', 'Index 1'), ('i5', 'S5XX', 'Index 2')):
-        index = feature('gel_seq.' + branch + '.' + key, 'sample_index', 'unknown')
-        view = Scene()
-        view.strand(role_name, (
-            role('Unassigned Nextera XT primer body'),
-            role(f'{role_name} member', molecular_feature=index),
-        ), label=f'{family} primer family; order and member unassigned')
+    for key, family, role_name, outer, handle in (
+        ('i7', 'N7XX', 'Index 1', P7, S7), ('i5', 'S5XX', 'Index 2', P5, S5),
+    ):
+        index = Segment(f'{role_name} member', 'N' * 8, placeholder=True,
+                        feature=feature('gel_seq.' + branch + '.' + key, 'sample_index', 'unknown'))
+        primer = Construct((Segment(f'{family} outer arm', outer, inferred=True), index,
+                            Segment(f'{family} contact tract', handle, inferred=True)),
+                           name=f'Inferred {family} family structure')
         index_primers.append(g.input(prefix + 'xt_' + key, f'Nextera XT {family} {role_name}',
-                                     K.OLIGO, state=view))
+                                     K.OLIGO, state=primer, inferred=True,
+                                     source=XT_SOURCE + '; ' + XT_OLIGO_SOURCE))
     i7, i5 = index_primers
     mix = g.input(prefix + 'xt_mix', 'Nextera PCR Master Mix', K.CATALYST)
     extension_supplies = ((mix, R.CATALYST), (i7, R.STRUCTURAL), (i5, R.STRUCTURAL))
@@ -137,26 +149,29 @@ def nextera_xt_library(g, branch, material):
                    stock.kind, state=stock.state), role)
         for stock, role in extension_supplies
     )
+    orientation = (*neutralized.state.strands['S5-side transfer'].segs[:2], interior,
+                   *complement_segments(neutralized.state.strands['S7-side transfer'].segs[:2]))
     extended = g.product(prefix + 'xt_extended', f'{branch.capitalize()} library after initial extension',
-                         K.MOLECULAR, state=neutralized.state, inferred=True)
-    g.react(prefix + 'xt_initial_extension', 'Initial 72 °C extension in the indexing PCR mix',
+                         K.MOLECULAR, state=Scene.duplex(orientation, label='Inferred filled DNA'), inferred=True)
+    g.react(prefix + 'xt_initial_extension', 'INFERRED — fill the selected adapter-ended fragment in the PCR mix',
             S.EXTENSION, ((neutralized, R.TEMPLATE), *extension_supplies),
             (extended, *(stock for stock, _ in retained_supplies)), source=XT_SOURCE)
-    retained_me = extended.state.strands['selected tagged fragment'].segs[1]
+    working_i7, working_i5 = (stock for stock, _ in retained_supplies[1:])
+    geometry = StrandPCRGeometry(
+        extended.state, (PCRStrandContact('top', working_i7.id, working_i7.state, len(S7)),
+                         PCRStrandContact('bottom', working_i5.id, working_i5.state, len(S5))),
+        'The canonical Nextera XT primer tracts face into the selected filled fragment. '
+        'Individual loaded index members and the distribution of fragments remain unassigned.',
+    )
     regional_library = Scene.duplex((
-        retained_me, Segment('Variable insert interval', 'XXXXXXXX', placeholder=True),
-    ), label='INFERRED — regional indexed library')
-    for role_name, (primer, _) in zip(('Index 1', 'Index 2'), retained_supplies[1:]):
-        regional_library.strand(role_name, [primer.state.strands[role_name].segs[-1]],
-                                label=f'{branch.capitalize()} library {role_name}; position unassigned')
-    regional_library.note('top', 'Both indexing members and the opposite ends remain open.')
+        *working_i5.state.segments[:2], *extended.state.strands['top'].segs,
+        *complement_segments(working_i7.state.segments[:2]),
+    ), label='INFERRED — selected indexed library with symbolic index members')
     indexed = g.product(prefix + 'xt_indexed', f'Dual-indexed {branch} PCR library', K.LIBRARY,
                         state=regional_library, inferred=True)
-    g.react(prefix + 'xt_pcr', 'INFERRED — regional product after 12 cycles in the same PCR mix',
+    g.react(prefix + 'xt_pcr', 'INFERRED — selected indexed product after 12 cycles in the same PCR mix',
             S.PCR, ((extended, R.TEMPLATE), *retained_supplies), (indexed,),
-            geometry=PCRGeometry.unavailable(
-                extended.state, reason='Rev. E assigns the two primer families. Their orders '
-                'and productive contacts in this study remain unresolved.'))
+            geometry=geometry, source=XT_SOURCE + '; ' + XT_OLIGO_SOURCE)
     return cleanup(g, prefix + 'xt_cleanup', indexed, f'Cleaned {branch} Nextera XT library',
                    'Post-PCR AMPure XP cleanup in Rev. E; branch-specific bead volumes unassigned',
                    state=indexed.state, kind=K.LIBRARY)

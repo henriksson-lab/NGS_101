@@ -184,6 +184,23 @@ or unsuitable. A recurring read motif can support a sequenced interval; assign
 a complete oligo or physical junction only when the evidence establishes it.
 Keep downloaded reads and derived data outside the repository.
 
+**Use evidence-supported inference to fill gaps.** Show an inferred sequence,
+structure, or reaction when reviewed evidence supports it for the selected
+preparation. State the supporting sources, reasoning, and remaining uncertainty
+in the protocol notes, and mark the affected diagram as inferred. If multiple
+models fit, show their shared interval or clearly labelled candidate views.
+A compatible kit, similar method, or positive local pairing alone cannot
+assign a study-specific oligo, product, or junction.
+
+Prefer matching raw reads when they could distinguish the candidates. Follow
+the cited-method review and bounded sampling rule above. Keep the observed
+read sequence distinct from the inference about its physical origin. Use
+source-backed inference when raw reads cannot resolve the question, and give
+the specific reason in the notes. Inference is allowed in a publishable
+workflow when the inferred claim is scoped and the workflow satisfies the
+normal publication gates. Preserve a placeholder when the evidence leaves
+the depicted bases or chemistry open.
+
 **Missing-information audit gate.** Do not call a protocol's missing sequence,
 reagent, reaction detail, or read layout confirmed absent merely because a source
 bundle or scraper returned no hit. Keep a checklist of the defining article,

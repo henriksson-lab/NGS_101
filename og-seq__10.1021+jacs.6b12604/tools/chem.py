@@ -7,7 +7,8 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import (ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S,
-                            Terminal, Disposition, SourceItem, SourceCoverage, SequencingPlan)
+                            Terminal, Disposition, SourceItem, SourceCoverage, SequencingPlan,
+                            SourceClaim, SourceDiscrepancy)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from page import head, info
@@ -378,6 +379,16 @@ def protocol_graph():
             S.GENERIC, ((library,R.TEMPLATE),(hiseq,R.CONDITION)), (submitted,),
             changes_molecule=False,source=run_source)
     g.declare_reviewed_scope((hiseq.id, 'submit_library', submitted.id), run_source)
+    g.annotate(SourceDiscrepancy(
+        'submit_library', 'Kit-reference tail orientation and deposited mate labels',
+        (SourceClaim('Swift 16-0853 (04/16), Introduction, 1S Plus reference',
+                     'The low-complexity Adaptase tail normally appears at the start of Read 2.'),
+         SourceClaim('ENA SRR5140161, first 1,500 complete paired WT-MEF spots',
+                     'Low complexity is concentrated at the start of deposited mate 1.')),
+        'Keep the deposited mate labels and the separate Swift reference orientation.',
+        'The deposit has a reproducible-position composition bias within this bounded sample, '
+        'consistent with a terminal low-complexity tract.',
+        'The physical read-primer assignment, exact tail length and study trimming remain unverified.'))
     g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                                      read_lengths={'Read 1': 125, 'Read 2': 125},
                                      read_uses={'Read 1': 'include', 'Read 2': 'include'},

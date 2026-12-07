@@ -202,6 +202,20 @@
       ],
       "oligo_scraper": "Ran the cached source-bundle locator and verified the cited source sections.",
       "verification": "Focused protocol tests, preview build, pairing lint and scoped source validation."
+    },
+    {
+      "round": "12840",
+      "reviewer": "checkpoint_12840_native_source_reader",
+      "date": "2026-12-07",
+      "documents": 3,
+      "scope": "Native host no-IP MAZTER small-input capture and selected duplex readout",
+      "locations": "Cell version of record STAR Methods lines 3335–3338 and 3368–3376; publisher mmc7 library rows; original Thermo dynabeads_mRNA_direct_man.pdf Kit Contents, About the Kit, and Workflow.",
+      "findings": "The exactly named 61012 guide supports one inferred poly(A)/bead dT25 contact. Both reference standard TruSeq read starts are resolved on the selected PCR product, with R1 starting in the insert and R2 first crossing the ten-base variable 3ILL tract. Narrow the remaining source finding to delegated RT scope and actual acquisition assignments; exact commercial primer stocks alone would overstate the model gap.",
+      "deferred": [
+        "Defining Methods delegate to SuperScript III 18080093 with no-heat exception. Exact original located at https://www.thermofisher.com/TFS-Assets/LSG/manuals/superscriptIII_man.pdf for a separate capped inspection. Sample selection kit, exact run settings and selected index remain open. No raw reads sampled."
+      ],
+      "oligo_scraper": "Ran the cached source-bundle locator and verified the cited source sections.",
+      "verification": "6 self-tests, private page build, pairing lint and scoped source validation."
     }
   ],
   "superseded_sources": [

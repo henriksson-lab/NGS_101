@@ -16,7 +16,7 @@ from page import head, info
 from illumina import P7, TRUSEQ_READ2
 import seqprimers
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import (DepositedReadLayout, ProtocolGraph, MaterialKind as K, InputRole as R,
+from protocol_graph import (DepositedReadLayout, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R,
                             StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan)
 
 PAGE_FILE = 'mazter-seq.html'
@@ -126,6 +126,20 @@ def protocol_graph():
     reject = g.product('polya_reject', 'Physical mRNA-selection reject and washes', K.WASTE)
     g.react('select_mrna', 'Select polyadenylated RNA using the source input-dependent kit', S.SELECTION,
             ((total, R.TEMPLATE), (beads, R.SELECTION)), (rna, reject))
+    capture = Scene()
+    capture_tail = Segment('Selected poly(A) RNA contact', 'A' * 25, inferred=True)
+    capture_probe = Segment('Bead-tethered oligo(dT)25', 'T' * 25, inferred=True)
+    capture.strand('mRNA', (Segment('Upstream RNA', 'XXXXXXXX', placeholder=True),
+                            capture_tail), label='Selected RNA with sufficient poly(A)')
+    capture.anneal('bead probe', (capture_probe,), to='mRNA',
+                   pair=(capture_probe.name, capture_tail.name), label='61012 capture probe')
+    g.annotate(DetailView(
+        'select_mrna', 'INFERRED — mRNA-DIRECT capture on a selected poly(A) tail',
+        'The cited 61012 product guide identifies bead-bound oligo(dT)25. '
+        'This small-input reference requires a tail long enough for the shown contact. '
+        'Sample-specific kit, tail length and capture occupancy remain unassigned.',
+        state=capture,
+    ))
     g.discard(reject, 'Physical selection fractions; no claim of perfect depletion')
     heat = g.input('heat', '70°C for 2 min, then ice; source 100 ng poly(A) RNA', K.CONDITION)
     denatured = g.product('denatured', 'Heat-treated mRNA; subsequent structure and cleavage probabilities unassigned', K.MOLECULAR)
@@ -442,12 +456,14 @@ def protocol_graph():
                              'pcr_f', 'pcr_r', 'kapa', 'pcr_f_copy', 'pcr_r_copy', 'pcr_reciprocal_copy', 'pcr', 'final_cleanup', 'final_ampure',
                              'allocate_qc', 'library'), SOURCE)
     g.add_source_item(SourceItem(
-        'sequencing_geometry', 'Selected native acquisition contacts and cycle assignment',
+        'sequencing_geometry', 'Remaining delegated RT scope and selected acquisition details',
         'STAR Methods Library preparation and Table S7 establish the PCR primer stocks, '
         'library cleanup and NextSeq 500 endpoint. STAR Methods Read Alignment defines '
         'coverage using aligned mate boundaries. In SRR8903048, 42 bases per mate describe '
         'deposited application reads. The compatible reference contacts on the selected PCR '
-        'product do not establish the loaded primer stocks, the run cycle recipe or index acquisition.'))
+        'product support a reference readout with actual stocks, cycle recipe and index acquisition open. '
+        'The defining protocol also delegates first-strand synthesis to the original '
+        'SuperScript III 18080093 instruction, with a stated no-heat-inactivation exception.'))
     return g
 
 
@@ -497,12 +513,19 @@ def render_page():
     index_reference = seqprimers.TRUSEQ['I1']
     read_primers = tuple(replace(primer, min_anneal=len(primer.seq))
                          for primer in (*seqprimers.standard_primers(duplex, roles), index_reference))
+    read1_site, read2_site = (seqprimers.locate(duplex, primer) for primer in read_primers[:2])
+    read1_region = next(part for part in duplex if part.name == read1_site.reads_from)
+    read2_region = next(part for part in duplex if part.name == read2_site.reads_from)
+    if 'Copied insert region' not in read1_region.name or 'Copied variable adapter tract' not in read2_region.name:
+        raise ValueError('Reference read contacts must lead into the selected insert and 3ILL tract')
     read_reference = seqprimers.section(
         duplex, read_primers, heading='INFERRED — standard TruSeq read primer contacts',
-        intro='These standard reference primers pair across their full lengths on the '
-              'selected PCR duplex. The index-primer row describes a compatible reference '
-              'contact on the PCR R-derived arm. The run primer stocks, cycle counts and '
-              'whether a separate index read was acquired remain open.',
+        intro=('These standard reference primers pair across their full lengths on the '
+               'selected PCR duplex. The reference Read 1 begins within the copied '
+               f'insert. Read 2 first traverses the {len(read2_region)}-base variable '
+               '3ILL tract before reaching the insert in the opposite direction. '
+               'The index row shows a compatible PCR R-arm contact. Exact instrument '
+               'settings and selected index acquisition remain open.'),
         required_roles=roles, show_read_content=False,
     )
     from protocol_views import deposited_read_layouts, sequencing_limitation
