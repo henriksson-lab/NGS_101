@@ -5,8 +5,9 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,Scene,Segment,revcomp,workflow_from_protocol_graph,workflow_panel
 from page import head,info
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
+from protocol_views import render_annotations
 class B:
     def __init__(self,title,authority,start):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,K.MOLECULAR,primary=True)
@@ -78,6 +79,14 @@ def protocol_graph():
         b.op(name+'_click','SourceazideDNA+DBCOAb4C1weekgentlerotation',S.CHEMICAL_CONVERSION,((dna,R.STRUCTURAL),b.cond(name+'_click_conditions','Source4C1week')),product='SourceAb-DNAconjugateclassesandremainingunconjugatedmaterial; exactlinkerstructure/attachmentstoichiometryunassembled')
         b.clean(name+'_conjugate_clean','SourceAmicon30kpurify/store4C')
         used,rest=b.split(name+'_assay_aliquot','SourceactualassayAdaaliquotselected; volumeunassigned',[('selected','Selected'+name+'Adaassayaliquot',None),('rest','Untransferred'+name+'Adafactorystock',Disposition.UNRESOLVED)]);probes[name]=used
+        g.declare_reviewed_scope(
+            (name + '_' + suffix for suffix in (
+                'antibody', 'dbco', 'dbco_stock', 'dbco_conditions', 'dbco_clean',
+                'dbco_clean_condition', 'azide_dna', 'click', 'click_conditions',
+                'conjugate_clean', 'conjugate_clean_condition', 'assay_aliquot',
+            )),
+            'Published PADSE-seq SI lines 134–148, preparation of the selected antibody-DNA probes',
+        )
     b.x=cells
     b.op('block','Source20ulperwell/QuickBlock1hRT',S.GENERIC,(b.cond('blocker','SourceQuickBlockbuffer'),))
     b.op('her2_recognition','SourceHER2Ada highsaltdilutionstock/overnight4C; finalNaClconcentrationunassigned',S.BINDING,((probes['her2'],R.STRUCTURAL),b.cond('her2_binding_conditions','SourceQuickBlockdilutionbuffer literal5MNaCldescriptor; actualfinaldilutionunassigned')))
@@ -150,6 +159,12 @@ def protocol_graph():
           b.stock('pcr_nt', 'Source 500 nM dNTP addition', K.MOLECULAR, R.STRUCTURAL),
           b.cond('pcr_conditions', '95 °C 10 min; 30 × (95 °C 15 s, 60 °C 30 s, '
                  '72 °C 20 s); 72 °C 5 min')), geometry=contact, state=selected_product)
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — reciprocal FP142s contact on the first RPcel copy',
+        'The preceding reaction view checks RPcel on the retained reporter. This view checks '
+        'FP142s against the resulting conditional first copy before the illustrated PCR duplex.',
+        state=reciprocal,
+    ))
     b.split('outsource_aliquot','Source5ngconvertedPCRDNAselectedforSangon',[('selected','Source5ngPCRDNAforsequencingprovider',None),('rest','UntransferredPCRstock; mass/fateunassigned',Disposition.UNRESOLVED)])
     b.op('provider_library','SourceSangonBiotechlibrarypreparation/NGS; exactplatform/recipe/rununassigned',S.MAGIC,(b.stock('provider_preparation','Actualoutsourcedsequencinglibraryconstructionmolecularpreparation; exactstock/adapter/indexendsunassembled',K.MOLECULAR,R.STRUCTURAL),),product='Sourceproductionsequencinglibrary; wholeadapted/indexedproductsunassembled')
     provider_source = ('Published PMC12012555 SI Appendix pp. 3–4, PCR of SDA products '
@@ -161,7 +176,30 @@ def protocol_graph():
     g.react('load', 'Submit the provider-prepared library for sequencing', S.GENERIC,
             ((b.x, R.TEMPLATE), (provider, R.CONDITION)), (lib,),
             changes_molecule=False, source=provider_source)
-    g.declare_reviewed_scope((provider.id, 'load', lib.id), provider_source)
+    g.declare_reviewed_scope(('source', 'formaldehyde', 'fix'),
+                             'Published PADSE-seq SI lines 149–155, fixed-cell preparation')
+    g.declare_reviewed_scope(
+        ('blocker', 'block', 'her2_binding_conditions', 'her2_recognition',
+         'her2_wash_condition', 'her2_wash', 'assori', 'sperm_block',
+         'sp_block_conditions', 'sp_block', 'sp_block_wash_condition', 'sp_block_wash',
+         'bp_binding_conditions', 'bp_recognition', 'bp_wash_condition', 'bp_wash',
+         'nickase_initial', 'activation_buffer', 'activate', 'activation_wash_condition',
+         'activation_wash', 'tp', 'sperm_template', 'tp_conditions', 'tp_hybrid',
+         'template_wash_condition', 'template_wash'),
+        'Published PADSE-seq SI lines 164–178 and Table S1, selected fixed-cell binding and activation',
+    )
+    g.declare_reviewed_scope(
+        ('sda_components', 'nickase_sda', 'klenow', 'sda_nt', 'sda_buffer',
+         'sda', 'sda_recut', 'sda_reverse', 'collection', 'collect_supernatant',
+         'heat_conditions', 'heat_stop'),
+        'Published PADSE-seq SI lines 179–182 and main Results, mechanism of PADSE-seq; '
+        'three graph operations show one source-scoped molecular path within a shared reaction',
+    )
+    g.declare_reviewed_scope(
+        ('pcr_rp', 'pcr_fp', 'taq', 'pcr_nt', 'pcr_conditions', 'pcr',
+         'outsource_aliquot', 'provider_library', provider.id, 'load', lib.id),
+        provider_source,
+    )
     g.sequence(lib, SequencingPlan(
         limitation='The fixed-cell NGS Methods refer to the origami NGS subsection for '
                    'the provider handoff. Platform, run settings, adapter and read landing '
@@ -183,6 +221,7 @@ def render_page():
              'The PCR product is transferred to Sangon for library preparation. '
              'Its complete geometry and the outsourced adapter, index and read layout remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
 

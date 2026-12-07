@@ -1,13 +1,14 @@
 """Private reference drawing for the in vitro CapZyme-Seq i107 ligation."""
 from pathlib import Path
+from dataclasses import replace
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, workflow_from_protocol_graph, workflow_panel
 from illumina import P5, TRUSEQ_SMALL_RNA_RA5
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, StrandPCRGeometry
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 from page import head, info
 from seqprimers import SeqPrimer, diagram, locate, read_spec, read_spec_table
@@ -101,14 +102,29 @@ def protocol_graph():
                  (primer_conditions, InputRole.CONDITION)), (prepared_rna, retained_primer),
                 changes_molecule=False, source=downstream)
     rt_enzyme = graph.input("rt_enzyme", "SuperScript III reverse transcriptase", MaterialKind.CATALYST)
+    copied_rna = [replace(part, top=part.top.replace("U", "T"), inferred=True)
+                  for part in prepared_rna.state.strands["product"].segs]
+    copied_regions = complement_segments(copied_rna)
+    copied_regions[0] = Segment("Transcript-derived DNA region", "[cDNA insert]",
+                                placeholder=True, inferred=True)
+    cdna_view = Scene()
+    cdna_view.strand("i107 cDNA", [
+        Segment("s128A region, order open", "[s128A]", placeholder=True, inferred=True),
+        *copied_regions,
+    ], label="INFERRED — representative first-strand cDNA reaching i107")
+    first_strand_view = Scene()
+    first_strand_view.strand("original RNA", prepared_rna.state.strands["product"].segs,
+                            label="Retained i107-ligated RNA template")
+    first_strand_view.strand("i107 cDNA", cdna_view.strands["i107 cDNA"].segs,
+                            label=cdna_view.strands["i107 cDNA"].label)
     first_strand = graph.product("rt_product", "First-strand cDNA and RNA template",
-                                 MaterialKind.MOLECULAR)
+                                 MaterialKind.MOLECULAR, state=first_strand_view, inferred=True)
     graph.react("reverse_transcribe", "Make first-strand cDNA from the recovered RNA", StepKind.REVERSE_TRANSCRIPTION,
                 ((prepared_rna, InputRole.TEMPLATE), (retained_primer, InputRole.STRUCTURAL),
                  (rt_enzyme, InputRole.CATALYST)), (first_strand,), source=downstream)
     rnase = graph.input("rnase_h", "RNase H", MaterialKind.CATALYST)
     cdna = graph.product("rnase_treated_cdna", "First-strand cDNA after RNase H treatment",
-                          MaterialKind.MOLECULAR)
+                          MaterialKind.MOLECULAR, state=cdna_view, inferred=True)
     graph.react("remove_rna", "Digest RNA in the first-strand mixture", StepKind.DIGESTION,
                 ((first_strand, InputRole.TEMPLATE), (rnase, InputRole.CATALYST)), (cdna,),
                 source=downstream)
@@ -142,9 +158,13 @@ def protocol_graph():
     graph.react("emulsion_pcr", "Amplify the selected cDNA with Illumina index primers",
                 StepKind.PCR, ((pcr_input, InputRole.TEMPLATE), (rp1, InputRole.STRUCTURAL),
                                (indexed_primer, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (amplified,), geometry=PCRGeometry.unavailable(
-                    pcr_input.state, reason="The original names s128A and the index primer class. "
-                                                "Occupied PCR contacts and exact index member remain open."),
+                (amplified,), geometry=StrandPCRGeometry(
+                    pcr_input.state,
+                    (PCRStrandContact("i107 cDNA", rp1.id, rp1.state, len(TRUSEQ_SMALL_RNA_RA5[:-5])),),
+                    "The companion RP1 3′ arm can pair to the copied i107 interval on the "
+                    "retained representative cDNA. Native occupancy, the s128A contact and "
+                    "the opposite index-primer assignment remain open.",
+                ),
                 source=downstream)
     aqueous = recover("recover_epcr", amplified, "Break the emulsion and recover aqueous DNA",
                       "Micellula emulsion workup")

@@ -121,8 +121,13 @@ def chromatin_scene(tagged=False, *, context=True):
  if context:sc.strand('independent context',[role('protein/antibody/bead and other molecular context; physical recovery unassigned')],label='independent context, not covalent DNA sequence')
  return sc
 
-def daughter_scene():
- sc=Scene.duplex(list(FINAL_LIBRARY),label='INFERRED representative daughter library',unpaired=tuple(p.name+"'" for p in FINAL_LIBRARY if p.is_role_token()))
+def daughter_scene(template):
+ parent_strand = template.strands['A']
+ retained_insert = next(part for part in parent_strand.segs
+                        if part.placeholder and not part.is_role_token())
+ parts = list(FINAL_LIBRARY)
+ parts[2] = replace(retained_insert, name=parts[2].name)
+ sc=Scene.duplex(parts,label='INFERRED representative daughter library',unpaired=tuple(p.name+"'" for p in FINAL_LIBRARY if p.is_role_token()))
  sc.strand('residuals',[role('possible original tagged DNA and other co-carried molecules; physical recovery unresolved')],label='independent original/background lineage');return sc
 
 def protocol_graph():
@@ -240,7 +245,7 @@ def protocol_graph():
  q_ports=nick_translation('q_nick','Initial qPCR nick translation at 72 °C for 5 min',q,q_mix,q_forward,q_reverse,
                           ((q_conditions,I.CONDITION),), dye=sybr)
  qex=q_ports[0][0]
- qamp=g.product('qamp','24-cycle qPCR products for cycle estimation',M.MOLECULAR,state=daughter_scene(), inferred=True)
+ qamp=g.product('qamp','24-cycle qPCR products for cycle estimation',M.MOLECULAR,state=daughter_scene(qex.state), inferred=True)
  choice=g.product('cycles','Production cycle count, determined by rounding up qPCR Cq',M.CONDITION)
  q_program=inp('qpcr_program',
                '98 °C for 30 s; then 98 °C for 10 s, 63 °C for 30 s and 72 °C for 30 s per cycle; final 72 °C for 1 min')
@@ -256,7 +261,7 @@ def protocol_graph():
  main_ports=nick_translation('main_nick','Initial library nick translation; exact fill geometry unassigned',
                              main,main_mix,main_forward,main_reverse,((main_conditions,I.CONDITION),))
  ex=main_ports[0][0]
- amp=g.product('amp','N-cycle enriched library mixture',M.MOLECULAR,state=daughter_scene(), inferred=True)
+ amp=g.product('amp','N-cycle enriched library mixture',M.MOLECULAR,state=daughter_scene(ex.state), inferred=True)
  g.react('enrich','Continue amplification in the 50 µL reaction using the qPCR-selected cycle count',K.PCR,(*main_ports,(choice,I.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(ex.state,reason='Actual native extended taggedDNA; no expected finalduplex used as PCR template.'))
  g.annotate(DetailView(
      'enrich', 'INFERRED — primer orders from the cited ATAC-seq family',

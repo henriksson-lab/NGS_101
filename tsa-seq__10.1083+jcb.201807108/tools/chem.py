@@ -13,7 +13,14 @@ TITLE='TSA-seq — distance mapping from a nuclear compartment'
 NOTES='01_tsa_seq.html'
 SOURCE='<a href="https://doi.org/10.1083/jcb.201807108">Chen et al., Journal of Cell Biology2018</a>, published Methods222–260.'
 SUMMARY='Antibody-localized HRP produces a tyramide-biotin gradient in fixed nuclei. Sonicated DNA is split into10%matched input and90%streptavidin pulldown; both enter source KAPA HyperPrep preparation.'
-CAVEAT='Distance is inferred from population enrichment, not encoded in a covalent barcode or DNA junction. Physical6nt adapter barcodes do not establish index position/count or6cycle acquisition. The source reports101sequencing cycles and100nt output reads without assigning SE/PE mode here. Bioanalyzer and qPCR measurements use separate analytical material before pooling. Native adapter strands and PCR geometry remain unassigned. Condition1labelling and latermodifiedall-at-once capture are selected source procedural references; sample-specific capturevariant pairing remains unassigned.'
+CAVEAT = (
+    "Distance is inferred from population enrichment. Bioanalyzer and qPCR measurements "
+    "use separate aliquots before pooling. The paper describes 6-nt adapter barcodes, "
+    "while index position and index acquisition remain open. The selected SON condition 1 "
+    "runs have single-end deposits. The study's adapter strands and native PCR geometry "
+    "remain unassigned. The schematic uses condition 1 labeling and the article's modified "
+    "all-at-once capture as procedural references. Sample-specific capture variants remain open."
+)
 SAMPLE_INDEX=feature('tsa_sample_index','sample_index','unknown',note='Source indexed adapters have6nt barcodes; native position/count/member unassigned')
 INDEX_ROLE=role('source sample barcode; native position unassigned',length_bp=6,molecular_feature=SAMPLE_INDEX)
 FINAL_LIBRARY=Construct([role('native KAPA-prepared endA'),role('genomic DNA copy; source biotin position not a sequencing barcode'),INDEX_ROLE,role('native opposite/index-associated end; architecture unassigned')],name='TSA native indexed library reference')
@@ -23,7 +30,10 @@ REPORTED_CYCLES=101
 REPORTED_READ_NT=100
 SEQUENCING_INTRO=(
     f'The paper reports {REPORTED_CYCLES} cycles on HiSeq 2000, 2500 or 4000 and '
-    f'{REPORTED_READ_NT}-base reads. Pulldown and input counts supply the enrichment signal.'
+    f'{REPORTED_READ_NT}-base reads. Pulldown and input counts supply the enrichment signal. '
+    'In the first 10,000 spots from each of SRR3538917, SRR3538918 and shared input SRR3538919, three reads per run '
+    'contain the same adapter-like interval AGATCGGAAGAGCACACGTCTGAACTCCAGTCA at varying '
+    'offsets. The complete adapter order, index and physical junction remain open.'
 )
 SEQUENCING_UNAVAILABLE = (
     'Both SON condition 1 pulldowns (SRR3538917 and SRR3538918) and their shared '

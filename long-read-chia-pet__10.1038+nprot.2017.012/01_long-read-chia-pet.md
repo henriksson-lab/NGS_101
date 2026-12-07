@@ -107,3 +107,11 @@ Each tube follows the same inferred fill-in and indexing model. Box 3,
 step 2 combines all three products before bead cleanup. The pool in the
 schematic takes the products of those reactions directly.
 [Defining procedure](https://pmc.ncbi.nlm.nih.gov/articles/PMC5537732/)
+
+### Bridge-junction seals
+
+The repaired DNA is drawn as two separate blunt duplexes. Procedure
+steps 31–38 support end repair, addition of 3′ dA, and joining through
+the dT-tipped bridge. The dA stays with the genomic strand that supplied
+it, and the dT stays with its bridge strand. Each strand's drawing marks
+the covalent seal where the genomic and bridge backbones meet.

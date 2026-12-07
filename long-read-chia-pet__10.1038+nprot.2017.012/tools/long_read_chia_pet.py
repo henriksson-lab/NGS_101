@@ -72,8 +72,10 @@ MAX_PCR_CYCLES = 13
 
 def contact_scene() -> Scene:
     sc = Scene.duplex(list(CONTACT), label="proximity product")
-    sc.junction("top", "left contact tag", "left A:T ligation junction", "ligation")
-    sc.junction("top", "right T:A ligation junction", "right contact tag", "ligation")
+    sc.junction("top", "left A:T ligation junction", "bridge core left", "left seal")
+    sc.junction("top", "right T:A ligation junction", "right contact tag", "right seal")
+    sc.junction("bottom", "left contact tag'", "left A:T ligation junction'", "left seal")
+    sc.junction("bottom", "bridge core right'", "right T:A ligation junction'", "right seal")
     sc.mark("top", "internal biotin-dT", "streptavidin handle")
     return sc
 
@@ -85,14 +87,27 @@ def independent_loci():
  return sc
 
 
-def prepared_fragments():
- sc=Scene()
- for name in ("A","B"):
-  key="prepared"+name
-  sc.strand(key,[role("independent repaired chromatin fragment "+name),seg("source3primeA"+name,"A")],label="dA-prepared fragment "+name)
-  sc.overhang(key,"source3primeA"+name,polarity="3-prime",owner="substrate",text="source3′dA")
-  sc.note(key,"Representative end strand of source-described duplex; full opposite-end geometry unassigned.")
- return sc
+def prepared_fragments(*, tailed=False):
+    """Show two independent duplexes with source-supported end geometry."""
+    scene = Scene()
+    for locus in ("A", "B"):
+        top = "fragment " + locus + " top"
+        bottom = "fragment " + locus + " bottom"
+        core = Segment("genomic interval " + locus, "X" * 24, placeholder=True,
+                       note="Symbolic sequence and width")
+        opposite, = complement_segments([core])
+        top_parts = [core]
+        bottom_parts = [opposite]
+        if tailed:
+            top_parts.append(Segment("top 3′ dA " + locus, "A"))
+            bottom_parts.append(Segment("bottom 3′ dA " + locus, "A"))
+        scene.strand(top, top_parts, label="Independent duplex " + locus)
+        scene.anneal(bottom, bottom_parts, to=top, pair=(opposite.name, core.name),
+                     label="Paired strand")
+        if tailed:
+            scene.ligation_end(top, top_parts[-1].name, kind="cohesive", polarity="3-prime")
+            scene.ligation_end(bottom, bottom_parts[-1].name, kind="cohesive", polarity="3-prime")
+    return scene
 
 
 def _tagged_contact_parts():
@@ -169,7 +184,7 @@ def protocol_graph():
     repair_mix = graph.input("end_repair_mix", "DNA end-repair enzyme mix",
                              MaterialKind.CATALYST)
     repaired = graph.product("end_repaired", "end-repaired chromatin fragments",
-                             MaterialKind.MOLECULAR, state=enriched.state)
+                             MaterialKind.MOLECULAR, state=prepared_fragments())
     graph.react("end_repair", "Repair immunoprecipitated DNA ends", StepKind.END_REPAIR,
                 ((enriched, InputRole.TEMPLATE), (repair_mix, InputRole.CATALYST)),
                 (repaired,))
@@ -177,7 +192,7 @@ def protocol_graph():
                                      MaterialKind.CATALYST)
     dntp = graph.input("datp", "dATP tailing nucleotide", MaterialKind.MOLECULAR)
     tailed = graph.product("da_tailed", "3′-dA-tailed chromatin fragments",
-                           MaterialKind.MOLECULAR, state=prepared_fragments())
+                           MaterialKind.MOLECULAR, state=prepared_fragments(tailed=True))
     graph.react("da_tail", "Add one 3′ dA to repaired chromatin ends", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (dntp, InputRole.STRUCTURAL),
                  (tailing_polymerase, InputRole.CATALYST)), (tailed,))

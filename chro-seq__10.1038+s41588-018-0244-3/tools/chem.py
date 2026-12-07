@@ -280,45 +280,46 @@ def protocol_graph():
                             "Study cycling, primer orders and the historical NEB revision remain open."))
     rp1_contact = TRUSEQ_SMALL_RNA_RA5[:21]
     rp1 = Construct((Segment("RP1", P5 + rp1_contact, inferred=True),),
-                    name="Kwak TruSeq RP1 reference")
+                    name="E-MTAB-6154 TruSeq RP1 reference")
     vra5 = revcomp(TRUSEQ_SMALL_RNA_RA3)
     rna_reference = Construct((
         Segment("TruSeq VRA5 bases", vra5, inferred=True),
         nascent,
         vra3_dna_notation,
-    ), name="Kwak TruSeq RNA sequence in DNA notation")
+    ), name="Reference TruSeq RNA sequence in DNA notation")
     rt_reference = PrimerExtension(
         rna_reference, rp1, len(rp1_contact),
-        "The TruSeq option uses RP1 in RT and carries excess primer into PCR.",
+        "The E-MTAB-6154 Kwak-derived preparation uses RP1 in RT and carries excess primer into PCR.",
         template_mod3=recovered_rna.mod3)
     rpi_contact = Construct((
         Segment("RPI family 3′ annealing region", vra5, inferred=True),
-    ), name="Kwak TruSeq RPI family 3′ contact")
+    ), name="TruSeq RPI family 3′ contact")
     pcr_reference = PrimerExtension(
         rt_reference.product("Candidate TruSeq-derived single-stranded cDNA"),
         rpi_contact, len(vra5),
-        "Kwak et al. describe a TruSeq RP1/RPI option and an alternative GX2/GX1 "
-        "option. This view checks the shared RPI 3′ landing if the TruSeq option "
+        "BioStudies E-MTAB-6154 P-MTAB-72199 describes a Kwak-derived preparation with a "
+        "TruSeq RP1/RPI option and an alternative GX2/GX1 option. This view checks the "
+        "shared RPI 3′ landing if the TruSeq option "
         "was used. The Jurkat sample record does not choose the chemistry option.")
     graph.annotate(DetailView(
-        "library_pcr", "INFERRED — first copy in the cited TruSeq option",
+        "library_pcr", "INFERRED — first copy in the TruSeq reference option",
         pcr_reference.statement, state=pcr_reference.rows()))
     gx2 = Construct((
-        Segment("Kwak GX2 RT primer", "AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA",
+        Segment("E-MTAB-6154 GX2 RT primer", "AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA",
                 inferred=True),
     ), name="Cited GX2 reference")
     gx_rna = Construct((
         Segment("Cited GX 5′ adapter", "CTGAACAAGCAGAAGACGGCATACGA", inferred=True),
         nascent,
         vra3_dna_notation,
-    ), name="Kwak GX RNA in DNA notation")
+    ), name="Reference GX RNA in DNA notation")
     gx2_reference = PrimerExtension(
         gx_rna, gx2, len(rp1_contact),
         "The cited GX option uses GX2 for reverse transcription and carries excess GX2 into PCR. "
-        "The supplement names GX1 as its other primer. Jurkat sample records leave the option open.",
+        "E-MTAB-6154 P-MTAB-72199 names GX1 as its other primer. Jurkat sample records leave the option open.",
         template_mod3=recovered_rna.mod3)
     graph.annotate(DetailView(
-        "reverse_transcribe", "INFERRED — RT contact in the cited GX option",
+        "reverse_transcribe", "INFERRED — RT contact in the GX reference option",
         gx2_reference.statement, state=gx2_reference.rows()))
     gx1_contact = Construct((
         Segment("Candidate GX1 3′ contact", gx_rna.segments[0].top, inferred=True),
@@ -326,12 +327,26 @@ def protocol_graph():
     gx_pcr_reference = PrimerExtension(
         gx2_reference.product("Candidate GX-derived single-stranded cDNA"),
         gx1_contact, len(gx1_contact.top()),
-        "If the cited GX option was used, a GX1 primer with this 3′ contact could copy "
+        "If the GX reference option was used, a GX1 primer with this 3′ contact could copy "
         "the cDNA from its VRA5-derived end. Excess GX2 supplied the other PCR primer "
         "in the cited workflow. The full GX1 order and its use in Jurkat ChRO are unassigned.")
     graph.annotate(DetailView(
-        "library_pcr", "INFERRED — first copy in the cited GX option",
+        "library_pcr", "INFERRED — first copy in the GX reference option",
         gx_pcr_reference.statement, state=gx_pcr_reference.rows()))
+    for option, first_copy, carried in (
+        ("TruSeq", pcr_reference, rp1),
+        ("GX", gx_pcr_reference, gx2),
+    ):
+        reciprocal = PrimerExtension(
+            first_copy.product(f"Conditional {option} first PCR copy"),
+            carried, len(carried),
+            "The carried RT primer pairs to its copied region in this reference first "
+            "PCR daughter. The Jurkat library chemistry and actual occupancy remain open.",
+        )
+        graph.annotate(DetailView(
+            "library_pcr", f"INFERRED — reciprocal contact in the {option} reference option",
+            reciprocal.statement, state=reciprocal,
+        ))
     graph.annotate(Highlight(
         "library", "Library quantification in the cited PRO-seq procedure",
         "Mahat et al. steps 144–146 describe quantifying an aliquot by Qubit or "

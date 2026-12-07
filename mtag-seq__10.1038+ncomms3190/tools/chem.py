@@ -8,9 +8,12 @@ from chemdraw import (Construct, Scene, Segment, complement_segments, feature, r
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
 from illumina import P7, TRUSEQ_P5_FULL, TRUSEQ_READ1, TRUSEQ_READ2
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import (AnnotationSlot, DetailView, Disposition, ProtocolGraph,
+                            MaterialKind as K, InputRole as R, StepKind as S,
+                            SourceCoverage, SourceItem, SequencingPlan, Terminal)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
+from protocol_views import render_annotations, sequencing_limitation
 
 INDEX_PE_SHORT = 'GATCGGAAGAGCACACGTCT'
 INDEX_FOOT = TRUSEQ_READ2[:13]
@@ -205,11 +208,42 @@ def protocol_graph():
                 K.MOLECULAR,state=indexed_ends)
     g.react('pcr','Source one-tube NGS indexing PCR, 14 cycles',S.PCR,
             ((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(index,R.STRUCTURAL),(poly,R.CATALYST)),
-            (y,),geometry=initial)
+            (y,), geometry=PCRGeometry.unavailable(
+                x.state,
+                reason='The retained preparation shows one inferred ligated end. Whole double-ended '
+                       'occupancy and study index placement remain open.',
+            ))
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — universal primer contacts in a two-ended kit reference',
+        initial.statement, state=initial,
+    ))
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — index-primer contact on an InPE-derived copy',
+        indexed.statement, state=indexed,
+    ))
     g.add_source_item(SourceItem(
         'indexing_kit','Illumina 2009 product guide pp. 71–72 and Cummings et al. 2010 published sequences.',
         indexed.statement+' Selected study index and complete experimental product distribution remain unassigned.',
     ))
+    g.cover_source_item(SourceCoverage('indexing_kit', 'modelled', 'pcr'))
+    g.declare_reviewed_scope(
+        ('genomic', 'sonicate', 'sonicate_stock', 'input_allocate'),
+        'Published mTAG-seq Methods, starting DNA and separate sheared input',
+    )
+    g.declare_reviewed_scope(
+        ('end_repair_stock', 'end_repair', 'repair_clean_condition', 'repair_clean'),
+        'Published mTAG-seq Methods and Supplementary Methods p. S19, DNA end repair and workup',
+    )
+    g.declare_reviewed_scope(
+        ('beads', 'capture', 'dtt_reductant', 'dtt_stock', 'dtt', 'magnet', 'collect'),
+        'Published mTAG-seq Methods and Supplementary Methods p. S19, selection and release',
+    )
+    g.declare_reviewed_scope(
+        ('atail_stock', 'atail', 'adapter', 'ligase', 'ligate', 'beta_me_reductant',
+         'beta_me_stock', 'beta_me', 'forward', 'reverse', 'index_primer', 'pcr'),
+        'Published mTAG-seq Methods; PE-400-1001 kit-family reference from Illumina 2009 '
+        'catalogue pp. 71–72 and Cummings et al. Adapter and Primer Sequences',
+    )
     acquisition_source = 'Published mTAG-seq Methods, post-mortem human brain library preparation'
     sequencer = g.input('hiseq', 'Illumina HiSeq', K.CONDITION, source=acquisition_source)
     library = g.product('sequencing_library', 'Indexed mTAG library submitted to HiSeq',
@@ -231,7 +265,9 @@ def render_page():
         '<p><a href="01_mtag_seq.html">Research notes</a></p>',
         info('Private preview. INFERRED — the displayed local end and primer contacts use the '
              'identified historical kit family. Insert sequence and actual study index remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'amp')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_library')),
+        sequencing_limitation(graph.sequencing['sequencing_library']),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main></body></html>',
     ))
 

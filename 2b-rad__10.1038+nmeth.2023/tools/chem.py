@@ -76,7 +76,8 @@ def ligation_geometry(tag):
 
 
 from chemdraw import Construct,feature,revcomp
-SOURCE='Published2012SI DOI10.1038/nmeth.2023 MOESM591 Table6/8/10(originalp11rendered),DetailedProtocol848–1029,Appendix1031–1067. Definingmainnotobtained;privateincompleteSOLiDAlfIscope.'
+SOURCE = ('Wang et al. 2012, doi:10.1038/nmeth.2023, published Online Methods and '
+          'Supplementary File MOESM591, detailed SOLiD AlfI preparation and oligo appendix.')
 LONG1='CTCTCTATGGGCAGTCGGTGAT'
 LONG2='CTGCTGTACGGCCAAGGCGAA'
 P3='CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT'
@@ -275,6 +276,20 @@ def protocol_graph():
         'The graph follows the detailed SOLiD AlfI preparation for its selected route.',
         'The supplement separately defines the AlfI adapters and identifies the downstream gel target for this route.',
         'Exact sample mapping between the two descriptions remains open.'))
+    g.declare_reviewed_scope(
+        ('genomic', 'digest_stock', 'digest', 'digest_heat', 'inactivate_digest'),
+        digest_source)
+    g.declare_reviewed_scope(
+        ('adapter1_long', 'adapter1_short', 'prepare_adapter1', 'adapter2_long',
+         'adapter2_short', 'prepare_adapter2', 'ligase', 'ligation_atp',
+         'ligation_buffer', 'ligate'),
+        'Published 2b-RAD Supplementary Methods, SOLiD Ligation and Appendix 1 oligo orders')
+    g.declare_reviewed_scope(
+        ('allocate_ligation', 'p3', 'p4', 'p5', 'p6', 'test_pcr_phusion', 'test_pcr',
+         'test_pcr_gel_condition', 'measure_test_pcr', 'prep_pcr_phusion', 'prep_pcr'),
+        pcr_source)
+    g.declare_reviewed_scope(
+        ('gel_condition', 'gel'), 'Published 2b-RAD Supplementary Methods, SOLiD Purification')
     g.add_source_item(SourceItem('pending','Historic SOLiD adapter, run priming and cap-bond geometry','The recovered version of record separates first PCR, gel recovery and barcoding PCR. The graph follows the differently organized detailed SOLiD AlfI supplement. Exact acquired cycles, cap geometry and primer contacts remain open.'))
     return g
 

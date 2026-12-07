@@ -125,3 +125,8 @@ Published Part III reports measuring the concentration and checking the quality 
 ### Checkpoint 3740 source follow-up
 
 The published JATS version, Methods Part III, confirms the order of post-library Bioanalyzer quality assessment, equimolar pooling of up to ten indexed libraries, paired biological acquisition and subsequent indexing. Supplementary Files 2 and 3 supply downstream cell-compartment RNA enrichment results and comparator tables. The precise historical library oligo allocation and contacts remain open. [Published article and supplementary files](https://elifesciences.org/articles/29224)
+
+The private workflow now reaches the loaded two-lane pool. It carries the
+representative indexed duplex into the DNA quality-control aliquot as
+well as the retained production stock. The exact kit revision, adapter
+member and occupied primer sites still limit the preparation.

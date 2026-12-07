@@ -66,6 +66,18 @@ def protocol_graph():
     g.react('click','Actual source extracted-RNA CuAAC labeling',S.CHEMICAL_CONVERSION,((current,R.TEMPLATE),(biotin,R.STRUCTURAL),(ascorbate,R.STRUCTURAL),(thpta,R.STRUCTURAL),(copper,R.CATALYST),(tris,R.CONDITION),(environment,R.CONDITION)),(reacted,))
     current=reacted
     current=clean(g,'ethanol',current,'Source sodiumacetate/ethanolrecovery forlargescaleRNA; QuickRNAMinitestalternative notmerged',molecular_reagent=True)
+    g.declare_reviewed_scope(
+        ('cells', 'dbf_environment', 'dbf_stock', 'dbf', 'media_washes_condition',
+         'media_washes', 'pa_stock', 'pa', 'photolabel_stock', 'photolabel',
+         'trizol1_condition', 'trizol1', 'dnase_stock', 'dnase',
+         'trizol2_condition', 'trizol2'),
+        'Published PMC8887463 Methods lines 69–89, selected green-light library route',
+    )
+    g.declare_reviewed_scope(
+        ('click_supplies', 'click_components', 'click_environment', 'click',
+         'ethanol_condition', 'ethanol'),
+        'Published PMC8887463 Methods lines 91–93, preparative extracted-RNA route',
+    )
     current, before_blot = dot_blot_aliquot(g, "pre_capture", current)
     split_source = ('Published Results, Quantification of subcellular transcriptomes; '
                     'post-click split location inferred with Engel et al. 2022, '
@@ -130,7 +142,8 @@ def protocol_graph():
         'directzol_prewash_first', 'directzol_prewash_first_condition', 'directzol_prewash_second',
         'directzol_prewash_second_condition', 'directzol_wash', 'directzol_wash_condition',
     ), cleanup_reference)
-    g.declare_reviewed_scope(('directzol',), 'Published Methods, Streptavidin purification of biotinylated RNA')
+    g.declare_reviewed_scope(('directzol_condition', 'directzol'),
+                             'Published PMC8887463 Methods lines 95–99, reported column recovery')
     current, after_blot = dot_blot_aliquot(g, "post_capture", current)
     blot_source = 'Published Methods, RNA dot blot, PMC8887463 PDF p. 3'
     blot_assay = g.input('rna_blot_assay', 'Hybond-N+ membrane wetted with SSC and source UV exposure',
@@ -305,8 +318,13 @@ def add_library(g, current, *, prefix, stock_description):
     copied.note('top', 'The selected PCR descendant copies the adapter junctions. '
                        'The guide excludes the dU-marked strand from amplification. '
                        'Its physical fate and the actual primer sites remain open.')
+    companions = Scene()
+    companions.strand('possible template carryover', [
+        Segment('Possible unamplified dU-marked cDNA and other original template material',
+                '[recovery unassigned]', placeholder=True, inferred=True),
+    ])
     library = g.product(prefix + 'amplified_library', 'Amplified library with possible residual template and carryover',
-                        K.LIBRARY, state=copied, inferred=True)
+                        K.LIBRARY, state=(*copied.rows(), *companions.rows()), inferred=True)
     g.react(prefix + 'pcr', 'INFERRED — amplify the retained library for the reported 14 cycles',
             S.PCR, ((pre, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
                     (enzyme, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION)), (library,),
@@ -323,7 +341,7 @@ def add_library(g, current, *, prefix, stock_description):
     beads = g.input(prefix + 'post_pcr_beads', 'KAPA Pure Beads, 1× reference cleanup',
                     K.SELECTION, inferred=True, source=cleanup_source)
     eluate = g.product(prefix + 'library', 'Recovered amplified library eluate',
-                       K.LIBRARY, state=library.state, inferred=True, source=cleanup_source)
+                       K.LIBRARY, state=copied, inferred=True, source=cleanup_source)
     excluded = g.product(prefix + 'post_pcr_excluded', 'Excluded physical cleanup fractions',
                          K.WASTE, inferred=True)
     g.react(prefix + 'post_pcr_cleanup', 'INFERRED — recover the amplified DNA from the cleanup',

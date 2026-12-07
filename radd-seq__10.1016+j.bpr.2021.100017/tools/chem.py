@@ -214,6 +214,10 @@ def protocol_graph():
     adapter=Scene()
     adapter.strand('kit adapter',[role('TruSeq Nano adapter body; exact ordering unassigned'),
                                   Segment('adapter 3′ dT','T',inferred=True)])
+    adapter.overhang('kit adapter', 'adapter 3′ dT', polarity='3-prime',
+                     owner='adapter', text='Guide-supported 3′ dT')
+    adapter.ligation_end('kit adapter', 'adapter 3′ dT', kind='cohesive',
+                         polarity='3-prime', owner='adapter')
     adapter_input=g.input('nano_adapter','Indexed TruSeq Nano adapter family',K.ADAPTER,
                           state=adapter,inferred=True,source=KIT_GUIDE)
     ligase=g.input('nano_ligase','TruSeq Nano ligation mix',K.CATALYST,source=KIT_GUIDE)
@@ -222,11 +226,11 @@ def protocol_graph():
                       K.MOLECULAR,state=adapted,inferred=True,source=KIT_GUIDE)
     g.react('nano_ligate','INFERRED — add the kit adapter to the recovered dA-tailed DNA',
             S.LIGATION,((tailed,R.TEMPLATE),(adapter_input,R.STRUCTURAL),(ligase,R.CATALYST)),
-            (ligated,),geometry=AdapterLigationGeometry.unavailable(
-                'The Rev. D guide supports complementary 3′ dA/dT geometry in its named kit. '
-                'The retained source DNA enters ligation without the standard size selection. '
-                'Study revision, indexed oligo member and native sealed occupancy remain unassigned.',
-                tailed.state, adapter_input.state))
+            (ligated,), geometry=AdapterLigationGeometry.known(
+                'cohesive', tailed.state, adapter_input.state,
+                statement='The named kit guide gives complementary 3′ dA/dT cohesive '
+                          'ends. Study adapter member, full strand paths and native '
+                          'covalent junctions remain unassigned.'))
     junction = lt_adapter_junction()
     g.annotate(DetailView('nano_ligate', 'INFERRED — local ligated end for a TruSeq Nano LT example',
                           'Illumina 15041110 Rev. D lists an LT set containing adapter 1. Its printed '

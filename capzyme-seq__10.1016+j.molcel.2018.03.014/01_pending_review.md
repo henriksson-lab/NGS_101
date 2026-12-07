@@ -59,3 +59,9 @@ Its use as the full order in the 2018 preparation is shown as inferred
 until that study's own Table S1 is checked.
 
 🟢 The transcript analytical route uses custom sequencing primer s1115. The private acquisition plan now checks its full conditional contact and the location of the i107 treatment barcode before the molecular tag and transcript interval.
+
+The graph carries a conditional first-strand cDNA through RNase H
+treatment, PAGE recovery and dilution. The companion RP1 3′ arm can
+pair to the copied i107 interval on the retained emulsion-PCR input.
+The native s128A landing, exact index primer and historical Micellula
+kit revision remain open.

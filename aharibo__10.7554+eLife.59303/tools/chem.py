@@ -1,4 +1,5 @@
 """Protocol-owned selected chemical classes; incomplete source-qualified graph."""
+from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 import sys
@@ -55,6 +56,7 @@ def allocate_library_qc(g, library):
                 changes_molecule=False, source=source)
         g.mark_terminal(Terminal(result.id, Disposition.QC, 'Independent analytical material.'))
         g.declare_reviewed_scope((assay.id, 'measure_library_' + key), source)
+    g.declare_reviewed_scope(('library_qc',), source)
     return retained
 
 from dataclasses import replace
@@ -107,6 +109,15 @@ def graph_for_scope(footprints=False,aha_present=True):
         g.react('lyse','Source hypotonic cell lysis with actual molecular contributors',S.EXTRACTION,((x,R.TEMPLATE),(salts,R.CONDITION),(detergents,R.STRUCTURAL),(sblock,R.STRUCTURAL),(dnase,R.CATALYST),(ribolock,R.STRUCTURAL),(inhibitors,R.STRUCTURAL)),(lysed,))
         x=lysed
         x=clean(g,'clarify',x,'Sourceclarifiedlysaterecovery; RNAseqmain18000g4C5min removesnuclei/debris')
+        preparation = [
+            'cells', 'methionine_deplete_reagent', 'methionine_deplete', 'sblock_reagent',
+            'sblock', 'cell_wash_condition', 'cell_wash', 'lysis_supplies', 'lysis_inventory',
+            'lyse', 'clarify_condition', 'clarify',
+        ]
+        if aha_present:
+            preparation.extend(('aha', 'pulse_conditions', 'aha_pulse'))
+        g.declare_reviewed_scope(preparation,
+                                 'Published eLife v2 Method lines 335–351, selected RNA-seq cell preparation')
     if footprints:
         x=op(g,'rnase',x,'SourceRNaseI1.3U45minRT withsBlock',S.DIGESTION,reagent='SourceRNaseIAM2295/WbufferRL001-4',product='RPF-containinglysateplusdigestedRNAproducts/ribosomes/peptides; nopurefootprintclassasserted')
         x=op(g,'rnase_stop',x,'SourceSuperaseIn10minonice',S.QUENCHING,reagent='SourceRNaseinhibitorAM2696')
@@ -156,6 +167,18 @@ def graph_for_scope(footprints=False,aha_present=True):
             ((pellet, R.TEMPLATE), (water, R.CONDITION)), (x,),
             changes_molecule=False, source=recovery_source)
     g.declare_reviewed_scope((water.id, 'resuspend_pellet'), recovery_source)
+    if not footprints:
+        g.declare_reviewed_scope(
+            ('dbco_biotin', 'click_conditions', 'click_rnase_inhibitor', 'click',
+             'capture_beads', 'capture', 'wash_first_condition', 'wash_first',
+             'wash_second_condition', 'wash_second', 'capture_resuspension_buffer',
+             'resuspend_capture', 'proteolysis_supplies', 'proteolysis_inventory',
+             'proteolysis_conditions', 'proteolyze', 'phenol_reagents', 'phenol_mix',
+             'phenol_condition', 'phenol', 'precipitation_reagents', 'precipitation_conditions',
+             'precipitate', 'precipitation_spin_condition', 'precipitation_spin',
+             'ethanol_wash', 'ethanol_add', 'pellet_condition', 'pellet'),
+            'Published eLife v2 Method lines 357–359, capture and RNA recovery for RNA-seq',
+        )
     if footprints:
         footprints_view = scene('selected RNA footprints', '[25–35 nt RNA footprints]')
         x = clean(g, 'rpf_size', x,
@@ -205,6 +228,8 @@ def graph_for_scope(footprints=False,aha_present=True):
         selected=g.product('library_rna_5ng','Actual 5 ng RNA selected from recovered RNA stock',K.MOLECULAR)
         stock=g.product('rna_stock_remainder','Untransferred recovered RNA stock if any; amount and later fate unassembled',K.MOLECULAR)
         g.react('library_allocate','Source 10 ul RNA recovery then 5 ng library-input allocation; no invented concentration',S.SPLIT,((x,R.TEMPLATE),),(selected,stock))
+        g.declare_reviewed_scope(('library_allocate',),
+                                 'Published eLife v2 Method lines 359 and 407, extraction and library input')
         g.mark_terminal(Terminal(stock.id,Disposition.UNRESOLVED,'Untransferred stock amount/fate unresolved; optional RNA assays not asserted universal.'))
         x=selected
         x = stranded_library(g, x)
@@ -239,7 +264,7 @@ def graph_for_scope(footprints=False,aha_present=True):
         'oligos, primer contacts, sample assignments and proprietary sBlock formulation remain open.'))
     return g
 
-def stranded_indexed_duplex(*, with_cleavage_products=False):
+def stranded_indexed_duplex():
     """Regional kit-family view of an intact indexed cDNA molecule."""
     i5 = feature('aharibo.i5', 'sample_index', 'unknown')
     i7 = feature('aharibo.i7', 'sample_index', 'unknown')
@@ -260,10 +285,6 @@ def stranded_indexed_duplex(*, with_cleavage_products=False):
     duplex.note('top', 'Adapter and insert widths are schematic. '
                        'Figure 3 places three SMART-derived bases before the insert in the Read 2 orientation. '
                        'Study index members, exact primer contacts and whether Read 2 was acquired remain open.')
-    if with_cleavage_products:
-        duplex.strand('ribosomal cDNA fragments', [
-            Segment('Ribosomal cDNA cleavage products', '[cut cDNA fragments]', placeholder=True)
-        ], label='Separate fragment class in the same reaction. Sites and remaining ends are unassigned.')
     return duplex
 
 
@@ -360,8 +381,12 @@ def stranded_library(g, rna):
                         (zap_buffer, R.CONDITION)), (eluted, beads, carried_probes, carried_zap),
             source=guide)
     g.discard(beads, 'The supernatant is transferred to a separate PCR strip before digestion.')
+    depletion_products = deepcopy(eluted.state)
+    depletion_products.strand('ribosomal cDNA fragments', [
+        Segment('Ribosomal cDNA cleavage products', '[cut cDNA fragments]', placeholder=True),
+    ], label='Separate fragment class; cleavage sites and remaining ends are unassigned.')
     depleted = g.product('stranded_depleted', 'Indexed cDNA with ribosomal cDNA cleavage products',
-                          K.MOLECULAR, state=stranded_indexed_duplex(with_cleavage_products=True))
+                          K.MOLECULAR, state=depletion_products)
     g.react('stranded_ribo_depletion', 'Cleave susceptible ribosomal cDNA in the transferred liquid',
             S.DIGESTION, ((eluted, R.TEMPLATE), (carried_probes, R.STRUCTURAL),
                           (carried_zap, R.CATALYST)), (depleted,), source=guide)
@@ -390,11 +415,17 @@ def stranded_library(g, rna):
             changes_molecule=False, source=guide)
     g.declare_reviewed_scope(('stranded_pcr2_stock', 'stranded_pcr2_components'),
                              'Takara SMART-Seq Stranded Kit 634443, User Manual (022819), §V.E steps 2–3')
+    post_pcr = deepcopy(heated.state)
+    post_pcr.strands['top'].label = 'INFERRED — representative intact amplified cDNA'
+    post_pcr.strands['bottom'].label = 'INFERRED — complement of the intact product'
+    post_pcr.strands['ribosomal cDNA fragments'].label = (
+        'Possible co-present cleavage products; PCR does not physically separate them.'
+    )
     amplified = amplify('stranded_pcr2', heated, 'PCR2 amplifies surviving library molecules',
-                        (pcr2_f, pcr2_r), indexed.state, 'library_product', enzyme=pcr2_enzyme,
+                        (pcr2_f, pcr2_r), post_pcr, 'library_product', enzyme=pcr2_enzyme,
                         extras=((pcr2_buffer, R.CONDITION),))
     recovered = clean(g, 'stranded_final_cleanup', amplified, 'Purify amplified library with AMPure beads',
-                      state=amplified.state)
+                      state=indexed.state)
     g.declare_reviewed_scope((
         'smart_scn6', 'smart_sctso', 'smartscribe', 'stranded_rt', 'stranded_switch',
         'stranded_seqamp', 'stranded_pcr1_forward', 'stranded_pcr1_reverse', 'stranded_pcr1',

@@ -5933,3 +5933,20 @@ that representative product through cleanup and allocation. Keep native
 primer assignments and occupied sites open where the original study
 does not identify them. Verify pairing and feature retention at the
 actual reaction output.
+
+### Checkpoint 11060 distinguish a repair to end geometry from a restoration
+
+Use the restoration queue as a starting point for inspecting the actual
+private graph, visible sequence and inherited-source gates. A source
+can establish complementary ends while the complete adapter order,
+ligated paths and study primer identities stay unresolved. Keep those
+steps and their publication implications separate in the ledger.
+
+The restoration snapshot for this checkpoint found 211 disabled
+entries whose existing private previews pass the visible-sequence
+gate, 90 whose previews fail it, and 32 without a preview builder.
+Use fresh builds before changing a status. For the first group,
+prioritize a concrete graph or source blocker. For the second,
+look for supported sequence in the retained reaction path. For
+the third, establish a source-backed molecular route before
+building a preview.

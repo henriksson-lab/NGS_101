@@ -181,3 +181,11 @@ and list the first application read from base 1 and the second from base 152. Th
 deposited first-read span, independent of the reported run settings.
 [SRR7722052 descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR7722052?format=xml)
 · [SRR7722053 descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR7722053?format=xml)
+
+### HindIII cleavage before GEM partitioning
+
+The selected HindIII branch now shows the two separate local 5′ AGCT
+ends. The cut geometry follows the R0104 specification and the paper
+identifies this enzyme in its Supplementary Methods. The drawing leaves
+the actual genomic site and the ends remaining after sonication open.
+[HindIII specificity](https://www.neb.com/products/r0104-hindiii)

@@ -155,7 +155,35 @@ def protocol_graph():
     g.react('load', 'Submit the recovered DNA to the Genome Analyzer',
             S.GENERIC, ((x, R.TEMPLATE), (sequencer, R.CONDITION)), (lib,),
             changes_molecule=False, source=run_source)
-    g.declare_reviewed_scope((sequencer.id, 'load', lib.id), run_source)
+    g.declare_reviewed_scope(('cells', 'etoposide_condition', 'etoposide'),
+                             'Published PMC4139894 §3.1, selected Methods exposure')
+    g.declare_reviewed_scope(
+        ('cell_wash_conditions', 'cell_wash', 'lysis_conditions', 'lyse', 'pk1_enzyme',
+         'pk1_conditions', 'pk1', 'extract1_conditions', 'extract1',
+         'precipitate1_conditions', 'precipitate1', 'rnase_enzyme', 'rnase_conditions',
+         'rnase', 'pk2_enzyme', 'pk2_conditions', 'pk2', 'extract2_conditions',
+         'extract2', 'precipitate2_conditions', 'precipitate2', 'resuspension_conditions',
+         'resuspend_dna', 'qc'),
+        'Published PMC4139894 §3.2, high molecular weight DNA recovery and checks',
+    )
+    g.declare_reviewed_scope(
+        ('label_input', 'pol1', 'canonical_nts', 'dig_dutp', 'dd_nts', 'nick_conditions',
+         'nick_translation', 'stop_conditions', 'stop_label', 'label_clean_conditions',
+         'label_clean', 'sonication', 'sonicate', 'anti_dig_ab', 'anti_dig',
+         'protein_g_beads', 'protein_g', 'capture_wash_conditions', 'capture_wash',
+         'release_pk', 'release_conditions', 'release', 'capture_dna_conditions', 'capture_dna'),
+        'Published PMC4139894 §3.3, selected DIG route',
+    )
+    g.declare_reviewed_scope(
+        ('end_enzyme', 'end_nts', 'end_conditions', 'end_repair', 'end_clean_conditions',
+         'end_clean', 'klenow', 'tail_nt', 'tail_conditions', 'a_tail', 'adapter',
+         'ligase', 'ligation_conditions', 'ligate', 'ligation_clean_conditions', 'ligation_clean',
+         'pre_pcr_gel_matrix', 'pre_pcr_gel_excise', 'pre_pcr_gel_extraction', 'pre_pcr_gel',
+         'pcr_stock', 'pcr_components', 'pcr_program', 'pcr', 'post_pcr_gel_matrix',
+         'post_pcr_gel_excise', 'post_pcr_gel_extraction', 'post_pcr_gel',
+         'load_aliquot', sequencer.id, 'load', lib.id),
+        run_source,
+    )
     g.sequence(lib,SequencingPlan(limitation='Published Methods §3.7 aligns 36 bp reads to hg19 with Bowtie 2 and removes redundant reads computationally. Physical run cycles, primer contacts, index structure and any UMI remain unassigned. DIGlabelpatchesnotbaseexactbreakpositions. SeparateDSBTdT/biotin/S1route anddTTPnegativecontrolnotmerged.'))
     g.annotate(SourceDiscrepancy(
         'etoposide', 'Etoposide exposure in Methods and the Figure 4 example',
@@ -185,7 +213,7 @@ def render_page():
         head(title),
         '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_ssb-seq.html">Research notes</a></p>',
-        info('This preview starts with purified human DNA. INFERRED — the selected product carries the printed PCR primer-derived ends. Occupied precursor sites and historical adapter strands remain open.'),
+        info('This preview starts with the recovered anti-DIG-enriched human DNA. INFERRED — the selected product carries the printed PCR primer-derived ends. Occupied precursor sites and historical adapter strands remain open.'),
         workflow_panel(workflow),
         sequencing_limitation(graph.sequencing['library']),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),

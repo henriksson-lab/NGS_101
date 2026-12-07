@@ -78,3 +78,9 @@ The defining E. coli data-processing Methods give the Cutadapt 3′ search strin
 
 
 The graph now preserves the conditional indexed lineage through final amplification and submission. For the selected MG1655 library, the published Methods establish a single acquired 100-base read. The historical adapter occupancy and read-primer geometry remain open.
+
+The common PCR step now checks the forward and index contacts on the
+two retained reference strands. The source inventory records the
+published extraction boundary, capping, fragmentation, capture and
+decapping separately from the 2015 kit-family comparison. The
+historical kit and actual primer occupancy still limit publication.

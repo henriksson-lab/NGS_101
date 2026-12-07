@@ -138,3 +138,16 @@ interior through cleanup, QC and sequencing submission. The depicted
 copy remains separate from original biotin-bearing DNA. The original
 specifies a six-base adapter barcode and leaves its placement on the
 library unresolved in this model.
+
+
+### Read-through evidence in the SON condition 1 libraries
+
+The first 10,000 spots from each pulldown and the matched input were exported with
+`fastq-dump -X 10000 --stdout`. All exported reads were 100 bases. An
+exact string search found `AGATCGGAAGAGC` in 14 reads of SRR3538917,
+5 of SRR3538918, and 22 of the input SRR3538919. The longer interval
+`AGATCGGAAGAGCACACGTCTGAACTCCAGTCA` appeared in three reads per run
+at varying offsets. The complete oligo, selected index, strand placement
+and covalent junction remain open.
+
+[Pulldown and input run records](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR3538917%2CSRR3538918%2CSRR3538919)

@@ -2,11 +2,11 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceCoverage,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from illumina import TRUSEQ_READ1
 
 PAGE_FILE = 'cut-run-chip.html'
@@ -178,15 +178,16 @@ def protocol_graph():
                 source=KAPA_SOURCE)
         g.declare_reviewed_scope((mix.id, components_id), KAPA_SOURCE)
         retained = b.x
-        retained_insert = next(part for part in retained.state.strands['product strand'].segs
-                               if part.name == 'symbolic paired yeast fragment')
+        _, left_tip, retained_insert, right_tip, _ = retained.state.strands['product strand'].segs
         amplified_view = Scene.duplex(
             [Segment('uncertain left library arm', 'X' * 8, placeholder=True),
-             retained_insert,
+             left_tip, retained_insert, right_tip,
              Segment('uncertain right library arm', 'X' * 8, placeholder=True)],
             label='INFERRED — representative amplified library')
-        amplified_view.note('top', 'The represented paired insert is carried from the cleaned '
-                                   'library. Primer occupancy and arm lengths remain unassigned.')
+        amplified_view.note('top', 'The represented paired insert and local adapter-tip bases '
+                                   'are copied from the comparison if both junctions are '
+                                   'inside the amplicon. The study primer footprints and arm '
+                                   'lengths remain unassigned.')
         b.op(name+'_library_pcr','Amplify the cleaned adapter-ligated library', S.PCR,
              (b.stock(name+'_p5','Library forward primer; ordered sequence unassigned',K.OLIGO,R.STRUCTURAL),
               b.stock(name+'_p7','Library reverse primer; ordered sequence unassigned',K.OLIGO,R.STRUCTURAL),
@@ -211,6 +212,20 @@ def protocol_graph():
                               contact.statement + ' The example preserves the local bonds and paired '
                               'fragment carried through the post-ligation bead cleanup.',
                               contact.rows()))
+        reference_template = Construct(
+            complement_segments(contact_template.segments),
+            name='Conditional opposite strand carrying a TruSeq-compatible end',
+        )
+        reference_extension = PrimerExtension(
+            reference_template,
+            Construct([Segment('TruSeq reference primer', TRUSEQ_READ1, inferred=True)]),
+            len(TRUSEQ_READ1),
+            'The family reference can copy the retained insert through the '
+            'reference adapter arm. The study PCR primer and reciprocal end remain open.',
+        )
+        g.annotate(DetailView(name + '_library_pcr',
+                              'INFERRED — first copy in the TruSeq comparator',
+                              reference_extension.statement, state=reference_extension))
         library = g.product(name + '_library', name + ' sequencing library', K.LIBRARY, state=b.x.state)
         run_source = 'Associated CUT&RUN.ChIP Methods, PMC6475595 JATS line 127'
         sequencer = g.input(name + '_hiseq_2500', 'Illumina HiSeq 2500 at Fred Hutchinson',

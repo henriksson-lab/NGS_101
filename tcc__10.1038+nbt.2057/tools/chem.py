@@ -24,9 +24,14 @@ def hindiii_contact():
         Segment("right filled end", filled.junction[split:], inferred=True),
         Segment("right genomic interval", digest.right_flank, placeholder=True),
     ], label="Representative filled HindIII contact")
+    return mark_hindiii_junction(view)
+
+
+def mark_hindiii_junction(view):
     view.junction("top", "left filled end", "right filled end", "Proximity ligation")
-    view.note("top", "The supplement describes biotin-dC and adjacent phosphorothioate "
-              "bonds in filled DNA. This scene represents one contact.")
+    view.junction("bottom", "left filled end'", "right filled end'", "Proximity ligation")
+    view.note("top", "Conditional junction from two filled HindIII ends. The source "
+              "describes biotin-dC and phosphorothioate bonds introduced by fill-in.")
     return view
 
 def scene(label):
@@ -46,7 +51,7 @@ def cleanup(g,key,x,label,output_kind=K.MOLECULAR,*,state=None):
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
 def qc(g,key,x,label):
-    keep=g.product(key+'_retained','Sourceproductionremainder; analyticalaliquotamountnotinvented',K.MOLECULAR);test=g.product(key+'_assay','Separateanalyticalaliquotforthe sourceassay',K.QC)
+    keep=g.product(key+'_retained','Sourceproductionremainder; analyticalaliquotamountnotinvented',K.MOLECULAR,state=x.state);test=g.product(key+'_assay','Separateanalyticalaliquotforthe sourceassay',K.QC)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(keep,test));g.mark_terminal(Terminal(test.id,Disposition.QC,'Analyticalmaterialdoesnotbecomethepreparativesequencingtemplate.'));return keep
 
 PE_REFERENCE = "Illumina obsolete Paired End DNA oligos, document 1000000002694 v22"
@@ -178,38 +183,53 @@ def protocol_graph():
         z=op(g,k+'stop_lig',out,'SourceEDTAstopsbeforemagnetcollection',S.QUENCHING,reagent='SourceEDTA;preventsnewligationduringcollection',state=out.state);z=cleanup(g,k+'aspirate',z,'Sourceaspiratesupernatantafterligationquench',state=z.state)
         z = op(g, k+'pk', z, 'Digest with proteinase K overnight at 65 °C',
                S.DEPROTEINIZATION, reagent='Proteinase K in SDS extraction buffer',
-               catalyst=True, product='DNA, beads and digestion products after the first incubation')
+               catalyst=True, product='DNA, beads and digestion products after the first incubation', state=z.state)
         z = op(g, k+'pk_second', z, 'Add fresh proteinase K and continue digestion at 65 °C',
                S.DEPROTEINIZATION, reagent='Additional proteinase K', catalyst=True,
-               product='Released DNA with beads and digestion products before separation')
-        z = cleanup(g, k+'collect_dna', z, 'Transfer DNA-containing supernatant from the beads')
-        z = cleanup(g, k+'extract_dna', z, 'Extract the recovered supernatant with PCI and chloroform')
-        z=cleanup(g,k+'ethanol',z,'SourceEtOHminus20Covernight/pellet80%wash/resuspend20ul');recovered.append(z)
-    x=g.product('pooled','Sourceallfiverecoveredaliquotspooled100ul',K.MOLECULAR);g.react('pool_five','Sourceactualpooloffiveparallelpreparations',S.POOL,tuple((z,R.TEMPLATE) for z in recovered),(x,))
-    x=op(g,'rnase',x,'SourceRNaseA37C30min',S.DIGESTION,reagent='SourceRNaseA',catalyst=True,product='DNAplusdigestedRNAproductsuntilQIAquickcleanup');x=cleanup(g,'qiaquick',x,'SourceQIAquickelute50ul')
+               product='Released DNA with beads and digestion products before separation', state=z.state)
+        z = cleanup(g, k+'collect_dna', z, 'Transfer DNA-containing supernatant from the beads', state=z.state)
+        z = cleanup(g, k+'extract_dna', z, 'Extract the recovered supernatant with PCI and chloroform', state=z.state)
+        z=cleanup(g,k+'ethanol',z,'SourceEtOHminus20Covernight/pellet80%wash/resuspend20ul',state=z.state);recovered.append(z)
+        g.declare_reviewed_scope(tuple(k + suffix for suffix in (
+            'fill', 'fill_stock', 'stop_fill', 'stop_fill_stock', 'wash_fill', 'wash_fill_condition',
+            'ligase', 'ligate', 'stop_lig', 'stop_lig_stock', 'aspirate', 'aspirate_condition',
+            'pk', 'pk_stock', 'pk_second', 'pk_second_stock', 'collect_dna', 'collect_dna_condition',
+            'extract_dna', 'extract_dna_condition', 'ethanol', 'ethanol_condition',
+        )), 'Corrected TCC supplementary protocol, pp. 40–42, filling, ligation and DNA extraction')
+
+    x=g.product('pooled','Sourceallfiverecoveredaliquotspooled100ul',K.MOLECULAR,state=recovered[0].state);g.react('pool_five','Sourceactualpooloffiveparallelpreparations',S.POOL,tuple((z,R.TEMPLATE) for z in recovered),(x,))
+    x=op(g,'rnase',x,'SourceRNaseA37C30min',S.DIGESTION,reagent='SourceRNaseA',catalyst=True,product='DNAplusdigestedRNAproductsuntilQIAquickcleanup',state=x.state);x=cleanup(g,'qiaquick',x,'SourceQIAquickelute50ul',state=x.state)
     x=qc(g,'quant',x,'Sourceconcentrationmeasurementanalyticalallocation')
-    selected=g.product('exo_input','Source5ugpurifiedDNAforExoIII',K.MOLECULAR);rest=g.product('mass_remainder','UnallocatedpurifiedDNAremainder;amount/laterfateunassigned',K.MOLECULAR);g.react('allocate_exo','Source5ugallocationwithoutinventedtotalyield',S.SPLIT,((x,R.TEMPLATE),),(selected,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Sourceunallocatedmassnotimplicitlylost.'))
-    x=op(g,'exo',selected,'Source300UExoIII37C1h3primetrimmingofnonligatedends',S.DIGESTION,reagent='SourceExoIII/NEBuffer1;PSprotectionselectednotperfectspecificity',catalyst=True,product='Selectedjunction-biotinDNAplusend-debiotinylatedDNA,biotinylatedmononucleotide/remnantproductsandreagents;noinstantphysicaldiscard')
-    x=op(g,'stop_exo',x,'SourceEDTA/NaClthen70C20min',S.QUENCHING,reagent='SourceEDTA/NaCl/heat')
-    x=op(g,'shear',x,'SourceCovarisS2100–500bp/180s',S.FRAGMENTATION,reagent='SourceCovarisconditions',product='ShearedDNAclassesplusallExoIIIremnantsandreagentsuntilQIAquick')
-    insert = Construct([Segment("Sheared TCC DNA; sequence and length unassigned",
-                                "N" * 12, placeholder=True, note="Schematic width")])
-    recovered_core = Scene.duplex(
-        insert.segments, label="Recovered paired interval; physical fragment ends are unresolved",
-    )
+    selected=g.product('exo_input','Source5ugpurifiedDNAforExoIII',K.MOLECULAR,state=x.state);rest=g.product('mass_remainder','UnallocatedpurifiedDNAremainder;amount/laterfateunassigned',K.MOLECULAR);g.react('allocate_exo','Source5ugallocationwithoutinventedtotalyield',S.SPLIT,((x,R.TEMPLATE),),(selected,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Sourceunallocatedmassnotimplicitlylost.'))
+    x=op(g,'exo',selected,'Source300UExoIII37C1h3primetrimmingofnonligatedends',S.DIGESTION,reagent='SourceExoIII/NEBuffer1;PSprotectionselectednotperfectspecificity',catalyst=True,product='Selectedjunction-biotinDNAplusend-debiotinylatedDNA,biotinylatedmononucleotide/remnantproductsandreagents;noinstantphysicaldiscard',state=selected.state)
+    x=op(g,'stop_exo',x,'SourceEDTA/NaClthen70C20min',S.QUENCHING,reagent='SourceEDTA/NaCl/heat',state=x.state)
+    recovered_core = hindiii_contact()
+    recovered_core.note("top", "Selected post-shear junction-bearing molecule; positions of the "
+                              "physical fragment ends remain open.")
+    x=op(g,'shear',x,'SourceCovarisS2100–500bp/180s',S.FRAGMENTATION,reagent='SourceCovarisconditions',
+         product='ShearedDNAclassesplusallExoIIIremnantsandreagentsuntilQIAquick',state=recovered_core)
     x=cleanup(g,'qiaquick_shear',x,'SourceQIAquickafterCovariselute50ul',state=recovered_core)
     insert = Construct(x.state.strands['top'].segs)
-    blunt = blunt_duplex_scene(
+    blunt = mark_hindiii_junction(blunt_duplex_scene(
         insert, label="Selected blunt end-repaired TCC fragment",
         five_prime_phosphates=(True, True),
-    )
+    ))
     x=op(g,'end_repair',x,'SourceKlenow/T4DNApolymerase/PNK20C30min',S.END_REPAIR,
          reagent='Sourceenzymes/dNTPs',catalyst=True,state=blunt)
     x=cleanup(g,'qiaquick_repair',x,'SourceQIAquickelute40ul',state=x.state)
-    tailed = dA_tailed_scene(repair_and_dA_tail(insert), label="Selected TCC fragment after dA-tailing")
+    tailed = mark_hindiii_junction(dA_tailed_scene(
+        repair_and_dA_tail(insert), label="Selected TCC fragment after dA-tailing"))
     x=op(g,'a_tail',x,'SourceKlenowexo-/dATP37C30min',S.TAILING,
          reagent='SourceKlenowexo-/dATP',catalyst=True,state=tailed)
     x=op(g,'stop_tail',x,'SourceEDTAquench',S.QUENCHING,reagent='SourceEDTA',state=x.state)
+    g.declare_reviewed_scope((
+        'pool_five', 'rnase', 'rnase_stock', 'qiaquick', 'qiaquick_condition', 'quant',
+        'allocate_exo', 'exo', 'exo_stock', 'stop_exo', 'stop_exo_stock',
+        'shear', 'shear_stock', 'qiaquick_shear', 'qiaquick_shear_condition',
+        'end_repair', 'end_repair_stock', 'qiaquick_repair', 'qiaquick_repair_condition',
+        'a_tail', 'a_tail_stock', 'stop_tail', 'stop_tail_stock',
+    ), 'Corrected TCC supplementary protocol, pp. 42–43, pooling, ExoIII and end preparation')
+
     beads=g.input('c1','Source10ulMyOneC1physicalbeadstock',K.MOLECULAR);beads=cleanup(g,'prepare_c1',beads,'SourceC1twowashesB&W/resuspend50ul2xB&W',output_kind=K.SELECTION)
     bound=g.product('junction_bound','SourceDNA-nucleotide-biotinassociatedC1complexespluspossiblebackground',K.MOLECULAR,state=x.state);no=g.product('junction_unbound','Sourceexcludedunboundcapturefraction',K.WASTE)
     g.react('capture_junction','SourceC1DNA-biotinbindingRT30minandmagnetcollection',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,no));g.discard(no,'Sourcephysicalboundfractionselection,notperfectjunctionclassification.')

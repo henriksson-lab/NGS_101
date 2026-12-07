@@ -1,4 +1,5 @@
 """Protocol-owned source-limited model; no finished-publication marker."""
+from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 import sys
@@ -226,9 +227,15 @@ def protocol_graph():
         statement='Pairing the Table S1 oligos gives a blunt PG164 5′ / PG163 3′ '
                   'adapter boundary and a distal PG164 3′ overhang. The reacting '
                   'Phi29-product terminus, adapter 5′ chemistry and seal remain open.')
+    after_forward_ligation = deepcopy(extended.state)
+    after_forward_ligation.note(
+        'Phi29 copy',
+        'The PG162-derived interval is carried into the adapter-bearing library class. '
+        'The sealed PG163/PG164 junction is outside this partial view.',
+    )
     ligated = source_ligation(
         g, 'forward_ligation', 'INFERRED — PG163/PG164 adapter end during T4 DNA ligation',
-        extended, forward_adapter, geometry=forward_geometry,
+        extended, forward_adapter, geometry=forward_geometry, state=after_forward_ligation,
     )
     purified=cleanup(g,'forward_cleanup','Source1.7xAMPure purification',ligated,ligated.state)
     amplified = source_pcr(g, 'pcr', 'Amplify the human library with Phusion and TruSeq primers (18 cycles)',
@@ -268,7 +275,11 @@ def protocol_graph():
     # Independently reviewed published preparation inventory; literal inputs and
     # operations, never derived by enumerating graph construction or graph nodes.
     g.declare_reviewed_scope(('dna','shear_reagent','shear','crosslink_reagent','crosslink_program','crosslink','capture_reagent','capture','endrepair_reagent','endrepair','endrepair_wash_condition','endrepair_wash_step','pnk_reagent','pnk','pnk_wash_condition','pnk_wash_step','reverse_adapter','reverse_ligase','reverse','reverse_wash_condition','reverse_wash_step','fill_reagent','fill','fill_wash_condition','fill_wash_step','pnk2_reagent','pnk2','pnk2_wash_condition','pnk2_wash_step','lambda_reagent','lambda','lambda_wash_product_condition','lambda_wash_product_step','recj_reagent','recj','recj_wash_product_condition','recj_wash_product_step','release_reagent','release','proteinase_k','proteinase','recovered_condition','recovered_step','pg162','phi29','extend','forward_ligation_adapter','forward_ligation_ligase','forward_ligation','forward_cleanup_condition','forward_cleanup_step','pcr_forward','pcr_reverse','pcr_master_mix','pcr_master_mix_roles','pcr','library_condition','library_step','library'),g.authority)
-    g.add_source_item(SourceItem('pending_assembly','Unreviewed source/assembly boundary','Full molecular end-transition assembly and source TruSeq PCR primer/run geometry remain unreviewed. No sequence-absence claim.'))
+    g.add_source_item(SourceItem(
+        'pending_assembly', 'Native adapter seals and amplification geometry',
+        'Table S1 supports the PG162/Phi29 contact and the separate PG163/PG164 adapter. '
+        'The selected Phi29-product end and both forward seals are unresolved. '
+        'The named TruSeq primers, exact index and selected sequencing contacts remain open.'))
     return g
 
 # Published TableS1, source strings retain the terminal phosphate.

@@ -10,10 +10,11 @@ from types import SimpleNamespace
 
 import illumina as il
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, complement_segments, feature
-from adapter_ligation import AdapterLigationGeometry
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from adapter_ligation import AdapterLigationGeometry, cohesive_duplex
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from pcr import PCRGeometry
+from restriction import RestrictionEnzyme
 from protocol_graph import (DetailView, DepositedReadLayout, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 from protocol_model import chain, molecule, role
@@ -192,6 +193,18 @@ def _chia_graph(spec):
                 StepKind.DIGESTION,
                 ((digest_input, InputRole.TEMPLATE), (nuclease, InputRole.CATALYST)),
                 (digested,))
+    enzyme = RestrictionEnzyme("HindIII", "AAGCTT", 1, 5)
+    left = cohesive_duplex("HindIII left end", enzyme.site[:enzyme.top_cut],
+                            revcomp(enzyme.site[:enzyme.bottom_cut]))
+    right = cohesive_duplex("HindIII right end", enzyme.site[enzyme.top_cut:],
+                             revcomp(enzyme.site[enzyme.bottom_cut:]))
+    graph.annotate(DetailView(
+        "digest", "Local HindIII cleavage ends",
+        "NEB R0104 specifies paired staggered cuts with 5′ AGCT overhangs. "
+        "These regional ends remain on separate fragments in the chromatin complex. "
+        "The later sonication leaves the termini entering individual GEMs unresolved.",
+        state=left.scene.rows() + right.scene.rows(),
+    ))
     sonication = graph.input("sonication", "complex-release sonication condition",
                              MaterialKind.CONDITION)
     released = graph.product("released", "released multi-fragment chromatin complexes",

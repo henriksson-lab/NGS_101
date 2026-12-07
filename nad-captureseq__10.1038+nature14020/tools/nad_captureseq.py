@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from page import head, info
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind,
                             ProtocolGraph, SourceItem, StepKind, Terminal)
@@ -206,8 +206,10 @@ def protocol_graph():
                                "Conditional B1 copy derived from the matched original Table 1 primer.",
                                template_mod3="C3 spacer" if direction == "forward" else "")
         product = copy.product("Representative B1 " + direction + " copy")
+        copy_view = Scene()
+        copy_view.strand("B1 " + direction + " copy", list(product), label=product.name)
         copied = g.product("b1_" + direction + "_copy", product.name,MaterialKind.MOLECULAR,
-                           state=product,chemical_state=product,inferred=True)
+                           state=copy_view,chemical_state=product,inferred=True)
         step = "extend_b1_" + direction
         g.react(step, "INFERRED — extend " + primer.name,StepKind.EXTENSION,
                 ((template,InputRole.TEMPLATE),(stock,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST)),
@@ -216,17 +218,19 @@ def protocol_graph():
         template = copied
     gel_source = "Cahová et al. Nature 2015, Extended Data Figure 2b caption, JM109 B1"
     representative = Scene.duplex(
-        list(template.state), label="INFERRED — B1 PCR-copy reference with the printed inline barcodes",
+        list(template.chemical_state), label="INFERRED — B1 PCR-copy reference with the printed inline barcodes",
     )
     amplified = g.product("b1_amplified", "B1 PCR-amplified cDNA", MaterialKind.MOLECULAR,
                           state=representative, inferred=True, source=gel_source)
     g.react("b1_amplification", "Continue amplification in the B1 preparation",
             StepKind.PCR, ((template, InputRole.TEMPLATE), *primers,
                            (enzyme, InputRole.CATALYST)), (amplified,),
-            geometry=PCRGeometry.unavailable(
+            geometry=StrandPCRGeometry(
                 template.state,
-                reason="The printed B1 orders support conditional precursor copies. "
-                       "The study's full cycling geometry and product mixture remain unresolved."),
+                (PCRStrandContact("B1 reverse copy", "b1_forward", forward, len(ANCHOR_A)),),
+                "INFERRED — Fwd-BC3 pairs to the reverse copy derived in the preceding step. "
+                "This checks one contact on the conditional retained strand. The full cycling "
+                "geometry and actual B1 product mixture remain open."),
             source=gel_source)
     interval = g.input("b1_gel_window", "120–160 bp window on the amplified cDNA",
                        MaterialKind.SELECTION, source=gel_source)

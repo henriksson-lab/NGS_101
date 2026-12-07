@@ -70,3 +70,13 @@ The model derives a representative HindIII junction from two filled
 ends and retains the contact through the EDTA quench and first wash.
 The selected contact illustrates the local join while leaving the
 contact mixture and modified termini unquantified.
+
+### Retained HindIII contact through extraction and end preparation
+
+The corrected supplement, pp. 40–43, describes fill-in and blunt
+ligation, release from the beads, DNA recovery, ExoIII treatment,
+shearing and end preparation. The graph carries one representative
+HindIII junction through those stages and marks its seal on both
+strands. The post-shear view selects a molecule with the internal
+junction retained. Its outer genomic sequence and physical fragment
+ends remain open before end repair.

@@ -5,25 +5,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 import illumina as il
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition, DetailView, AnnotationSlot
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 
 def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
 
 def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), state=None, source=None, geometry=None):
-    catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.LIGATION, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
+    catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.LIGATION, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
     inputs.extend((a, R.STRUCTURAL) for a in structural)
     kwargs = {'source': source} if source else {}
     if kind == S.MAGIC:
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
-    if kind == S.PCR:
-        kwargs['geometry'] = PCRGeometry.unavailable(x.state, reason='The kit-family forward copy remains conditional. The actual index primer, occupied reverse contact and complete amplicon remain unassigned.')
-        if len(structural) < 2:
-            for arm in ('f', 'r'):
-                inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
     if kind == S.REVERSE_TRANSCRIPTION and not structural:
         inputs.append((g.input(key + '_primer', 'Source RT primer; geometry unassembled', K.OLIGO, state=scene(key + '_primer', '[source RT primer]')), R.STRUCTURAL))
     if geometry is not None:
@@ -58,7 +53,7 @@ def finish(g, x):
     g.react('interface', 'Submit the E. coli MG1655 library to the MiSeq', S.GENERIC,
             ((x, R.TEMPLATE), (platform, R.CONDITION)), (lib,),
             changes_molecule=False, source=acquisition)
-    g.declare_reviewed_scope((platform.id, 'interface'), acquisition)
+    g.declare_reviewed_scope(('library', platform.id, 'interface'), acquisition)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
         read_lengths={'Read 1': 100},
@@ -135,6 +130,11 @@ def capture(g,key,x):
             ((kept, R.TEMPLATE), (competitor, R.STRUCTURAL), (buffer_b, R.CONDITION)),
             (eluate, residue))
     g.discard(residue, 'Excluded from the recovered RNA preparation.')
+    g.declare_reviewed_scope(tuple(key + suffix for suffix in (
+        '_stock', '_prep_b', '_prep_b_condition', '_prep_a', '_prep_a_condition',
+        '_resuspension', '_prepare', '', '_wash_a', '_wash_a_condition',
+        '_wash', '_wash_condition', '_biotin', '_elution_buffer', '_elute',
+    )), 'Published PMC4782308, Enrichment of RNA, line 170')
     return eluate
 
 KIT_REFERENCE = ('NEB E7300/E7330 manual v3.0, November 2015, pp. 5–7, 16–17 and 20. '
@@ -232,12 +232,19 @@ def protocol_graph_for(enriched=True):
     g=ProtocolGraph('Cappable-seq enriched'if enriched else'Cappable-seq independent unenriched control',authority=SOURCE,representation='published_instance')
     x=g.input('rna','3ug E.coli totalRNA after FastRNABlue/DNaseI/Megaclear; includes diverse5primeendclasses',K.MOLECULAR,primary=True)
     x=qc(g,'rin',x,'Separate Bioanalyzer integrity assay; sourceRIN9')
+    g.declare_reviewed_scope(('rna', 'rin'),
+                             'Published PMC4782308, Growth of E. coli and isolation of total RNA, lines 156–160')
     x=cap_rna(g,x)
     x=clean(g,'cap_clean',x,'Zymo RNA CleanConcentrator5 >=200nt,4washes;100ul lowTE eluate')
+    g.declare_reviewed_scope(('cap_donor', 'cap_enzyme', 'cap_buffer', 'cap', 'cap_clean_condition', 'cap_clean'),
+                             'Published PMC4782308, Desthiobiotin-GTP capping of E. coli RNA, line 160')
     x=op(g,'fragment',x,'100ulRNA+2.5ul10xPNKbuffer;94C5min',S.THERMAL_TREATMENT,reagent='Source thermal fragmentation buffer; not nuclease stock',product='Fragmented RNA with tagged original5primeends and newlygeneratedRNAends plus companions; fullenddistributionunassembled')
     x=clean(g,'fragment_clean',x,'180ul AMPure+420ulEtOH;2x80percentwash;100ul eluate')
     x=aliquot(g,'pnk_input',x,'75ul of100ul fragmented RNA for PNK;25ul remainder')
     x=op(g,'pnk',x,'75ulRNA+8.2ul10xbuffer+4ul ATP-free T4PNK;15min; temperatureunassigned',S.DEPHOSPHORYLATION,reagent='ATP-free T4PNK prepared by dialysis; no ATP-driven5primekinase assigned',product='Source3prime-phosphatase-treatedRNA mixture; unreacted/carryover retained')
+    g.declare_reviewed_scope(('fragment_reagent', 'fragment', 'fragment_clean_condition', 'fragment_clean',
+                              'pnk_input', 'pnk_reagent', 'pnk'),
+                             'Published PMC4782308, Enrichment of RNA, line 168')
     if enriched:
         x=aliquot(g,'capture_input',x,'50ul of PNK mixture to firstcapture; remainder unassigned')
         x=capture(g,'capture1',x)
@@ -245,10 +252,16 @@ def protocol_graph_for(enriched=True):
         x=aliquot(g,'capture2_input',x,'30ul of60ul firstcapture eluate tosecondcapture;30ul remainder')
         x=capture(g,'capture2',x)
         x=clean(g,'capture2_clean',x,'AMPure recovery;30ul lowTE eluate')
+        g.declare_reviewed_scope(('capture_input', 'capture1_clean_condition', 'capture1_clean',
+                                  'capture2_input', 'capture2_clean_condition', 'capture2_clean'),
+                                 'Published PMC4782308, Enrichment of RNA, line 170')
     else:
         x=op(g,'control_workup',x,'Independent control omits streptavidin capture; intermediate physical allocation/workup not reconstructed',reagent='Published control sameconditions except streptavidincapture omitted; no invented enriched-route aliquots',product='Unenriched physical control RNA for source downstream RppH; workup volumes unassembled')
     x=remove_cap(g,x)
     x=clean(g,'rpph_clean',x,'AMPure recovery to20ul',recovered_state=kit_acceptor())
+    g.declare_reviewed_scope(('rpph_reagent', 'rpph_buffer', 'rpph', 'rpph_edta', 'rpph_stop',
+                              'rpph_clean_condition', 'rpph_clean'),
+                             'Published PMC4782308, Enrichment of RNA, line 170')
     ra3 = g.input('kit_adapter_3', 'NEBNext 3′ SR adapter from the reference kit', K.ADAPTER,
                   state=kit_adapter_3_view(), inferred=True, source=KIT_REFERENCE)
     x = op(g, 'kit_ligate_3', x, 'INFERRED — attach the 3′ adapter', S.LIGATION,
@@ -327,10 +340,22 @@ def protocol_graph_for(enriched=True):
                   K.MOLECULAR, state=daughter_view, inferred=True)
     g.react('pcr', 'Amplify the Cappable-seq library for 15 cycles total', S.PCR,
             ((daughter, R.TEMPLATE), *pcr_inputs), (x,),
-            geometry=PCRGeometry.unavailable(daughter.state,
-                reason='The two copied strands are one conditional kit-family lineage. '
-                       'The exact study index primer, native contacts and full amplification '
-                       'geometry remain open.'))
+            geometry=StrandPCRGeometry(
+                daughter.state,
+                (
+                    PCRStrandContact('initial first strand', forward.id,
+                                     extension.primer, extension.anneal_nt),
+                    PCRStrandContact('SR forward copy', reverse.id,
+                                     indexed_contact.primer, indexed_contact.anneal_nt),
+                ),
+                'These contacts apply to the retained November 2015 kit-family reference strands. '
+                'The exact study primer stock, native occupancy and full amplification geometry '
+                'remain open.'))
+    g.declare_reviewed_scope((
+        'kit_adapter_3', 'kit_ligate_3_reagent', 'kit_ligate_3', 'kit_rt_primer',
+        'kit_prime_reagent', 'kit_prime', 'kit_adapter_5', 'kit_ligate_5_reagent',
+        'kit_ligate_5', 'kit_rt_reagent', 'kit_rt',
+    ), KIT_REFERENCE)
     g.declare_reviewed_scope(('pcr_forward', 'sr_forward_extension'), SR_FORWARD_SOURCE)
     g.declare_reviewed_scope(('pcr_reverse', 'sr_index_extension'), reverse_source)
     g.declare_reviewed_scope(('pcr_reagent', 'pcr'), SOURCE)

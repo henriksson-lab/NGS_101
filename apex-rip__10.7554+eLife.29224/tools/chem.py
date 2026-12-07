@@ -296,7 +296,8 @@ def protocol_graph():
                product='Representative double-stranded cDNA before library finishing')
     lib = finish_library(g, current)
     dna_qc_source = 'Published eLife v1, Methods Part III, JATS line 536'
-    qa = g.product('dna_qa', 'Indexed DNA library aliquot for quality control', K.QC)
+    qa = g.product('dna_qa', 'Indexed DNA library aliquot for quality control', K.QC,
+                   state=lib.state, inferred=lib.inferred)
     stock = g.product('post_qa_library', 'Indexed library stock after analytical allocation',
                       K.LIBRARY, state=lib.state, inferred=True)
     g.react('dna_qa_allocate', 'Allocate indexed DNA for library quality control',
@@ -364,7 +365,7 @@ def render_page():
              'parenthesized C for AR013’s seventh cycle, while Adapter Sequences v00 prints A '
              'after the six bases for index 13. The model leaves the post-index boundary open. '
              'The study reports paired-end 50 plus indexing, with index cycles unassigned.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'pool_aliquot')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_pool')),
         sp.diagram(reference, primers,
                    caption='INFERRED — standard TruSeq read primer contacts on the vendor reference. '
                            'The historical APEX-RIP run-primer stocks remain unassigned.'),

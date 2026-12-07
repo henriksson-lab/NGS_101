@@ -1,5 +1,5 @@
 """Protocol-owned selected chemical classes; incomplete source-qualified graph."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from copy import deepcopy
 from pathlib import Path
 import sys
@@ -9,7 +9,7 @@ from page import head, info
 from protocol_model import role
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 from protocol_views import render_annotations
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
 import seqprimers as sp
 
@@ -89,11 +89,11 @@ def render_page():
              'forward 3′ adapter, including its terminal ddC base. The preview '
              'retains the source labels and leaves the branch-specific RT and PCR '
              'geometry unresolved. The reference panels separate the cross-labelled '
-             'RT contact from the conditional PCR contact on the reverse-route 5′ adapter.'),
+             'RT contact from conditional PCR contacts on copied 5′ adapters.'),
         render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
         workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_input')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '<h2>Separate forward-route PCR reference</h2>',
+        '<h2>Separate forward-route reverse transcription and PCR references</h2>',
         render_annotations(forward_graph, AnnotationSlot.AFTER_WORKFLOW),
         '<h2>Sequencing</h2>',
         sp.read_spec_table((sp.read_spec(
@@ -311,9 +311,8 @@ def graph_for_direction(direction='reverse'):
     g.react('five_ligate', 'Ligate 5′ adapter to the 3′-adapted RNA', S.LIGATION,
             ((y, R.TEMPLATE), (a, R.STRUCTURAL), (cat, R.CATALYST)), (z,),
             geometry=geometry, source=ligation_source)
-    p = g.input('rt_primer', f'Published Table 1 {direction} RT primer',
-                K.OLIGO, state=Scene())
-    p.state.strand('primer', [Segment('sourceRT', rt_primer(direction))])
+    p = g.input('rt_primer', f'Actual RT primer for the {direction} preparation; order unassigned',
+                K.OLIGO)
     cat = g.input('ssiii', 'Source SuperScript III', K.CATALYST)
     first_strand = scene('selected first-strand cDNA', '[cDNA extent and ends unassigned]')
     adapted_rna = z.state.strands['selected ligation product'].segs
@@ -327,6 +326,16 @@ def graph_for_direction(direction='reverse'):
                   K.MOLECULAR, state=first_strand)
     g.react('rt', 'Reverse-transcribe the adapted RNA', S.REVERSE_TRANSCRIPTION,
             ((z, R.TEMPLATE), (p, R.STRUCTURAL), (cat, R.CATALYST)), (x,))
+    printed_primers = Scene()
+    for printed_direction in ('forward', 'reverse'):
+        printed_primers.strand(printed_direction, [
+            Segment('Table 1 RT primer', rt_primer(printed_direction)),
+        ], label=f'Printed {printed_direction} RT primer')
+    g.annotate(DetailView(
+        'rt', 'Published Table 1 RT orders',
+        'The table labels are preserved here. The occupied RT primer for each preparation '
+        'remains open.',
+        state=printed_primers))
     g.annotate(DetailView(
         'rt', 'Table 1 RT primer aligns to the differently labelled adapter',
         'The full primer labelled reverse in Table 1 pairs with the forward 3′ adapter '
@@ -363,39 +372,46 @@ def graph_for_direction(direction='reverse'):
     retained_five_adapter = z.state.strands['selected ligation product'].segs[0]
     adapter_dna = retained_five_adapter.top.replace('U', 'T')
     if direction == 'reverse':
-        reference = Scene()
+        selected_primer = Construct(f.state.strands['f'].segs,
+                                    name='Published forward PCR primer')
         if not adapter_dna.startswith(landing.top):
             raise ValueError('Table 1 forward PCR footprint disagrees with the retained adapter')
-        copied_flank = Segment('remaining adapter copy',
-                               revcomp(adapter_dna[len(landing.top):]), inferred=True)
-        copied_site = Segment('adapter contact copy',
-                              revcomp(adapter_dna[:len(landing.top)]), inferred=True)
-        reference.strand('conditional cDNA', [role('cDNA extent'), copied_flank, copied_site])
-        reference.anneal('forward PCR primer', [p5, landing], to='conditional cDNA',
-                         pair=(landing.name, copied_site.name))
-        g.annotate(DetailView(
-            'pcr', 'INFERRED — forward PCR primer on a copied adapter reference',
-            'Supplementary Table 1 supports this local match if RT copies the '
-            'reverse-route 5′ RNA adapter. The actual RT product and second PCR '
-            'contact remain unresolved.', reference))
+        reference_cdna = Construct([
+            role('cDNA extent'),
+            Segment('Copied reverse-route 5′ adapter', revcomp(adapter_dna), inferred=True),
+        ], name='Conditional cDNA copied through the reverse-route adapter')
+        footprint = len(landing)
     else:
-        primer_regions = reverse_pcr_primer().segments
-        fixed = primer_regions[-1]
-        nt = len(adapter_dna)
-        annealing = Segment('Published reverse PCR 3′ footprint',fixed.top[-nt:])
-        precursor = Scene()
-        copied = Segment('Complementary forward RNA adapter copy',revcomp(annealing.top),inferred=True)
-        if annealing.top != adapter_dna:
-            raise ValueError('Table 1 forward RNA adapter and reverse PCR footprint disagree')
-        precursor.strand('conditional cDNA', [role('cDNA extent'), copied])
-        precursor.anneal('reverse PCR primer',
-                         [*primer_regions[:-1],Segment('Remaining fixed primer arm',fixed.top[:-nt]),annealing],
-                         to='conditional cDNA',pair=(annealing.name,copied.name))
+        selected_primer = r.state
+        # The Table 1 cross-labelled oligo is a compatible reference. The
+        # reagent actually used on the forward route remains unresolved.
+        cross_primer = Construct([Segment(
+            'RT primer printed under reverse sequencing', rt_primer('reverse'), inferred=True,
+        )], name='Table 1 cross-labelled RT primer')
+        rna_as_dna = Construct([
+            replace(part, top=part.top.replace('U', 'T')) for part in adapted_rna
+        ], name='Forward two-adapter template, displayed as DNA letters')
+        rt_copy = PrimerExtension(
+            rna_as_dna, cross_primer, len(cross_primer),
+            'Conditional complete copy with the cross-labelled RT primer; study assignment unresolved.',
+            template_mod3='ddC',
+        )
+        reference_cdna = rt_copy.product('Conditional forward-route first-strand cDNA')
+        footprint = len(adapter_dna)
         g.annotate(DetailView(
-            'pcr', 'INFERRED — reverse PCR primer on a copied adapter reference',
-            'The common Table 1 reverse PCR primer has this exact 3′ match to a copy of the '
-            'forward 5′ RNA adapter if reverse transcription reaches that end. The actual '
-            'RT-stock assignment and the second PCR contact remain open.',precursor))
+            'rt', 'INFERRED — first strand from the compatible cross-labelled RT example',
+            'This complete-copy example retains the primer and the complement of the '
+            'published 5′ RNA adapter. Actual RT stock and template occupancy remain open.',
+            state=rt_copy))
+    first_pcr_copy = PrimerExtension(
+        reference_cdna, selected_primer, footprint,
+        'The printed PCR primer pairs to the copied terminal adapter in this reference.',
+    )
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — printed PCR primer on a copied adapter reference',
+        'This contact assumes that RT reached the 5′ adapter. The opposite PCR contact '
+        'and assignment of the actual RT and PCR products remain open.',
+        state=first_pcr_copy))
     lib = g.product('library', 'Reported 3′READS DNA library with unassigned template sequence',
                     K.LIBRARY, state=amplified_duplex)
     g.react('identity', 'Identify the reported DNA library within the amplification mixture', S.GENERIC,

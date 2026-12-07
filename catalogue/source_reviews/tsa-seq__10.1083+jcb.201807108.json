@@ -331,6 +331,19 @@
       ],
       "verification": "Graph returns no publication diagnostic. The rebuilt private page fails the visible reaction sequence gate. Scoped source-review schema, build, and suite checked. Publication hold retained.",
       "oligo_scraper": "Scanned the defining source bundle. No public sequencing reads sampled."
+    },
+    {
+      "round": "checkpoint-11060",
+      "reviewer": "primary-curator",
+      "date": "2026-12-07",
+      "scope": "Bounded read-through screen in two SON condition 1 pulldowns and their matched input after review of published library Methods and KAPA Hyper Prep technical sheet.",
+      "locations": "GEO sample and processing fields; NCBI RunInfo for both pulldowns and matched input; ENA filereport; SRR3538917, SRR3538918 and SRR3538919 first 10,000 spots per run via fastq-dump -X 10000 --stdout.",
+      "findings": "All sampled spots were single 100-base reads. Exact string search found AGATCGGAAGAGC in 14, 5 and 22 reads respectively. The same 31-base interval AGATCGGAAGAGCACACGTCTGAACTCCAGTCA occurred in three reads per run at several different offsets, including matched input positions 63, 65 and 66 (1-based). This supports an adapter-like sequenced interval shared with the matched input. It does not specify complete oligos, an index or a physical junction. The ENA byte-range attempt failed at connection; the NCBI SRA query supplied the reads.",
+      "documents": 2,
+      "oligo_scraper": "Reran on defining bundle. Large Table S3 analysis workbook extraction excluded by normal scraper size limit; earlier source readers inspected its scope.",
+      "deferred": [
+        "Full study adapter, PCR primer orders and native strand placements remain open."
+      ]
     }
   ],
   "checkpoint_6980_library_evidence": {
