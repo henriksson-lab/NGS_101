@@ -51,7 +51,15 @@ def finish(g, pool, limitation):
  g.declare_reviewed_scope(('sequencing_primer_v4', 'anneal_sequencing_primer',
                            'sequencing_binding_conditions'), source)
  g.declare_reviewed_scope(('sequencing_polymerase', 'bind_sequencing_polymerase'), binding_kit)
- g.sequence(library, SequencingPlan(limitation=limitation))
+ instrument = g.input('sequel_acquisition', 'PacBio Sequel II or IIe with an 8M SMRT Cell',
+                      K.CONDITION, source=source)
+ submitted = g.product('submitted_library', 'SMRTbell pool at diffusion loading',
+                       K.LIBRARY, state=library.state)
+ g.react('submit_library', 'Load the bound pool for single-molecule acquisition',
+         S.GENERIC, ((library, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+         changes_molecule=False, source=source)
+ g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), source)
+ g.sequence(submitted, SequencingPlan(limitation=limitation))
  g.add_source_item(SourceItem(
      'pending', 'Full source-specific substrate/adapter/end/read geometry and historical kit originals',
      'The primer-loaded pool and named polymerase are established regionally. The v4 order, '
@@ -146,7 +154,7 @@ def render_page():
         info("The representative nuclear insert keeps the Hpy166II half-sites. "
              "The inferred closed example uses the printed bcAd1001 hairpin at both ends. "
              "The insert sequence, complete reaction populations and sequencing geometry remain unresolved."),
-        workflow_panel(workflow_from_protocol_graph(blunt, "library")),
+        workflow_panel(workflow_from_protocol_graph(blunt, "submitted_library")),
         '<h2>Conditional cleanup of pooled blunt libraries</h2>',
         info("For some blunt libraries, residual dimers detected on ScreenTape triggered "
              "a final cleanup after pooling."),

@@ -519,7 +519,11 @@ def protocol_graph_for(mode='both'):
             S.GENERIC, ((lib, R.TEMPLATE), (flow_cell, R.CONDITION)), (loaded,),
             changes_molecule=False, source=loading_source)
     g.declare_reviewed_scope((flow_cell.id, 'load_flow_cell', loaded.id), loading_source)
-    g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',), limitation=acquisition))
+    g.sequence(loaded, SequencingPlan(
+        acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Basecall the native RNA signal with Guppy and detect the terminal '
+                             'adapter sequences with Cutadapt in downstream processing.'},
+        limitation=acquisition))
     g.declare_reviewed_scope(('total_rna','rna_integrity'),
                              'Published TERA-Seq RNA preparation (PMC8599856 JATS line 61). The graph starts after DNase-treated RNA recovery.')
     if mode=='both':

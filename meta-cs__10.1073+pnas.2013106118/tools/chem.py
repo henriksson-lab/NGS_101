@@ -123,13 +123,17 @@ def protocol_graph():
         phix = g.input(part.id + '_phix', 'Source 20% PhiX loading addition; absolute volume unassigned',
                        K.LIBRARY, primary=True)
         sequencer = g.input(part.id + '_sequencer', instrument, K.CONDITION, source=acquisition_source)
-        out = g.product(part.id + '_load', 'Physical source library/PhiX pool', K.LIBRARY)
+        out = g.product(part.id + '_load', 'Library and PhiX pool; view follows the selected library',
+                        K.LIBRARY, state=part.state)
         g.react(part.id + '_pool', 'Add PhiX for sequencing', S.POOL,
                 ((part, R.TEMPLATE), (phix, R.TEMPLATE)), (out,), source=acquisition_source)
-        acquired = g.product(part.id + '_acquisition', instrument + ' loading stock', K.LIBRARY)
+        acquired = g.product(part.id + '_acquisition', instrument + ' loading stock',
+                             K.LIBRARY, state=out.state)
         g.react(part.id + '_submit', 'Submit the PhiX-containing library fraction', S.GENERIC,
                 ((out, R.TEMPLATE), (sequencer, R.CONDITION)), (acquired,),
                 changes_molecule=False, source=acquisition_source)
+        g.declare_reviewed_scope((phix.id, sequencer.id, part.id + '_pool',
+                                  part.id + '_submit', acquired.id), acquisition_source)
         g.sequence(acquired, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': cycles, 'Read 2': cycles},
             limitation=instrument + ' paired-end acquisition. Exact primer and index geometry remains open.'))

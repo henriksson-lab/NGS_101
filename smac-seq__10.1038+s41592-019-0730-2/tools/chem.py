@@ -130,7 +130,8 @@ def protocol_graph_for(variant='yeast_combined'):
     lib = loading
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Direct native DNA signal for base and modification calling'},
+        read_uses={'Read 1': 'Basecall with Albacore 2.3.3, align the nanopore signal to sacCer3 '
+                   'with Tombo 1.3, and call base modifications with its de novo model.'},
         limitation='R9.4 MinION native DNA acquisition with a variable-length read. '
                    'The Methods describe acquisition for up to 48 hours. The Tombo and '
                    'Albacore stages interpret the signal computationally.',

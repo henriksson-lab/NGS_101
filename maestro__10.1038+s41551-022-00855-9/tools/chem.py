@@ -83,7 +83,16 @@ def protocol_graph():
  x=capture(g,'capture1',x,1);x=pcr(g,'pcr1',x,16);x=capture(g,'capture2',x,2);x=pcr(g,'pcr2',x,16)
  lib=g.product('final','Source final captured library; complete molecular geometry unassembled',K.LIBRARY,state=x.state);qc=g.product('final_qc','Source final quantification assay aliquot; fraction unassigned',K.QC,state=x.state);g.react('final_quantification','Final captured product quantified',S.SPLIT,((x,R.TEMPLATE),),(lib,qc));g.mark_terminal(Terminal(qc.id,Disposition.QC,'Quantification measurement separate from retained library.'))
  other=g.input('other_libraries','Independent source sequencing-pool libraries; identities/amounts unassigned',K.LIBRARY,primary=True);pool=g.product('pool','Source pooled final libraries',K.LIBRARY);g.react('pooling','Source final libraries pooled for sequencing',S.POOL,((lib,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
- g.sequence(pool, SequencingPlan(
+ sequencing_source = 'Associated author manuscript PMC9089460, MAESTRO hybrid capture'
+ sequencers = g.input('reported_hiseq', 'HiSeq 2500 or HiSeq X, assignment open',
+                      K.CONDITION, source=sequencing_source)
+ submitted = g.product('submitted_pool', 'Pooled MAESTRO libraries at instrument submission',
+                       K.LIBRARY, state=pool.state)
+ g.react('submit_pool', 'Submit the final library pool for paired-end sequencing', S.GENERIC,
+         ((pool, R.TEMPLATE), (sequencers, R.CONDITION)), (submitted,),
+         changes_molecule=False, source=sequencing_source)
+ g.declare_reviewed_scope((sequencers.id, 'submit_pool', submitted.id), sequencing_source)
+ g.sequence(submitted, SequencingPlan(
      acquired_roles=('Read 1', 'Read 2'),
      limitation='The associated manuscript reports 101 bases per end on HiSeq 2500 or '
                 '151 bases per end on HiSeq X. The run assignment, actual primer sites '

@@ -64,7 +64,14 @@ def pcr(g,key,x,label,pair_labels,*,state=None,primers=None,primer_states=(None,
  return product
 
 def library(g,x,label,limitation):
- y=g.product('library',label,K.LIBRARY,state=x.state);g.react('library_identity','Source recovered sequencing preparation',S.GENERIC,((x,R.TEMPLATE),),(y,),changes_molecule=False);g.sequence(y,SequencingPlan(acquired_roles=("Read 1", "Index 1 (i7)"),
+ source = 'Forshew et al., published Supplementary Materials, Sequencing'
+ sequencer = g.input('gaiix', 'Illumina GAIIx', K.CONDITION, source=source)
+ y = g.product('library', label, K.LIBRARY, state=x.state)
+ g.react('library_identity', 'Submit the recovered sequencing preparation to GAIIx', S.GENERIC,
+         ((x, R.TEMPLATE), (sequencer, R.CONDITION)), (y,),
+         changes_molecule=False, source=source)
+ g.declare_reviewed_scope((sequencer.id, 'library_identity', y.id), source)
+ g.sequence(y,SequencingPlan(acquired_roles=("Read 1", "Index 1 (i7)"),
                                           read_lengths={"Read 1": 100, "Index 1 (i7)": 10},
                                           limitation=limitation));g.add_source_item(SourceItem('pending','Historical kit/vendor/predecessor originals and full molecular/read geometry','Ordinary bounded deferred scope; no accepted absence or whole source-validation claim.'));return g
 

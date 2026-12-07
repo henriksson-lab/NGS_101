@@ -288,8 +288,22 @@ def protocol_graph():
     op('sbf2','Source SECONDSbfIdigest',S.DIGESTION,'SourceSbfI;secondincubationconditionsnotrepeatedinMethods','Sourcecut/uncutDNAanddigestfragments; no postdigestPCRinvented',state=sbfi_background_ends())
     clean('final_cleanup','Sourcefinal1.2xAMPureXPcleanup')
     qc('qubit','SourceQubit4/EqualbitdsDNAHSquantitation;allocationunassigned');qc('tapestation','SourceAgilent4150TapeStationQC;allocationunassigned')
-    lib=g.product('library','SourcePtseqDNAsequencinglibrary; fullendpointsunassembled',K.LIBRARY);g.react('identity','Sourcephysicalsequencinginterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='PublishedNovaSeq6000/MGISEQ2000/MGISEQT7 PE150; specimen-to-runassignmentandhistoricalprimers/indexlandingunassembled. SbfI5prime-readfilteringoccursafteracquisition, not molecular removal. NN6secondadapterwindowfunctionnotassignedUMI;separateHGPRTvalidationUMIpipelineisnotthisgenomiclibrary.'))
+    run_source = 'Published PMC12571083, Pt-seq library preparation, line 205'
+    instrument = g.input('paired_end_platform',
+                         'Illumina NovaSeq 6000, MGISEQ-2000 or MGISEQ-T7',
+                         K.CONDITION, source=run_source)
+    lib = g.product('library', 'Pt-seq genomic library at sequencing submission',
+                    K.LIBRARY, state=x.state)
+    g.react('identity', 'Submit the recovered genomic library for paired-end acquisition',
+            S.GENERIC, ((x, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((instrument.id, 'identity', lib.id), run_source)
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
+        limitation='The published instrument alternatives are not assigned to a specimen here. '
+                   'Historical primer and index contacts remain open. SbfI filtering is '
+                   'performed on acquired reads. The second adapter NN6 window has no '
+                   'assigned identifier role in this genomic library.'))
     g.add_source_item(SourceItem('pending','HistoricalE7546/E7595modules/completeadapterligationandprimerlanding/readgeometry;sourcecitedIP/dedicationpredecessors','Main/SI/TableS1selectedscope read;no fullsource/absenceaudit/publicpromotion.'))
     return g
 

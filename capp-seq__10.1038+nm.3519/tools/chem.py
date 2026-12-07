@@ -119,7 +119,15 @@ def graph_for_replicates(replicates):
  branches=split(g,'post_capture_split',x,tuple('Source parallel50ulPCR'+str(i+1)+' input; exactfractionunassigned' for i in range(replicates)))
  ys=[pcr(g,'post_capture_'+str(i),t,'Source12–14cycles,1xKAPAHiFiHotStartReadyMix,2uMbackboneprimers,50ul;exactcyclechoiceunassigned',('SourceIllumina forward backbone primer','SourceIllumina reverse backbone primer'),postcapture=True) for i,t in enumerate(branches)]
  pooled=g.product('post_capture_pool','Pooled source parallelPCRproducts',K.MOLECULAR,state=ys[0].state);g.react('pool_post_capture','Source4–6PCRreactions physically pooled',S.POOL,tuple((y,R.TEMPLATE) for y in ys),(pooled,));library=cleanup(g,'qiaquick',pooled,'QIAquick PCR purification of multiplexed products',kind=K.LIBRARY)
- g.sequence(library, SequencingPlan(
+ run_source = 'Newman et al. 2014, PMC4016134 line 146, capture and sequencing'
+ instrument = g.input('hiseq2000', 'Illumina HiSeq 2000', K.CONDITION, source=run_source)
+ submitted = g.product('submitted_library', 'Multiplexed library at paired-end acquisition',
+                       K.LIBRARY, state=library.state)
+ g.react('submit_library', 'Submit the purified multiplexed library to the HiSeq 2000',
+         S.GENERIC, ((library, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+         changes_molecule=False, source=run_source)
+ g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), run_source)
+ g.sequence(submitted, SequencingPlan(
      acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 100, 'Read 2': 100},
      limitation='Original CAPP-seq paired-end HiSeq 2000 acquisition. '
                 'Physical index reads, adapter orders and primer contacts remain unresolved.'))
@@ -135,7 +143,7 @@ PAGE_FILE = 'capp-seq.html'
 
 def render_page():
     graph = protocol_graph()
-    terminal = 'qiaquick_kept'
+    terminal = 'submitted_library'
     return '\n'.join((
         head('CAPP-Seq'), '<main class="wrap"><h1>CAPP-Seq</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',

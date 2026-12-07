@@ -5582,3 +5582,10 @@ Check that the stock reaching acquisition comes from the preparation
 reported for that sample or fraction. Trace any separate analytical
 aliquot and its reported measurement. Retain the source gate for open
 molecular identities and uninspected methods revisions.
+
+### Checkpoint 10140 preserve selected material through acquisition
+
+Keep the selected library state attached to the reported sequencing
+handoff, including when a control library is pooled for loading. Scope
+instrument, cycle and index evidence to the samples and fractions
+identified in the source.

@@ -236,7 +236,16 @@ def protocol_graph():
                               'qc_quantification_instrument', 'measure_quantification',
                               'other_libraries', 'pool_load', pool.id), qc_source)
     paired_alignment = 'Trim the first ten 5′ bases before paired alignment; unaligned mates may enter separate alignment passes'
-    g.sequence(pool, SequencingPlan(
+    run_source = 'Published PMC5705216, library sequencing, line 592'
+    instrument = g.input('hiseq2500', 'Illumina HiSeq 2500, single-index paired-end acquisition',
+                         K.CONDITION, source=run_source)
+    submitted = g.product('submitted_pool', 'Multiplexed library at lane submission', K.LIBRARY,
+                          state=pool.state)
+    g.react('submit_pool', 'Submit the multiplexed pool for HiSeq acquisition', S.GENERIC,
+            ((pool, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((instrument.id, 'submit_pool', submitted.id), run_source)
+    g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2', 'Index 1 (i7)'),
         read_lengths={'Read 1': 100, 'Read 2': 100},
         read_uses={'Read 1': paired_alignment, 'Read 2': paired_alignment,
@@ -257,7 +266,7 @@ def render_page():
         head('bisDRIP-seq'), '<main class="wrap"><h1>bisDRIP-seq</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         info('Private schematic. ' + 'The selected mammalian DNA analysis and library path keeps the kit-derived terminal and primer views conditional. Exact historical Pico Methyl-Seq stocks and occupied primer contacts remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'pool')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_pool')),
         '</main>',
     ))
 

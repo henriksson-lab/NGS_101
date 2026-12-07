@@ -173,8 +173,13 @@ def protocol_graph():
                                     "MinElute columns and two 10 µL Buffer EB elutions")
     library = graph.product("library", "Standard MPE-seq sequencing library", MaterialKind.LIBRARY,
                             state=gel_product.state)
-    graph.react("load", "Submit the recovered library for sequencing", StepKind.GENERIC,
-                ((gel_product, InputRole.TEMPLATE),), (library,), changes_molecule=False)
+    run_source = "Ishii et al., published Sequencing and Mapping (PMC4500276)"
+    instrument = graph.input("hiseq", "Illumina HiSeq 2000 or 2500",
+                             MaterialKind.CONDITION, source=run_source)
+    graph.react("load", "Submit the recovered library for paired-end sequencing", StepKind.GENERIC,
+                ((gel_product, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (library,), changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope(("hiseq",), run_source)
     graph.sequence(library, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 50, "Read 2": 50}, read_length_basis="minimum",

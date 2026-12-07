@@ -187,7 +187,16 @@ def protocol_graph_for(gene='co1',replicate='a'):
             changes_molecule=False)
     phix=g.input('phix','IndependentdiversePhiXlibrary;sourcefractionunassigned',K.LIBRARY,primary=True);mixed=g.product('with_phix','PhysicalcircTAIL/PhiXloadingmixture',K.LIBRARY,state=pool.state)
     g.react('spike','SourcePhiXadditiontounderclusteredrun',S.POOL,((pool,R.TEMPLATE),(phix,R.TEMPLATE)),(mixed,))
-    g.sequence(mixed, SequencingPlan(
+    sequencing_source = 'Gazestani et al., published Methods: Sequencing and Read processing'
+    instrument = g.input('miseq_v2', 'Illumina MiSeq, MiSeq v2 kit', K.CONDITION,
+                         source=sequencing_source)
+    submitted = g.product('submitted_mix', 'circTAIL-seq and PhiX mixture at acquisition',
+                          K.LIBRARY, state=mixed.state)
+    g.react('submit_mix', 'Submit the PhiX-supplemented library to the MiSeq',
+            S.GENERIC, ((mixed, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=sequencing_source)
+    g.declare_reviewed_scope((instrument.id, 'submit_mix', submitted.id), sequencing_source)
+    g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
         read_uses={
             'Read 1': 'Diversity offset followed by the gene-specific primer region and amplicon',
@@ -196,7 +205,6 @@ def protocol_graph_for(gene='co1',replicate='a'):
         limitation='MiSeq v2 paired-end run. Barcodes sort samples; the 4–6 nt diversity offsets '
                    'are clipped from both mates during processing. Exact index acquisition and native '
                    'sequencing-primer coordinates remain unassigned.'))
-    sequencing_source = 'Gazestani et al., published Methods: Sequencing and Read processing'
     g.declare_reviewed_scope(('bioanalyzer', 'measure_bioanalyzer', 'kapaqc', 'other_libraries', 'pool',
                               'phix', 'spike', 'with_phix'), sequencing_source)
     g.add_source_item(SourceItem(
@@ -225,7 +233,7 @@ def render_page():
              'the recombined material. The inferred amplicon illustrates incorporation '
              'of both printed primers on a full-length copy. Native junction sequence, '
              'occupied PCR primer sites and actual sequencing-primer assignments remain unresolved.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'with_phix')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_mix')),
         info('Standard TruSeq primers match the inferred full-length amplicon. '
              'The first cycles cover the diversity offsets on the two ends.'),
         sp.diagram(reference, read_primers, caption='INFERRED — read starts on the selected amplicon'),

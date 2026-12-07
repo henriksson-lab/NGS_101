@@ -401,7 +401,8 @@ def add_acquisition(g, stock, mode, *, library_id):
     )
     g.sequence(lib, SequencingPlan(
         acquired_roles=tuple(lengths), read_lengths=lengths,
-        read_uses={'Read 1': 'include'} if mode == 'nextseq' else {},
+        read_uses={'Read 1': 'Trim poly(G) and adapters, then use pA-finder to identify '
+                             'poly(A) regions and map their upstream sequence.'} if mode == 'nextseq' else {},
         limitation=f'Published {instrument} acquisition. Exact primers and acquired index roles remain open. '
                    'Poly(A) calls come from reading the complementary DNA. Analysis filters occur after acquisition.' + archive))
 

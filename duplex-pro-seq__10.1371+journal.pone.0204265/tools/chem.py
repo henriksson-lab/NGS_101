@@ -162,11 +162,19 @@ def protocol_graph():
     op('neutralize', 'Neutralize with 2 µL of 1 N HCl', S.QUENCHING,
        'Source HCl', 'Neutralized library and PhiX mixture', state=x.state)
     ht1 = g.input('ht1', 'Illumina HT1 buffer', K.CONDITION)
-    library = g.product('library', '600 µL MiSeq loading pool at 5.5 pM library concentration',
+    diluted = g.product('loading_mix', '600 µL MiSeq loading pool at 5.5 pM library concentration',
                         K.LIBRARY, state=x.state)
     g.react('loading', 'Dilute neutralized pool with HT1', S.GENERIC,
-            ((x,R.TEMPLATE),(ht1,R.CONDITION),(quant,R.CONDITION)), (library,),
+            ((x,R.TEMPLATE),(ht1,R.CONDITION),(quant,R.CONDITION)), (diluted,),
             changes_molecule=False,source=loading_source)
+    instrument = g.input('miseq', 'Illumina MiSeq', K.CONDITION, source=loading_source)
+    library = g.product('library', 'Prepared Duplex Pro-Seq pool at MiSeq loading',
+                        K.LIBRARY, state=diluted.state)
+    g.react('submit_miseq', 'Load the prepared pool on the study instrument',
+            S.GENERIC, ((diluted, R.TEMPLATE), (instrument, R.CONDITION)), (library,),
+            changes_molecule=False, source=loading_source)
+    g.declare_reviewed_scope((ht1.id, 'loading', instrument.id, 'submit_miseq', library.id),
+                             loading_source)
     g.sequence(library,SequencingPlan(
         # The study acquires Index 2 before turnaround and the Read 2 cycles.
         acquired_roles=('Read 1', 'Index 1', 'Index 2', 'Read 2'),

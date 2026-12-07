@@ -189,7 +189,14 @@ def protocol_graph():
                 x.state,reason='The printed ScriptSeq oligos define the primer-derived product ends. '
                                'Native RT/linker sequences and the exact opening site are unassigned, '
                                'so the diagram leaves the input primer footprints open.'))
-    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation='Sourcepairedend default; exactcycles/instrument/run/indexassignmentunassembled. Condition/replicate/sizefractiontags distinct. UMIeventdedup/backgroundpeakfiltering computational, not a preparation reaction.'))
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_uses={
+            'Read 1': 'Together with Read 2, recover tags and the genomic endpoints used for duplicate removal.',
+            'Read 2': 'Together with Read 1, recover tags and the genomic endpoints used for duplicate removal.',
+        },
+        limitation='Paired-end sequencing is the published default. Exact cycles, instrument, '
+                   'sample and index assignments, and occupied sequencing contacts remain open.'))
     g.add_source_item(SourceItem('pending','FulloperationalRT/linker/circle/cut/PCR/run and sourcecoverage','Publishedselectedscope only; otherfiles/experiments/linkedpredecessors/vendororiginalsunread,notconfirmedabsent.'))
     return g
 

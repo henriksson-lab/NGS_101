@@ -241,7 +241,12 @@ def protocol_graph():
             S.EXTRACTION, ((washed, R.TEMPLATE), (eluent, R.CONDITION)), (lib, spent),
             changes_molecule=False, source=cleanup_source)
     g.discard(spent, 'Separated membrane after elution.')
-    g.sequence(lib,SequencingPlan(limitation='SourceIlluminaHiSeq mentioned; exact run cycles/primer landing unassigned. BothL5/L3barcodes andPCRduplicate filtering computational; sevenRNA precursor positions versushexamer processing unresolved.'))
+    g.sequence(lib, SequencingPlan(
+        limitation='The published acknowledgments attribute some data to an Illumina HiSeq, '
+                   'but do not assign this library to that instrument. Exact run cycles and primer '
+                   'contacts remain open. Parsing L5 and L3 barcodes and filtering PCR duplicates '
+                   'are computational steps. The relation between seven RNA precursor positions '
+                   'and processed hexamers is unresolved.'))
     g.add_source_item(SourceItem('pending','Fullfinaldye-conjugate/end geometry,exactPCRpooling/run/coverage anddirectcitedprotocol','Published Methods delegates the full protocol and buffers to Supplementary Data 1. '
         'The separately registered Protocol Exchange revision 10.21203/rs.3.pex-1333/v1 '
         'did not expose a readable body. Exact pooling and historical run assignments remain open.'))

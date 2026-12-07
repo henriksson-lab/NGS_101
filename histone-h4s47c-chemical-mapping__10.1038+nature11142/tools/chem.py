@@ -190,7 +190,14 @@ def protocol_graph_for(high_mw=False):
                 precursor, reason='Native adapter orders and actual primer registers remain open.'),
             source=finish_reference)
     x = amplified
-    lib=g.product('library','Source SOLiD library preparation; exact whole geometry unassembled',K.LIBRARY);g.react('identity','Source library identity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    run_source = 'Published Supplementary Information §4' if high_mw else 'Published Supplementary Information §3'
+    sequencer = g.input('abi_solid', 'ABI SOLiD', K.CONDITION, source=run_source)
+    lib = g.product('library', 'Library at SOLiD submission; exact molecular geometry unassigned',
+                    K.LIBRARY, state=x.state, inferred=x.inferred)
+    g.react('identity', 'Submit the recovered library to ABI SOLiD', S.GENERIC,
+            ((x, R.TEMPLATE), (sequencer, R.CONDITION)), (lib,), changes_molecule=False,
+            source=run_source)
+    g.declare_reviewed_scope((sequencer.id, 'identity', lib.id), run_source)
     g.sequence(lib,SequencingPlan(limitation='Actual source ABI SOLiD. Shortest-band experiments fourSE/twoPE; higherMW followupSE. No Illumina adapter/read primer assumed. Cleavage profiles/nucleosome deconvolution are computational; library cut sites not predicted from dyad positions.'))
     g.add_source_item(SourceItem('pending','Final published original/SI, historical ABI Fragment Preparation protocol and full local shortening oligos','Associated-source selected chemistry only; source versions/linked predecessors and kit geometry remain open.'))
     return g

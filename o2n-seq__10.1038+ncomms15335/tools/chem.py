@@ -283,8 +283,11 @@ def protocol_graph():
     g.react('loading','Submit the recovered bead-cleaned library for sequencing',S.GENERIC,
             ((x,R.TEMPLATE),(platform,R.CONDITION)),(library,),changes_molecule=False,source=sequencing_source)
     g.declare_reviewed_scope((platform.id, 'loading', library.id), sequencing_source)
-    g.sequence(library,SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+    pair_processing = ('Trim adapters and filter low-quality pairs, then align mates to '
+                       'each other for consensus before reference alignment.')
+    g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                                      read_lengths={'Read 1': 125, 'Read 2': 125},
+                                     read_uses={'Read 1': pair_processing, 'Read 2': pair_processing},
                                      limitation=READOUT))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
     return g

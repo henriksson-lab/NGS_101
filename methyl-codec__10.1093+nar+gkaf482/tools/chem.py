@@ -306,8 +306,17 @@ def protocol_graph():
     clean('pcr_clean', 'Second 0.65× AMPure XP purification, with 20 µL final elution')
     qc('qubit','SourceQubitdsDNAHSQC')
     qc('agilent','SourceAgilentHighSensitivityDNAQC')
-    library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY,state=x.state)
-    g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
+    qc_source = 'Published PMC12135180, Library amplification Methods, line 95'
+    g.declare_reviewed_scope(('qubit', 'agilent'), qc_source)
+    run_source = 'Published PMC12135180, Sequencing Methods, line 99, NA12878 samples'
+    sequencer = g.input('novaseq_s4', 'NovaSeq S4, no index cycles',
+                        K.CONDITION, source=run_source)
+    library = g.product('library', 'Selected NA12878 library submitted for paired acquisition',
+                        K.LIBRARY, state=x.state)
+    g.react('loading', 'Submit the retained NA12878 library to the NovaSeq S4',
+            S.GENERIC, ((x, R.TEMPLATE), (sequencer, R.CONDITION)), (library,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((sequencer.id, 'loading', library.id), run_source)
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 169, 'Read 2': 169},
