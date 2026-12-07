@@ -266,7 +266,8 @@ def protocol_graph():
         acquired_roles=("Read 1","Index 1 (i7)","Read 2"),
         read_lengths={"Read 1":101,"Read 2":101},
         read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex","Read 2":"include"},
-        limitation="The checked BD sources do not establish the sequencing-primer sites."))
+        limitation=("The paired 101-cycle lengths describe the Yoon et al. study run. "
+                    "The checked BD sources do not establish primer sites or confirm this run layout for the alpha comparison route.")))
     graph.annotate(SourceDiscrepancy(
         "library_pcr","The paper and BD's WTA alpha protocol describe different library routes",
         (SourceClaim("Yoon et al. 2019 Methods, 'Single-cell gene expression (BD Rhapsody system)' (PMC6677388 JATS lines 437-443)",

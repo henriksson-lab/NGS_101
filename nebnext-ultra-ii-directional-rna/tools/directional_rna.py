@@ -1,7 +1,7 @@
 """Vendor-revision-owned native molecular declaration."""
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from protocol_model import molecule, role
-from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
+from protocol_graph import DetailView, ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex,blunt_duplex_scene,dA_tailed_scene
@@ -154,12 +154,18 @@ def protocol_graph():
  g.react('second_copy','Synthesize second-strand DNA using source dUTPMix §4.3',K.EXTENSION,((first,I.TEMPLATE),(second_nt,I.STRUCTURAL),(second_buf,I.CONDITION),
            (enzyme,I.CATALYST)),(second,),source=second_source)
  clean1=recover(g,'ds_cleanup',second,'§4.4 1.8X144µl beads; twoEtOH washes; recover50µl')
- er=g.input('endprep','UltraII EndPrepEnzymeMix/buffer;20C30min then65C30min',M.CATALYST)
- repaired=g.product('repaired','INFERRED — blunt directional duplex during End Prep',
-                    M.MOLECULAR,state=directional_end_state(),inferred=True)
- g.react('end_repair','INFERRED — end polish the recovered second-strand synthesis product in the combined End Prep reaction §4.5',K.END_REPAIR,((clean1,I.TEMPLATE),(er,I.CATALYST)),(repaired,))
- tailed=g.product('tailed','INFERRED — opposed 3′ dA cDNA ends from the selected adapter chemistry',M.MOLECULAR,state=directional_end_state(tailed=True),inferred=True)
- g.react('tail','INFERRED — opposed 3′ dA tails after the same End Prep reaction',K.TAILING,((repaired,I.TEMPLATE),(er,I.CATALYST)),(tailed,))
+ end_source = 'NEB E7760/E7765 manual v7.0_4/25, §4.5'
+ er = g.input('endprep', 'Ultra II End Prep Enzyme Mix', M.CATALYST, source=end_source)
+ end_buffer = g.input('endprep_buffer', 'Ultra II End Prep Reaction Buffer',
+                      M.CONDITION, source=end_source)
+ tailed = g.product('tailed', 'INFERRED — opposed 3′ dA cDNA ends',
+                    M.MOLECULAR, state=directional_end_state(tailed=True), inferred=True)
+ g.react('end_repair', 'INFERRED — repair and A-tail the directional duplex in one End Prep reaction',
+         K.END_REPAIR, ((clean1, I.TEMPLATE), (er, I.CATALYST), (end_buffer, I.CONDITION)),
+         (tailed,), source=end_source)
+ g.annotate(DetailView('end_repair', 'INFERRED — blunt duplex before dA addition',
+                      'The intermediate is represented within the combined End Prep reaction.',
+                      state=directional_end_state()))
  adapter=g.input('adapter','E7335 non-indexed dU hairpin E7337',M.ADAPTER,
                  state=hairpin_stock(),source=OLIGOS)
  ligation_source = 'NEB E7760/E7765 manual v7.0_4/25, §4.6.2'
@@ -204,4 +210,4 @@ def protocol_graph():
  sequence(g,final,FINAL_LIBRARY)
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('rna','fragment_buffer','fragment','random_primers','strand_reagent','rt','rt_copy','dutp_buffer','second_enzyme','second_copy','ds_cleanup_selection','ds_cleanup','endprep','end_repair','tail','adapter','ligase','ligate','user','user_treat','ligation_cleanup_selection','ligation_cleanup','forward','reverse','polymerase','pcr','pcr_cleanup_selection','pcr_cleanup','pcr_bead_wash_selection','pcr_bead_wash','pcr_elution_buffer','pcr_elute','sample_library_qc','retain_library','library')
+REVIEWED=('rna','fragment_buffer','fragment','random_primers','strand_reagent','rt','rt_copy','dutp_buffer','second_enzyme','second_copy','ds_cleanup_selection','ds_cleanup','endprep','endprep_buffer','end_repair','adapter','ligase','ligate','user','user_treat','ligation_cleanup_selection','ligation_cleanup','forward','reverse','polymerase','pcr','pcr_cleanup_selection','pcr_cleanup','pcr_bead_wash_selection','pcr_bead_wash','pcr_elution_buffer','pcr_elute','sample_library_qc','retain_library','library')

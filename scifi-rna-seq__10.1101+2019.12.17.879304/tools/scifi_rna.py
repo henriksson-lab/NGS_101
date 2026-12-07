@@ -396,7 +396,15 @@ def protocol_graph() -> ProtocolGraph:
                 (loaded,), changes_molecule=False, source=qc_source)
     graph.declare_reviewed_scope(("allocate_final_qc", "novaseq_dilution", "prepare_novaseq_pool",
                                   "novaseq_pool"), qc_source)
-    graph.sequence(loaded,SequencingPlan(
+    instrument = graph.input("novaseq_6000", "Illumina NovaSeq 6000 with standard sequencing primers",
+                             MaterialKind.CONDITION, source=qc_source)
+    submitted = graph.product("submitted_novaseq_pool", "Diluted pool submitted for sequencing",
+                              MaterialKind.LIBRARY, state=loaded.state)
+    graph.react("submit_novaseq_pool", "Submit the prepared pool to the NovaSeq 6000",
+                StepKind.GENERIC, ((loaded, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=qc_source)
+    graph.declare_reviewed_scope((instrument.id, "submit_novaseq_pool", submitted.id), qc_source)
+    graph.sequence(submitted,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(lengths),read_lengths=lengths,
         limitation="Index 1 is used for sample demultiplexing when experiments are pooled. Read 2 cycles precede optional poly(A) trimming during alignment.",
         read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex",

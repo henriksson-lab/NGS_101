@@ -450,11 +450,12 @@ def protocol_graph() -> ProtocolGraph:
     graph.sequence(library, SequencingPlan(
         library=final, primers=S.SCI3_PRIMERS,
         acquired_roles=tuple(p.role for p in S.SCI3_PRIMERS),
-        limitation="Domcke et al. report paired-read NovaSeq 6000 acquisition. The authors’ "
-                   "protocols.io NextSeq recipe 3LV2_sciATAC_high describes a separate "
-                   "quality-check option with two 50-base genomic reads. Each index has two "
-                   "10-base called blocks separated by 15 dark cycles. The NextSeq "
-                   "recipe does not establish the executed NovaSeq cycle mask."))
+        read_lengths={"Read 1": 51, "Read 2": 51},
+        limitation="Domcke et al., sci-ATAC-seq3 Methods, report NovaSeq 6000 acquisition. "
+                   "Each production index read has 10 called cycles, 15 dark cycles and "
+                   "10 called cycles. The authors’ protocols.io NextSeq recipe "
+                   "3LV2_sciATAC_high describes a separate quality-check option "
+                   "with two 50-base genomic reads."))
     reviewed.extend([
         "plain_transposome", "tn5", "tagment", "pnk", "phosphorylate",
         "dna_ligase", "n5_splint", "n7_splint", "n5_adapter", "n5_ligation", *pool1_reviewed,

@@ -255,7 +255,7 @@ def protocol_graph(protocol: str, *, doi: str | None = None,
                             changes_molecule=False, source=qc_source)
                 graph.mark_terminal(Terminal(result.id, Disposition.QC, "Independent analytical material."))
                 graph.declare_reviewed_scope((assay.id, "measure_" + key), qc_source)
-            loading = graph.input("miseq_loading", "15 pM MiSeq loading concentration",
+            loading = graph.input("miseq_loading", "15 pM loading on MiSeq with a v2 300-cycle cartridge",
                                   MaterialKind.CONDITION, source=qc_source)
             library = graph.product("sequencing_library", "Recovered sci-ATAC-seq library for MiSeq",
                                     MaterialKind.LIBRARY, state=final, inferred=inferred)

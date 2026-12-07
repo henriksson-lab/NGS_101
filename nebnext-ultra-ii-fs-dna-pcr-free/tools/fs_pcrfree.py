@@ -1,7 +1,7 @@
 """Vendor-revision-owned native molecular declaration."""
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from protocol_model import molecule, role
-from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
+from protocol_graph import DetailView, ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex,blunt_duplex_scene,dA_tailed_scene
@@ -94,23 +94,25 @@ def adaptor_end():
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
  dna=g.input('dna','100–500ng intact genomicDNA; selected350bp target',M.BIOLOGICAL,state=Scene.duplex((Segment('source DNA','X'*36,placeholder=True),)),primary=True)
- enzyme=g.input('fs','sourceFS enzymes/buffer/DTT; selected37C10min then65C30min',M.CATALYST)
- fragmented=g.product('fragmented','source FS-fragmented DNA',M.MOLECULAR,state=Scene.duplex((Segment('fragment','X'*36,placeholder=True),)))
- g.react('fragment','Fragment DNA in source coupled FS reaction',K.FRAGMENTATION,((dna,I.TEMPLATE),(enzyme,I.CATALYST)),(fragmented,))
- insert=Construct(fragmented.state.strands['top'].segs)
- polished=blunt_duplex_scene(insert,label='INFERRED — blunt end-polished fragment class')
- polished.note('top','Schematic insert width; exact insert length and 5′ chemistry unassigned.')
- repaired=g.product('repaired','INFERRED — blunt class in the same FS reaction',
-                    M.MOLECULAR,state=polished,inferred=True)
- g.react('repair','INFERRED — end polishing within the combined FS reaction',
-         K.END_REPAIR,((fragmented,I.TEMPLATE),(enzyme,I.CATALYST)),(repaired,))
- prep=EndPreparedDuplex(insert,five_prime_phosphate=None,overhang_inferred=True)
- ready=dA_tailed_scene(prep,label='INFERRED — opposed 3′ dA tails')
- ready.note('top','Schematic insert width; exact length and 5′ chemistry remain unassigned.')
- tailed=g.product('tailed','INFERRED — opposed 3′ dA substrate',
-                  M.MOLECULAR,state=ready,inferred=True)
- g.react('tail','INFERRED — compatible 3′ dA ends after the same FS reaction',
-         K.TAILING,((repaired,I.TEMPLATE),(enzyme,I.CATALYST)),(tailed,))
+ fs_source = 'NEB E7430/E7435 manual v2.0_6/25, §§1.1.3–1.1.5'
+ enzyme = g.input('fs', 'NEBNext Ultra II FS Enzyme Mix', M.CATALYST, source=fs_source)
+ buffer = g.input('fs_buffer', 'NEBNext Ultra II FS Reaction Buffer', M.CONDITION, source=fs_source)
+ dtt = g.input('fs_dtt', 'DTT for the FS reaction', M.CONDITION, source=fs_source)
+ insert = Construct((Segment('fragment', 'X' * 36, placeholder=True),))
+ polished = blunt_duplex_scene(insert, label='INFERRED — blunt end-polished fragment class')
+ polished.note('top', 'Schematic insert width; exact insert length and 5′ chemistry unassigned.')
+ prep = EndPreparedDuplex(insert, five_prime_phosphate=None, overhang_inferred=True)
+ ready = dA_tailed_scene(prep, label='INFERRED — opposed 3′ dA tails')
+ ready.note('top', 'Schematic insert width; exact length and 5′ chemistry remain unassigned.')
+ tailed = g.product('tailed', 'INFERRED — opposed 3′ dA substrate',
+                    M.MOLECULAR, state=ready, inferred=True)
+ g.react('fragment', 'INFERRED — fragment, repair and A-tail DNA in one FS reaction',
+         K.FRAGMENTATION, ((dna, I.TEMPLATE), (enzyme, I.CATALYST),
+                           (buffer, I.CONDITION), (dtt, I.CONDITION)),
+         (tailed,), source=fs_source)
+ g.annotate(DetailView('fragment', 'INFERRED — blunt duplex before dA addition',
+                      'The intermediate is represented within the combined FS reaction.',
+                      state=polished))
  adapter = g.input('adapter', 'Full-length UDI-UMI adapter; distal strands and index arrangement unassigned',
                    M.ADAPTER, state=adaptor_end())
  ligase=g.input('ligase','UltraII LigationMasterMix/enhancer;20C15min',M.CATALYST)
@@ -192,4 +194,4 @@ def protocol_graph():
  g.sequence(library, SequencingPlan(acquisition="unspecified", limitation=SOURCE_LIMITATION))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('dna','fs','fragment','repair','tail','adapter','ligase','ligate','cleanup_selection','cleanup','size_select_selection','size_select','retain_library','library')
+REVIEWED=('dna','fs','fs_buffer','fs_dtt','fragment','adapter','ligase','ligate','cleanup_selection','cleanup','size_select_selection','size_select','retain_library','library')

@@ -5680,3 +5680,10 @@ Trace the named kit stock through the enzyme treatment, selection and
 subsequent workup. Show molecular intermediates without implying an
 extra reagent dispense or isolated transfer. Keep instrument-specific
 quality checks scoped to the documented guide revision.
+
+### Checkpoint 10420 preserve combined fragmentation and end preparation
+
+Trace each actual kit dispense and retain supported molecular intermediates
+within the operation. When fragmentation, end repair and A-tailing
+use one mixture, show one reaction and keep the blunt geometry available
+as a molecular view.

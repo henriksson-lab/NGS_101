@@ -187,6 +187,18 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.EXTENSION,
                 ((switched, InputRole.TEMPLATE), (bio, InputRole.STRUCTURAL),
                  (enrich_pol, InputRole.CATALYST)), (enriched,), geometry=copying)
+    finishing_source = "Published FIPRESCI Methods, PMC10078054, lines 223–229"
+    enrichment_beads = graph.input("enrichment_cleanup_beads", "AMPure XP SPRI beads for enrichment cleanup",
+                                   MaterialKind.SELECTION, source=finishing_source)
+    cleaned = graph.product("cleaned_enrichment", "Enrichment cDNA recovered in EB",
+                            MaterialKind.MOLECULAR, state=enriched.state,
+                            chemical_state=enriched.chemical_state)
+    enrichment_reject = graph.product("enrichment_cleanup_reject", "Excluded enrichment cleanup fraction",
+                                      MaterialKind.WASTE)
+    graph.react("enrichment_cleanup", "Recover the enriched cDNA by SPRI cleanup",
+                StepKind.CLEANUP, ((enriched, InputRole.TEMPLATE), (enrichment_beads, InputRole.SELECTION)),
+                (cleaned, enrichment_reject), changes_molecule=False, source=finishing_source)
+    graph.discard(enrichment_reject, "Outside the recovered enrichment eluate.")
     beads = graph.input("streptavidin_beads", "streptavidin capture beads",
                         MaterialKind.SELECTION)
     captured = graph.product("captured_products", "biotin-selected enrichment products",
@@ -196,7 +208,7 @@ def protocol_graph() -> ProtocolGraph:
                                MaterialKind.WASTE)
     graph.react("capture", "Capture the biotin-bearing enrichment products",
                 StepKind.AFFINITY_CAPTURE,
-                ((enriched, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                ((cleaned, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                 (captured, uncaptured))
     graph.discard(uncaptured, "unbound products are removed during capture washes")
     forward_primer = PCRPrimer("S5R-P5", bio_primer.top(), len(bio_primer))
@@ -217,7 +229,20 @@ def protocol_graph() -> ProtocolGraph:
                     captured.chemical_state, forward_primer, indexed_primer,
                     statement="Figure S2 step 7 shows both primers on the captured enrichment duplex. "
                               "S-P7 anneals by 20 bases to the copied Tn5 head and supplies its 5′ extension."))
-    graph.sequence(library, SequencingPlan(
+    library_beads = graph.input("library_cleanup_beads", "AMPure XP SPRI beads for library cleanup",
+                                MaterialKind.SELECTION, source=finishing_source)
+    retained = graph.product("cleaned_library", "Indexed library recovered in nuclease-free water",
+                             MaterialKind.LIBRARY, state=library.state)
+    library_reject = graph.product("library_cleanup_reject", "Excluded library cleanup fraction",
+                                   MaterialKind.WASTE)
+    graph.react("library_cleanup", "Recover the amplified library by SPRI cleanup",
+                StepKind.CLEANUP, ((library, InputRole.TEMPLATE), (library_beads, InputRole.SELECTION)),
+                (retained, library_reject), changes_molecule=False, source=finishing_source)
+    graph.discard(library_reject, "Outside the recovered library eluate.")
+    graph.declare_reviewed_scope(
+        ("enrichment_cleanup_beads", "enrichment_cleanup", cleaned.id,
+         "library_cleanup_beads", "library_cleanup", retained.id), finishing_source)
+    graph.sequence(retained, SequencingPlan(
         library=final_library(), primers=SEQ_PRIMERS, acquired_roles=RUN_ROLES,
         read_lengths={"Read 1": 150, "Index 1 (i7)": 6, "Read 2": 150},
         read_uses={"Read 1": "extract_then_include",

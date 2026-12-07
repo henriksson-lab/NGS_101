@@ -215,7 +215,15 @@ def protocol_graph():
     g.react("size_select","Select160–300bp library fragments by E-gel",StepKind.SELECTION,
         ((amplified,InputRole.TEMPLATE),(selector,InputRole.SELECTION)),(library,rejected))
     g.discard(rejected,"off-size E-gel fractions are not recovered")
-    g.sequence(library,SequencingPlan(acquired_roles=("Read 1","Read 2"),
+    instrument = g.input("hiseq_2500", "Illumina HiSeq 2500", MaterialKind.CONDITION,
+                         source=source)
+    submitted = g.product("submitted_library", "Recovered scMNase library at paired-end acquisition",
+                          MaterialKind.LIBRARY, state=library.state, inferred=True)
+    g.react("submit_library", "Submit the E-gel-selected library for paired-end sequencing",
+            StepKind.GENERIC, ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+            (submitted,), changes_molecule=False, source=source)
+    g.declare_reviewed_scope((instrument.id, "submit_library", submitted.id), source)
+    g.sequence(submitted,SequencingPlan(acquired_roles=("Read 1","Read 2"),
         read_uses={"Read 1":"include","Read 2":"include"},
         limitation="Supplementary Methods specify paired-end HiSeq 2500. Run lengths/index acquisition and study adapters remain unassigned; exact reference sites do not establish an experimental run mask."))
     g.declare_reviewed_scope(("cell","nuclease","digest","proteinase_k","stop_buffer","stop_digest","dna_extraction","extract_dna","dna_precipitant","recover_dna",

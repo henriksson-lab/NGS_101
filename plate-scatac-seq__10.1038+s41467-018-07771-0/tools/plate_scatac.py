@@ -166,10 +166,10 @@ def protocol_graph():
     pool_qc_source = "Chen et al. Supplementary Methods, step 26 and Supplementary Figure 2a"
     qc_aliquot = graph.product("pool_qc_aliquot", "Small analytical contribution from the size-selected pool",
                                MaterialKind.QC, state=ready.state)
-    sequencing_stock = graph.product("sequencing_stock", "Size-selected library reserved for sequencing",
-                                     MaterialKind.LIBRARY, state=ready.state)
+    retained_stock = graph.product("retained_stock", "Size-selected library reserved for sequencing",
+                                   MaterialKind.LIBRARY, state=ready.state)
     graph.react("allocate_pool_qc", "Reserve a contribution for library concentration and size checks",
-                StepKind.SPLIT, ((ready, InputRole.TEMPLATE),), (sequencing_stock, qc_aliquot),
+                StepKind.SPLIT, ((ready, InputRole.TEMPLATE),), (retained_stock, qc_aliquot),
                 changes_molecule=False, source=pool_qc_source)
     qc_method = graph.input("pool_qc_method", "NanoDrop estimate followed by diluted Bioanalyzer assessment",
                             MaterialKind.CONDITION, source=pool_qc_source)
@@ -180,7 +180,17 @@ def protocol_graph():
                 (checked,), changes_molecule=False, source=pool_qc_source)
     graph.mark_terminal(Terminal(checked.id, Disposition.QC, "Analytical material outside the retained stock."))
     graph.declare_reviewed_scope(("allocate_pool_qc", "pool_qc_method",
-                                  "measure_pool_qc", "sequencing_stock"), pool_qc_source)
+                                  "measure_pool_qc"), pool_qc_source)
+    sequencing_source = "Chen et al. Supplementary Methods, step 28"
+    instrument = graph.input("sequencing_instrument", "HiSeq 2000 lane or HiSeq 2500 rapid run",
+                             MaterialKind.CONDITION, source=sequencing_source)
+    sequencing_stock = graph.product("sequencing_stock", "Size-selected plate pool submitted for sequencing",
+                                     MaterialKind.LIBRARY, state=retained_stock.state)
+    graph.react("submit_pool", "Submit the retained plate pool for sequencing", StepKind.GENERIC,
+                ((retained_stock, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (sequencing_stock,), changes_molecule=False, source=sequencing_source)
+    graph.declare_reviewed_scope(("sequencing_instrument", "submit_pool",
+                                  "sequencing_stock"), sequencing_source)
     graph.sequence(sequencing_stock,SequencingPlan(
         library=final_library(),primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS),

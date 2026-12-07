@@ -222,7 +222,7 @@ def read_layouts(graph):
                  "Read 2": "barcode 2 (8) + UFI (6)"},
     }
     for fmt, content in contents.items():
-        plan = graph.sequencing[f"{fmt}_library"]
+        plan = graph.sequencing[f"{fmt}_pcr_cleanup_2_library"]
         rows = tuple((role, plan.read_lengths.get(role), content[role], plan.read_uses[role])
                      for role in plan.acquired_roles)
         yield fmt, rows, plan.limitation
@@ -527,6 +527,23 @@ def protocol_graph() -> ProtocolGraph:
                      (water, InputRole.CONDITION)), (library,),
                     geometry=PCRGeometry.unavailable(
                         aliquot.state, reason=pcr_geometry_limit), source=primer_source)
+        for cleanup_round in (1, 2):
+            cleanup_id = f"{fmt}_pcr_cleanup_{cleanup_round}"
+            cleanup_beads = graph.input(f"{cleanup_id}_beads", "AMPure XP for 0.8× cleanup",
+                                        MaterialKind.SELECTION, source=recovery_source)
+            recovered_library = graph.product(f"{cleanup_id}_library",
+                                               f"Indexed VASA-{fmt} library after cleanup {cleanup_round}",
+                                               MaterialKind.LIBRARY, state=library.state)
+            waste = graph.product(f"{cleanup_id}_waste", "Physically separated cleanup fractions",
+                                  MaterialKind.WASTE)
+            graph.react(cleanup_id, f"Purify the indexed library with AMPure XP ({cleanup_round} of 2)",
+                        StepKind.CLEANUP,
+                        ((library, InputRole.TEMPLATE), (cleanup_beads, InputRole.SELECTION)),
+                        (recovered_library, waste), changes_molecule=False, source=recovery_source)
+            graph.discard(waste, "Physical cleanup fractions; exact molecular recovery is unassigned.")
+            graph.declare_reviewed_scope((cleanup_beads.id, cleanup_id, recovered_library.id),
+                                         recovery_source)
+            library = recovered_library
         graph.sequence(library, SequencingPlan(
             limitation=limitation, acquired_roles=tuple(lengths),
             read_lengths=lengths, read_uses=uses))

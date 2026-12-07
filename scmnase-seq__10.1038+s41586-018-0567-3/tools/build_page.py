@@ -68,7 +68,7 @@ def render() -> str:
         '<h3>(4) Amplify with indexed primers and size-select</h3>',
         panel([*Scene.duplex(list(lib), label="library",unpaired=("i7 reverse complement'",)).rows(), *annotation_rows(lib)],
               cls="small", caption="INFERRED — PCR-completed scMNase-seq library, P5 to P7'. The i7 sample index identifies the cell."),
-        sequencing(graph.sequencing["library"]),
+        sequencing(graph.sequencing["submitted_library"]),
         '</div>',
     ])
 
