@@ -4,8 +4,9 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
-                            SourceItem, StepKind, Terminal)
+from protocol_graph import (AnnotationSlot, Disposition, InputRole, MaterialKind,
+                            ProtocolGraph, SourceClaim, SourceDiscrepancy, SourceItem,
+                            StepKind, Terminal)
 
 SOURCE = "Simon et al. 2011, doi:10.1073/pnas.1113536108, Results and Materials and Methods"
 
@@ -16,26 +17,28 @@ def protocol_graph():
     extract = graph.input("extract", "Reversibly crosslinked Drosophila chromatin extract",
                           MaterialKind.MOLECULAR, primary=True)
     replicate = "GEO GSM833475, roX2 CHART RNase-eluted replicate 1, Treatment protocol"
-    preclear_resin = graph.input("preclear_resin", "UltraLink streptavidin resin for preclearing",
-                                MaterialKind.SELECTION, source=replicate)
-    cleared = graph.product("precleared_extract", "Precleared chromatin extract for hybridization",
-                            MaterialKind.MOLECULAR)
-    preclear_rejects = graph.product("preclear_rejects", "Separated preclear resin and associated material",
-                                     MaterialKind.WASTE)
-    graph.react("preclear_extract", "Preclear the extract before adding the capture oligos",
-                StepKind.CLEANUP, ((extract, InputRole.TEMPLATE), (preclear_resin, InputRole.SELECTION)),
-                (cleared, preclear_rejects), source=replicate)
-    graph.discard(preclear_rejects, "Preclear resin lies outside the retained extract.")
     probes = graph.input("probes", "Biotinylated DNA C-oligos R2.1b–R2.3b targeting roX2",
                          MaterialKind.OLIGO, source=replicate)
     hybrid = graph.product("hybrid", "roX2–capture DNA hybrids in chromatin extract",
                            MaterialKind.MOLECULAR)
-    graph.react("hybridize", "Hybridize the C-oligos to roX2 without the heated step",
+    hybridization = graph.input("hybridization", "Overnight incubation at room temperature",
+                                MaterialKind.CONDITION, source=replicate)
+    graph.react("hybridize", "Hybridize the C-oligos to roX2 overnight",
                 StepKind.HYBRIDIZATION,
-                ((cleared, InputRole.TEMPLATE), (probes, InputRole.STRUCTURAL)),
+                ((extract, InputRole.TEMPLATE), (probes, InputRole.STRUCTURAL),
+                 (hybridization, InputRole.CONDITION)),
                 (hybrid,), source=replicate)
-    graph.declare_reviewed_scope((preclear_resin.id, "preclear_extract", probes.id, "hybridize"),
-                                  replicate)
+    graph.declare_reviewed_scope((probes.id, hybridization.id, "hybridize"), replicate)
+    graph.annotate(SourceDiscrepancy(
+        "hybridize", "Preclearing in the RNase H-eluted route",
+        (SourceClaim("Published Materials and Methods, RNase H elution",
+                     "The RNase H preparation omits prebinding to UltraLink streptavidin resin."),
+         SourceClaim("GEO GSM833475, Treatment protocol",
+                     "The common opening description lists preclearing before describing the two elution variants.")),
+        "Follow the published RNase H-specific instruction.",
+        "The article gives an explicit exception for this elution route.",
+        "The deposited sample does not independently resolve whether a preclear was performed."))
+
 
     beads = graph.input("streptavidin", "Streptavidin capture resin", MaterialKind.SELECTION)
     captured = graph.product("captured", "Bead-associated C-oligo hybrids and chromatin",
@@ -77,6 +80,14 @@ def protocol_graph():
                 ((digested, InputRole.TEMPLATE), (separation, InputRole.CONDITION)), (eluate, resin),
                 changes_molecule=False)
     graph.discard(resin, "The resin is separated from the sequenced preparation.")
+    edta = graph.input("edta_stop", "EDTA for the RNase H stop", MaterialKind.CONDITION,
+                       source=SOURCE)
+    stopped = graph.product("stopped_eluate", "Recovered eluate after the RNase H stop",
+                            MaterialKind.MOLECULAR)
+    graph.react("stop_rnase_h", "Stop the RNase H reaction with EDTA after separating the beads",
+                StepKind.QUENCHING, ((eluate, InputRole.TEMPLATE), (edta, InputRole.CONDITION)),
+                (stopped,), source=SOURCE)
+    graph.declare_reviewed_scope((edta.id, "stop_rnase_h"), SOURCE)
     reference = "Simon et al. 2013, Current Protocols, Basic Protocol 4, steps 1–3a"
     xlr = graph.input("reference_xlr", "Reference nucleic acid cross-link reversal buffer with proteinase K",
                       MaterialKind.CONDITION, source=reference, inferred=True)
@@ -84,7 +95,7 @@ def protocol_graph():
                              MaterialKind.MOLECULAR, inferred=True)
     graph.react("reference_reverse_crosslinks", "INFERRED — heat the eluate in nucleic acid reversal buffer",
                 StepKind.THERMAL_TREATMENT,
-                ((eluate, InputRole.TEMPLATE), (xlr, InputRole.CONDITION)), (released,), source=reference)
+                ((stopped, InputRole.TEMPLATE), (xlr, InputRole.CONDITION)), (released,), source=reference)
     extraction = graph.input("reference_extraction", "Reference phenol–chloroform–isoamyl alcohol partition",
                              MaterialKind.CONDITION, source=reference, inferred=True)
     recovered = graph.product("reference_aqueous", "Reference aqueous phase containing CHART nucleic acids",
@@ -108,6 +119,26 @@ def protocol_graph():
         "a modified Illumina PE ChIP-seq preparation and a Genome Analyzer IIx for replicate 1. Their exact DNA "
         "workup, adapter orders and occupied contacts remain unresolved."))
     return graph
+
+
+PAGE_FILE = "chart-seq.html"
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+    from protocol_views import render_annotations
+
+    graph = protocol_graph()
+    return "\n".join((
+        head("CHART-seq"), '<main class="wrap"><h1>CHART-seq</h1>',
+        info("Private preview of the RNase H-eluted roX2 sample, GSM833475. The "
+             "final extraction steps show the later procedural reference. The "
+             "original capture oligo orders and sequencing library assembly remain open."),
+        workflow_panel(workflow_from_protocol_graph(graph, "reference_aqueous")),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</main>',
+    ))
 
 
 def selftest():

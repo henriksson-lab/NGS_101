@@ -29,14 +29,18 @@
     {
       "id": "source_3",
       "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/chart-seq__10.1073+pnas.1113536108/(manual) pnas.1113536108_PMC3251105.html",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3251105/",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3251105/",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_10920_source_reader",
+        "date": "2026-12-07",
+        "locations": "RNase H-eluted roX2 Results and Materials and Methods, cached HTML text lines 1244 and 1269–1273.",
+        "finding": "The published RNase H-specific route omits resin prebinding and adds EDTA after bead separation. GSM833475 uses a common opening description with preclearing and separately reports overnight hybridization for its RNase H route. The preview follows the published exception and displays the provenance difference."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "PMC article page: full text; host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after reCAPTCHA challenge page (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.9 h left; not requested) (5.5 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested)"
+      "source_version": "PNAS volume 108 issue 51 version of record, PMC3251105."
     },
     {
       "id": "source_4",
@@ -56,7 +60,7 @@
       "locator": "https://www.pnas.org/lookup/suppl/doi:10.1073/pnas.1113536108/-/DCSupplemental",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Defining paper links this supplement. PNAS and PMC alternate web retrieval did not expose a readable original during this pass."
+      "reason": "The original supplement is linked at https://pmc.ncbi.nlm.nih.gov/articles/instance/3251105/bin/1113536108_pnas.1113536108_SI.pdf. The download returned a PMC gate and the PNAS route did not expose a readable copy."
     }
   ],
   "linked_information": {

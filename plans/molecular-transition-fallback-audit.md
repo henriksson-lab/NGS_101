@@ -5874,3 +5874,10 @@ Recheck entries after the defining article arrives in the source cache.
 Record that access in the source review and preserve remaining
 supplement-level requirements. Use original-backed input masses and
 recovery conditions in the retained-material path.
+
+### Checkpoint 10920 distinguish separate reactions sharing a reagent family
+
+Trace independently treated input and enriched samples to their own
+reagent contributions. For graph-only entries with a source-backed
+partial route, build a private preview around the supported endpoint.
+Check the visible sequence requirement independently of the preview build.

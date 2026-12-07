@@ -12,9 +12,9 @@ from adapter_ligation import AdapterLigationGeometry
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
 
-def clean(g,key,x,label,*,state=None):
+def clean(g,key,x,label,*,state=None,kind=K.MOLECULAR):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.MOLECULAR,state=state)
+    kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',kind,state=state)
     waste=g.product(key+'_waste','Actually separated cleanup fractions with unquantified molecular carryover',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,waste));g.discard(waste,'Source physical separation, not perfect molecular classification.');return kept
 
@@ -32,8 +32,10 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
     g.react(key,label,kind,inputs,(y,),**kwargs);return y
 
 def qc_split(g,key,x,label):
-    assay=g.product(key+'_assay','Physically separate source analytical aliquot',K.QC)
-    kept=g.product(key+'_retained','Unassayed retained preparation for downstream library work',K.MOLECULAR)
+    assay = g.product(key + '_assay', 'Physically separate source analytical aliquot',
+                      K.QC, state=x.state)
+    kept = g.product(key + '_retained', 'Unassayed retained preparation for downstream library work',
+                     K.MOLECULAR, state=x.state)
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(assay,kept));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Source analytical aliquot never feeds retained library.'));return kept
 from dataclasses import replace
 from illumina import TRUSEQ_SMALL_RNA_RA3,TRUSEQ_SMALL_RNA_RA5,P5,P7
@@ -263,8 +265,12 @@ def graph_for_scope(end='cP',route='linear'):
                     K.OLIGO, state=r_scene)
         enzyme = g.input('spikein_polymerase', 'Source spike-in PCR polymerase; formulation unassigned',
                          K.CATALYST)
+        spike_amplicons = Scene.duplex(
+            [Segment('Source selected spike-in amplicon interval', 'X' * 24, placeholder=True)],
+            label='Representative spike-in PCR duplex',
+        )
         amp = g.product('amplified', 'Spike-in PCR products and residual templates',
-                        K.MOLECULAR)
+                        K.MOLECULAR, state=spike_amplicons)
         g.react('pcr', 'Amplify circular cDNA with CEW317 and CEW318', S.PCR,
                 ((taken, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (enzyme, R.CATALYST)),
                 (amp,), geometry=PCRGeometry.unavailable(
@@ -274,7 +280,8 @@ def graph_for_scope(end='cP',route='linear'):
                 source='Published Methods line 239 and Supplementary Table S5')
         x = amp
     x=qc_split(g,'agarose_qc',x,'Source3%agarosePCRproductanalysis; analyticalfractionseparatefromproduction')
-    x=clean(g,'library_cleanup',x,'SourceQIAquickPCRcleanuporVAHTSbeadslinearlibrary;QIAquickspikeinlibrary')
+    x=clean(g,'library_cleanup',x,'SourceQIAquickPCRcleanuporVAHTSbeadslinearlibrary;QIAquickspikeinlibrary',
+            state=x.state, kind=K.LIBRARY if route == 'circular_spikein' else K.MOLECULAR)
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='SourceD.vulgarisHiSeq150bpPE~30millionreads; circularspikeinAmpliconEZ~10000–25000reads, sourcegeometryunassembled. Endcapturedoesnotproveribozymeorigin;UMIdeduplicationandcleavagesignalscomputational.'))
     g.add_source_item(SourceItem('pending','Cited Tpt1 and TS2126 originals and historical PCR and sequencing guides','Selectedpublishedarticle/SITableS5supportlocaloperators; completefragment/end/pair/readgeometry,circularHEGtraversal anddirectlinkedoriginals remainunassembled, noabsenceclaim.'))
     return g

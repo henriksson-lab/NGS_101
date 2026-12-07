@@ -1,4 +1,5 @@
 """Protocol-owned source-qualified partial graph; no finished-publication marker."""
+from copy import deepcopy
 from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
@@ -7,10 +8,10 @@ from chemdraw import Scene,Segment,revcomp,feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from pcr import PCRGeometry
 
-def clean(g,key,x,procedure):
+def clean(g,key,x,procedure,*,recovered_state=None):
     reagent=g.input(key+'_condition',procedure,K.CONDITION)
     out=g.product(key+'_kept','Recovered source preparation; exact molecular recovery/carryover unquantified',
-                  K.MOLECULAR,state=x.state)
+                  K.MOLECULAR,state=x.state if recovered_state is None else recovered_state)
     waste=g.product(key+'_separated','Actual separated source workup fractions; no ideal molecular partition assumed',K.WASTE)
     g.react(key,procedure,S.CLEANUP,((x,R.TEMPLATE),(reagent,R.CONDITION)),(out,waste));g.discard(waste,'Actual source physical workup only.');return out
 
@@ -67,12 +68,18 @@ def neuronal_library_input(graph, mrna):
                 (ds,), source=NEURONAL_SOURCE)
     template = clean(graph, 'neuron_cdna_recovery', ds, 'Ethanol recovery of double-stranded cDNA')
     t7 = graph.input('neuron_t7', 'MEGAscript T7 polymerase supply', K.CATALYST)
+    rna_segment = Segment('Complementary RNA', '[cRNA sequence unassigned]', placeholder=True)
+    amplified_rna = Scene()
+    amplified_rna.strand('cRNA', [rna_segment], label='Selected amplified cRNA class')
+    reaction = deepcopy(template.state)
+    reaction.strand('cRNA', [rna_segment], label='New cRNA in the template-containing reaction')
     crna = graph.product('neuron_crna', 'Complementary RNA and its DNA template before recovery',
-                         K.MOLECULAR)
+                         K.MOLECULAR, state=reaction)
     graph.react('neuron_ivt', 'Transcribe complementary RNA from the ds cDNA',
                 S.TRANSCRIPTION, ((template, R.TEMPLATE), (t7, R.CATALYST)),
                 (crna,), source=NEURONAL_SOURCE)
-    return clean(graph, 'neuron_crna_recovery', crna, 'Recover complementary RNA with RNA MinElute')
+    return clean(graph, 'neuron_crna_recovery', crna,
+                 'Recover complementary RNA with RNA MinElute', recovered_state=amplified_rna)
 
 
 def graph_for_branch(branch='s2_rna'):

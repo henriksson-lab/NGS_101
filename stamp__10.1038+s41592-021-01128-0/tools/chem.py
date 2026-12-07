@@ -154,9 +154,22 @@ def sequence_smrtbell_pool(graph, selected):
                 S.GENERIC, ((pooled, R.TEMPLATE),), (assayed, counts),
                 changes_molecule=False, source=PACBIO_METHODS)
     graph.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Initial sequencing material.'))
+    contributions = []
+    for stock, _ in retained:
+        portion = graph.product(stock.id + '_contribution', 'Contribution selected using barcode counts',
+                                K.LIBRARY, state=stock.state)
+        remainder = graph.product(stock.id + '_untransferred', 'Untransferred barcoded stock',
+                                  K.LIBRARY, state=stock.state)
+        graph.react(stock.id + '_allocate', 'Allocate a contribution for rebalanced pooling',
+                    S.SPLIT, ((stock, R.TEMPLATE), (counts, R.CONDITION)), (portion, remainder),
+                    changes_molecule=False, source=PACBIO_METHODS)
+        graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                     'Untransferred quantity and fate remain open.'))
+        graph.declare_reviewed_scope((stock.id + '_allocate',), PACBIO_METHODS)
+        contributions.append((portion, R.TEMPLATE))
     rebalanced = graph.product('rebalanced_pool', 'Rebalanced pool for further sequencing', K.LIBRARY)
-    graph.react('rebalance_pool', 'Rebalance retained barcoded stocks using the initial counts',
-                S.POOL, (*retained, (counts, R.CONDITION)), (rebalanced,),
+    graph.react('rebalance_pool', 'Pool the selected barcoded contributions',
+                S.POOL, tuple(contributions), (rebalanced,),
                 changes_molecule=False, source=PACBIO_METHODS)
     acquire(graph, rebalanced, 'Published Methods: PacBio Sequel II, SMRT Cell 8M, 2.0 chemistry '
             'and 2.1 polymerase. The initial and further sequencing used five cells in total. '

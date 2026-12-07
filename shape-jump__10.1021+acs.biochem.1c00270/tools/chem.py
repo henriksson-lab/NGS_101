@@ -76,7 +76,13 @@ def graph_for_control(control='tbia',target='rnase_p'):
     rt_nt=g.input('rt_nt','Actual200uM dNTP contribution for RT-C8',K.MOLECULAR)
     rt_buffer=g.input('rt_buffer','Actual20mMTris8.8/10mM(NH4)2SO4/10mMKCl/2mMMgCl2/.1percentTriton RT buffer; source packaging unassembled',K.CONDITION)
     rt=g.input('rt_c8','Source engineered RT-C8,65°C4h; source Mg2+ conditions, not RT521K/Mn2+ screening variant',K.CATALYST)
-    rt_view = oligo_scene('RT preparation', '[cDNA and retained RNA; native pairing unresolved]', placeholder=True)
+    rt_view = Scene()
+    rt_view.strand('parental RNA', [
+        Segment('Selected parental RNA', '[RNA template]', placeholder=True),
+    ])
+    rt_view.strand('new cDNA', [
+        Segment('Selected complementary copy', '[first-strand cDNA]', placeholder=True),
+    ], label='Selected cDNA class; native pairing unresolved')
     y=g.product('copy','RNA templates with intact nucleotide inventory plus '+('conditional crosslink-jump/background-deletion cDNA' if control=='tbia' else 'control cDNA with possible background deletions/mutations')+' and reaction remnants',K.MOLECULAR,state=rt_view)
     g.react('rt_jump','Source RT-C8 reverse transcription of '+('TBIA-treated RNA; selected crosslink-jump and background copying classes' if control=='tbia' else control+' control RNA; background deletion/mutation copying class'),S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(rt,R.CATALYST),(rt_nt,R.STRUCTURAL),(rt_buffer,R.CONDITION)),(y,))
     x=clean(g,'post_rt',y,'Source post-RT G50 desalting; no RNA destruction imported from separate Marathon screen')

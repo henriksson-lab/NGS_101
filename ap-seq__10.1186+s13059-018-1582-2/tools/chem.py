@@ -177,23 +177,29 @@ def protocol_graph():
                 (selected,), changes_molecule=False, source=capture_source)
         g.declare_reviewed_scope((prefix + '_capture_wash_step', prefix + '_resuspend_captured'),
                                  capture_source)
-        precr = g.input(prefix + '_precr', 'Source PreCR M0309L repair enzyme mix',
-                        K.CATALYST)
         precr_source = ('NEB M0309 kit inventory and Standard Reaction Protocol; '
                         'study formulation unassigned')
-        nad = g.input(prefix + '_precr_nad', 'Reference NAD⁺ vial supplied with PreCR',
-                      K.MOLECULAR, inferred=True, source=precr_source)
-        nucleotides = g.input(prefix + '_precr_nts', 'Reference separately supplied dNTPs',
-                              K.MOLECULAR, inferred=True, source=precr_source)
-        conditions = g.input(prefix + '_precr_buffer', 'Reference ThermoPol vial supplied with PreCR',
-                             K.CONDITION, inferred=True, source=precr_source)
-        precr_inputs = ((precr,R.CATALYST),(nad,R.STRUCTURAL),(nucleotides,R.STRUCTURAL),
-                        (conditions,R.CONDITION))
-        g.declare_reviewed_scope((nad.id,nucleotides.id,conditions.id),precr_source)
-        repaired = g.product(prefix + '_repaired_pulldown', 'PreCR-treated suspension before separation',
-                             K.MOLECULAR, state=DamageHistory('precr_unknown', exposed))
-        g.react(prefix + '_repair', 'Treat the complete pulldown suspension with PreCR',
-                S.CHEMICAL_CONVERSION, ((selected,R.TEMPLATE), *precr_inputs), (repaired,), source=precr_source)
+        repair_source = 'Poetsch et al., Published Methods, Library preparation and sequencing'
+        def repair_precr(key, template, label):
+            enzyme = g.input(key + '_precr', 'PreCR M0309L repair enzyme contribution',
+                             K.CATALYST, source=repair_source)
+            nad = g.input(key + '_precr_nad', 'Reference NAD⁺ contribution',
+                          K.MOLECULAR, inferred=True, source=precr_source)
+            nucleotides = g.input(key + '_precr_nts', 'Reference separately supplied dNTPs',
+                                  K.MOLECULAR, inferred=True, source=precr_source)
+            conditions = g.input(key + '_precr_buffer', 'Reference ThermoPol contribution',
+                                 K.CONDITION, inferred=True, source=precr_source)
+            out = g.product(key + '_repaired', 'PreCR-treated preparation for the indicated branch',
+                            K.MOLECULAR, state=DamageHistory('precr_unknown', exposed))
+            g.react(key + '_repair', label, S.CHEMICAL_CONVERSION,
+                    ((template, R.TEMPLATE), (enzyme, R.CATALYST), (nad, R.STRUCTURAL),
+                     (nucleotides, R.STRUCTURAL), (conditions, R.CONDITION)),
+                    (out,), source=repair_source)
+            g.declare_reviewed_scope((enzyme.id, key + '_repair'), repair_source)
+            g.declare_reviewed_scope((nad.id, nucleotides.id, conditions.id), precr_source)
+            return out
+
+        repaired = repair_precr(prefix, selected, 'Treat the complete pulldown suspension with PreCR')
         soluble = g.product(prefix + '_repair_soluble', 'Soluble PreCR-treated pulldown DNA',
                             K.MOLECULAR, state=repaired.state)
         bound = g.product(prefix + '_repair_bound', 'Retained bead-associated material',
@@ -203,8 +209,8 @@ def protocol_graph():
         purified=cleanup(g,prefix+'_soluble_clean','AMPure purification of pulldown supernatant',soluble,soluble.state)
         recombined=g.product(prefix+'_recombined','purified soluble pulldownDNA recombined with source beads',K.MOLECULAR,state=DamageHistory('precr_unknown',exposed))
         g.react(prefix+'_recombine','Recombine recovered supernatantDNA with bead-associated material',S.POOL,((purified,R.TEMPLATE),(bound,R.TEMPLATE)),(recombined,))
-        repaired_input=g.product(prefix+'_input_repaired','source PreCR-treated matched input',K.MOLECULAR,state=DamageHistory('precr_unknown',exposed))
-        g.react(prefix+'_repair_input','PreCR also treats the matched tagged input',S.CHEMICAL_CONVERSION,((input_dna,R.TEMPLATE), *precr_inputs),(repaired_input,),source=precr_source)
+        repaired_input = repair_precr(prefix + '_input', input_dna,
+                                      'Treat the matched tagged input with a separate PreCR addition')
         clean_input=cleanup(g,prefix+'_input_clean','AMPure purification of PreCR-treated input',repaired_input,repaired_input.state)
         for suffix,x in [('',recombined),('_input',clean_input)]:
             branch = prefix + suffix
@@ -283,7 +289,7 @@ def protocol_graph():
                 },
                 limitation='Published Methods state paired 125-base sequencing on HiSeq 2000, first in rapid mode and then in high-output mode. The study combined the resulting data. Library-to-run assignments remain open. Exact KAPA library assembly, '
                            'sequencing primer contacts and physical index acquisition remain open.'))
-        reviewed.extend(prefix+suffix for suffix in ('_dna','_tag','_tag_clean_condition','_tag_clean_step','_covaris','_shear','_allocation','_split','_capture_condition','_capture','_precr','_repair','_separate_repair','_soluble_clean_condition','_soluble_clean_step','_recombine','_repair_input','_input_clean_condition','_input_clean_step','_kit','_input_kit'))
+        reviewed.extend(prefix+suffix for suffix in ('_dna','_tag','_tag_clean_condition','_tag_clean_step','_covaris','_shear','_allocation','_split','_capture_condition','_capture','_separate_repair','_soluble_clean_condition','_soluble_clean_step','_recombine','_input_clean_condition','_input_clean_step','_kit','_input_kit'))
     g.declare_reviewed_scope(('bead_binding_buffer', 'resuspend_capture_beads', 'capture_recovery_te'),
                              capture_source)
     g.declare_reviewed_scope(reviewed,g.authority)

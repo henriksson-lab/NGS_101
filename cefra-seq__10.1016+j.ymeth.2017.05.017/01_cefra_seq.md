@@ -49,3 +49,11 @@ The exact kit option and molecular geometry for the defining 2017 K562
 preparation remain open.
 [ENCODE experiment](https://www.encodeproject.org/experiments/ENCSR885DVH/)
 [Linked ENCODE document](https://www.encodeproject.org/documents/542c53d0-819d-4197-a2c4-07dd68e3e542/)
+
+The Lécuyer lab’s ENCODE3 protocol is dated 1 December 2018. Its cover and
+overview describe K562 fractionation, independent RNA and protein checks,
+and library routes after poly(A) selection or ribosomal RNA depletion. It is
+a later laboratory protocol. Its wording does not resolve which library
+preparation applied to the 2017 K562 experiments. The 2017 publisher full
+text was still inaccessible through the checked route.
+[Lécuyer lab ENCODE3 protocol](https://www.encodeproject.org/documents/542c53d0-819d-4197-a2c4-07dd68e3e542/@@download/attachment/Cell%20Fractionation%20and%20RNA%20Seq%20Protocol%20ENCODE%20Lecuyer%20Lab%202018%20Official.pdf)

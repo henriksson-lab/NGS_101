@@ -101,7 +101,11 @@ def protocol_graph():
     naoh=g.input('naoh','Actual0.23M NaOH molecular reagent',K.MOLECULAR)
     x=op(g,'alkali','Source20µgDNA/0.23MNaOH55C2h; cleavage3′ofembeddedrNMP',S.CHEMICAL_CONVERSION,x,pop('upstream rNMP2′,3′cyclicphosphate classes plusdownstreamDNA5′OH fragments and all other cleavage/background/remnant classes'),'Source55C2h reaction environment; molecular NaOH supplied separately',additional=((naoh,R.STRUCTURAL),))
     x=select_source_input(g,'gel_input',x,'Actual10ug source ssDNA loaded for gel separation')
-    x=cleanup(g,'gel','Source10µgssDNA2%TBEgel100V2h;acridineorange5µg/ml2h,destainovernight;300–500bp gelregion/NucleoSpin extraction',x,pop('recovered selectedssDNAfragmentpopulation and possiblecarryover; exactendcombinations unassigned'))
+    x = cleanup(g, 'gel', 'Run the 2% TBE gel at 100 V for 2 h, stain with 5 µg/mL acridine orange for 2 h, '
+                'destain overnight, and excise the 300–500 bp interval',
+                x, pop('Selected gel interval containing single-stranded DNA and gel matrix'))
+    x = cleanup(g, 'gel_extraction', 'Recover selected single-stranded DNA with NucleoSpin',
+                x, pop('Recovered single-stranded DNA in the selected size interval; exact ends unassigned'))
     x=select_source_input(g,'copy_input',x,'Actual100ng purified source ssDNA for BioPrime duplex conversion')
     supplies=g.input('copy_supplies','Actual BioPrime/dNTP inventory; packaging, number of stocks and kit internals unassembled',K.MOLECULAR)
     copy_nt=g.product('copy_nt','Actual dATP,dCTP,dGTP,dUTP contribution; dTTP substituted by dUTP in source copy reaction',K.MOLECULAR)

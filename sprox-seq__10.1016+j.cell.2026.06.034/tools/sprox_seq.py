@@ -50,9 +50,9 @@ def protocol_graph():
                              MaterialKind.CONDITION, source=sequencing)
     phix = graph.input("phix", "Separate PhiX sequencing control library",
                        MaterialKind.LIBRARY, source=sequencing)
-    loaded = graph.product("loaded_rna", "Sprox-seq RNA library and PhiX loading mix",
+    loaded = graph.product("loaded_rna", "Sprox-seq RNA library with 1% v/v PhiX",
                            MaterialKind.LIBRARY, state=rna_library.state, inferred=rna_library.inferred)
-    graph.react("load_rna", "Load the RNA library with its sequencing control",
+    graph.react("load_rna", "Load the RNA library with 1% v/v PhiX",
                 StepKind.POOL, ((rna_library, InputRole.TEMPLATE),
                                 (phix, InputRole.TEMPLATE),
                                 (instrument, InputRole.CONDITION)),

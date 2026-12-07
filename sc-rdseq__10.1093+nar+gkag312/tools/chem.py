@@ -207,17 +207,21 @@ def protocol_graph():
         'per 3,000-cell sample and does not specify the per-reaction aliquot.'))
     clean('library_clean','Source.7xAMPure/elute20ulwater')
     library_source = 'Published PMC13076218 library preparation and Sequencing Methods, lines 118 and 136'
-    qc_aliquot = g.product('library_qc_selected', 'TapeStation analytical aliquot', K.QC)
+    qc_aliquot = g.product('library_qc_selected', 'TapeStation analytical aliquot',
+                           K.QC, state=x.state)
     production = g.product('library_qc_remainder', 'Library retained for sequencing',
                            K.LIBRARY, state=x.state)
     g.react('library_qc', 'Allocate a separate TapeStation aliquot', S.SPLIT,
             ((x, R.TEMPLATE),), (qc_aliquot, production), source=library_source)
     tape = g.input('d1000_screentape', 'Agilent 2200 TapeStation with High Sensitivity D1000 dsDNA kit', K.CONDITION)
     measured = g.product('library_qc_measured', 'Library size profile measured', K.QC)
+    assayed = g.product('library_qc_assayed', 'TapeStation-assayed DNA aliquot',
+                        K.QC, state=qc_aliquot.state)
     g.react('library_qc_measure', 'Measure the fragment size profile by TapeStation', S.GENERIC,
-            ((qc_aliquot, R.TEMPLATE), (tape, R.CONDITION)), (measured,),
+            ((qc_aliquot, R.TEMPLATE), (tape, R.CONDITION)), (measured, assayed),
             changes_molecule=False, source=library_source)
-    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical material.'))
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analytical size profile.'))
+    g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Separate analytical material.'))
 
     nova = g.input('nova_seq_6000', 'Illumina NovaSeq 6000', K.CONDITION,
                    source=library_source)
