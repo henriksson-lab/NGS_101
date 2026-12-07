@@ -209,8 +209,12 @@ def protocol_graph():
               '60°C 10 s and 72°C 1 min',
        tuple(carried), kind=S.PCR,
        state=Scene.duplex(
-           filled.state.strands['top'].segs,
-           label='Paired amplified genomic interval; indexed arms unassigned',
+           [
+               *f.state.strands['primer'].segs,
+               Segment('Unassigned primer-to-genomic span', 'XXXXXXXX', placeholder=True),
+               *filled.state.strands['top'].segs,
+           ],
+           label='INFERRED — Table S4 universal i5-derived arm and amplified genomic interval',
        ),
        geometry=PCRGeometry.unavailable(
            filled.state, reason='The primer arms and their possible local contacts are shown separately. '

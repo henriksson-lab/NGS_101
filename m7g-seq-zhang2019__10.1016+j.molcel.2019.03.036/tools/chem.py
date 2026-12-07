@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, MolecularState, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from illumina import NEBNEXT_UNIVERSAL_PRIMER, P7, TRUSEQ_READ1, TRUSEQ_READ2
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
@@ -178,15 +178,20 @@ def protocol_graph():
         x.id, 'INFERRED — conditional universal-primer contact on a first copy',
         'A complementary copy of the RT-primer-derived region is required before this contact can form.',
         state=second_copy.rows()))
+    copied = second_copy.product('Conditional example amplicon')
     amplicon = Scene.duplex(
-        [Segment('Amplified library interval', 'X' * 24, placeholder=True)],
-        label='Representative amplified m7G-seq duplex',
+        copied.segments, label='INFERRED — duplex if both reference primers extend',
+        unpaired=tuple(part.name + "'" for part in copied if part.is_role_token()),
     )
-    op('pcr', 'Amplify with the named NEBNext universal and indexed primers', S.PCR,
+    mixture = MolecularState(
+        'Conditional amplicon and retained first-strand preparation',
+        tuple(amplicon.rows()) + tuple(x.state.rows()),
+    )
+    op('pcr', 'INFERRED — amplify with the named NEBNext universal and indexed primers', S.PCR,
        (inp('pcr_universal', 'NEBNext universal primer; exact order open', K.OLIGO, R.STRUCTURAL),
         inp('pcr_indexed', 'NEBNext indexed primer; exact order and member open', K.OLIGO, R.STRUCTURAL),
         inp('pcr_polymerase', 'PCR polymerase; study stock unassigned')),
-       state=amplicon,
+       state=mixture,
        geometry=PCRGeometry.unavailable(
            x.state, reason='The selected single-strand adapter-ligated cDNA enters PCR. '
                            'The candidate contacts use the NEB E7335 reference. Exact study stock and full products remain open.'))

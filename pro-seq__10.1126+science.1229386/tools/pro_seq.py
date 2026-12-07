@@ -9,7 +9,7 @@ import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import role
 from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind, Terminal)
@@ -29,6 +29,11 @@ VRA5 = "CCTTGGCACCCGAGAATTCCA"
 RP1 = "AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGA"
 RPI_BIND = "GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA"
 RPI = il.P7 + "N" * 6 + RPI_BIND
+SOURCE_OLIGO_EXCEPTIONS = {
+    "rpi": "Mahat et al. 2016 Table 1 prints the RPI-n family with spaces "
+           "around NNNNNN and splits its fixed binding arm across two text lines. "
+           "The standalone source transcription check joins those lines.",
+}
 SMALL_RNA_R1 = revcomp(VRA3)
 
 FINAL_LIBRARY = Construct([
@@ -334,8 +339,16 @@ def protocol_graph():
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((primed, InputRole.TEMPLATE), (bound_rp1, InputRole.STRUCTURAL),
                  (rt, InputRole.CATALYST)), (cdna,))
-    rpi=graph.input("rpi","12.5 pmol RPI-index primer in the 2013 SOM final-PCR description; member open",
-                    MaterialKind.OLIGO, source=SOURCE)
+    rpi_reference = Construct((
+        Segment("RPI P7 arm", il.P7),
+        Segment("RPI sample index", "N" * 6, placeholder=True,
+                feature=FINAL_LIBRARY.segments[-2].feature),
+        Segment("Common RPI 3′ arm", il.TRUSEQ_SMALL_RNA_PCR_ARM),
+    ), name="TruSeq Small RNA RPI family")
+    rpi=graph.input("rpi", "12.5 pmol TruSeq Small RNA RPI primer (index member unassigned)",
+                    MaterialKind.OLIGO, state=rpi_reference,
+                    source="Kwak et al. 2013 Supplementary Methods; Illumina "
+                           "Document 1000000002694 v22, TruSeq Small RNA RPI family")
     pcr_polymerase=graph.input("pcr_polymerase","Phusion polymerase (original 2013 SOM)",
                                MaterialKind.CATALYST)
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
@@ -372,28 +385,24 @@ def protocol_graph():
                 StepKind.GENERIC, ((products, InputRole.TEMPLATE),), (assay, cycles),
                 changes_molecule=False)
     graph.mark_terminal(Terminal(assay.id, Disposition.QC, "Trial products stay separate."))
-    rpi_reference = Construct((
-        Segment("RPI-n P7 arm", il.P7),
-        Segment("RPI-n sample index", "N"*6, placeholder=True,
-                feature=FINAL_LIBRARY.segments[-2].feature),
-        Segment("RPI-n 3′ arm", RPI_BIND),
-    ),name="2016 RPI-n comparator")
     first_copy = PrimerExtension(
         production.chemical_state,rpi_reference,len(VRA5),
-        "The later RPI-n order can initiate a copy of the original VRA5-bearing cDNA reference.")
+        "The RPI common 3′ arm can initiate a copy of the retained VRA5-bearing cDNA.")
     reciprocal = PrimerExtension(
         first_copy.product("Representative RPI-n-derived copy"), carried_rp1.state,
         len(RP1) - len(il.P5),
         "The original carried RP1 can bind the reciprocal copy made by the RPI-n reference. "
-        "This contact depends on that first copy and does not assign the historical RPI order.")
+        "This contact depends on that first copy and does not assign the historical RPI index.")
     graph.react("library_pcr", "Amplify the production cDNA with carried RP1 and an RPI-index primer for 12–18 cycles",
                 StepKind.PCR,
                 ((production, InputRole.TEMPLATE), (carried_rp1, InputRole.STRUCTURAL),
                  (rpi, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST),
-                 (cycles, InputRole.CONDITION)), (library,), geometry=PCRGeometry.unavailable(
-                    production.state, reason="First-strand cDNA supplies the template in the retained RT "
-                    "preparation. The two conditional contacts are on successive molecules. "
-                    "The occupied early-cycle duplex and original RPI-index order remain unresolved."))
+                 (cycles, InputRole.CONDITION)), (library,), geometry=StrandPCRGeometry(
+                    production.state, (PCRStrandContact("cDNA", rpi.id, rpi.state, len(VRA5)),),
+                    "The original Methods identify the TruSeq RPI family. Its common 3′ end "
+                    "matches the copied VRA5 interval on the retained first strand. The carried "
+                    "RP1 contact follows a reciprocal copy. Index identity and complete founder "
+                    "geometry remain unassigned."))
     graph.annotate(DetailView(
         "library_pcr", "Later mammalian PRO-seq PCR reference",
         "Mahat et al. 2016, step 105, uses 95 °C for 2 min, five cycles with 56 °C "
@@ -402,8 +411,8 @@ def protocol_graph():
         "The original 2013 SOM leaves its temperature schedule unassigned.",
         state=production.state,
     ))
-    graph.annotate(DetailView("library_pcr", "INFERRED — first copy with the later RPI-n comparator",
-                              first_copy.statement,state=first_copy))
+    graph.annotate(DetailView("library_pcr", "INFERRED — first copy from the common RPI arm",
+                              first_copy.statement, state=first_copy))
     graph.annotate(DetailView("library_pcr", "INFERRED — carried RP1 on the reciprocal copy",
                               reciprocal.statement, state=reciprocal))
     page = graph.input('page_selection', 'original PAGE library size purification', MaterialKind.SELECTION)

@@ -191,12 +191,16 @@ def ramda_library(g, pellet, clean):
     neutralized = stage('ramda_neutralize', 'Neutralize transposase activity', S.QUENCHING, tagged,
                         (('buffer', 'Reference Nextera XT neutralizer', K.CONDITION, R.CONDITION),),
                         state=tagged.state)
-    forward = g.input('ramda_index_i5', 'Separate reference S5XX-side index primer',
-                      K.OLIGO, source=RAMDA_GUIDE)
-    reverse = g.input('ramda_index_i7', 'Separate reference S7XX-side index primer',
-                      K.OLIGO, source=RAMDA_GUIDE)
-    npm = g.input('ramda_index_mix', 'Reference Nextera XT NPM PCR Master Mix',
-                  K.MOLECULAR, source=RAMDA_GUIDE)
+    pcr_source = RAMDA_GUIDE + ', Library preparation D, printed p. 11'
+    forward = g.input('ramda_index_i5', 'Reference 1.25 µL S5XX-side index primer',
+                      K.OLIGO, source=pcr_source)
+    reverse = g.input('ramda_index_i7', 'Reference 1.25 µL S7XX-side index primer',
+                      K.OLIGO, source=pcr_source)
+    npm = g.input('ramda_index_mix', 'Reference 3.75 µL Nextera XT NPM PCR Master Mix',
+                  K.MOLECULAR, source=pcr_source)
+    program = g.input('ramda_index_program',
+                      'Reference initial 72 °C incubation before denaturation; '
+                      'cycle count depends on input RNA', K.CONDITION, source=pcr_source)
     enzyme = g.product('ramda_index_polymerase', 'Polymerase in the same NPM mix', K.CATALYST)
     dntps = g.product('ramda_index_dntps', 'Nucleotides in the same NPM mix', K.MOLECULAR)
     buffer = g.product('ramda_index_buffer', 'Buffer in the same NPM mix', K.CONDITION)
@@ -212,12 +216,14 @@ def ramda_library(g, pellet, clean):
                          K.MOLECULAR, state=daughter, inferred=True, source=RAMDA_GUIDE)
     g.react('ramda_index', 'INFERRED — amplify the RNA-derived library with separate indexing primers',
             S.PCR, ((neutralized,R.TEMPLATE), (forward,R.STRUCTURAL), (reverse,R.STRUCTURAL),
-                    (enzyme,R.CATALYST), (dntps,R.STRUCTURAL), (buffer,R.CONDITION)), (enriched,),
+                    (enzyme,R.CATALYST), (dntps,R.STRUCTURAL), (buffer,R.CONDITION),
+                    (program,R.CONDITION)), (enriched,),
             geometry=PCRGeometry.unavailable(
                 neutralized.state, reason='The native RNA branch names the GenNext RamDA kit. '
                                           'The neutralized Nextera XT preparation is a reference route, '
                                           'with separate index primers and unassigned study contacts.'),
             source=RAMDA_GUIDE)
+    g.declare_reviewed_scope((program.id,), pcr_source)
     return clean('ramda_library_cleanup', enriched,
                  'INFERRED — recover the purified RNA-derived sequencing library',
                  kind=K.LIBRARY)

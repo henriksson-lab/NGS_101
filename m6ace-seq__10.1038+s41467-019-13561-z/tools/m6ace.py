@@ -7,7 +7,7 @@ from chemdraw import Construct, Segment, Scene, feature, revcomp, panel, complem
 from protocol_model import role
 import illumina as il
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, StrandPCRGeometry
 from protocol_views import assemble_page, WorkflowSection
 from page import head,info
 PAGE_FILE="m6ace.html"
@@ -291,7 +291,14 @@ def protocol_graph():
         c.op('rt_stop','Actual70°C15minstop',S.THERMAL_TREATMENT,(c.cond('rt_stop_condition','Actual source 70°C15min'),),state=c.x.state)
         stock=g.input(prefix+'phusion','ActualPhusionHighFidelityPCRmastermixstockallocation',K.MOLECULAR);enzyme=g.product(prefix+'phusion_enzyme','CopresentPhusionpolymerasecomponent',K.CATALYST);nts=g.product(prefix+'phusion_nts','CopresentdNTPcomponentofsameactualmastermix',K.MOLECULAR);buffer=g.product(prefix+'phusion_buffer','CopresentPCRbuffercomponentofsameactualmastermix',K.CONDITION)
         g.react(prefix+'phusion_inventory','SamephysicalPhusionmastermixcomponents; noextraindependentdoses',S.GENERIC,((stock,R.TEMPLATE),),(enzyme,nts,buffer),changes_molecule=False)
-        forward=g.input(prefix+'pcr_forward','Actual historical TruSeq forward primer functional class; whole order unassembled',K.OLIGO);reverse=g.input(prefix+'pcr_reverse','Actual historical TruSeq reverse primer functional class; whole order/index member unassembled',K.OLIGO)
+        rp1_footprint = il.TRUSEQ_SMALL_RNA_RA5[:21]
+        rp1 = Construct([
+            role('historical RP1 5′ order unassigned'),
+            Segment('TruSeq Small RNA RP1 common 3′ interval', rp1_footprint),
+        ], name='TruSeq RP1 local primer arm')
+        forward=g.input(prefix+'pcr_forward', 'TruSeq RP1, shared 3′ interval', K.OLIGO, state=rp1,
+                        source='Koh et al. published Methods and Supplementary Data 1; Illumina document 1000000002694, TruSeq Small RNA RP1 order.')
+        reverse=g.input(prefix+'pcr_reverse','Actual historical TruSeq reverse primer functional class; whole order/index member unassembled',K.OLIGO)
         umi = next(part for part in c.x.state.strands['cdna'].segs if part.feature is not None)
         daughter = Scene.duplex(
             [Segment('Unassigned amplified cDNA and primer arm', 'X' * 12, placeholder=True),
@@ -303,7 +310,11 @@ def protocol_graph():
         c.op('pcr','INFERRED — track the copied RNA5 UMI through the reported 14-cycle PCR',
              S.PCR,((enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),
                     (forward,R.STRUCTURAL),(reverse,R.STRUCTURAL)),state=daughter,
-             geometry=PCRGeometry.unavailable(c.x.state,reason='The post-RT preparation retains a conditional productive cDNA core and original adapter-bearing RNA. Historical TruSeq primer orders, occupied contacts and product geometry remain open.'))
+             geometry=StrandPCRGeometry(
+                 c.x.state, (PCRStrandContact('cdna', forward.id, forward.state, len(rp1_footprint)),),
+                 'The vendor RP1 3′ interval pairs to the copied source RNA5 body in the '
+                 'selected productive cDNA on each branch. The native stock order, opposite '
+                 'contact and whole founder geometry remain unassigned.'))
         c.clean('ampure','Actual AMPure primer/adaptor-dimer removal',
                 (c.material('ampure_beads','Actual source AMPurepurificationbeads',K.SELECTION),),
                 state=c.x.state)

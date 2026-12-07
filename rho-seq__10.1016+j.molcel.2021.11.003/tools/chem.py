@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene,Segment,feature,revcomp,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Construct, MolecularState, Scene,Segment,feature,revcomp,workflow_from_protocol_graph,workflow_panel
 from page import head, info
 from illumina import P7, TRUSEQ_P5_FULL, TRUSEQ_READ1,TRUSEQ_READ2
 from protocol_views import render_annotations
@@ -182,8 +182,12 @@ def protocol_graph():
             [Segment('Source amplicon interval', 'X' * 24, placeholder=True)],
             label='Selected amplified Rho-seq duplex',
         )
+        mixture = MolecularState(
+            'Representative amplicon duplex and residual adapter-bearing inputs',
+            tuple(amplified.rows()) + tuple(x.state.rows()),
+        )
         y = g.product(key('pcr_product'), 'Barcoded amplicons and reaction companions',
-                      K.MOLECULAR, state=amplified)
+                      K.MOLECULAR, state=mixture)
         g.react(key('pcr'),'Source98C30s/5cycles98C10s67C30s72C30s/13cycles98C10s72C30s/final72C60s',S.PCR,((x,R.TEMPLATE),(e,R.CATALYST),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(nt,R.STRUCTURAL),(b,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(x.state,reason='PCR receives the recovered 3′-adaptor-ligated cDNA fraction. The companion orders support two reference contacts, while actual study index and occupied native sites remain unresolved.'),source=SOURCE)
         x = y
         clean('size1', 'Source1.2xAMPure', state=amplified)

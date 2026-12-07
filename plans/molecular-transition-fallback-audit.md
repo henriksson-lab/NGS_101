@@ -6294,3 +6294,12 @@ original identifies a usable primer and retained strand, verify that
 local contact and follow any supported copied region. Keep the
 opposing site and product assignment open where the evidence leaves
 them unresolved. Record each source requirement independently.
+
+### Checkpoint 11620 rank sequencing-path PCR gaps
+
+Walk backward from actual sequencing terminals through molecular
+inputs and deduplicate by graph and step. Use the resulting
+unavailable-PCR inventory to select source-positive candidates,
+prioritizing production contacts with identifiable strands and
+primers. Treat counts as model inventory and check the original
+source for each selected route.

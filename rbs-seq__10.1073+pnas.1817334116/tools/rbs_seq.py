@@ -3,7 +3,7 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,complement_segments,revcomp,workflow_from_protocol_graph,workflow_panel
+from chemdraw import MolecularState, Scene,Segment,complement_segments,revcomp,workflow_from_protocol_graph,workflow_panel
 from illumina import P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 from page import head, info
 from protocol_graph import SourceClaim, SourceDiscrepancy, AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
@@ -442,18 +442,28 @@ def graph_for_sample(fraction='polyA',bs=True):
             ((hybrid, R.TEMPLATE),), (pcr_template, remainder))
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              'Outside the selected preparative PCR; fate unspecified.'))
-    f=g.input('pcr_forward','Source Illumina forward primer; historical sequence unreviewed',K.OLIGO);r=g.input('pcr_reverse','Source Illumina reverse primer; historical sequence unreviewed',K.OLIGO);poly=g.input('phusion','Phusion high-fidelity DNA polymerase',K.CATALYST)
-    nucleotides = g.input('pcr_nucleotides', 'Source dNTP mix', K.MOLECULAR)
-    buffer = g.input('pcr_buffer', 'Source Phusion HF buffer', K.CONDITION)
-    water = g.input('pcr_water', 'Source nuclease-free water', K.CONDITION)
-    program = g.input('pcr_program', 'Supplemental preparative PCR program, 15 cycles', K.CONDITION)
+    pcr_source = 'Published RBS-seq Supplementary Information Appendix, pp. 5–6'
+    f = g.input('pcr_forward', '1 µL of 25 µM Illumina forward primer; order unresolved',
+                K.OLIGO, source=pcr_source)
+    r = g.input('pcr_reverse', '1 µL of 25 µM Illumina reverse primer; order unresolved',
+                K.OLIGO, source=pcr_source)
+    poly = g.input('phusion', '0.5 µL Phusion high-fidelity DNA polymerase',
+                   K.CATALYST, source=pcr_source)
+    nucleotides = g.input('pcr_nucleotides', '1 µL of 10 mM dNTP mix',
+                          K.MOLECULAR, source=pcr_source)
+    buffer = g.input('pcr_buffer', '10 µL of 5× Phusion HF buffer', K.CONDITION,
+                     source=pcr_source)
+    water = g.input('pcr_water', '26.5 µL nuclease-free water for a 50 µL reaction',
+                    K.CONDITION, source=pcr_source)
+    program = g.input('pcr_program', '98 °C for 30 s; 15 cycles of 98 °C for 30 s, '
+                      '60 °C for 30 s and 72 °C for 15 s; 72 °C for 10 min; hold at 4 °C',
+                      K.CONDITION, source=pcr_source)
     library_interval = Segment('Library duplex interval; bases unassigned', 'XXXXXXXX', placeholder=True)
     duplex = Scene.duplex([library_interval], label='Indexed library duplex')
-    pcr_mixture = Scene.duplex([library_interval], label='New indexed library duplex')
-    pcr_mixture.strand('possible carryover', [
-        Segment('Other PCR material', '[Original template and reaction remnants; recovery unassigned]',
-                placeholder=True),
-    ])
+    pcr_mixture = MolecularState(
+        'New indexed library duplex and possible retained first-strand preparation',
+        tuple(duplex.rows()) + tuple(pcr_template.state.rows()),
+    )
     amplified=g.product('amplified','Source amplified cDNA plus original/carryover molecular material',
                         K.MOLECULAR,state=pcr_mixture)
     g.react('pcr', 'Preparative PCR; exact template and primer geometry unassembled', S.PCR,
@@ -461,7 +471,8 @@ def graph_for_sample(fraction='polyA',bs=True):
              (poly, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION),
              (water, R.CONDITION), (program, R.CONDITION)), (amplified,),
             geometry=PCRGeometry.unavailable(
-                pcr_template.state, reason='Historical adapters and barcoded RT/PCR sites remain unassembled.'))
+                pcr_template.state, reason='Historical adapters and barcoded RT/PCR sites remain unassembled.'),
+            source=pcr_source)
     scope += ['allocate_pcr_input', 'pcr_input', 'pcr_forward', 'pcr_reverse',
               'phusion', 'pcr_nucleotides', 'pcr_buffer', 'pcr_water', 'pcr_program', 'pcr']
     purified=clean('ampure',amplified,'Source AMPure-recovered library','Source AMPureXP cleanup',

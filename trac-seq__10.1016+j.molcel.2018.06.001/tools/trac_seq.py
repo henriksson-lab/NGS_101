@@ -161,7 +161,9 @@ def inferred_library(g, rna):
     )
     forward = g.input('sr_pcr_primer', sr_primer.name, K.OLIGO, state=sr_primer,
                       source=KIT_REFERENCE, inferred=True)
-    index = g.input('index_primer', 'One Set 1 index primer, study index identity unresolved', K.OLIGO)
+    index = g.input('index_primer', 'One NEBNext index primer; study member unassigned', K.OLIGO,
+                    chemical_state={'index_primer_species_in_reaction': 1},
+                    source=LIBRARY_SOURCE)
     polymerase = g.input('pcr_enzyme', 'LongAmp Taq in amplification mix', K.CATALYST)
     index_reference = Construct([
         Segment('NEB Set 1 upstream primer arm', 'CAAGCAGAAGACGGCATACGAGAT', inferred=True),
@@ -188,10 +190,12 @@ def inferred_library(g, rna):
             ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL), (index, R.STRUCTURAL),
              (polymerase, R.CATALYST)), (amplified,),
             geometry=PCRGeometry.unavailable(
-                cdna.state, reason='Kit lot, actual indexed primer and full PCR geometry remain unresolved.'))
+                cdna.state, reason='The associated manuscript lists E7330S in its resource table and does not assign that kit to the selected TRAC branch. The dataset-linked '
+                'detailed protocol reports one index oligo per PCR. The drawn Index 1 is an E7300 '
+                'comparison; the historical study member and complete occupied geometry remain unresolved.'))
     g.annotate(DetailView(
         'pcr', 'INFERRED — conditional SR primer contact on first-strand cDNA',
-        first_contact.statement + ' The 2018 study lot and index are unverified.',
+        first_contact.statement + ' The E7300 kit geometry comes from the dataset-linked follow-up and its vendor reference. The 2018 TRAC kit lot remains open.',
         state=first_contact.rows(),
     ))
     g.annotate(DetailView(
@@ -295,7 +299,7 @@ def protocol_graph():
         'unreviewed_full_chemistry', 'Unresolved inherited methods and study library geometry',
         'The 2018 TRAC-seq paragraph reports a cDNA library without naming its kit. '
         'The adjacent meRIP-seq procedure names a NEBNext set. The 2019 authors’ '
-        'dataset-linked TRAC protocol gives the conditional E7300S reference; the '
+        'dataset-linked TRAC protocol documents one index primer per reaction, and the E7300 guide supplies a conditional comparison. The '
         '2018 kit edition and actual sequencing contacts remain open. The publisher '
         'Supplemental Information PDF mmc1 supplies figures and variant annotations, '
         'rather than the detailed native library chemistry needed here. Outstanding '

@@ -12,7 +12,7 @@ from protocol_graph import (AnnotationSlot, DetailView, Disposition, ProtocolGra
                             MaterialKind as K, InputRole as R, StepKind as S,
                             SourceCoverage, SourceItem, SequencingPlan, Terminal)
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from protocol_views import render_annotations, sequencing_limitation
 
 INDEX_PE_SHORT = 'GATCGGAAGAGCACACGTCT'
@@ -195,8 +195,9 @@ def protocol_graph():
     initial, indexed = multiplex_pcr_geometry()
     f=g.input('forward','PE-400-1001 universal PCR Primer InPE 1.0',K.OLIGO,
               state=pcr_primer_scene('InPE 1.0',[Segment('InPE 1.0',TRUSEQ_P5_FULL)]))
-    r=g.input('reverse','PE-400-1001 universal PCR Primer InPE 2.0',K.OLIGO,
-              state=pcr_primer_scene('InPE 2.0',[Segment('InPE 2.0',TRUSEQ_READ2)]))
+    inpe2 = Construct([Segment('InPE 2.0', TRUSEQ_READ2)], name='Published InPE 2.0')
+    r = g.input('reverse', 'PE-400-1001 universal PCR Primer InPE 2.0', K.OLIGO,
+                state=pcr_primer_scene('InPE 2.0', inpe2.segments), chemical_state=inpe2)
     index=g.input('index_primer','PE-400-1001 selected index primer family',K.OLIGO,
                   state=pcr_primer_scene('PCR Primer Index',index_primer_segments()))
     poly=g.input('polymerase','Historical NGS kit polymerase unreviewed',K.CATALYST)
@@ -208,10 +209,13 @@ def protocol_graph():
                 K.MOLECULAR,state=indexed_ends)
     g.react('pcr','Source one-tube NGS indexing PCR, 14 cycles',S.PCR,
             ((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(index,R.STRUCTURAL),(poly,R.CATALYST)),
-            (y,), geometry=PCRGeometry.unavailable(
+            (y,), geometry=StrandPCRGeometry(
                 x.state,
-                reason='The retained preparation shows one inferred ligated end. Whole double-ended '
-                       'occupancy and study index placement remain open.',
+                (PCRStrandContact('Selected sealed strand', r.id, inpe2,
+                                  len(initial.template.segments[-1].top)),),
+                'The A-tail-to-Index-PE short-arm interval supports the InPE 2.0 contact '
+                'on this represented ligated strand. Opposite and later index-primer '
+                'contacts remain references for other states.',
             ))
     g.annotate(DetailView(
         'pcr', 'INFERRED — universal primer contacts in a two-ended kit reference',

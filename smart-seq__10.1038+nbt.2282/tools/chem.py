@@ -3,6 +3,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from protocol_model import molecule, role
 from protocol_graph import DetailView, ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from illumina import P5, P7
 import seqprimers as sp
 import nextera as nx
 TITLE = 'SMART-seq — original Tn5 branch'
@@ -103,8 +104,21 @@ def protocol_graph():
             K.DEPROTEINIZATION, ((tagged,I.TEMPLATE),(pb,I.CONDITION)), (stripped,))
     released=cleanup(g,stripped,'strip_cleanup','Purify tagged DNA with 88 µL SPRI XP, sample:beads 1:1.6')
     epicentre_reference = 'Contemporaneous Epicentre Nextera Lit307 manual, pp. 2 and 7, reference for standard PCR'
-    ip = g.input('index_primers', 'Nextera Primer Cocktail: Primer 1, Primer 2 and Adaptor 1',
-                 M.OLIGO, inferred=True, source=epicentre_reference)
+    ip = g.input('index_primers', 'Nextera Primer Cocktail from the historical reference',
+                 M.MOLECULAR, inferred=True, source=epicentre_reference)
+    component_specs = (
+        ('epicentre_primer1', 'Epicentre Primer 1', P5[:20]),
+        ('epicentre_primer2', 'Epicentre Primer 2', P7[:21]),
+        ('epicentre_adaptor1', 'Epicentre Adaptor 1', P5 + 'GCCTCCCTCGCGCCATCAG'),
+    )
+    primer_components = tuple(
+        g.product(key, label, M.OLIGO, state=Construct([Segment(label, sequence, inferred=True)]),
+                  inferred=True, source=epicentre_reference)
+        for key, label, sequence in component_specs
+    )
+    g.react('index_cocktail_components', 'INFERRED — view components of the same Primer Cocktail',
+            K.GENERIC, ((ip, I.STRUCTURAL),), primer_components, changes_molecule=False,
+            source=epicentre_reference)
     ip_reverse = g.input('index_reverse', 'Separate Adaptor 2 contribution; barcode choice open',
                          M.OLIGO, inferred=True, source=epicentre_reference)
     ipol = g.input('index_polymerase', 'Nextera PCR enzyme', M.CATALYST,
@@ -113,7 +127,8 @@ def protocol_graph():
                      inferred=True, source=epicentre_reference)
     pcr_input = g.product('initially_extended', 'Reference initial extension on purified tagged DNA',
                           M.MOLECULAR, state=released.state, inferred=True, source=epicentre_reference)
-    pcr_reagents = ((ip, I.STRUCTURAL), (ip_reverse, I.STRUCTURAL),
+    pcr_reagents = (*((component, I.STRUCTURAL) for component in primer_components),
+                    (ip_reverse, I.STRUCTURAL),
                     (ipol, I.CATALYST), (buffer, I.CONDITION))
     carried_reagents = tuple(
         (g.product('carried_' + reagent.id, reagent.label, reagent.kind,
@@ -142,4 +157,4 @@ def protocol_graph():
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     return g.require_publishable()
 
-REVIEWED=('rna', 'dt', 'rt', 'first', 'reverse_transcription', 'tso', 'switched', 'template_switch', 'preamp_primers', 'preamp_polymerase', 'amplified', 'residual_rna', 'preamp', 'allocate_tagmentation', 'transposome', 'tn_enzyme', 'tagged', 'tagment', 'strip_pb', 'strip_transposase', 'index_primers', 'index_reverse', 'index_polymerase', 'index_buffer', 'initially_extended', 'index_initial_extension', 'indexed', 'index_pcr', 'strip_cleanup', 'strip_cleanup_recovered', 'strip_cleanup_waste', 'strip_cleanup_selection')
+REVIEWED=('rna', 'dt', 'rt', 'first', 'reverse_transcription', 'tso', 'switched', 'template_switch', 'preamp_primers', 'preamp_polymerase', 'amplified', 'residual_rna', 'preamp', 'allocate_tagmentation', 'transposome', 'tn_enzyme', 'tagged', 'tagment', 'strip_pb', 'strip_transposase', 'index_primers', 'index_cocktail_components', 'index_reverse', 'index_polymerase', 'index_buffer', 'initially_extended', 'index_initial_extension', 'indexed', 'index_pcr', 'strip_cleanup', 'strip_cleanup_recovered', 'strip_cleanup_waste', 'strip_cleanup_selection')

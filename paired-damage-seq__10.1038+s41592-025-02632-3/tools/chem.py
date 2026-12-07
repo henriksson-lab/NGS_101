@@ -5,12 +5,12 @@ One explicit R01 tube plus source-qualified parallel remainder; both final modal
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,feature,revcomp
+from chemdraw import Construct,Scene,Segment,feature,revcomp
 from nextera import ME,ME_RC,S5
 from illumina import TRUSEQ_READ1,P5,P7
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry,PCRStrandContact,PrimerExtension,StrandPCRGeometry
 from protocol_model import role
 TITLE='Paired-Damage-seq source-qualified joint preparation'
 AUTHORITY='AssociatedAM PMC12182908 main59/125–185/223/227; finalNatureHTMLsubscriptionpreview/maps; publishedMOESM3 originalXLSX SupplementaryTable1 sheets1–6 selectedorderings. Threeoriginals; AMnotclaimedfullyequivalenttofinalMethods.'
@@ -50,7 +50,7 @@ def tn5_duplex():
     s=dna_scene()
     s.anneal('pments',[Segment('sourceMEcomplement',ME_RC),Segment('additionalterminalddC','C',note='Source twentieth nucleotide; kept outside assertedME pairing, no dropped/mismatch-repaired base')],to='adapter',pair=('sourceMEcomplement','ME'),unpaired=('additionalterminalddC',),mod5='P',mod3='ddC');return s
 
-def anchor_descendants(*,show_pcr=False):
+def anchor_descendants():
     """Regional classes that carry a copied R03 end and an anchor-derived PA-R handle."""
     sc = Scene()
     if not ANCHOR.startswith(PA_R) or not R03.startswith(PA_F):
@@ -61,15 +61,6 @@ def anchor_descendants(*,show_pcr=False):
             Segment('copied insert and intervening handles', '[variable copy]', placeholder=True),
             Segment('copied R03 PA-F handle', revcomp(PA_F), inferred=True),
         ], label=f'INFERRED anchor-extended {modality} class')
-        if not show_pcr:
-            continue
-        sc.anneal(modality + ' PA-F', [Segment('PA-F', PA_F)], to=modality,
-                  pair=('PA-F', 'copied R03 PA-F handle'))
-        name = modality + ' PA-F copy'
-        sc.strand(name, [Segment('PA-R complementary interval', revcomp(PA_R), inferred=True)],
-                  label=f'INFERRED {modality} first-copy PA-R interval')
-        sc.anneal(modality + ' PA-R', [Segment('PA-R', PA_R)], to=name,
-                  pair=('PA-R', 'PA-R complementary interval'))
     return sc
 
 def protocol_graph():
@@ -92,7 +83,11 @@ def protocol_graph():
         ins=[stock(key+'_enzyme','SourcefreshKAPAHiFiHS'if key!='dna_index'and key!='rna_index'else'SourcefreshNEBQ5'),stock(key+'_nts','Sourcefresh'+('1ul10mMdNTPs'if key in{'dna_index','rna_index'}else'0.5ul10mMdNTPs')+'; per-base/total conventionunassigned',K.MOLECULAR,R.STRUCTURAL)]
         for j,name in enumerate(primers):
             kw={}
-            if name.startswith('SourceP5XX '):kw={'state':oligo_scene(P5_INDEX.replace('*',''),index=(P5,8,TRUSEQ_READ1,'sample_index')),'chemical_state':{'source_ordering':P5_INDEX,'phosphorothioate_after':(len(P5_INDEX)-3,)}}
+            if key == 'preamp':
+                order = (PA_F, PA_R)[j]
+                primer = Construct([Segment(('PA-F', 'PA-R')[j], order)])
+                kw = {'state': oligo_scene(order), 'chemical_state': primer}
+            elif name.startswith('SourceP5XX '):kw={'state':oligo_scene(P5_INDEX.replace('*',''),index=(P5,8,TRUSEQ_READ1,'sample_index')),'chemical_state':{'source_ordering':P5_INDEX,'phosphorothioate_after':(len(P5_INDEX)-3,)}}
             elif name.startswith('SourceN5XX '):kw={'state':oligo_scene(N5_INDEX,index=(P5,8,S5,'sample_index')),'chemical_state':{'source_ordering':N5_INDEX}}
             elif name.startswith('SourceP7XX '):kw={'state':oligo_scene(P7_INDEX,index=(P7,6,'GTGACTGGAGTTCAGACGTGTGCTCTTCCGATC','sample_index')),'chemical_state':{'source_ordering':P7_INDEX}}
             ins.append(stock(key+'_primer'+str(j),name,K.OLIGO,R.STRUCTURAL,**kw))
@@ -120,18 +115,37 @@ def protocol_graph():
             x = cycling_input
             ins = carried
         if key == 'preamp':
-            template = anchor_descendants(show_pcr=True)
-            reason = 'Conditional first contacts with the printed PA-F and PA-R. The whole barcoded precursor populations remain unresolved.'
+            pa_f_input = next(item for item, _ in ins if item.id == 'preamp_primer0')
+            pa_f = pa_f_input.chemical_state
+            geometry = StrandPCRGeometry(
+                x.state,
+                tuple(PCRStrandContact(name, pa_f_input.id, pa_f, len(PA_F))
+                      for name in ('DNA', 'cDNA')),
+                'PA-F pairs to the copied R03 end on each represented anchor-extended class. '
+                'PA-R requires a first copied strand. Whole recovered populations remain open.',
+            )
         else:
-            template = x.state if x.state is not None else unknown_scene()
-            reason = 'Complete post-selection template and primer geometry remain open.'
+            geometry = PCRGeometry.unavailable(
+                x.state if x.state is not None else unknown_scene(),
+                reason='Complete post-selection template and primer geometry remain open.',
+            )
         product = None
         if key in {'dna_index', 'rna_index'}:
             modality = 'DNA' if key == 'dna_index' else 'RNA-derived cDNA'
             product = Scene.duplex([
                 Segment('Unassigned indexed amplicon interval', 'N' * 24, placeholder=True),
             ], label=f'Representative paired {modality} library interval after indexing')
-        op(key,label,S.PCR,ins,geometry=PCRGeometry.unavailable(template,reason=reason),state=product)
+        op(key,label,S.PCR,ins,geometry=geometry,state=product)
+        if key == 'preamp':
+            first_dna_copy = geometry.bindings()[0].product('Conditional full-length PA-F daughter')
+            pa_r = next(item for item, _ in ins if item.id == 'preamp_primer1').chemical_state
+            later = PrimerExtension(
+                first_dna_copy, pa_r, len(PA_R),
+                'A full PA-F copy creates the complementary PA-R site. The same relation can apply '
+                'to either represented anchor-extended class if copying reaches the anchor arm.',
+            )
+            g.annotate(DetailView(key, 'INFERRED — PA-R contact on the first daughter',
+                                  later.statement, state=later.rows()))
     # Independent source stock assembly, chosen1ul and explicitremainder.
     da=g.input('dna_adapter','SourcebarcodedDNAadapterfamily, selectedtubeidentityunassigned; Table1 DNA#01 wholeordering '+DNA1,K.OLIGO,state=dna_scene(),chemical_state={'source_representative':'/5Phos/'+DNA1,'source_role':'R01cellbarcode, exactsample/tubeunassigned','source_codes':R01_CODES})
     pm=g.input('pments','Source5Phos/'+ME_RC+'ddC',K.OLIGO,state=pments_scene(),chemical_state={'five_prime':'P','three_prime':'ddC','additional_terminal_modified_base':(len(ME_RC),'ddC'),'source_ordering':'5Phos/'+ME_RC+'ddC'})
@@ -276,7 +290,7 @@ PAGE_FILE = 'paired-damage-seq.html'
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
-    from protocol_views import sequencing_limitation
+    from protocol_views import render_annotations, sequencing_limitation
 
     graph = protocol_graph()
     title = 'Paired-Damage-seq — private source preview'
@@ -285,6 +299,7 @@ def render_page():
     for endpoint, plan in graph.sequencing.items():
         parts.append(workflow_panel(workflow_from_protocol_graph(graph, endpoint)))
         parts.append(sequencing_limitation(plan))
+    parts.append(render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW))
     parts.append('</main></html>')
     return '\n'.join(parts)
 

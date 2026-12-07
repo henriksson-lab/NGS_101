@@ -9,6 +9,7 @@ from pcr import PCRGeometry
 from page import head, info
 
 END_FINISH = 'Canela et al. 2016, END-seq Methods (PMC6299834), library finishing paragraph'
+WONG_FINISH = 'Wong et al. 2021, END-seq, Table 1 and §3.5, cited by PMC9547894'
 class B:
     def __init__(self,title,authority,start):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,K.MOLECULAR,primary=True)
@@ -103,34 +104,39 @@ def protocol_graph():
     b.capture('streptavidin', 'Recover the biotin-adapted DNA on streptavidin beads',
               (b.stock('beads','Streptavidin magnetic beads',K.SELECTION,R.SELECTION),),
               state=b.x.state)
-    b.op('ligation2','SourceFig1additionalIlluminaadapterinstallation; detailedhistoricalprocessingunassembled',S.LIGATION,((a2,R.STRUCTURAL),(l2,R.CATALYST)),unresolved_ligation(b.x, a2))
+    b.op('ligation2','SourceFig1additionalIlluminaadapterinstallation; detailedhistoricalprocessingunassembled',S.LIGATION,((a2,R.STRUCTURAL),(l2,R.CATALYST)),unresolved_ligation(b.x, a2),state=b.x.state)
+    genomic_interval, = b.x.state.strands['top'].segs
     opened = Scene.duplex([
         Segment('Opened region of hairpin 1', 'N' * 8, placeholder=True),
-        Segment('Representative genomic insert', 'N' * 24, placeholder=True),
+        genomic_interval,
         Segment('Opened region of hairpin 2', 'N' * 8, placeholder=True),
     ], label='Selected duplex interval after opening both hairpins')
     b.op('open_hairpins','INFERRED — open both dU-bearing hairpins with USER',
          S.DIGESTION, (b.stock('user','USER enzyme named in original END-seq'),),
          product='Selected hairpin-opened DNA and reaction companions',
          state=opened,source=END_FINISH)
-    mix=g.input('end_pcr_mix','TruSeq index adapter primer mix in original END-seq',K.MOLECULAR,source=END_FINISH)
-    forward=g.product('end_p5','Source forward primer contribution; full order unassigned',K.OLIGO)
-    reverse=g.product('end_p7','Source indexed primer contribution; index order unassigned',K.OLIGO)
-    g.react('end_pcr_primers','Track primer components of the same END-seq PCR preparation',
-            S.GENERIC,((mix,R.TEMPLATE),),(forward,reverse),changes_molecule=False)
+    forward = g.input('end_p5', 'TruSeq P5-side primer family from the cited END-seq reference',
+                      K.OLIGO, source=WONG_FINISH, inferred=True)
+    reverse = g.input('end_p7', 'TruSeq P7-side primer family from the cited END-seq reference',
+                      K.OLIGO, source=WONG_FINISH, inferred=True)
     _, retained_insert, _ = b.x.state.strands['top'].segs
     amplified = Scene.duplex([
-        Segment('Primer-completed arm A', 'N' * 8, placeholder=True),
+        Segment('Fixed AD1-side interval in a completed END-seq copy',
+                a1.state.strands['ordering'].segs[-1].top, inferred=True),
+        Segment('Unassigned region spanning the copied AD1 junction', 'N' * 8, placeholder=True),
         retained_insert,
         Segment('Primer-completed arm B', 'N' * 8, placeholder=True),
-    ], label='Selected sequencing-library duplex')
+    ], label='INFERRED — completed END-seq molecule with a retained AD1-side interval')
+    amplified.note('top', 'The represented interval follows the cited adapter and primer families. '
+                   'The printed index windows and selected study orders remain unassigned.')
     b.op('end_finish','INFERRED — amplify the hairpin-opened DNA with TruSeq primers',
          S.PCR, ((forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
                  b.stock('end_pcr_polymerase','PCR polymerase; study-specific identity unassigned'),
                  b.cond('end_pcr_program', 'Original END-seq reference: 16 amplification cycles; '
                         'study program unassigned')),
          geometry=PCRGeometry.unavailable(opened,reason='The source delegates to END-seq, which '
-             'amplifies after USER opening. Native primer pairing and the study index remain open.'),
+             'amplifies after USER opening. Wong Table 1 supplies the related primer families and their fixed arms. '
+             'Native contacts, the printed P5 window width and the study index remain open.'),
          state=amplified,source=END_FINISH)
     return b.finish(
         'Associated manuscript: the default acquisition used a NextSeq 550 75-base '

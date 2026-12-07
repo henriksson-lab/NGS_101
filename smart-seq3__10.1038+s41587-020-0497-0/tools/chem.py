@@ -61,8 +61,10 @@ I5_FEATURE = feature('sample_i5', 'sample_index', 'unknown')
 I7_FEATURE = feature('sample_i7', 'sample_index', 'unknown')
 I5 = role('native custom indexed left end', molecular_feature=I5_FEATURE)
 I7 = role('native opposite custom indexed end', molecular_feature=I7_FEATURE)
-FINAL_LIBRARY=Construct((I5,Segment('TSO tag','ATTGCGCAATG'),Segment('transcript UMI','N'*8,placeholder=True,feature=UMI),Segment('template-switch boundary','GGG'),role('cDNA fragment'),I7),name='SMART-seq3 retained-TSO class')
-INTERNAL_LIBRARY=Construct((I5,role('internal cDNA fragment'),I7),name='SMART-seq3 internal class without original UMI')
+FINAL_LIBRARY = Construct((
+    I5, Segment('TSO tag', FWD[len(nx.S5 + nx.ME):]),
+    *FORWARD_COPY.segments[1:3], role('cDNA fragment'), I7,
+), name='SMART-seq3 retained-TSO class')
 
 def oligos(): return ('Smartseq3_OligodT30VN — 5′-/5BiosG/'+DT_SEQUENCE+'-3′','Smartseq3_N8_TSO — 5′-/5Biosg/'+TSO_HANDLE+'NNNNNNNNrGrGrG-3′','Fwd_PCR_primer — 5′-'+FWD[:-3]+FWD[-3]+'*'+FWD[-2]+'*'+FWD[-1]+'-3′','Rev_PCR_primer — 5′-'+REV[:-3]+REV[-3]+'*'+REV[-2]+'*'+REV[-1]+'-3′')
 
@@ -236,9 +238,22 @@ def protocol_graph():
     g.react('atm_roles', 'Identify the adapter and catalyst roles of ATM', K.GENERIC,
             ((atm, I.TEMPLATE),), (tn, tn_enzyme), changes_molecule=False)
     buffer = g.input('tagment_buffer', 'Tagmentation buffer and water in the tagmentation mix', M.CONDITION)
-    tagged_state=Scene()
-    tagged_state.strand('retained_TSO',(Segment('PCR-derived s5 ME tag',FWD),Segment('original transcript UMI','N'*8,placeholder=True,feature=UMI),Segment('template-switch boundary','GGG'),role('cDNA fragment'),role('native Tn5-transferred opposite boundary')))
-    tagged_state.strand('internal',(role('native Tn5-transferred left boundary'),role('internal cDNA fragment without original UMI'),role('native Tn5-transferred right boundary')))
+    selected_forward = aliquot.state.strands['forward'].segs
+    handle, umi, boundary = selected_forward[:3]
+    tag_prefix = nx.S5 + nx.ME
+    if not handle.top.startswith(tag_prefix) or umi.feature != UMI:
+        raise ValueError('The selected preamplified strand must retain the s5/ME tag and transcript UMI')
+    tagged_state = Scene()
+    tagged_state.strand('retained_TSO', (
+        Segment('PCR-derived s5 and ME', handle.top[:len(tag_prefix)]),
+        Segment('TSO tag', handle.top[len(tag_prefix):]), umi, boundary,
+        role('cDNA fragment'), role('native Tn5-transferred opposite boundary'),
+    ))
+    tagged_state.strand('internal', (
+        role('native Tn5-transferred left boundary'),
+        role('internal cDNA fragment without original UMI'),
+        role('native Tn5-transferred right boundary'),
+    ))
     tagged=g.product('tagged','native tagmented cDNA populations',M.MOLECULAR,state=tagged_state)
     other=g.product('other_tagged','other native end combinations and retained terminal fragments',M.MOLECULAR,state=single('other tagged populations',(role('other native tagmented molecules'),)))
     g.react('tagment','Tagment 100 pg normalized cDNA at 55 C for 10 min',K.TAGMENTATION,((aliquot,I.TEMPLATE),(tn,I.STRUCTURAL),(tn_enzyme,I.CATALYST),(buffer,I.CONDITION)),(tagged,other))
@@ -275,12 +290,16 @@ def protocol_graph():
     g.react('gap_fill', 'First 72 °C extension in the assembled indexing PCR mixture',
             K.EXTENSION, ((released, I.TEMPLATE), *index_inputs),
             (filled, *(material for material, _ in carried_index_inputs)), source=stock_source)
-    lib=g.product('indexed','indexed cDNA library',M.LIBRARY,state=FINAL_LIBRARY)
-    internal=g.product('indexed_internal','indexed internal cDNA without original transcript UMI',M.LIBRARY,state=INTERNAL_LIBRARY)
+    tso_region = Construct(filled.state.strands['retained_TSO'].segs).slice('TSO tag', 'cDNA fragment')
+    internal_region = filled.state.strands['internal'].segs[1]
+    tso_library = Construct((I5, *tso_region, I7), name=FINAL_LIBRARY.name)
+    internal_library = Construct((I5, internal_region, I7), name='SMART-seq3 internal class without original UMI')
+    lib=g.product('indexed','indexed cDNA library',M.LIBRARY,state=tso_library)
+    internal=g.product('indexed_internal','indexed internal cDNA without original transcript UMI',M.LIBRARY,state=internal_library)
     g.react('index_pcr','Twelve index PCR cycles in the same mixture after the initial extension',K.PCR,((filled,I.TEMPLATE),*carried_index_inputs),(lib,internal),geometry=PCRGeometry.unavailable(filled.state,reason='Two retained tagmented classes enter the same indexing mixture after the initial extension. The tag-retaining and internal copies have distinct endpoint roles. Exact occupied native adapter ends and both index-primer contacts remain open.'))
     pool_state = Scene()
-    pool_state.strand('retained_tso', list(FINAL_LIBRARY), label=FINAL_LIBRARY.name)
-    pool_state.strand('internal', list(INTERNAL_LIBRARY), label=INTERNAL_LIBRARY.name)
+    pool_state.strand('retained_tso', lib.state.segments, label=lib.state.name)
+    pool_state.strand('internal', internal.state.segments, label=internal.state.name)
     other_wells = g.input('other_indexed_wells', 'Indexed libraries prepared in other wells',
                           M.MOLECULAR, primary=True)
     pooled = g.product('pooled_indexed_library', 'Indexed products pooled from all sample wells',
@@ -316,16 +335,16 @@ def protocol_graph():
         g.mark_terminal(Terminal(result.id, Disposition.QC, 'Independent analytical material.'))
         g.declare_reviewed_scope((assay.id, 'measure_final_' + key), qc_source)
     retained_tso = g.product('sequencing_tso_class', 'TSO-retaining component of the sequencing stock',
-                             M.LIBRARY,state=FINAL_LIBRARY)
+                             M.LIBRARY,state=lib.state)
     retained_internal = g.product('sequencing_internal_class', 'Internal component of the same sequencing stock',
-                                  M.LIBRARY,state=INTERNAL_LIBRARY)
+                                  M.LIBRARY,state=internal.state)
     g.react('represent_sequencing_classes', 'Identify the two co-present classes in the same stock',
             K.GENERIC, ((measured_pool, I.TEMPLATE),), (retained_tso, retained_internal),
             changes_molecule=False, source=qc_source)
     g.declare_reviewed_scope((measured_pool.id, 'represent_sequencing_classes'), qc_source)
     g.declare_reviewed_scope(('allocate_library_qc', retained_tso.id, retained_internal.id), qc_source)
-    g.sequence(retained_internal,SequencingPlan(library=INTERNAL_LIBRARY, acquisition="unspecified", limitation=SEQUENCING_UNAVAILABLE))
-    g.sequence(retained_tso,SequencingPlan(library=FINAL_LIBRARY, acquisition="unspecified", limitation=SEQUENCING_UNAVAILABLE))
+    g.sequence(retained_internal,SequencingPlan(library=retained_internal.state, acquisition="unspecified", limitation=SEQUENCING_UNAVAILABLE))
+    g.sequence(retained_tso,SequencingPlan(library=retained_tso.state, acquisition="unspecified", limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     return g.require_publishable()
 

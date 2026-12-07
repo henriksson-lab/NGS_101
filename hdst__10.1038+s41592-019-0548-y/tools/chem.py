@@ -9,7 +9,8 @@ from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp,complement_se
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
+import illumina as il
 import seqprimers as sp
 
 def add_duplex(sc,key,parts,label):
@@ -32,7 +33,7 @@ TITLE="HDST — native bead assembly and T7 spatial transcriptomics"
 NOTES="01_hdst.html"
 SOURCE='<a href="https://doi.org/10.1038/s41592-019-0548-y">Vickovic et al., Nature Methods2019</a>; directly cited Jemt et al.2016workflow.'
 SUMMARY="Split-pool bead oligos capture RNA at decoded spatial coordinates. Actual bead-extended cDNA is USER-released, second-strand synthesized and processed through source-known T7/RNA-adapter/secondRT operations before native indexing PCR."
-CAVEAT="Published synthesis15/14/15-base barcode pools and UMI5 differ from published preprocessing coordinates1–15,31–45,61–76 and77–82 (15/15/16 and UMI6). Physical molecules follow synthesis; the computational mask stays separate and unresolved. Superseded preprint UMI7 is not current authority. The paper describes vendor barcode/decoder pools as proprietary; exact native members remain unassigned in this capped pass, without a confirmedabsence claim. Jemt2016main supplies operation order/reaction cleanups; the Ståhl2016 supplement prints predecessor oligos whose exact applicability to HDST remains under review. No canonical index width, complete endpoint shell or USER end geometry is substituted."
+CAVEAT="Published synthesis15/14/15-base barcode pools and UMI5 differ from published preprocessing coordinates1–15,31–45,61–76 and77–82 (15/15/16 and UMI6). Physical molecules follow synthesis; the computational mask stays separate and unresolved. Superseded preprint UMI7 is not current authority. The paper describes vendor barcode/decoder pools as proprietary; exact native members remain unassigned in this capped pass, without a confirmedabsence claim. Jemt2016main supplies operation order/reaction cleanups; the Ståhl 2016 supplement supplies the delegated InPE1.0 and InPE2.0 primer orders. The shared InPE1.0 contact matches the copied HDST capture-primer handle; the other reaction geometry remains open. No canonical index width, complete endpoint shell or USER end geometry is substituted."
 B12="GACTTGTCTAGAGC";B34="TGATGCCACACTACTC"
 T7="TAATACGACTCACTATAGGG";HANDLE="ACACGACGCTCTTCCGATCT"
 PRECURSOR_WRITTEN="/AmC6/UUUUUGACTCGTAATACGACTCACTATAGGGACACGACGCTCTTCCGATCT-Spatial_barcode_Pool1-Bridge1"
@@ -207,13 +208,31 @@ def protocol_graph():
             reason="Jemt reports cycle selection by qPCR. Native analytical primers and occupied sites remain open."))
  g.mark_terminal(Terminal(assayed.id,Disposition.QC,"Assayed separately from retained library material."))
  g.declare_reviewed_scope(("allocate_cycle_test",qf.id,qr.id,qp.id,"measure_index_cycles"),cycle_source)
- f=inp("forward","native library forward primer; unassigned",MaterialKind.OLIGO);r=inp("reverse","native library indexed opposite primer; member/width unassigned",MaterialKind.OLIGO);pol=inp("pcr_mix","native indexing PCR mix; detailed chemistry deferred")
+ index_source = "Ståhl et al. 2016, Supplementary Methods, cDNA library preparation and oligo table, PDF pp. 8–9; delegated by Jemt et al. 2016, Methods."
+ inpe1 = Construct([Segment("InPE1.0", il.P5 + il.TRUSEQ_READ1[4:])], name="InPE1.0")
+ f=g.input("forward", "InPE1.0 from the delegated indexing design", MaterialKind.OLIGO,
+           state=inpe1, source=index_source)
+ r=inp("reverse", "Indexed opposite-primer contribution; study member unassigned", MaterialKind.OLIGO)
+ inpe2=g.input("opposite_common_primer", "InPE2.0 common primer from the delegated indexing design",
+               MaterialKind.OLIGO, state=Construct([Segment("InPE2.0", il.TRUSEQ_READ2)]),
+               source=index_source)
+ pol=inp("pcr_mix","native indexing PCR mix; detailed chemistry deferred")
+ g.declare_reviewed_scope(("opposite_common_primer",), index_source)
  final=Scene()
  add_duplex(final,"expected library",list(FINAL_LIBRARY),"Expected amplified duplex class; native PCR ends unassigned")
  final.strand("retained second RT class",copied.state.strands["second cDNA"].segs,
               label="Independent original second-RT molecules could remain in the PCR reaction")
  amplified=out("pcr_preparation","Amplified HDST library and PCR companion material",final)
- g.react("pcr","Amplify actual secondRTssDNA; native boundaries unassigned",StepKind.PCR,((retained_cdna,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST),(cycles,InputRole.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(retained_cdna.state,reason="Actual recovered ssDNA supplied; native ordered primers and first-cycle geometry remain deferred, not a finished-duplex input."))
+ g.react("pcr", "Index the recovered second-RT cDNA",
+         StepKind.PCR, ((retained_cdna, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL),
+                        (r, InputRole.STRUCTURAL), (inpe2, InputRole.STRUCTURAL),
+                        (pol, InputRole.CATALYST), (cycles, InputRole.CONDITION)), (amplified,),
+         source=index_source, geometry=StrandPCRGeometry(
+             retained_cdna.state,
+             (PCRStrandContact("second cDNA", f.id, f.state, len(HANDLE)),),
+             "InPE1.0 has a known 3′ match to the copy of the HDST capture-primer handle. "
+             "The delegated protocol supplies InPE2.0 and an index primer in the same reaction. "
+             "The opposite native junction, occupied opposite contacts and selected index remain unassigned."))
  recovery_source = "Vickovic et al., HDST library preparation; cited Jemt et al. 2016, PCR indexing and PEG purification, PMC5111054 line 53."
  beads=g.input("final_recovery_beads","Jemt post-indexing PEG/carboxylic bead purification",
                MaterialKind.SELECTION,source=recovery_source)

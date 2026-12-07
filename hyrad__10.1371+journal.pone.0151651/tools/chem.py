@@ -231,11 +231,20 @@ def protocol_graph():
     filled.note('top', 'Selected reference after P1 fill-in and P2 copying. The native insert and product population remain unresolved.')
     op('bst_fill','Source40ul/20DNA/12UBst/.25mMdNTPeach/ThermoPol37C20min',(inp('bst','Actual12UBstpolymerase',K.CATALYST,R.CATALYST),inp('bst_nts','Actual.25mMdNTPeach',K.MOLECULAR,R.STRUCTURAL),inp('bst_conditions','Actual1xThermoPolbuffer')),kind=S.EXTENSION,state=filled)
     alloc('target_pcr_input','Actual10ulof40ulBstfillstock','Actualnominal30ulBstfillstocknottransferred; fateunassigned')
-    op('target_pcr','Source10ultemplate+15ulpreparedmix:5buffer/.2dNTP/2.5primerpair/.5UQ5;25cycles98C10s60C20s72C25s',pcr_supplies('target_pcr_mix','ONEactual15ulpreparedQ5PCRmix; exactlistedcomponentvolumes/balanceunassigned',True))
+    carried_p1, target_barcode, target_insert, _ = x.state.strands['top'].segs
+    left_remainder = carried_p1.top[reference.forward_hit.end:]
+    representative_product = Scene.duplex([
+        Segment('ILLPCR1 and retained P1 interval', ORDERS['ILLPCR1'] + left_remainder, inferred=True),
+        target_barcode, target_insert,
+    ], label='INFERRED — ILLPCR1-derived end and copied butterfly target')
+    representative_product.note('top', 'The indexed opposite arm and whole native template class remain open.')
+    op('target_pcr', 'Source10ultemplate+15ulpreparedmix:5buffer/.2dNTP/2.5primerpair/.5UQ5;25cycles98C10s60C20s72C25s',
+       pcr_supplies('target_pcr_mix','ONEactual15ulpreparedQ5PCRmix; exactlistedcomponentvolumes/balanceunassigned',True),
+       state=representative_product)
     g.annotate(DetailView('target_pcr', 'INFERRED — conditional target PCR contacts',
                           reference.statement, state=reference))
     alloc('target_gel_qc','ActualgelQCaliquotofPCR; amountunassigned',qc=True)
-    clean('target_pcr_clean','Source.7xAMPure')
+    clean('target_pcr_clean','Source.7xAMPure',state=x.state)
     alloc('target_pool_allocation','Actualequimolarsamplelibrarycontribution; amountunassigned')
     otherlibs=g.input('other_sample_libraries','Otheractualindependentlypreparedshotgunlibrarycontributions; quantities/identitiesunassigned',K.MOLECULAR)
     lp=g.product('shotgun_pool','Actualequimolarshotgunlibrarypool',K.MOLECULAR);g.react('shotgun_pooling','Physicallypoolactualsamplelibrarycontributions',S.POOL,((x,R.TEMPLATE),(otherlibs,R.TEMPLATE)),(lp,));x=lp

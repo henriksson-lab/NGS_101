@@ -1,5 +1,14 @@
 # HDST — research notes
 
+## Production indexing primer contact
+
+The HDST Methods specify Jemt et al. for processing the released libraries.
+Jemt's Methods direct readers to the Ståhl et al. supplementary oligo table.
+The InPE1.0 primer has a checked 3′ contact on the copied HDST capture-primer
+handle in the retained second cDNA. Ståhl's indexing mixture also includes
+InPE2.0 and an index primer. The native opposite contacts and chosen index
+remain open. [Ståhl et al. supplementary methods](https://s3-us-west-1.amazonaws.com/ptab-filings%2FIPR2025-00193%2F1019#page=8)
+
 ## Bead ligation follow-up, 2026-12-03
 
 The first added barcode donor anneals to the 14-base helper across a 7+7 split.

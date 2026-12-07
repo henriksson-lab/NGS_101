@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import illumina as il
 import nextera as nx
 from chemdraw import Construct, Scene, Segment, complement_segments, feature
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import role
 from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
@@ -248,9 +248,13 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
                     StepKind.EXTENSION,((filled,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
                                         (polymerase,InputRole.CATALYST)),(cycle_template,),
                     geometry=bead_extension)
-        cycle_geometry = PCRGeometry.unavailable(
-            precursor, reason="The inferred bead copy is paired to its retained parent at the resolved s5 footprint. Exact bead "
-                              "5′ arm and study-specific index primer remain unresolved. The source SureCell guide 10000106678 documents the droplet mixture, but does not identify a study index-primer polymer or an occupied site on this first copy.")
+        cycle_geometry = StrandPCRGeometry(
+            precursor,
+            (PCRStrandContact("co-retained input", bead.id, bead.state, len(nx.S5)),),
+            "Supplementary Table 6 gives the released bead primer's 3′ s5 footprint. "
+            "It pairs to the selected gap-filled parent retained with its first copy. "
+            "The 5′ bead arm, study-specific index primer and its contact remain unresolved.",
+        )
     graph.react("droplet_pcr", "Bead barcoding and sample indexing PCR in droplets (8 cycles)" if sci else
                 "Bead barcoding and sample indexing within the eight-cycle droplet PCR",
                 StepKind.PCR,

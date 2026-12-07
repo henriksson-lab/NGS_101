@@ -8,7 +8,7 @@ import seqprimers as sp
 from batch_ngs import seg
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import revcomp, Construct, Scene, Segment, feature
-from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
+from pcr import PCRStrandContact, StrandPCRGeometry
 from protocol_graph import Disposition, Terminal
 from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
@@ -342,10 +342,20 @@ def protocol_graph():
         "The amplification curves guide cycle selection. The retained undiluted stock supplies indexing PCR.",
         state=qc_template.state,
     ))
-    forward=graph.input("pcr_forward","P5 indexing primer (Supplementary Table 2 family) or IS4 without index (400 nM)",MaterialKind.OLIGO,
-                        source="Table 1; Supplementary Table 2; "+PROCEDURE+" Step 30")
-    reverse=graph.input("pcr_reverse","P7 indexing primer (Supplementary Table 2 family; 400 nM)",MaterialKind.OLIGO,
-                        source="Supplementary Table 2; "+PROCEDURE+" Step 30")
+    indexing_source = "2013 Supplementary Table 2, P5 and P7 indexing primer families"
+    def indexing_primer(name, outer, contact, feature_id):
+        return Construct((
+            Segment(name + " flow-cell arm", outer),
+            Segment(name + " index", "N" * 7, placeholder=True,
+                    feature=feature(feature_id, "sample_index", "unknown")),
+            Segment(name + " 3′ arm", contact),
+        ), name=name)
+    forward=graph.input("pcr_forward", "P5 indexing primer family (400 nM)",
+                        MaterialKind.OLIGO, state=indexing_primer("P5", il.P5, P5_INDEX_ARM, "sample_i5"),
+                        source=indexing_source)
+    reverse=graph.input("pcr_reverse", "P7 indexing primer family (400 nM)",
+                        MaterialKind.OLIGO, state=indexing_primer("P7", il.P7, P7_INDEX_ARM, "sample_i7"),
+                        source=indexing_source)
     pcr_polymerase=graph.input("pcr_polymerase","AccuPrime Pfx DNA polymerase",
                                MaterialKind.CATALYST,source=PROCEDURE+" Step 30")
     pcr_mix = graph.input("pcr_reaction_mix", "10× AccuPrime Pfx reaction mix, supplied separately",
@@ -353,12 +363,6 @@ def protocol_graph():
     pcr_water = graph.input("pcr_water", "Nuclease-free water for indexing PCR",
                             MaterialKind.CONDITION, source=PROCEDURE+" Step 30")
     graph.declare_reviewed_scope((pcr_mix.id, pcr_water.id), PROCEDURE+" Step 30")
-    graph.annotate(DetailView(
-        production_stock.id, "Representative common arms on released copies",
-        "Common arms are shown separately from the retained stock. Individual index members "
-        "and complete founding products remain unassigned.",
-        state=released_copy(show_primers=True),
-    ))
     amplified=graph.product("amplified_library",FINAL_LIBRARY.name+" (unpurified PCR)",MaterialKind.MOLECULAR,
                             state=FINAL_LIBRARY)
     graph.react("index_pcr","Amplify and index: 95 °C 2 min, then qPCR-chosen cycles of 95 °C 15 s / 60 °C 30 s / 68 °C 1 min",
@@ -367,8 +371,13 @@ def protocol_graph():
                  (reverse,InputRole.STRUCTURAL),(pcr_polymerase,InputRole.CATALYST),
                  (pcr_mix,InputRole.STRUCTURAL),(pcr_water,InputRole.CONDITION),
                  (cycle_choice,InputRole.CONDITION)),
-                (amplified,),geometry=PCRGeometry.unavailable(
-                    production_stock.state,reason="The common P5 arm pairs to CL73, and the common P7 arm pairs to a copied CL9 interval. Individual index members and complete founding products remain unassigned."),
+                (amplified,), geometry=StrandPCRGeometry(
+                    production_stock.state,
+                    (PCRStrandContact("released", forward.id, forward.state, len(P5_INDEX_ARM)),),
+                    "The common 3′ P5 arm from Supplementary Table 2 pairs to CL73 on the "
+                    "retained released strand. The P7 arm requires a new copy of the CL9 interval. "
+                    "Individual index members and complete founding products remain unassigned."),
+
                 source=PROCEDURE+" Steps 30–31")
     purifier=graph.input("pcr_cleanup","MinElute PCR purification kit or AMPure XP beads (20 µl TE elution)",
                          MaterialKind.SELECTION,source=PROCEDURE+" Step 32")

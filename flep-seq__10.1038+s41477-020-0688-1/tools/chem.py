@@ -274,10 +274,15 @@ def protocol_graph():
                              MaterialKind.CATALYST)
     # Both platform preparations consume the reported duplex cDNA. Their
     # library-specific end manipulations are downstream of these allocations.
+    rt_binding_region = production.chemical_state.segments[1]
     duplex_input = Scene.duplex(
-        [Segment("purified cDNA interval", "N" * 24, placeholder=True)],
-        label="Purified cDNA duplex; terminal sequence unassigned",
+        [Segment("Copied replacement RT primer's linker-binding interval",
+                 rt_binding_region.top, inferred=True),
+         Segment("Amplified plant cDNA interval", "N" * 24, placeholder=True)],
+        label="INFERRED — cDNA duplex with the copied RT primer-derived internal region",
     )
+    duplex_input.note("top", "The represented family preserves the published linker-binding interval. "
+                      "The complete historical PCR primer and both outer ends remain open.")
     amplified = graph.product("amplified_cdna", "Amplified double-stranded cDNA",
                               MaterialKind.MOLECULAR, state=duplex_input)
     graph.react("cdna_pcr", "Amplify the remaining cDNA using the optimized cycle count",

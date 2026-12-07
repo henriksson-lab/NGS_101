@@ -208,7 +208,7 @@ def selftest():
 def full_mrna_graph():
     from protocol_graph import DetailView, SequencingPlan
     from pcr import PCRGeometry
-    from chemdraw import Construct, Scene, Segment, complement_segments
+    from chemdraw import MolecularState, Construct, Scene, Segment, complement_segments
     from endprep import EndPreparedDuplex, dA_tailed_scene
     g=ProtocolGraph('Holo-seq — single-cell mRNA / NotI preparation',authority=SOURCE,representation='published_instance')
     def inp(k,label,kind=K.MOLECULAR,primary=False):return g.input(k,label,kind,primary=primary)
@@ -380,13 +380,17 @@ def full_mrna_graph():
     amplified_view = Scene.duplex(retained_window, label='INFERRED — local insert–adaptor product interval')
     amplified_view.note('top', 'Only the reference-compatible proximal junction is shown. '
                                 'Historical primer orders, sample indexes and opposite ends remain unresolved.')
+    amplification_mix = MolecularState(
+        'Expected copied adaptor interval and possible unconsumed post-NotI cDNA',
+        tuple(amplified_view.rows()) + tuple(retained_pcr_reference.rows()),
+    )
     pcr_source = 'Published Additional file 4, mRNA library construction, PCR Enrichment'
     program = g.input('index_pcr_program', '98 °C for 30 s; 16 cycles of 98 °C for 10 s and 65 °C for 75 s; '
                       '65 °C for 5 min',
                       K.CONDITION, source=pcr_source)
     ds=op('index_pcr', 'INFERRED — amplify the recovered mRNA cDNA with the reported indexed PCR',
           ds,((fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(enz,R.CATALYST),(nt,R.STRUCTURAL),
-              (buf,R.CONDITION),(program,R.CONDITION)),S.PCR,geometry=pg,state=amplified_view)
+              (buf,R.CONDITION),(program,R.CONDITION)),S.PCR,geometry=pg,state=amplification_mix)
     g.declare_reviewed_scope((program.id,), pcr_source)
     g.annotate(DetailView(
         'index_pcr', 'INFERRED — E6861A on the E7337A reference',
@@ -406,7 +410,7 @@ def full_mrna_graph():
     final_beads = g.input('final_cleanup_beads', '0.9× AMPure XP for indexed PCR cleanup',
                           K.SELECTION, source=finishing_source)
     lib = g.product('library_handoff_product', 'Indexed ds-cDNA recovered from final AMPure cleanup',
-                    K.LIBRARY, state=held.state)
+                    K.LIBRARY, state=amplified_view)
     excluded = g.product('final_cleanup_removed', 'Excluded AMPure cleanup fractions', K.WASTE)
     g.react('final_cleanup', 'Recover the indexed mRNA library using 0.9× AMPure XP',
             S.CLEANUP, ((held, R.TEMPLATE), (final_beads, R.SELECTION)), (lib, excluded),

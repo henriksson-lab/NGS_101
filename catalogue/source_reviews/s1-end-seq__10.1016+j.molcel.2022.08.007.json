@@ -41,6 +41,22 @@
       "inspection_scope": "Associated manuscript Key Resources Critical commercial assays and Sequencing libraries paragraph; Roche KR0405 v9.17 pp. 1–2",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "wong2021_endseq",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1007/978-1-0716-0644-5_2",
+      "original": "https://ccr.cancer.gov/sites/default/files/2021-07/END-seq%20Protocol.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Wong et al., Methods Mol Biol 2153:9–31 (2021), NCI-hosted original",
+      "pass_1": {
+        "reviewer": "checkpoint_11620_f",
+        "date": "2026-12-07",
+        "locations": "Figure 1, Table 1 and §3.5 steps 10–12; Canela original finishing paragraph and S1-END-seq associated Methods 203–209",
+        "finding": "The directly cited END-seq chapter provides the fixed TruSeq primer families and gives separate additions after USER. The extracted P5 table row and stated index width require original layout reconciliation before assigning a full index family. The S1-END-seq study member and native contacts remain unresolved."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -51,7 +67,7 @@
   "pending_linked_targets": [
     "Wholehistoricalkitcomposition/aliquotbridges/wholePCR-indexproducts/readlandingunassembled; noclaimofpublicationabsence.",
     "https://pmc.ncbi.nlm.nih.gov/articles/instance/9547894/bin/NIHMS1830397-supplement-Supplementary_Figures.pdf",
-    "DirectlycitedENDdetailedoriginalsCanela2016/Wong2021/Wu2021uninspected; no wholesaleconstructorinheritance.",
+    "Wong 2021 finishing read, and Canela 2016 USER/PCR handoff checked. Wu 2021 and unresolved portions of the original procedures remain open.",
     "Fullpublishedmainversionnotretrieved; AMscopeexplicit."
   ],
   "missing_claims": [],
