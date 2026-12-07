@@ -34,10 +34,6 @@ def cleanup(g, ident, source, template, state):
     g.discard(waste, 'Actual source physical separation; no perfect recovery/depletion asserted.')
     return out
 
-def end_boundary(label):
-    sc = molecule('unassembled ligation-ready geometry', (role(label),))
-    return AdapterLigationGeometry('unavailable', 'unavailable', (sc,), label + '; no source-absence claim.')
-
 def render_page():
     import html
     g = protocol_graph()

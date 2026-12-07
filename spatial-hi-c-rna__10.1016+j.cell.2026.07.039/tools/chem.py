@@ -288,6 +288,12 @@ def protocol_graph():
         ('buffer', K.CONDITION, R.CONDITION, 'Buffer in the same selected adapter stock'),
     ], states={'sl': oligo_view(selected.state, "SL_P5_rc"),
                'mea': oligo_view(selected.state, "S5MEA_N10")})
+    p5_product_view = Scene()
+    p5_product_view.strand("retained genomic interval",
+                          denatured.strands["denatured genomic DNA"].segs,
+                          label="Selected genomic interval in the P5 ligation product")
+    p5_product_view.note("retained genomic interval",
+                         "The P5 attachment site and sealed junction lie outside this view.")
     b.op('p5_ligate', 'Attach the P5 splint adapter to the denatured genomic DNA',
          S.LIGATION, ad + lig,
          geometry=AdapterLigationGeometry.unavailable(
@@ -296,7 +302,8 @@ def protocol_graph():
              'on the denatured genomic DNA and the occupied bond remain open.',
              b.x.state, selected.state,
          ),
-         product='P5 ligation reaction containing adapter-bearing DNA and other material')
+         product='P5 ligation reaction containing adapter-bearing DNA and other material',
+         state=p5_product_view)
     gdna_pcr = mix(b, 'gdna_pcr_mix', 'One published 200 µL Hi-C PCR mixture', [
         ('enzyme', K.CATALYST, R.CATALYST, 'DNA polymerase in the High-Fidelity PCR master mix'),
         ('nt', K.MOLECULAR, R.STRUCTURAL, 'Nucleotides from the same PCR master mix'),
@@ -310,7 +317,7 @@ def protocol_graph():
     b.op('gdna_pcr', 'Amplify the Hi-C ligation reaction with N70X and N50X (10–18 cycles)',
          S.PCR, gdna_pcr,
          geometry=PCRGeometry.unavailable(
-             unknown_scene(),
+             b.x.state,
              reason='Table S7 establishes both primer families. The assigned members and occupied '
                     'contacts on the P5-adapted genomic DNA remain open.',
          ),

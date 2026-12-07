@@ -5,7 +5,6 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp,feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
-from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 
 def clean(g,key,x,procedure):
@@ -22,9 +21,6 @@ def op(g,key,x,label,kind,*,reagent=None,catalyst=False,product=None,reason='',c
     out=g.product(key+'_product',product or label+'; reaction remnants/carryover remain unassigned',K.MOLECULAR)
     g.react(key,label,kind,ports,(out,),reason=reason,changes_molecule=changes_molecule);return out
 
-def unknown_adapter(label):
-    sc=Scene();sc.strand('adapter',[Segment(label,'[source end geometry unreviewed]',placeholder=True)])
-    return AdapterLigationGeometry('unavailable','unavailable',(sc,),'Source operation known; exact original oligo/end/junction assembly unreviewed, no absence claim.')
 SOURCE='McMahon et al.2016 DOI10.1016/j.cell.2016.03.007; associatedAMPMC5027142 intro36–42,limits126–132,Methods140–150; final-VOR/detailedProcedures applicability unresolved.'
 @dataclass(frozen=True)
 class EditedRNA:

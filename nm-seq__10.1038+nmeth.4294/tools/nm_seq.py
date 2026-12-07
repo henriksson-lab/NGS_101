@@ -66,7 +66,10 @@ def end_classes(*, ligated=False):
 def _finish_small_rna_kit(g, ligated, remainder, *, prefix, library_id):
     guide = 'NEB E7330 small RNA manual v9.0 (July 2025), §§2–3, later kit reference'
     rt_primer = g.product(prefix + 'kit_rt_primer', 'NEBNext SR RT primer class', K.OLIGO, source=guide)
-    adapter5 = g.product(prefix + 'kit_adapter5', 'NEBNext 5′ SR adaptor class', K.ADAPTER, source=guide)
+    adapter5_state = Scene()
+    adapter5_state.strand('5′ SR adapter', (role('Historical strand order and ligating end unassigned'),))
+    adapter5 = g.product(prefix + 'kit_adapter5', 'NEBNext 5′ SR adaptor class', K.ADAPTER,
+                         state=adapter5_state, source=guide)
     ligase5 = g.product(prefix + 'kit_ligase5', 'Kit T4 RNA ligase 1 class', K.CATALYST, source=guide)
     finishing_supplies = g.product(prefix + 'kit_finishing_supplies', 'Other kit finishing supplies', K.MOLECULAR)
     g.react(prefix + 'kit_5prime_inventory', 'Identify the subsequent supplies in the kit collection',
@@ -104,7 +107,7 @@ def _finish_small_rna_kit(g, ligated, remainder, *, prefix, library_id):
              (carried_primer, R.STRUCTURAL)),
             (adapted, priming_component), geometry=AdapterLigationGeometry.unavailable(
                 'The later guide gives the order and reagent classes. Historical adapter bodies '
-                'and occupied junctions remain open.', annealed.state), source=guide)
+                'and occupied junctions remain open.', annealed.state, adapter5.state), source=guide)
     finishing_guide = 'NEB E7330 small RNA manual v9.0 (July 2025), §§4–5, later kit reference'
     polymerase = g.product(prefix + 'kit_reverse_transcriptase', 'Kit reverse-transcriptase contribution', K.CATALYST)
     forward = g.product(prefix + 'kit_pcr_forward', 'Kit universal PCR primer class', K.OLIGO)
@@ -198,14 +201,19 @@ def protocol_graph():
                   K.MOLECULAR, source='Published Supplementary Protocol 1, Materials and '
                   'steps 18–19. The local column eluate is the RNA template; the E7330S '
                   'collection supplies the ligation reagents.')
-    adapter=g.product('kit_adapter3','Sourcekit3prime-adapter class; wholepolymer/modifications/geometry unassembled',K.ADAPTER)
+    adapter3_state = Scene()
+    adapter3_state.strand('3′ SR adapter', (role('Historical strand order and ligating end unassigned'),))
+    adapter=g.product('kit_adapter3','Sourcekit3prime-adapter class; wholepolymer/modifications/geometry unassembled',
+                      K.ADAPTER,state=adapter3_state)
     ligase=g.product('kit_ligase3','Source3prime-ligation catalystclass; identity/formulation unassigned',K.CATALYST)
     remainder=g.product('kit_remaining','Remaining actualkit reagentcollection; stockcount/composition/ordering unassembled',K.MOLECULAR)
     g.react('kit_inventory', 'View co-present ligation supplies from the same kit collection', S.GENERIC,
             ((kit,R.TEMPLATE),), (adapter,ligase,remainder), changes_molecule=False)
     ligation_condition=g.input('ligation3_condition','PublishedStep19override:3prime-adapterligation overnight16C',K.CONDITION)
     ligated=g.product('ligation3_mixture','Source3prime-ligated RNA classes plus nonproductive/copresent material; occupancy/yield unassigned',K.MOLECULAR,state=end_classes(ligated=True),inferred=True,source=SOURCE)
-    geometry=AdapterLigationGeometry('unavailable','unavailable',(kit_rna.state,),'Source3OH/3P substrateclasses are declared; fullkitadapter/occupiedjunction geometry unassembled. No unreviewed historicalkit oligo is substituted.')
+    geometry=AdapterLigationGeometry.unavailable(
+        'The retained RNA contains the reported 3′ hydroxyl and 3′ phosphate classes. '
+        'The historical adapter order and occupied junctions remain open.', kit_rna.state, adapter.state)
     g.react('ligation3','Source overnight3prime-adapter ligation',S.LIGATION,((kit_rna,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST),(ligation_condition,R.CONDITION)),(ligated,),geometry=geometry)
     library = _finish_small_rna_kit(g, ligated, remainder, prefix='', library_id='library')
     selected=g.product('selected_library','SelectedDNA-library contribution for source clusterpreparation; volume unassigned',K.LIBRARY,state=library.state)
@@ -228,7 +236,12 @@ def protocol_graph():
     control_kit = g.input('control_kit_supply',
                           'Separately allocated small-RNA library kit supplies for the untreated input',
                           K.MOLECULAR)
-    control_adapter = g.product('control_adapter3', 'Untreated-input 3′ adapter contribution', K.ADAPTER)
+    control_adapter_state = Scene()
+    control_adapter_state.strand('control 3′ SR adapter', (
+        role('Historical control adapter order and ligating end unassigned'),
+    ))
+    control_adapter = g.product('control_adapter3', 'Untreated-input 3′ adapter contribution',
+                                K.ADAPTER, state=control_adapter_state)
     control_ligase = g.product('control_ligase3', 'Untreated-input 3′ ligation catalyst', K.CATALYST)
     control_remaining = g.product('control_kit_remaining', 'Remaining untreated-input kit supplies',
                                   K.MOLECULAR)
@@ -249,7 +262,7 @@ def protocol_graph():
              (control_ligase, R.CATALYST), (control_condition, R.CONDITION)),
             (control_ligated,), geometry=AdapterLigationGeometry.unavailable(
                 'The manuscript reports overnight ligation. Control end handling, '
-                'adapter orders and occupied contacts remain open.', control_rna.state))
+                'adapter orders and occupied contacts remain open.', control_rna.state, control_adapter.state))
     control_lib = _finish_small_rna_kit(g, control_ligated, control_remaining,
                                         prefix='control_', library_id='control_library')
     control_aliquot=g.product('control_loading_aliquot','Selected untreatedcontrol library-to-run contribution; volumeunassigned',K.LIBRARY,state=control_lib.state)

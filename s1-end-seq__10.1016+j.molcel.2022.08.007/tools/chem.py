@@ -60,11 +60,12 @@ def inferred_stem(n):
     return scene
 
 
-def unknown_end(n):
-    return AdapterLigationGeometry(
-        'unavailable','unavailable',(inventory(n),),
-        'The ordered adaptor supports an inferred stem and an exposed 3′ thymidine. '
-        'The prepared genomic recipient ends and actual ligation junction remain unassigned.')
+def unresolved_ligation(substrate, adapter):
+    return AdapterLigationGeometry.unavailable(
+        'The ordered adaptor supports an inferred stem and exposed 3′ thymidine. '
+        'Canela et al. describe A-tailing in the cited END-seq workup. The study '
+        'recipient and ordered adapter are shown with the occupied joint unassigned.',
+        substrate.state, adapter.state)
 def protocol_graph():
     b=B('S1-END-seq source-specific200Ufrontend','AssociatedAMPMC9547894main203/209/Fig1caption636/KeyResources821,823; oneoriginal. Finalequivalenceunverified. LaterENDdetailedrecipeunassembled.','Source10–20millioncells; sampleallocation/applicationunassigned');g=b.g
     b.op('embed','Embed cells in source 1% agarose plugs',S.GENERIC,(b.stock('agarose','Sourceagarosephysicalmatrix',K.MOLECULAR,R.STRUCTURAL),),product='Sourceagaroseembeddedcells; exactplugnumber/allocationunassembled')
@@ -75,7 +76,13 @@ def protocol_graph():
     b.split('plug_allocation','Selectedplugcomponent; actualplugcount/cohortunassigned',[('selected','One selectedsourceplugcomponentfor100ulS1reaction',None),('others','Otherpossibleplug/samplematerial; allocation/fateunassembled',Disposition.UNRESOLVED)])
     b.op('s1_digest','Source200US1/100ulS1buffer37C30min perplug; NOT1.8UneuronalSSBrecipe',S.DIGESTION,(b.stock('s1','SourceThermoFisherS1nuclease200U'),b.cond('s1_buffer','40mMsodiumacetatepH4.5/300mMNaCl/2mMZnSO4')),product='SourceS1cleavedDNAstructuralclassesandunreacted/offtargetDNAcopresentinplug; no100percentspecificity')
     b.op('edta','Source10mMEDTAfinal terminatesS1',S.QUENCHING,(b.cond('edta_stock','SourceEDTA10mMfinal'),))
-    b.op('end_frontend','Unassembled detailedstandardENDprocessing before firstligation; sourceFig1outlineusedbelow',S.MAGIC,(b.stock('end_frontend_stock','ActualsourcehistoricalENDpreparation stockcomponent; detailsunassembled',K.MOLECULAR,R.STRUCTURAL),))
+    plug_dna = Scene.duplex(
+        [Segment('Representative genomic interval in plug', 'N' * 24, placeholder=True)],
+        label='Selected S1-cleaved material retained for END-seq processing')
+    plug_dna.note('top', 'The represented interval leaves the study-specific first ligating end open.')
+    b.op('end_frontend','Unassembled standard END processing of the retained plug before first ligation',
+         S.MAGIC,(b.stock('end_frontend_stock','ActualsourcehistoricalENDpreparation stockcomponent; detailsunassembled',
+                          K.MOLECULAR,R.STRUCTURAL),), state=plug_dna)
     # Both source whole-ordering inventories are supplied once; do not infer wholefold/endstate fromthisinventory.
     a1=g.input('adapter1','SourceKeyResourcesENDadapter1'+RAW1,K.ADAPTER,state=inventory(1),chemical_state={'source_ordering':RAW1,'dU_not_T':True,'biotin_dT_count':2,'PS':'finalbond'})
     a2=g.input('adapter2','SourceKeyResourcesENDadapter2'+RAW2,K.ADAPTER,state=inventory(2),chemical_state={'source_ordering':RAW2,'dU_not_T':True,'PS':'finalbond'})
@@ -84,7 +91,7 @@ def protocol_graph():
                               'Checked pairing of the ordered terminal arms in a possible fold.',
                               state=inferred_stem(number)))
     st=g.input('end_preparation','HistoricalENDligation/capturepreparation componentstock boundary; actualstockallocationsunassembled',K.MOLECULAR);l1=g.product('ligase1','Sourcefirstligationcatalystcomponent, namedidentityunassembled',K.CATALYST);l2=g.product('ligase2','Sourcesecondadapterligationcatalystcomponent, namedidentityunassembled',K.CATALYST);g.react('end_components','Representonesourcehistoricalpreparation; no freshnamedenzymeinferred',S.GENERIC,((st,R.TEMPLATE),),(l1,l2),changes_molecule=False)
-    b.op('ligation1','SourceFig1biotinylatedadapterligationtoDSBends; fullendpreparationunassembled',S.LIGATION,((a1,R.STRUCTURAL),(l1,R.CATALYST)),unknown_end(1))
+    b.op('ligation1','SourceFig1biotinylatedadapterligationtoDSBends; fullendpreparationunassembled',S.LIGATION,((a1,R.STRUCTURAL),(l1,R.CATALYST)),unresolved_ligation(b.x, a1))
     captured_end = Scene.duplex([
         Segment('Representative genomic interval', 'N' * 24, placeholder=True),
     ], label='Selected DSB-derived fragment after shearing')
@@ -96,7 +103,7 @@ def protocol_graph():
     b.capture('streptavidin', 'Recover the biotin-adapted DNA on streptavidin beads',
               (b.stock('beads','Streptavidin magnetic beads',K.SELECTION,R.SELECTION),),
               state=b.x.state)
-    b.op('ligation2','SourceFig1additionalIlluminaadapterinstallation; detailedhistoricalprocessingunassembled',S.LIGATION,((a2,R.STRUCTURAL),(l2,R.CATALYST)),unknown_end(2))
+    b.op('ligation2','SourceFig1additionalIlluminaadapterinstallation; detailedhistoricalprocessingunassembled',S.LIGATION,((a2,R.STRUCTURAL),(l2,R.CATALYST)),unresolved_ligation(b.x, a2))
     opened = Scene.duplex([
         Segment('Opened region of hairpin 1', 'N' * 8, placeholder=True),
         Segment('Representative genomic insert', 'N' * 24, placeholder=True),

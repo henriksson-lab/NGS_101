@@ -21,9 +21,6 @@ def scene(label):
     sc=Scene();sc.strand('oligo',item['segments'](),mod5=item.get('mod5',''),mod3=item.get('mod3',''));return sc
 
 def chemistry(label):return OLIGOS.get(label,{}).get('chemistry')
-def unknown_scene():
-    sc=Scene();sc.strand('unassembled',[Segment('unassembled geometry','[source geometry unassembled]',placeholder=True)]);return sc
-
 from illumina import TRUSEQ_READ1,NEBNEXT_ARM_READ2,P5,P7
 HAIRPIN_LEFT='CGGCCGCAGTC';HAIRPIN_RIGHT='GACTGCGGC'
 Y_TOP=TRUSEQ_READ1+'G'
@@ -66,13 +63,11 @@ def y_end_scene():
     sc.note('y_top','Local Y terminal stem derived from both whole source orderings; arms remain explicitly unpaired. Source methylation/PS modifications remain in oligo inventory.')
     return sc
 
-def local_ligation_geometry():
-    hp=hairpin_end_scene();yy=y_end_scene();f=hairpin_fold()
-    if revcomp(f['overhang_5prime'])!='CG':raise ValueError('Hairpin end incompatible with source MspI5primeCG')
+def mspi_end_scene():
     sc=Scene();sc.strand('mspi_top',[Segment('MspI5CG','CG'),Segment('MspI flank','[source cut-fragment flank]',placeholder=True)])
     sc.note('mspi_top','Partial source MspI end only; full flank/complement and completed cfDNA junction paths unassembled.')
     sc.overhang('mspi_top','MspI5CG',polarity='5-prime',owner='substrate',text='Source C|CGG MspI interface; actual cfDNA fragment sequence unassigned')
-    return AdapterLigationGeometry.known('cohesive',hp,yy,sc,statement='Computed source hairpin9bpstem/5primeCG and Y14bpterminalstem/5primeCG interfaces can pair with the source MspI5primeCG end. Complete sealed cfDNA products, ligation choices and yields remain unassembled.')
+    return sc
 
 
 PCR_SOURCE = "Published MASD-seq Appendix Part I, pp. 15–16 and 19–20, SEQ ID NOs. 5–6"
@@ -114,14 +109,13 @@ def protocol_graph():
     def stock(key,label):return g.input(key,label,K.OLIGO,state=scene(label),chemical_state=chemistry(label))
     def op(key,label,kind,reagent,product,oligos=()):
         nonlocal x
-        enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION,S.CHEMICAL_CONVERSION}
+        enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION,S.CHEMICAL_CONVERSION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
         ins=[(x,R.TEMPLATE),(c,R.CATALYST if enzyme else R.CONDITION)]
         for i,o in enumerate(oligos):ins.append((stock(key+'_oligo_'+str(i),o),R.STRUCTURAL))
         kw={}
         if kind==S.MAGIC:kw['reason']='Source-specific compound transition or molecular geometry remains unassembled in this selected model.'
         if kind==S.GENERIC:kw['changes_molecule']=False
-        if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Actual source ligation; full source-specific substrate/junction geometry unassembled, not a source absence claim.')
         y=g.product(key+'_product',product,K.MOLECULAR);g.react(key,label,kind,ins,(y,),**kw);x=y
     def clean(key,label,*,state=None):
         nonlocal x
@@ -131,10 +125,11 @@ def protocol_graph():
         nonlocal x
         y=g.product(key+'_used',label,K.MOLECULAR,state=state,chemical_state=chemical_state);r=g.product(key+'_rest',rest_label,K.QC if disposition==Disposition.QC else K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,disposition,rest_label));x=y
     m=g.input('msss','Source1ulM.SssI20Uul',K.CATALYST);d=g.input('mspi','Source1ulMspI100Uul',K.CATALYST);sam=g.input('sam','Source1ul8mMSAM methyl donor',K.MOLECULAR);buf=g.input('digest_buffer','Source42ulcfDNA/5ul10xrCutSmart/50ultotal37C1h',K.CONDITION)
-    cut=g.product('methyl_digest_product','Source MspI-cut CpG-methylated cfDNA classes with incompletely processed molecules; no quantitative protection/completion assumed',K.MOLECULAR)
+    cut=g.product('methyl_digest_product','Source MspI-cut CpG-methylated cfDNA classes with incompletely processed molecules; no quantitative protection/completion assumed',K.MOLECULAR,state=mspi_end_scene())
     g.react('methyl_digest','Concurrent source M.SssI CpGmethylation and MspI restriction; no invented sequential intermediate',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(m,R.CATALYST),(d,R.CATALYST),(sam,R.STRUCTURAL),(buf,R.CONDITION)),(cut,));x=cut
-    clean('methyl_clean','Source150ulAMPure per50ulreaction;two200ul70percentEtOHwash;elute41ul')
-    split('ligation_aliquot','Source40.5ulof41uleluate forligation','Untransferred0.5ul eluate; fate unassigned')
+    clean('methyl_clean','Source150ulAMPure per50ulreaction;two200ul70percentEtOHwash;elute41ul',state=cut.state)
+    split('ligation_aliquot','Source40.5ulof41uleluate forligation','Untransferred0.5ul eluate; fate unassigned',
+          state=x.state)
     # Ready adapter stocks are inventories; full folded/annealed junction geometry is unassembled.
     h=stock('hairpin','Source Appendix biotin hairpin');ya=stock('y_top','Source methylated Y top');yb=stock('y_bottom','Source methylated Y bottom')
     hc=g.input('hairpin_condition','Source annealed hairpin stock8ngul,1ulselected; fullstock folding geometryunassembled',K.CONDITION);yc=g.input('y_condition','Source annealed Yadapter4ngul,1ulselected; exact duplex/stoichiometryunassembled',K.CONDITION)
@@ -143,7 +138,11 @@ def protocol_graph():
     g.react('y_prepare','Source Yadapter stock annealing; exact historical annealing programme unassigned',S.HYBRIDIZATION,((ya,R.TEMPLATE),(yb,R.STRUCTURAL),(yc,R.CONDITION)),(yready,))
     e=g.input('ligase','Source Appendix2ulT4ligase2000Uul (4000U); main298says2000U',K.CATALYST);cond=g.input('ligation_condition','Source50ulwith5ul10xrCutSmart/0.5ul100mMATP,20C30min65C10min; main1hdiffers',K.CONDITION)
     lig=g.product('ligate_product','Source hairpin/Yadapter-ligated original-Watson/Crick cfDNA classes, adapterdimers and unligated molecules; no idealproduct yield',K.MOLECULAR)
-    g.react('ligate','Source Appendixligation30min with both prepared adapters; main/Appendix differences retained',S.LIGATION,((x,R.TEMPLATE),(hairpin,R.STRUCTURAL),(yready,R.STRUCTURAL),(e,R.CATALYST),(cond,R.CONDITION)),(lig,),geometry=local_ligation_geometry());x=lig
+    geometry = AdapterLigationGeometry.known(
+        'cohesive', x.state, hairpin.state, yready.state,
+        statement='The selected MspI 5′ CG end is compatible with the computed hairpin and Y-adapter '
+                  '5′ CG ends. Occupied junctions and complete sealed cfDNA products remain open.')
+    g.react('ligate','Source Appendixligation30min with both prepared adapters; main/Appendix differences retained',S.LIGATION,((x,R.TEMPLATE),(hairpin,R.STRUCTURAL),(yready,R.STRUCTURAL),(e,R.CATALYST),(cond,R.CONDITION)),(lig,),geometry=geometry);x=lig
     op('noti','Source1ulNotI20U added to50ulligation;37C15min',S.DIGESTION,'Source NotIR3189','Source cut/uncut adapter-dimer and intendedproduct classes; digestion is not physical dimer disappearance')
     clean('noti_clean','Source150ulAMPure perpostNotImix;two200ulEtOHwashes;elute40ul. Literal150ulretained ratherthan recalculated3xof51ul')
     beads=g.input('streptavidin','Source~10ulMyOneStreptavidinC1,prewashed3times,resuspended40ul2xwashbuffer',K.SELECTION)

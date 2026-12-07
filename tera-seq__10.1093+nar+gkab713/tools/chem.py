@@ -21,9 +21,12 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     if kind == S.MAGIC:
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
     if kind == S.LIGATION:
-        kwargs['geometry'] = geometry or AdapterLigationGeometry('unavailable', 'unavailable', (scene(key + '_ends', '[source ligation; complete substrate/end geometry unassembled]'),), 'This incomplete model does not claim publication absence.')
         if not structural:
-            inputs.append((g.input(key + '_adapter', 'Source ligating adapter; full geometry unassembled', K.ADAPTER, state=scene(key + '_adapter', '[source adapter]')), R.STRUCTURAL))
+            raise ValueError(f"{key} requires the source adapter input")
+        kwargs['geometry'] = geometry or AdapterLigationGeometry.unavailable(
+            'The selected RNA and separately declared historical RTA stock enter ligation. '
+            'The RTA termini and occupied junction remain unresolved.',
+            x.state, *(adapter.state for adapter in structural))
     y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR, state=state)
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 

@@ -28,14 +28,15 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,mole
     y=g.product(key+'_product',product or label+'; all physical reaction companions retained until separation',K.MOLECULAR,state=state,chemical_state=chemical_state)
     kwargs={}
     if kind==S.MAGIC:kwargs['reason']='Source operation established; exact internal chemistry/geometry not assembled from unreviewed historical originals.'
-    if kind in (S.LIGATION,S.PROXIMITY_LIGATION):kwargs['geometry']=AdapterLigationGeometry('unavailable','unavailable',(scene('unassembled','[source-known ligation; full substrate/end geometry unassembled]'),),'Unreviewed geometry; not a claim of unavailable disclosure.')
+    if kind==S.PROXIMITY_LIGATION:
+        kwargs['geometry']=AdapterLigationGeometry.unavailable(
+            'The filled DpnII preparation enters blunt-end contact ligation. '
+            'The actual partners and occupied seals remain open.', x.state)
     inputs=[(x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.STRUCTURAL if molecular else R.CONDITION)]+list(additional)
     if molecular and kind in {S.CROSS_LINKING,S.QUENCHING}:
         condition=g.input(key+'_conditions',label+'; source exposure, not an extra reagent dose',K.CONDITION);inputs.append((condition,R.CONDITION))
     if kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.PROXIMITY_LIGATION} and not catalyst:
         enzyme=g.input(key+'_enzyme','Explicit catalytic component of source mixture: '+reagent,K.CATALYST);inputs.append((enzyme,R.CATALYST))
-    if kind==S.LIGATION:
-        adapter=g.input(key+'_adapter','Source ligating molecular adapter; exact historical oligo/end inventory unassembled',K.ADAPTER,state=scene(key+'_adapter','[source adapter geometry unassembled]'));inputs.append((adapter,R.STRUCTURAL))
     g.react(key,label,kind,inputs,(y,),**kwargs);return y
 
 def qc_split(g,key,x,label):
@@ -204,7 +205,11 @@ def protocol_graph():
     x=op(g,'dpnii',x,'Source100UDpnII37Covernight withRNaseinhibitors',S.DIGESTION,reagent='SourceDpnII andbuffer3.1/RNaseinhibitors')
     x=op(g,'heat_inactivate',x,'Source65C10minDpnIIinactivation andcool',S.THERMAL_TREATMENT,reagent='Source65Cincubation thenRTcool10min')
     biotin=g.input('biotin_datp','SourceprintedBiotin-1,4-dATP (notation retained), together with dGTP/dCTP/dTTP; exact adductstructure unassembled',K.MOLECULAR)
-    enzyme=g.input('klenow','SourceKlenowM0210L',K.CATALYST);y=g.product('filled','KlenowfilledDNA ends containing sourcebiotin nucleotide, otherDNA andreactioncompanions retained; fullendgeometry unassembled',K.MOLECULAR)
+    filled_ends = Scene.duplex(
+        [Segment('Source DpnII fragment interior', 'XXXXXXXX', placeholder=True)],
+        label='Selected blunt duplex from the filled DpnII preparation; end occupancy open',
+    )
+    enzyme=g.input('klenow','SourceKlenowM0210L',K.CATALYST);y=g.product('filled','KlenowfilledDNA ends containing sourcebiotin nucleotide, otherDNA andreactioncompanions retained; fullendgeometry unassembled',K.MOLECULAR,state=filled_ends)
     g.react('fill','Sourcebiotinfill37C90min withRNaseinhibitors',S.EXTENSION,((x,R.TEMPLATE),(biotin,R.STRUCTURAL),(enzyme,R.CATALYST)),(y,))
     x=op(g,'contact_ligation',y,'INFERRED — selected fully filled DpnII contact after T4 DNA ligation',
          S.PROXIMITY_LIGATION, reagent='Source T4 ligase M0202L with buffer, Triton and BSA',

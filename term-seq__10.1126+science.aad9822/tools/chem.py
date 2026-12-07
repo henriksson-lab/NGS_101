@@ -28,14 +28,19 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
             x.state,
             reason='The selected native single-stranded cDNA carries the RT-primer-derived 5′ end and the '
                    'second ligated adapter at 3′. Table S9 remains inaccessible, so exact PCR footprints are unassigned.')
-    if kind in (S.LIGATION,S.PROXIMITY_LIGATION):kwargs['geometry']=AdapterLigationGeometry('unavailable','unavailable',(scene('unassembled','[source-known ligation; full substrate/end geometry unassembled]'),),'Unreviewed geometry; not a claim of unavailable disclosure.')
     inputs=[(x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION)]
     if kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.PROXIMITY_LIGATION,S.REVERSE_TRANSCRIPTION,S.PCR} and not catalyst:
         enzyme=g.input(key+'_enzyme','Explicit catalytic component of source mixture: '+reagent,K.CATALYST);inputs.append((enzyme,R.CATALYST))
     if kind==S.REVERSE_TRANSCRIPTION:
         primer=g.input(key+'_primer','SourceRTprimer;exacthistoricalgeometryunassembled',K.OLIGO,state=scene(key+'_primer','[source RT primer]'));inputs.append((primer,R.STRUCTURAL))
     if kind==S.LIGATION:
-        adapter=g.input(key+'_adapter','Source ligating molecular adapter; exact historical oligo/end inventory unassembled',K.ADAPTER,state=scene(key+'_adapter','[source adapter geometry unassembled]'));inputs.append((adapter,R.STRUCTURAL))
+        adapter_state = scene('Stage-specific adapter stock', '[Table S9 oligo and ends unassigned]')
+        adapter = g.input(key+'_adapter', 'Source adapter for this substrate; Table S9 order remains open',
+                          K.ADAPTER, state=adapter_state)
+        inputs.append((adapter,R.STRUCTURAL))
+        kwargs['geometry'] = AdapterLigationGeometry.unavailable(
+            'The selected template has the source-reported 3′ ligation role. The stage-specific '
+            'adapter ends and occupied junction remain unresolved.', x.state, adapter.state)
     if kind==S.PCR:
         for arm in ('f','r'):
             primer=g.input(key+'_primer_'+arm,'Source PCR primer family; exact oligo/endpoint unassembled',K.OLIGO,state=scene(key+'_primer_'+arm,'[source primer body/index geometry unassembled]'));inputs.append((primer,R.STRUCTURAL))
@@ -86,7 +91,8 @@ def graph_for_kit(kit='Ribo-ZeroMRZB12424'):
     x=g.input('bacterial_pellet','Selected frozen Bacillus subtilis 168 laboratory pellet',K.MOLECULAR,primary=True)
     x=op(g,'extract',x,'SourceFastprep/FastRNAPROblueRNAextraction',reagent='Source116025050kit;historicalinternalsunreviewed')
     x=qc_split(g,'rna_qc',x,'SourceQubitRNA/Tapestationanalyticalaliquots')
-    x=op(g,'dnase',x,'SourceTURBODNasetreatment',S.DIGESTION,reagent='TURBODNaseAM2238',catalyst=True,product='RNAplusdigestedDNAandenzymaticremnantsuntilactualcleanup')
+    x=op(g,'dnase',x,'SourceTURBODNasetreatment',S.DIGESTION,reagent='TURBODNaseAM2238',catalyst=True,product='RNAplusdigestedDNAandenzymaticremnantsuntilactualcleanup',
+         state=scene('DNase-treated RNA', '[RNA substrate interval and 3′ chemistry unassigned]'))
     x=op(g,'first_ligation',x,'SourceRNA3endDNAadapterligation23C2.5h',S.LIGATION,reagent='SourceT4RNL1/ATP/DMSO/PEG8000;TableS9DNAadapterunreviewed',product='RNA-DNAadapterclassesplusunligatedRNA/freeDNAadapter/digestedDNA/reagentsuntilSPRI')
     x=clean(g,'first_spri',x,'Source2.2xSPRI,70%EtOH,elute5–10ul')
     x=op(g,'fragment',x,'SourceAmbionRNAfragmentation72C1.5min',S.FRAGMENTATION,reagent='Sourcefragmentationbuffer',product='Adapter-retaining3terminalRNAfragmentsplusotherRNAfragmentsandDNAadapter/remnants;fragmentationdoesnotdiscardunadaptedfragments')

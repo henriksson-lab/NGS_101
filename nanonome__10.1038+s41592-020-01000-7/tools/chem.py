@@ -26,10 +26,6 @@ def cleanup(g, ident, source, template, state, *, kind=K.MOLECULAR, inferred=Fal
     g.discard(waste, 'Actual source physical separation; no perfect recovery/depletion asserted.')
     return out
 
-def end_boundary(label):
-    sc = molecule('unassembled ligation-ready geometry', (role(label),))
-    return AdapterLigationGeometry('unavailable', 'unavailable', (sc,), label + '; no source-absence claim.')
-
 def render_page():
     import html
     g = protocol_graph()
@@ -255,7 +251,8 @@ def protocol_graph():
     library=g.product('ligated','source leader/motor adaptor-ligated methylated DNA',
                       K.LIBRARY,state=NOMePopulation('library'), inferred=True, source=NATIVE_LIGATION_SOURCE)
     geometry = AdapterLigationGeometry.unavailable(
-        'The recovered genomic DNA has 3′ dA ends. The SQK-LSK108 AMX 1D example supplies '
+        'The genomic DNA enters this reaction after dA-tailing and the reported 1× AMPure XP cleanup. '
+        'The SQK-LSK108 AMX 1D example supplies '
         'a compatible dT comparator. Exact study stock geometry and the sealed junction remain open.',
         current.state.scene(), donor.state)
 

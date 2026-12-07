@@ -234,9 +234,14 @@ def protocol_graph():
          source=cycle_source,
          product='Cleaved probe products and gel-bound templates before washing')
     wash = b.stock('solid_cycle_wash_buffer', 'SOLiD instrument buffer', K.SELECTION, R.SELECTION)
+    next_cycle_view = Scene()
+    next_cycle_view.strand('Retained gel amplicon', [role('Local RCA template interval')],
+                           label='Gel-bound RCA template after the cleavage wash')
+    next_cycle_view.note('Retained gel amplicon',
+                         'The retained sequencing-primer and probe remnant contacts are unassigned.')
     pre_ligation, free_products = g.product(
         'solid_washed_cleavage', 'Gel-bound material after washing cleavage products',
-        K.MOLECULAR), g.product('solid_cleavage_wash', 'Excluded cleavage wash', K.WASTE)
+        K.MOLECULAR, state=next_cycle_view), g.product('solid_cleavage_wash', 'Excluded cleavage wash', K.WASTE)
     g.react('solid_wash_cleavage', 'Wash the specimen after cleavage', S.CLEANUP,
             ((b.x, R.TEMPLATE), wash), (pre_ligation, free_products), source=cycle_source)
     g.discard(free_products, 'Physical wash removes free material from the specimen.')
@@ -245,7 +250,8 @@ def protocol_graph():
          kind=S.LIGATION, ins=ligation_supplies, source=cycle_source,
          geometry=AdapterLigationGeometry.unavailable(
              'The first ligation illustrates the local linkage. The new occupied register and '
-             'individual cleaved probe structures remain unresolved.'),
+             'individual cleaved probe structures remain unresolved.',
+             pre_ligation.state, g.materials['solid_probes'].state),
          product='New probe ligation products and unbound probe before washing')
     ligated, unbound = g.product(
         'solid_washed_ligation', 'Gel-bound ligation products for imaging',

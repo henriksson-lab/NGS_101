@@ -16,9 +16,9 @@ def operations(g):
         kw={'reason':'Actualsourceoperation; wholeoccupiedgeometry/stoichiometryunassembled.'} if kind==S.MAGIC else {}
         if kind==S.GENERIC:kw['changes_molecule']=False
         g.react(key,label,kind,inputs,(y,),**kw);return y
-    def clean(key,x,label):
+    def clean(key,x,label,*,state=None):
         z=g.input(key+'_selection',label,K.SELECTION)
-        y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR)
+        y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR,state=state)
         w=g.product(key+'_removed','Physically removed fractions: '+label,K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
     return op,clean
@@ -114,6 +114,11 @@ def protocol_graph():
     x=join(g,'block',(x,blockers,blockother),'Sourceblocksurface/exposedDNA,37C15min; occupancyunassigned')
     bridge=g.input('universal_bridge','Sourceordered12actual5NitInd bridge stock, notN12/inosine; wholevisualpairingunassembled',K.OLIGO,state=UniversalBridge(),chemical_state=UniversalBridge())
     bridge_parts=aliquots('bridge_allocation',bridge,['Actualsource bridgeportion forround'+str(i) for i in range(1,7)],'Untransferredsamebridge stock; amountsunassigned')
+    chip_chain = Scene()
+    chip_chain.strand('Retained chip barcode chain', [
+        Segment('Barcode-chain interval', '[selected chain member and terminal contact unassigned]',
+                placeholder=True),
+    ], label='On-chip DNA retained after cleavage and wash')
     for cycle,portion in enumerate(bridge_parts,1):
         name='cycle'+str(cycle)
         binder=g.input(name+'_binder','Actualround-specificDNA-binder/barcodepopulation; wholemember/junctionunassembled',K.OLIGO)
@@ -131,7 +136,8 @@ def protocol_graph():
         conditions=g.input(name+'_digest_buffer','ActualsourceCutSmart/digestionconditions; noSpotTagspecificvolumeimport',K.CONDITION)
         digested=g.product(name+'_digest_product','CleavedbinderDNA plusretainedchipbarcodeclasses andsourcecompanions; no aminoacidremoval',K.MOLECULAR)
         g.react(name+'_digest','ActualEcoRI DNAcleavage, releasedDNA remainsuntilwash',S.DIGESTION,((x,R.TEMPLATE),(eco,R.CATALYST),(restriction,R.STRUCTURAL),(conditions,R.CONDITION)),(digested,));x=digested
-        x=clean(name+'_release_wash',x,'Sourceformamide/bufferwash physicallyremovesreleasedDNAclasses; retainedchainyieldunassigned')
+        x=clean(name+'_release_wash',x,'Sourceformamide/bufferwash physicallyremovesreleasedDNAclasses; retainedchainyieldunassigned',
+                state=chip_chain)
     pairs=g.input('ngs_pair_supplies','Actualsource1.5ul2:1 1uMUniversalNGSadapter/bridgepreparation; exactconcentrationconventionunassigned',K.MOLECULAR)
     ad=g.product('ngs_adapter','Copresentknown5P universalNGSadaptor',K.OLIGO,state=adapter_scene());abr=g.product('ngs_bridge','CopresentknownNGSadapterbridge9/5',K.OLIGO,state=Construct([Segment('source bridge',NGS_BRIDGE)]))
     g.react('ngs_pair_parts','Actualsameadapter/bridge inventory, notnewfreeadditions',S.GENERIC,((pairs,R.TEMPLATE),),(ad,abr),changes_molecule=False)
@@ -143,9 +149,9 @@ def protocol_graph():
     g.react('ngs_parts','Loadedmixturefunctions, noextraenzyme/adapterdoses',S.GENERIC,((loads[0],R.TEMPLATE),(loads[1],R.STRUCTURAL)),(loadedDNA,cat,buf),changes_molecule=False)
     tagged=g.product('ngs_ligate_product','Adapter-ligated chip barcodes, unligated molecules and reaction companions',
                      K.MOLECULAR)
-    geometry=AdapterLigationGeometry(
-        'unavailable','unavailable',(adapter_bridge_scene(),),
-        'The adapter-to-bridge contact is checked. The opposite contact and sealed chip junction depend on the exact retained barcode-chain member.')
+    geometry=AdapterLigationGeometry.unavailable(
+        'The adapter-to-bridge contact is checked. The opposite contact and sealed chip junction depend on the exact retained barcode-chain member.',
+        x.state, loadedDNA.state)
     g.react('ngs_ligate','INFERRED — bridge-assisted adapter ligation on the retained chip',
             S.LIGATION,((x,R.TEMPLATE),(loadedDNA,R.STRUCTURAL),(cat,R.CATALYST),(buf,R.CONDITION)),
             (tagged,),geometry=geometry)

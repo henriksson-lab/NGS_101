@@ -5,7 +5,6 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
-from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
 import nextera as nx
 
@@ -43,10 +42,6 @@ def cleanup(g,key,x,label):
     out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR)
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
-
-def uncertain_ligation():return AdapterLigationGeometry('unavailable','unavailable',(scene('unreviewed exact ends and junction geometry'),),'Known source ligation, complete molecular geometry not assembled.')
-
-
 
 SOURCE='PublishedPMC5633380 Methods90–106/Fig1; originalPPTXSupplementFigureS1/S2slidecaptions; DOI10.1534/g3.117.300141. AnalyticalnativeeccDNA, noRCA.'
 def selected_single_insertion_filled_insert(circle,cut):

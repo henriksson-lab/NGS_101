@@ -4,7 +4,6 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from chemdraw import Scene,Segment
-from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 
 TITLE='META-CS selected single-cell preparation'
@@ -37,9 +36,6 @@ def inventory_state(label):
         sc=Scene();sc.strand('carrier',[Segment('carrier DNA','TCAGGTTTTCCTGAA')]);return sc
     return None
 
-def unknown_scene():
-    sc=Scene();sc.strand('unassembled',[Segment('geometry','[source geometry unassembled]',placeholder=True)]);return sc
-
 def tagged_descendant(scene, left, right, *, second_strand):
     """Regional duplex derived from one starting strand in Fig. 1C."""
     tag_inventory = inventory_state('equal16')
@@ -70,14 +66,13 @@ def protocol_graph():
     x=g.input('input',INITIAL,K.BIOLOGICAL,primary=True)
     def op(key,label,kind,reagent,product,oligos=(),*,state=None):
         nonlocal x
-        enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.CHEMICAL_CONVERSION}
+        enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.CHEMICAL_CONVERSION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
         inputs=[(x,R.TEMPLATE),(c,R.CATALYST if enzyme else R.CONDITION)]
         for i,a in enumerate(oligos):
             o=g.input(key+'_oligo_'+str(i),a,K.OLIGO,state=inventory_state(a));inputs.append((o,R.STRUCTURAL))
         kw={}
         if kind==S.MAGIC:kw['reason']='Actual published component; full source-specific molecular transition unassembled.'
-        if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Source ligation operation known; full ends and sealed junction unassembled.')
         if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state, reason='The PCR mix enters the retained ExoI-treated second-tagging preparation. Fig. 1C establishes the representative Adp1/Adp2 arm classes, while the named NEB oligo kit options leave the selected orders and founding contacts unassigned.')
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):

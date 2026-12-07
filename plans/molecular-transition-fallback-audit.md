@@ -5495,3 +5495,14 @@ record separately sourced additives as their own inputs. Check material
 continuity and publication readiness after removing unused branches.
 Use the constructed graph to count active fallback steps. A source scan also
 finds unused branches and cannot establish the remaining graph workload.
+
+### Checkpoint 9920 prioritize missing reactant views in constructed graphs
+
+The default graphs at checkpoint 9900 expose 221 unresolved
+`AdapterLigationGeometry` steps. An identity comparison flags 16 where
+at least one declared reactant scene is absent by identity, and 21
+where neither the template nor structural inputs have a scene to
+compare. Use those results as leads. A view of one annealed stock can
+cover the separately declared components of that stock. A conditional
+contact can also use its own drawing when its scope is explicit.
+Default-graph counts leave alternate routes for a separate check.

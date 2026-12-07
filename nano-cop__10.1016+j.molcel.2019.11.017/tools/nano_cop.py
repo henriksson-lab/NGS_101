@@ -263,17 +263,12 @@ def prepared_rna_scene(*, supportive_cdna=False, motor_attached=False, retained=
     return scene
 
 
-def motor_ligation_geometry(retained):
-    scene = deepcopy(retained)
-    from protocol_model import role
-
-    scene.strand('incoming adapter', [role('incoming sequencing adapter with motor')],
-                 label='Preloaded motor-adapter reagent')
-    return AdapterLigationGeometry(
-        'unavailable', 'unavailable', (scene,),
+def motor_ligation_geometry(retained, donor):
+    return AdapterLigationGeometry.unavailable(
         'The source reports ligation to the cleaned RT preparation. Garalde et al. show '
         'attachment at the first adapter overhang in their reference design. The selected '
-        'poly(I) preparation still has unassigned motor-adapter ends and covalent register.')
+        'poly(I) preparation still has unassigned motor-adapter ends and covalent register.',
+        retained, donor)
 
 
 
@@ -366,7 +361,12 @@ def selected_graph():
             (supported,), source=NATIVE_PREP)
     x=clean('support_clean',supported,inp('first_xp','Actual first AgencourtRNACleanXP purification',K.SELECTION),'Source cleanup aftersupportiveRT')
     loaded=inp('loaded_motor_adapter','Actual source sequencing-adapter preparation withpreloadedmotorprotein; RNA001/002 sampleassignment unassigned',K.ADAPTER)
-    ad=g.product('motor_adapter_component','Adapter component ofsameactualpreloadedstock; wholeordering unassembled',K.ADAPTER)
+    from chemdraw import Scene
+    from protocol_model import role
+    motor_donor = Scene()
+    motor_donor.strand('Preloaded motor-adapter reagent', [role('Sequencing adapter; terminal chemistry unassigned')])
+    ad=g.product('motor_adapter_component','Adapter component ofsameactualpreloadedstock; wholeordering unassembled',
+                 K.ADAPTER, state=motor_donor, source=NATIVE_PREP)
     motor=g.product('motor_component','Copresent preloadedmotorprotein component ofsameactualstock; identity/stoichiometry unassembled',K.MOLECULAR)
     g.react('motor_inventory','Inventory components ofONEsourcepreloadedmotor-adapterstock, notfreshseparateproteinaddition',S.GENERIC,((loaded,R.TEMPLATE),),(ad,motor),changes_molecule=False)
     ms=inp('motor_ligation_supplies','Actual source motor-adapter ligation supplies; freshenzymeidentity/dose/packaging not assigned')
@@ -377,7 +377,7 @@ def selected_graph():
                                          'motor': 'preloaded protein; exact occupied junction unassigned'})
     g.react('motor_ligate', 'Ligate the sequencing adapter carrying its preloaded motor', S.LIGATION,
             ((x, R.TEMPLATE), (ad, R.STRUCTURAL), (motor, R.STRUCTURAL), (ms, R.STRUCTURAL)),
-            (prepared,), source=NATIVE_PREP, geometry=motor_ligation_geometry(x.state))
+            (prepared,), source=NATIVE_PREP, geometry=motor_ligation_geometry(x.state, ad.state))
     x=clean('motor_clean',prepared,inp('second_xp','Actual second AgencourtRNACleanXP purification',K.SELECTION),'Source secondRNAcleanup')
     eb=inp('elution_buffer','Actual source ElutionBuffer contribution; exactvolume/composition unassigned')
     eluted=g.product('eluted','RNA sequencing preparation resuspended in Elution Buffer',
