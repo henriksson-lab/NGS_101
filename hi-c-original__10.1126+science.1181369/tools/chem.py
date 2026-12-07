@@ -7,7 +7,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
-from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import PE_PCR_PRIMER_2, STEM, TRUSEQ_P5_FULL, TRUSEQ_READ1
 from pcr import PCRGeometry, PrimerExtension
@@ -27,10 +27,6 @@ def cleanup(g, ident, source, template, state):
     g.react(ident + '_step', source, S.CLEANUP, ((template, R.TEMPLATE), (reagent, R.CONDITION)), (out, waste))
     g.discard(waste, 'Actual source physical separation; no perfect recovery/depletion asserted.')
     return out
-
-def end_boundary(label):
-    sc = molecule('unassembled ligation-ready geometry', (role(label),))
-    return AdapterLigationGeometry('unavailable', 'unavailable', (sc,), label + '; no source-absence claim.')
 
 def render_page():
     import html
@@ -179,7 +175,7 @@ def sealed_pe_end(adapter):
     scene.junction('bottom', d_a.name, bottom_stem.name, 'Insert 3′ to adapter 5′')
     return scene
 
-def finish_library(g, captured, substrate):
+def finish_library(g, captured):
     adapter = paired_end_adapter()
     donor = g.input('pe_adapter', 'Historical Illumina PE adapter duplex',
                     K.ADAPTER, state=adapter, source=PE_SOURCE)
@@ -191,7 +187,7 @@ def finish_library(g, captured, substrate):
             ((captured, R.TEMPLATE), (donor, R.STRUCTURAL), (ligase, R.CATALYST),
              (atp, R.STRUCTURAL)), (adapted,),
             geometry=AdapterLigationGeometry.known(
-                'cohesive', substrate, adapter,
+                'cohesive', captured.state, donor.state,
                 statement='The original supplement names Illumina Paired End adapters. '
                           'The historical adapter orders give a 3′ dT opposite the insert dA. '
                           'The product view selects a sealed end. Native occupancy remains unassigned.'))
@@ -372,7 +368,7 @@ def protocol_graph():
     other=g.product('capture_other','physically separated source flowthrough/washes; partition unquantified',K.WASTE)
     g.react('capture','Source streptavidin selection',S.AFFINITY_CAPTURE,((current,R.TEMPLATE),(reagent,R.SELECTION)),(product,other))
     g.discard(other,'Actual source isolation/washes; no perfect specificity asserted.')
-    finish_library(g, product, tailed.state)
+    finish_library(g, product)
     # Reviewed original methods inventory for the represented portion of the route.
     g.declare_reviewed_scope(('dna','fix_reagent','fix_conditions','fix','digest_reagent','digest','fill_reagent','fill_polymerase','fill','join_reagent','join','purify_product_condition','purify_product_step','strip_enzyme','strip_nts','strip_terminal_biotin','strip_cleanup_condition','strip_cleanup_step','shear_reagent','shear','repair_enzymes','repair_nts','repair','repair_cleanup_condition','repair_cleanup_step','tail_polymerase','datp','tail','gel_selection_condition','gel_selection_step','capture_reagent','capture'),g.authority)
     g.add_source_item(SourceItem('pending_assembly','Study-specific library assembly and acquisition','The author-hosted Science supporting text establishes the paired-end preparation. The associated NIHMS attachment is a separate access route. Occupied adapter junctions, complete PCR products and sequencing-primer contacts remain open.'))

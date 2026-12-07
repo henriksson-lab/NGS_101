@@ -3,13 +3,10 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, complement_segments, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-
-def scene(label):
-    sc=Scene();sc.strand('preparation',[Segment('population','['+label+']',placeholder=True)]);return sc
 
 def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembled',product=None,state=None,catalyst=False):
     stock=g.input(key+'_stock',reagent,K.CATALYST if catalyst else K.CONDITION)
@@ -22,8 +19,6 @@ def cleanup(g,key,x,label):
     out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR,state=x.state)
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
-
-def uncertain_ligation():return AdapterLigationGeometry('unavailable','unavailable',(scene('unreviewed exact ends and junction geometry'),),'Known source ligation, complete molecular geometry not assembled.')
 
 
 
@@ -84,6 +79,7 @@ def render_page():
              'uses the article polarity and shows the patent duplex as a reference. '
              'The occupied junction, exact study stock and read geometry remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        panel(patent_adapter_b().rows(), caption='INFERRED — Adapter B patent duplex reference'),
         '</main>',
     ))
 
@@ -161,10 +157,17 @@ def selected_mmei_cut(top,bottom,top_cut,bottom_cut):
 def source_adapter(which):
     if which not in {'a','b'}:raise ValueError('SourceAorBadapterrequired')
     if which == 'b':
+        stock = Scene()
+        stock.strand('study adapter B', [
+            Segment('Unassigned Adapter B body', '[body]', placeholder=True),
+            Segment('Source degenerate end', 'NN', placeholder=True),
+        ], label='Selected view of the reported Adapter B end class')
+        stock.ligation_end('study adapter B', 'Source degenerate end', kind='cohesive',
+                           polarity='3-prime', owner='adapter')
         return AdapterLigationGeometry.known(
-            'cohesive', patent_adapter_b(),
-            statement='Article-supported 3′ NN family, with the patent duplex as a '
-                      'reference. Actual MmeI partner termini and sealed junction remain open.')
+            'cohesive', stock,
+            statement='The article specifies the Adapter B 3′ NN end class. '
+                      'Actual MmeI partner termini and the sealed junction remain open.')
     return reported_adapter_end('SourceMSCCadapter'+which.upper(),kind='cohesive',polarity='5-prime' if which=='a' else '3-prime',terminal_sequence='CG' if which=='a' else 'NN',statement='Sourceendsequence/polarityknown;completecustomadapterbody,modifications,junctiongeometryunreviewed.')
 def graph_for_channel(channel='hpaii'):
     if channel not in {'hpaii','mspi','inverse'}:raise ValueError('ThreeexplicitpublishedMSCCchannelsonly')
@@ -207,9 +210,23 @@ def graph_for_channel(channel='hpaii'):
     x=cleanup(g,'ethanol_a',x,'SourceethanolprecipitationafteradapterAligation')
     x=op(g,'bst',x,'SourceBstfragment/dNTP50C20min/85C20min',S.EXTENSION,reagent='Source8UBstfragment/Thermopol/dNTP;exactboundpriminggeometryunreviewed',catalyst=True,product='Selectedadapter/genomiccopiesplusoriginalnativeDNA/marks,unextendedadaptersandreagents;copyingnotnativeDNAconversion')
     x=cleanup(g,'ethanol_bst',x,'SourceethanolprecipitationafterBstextension')
-    x=op(g,'mmei',x,'SourceMmeI/SAM37C2h/80C20min',S.DIGESTION,reagent='Source2UMmeI/50uMSAM/NEBuffer4',catalyst=True,product='18–19bpgenomic-tag-bearingselectedDNAplusbothdistalMmeIdaughters,uncutDNAandreagents;noinstantdistaldiscard')
-    geom=source_adapter('b');adapter=g.input('adapter_b','Source Adapter B with 3′ NN cohesive end; patent duplex reference',K.OLIGO,state=geom.scenes[0]);cat=g.input('b_ligase','SourceT4ligase/ATP',K.CATALYST);y=g.product('ligate_b_product','A/tag/B library classes plus ligation companions until PAGE',K.MOLECULAR,state=tag_library_precursor())
-    g.react('ligate_b','SourceadapterB16C4h/65C15min',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=geom)
+    receiving = Scene()
+    receiving.strand('retained tag', [Segment('MmeI tag-bearing interval', '[Adapter A–genomic tag]',
+                                            placeholder=True)], label='Receiving end unassigned')
+    receiving.strand('companion products', [
+        Segment('Distal and uncut products', '[other MmeI reaction material]', placeholder=True),
+    ])
+    x=op(g,'mmei',x,'SourceMmeI/SAM37C2h/80C20min',S.DIGESTION,reagent='Source2UMmeI/50uMSAM/NEBuffer4',catalyst=True,product='18–19bpgenomic-tag-bearingselectedDNAplusbothdistalMmeIdaughters,uncutDNAandreagents;noinstantdistaldiscard',state=receiving)
+    adapter_source = 'Published MSCC, PMC3566772, Methods: Methyl sensitive cut counting library creation'
+    reference = source_adapter('b')
+    adapter=g.input('adapter_b','Source Adapter B with a degenerate 3′ NN cohesive end',
+                    K.ADAPTER,state=reference.scenes[0],source=adapter_source)
+    cat=g.input('b_ligase','SourceT4ligase/ATP',K.CATALYST)
+    y=g.product('ligate_b_product','A/tag/B library classes plus ligation companions until PAGE',K.MOLECULAR,state=tag_library_precursor())
+    g.react('ligate_b','SourceadapterB16C4h/65C15min',S.LIGATION,
+            ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),source=adapter_source,
+            geometry=AdapterLigationGeometry.known('cohesive', x.state, adapter.state,
+                                                    statement=reference.statement))
     x=cleanup(g,'page',y,'Source6%non-denaturingTBE-PAGE~140bpbandpurification')
     if channel=='hpaii':
         selected=g.product('pcr_input','Sourceapproximately80%gel-purifiedDNAforPCR',K.MOLECULAR,state=x.state);rest=g.product('gel_remainder','Sourceotherapproximately20%gel-purifiedDNA, laterfateunassigned',K.MOLECULAR,state=x.state);g.react('allocate_pcr','Source80%PCRallocationandindependentremainder',S.SPLIT,((x,R.TEMPLATE),),(selected,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Notinferredstoredordiscarded.'))

@@ -92,12 +92,25 @@ def clean(g,key,x,label):
     r=g.input(key+'_reagent',label,K.SELECTION);y=g.product(key+'_kept','Source physically retained fraction; no perfect recovery/purity assertion',K.MOLECULAR,state=x.state);w=g.product(key+'_removed','Actual separated source wash/unbound fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(r,R.SELECTION)),(y,w));g.discard(w,'Physical separation only; no molecular classification or perfect selection prediction.');return y
 
-def ligate(g,key,x,label,adapter_label, *, state):
-    a=g.input(key+'_adapter',adapter_label,K.ADAPTER);e=g.input(key+'_enzyme','Source T4RNA ligaseI/ATP/PEG400/DTT/RNaseinhibitor; exact reaction mixture/end geometry unassembled',K.CATALYST)
-    y=g.product(key+'_product','Selected adapted RNA among partially ligated and unligated material',
-                K.MOLECULAR, state=state, inferred=True)
-    geom=AdapterLigationGeometry('unavailable','unavailable',(x.state,),'Actual ligation known; incomplete model geometry is not a publication-absence claim.')
-    g.react(key,label,S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(e,R.CATALYST)),(y,),geometry=geom);return y
+def ligate(g,key,x,label,adapter_label, *, state, reaction_additions):
+    source = 'Published Supplementary Data 1, LysisToRT, 3′ and 5′ Ligation Mixes'
+    donor = Scene()
+    donor.strand('Supplied fluorescent linker', [
+        Segment('Dye-conjugated linker with unassigned ligating terminus',
+                '[native conjugate end unassigned]', placeholder=True),
+    ])
+    adapter = g.input(key+'_adapter', adapter_label, K.ADAPTER, state=donor, source=source)
+    enzyme = g.input(key+'_enzyme', 'Workbook RNA Ligase I', K.CATALYST, source=source)
+    conditions = g.input(key+'_conditions', reaction_additions, K.CONDITION, source=source)
+    product = g.product(key+'_product','Selected adapted RNA among partially ligated and unligated material',
+                        K.MOLECULAR, state=state, inferred=True)
+    geometry = AdapterLigationGeometry.unavailable(
+        'The workbook preserves the on-bead RNA through this ligation. The ordered precursor '
+        'inventory does not establish every end group on the supplied dye-conjugated linker.',
+        x.state, adapter.state)
+    g.react(key,label,S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(enzyme,R.CATALYST),
+                                 (conditions,R.CONDITION)),(product,),geometry=geometry,source=source)
+    return product
 
 def protocol_graph():
     g=ProtocolGraph('easyCLIP — selected published workbook3prime-first path',authority=SOURCE,representation='published_instance')
@@ -112,13 +125,15 @@ def protocol_graph():
          state=prepared_rna_end())
     x=clean(g,'pnk3_remove',x,'Magnetic removalPNKreaction; no extra wash before3ligation')
     x=ligate(g,'lig3',x,'Workbook3prime ligation16C2h-to-overnight','Source L3barcoded/IR800labelled reagent; precursor azide/3biotin inventory known, final conjugate/end state unassembled',
-             state=prepared_rna_end(ligated_three=True))
+             state=prepared_rna_end(ligated_three=True),
+             reaction_additions='3′ mix with ligation buffer, PEG400, DTT and SUPERase-In')
     x=clean(g,'lig3_wash',x,'OneHighSaltorHighStr and2NT2 washes')
     x=op(g,'pnk5',x,'Phosphorylate the RNA 5′ end after 3′ adapter ligation',
          S.PHOSPHORYLATION, reagent='Workbook PNK and ATP', state=prepared_rna_end(five_prime=True, ligated_three=True))
     x=clean(g,'pnk5_wash',x,'Source2NT2 washes')
     x=ligate(g,'lig5',x,'Workbook5prime ligation16C2h','Source L5/IR680labelled chimeric reagent;7rNprecursor window versus hexamerprocessing retained; no precursor-dye equivalence assumed',
-             state=prepared_rna_end(ligated_three=True, ligated_five=True))
+             state=prepared_rna_end(ligated_three=True, ligated_five=True),
+             reaction_additions='5′ mix with ligation buffer, PEG400, ATP, DTT and SUPERase-In')
     x=clean(g,'postlig_wash',x,'Source1–2NT2 washes;stepdownNT1. Optional10percentWB branch not selected')
     others=g.input('other_samples','Source independent indexed preparations typically combined before gel; identities/amounts unassigned',K.MOLECULAR,primary=True);y=g.product('pooled','Physical indexed-sample pool; not a covalent assembly',K.MOLECULAR);g.react('sample_pool','Main both-ended libraries typically pooled before single gel lane',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(y,))
     x=op(g,'lds',y,'Heat the pooled sample in LDS before electrophoresis',

@@ -31,7 +31,10 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
             x.state,
             reason='The source defines this native precursor topology. Exact historical primer sequences and '
                    'binding footprints remain unassigned.')
-    if kind in (S.LIGATION,S.PROXIMITY_LIGATION):kwargs['geometry']=geometry or AdapterLigationGeometry('unavailable','unavailable',(scene('unassembled','[source-known ligation; full substrate/end geometry unassembled]'),),'Unreviewed geometry; not a claim of unavailable disclosure.')
+    if kind == S.LIGATION:
+        if geometry is None:
+            raise ValueError(f"{key} requires explicit adapter ligation geometry")
+        kwargs['geometry'] = geometry
     inputs=[(x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION)]
     if kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.PROXIMITY_LIGATION} and not catalyst:
         enzyme=g.input(key+'_enzyme','Explicit catalytic component of source mixture: '+reagent,K.CATALYST);inputs.append((enzyme,R.CATALYST))

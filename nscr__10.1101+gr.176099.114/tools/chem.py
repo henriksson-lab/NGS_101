@@ -8,7 +8,7 @@ from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, 
 from protocol_model import role, molecule
 from protocol_views import render_annotations
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
-from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from page import head, info
@@ -26,10 +26,6 @@ def cleanup(g, ident, source, template, state):
     g.react(ident + '_step', source, S.CLEANUP, ((template, R.TEMPLATE), (reagent, R.CONDITION)), (out, waste))
     g.discard(waste, 'Actual source physical separation; no perfect recovery/depletion asserted.')
     return out
-
-def end_boundary(label):
-    sc = molecule('unassembled ligation-ready geometry', (role(label),))
-    return AdapterLigationGeometry('unavailable', 'unavailable', (sc,), label + '; no source-absence claim.')
 
 def render_page():
     import html

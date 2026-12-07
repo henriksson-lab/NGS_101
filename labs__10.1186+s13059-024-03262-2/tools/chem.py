@@ -30,10 +30,6 @@ def scene(label):
     sc=Scene();sc.strand('oligo',item['segments'](),mod5=item.get('mod5',''),mod3=item.get('mod3',''));return sc
 
 def chemistry(label):return OLIGOS.get(label,{}).get('chemistry')
-def unknown_scene():
-    sc=Scene();sc.strand('unassembled',[Segment('unassembled geometry','[source geometry unassembled]',placeholder=True)]);return sc
-
-
 RNA_KIT = "Roche KAPA RNA HyperPrep Technical Data Sheet, June 2023, KK8541, steps 2–9"
 
 
@@ -87,14 +83,13 @@ def protocol_graph():
     def stock(key,label):return g.input(key,label,K.OLIGO,state=scene(label),chemical_state=chemistry(label))
     def op(key,label,kind,reagent,product,oligos=(),*,state=None,source=""):
         nonlocal x
-        enzyme=kind in {S.REVERSE_TRANSCRIPTION,S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION}
+        enzyme=kind in {S.REVERSE_TRANSCRIPTION,S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
         ins=[(x,R.TEMPLATE),(c,R.CATALYST if enzyme else R.CONDITION)]
         for i,o in enumerate(oligos):ins.append((stock(key+'_oligo_'+str(i),o),R.STRUCTURAL))
         kw={}
         if kind==S.MAGIC:kw['reason']='Source-specific compound transition or molecular geometry remains unassembled in this selected model.'
         if kind==S.GENERIC:kw['changes_molecule']=False
-        if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Actual source ligation; full source-specific substrate/junction geometry unassembled, not a source absence claim.')
         y=g.product(key+'_product',product,K.MOLECULAR,state=state,source=source);g.react(key,label,kind,ins,(y,),source=source,**kw);x=y
     def clean(key,label):
         nonlocal x
@@ -154,7 +149,7 @@ def protocol_graph():
     lig = g.product('ligate_product', 'T7-adapter-ligated DNA and incomplete reaction classes',
                     K.MOLECULAR, state=joined, inferred=True)
     geometry = AdapterLigationGeometry.known(
-        'cohesive', substrate_view, adapter_view,
+        'cohesive', x.state, adapter.state,
         statement='The printed strands anneal over 15 bases, leaving a 3′ dT on the helper. '
                   'This contact is compatible with the DNA dA tail. The helper is 3′ phosphorylated; '
                   'whole sealed junctions remain unresolved.',
@@ -230,7 +225,7 @@ def protocol_graph():
     g.react('rna_adapter_ligation','Ligate compatible 3′ dT adapters to the dA-tailed cDNA',
             S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(adapted,),
             geometry=AdapterLigationGeometry.known(
-                'cohesive', adapter_end, x.state,
+                'cohesive', adapter.state, x.state,
                 statement="The delegated KAPA guide defines dA/dT ligation; LABS does not assign an adapter order."),
             source=RNA_KIT)
     x=adapted

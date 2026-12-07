@@ -235,8 +235,18 @@ def protocol_graph():
                            'gap structure and the precise order of strand completion remain open.')
             ins[0]=(copied,R.TEMPLATE)
             kw['geometry']=geometry
-        if kind==S.LIGATION:
-            kw['geometry']=(AdapterLigationGeometry.known('splinted',local_adapter_interface(),statement='Publishedmain69/Fig2 andoriginalTable2p10:literal30ntU/TLinkerjoins15ntRT_PREFIX-complementand15ntBLOCK-complementarms;whole5primeBiotinadapter1andprimer-derivedcDNA5primephosphateterminialignatanadjacentnick. FullcDNA,sealedproduct,linkersugarpartitionandbiochemicalyieldunassigned.') if key=='adapter_ligate' else AdapterLigationGeometry('unavailable','unavailable',(unknown(),),'Backgroundblockingoperationknown;fullbackgroundspecies/junctiongeometryunassembled.'))
+        if key == 'adapter_ligate':
+            kw['geometry'] = AdapterLigationGeometry.known(
+                'splinted', local_adapter_interface(),
+                statement='Publishedmain69/Fig2 andoriginalTable2p10: literal 30 nt U/T Linker joins '
+                          'the RT_PREFIX-complement and BLOCK-complement arms. The biotin adapter and '
+                          'primer-derived cDNA ends align at a nick. The full cDNA, sealed product, '
+                          'linker sugar partition and biochemical yield remain unassigned.')
+        if key == 'block':
+            kw['geometry'] = AdapterLigationGeometry.unavailable(
+                'Blocking uses the uncaged fraction already present before ROI illumination. '
+                'Its occupied termini and the sealed junction remain unresolved.',
+                x.state, *(primer.state for primer in primers))
         if kind==S.GENERIC:kw['changes_molecule']=False
         reference=Construct(list(state.strands['cdna'].segs)) if key=='second_rt_ts' else None
         out=g.product(key+'_product',product,K.MOLECULAR,state=state,chemical_state=reference,

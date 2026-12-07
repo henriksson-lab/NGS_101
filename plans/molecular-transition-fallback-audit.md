@@ -5479,3 +5479,10 @@ Remove obsolete helper declarations where the graph already carries the source
 states. Replace generic contact placeholders with the actual retained substrate
 and donor views where those are available, and mark known recipient polarity
 independently of unresolved donor geometry.
+
+### Checkpoint 9880 distinguish live ligation boundaries from unused helpers
+
+Check whether a direct fallback is called by any graph route. Delete unused
+branches and keep live fallbacks tied to the physical material they describe.
+Where reagents are heated or recovered together before ligation, carry their
+separate roles from that preparation into the contact view.

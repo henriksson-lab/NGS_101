@@ -101,11 +101,6 @@ class Copy:
     @property
     def reference_oriented(self):return revcomp(self.dna5to3)
 
-def unreviewed_adapter_end(which):
-    sc=Scene();sc.strand('adapter',[Segment('unassembled source end','[unreviewed '+which+' end]',placeholder=True)])
-    return AdapterLigationGeometry('unavailable','unavailable',(sc,),'Historical source adapter sequence/modifications/end geometry unassembled; no assertion that source did not report them.')
-
-
 POLYA_SPIN = 'https://www.neb.com/en-us/protocols/isolation-of-mrna-s1560'
 
 
@@ -278,11 +273,24 @@ def graph_for_sample(fraction='polyA',bs=True):
     prior=clean('rna_cleanup',retained_rna,'Recover end-repaired RNA in the reported 14 µL water eluate',
                 'MinElute membrane wash and RNase-free water elution')
     scope += ['rna_cleanup_membrane', 'rna_cleanup_bind']
-    a3 = g.input('adapter3', 'Illumina v1.5 small RNA 3′ adapter', K.ADAPTER)
+    stock3_view = Scene()
+    stock3_view.strand('3′ adapter stock', [
+        Segment('Historical adapter interval', '[ordered bases and modifications unassigned]',
+                placeholder=True),
+    ])
+    a3 = g.input('adapter3', 'Illumina v1.5 small RNA 3′ adapter', K.ADAPTER,
+                 state=stock3_view)
+    recipient3_view = Scene()
+    recipient3 = Segment('Recovered RNA fragment', '[RNA]', placeholder=True)
+    recipient3_view.strand('recipient RNA', [recipient3], label='Selected ligation-eligible recovered RNA')
+    recipient3_view.ligation_end('recipient RNA', recipient3.name, kind='single-strand',
+                                 polarity='3-prime', owner='substrate',
+                                 text='RNA receiving 3′ end')
     a3_heat = g.input('adapter3_heat', '70 °C for two minutes, then ice', K.CONDITION)
-    a3_mix = g.product('adapter3_prepared', 'RNA carried forward from joint heating', K.MOLECULAR)
+    a3_mix = g.product('adapter3_prepared', 'RNA carried forward from joint heating', K.MOLECULAR,
+                       state=recipient3_view)
     a3_carried = g.product('adapter3_carried', 'Same 3′ adapter carried forward from joint heating',
-                           K.ADAPTER)
+                           K.ADAPTER, state=a3.state)
     g.react('heat_adapter3', 'Heat the RNA and 3′ adapter together', S.THERMAL_TREATMENT,
             ((prior, R.TEMPLATE), (a3, R.STRUCTURAL), (a3_heat, R.CONDITION)), (a3_mix,a3_carried))
     lig2 = g.input('ligase2', 'Truncated T4 RNA ligase 2', K.CATALYST)
@@ -292,11 +300,10 @@ def graph_for_sample(fraction='polyA',bs=True):
                         K.CONDITION, source=SOURCE)
     scope.append(inhibitor.id)
     previously_linked = Scene()
-    rna_region = Segment('RNA fragment', '[RNA]', placeholder=True)
     adapter_region = Segment('Attached 3′ adapter; exact order unassigned', '[adapter]', placeholder=True)
-    previously_linked.strand('RNA and attached adapter', (rna_region, adapter_region),
+    previously_linked.strand('RNA and attached adapter', (recipient3, adapter_region),
                             label='Selected 3′-adapted RNA class')
-    previously_linked.junction('RNA and attached adapter', rna_region.name, adapter_region.name,
+    previously_linked.junction('RNA and attached adapter', recipient3.name, adapter_region.name,
                                'Reported RNA–adapter bond')
     linked3 = g.product('linked3', '3′ adapter-ligated RNA and residual substrates',
                         K.MOLECULAR, state=previously_linked)
@@ -304,7 +311,10 @@ def graph_for_sample(fraction='polyA',bs=True):
     g.react('ligate3', 'Add MgCl₂ and ligate the 3′ adapter after preheating', S.LIGATION,
             ((a3_mix, R.TEMPLATE), (a3_carried, R.STRUCTURAL), (lig2, R.CATALYST),
              (mg, R.STRUCTURAL), (buf3, R.CONDITION), (inhibitor, R.CONDITION)), (linked3,),
-            geometry=unreviewed_adapter_end('v1.5 small RNA 3′'))
+            geometry=AdapterLigationGeometry.unavailable(
+                'The recovered RNA 3′ end receives the co-heated adapter. The exact study '
+                'stock modifications and occupied junction remain unresolved.',
+                a3_mix.state, a3_carried.state))
     legacy_3 = Scene()
     legacy_3.strand('Illumina v1.5 reference adapter', [
         Segment('Fixed v1.5 adapter DNA', 'ATCTCGTATGCCGTCTTCTGCTTG'),

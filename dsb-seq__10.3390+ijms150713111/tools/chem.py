@@ -98,9 +98,17 @@ def protocol_graph():
     adapter_view.strand("historical Illumina adapter", [
         Segment("adapter reagent", "[stock strands and ends unresolved]", placeholder=True),
     ])
-    geometry=AdapterLigationGeometry('unavailable','unavailable',(b.x.state,adapter_view),
-        'The prepared genomic duplex is shown. Historical adapter strands and sealed junctions remain unresolved.')
-    b.op('adapter_ligate','Source.1ulIlluminaadaptormix/1000UT4ligaseRT30min',S.LIGATION,(b.stock('adapters','Sourceactualhistorical.1ulIlluminaadaptormix, wholeoligos/endsunassembled',K.ADAPTER,R.STRUCTURAL,state=adapter_view),b.stock('ligase','Source1000UT4DNAligase',K.CATALYST,R.CATALYST),b.cond('ligation_conditions','SourceRT30min')),geometry=geometry,state=adapted_fragment(b.x.state))
+    ligation_source = 'Published PMC4139894 §3.5, Template Preparation for Sequencing Analysis'
+    adapter = b.stock('adapters', '0.1 µL historical Illumina adaptor oligo mix',
+                      K.ADAPTER, R.STRUCTURAL, state=adapter_view, source=ligation_source)
+    ligase = b.stock('ligase', '1000 U T4 DNA ligase', source=ligation_source)
+    incubation = b.cond('ligation_conditions', 'Room-temperature ligation for 30 minutes')
+    geometry = AdapterLigationGeometry.unavailable(
+        'The recovered blunt DNA receives a protruding 3′ dA before ligation. '
+        'The reported Illumina stock, strand orders and occupied joins remain open.',
+        b.x.state, adapter_view)
+    b.op('adapter_ligate', 'Ligate Illumina adaptors to the A-tailed DNA', S.LIGATION,
+         (adapter, ligase, incubation), geometry=geometry, state=adapted_fragment(b.x.state))
     b.clean('postligation','SourceQIAquickPCRpurification')
     b.clean('pre_pcr_gel','Source2percentEGel200–400bpband/MinElutegelcleanup/elute12ul; rejectedgel physicallyseparate')
     stock=g.input('pcr_stock','Sourceprepared18cyclePCRstock, exactquantitiesunassembled',K.MOLECULAR);f=g.product('fw','SourcewholeFw',K.OLIGO,state=oligo(FW));r=g.product('rv','SourcewholeRv23nt',K.OLIGO,state=oligo(RV));nts=g.product('pcr_nts','SamepreparedPCR nucleotidecomponent',K.MOLECULAR);enzyme=g.product('pcr_enzyme','SamePCR enzymecomponent, identityunassembled',K.CATALYST);buf=g.product('pcr_buffer','SamepreparedPCRconditions',K.CONDITION)

@@ -13,7 +13,7 @@ def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
 
 def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), state=None):
-    catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.LIGATION}
+    catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR}
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
     inputs.extend((a, R.STRUCTURAL) for a in structural)
@@ -31,10 +31,6 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
                 inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
     if kind == S.REVERSE_TRANSCRIPTION and not structural:
         inputs.append((g.input(key + '_primer', 'Source RT primer; geometry unassembled', K.OLIGO, state=scene(key + '_primer', '[source RT primer]')), R.STRUCTURAL))
-    if kind == S.LIGATION:
-        kwargs['geometry'] = AdapterLigationGeometry('unavailable', 'unavailable', (scene(key + '_ends', '[source ligation; complete substrate/end geometry unassembled]'),), 'This incomplete model does not claim publication absence.')
-        if not structural:
-            inputs.append((g.input(key + '_adapter', 'Source ligating adapter; full geometry unassembled', K.ADAPTER, state=scene(key + '_adapter', '[source adapter]')), R.STRUCTURAL))
     y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR, state=state)
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 
@@ -303,12 +299,20 @@ def protocol_graph():
     adapter_scene = blunt_reference(adapter=True)
     adapter = g.input('smrtbell_ligation_adapter','Annealed Blunt Adapter, kit 1.0-SPv3',
                       K.ADAPTER,state=adapter_scene)
-    ligase = g.input('smrtbell_ligation_reagent','Source Template Prep Buffer, ATP low and ligase',K.CATALYST)
+    ligation_source = 'Published Supplementary Protocol MOESM3, SMRTbell preparation steps 10–11'
+    ligase = g.input('smrtbell_ligation_reagent', '1 µL kit Ligase', K.CATALYST, source=ligation_source)
+    buffer = g.input('smrtbell_ligation_buffer', '4 µL Template Prep Buffer',
+                     K.CONDITION, source=ligation_source)
+    atp = g.input('smrtbell_ligation_atp', '2 µL ATP low',
+                  K.CONDITION, source=ligation_source)
+    water = g.input('smrtbell_ligation_water', '2 µL water',
+                    K.CONDITION, source=ligation_source)
     ligated = g.product('smrtbell_ligation_product','SMRTbell ligation mixture; one sealed junction represented',
                         K.MOLECULAR,state=blunt_reference(ligated=True))
     g.react('smrtbell_ligation','Ligate the annealed blunt adapter to end-repaired cDNA',S.LIGATION,
-            ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),
-            geometry=AdapterLigationGeometry.known(
+            ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST),
+             (buffer,R.CONDITION),(atp,R.CONDITION),(water,R.CONDITION)),(ligated,),
+            source=ligation_source, geometry=AdapterLigationGeometry.known(
                 'blunt',x.state,adapter_scene,
                 statement='Published Supplementary Protocol names end-repaired DNA and Annealed Blunt Adapter. '
                           'The diagram establishes flush local ends; adapter sequence and complete hairpin structure remain open.'))
