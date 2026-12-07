@@ -9,7 +9,6 @@ from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKin
 from pcr import PCRGeometry
 from protocol_views import render_annotations
 from protocol_model import role
-from adapter_ligation import AdapterLigationGeometry
 
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
@@ -26,14 +25,11 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
     y=g.product(key+'_product',product or label+'; all physical reaction companions retained until separation',product_kind,state=state,chemical_state=chemical_state)
     kwargs={}
     if kind==S.MAGIC:kwargs['reason']='Source operation established; exact internal chemistry/geometry not assembled from unreviewed historical originals.'
-    if kind in (S.LIGATION,S.PROXIMITY_LIGATION):kwargs['geometry']=AdapterLigationGeometry('unavailable','unavailable',(scene('unassembled','[source-known ligation; full substrate/end geometry unassembled]'),),'Unreviewed geometry; not a claim of unavailable disclosure.')
     inputs=[(x,R.TEMPLATE),(stock,R.CATALYST if catalyst else (R.STRUCTURAL if molecular else R.CONDITION))]
     if key=='rnase_stop':
         env=g.input(key+'_environment','Source 10min on ice',K.CONDITION);inputs.append((env,R.CONDITION))
-    if kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.PROXIMITY_LIGATION} and not catalyst:
+    if kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING} and not catalyst:
         enzyme=g.input(key+'_enzyme','Explicit catalytic component of source mixture: '+reagent,K.CATALYST);inputs.append((enzyme,R.CATALYST))
-    if kind==S.LIGATION:
-        adapter=g.input(key+'_adapter','Source ligating molecular adapter; exact historical oligo/end inventory unassembled',K.ADAPTER,state=scene(key+'_adapter','[source adapter geometry unassembled]'));inputs.append((adapter,R.STRUCTURAL))
     if kind==S.GENERIC:kwargs['changes_molecule']=False
     g.react(key,label,kind,inputs,(y,),**kwargs);return y
 

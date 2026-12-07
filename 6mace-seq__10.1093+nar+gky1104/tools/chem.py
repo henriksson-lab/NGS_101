@@ -9,7 +9,7 @@ from protocol_model import role, molecule
 from endprep import blunt_duplex_scene
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, DetailView, AnnotationSlot
 from protocol_views import render_annotations
-from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 from illumina import P5, TRUSEQ_SMALL_RNA_RA5
 from page import head, info
@@ -27,10 +27,6 @@ def cleanup(g, ident, source, template, state, *, kind=K.MOLECULAR):
     g.react(ident + '_step', source, S.CLEANUP, ((template, R.TEMPLATE), (reagent, R.CONDITION)), (out, waste))
     g.discard(waste, 'Actual source physical separation; no perfect recovery/depletion asserted.')
     return out
-
-def end_boundary(label):
-    sc = molecule('unassembled ligation-ready geometry', (role(label),))
-    return AdapterLigationGeometry('unavailable', 'unavailable', (sc,), label + '; no source-absence claim.')
 
 def render_page():
     import html
@@ -340,14 +336,16 @@ def reverse_product_view(genomic, *, filled=False):
 
 
 def source_ligation(g, ident, label, template, adapter, *, geometry, state=None):
+    source = 'Published 6mACE-seq Methods, 6mACE-seq library preparation, and Supplementary Table S1'
     donor = g.input(ident + '_adapter', 'Source adapter duplex and source-written end modifications',
-                    K.ADAPTER, state=adapter)
-    ligase = g.input(ident + '_ligase', label, K.CATALYST)
+                    K.ADAPTER, state=adapter, source=source)
+    ligase = g.input(ident + '_ligase', 'NEB M0202 T4 DNA ligase for this reaction',
+                     K.CATALYST, source=source)
     out = g.product(ident + '_product', label, K.MOLECULAR,
                     state=state if state is not None else downstream_state(
                         'source adapter-ligated DNA roles; exact junction assembly unreviewed'),
                     inferred=state is not None)
-    g.react(ident,label,S.LIGATION,((template,R.TEMPLATE),(donor,R.STRUCTURAL),(ligase,R.CATALYST)),(out,),geometry=geometry)
+    g.react(ident,label,S.LIGATION,((template,R.TEMPLATE),(donor,R.STRUCTURAL),(ligase,R.CATALYST)),(out,),geometry=geometry,source=source)
     return out
 
 def source_pcr(g,ident,label,template):

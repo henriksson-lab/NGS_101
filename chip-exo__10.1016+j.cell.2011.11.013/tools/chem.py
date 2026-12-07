@@ -24,10 +24,6 @@ def cleanup(g,key,x,label):
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
-def adapter_boundary(precursor, statement):
-    return AdapterLigationGeometry('unavailable', 'unavailable', (precursor,), statement)
-
-
 def p2_retained_segments():
     return (
         Segment('Retained paired genomic center', 'N' * 8, placeholder=True,
@@ -145,10 +141,16 @@ def protocol_graph():
         ('crosslinked_chromatin', 'chip_sonication', 'shear_chromatin',
          'chip_resin', 'capture_chromatin'), chip_method)
     x=op(g,'polish',x,'Sourceon-resinDNApolishing',S.END_REPAIR,reagent='ExactchemistrySIenzyme/endsunreviewed',catalyst=True, state=scene('Polished DNA retained on immunoprecipitation resin; exact ligating ends unassigned'))
-    a=g.input('p2_adapter','SourceoriginalSOLiDP2adapterfamily;exactsequence/modifications/endgeometryunreviewed',K.OLIGO);cat=g.input('p2_ligase','Sourceadapterligationcatalyticconditionsunreviewed',K.CATALYST);y=g.product('p2_product','P2-bearingchromatinDNAplusunligatedDNA/freeP2/resin/reactioncompanions',K.MOLECULAR)
-    g.react('p2_ligate','Sourceon-resinP2adapterligation',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=adapter_boundary(
-        x.state,
-        'The source places P2 ligation on polished DNA before resection. The P2 end structure remains open.'))
+    ligation_source = 'Rhee and Pugh 2011, associated PMC3243364 Experimental Procedures'
+    a=g.input('p2_adapter','Original SOLiD P2 adapter stock',K.ADAPTER,
+              state=scene('P2 strands and ligating termini unassigned'),source=ligation_source)
+    cat=g.input('p2_ligase','Sourceadapterligationcatalyticconditionsunreviewed',K.CATALYST)
+    y=g.product('p2_product','P2-bearingchromatinDNAplusunligatedDNA/freeP2/resin/reactioncompanions',K.MOLECULAR)
+    g.react('p2_ligate','Sourceon-resinP2adapterligation',S.LIGATION,
+            ((x,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(y,),source=ligation_source,
+            geometry=AdapterLigationGeometry.unavailable(
+                'The source places P2 ligation on polished DNA before resection. The P2 end structure remains open.',
+                x.state,a.state))
     x=op(g,'lambda',y,'INFERRED — λ exonuclease resects opposing 5′ strands toward crosslink barriers',S.DIGESTION,reagent='Sourcelambdaexonuclease;stopdistribution/yieldnotpredicted',catalyst=True,product='Selected resected DNA plus digestion products, unresected DNA and reaction companions',
          state=resection_reference())
     x=cleanup(g,'elute',x,'Sourceelutionoflambda-treatedDNAfromresin;exactworkupunreviewed')
@@ -200,10 +202,15 @@ def protocol_graph():
     g.annotate(DetailView('p2_extend', 'INFERRED — P2 primer contact on the SOLiD 2.0 reference',
                           p2_reference_source + '. Exact 2011 oligo and register remain open.',
                           reference))
-    a=g.input('p1_adapter','SourceoriginalSOLiDP1adapterfamily;exactbody/endgeometryunreviewed',K.OLIGO);cat=g.input('p1_ligase','SourceP1ligationcatalyticconditionsunreviewed',K.CATALYST);x=g.product('p1_product','SourceP1/P2libraryclassesplusunligatedtemplates/adapters/remnants;fulllibraryunassembled',K.MOLECULAR,state=p2_copy_scene(p1_ligated=True))
-    g.react('p1_ligate','SourceP1adapterligationatlambda-definedend',S.LIGATION,((y,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(x,),geometry=adapter_boundary(
-        y.state, 'P1 joins at the reported exonuclease-defined boundary after P2-primed copying. '
-        'The exact native end chemistry and strand pairing remain open.'))
+    a=g.input('p1_adapter','Original SOLiD P1 adapter stock',K.ADAPTER,
+              state=scene('P1 strands and ligating termini unassigned'),source=ligation_source)
+    cat=g.input('p1_ligase','SourceP1ligationcatalyticconditionsunreviewed',K.CATALYST)
+    x=g.product('p1_product','SourceP1/P2libraryclassesplusunligatedtemplates/adapters/remnants;fulllibraryunassembled',K.MOLECULAR,state=p2_copy_scene(p1_ligated=True))
+    g.react('p1_ligate','SourceP1adapterligationatlambda-definedend',S.LIGATION,
+            ((y,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(x,),source=ligation_source,
+            geometry=AdapterLigationGeometry.unavailable(
+                'P1 joins at the reported exonuclease-defined boundary after P2-primed copying. '
+                'The exact native end chemistry and strand pairing remain open.',y.state,a.state))
     x=unknown_pcr(g,'pcr',x,'SourcePCRamplification;cycles/completegeometryunreviewed','SourceoriginalSOLiDlibraryPCR')
     source = 'Rhee and Pugh 2011, published Cell p. 1417, Experimental Procedures.'
     gel = g.input('gel_selection', 'Preparative gel purification; selected interval unresolved',

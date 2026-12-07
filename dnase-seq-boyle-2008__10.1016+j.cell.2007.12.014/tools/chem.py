@@ -205,9 +205,6 @@ FINAL_CAPTION = 'INFERRED — the printed sequencing primer on the conditional a
 SEQUENCING_UNAVAILABLE = 'The source reports 20 bp Illumina tags used for alignment. Raw Solexa cycle counts are unresolved. The displayed landing follows from the nominal MmeI cut and the retained linker strands in the reference. Actual tag termini and full native-product geometry remain open.'
 SEQUENCING_ENDING = 'Read starts report DNase-adjacent genomic positions. Identical 5-prime starts on a strand are computationally collapsed after sequencing; 454 ~108bp tags are a separate source branch.'
 READ_SPECS = (sp.read_spec('Read 1',20,'DNase-adjacent genomic tag','include'),)
-def boundary_geometry(substrate, adapter, why):
-    return AdapterLigationGeometry('unavailable', 'unavailable', (substrate, adapter), why)
-
 def protocol_graph():
     g = ProtocolGraph(TITLE, authority='Boyle 2008 published Cell, p. 320 Preparation of DNase I-Treated DNA; associated manuscript confirms the local order')
     nuclei = g.input('nuclei', 'intact primary human CD4+ T-cell nuclei', K.MOLECULAR, state=molecule('nuclear genomic DNA', (role('chromatin genomic DNA; sequence and accessible loci unspecified'),)), primary=True)
@@ -256,7 +253,9 @@ def protocol_graph():
                         K.CATALYST)
     tagged = g.product('tagged', 'Linker-I-tagged genomic DNA with a conditional MmeI substrate view',
                        K.MOLECULAR, state=mmei_precursor_reference(trimmed.state, linker1.state), inferred=True)
+    ligation_source = 'Boyle et al. 2008 Experimental Procedures p. 320 and Supplemental Figure S11'
     g.react('ligate_linker1', 'INFERRED substrate view — ligate biotinylated linker I to DNase ends', S.LIGATION, ((trimmed,R.TEMPLATE),(linker1,R.STRUCTURAL),(ligation1,R.CATALYST)), (tagged,),
+            source=ligation_source,
             geometry=AdapterLigationGeometry.known(
                 'blunt', trimmed.state, linker1.state,
                 statement='Figure S11 places trimming before linker addition. The published linker has a '
@@ -300,7 +299,7 @@ def protocol_graph():
                               'Conditional linker I seal at the DNase tag end')
     adapted = g.product('adapted', 'Linker-ligated preparation with one conditional reference strand',
                         K.MOLECULAR, state=sealed_reference, inferred=True)
-    g.react('ligate_linker2', 'INFERRED — linker II and nominal MmeI ends after streptavidin enrichment', S.LIGATION, ((retained,R.TEMPLATE),(linker2,R.STRUCTURAL),(ligation2,R.CATALYST)), (adapted,), geometry=AdapterLigationGeometry.known(
+    g.react('ligate_linker2', 'INFERRED — linker II and nominal MmeI ends after streptavidin enrichment', S.LIGATION, ((retained,R.TEMPLATE),(linker2,R.STRUCTURAL),(ligation2,R.CATALYST)), (adapted,), source=ligation_source, geometry=AdapterLigationGeometry.known(
         'cohesive', linker2.state, retained.state,
         statement='The printed linker II has a degenerate 3′ dinucleotide end compatible with the nominal '
                   'MmeI two-base 3′ stagger. The later DNase protocol corroborates this local end class. '

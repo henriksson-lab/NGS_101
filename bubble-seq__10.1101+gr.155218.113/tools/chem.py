@@ -7,7 +7,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem
-from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry
 from restriction import ECORI
 from page import head, info
 
@@ -24,10 +24,6 @@ def cleanup(g, ident, source, template, state):
     g.react(ident + '_step', source, S.CLEANUP, ((template, R.TEMPLATE), (reagent, R.CONDITION)), (out, waste))
     g.discard(waste, 'Actual source physical separation; no perfect recovery/depletion asserted.')
     return out
-
-def end_boundary(label):
-    sc = molecule('unassembled ligation-ready geometry', (role(label),))
-    return AdapterLigationGeometry('unavailable', 'unavailable', (sc,), label + '; no source-absence claim.')
 
 def render_page():
     import html
@@ -68,15 +64,6 @@ def operation(g,ident,label,kind,x,state,reagent,*,reagent_kind=K.CONDITION,reag
     kw={'reason':'Source operation established; exact molecular geometry/mixture relation not computed.'} if kind in {S.MAGIC,S.GENERIC} else {}
     if kind is S.GENERIC:kw['changes_molecule']=False
     g.react(ident,label,kind,((x,R.TEMPLATE),(stock,reagent_role)),(out,),**kw)
-    return out
-
-def ligate(g,ident,label,x,adapter_label):
-    adapter_scene=molecule(adapter_label,(role('source adapter; exact historical sequence/modifications and geometry unassembled'),))
-    adapter=g.input(ident+'_adapter',adapter_label,K.ADAPTER,state=adapter_scene)
-    enzyme=g.input(ident+'_enzyme','source T4DNA ligase',K.CATALYST)
-    out=g.product(ident+'_product',label,K.MOLECULAR,state=unassembled('source adapter-ligated product roles; no exact sealed junction claimed'))
-    geometry=AdapterLigationGeometry('unavailable','unavailable',(adapter_scene,), 'Historical exact end/junction assembly remains unreviewed; no source-absence claim.')
-    g.react(ident,label,S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(enzyme,R.CATALYST)),(out,),geometry=geometry)
     return out
 
 PAGE_FILE='bubble-seq.html'

@@ -170,7 +170,11 @@ def graph_for_branch(branch='optimized_gbm'):
          reagent='Source E7546S End Prep mix and buffer, 20 °C for 30 min then 65 °C for 30 min',catalyst=True,
          state=end_prep,
          product='End-prep mixture; representative host duplex shown with 5′ phosphates and 3′ dA overhangs')
-    adapter=g.input('adapter','SourcecustomIDTxGENYadapterswithallC=5propynylC; fullbodies/endgeometryunreviewed',K.ADAPTER,state=scene('Annealed Y adapter with 5-propynyl C; native strands unresolved'));cat=g.input('ligase','SourceUltraIILigationMasterMix/enhancer',K.CATALYST)
+    adapter=g.input('adapter','SourcecustomIDTxGENYadapterswithallC=5propynylC; fullbodies/endgeometryunreviewed',K.ADAPTER,state=scene('Annealed Y adapter with 5-propynyl C; native strands unresolved'))
+    cat = g.input('ligase', 'Source Ultra II Ligation Master Mix', K.CATALYST)
+    ligation_source = 'Published MOESM1 Supplementary Note, Ligate Illumina Y-Shaped Adapters'
+    enhancer = g.input('ligation_enhancer', 'Source separately added NEBNext Ligation Enhancer',
+                       K.CONDITION, source=ligation_source)
     ligation_view = Scene()
     ligation_view.strand('adapter-bearing class',
                          [Segment('Source adapter-bearing duplex', '[native duplex; junction unassigned]',
@@ -181,8 +185,10 @@ def graph_for_branch(branch='optimized_gbm'):
                           mod5=unligated.mod5, label='Possible remaining end-prepared DNA strand')
     y=g.product('ligated','Source adapter-bearing DNA with possible unreacted companions',
                 K.MOLECULAR,state=ligation_view)
-    g.react('ligate','Sourceannealed5pyCadapterligation20°C15min',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state,adapter.state),
-            'Supplementary Protocol specifies E7546S, which supplies the 3′ dA-tailed, 5′ phosphorylated DNA end class. The custom adapter contact and exact ligated junction remain unresolved.'))
+    g.react('ligate','Sourceannealed5pyCadapterligation20°C15min',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),
+            (cat,R.CATALYST),(enhancer,R.CONDITION)),(y,),geometry=AdapterLigationGeometry.unavailable(
+            'Supplementary Protocol specifies E7546S, which supplies the 3′ dA-tailed, 5′ phosphorylated DNA end class. The custom adapter contact and exact ligated junction remain unresolved.',
+            x.state, adapter.state), source=ligation_source)
     x=cleanup(g,'adapter_clean',y,'Source1.2xSPRI')
     x=qc(g,'ligated_qubit',x,'SourceanalyticalQubitofligatedDNA')
     used=g.product('copy_input','Source'+('10ng' if branch=='optimized_gbm' else '~1–10ng')+'ligatedDNAallocatedtocopyreaction',

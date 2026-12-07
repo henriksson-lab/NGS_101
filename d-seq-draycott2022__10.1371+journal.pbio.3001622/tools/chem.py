@@ -98,9 +98,28 @@ def protocol_graph():
  rt=g.input('ssiii','Source1ulSSIII',K.CATALYST);nts=g.input('rt_dntps','Source1ul10mMdNTPsubstrates',K.MOLECULAR);buf=g.input('rt_conditions','Source1ul.1MDTT/1ulRNasin/3ul5xFirstStrandBuffer',K.CONDITION);y=g.product('rt_product','SourcecDNA/RNA/primerreactionincludingD-associatedstopsandfull-lengthproducts;notallstopsassignedtoD',K.MOLECULAR,state=stop_cdna());g.react('rt','Source50C1hSSIII',S.REVERSE_TRANSCRIPTION,((template,R.TEMPLATE),(ret,R.STRUCTURAL),(nts,R.STRUCTURAL),(rt,R.CATALYST),(buf,R.CONDITION)),(y,));x=y
  size_select('cdna_select','Source50–80nttruncatedcDNA8percentureaTBEgel;400ul300mMNaCl/10mMTris8overnightRTelution;elution/precipitationcompoundworkupasstated')
  used=g.product('cdna_5ul','Source5ulelutedcDNAselectedforlinkerligation',K.MOLECULAR,state=x.state);rest=g.product('cdna_remainder','UntransferredDNAeluate;actualrecoveredvolumeunassigned',K.MOLECULAR);g.react('cdna_aliquot','Source5ulactualtransferfromgel-elutedstock',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No400ulperfectrecovery/395ulremainderassumed.'));x=used
- linker=g.input('cdna_linker','Source0.8ul80uMIDTlinkernamed5adapter;actualchemicalend/wholeorderingunassembled',K.ADAPTER);mix=g.input('linker_anneal_condition','Source1ulDMSO/75C2minthenice2min',K.CONDITION);bound=g.product('linker_preparation','Same-tubecDNAcomponentwithco-retainedlinker;fullgeometryunassembled',K.MOLECULAR,state=x.state);link=g.product('retained_linker','Co-retainedIDTlinkercomponent;noextraaddition',K.ADAPTER);g.react('linker_prepare','SourcecDNA/linkerDMSOthermalpreparation',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(linker,R.STRUCTURAL),(mix,R.CONDITION)),(bound,link));x=bound
- lig=g.input('cdna_ligase','Source0.5ulT4RNAligase2;variantunassigned',K.CATALYST);buff=g.input('cdna_lig_condition','Source2ulligasebuffer/.2ul.1MATP/6.5ulPEG8000/3.6ulwater,overnight22C;statedvolumesnotnormalized',K.CONDITION);y=g.product('cdna_ligate_product','Source cDNA/linker ligation mixture with unligated and off-product classes',K.MOLECULAR,state=stop_cdna(ligated=True))
- g.react('cdna_ligate','Sourcecalled5adapterligationonRT-stopcDNA;notautomaticallyassignedcDNA5end',S.LIGATION,((x,R.TEMPLATE),(link,R.STRUCTURAL),(lig,R.CATALYST),(buff,R.CONDITION)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(unknown('SourcecDNA/linkerligationendsunassembled'),),'Actualsource5adapterterm/ligase2/ATPmixerretained;whichchemicalendandwholejunctiongeometrynotassembled,nosourceabsenceclaim.'));x=y
+ linker_view = unknown('IDT cDNA linker; molecular ends unassigned')
+ linker = g.input('cdna_linker', 'Source 0.8 µL of 80 µM IDT linker called the 5′ adapter',
+                  K.ADAPTER, state=linker_view)
+ mix = g.input('linker_anneal_condition', 'Source 1 µL DMSO, 75 °C for 2 minutes, then ice for 2 minutes', K.CONDITION)
+ bound = g.product('linker_preparation', 'Selected cDNA in the prepared linker mixture',
+                   K.MOLECULAR, state=x.state)
+ link = g.product('retained_linker', 'The same IDT linker carried in the mixture',
+                  K.ADAPTER, state=linker.state)
+ g.react('linker_prepare', 'Prepare the selected cDNA and linker with DMSO and heat',
+         S.THERMAL_TREATMENT, ((x,R.TEMPLATE),(linker,R.STRUCTURAL),(mix,R.CONDITION)),
+         (bound,link))
+ lig = g.input('cdna_ligase', 'Source 0.5 µL T4 RNA ligase 2; variant unassigned', K.CATALYST)
+ buff = g.input('cdna_lig_condition', 'Source 2 µL ligase buffer, 0.2 µL of 0.1 M ATP, 6.5 µL PEG8000 and 3.6 µL water; overnight at 22 °C',
+                K.CONDITION)
+ y = g.product('cdna_ligate_product', 'Source cDNA/linker ligation mixture with unligated and off-product classes',
+               K.MOLECULAR, state=stop_cdna(ligated=True))
+ g.react('cdna_ligate', 'Ligate the reported 5′ adapter to the selected RT-stop cDNA',
+         S.LIGATION, ((bound,R.TEMPLATE),(link,R.STRUCTURAL),(lig,R.CATALYST),(buff,R.CONDITION)),
+         (y,), geometry=AdapterLigationGeometry.unavailable(
+             'The study calls this a 5′ adapter. Its chemical joining end and exact junction remain open.',
+             bound.state, link.state))
+ x = y
  # The study delegates to MyOne Silane instructions; the vendor original
  # supports surface capture and release, with study buffer/dose unresolved.
  beads = g.input('silane_beads', 'Dynabeads MyOne Silane magnetic silica-like surface', K.SELECTION)

@@ -26,14 +26,11 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
     y=g.product(key+'_product',product or label+'; all physical reaction companions retained until separation',K.MOLECULAR,state=state,chemical_state=chemical_state)
     kwargs={}
     if kind==S.MAGIC:kwargs['reason']='Source operation established; exact internal chemistry/geometry not assembled from unreviewed historical originals.'
-    if kind in (S.LIGATION,S.PROXIMITY_LIGATION):kwargs['geometry']=AdapterLigationGeometry('unavailable','unavailable',(scene('unassembled','[source-known ligation; full substrate/end geometry unassembled]'),),'Unreviewed geometry; not a claim of unavailable disclosure.')
     inputs=[(x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION)]
-    if kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.PROXIMITY_LIGATION,S.REVERSE_TRANSCRIPTION} and not catalyst:
+    if kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.REVERSE_TRANSCRIPTION} and not catalyst:
         enzyme=g.input(key+'_enzyme','Explicit catalytic component of source mixture: '+reagent,K.CATALYST);inputs.append((enzyme,R.CATALYST))
     if kind==S.REVERSE_TRANSCRIPTION:
         primer=g.input(key+'_primer','SourceRTprimer;exacthistoricalgeometryunassembled',K.OLIGO,state=scene(key+'_primer','[source RT primer]'));inputs.append((primer,R.STRUCTURAL))
-    if kind==S.LIGATION:
-        adapter=g.input(key+'_adapter','Source ligating molecular adapter; exact historical oligo/end inventory unassembled',K.ADAPTER,state=scene(key+'_adapter','[source adapter geometry unassembled]'));inputs.append((adapter,R.STRUCTURAL))
     g.react(key,label,kind,inputs,(y,),**kwargs);return y
 
 def qc_split(g,key,x,label):
@@ -293,24 +290,26 @@ def graph_for_direction(direction='reverse'):
     geometry, joined = three_prime_join(rna, adapter, x.state)
     a = g.input('three_adapter', f'Published Table 1 {direction} 3′ adapter',
                 K.ADAPTER, state=adapter.scene(), chemical_state=adapter)
-    cat = g.input('rnl2', 'Source truncated T4 RNA ligase II', K.CATALYST)
+    ligation_source = 'Associated PMC3560312 Methods line 131 and published Supplementary Table 1'
+    cat = g.input('rnl2', 'Bioo Scientific truncated T4 RNA ligase II', K.CATALYST,
+                  source=ligation_source)
     y = g.product('three_ligated', '3′-adapter reaction mixture', K.MOLECULAR,
                   state=joined, inferred=True)
     g.react('three_ligate', 'Ligate preadenylated 3′ adapter', S.LIGATION,
             ((x, R.TEMPLATE), (a, R.STRUCTURAL), (cat, R.CATALYST)), (y,),
-            geometry=geometry)
+            geometry=geometry, source=ligation_source)
     five_adapter = Segment('sourceRNA', rna_adapter(direction))
     geometry, joined = five_prime_join(joined, five_adapter)
     adapter_state = Scene()
     adapter_state.strand('five', [five_adapter])
     a = g.input('five_adapter', f'Published Table 1 {direction} 5′ RNA adapter',
                 K.ADAPTER, state=adapter_state)
-    cat = g.input('rnl1', 'Source T4 RNA ligase I', K.CATALYST)
+    cat = g.input('rnl1', 'NEB T4 RNA ligase I', K.CATALYST, source=ligation_source)
     z = g.product('five_ligated', '5′-adapter reaction mixture', K.MOLECULAR,
                   state=joined, inferred=True)
     g.react('five_ligate', 'Ligate 5′ adapter to the 3′-adapted RNA', S.LIGATION,
             ((y, R.TEMPLATE), (a, R.STRUCTURAL), (cat, R.CATALYST)), (z,),
-            geometry=geometry)
+            geometry=geometry, source=ligation_source)
     p = g.input('rt_primer', f'Published Table 1 {direction} RT primer',
                 K.OLIGO, state=Scene())
     p.state.strand('primer', [Segment('sourceRT', rt_primer(direction))])

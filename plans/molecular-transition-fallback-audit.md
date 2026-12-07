@@ -5471,3 +5471,11 @@ Where the same adapter is used on independently recovered material, trace each
 branch to its actual ligation substrate. Distinguish neutralization and other
 solution changes from separation. Identify buffer and enzyme contributions
 according to the source stock and the way it is supplied.
+
+### Checkpoint 9860 include direct fallback constructors
+
+Inspect direct adapter-geometry constructor calls alongside the named fallback.
+Remove obsolete helper declarations where the graph already carries the source
+states. Replace generic contact placeholders with the actual retained substrate
+and donor views where those are available, and mark known recipient polarity
+independently of unresolved donor geometry.

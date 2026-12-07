@@ -27,10 +27,6 @@ def cleanup(g, ident, source, template, state):
     g.discard(waste, 'Actual source physical separation; no perfect recovery/depletion asserted.')
     return out
 
-def end_boundary(label):
-    sc = molecule('unassembled ligation-ready geometry', (role(label),))
-    return AdapterLigationGeometry('unavailable', 'unavailable', (sc,), label + '; no source-absence claim.')
-
 def render_page():
     import html
     g = protocol_graph()
@@ -102,8 +98,14 @@ def protocol_graph():
             (nascent, companions),
             reason='The two classes describe material in the same denatured preparation.')
     ab = g.input('brdu_antibody', 'Anti-BrdU antibody; exact capture support unresolved', K.SELECTION)
+    nascent_insert = Segment('original nascent DNA', 'XXXX', placeholder=True)
+    selected_view = Scene()
+    selected_view.strand('original', (nascent_insert,), label='Selected BrdU-bearing ssDNA')
+    selected_view.ligation_end('original', nascent_insert.name, kind='single-strand',
+                               polarity='3-prime', owner='substrate',
+                               text='Reported receiving 3′ end; terminal chemistry unassigned')
     selected = g.product('nascent', 'Recovered BrdU-enriched nascent ssDNA for library preparation',
-                         K.MOLECULAR, state=pop('Selected BrdU-bearing ssDNA; exact ends and carryover unresolved'))
+                         K.MOLECULAR, state=selected_view)
     other = g.product('nonselected', 'Nonselected BrdU-IP fraction', K.MOLECULAR)
     g.react('brdu_ip', 'Isolate nascent ssDNA by BrdU immunoprecipitation', S.AFFINITY_CAPTURE,
             ((nascent, R.TEMPLATE), (companions, R.TEMPLATE), (ab, R.SELECTION)), (selected, other),
@@ -111,7 +113,6 @@ def protocol_graph():
                    'Viggiani et al. (2010), DOI 10.1101/pdb.prot5385. The local wash and recovery '
                    'procedure remains unresolved.')
     g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED, 'Later fate of the nonselected material is unresolved.'))
-    nascent_insert = Segment('original nascent DNA', 'XXXX', placeholder=True)
     marker_region = role('3′ marker oligo')
     marked_view = Scene()
     marked_view.strand('original', (nascent_insert, marker_region),
@@ -122,13 +123,17 @@ def protocol_graph():
                        to='original', pair=('copied nascent DNA', nascent_insert.name))
     copied_view.note('copy', 'The paired insert is schematic. The copied boundaries and '
                     'marker/primer junction remain unassigned.')
-    marker=g.input('strand_marker','Oligo attached to the original nascent 3′ end',K.ADAPTER)
+    marker_stock = molecule('Strand marker stock', (marker_region,))
+    marker=g.input('strand_marker','Oligo attached to the original nascent 3′ end',K.ADAPTER,
+                   state=marker_stock)
     ligase=g.input('marker_ligase','Ligation catalyst specified by the delegated library preparation',K.CATALYST)
     marked=g.product('marked_nascent','3′-marked original nascent ssDNA',K.MOLECULAR,
                      state=marked_view)
     g.react('mark_nascent_3p','Attach the strand marker to the original DNA 3′ end',S.LIGATION,
             ((selected,R.TEMPLATE),(marker,R.STRUCTURAL),(ligase,R.CATALYST)),(marked,),
-            geometry=end_boundary('The original 3′ strand is known. Local oligo sequence and full end chemistry remain open'))
+            geometry=AdapterLigationGeometry.unavailable(
+                'The original DNA 3′ end receives the marker. Local oligo sequence and full end chemistry remain open.',
+                selected.state, marker.state))
     copy_enzyme = g.input('copy_enzyme', 'Polymerase for the delegated strand-copying step',
                           K.CATALYST, inferred=True)
     copy_primer = g.input('copy_primer', 'Primer for copying the marked nascent strand',
@@ -147,13 +152,16 @@ def protocol_graph():
         'The eSPAN oligo orders and occupied contacts remain open.',
         reference.rows(),
     ))
-    adapter=g.input('library_adapter','Subsequent sequencing adaptor for the duplex continuation',K.ADAPTER)
+    adapter=g.input('library_adapter','Subsequent sequencing adaptor for the duplex continuation',K.ADAPTER,
+                    state=molecule('Sequencing adaptor stock', (role('ordered strands and ends unassigned'),)))
     joining=g.input('library_ligase','Catalyst for the subsequent adaptor ligation',K.CATALYST)
     lib=g.product('library','Source strand-specific ssDNA-derived sequencing library',K.LIBRARY,
                   state=duplex.state, inferred=True)
     g.react('library_prep','Ligate the sequencing adaptor after duplex formation',S.LIGATION,
             ((duplex,R.TEMPLATE),(adapter,R.STRUCTURAL),(joining,R.CATALYST)),(lib,),
-            geometry=end_boundary('Duplex formation precedes the second attachment. Exact eSPAN ligation-ready ends remain open'))
+            geometry=AdapterLigationGeometry.unavailable(
+                'Duplex formation precedes the second attachment. Exact eSPAN ligation-ready ends remain open.',
+                duplex.state, adapter.state))
     g.add_source_item(SourceItem('meyer_details','Study-specific implementation of the cited ssDNA library method',
                                 'Meyer et al. 2012 Fig. 1, Supplementary Fig. S2 and Table S2 give the CL9 sequence '
                                 'in the predecessor. The eSPAN Supplemental Experimental Procedures remain '

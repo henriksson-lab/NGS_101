@@ -1,5 +1,6 @@
 """Source-scoped ChIRP-seq workflow for the deposited TERC odd-pool sample."""
 from dataclasses import dataclass
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -27,12 +28,9 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
     y=g.product(key+'_product',product or label+'; all physical reaction companions retained until separation',K.MOLECULAR,state=state,chemical_state=chemical_state)
     kwargs={}
     if kind==S.MAGIC:kwargs['reason']='Source operation established; exact internal chemistry/geometry not assembled from unreviewed historical originals.'
-    if kind in (S.LIGATION,S.PROXIMITY_LIGATION):kwargs['geometry']=AdapterLigationGeometry('unavailable','unavailable',(scene('unassembled','[source-known ligation; full substrate/end geometry unassembled]'),),'Unreviewed geometry; not a claim of unavailable disclosure.')
     inputs=[(x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION)]
     if kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.PROXIMITY_LIGATION} and not catalyst:
         enzyme=g.input(key+'_enzyme','Explicit catalytic component of source mixture: '+reagent,K.CATALYST);inputs.append((enzyme,R.CATALYST))
-    if kind==S.LIGATION:
-        adapter=g.input(key+'_adapter','Source ligating molecular adapter; exact historical oligo/end inventory unassembled',K.ADAPTER,state=scene(key+'_adapter','[source adapter geometry unassembled]'));inputs.append((adapter,R.STRUCTURAL))
     g.react(key,label,kind,inputs,(y,),**kwargs);return y
 
 def qc_split(g,key,x,label):
@@ -94,14 +92,17 @@ def add_library(graph, dna):
                 ((repaired_eluate, R.TEMPLATE), (enzyme, R.CATALYST), (datp, R.STRUCTURAL)),
                 (tailed,), source=SAMPLE)
     tailed_eluate = reference_column_cleanup("a_tail_cleanup", tailed, "MinElute", 3)
-    ready = Scene()
-    ready.strand("fragment", [role("recovered genomic DNA"), Segment("dA", "A")])
-    ready.anneal("adapter", [role("Illumina adapter body"), Segment("dT", "T")],
-                 to="fragment", pair=("dT", "dA"), label="Source-reported adapter end")
-    ready.ligation_end("fragment", "dA", kind="cohesive", polarity="3-prime", owner="substrate")
-    ready.ligation_end("adapter", "dT", kind="cohesive", polarity="3-prime")
+    adapter_stock = Scene()
+    adapter_stock.strand("adapter", [role("Illumina adapter body"), Segment("dT", "T")],
+                         label="Source-reported 3′ dT end")
     adapter = graph.input("illumina_adapter", "Illumina 0801-0303 adapter with 3′ dT",
-                          K.ADAPTER, source=SAMPLE)
+                          K.ADAPTER, source=SAMPLE, state=adapter_stock)
+    ready = deepcopy(tailed_eluate.state)
+    donor = adapter.state.strands["adapter"]
+    receiving_tip = ready.strands["top"].segs[-1].name
+    ready.anneal("adapter", donor.segs, to="top", pair=("dT", receiving_tip),
+                 unpaired=(donor.segs[0].name,), label=donor.label)
+    ready.ligation_end("adapter", "dT", kind="cohesive", polarity="3-prime")
     ligase = graph.input("ligation_catalyst", "Library ligation catalyst, kit identity open",
                           K.CATALYST, source=SAMPLE)
     adapted = graph.product(

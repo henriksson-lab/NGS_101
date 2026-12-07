@@ -8,13 +8,12 @@ from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, Ste
 from pcr import PCRGeometry
 import seqprimers as sp
 from circular import CircularizationGeometry
-from adapter_ligation import AdapterLigationGeometry
 
 def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
 
 def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), catalyst_stock=None, state=None):
-    catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.LIGATION, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION, S.CIRCULARIZATION}
+    catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION, S.CIRCULARIZATION}
     stock = catalyst_stock or g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
     inputs.extend((a, R.STRUCTURAL) for a in structural)
@@ -33,10 +32,6 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
             'single-strand intramolecular ligation',
             statement='Representative RNA circles join the transcript 3′ and 5′ ends in the T4 RNA ligase reaction. '
                       'Native termini and the composition of the reaction mixture remain open.')
-    if kind == S.LIGATION:
-        kwargs['geometry'] = AdapterLigationGeometry('unavailable', 'unavailable', (scene(key + '_ends', '[source ligation; complete substrate/end geometry unassembled]'),), 'This incomplete model does not claim publication absence.')
-        if not structural:
-            inputs.append((g.input(key + '_adapter', 'Source ligating adapter; full geometry unassembled', K.ADAPTER, state=scene(key + '_adapter', '[source adapter]')), R.STRUCTURAL))
     y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR, state=state)
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 

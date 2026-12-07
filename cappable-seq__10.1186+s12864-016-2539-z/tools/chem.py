@@ -26,10 +26,8 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
                 inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
     if kind == S.REVERSE_TRANSCRIPTION and not structural:
         inputs.append((g.input(key + '_primer', 'Source RT primer; geometry unassembled', K.OLIGO, state=scene(key + '_primer', '[source RT primer]')), R.STRUCTURAL))
-    if kind == S.LIGATION:
-        kwargs['geometry'] = geometry or AdapterLigationGeometry('unavailable', 'unavailable', (scene(key + '_ends', '[source ligation; complete substrate/end geometry unassembled]'),), 'This incomplete model does not claim publication absence.')
-        if not structural:
-            inputs.append((g.input(key + '_adapter', 'Source ligating adapter; full geometry unassembled', K.ADAPTER, state=scene(key + '_adapter', '[source adapter]')), R.STRUCTURAL))
+    if geometry is not None:
+        kwargs['geometry'] = geometry
     y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR,
                   state=state, source=source, inferred=bool(source))
     g.react(key, label, kind, inputs, (y,), **kwargs); return y

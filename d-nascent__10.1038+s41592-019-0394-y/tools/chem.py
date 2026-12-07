@@ -25,10 +25,6 @@ def cleanup(g, ident, source, template, state):
     g.discard(waste, 'Actual source physical separation; no perfect recovery/depletion asserted.')
     return out
 
-def end_boundary(label):
-    sc = molecule('unassembled ligation-ready geometry', (role(label),))
-    return AdapterLigationGeometry('unavailable', 'unavailable', (sc,), label + '; no source-absence claim.')
-
 def render_page():
     import html
     g = protocol_graph()
@@ -144,7 +140,9 @@ def protocol_graph():
     selected_insert.note('top', 'Adapter and motor contacts remain outside this view. '
                                 'The native BrdU-bearing genomic interval continues into bead recovery.')
     out=g.product('ligated','source1D adaptor-linked genomicDNA preparation',K.LIBRARY,state=selected_insert)
-    g.react('ligate','Source selected1D adaptor ligation',S.LIGATION,((x,R.TEMPLATE),(donor,R.STRUCTURAL),(enzyme,R.CATALYST)),(out,),geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state, ds),'The E6050 reference supplies a representative blunt substrate. The historical LSK109 adaptor contact and sealed junction remain open.'))
+    g.react('ligate','Source selected1D adaptor ligation',S.LIGATION,((x,R.TEMPLATE),(donor,R.STRUCTURAL),(enzyme,R.CATALYST)),(out,),geometry=AdapterLigationGeometry.unavailable(
+        'The E6050 reference supplies a representative blunt substrate. The historical LSK109 adaptor contact and sealed junction remain open.',
+        x.state, donor.state))
     beads = g.input('library_beads', '0.4× AMPure XP beads', K.SELECTION)
     bound = g.product('library_bead_mix', 'Bead-bound library and free reaction material',
                       K.LIBRARY, state=out.state)

@@ -11,9 +11,6 @@ from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry, circularize_ssdna
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 
-def scene(label):
-    sc=Scene();sc.strand('preparation',[Segment('population','['+label+']',placeholder=True)]);return sc
-
 def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembled',product=None,state=None,catalyst=False):
     stock=g.input(key+'_stock',reagent,K.CATALYST if catalyst else K.CONDITION)
     out=g.product(key+'_product',product or label+'; molecular mixture/remnants unassembled',K.MOLECULAR,state=state)
@@ -26,7 +23,6 @@ def cleanup(g,key,x,label,*,state=None):
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
-def uncertain_ligation():return AdapterLigationGeometry('unavailable','unavailable',(scene('unreviewed exact ends and junction geometry'),),'Known source ligation, complete molecular geometry not assembled.')
 
 
 
@@ -171,24 +167,43 @@ def protocol_graph():
     x = cleanup(g, 'wash_tail', x, 'Wash after dA-tailing', state=x.state)
     u=g.input('adapter_u','SourceNexadapterUBamHI5phosphate',K.OLIGO,state=adapter_u());b=g.input('adapter_b','SourceNexadapterBN5BamHI5phosphate/5randomUMI',K.OLIGO,state=adapter_b())
     duplex=g.product('adapter','SourcepairedNexadapterwith5primebarcodeoverhangand3primeT',K.MOLECULAR,state=adapter_duplex());g.react('anneal_adapter','Source95C5mincoolto25C/hold30min',S.HYBRIDIZATION,((u,R.TEMPLATE),(b,R.STRUCTURAL)),(duplex,))
+    adapter_source = 'Published Supplementary Protocol 1, Part C: Nexus adapter ligation; preparatory oligo instructions'
+    dilution = g.input('adapter_diluent', 'Diluent for the 1:50 Nexus adapter working stock',
+                        K.CONDITION, source=adapter_source)
+    working_stock = g.product('working_adapter', '1 µM annealed Nexus adapter working stock',
+                              K.ADAPTER, state=duplex.state)
+    g.react('dilute_adapter', 'Dilute the annealed Nexus adapter to working concentration',
+            S.GENERIC, ((duplex, R.TEMPLATE), (dilution, R.CONDITION)), (working_stock,),
+            changes_molecule=False, source=adapter_source)
+    adapter_input = g.product('adapter_aliquot', '1 µL of 1 µM Nexus adapter for the ligation mix',
+                              K.ADAPTER, state=working_stock.state)
+    remainder = g.product('adapter_remainder', 'Working stock outside the selected aliquot',
+                           K.ADAPTER, state=working_stock.state)
+    g.react('allocate_adapter', 'Select the Nexus adapter aliquot for the ligation mix',
+            S.SPLIT, ((working_stock, R.TEMPLATE),), (adapter_input, remainder),
+            changes_molecule=False, source=adapter_source)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             'Amount and handling of untransferred working stock are unassigned.'))
+    g.declare_reviewed_scope(('adapter_diluent', 'dilute_adapter', 'allocate_adapter'), adapter_source)
     lig = g.input('ligase', 'Source Quick T4 ligase, 25 °C for 60 min', K.CATALYST)
-    ligated_view = adapter_ligated_end(fragment, duplex.state)
+    ligated_view = adapter_ligated_end(fragment, adapter_input.state)
     y = g.product('ligated', 'Selected ligated genomic end plus reaction companions',
                   K.MOLECULAR, state=ligated_view, inferred=True)
-    ready = deepcopy(duplex.state)
-    ready.anneal("prepared DNA", [Segment("genomic flank", "[DNA]", placeholder=True),
-                                  Segment("inferred dA", "A", inferred=True)],
-                 to="b", pair=("inferred dA", "source3primeT"),
-                 label="INFERRED representative A-tailed DNA")
-    ready.ligation_end("prepared DNA", "inferred dA", kind="cohesive",
+    ready = deepcopy(adapter_input.state)
+    receiving_strand = x.state.strands["top"]
+    receiving_tip = receiving_strand.segs[-1].name
+    ready.anneal("prepared DNA", receiving_strand.segs, mod5=receiving_strand.mod5,
+                 to="b", pair=(receiving_tip, "source3primeT"),
+                 label="INFERRED genomic end from the retained wash fraction")
+    ready.ligation_end("prepared DNA", receiving_tip, kind="cohesive",
                        polarity="3-prime", owner="substrate")
     geom = AdapterLigationGeometry.known(
         "cohesive", ready, statement="The printed adapter has a 3′ dT overhang. "
         "This view checks the pairing to an inferred dA-tailed genomic end.",
     )
     g.react('adapter_ligate', 'INFERRED — join the Nexus adapter to one dA-tailed end',
-            S.LIGATION, ((x, R.TEMPLATE), (duplex, R.STRUCTURAL), (lig, R.CATALYST)),
-            (y,), geometry=geom)
+            S.LIGATION, ((x, R.TEMPLATE), (adapter_input, R.STRUCTURAL), (lig, R.CATALYST)),
+            (y,), geometry=geom, source=adapter_source)
     x = cleanup(g, 'wash_ligate', y, 'Wash A–D and Tris pH 8 after ligation',
                 state=y.state)
     precursor, circle, bound_window, linearized = selected_relinearization()

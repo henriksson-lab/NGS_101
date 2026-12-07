@@ -27,8 +27,6 @@ def cleanup(g,key,x,label):
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
-def uncertain_ligation():return AdapterLigationGeometry('unavailable','unavailable',(scene('unreviewed exact ends and junction geometry'),),'Known source ligation, complete molecular geometry not assembled.')
-
 @dataclass(frozen=True)
 class SelectedLabel:
     dna:str
@@ -110,8 +108,9 @@ def protocol_graph():
         Segment('hairpin body', '[hairpin]', placeholder=True),
         Segment('inferred dT', 'T', inferred=True),
     ], label='INFERRED — Travers genomic route, hairpin 3′ end only')
+    ligation_source = 'Associated PMC3646335 Methods line 84; cited Travers et al. 2010 Fig. 2A, genomic route'
     adapters = g.input('hairpin_adapters', 'Historical genomic SMRTbell hairpin adapters',
-                       K.ADAPTER, state=adapter_tip, inferred=True, source=SOURCE)
+                       K.ADAPTER, state=adapter_tip, inferred=True, source=ligation_source)
     ligase = g.input('smrtbell_ligase', 'Historical ligation enzyme preparation', K.CATALYST)
     path = Construct((
         role('genomic strand carrying the thiol-label remnant'),
@@ -125,7 +124,7 @@ def protocol_graph():
                         state=closed)
     g.react('smrtbell', 'Ligate hairpins to both ends of a tailed fragment', S.LIGATION,
             ((x, R.TEMPLATE), (adapters, R.STRUCTURAL), (ligase, R.CATALYST)),
-            (library,), geometry=geometry)
+            (library,), geometry=geometry, source=ligation_source)
     purified = cleanup(g, 'smrtbell_purification', library,
                        'Purify the ligated library by the cited genomic route')
     loading_reference = 'PacBio Template Preparation and Sequencing guide, p. 4, later loading comparator'

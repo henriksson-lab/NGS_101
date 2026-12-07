@@ -7,7 +7,7 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
-from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry
 from endprep import dA_tailed_scene, ligation_product_scene, repair_and_dA_tail
 from page import head, info
@@ -25,10 +25,6 @@ def cleanup(g, ident, source, template, state):
     g.react(ident + '_step', source, S.CLEANUP, ((template, R.TEMPLATE), (reagent, R.CONDITION)), (out, waste))
     g.discard(waste, 'Actual source physical separation; no perfect recovery/depletion asserted.')
     return out
-
-def end_boundary(label):
-    sc = molecule('unassembled ligation-ready geometry', (role(label),))
-    return AdapterLigationGeometry('unavailable', 'unavailable', (sc,), label + '; no source-absence claim.')
 
 def render_page():
     import html
@@ -116,7 +112,10 @@ def protocol_graph():
     kit=g.input('kapa','remaining KAPA KK8504 library preparation; study oligos unassigned',K.CONDITION)
     ligase = g.input('kapa_ligase', 'DNA ligase in the KK8504 adapter-ligation stage',
                      K.CATALYST, source=KAPA_GUIDE)
-    reviewed=['raw_beads','bead_buffer','wash_beads','arp','arp_condition','kapa','kapa_end_mix','kapa_ligase']
+    ligation_buffer = g.input('kapa_ligation_buffer', 'Separate KK8504 Ligation Buffer stock',
+                                  K.CONDITION, source=KAPA_GUIDE)
+    reviewed=['raw_beads','bead_buffer','wash_beads','arp','arp_condition','kapa','kapa_end_mix',
+              'kapa_ligase', 'kapa_ligation_buffer']
     for prefix,exposed in [('direct',False),('ogg',True)]:
         extraction_source = 'Published Methods, AP-site colorimetry and AP-Seq, PMC6284305 JATS line 173'
         sample = g.input(prefix + '_sample', 'Independent source sample for ' + ('OGG1-AP' if exposed else 'direct AP'),
@@ -242,7 +241,8 @@ def protocol_graph():
                                 K.MOLECULAR, state=adapted_state, inferred=True, source=KAPA_GUIDE)
             g.react(branch + '_ligation', 'INFERRED — ligate adapters to end-prepared DNA',
                     S.LIGATION, ((prepared, R.TEMPLATE), (adapter, R.STRUCTURAL),
-                                 (ligase, R.CATALYST)), (adapted,), geometry=geometry)
+                                 (ligase, R.CATALYST), (ligation_buffer, R.CONDITION)),
+                    (adapted,), geometry=geometry, source=KAPA_GUIDE)
             reviewed.extend((branch + '_end_prep', branch + '_adapter', branch + '_ligation'))
             bead_stock = g.input(branch + '_post_ligation_beads',
                                  'KR0961-compatible DNA capture beads; actual stock unresolved',

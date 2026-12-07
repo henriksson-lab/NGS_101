@@ -17,7 +17,6 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembl
     out=g.product(key+'_product',product or label+'; molecular mixture/remnants unassembled',K.MOLECULAR,state=state)
     kw={'reason':'Source operation established; exact molecular ends, companion species and geometry unassembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
     inputs=((x,R.TEMPLATE),(stock,R.CATALYST if catalyst else R.CONDITION))
-    if kind==S.LIGATION:kw['geometry']=uncertain_ligation();inputs+=((x,R.STRUCTURAL),)
     g.react(key,label,kind,inputs,(out,),**kw);return out
 
 def cleanup(g,key,x,label,*,state=None):
@@ -25,9 +24,6 @@ def cleanup(g,key,x,label,*,state=None):
     out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR,state=state)
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
-
-def uncertain_ligation():return AdapterLigationGeometry('unavailable','unavailable',(scene('unreviewed exact ends and junction geometry'),),'Known source ligation, complete molecular geometry not assembled.')
-
 
 
 def source_adapter(which=1):

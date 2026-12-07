@@ -9,7 +9,6 @@ from protocol_model import role
 from protocol_graph import (AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K,
                             InputRole as R, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan)
 from protocol_views import render_annotations
-from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 
 def clean(g,key,x,procedure):
@@ -27,9 +26,6 @@ def op(g,key,x,label,kind,*,reagent=None,catalyst=False,product=None,reason='',c
     out=g.product(key+'_product',product or label+'; reaction remnants/carryover remain unassigned',K.MOLECULAR,state=state)
     g.react(key,label,kind,ports,(out,),reason=reason,changes_molecule=changes_molecule);return out
 
-def unknown_adapter(label):
-    sc=Scene();sc.strand('adapter',[Segment(label,'[source end geometry unreviewed]',placeholder=True)])
-    return AdapterLigationGeometry('unavailable','unavailable',(sc,),'Source operation known; exact original oligo/end/junction assembly unreviewed, no absence claim.')
 SOURCE='Wang et al.2019 DOI10.1038/s41589-019-0368-5; published SI MOESM15 Fig1–7/13–18,especially Fig16 ordered preparation. Main Methods/whole library geometry unreviewed.'
 @dataclass(frozen=True)
 class SelectedRNA:
