@@ -1,4 +1,5 @@
 """Source-selected Nm-seq chemistry with qualified actual library finishing."""
+from copy import deepcopy
 from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
@@ -59,6 +60,9 @@ def end_classes(*, ligated=False):
                     "INFERRED bond from the retained RNA 3′ end to the adapter 5′ end")
     sc.strand("n", [role("shortened susceptible RNA", inferred=True)],
               label="Selected blocked end class", mod5="phosphate", mod3="phosphate")
+    if not ligated:
+        sc.ligation_end("nm", nm_parts[0].name, kind="single-strand", polarity="3-prime",
+                        owner="substrate", text="Ligation-eligible RNA 3′ hydroxyl")
     sc.note("nm", "Conditional classes only. Molecule identities, ligation occupancy and yields remain unassigned.")
     return sc
 
@@ -84,7 +88,12 @@ def _finish_small_rna_kit(g, ligated, remainder, *, prefix, library_id):
             S.HYBRIDIZATION, ((ligated, R.TEMPLATE), (rt_primer, R.STRUCTURAL)),
             (annealed, carried_primer), source=guide)
     adapted_view = Scene()
+    ligation_input = annealed.state
     if "nm" in annealed.state.strands:
+        ligation_input = deepcopy(annealed.state)
+        ligation_input.ligation_end("nm", annealed.state.strands["nm"].segs[0].name,
+                                    kind="single-strand", polarity="5-prime", owner="substrate",
+                                    text="RNA 5′ monophosphate from earlier kinase treatment")
         selected = annealed.state.strands["nm"]
         blocked = annealed.state.strands["n"]
         donor_body = role("5′ adapter body; exact oligo open", inferred=True)
@@ -112,7 +121,7 @@ def _finish_small_rna_kit(g, ligated, remainder, *, prefix, library_id):
              (carried_primer, R.STRUCTURAL)),
             (adapted, priming_component), geometry=AdapterLigationGeometry.unavailable(
                 'The later guide gives the order and reagent classes. Historical adapter bodies '
-                'and occupied junctions remain open.', annealed.state, adapter5.state), source=guide)
+                'and occupied junctions remain open.', ligation_input, adapter5.state), source=guide)
     finishing_guide = 'NEB E7330 small RNA manual v9.0 (July 2025), §§4–5, later kit reference'
     polymerase = g.product(prefix + 'kit_reverse_transcriptase', 'Kit reverse-transcriptase contribution', K.CATALYST)
     forward = g.product(prefix + 'kit_pcr_forward', 'Kit universal PCR primer class', K.OLIGO)

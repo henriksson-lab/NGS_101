@@ -132,13 +132,14 @@ def polymerase_cycle() -> Construct:
     ], name="one Kinnex SMRTbell polymerase circuit")
 
 
-def _bead_cleanup(graph, identifier, label, template, beads, kept, reason):
+def _bead_cleanup(graph, identifier, label, template, beads, kept, reason, *, companions=()):
     """One SMRTbell bead cleanup: the bound fraction is kept, the supernatant discarded."""
     waste = graph.product(identifier + "_supernatant",
                           f"supernatant not retained by {beads.label}", MaterialKind.WASTE)
     graph.react(identifier, label, StepKind.CLEANUP,
-                ((template, InputRole.TEMPLATE), (beads, InputRole.CONDITION)),
-                (kept, waste), changes_molecule=False, reason=reason)
+                ((template, InputRole.TEMPLATE),
+                 *((material, InputRole.TEMPLATE) for material in companions),
+                 (beads, InputRole.CONDITION)), (kept, waste), changes_molecule=False, reason=reason)
     graph.discard(waste, f"supernatant discarded after {beads.label} binding")
     return kept
 
@@ -416,25 +417,29 @@ def protocol_graph():
                                    inferred=True, source=closed.source)
     _bead_cleanup(graph, "array_cleanup", "Purify arrays with 1X beads", repaired,
                   array_beads, repaired_clean, "103-238-700 Rev09 section 5.2: 60 µL beads.")
-    nuclease = graph.input("nuclease", "Nuclease buffer + Nuclease mix", MaterialKind.CATALYST)
-    digested = graph.product("digested", "nuclease-resistant full arrays and digested partial arrays",
-                             MaterialKind.MOLECULAR, state=tuple(dumbbell_rows(SMRTBELL)),
+    nuclease_source = SOURCE + " §6.1 and application note 102-326-591 Rev03 p. 3"
+    nuclease = graph.input("nuclease", "Nuclease mix", MaterialKind.CATALYST, source=nuclease_source)
+    nuclease_buffer = graph.input("nuclease_buffer", "Nuclease buffer for the same treatment",
+                                  MaterialKind.CONDITION, source=nuclease_source)
+    digested = graph.product("digested", "Nuclease-resistant full arrays",
+                             MaterialKind.MOLECULAR, state=repaired_clean.state,
                              inferred=True, source=closed.source)
-    graph.react("remove_incomplete", "Nuclease treatment 37 °C 15 min digests partial arrays",
-                StepKind.DIGESTION,
-                ((repaired_clean, InputRole.TEMPLATE), (nuclease, InputRole.CATALYST)),
-                (digested,), changes_molecule=False,
-                source=SOURCE + " (section 6.1); application note 102-326-591 Rev03 p3: "
-                                "partial arrays are removed during nuclease digestion")
+    fragments = graph.product("partial_array_fragments", "Digestion products from partial arrays",
+                              MaterialKind.MOLECULAR, source=nuclease_source)
+    graph.react("remove_incomplete", "Nuclease treatment at 37 °C for 15 minutes digests partial arrays",
+                StepKind.DIGESTION, ((repaired_clean, InputRole.TEMPLATE), (nuclease, InputRole.CATALYST),
+                                     (nuclease_buffer, InputRole.CONDITION)), (digested, fragments),
+                source=nuclease_source)
     final_beads = graph.input("final_beads", "1X SMRTbell cleanup beads (final)",
                               MaterialKind.CONDITION)
     library = graph.product("library", SMRTBELL.name, MaterialKind.LIBRARY,
-                            state=tuple(dumbbell_rows(SMRTBELL)), inferred=True,
-                            source=closed.source)
+                            state=digested.state, inferred=True, source=closed.source)
     _bead_cleanup(graph, "final_cleanup", "Final 1X bead cleanup of the nuclease-treated library",
                   digested, final_beads, library,
                   "103-238-700 Rev09 section 6.2: 50 µL beads to 50 µL; expect 10–25% "
-                  "recovery of the Kinnex PCR product; digestion fragments leave with the supernatant.")
+                  "recovery of the Kinnex PCR product; digestion fragments leave with the supernatant.",
+                  companions=(fragments,))
+    graph.declare_reviewed_scope((nuclease_buffer.id,), nuclease_source)
     primer = graph.input("sequencing_primer", "Vendor Kinnex sequencing primer",
                          MaterialKind.OLIGO)
     annealing_buffer = graph.input("annealing_buffer", "PacBio annealing buffer",

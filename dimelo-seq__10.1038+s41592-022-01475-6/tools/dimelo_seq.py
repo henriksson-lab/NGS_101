@@ -147,13 +147,31 @@ def protocol_graph():
                 ((ligation_input,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
                  (ligase,InputRole.CATALYST),(ligation_buffer,InputRole.CONDITION)),
                 (library,),geometry=geometry, source=METHODS+"; "+buffer_source)
-    lfb=graph.input("lfb_wash","centrifugal pelleting with two LFB washes",MaterialKind.SELECTION,source=METHODS)
-    library_clean=graph.product("library_clean","pelleted adapted library, resuspended in EB (48 h at 4 °C)",MaterialKind.LIBRARY,
-                                state=library.state)
-    lfb_waste=graph.product("ligation_supernatant","ligation supernatant and LFB washes",MaterialKind.WASTE)
-    graph.react("library_cleanup","INFERRED adapter interval — pellet and wash the adapted library with LFB",StepKind.CLEANUP,
-                ((library,InputRole.TEMPLATE),(lfb,InputRole.SELECTION)),(library_clean,lfb_waste),source=METHODS)
-    graph.discard(lfb_waste,"supernatant after centrifugation at 10,000 g")
+    pellet = graph.product("ligation_pellet", "Adapted DNA pellet after centrifugation",
+                           MaterialKind.MOLECULAR, state=library.state)
+    initial_supernatant = graph.product("ligation_supernatant", "Removed ligation supernatant",
+                                        MaterialKind.WASTE)
+    graph.react("pellet_ligation", "Pellet the adapted DNA before washing", StepKind.CLEANUP,
+                ((library, InputRole.TEMPLATE),), (pellet, initial_supernatant),
+                changes_molecule=False, source=METHODS)
+    graph.discard(initial_supernatant, "Removed after pelleting the ligation reaction.")
+    lfb = graph.input("lfb_wash", "Long Fragment Buffer for the two pellet washes",
+                      MaterialKind.SELECTION, source=METHODS)
+    washed = graph.product("washed_library_pellet", "Adapted DNA pellet retained after both LFB washes",
+                            MaterialKind.MOLECULAR, state=pellet.state)
+    washes = graph.product("removed_lfb_washes", "Removed Long Fragment Buffer washes", MaterialKind.WASTE)
+    graph.react("library_cleanup", "Wash the adapted DNA pellet twice with LFB", StepKind.CLEANUP,
+                ((pellet, InputRole.TEMPLATE), (lfb, InputRole.SELECTION)), (washed, washes),
+                changes_molecule=False, source=METHODS)
+    graph.discard(washes, "Separated from the retained DNA pellet.")
+    elution_buffer = graph.input("post_ligation_eb", "Elution Buffer for the final pellet resuspension",
+                                 MaterialKind.CONDITION, source=METHODS)
+    library_clean = graph.product("library_clean", "Adapted library resuspended in Elution Buffer",
+                                  MaterialKind.LIBRARY, state=washed.state)
+    graph.react("resuspend_ligated_dna", "Resuspend the washed pellet and hold at 4 °C",
+                StepKind.GENERIC, ((washed, InputRole.TEMPLATE), (elution_buffer, InputRole.CONDITION)),
+                (library_clean,), changes_molecule=False, source=METHODS)
+    graph.declare_reviewed_scope(("pellet_ligation", elution_buffer.id, "resuspend_ligated_dna"), METHODS)
     selected = graph.product("selected_load", "500 ng of adapted host DNA selected for the initial load",
                              MaterialKind.MOLECULAR,state=library_clean.state)
     rest = graph.product("unloaded_library", "Library stock outside the initial loading allocation",

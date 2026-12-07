@@ -343,6 +343,8 @@ def endogenous_library(graph, cdna):
               '10x Chromium v2 CG00052 Rev. E, Step 3, historical reference')
     fragmentation = graph.input('endogenous_fragmentation_mix',
                                 'Chromium v2 fragmentation and end-preparation mix', K.CATALYST)
+    frag_buffer = graph.input('endogenous_fragmentation_buffer',
+                              'Chromium v2 Fragmentation Buffer', K.CONDITION)
     native_view = dA_tailed_scene(EndPreparedDuplex(
         Construct((Segment('unknown endogenous cDNA interval','X'*24,placeholder=True),)),
         five_prime_phosphate=None,overhang_inferred=True),
@@ -351,12 +353,15 @@ def endogenous_library(graph, cdna):
                              'Fragmented and end-prepared endogenous cDNA', K.MOLECULAR,
                              state=native_view,inferred=True)
     graph.react('endogenous_endprep', 'Fragment, end repair and dA-tail endogenous cDNA',
-                S.FRAGMENTATION, ((cdna, R.TEMPLATE), (fragmentation, R.CATALYST)),
+                S.FRAGMENTATION, ((cdna, R.TEMPLATE), (fragmentation, R.CATALYST), (frag_buffer, R.CONDITION)),
                 (prepared,), source=source)
     prepared = cleanup(graph, 'endogenous_size', prepared, 'Recovered endogenous cDNA',
                        'Chromium v2 double-sided SPRI size selection', state=native_view)
     adapter = graph.input('endogenous_adapter', 'Chromium v2 Adaptor Mix', K.ADAPTER)
     ligase = graph.input('endogenous_ligase', 'Chromium v2 DNA Ligase mix', K.CATALYST)
+    ligation_buffer = graph.input('endogenous_ligation_buffer', 'Chromium v2 Ligation Buffer', K.CONDITION)
+    graph.declare_reviewed_scope((frag_buffer.id, ligation_buffer.id),
+                                 '10x Chromium v2 CG00052 Rev. D, Step 3 reagent inventory')
     # Keep the retained cDNA interior visible through the delegated kit handoff.
     ligated_view = Scene.duplex([
         Segment('Selected endogenous cDNA interior', 'XXXXXXXX', placeholder=True),
@@ -366,7 +371,7 @@ def endogenous_library(graph, cdna):
                             K.MOLECULAR, state=ligated_view)
     graph.react('endogenous_ligation', 'Ligate Chromium v2 library adaptors to endogenous cDNA',
                 S.LIGATION, ((prepared, R.TEMPLATE), (adapter, R.STRUCTURAL),
-                             (ligase, R.CATALYST)), (adapted,), source=source,
+                             (ligase, R.CATALYST), (ligation_buffer, R.CONDITION)), (adapted,), source=source,
                 geometry=AdapterLigationGeometry.unavailable(
                     'The historical stock adapter ends and occupied study junction remain open.',
                     prepared.state))

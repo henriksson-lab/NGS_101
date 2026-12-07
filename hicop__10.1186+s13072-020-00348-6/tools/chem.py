@@ -38,13 +38,14 @@ RAO_END_PREP = ("Rao et al. 2014, Extended Experimental Procedures pp. S32–S33
                 "steps 42–51; delegated by Zhang et al. HiCoP Methods")
 
 
-def finishing_scene(stage):
- """One contact-bearing fragment before repair, after repair, or in PCR."""
- junction = MBOI.site[:MBOI.bottom_cut] + MBOI.site[MBOI.top_cut:]
- left = role("genomic flank A", inferred=True)
- right = role("genomic flank B", inferred=True)
- core = Segment("ideal filled MboI junction", junction, inferred=True)
- body = (left, core, right)
+def finishing_scene(stage, body=None):
+ """Draw the same representative contact interval at each finishing stage."""
+ if body is None:
+  junction = MBOI.site[:MBOI.bottom_cut] + MBOI.site[MBOI.top_cut:]
+  body = (role("genomic flank A", inferred=True),
+          Segment("ideal filled MboI junction", junction, inferred=True),
+          role("genomic flank B", inferred=True))
+ _, core, _ = body
  other = complement_segments(body)
  if stage == "tailed":
   top = (*body, Segment("top 3′ dA", "A", inferred=True))
@@ -162,7 +163,7 @@ def protocol_graph():
  repair = g.input("repair_mix", "T4 PNK, T4 DNA polymerase, Klenow and dNTPs",
                   K.CATALYST, source=RAO_END_PREP)
  repaired = g.product("repaired_contacts", "end-repaired bead-associated contact DNA",
-                      K.MOLECULAR, state=finishing_scene("repaired"))
+                      K.MOLECULAR, state=finishing_scene("repaired", b.x.state.strands["top"].segs))
  g.react("end_repair", "Repair the captured contact DNA ends", S.END_REPAIR,
          ((b.x, R.TEMPLATE), (repair, R.CATALYST)), (repaired,), source=RAO_END_PREP)
  b.x = repaired
@@ -172,7 +173,7 @@ def protocol_graph():
  tail_dATP = g.input("tail_datp", "dATP for 3′ dA addition", K.MOLECULAR,
                      source=RAO_END_PREP)
  tailed = g.product("tailed_contacts", "dA-tailed bead-associated contact DNA",
-                    K.MOLECULAR, state=intended_atail_scene())
+                    K.MOLECULAR, state=finishing_scene("tailed", b.x.state.strands["top"].segs))
  g.react("a_tail", "Add one 3′ dA per compatible repaired end", S.TAILING,
          ((b.x, R.TEMPLATE), (tail_enzyme, R.CATALYST), (tail_dATP, R.STRUCTURAL)),
          (tailed,), source=RAO_END_PREP)
@@ -186,7 +187,7 @@ def protocol_graph():
               K.ADAPTER, state=stock, source=ligation_source)
  ligation = g.input("adapter_ligation_supplies", "HiCoP adapter joining supplies",
                     K.MOLECULAR)
- ligated_scene = finishing_scene("ligated")
+ ligated_scene = finishing_scene("ligated", b.x.state.strands["top"].segs[:-1])
  ligated = g.product("adapter_ligation_product", "adapter-bearing PCR precursor",
                      K.MOLECULAR, state=ligated_scene)
  g.react("adapter_ligation", "Add adapters to the prepared DNA fragments", S.LIGATION,
@@ -196,7 +197,7 @@ def protocol_graph():
  pcr=g.input('pcr_supplies','ActualPCRaggregateinventory;stocknumber/packagingunassigned',K.MOLECULAR)
  f=g.product('pcr_forward','ActualIlluminaprimerforwardfunctionalclass;body/role/indexlayoutunassembled',K.OLIGO);r=g.product('pcr_reverse','ActualIlluminaprimerreversefunctionalclass;body/role/indexlayoutunassembled',K.OLIGO);cat=g.product('pcr_enzyme','ActualPCRpolymeraseclassfromsourcesupplies;identityunassigned',K.CATALYST);nt=g.product('pcr_nt','ActualPCRnucleotideclassfromsourcesupplies;dosesunassigned',K.MOLECULAR);buff=g.product('pcr_other','OtheractualPCRsupplies;packagingunassembled',K.MOLECULAR)
  g.react('pcr_inventory','ActualPCRcomponents inventory;notnewindependentadditions',S.GENERIC,((pcr,R.TEMPLATE),),(f,r,cat,nt,buff),changes_molecule=False)
- b.op('pcr','Source13–19cyclesPCRwithIlluminaprimers',((f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buff,R.STRUCTURAL)),kind=S.PCR,state=finishing_scene('amplified'),geometry=PCRGeometry.unavailable(b.x.state,reason='The ligated HiCoP linker-library substrate enters the 13–19-cycle PCR. '
+ b.op('pcr','Source13–19cyclesPCRwithIlluminaprimers',((f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buff,R.STRUCTURAL)),kind=S.PCR,state=finishing_scene('amplified', b.x.state.strands['top'].segs[1:-1]),geometry=PCRGeometry.unavailable(b.x.state,reason='The ligated HiCoP linker-library substrate enters the 13–19-cycle PCR. '
                        'The selected Illumina primer and adaptor bodies remain unresolved. '
                        'Rao step 60 is a distinct preparation rather than an assignment of these sites.'),
       source='Published HiCoP Methods, HiCoP procedure line 143')
@@ -312,7 +313,7 @@ def contact_class(kind, *, sides=('A', 'B')):
  return sc
 
 
-def molecular_walkthrough():
+def molecular_walkthrough(graph):
  w=Workflow(MolecularState('Source-prepared crosslinked K562 chromatin',tuple(contact_class('chromatin').rows())),track_graph=False)
  def step(title,kind,note):w.react(title,contact_class(kind).rows(),name=title,note=note)
  step('1 · Digest prepared crosslinked chromatin with MboI','digested',
@@ -329,9 +330,9 @@ def molecular_walkthrough():
       'For the independently retained selected/input stocks: RNaseA 1 µl at source100 mg/ml, 37°C 30 min; ProteinaseK 5 µl at 10 mg/ml, 55°C 30 min; then 65°C overnight. Purify DNA into 50 µl EB and allocate Qubit QC. Source literal RNaseA concentration is retained. This stage follows the accessibility selection; saved input is not pooled into the selected HiCoP library.')
  step('7 · Streptavidin C1 capture enriches biotin-bearing contact DNA','bound',
       'Prepare 5 µl C1 beads at 10 mg/ml: prewash in 200 µl TWB, resuspend in 50 µl 2×binding buffer, add to recovered DNA and rotate 15 min at room temperature. Wash in 200 µl TWB at 55°C for 2 min with mixing, reclaim magnetically and repeat. Bound DNA remains with support for finishing. Biotin–streptavidin is affinity binding, not a new DNA junction or a covalent bond that must be cleaved.')
- w.react('8 · INFERRED — repair and dA-tail the selected DNA ends', intended_atail_scene().rows(),
+ w.react('8 · INFERRED — repair and dA-tail the selected DNA ends', graph.materials['tailed_contacts'].state.rows(),
       note='The delegated Rao procedure uses T4 PNK, T4 DNA polymerase and Klenow for end repair, then Klenow exo-minus and dATP for dA tailing. Both intended 3′ dA ends are shown on the representative contact fragment.')
- w.react('INFERRED — add adapters to prepare the PCR substrate', finishing_scene('ligated').rows(),
+ w.react('INFERRED — add adapters to prepare the PCR substrate', graph.materials['adapter_ligation_product'].state.rows(),
       note='The HiCoP procedure adds adapters before amplification. Their exact identities and the primer binding sites remain open.')
  step('9 · Add adapters; PCR 13–19 cycles and size-select','library',
       'The source adds adapters to DNA fragments, amplifies with Illumina primers for 13–19 cycles, and selects using 0.55–0.75× VAHTS DNA Clean beads. Whole adapter/primer orders, sample-index architecture and occupied landing remain unassembled; no canonical kit shell is filled in. This is not the preceding CoP-only Tn5/five-cycle/qPCR branch.')
@@ -350,7 +351,7 @@ def render_page():
  caveat('<strong>Partial molecular declaration from the published HiCoP procedure.</strong> Complete genomic contact products, occupied ends, exact adapter/primer bodies and read-primer landing sites remain unassembled. Column and affinity selection do not establish exclusive regulatory contacts. The intended substrate A-tail view below is inferred in an unresolved genomic context.'),
  '<h2>Preparation</h2><ol><li>Digest 10⁷ source-prepared crosslinked cells with MboI, fill with biotin-labelled dCTP and join contacts with T4 ligase.</li><li>Sonicate in 400 µl TE. Save 40 µl as input and column-select the remaining 360 µl before de-crosslinking.</li><li>Elute 40 µl, treat with RNase A and proteinase K, reverse crosslinks and purify DNA into 50 µl EB; retain an actual Qubit allocation.</li><li>Capture DNA on prepared C1 streptavidin beads and wash. Retain bead-associated DNA for end repair/dA-tailing and adapter addition.</li><li>Amplify 13–19 cycles, select with 0.55–0.75× VAHTS beads, quantify and allocate the library for sequencing.</li></ol>',
  '<h2>Step by step</h2><p>INFERRED — these local ideal molecule classes explain the selected source operations. Filled MboI ends and the derived junction are conditional examples; complete genomic partners, occupied biotin/end geometry and library finishing remain unassembled.</p>',
- workflow_panel(molecular_walkthrough(),caption='Contact formation, pre-decrosslink column selection, biotin capture and source library continuation'),
+ workflow_panel(molecular_walkthrough(g),caption='Contact formation, pre-decrosslink column selection, biotin capture and source library continuation'),
  '<h2>Known molecular parts</h2>',table(('Part','Role and limit'),(('Biotin-labelled dCTP','Source fill-in nucleotide and affinity handle; exact modified atom/linker and occupied sites unassembled.'),('Silica column','Physical enrichment occurs before crosslink reversal. Excluded material and saved input remain separate.'),('C1 streptavidin beads','5 µl at 10 mg/ml, prewashed and resuspended in 50 µl binding buffer; retained DNA proceeds to library finishing.'),('Illumina primer pair','Both PCR functional classes are explicit; whole bodies, sample-index architecture and occupied sites remain unresolved.'))),
  panel(conditional_adapter_contact(g.steps["adapter_ligation"].geometry.scenes[0]).rows(),
        caption='INFERRED — intended 3′ dA ends and a conditional compatible donor'),

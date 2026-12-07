@@ -316,21 +316,45 @@ def protocol_graph():
                 "register remain open.", hybridized.state, seated_capture.state))
     rna = g.input("tissue_rna", "Polyadenylated RNA of a methanol-fixed 10-µm cryosection", MaterialKind.MOLECULAR)
     pepsin = g.input("pepsin", "0.1% pepsin in 0.01 M HCl, 37 °C 12 min", MaterialKind.CONDITION)
-    captured = g.product("captured", "Surface-hybridized tissue RNA", MaterialKind.MOLECULAR)
+    probe_parts = surface.state.strands["selected capture probe"].segs
+    capture_view = Scene()
+    capture_view.strand("selected capture probe", probe_parts, label="Surface-bound capture probe")
+    capture_view.strand("tissue RNA", [Segment("poly(A) RNA with unassigned pairing register",
+                                                  "[captured RNA]", placeholder=True)],
+                        label="Associated transcript; capture register unresolved")
+    captured = g.product("captured", "Surface-hybridized tissue RNA", MaterialKind.MOLECULAR,
+                         state=capture_view)
+    primer = g.product("capture_primer_role", "Capture primer already present on the decoded surface",
+                       MaterialKind.OLIGO, state=Construct(probe_parts))
     g.react("capture_rna", "Permeabilize with pepsin; released RNA hybridizes to surface poly(dT)", StepKind.HYBRIDIZATION,
-            ((surface, InputRole.TEMPLATE), (rna, InputRole.STRUCTURAL), (pepsin, InputRole.CONDITION)), (captured,))
+            ((surface, InputRole.TEMPLATE), (rna, InputRole.STRUCTURAL), (pepsin, InputRole.CONDITION)),
+            (captured, primer))
     rt = g.input("reverse_transcriptase", "SuperScript II", MaterialKind.CATALYST)
-    cdna = g.product("cdna", "Surface-primed cDNA", MaterialKind.MOLECULAR)
-    g.react("reverse_transcribe", "Reverse-transcribe captured RNA", StepKind.REVERSE_TRANSCRIPTION,
-            ((captured, InputRole.TEMPLATE), (surface, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (cdna,))
-    tso = g.input("tso", "TSO; source terminal rG/rG/iXNA_G", MaterialKind.OLIGO,
-                  state=Construct([Segment("TSO DNA handle", CDNA_PCR_PRIMER),
-                                   Segment("source modified terminal G residues", "/rG//rG//iXNA_G/",
-                                           placeholder=True, length_bp=3, note="Literal source modification tokens; not an unmodified DNA GGG tail")] ))
+    tso_view = Scene()
+    tso_view.strand("template switch oligo", [
+        Segment("TSO DNA handle", CDNA_PCR_PRIMER),
+        Segment("source modified terminal G residues", "/rG//rG//iXNA_G/",
+                placeholder=True, length_bp=3, note="Literal source modification tokens; not an unmodified DNA GGG tail"),
+    ])
+    tso = g.input("tso", "TSO; source terminal rG/rG/iXNA_G", MaterialKind.OLIGO, state=tso_view)
+    first_view = Scene()
+    first_view.strand("chip first strand", [*probe_parts,
+        Segment("copied transcript interval", "[cDNA]", placeholder=True)],
+        label="INFERRED — selected capture-primer extension")
+    cdna = g.product("cdna", "Surface-primed cDNA in the same RT mixture", MaterialKind.MOLECULAR,
+                     state=first_view, inferred=True)
+    carried_tso = g.product("carried_tso", "Previously added template switch oligo in the RT mixture",
+                            MaterialKind.OLIGO, state=tso.state)
+    carried_rt = g.product("carried_rt", "SuperScript II activity from the same RT mixture",
+                           MaterialKind.CATALYST)
+    g.react("reverse_transcribe", "Reverse-transcribe captured RNA in the TSO-containing mixture",
+            StepKind.REVERSE_TRANSCRIPTION,
+            ((captured, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
+             (tso, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
+            (cdna, carried_tso, carried_rt))
     switch_parts = [
-        *surface.state.strands["selected capture probe"].segs,
-        Segment("transcript and variable template-switch boundary", "[transcript and switch boundary]",
-                placeholder=True),
+        *cdna.state.strands["chip first strand"].segs,
+        Segment("Variable template-switch boundary", "[switch boundary]", placeholder=True),
         Segment("copied TSO DNA handle", revcomp(CDNA_PCR_PRIMER), inferred=True),
     ]
     switched_view = Scene()
@@ -339,7 +363,7 @@ def protocol_graph():
     switched = g.product("switched", "Template-switched cDNA", MaterialKind.MOLECULAR,
                          state=switched_view, inferred=True)
     g.react("template_switch", "Template switch with the published TSO", StepKind.TEMPLATE_SWITCHING,
-            ((cdna, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (switched,))
+            ((cdna, InputRole.TEMPLATE), (carried_tso, InputRole.STRUCTURAL), (carried_rt, InputRole.CATALYST)), (switched,))
     removal = g.input("tissue_removal", "Source tissue-removal buffer", MaterialKind.CONDITION)
     cleaned = g.product("cleaned", "Washed cDNA-containing chip", MaterialKind.MOLECULAR,
                         state=switched.state, inferred=True)
@@ -518,7 +542,8 @@ def protocol_graph():
         "load_chip_dnbs", "cid_seq_primer", "decode_cid",
         "pepsin", "decoded_dnb", "capture_extension", "hybridize_capture",
         "surface_ligase", "surface_ligation_conditions", "extend_surface",
-        "tissue_rna", "capture_rna", "reverse_transcriptase", "reverse_transcribe",
+        "tissue_rna", "capture_rna", "capture_primer_role", "reverse_transcriptase", "reverse_transcribe",
+        "carried_tso", "carried_rt",
         "tso", "template_switch", "tissue_removal", "remove_tissue", "exo1", "exo_treatment", "post_exo_ssc", "post_exo_wash",
         "cdna_primer", "kapa", "amplify", "allocate_cdna_qc", "qubit_assay", "measure_cdna", "allocate_tagmentation", "tn5", "loaded_adapter", "fragment", "sds", "stop",
         "library_f", "library_r", "library_pcr", "cleanup_beads", "cleanup_library", "library_splint", "library_closure_ligase", "close_library", "mda_primer", "form_dnbs", "library"), SOURCE)

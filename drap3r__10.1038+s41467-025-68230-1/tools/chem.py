@@ -171,12 +171,15 @@ def protocol_graph():
     b.op('rt', 'INFERRED — make a protective cDNA copy from B-TN with SuperScript III',
          S.REVERSE_TRANSCRIPTION, ((pr,R.STRUCTURAL),(rte,R.CATALYST),(rtnt,R.STRUCTURAL),(rtbuf,R.CONDITION)),
          state=hybrid, product='Selected RNA/cDNA hybrid and other reaction components')
+    digest_view = deepcopy(b.x.state)
+    digest_view.strand("Other RNA", [Segment("Single-strand RNA digestion products and possible residual RNA",
+                                             "[RNA products]", placeholder=True)])
     b.op('rnase_a', 'Source RNase A treatment after reverse transcription', S.DIGESTION,
          (b.cat('rnase_a_stock','Actual43ugmlRNaseA'),b.cond('rnase_conditions','Source.4MNaCl37C15min')),
-         state=hybrid, product='Representative protected RNA/cDNA interval and digestion products')
+         state=digest_view, product='Representative protected RNA/cDNA interval and digestion products')
     b.op('pk', 'Source proteinase K treatment and RNase inactivation', S.DEPROTEINIZATION,
          (b.cat('pk_stock','ActualsourceProteinaseK, doseunassembled'),
-          b.cond('pk_program','Source37C15min then70C15min')), state=hybrid)
+          b.cond('pk_program','Source37C15min then70C15min')), state=b.x.state)
     rla_state = Scene()
     rla_state.strand("RLA", [Segment("RLA polymer and ends unresolved", "[RLA]", placeholder=True)])
     rla_source = 'Published DRAP3R Methods, PMC12775064, Direct RNA Sequencing library preparation'

@@ -173,8 +173,17 @@ def protocol_graph():
  g.react("allocate_tagmentation","Select the cDNA aliquot for tagmentation",StepKind.SPLIT,
          ((retained,InputRole.TEMPLATE),),(tag_aliquot,reserve),changes_molecule=False)
  g.mark_terminal(Terminal(reserve.id,Disposition.UNRESOLVED,"Outside the traced tagmentation aliquot."))
- transposome=inp("transposome","native NexteraXT loadedTn5 adapter; full strands unassigned",MaterialKind.ADAPTER);tn5=inp("tn5","NexteraXT tagmentation mix; native member/geometry unassigned")
- tagged=op("tagment","Tagment actual preamplified DNA with NexteraXT",StepKind.TAGMENTATION,((tag_aliquot,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),tagged_scene())
+ stock=inp("tagment_stock","Nextera XT Amplicon Tagment Mix",MaterialKind.MOLECULAR)
+ transposome=out("transposome","Native adapter contribution of the loaded stock",kind=MaterialKind.ADAPTER)
+ tn5=out("tn5","Catalytic contribution of the same stock",kind=MaterialKind.CATALYST)
+ g.react("tagment_stock_roles","Identify adapter and catalyst roles of the Nextera XT stock",
+         StepKind.GENERIC,((stock,InputRole.TEMPLATE),),(transposome,tn5),changes_molecule=False)
+ td=inp("tagment_buffer","Tagment DNA Buffer in the Rev. C Nextera XT reference",MaterialKind.CONDITION)
+ tagged=op("tagment","Tagment actual preamplified DNA with Nextera XT",StepKind.TAGMENTATION,
+           ((tag_aliquot,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
+            (tn5,InputRole.CATALYST),(td,InputRole.CONDITION)),tagged_scene())
+ g.declare_reviewed_scope((stock.id,"tagment_stock_roles",td.id),
+                          "Rodriques Supplementary Methods, PCR cleanup and Nextera Tagmentation; Nextera XT 15031942 Rev. C")
  nt_buffer=inp("kit_conditions","Neutralize Tagment Buffer, Nextera XT reference guide 15031942 Rev. C",MaterialKind.CONDITION)
  stopped=out("native_handoff_out","stopped tagmentation mixture",tagged.state)
  g.react("native_handoff","Neutralize the Nextera XT tagmentation mix (Rev. C reference)",

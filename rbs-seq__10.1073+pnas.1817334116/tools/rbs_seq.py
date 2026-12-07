@@ -282,7 +282,8 @@ def graph_for_sample(fraction='polyA',bs=True):
                  state=stock3_view)
     recipient3_view = Scene()
     recipient3 = Segment('Recovered RNA fragment', '[RNA]', placeholder=True)
-    recipient3_view.strand('recipient RNA', [recipient3], label='Selected ligation-eligible recovered RNA')
+    recipient3_view.strand('recipient RNA', [recipient3], mod3='OH',
+                           label='Selected ligation-eligible end-repaired RNA')
     recipient3_view.ligation_end('recipient RNA', recipient3.name, kind='single-strand',
                                  polarity='3-prime', owner='substrate',
                                  text='RNA receiving 3′ end')
@@ -327,7 +328,7 @@ def graph_for_sample(fraction='polyA',bs=True):
         'The vendor table shows a preadenylated adapter with a blocked 3′ end. '
         'The study names this kit version and reports a different trimming motif. '
         'The native ligated strand remains unresolved.', state=legacy_3))
-    candidate_rna = Segment('Selected 3′ hydroxyl RNA fragment', 'X' * 24, placeholder=True)
+    candidate_rna = a3_mix.state.strands['recipient RNA'].segs[0]
     candidate_adapter = Segment('Copied vendor v1.5 adapter body',
                                 legacy_3.strands['Illumina v1.5 reference adapter'].segs[0].top,
                                 inferred=True)

@@ -21,6 +21,26 @@ class B:
     def clean(self,key,label):
         y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
+    def recover_gel_band(self, key, gel_label, band_label, extraction_label):
+        g = self.g
+        source = 'Published PMC4139894 section 3.5, library preparation'
+        gel = g.input(key + '_matrix', gel_label, K.SELECTION, source=source)
+        band = g.product(key + '_band', band_label, K.MOLECULAR, state=self.x.state)
+        excluded = g.product(key + '_excluded', 'Excluded gel regions and fragments', K.WASTE)
+        g.react(key + '_excise', f'Excise {band_label}', S.SELECTION,
+                ((self.x, R.TEMPLATE), (gel, R.SELECTION)), (band, excluded),
+                changes_molecule=False, source=source)
+        g.discard(excluded, 'Gel regions outside the selected band.')
+        extraction = g.input(key + '_extraction', extraction_label, K.SELECTION, source=source)
+        eluate = g.product(key + '_kept', 'DNA eluate recovered from the excised region',
+                           K.MOLECULAR, state=band.state)
+        waste = g.product(key + '_extraction_waste', 'Residual gel and extraction fractions', K.WASTE)
+        g.react(key, 'Extract the DNA from the excised gel region', S.CLEANUP,
+                ((band, R.TEMPLATE), (extraction, R.SELECTION)), (eluate, waste),
+                changes_molecule=False, source=source)
+        g.discard(waste, 'Residual gel and excluded extraction material.')
+        self.x = eluate
+
     def split(self,key,label,selected,remainder):
         y = self.g.product(key + '_selected', selected, K.MOLECULAR, state=self.x.state)
         r = self.g.product(key + '_remainder', remainder, K.MOLECULAR, state=self.x.state)
@@ -110,7 +130,8 @@ def protocol_graph():
     b.op('adapter_ligate', 'Ligate Illumina adaptors to the A-tailed DNA', S.LIGATION,
          (adapter, ligase, incubation), geometry=geometry, state=adapted_fragment(b.x.state))
     b.clean('postligation','SourceQIAquickPCRpurification')
-    b.clean('pre_pcr_gel','Source2percentEGel200–400bpband/MinElutegelcleanup/elute12ul; rejectedgel physicallyseparate')
+    b.recover_gel_band('pre_pcr_gel', '2% Invitrogen E-Gel', 'the 200–400 bp region',
+                       'QIAGEN MinElute Gel Extraction Kit; recovered in 12 µL')
     stock=g.input('pcr_stock','Sourceprepared18cyclePCRstock, exactquantitiesunassembled',K.MOLECULAR);f=g.product('fw','SourcewholeFw',K.OLIGO,state=oligo(FW));r=g.product('rv','SourcewholeRv23nt',K.OLIGO,state=oligo(RV));nts=g.product('pcr_nts','SamepreparedPCR nucleotidecomponent',K.MOLECULAR);enzyme=g.product('pcr_enzyme','SamePCR enzymecomponent, identityunassembled',K.CATALYST);buf=g.product('pcr_buffer','SamepreparedPCRconditions',K.CONDITION)
     g.react('pcr_components','Same source preparedPCRstockcomponents, not freshduplicateadditions',S.GENERIC,((stock,R.TEMPLATE),),(f,r,nts,enzyme,buf),changes_molecule=False)
     amplified = Scene.duplex((
@@ -121,7 +142,8 @@ def protocol_graph():
     amplified.note('top', 'The primer-derived ends bound one product class. '
                    'Adapter landings and the intervening sequence remain open.')
     b.op('pcr','Source18cycles98C30s/65C30s/72C30s',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(nts,R.STRUCTURAL),(enzyme,R.CATALYST),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(b.x.state,reason='Wholehistoricaladapter/occupiedprimerlanding/completeDNAproducts unassembled; actualsourcewholeFW/RV retained.'), state=amplified)
-    b.clean('post_pcr_gel','Source2.5percentagarose220–500bpband/Qiagengelpurification')
+    b.recover_gel_band('post_pcr_gel', '2.5% agarose gel', 'the 220–500 bp region',
+                       'QIAGEN gel extraction kit')
     b.split('load_aliquot','Sourceclusterloadingallocation, exactamountunassigned','ActualGenomeAnalyzerloadingaliquot','Untransferredsourcepurifiedlibrarystock, fateunassigned')
     lib = g.product('library', 'Selected purified DSB-seq library for cluster generation',
                     K.LIBRARY, state=b.x.state)

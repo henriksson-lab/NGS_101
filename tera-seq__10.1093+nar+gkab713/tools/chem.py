@@ -211,9 +211,10 @@ def three_ligation_geometry(stock):
                   'RNA 5′ end to an eligible native RNA 3′ end.')
 
 
-def splinted_rta_scene(*, sealed=False, copied=False, both=False):
+def splinted_rta_scene(*, sealed=False, copied=False, both=False, retained=None):
     sc=Scene()
-    native=native_three_parts(both=both)
+    native = (native_three_parts(both=both) if retained is None
+              else retained.strands['3′ adapted RNA'].segs)
     top=rta_top_parts()
     bottom=rta_bottom_parts()
     sc.strand('native strand',[*native,*top] if sealed else native,
@@ -387,14 +388,17 @@ def protocol_graph_for(mode='both'):
     custom_rta = mode in {'tera3','both'}
     geometry = None
     if custom_rta:
-        geometry = AdapterLigationGeometry.known('splinted',splinted_rta_scene(both=mode=='both'),
+        retained_three = x.state
+        geometry = AdapterLigationGeometry.known(
+            'splinted', splinted_rta_scene(both=mode=='both', retained=retained_three),
             statement='The written 20-base RTA bottom arm pairs across the mixed 3′ adapter. '
                       'The nick lies at the mixed adapter’s DNA 3′ end and the phosphorylated '
                       '5′ end of the RTA top strand.')
     x=op(g,'rta_ligation',x,'Ligate RTA with source T4 DNA ligase',S.LIGATION,
          reagent='T4DNAligase/Quickligationbuffer',structural=(rta,),
          product='RTA-associated RNA classes plus other RNA, adapters and reagents',
-         geometry=geometry,state=splinted_rta_scene(sealed=True, both=mode=='both') if custom_rta else x.state)
+         geometry=geometry, state=(splinted_rta_scene(sealed=True, both=mode=='both', retained=retained_three)
+                                   if custom_rta else x.state))
     # RTA supplies the RT primer in the same ligation preparation.
     rt_template = g.product('rt_template', 'RTA-associated RNA in the prepared mixture',
                             K.MOLECULAR, state=x.state)
@@ -408,7 +412,7 @@ def protocol_graph_for(mode='both'):
                           source=RTA_SOURCE if custom_rta else None)
     g.react('rt_components', 'Use the RNA template and RTA primer from the same preparation',
             S.GENERIC, ((x,R.TEMPLATE),), (rt_template,rt_primer), changes_molecule=False)
-    hybrid = (splinted_rta_scene(sealed=True, copied=True, both=mode=='both')
+    hybrid = (splinted_rta_scene(sealed=True, copied=True, both=mode=='both', retained=retained_three)
               if custom_rta else deepcopy(rt_template.state))
     if not custom_rta:
         hybrid.strand('companion cDNA', [role('First-strand cDNA; copied interval unassigned')],

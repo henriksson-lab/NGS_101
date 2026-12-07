@@ -5732,3 +5732,11 @@ For ligation fallbacks, check which ends the original supports and which
 come from a conditional kit comparison. Follow the actual adapter-bearing
 state through conversion, cleanup and transfer. Keep kit buffers separate
 from catalysts where the reference documents separate stocks.
+
+### Checkpoint 10560 link finishing diagrams to retained material
+
+Use the graph's retained substrate in walkthroughs and carry the known
+interval through adapter addition. After nuclease treatment, keep
+digestion products with the surviving library until a source-described
+physical separation. Assign exact adapter ends only where the source
+supports them.

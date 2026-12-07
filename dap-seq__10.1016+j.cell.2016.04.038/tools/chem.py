@@ -12,14 +12,14 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None,state=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state);kw={}
         if kind==S.MAGIC:kw['reason']=reason or 'Positive source operation; complete occupied molecular inputs/products and historical formulation unassembled, not a missing-information conclusion.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def clean(self,key,label):
-        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
+        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder):
         y=self.g.product(key+'_selected',selected,K.MOLECULAR,state=self.x.state);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR,state=self.x.state)
@@ -56,30 +56,33 @@ def corrected_index_contact():
 def protocol_graph():
     b=B('DAP-seq nativeDNA associated-manuscript coarse preparation',AUTHORITY,'SourceyoungArabidopsisleaves; nativeDNAmodificationpositionsunassigned');g=b.g
     b.op('extract','SourceextractgDNAfromyoungArabidopsisleaves',S.EXTRACTION,(b.stock('extraction_preparation','ActualsourcegDNAextractionstock, exactformulation/internalphysicalfatesunassembled',K.MOLECULAR,R.STRUCTURAL),b.cond('extraction_conditions','SourcegenomicDNAextractionconditionsunassembled')))
-    b.op('fragment','SourcefragmentnativegDNA, exactfragmenter/length/enddistributionsunassembled',S.FRAGMENTATION,(b.cond('fragment_conditions','Sourcefragmentationconditionsunassembled'),))
+    insert = Segment('Unknown Arabidopsis genomic DNA interval', 'X' * 24, placeholder=True,
+                     note='Schematic span; physical length and terminal groups unassigned')
+    fragmented = Scene.duplex([insert], label='Internal duplex interval of fragmented native DNA')
+    b.op('fragment', 'Fragment native Arabidopsis genomic DNA', S.FRAGMENTATION,
+         (b.cond('fragment_conditions', 'Study-specific fragmentation conditions unresolved'),),
+         state=fragmented)
     adapter_inventory = Scene()
     adapter_inventory.strand('B', [Segment('Corrected Adaptor B', CORRECTED_B)], mod5='P')
     adapter = g.input('truncated_truseq','Truncated TruSeq stock with corrected Adaptor B',
                       K.ADAPTER,state=adapter_inventory,source=CORRECTION)
+    adapted = Scene.duplex([insert], label='Internal duplex interval of the adapted DNA library')
+    adapted.note('top', 'The ordered adaptor strands and sealed junctions remain outside this interval.')
     geometry = AdapterLigationGeometry.unavailable(
         'The corrected Adaptor B order and 5′ phosphate are shown. The opposite strand, '
-        'ligating register and occupied native junction remain open.', adapter_inventory)
-    library=b.op('adapter_ligate','SourceligatetruncatedTruSeqadapter togenomicfragments',S.LIGATION,((adapter,R.STRUCTURAL),b.stock('ligation_preparation','Actualsourceadapterligationpreparedstock, enzyme/donor/formulationunassembled',K.MOLECULAR,R.STRUCTURAL)),geometry=geometry,product='Native gDNA adapterlibrary plus incomplete/unligatedclasses, native modification positions unassigned; no sourcepre-bindingPCR inselectedroute')
+        'ligating register and occupied native junction remain open.', b.x.state, adapter_inventory)
+    library=b.op('adapter_ligate','SourceligatetruncatedTruSeqadapter togenomicfragments',S.LIGATION,((adapter,R.STRUCTURAL),b.stock('ligation_preparation','Actualsourceadapterligationpreparedstock, enzyme/donor/formulationunassembled',K.MOLECULAR,R.STRUCTURAL)),geometry=geometry,state=adapted,product='Native gDNA adapterlibrary plus incomplete/unligatedclasses, native modification positions unassigned; no sourcepre-bindingPCR inselectedroute')
     b.x=g.input('tf_expression_preparation','ActualseparateHaloTF wheatgermexpressionpreparation, template/wholemolecularformulationunassembled',K.MOLECULAR)
     b.op('tf_expression','SourceHalo-taggedTFexpressed invitrowheatgermsystem',S.MAGIC,reason='Positive separateproteinexpression route; completeTF/template/translationproducts/internalmolecularstocks unassembled. Not anew sequencingDNAtemplate.')
     b.op('tf_immobilize','SourceimmobilizeexpressedHaloTFonMagneHaloTagbeads',S.BINDING,(b.stock('halo_beads','SourceMagneHaloTagbeads',K.SELECTION,R.SELECTION),))
     b.clean('tf_wash','SourcewashTFbeads beforeDNA libraryincubation')
     tfbeads=g.product('washed_tf_beads','Same physically washed HaloTF/bead selection preparation, not a fresh addition',K.SELECTION)
     g.react('tf_selection_component','Represent retained washed preparation as the actual selection reagent',S.GENERIC,((b.x,R.TEMPLATE),),(tfbeads,),changes_molecule=False);b.x=library
-    bound=g.product('dna_bound','SourceHaloTFbead-retainedDNApreparation; unbound/offtarget/unligated populations andrecoveryunassigned',K.MOLECULAR);unbound=g.product('dna_unbound','ActualnonretainedDNA/workupfraction, laterfateunassigned',K.MOLECULAR)
+    bound=g.product('dna_bound','SourceHaloTFbead-retainedDNApreparation; unbound/offtarget/unligated populations andrecoveryunassigned',K.MOLECULAR,state=library.state);unbound=g.product('dna_unbound','ActualnonretainedDNA/workupfraction, laterfateunassigned',K.MOLECULAR)
     g.react('dna_capture','SourceincubatepreparednativeDNA librarywithwashedHaloTFbeads',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(tfbeads,R.SELECTION),b.cond('dna_binding_conditions','Actualsourcebindingconditions/quantitiesunassembled')),(bound,unbound));g.mark_terminal(Terminal(unbound.id,Disposition.UNRESOLVED,'Nonretainedcapturefraction notimplicitlysequenced.'));b.x=bound
     b.clean('dna_wash','SourcewashDNA-boundTFbeads')
-    precursor = Scene()
-    precursor.strand('eluate', [Segment('truncated adapter library', '[eluted native DNA fragments with short adapter]',
-                                       placeholder=True)],
-                     label='Post-binding DNA eluate; physical primer sites unresolved')
     eluted = g.product('elute_product', 'DNA eluted from the washed capture beads',
-                       K.MOLECULAR, state=precursor)
+                       K.MOLECULAR, state=b.x.state)
     beads = g.product('elution_beads', 'Capture beads and any retained material', K.MOLECULAR)
     g.react('elute', 'Elute DNA from the washed capture beads', S.EXTRACTION,
             ((b.x, R.TEMPLATE), b.cond('elution_conditions', 'Source elution operation; chemistry unassigned')),
