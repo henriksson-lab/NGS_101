@@ -241,7 +241,7 @@ def protocol_graph():
         state=final_library(genomic_interval=(genomic,), junction=tail),
         inferred=True, source=inferred_source,
     )
-    g.react("indexed_pcr","Index-amplify adapter-ligated fragments:23 cycles",StepKind.PCR,
+    g.react("indexed_pcr","Index-amplify adapter-ligated fragments",StepKind.PCR,
         ((ligated,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
          (program,InputRole.CONDITION)),(amplified,),
         geometry=PCRGeometry.unavailable(ligated.state,

@@ -354,14 +354,17 @@ distinction does not waive source checks or establish that information is absent
   computes columns and raises if bases don't pair. Anchor marks/arrows to segments.
   `Row(indent=...)` and `markers([(col, ...)])` are legacy — don't add new uses.
 - **Put library chemistry and sequencing first.** The default page shows
-  a concise introduction, a connected molecular workflow and the sequencing
-  readout. Follow the production material through the sequence-bearing
-  library transitions. Keep the final structure, read direction, barcode
-  positions and consequential source limits easy to find. Put a redundant
-  prose procedure, full reaction conditions, alternate material outcomes,
-  provenance detail and detached reference diagrams in closed disclosures
-  or the research notes. Keep a necessary source discrepancy visible.
-  Supporting diagrams cannot replace a coherent default molecular workflow.
+  a concise introduction, sequencing readout and connected molecular
+  workflow. Make the readout immediately accessible from the top of an NGS
+  page, with the final structure, read directions, identifier positions
+  and consequential source limits as far as the evidence supports them.
+  Use the open workflow to show how the production material acquires those
+  features. Keep bench instructions and repetitions of an unchanged
+  molecular state in closed disclosures or the research notes. Do the
+  same for full reaction conditions, alternate material outcomes, detailed
+  provenance and detached reference diagrams. Keep a necessary source
+  discrepancy visible. Use separate labelled disclosures for independent
+  molecular workflows. Verify the built page with disclosures closed.
 - **Keep unrelated molecules visibly separate in reaction states.** Use one
   single strand, duplex or molecular complex as the main view of each state.
   Pair aligned strands through `chemdraw.Scene.anneal()`, including a short

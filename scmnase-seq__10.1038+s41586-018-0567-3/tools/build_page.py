@@ -11,8 +11,8 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import scmnase_seq as S
 import seqprimers as sp
-from chemdraw import Scene, annotation_rows, oligo, panel, protocol_graph_panels
-from protocol_views import render_annotations, sequencing_limitation
+from chemdraw import oligo, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
+from protocol_views import render_annotations
 from protocol_graph import AnnotationSlot
 from page import head, info, table
 
@@ -28,6 +28,7 @@ def sequencing(plan, lib) -> str:
         rows.append((html.escape(primer.role), html.escape(primer.name),
                      html.escape(", ".join(hit.covers)),
                      f"<code>{html.escape(hit.reads)}</code>&hellip;"))
+    mates = " and ".join(plan.acquired_roles)
     read_specs = tuple(
         sp.read_spec(role, plan.read_lengths.get(role), "MNase-protected genomic fragment",
                      plan.read_uses[role])
@@ -35,10 +36,13 @@ def sequencing(plan, lib) -> str:
     )
     return "".join([
         '<h2>Sequencing readout</h2>',
-        sp.read_spec_table(read_specs),
-        sequencing_limitation(plan),
-        '<details><summary>Conditional TruSeq primer sites</summary>',
-        sp.diagram(lib, S.SEQ_PRIMERS),
+        f'<p>{html.escape(mates)} sequence opposite ends of each MNase-protected '
+        'DNA fragment on HiSeq 2500. The indexed PCR adds a cell identifier. '
+        'The study’s exact adapter stock, index acquisition and run lengths remain unassigned.</p>',
+        '<p><strong>INFERRED</strong> — Final library and read directions for the TruSeq reference.</p>',
+        sp.diagram(lib, S.SEQ_PRIMERS, caption="Inferred TruSeq reference library and read directions"),
+        '<details><summary>Read settings and conditional TruSeq primer sites</summary>',
+        sp.read_spec_table(read_specs, "Reported paired-end acquisition. Exact cycle counts are unassigned."),
         table(("Read", "Primer", "Primer site", "First bases"), rows),
         '</details>',
     ])
@@ -50,13 +54,17 @@ def render() -> str:
     return "\n".join([
         head("scMNase-seq library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>scMNase-seq &mdash; MNase-protected DNA from one cell</h1>',
-        info('Paired-end HiSeq 2500 reads map MNase-protected DNA fragments. '
-             '<a href="https://doi.org/10.1038/s41586-018-0567-3">Lai et al., <i>Nature</i> (2018)</a>.'),
-        '<p class="caveat">The ligation diagram uses an inferred Illumina 1005709 adapter. '
-        'The study’s exact adapter stock, index and run lengths remain unassigned.</p>',
-        '<h2>Library preparation</h2>',
-        protocol_graph_panels(graph, cls="long"),
+        info('<a href="https://doi.org/10.1038/s41586-018-0567-3">Lai et al., <i>Nature</i> (2018)</a>.'),
         sequencing(graph.sequencing["submitted_library"], lib),
+        '<h2>How the library is built</h2>',
+        '<p class="caveat">The ligation diagram uses an inferred Illumina 1005709 adapter. '
+        'The reference illustrates a compatible junction.</p>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "indexed_amplicons", stop_steps=frozenset({"recover_dna"})),
+            caption="From recovered MNase-protected DNA to indexed library"),
+        '<details><summary>Digestion, recovery and full preparation workflow</summary>',
+        protocol_graph_panels(graph, cls="long"),
+        '</details>',
         '<details><summary>Adapter sources and full oligo orders</summary>',
         '<p>The supplementary method cites '
         '<a href="https://doi.org/10.1016/j.cell.2007.05.009">Barski et al.</a> for Solexa '
@@ -76,10 +84,6 @@ def render() -> str:
         '</details>',
         '<details><summary>Additional molecular diagrams</summary>',
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        panel([*Scene.duplex(list(lib), label="library",
-                             unpaired=("i7 reverse complement'",)).rows(), *annotation_rows(lib)],
-              cls="small", caption="INFERRED — PCR-completed scMNase-seq library. "
-              "The example i7 index identifies the cell."),
         '</details>',
         '</div>',
     ])

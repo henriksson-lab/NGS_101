@@ -13,7 +13,10 @@ from model_completeness import level, SIGNALS
 VOID={'area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr'}
 NONPROSE={'head','script','style','nav','header','footer','svg','pre','code','seq'}
 SUPPLEMENTARY_HEADINGS = {'experimental procedure', 'molecular details', 'other material outcomes',
-                          'step by step protocol', 'step-by-step protocol', 'written procedure'}
+                          'step by step protocol', 'step-by-step protocol', 'written procedure',
+                          'bench procedure', 'reaction conditions', 'protocol steps',
+                          'additional molecular diagrams'}
+READOUT_HEADING = re.compile(r"^(?:sequencing\b|readout\b|read (?:structure|layout|content)\b)")
 FIXED_RUN = re.compile(r"[ACGTU]+", re.IGNORECASE)
 CONTIGUOUS_BASES = 6
 MIN_PUBLISHED_SEQUENCE = 3
@@ -36,6 +39,8 @@ class Presentation(HTMLParser):
         self.visible_outcomes = 0
         self.visible_reaction_notes = 0
         self.visible_supplementary_headings = []
+        self.readout_heading = ''
+        self.diagrams_before_readout = None
 
     def handle_starttag(self,tag,attrs):
         attrs=dict(attrs);classes=set(attrs.get('class','').split())
@@ -157,14 +162,29 @@ class Presentation(HTMLParser):
                 strand=frame['routed_base']
                 strand['chunks'].append(text if len(text)==1
                                         and 'chem-placeholder' not in frame['classes'] else ' ')
-            if frame.get('heading') and ' '.join(text.lower().split()) in SUPPLEMENTARY_HEADINGS:
-                self.visible_supplementary_headings.append(text)
+            if frame.get('heading'):
+                heading = ' '.join(text.casefold().split())
+                if heading in SUPPLEMENTARY_HEADINGS:
+                    self.visible_supplementary_headings.append(text)
+                if not self.readout_heading and READOUT_HEADING.match(heading):
+                    self.readout_heading = text
+                    self.diagrams_before_readout = len(self.diagrams)
             if 'report' in frame:
                 try:self.reports.append(json.loads(text))
                 except (ValueError,TypeError):self.reports.append(None)
 
     def metrics(self):
+        steps_before_readout = None
+        if self.diagrams_before_readout is not None:
+            steps_before_readout = len({
+                group['label']
+                for diagram in self.diagrams[:self.diagrams_before_readout]
+                if diagram['workflow'] and not diagram['hidden']
+                for group in diagram['groups'] if group['label']
+            })
         result={'visible_words':len(self.words),'legacy_panels':self.legacy_panels,
+                'visible_readout_heading': self.readout_heading,
+                'visible_steps_before_readout': steps_before_readout,
                 'visible_material_outcomes': self.visible_outcomes,
                 'visible_reaction_note_lists': self.visible_reaction_notes,
                 'visible_supplementary_headings': self.visible_supplementary_headings}

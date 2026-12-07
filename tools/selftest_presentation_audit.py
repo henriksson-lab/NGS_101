@@ -28,6 +28,14 @@ c('Open inner details do not override a closed outer details',measure('<details>
 c('Repeated display spines do not inflate unique coverage',measure(visible+visible)['visible_steps'],3)
 c('SVG/CSS words do not masquerade as prose',measure('<style>word '*100+'</style>'+visible)['visible_words'],0)
 c('Final-state diagrams alone are not reaction steps',measure('<svg>'+row()+'</svg>')['visible_steps'],0)
+readout = '<h2>Sequencing readout</h2>'
+c('Readout depth counts visible unique reactions preceding the readout heading',
+  measure(hidden + visible + visible + readout + workflow(label='Later'))['visible_steps_before_readout'], 3)
+c('A closed readout does not take precedence over a visible one',
+  measure('<details>' + readout + '</details>' + visible + '<h3>Read layout</h3>')['visible_readout_heading'],
+  'Read layout')
+c('Unrecognized heading leaves depth unassigned',
+  measure(visible + '<h2>Output</h2>')['visible_steps_before_readout'], None)
 
 secondary = ('<section data-graph-disposition="discard"><p>Side product</p></section>'
              '<ol class="reaction-notes"><li>Repeat</li></ol><h2>Molecular <em>details</em></h2>')
@@ -163,6 +171,13 @@ sys.path[:0]=[str(ROOT),str(ROOT/'tools')]
 import audit_protocol_presentation as audit
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+first_view_fixture = {'page_status': 'built', 'score': 0, 'protocol': 'Fixture', 'dir': 'fixture'}
+first_view = [dict(first_view_fixture, dir=name, **measure(markup)) for name, markup in [
+    ('early', readout + visible), ('late', visible + readout),
+    ('secondary', readout + visible + secondary),
+]]
+c('First-view ordering prioritizes supplementary clutter and late readouts',
+  [row['dir'] for row in sorted(first_view, key=audit.first_view_order)], ['secondary', 'late', 'early'])
 fixture={'dir':'presentation_fixture','protocol':'Fixture','status':'documented'}
 with TemporaryDirectory() as tmp:
     site=Path(tmp)

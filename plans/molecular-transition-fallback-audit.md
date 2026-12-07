@@ -7024,3 +7024,27 @@ regions. Keep the observed interval separate from the inferred physical
 placement and the complete ordered oligo. When source-linked chemistry
 remains open, record the concrete missing document or analysis
 dependency and retain the supported portion of the workflow.
+
+### Restart first-reading sign-off from the scMNase-seq example
+
+The earlier disclosure pass left scMNase-seq with twelve visible reaction
+labels before the readout, even though its supplementary-section flags
+were clear. The revised page leads with the paired-end readout and its
+conditional final-library diagram. Its open molecular view begins at
+recovered MNase-protected DNA. Digestion, handling, the full preparation
+and additional diagrams are available in closed disclosures.
+See the [restart pilot ledger](../catalogue/curation_rounds/2026-12-07-first-reading-restart.tsv).
+
+Rebaseline the first-reading queue against the latest assembled site.
+Include previously reviewed pages in this queue. Keep earlier chemical
+findings and source records as inputs. Run
+`python3 tools/audit_protocol_presentation.py --first-view --site _site --format tsv`
+and put user-reported pages first. A blank readout depth requires manual
+inspection of custom headings and construct-only routes.
+
+In each batch of twenty, inspect the default page with disclosures closed.
+Check that the readout is easy to reach, the meaningful molecular changes
+explain it, and independent material or workflows are clearly separated.
+Use the full graph's states in the visible view. Record the revised
+first-view disposition per page and run the existing graph, sequence and
+pairing checks before publication.

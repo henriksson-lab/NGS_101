@@ -290,9 +290,13 @@ deployment → Source: **GitHub Actions**. The next push to `main` (or a manual 
 
 ## Prioritizing step-by-step presentation reviews
 
-The presentation standard is a visible molecular walkthrough, not merely a large
-amount of text or a formally valid graph. Use this offline triage before choosing
-a bounded review batch:
+Start the review with every disclosure closed. Find the sequencing readout
+from the top of the page and check that its final construct, read directions,
+identifiers and limitations are understandable. Then follow the open
+molecular workflow and check how the represented material acquires those
+features. Move bench instructions, repeated unchanged states and independent
+reference workflows to labelled disclosures or the research notes.
+Use offline triage to choose a bounded review batch.
 
 ```sh
 python3 build_site.py                         # refresh generated page inputs
@@ -302,6 +306,7 @@ python3 tools/audit_protocol_presentation.py --restoration-queue --limit 20
 python3 tools/audit_protocol_presentation.py --format tsv --output /tmp/presentation.tsv
 python3 tools/audit_protocol_presentation.py --format json --output /tmp/presentation.json
 python3 tools/audit_protocol_presentation.py --site _site --limit 20
+python3 tools/audit_protocol_presentation.py --first-view --site _site --limit 20
 python3 tools/audit_protocol_presentation.py spatial-vdj__10.1126+science.adf8486
 python3 tools/selftest_presentation_audit.py
 ```
@@ -313,6 +318,11 @@ comparing a change; JSON includes the input HTML SHA256. Missing build outputs
 score100 **as a separate build/discovery queue**, not a verdict on the protocol.
 Use `--built-only` for presentation-only work or `--include-unfinished` to inventory
 notes/draft entries too. Explicit directory arguments can inspect any catalogue row.
+The readout-depth column counts distinct visible workflow reaction labels
+before the first recognized readout heading. A blank entry leaves custom
+headings and construct-only pages for manual inspection.
+Use `--first-view` to prioritize expanded secondary material and pages
+whose recognized readout follows a long workflow.
 
 Use `--restoration-queue` for disabled published entries. It sorts private previews
 with passing visible-sequence checks first, then uses recorded source-review

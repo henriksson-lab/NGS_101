@@ -1373,19 +1373,24 @@ adjacent-row convention where typed relationships are unavailable.
 
 ## 2026-12-07 — Make library preparation and sequencing the default view
 
-The default molecular walkthrough follows the production material through
-the reactions that build the library. It leads directly to the final library
-and sequencing readout. Put adapter and primer sequence into the reactions
-where it matters, with enough context to identify the resulting read and
-identifier positions. Keep consequential source limits visible.
+Give the sequencing readout an early position or a direct link from the
+intro. Show what each read measures, which identifiers it carries and how
+it runs through the final construct where known. Label inferred geometry
+and keep consequential source limits visible at the relevant statement or
+diagram. The default molecular walkthrough follows the production material
+through the reactions that explain this construct and readout. Show changes
+to sequence, ends, topology and meaningful selection. Start at a named
+intermediate when preceding operations only explain its bench preparation.
 
-Place optional written procedures, reaction settings, unrelated bench
-outcomes, detached molecular reference panels and detailed provenance in
-closed disclosures or research notes. Graph-derived reaction conditions
-and other material outcomes are closed by default. Keep the main molecular
-workflow open and keep reported discrepancies visible. This presentation
-rule preserves the existing source, graph and sequence publication gates.
+Place written procedures, reaction settings, repeated unchanged states,
+other material outcomes, detached molecular reference panels and detailed
+provenance in closed disclosures or research notes. Give independent
+molecular workflows separate labels and disclosures. Preserve the full graph
+and use its states for the shorter view. Keep the main molecular workflow
+and affected source discrepancies visible. The existing source, graph
+and sequence publication gates still apply.
 
-Restart presentation review from the rendered public pages. The advisory
-presentation audit flags expanded secondary sections for a human first-view
-review alongside its molecular and sequence checks.
+Restart presentation review from the rendered public pages with every
+disclosure closed. Check that the readout and its molecular explanation
+work as a first reading. The advisory presentation audit ranks candidates
+for this human review.

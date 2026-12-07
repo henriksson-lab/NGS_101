@@ -5,7 +5,10 @@ from pathlib import Path
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/"lib")]
 import scmnase_seq as S
+from build_page import render
 from checks import Check
+from presentation_audit import measure
+from seqprimers import ensure_read_content
 graph = S.protocol_graph()
 geometry = graph.steps["adapter_ligation"].geometry
 fragment, stock = geometry.scenes
@@ -30,4 +33,10 @@ c("Source-type ligation uses one inferred 3′ dT donor end",
 c("Both substrate ends are explicitly shown",
   [(end.owner, end.polarity) for end in fragment.ligation_ends],
   [("substrate", "3-prime"), ("substrate", "3-prime")])
+page = render()
+first_view = measure(page)
+c("The sequencing readout precedes the visible, sequence-bearing walkthrough",
+  (first_view["visible_steps_before_readout"], first_view["visible_sequence_gate"]), (0, True))
+c("The site build uses the supplied read layout without adding a fallback",
+  ensure_read_content(page, "Missing read layout") == page, True)
 c.report()
