@@ -64,7 +64,13 @@ def aliquot(g,key,x,label):
 
 def finish(g,x,readout):
     lib=g.product('library','Source physical sequencing preparation; complete molecular endpoints unassembled',K.LIBRARY, state=x.state)
-    g.react('interface','Sequencing interface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    source = 'Published Rend-seq Methods, Library preparation and sequencing'
+    instrument = g.input('rend_sequencer', 'Illumina HiSeq 2000 or NextSeq 500',
+                         K.CONDITION, source=source)
+    g.react('interface', 'Submit the gel-selected DNA for Illumina sequencing', S.GENERIC,
+            ((x, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
+            changes_molecule=False, source=source)
+    g.declare_reviewed_scope((instrument.id, 'interface'), source)
     g.sequence(lib,SequencingPlan(limitation=readout+'; exact primer landing/cycle geometry unassembled.'))
     g.add_source_item(SourceItem(
         'pending', 'Native PCR, endpoint geometry and remaining procedural sources',

@@ -88,7 +88,10 @@ def protocol_graph():
     b.op('tdt','Source500ugDNA/3mlRochebuffer/24000UTdT37C30min',S.TAILING,(b.stock('tdt_enzyme','SourceTdT24000U',K.CATALYST,R.CATALYST),b.stock('dctp','Source0.5mMdCTP tailing substrate',K.MOLECULAR,R.STRUCTURAL),b.stock('biotin_dutp','Source0.02mMBiotin16dUTP covalenttail label',K.MOLECULAR,R.STRUCTURAL),b.cond('tdt_conditions','Source3mlRocheTdTbuffer37C30min')),
        product='Source biotin-nucleotide-containing3tails plus unreactedDNA/freeNTPs; no quantitative DSB specificity/yield claim')
     b.op('tdt_stop','SourceEDTA20mM stop',S.QUENCHING,(b.cond('edta','Source20mMfinalEDTA'),))
-    b.clean('tail_clean','Sourcephenolchloroform/two2Mammoniumacetateethanolprecipitations; literal200mLTEresuspension(PDFverified), intendedvolumeunresolved')
+    b.clean('tail_extract', 'Recover aqueous DNA after phenol/chloroform extraction')
+    b.clean('tail_precipitate_first', 'Recover DNA in the first ammonium acetate/ethanol precipitation')
+    b.clean('tail_clean', 'Repeat precipitation with 2 M ammonium acetate and ethanol, then resuspend in TE. '
+            'The printed 200 mL resuspension volume remains unresolved.')
     b.op('sonicate','SourceBioruptor30x30smedium/30siceintervals to200–400bp',S.FRAGMENTATION,(b.cond('sonication','Source physical sonication conditions'),))
     bound=g.product('streptavidin_bound','Source kilobaseBINDER bead-retained preparation; exactbound/freeDNA classes unassigned',K.MOLECULAR);flow=g.product('streptavidin_unbound','Actual nonretained selection fraction; laterfateunassigned',K.MOLECULAR)
     g.react('capture','SourceDynabeadskilobaseBINDER streptavidin capture',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('streptavidin_beads','Source streptavidin-coatedkilobaseBINDERbeads',K.SELECTION,R.SELECTION)),(bound,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'Nonretained fraction not implicitly sequenced.'));b.x=bound

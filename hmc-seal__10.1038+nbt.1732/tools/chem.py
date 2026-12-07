@@ -5,6 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, panel, workflow_from_protocol_graph, workflow_panel
 from endprep import dA_tailed_scene, repair_and_dA_tail
+from illumina import TRUSEQ_P5_FULL
 from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import reported_adapter_end
@@ -48,13 +49,17 @@ SOURCE='Associated manuscriptNIHMS295550/PMC3107705 Results79–95/Fig1–4 and 
 PAGE_FILE = "hmc-seal.html"
 GUIDE = "Illumina ChIP-Seq Sample Preparation Guide 11257047 Rev. A, pp. 7–9"
 SEQUENCING_METHOD = "Published Online Methods, Deep sequencing of mouse cerebellum genomic DNA"
+PCR_OLIGO_REFERENCE = (
+    "Illumina ChIP-Seq and Genomic DNA kit inventories, shared stock IDs "
+    "1000537 and 1000538; Illumina 1000000002694 v00 p. 29."
+)
+LEGACY_PCR_2 = "CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT"
 
 def historical_primer_contact():
     # PMC3686501 Table 1, single-end phosphorylated adapter and SE_PCR2.1.
     arm = 'GATCGGAAGAGCTCGTATGCCGTCTTCTGCTTG'
-    primer = 'CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT'
     junction = Segment('Candidate adapter next to insert-derived dA', 'A' + arm, inferred=True)
-    paired = Segment('Candidate primer 2.1', primer, inferred=True)
+    paired = Segment('Candidate primer 2.1', LEGACY_PCR_2, inferred=True)
     reference = Scene()
     reference.strand('candidate ligated strand', [
         Segment('genomic flank', 'XXXX', placeholder=True), junction])
@@ -153,9 +158,26 @@ def protocol_graph():
             ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
             (ligated,), geometry=ligation_geometry, source=GUIDE)
     x = cleanup(g, "ligation_cleanup", ligated, "MinElute cleanup of the ligation reaction")
-    x = cleanup(g, "gel_select", x, "Gel-purify the study's approximately 150–300 bp ligation products")
-    forward = g.input("library_forward", "Illumina PCR primer 1.1", K.OLIGO)
-    reverse = g.input("library_reverse", "Illumina PCR primer 2.1", K.OLIGO)
+    gel = g.input("library_gel", "Study gel selection of approximately 150–300 bp DNA",
+                  K.SELECTION, source=SEQUENCING_METHOD)
+    band = g.product("gel_band", "Selected post-ligation gel interval",
+                     K.MOLECULAR, state=x.state)
+    excluded = g.product("outside_gel_band", "Gel material outside the selected interval", K.WASTE)
+    g.react("select_gel_band", "Select the reported post-ligation gel interval", S.SELECTION,
+            ((x, R.TEMPLATE), (gel, R.SELECTION)), (band, excluded),
+            changes_molecule=False, source=SEQUENCING_METHOD)
+    g.discard(excluded, "Excluded by physical gel selection.")
+    x = cleanup(g, "gel_select", band, "Recover ligation products from the selected gel interval")
+    g.declare_reviewed_scope((gel.id, "select_gel_band", "gel_select"), SEQUENCING_METHOD)
+    forward = g.input("library_forward", "PCR Primer 1.1 (1000537), guide reference", K.OLIGO,
+                      state=Construct([Segment("Genomic DNA PCR primer 1.1", TRUSEQ_P5_FULL,
+                                               inferred=True)]),
+                      source=PCR_OLIGO_REFERENCE, inferred=True)
+    reverse = g.input("library_reverse", "PCR Primer 2.1 (1000538), guide reference", K.OLIGO,
+                      state=Construct([Segment("Genomic DNA PCR primer 2.1", LEGACY_PCR_2,
+                                               inferred=True)]),
+                      source=PCR_OLIGO_REFERENCE, inferred=True)
+    g.declare_reviewed_scope((forward.id, reverse.id), PCR_OLIGO_REFERENCE)
     polymerase = g.input("library_polymerase", "Phusion polymerase", K.CATALYST)
     amplicon = Scene.duplex([
         Segment("Left amplification-adapter region", "N" * 8, placeholder=True),
@@ -170,7 +192,7 @@ def protocol_graph():
              (polymerase, R.CATALYST)),
             (amplified,), geometry=PCRGeometry.unavailable(
                 x.state,
-                reason="The cited guide identifies PCR primer 1.1 and 2.1 stocks. The separate SE_PCR2.1 reference does not establish exact ordered bases or native contacts for the recovered study fragments."))
+                reason="The matching Illumina stock IDs support the guide-reference primer orders. The native adapter junctions and occupied contacts remain unresolved."))
     x = cleanup(g, "pcr_cleanup", amplified, "MinElute cleanup after PCR")
     qc = g.product("bioanalyzer_sample", "Library aliquot for Bioanalyzer quantification",
                    K.QC, state=x.state)
@@ -199,15 +221,22 @@ def protocol_graph():
     instrument_source = "Study deposit GEO GSE25398, platform GPL9250"
     instrument = g.input("genome_analyzer", "Illumina Genome Analyzer II",
                          K.CONDITION, source=instrument_source)
-    kits = g.input("sequencing_kits", "Version 4 Cluster Generation and Sequencing Kits",
-                   K.CONDITION, source=SEQUENCING_METHOD)
+    cluster_kit = g.input("cluster_kit", "Version 4 Cluster Generation Kit 15002739",
+                          K.CONDITION, source=SEQUENCING_METHOD)
+    sequencing_kit = g.input("sequencing_kit", "Version 4 Sequencing Kit 15005236",
+                             K.CONDITION, source=SEQUENCING_METHOD)
+    recipe = g.input("sequencing_recipe", "Version 7.0 acquisition recipe",
+                     K.CONDITION, source=SEQUENCING_METHOD)
     submitted = g.product("submitted_library", "Mouse cerebellum library at sequencing submission",
                           K.LIBRARY, state=library.state)
     g.react("submit_library", "Submit the prepared library for cluster generation and sequencing",
-            S.GENERIC, ((library, R.TEMPLATE), (kits, R.CONDITION), (instrument, R.CONDITION)),
+            S.GENERIC, ((library, R.TEMPLATE), (cluster_kit, R.CONDITION),
+                        (sequencing_kit, R.CONDITION), (recipe, R.CONDITION),
+                        (instrument, R.CONDITION)),
             (submitted,), changes_molecule=False, source=SEQUENCING_METHOD)
     g.declare_reviewed_scope(
-        ("allocate_qc", dilution.id, "dilute_library", kits.id, "submit_library", submitted.id),
+        ("allocate_qc", dilution.id, "dilute_library", cluster_kit.id, sequencing_kit.id,
+         recipe.id, "submit_library", submitted.id),
         SEQUENCING_METHOD)
     g.declare_reviewed_scope((instrument.id,), instrument_source)
     g.sequence(submitted, SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 38},

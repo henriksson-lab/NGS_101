@@ -1,8 +1,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, feature, revcomp
-from protocol_model import role
+from chemdraw import Construct, Row, Scene, Segment, feature, revcomp
+from protocol_model import Drawing, role
 import seqprimers as sp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
@@ -128,10 +128,23 @@ def protocol_graph():
         part=opaque(g,k+'_index','SourceuniqueNexteraindexaddition; notinventedTn5tagmentation',part,(add(g,k+'_index_preparation','ActualsourceNexteraindexingpreparedmolecularstock; enzyme/wholeprimers/indexvaluesunassembled'),),
                     state=indexed_reference(part.state))
         outputs.append(aliquot(g,k+'_pool_input','Selectedindexedbinlibraryaliquot foractualmultiplexpool; amountsunassigned',part))
-    pool=g.product('indexed_pool','Sourceindexedactivitybinlibrarypool; otherstudypoolmembershipunassembled',K.MOLECULAR);g.react('pool_bins','Sourceindexed samples pooled; selectedfouractivitybincontributionsretained, noassumedequimolarity',S.POOL,tuple((p,R.TEMPLATE)for p in outputs),(pool,))
-    lib = g.product('library', 'Source activity-bin EP-Seq Illumina library pool', K.LIBRARY)
+    run_source = 'Published PMC10902396, Methods: DNA prep for Illumina sequencing, line 206'
+    pool_rows = []
+    for bin_number, contribution in enumerate(outputs, 1):
+        pool_rows.append(Row(chunks=[(f'Bin {bin_number} representative internal interval', None, False)]))
+        pool_rows.extend(contribution.state.rows())
+    pool = g.product('indexed_pool', 'Multiplexed activity-bin library pool',
+                     K.MOLECULAR, state=Drawing(tuple(pool_rows)), inferred=True)
+    g.react('pool_bins', 'Pool the independently indexed activity-bin contributions',
+            S.POOL, tuple((p, R.TEMPLATE) for p in outputs), (pool,),
+            changes_molecule=False, source=run_source)
+    instrument = g.input('novaseq', 'Illumina NovaSeq 6000', K.CONDITION, source=run_source)
+    lib = g.product('library', 'Activity-bin EP-Seq library pool at submission',
+                    K.LIBRARY, state=pool.state, inferred=True)
     g.react('load', 'Load the indexed pool for NovaSeq 6000 sequencing', S.GENERIC,
-            ((pool, R.TEMPLATE),), (lib,), changes_molecule=False)
+            ((pool, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope(('pool_bins', instrument.id, 'load'), run_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
         read_lengths={'Read 1': 100},
@@ -155,6 +168,9 @@ def render_page():
              'The first bin illustrates the shared preparation. The primer geometry shows '
              'the F3/R3 pair from the complete equimolar pools.'),
         info(AUTHORITY), workflow_panel(spine),
+        '<h2>Pooling and sequencing submission</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library',
+                                                    stop_steps={'bin1_pool_input'})),
         sp.diagram(representative_amplicon(), (sp.NEXTERA['R1'],),
                    caption='INFERRED — candidate Nextera Read 1 site on the F3/R3 amplicon'),
         info('This computed contact is on the recovered amplicon before indexing. '

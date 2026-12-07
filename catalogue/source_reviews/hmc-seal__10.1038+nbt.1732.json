@@ -17,6 +17,20 @@
       "pass_2": null
     },
     {
+      "id": "illumina_legacy_genomic_orders",
+      "role": "vendor",
+      "locator": "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=29",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina Adapter Sequences, 1000000002694 v00, October 2015.",
+      "pass_1": {
+        "reviewer": "checkpoint_10960_source_reader",
+        "date": "2026-12-07",
+        "locations": "Printed p. 29, Genomic DNA PCR Primers; Illumina Genomic DNA and ChIP-Seq kit inventory tables.",
+        "finding": "Both inventory tables list 1000537 and 1000538. The genomic DNA sequence guide gives the reference orders for the two primers. The later reference supports the candidate stocks while the native study lot, adapter junctions and occupied contacts remain unresolved."
+      }
+    },
+    {
       "id": "period_illumina_se_reference",
       "role": "predecessor",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3686501/",

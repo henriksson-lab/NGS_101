@@ -1,4 +1,5 @@
 """Bounded, source-local molecular workflow; not a complete protocol review."""
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -202,7 +203,14 @@ def protocol_graph():
                      state=copied_reference,chemical_state=copied_reference,inferred=True)
     g.react('copy_poly_a_cdna','INFERRED — make the first copy of the human poly(A) class',S.EXTENSION,
         ((clean_cdna,R.TEMPLATE),(smart,R.STRUCTURAL),(polymerase,R.CATALYST)),(copied,),geometry=first_copy)
-    amplicons=g.product('cdna_amplicons','Amplified human B-cell cDNA mixture',K.MOLECULAR)
+    paired_parts = [
+        replace(segment, top='X' * 24) if segment.is_role_token() else segment
+        for segment in copied_reference
+    ]
+    amplicons = g.product('cdna_amplicons', 'Amplified human B-cell cDNA mixture',
+                          K.MOLECULAR, inferred=True,
+                          state=Scene.duplex(paired_parts,
+                                             label='INFERRED — selected poly(A)-derived duplex'))
     g.react('cdna_pcr','Continue with one SMART primer species in the same PCR',S.PCR,
         ((copied,R.TEMPLATE),(smart,R.STRUCTURAL),(polymerase,R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)),(amplicons,),
         geometry=PCRGeometry.symmetric(copied_reference,smart_primer,
@@ -324,8 +332,9 @@ def source_bead(*,extended=False):
     if extended:parts.append(Segment('selected source IgGextension',IGG))
     return Construct(parts,name='Publishedprotocol sourcebead class'+(' withselectedIgGcomponent' if extended else ''))
 def qc(g,key,stock,label):
-    measured=g.product(key+'_qc',label,K.QC)
-    remaining=g.product(key+'_remaining','Remaining source stock after actual QC aliquot',stock.kind,chemical_state=stock.chemical_state)
+    measured = g.product(key + '_qc', label, K.QC, state=stock.state)
+    remaining = g.product(key + '_remaining', 'Remaining stock after analytical allocation',
+                          stock.kind, state=stock.state, chemical_state=stock.chemical_state)
     g.react(key,label,S.SPLIT,((stock,R.TEMPLATE),),(measured,remaining))
     g.mark_terminal(Terminal(measured.id,Disposition.QC,'Actualsource QC contribution, not sequencing material.'))
     return remaining

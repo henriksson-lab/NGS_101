@@ -149,25 +149,30 @@ def protocol_graph():
             (first_product,), geometry=first_copy, source=MANUAL)
     g.annotate(DetailView("first_pcr_copy", "INFERRED — contact of the kit index primer family",
                           index_contact.statement, state=index_contact.rows()))
-    lib = g.product("amplified", "Kit-amplified small-RNA library", K.LIBRARY)
+    amplicon = Scene.duplex(
+        [Segment('Source small-RNA library interval', 'X' * 24, placeholder=True)],
+        label='Representative human small-RNA library duplex',
+    )
+    lib = g.product("amplified", "Kit-amplified small-RNA library", K.LIBRARY,
+                    state=amplicon)
     g.react("pcr", "INFERRED — amplify library using the kit index primer family", S.PCR,
             ((first_product, R.TEMPLATE), (fw, R.STRUCTURAL), (rv, R.STRUCTURAL), (mix, R.CATALYST)),
             (lib,), geometry=PCRGeometry.unavailable(
                 first_product.state, reason="Conditional first copy exposes the common index primer contact. Exact historical kit revision, index choice and complete PCR product remain open."))
     other_libraries = g.input("other_libraries", "Other independently prepared sample libraries",
                               K.LIBRARY, source=ARTICLE)
-    pooled = g.product("pooled", "Pooled small-RNA libraries", K.LIBRARY)
+    pooled = g.product("pooled", "Pooled small-RNA libraries", K.LIBRARY, state=amplicon)
     g.react("pool", "Pool sample libraries before the reported gel selection", S.POOL,
             ((lib, R.TEMPLATE), (other_libraries, R.TEMPLATE)), (pooled,))
     gel = g.input("gel", "Published E-Gel SizeSelect 2% fractionation",
                   K.SELECTION, source=ARTICLE)
-    kept = g.product("gel_selected", "Selected human small-RNA pool", K.LIBRARY)
+    kept = g.product("gel_selected", "Selected human small-RNA pool", K.LIBRARY, state=amplicon)
     removed = g.product("gel_removed", "Library material outside the recovered gel fraction", K.WASTE)
     g.react("gel_select", "Select the reported small-RNA library fraction, excluding material above 250 bp", S.SELECTION,
             ((pooled, R.TEMPLATE), (gel, R.SELECTION)), (kept, removed))
     g.discard(removed, "Physical band selection; class-specific exclusions not quantified")
     ethanol = g.input("ethanol", "Reported ethanol precipitation treatment", K.SELECTION, source=ARTICLE)
-    recovered = g.product("library", "Recovered human small-RNA sequencing pool", K.LIBRARY)
+    recovered = g.product("library", "Recovered human small-RNA sequencing pool", K.LIBRARY, state=amplicon)
     wash = g.product("ethanol_removed", "Ethanol precipitation workup fractions", K.WASTE)
     g.react("ethanol_recover", "Recover the selected library by ethanol precipitation", S.CLEANUP,
             ((kept, R.TEMPLATE), (ethanol, R.SELECTION)), (recovered, wash))

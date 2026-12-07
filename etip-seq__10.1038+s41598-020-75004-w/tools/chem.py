@@ -101,13 +101,14 @@ class Builder:
     def cleanup(self,key,label,ports=(),state=None):
         y=self.g.product(key+'_kept','Actual retained workup fraction; recovery/carryover unassigned',K.MOLECULAR,state=state);w=self.g.product(key+'_excluded','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),)+tuple(ports)+(self.inp(key+'_conditions',label),),(y,w));self.g.discard(w,'Source workup fraction excluded, not quantitative molecular purity.');self.x=y
-    def allocate(self,key,label,selected,rest,qc=False):
-        a = self.g.product(key+'_selected', selected, K.QC if qc else K.MOLECULAR,
-                           state=self.x.state)
-        r = self.g.product(key+'_remainder', rest, K.MOLECULAR, state=self.x.state)
-        self.g.react(key, label, S.SPLIT, ((self.x, R.TEMPLATE),), (a, r),
+    def allocate(self, key, label, selected, rest):
+        used = self.g.product(key + '_selected', selected, K.MOLECULAR, state=self.x.state)
+        remainder = self.g.product(key + '_remainder', rest, K.MOLECULAR, state=self.x.state)
+        self.g.react(key, label, S.SPLIT, ((self.x, R.TEMPLATE),), (used, remainder),
                      changes_molecule=False)
-        self.g.mark_terminal(Terminal(a.id if qc else r.id,Disposition.QC if qc else Disposition.UNRESOLVED,selected if qc else rest));self.x=r if qc else a;return self.x
+        self.g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, rest))
+        self.x = used
+        return used
     def components(self,key,label,items):
         stock=self.g.input(key,label,K.MOLECULAR);out=[];ports=[]
         for suffix,kind,role,text in items:
@@ -230,10 +231,26 @@ def preparation_graph(branch='b'):
                                        'Exact adapter strands and primer-cocktail sites are open.'))
             b.cleanup(prefix+'_ampure', 'Purify the PCR products with AMPure XP; ratio and elution volume unassigned',
                       state=b.x.state)
-        b.allocate(prefix+'_bioanalyzer','ActualBioAnalyzerQCaliquot; amountunassigned','ActualanalyticalQCcontribution','SourcepostQCproductionstock',qc=True)
-        lib=g.product(prefix+'_library','ActualsourceHiSeq2000PE100libraryclass; wholeduplex/index/readlandingunassembled',
-                      K.LIBRARY, state=b.x.state)
         run_source = 'Published PMC7596052 Methods, eTIPa/eTIPb sequencing, lines 170 and 176'
+        assay = prefix + '_bioanalyzer'
+        aliquot = g.product(assay + '_selected', 'Library aliquot for Bioanalyzer', K.QC,
+                            state=b.x.state)
+        stock = g.product(assay + '_remainder', 'Library stock retained for sequencing',
+                          K.MOLECULAR, state=b.x.state)
+        g.react(assay, 'Withdraw a separate aliquot for library QC', S.SPLIT,
+                ((b.x, R.TEMPLATE),), (aliquot, stock), changes_molecule=False,
+                source=run_source)
+        bioanalyzer = g.input(assay + '_instrument', 'Agilent 2100 Bioanalyzer', K.CONDITION,
+                              source=run_source)
+        measured = g.product(assay + '_measured', 'Assayed library QC aliquot', K.QC)
+        g.react(assay + '_measure', 'Assess the aliquot on the Agilent 2100 Bioanalyzer',
+                S.GENERIC, ((aliquot, R.TEMPLATE), (bioanalyzer, R.CONDITION)), (measured,),
+                changes_molecule=False, source=run_source)
+        g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Independent analytical material.'))
+        g.declare_reviewed_scope((assay, bioanalyzer.id, assay + '_measure'), run_source)
+        b.x = stock
+        lib = g.product(prefix + '_library', 'Selected eTIP library at HiSeq acquisition',
+                        K.LIBRARY, state=b.x.state)
         instrument = g.input(prefix + '_hiseq_2000', 'Illumina HiSeq 2000',
                              K.CONDITION, source=run_source)
         submit = prefix + '_load'

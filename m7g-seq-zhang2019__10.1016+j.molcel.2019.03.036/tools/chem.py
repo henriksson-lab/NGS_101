@@ -178,10 +178,15 @@ def protocol_graph():
         x.id, 'INFERRED — conditional universal-primer contact on a first copy',
         'A complementary copy of the RT-primer-derived region is required before this contact can form.',
         state=second_copy.rows()))
+    amplicon = Scene.duplex(
+        [Segment('Amplified library interval', 'X' * 24, placeholder=True)],
+        label='Representative amplified m7G-seq duplex',
+    )
     op('pcr', 'Amplify with the named NEBNext universal and indexed primers', S.PCR,
        (inp('pcr_universal', 'NEBNext universal primer; exact order open', K.OLIGO, R.STRUCTURAL),
         inp('pcr_indexed', 'NEBNext indexed primer; exact order and member open', K.OLIGO, R.STRUCTURAL),
         inp('pcr_polymerase', 'PCR polymerase; study stock unassigned')),
+       state=amplicon,
        geometry=PCRGeometry.unavailable(
            x.state, reason='The selected single-strand adapter-ligated cDNA enters PCR. '
                            'The candidate contacts use the NEB E7335 reference. Exact study stock and full products remain open.'))

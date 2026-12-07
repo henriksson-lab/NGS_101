@@ -52,7 +52,8 @@ def qc(g, key, x, measurement, condition):
     g.react(key, 'Allocate an aliquot for ' + measurement, S.SPLIT,
             ((x, R.TEMPLATE),), (kept, aliquot))
     assay = g.input(key + '_assay', condition, K.CONDITION)
-    measured = g.product(key + '_measured', 'Analyzed material from ' + measurement, K.QC)
+    measured = g.product(key + '_measured', 'Analyzed material from ' + measurement,
+                         K.QC, state=aliquot.state)
     result = g.product(key + '_result', 'Recorded ' + measurement, K.QC)
     g.react(key + '_measure', 'Measure ' + measurement, S.GENERIC,
             ((aliquot, R.TEMPLATE), (assay, R.CONDITION)), (measured, result),

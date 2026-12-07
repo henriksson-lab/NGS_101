@@ -248,11 +248,13 @@ def protocol_graph():
                         K.QC, inferred=True)
     curve = g.product('quant_curve', 'Reference standard curve from the DNA standards', K.CONDITION,
                       inferred=True)
-    g.react('quant_calibrate', 'INFERRED — assay independent DNA standards for calibration',
-            S.GENERIC, ((standards,R.TEMPLATE),(master_mix,R.CATALYST),
-                        (p5,R.STRUCTURAL),(p7,R.STRUCTURAL)),
-            (assayed,curve), source=calibration_source,
-            reason='Repeated master-mix and primer terms identify their contributions in distinct wells.')
+    g.react('quant_calibrate', 'INFERRED — amplify independent DNA standards for calibration',
+            S.PCR, ((standards, R.TEMPLATE), (master_mix, R.CATALYST),
+                    (p5, R.STRUCTURAL), (p7, R.STRUCTURAL)),
+            (assayed, curve), source=calibration_source,
+            geometry=PCRGeometry.unavailable(
+                standards.state, reason='The kit reference describes separate standard wells. '
+                'Native standard molecule geometry and the study plate layout remain open.'))
     g.mark_terminal(Terminal(assayed.id,Disposition.QC,'Reference standard wells are outside the library.'))
     concentration = g.product('quant_concentration', 'Library concentration estimated against the reference curve',
                               K.CONDITION, inferred=True)
@@ -270,9 +272,21 @@ def protocol_graph():
     g.declare_reviewed_scope(('quant_kit', 'quant_kit_components', 'quant_primer_mix',
                               'quant_primer_components', 'quant_master_mix'),
                              kit_source)
+    load_stock = g.product('selected_pool_aliquot', 'Selected normalized library contribution',
+                           K.LIBRARY, state=x.state, inferred=x.inferred)
+    remainder = g.product('untransferred_pool_stock', 'Untransferred normalized library stock',
+                          K.MOLECULAR, state=x.state, inferred=x.inferred)
+    pool_source = 'Published MAD-DASH Methods, quantification and pooling, JATS line 62'
+    g.react('allocate_pool_input', 'Select the study-defined aliquot from the normalized stock',
+            S.SPLIT, ((x, R.TEMPLATE),), (load_stock, remainder),
+            changes_molecule=False, source=pool_source)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             'Untransferred normalized stock. Downstream fate remains open.'))
+    g.declare_reviewed_scope(('allocate_pool_input',), pool_source)
     peers=g.input('other_libraries','Other source independently prepared matching-cohort libraries; exact batch identities unassembled',K.MOLECULAR)
-    pooled=g.product('sequencing_pool','Source production library pool; exact full strand/read geometry unresolved',K.LIBRARY)
-    g.react('pool','Source5nMpool:2ul adapter-dimer-depleted versus1ul undepleted library inputs where included; exact batch membership unassigned',S.POOL,((x,R.TEMPLATE),(peers,R.TEMPLATE)),(pooled,))
+    pooled=g.product('sequencing_pool','Source production library pool; exact full strand/read geometry unresolved',
+                     K.LIBRARY, state=load_stock.state, inferred=load_stock.inferred)
+    g.react('pool','Source5nMpool:2ul adapter-dimer-depleted versus1ul undepleted library inputs where included; exact batch membership unassigned',S.POOL,((load_stock,R.TEMPLATE),(peers,R.TEMPLATE)),(pooled,))
     g.sequence(pooled,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':50},limitation='Actualbrain/bead-cleanup studyHiSeq2500SE50; plasma/bead-cleanup studyNextSeqSE75 separate branch. Seven-base Index01 PCRsampleindex is distinct from six-base RNAadapterdiversity. Exactindex/readprimer/fullend geometry unassembled. Cleaved fragments persist physically; computational filtering is not a molecular discard.'))
     g.add_source_item(SourceItem('pending','Alon2011 and predecessor supplements; historical adapter-order/ligation-end originals','PublishedSI andmain differ in end-polarity wording, reaction formulations/input/normalization and nominal PCR2cleanupvolume; both retained innotes. No full-ready adapter invention, target-efficiency prediction or sourceabsence claim.'))
     return g

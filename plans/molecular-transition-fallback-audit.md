@@ -5889,3 +5889,11 @@ those contributions through the intervening reaction outputs. Introduce
 fresh catalyst only at the stage specified by the original. Select one
 source-supported preparation when a paper describes independent sample
 branches and retain its preparation history in the graph.
+
+### Checkpoint 10960 keep gel recovery and independent pooled populations visible
+
+Distinguish gel selection from physical recovery when the source reports
+both. Carry reviewed representative library intervals into pooling and
+sequencing submission while leaving the actual index assignments open.
+Render the handoff so the visible preparation reaches its documented
+sequencing endpoint.
