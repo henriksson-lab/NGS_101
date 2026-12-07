@@ -173,9 +173,10 @@ def _cleaned_amplicon_view() -> Scene:
     return Scene.duplex(list(AMP), label="INFERRED representative purified PCR amplicon")
 
 
-def _end_prepared_amplicon_view() -> Scene:
+def _end_prepared_amplicon_view(amplicon: Scene) -> Scene:
     return dA_tailed_scene(
-        EndPreparedDuplex(AMP, five_prime_phosphate=None, overhang_inferred=True),
+        EndPreparedDuplex(Construct(amplicon.strands["top"].segs),
+                          five_prime_phosphates=(None, None), overhang_inferred=True),
         label="INFERRED end-prepared PCR amplicon",
     )
 
@@ -192,8 +193,8 @@ def _ont_ligation_geometry(amplicon: Scene, stock: Scene) -> AdapterLigationGeom
     return AdapterLigationGeometry.unavailable(
         "The selected mouse two-cell blastomere branch uses SQK-LSK109. The dA ends "
         "represent a compatible kit-family end-prep product. The associated SQK-LSK109 Lambda Control "
-        "guide identifies the AMX addition after end preparation, while the named control substrate "
-        "does not establish the study’s actual phosphorylation state, receiving strand or sealed junction.",
+        "guide identifies the AMX addition after end preparation. The actual choice of optional "
+        "end-prep cleanup, terminal phosphates, receiving strand and sealed junction remain open.",
         amplicon, stock,
     )
 
@@ -390,13 +391,17 @@ def protocol_graph() -> ProtocolGraph:
     ont_end_mix = graph.input("ont_end_mix", "ONT kit-family Ultra II End Repair/dA-Tailing module",
                              MaterialKind.CATALYST, source=ont_source, inferred=True)
     prepared_families = graph.product("ont_end_prepared_families", "Representative end-prepared PCR amplicons",
-                                      MaterialKind.MOLECULAR, state=_end_prepared_amplicon_view(), inferred=True)
+                                      MaterialKind.MOLECULAR,
+                                      state=_end_prepared_amplicon_view(ont_input.state), inferred=True)
     graph.react("ont_end_prepare", "INFERRED — end-prepare CELLO-seq amplicons for ONT",
                 StepKind.END_REPAIR,
                 ((ont_input, InputRole.TEMPLATE), (ont_end_mix, InputRole.CATALYST)),
                 (prepared_families,), source=ont_source)
     motor_ligase = graph.input("motor_ligase", "ONT kit-family Quick T4 DNA ligase",
                               MaterialKind.CATALYST, source=ont_source, inferred=True)
+    motor_ligation_buffer = graph.input("motor_ligation_buffer", "ONT Ligation Buffer (LNB) in the amplicon guide",
+                                         MaterialKind.CONDITION, source=ont_source, inferred=True)
+    graph.declare_reviewed_scope(("motor_ligation_buffer",), ont_source)
     ont = graph.input("ont_adapter", "LSK109 Adapter Mix (AMX); ordered strands unassigned",
                       MaterialKind.ADAPTER, state=_ont_stock_view(), source=ont_source, inferred=True)
     adapted_families = graph.product("ont_adapted_families", "Motor-adapted cDNA preparation",
@@ -405,8 +410,9 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("ont_ligation", "INFERRED amplicon view — attach the ONT motor adapter",
                 StepKind.LIGATION,
                 ((prepared_families, InputRole.TEMPLATE), (ont, InputRole.STRUCTURAL),
-                 (motor_ligase, InputRole.CATALYST)), (adapted_families,),
-                geometry=_ont_ligation_geometry(prepared_families.state, ont.state))
+                 (motor_ligase, InputRole.CATALYST), (motor_ligation_buffer, InputRole.CONDITION)),
+                (adapted_families,), geometry=_ont_ligation_geometry(prepared_families.state, ont.state),
+                source=ont_source)
     cleanup = graph.input("ont_cleanup_beads", "Post-ligation AMPure XP and kit wash/elution buffers",
                           MaterialKind.SELECTION, inferred=True, source=ont_source)
     library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,

@@ -474,8 +474,11 @@ def protocol_graph():
                           state=adapter_view, inferred=True, source=ont_source)
     ont_ligase = g.input("ont_ligase", "ONT kit ligation reagents", MaterialKind.CATALYST,
                          inferred=True, source=ont_source)
+    ont_interior = Scene.duplex(list(ont_input.state),
+                               label="Representative LA-PCR interval retained in the ONT library")
+    ont_interior.note("top", "Internal view. Physical ends and any attached motor adapter lie outside the drawing.")
     library = g.product("library", "ONT-adapted CapTrap-seq cDNA", MaterialKind.LIBRARY,
-                        inferred=True, source=ont_source)
+                        state=ont_interior, inferred=True, source=ont_source)
     g.react("ont_ligation", "INFERRED — Prepare the ONT adapter-ligation library", StepKind.LIGATION,
             ((ont_input, InputRole.TEMPLATE), (ont_adapter, InputRole.STRUCTURAL),
              (ont_ligase, InputRole.CATALYST)), (library,),

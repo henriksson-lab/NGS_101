@@ -129,9 +129,15 @@ def protocol_graph():
                      mod5="p",label="5′-phosphorylated pool3 donor")
  donor3=inp("donor3","5′phosphorylated Bridge4-pool3-UMI5-dT20VN",MaterialKind.ADAPTER,donor3_state)
  helper3_part = Segment("Derived Bridge3′Bridge4′ helper", revcomp(B34), inferred=True)
+ helper3_scene = Scene()
+ helper3_scene.strand("round 3 helper", [helper3_part],
+                      label="Independent positioning oligo; occupied nick unassigned")
  helper3=inp("helper3","Complementary Bridge3′Bridge4′ helper; split unassigned",
-             MaterialKind.OLIGO,Construct([helper3_part]))
- geo3=AdapterLigationGeometry.unavailable("Source specifies a splint, donor 5′ phosphate and the joined Bridge3+4 sequence. The lengths of Bridge3 and Bridge4 remain unresolved, leaving the exact nick position open.",bead.state,donor3.state)
+             MaterialKind.OLIGO,helper3_scene)
+ geo3=AdapterLigationGeometry.unavailable(
+     "The source specifies the complementary splint, donor 5′ phosphate and the joined Bridge3+4 "
+     "sequence. The individual bridge lengths and exact nick position remain open.",
+     bead.state,donor3.state,helper3.state)
  joined3 = bead_scene()
  joined3.strand("round 3 helper", [helper3_part],
                 label="Independent positioning oligo; post-ligation association unassigned")

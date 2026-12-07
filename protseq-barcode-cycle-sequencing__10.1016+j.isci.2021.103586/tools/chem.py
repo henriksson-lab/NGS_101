@@ -147,16 +147,29 @@ def protocol_graph():
     loads=aliquots('ngs_allocate',stock,['Actualfirst30ulNGSligationload','Actualsecond30ulNGSligationload'],'UntransferredNGSligationstock, nominal40ulbeforehandlingloss')
     loadedDNA=g.product('ngs_loaded_dna','Adapter and bridge in the two sequential loading portions',K.MOLECULAR,state=adapter_bridge_scene());cat=g.product('ngs_loaded_ligase','SameactualT4ligasecomponent ofloadedmixture',K.CATALYST);buf=g.product('ngs_loaded_conditions','Sameactualsourcebuffer;40C2min45s',K.CONDITION)
     g.react('ngs_parts','Loadedmixturefunctions, noextraenzyme/adapterdoses',S.GENERIC,((loads[0],R.TEMPLATE),(loads[1],R.STRUCTURAL)),(loadedDNA,cat,buf),changes_molecule=False)
+    tagged_view = Scene()
+    tagged_view.strand('Adapter-bearing barcode chain', [
+        Segment('Selected product interval', '[barcode chain plus attached sequencing adapter]',
+                placeholder=True, inferred=True),
+    ], label='Representative on-chip product; exact sealed junction open')
+    tagged_view.strand('Other material', [
+        Segment('Ligation companions', '[unligated chip DNA, free adapter or bridge]',
+                placeholder=True),
+    ])
     tagged=g.product('ngs_ligate_product','Adapter-ligated chip barcodes, unligated molecules and reaction companions',
-                     K.MOLECULAR)
+                     K.MOLECULAR, state=tagged_view, inferred=True)
     geometry=AdapterLigationGeometry.unavailable(
         'The adapter-to-bridge contact is checked. The opposite contact and sealed chip junction depend on the exact retained barcode-chain member.',
         x.state, loadedDNA.state)
     g.react('ngs_ligate','INFERRED — bridge-assisted adapter ligation on the retained chip',
             S.LIGATION,((x,R.TEMPLATE),(loadedDNA,R.STRUCTURAL),(cat,R.CATALYST),(buf,R.CONDITION)),
             (tagged,),geometry=geometry)
-    x = clean('adapter_wash_first', tagged, 'Wash the ligated chip with 500 µL nuclease-free water')
-    x = clean('adapter_wash', x, 'Repeat the 500 µL water wash after 90 seconds')
+    retained_tagged = Scene()
+    retained_tagged.strand('Adapter-bearing barcode chain', tagged_view.strands['Adapter-bearing barcode chain'].segs,
+                           label='Representative product retained on chip')
+    x = clean('adapter_wash_first', tagged, 'Wash the ligated chip with 500 µL nuclease-free water',
+              state=retained_tagged)
+    x = clean('adapter_wash', x, 'Repeat the 500 µL water wash after 90 seconds', state=x.state)
     phix=g.input('phix','Actual20ul20pMdenaturedPhiX DNAcontrol',K.MOLECULAR);ht1=g.input('ht1','Actual580ulHT1buffer',K.CONDITION)
     control=g.product('cartridge_phix','Actualprepared600ulPhiXcartridgecontrolsample; notligatedtobarcodechains',K.QC)
     g.react('cartridge_control','SourcePhiXcontrolloadedincartridgesamplewell, notcovalentchainincorporation',S.GENERIC,((phix,R.TEMPLATE),(ht1,R.CONDITION)),(control,),changes_molecule=False);g.mark_terminal(Terminal(control.id,Disposition.QC,'Separateactualcartridgecontrol; mixing/acquisitionbeyondsourceinstructionsnotinferred.'))

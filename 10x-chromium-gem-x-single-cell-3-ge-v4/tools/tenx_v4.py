@@ -164,7 +164,7 @@ def protocol_graph():
                        note="Representative region; sequence and length unassigned")
     insert = Construct([*bead_oligo(), fragment])
     prepared = dA_tailed_scene(EndPreparedDuplex(
-        insert, five_prime_phosphate=False, three_prime_overhang="A", overhang_inferred=True),
+        insert, five_prime_phosphates=(None, None), three_prime_overhang="A", overhang_inferred=True),
         label="End-repaired, dA-tailed cDNA")
     tailed = graph.product("tailed", "end-repaired A-tailed cDNA",
                            MaterialKind.MOLECULAR, state=prepared)
@@ -175,10 +175,25 @@ def protocol_graph():
                          "Recover end-prepared cDNA from the second bead cut (§3.2)", "sized_fragments",
                          "size-selected A-tailed fragments")
     adapter_view = molecule("Ligation Mix PN-2001109", (role("stock oligos and ends unassigned"),))
-    adapter = graph.input("read2_adapter", "40 µL Ligation Mix PN-2001109",
-                          MaterialKind.ADAPTER, state=adapter_view, source=authority + " §3.3")
-    ligase = graph.input("ligase", "10 µL DNA Ligase PN-220110/220131",
-                         MaterialKind.CATALYST, source=authority + " §3.3")
+    ligation_source = authority + " §§3.2–3.3"
+    adapter_supply = graph.input("adapter_supply", "40 µL Ligation Mix PN-2001109",
+                                 MaterialKind.ADAPTER, state=adapter_view, source=ligation_source)
+    ligase_supply = graph.input("ligation_enzyme_supply", "10 µL DNA Ligase PN-220110/220131",
+                                MaterialKind.CATALYST, source=ligation_source)
+    combined_mix = graph.product("combined_ligation_mix", "50 µL prepared Adaptor Ligation Mix",
+                                 MaterialKind.MOLECULAR, state=adapter_supply.state)
+    graph.react("prepare_ligation_mix", "Combine Ligation Mix and DNA Ligase before adding to cDNA",
+                StepKind.GENERIC, ((adapter_supply, InputRole.TEMPLATE),
+                                   (ligase_supply, InputRole.CATALYST)), (combined_mix,),
+                changes_molecule=False, source=ligation_source)
+    adapter = graph.product("read2_adapter", "Adapter contribution in the prepared mix",
+                            MaterialKind.ADAPTER, state=combined_mix.state)
+    ligase = graph.product("ligase", "DNA ligase contribution in the same mix", MaterialKind.CATALYST)
+    graph.react("ligation_mix_inventory", "Identify the adapter and catalyst in the same mix",
+                StepKind.GENERIC, ((combined_mix, InputRole.TEMPLATE),), (adapter, ligase),
+                changes_molecule=False, source=ligation_source)
+    graph.declare_reviewed_scope(("adapter_supply", "ligation_enzyme_supply", "prepare_ligation_mix",
+                                  "ligation_mix_inventory"), ligation_source)
     # Rev A p. 16 places the Read 2 tract before sample-index PCR.
     joined = Scene.duplex(
         [*insert, Segment("unresolved junction", "X", placeholder=True,
@@ -193,7 +208,8 @@ def protocol_graph():
                 geometry=AdapterLigationGeometry.unavailable(
                     "CG000731 §§3.1–3.3 establish the prepared cDNA and named ligation mix. "
                     "The p. 16 diagram places the Read 2 tract before sample-index PCR. "
-                    "The stock strands and sealed junction remain open.", sized.state, adapter.state))
+                    "The stock strands and sealed junction remain open.", sized.state, adapter.state),
+                source=ligation_source)
     ligated = cleanup(graph, adapted, "ligation_cleanup", "SPRIselect 0.8X post-ligation cleanup (§3.4)",
                       "ligated", "purified adapter-ligated cDNA",
                       "unligated adapter and ligation reagents in the 0.8X supernatant")

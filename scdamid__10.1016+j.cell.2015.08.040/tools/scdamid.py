@@ -254,7 +254,8 @@ def protocol_graph() -> ProtocolGraph:
     tailing = graph.input("tailing_polymerase", "dA-tailing polymerase", MaterialKind.CATALYST)
     tailed = graph.product("da_tailed_product", "dA-tailed DamID amplicon",
                            MaterialKind.MOLECULAR, state=dA_tailed_scene(
-                               EndPreparedDuplex(preamp.state, five_prime_phosphate=False, overhang_inferred=True),
+                               EndPreparedDuplex(sequencing_stock.state, five_prime_phosphates=(None, None),
+                                                 overhang_inferred=True),
                                label="Inferred dA-tailed DamID amplicon; 5′ chemistry unresolved"),
                            inferred=True, source=secondary_source)
     graph.react("da_tailing", "INFERRED — add 3′ dA overhangs", StepKind.TAILING,
@@ -264,8 +265,10 @@ def protocol_graph() -> ProtocolGraph:
                                   MaterialKind.ADAPTER, state=stock, source=source)
     library_ligase = graph.input("library_ligase", "Indexed library adaptor ligase; identity unassigned",
                                  MaterialKind.CATALYST, source=source)
-    outer_precursor = molecule("Regional indexed-adaptor-ligated precursor", (
-        role("ligated adapter end"), *preamp_product(), role("ligated adapter end opposite")))
+    outer_precursor = Scene.duplex(
+        sequencing_stock.state.segments, label="Selected amplicon duplex after indexed-adaptor ligation",
+    )
+    outer_precursor.note("top", "The retained amplicon interior is shown. Adapter strands and seals are unassigned.")
     adapter_ligated = graph.product("adapter_ligated", "indexed-adaptor-ligated library precursor",
                                     MaterialKind.MOLECULAR, state=outer_precursor, inferred=True,
                                     source=secondary_source)

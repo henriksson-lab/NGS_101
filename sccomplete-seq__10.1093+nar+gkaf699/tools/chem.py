@@ -184,7 +184,8 @@ def protocol_graph():
     fragmentation = g.input(
         'large_fragmentation_reagent', 'Chromium v3.1 fragmentation, end-repair and dA-tailing reaction',
         K.CATALYST)
-    insert = Construct([role('large cDNA fragment, sequence and length unassigned')])
+    insert = Construct([Segment('Large cDNA interior', 'XXXXXXXX', placeholder=True,
+                                note='Schematic span. Native sequence and length are unassigned.')])
     prepared_ends = EndPreparedDuplex(insert, five_prime_phosphate=None)
     fragmented = g.product(
         'large_fragmented_cdna', 'Selected end-repaired, dA-tailed large cDNA',
@@ -210,9 +211,9 @@ def protocol_graph():
                               K.CATALYST, source=large_source, inferred=True)
     ligation_buffer = g.input('large_ligation_buffer', 'Guide Ligation Buffer PN 2000092',
                               K.CONDITION, source=large_source, inferred=True)
-    ligated = Scene.duplex([Segment('Selected adapter-bearing cDNA; junctions unresolved',
-                                    'XXXXXXXX', placeholder=True)],
-                           label='INFERRED — representative adapter-bearing duplex')
+    ligated = Scene.duplex(list(prepared_ends.insert),
+                           label='INFERRED — retained large cDNA duplex interval')
+    ligated.note('top', 'Internal view. Attached adapters and their junctions lie outside the drawing.')
     b.op('large_ligation', 'INFERRED — attach kit adapters to the retained large cDNA',
          S.LIGATION, ((ligation_stock,R.STRUCTURAL),(ligation_enzyme,R.CATALYST),
                       (ligation_buffer,R.CONDITION)),
@@ -222,11 +223,9 @@ def protocol_graph():
              'Native kit adapter strands, selected revision and covalent junctions remain open.', b.x.state, donor),
          source=large_source)
     b.clean('large_ligation_cleanup', 'INFERRED — recover the ligated large cDNA before index PCR')
-    indexed_large = Scene.duplex(
-        [Segment('Indexed large-fraction cDNA; complete order unresolved',
-                 'XXXXXXXX', placeholder=True)],
-        label='Representative indexed DNA product of the large-library PCR',
-    )
+    indexed_large = Scene.duplex(list(b.x.state.strands['top'].segs),
+                                 label='INFERRED — representative copied cDNA interval after indexing')
+    indexed_large.note('top', 'Complete indexed arms and their occupied primer sites remain open.')
     b.op('large_construct','Amplify the large cDNA with the published library primer classes',
          S.PCR, ((lf,R.STRUCTURAL),(lr,R.STRUCTURAL),(large_amp_polymerase,R.CATALYST)),
          product='Source large-fraction indexed library; occupied sites remain open', state=indexed_large,

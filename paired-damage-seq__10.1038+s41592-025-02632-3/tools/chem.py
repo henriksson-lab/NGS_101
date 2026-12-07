@@ -83,9 +83,9 @@ def protocol_graph():
         if kind==S.MAGIC:kw['reason']='Source-specific parallel/plate composition or complete reaction geometry remainsunassembled, not assertedabsent.'
         if geometry is not None:kw['geometry']=geometry
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,((x,R.TEMPLATE),)+tuple(ins),(y,),**kw);x=y
-    def clean(key,label):
+    def clean(key,label,*,state=None):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);a=g.product(key+'_kept','Source physically retainedpreparation; recovery/carryoverunassigned',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Source separatedworkupfractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(a,w));g.discard(w,'Source physicalworkup, no perfect molecular specificity.');x=a
+        c=g.input(key+'_condition',label,K.CONDITION);a=g.product(key+'_kept','Source physically retainedpreparation; recovery/carryoverunassigned',K.MOLECULAR,state=x.state if state is None else state);w=g.product(key+'_waste','Source separatedworkupfractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(a,w));g.discard(w,'Source physicalworkup, no perfect molecular specificity.');x=a
     def pcr(key,label,primers):
         nonlocal x
         ins=[stock(key+'_enzyme','SourcefreshKAPAHiFiHS'if key!='dna_index'and key!='rna_index'else'SourcefreshNEBQ5'),stock(key+'_nts','Sourcefresh'+('1ul10mMdNTPs'if key in{'dna_index','rna_index'}else'0.5ul10mMdNTPs')+'; per-base/total conventionunassigned',K.MOLECULAR,R.STRUCTURAL)]
@@ -159,13 +159,32 @@ def protocol_graph():
     rtprimers=[stock('rt_t','PublishedTable1 RNA#01_RE representative '+RT_T,K.OLIGO,R.STRUCTURAL,chemical_state={'source_ordering':'/5Phos/'+RT_T,'priming':'sourceT16VN;AMlabelT15retainedasversionqualified','R01_role':'cellbarcode'}),stock('rt_n','PublishedTable1 RNA#01_NRE representative '+RT_N,K.OLIGO,R.STRUCTURAL,chemical_state={'source_ordering':'/5Phos/'+RT_N,'priming':'randomN6,notUMI','R01_role':'cellbarcode'}),stock('tso','SourceTSO '+TSO,K.OLIGO,R.STRUCTURAL,chemical_state={'source_ordering':TSO,'three_prime':'rG/rG/LNAG'}),stock('maxima','SourceMaximaReverseHMinus1Uul'),stock('rt_nts','SourceRT0.5mMdNTPs;per-base/total conventionunassigned',K.MOLECULAR,R.STRUCTURAL)]
     op('rt','Source20ulRTmix,T15label/N6each2.5uM,TSO2uM;42C90min thenpublishedAMstagedtemperatureprogramme169; sourcecompletecDNA/template-switchgeometryunassembled',S.REVERSE_TRANSCRIPTION,rtprimers,product='SourcecDNA/R01primers,originalRNA,tagmentedDNAandretainedRTreagents; noRNAdegradationinvented')
     other_ready=g.product('other_r01_ready','Sourceother11tubesafterparallelR01tagging/RT;completeotherstockassembly/geometryunassembled',K.MOLECULAR);g.react('other_r01','Actualparallelother11R01routes,notnewbiologicalmaterial',S.MAGIC,((others,R.TEMPLATE),),(other_ready,),reason='Sourceother11tube-specifictransposome/RTpreparationsknownbutnotfullyassembledinthisselectedpartialgraph.')
-    pooled=g.product('r01_pool','Sourceall12R01tubespooled,cooled2min/Triton4.8ul5percent',K.MOLECULAR);g.react('pool_r01','SourcephysicalR01poolbeforecombinatorialligation',S.POOL,((x,R.TEMPLATE),(other_ready,R.TEMPLATE)),(pooled,));x=pooled;clean('r01_pool_spin','Source1000g4C10minretainnuclei')
+    pooled=g.product('r01_pool','Sourceall12R01tubespooled,cooled2min/Triton4.8ul5percent',K.MOLECULAR);g.react('pool_r01','SourcephysicalR01poolbeforecombinatorialligation',S.POOL,((x,R.TEMPLATE),(other_ready,R.TEMPLATE)),(pooled,));x=pooled
+    retained_nuclei = Scene()
+    retained_nuclei.strand('Nuclear DNA and cDNA', [
+        Segment('Retained nuclear precursors', '[earlier barcode classes and ends unassigned]',
+                placeholder=True),
+    ], label='Retained R01 nuclei')
+    clean('r01_pool_spin','Source1000g4C10minretainnuclei',state=retained_nuclei)
     for n,raw,link in [(2,R02,LINK2),(3,R03,LINK3)]:
-        plate=stock(f'r0{n}_plate',f'SourcepreparedR0{n}barcodedadapterplates,5ulworkingstockperwell;whole50ulstock/remainingnineworkingplatesnotassembled',K.ADAPTER,R.STRUCTURAL,chemical_state={'source_representative':raw,'linker':link,'preparation':'6ul100uMbarcodedoligo+44ul12.5uMlinker,95C5min/cool20C-0.1Csec;ten5ulworkingplates','cell_barcode':'combinatorialR0'+str(n),'R03_random_N10':'UMIassociationunassembled; sourceanalysisusesUMI, noautomaticassignmenttoeveryN'})
+        donor = Scene()
+        donor.strand(f'R0{n} adapter', [
+            Segment('Plate oligo region', '[individual barcoded oligo not selected]', placeholder=True),
+        ])
+        donor.strand(f'R0{n} linker', [Segment('Source linker', link)])
+        tagged_nuclei = Scene()
+        tagged_nuclei.strand('Nuclear DNA and cDNA', [
+            Segment('Selected tagged precursor class', f'[R0{n} barcode-bearing interval]',
+                    placeholder=True, inferred=True),
+        ], label=f'Representative R0{n} product; junctions open')
+        plate=stock(f'r0{n}_plate',f'SourcepreparedR0{n}barcodedadapterplates,5ulworkingstockperwell;whole50ulstock/remainingnineworkingplatesnotassembled',K.ADAPTER,R.STRUCTURAL,state=donor,chemical_state={'source_representative':raw,'linker':link,'preparation':'6ul100uMbarcodedoligo+44ul12.5uMlinker,95C5min/cool20C-0.1Csec;ten5ulworkingplates','cell_barcode':'combinatorialR0'+str(n),'R03_random_N10':'UMIassociationunassembled; sourceanalysisusesUMI, noautomaticassignmenttoeveryN'})
         op(f'ligate_r0{n}',f'Sourcesplitintotwo96wellR0{n}plates,20ulreactionperwell/5ulpreparedadapter;freshT4ligase37C30min;exactpercellplateallocation/wholejunctionsunassembled',S.LIGATION,(plate,stock(f'ligase_r0{n}','SourcefreshT4DNAligase'),
             cond(f'ligation_buffer_r0{n}', 'Source T4 DNA ligase buffer, NEBuffer r3.1 and water'),
-            stock(f'ligation_bsa_r0{n}', 'Source BSA additive', K.MOLECULAR, R.STRUCTURAL)),geometry=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'SourceR0'+str(n)+'ligationknown; wholeplate/splint/genomicgeometryunassembled,notconfirmedmissing.'))
-        op(f'block_r0{n}','SourceR02blocking30min'if n==2 else'SourceR03terminationwithoutfurtherincubation',S.QUENCHING,(stock(f'blocker_r0{n}',BLOCK2 if n==2 else QUENCH3,K.OLIGO,R.STRUCTURAL),cond(f'block_condition{n}','SourceR02ligasebuffer vsR03EDTAtermination')))
+            stock(f'ligation_bsa_r0{n}', 'Source BSA additive', K.MOLECULAR, R.STRUCTURAL)),geometry=AdapterLigationGeometry.unavailable(
+                f'The retained nuclei receive the R0{n} barcoded adapter contribution. '
+                'Individual member assignments, occupied splint contacts and seals remain open.',
+                x.state, plate[0].state), state=tagged_nuclei)
+        op(f'block_r0{n}','SourceR02blocking30min'if n==2 else'SourceR03terminationwithoutfurtherincubation',S.QUENCHING,(stock(f'blocker_r0{n}',BLOCK2 if n==2 else QUENCH3,K.OLIGO,R.STRUCTURAL),cond(f'block_condition{n}','SourceR02ligasebuffer vsR03EDTAtermination')),state=x.state)
         clean(f'pool_r0{n}',f'SourcephysicalR0{n}pool/pellet;retainnuclei,notcomputationalsorting')
     selected=g.product('selected_sublibrary','Source5000–10000nucleisublibraryin35ulPBS',K.MOLECULAR);other_sub=g.product('other_sublibraries','Otherpooledbarcodednuclei/sublibraries;amount/fateunassigned',K.MOLECULAR);g.react('sublibrary','Sourceactualsublibraryaliquoting',S.SPLIT,((x,R.TEMPLATE),),(selected,other_sub));g.mark_terminal(Terminal(other_sub.id,Disposition.UNRESOLVED,'Unselectednucleiarephysicalremainder,notdiscardedreads.'));x=selected
     op('pk','Source5uleach4MNaCl/10percentSDS/10mgmlProteinaseK55C2h850rpm',S.DEPROTEINIZATION,(stock('pk_enzyme','SourceProteinaseK'),))
@@ -182,11 +201,27 @@ def protocol_graph():
         pcr(modality+'_second_pcr','SourcefreshKAPA/PA-F+'+('PA-R,5cycles'if modality=='dna'else'TSOprimer,7cycles')+'98C20s65C20s72C2.5min',('SourcePA-F '+PA_F,'Source'+('PA-R '+PA_R if modality=='dna'else'TSOprimer '+PA_R)))
         clean(modality+'_clean2','Source1.8xSPRI/elute'+('20ul'if modality=='dna'else'17ul'))
         op(modality+'_digest2','Source'+('SbfI-HF+FokI'if modality=='dna'else'NotI-HF')+'37C60min/rCutSmart',S.DIGESTION,tuple(stock(modality+'_cut_'+str(j),'Source'+e)for j,e in enumerate(('SbfI-HF','FokI')if modality=='dna'else('NotI-HF',))))
-        clean(modality+'_clean3','Source1.25xSPRI/elute10ul')
+        digested_dna = None
         if modality=='dna':
-            mix=stock('p5_adapter_mix','Source2ulTOTALreadyP5/P5Hcomplexmix1:3;NNDC/D/HsourcebaseclassesnotUMIs',K.ADAPTER,R.STRUCTURAL,chemical_state={'top':P5_TOP,'bottom':'5Phos/'+P5_BOTTOM,'h_top':P5H_TOP,'h_bottom':'5Phos/'+P5H_BOTTOM,'source_preparation':'anneal50uMeach95C5min/cool20C-0.1Csec,mix1:3;selectedstockandremainingstockquantityunassembled'})
+            digested_dna = Scene.duplex([
+                Segment('Unassigned amplicon interval', 'N' * 24, placeholder=True),
+            ], label='Recovered DNA-tube interval after SbfI-HF and FokI digestion')
+        clean(modality+'_clean3','Source1.25xSPRI/elute10ul',state=digested_dna)
+        if modality=='dna':
+            p5_stock = Scene()
+            p5_stock.strand('P5 and P5H stock', [
+                Segment('Co-present adapter classes', '[P5 and P5H; occupied contact unassigned]',
+                        placeholder=True),
+            ])
+            adapted_dna = Scene.duplex([
+                Segment('Selected P5-adapted interval', 'N' * 24, placeholder=True, inferred=True),
+            ], label='Representative P5-adapted amplicon interval; occupied seals open')
+            mix=stock('p5_adapter_mix','Source2ulTOTALreadyP5/P5Hcomplexmix1:3;NNDC/D/HsourcebaseclassesnotUMIs',K.ADAPTER,R.STRUCTURAL,state=p5_stock,chemical_state={'top':P5_TOP,'bottom':'5Phos/'+P5_BOTTOM,'h_top':P5H_TOP,'h_bottom':'5Phos/'+P5H_BOTTOM,'source_preparation':'anneal50uMeach95C5min/cool20C-0.1Csec,mix1:3;selectedstockandremainingstockquantityunassembled'})
             op('dna_adapter2','Source2ulP5mix+2ul10xligasebuffer+4ulwater+2ulT4ligase;4C10min10C15min16C15min25C45min',S.LIGATION,(mix,stock('dna_ligase','SourcefreshT4DNAligase'),
-                cond('dna_ligation_buffer', 'Source T4 DNA ligase buffer and water')),geometry=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'FokI/sourceNNDCmixed-adapterend/junctiongeometryunassembled,notconfirmedmissing.'))
+                cond('dna_ligation_buffer', 'Source T4 DNA ligase buffer and water')),geometry=AdapterLigationGeometry.unavailable(
+                    'The recovered digested amplicon preparation receives the same P5/P5H stock. '
+                    'Occupied FokI-derived termini, adapter register and seals remain open.',
+                    x.state, mix[0].state), state=adapted_dna)
             clean('dna_adapter_clean','Source1.25xSPRI/elute30ul')
         else:
             transposome = g.input('rna_tn5_loaded', 'Single prepared Tn5–N5 transposome stock', K.MOLECULAR)

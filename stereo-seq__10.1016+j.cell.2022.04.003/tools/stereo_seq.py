@@ -202,14 +202,17 @@ def protocol_graph():
     splint = g.input("dnb_splint", "Splint oligo1", MaterialKind.OLIGO,
                      state=Construct([Segment("splint oligo1", CID_SPLINT)], name="splint oligo1"))
     chip_ligase = g.input("chip_ligase", "T4 DNA ligase (NEB), 37 °C 2 h", MaterialKind.CATALYST)
+    chip_ligation_buffer = g.input("chip_ligation_buffer", "T4 DNA ligation buffer",
+                                   MaterialKind.CONDITION, source=SOURCE)
     linear_cid = g.product("linear_cid", "Splint-ligated linear CID template", MaterialKind.MOLECULAR,
                            state=chip_linear_template())
     g.react("ligate_cid_oligos", "Splint-ligate oligo1 to oligo2", StepKind.LIGATION,
             ((oligo1, InputRole.TEMPLATE), (oligo2, InputRole.STRUCTURAL), (splint, InputRole.STRUCTURAL),
-             (chip_ligase, InputRole.CATALYST)), (linear_cid,), geometry=chip_ligation_geometry())
+             (chip_ligase, InputRole.CATALYST), (chip_ligation_buffer, InputRole.CONDITION)),
+            (linear_cid,), geometry=chip_ligation_geometry())
     chip_beads = g.input("chip_ampure", "AMPure XP beads (Vazyme N411-03)", MaterialKind.SELECTION)
     clean_cid = g.product("clean_cid", "Bead-purified ligation product", MaterialKind.MOLECULAR,
-                          state=chip_linear_template())
+                          state=linear_cid.state)
     chip_waste = g.product("chip_ligation_waste", "Material excluded by bead cleanup", MaterialKind.WASTE)
     g.react("purify_cid", "Purify the ligation with AMPure XP beads", StepKind.CLEANUP,
             ((linear_cid, InputRole.TEMPLATE), (chip_beads, InputRole.SELECTION)), (clean_cid, chip_waste))
@@ -509,7 +512,7 @@ def protocol_graph():
         limitation=SEQUENCING_ENDING,
     ))
     g.declare_reviewed_scope((
-        "dnb_oligo1", "dnb_oligo2", "dnb_splint", "chip_ligase", "ligate_cid_oligos", "chip_ampure", "purify_cid",
+        "dnb_oligo1", "dnb_oligo2", "dnb_splint", "chip_ligase", "chip_ligation_buffer", "ligate_cid_oligos", "chip_ampure", "purify_cid",
         "dnb_f", "dnb_r", "chip_pcr_polymerase", "amplify_cid", "cid_pcr_beads", "purify_cid_pcr",
         "chip_circle_reagents", "close_chip_template", "chip_rca_polymerase", "make_chip_dnbs",
         "load_chip_dnbs", "cid_seq_primer", "decode_cid",

@@ -5506,3 +5506,11 @@ compare. Use those results as leads. A view of one annealed stock can
 cover the separately declared components of that stock. A conditional
 contact can also use its own drawing when its scope is explicit.
 Default-graph counts leave alternate routes for a separate check.
+
+### Checkpoint 9940 follow supported intervals beyond ligation
+
+Inspect missing reactant views from the graph scan and follow held ligation
+products through cleanup and the next reaction or loading step. A drawn
+duplex interior can remain traceable when the native ends, attached arms
+and occupied contacts remain unresolved. Review alternate routes against
+their own source evidence.

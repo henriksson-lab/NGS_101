@@ -207,6 +207,26 @@ def protocol_graph() -> ProtocolGraph:
                     "remain unassigned.",
                     annealed_seed.state, barcode_cassettes.state),
                 source=unresolved)
+    barcode_source = source + "; Methods, Synthesis of barcoded bead templates"
+    intermediate_wash = graph.input(
+        "intermediate_barcode_wash", "TET washes after pooling a barcode round",
+        MaterialKind.CONDITION, source=barcode_source,
+    )
+    washed_barcode_beads = graph.product(
+        "washed_four_block_beads", "Recovered four-block beads before capture-tail attachment",
+        MaterialKind.MOLECULAR, state=barcode_mix.state, inferred=True, source=barcode_source,
+    )
+    intermediate_waste = graph.product(
+        "intermediate_barcode_waste", "Separated liquid from the last barcode round",
+        MaterialKind.WASTE,
+    )
+    graph.react("recover_four_block_beads", "Recover the pooled and washed four-block beads",
+                StepKind.CLEANUP,
+                ((barcode_mix, InputRole.TEMPLATE), (intermediate_wash, InputRole.CONDITION)),
+                (washed_barcode_beads, intermediate_waste), changes_molecule=False, source=barcode_source)
+    graph.discard(intermediate_waste, "Removed during recovery of the pooled bead preparation.")
+    graph.declare_reviewed_scope(("intermediate_barcode_wash", "recover_four_block_beads"),
+                                 barcode_source)
     tail_view = Scene()
     tail_view.strand("capture tail", capture_tail_segments(), label="UMI and poly(T) donor region")
     tail_view.note("capture tail", "Only the published 3′ region is drawn. The 5′ ligating end is unresolved.")
@@ -221,12 +241,12 @@ def protocol_graph() -> ProtocolGraph:
     )
     graph.react("capture_tail_ligation", "Ligate the UMI–poly(T) capture tail",
                 StepKind.LIGATION,
-                ((barcode_mix, InputRole.TEMPLATE), (capture_tail, InputRole.STRUCTURAL),
+                ((washed_barcode_beads, InputRole.TEMPLATE), (capture_tail, InputRole.STRUCTURAL),
                  (splints, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (ligation_mix,),
                 geometry=AdapterLigationGeometry.unavailable(
                     "The published UMI–poly(T) region is shown. Its ligating end and "
                     "occupied splint register on the fourth barcode remain unassigned.",
-                    barcode_mix.state, capture_tail.state, splints.state),
+                    washed_barcode_beads.state, capture_tail.state, splints.state),
                 source=source)
     wash = graph.input("barcode_workup", "TET bead washes after heat inactivation and pooling",
                        MaterialKind.CONDITION)

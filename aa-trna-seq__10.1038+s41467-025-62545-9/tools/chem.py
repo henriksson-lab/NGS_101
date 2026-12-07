@@ -159,7 +159,7 @@ def protocol_graph():
     n=g.input('uncharged_stock','Source synthesized biological uncharged3prime adapter5P stock',K.OLIGO,state=adapter_scene('uncharged'),chemical_state=adapter_descriptor('uncharged'))
     prepared={}
     for key,m in [('universal',u),('charged',c),('uncharged',n)]:
-        p=g.product(key+'_purified','Source gel-purified100uM '+key+' adapter stock; whole purification recovery unassigned',K.OLIGO)
+        p=g.product(key+'_purified','Source gel-purified100uM '+key+' adapter stock; whole purification recovery unassigned',K.OLIGO,state=m.state)
         w=g.product(key+'_purification_waste','Actual rejected adapter gel/workup fractions',K.WASTE)
         g.react(key+'_purify','Source2mMstock→6percentTBU/10nmolperlane/UVshadow→crushsoak4Covernight/EtOH→100uM',S.CLEANUP,
             ((m,R.TEMPLATE),reagent(key+'_purification_conditions','Source gel/crushsoak/ethanol conditions')),(p,w));g.discard(w,'Physical adapter purification');prepared[key]=p
@@ -172,7 +172,7 @@ def protocol_graph():
     aliquot('activated_transfer','Actualfivefold-excess activated3prime adapter contribution');activated=x;x=saved
     # Universal splint contributes separately to chemical and later enzymatic capture.
     split=[]
-    for suffix,label in [('chemical','Actualfivefold-excess universal5prime splint forchemicalcapture'),('enzymatic','Actualfresh9pmol universal5prime splint forlaterRNL2'),('remainder','Untransferred prepared universal stock, fateunassigned')]:split.append(g.product('universal_'+suffix,label,K.OLIGO))
+    for suffix,label in [('chemical','Actualfivefold-excess universal5prime splint forchemicalcapture'),('enzymatic','Actualfresh9pmol universal5prime splint forlaterRNL2'),('remainder','Untransferred prepared universal stock, fateunassigned')]:split.append(g.product('universal_'+suffix,label,K.OLIGO,state=prepared['universal'].state))
     g.react('universal_allocations','Allocate actual two source splint contributions from preparedstock',S.SPLIT,((prepared['universal'],R.TEMPLATE),),tuple(split));g.mark_terminal(Terminal(split[2].id,Disposition.UNRESOLVED,'Saved universalstock'))
     op('extract','Acidic organic extraction before aqueous recovery',S.EXTRACTION,inputs=(reagent('acid_pci','Actual400ulacidphenol/chloroform/isoamylalcohol',K.MOLECULAR,R.STRUCTURAL),reagent('aes','Actual400ul10mMNaOAc4.5/1mMEDTA/.5percentSDS')))
     clean('aqueous','Source18,000xg10min literal40C; retain aqueousphase, intendedtemperatureunresolved')
@@ -185,7 +185,10 @@ def protocol_graph():
     aliquot('chemical_input','Source15–50pmolsmallRNA selected')
     op('chemical_capture','Sourceactivatedcharged3adapter+universal5splint/100mMMES5.5/2.5mMMg/50mMHEI6.5/25C30min',S.CHEMICAL_CONVERSION,
         ((activated,R.STRUCTURAL),(split[0],R.STRUCTURAL),reagent('hei','SourceHEI catalyst',K.CATALYST,R.CATALYST),reagent('chemical_conditions','Source MES/Mg/HEIbuffer; actualRNAmixture')),
-        product='Selected aa-tRNA retains aminoacylester and gains amino-N–adapter-P phosphoramidate bridge; uncharged/native/freeadapter/otherclasses copresent',chemical_state=charged_product_descriptor())
+        product='Selected aa-tRNA retains aminoacylester and gains amino-N–adapter-P phosphoramidate bridge; uncharged/native/freeadapter/otherclasses copresent',chemical_state=charged_product_descriptor(), state=molecule('RNA carried from chemical capture', (
+            role('Chemically captured aminoacyl-tRNA class'),
+            role('Co-retained deacylated tRNA and residual species; occupied ends unassigned'),
+        )))
     g.annotate(DetailView(
         'chemical_capture', 'Universal splint contact on the tRNA 3′ end',
         'Published Fig. 1A shows the terminal CCA paired with the universal splint RNA UGG. '
@@ -195,13 +198,14 @@ def protocol_graph():
     clean('tbu_selection','Source10percentTBU70–150nt/crushsoak4Covernight/EtOH/GlycoBlue/NaOAc4.5; mixed RNA classes retained',extra=(reagent('glycoblue','Source GlycoBlue physical coprecipitant/carrier',K.MOLECULAR,R.STRUCTURAL),))
     aliquot('gel_qc','SourceNanodrop selectedRNA analyticalaliquot',qc=True)
     aliquot('rnl2_input','Actual20pmol fromfirstligation stock')
-    nselected=g.product('uncharged9','Actual9pmol uncharged3prime adapter contribution',K.OLIGO);nrest=g.product('uncharged_rest','Untransferred unchargedadapterstock',K.OLIGO)
+    nselected=g.product('uncharged9','Actual9pmol uncharged3prime adapter contribution',K.OLIGO,state=prepared['uncharged'].state);nrest=g.product('uncharged_rest','Untransferred unchargedadapterstock',K.OLIGO)
     g.react('uncharged_allocations','Select actual9pmol frompreparedstock',S.SPLIT,((prepared['uncharged'],R.TEMPLATE),),(nselected,nrest));g.mark_terminal(Terminal(nrest.id,Disposition.UNRESOLVED,'Untransferred adapterstock'))
     rta_input_state, rta_view, rta_product = _rna004_rta_views()
     op('rnl2_capture','Join the uncharged 3′ adapter and the fresh universal 5′ adapter',S.LIGATION,
-        geometry=AdapterLigationGeometry(
-            'unavailable','unavailable',(adapter_scene('uncharged'),adapter_scene('universal')),
-            'Table S2 specifies both adapter strands. The occupied native tRNA ends and splint registers remain open.'),
+        geometry=AdapterLigationGeometry.unavailable(
+            'The selected eluate from chemical capture carries the tRNA population. Table S2 '
+            'specifies both fresh adapter contributions. Occupied native ends and splint registers remain open.',
+            x.state, nselected.state, split[1].state),
         inputs=((nselected,R.STRUCTURAL),(split[1],R.STRUCTURAL),reagent('rnl2','Source homemadeT4RNAligase2 catalyst',K.CATALYST,R.CATALYST),reagent('rnl2_conditions','Source1xRNL2buffer/1ulRNaseinhibitor/10percentPEG8000')),
         product='Source conventional adapter capture ofdeacylatedRNA and5primeadapterjoining; chemicallycaptured aa-linkedRNA/free/unreacted/offproducts retained; full junctions unassembled',
         state=rta_input_state)

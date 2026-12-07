@@ -194,8 +194,10 @@ def gex_library(g, gene_beads, clean):
                       K.ADAPTER, state=adapter_stock, inferred=True, source=guide)
     ligase = g.input('gex_ligase', 'Visium DNA ligase and buffer comparator', K.CATALYST,
                      inferred=True, source=guide)
+    ligated_view = Scene.duplex([interval], label='Selected cDNA interior after adapter ligation')
+    ligated_view.note('top', 'The native adapter bodies and sealed junctions remain unassigned.')
     ligated = g.product('gex_ligation_product', 'Adapter ligation mixture, junction unassigned',
-                        K.MOLECULAR, inferred=True)
+                        K.MOLECULAR, state=ligated_view, inferred=True)
     g.react('gex_ligation', 'INFERRED — ligate adapters to the prepared cDNA', S.LIGATION,
             ((selected, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
             (ligated,), geometry=AdapterLigationGeometry.unavailable(

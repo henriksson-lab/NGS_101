@@ -461,17 +461,20 @@ def protocol_graph():
                       MaterialKind.ADAPTER, state=adapter_stock, source=ligation_source, inferred=True)
     ligase = g.input("dna_ligase_contribution", "Guide-reference ligase contribution",
                      MaterialKind.CATALYST, source=ligation_source, inferred=True)
+    enhancer = g.input("dna_ligation_enhancer", "E7370 guide-reference ligation enhancer",
+                       MaterialKind.CONDITION, source=ligation_source, inferred=True)
     ligated_state = Scene.duplex(insert.segments, label="Retained DNA interval; adapter junctions unassigned")
     ligated = g.product("dna_ligated", "Conditionally adapter-ligated DNA fragments",
                         MaterialKind.MOLECULAR, state=ligated_state, inferred=True)
     g.react("dna_adapter_ligation", "INFERRED — ligate adapters to prepared DNA fragments",
             StepKind.LIGATION, ((prepared, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-                                (ligase, InputRole.CATALYST)), (ligated,), source=ligation_source,
+                                (ligase, InputRole.CATALYST), (enhancer, InputRole.CONDITION)),
+            (ligated,), source=ligation_source,
             geometry=AdapterLigationGeometry.unavailable(
                 "The guide supplies the end-prepared duplex reference and specifies a separate adapter. "
                 "Study-specific adapter ends, pairing and sealed product remain unassigned.",
                 prepared.state, adapter.state))
-    g.declare_reviewed_scope((adapter.id, ligase.id, "dna_adapter_ligation"), ligation_source)
+    g.declare_reviewed_scope((adapter.id, ligase.id, enhancer.id, "dna_adapter_ligation"), ligation_source)
     dna_library=g.product("dna_library","indexed genome sequencing library",MaterialKind.LIBRARY,state=DNA)
     g.react("dna_library_prep","Finish the indexed DNA library using NEBNext Ultra",StepKind.MAGIC,
         ((ligated,InputRole.TEMPLATE),(neb_kit,InputRole.CONDITION),
@@ -582,11 +585,14 @@ def protocol_graph():
         MaterialKind.ADAPTER, state=ra3_stock, source=cel_ligation_source)
     cel_ligase = g.input("cel_ligase", "Truncated T4 RNA ligase 2",
                          MaterialKind.CATALYST, source=cel_ligation_source)
+    retained_rna = arna.state.strands["molecule"].segs
+    ligated_rna = Construct((*retained_rna, *cel_adapter.state.strands["RA3"].segs),
+                            name="RA3-ligated antisense RNA")
     rna_ligated = g.product(
         "rna_ligated", "3-prime-adapter-ligated antisense RNA",
-        MaterialKind.MOLECULAR, state=molecule("adapter-ligated aRNA",
-            (*ARNA, ra3),
-            junctions=((ARNA.segments[-1].name, ra3.name, "INFERRED — 3′ aRNA to RA3"),)), inferred=True, source=cel_ligation_source)
+        MaterialKind.MOLECULAR, state=molecule("adapter-ligated aRNA", tuple(ligated_rna),
+            junctions=((retained_rna[-1].name, ra3.name, "INFERRED — 3′ aRNA to RA3"),)),
+        inferred=True, source=cel_ligation_source)
     g.react(
         "adapt_rna", "INFERRED aRNA sequence — ligate the cited RA3 adapter at the RNA 3′ end",
         StepKind.LIGATION,
@@ -603,7 +609,7 @@ def protocol_graph():
         "rna_rt_primer", "CEL-Seq library RT primer (RTP)", MaterialKind.OLIGO, inferred=True,
         state=rtp, source=cel_ligation_source)
     rtp_copy = PrimerExtension(
-        Construct((*ARNA, ra3), name="RA3-ligated antisense RNA"),
+        ligated_rna,
         rtp, len(ra3.top),
         "The cited CEL-Seq protocol uses TruSeq RTP, whose 3′ end spans the RA3 adapter.")
     cdna_reference = rtp_copy.product("Inferred CEL-Seq library cDNA")
