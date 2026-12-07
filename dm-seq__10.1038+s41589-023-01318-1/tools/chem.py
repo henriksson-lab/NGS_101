@@ -189,8 +189,9 @@ def graph_for_branch(branch='optimized_gbm'):
             (cat,R.CATALYST),(enhancer,R.CONDITION)),(y,),geometry=AdapterLigationGeometry.unavailable(
             'Supplementary Protocol specifies E7546S, which supplies the 3′ dA-tailed, 5′ phosphorylated DNA end class. The custom adapter contact and exact ligated junction remain unresolved.',
             x.state, adapter.state), source=ligation_source)
-    x=cleanup(g,'adapter_clean',y,'Source1.2xSPRI')
-    x=qc(g,'ligated_qubit',x,'SourceanalyticalQubitofligatedDNA')
+    x=cleanup(g,'adapter_clean',y,
+              'Retain the bead-bound fraction after left-sided 1.2× SPRI and elute in more than 6 µL nuclease-free water')
+    x=qc(g,'ligated_qubit',x,'Qubit HS aliquot from the recovered post-ligation eluate')
     used=g.product('copy_input','Source'+('10ng' if branch=='optimized_gbm' else '~1–10ng')+'ligatedDNAallocatedtocopyreaction',
                    K.MOLECULAR,state=x.state);rest=g.product('copy_remainder','UnallocatedligatedDNA; laterfateunassigned',
                                                             K.MOLECULAR,state=x.state);g.react('copy_allocate','Sourcecopyinputallocation',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Sourceallocatedmassknown; noassumptionofperfectligationyieldorzero remainder.'))

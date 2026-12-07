@@ -97,8 +97,12 @@ def protocol_graph(enzyme="HpaII"):
                            state=digest_fragment(), inferred=True)
     graph.react("digest_dna", f"INFERRED — representative {enzyme} fragment with two 5′ CG ends",
                 S.DIGESTION, ((dna, R.TEMPLATE), (nuclease, R.CATALYST)), (digest,))
+    adapter_view = Scene()
+    adapter_view.strand("Historical Illumina adapter stock", [
+        Segment("Ordered kit strands", "[historical stock members and ends unassigned]", placeholder=True),
+    ])
     adapter = graph.input("adapter", "Historical Illumina Library Construction Kit adapters",
-                          K.ADAPTER)
+                          K.ADAPTER, state=adapter_view, source=SOURCE)
     ligase = graph.input("ligase", "Library adaptor ligase", K.CATALYST)
     adapted = Scene.duplex(
         [Segment("Restriction-derived insert interval", "N" * 24, placeholder=True)],
@@ -114,14 +118,16 @@ def protocol_graph(enzyme="HpaII"):
                     "The retained digest reference has 5′ CG ends. It does not establish "
                     "what ligation received after any preligation workup. The distinct historical "
                     "Illumina Rev. A dA-tailed comparator does not resolve that boundary. "
-                    "The original Supplemental Protocol 1 remains necessary.", digest.state))
+                    "The original Supplemental Protocol 1 remains necessary.", digest.state, adapter.state),
+                source=SOURCE)
     first = amplify(graph, ligated, "initial_pcr", "Amplify adaptor-bearing DNA", K.MOLECULAR)
-    gel = graph.input("gel", "Gel extraction of 100–350 bp products", K.CONDITION)
+    gel = graph.input("gel", "Gel extraction of 100–350 bp PCR bands, measured with adapters included",
+                      K.SELECTION, source=SOURCE)
     kept = graph.product("selected", "Gel-recovered adaptor-bearing DNA",
                          K.MOLECULAR, state=first.state)
     rejected = graph.product("rejected", "Excluded gel material", K.WASTE)
-    graph.react("select_gel", "Recover adapter-bearing products by gel extraction", S.CLEANUP,
-                ((first, R.TEMPLATE), (gel, R.CONDITION)), (kept, rejected))
+    graph.react("select_gel", "Recover the 100–350 bp adapter-bearing PCR fraction by gel extraction", S.CLEANUP,
+                ((first, R.TEMPLATE), (gel, R.SELECTION)), (kept, rejected), source=SOURCE)
     graph.discard(rejected, "Excluded by physical gel selection.")
     library = amplify(graph, kept, "second_pcr", "Amplify the recovered gel fraction", K.LIBRARY)
     graph.sequence(library, SequencingPlan(

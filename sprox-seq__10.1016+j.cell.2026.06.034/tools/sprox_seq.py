@@ -72,13 +72,13 @@ def finish_visium_rna_library(graph, cdna, source):
     insert = Segment("Retained cDNA interval", "XXXXXX", placeholder=True)
     duplex = Scene.duplex([insert])
     prepared_ends = dA_tailed_scene(
-        EndPreparedDuplex((insert,), overhang_inferred=True),
+        EndPreparedDuplex((insert,), five_prime_phosphates=(None, None), overhang_inferred=True),
         label="INFERRED — cDNA ends in the Rev F kit reference",
     )
     template = cdna
 
-    def stock(key, label, kind):
-        return graph.input(key, label, kind, inferred=True, source=guide)
+    def stock(key, label, kind, *, state=None):
+        return graph.input(key, label, kind, inferred=True, source=guide, state=state)
 
     def transfer(key, label, kind, inputs, *, geometry=None, state=None, final=False):
         nonlocal template
@@ -101,13 +101,20 @@ def finish_visium_rna_library(graph, cdna, source):
                          MaterialKind.CATALYST)
     transfer("fragment_cdna", "Fragment, end-repair and A-tail retained Visium cDNA", StepKind.FRAGMENTATION,
              ((fragment_mix, InputRole.CATALYST),), state=prepared_ends)
-    beads = stock("visium_fragment_cleanup", "Post-fragmentation SPRIselect cleanup stock",
+    first_cut = stock("visium_first_cut", "SPRIselect for the first 0.6× cut", MaterialKind.SELECTION)
+    transfer("select_fragment_supernatant", "Transfer the first-cut supernatant",
+             StepKind.CLEANUP, ((first_cut, InputRole.SELECTION),))
+    beads = stock("visium_fragment_cleanup", "SPRIselect for the cumulative 0.8× cut",
                   MaterialKind.SELECTION)
-    transfer("select_prepared_cdna", "Recover the selected prepared-fragment fraction",
+    transfer("select_prepared_cdna", "Elute the selected fragments from the second bead fraction",
              StepKind.CLEANUP, ((beads, InputRole.SELECTION),))
 
+    adapter_stock = Scene()
+    adapter_stock.strand("Visium adaptor stock", [
+        Segment("Unassigned stock", "[ordered oligos and ligating ends unassigned]", placeholder=True),
+    ])
     adapter = stock("visium_adapter", "Visium adaptor stock; ordered sequence unassigned",
-                    MaterialKind.ADAPTER)
+                    MaterialKind.ADAPTER, state=adapter_stock)
     ligase = stock("visium_ligase", "Visium reference DNA ligase", MaterialKind.CATALYST)
     buffer = stock("visium_ligation_buffer", "Visium reference ligation buffer", MaterialKind.CONDITION)
     transfer("ligate_visium_adapters", "Ligate adapters to selected fragments", StepKind.LIGATION,
@@ -115,7 +122,8 @@ def finish_visium_rna_library(graph, cdna, source):
               (buffer, InputRole.CONDITION)),
              geometry=AdapterLigationGeometry.unavailable(
                  "The kit-family guide identifies the selected A-tailed precursor. "
-                 "Study-specific adapter ends remain open.", template.state), state=duplex)
+                 "Study-specific adapter ends and occupied bonds remain open.",
+                 template.state, adapter.state), state=duplex)
     beads = stock("visium_ligation_cleanup", "Post-ligation SPRIselect cleanup stock",
                   MaterialKind.SELECTION)
     transfer("remove_unligated_adapters", "Recover library DNA after adapter cleanup",

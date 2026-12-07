@@ -163,12 +163,18 @@ def protocol_graph() -> ProtocolGraph:
                      state=barcode_stock, inferred=True, source=KIT_SOURCE)
     barcode_ligase = g.input("barcode_ligase", "RevV Blunt/TA Ligase Master Mix",
                             MaterialKind.CATALYST, source=KIT_SOURCE)
+    genomic_interval = barcode_portion.state.strands["top"].segs[0]
     barcoded_view = Scene()
     barcoded_view.strand("native-barcoded gDNA", [
         Segment("left ONT native barcode", "[ONT barcode]", "cbc", placeholder=True, feature=SAMPLE_INDEX),
-        barcode_ready.state.strands["top"].segs[0],
+        genomic_interval,
         Segment("right ONT native barcode", "[ONT barcode]", "cbc", placeholder=True, feature=SAMPLE_INDEX),
     ], label="Representative barcoded strand; ligation-facing ends unassigned")
+    complementary_interval, = complement_segments([genomic_interval])
+    barcoded_view.anneal("retained genomic complement", [complementary_interval],
+                         to="native-barcoded gDNA",
+                         pair=(complementary_interval.name, genomic_interval.name),
+                         label="Paired genomic interior")
     barcoded=g.product("barcoded","native-barcoded tagged gDNA (1 µg input)",MaterialKind.MOLECULAR,
                        state=barcoded_view)
     g.react("native_barcode","Ligate native EXP-NBD104 barcodes to recovered end-prepared DNA",

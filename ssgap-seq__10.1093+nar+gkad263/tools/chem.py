@@ -146,15 +146,19 @@ def protocol_graph():
     b.clean('xgen_extension_cleanup',
             'INFERRED kit reference — recover copied DNA after extension',
             source=xgen_source)
+    r1_stock = Scene()
+    r1_stock.strand('R1 Stubby stock', [
+        Segment('Unassigned adaptor stock', '[historical orders and termini unresolved]', placeholder=True),
+    ])
     r1 = b.stock('r1_stubby', 'R1 Stubby adapter contribution', K.ADAPTER, R.STRUCTURAL,
-                 inferred=True, source=xgen_source)
+                 inferred=True, state=r1_stock, source=xgen_source)
     b.op('ligate_r1', 'INFERRED kit reference — ligate R1 Stubby to the copied strand',
          S.LIGATION, (
              r1, b.stock('r1_ligase', 'Vendor R1 ligation enzyme', inferred=True,
                           source=xgen_source),
          ), geometry=AdapterLigationGeometry.unavailable(
              'The matching kit diagram establishes the acceptor strand. '
-             'Exact covalent end geometry and study oligo orders remain open.', b.x.state),
+             'Exact covalent end geometry and study oligo orders remain open.', b.x.state, r1[0].state),
          state=adapted_precursor('r1', b.x.state))
     b.clean('xgen_ligation_cleanup',
             'INFERRED kit reference — recover ligation products before indexing',

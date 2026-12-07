@@ -237,7 +237,9 @@ def protocol_graph():
     g.react('kit_prepare', 'INFERRED — Ultra II end repair, phosphorylation and dA-tailing',
             S.END_REPAIR, ((clean, R.TEMPLATE), (kit, R.CATALYST),
                            (end_buffer, R.CONDITION)), (prepared,))
-    p7=g.input('p7_adapter','source custom P7 duplex with six-base TruSeqLT index',K.ADAPTER,state=p7_adapter())
+    p7_source = 'PMCID PMC6589398, Methods: P7 adapter ligation'
+    p7=g.input('p7_adapter','2.5 µL custom P7 duplex with six-base TruSeqLT index',
+               K.ADAPTER,state=p7_adapter(),source=p7_source)
     lig=g.input('p7_ligation','source kit P7 ligation conditions; original kit revision unreviewed',K.CONDITION)
     adapted=g.product('p7_adapted','customP7-bearing labeled DNA',K.MOLECULAR,state=APHistory('p7'))
     g.react('ligate_p7','Attach source customP7 duplex',S.LIGATION,((prepared,R.TEMPLATE),(p7,R.STRUCTURAL),(lig,R.CONDITION)),(adapted,),geometry=AdapterLigationGeometry.known(
@@ -247,7 +249,19 @@ def protocol_graph():
     sap=g.input('sap','3U SAP/CutSmart,37C30min',K.CATALYST)
     dephos=g.product('dephosphorylated','SAP-treated preparation before AP-specific hot cleavage',K.MOLECULAR,state=adapted.state)
     g.react('dephosphorylate','Dephosphorylate source preparation',S.DEPHOSPHORYLATION,((adapted,R.TEMPLATE),(sap,R.CATALYST)),(dephos,))
-    clean=cleanup(g,'p7_clean','1.4xAMPure purification',dephos,dephos.state)
+    recovered_beads=cleanup(g,'p7_clean','Retain SAP-treated DNA with 1.4× AMPure XP',
+                            dephos,dephos.state)
+    p7_elution = g.input('p7_elution_buffer', '48 µL of 10 mM Tris–HCl pH 7.4',
+                          K.CONDITION, source=p7_source)
+    clean = g.product('p7_eluate', 'Recovered P7-bearing DNA in elution buffer',
+                      K.MOLECULAR, state=recovered_beads.state)
+    p7_spent = g.product('p7_spent_beads', 'AMPure beads after transferring the P7 eluate',
+                         K.WASTE)
+    g.react('p7_elute', 'Elute the P7-bearing DNA before streptavidin capture', S.CLEANUP,
+            ((recovered_beads,R.TEMPLATE),(p7_elution,R.CONDITION)),(clean,p7_spent),
+            changes_molecule=False,source=p7_source)
+    g.discard(p7_spent, 'Removed after transfer of the P7 eluate.')
+    g.declare_reviewed_scope(('p7_elution_buffer','p7_elute'),p7_source)
     beads=wash_beads(g,'first','50µL source Magnesphere streptavidin beads')
     blocker=g.input('first_blocker','2µg poly(dI:dC) added to source ligatedDNA',K.MOLECULAR,state=molecule('blocking DNA',(role('poly(dI:dC) reagent DNA'),)))
     captured=g.product('captured','source first-bead-retained DNA and possible associated blocker',K.MOLECULAR,state=APHistory('captured'))

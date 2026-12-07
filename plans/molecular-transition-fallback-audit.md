@@ -5514,3 +5514,10 @@ products through cleanup and the next reaction or loading step. A drawn
 duplex interior can remain traceable when the native ends, attached arms
 and occupied contacts remain unresolved. Review alternate routes against
 their own source evidence.
+
+### Checkpoint 9960 distinguish ligation products from subsequent workups
+
+Carry the retained ligation product into its next chemical or physical
+operation. Where a documented workup cools, opens or recovers a preparation,
+keep those states distinct and preserve the limits of the selected reference
+on adapter arms and companion-strand fates.

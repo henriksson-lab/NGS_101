@@ -148,11 +148,15 @@ def add_library(graph, prefix, preparation):
     graph.react(prefix + '_end_prep', 'INFERRED — prepare duplex ends', S.END_REPAIR,
                 ((duplex, R.TEMPLATE), (end_mix, R.CATALYST)), (repaired,), source=finish_source)
 
+    adapter_view = Scene()
+    adapter_view.strand('Kit adapter stock', [
+        Segment('Adapter order and ends', '[historical composition unassigned]', placeholder=True),
+    ])
     adapter = graph.input(prefix + '_adapter', 'Kit-compatible adapter, study order open',
-                          K.ADAPTER, inferred=True)
+                          K.ADAPTER, state=adapter_view, inferred=True)
     ligase = graph.input(prefix + '_ligase', 'Kit ligation master mix', K.CATALYST, inferred=True)
     adapted = graph.product(prefix + '_adapted', 'Adapter-bearing cDNA and ligation companions',
-                            K.MOLECULAR, inferred=True)
+                            K.MOLECULAR, state=repaired.state, inferred=True)
     precursor = Scene()
     precursor.strand('Representative adapted DNA', [
         Segment('first adapter region', '[adapter]', placeholder=True),
@@ -161,10 +165,10 @@ def add_library(graph, prefix, preparation):
     ])
     graph.react(prefix + '_ligate', 'INFERRED — attach library adapters', S.LIGATION,
                 ((repaired, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
-                (adapted,), geometry=AdapterLigationGeometry(
-                    'unavailable', 'unavailable', (repaired.state,),
+                (adapted,), geometry=AdapterLigationGeometry.unavailable(
                     'The paired, dUTP-marked body carries through end preparation. '
-                    'Study adapter ends, prepared terminal chemistry and junctions are open.'),
+                    'Study adapter ends, prepared terminal chemistry and junctions are open.',
+                    repaired.state, adapter.state),
                 source=finish_source)
 
     def recover_input(key, material, label, kind, state=None):
@@ -198,9 +202,9 @@ def add_library(graph, prefix, preparation):
     graph.react(prefix + '_pcr', 'INFERRED — amplify and index the library', S.PCR,
                 ((template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                  (pcr_mix, R.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(
-                     template.state, reason='The recovered paired dUTP-marked body survives the '
-                     'comparator workup. The study adapter arms, their sequence after opening '
-                     'and the actual index-primer pair remain unassigned.'),
+                     template.state, reason='The first-strand cDNA interval is carried into the recovered '
+                     'PCR precursor. The second-strand fate, opened adapter arms and actual '
+                     'index-primer pair remain unassigned.'),
                 source=finish_source)
     reference_source = 'NEB E7335/E7500 et al. manual, Set 1 table and NEBNext adaptor diagram'
     index1 = [

@@ -234,10 +234,12 @@ def graph_for_scope(targeted=False):
                  'cohesive', ready, hp.state,
                  statement='The selected fold places the source 3′ dT at the ligating end. '
                            'The phosphorylated, dA-tailed genomic end forms a local A:T contact.'))
-    x=clean(g,'ligation_cleanup',y,'Source0.9xSPRI cleanup')
+    x=clean(g,'ligation_cleanup',y,
+            'Recover the hairpin-ligation fraction by 0.9× SPRI and elute in 40 µL LowTE')
     x=op(g,'exonucleases',x,'SourceExoIII+ExoVII37C1h digest incompletely protected species',S.DIGESTION,reagent='Actual2.5ulExoIII100Uul+2.5ulExoVII10Uul+5ul10xCutsmart to40ulDNA',product='Closed selectedDNAclass plus digestedDNA products and any incompletely digested material; no perfect enrichment asserted',
          state=x.state)
-    x=clean(g,'exo_cleanup',x,'SourceZymo80ntcleanup afterexonuclease')
+    x=clean(g,'exo_cleanup',x,
+            'Recover the exonuclease-treated DNA by the Zymo D4060 80-nt procedure and elute in 40 µL LowTE')
     x=selected(g,'nick_allocation',x,'Actual39ulfrom40ulcolumneluate forsource48ulUDG/EndoIVreaction')
     x = op(g, 'nick', x, 'INFERRED — excise and incise the hairpin dU',
            S.DIGESTION, reagent='UDG M0280 and Endonuclease IV M0304, as printed in Step 4',
@@ -279,11 +281,11 @@ def graph_for_scope(targeted=False):
             S.GENERIC, ((x, R.TEMPLATE), (adjustment, R.CONDITION)), (adjusted,),
             changes_molecule=False, source=dilution_source)
     x = clean(g, 'y_cleanup', adjusted,
-              'Recover the methylated-adapter ligation on SPRI beads and elute in LowTE')
+              'Recover the methylated-adapter ligation by 0.8× SPRI and elute in 20 µL LowTE')
     g.declare_reviewed_scope(('ligation_volume_adjustment', 'adjust_y_ligation',
                               'y_cleanup_condition', 'y_cleanup'), dilution_source)
     bisulfite_source = 'Published Supplemental protocol, Sodium bisulfite treatment, step 6'
-    evaporation = g.input('bisulfite_evaporation', 'Evaporate solvent to the specified input volume',
+    evaporation = g.input('bisulfite_evaporation', 'Concentrate the 20 µL ligated DNA eluate to 5 µL before conversion',
                           K.CONDITION)
     concentrated = g.product('concentrated_dna', 'Concentrated DNA before conversion',
                              K.MOLECULAR, state=x.state)

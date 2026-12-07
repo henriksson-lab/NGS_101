@@ -206,9 +206,19 @@ def protocol_graph():
                          'Aspirated DNA-containing solution after extraction',
                          K.MOLECULAR, state=x.state)
     residual=g.product('cell_residual','Unaspiratedfixedcell/surfacefraction; laterfateunassigned',K.MOLECULAR)
-    g.react('extract','Source50ulwater/.1percentTriton93C4min,aspirate and coolRT',S.EXTRACTION,
-            ((x,R.TEMPLATE),inp('extraction_condition','Sourceheatedextraction')),(solution,residual))
+    extraction_source = 'Published MOLseq Methods, PMC13136315 lines 164–168'
+    extraction = g.input('extraction_condition', '50 µL water with 0.1% Triton X-100',
+                         K.CONDITION, source=extraction_source)
+    g.react('extract', 'Extract DNA at 93 °C for 4 min and aspirate the solution',
+            S.EXTRACTION, ((x, R.TEMPLATE), (extraction, R.CONDITION)),
+            (solution, residual), source=extraction_source)
     g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Sourceaspiratessolution; cell/surfaceresidualnotimplicitlysequenced.'));x=solution
+    cooling = g.input('cool_extract_condition', 'Room-temperature hold of the transferred solution',
+                      K.CONDITION, source=extraction_source)
+    op('cool_extract', 'Cool the transferred DNA-containing solution before LD-PCR',
+       S.THERMAL_TREATMENT, ((cooling, R.CONDITION),), state=solution.state,
+       product='Cooled aspirated barcoded cDNA preparation', source=extraction_source)
+    g.declare_reviewed_scope((cooling.id, 'cool_extract'), extraction_source)
     pcr('ld_pcr','SourceLD-PCR perTakaraSmartseqV4 instructions; exact cycle count unassembled',SMART3,LD_REVERSE,'SourceSeqAmpDNApolymerase from same preparedPCRstock', state=reference_scene('ld'))
     clean('ld_clean','Source0.8xAMPureXP')
     xt_stock = g.input('xt_preparation', 'Source Nextera XT tagmentation preparation', K.MOLECULAR)

@@ -169,7 +169,7 @@ def protocol_graph() -> ProtocolGraph:
                                  label + " fragmented, end-repaired and dA-tailed cDNA reference",
                                  MaterialKind.MOLECULAR, inferred=True, source=guide_scope,
                                  state=dA_tailed_scene(EndPreparedDuplex(
-                                     (role("Fragmented transcript cDNA"),),
+                                     (Segment("Fragmented transcript cDNA", "N" * 8, placeholder=True),),
                                      five_prime_phosphate=False, overhang_inferred=True)))
         graph.react(prefix + "_gex_end_prep",
                     "INFERRED — fragment and end-prepare cDNA for 5′ GEX library construction",
@@ -202,7 +202,9 @@ def protocol_graph() -> ProtocolGraph:
                                       MaterialKind.CONDITION, inferred=True, source=construction_source)
         ligation_water = graph.input(prefix + "_gex_ligation_water", "Nuclease-free water in the guide ligation mix",
                                      MaterialKind.CONDITION, inferred=True, source=construction_source)
-        ligated_state = Construct((role("Adapter-ligated transcript cDNA with unresolved junctions"),))
+        insert, _ = selected.state.strands["top"].segs
+        ligated_state = Scene.duplex([insert], label="Selected cDNA interior after adapter ligation")
+        ligated_state.note("top", "The historical adapter bodies and sealed junctions remain unassigned.")
         ligated = graph.product(prefix+"_gex_ligated","Adapter-ligated cDNA",MaterialKind.MOLECULAR,
                                 state=ligated_state,inferred=True)
         graph.react(prefix+"_gex_ligation","INFERRED — ligate the GEX library adapter",StepKind.LIGATION,

@@ -229,11 +229,16 @@ def protocol_graph():
                       source=ligation_source)
     ligation_buffer = g.input("adapter_ligation_buffer", "Enzymatics 1× rapid ligation buffer",
                                K.CONDITION, source=ligation_source)
-    bead_contacts = Scene.duplex(
-        insert.segments,
-        label='Paired genomic interval of the bead-bound adapter-ligation product',
-    )
-    bead_contacts.note('top', 'The external adapter bodies and exact sealed junctions lie outside this view.')
+    top = x.state.strands['top'].segs[:-1]
+    opposite = x.state.strands['bottom'].segs[:-1]
+    adapter_region = Segment("Adapter-bearing interval", "[strand and seal unassigned]", placeholder=True)
+    bead_contacts = Scene()
+    bead_contacts.strand('top', [*top, adapter_region],
+                        label='Selected bead-bound adapter-bearing class')
+    bead_contacts.anneal('opposite', opposite, to='top',
+                         pair=(opposite[-1].name, top[0].name),
+                         label='Paired genomic interval; ends unassigned')
+    bead_contacts.note('top', 'One adapter region is indicated. Native adapter bodies, occupied ends and sealed junctions remain open.')
     reaction_mix = deepcopy(bead_contacts)
     reaction_mix.strand("liquid", [Segment("Liquid fraction",
                         "[Ligation buffer and possible free adapter]", placeholder=True)])
@@ -247,7 +252,7 @@ def protocol_graph():
                 "with 3′ dA ends and name an Illumina paired-end adapter. A 3′ dT candidate "
                 "pairs to that source-defined end. Native adapter stock and occupied seals "
                 "remain unassigned.",
-                x.state, adapter_view))
+                x.state, adapter.state))
     g.annotate(DetailView("adapter_ligate", "INFERRED — conditional donor on the retained TCC fragment",
                           "The candidate 3′ dT illustrates pairing to a source-defined overhang. "
                           "The Illumina stock order and any sealed junction remain open.",

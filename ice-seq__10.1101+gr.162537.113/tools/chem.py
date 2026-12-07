@@ -220,10 +220,16 @@ def protocol_graph():
     prep_scope.extend((adapter.id, ligase.id, ligation_buffer.id, "ligate_adaptors"))
     dna = prep_step("clean_adaptor_ligation", "Recover adapter-ligated cDNA before the first gel cut",
                     adapted, StepKind.CLEANUP,
-                    (("column", "MinElute reference column", MaterialKind.SELECTION, InputRole.SELECTION),),
-                    state=adapted.state, authority=PE_PREP)
+                    (("column", "MinElute reference column", MaterialKind.SELECTION, InputRole.SELECTION),
+                     ("eb", "Recovery in 50 µL of 0.2× EB in the study",
+                      MaterialKind.CONDITION, InputRole.CONDITION)),
+                    state=adapted.state, authority=SOURCE + "; " + PE_PREP)
+    concentrated_ligation = prep_step(
+        "concentrate_ligation", "Concentrate the adapter-ligation eluate to 10 µL before the first gel",
+        dna, StepKind.GENERIC, (), state=dna.state, changes_molecule=False)
     graph.declare_reviewed_scope(prep_scope, SOURCE + "; " + PE_PREP)
-    first_eluate = recover_gel(graph, "before_pcr", dna, "Recover the 300-bp cDNA fraction for PCR")
+    first_eluate = recover_gel(graph, "before_pcr", concentrated_ligation,
+                               "Recover the 300-bp cDNA fraction for PCR")
     pcr_resuspension = graph.input("before_pcr_water", "Water for the reported 37 µL resuspension",
                                    MaterialKind.CONDITION, source=SOURCE)
     template = graph.product("before_pcr_resuspended", "Gel-recovered cDNA dried and resuspended for PCR",

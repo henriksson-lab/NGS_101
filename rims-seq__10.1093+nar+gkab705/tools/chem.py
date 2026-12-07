@@ -42,9 +42,9 @@ def e7337a_opened_contact():
     return view
 
 
-def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation/geometry not assembled'):
+def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation/geometry not assembled',*,state=None):
  role=R.CATALYST if kind in {S.DIGESTION,S.DEPROTEINIZATION,S.EXTENSION,S.END_REPAIR,S.TAILING,S.NICK_SEALING} else R.STRUCTURAL if kind==S.HYBRIDIZATION else R.CONDITION
- st=g.input(key+'_stock',reagent,K.CATALYST if role==R.CATALYST else K.OLIGO if role==R.STRUCTURAL else K.CONDITION);y=g.product(key+'_product',label+'; all substrates/products/companion species and reaction remnants retained until stated workup',K.MOLECULAR)
+ st=g.input(key+'_stock',reagent,K.CATALYST if role==R.CATALYST else K.OLIGO if role==R.STRUCTURAL else K.CONDITION);y=g.product(key+'_product',label+'; all substrates/products/companion species and reaction remnants retained until stated workup',K.MOLECULAR,state=state)
  kw={'reason':'Known source operation; exact molecular states, ends and geometry not yet assembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
  g.react(key,label,kind,((x,R.TEMPLATE),(st,role)),(y,),**kw);return y
 
@@ -133,7 +133,15 @@ def protocol_graph():
                 source=ligation_source)
  enhancer=g.input('ligation_enhancer', 'Guide NEBNext Ligation Enhancer', K.CONDITION,
                   source=ligation_source)
- y=g.product('adapter_ligation_product','Source ligated/unligated DNA, free unmethylated-loop adapter and all reaction companions',K.MOLECULAR)
+ loop_bearing = Scene()
+ loop_bearing.strand('Selected adapter-bearing DNA', [
+     Segment('Ligated DNA region', '[genomic DNA with loop adapter; sealed ends unassigned]', placeholder=True),
+ ])
+ loop_bearing.strand('Other ligation material', [
+     Segment('Co-present material', '[unligated fragments and free adapter]', placeholder=True),
+ ])
+ y=g.product('adapter_ligation_product','Source ligated/unligated DNA, free unmethylated-loop adapter and all reaction companions',
+             K.MOLECULAR, state=loop_bearing)
  from adapter_ligation import AdapterLigationGeometry
  g.react('adapter_ligation','Ligate the unmethylated loop adaptor in the end-prep mixture',
          S.LIGATION, ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(enzyme,R.CATALYST),
@@ -141,7 +149,15 @@ def protocol_graph():
          geometry=AdapterLigationGeometry.unavailable(
              'The guide specifies same-mixture ligation. Study-specific oligo orders, ends and occupied '
              'junctions remain open.', x.state, adapter.state))
- x=op(g,'user',y,'Source included USER treatment BEFORE alkaline exposure; exact adapter cleavage/end inventory unassembled',S.DIGESTION,'Source kit USER reagent; not a second post-deamination removal of newly formed genomic U')
+ opened = Scene()
+ opened.strand('Selected opened adapter-bearing DNA', [
+     Segment('USER-processed material', '[native insert and opened adapter regions; ends unassigned]', placeholder=True),
+ ])
+ opened.strand('Other reaction material', [
+     Segment('Possible processing companions', '[cleaved adapter material and unprocessed classes]', placeholder=True),
+ ])
+ x=op(g,'user',y,'Add USER directly to the ligation mixture before alkaline exposure',
+      S.DIGESTION,'Source kit USER reagent',state=opened)
  x=op(g,'limited_deamination',x,'Selected source add1MNaOHpH13stock to0.1Mfinal,60C3h; limitedm5C→T/C→U and other original/damaged classes retained, no perfect conversion prediction',S.CHEMICAL_CONVERSION,'Source NaOH and heat; no invented enzyme-mediated conversion')
  x=op(g,'neutralization',x,'Source immediately cool onice and add1Maceticacidstock to0.1Mfinal; other0.5/1MNaOH conditions are separate source tests',S.QUENCHING,'Source acetic acid and cooling; actual final pH not assumed from nominal equal molarity')
  x=cleanup(g,'zymo',x,'Source ZymoOligoCleanandConcentratorD4060;20ul0.1xTE eluate. No skip-cleanup shortcut imported from an untested discussion suggestion',state=selected_pcr_template())

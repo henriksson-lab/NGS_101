@@ -215,9 +215,22 @@ def protocol_graph():
     op('fragment','Source CovarisS220fragmentation median300bp',S.FRAGMENTATION,'Sourceultrasonication','Genomic fragments plusunfragmentedDNA; adductlocation/state unassigned')
     model=g.input('model','Source1ng modelsequencepreparation;exactspecies/platinatedfractionunassigned;independent preparation boundary',K.MOLECULAR,primary=True);pool=g.product('model_pool','Physical genomicDNA/modelsequencepool',K.MOLECULAR);g.react('model_spike','Source1ngmodeladdition beforelibrarypreparation',S.POOL,((x,R.TEMPLATE),(model,R.TEMPLATE)),(pool,));x=pool
     op('end_prep','Source NEBE7546 endrepair/dAtailingcomponent',S.END_REPAIR,'HistoricalE7546 module;conditions/reactioninternalsunreviewed','Source end-conditioned DNA plusunprocessedsubstrates/reagents; fulladduct/endsgeometryunassembled')
-    first=assemble('first',reagent('first_u'),reagent('first_b'));op('first_ligation','Source NEBE7595 restriction-siteadapterligation',S.LIGATION,'SourceE7595ligationmodule', 'First-adapterligatedclasses plusunligatedDNA/freeadapters/reagents; PSbondand3amineinventoryretained,ligationsuccessunpredicted', (first,))
-    op('denature_first','Source denaturation/ice beforeIP',S.THERMAL_TREATMENT,'Sourcetemperatures/durationunassigned','Source single-strandclasses plusresidualduplexes/freeadapters/remnants; no newchemicalcleavage')
-    used=g.product('ip_used','Source DNAallocationtoantiPtIP;amountunassigned',K.MOLECULAR);ctrl=g.product('input_control','Source nonimmunoprecipitatedinputcontrol',K.MOLECULAR);g.react('input_split','Source saveinput beforeimmunoprecipitation',S.SPLIT,((x,R.TEMPLATE),),(used,ctrl));g.mark_terminal(Terminal(ctrl.id,Disposition.STORED,'Source savedinput at minus20C; not pooledbackintoIP.'));x=used
+    first=assemble('first',reagent('first_u'),reagent('first_b'))
+    first_ligated = Scene.duplex([
+        Segment('First-adapter-bearing DNA interval', 'N' * 24, placeholder=True),
+    ], label='Selected duplex class after first ligation; occupancy unassigned')
+    op('first_ligation','Source NEBE7595 restriction-siteadapterligation',S.LIGATION,'SourceE7595ligationmodule',
+       'First-adapterligatedclasses plusunligatedDNA/freeadapters/reagents; PSbondand3amineinventoryretained,ligationsuccessunpredicted',
+       (first,), state=first_ligated)
+    denatured = Scene()
+    denatured.strand('Selected adapter-bearing DNA strand', [
+        Segment('Denatured precursor interval', '[first-adapted DNA; exact end unassigned]', placeholder=True),
+    ])
+    op('denature_first','Denature the first-ligation mixture and place it on ice before IP',
+       S.THERMAL_TREATMENT,'Source temperatures and duration unassigned',
+       'Single-strand classes with possible residual duplexes, free adapter and other companions',
+       state=denatured)
+    used=g.product('ip_used','Source DNAallocationtoantiPtIP;amountunassigned',K.MOLECULAR,state=x.state);ctrl=g.product('input_control','Source nonimmunoprecipitatedinputcontrol',K.MOLECULAR,state=x.state);g.react('input_split','Source saveinput beforeimmunoprecipitation',S.SPLIT,((x,R.TEMPLATE),),(used,ctrl));g.mark_terminal(Terminal(ctrl.id,Disposition.STORED,'Source savedinput at minus20C; not pooledbackintoIP.'));x=used
     ab=g.input('anti_pt','Source1ugantiPtDNAantibodyAbcamab103261',K.SELECTION);c=g.input('ip_conditions','SourceIPbuffer/overnight4Cgentlerotation',K.CONDITION);y=g.product('ip_complex','Sourceantibody/DNAmixture; nonPtbackgroundandunboundDNAremain',K.MOLECULAR);g.react('antibody','Source antibody binding',S.BINDING,((x,R.TEMPLATE),(ab,R.SELECTION),(c,R.CONDITION)),(y,));x=y
     beads=g.input('protein_g','Sourceprewashed0.1percentBSA/PBSblockedDynabeadsProteinG',K.SELECTION);b=g.product('bead_bound','SourcebeadassociatedDNAmaterial',K.MOLECULAR);w=g.product('ip_unbound','Sourcephysicallyseparatedunboundfraction',K.WASTE);g.react('beads','Source2h4Cbeadcapture',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(b,w));g.discard(w,'Source physical IP separation; specificity/recovery not idealized.');x=b
     clean('ip_wash','Source3xIPbufferwashes')

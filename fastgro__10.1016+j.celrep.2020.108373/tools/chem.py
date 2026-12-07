@@ -220,7 +220,10 @@ def protocol_graph():
          inputs=(b.stock('kit_user_enzyme', 'USER Enzyme', K.CATALYST, R.CATALYST),),
          product='Adapter-bearing cDNA after USER treatment with local ligation junctions retained',
          state=opened_view, source=finish_source)
-    b.clean('kit_ligation_cleanup', 'INFERRED — recover the USER-treated PCR precursor')
+    b.clean('kit_ligation_bind', 'INFERRED — retain USER-treated cDNA on 0.9× purification beads and wash')
+    b.clean('kit_ligation_cleanup', 'INFERRED — elute the retained cDNA and transfer 15 µL to the PCR tube')
+    g.declare_reviewed_scope(('kit_ligation_bind_condition', 'kit_ligation_bind',
+                              'kit_ligation_cleanup_condition', 'kit_ligation_cleanup'), finish_source)
     primer_source = (
         'Published fastGRO Key Resources Table lists E7335S and E7500S. '
         'NEB Multiplex Oligos Index Primer Sets 1–2 list the Universal PCR Primer '
@@ -306,7 +309,7 @@ def declare_page_scope(g):
         'kit_second_mix','kit_second_buffer','kit_second_strand','kit_cdna_cleanup_condition',
         'kit_cdna_cleanup','kit_end_mix','kit_end_buffer','kit_end_prep','kit_adapter',
         'kit_ligation_mix','kit_ligation_enhancer','kit_ligate','kit_user_enzyme','kit_user',
-        'kit_ligation_cleanup_condition','kit_ligation_cleanup','kit_index_stock',
+        'kit_index_stock',
         'kit_primer_components','kit_q5','library_finish','kit_pcr_cleanup_condition','kit_pcr_cleanup',
         'loading','load_library','library',
     ), AUTHORITY)

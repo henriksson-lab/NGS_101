@@ -372,18 +372,23 @@ def protocol_graph():
  graph.react("allocate_reversal_tubes", "Split the beads across ten reversal tubes",
              StepKind.SPLIT, ((washed_six_tagged, InputRole.TEMPLATE),), (reversal_input, peers),
              changes_molecule=False, source=recovery_source)
- reversal=graph.input("crosslink_reversal","proteinase K in MyK buffer, 60 °C overnight",
-                      MaterialKind.CONDITION)
- released=graph.product("released_tagged_dna","de-crosslinked six-tag DNA released from beads",MaterialKind.MOLECULAR,state=six_tag_view)
- graph.react("reverse_crosslinks","Reverse crosslinks and release tagged DNA",
+ reversal = graph.input("crosslink_reversal", "Proteinase K for crosslink reversal",
+                        MaterialKind.CATALYST, source=recovery_source)
+ reversal_conditions = graph.input("crosslink_reversal_conditions",
+                                   "MyK buffer, 60 °C overnight with shaking",
+                                   MaterialKind.CONDITION, source=recovery_source)
+ released = graph.product("released_tagged_dna", "Released six-tag DNA in reversal liquid with the beads",
+                          MaterialKind.MOLECULAR, state=reversal_input.state)
+ graph.react("reverse_crosslinks", "Reverse crosslinks and release tagged DNA",
              StepKind.DEPROTEINIZATION,
-             ((reversal_input,InputRole.TEMPLATE),(reversal,InputRole.CONDITION)),(released,))
+             ((reversal_input,InputRole.TEMPLATE),(reversal,InputRole.CATALYST),
+              (reversal_conditions,InputRole.CONDITION)),(released,),source=recovery_source)
  peer_released = graph.product("released_peer_tubes", "Nine bead tubes after independent crosslink reversal",
-                                         MaterialKind.MOLECULAR)
+                              MaterialKind.MOLECULAR, state=peers.state)
  graph.react("reverse_peer_crosslinks", "Reverse crosslinks independently in the nine parallel tubes",
              StepKind.DEPROTEINIZATION,
-             ((peers,InputRole.TEMPLATE),(reversal,InputRole.CONDITION)),(peer_released,),
-             source=recovery_source)
+             ((peers,InputRole.TEMPLATE),(reversal,InputRole.CATALYST),
+              (reversal_conditions,InputRole.CONDITION)),(peer_released,), source=recovery_source)
  graph.mark_terminal(Terminal(peer_released.id, Disposition.UNRESOLVED,
                              "Methods report separate rinses, columns and PCRs for these tubes. "
                              "The representative downstream path shows one tube. Sequencing pool composition is unassigned."))
