@@ -173,11 +173,17 @@ def graph_for_target(target='5fC'):
     g.sequence(submitted, SequencingPlan(
         acquired_roles=("Read 1",),
         read_lengths={"Read 1": 100},
+        read_uses={"Read 1": "Align to the mouse mm9 reference with Bismark and count converted "
+                            "and unconverted cytosines for the matched comparison."},
         limitation="Illumina HiScan, rapid two-lane flow cell and TruSeq SBS v3-HS. "
                    "Exact sequencing primer placement and index acquisition remain unresolved. "
                    "Protected-versus-BS unconverted-rate comparison is a computational call.",
     ))
-    g.add_source_item(SourceItem('pending','Published main, exact historical EpiGnome oligos and MethylCode details; directly cited CAB-seq JACS 2013 original','MainPDFreturnedHTML,EuPMCXML500,PMCcloudnousablefile. PublishedSIpositive fullselectedrecipe authority; linkedCABcompoundpreparationoriginalunread,notabsent.'))
+    g.add_source_item(SourceItem(
+        'pending', 'Historical EpiGnome oligos, MethylCode details and cited CAB-seq originals',
+        'The published main text and Figure 1A caption confirm enrichment before CAB-seq. '
+        'The supplement describes the selected genomic preparation. The historical kit oligos '
+        'and directly cited CAB chemistry originals remain open.'))
     return g
 
 def protocol_graph():return graph_for_target()

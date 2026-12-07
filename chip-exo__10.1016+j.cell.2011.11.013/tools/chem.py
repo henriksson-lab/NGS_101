@@ -5,8 +5,9 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp, workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
+from protocol_views import render_annotations
 from pcr import PCRGeometry
 
 def scene(label):
@@ -263,6 +264,7 @@ def render_page():
         '<p><a href="01_chemistry.html">Research notes</a></p>',
         info('Private schematic. ' + 'Original yeast SOLiD path from recovered ChIP chromatin. The inferred copying views preserve the strand order; exact historical adapter stocks, contacts and the full library remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, terminal)),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         info(graph.sequencing[terminal].limitation),
         '</main>',
     ))

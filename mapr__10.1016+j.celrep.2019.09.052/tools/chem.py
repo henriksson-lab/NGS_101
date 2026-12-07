@@ -101,7 +101,7 @@ NOTES='01_mapr.html'
 SOURCE='<a href="https://doi.org/10.1016/j.celrep.2019.09.052">Defining article</a>; Associated author manuscript PMC6870988 main58, Methods160–244 and SI published FigureS1–S5 legends'
 CAVEAT='Selected original2019 detailed MapR branch, not RHΔCUT&RUN control or later2020 revision. Short Methods162 specify5µgRNaseA and5µgProteinaseK, whereas Step-by-Step214/220 print ambiguous RNaseA token5 0µg and2.5µl20mg/mlProteinaseK(50µg); both values remain visible, detailed branch selected without claiming correction. Exact adapter/read geometry and linked CUT&RUN original remain unreviewed.'
 READOUT='Source NextSeq500; exact read role/cycle/index geometry unassembled. RNaseA handles RNA before dsDNA library preparation; no perfect strand reannealing or R-loop purity asserted.'
-PREVIEWS=(("Source-qualified operation graph","lm_pcr_product"),)
+PREVIEWS=(("Source-qualified operation graph","nextseq_library"),)
 
 @dataclass(frozen=True)
 class HybridPopulation:

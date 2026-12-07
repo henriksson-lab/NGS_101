@@ -88,7 +88,15 @@ def graph_for_route(route='core'):
         waste=g.product(key+'_reject','Physically removed workup fractions;exact composition unassigned',K.WASTE)
         g.react(key+'_step',label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.SELECTION)),(y,waste));g.discard(waste,'Actual source physical separation;no perfect recovery or chemical-class purity predicted.');return y
     def pcr(key,x,f,r,poly,label,reason):
-        return op(key,x,label,S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST)),geometry=PCRGeometry.unavailable(x.state or unknown('Recovered precursor of '+key),reason=reason))
+        amplified = Scene.duplex(
+            [Segment('Unassigned amplicon interior', 'X' * 24, placeholder=True)],
+            label='Selected double-stranded PCR product class',
+        )
+        amplified.note('top', 'Schematic interior only. Primer-derived ends and other reaction classes remain open.')
+        return op(key, x, label, S.PCR, ((f, R.STRUCTURAL), (r, R.STRUCTURAL), (poly, R.CATALYST)),
+                  geometry=PCRGeometry.unavailable(
+                      x.state or unknown('Recovered precursor of ' + key), reason=reason),
+                  state=amplified)
     cell=inp('cell',('SourcePGP1Cell3 CoREroute' if route=='core' else 'SourcePGP1Cell2 transposonroute')+';culture/harvest outside graph',K.BIOLOGICAL,primary=True)
     device=inp('device','Pre-coated PDMS device:sourceBSA/randomhexamer/dNTP coating,purge/dry,UV15min BEFOREcellloading;full hardwarepreparation outside graph',K.CONDITION)
     x=op('capture',cell,'Source-imaged cell capture in the prepared device',S.GENERIC,((device,R.CONDITION),),changes_molecule=False)
@@ -249,7 +257,7 @@ def graph_for_route(route='core'):
     parallel=g.product('other_chamber_libraries','Other23individually amplified/barcoded same-cell chamber libraries;matched source route,full molecular geometry unassembled',K.LIBRARY)
     g.react('parallel_preparations','Summarize known parallel neutralization/MDA/recovery/'+route+' library processing forother23chambers',S.MAGIC,((remaining,R.TEMPLATE),),(parallel,),reason='Same source operation program as representative chamber;separate molecular assignments,barcodes and exact products not individually expanded. No unrecovered DNA is assigned to these libraries.')
     pooled = g.product('cell_pool', 'Pool of separately barcoded libraries from the same source cell',
-                       K.LIBRARY, source=selection_source)
+                       K.LIBRARY, state=out.state, source=selection_source)
     g.react('pool_libraries', 'Combine separately indexed libraries from the same cell before sequencing',
             S.POOL, ((out, R.TEMPLATE), (parallel, R.TEMPLATE)), (pooled,),
             source=selection_source)

@@ -5631,3 +5631,10 @@ For the next follow-up pass, prioritize source evidence that could
 resolve an unread reaction, missing visible sequence or uncertain
 product. Scope existing handoffs to the source-reported recovered stock
 and record the exact original needed before further reconstruction.
+
+### Checkpoint 10280 check conditional views and visible native sequence
+
+Identify whether the available sequence belongs to an actual reaction
+on the selected route. Render source-qualified reference contacts as
+such. Recheck the native diagram's publication gate independently of
+whether the reference view contains known sequence.

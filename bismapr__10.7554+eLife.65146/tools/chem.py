@@ -151,7 +151,7 @@ NOTES='01_bismapr.html'
 SOURCE='<a href="https://doi.org/10.7554/eLife.65146">Defining article</a>; Published PMC7901872 Fig1/Results52–76 and Methods142–156; source-cited2019 MapR frontend inspected separately'
 CAVEAT='Selected2021 BisMapR route omitsRNaseA from source-cited MapR stop buffer. Do not use original MapR RNaseA digestion or infer protocol-wide equality between2019 and2020 MapR versions. C-to-U on exposed DNA and dUTP second-strand marking create distinct physical species; UDG does not physically remove DNA from the tube. Exact enzymes/end cleavage/adapter geometry and complete uracil depletion remain unassembled.'
 READOUT='Source NextSeq500PE38; Read1 mapping strand reports hybrid-template DNA. Computational strand separation is not physical molecular purification.'
-PREVIEWS=(("Source-qualified operation graph","library"),)
+PREVIEWS=(("Source-qualified operation graph","nextseq_library"),)
 
 @dataclass(frozen=True)
 class HybridPopulation:
