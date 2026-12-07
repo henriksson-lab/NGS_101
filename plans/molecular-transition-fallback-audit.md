@@ -5827,3 +5827,14 @@ Check whether contacts already represented by the model are reachable in the
 preview. Display conditional first-copy and readout views with their source
 scope. When a primer remains annealed through a subsequent operation, use
 the retained complex as the primer-bearing material.
+
+### Checkpoint 10800 cross-check restoration signals against graph gates
+
+A bounded scan of 78 distinct disabled entries from checkpoints 10720 through
+10780 checked the default wrapper-free graph when available. All 75 of those
+graphs reported at least one publication problem. Direct inspection of the three
+remaining graphs found two with graph publication problems. TSA-seq passes its
+graph check and still fails the rendered sequence requirement. Assess each
+blocker at its source locator. A single graph diagnostic can cover several
+molecular gaps. Trace analytical material separately from the result that
+informs loading.

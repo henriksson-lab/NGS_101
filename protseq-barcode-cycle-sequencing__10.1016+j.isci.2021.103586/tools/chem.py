@@ -173,8 +173,17 @@ def protocol_graph():
     phix=g.input('phix','Actual20ul20pMdenaturedPhiX DNAcontrol',K.MOLECULAR);ht1=g.input('ht1','Actual580ulHT1buffer',K.CONDITION)
     control=g.product('cartridge_phix','Actualprepared600ulPhiXcartridgecontrolsample; notligatedtobarcodechains',K.QC)
     g.react('cartridge_control','SourcePhiXcontrolloadedincartridgesamplewell, notcovalentchainincorporation',S.GENERIC,((phix,R.TEMPLATE),(ht1,R.CONDITION)),(control,),changes_molecule=False);g.mark_terminal(Terminal(control.id,Disposition.QC,'Separateactualcartridgecontrol; mixing/acquisitionbeyondsourceinstructionsnotinferred.'))
-    x=op('ready',x,'Sourcechip directlytoadaptedMiSeqrun; omitsinitialwashing/libraryloading',kind=S.GENERIC)
-    end(g,x,'ActualMiSeqV2,45–600cycleexperiment-specific read. Primerlanding/exactcycles/unassembledwholechain unknown. DemonstratedDNA-DNABCScapture, notcompleteaminoacidsequencing/SELEX-PCR.')
+    run_source = 'Published PMC8717419 Methods, Barcoding cycles and barcode sequencing.'
+    instrument = g.input('adapted_miseq', 'MiSeq with adapted on-chip run instructions',
+                         K.CONDITION, source=run_source)
+    ready = g.product(ENDPOINT, 'Washed chip submitted for barcode-chain sequencing',
+                      K.MOLECULAR, state=x.state)
+    g.react('ready', 'Submit the washed chip to MiSeq with initial washing and library loading omitted',
+            S.GENERIC, ((x, R.TEMPLATE), (instrument, R.CONDITION)), (ready,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((instrument.id,), run_source)
+    end(g, ready, 'The acquisition concerns the demonstrated DNA barcode chain. '
+        'The selected run cycles, native primer contact and whole chain remain open.')
     return incomplete(g)
 
 def adapter_scene():

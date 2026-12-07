@@ -92,9 +92,12 @@ def protocol_graph():
             S.SPLIT, ((b.x, R.TEMPLATE),), (qc, production), changes_molecule=False)
     analyzer = g.input('bioanalyzer_instrument', 'Bioanalyzer sizing instrument', K.CONDITION)
     profiled = g.product('bioanalyzer_profile', 'RNA size profile following the selected treatment', K.QC)
+    assayed = g.product('bioanalyzer_assayed', 'Assayed Tetrahymena RNA aliquot', K.QC,
+                        state=qc.state)
     g.react('bioanalyzer_measure', 'Measure RNA size on the analytical aliquot', S.GENERIC,
-            ((qc, R.TEMPLATE), (analyzer, R.CONDITION)), (profiled,), changes_molecule=False)
+            ((qc, R.TEMPLATE), (analyzer, R.CONDITION)), (profiled, assayed), changes_molecule=False)
     g.mark_terminal(Terminal(profiled.id, Disposition.QC, 'Sizing output remains in the analytical branch.'))
+    g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Physical analytical material.'))
     g.declare_reviewed_scope(('bioanalyzer','bioanalyzer_instrument','bioanalyzer_measure'),
                              'Published Extended Data Fig. 4f–i caption')
     b.x = production

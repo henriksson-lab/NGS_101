@@ -1,4 +1,5 @@
 """Private NAIL source-owned sequential-label and two-fraction library graph."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -211,19 +212,25 @@ def protocol_graph():
             Segment('Unassigned bridge-derived and genomic interval', 'X' * 24, placeholder=True),
             *complement_segments(r.state.strands['primer'].segs),
         ], label='INFERRED — representative duplex with the source primer-derived ends')
+        amplification = deepcopy(amplicon)
+        amplification.strand('parental DNA', [
+            Segment('Bridge-tagged parental ssDNA', '[bridge-tagged DNA]', placeholder=True),
+        ], label='Parental template class in the amplification mixture')
         b.op(name+'_tag','INFERRED — amplify the washed bridge-tagged DNA with P5-I5 and P7-I7',
              S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(rest,R.STRUCTURAL),(enzyme,R.CATALYST)),
              geometry=PCRGeometry.unavailable(b.x.state,
                  reason=TAG_SOURCE + ' establishes the delegated PCR operation. The native '
                         'precursor, exact first-copy contacts and study cycle count remain open.'),
-             state=amplicon)
-        lib=g.product(name+'_library','Source'+name+' NAIL library, full molecules/loading allocationunassembled',K.LIBRARY,state=b.x.state)
+             state=amplification)
+        lib = g.product(name + '_library', 'Selected ' + name + ' NAIL library duplex class',
+                        K.LIBRARY, state=amplicon, inferred=True)
         run_source = 'Published NAIL-seq Methods, library preparation of labeled ssDNA, line 183'
         platform = g.input(name + '_hiseq', 'Illumina HiSeq, model unassigned', K.CONDITION,
                            source=run_source)
         g.react(name + '_load', 'Submit the amplified library to HiSeq', S.GENERIC,
                 ((b.x, R.TEMPLATE), (platform, R.CONDITION)), (lib,), changes_molecule=False,
-                source=run_source)
+                source=run_source, reason='The library view shows the selected amplicon class. '
+                'No post-PCR separation or parental template recovery is assigned.')
         g.declare_reviewed_scope((platform.id, name + '_load', lib.id), run_source)
         g.sequence(lib, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'),

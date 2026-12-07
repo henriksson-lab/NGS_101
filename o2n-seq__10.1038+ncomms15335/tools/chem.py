@@ -238,6 +238,15 @@ def protocol_graph():
     g.react('nextflex_mix_components', 'Identify the co-present primers in one stock',
             S.GENERIC, ((primer_mix, R.TEMPLATE),), (forward, reverse), changes_molecule=False)
     pcr_source = 'Published PMC5458117 Methods, Standard NGS library preparation, line 141'
+    pcr_template = g.product('pcr_template', '24 µL of recovered ligated DNA for PCR',
+                             K.MOLECULAR, state=x.state, source=pcr_source)
+    remaining = g.product('ligated_dna_remaining', 'Any recovered ligated DNA outside the 24 µL transfer',
+                          K.MOLECULAR, state=x.state)
+    g.react('allocate_pcr_template', 'Allocate recovered ligated DNA to the production PCR',
+            S.SPLIT, ((x, R.TEMPLATE),), (pcr_template, remaining),
+            changes_molecule=False, source=pcr_source)
+    g.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED,
+                             'Recovered stock volume and any untransferred fraction are unassigned.'))
     ready_mix = g.input('pcr_stock', '25 µL KAPA HiFi HotStart ReadyMix (2×)',
                         K.MOLECULAR, source=pcr_source)
     polymerase = g.product('pcr_polymerase', 'Polymerase in the same ReadyMix', K.CATALYST)
@@ -256,10 +265,10 @@ def protocol_graph():
                           K.MOLECULAR, state=amplified_view)
     g.react('pcr', 'Amplify the recovered NEXTflex library: 98 °C 45 s; 5–11 cycles '
             'of 98 °C 15 s, 65 °C 30 s, and 72 °C 1 min; 72 °C 4 min', S.PCR,
-            ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+            ((pcr_template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (polymerase, R.CATALYST), (mix_components, R.STRUCTURAL)), (amplified,),
             geometry=PCRGeometry.unavailable(
-                x.state, reason='The study 514102 stock identities and occupied sites remain unresolved. '
+                pcr_template.state, reason='The study 514102 stock identities and occupied sites remain unresolved. '
                                 'The 5140-02 manual supports a vendor comparator only.'))
     g.annotate(DetailView(
         'pcr', 'INFERRED — two contacts on the NEXTflex vendor comparator',

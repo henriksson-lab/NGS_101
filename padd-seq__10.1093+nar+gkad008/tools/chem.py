@@ -296,8 +296,9 @@ def protocol_graph():
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
         read_length_basis='recommended',
         limitation='The published Methods report paired NovaSeq acquisition. PE150 is the '
-                   'supplementary protocol setting. Damage inference 2 nt upstream of aligned '
-                   'reads is computational. Exact sequencing-primer placement remains open.'))
+                   'supplementary protocol setting. In data processing, Cutadapt excludes reads '
+                   'with a 5′ Ad1 sequence. Damage sites are then inferred two nucleotides upstream '
+                   'of aligned reads. Exact sequencing-primer placement remains open.'))
     g.add_source_item(SourceItem('ad2_reference','The inferred Ad2 view tracks one compatible O3P product. The five terminal bases, splint member, product populations and complete PCR geometry remain unassigned.',AUTHORITY))
     g.add_source_item(SourceItem('pending','Full historicalkit/UDI/readgeometry, antibodymass/volume stockbridge and suspiciousliteral10mMprimerunitsunassembled.','Source-positive selectedscope; no confirmedabsence/fullreactionreview.'));return g
 def selftest():

@@ -62,9 +62,12 @@ def assay(g, key, template, label):
     screen = g.input(key + '_assay', 'Agilent TapeStation High Sensitivity DNA1000',
                      K.CONDITION, source=assay_source)
     result = g.product(key + '_1', 'Amplified library size profile', K.QC)
+    used = g.product(key + '_assayed', 'TapeStation analytical material',
+                     K.QC, state=aliquot.state)
     g.react(key + '_measure', 'Observe the library size distribution on TapeStation',
-            S.GENERIC, ((aliquot, R.ANALYTE), (screen, R.CONDITION)), (result,),
+            S.GENERIC, ((aliquot, R.ANALYTE), (screen, R.CONDITION)), (used, result),
             source=assay_source, changes_molecule=False)
+    g.mark_terminal(Terminal(used.id, Disposition.QC, 'Analytical material outside the retained library.'))
     g.mark_terminal(Terminal(result.id, Disposition.QC, 'Analytical size profile.'))
     g.declare_reviewed_scope((key, screen.id, key + '_measure'), assay_source)
     return kept

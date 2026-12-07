@@ -487,8 +487,10 @@ def graph_for_sample(fraction='polyA',bs=True):
     condition = g.input('lane_condition', 'Adjust to reported 15 pmol; buffer and volume unassigned',
                         K.CONDITION)
     singles = Scene()
-    singles.strand('first', [library_interval], label='Single strand of indexed library')
-    singles.strand('second', [library_interval], label='Complementary single strand of indexed library')
+    singles.strand('first', strand_a.state.strands['first'].segs,
+                   label='Single strand of indexed library')
+    singles.strand('second', strand_b.state.strands['second'].segs,
+                   label='Complementary single strand of indexed library')
     lane_stock = g.product('adjusted_lane_stock', 'Adjusted denatured library stock for this lane',
                            K.LIBRARY, state=singles)
     g.react('adjust_lane_input', 'Adjust both strand classes in the same preparation for lane loading',
@@ -498,12 +500,16 @@ def graph_for_sample(fraction='polyA',bs=True):
     sequencing_scope = 'Published SI Appendix, High-throughput sequencing, lines 271–274'
     lane = g.input('sequence_lane', 'Separate Illumina HiSeq flow-cell v3 lane', K.CONDITION,
                    source=sequencing_scope)
+    acquisition_kit = g.input('truseq_v3_sbs', 'Illumina v3 TruSeq SBS acquisition kit',
+                              K.CONDITION, source=sequencing_scope)
     final = g.product('library', 'Adjusted denatured library loaded on its separate lane',
                       K.LIBRARY, state=lane_stock.state, source=sequencing_scope)
     g.react('load_separate_lane', 'Load the adjusted library on its own flow-cell lane',
-            S.GENERIC, ((lane_stock, R.TEMPLATE), (lane, R.CONDITION)), (final,),
+            S.GENERIC, ((lane_stock, R.TEMPLATE), (lane, R.CONDITION),
+                        (acquisition_kit, R.CONDITION)), (final,),
             changes_molecule=False, source=sequencing_scope)
-    g.declare_reviewed_scope((lane.id, 'load_separate_lane', final.id), sequencing_scope)
+    g.declare_reviewed_scope((lane.id, acquisition_kit.id, 'load_separate_lane', final.id),
+                             sequencing_scope)
     scope += ['library_qc_allocate', 'bioanalyzer_dna_chip', 'library_qc_measure', 'naoh', 'lane_condition', 'flowcell_denature',
               'adjust_lane_input']
     small_rna_seq = 'CGACAGGTTCAGAGTTCTACAGTCCGACGATC'

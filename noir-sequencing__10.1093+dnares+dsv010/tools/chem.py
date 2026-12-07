@@ -164,20 +164,19 @@ def protocol_graph():
         buffer = g.input(k+'_pcr_buffer', buffer_label, K.CONDITION, source=pcr_source)
         nts_label = 'Source 0.2 mM dNTP supply' if platform == 'Ion' else 'Source dNTP supply'
         nts = g.input(k+'_pcr_nts', nts_label, K.MOLECULAR, source=pcr_source)
+        template_dna = x.state
+        if template_dna is None:
+            template_dna = Scene()
+            template_dna.strand('template', [Segment('amplifiable sequence unresolved',
+                                                     '[post-linear DNA]', placeholder=True)])
         reaction = g.product(k+'_pcr_mix_out', 'Complete PCR mixture with residual purification beads',
-                             K.MOLECULAR, state=x.state)
+                             K.MOLECULAR, state=template_dna)
         g.react(k+'_pcr_mix', 'Resuspend the post-linear cleanup material in the PCR reaction mix',
                 S.GENERIC, ((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),
                             (platinum,R.CATALYST),(buffer,R.CONDITION),(nts,R.STRUCTURAL)),
                 (reaction,), changes_molecule=False, source=pcr_source)
-        if platform == "Illumina":
-            template_dna = reaction.state
-            template_label = 'INFERRED — TK102U linear copy through the printed Illumina adapter'
-        else:
-            template_dna = Scene()
-            template_dna.strand('template', [Segment('amplifiable sequence unresolved',
-                                                     '[post-linear DNA]', placeholder=True)])
-            template_label = 'Post-linear DNA in the same PCR solution'
+        template_label = ('INFERRED — TK102U linear copy through the printed Illumina adapter'
+                          if platform == 'Illumina' else 'Post-linear DNA in the same PCR solution')
         prepared = g.product(k+'_pcr_bead_remove_kept', 'PCR solution after removing the AMPure beads',
                              K.MOLECULAR, state=template_dna, inferred=platform == "Illumina")
         beads = g.product(k+'_pcr_bead_remove_removed', 'Removed AMPure beads', K.WASTE)
@@ -188,7 +187,8 @@ def protocol_graph():
                              K.MOLECULAR, state=template_dna, inferred=platform == "Illumina",
                              source=pcr_source + (' Table S3 supplies the conditional TK102U reference.'
                                                   if platform == "Illumina" else ""))
-        forward = g.product(k+'_pcr_mixed_forward', f.label, K.OLIGO, state=f.state)
+        forward = g.product(k + '_pcr_mixed_forward', f.label, K.OLIGO,
+                            state=f.state, chemical_state=f.chemical_state)
         reverse = g.product(k+'_pcr_mixed_reverse', r.label, K.OLIGO, state=r.state,
                             chemical_state=r.chemical_state)
         enzyme = g.product(k+'_pcr_mixed_polymerase', 'Same Platinum Taq polymerase in solution', K.CATALYST)

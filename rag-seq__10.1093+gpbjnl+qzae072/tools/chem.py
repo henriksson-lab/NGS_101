@@ -19,8 +19,11 @@ class B:
         if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; whole occupied molecules, end distributions, detailed molecular products and conversion unassembled, not a source-absence claim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
-    def clean(self,key,label):
-        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
+    def clean(self, key, label, *, recovered_state=None):
+        state = self.x.state if recovered_state is None else recovered_state
+        y = self.g.product(key + '_kept', 'Recovered source fraction; carryover unassigned',
+                           K.MOLECULAR, state=state)
+        w = self.g.product(key + '_waste', 'Actual excluded workup fraction', K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
     def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
         y=self.g.product(key+'_selected',kept,K.MOLECULAR,state=self.x.state,chemical_state=self.x.chemical_state);r=self.g.product(key+'_remainder',rest,K.MOLECULAR,state=self.x.state,chemical_state=self.x.chemical_state)
@@ -169,8 +172,12 @@ def protocol_graph():
     b.op('dash','Source5ulRNP+50ulPCR37C2h',inputs=((rnp,R.STRUCTURAL),),product='Source DASH-cleaved and surviving DNA classes, not guaranteed zero rRNA')
     b.op('dash_pk','Source1ulthermolabilePK37C15min/55C10min',S.DEPROTEINIZATION,(b.cat('dash_pk_stock','Source1ulthermolabileProteinaseK'),))
     b.clean('dash_cleanup','Source1xAMPure/elute5ul; RETAINbeads in tube forIVT')
-    b.op('ivt','INFERRED — selected IVT RNA from the source T7 reaction',S.TRANSCRIPTION,(b.cat('t7','Source1ul50UulT7RNApolymerase'),b.cat('yipp','Source.5ul.1UulYIPP'),b.cat('ivt_inhib','Source.5ulRNaseinhibitor'),b.stock('ivt_nt','Source2ul10mMNTPpool'),b.cond('ivt_buf','Source1ul10xIVTbuffer; 37 °C 10–16 h')),product='SourceIVTRNA plus retainedDNA/beads/freeNTPs/enzymes, products/yieldunassembled',state=ivt_reference())
-    b.clean('rna_cleanup','Sourceadd45ul10mMTris to55ultotal then55ulHXP20%PEG/2.5MNaCl; eluteRNA11ul')
+    ivt_mixture = ivt_reference()
+    ivt_mixture.strand('parental DNA', [role('Promoter-bearing PCR DNA')],
+                       label='Parental DNA remains during IVT')
+    b.op('ivt','INFERRED — selected IVT RNA from the source T7 reaction',S.TRANSCRIPTION,(b.cat('t7','Source1ul50UulT7RNApolymerase'),b.cat('yipp','Source.5ul.1UulYIPP'),b.cat('ivt_inhib','Source.5ulRNaseinhibitor'),b.stock('ivt_nt','Source2ul10mMNTPpool'),b.cond('ivt_buf','Source1ul10xIVTbuffer; 37 °C 10–16 h')),product='SourceIVTRNA plus retainedDNA/beads/freeNTPs/enzymes, products/yieldunassembled',state=ivt_mixture)
+    b.clean('rna_cleanup', 'Sourceadd45ul10mMTris to55ultotal then55ulHXP20%PEG/2.5MNaCl; eluteRNA11ul',
+            recovered_state=ivt_reference())
     b.op('rt2_prepare','INFERRED — anneal P5 before second RT',S.THERMAL_TREATMENT,(b.stock('rt2_nt','Source1ul10mMdNTP'),b.stock('rt2_primer','Source1ul10uMwholeP5primer',K.OLIGO,state=oligo(FINAL_P5)),b.cond('rt2_anneal','Source11 µL RNA at 65 °C for 5 min, then ice for at least 2 min')),state=ivt_reference(primed=True))
     tmp=g.product('rt2_template','Same-tube preparedRNAtemplate',K.MOLECULAR,state=b.x.state);pr=g.product('rt2_retained_primer','Same-tube retainedP5primer',K.OLIGO,state=oligo(FINAL_P5));g.react('rt2_components','CopresentRNA and retained externalprimer, not fractions',S.GENERIC,((b.x,R.TEMPLATE),),(tmp,pr),changes_molecule=False);b.x=tmp
     native=rt2_reference()
