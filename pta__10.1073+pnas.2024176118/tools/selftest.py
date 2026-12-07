@@ -9,8 +9,10 @@ from checks import Check
 c = Check()
 c.section("PTA native population behavior")
 g = P.protocol_graph()
-c("PCR geometry uses incoming native ligation state",
-  g.steps["library_pcr"].geometry.template is g.materials["ligated"].state, True)
+pcr = g.steps["library_pcr"]
+c("PCR uses the post-ligation eluate and its molecular view",
+  pcr.inputs[0].material == "post_ligation_eluate" and
+  pcr.geometry.template is g.materials["post_ligation_eluate"].state, True)
 c("no borrowed sequencing primer geometry", g.sequencing["sequencing_stock"].primers, ())
 c("terminated product records alpha-thio-ddN chemistry",
   "alpha-thio-ddN" in P.amplification_product().segments[-1].note, True)

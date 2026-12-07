@@ -251,17 +251,6 @@ def _ovation_graph(source: str) -> ProtocolGraph:
             ((ligated, InputRole.TEMPLATE), (purification, InputRole.SELECTION), (liquid_handler, InputRole.CONDITION)),
             (cleaned, cleaned_waste))
     g.discard(cleaned_waste, "removed by the automated purification")
-    gel2 = g.input("library_gel", "manual gel purification (size range not stated)",
-                   MaterialKind.SELECTION)
-    gel_library = g.product("gel_purified_ligation", "gel-purified adapter-ligated fragments",
-                            MaterialKind.MOLECULAR, state=cleaned.state)
-    gel2_rest = g.product("library_gel_rejected", "material outside the excised band", MaterialKind.WASTE)
-    manual_source = source + " Materials and methods, Library preparation for cDNA (PMC3185437 JATS line 60)"
-    g.react("gel_purify", "INFERRED order — manually gel-purify the ligated library", StepKind.SELECTION,
-            ((cleaned, InputRole.TEMPLATE), (gel2, InputRole.SELECTION)), (gel_library, gel2_rest),
-            source=manual_source, reason="The article lists manual gel purification and manual "
-                   "amplification. The exact ordering of those manual workups remains unassigned.")
-    g.discard(gel2_rest, "left in the gel outside the excised band")
     forward = g.input("pcr_forward", "library PCR forward primer", MaterialKind.OLIGO, inferred=True,
                       source=source + " (primer not named or printed)")
     reverse = g.input("pcr_reverse", "library PCR reverse primer", MaterialKind.OLIGO, inferred=True,
@@ -269,7 +258,7 @@ def _ovation_graph(source: str) -> ProtocolGraph:
     pcr_polymerase = g.input("pcr_polymerase", "library PCR polymerase (not named)", MaterialKind.CATALYST)
     pcr_program = g.input("pcr_program", "Manual 15-cycle library amplification",
                           MaterialKind.CONDITION, source=source)
-    amplified_view = deepcopy(gel_library.state)
+    amplified_view = deepcopy(cleaned.state)
     amplified_view.strands["adapter-bearing DNA"].label = "INFERRED — representative library PCR daughter"
     amplified_view.note("adapter-bearing DNA",
                         "The interior remains paired. The adapter-derived PCR endpoints and "
@@ -278,11 +267,11 @@ def _ovation_graph(source: str) -> ProtocolGraph:
                         MaterialKind.LIBRARY, state=amplified_view, inferred=True,
                         source=source + " (native adapter strands and index position unassigned)")
     g.react("library_pcr", "Amplify the library (15 cycles, manual)", StepKind.PCR,
-            ((gel_library, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+            ((cleaned, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
              (reverse, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST),
              (pcr_program, InputRole.CONDITION)), (library,),
             geometry=PCRGeometry.unavailable(
-                gel_library.state,
+                cleaned.state,
                 reason="The representative PCR input retains the paired cDNA insert. The "
                        "Ovation library uses NEB preparation reagents. The study's named "
                        "TruSeq kit covers its comparison libraries. Exact historical "
@@ -327,11 +316,10 @@ def _ovation_graph(source: str) -> ProtocolGraph:
         "The historical kit enzyme identity and the exact positions of the RNA priming "
         "fragments remain open."))
     g.annotate(Highlight(
-        "gel_purify", "Manual gel/PCR order is a selected schematic order",
-        "Methods list manual gel purification and 15-cycle library amplification together. "
-        "The graph places the gel first as a declared model ordering; their experimental "
-        "relative order is not established by the inspected article. Barcodes are source-positive, "
-        "but position, width and acquisition are unassigned; no default index is appended."))
+        "library_pcr", "Gel selection and library amplification",
+        "Methods report manual gel purification and amplification. The explicit gel sizing "
+        "takes place before end repair; the text does not assign a second gel purification "
+        "to the ligated material. Barcodes are reported, with position, width and acquisition open."))
     g.annotate(Highlight(
         "fragment", "Unsheared and mixed branches are not drawn",
         "The study also prepared libraries from unsheared cDNA (100–550 bp) and an equal "
@@ -353,7 +341,7 @@ def _ovation_graph(source: str) -> ProtocolGraph:
         "hexamer_second_strand", "shear_condition", "fragment", "agarose_gel",
         "size_select", "library_liquid_handler", "end_repair_enzymes", "end_repair", "da_tailing_enzyme", "da_tail",
         "library_adapters", "adapter_ligase", "ligate_adapters", "ligation_purification",
-        "purify_ligation", "library_gel", "gel_purify", "pcr_forward", "pcr_reverse",
+        "purify_ligation", "pcr_forward", "pcr_reverse",
         "pcr_polymerase", "pcr_program", "library_pcr", "library"), source)
     return g.require_publishable()
 

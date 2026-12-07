@@ -1,6 +1,7 @@
 """Yeast TeloTag nanopore workflow (Sholes et al. 2022)."""
 from __future__ import annotations
 import sys
+from copy import deepcopy
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 from chemdraw import (Construct, Scene, Segment, complement_segments, feature, oligo, revcomp)
@@ -228,8 +229,13 @@ def protocol_graph() -> ProtocolGraph:
     motor_ligase=g.input("motor_ligase","RevV Quick T4 DNA ligase",MaterialKind.CATALYST,source=KIT_SOURCE)
     motor_buffer=g.input("motor_buffer","RevV NEBNext Quick Ligation Reaction Buffer",MaterialKind.CONDITION,
                         source=KIT_SOURCE)
+    motor_adapted = deepcopy(motor_portion.state)
+    motor_adapted.strand("motor adapter region", motor.state.strands["Adapter Mix II stock"].segs,
+                         label="Reported AMII contribution; attachment position unassigned")
+    motor_adapted.note("native-barcoded gDNA", "The retained barcode-bearing interval is "
+                       "unchanged in this view. The AMII junction is outside the assigned bases.")
     library=g.product("library","barcoded TeloTag nanopore library with AMII; terminal junction unresolved",
-                      MaterialKind.LIBRARY,state=motor_portion.state, inferred=True)
+                      MaterialKind.LIBRARY,state=motor_adapted, inferred=True)
     g.react("ligate_motor","Attach the motor-loaded nanopore sequencing adapter",StepKind.LIGATION,
             ((motor_portion,InputRole.TEMPLATE),(motor,InputRole.STRUCTURAL),(motor_ligase,InputRole.CATALYST),
              (motor_buffer,InputRole.CONDITION)),(library,),

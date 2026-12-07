@@ -6718,3 +6718,12 @@ Replace them with the supported operations and carry the actual input
 through each step. Preserve local ligation geometry and record unassigned
 bases or contacts at the operation where they matter. Escalate a source
 hold only after checking the relevant procedural references.
+
+### Checkpoint 12480 distinguish retained ligation boundaries from kit references
+
+Keep prioritizing biological library transitions on the sequenced path.
+For each named kit, check the exact product and revision before borrowing
+a local end or joining geometry. Carry an established substrate end
+through upstream repair or cleavage, and independently trace adapter
+attachment, selection and cleanup. Use conditional source comparisons
+where the molecule, donor, or kit revision remains unassigned.

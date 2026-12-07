@@ -241,23 +241,24 @@ def protocol_graph():
                     "The p. 16 diagram places the Read 2 tract before sample-index PCR. "
                     "The stock strands and sealed junction remain open.", sized.state, adapter.state),
                 source=ligation_source)
-    local_contact = deepcopy(sized.state)
-    candidate_dt = inferred("Conditional complementary dT", "T")
-    donor_region = role("Unresolved adapter region", inferred=True)
-    local_contact.anneal("conditional adapter", (donor_region, candidate_dt), to="top",
-                         pair=(candidate_dt.name, retained_tail.name),
-                         unpaired=(donor_region.name,),
-                         label="INFERRED compatible adapter end")
-    local_contact.ligation_end("conditional adapter", candidate_dt.name, kind="cohesive",
-                                polarity="3-prime", owner="adapter")
-    graph.annotate(DetailView(
-        "ligate", "INFERRED — compatible contact on the retained dA end",
-        "The selected template has opposed 3′ dA ends. The compatible donor example "
-        "pairs one of them but leaves the commercial PN-2001109 termini open. "
-        "Rev A places the carried Read 2 interval in the product; its connection "
-        "to this candidate adapter end is unresolved.",
-        state=local_contact,
-    ))
+    for side in ("top", "bottom"):
+        local_contact = deepcopy(sized.state)
+        recipient_tip = local_contact.strands[side].segs[-1]
+        candidate_dt = inferred("Conditional complementary dT", "T")
+        donor_region = role("Unresolved adapter region", inferred=True)
+        local_contact.anneal("conditional adapter", (donor_region, candidate_dt), to=side,
+                             pair=(candidate_dt.name, recipient_tip.name),
+                             unpaired=(donor_region.name,),
+                             label="INFERRED compatible adapter end")
+        local_contact.ligation_end("conditional adapter", candidate_dt.name, kind="cohesive",
+                                   polarity="3-prime", owner="adapter")
+        graph.annotate(DetailView(
+            "ligate", f"INFERRED — compatible contact on the retained {side} strand",
+            "The compatible donor example pairs to this dA. CG000731 identifies PN-2001109 "
+            "and places the Read 2 tract before indexing, leaving the stock termini, "
+            "contact occupancy and connection of that tract to this example unresolved.",
+            state=local_contact,
+        ))
     ligated = cleanup(graph, adapted, "ligation_cleanup", "SPRIselect 0.8X post-ligation cleanup (§3.4)",
                       "ligated", "purified adapter-ligated cDNA",
                       "unligated adapter and ligation reagents in the 0.8X supernatant")

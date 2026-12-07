@@ -18,6 +18,8 @@ Provenance of the bases drawn here, none of which comes from the scg_lib_structs
 """
 from __future__ import annotations
 
+from copy import deepcopy
+
 import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
@@ -300,6 +302,30 @@ def protocol_graph() -> ProtocolGraph:
                     "The Results establish ligation of an indexed adaptor. The amplicon end "
                     "preparation is conditional; adaptor strands and the sealed junction remain open.",
                     tailed.state, indexed_adapter.state))
+    for side in ("top", "bottom"):
+        contact = deepcopy(tailed.state)
+        adenylate = contact.strands[side].segs[-1]
+        thymine = seg("Period TruSeq adapter 3′ dT", "T", inferred=True)
+        contact.anneal("reference donor tip", [thymine], to=side,
+                        pair=(thymine.name, adenylate.name),
+                        label="Conditional period-guide donor contact")
+        contact.ligation_end("reference donor tip", thymine.name, kind="cohesive",
+                             polarity="3-prime", owner="adapter")
+        graph.annotate(DetailView(
+            "illumina_ligation", f"INFERRED — period guide adapter contact on {side} strand",
+            "The TruSeq DNA guide 15026486 Rev C describes the adapter's single 3′ dT. "
+            "The checked pairing belongs to this period-kit comparison, with the study's "
+            "actual adapter, occupied register and covalent seals still unresolved.",
+            state=contact,
+        ))
+    graph.annotate(DetailView(
+        "illumina_ligation", "INFERRED — period guide stop and recovery after indexed-adaptor ligation",
+        "TruSeq DNA Sample Preparation Guide 15026486 Rev C, Add Stop Ligation Buffer and "
+        "Clean Up ALP. The guide stops ligation before recovering an adapter-bearing stock. "
+        "This view preserves the modeled insert and both adenylate intervals without assigning "
+        "those operations or the exact adapter seals to Kind et al.'s preparation.",
+        state=adapter_ligated.state,
+    ))
     library_polymerase = graph.input("library_polymerase", "Illumina library PCR polymerase, identity unresolved",
                                      MaterialKind.CATALYST)
     p5 = graph.input("p5_primer", "P5 library PCR primer", MaterialKind.OLIGO,

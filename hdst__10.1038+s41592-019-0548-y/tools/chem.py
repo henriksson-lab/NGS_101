@@ -7,7 +7,7 @@ from copy import deepcopy
 from dataclasses import replace
 from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp,complement_segments
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
+from protocol_graph import DetailView,ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 import illumina as il
@@ -183,10 +183,36 @@ def protocol_graph():
  adapter_state=Scene()
  adapter_state.strand("RNA adapter", [role("Native 3′ adapter; ordered strand and ends unassigned")])
  adapter=inp("rna_adapter","native RNA3′adapter; ordered strand/end chemistry deferred",MaterialKind.ADAPTER,adapter_state);rl=inp("rna_ligase","Jemt RNA-adapter ligation mix; exact enzyme deferred")
- ageo=AdapterLigationGeometry.unavailable("Native RNA/adapter ligation geometry remains open pending applicability review of predecessor Ståhl 2016 supplement oligos.",arna.state,adapter.state)
  ligated_rna=deepcopy(arna.state)
+ a_rna = arna.state.strands["new aRNA"]
+ arna.state.ligation_end("new aRNA", a_rna.segs[-1].name, kind="single-strand",
+                         polarity="3-prime", owner="substrate", text="3′-OH RNA acceptor")
+ ageo=AdapterLigationGeometry.unavailable(
+     "The inherited Jemt workflow ligates an adapter to the retained IVT RNA before second RT. "
+     "Ståhl's published adapter gives a 5′ preadenylated comparison. The robotic method "
+     "and HDST study do not identify their ordered oligo and donor chemistry here.",
+     arna.state,adapter.state)
+ precedent = Scene()
+ precedent.strand("Ståhl reference adapter", [
+     Segment("Published DNA adapter body", "AGATCGGAAGAGCACACGTCTGAACTCCAGTCAC"),
+ ], mod5="rApp", mod3="ddC")
+ precedent.ligation_end("Ståhl reference adapter", "Published DNA adapter body",
+                        kind="single-strand", polarity="5-prime", owner="adapter",
+                        text="5′-preadenylated reference donor")
+ reference = AdapterLigationGeometry.known(
+     "single-strand", arna.state, precedent,
+     statement="Ståhl et al. Science 2016, supplement pp. 7–9 identifies the preadenylated "
+               "adapter with a 3′ ddC block and a truncated T4 RNA ligase 2 reaction. "
+               "This is a comparator for the RNA 3′ acceptor on the selected HDST product. "
+               "Applicability of the exact donor order and reagents remains open.",
+ )
  ligated_rna.strands["new aRNA"].segs.append(role("native ligated RNA3′adapter; strand/end chemistry unassigned"))
- arna=op("rna_ligate","Ligate native RNA3′adapter",StepKind.LIGATION,((arna,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(rl,InputRole.CATALYST)),ligated_rna,geometry=ageo);arna=clean("rna_ligation_cleanup","Jemt reaction cleanup after RNAadapter ligation",arna)
+ arna=op("rna_ligate","Ligate native RNA3′adapter",StepKind.LIGATION,
+         ((arna,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(rl,InputRole.CATALYST)),
+         ligated_rna,geometry=ageo)
+ g.annotate(DetailView("rna_ligate", "INFERRED — Ståhl adapter end comparison",
+                       reference.statement, reference))
+ arna=clean("rna_ligation_cleanup","Jemt reaction cleanup after RNAadapter ligation",arna)
  rtp=inp("second_rt_primer","native adapter-complementary secondRT primer; unassigned",MaterialKind.OLIGO);rt2=inp("second_rt","Jemt second cDNA-synthesis enzyme; detailed identity deferred")
  copied=op("second_rt_copy","Copy adapter-ligated RNA into actual ssDNA",StepKind.REVERSE_TRANSCRIPTION,((arna,InputRole.TEMPLATE),(rtp,InputRole.STRUCTURAL),(rt2,InputRole.CATALYST)),second_cdna_scene(arna.state));copied=clean("second_rt_cleanup","Jemt reaction cleanup after second cDNA synthesis",copied)
  cycle_source = "Vickovic et al. HDST Methods; Jemt et al. 2016, Figures 2 and 3, indexing cycle selection"

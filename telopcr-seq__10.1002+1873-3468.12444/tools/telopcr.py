@@ -9,7 +9,7 @@ from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from chemdraw import Construct, Scene, Segment, oligo, revcomp
 from dumbbell import (Dumbbell, dumbbell_rows, smrtbell_circuit,
                       smrtbell_sequencing_plan)
-from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene, ligation_product_scene
 from pcr import PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SourceClaim, SourceDiscrepancy, StepKind, Terminal)
@@ -224,12 +224,16 @@ def protocol_graph():
                              MaterialKind.CATALYST, inferred=True, source=guide)
     repair_reagents = graph.input("end_repair_reagents", "PacBio reference ATP and dNTP inventory",
                                   MaterialKind.MOLECULAR, inferred=True, source=guide)
+    repair_program = graph.input("end_repair_program", "25 °C for 15 minutes, then hold at 4 °C",
+                                 MaterialKind.CONDITION, inferred=True, source=guide)
     blunt = graph.product("polished_amplicon", "Representative blunt PCR duplex",
-                          MaterialKind.MOLECULAR, inferred=True, state=Scene.duplex(list(AMPLICON)))
+                          MaterialKind.MOLECULAR, inferred=True,
+                          state=blunt_duplex_scene(AMPLICON, five_prime_phosphates=(None, None)))
     graph.react("end_prep", "INFERRED — polish the amplicon ends",
                 StepKind.END_REPAIR, ((purified, InputRole.TEMPLATE),
                                       (repair_mix, InputRole.CATALYST),
-                                      (repair_reagents, InputRole.STRUCTURAL)),
+                                      (repair_reagents, InputRole.STRUCTURAL),
+                                      (repair_program, InputRole.CONDITION)),
                 (blunt,), source=guide)
     repaired = recover_on_beads("recover_end_repair", blunt,
                                 "INFERRED — recover the end-repaired amplicon", guide)
@@ -237,20 +241,24 @@ def protocol_graph():
                               MaterialKind.CATALYST, inferred=True, source=guide)
     datp = graph.input("atail_datp", "PacBio reference dATP",
                        MaterialKind.MOLECULAR, inferred=True, source=guide)
+    tail_program = graph.input("atail_program", "37 °C for 60 minutes, then hold at 4 °C",
+                               MaterialKind.CONDITION, inferred=True, source=guide)
     prepared_view = dA_tailed_scene(
         EndPreparedDuplex(Construct(repaired.state.strands["top"].segs),
-                          five_prime_phosphate=False, overhang_inferred=True),
+                          five_prime_phosphate=None, overhang_inferred=True),
         label="INFERRED — period PacBio 250 bp A-tailed amplicon")
     tailed = graph.product("tailed_amplicon", "Reference PCR duplex with opposed 3′ dA ends",
                            MaterialKind.MOLECULAR, state=prepared_view, inferred=True)
     graph.react("a_tail", "INFERRED — A-tail the recovered amplicon", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (tail_enzyme, InputRole.CATALYST),
-                 (datp, InputRole.STRUCTURAL)), (tailed,), source=guide)
+                 (datp, InputRole.STRUCTURAL), (tail_program, InputRole.CONDITION)),
+                (tailed,), source=guide)
     prepared = recover_on_beads("recover_a_tailed", tailed,
                                  "INFERRED — recover the dA-tailed amplicon for ligation", guide)
     graph.declare_reviewed_scope((
-        "end_repair_mix", "end_repair_reagents", "end_prep", "recover_end_repair_beads",
-        "recover_end_repair", "atail_polymerase", "atail_datp", "a_tail",
+        "end_repair_mix", "end_repair_reagents", repair_program.id, "end_prep",
+        "recover_end_repair_beads", "recover_end_repair", "atail_polymerase",
+        "atail_datp", tail_program.id, "a_tail",
         "recover_a_tailed_beads", "recover_a_tailed",
     ), guide + "; study kit revision unassigned.")
     stock = Scene()
@@ -297,7 +305,7 @@ def protocol_graph():
     cooled = graph.product("cooled_ligation_mixture", "Ligation mixture after heat inactivation",
                            MaterialKind.MOLECULAR, state=library.state, inferred=True)
     graph.react("inactivate_hairpin_ligase", "INFERRED — heat-inactivate the ligase and cool",
-                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
+                StepKind.THERMAL_TREATMENT, ((library, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
                 (cooled,), changes_molecule=False, source=finish_guide)
     exo3 = graph.input("exonuclease_iii", "Exonuclease III in the reference workup",
                        MaterialKind.CATALYST, inferred=True, source=finish_guide)

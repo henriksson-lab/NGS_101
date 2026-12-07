@@ -358,10 +358,12 @@ def protocol_graph():
                    "The Y-even connector and full sealed strand remain unresolved.")
  six_tagged=graph.product("six_tagged_complexes","six-part cell and spatial tagged complexes",
                           MaterialKind.MOLECULAR,state=six_tag_view,inferred=True)
+ terminal_ligase=graph.input("terminal_ligation_mix", "Independently dispensed ligation mix for the Y-even plate",
+                             MaterialKind.CATALYST,source=spatial_source)
  graph.react("terminal_tag_ligation","Add Y-even in the final on-bead split-pool ligation (60 min)",
              StepKind.LIGATION,
              ((internal_tagged,InputRole.TEMPLATE),(terminal_tag,InputRole.STRUCTURAL),
-              (ligase,InputRole.CATALYST)),(six_tagged,),
+              (terminal_ligase,InputRole.CATALYST)),(six_tagged,),
              geometry=AdapterLigationGeometry.unavailable(
                  "Table S5 and SPRITE guide §3.2 identify the outgoing 5′-phosphorylated "
                  "tip of the representative Even tag. The Y-even ordering strands "

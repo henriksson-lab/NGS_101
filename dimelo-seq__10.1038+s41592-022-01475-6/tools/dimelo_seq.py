@@ -106,15 +106,24 @@ def protocol_graph():
     )
     prepared=graph.product("end_prepared","end-prepared native DNA",
                            MaterialKind.MOLECULAR,state=prepared_view)
-    graph.react("end_prep","End-prepare DNA (LSK110 branch: 1 h plus 30 min deactivation)",StepKind.END_REPAIR,
+    graph.react("end_prep","End-prepare DNA for the modified LSK110 library",
+                StepKind.END_REPAIR,
                 ((native_dna,InputRole.TEMPLATE),(end_prep,InputRole.CATALYST)),(prepared,),
                 source=METHODS+"; "+PROTOCOLSIO+"; "+END_PREP_SOURCE)
+    heat = graph.input("end_prep_deactivation", "30-minute end-prep deactivation",
+                       MaterialKind.CONDITION, source=METHODS+"; "+PROTOCOLSIO)
+    stopped = graph.product("end_prepared_deactivated", "Deactivated end-prep mixture",
+                            MaterialKind.MOLECULAR, state=prepared.state)
+    graph.react("deactivate_end_prep", "Deactivate the end-prep reaction before pelleting",
+                StepKind.QUENCHING, ((prepared,InputRole.TEMPLATE),(heat,InputRole.CONDITION)),
+                (stopped,), changes_molecule=False, source=METHODS+"; "+PROTOCOLSIO)
+    graph.declare_reviewed_scope((heat.id, "deactivate_end_prep"), METHODS+"; "+PROTOCOLSIO)
     sre=graph.input("sre_buffer","Circulomics SRE buffer pelleting, 70% ethanol washes",MaterialKind.SELECTION,source=METHODS)
     prepared_clean=graph.product("end_prepared_clean","pelleted end-prepared DNA resuspended in elution buffer",
-                                 MaterialKind.MOLECULAR,state=prepared.state)
+                                 MaterialKind.MOLECULAR,state=stopped.state)
     sre_waste=graph.product("end_prep_supernatant","end-prep reaction supernatant and ethanol washes",MaterialKind.WASTE)
     graph.react("end_prep_cleanup","Pellet DNA with SRE buffer and resuspend in elution buffer (LSK110 branch)",StepKind.CLEANUP,
-                ((prepared,InputRole.TEMPLATE),(sre,InputRole.SELECTION)),(prepared_clean,sre_waste),source=METHODS)
+                ((stopped,InputRole.TEMPLATE),(sre,InputRole.SELECTION)),(prepared_clean,sre_waste),source=METHODS)
     graph.discard(sre_waste,"supernatant after centrifugation at 10,000 g")
     equilibrate=graph.input("end_prep_equilibration", "Elution-buffer warming and cold hold",
                         MaterialKind.CONDITION, source=METHODS+"; "+PROTOCOLSIO)

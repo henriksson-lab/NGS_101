@@ -210,11 +210,26 @@ def protocol_graph() -> ProtocolGraph:
                     annealed_seed.state, barcode_cassettes.state),
                 source=unresolved)
     barcode_source = source + "; Methods, Synthesis of barcoded bead templates"
+    heat = graph.input(
+        "bead_ligation_inactivation", "Prototype ligation heat inactivation at 65 °C for 10 min",
+        MaterialKind.CONDITION, source=barcode_source,
+    )
+    def after_heat(key, material):
+        heated = graph.product(key + "_heated", "Heat-inactivated " + material.label,
+                               MaterialKind.MOLECULAR, state=material.state)
+        graph.react(key + "_heat_stop", "Heat-inactivate the prototype ligation before pooling",
+                    StepKind.THERMAL_TREATMENT,
+                    ((material, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
+                    (heated,), changes_molecule=False, source=barcode_source)
+        graph.declare_reviewed_scope((key + "_heat_stop",), barcode_source)
+        return heated
+    stopped_barcode = after_heat("barcode", barcode_mix)
+    graph.declare_reviewed_scope((heat.id,), barcode_source)
     intermediate_wash = graph.input(
         "intermediate_barcode_wash", "TET washes after pooling a barcode round",
         MaterialKind.CONDITION, source=barcode_source,
     )
-    receiver = deepcopy(barcode_mix.state)
+    receiver = deepcopy(stopped_barcode.state)
     recipient_end = receiver.strands["bead primer"].segs[-1]
     receiver.ligation_end("bead primer", recipient_end.name, kind="splinted",
                           polarity="3-prime", owner="substrate",
@@ -229,7 +244,7 @@ def protocol_graph() -> ProtocolGraph:
     )
     graph.react("recover_four_block_beads", "Recover the pooled and washed four-block beads",
                 StepKind.CLEANUP,
-                ((barcode_mix, InputRole.TEMPLATE), (intermediate_wash, InputRole.CONDITION)),
+                ((stopped_barcode, InputRole.TEMPLATE), (intermediate_wash, InputRole.CONDITION)),
                 (washed_barcode_beads, intermediate_waste), changes_molecule=False, source=barcode_source)
     graph.discard(intermediate_waste, "Removed during recovery of the pooled bead preparation.")
     graph.declare_reviewed_scope(("intermediate_barcode_wash", "recover_four_block_beads"),
@@ -269,6 +284,7 @@ def protocol_graph() -> ProtocolGraph:
                     "occupied splint register remain unassigned.",
                     washed_barcode_beads.state, capture_tail.state, splints.state),
                 source=junction_source)
+    stopped_tail = after_heat("capture_tail", ligation_mix)
     wash = graph.input("barcode_workup", "TET bead washes after heat inactivation and pooling",
                        MaterialKind.CONDITION)
     bead = graph.product("barcoded_bead", bead_oligo().name, MaterialKind.MOLECULAR,
@@ -276,7 +292,7 @@ def protocol_graph() -> ProtocolGraph:
     bead_waste = graph.product("barcode_wash_liquids", "Separated bead wash liquids",
                              MaterialKind.WASTE)
     graph.react("barcode_cleanup", "Pool and wash the completed prototype beads",
-                StepKind.CLEANUP, ((ligation_mix, InputRole.TEMPLATE), (wash, InputRole.CONDITION)),
+                StepKind.CLEANUP, ((stopped_tail, InputRole.TEMPLATE), (wash, InputRole.CONDITION)),
                 (bead, bead_waste), source=source + "; Synthesis of barcoded bead templates")
     graph.discard(bead_waste, "Removed during recovery of the pooled bead preparation.")
     cells = graph.input("cells", "single-cell suspension", MaterialKind.BIOLOGICAL,

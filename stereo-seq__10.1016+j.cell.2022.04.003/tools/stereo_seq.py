@@ -180,11 +180,14 @@ def capture_oligo():
                      name="Short phosphorylated capture oligo; not the full CID construct")
 
 
-def capture_surface_product():
-    """Product layout from the MOSTA full probe; retain the Cell short input."""
-    cid = Segment("25-nt CID", "N" * 25, "cbc", placeholder=True, feature=SPATIAL)
+def capture_surface_product(hybrid, seated_capture):
+    """Retain the source CID and actual capture oligo in one product reference."""
+    repeat = hybrid.strands["CID DNB repeat"].segs
+    cid_copy, = (part for part in repeat if part.name == "25-nt CID'")
+    cid, = complement_segments((cid_copy,))
+    cid = replace(cid, name="25-nt CID")
     prefix = Segment("CID sequencing-primer interval", CID_SEQ_PRIMER, inferred=True)
-    capture_parts = list(capture_oligo())
+    capture_parts = seated_capture.strands["short capture oligo"].segs
     view = Scene()
     view.strand("selected capture probe", (prefix, cid, *capture_parts),
                 label="INFERRED — CID-to-capture ligation product")
@@ -265,8 +268,7 @@ def protocol_graph():
             StepKind.GENERIC, ((chip_dnbs, InputRole.TEMPLATE),), (patterned,), changes_molecule=False)
     cid_primer = g.input("cid_seq_primer", "CID sequencing primer", MaterialKind.OLIGO,
                          state=Construct([Segment("CID sequencing primer", CID_SEQ_PRIMER)], name="CID sequencing primer"))
-    dnb_view = Scene()
-    dnb_view.strand("decoded CID DNB array", list(roles("surface strand and exposed register unassigned")))
+    dnb_view = patterned.state
     dnb = g.product("decoded_dnb", "CID-decoded DNB array (SE25), split into chips", MaterialKind.MOLECULAR,
                     state=dnb_view)
     g.react("decode_cid", "Decode CIDs by SE25 sequencing from the CID primer", StepKind.HYBRIDIZATION,
@@ -282,15 +284,16 @@ def protocol_graph():
     capture = g.input("capture_extension", "Short phosphorylated capture oligo", MaterialKind.ADAPTER,
                       state=capture_view)
     hybridized_view = Scene()
-    hybridized_view.strand("DNB surface strand", list(roles("exposed nick register unresolved")))
-    hybridized_view.strand("associated capture oligo", list(capture_oligo()), mod5="p",
+    hybridized_view.strand("CID DNB repeat", dnb.state.strands["CID DNB repeat"].segs,
+                           label="Retained decoded DNB; exposed nick register unresolved")
+    capture_parts = capture.state.strands["short capture oligo"].segs
+    hybridized_view.strand("associated capture oligo", capture_parts, mod5="p",
                            label="Associated capture oligo; pairing position unresolved")
     hybridized_view.mark("associated capture oligo", "capture handle", "Carried 5′ phosphate")
     hybridized = g.product(
         "hybridized_capture", "Decoded DNB with a local capture-oligo association",
         MaterialKind.MOLECULAR, state=hybridized_view,
     )
-    capture_parts = capture.state.strands["short capture oligo"].segs
     local_handle = capture_parts[0]
     published_cid_and_tail = _oligo1_segments()[-3:]
     after_cid = "".join(part.top for part in published_cid_and_tail[1:])
@@ -324,7 +327,8 @@ def protocol_graph():
     surface_conditions = g.input("surface_ligation_conditions", "T4 DNA ligation buffer and PEG2000",
                                  MaterialKind.CONDITION, source=SOURCE)
     surface = g.product("capture_surface", "CID–MID–poly(dT) capture array", MaterialKind.MOLECULAR,
-                        state=capture_surface_product(), inferred=True, source=SOURCE)
+                        state=capture_surface_product(hybridized.state, seated_capture.state),
+                        inferred=True, source=SOURCE)
     g.react("extend_surface", "Ligate capture oligo to decoded DNB", StepKind.LIGATION,
             ((hybridized, InputRole.TEMPLATE), (seated_capture, InputRole.STRUCTURAL),
              (ligase, InputRole.CATALYST), (surface_conditions, InputRole.CONDITION)),

@@ -190,7 +190,10 @@ def protocol_graph():
          inputs=(b.stock('kit_end_mix', 'Ultra II End Prep Enzyme Mix', K.CATALYST, R.CATALYST),
                  b.cond('kit_end_buffer', 'Ultra II End Prep Reaction Buffer')),
          product='Reference cDNA duplex with opposing 3′ dA overhangs', state=tailed, source=finish_source)
-    adapter_source = 'Published fastGRO Key Resources, NEBNext Ultra II Directional RNA E7760S'
+    adapter_source = (
+        'Published fastGRO Key Resources, E7760S and E7335S/E7500S; '
+        'NEB Multiplex Oligos Index Primer Sets 1–2 v8.0_6/24, pp. 2–4'
+    )
     adapter_stock = molecule('Adapter stock for the native fastGRO library',
                              (role('Study oligo order and physical termini unassigned'),))
     adapter = g.input('kit_adapter', 'Adapter stock used with the named E7760S library kit',
@@ -203,9 +206,10 @@ def protocol_graph():
          product='Reference duplex showing a representative kit-family hairpin junction',
          state=nebnext_join_view(retained_substrate),
          geometry=AdapterLigationGeometry.unavailable(
-             'E7760S identifies the study library kit. The current family manual supplies '
-             'adapter oligos separately. Its illustrated dA:dT contact is a comparator; '
-             'the study adapter stock and occupied junctions remain open.',
+             'The study lists E7760S and E7335S/E7500S. The matched oligo-family manual '
+             'includes a hairpin adapter with a 3′ dT in both index sets. The current '
+             'manual supplies a conditional contact; the actual historical stock and '
+             'occupied junctions remain open.',
              retained_substrate, adapter.state),
          source=finish_source)
     contact_view = deepcopy(retained_substrate)
@@ -213,11 +217,18 @@ def protocol_graph():
     contact_view.anneal('reference donor tip', [tip], to='top',
                         pair=(tip.name, retained_substrate.strands['top'].segs[-1].name),
                         label='INFERRED donor tip from the modern kit reference')
-    contact_view.overhang('reference donor tip', tip.name, polarity='3-prime', owner='adapter')
+    donor = contact_view.overhang('reference donor tip', tip.name, polarity='3-prime',
+                                  owner='adapter')
+    acceptor = next(end for end in contact_view.overhangs
+                    if end.strand == 'top' and end.owner == 'substrate')
+    contact = AdapterLigationGeometry.known(
+        'cohesive', contact_view, contact_pairs=((donor, acceptor),),
+        statement='The E7335/E7500 oligo-family reference documents the 3′ dT hairpin. '
+                  'The check pairs that tip to the chosen retained 3′ dA. Historical '
+                  'stock and exact occupied junctions remain open.',
+    )
     g.annotate(DetailView('kit_ligate', 'INFERRED — conditional dA–dT contact before ligation',
-                          'The later E7760/E7765 manual depicts this local contact. '
-                          'The study donor order and precise ligation-ready ends remain open.',
-                          state=contact_view))
+                          contact.statement, state=contact))
     opened_view = deepcopy(b.x.state)
     opened_view.note('top', 'USER opens the hairpin loops outside this local duplex. '
                      'The cut termini and occupied PCR contacts remain open.')

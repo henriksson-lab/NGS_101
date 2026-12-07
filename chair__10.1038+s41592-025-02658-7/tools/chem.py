@@ -502,9 +502,10 @@ def protocol_graph():
         role("opposite GEX adapter arm", inferred=True), *recipient.segs,
         role("unresolved junction", inferred=True), read2_side,
     ], label="INFERRED — pre-indexing cDNA in the CG000338 Rev G reference")
-    genomic_complement = selected.state.strands["bottom"].segs[:-1]
+    genomic_complement = selected.state.strands["bottom"].segs
     adapted_view.anneal("retained GEX duplex interval", genomic_complement,
-                        to="retained GEX strand", pair=(insert.name + "'", insert.name))
+                        to="retained GEX strand", pair=(insert.name + "'", insert.name),
+                        unpaired=(genomic_complement[-1].name,))
     read2_complement = Segment("Read 2-side tract complement", revcomp(read2_side.top), "r2", inferred=True)
     adapted_view.anneal("reference Read 2-side complement", [read2_complement],
                         to="retained GEX strand", pair=(read2_complement.name, read2_side.name))
@@ -523,12 +524,20 @@ def protocol_graph():
     comparison = deepcopy(selected.state)
     comparison.anneal("reference dT tip", [Segment("Adapter 3′ dT", "T", inferred=True)],
                       to="top", pair=("Adapter 3′ dT", "top 3-prime dA"), label="Conditional adapter tip")
-    comparison.ligation_end("reference dT tip", "Adapter 3′ dT", polarity="3-prime",
-                            kind="cohesive", owner="adapter")
+    donor_contact = comparison.ligation_end(
+        "reference dT tip", "Adapter 3′ dT", polarity="3-prime",
+        kind="cohesive", owner="adapter",
+    )
+    recipient_contact = next(end for end in comparison.overhangs
+                             if end.strand == "top" and end.owner == "substrate")
+    reference = AdapterLigationGeometry.known(
+        "cohesive", comparison, contact_pairs=((donor_contact, recipient_contact),),
+        statement="CG000317 Rev B p. 70 prints a terminal dT for the same part number. "
+                  "Its selected pairing with the retained top-strand dA is checked. "
+                  "The actual ChAIR oligo and sealed junction remain open.",
+    )
     g.annotate(DetailView("gex_ligation", "INFERRED — conditional PN-2000094 contact",
-                          "CG000317 Rev B p. 70 prints a terminal dT for the same guide "
-                          "part number. It can face the retained 3′ dA. The actual "
-                          "ChAIR oligo and sealed junction remain open.", comparison))
+                          reference.statement, reference))
     recovered = gex_cleanup(
         "gex_ligation_cleanup", "Recover the 0.8× SPRI bead-bound cDNA and transfer 30 µL of cleared eluate (Rev G reference)",
         adapted, waste_label="Post-ligation supernatant, washes and residual material after eluate transfer")

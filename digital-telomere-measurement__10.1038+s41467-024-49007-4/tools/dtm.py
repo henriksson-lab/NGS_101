@@ -190,6 +190,24 @@ def _product_state(label, chromosome: Scene, *, gap_filled=False, motor=False, b
               label="Representative native telomere duplex interval")
     sc.footer("The native duplex interval is retained. Capture/tether placement after "
               "ligation and the covalent connection to the chromosome remain unresolved.", "G-rich strand")
+    # Preserve the source-qualified local tether duplex without fixing its register
+    # or covalent connection to the separately drawn native chromosome.
+    if "seqTether" in chromosome.strands:
+        tether_parts = chromosome.strands["seqTether"].segs
+        capture_strand = ("capture oligo" if "capture oligo" in chromosome.strands
+                          else "capture arm window")
+        arm = chromosome.strands[capture_strand].segs[0]
+        sc.strand("capture arm window", [arm], mod5="p",
+                  label="INFERRED retained capture/tether window")
+        sc.anneal("seqTether", tether_parts, to="capture arm window",
+                  pair=(tether_parts[0].name, arm.name),
+                  unpaired=(tether_parts[-1].name,), label="seqTether")
+        if not motor:
+            sc.ligation_end("seqTether", tether_parts[-1].name, kind="cohesive",
+                            polarity="3-prime", owner="substrate",
+                            text="Candidate recipient end in the retained tether class")
+        sc.note("capture arm window", "This local window preserves the input sequences. "
+                "Its occupancy and physical connection to the chromosome remain unresolved.")
     if barcode is None:
         barcode = Segment("retained capture barcode (position unassigned)", CAPTURE_BARCODE, "cbc",
             feature=feature("capture_sample", "sample_index", "whitelist", whitelist="Sanchez 2024 Supplementary Data 3"))
@@ -331,7 +349,7 @@ def protocol_graph() -> ProtocolGraph:
          (motor_ligase, InputRole.CATALYST), (motor_conditions, InputRole.CONDITION)),
         (ligated,), source=METHODS, geometry=AdapterLigationGeometry.unavailable(
             "The complete post-capture eluate receives the AMII stock in the selected R9 workflow. "
-            "The compatible contact in the reference derives from the seqTether extension. "
+            "The selected recipient view retains the source seqTether 3′ extension as a local window. "
             "The exact AMII strands, occupied end and sealed junction remain unresolved.",
             post_capture.state.assembly, motor.state))
     library = _cleanup(g, ligated, "motor_cleanup", "1.1×", "DTM nanopore sequencing library stock")

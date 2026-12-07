@@ -168,12 +168,23 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
     graph.declare_reviewed_scope((extension_beads.id, 'recover_extension_eluate'), SWIFT_MANUAL)
     adapter_view = Scene()
     adapter_view.strand('adapter 2 stock', [role('truncated adapter 2; native ends unassigned')])
-    adapter2 = graph.input('adapter2', 'Truncated adapter 2', MaterialKind.ADAPTER,
-                           state=adapter_view, source=SWIFT_MANUAL)
-    ligase = graph.input('ligation_enzyme', 'Swift guide Enzyme B3',
-                         MaterialKind.CATALYST, source=SWIFT_MANUAL)
-    ligation_buffer = graph.input('ligation_buffer', 'Swift guide Buffer B1 in the ligation mix',
-                                  MaterialKind.CONDITION, source=SWIFT_MANUAL)
+    ligation_source = 'Swift Accel-NGS Methyl-Seq v2.0, workflow and steps 14–16'
+    ligation_mix = graph.input('ligation_mix', 'Guide premix of Buffer B1, Reagent B2 and Enzyme B3',
+                               MaterialKind.MOLECULAR, source=ligation_source)
+    adapter2 = graph.product('adapter2', 'Truncated Adapter 2 contribution of the ligation mix',
+                             MaterialKind.ADAPTER, state=adapter_view, source=ligation_source)
+    ligase = graph.product('ligation_enzyme', 'Enzyme B3 contribution of the ligation mix',
+                           MaterialKind.CATALYST, source=ligation_source)
+    ligation_buffer = graph.product('ligation_buffer', 'Buffer B1 contribution of the ligation mix',
+                                    MaterialKind.CONDITION, source=ligation_source)
+    graph.react('ligation_mix_components', 'Identify the co-present functions of the guide premix',
+                StepKind.GENERIC, ((ligation_mix, InputRole.TEMPLATE),),
+                (adapter2, ligase, ligation_buffer), changes_molecule=False,
+                source=ligation_source)
+    ligation_program = graph.input('ligation_program', '25 °C for 15 minutes, then hold at 4 °C',
+                                   MaterialKind.CONDITION, source=ligation_source)
+    graph.declare_reviewed_scope(
+        (ligation_mix.id, 'ligation_mix_components', ligation_program.id), ligation_source)
     original = recovered_extension.state.strands['original ACE-treated strand']
     copy = recovered_extension.state.strands['new Adapter 1 extension strand']
     precursor = Scene()
@@ -195,7 +206,8 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
     graph.react('bottom_strand_ligation', 'Guide reference — add ligation mix to the recovered extension eluate',
                 StepKind.LIGATION,
                 ((recovered_extension, InputRole.TEMPLATE), (adapter2, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST), (ligation_buffer, InputRole.CONDITION)), (ligated,),
+                 (ligase, InputRole.CATALYST), (ligation_buffer, InputRole.CONDITION),
+                 (ligation_program, InputRole.CONDITION)), (ligated,),
                 geometry=AdapterLigationGeometry.unavailable(
                     'The Swift guide gives the strand and stage but does not establish a native '
                     'ligating register for these study molecules.', recovered_extension.state, adapter2.state),

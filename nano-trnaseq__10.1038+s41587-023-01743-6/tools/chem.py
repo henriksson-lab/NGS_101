@@ -460,6 +460,10 @@ def rmx_stock_scene():
     scene.strand("RNA002 RMX", [
         Segment("RMX stock", "[RMX donor strand; full order unresolved]", placeholder=True, inferred=True),
     ], mod5="P", label="INFERRED — ligation-active RMX donor")
+    scene.mark("RNA002 RMX", "RMX stock", "INFERRED — 5′ phosphoryl donor")
+    scene.note("RNA002 RMX", "Figure 1b locates this incoming strand at the RTA A junction. "
+                             "T4 DNA ligase chemistry implies the donor phosphate; the native "
+                             "terminal oligo order and paired structure remain unassigned.")
     scene.strand("RMX opposing arm", [
         role("opposing RMX arm; sequence and end modifications unassigned", inferred=True),
     ], label="Separate arm from Figure 1b")
@@ -469,8 +473,10 @@ def rmx_stock_scene():
 def rmx_ligation_geometry(prepared, stock):
     return AdapterLigationGeometry.unavailable(
         "The Methods add RMX to the recovered native tRNA and protective cDNA preparation. "
-        "Figure 1b supports an inferred RTA A 3′ hydroxyl–RMX 5′ phosphoryl junction. "
-        "The RMX paired strand, occupied annealing register, other ends and motor assembly remain open.", prepared, stock)
+        "Figure 1b places the inferred junction between the retained distal RTA A end and "
+        "the incoming RMX donor. The marked 3′ hydroxyl and 5′ phosphoryl termini give "
+        "the local ligation direction. The protective cDNA remains a separate lineage, "
+        "and the paired RMX strand, annealing register and motor assembly remain open.", prepared, stock)
 
 
 def molecular_walkthroughs():

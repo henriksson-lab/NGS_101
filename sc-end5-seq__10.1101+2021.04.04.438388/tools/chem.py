@@ -226,7 +226,14 @@ def protocol_graph() -> ProtocolGraph:
             graph.declare_reviewed_scope((beads.id,key),construction_source)
             return retained
 
-        selected = clean_gex(prefix+"_gex_size_selection",prepared,"INFERRED — size-select the end-prepared cDNA")
+        upper = clean_gex(
+            prefix+"_gex_upper_size_selection", prepared,
+            "INFERRED — retain the first 0.6× SPRIselect supernatant",
+        )
+        selected = clean_gex(
+            prefix+"_gex_size_selection", upper,
+            "INFERRED — recover the second bead-bound fraction at 0.8× SPRIselect",
+        )
         adapter_view = Scene()
         adapter_view.strand("5′ GEX kit adapter", [role("Guide Adaptor Mix PN 220026; native strands unassigned")])
         adapter = graph.input(prefix + "_gex_adapter", "5′ GEX Adaptor Mix PN 220026 reference",
@@ -239,13 +246,18 @@ def protocol_graph() -> ProtocolGraph:
         ligation_water = graph.input(prefix + "_gex_ligation_water", "Nuclease-free water in the guide ligation mix",
                                      MaterialKind.CONDITION, inferred=True, source=construction_source)
         insert, tail = selected.state.strands["top"].segs
-        ligated_state = Scene.duplex(
-            [role("unassigned adapter-proximal interval"), insert, tail,
-             role("unassigned historical adaptor junction")],
-            on=insert.name, label="INFERRED selected cDNA and carried dA after adapter ligation",
-            unpaired=("unassigned historical adaptor junction'", "unassigned adapter-proximal interval'"))
-        ligated_state.note("top", "The selected fragment retains its dA in this adapter-bearing class. "
-                           "The historical adapter bodies and exact sealed junctions remain unassigned.")
+        ligated_state = Scene()
+        ligated_state.strand(
+            "top", [role("unassigned adapter-proximal interval"), insert, tail,
+                    role("unassigned historical adaptor junction")],
+            label="INFERRED — selected cDNA and carried dA after adapter ligation",
+        )
+        bottom = selected.state.strands["bottom"].segs
+        ligated_state.anneal("bottom", bottom, to="top",
+                             pair=(bottom[0].name, insert.name), unpaired=(bottom[-1].name,),
+                             label="Retained opposing fragment strand and its original dA")
+        ligated_state.note("top", "Both dA additions remain part of the end-prepared fragments "
+                           "shown in this class. The exact adapter junctions are unassigned.")
         ligated = graph.product(prefix+"_gex_ligated","Adapter-ligated cDNA",MaterialKind.MOLECULAR,
                                 state=ligated_state,inferred=True)
         graph.react(prefix+"_gex_ligation","INFERRED — ligate the GEX library adapter",StepKind.LIGATION,

@@ -69,9 +69,9 @@ def rloop_scene(*, ecori_uncut=False, ecori_cut=False):
     return sc
 
 
-def sonicated_material(*, fragmented=True):
+def recovered_material():
     sc=Scene()
-    sc.strand("DNA population",[role("sonicated hybrid-associated DNA fragments" if fragmented else "recovered hybrid-associated DNA")],
+    sc.strand("DNA population",[role("recovered hybrid-associated DNA")],
               label="DNA fragments; lengths and ends unassigned")
     sc.strand("RNA component",[role("co-captured RNA; physical persistence and hybrid integrity unresolved")],
               label="RNA component retained in model scope; subsequent fate unresolved")
@@ -140,7 +140,7 @@ def protocol_graph():
     protease = g.input("recovery_protease", "Proteinase K for post-IP recovery",
                          MaterialKind.CATALYST, inferred=True, source=MEDIP_REFERENCE)
     digested = g.product("digested_capture", "Deproteinized captured nucleic acids",
-                         MaterialKind.MOLECULAR, state=sonicated_material(fragmented=False),
+                         MaterialKind.MOLECULAR, state=recovered_material(),
                          inferred=True, source=MEDIP_REFERENCE)
     g.react("deproteinize_capture", "INFERRED — digest capture-associated protein",
             StepKind.DEPROTEINIZATION, ((washed, InputRole.TEMPLATE), (protease, InputRole.CATALYST)),
@@ -172,11 +172,19 @@ def protocol_graph():
     g.mark_terminal(Terminal(report.id, Disposition.QC,
                              "Analytical validation; primer orders and aliquot size are unassigned."))
     g.declare_reviewed_scope(("allocate_capture_qc", qpcr.id, "assess_capture_qc"), assay_source)
-    sonication=g.input("sonication","post-pull-down sonication condition (settings unassigned)",MaterialKind.CONDITION)
+    library_source = "Ginno et al. 2012, Genome-wide R-loop profiling, PMC3319272 JATS line 113"
+    sonication=g.input("sonication","post-pull-down sonication condition (settings unassigned)",
+                       MaterialKind.CONDITION, source=library_source)
+    sonicated = Scene()
+    sonicated.strand("DNA population", [role("fragments of the recovered hybrid-associated DNA")],
+                     label="Sonicated DNA fragments; terminal geometry unassigned")
+    carried_rna = retained.state.strands["RNA component"]
+    sonicated.strand("RNA component", carried_rna.segs,
+                     label="Possible continued RNA or its fragments; fate unassigned")
     fragmented=g.product("captured_dna_fragments","sonicated captured material; RNA fate unresolved",
-        MaterialKind.MOLECULAR,state=sonicated_material())
+        MaterialKind.MOLECULAR,state=sonicated)
     g.react("fragment_captured_dna","Sonicate the pulled-down material",StepKind.FRAGMENTATION,
-        ((retained,InputRole.TEMPLATE),(sonication,InputRole.CONDITION)),(fragmented,))
+        ((retained,InputRole.TEMPLATE),(sonication,InputRole.CONDITION)),(fragmented,),source=library_source)
     size_rule=g.input("size_selection","physical size selection; numeric window unassigned",MaterialKind.SELECTION)
     selected=g.product("size_selected_dna","size-selected hybrid-associated material",
         MaterialKind.MOLECULAR,state=fragmented.state)
@@ -184,7 +192,6 @@ def protocol_graph():
     g.react("select_size","Size-select the sonicated material",StepKind.SELECTION,
         ((fragmented,InputRole.TEMPLATE),(size_rule,InputRole.SELECTION)),(selected,off_size),changes_molecule=False)
     g.discard(off_size,"material outside the recovered size fraction is not retained; numeric cutoffs are unassigned")
-    library_source = "Ginno et al. 2012, Genome-wide R-loop profiling, PMC3319272 JATS line 113"
     adapter_view = Scene()
     adapter_view.strand("Illumina adaptor stock", [role("barcoded adaptor strands and ends unassigned")])
     adapters=g.input("library_adapters","2012 Illumina barcoded adaptors",

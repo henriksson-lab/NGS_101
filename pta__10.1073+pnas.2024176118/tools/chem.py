@@ -141,15 +141,34 @@ def protocol_graph():
         "IDT UDI adapters without the ordered strands or product code, and does not establish "
         "which recovered PTA termini were converted or sealed. The guide geometry is a separate reference.",
         state=guide_contact.scenes[0]))
+    cleanup_source = "KAPA HyperPlus KR1145 v5.19, Post-ligation Processing and Reaction Cleanups"
+    ligation_beads = g.input("ligation_beads", "Beads for the guide's post-ligation cleanup",
+                             M.SELECTION, inferred=True, source=cleanup_source)
+    recovered_library = g.product(
+        "post_ligation_eluate", "INFERRED — recovered ligation products for library PCR",
+        M.MOLECULAR, state=ligated.state, inferred=True, source=cleanup_source,
+    )
+    removed = g.product("ligation_cleanup_waste", "Guide cleanup supernatant and washes",
+                        M.WASTE, inferred=True, source=cleanup_source)
+    g.react("clean_ligation", "INFERRED — recover the ligated fraction before amplification",
+            K.CLEANUP, ((ligated, I.TEMPLATE), (ligation_beads, I.SELECTION)),
+            (recovered_library, removed), source=cleanup_source, changes_molecule=False)
+    g.discard(removed, "Guide workup fractions. The study leaves the bead formulation, "
+                       "actual cleanup settings and molecular recovery unassigned.")
+    g.declare_reviewed_scope((ligation_beads.id, "clean_ligation"), cleanup_source)
     forward = g.input("pcr_forward", "native library PCR forward primer; ordered strand unassigned", M.OLIGO)
     reverse = g.input("pcr_reverse", "native library PCR reverse primer; ordered strand unassigned", M.OLIGO)
     polymerase = g.input("pcr_polymerase", "native library PCR mix", M.CATALYST)
     _, _, ligated_insert, _, _ = ligated.state.strands["ligated"].segs
     amplified_library = g.product("library", "15-cycle library PCR population", M.MOLECULAR,
                                   state=populations("pcr", prepared_insert=ligated_insert))
-    g.react("library_pcr", "INFERRED P5/P7 intervals — amplify the native ligation reaction for 15 cycles", K.PCR,
-            ((ligated,I.TEMPLATE),(forward,I.STRUCTURAL),(reverse,I.STRUCTURAL),(polymerase,I.CATALYST)),(amplified_library,), source=LIBRARY_SOURCE,
-            geometry=PCRGeometry.unavailable(ligated.state, reason="The 15-cycle PTA library reaction consumes the KAPA HyperPlus ligation prepared without fragmentation. The inferred amplified ends do not identify the first-cycle primer orders or occupied registers on that stock."))
+    g.react("library_pcr", "INFERRED P5/P7 intervals — amplify the recovered library for 15 cycles", K.PCR,
+            ((recovered_library,I.TEMPLATE),(forward,I.STRUCTURAL),(reverse,I.STRUCTURAL),(polymerase,I.CATALYST)),
+            (amplified_library,), source=LIBRARY_SOURCE,
+            geometry=PCRGeometry.unavailable(
+                recovered_library.state, reason="The reported 15-cycle PTA library PCR takes the "
+                "HyperPlus ligation products prepared without fragmentation. Cleanup follows the "
+                "guide comparison. Native ordered primers and occupied registers remain unassigned."))
     gel = g.input("gel", "1% agarose E-Gel / ZymoClean Gel DNA Recovery", M.SELECTION)
     selected = g.product("selected", "400–700-bp recovered library fraction", M.LIBRARY,state=amplified_library.state)
     rejected = g.product("gel_waste", "physically excluded gel fraction", M.WASTE)

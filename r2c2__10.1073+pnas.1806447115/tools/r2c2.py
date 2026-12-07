@@ -107,9 +107,10 @@ def debranched_rca_rows():
     return [*debranched_rca_scene().rows(), *annotation_rows(rca_construct())]
 
 
-def lsk108_end_preparation():
+def lsk108_end_preparation(core=None):
     return dA_tailed_scene(
-        EndPreparedDuplex(rca_construct(), five_prime_phosphate=False, overhang_inferred=True),
+        EndPreparedDuplex(core if core is not None else rca_construct(),
+                          five_prime_phosphate=False, overhang_inferred=True),
         label="INFERRED — historical SQK-LSK108 dA-tailed concatemer",
     )
 
@@ -151,8 +152,9 @@ def workflow():
     return wf
 
 
-def final_library():
-    core = rca_construct()
+def final_library(core=None):
+    if core is None:
+        core = rca_construct()
     return Construct([
         seg("motor-loaded ONT leader", "[ONT 1D motor adapter]", "r1", placeholder=True),
         *core.segments,
@@ -371,8 +373,10 @@ def protocol_graph(*, human=False):
         kit_reference = "ONT SQK-LSK108 CDE_9001_v108_revV, pp. 2–3"
         end_prep = graph.input("lsk108_end_prep", "Historical Ultra II end-preparation mix",
                                MaterialKind.CATALYST, inferred=True, source=kit_reference)
+        selected_core = Construct(long_concatemers.state.strands["debranched concatemer"].segs,
+                                  name="Retained debranched concatemer")
         prepared = graph.product("lsk108_da", "Representative end-prepared concatemer",
-                                 MaterialKind.MOLECULAR, state=lsk108_end_preparation(),
+                                 MaterialKind.MOLECULAR, state=lsk108_end_preparation(selected_core),
                                  inferred=True, source=kit_reference)
         graph.react("lsk108_prepare", "INFERRED — repair and dA-tail without shearing",
                     StepKind.END_REPAIR,
@@ -384,7 +388,9 @@ def protocol_graph(*, human=False):
             source=SOURCE + " (historical adapter bases unassigned)")
         ligase = graph.input("adapter_ligase", "ONT library-adapter ligase",
                              MaterialKind.CATALYST)
-        library_construct = final_library()
+        prepared_core = Construct(prepared.state.strands["top"].segs[:-1],
+                                  name=selected_core.name)
+        library_construct = final_library(prepared_core)
         library = graph.product(
             "sequencing_library", library_construct.name, MaterialKind.LIBRARY,
             state=library_construct, inferred=True,
@@ -396,7 +402,9 @@ def protocol_graph(*, human=False):
                      (ligase, InputRole.CATALYST)), (library,),
                     geometry=AdapterLigationGeometry.unavailable(
                         "The SIRV source identifies SQK-LSK108. The historical guide supports dA-tailing. "
-                        "Stock strands and sealed junctions remain open.", prepared.state, ont_adapter.state))
+                        "The Methods omit shearing, so the end-prepared and adapted "
+                        "views carry the same selected concatemer. Donor strands, sealed junctions "
+                        "and exact guide revision remain open.", prepared.state, ont_adapter.state))
         acquisition_source = "Volden et al. 2018, Materials and Methods, ONT sequencing"
         flow_cell = graph.input("sirv_flow_cell", "Single R9.5 nanopore flow-cell run",
                                 MaterialKind.CONDITION, source=acquisition_source)

@@ -4,6 +4,7 @@ The inspected supplement specifies universal adapters through a cited method.
 The delegated ligation procedure supports the end class. Exact study adapter strands remain unresolved.
 """
 from __future__ import annotations
+from copy import deepcopy
 
 from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import role
@@ -195,9 +196,23 @@ def protocol_graph():
             "The historical TruSeq donor is a compatibility reference. The exact native stock "
             "and occupied junction remain unresolved.", tailed.state, native_adapter_stock),
         source=inferred_source)
+    donor_reference = adapter_scene()
     g.annotate(DetailView("adapter_ligation", "INFERRED — conditional TruSeq donor geometry",
-        "This reference illustrates compatible end chemistry. It does not identify the study stock.",
-        state=adapter_scene()))
+        "This reference illustrates compatible end chemistry while the study stock remains unassigned.",
+        state=donor_reference))
+    for side in ("top", "bottom"):
+        local_contact = deepcopy(tailed.state)
+        donor_tip = donor_reference.strands["bottom"].segs[-1]
+        recipient_tip = local_contact.strands[side].segs[-1]
+        local_contact.anneal("reference donor tip", [donor_tip], to=side,
+                             pair=(donor_tip.name, recipient_tip.name),
+                             label="Conditional TruSeq 3′ dT")
+        local_contact.ligation_end("reference donor tip", donor_tip.name, kind="cohesive",
+                                   polarity="3-prime", owner="adapter")
+        g.annotate(DetailView("adapter_ligation", f"INFERRED — conditional TruSeq contact on {side} strand",
+            "The historical compatibility reference pairs its 3′ dT to this retained fragment's "
+            "3′ dA. This local comparison leaves native donor identity, occupied geometry and "
+            "sealed nicks unresolved.", state=local_contact))
     p5 = g.input("p5_primer", "Source opposing PCR primer role; oligo unassigned",
                  MaterialKind.OLIGO, source=source)
     p7 = g.input("indexed_p7_primer", "Source indexed PCR primer role; oligo and index unassigned",
