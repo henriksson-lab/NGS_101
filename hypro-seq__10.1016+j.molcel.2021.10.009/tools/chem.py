@@ -95,14 +95,14 @@ def kit_ligation_views(tailed):
     contact.strand("cDNA", [insert, dA])
     contact.anneal("E7335 adapter end", [stem, dT], to="cDNA",
                    pair=(dT.name, dA.name))
-    recipient = contact.overhang("cDNA", dA.name, polarity="3-prime", owner="substrate")
-    donor = contact.overhang("E7335 adapter end", dT.name, polarity="3-prime")
+    contact.overhang("cDNA", dA.name, polarity="3-prime", owner="substrate")
+    contact.overhang("E7335 adapter end", dT.name, polarity="3-prime")
 
     product = Construct([stem, dT, insert, dA,
                          Segment("adapter stem at its 5′ arm", hairpin.left_stem, inferred=True)])
     joined = ligation_product_scene(product, insert.name, dA.name,
                                    label="Conditional sealed cDNA junctions; distal loops omitted")
-    return contact, (donor, recipient), joined
+    return contact, joined
 
 
 def kit_pcr_copy_reference(tailed):
@@ -128,7 +128,8 @@ def extend_kit_reference(b, tailed):
     """Continue the named current-kit route without assigning the study oligo set."""
     limit = ("Conditional 2025 kit workflow. The 2021 adapter stock, exact adapter "
              "ends, ligation junctions and primer contacts remain unassigned.")
-    contact, pair, joined = kit_ligation_views(tailed)
+    contact, joined = kit_ligation_views(tailed)
+    recipient, donor = contact.overhangs
     adapter = b.stock("kit_adapter", "Conditional E7335 option for the separately supplied NEBNext adapter",
                       K.OLIGO, source=OLIGO_REFERENCE, inferred=True)
     b.op("kit_ligate", "INFERRED kit reference — ligate adapters to end-prepared cDNA",
@@ -137,7 +138,7 @@ def extend_kit_reference(b, tailed):
                      b.stock("kit_ligation_enhancer", "NEBNext Ligation Enhancer")),
          product="Conditional adapter-ligated cDNA with E7335 junction windows", state=joined,
          geometry=AdapterLigationGeometry.known(
-             "cohesive", tailed, contact, contact_pairs=(pair,),
+             "cohesive", tailed, contact, contact_pairs=((donor, recipient),),
              statement="The E7335 reference 3′ dT pairs with cDNA 3′ dA. The historical "
                        "HyPro-seq adapter stock and exact occupied junctions remain unresolved."),
          source=f"{KIT_REFERENCE}; {OLIGO_REFERENCE}")
