@@ -243,15 +243,18 @@ def protocol_graph() -> ProtocolGraph:
                 changes_molecule=False, source=load_source)
     graph.mark_terminal(Terminal(readout.id, Disposition.QC, "Independent analytical material."))
     contribution = graph.product("sequencing_contribution", "Selected time-point library contribution",
-                                 MaterialKind.LIBRARY, state=final)
-    stock = graph.product("untransferred_timepoint_library", "Untransferred time-point library stock",
-                          MaterialKind.LIBRARY)
+                                 MaterialKind.LIBRARY, state=retained.state)
+    stock = graph.product("untransferred_timepoint_library", "Untransferred time-point library stock, if any",
+                          MaterialKind.LIBRARY, state=retained.state, inferred=True)
     graph.react("allocate_contribution", "Select an equimolar library contribution", StepKind.SPLIT,
                 ((retained, InputRole.TEMPLATE), (molarity, InputRole.CONDITION)), (contribution, stock),
                 changes_molecule=False, source=load_source)
     graph.mark_terminal(Terminal(stock.id, Disposition.UNRESOLVED, "Untransferred stock fate remains open."))
+    peer_library_class = Construct(
+        list(contribution.state), name="Shared four-barcode architecture; independent time-point libraries",
+    )
     peers = graph.input("other_timepoint_libraries", "Qualified contributions from the other two time points",
-                        MaterialKind.LIBRARY, source=load_source)
+                        MaterialKind.LIBRARY, state=peer_library_class, source=load_source)
     pool = graph.product("sequencing_pool", "Equimolar pool of three time points",
                          MaterialKind.LIBRARY, state=final)
     graph.react("pool_timepoints", "Pool the three time points", StepKind.POOL,

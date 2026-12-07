@@ -249,14 +249,16 @@ def protocol_graph() -> ProtocolGraph:
                                    (ivt_beads, InputRole.SELECTION)),
                 (ivt_eluate, ivt_waste), source=MAIN, changes_molecule=False)
     graph.discard(ivt_waste, "Removed while recovering the RNA. Template DNA partition remains unassigned.")
-    backup = graph.product("ivt_backup", "Post-IVT backup aliquot", MaterialKind.MOLECULAR)
+    backup = graph.product("ivt_backup", "Post-IVT backup aliquot", MaterialKind.MOLECULAR,
+                           state=ivt_eluate.state)
     processing = graph.product("ivt_processing_aliquot", "Purified RNA for fragmentation",
                               MaterialKind.MOLECULAR, state=ivt_eluate.state)
     graph.react("allocate_ivt_backup", "Separate the post-IVT backup from the processing aliquot",
                 StepKind.SPLIT, ((ivt_eluate, InputRole.TEMPLATE),), (backup, processing),
                 source=MAIN, changes_molecule=False)
     ivt_qc = graph.product("ivt_bioanalyzer_sample", "RNA Pico sample from the backup", MaterialKind.QC)
-    stored = graph.product("stored_ivt_backup", "Remaining post-IVT backup", MaterialKind.MOLECULAR)
+    stored = graph.product("stored_ivt_backup", "Remaining post-IVT backup", MaterialKind.MOLECULAR,
+                           state=backup.state)
     graph.react("sample_ivt_backup", "Withdraw a BioAnalyzer sample from the backup",
                 StepKind.SPLIT, ((backup, InputRole.TEMPLATE),), (ivt_qc, stored),
                 source=MAIN, changes_molecule=False)

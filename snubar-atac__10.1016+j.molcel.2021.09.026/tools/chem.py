@@ -343,13 +343,18 @@ def _local_graph(d, final, primers):
 
     first_spri = graph.input("first_spri", "Initial 1.2X SPRIselect suspension",
                              MaterialKind.SELECTION)
+    separation_source = "Wang et al., published Methods S1, Step 6d"
+    atac_class = Construct(cleaned.state.strands["ATAC"].segs,
+                           name="Cell-barcoded ATAC class carried into first bead fraction")
+    sbo_class = Construct(cleaned.state.strands["SBO"].segs,
+                          name="Cell-barcoded SBO class carried into initial supernatant")
     bound = graph.product("atac_bound", "Initial bead fraction enriched for ATAC templates",
-                          MaterialKind.MOLECULAR, state=_atac_template())
+                          MaterialKind.MOLECULAR, state=atac_class)
     supernatant = graph.product("barcode_supernatant", "Initial supernatant containing SBO templates",
-                                MaterialKind.MOLECULAR, state=_sbo_template())
+                                MaterialKind.MOLECULAR, state=sbo_class)
     graph.react("separate_templates", "Transfer the initial SPRI supernatant away from the ATAC bead fraction",
                 StepKind.SELECTION, ((cleaned, InputRole.TEMPLATE), (first_spri, InputRole.SELECTION)),
-                (bound, supernatant), changes_molecule=False)
+                (bound, supernatant), changes_molecule=False, source=separation_source)
 
     def recover_template(key, material, reagent, label):
         stock = graph.input(key + "_workup", reagent, MaterialKind.SELECTION)
@@ -362,7 +367,6 @@ def _local_graph(d, final, primers):
         graph.discard(waste, "Physically removed during the source workup")
         return result
 
-    separation_source = "Wang et al., published Methods S1, Step 6d"
     atac_washed_beads = recover_template(
         "atac_washed_beads", bound, "Ethanol washes of the ATAC bead fraction",
         "Wash the ATAC template while it stays on the first bead fraction")

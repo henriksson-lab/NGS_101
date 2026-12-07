@@ -162,22 +162,27 @@ def protocol_graph():
  x=wash('adapter_wash','TWB washes/Tris resuspension20µl',x)
  lam=inp('lambda','0.5%same-adapter-ligated unmethylated lambda; independent molecules',M.MOLECULAR);bs=inp('bisulfite','EZDNA Methylation-Gold kit native conversion',M.CONDITION)
  x=op('convert','Bisulfite-convert on beads with lambda spike',K.CHEMICAL_CONVERSION,x,((lam,R.SPIKE_IN),(bs,R.CONDITION)),converted_scene(x.state))
- supernatant=out('conversion_supernatant','Converted material transferred from the magnet to the column')
- retained_beads=out('conversion_beads','Retained beads from the same bisulfite reaction')
+ supernatant=out('conversion_supernatant',
+                 'Converted supernatant transferred to the column; selected indexed DNA class shown',
+                 x.state)
+ bead_state = Scene()
+ bead_state.strand('bead fraction', [role('Retained bead-associated material; molecular composition unassigned')])
+ retained_beads=out('conversion_beads','Retained beads from the same bisulfite reaction',bead_state)
  g.react('separate_conversion','Separate post-conversion supernatant and bead fractions',
          K.SPLIT,((x,R.TEMPLATE),),(supernatant,retained_beads),changes_molecule=False)
  column=inp('conversion_recovery_conditions','Purification column for converted supernatant',M.SELECTION)
- eluate=out('conversion_eluate','Eluate recovered from the transferred supernatant')
+ eluate=out('conversion_eluate','Eluate recovered from the transferred supernatant',supernatant.state)
  excluded=out('conversion_column_waste','Excluded conversion-column workup fractions',k=M.WASTE)
  g.react('recover_conversion_eluate','Purify the transferred supernatant on the column',
          K.CLEANUP,((supernatant,R.TEMPLATE),(column,R.SELECTION)),(eluate,excluded))
  g.discard(excluded,'Excluded by physical column workup; exact class-specific recovery remains open.')
  bead_buffers=inp('conversion_bead_buffers','Supplement binding, wash and dephosphorylation buffers for beads')
- treated=out('treated_conversion_beads','Treated bead preparation for recombination')
+ treated=out('treated_conversion_beads','Treated bead preparation for recombination',retained_beads.state)
  g.react('treat_conversion_beads','Treat the retained bead fraction with the named buffers',
          K.GENERIC,((retained_beads,R.TEMPLATE),(bead_buffers,R.CONDITION)),(treated,),
          changes_molecule=False)
- y=out('purified_converted','Recombined column eluate and bead preparation',x.state)
+ y=out('purified_converted','Recombined column eluate and treated beads; selected eluate interval shown',
+       eluate.state)
  g.react('conversion_recovery','Recombine the recovered eluate and beads before PCR',
          K.POOL,((eluate,R.TEMPLATE),(treated,R.TEMPLATE)),(y,),changes_molecule=False)
  x=y

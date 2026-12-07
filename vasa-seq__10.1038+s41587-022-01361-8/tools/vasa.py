@@ -427,10 +427,11 @@ def protocol_graph() -> ProtocolGraph:
                     StepKind.GENERIC, ((stock, InputRole.TEMPLATE), (concentration, InputRole.CONDITION)),
                     (normalized,), changes_molecule=False, source=qc_source)
         selected = graph.product(f"{fmt}_depletion_input", "6 µL adjusted RNA for rRNA depletion",
-                                 MaterialKind.MOLECULAR, state=stock.state,
-                                 chemical_state=stock.chemical_state)
+                                 MaterialKind.MOLECULAR, state=normalized.state,
+                                 chemical_state=normalized.chemical_state)
         remainder = graph.product(f"{fmt}_depletion_reserve", "Remaining adjusted RNA",
-                                  MaterialKind.MOLECULAR)
+                                  MaterialKind.MOLECULAR, state=normalized.state,
+                                  chemical_state=normalized.chemical_state)
         graph.react(f"{fmt}_allocate_depletion", "Transfer the source aliquot for rRNA depletion",
                     StepKind.SPLIT, ((normalized, InputRole.TEMPLATE),), (selected, remainder),
                     changes_molecule=False, source=qc_source)

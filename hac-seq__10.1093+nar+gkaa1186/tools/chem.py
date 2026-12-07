@@ -54,7 +54,7 @@ def finish(g, x, limitation):
     acquisition_source = "Published HAC-seq PMC7969016 Methods line 85"
     instrument = g.input('nextseq_500', 'Illumina NextSeq 500', K.CONDITION, source=acquisition_source)
     lib = g.product('library', 'Recovered HAC-seq library submitted for acquisition',
-                    K.LIBRARY, state=x.state)
+                    K.LIBRARY)
     g.react('library_identity', 'Submit the recovered library to the NextSeq 500', S.GENERIC,
             ((x, R.TEMPLATE), (instrument, R.CONDITION)), (lib,), changes_molecule=False,
             source=acquisition_source)
@@ -392,8 +392,8 @@ def graph_for_group(group):
  g.mark_terminal(Terminal(sizing.id, Disposition.QC, 'The reference sizing aliquot is excluded from production.'))
  reference_selection = g.input('reference_size_selection', 'Guide size selection; study procedure unassigned',
                                K.SELECTION, inferred=True, source=reference_source)
- x = g.product('reference_selected_library', 'Reference selected library fraction', K.MOLECULAR,
-               inferred=True)
+ x = g.product('reference_selected_library', 'Conditional reference amplicon if retained by size',
+               K.MOLECULAR, state=retained.state, inferred=True)
  excluded = g.product('reference_size_excluded', 'Material outside the guide-reference selected fraction',
                       K.MOLECULAR, inferred=True)
  g.react('reference_selected_size', 'INFERRED — retain the library size fraction',
@@ -405,7 +405,7 @@ def graph_for_group(group):
  g.annotate(DetailView('reference_selected_size', 'INFERRED — conditional size-selected library',
      'The depicted amplicon is the vendor example if it enters the selected size interval. '
      'The study product and its occupied sequencing sites remain unassigned.',
-     state=reference_duplex))
+     state=x.state))
  g.declare_reviewed_scope(('reference_post_pcr_column', 'reference_post_pcr_recovery',
                            'reference_allocate_sizing', 'reference_size_selection',
                            'reference_selected_size'), reference_source)

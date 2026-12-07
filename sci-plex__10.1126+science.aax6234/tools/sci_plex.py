@@ -256,8 +256,18 @@ def protocol_graph():
     pooling_source = "sci-Plex pilot Results and Fig. 1B; cited Cao et al. 2017, Fig. 1A"
     indexed_well = graph.product("indexed_pilot_well", "Representative second-indexed pilot well",
                                  MaterialKind.MOLECULAR, state=indexed_plate.state)
+    peers = Scene()
+    for payload, name in ((role("transcript-derived insert"), "transcript class"),
+                          (role("copied sample hash of this pool member", molecular_feature=HASH_FEATURE),
+                           "hash class")):
+        peers.strand(name, (
+            role("unassigned peer-well PCR arm"),
+            role("peer molecule UMI", molecular_feature=UMI_FEATURE),
+            role("peer RT well barcode", molecular_feature=CELL_FEATURE),
+            payload, role("unassigned opposite PCR arm"),
+        ), label="Independently indexed peer-well " + name)
     other_wells = graph.product("other_indexed_pilot_wells", "Second-indexed products from other pilot wells",
-                               MaterialKind.MOLECULAR, source=pooling_source)
+                               MaterialKind.MOLECULAR, state=peers, source=pooling_source)
     graph.react("collect_indexed_pilot_wells", "Collect indexed pilot-well libraries separately before pooling",
                 StepKind.SPLIT, ((indexed_plate, InputRole.TEMPLATE),), (indexed_well, other_wells),
                 changes_molecule=False, source=pooling_source)

@@ -1,6 +1,7 @@
 """Ramani et al. 2017 sci-Hi-C chemistry."""
 from __future__ import annotations
 import sys
+from copy import deepcopy
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
@@ -369,8 +370,16 @@ def protocol_graph() -> ProtocolGraph:
     other_y_adapters = graph.input("other_y_adapters", "the other 95 indexed Y duplexes",
                                    MaterialKind.ADAPTER, inferred=True,
                                    source=source + " Supplementary Data lists all 96 members")
+    peer_parts = [
+        Segment(seg.name, "N" * len(seg), seg.tag, placeholder=True, feature=seg.feature)
+        if seg.feature else seg
+        for seg in tagged_region
+    ]
+    peer_contact = Scene.duplex(
+        peer_parts, label="INFERRED — other tagged contacts, individual BC1/BC2 assignments open",
+    )
     other_ligated = graph.product("other_adapter_ligated", "other BC2-tagged contacts",
-                                  MaterialKind.MOLECULAR)
+                                  MaterialKind.MOLECULAR, state=peer_contact, inferred=True)
     graph.react("ligate_other_y_adapters", "Ligate the other BC2 Y adaptors",
                 StepKind.LIGATION,
                 ((tailed_wells[1], InputRole.TEMPLATE),
@@ -383,8 +392,14 @@ def protocol_graph() -> ProtocolGraph:
     pull_down_source = source + " Supplementary Protocol §§12.1–12.16"
     pool2_condition = graph.input("pool2_condition", "EB for rinsing the second-round wells",
                                   MaterialKind.CONDITION)
-    pooled2 = graph.product("pooled_round2", "Twelve separate column pools, representative BC1/BC2 contact shown",
-                            MaterialKind.MOLECULAR, state=adapter_ligated.state)
+    pooled_columns = deepcopy(adapter_ligated.state)
+    pooled_columns.strand("other tagged contacts", other_ligated.state.strands["top"].segs,
+                          label="Separate contact duplexes; BC1/BC2 member assignments open")
+    pooled_columns.anneal("other tagged contact complements", other_ligated.state.strands["bottom"].segs,
+                         to="other tagged contacts", pair=("DpnII end A'", "DpnII end A"),
+                         label="Complement of the independently indexed contact class")
+    pooled2 = graph.product("pooled_round2", "Twelve separate column pools",
+                            MaterialKind.MOLECULAR, state=pooled_columns)
     graph.react("pool_round2", "Combine second-round wells by column and retain the EB rinses",
                 StepKind.POOL,
                 ((adapter_ligated, InputRole.TEMPLATE),
@@ -394,9 +409,9 @@ def protocol_graph() -> ProtocolGraph:
     precipitant = graph.input("column_precipitant", "Sodium acetate, GlycoBlue and isopropanol",
                               MaterialKind.CONDITION)
     pellet = graph.product("column_pellet", "DNA pellet from the representative column pool",
-                           MaterialKind.MOLECULAR, state=pooled2.state)
+                           MaterialKind.MOLECULAR, state=adapter_ligated.state)
     other_pellets = graph.product("other_column_pellets", "DNA pellets from the other eleven column pools",
-                                  MaterialKind.MOLECULAR)
+                                  MaterialKind.MOLECULAR, state=other_ligated.state)
     column_waste = graph.product("column_supernatants", "Removed precipitation supernatants",
                                  MaterialKind.WASTE)
     graph.react("precipitate_column_pools", "Precipitate and pellet the column pools separately",
@@ -405,7 +420,7 @@ def protocol_graph() -> ProtocolGraph:
                 (pellet, other_pellets, column_waste), changes_molecule=False, source=pull_down_source)
     graph.discard(column_waste, "Removed while the column pellets are recovered.")
     combined = graph.product("combined_column_pellets", "Twelve DNA pellets combined in EB",
-                             MaterialKind.MOLECULAR, state=pellet.state)
+                             MaterialKind.MOLECULAR, state=pooled2.state)
     graph.react("combine_column_pellets", "Combine the resuspended pellets and tube rinses",
                 StepKind.POOL,
                 ((pellet, InputRole.TEMPLATE), (other_pellets, InputRole.TEMPLATE),

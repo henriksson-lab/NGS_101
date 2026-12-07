@@ -96,12 +96,31 @@ def protocol_graph():
     g.react("copy","Extend the Capture Sequence 1 bead primer across the antibody tag",
             StepKind.EXTENSION,((occupied,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
             (polymerase,InputRole.CATALYST)),(copied,))
+    gex_source = SOURCE + ", bead oligos and steps 1.5, 2.2–2.3A"
+    gex_primer_parts = (role("TruSeq Read 1 handle"), *bead_primer()[1:3],
+                        role("oligo(dT)VN primer end"))
+    gex_primer = g.input("gex_rt_primer", "Co-present v3 gene-expression bead primer",
+                         MaterialKind.OLIGO, state=Construct(gex_primer_parts), source=gex_source)
+    gex_copied = g.product(
+        "gex_rt_product", "Cell-barcoded gene-expression cDNA in the same GEM preparation",
+        MaterialKind.MOLECULAR,
+        state=Construct((*gex_primer_parts, role("RNA-derived transcript cDNA"),
+                         role("template-switch-derived terminal interval"))))
+    g.react("gex_rt", "Copy polyadenylated transcripts with the gene-expression bead primer",
+            StepKind.REVERSE_TRANSCRIPTION,
+            ((occupied, InputRole.TEMPLATE), (gex_primer, InputRole.STRUCTURAL),
+             (polymerase, InputRole.CATALYST)), (gex_copied,), source=gex_source)
+    g.declare_reviewed_scope((gex_primer.id, "gex_rt"), gex_source)
+    gem_products = Scene()
+    gem_products.strand("feature DNA", copied.state.segments, label=copied.label)
+    gem_products.strand("transcript cDNA", gex_copied.state.segments, label=gex_copied.label)
     recovery=g.input("gem_recovery", "Recovery Agent", MaterialKind.SELECTION)
     aqueous=g.product("recovered_aqueous", "Aqueous GEM-RT products", MaterialKind.MOLECULAR,
-                       state=copied.state)
+                       state=gem_products)
     oil=g.product("removed_oil", "Recovery Agent and partitioning oil", MaterialKind.WASTE)
     g.react("break_gems", "Break GEMs and remove the Recovery Agent/oil phase", StepKind.CLEANUP,
-            ((copied, InputRole.TEMPLATE), (recovery, InputRole.SELECTION)), (aqueous, oil))
+            ((copied, InputRole.TEMPLATE), (gex_copied, InputRole.TEMPLATE),
+             (recovery, InputRole.SELECTION)), (aqueous, oil))
     g.discard(oil, "The lower phase is removed before SILANE cleanup.")
     silane=g.input("silane", "Dynabeads MyOne SILANE cleanup", MaterialKind.SELECTION)
     recovered=g.product("recovered", "SILANE-purified GEM-RT DNA", MaterialKind.MOLECULAR,
@@ -117,8 +136,14 @@ def protocol_graph():
     rev=g.input("feature_pcr_reverse","Feature cDNA Primers 2 Partial Read 2 primer (PN-2000097)",
                 MaterialKind.OLIGO,state=oligo_state("Partial Read 2 primer",[("Partial Read 2",ADT_REVERSE,"r2")]))
     amp=g.input("feature_pcr_polymerase","Amp Mix (PN-2000047)",MaterialKind.CATALYST)
+    amplified_view = Scene()
+    amplified_view.strand("feature DNA", amplified_feature().segments,
+                          label="Co-amplified short antibody-derived material")
+    transcript = recovered.state.strands["transcript cDNA"]
+    amplified_view.strand("transcript cDNA", (*transcript.segs[:-1], role("amplified distal cDNA end")),
+                          label="Co-amplified long transcript cDNA")
     amplified=g.product("feature_pcr_product","co-amplified feature DNA and cDNA",MaterialKind.MOLECULAR,
-                        state=amplified_feature())
+                        state=amplified_view)
     g.react("feature_pcr","Co-amplify feature DNA with Feature cDNA Primers 2 (11–13 cycles)",StepKind.PCR,
             ((recovered,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),(rev,InputRole.STRUCTURAL),
              (amp,InputRole.CATALYST)),(amplified,),
@@ -128,8 +153,11 @@ def protocol_graph():
     reviewed.extend(("feature_pcr_forward","feature_pcr_reverse","feature_pcr_polymerase","feature_pcr"))
     beads=g.input("size_selection","0.6X SPRIselect",MaterialKind.SELECTION)
     selected=g.product("selected","transferred 80 µl supernatant with feature DNA",MaterialKind.MOLECULAR,
-                       state=amplified_feature())
-    gex=g.product("gex_pellet","bead-bound gene-expression cDNA (pellet)",MaterialKind.MOLECULAR)
+                       state=Construct(amplified.state.strands["feature DNA"].segs,
+                                       name="amplified Cell Surface Protein feature DNA"))
+    gex=g.product("gex_pellet","bead-bound gene-expression cDNA (pellet)",MaterialKind.MOLECULAR,
+                  state=Construct(amplified.state.strands["transcript cDNA"].segs,
+                                  name="Separate v3 gene-expression cDNA stock"))
     g.react("size_select","Separate short feature DNA (supernatant) from gene-expression cDNA (pellet)",
             StepKind.SELECTION,((amplified,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
             (selected,gex),changes_molecule=False)
@@ -137,7 +165,7 @@ def protocol_graph():
         "pellet cleanup (2.3A) feeds the separate 3-prime Gene Expression library, step 3; not drawn"))
     clean=g.input("supernatant_cleanup","2.0X SPRIselect on the transferred supernatant",MaterialKind.SELECTION)
     cleaned=g.product("cleaned","purified feature DNA (40 µl recovered)",MaterialKind.MOLECULAR,
-                      state=amplified_feature())
+                      state=selected.state)
     clean_waste=g.product("cleanup_waste","2.0X SPRI supernatant and ethanol washes",MaterialKind.WASTE)
     g.react("supernatant_cleanup_step","Bind feature DNA at 2.0X SPRIselect and elute (2.3B)",
             StepKind.SELECTION,((selected,InputRole.TEMPLATE),(clean,InputRole.SELECTION)),

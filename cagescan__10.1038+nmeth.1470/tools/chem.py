@@ -153,15 +153,21 @@ def protocol_graph():
     )
     sampling = graph.input("first_sampling_rule", "source 30-µL first-strand pool: 1.2-µL pilot and 3-µL production aliquots", MaterialKind.CONDITION)
     pilot1 = graph.product("pilot1", "1.2-µL first-strand pilot aliquot", MaterialKind.MOLECULAR, state=clean_first.state)
-    production1 = graph.product("production1", "3-µL first-strand production aliquot", MaterialKind.MOLECULAR, state=tuple(clean_first.state.rows()), chemical_state=reference)
+    production_strand = Construct(clean_first.state.strands["cap_linked"].segs,
+                                  name="Representative cap-linked strand in the production aliquot")
+    production1 = graph.product("production1", "3-µL first-strand production aliquot",
+                                MaterialKind.MOLECULAR, state=production_strand)
     remainder1 = graph.product("remainder1", f"remaining first-strand pool ({FIRST_REMAINDER_UL:g} µL in this declared split)", MaterialKind.MOLECULAR, state=clean_first.state)
     graph.react("sample_first", "Take first-strand pilot and production aliquots", StepKind.SAMPLING,
                 ((clean_first, InputRole.TEMPLATE), (sampling, InputRole.CONDITION)), (pilot1, production1, remainder1), changes_molecule=False)
+    graph.annotate(Highlight("sample_first", "Production aliquot includes the original mixture",
+                             "The production row follows the cap-linked strand that can be copied. "
+                             "The volume allocation leaves the other molecular classes eligible to be carried."))
     graph.mark_terminal(Terminal(remainder1.id, Disposition.UNRESOLVED, "Subsequent handling of the rest of the named 30-µL pool is not assigned; no storage or discard is invented."))
     semi_f = graph.input("semi_forward", "Table 8 semi-suppressive forward primer", MaterialKind.OLIGO, state=oligo_state("semi-suppressive forward", ORDERED_OLIGOS[2]))
     semi_r = graph.input("semi_reverse", "Table 8 semi-suppressive reverse primer", MaterialKind.OLIGO, state=oligo_state("semi-suppressive reverse", ORDERED_OLIGOS[3]))
     first_copy = PrimerExtension(
-        reference, semi_f.state, len(semi_f.state),
+        production1.state, semi_f.state, len(semi_f.state),
         "Table 8 semi-suppressive forward primer on the copied TSO handle.",
     )
     second_strand = first_copy.product("INFERRED semi-suppressive forward copy")

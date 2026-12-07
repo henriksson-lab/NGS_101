@@ -285,13 +285,14 @@ def protocol_graph():
  atac_bead=g.input("atac_bead_primer","Multiome P5/cell-barcode ATAC bead primer",MaterialKind.OLIGO,
      state=Construct([Segment("P5",il.P5),Segment("cell barcode","N"*16,placeholder=True,feature=CELL),Segment("ATAC spacer",ATAC_SPACER)]),source=MULTIOME_GUIDE)
  barcoding=g.input("barcoding_enzyme","Multiome Barcoding Enzyme Mix PN-2000266",MaterialKind.CATALYST)
+ gex_interval = [*bead.state, role("transcript cDNA; distal end unresolved")]
  pool_state=Scene()
- pool_state.strand("transcript cDNA", [role("cell-barcoded transcript cDNA")])
+ pool_state.strand("transcript cDNA", gex_interval)
  pool_state.strand("ATAC DNA", [role("cell-barcoded ATAC DNA")])
  pool_state.strand("ADT cDNA", list(adt_precursor()),
                    label="Selected carried ADT strand; complete co-amplified population open")
  barcoded_state = Scene()
- barcoded_state.strand("transcript cDNA", [role("cell-barcoded transcript cDNA")])
+ barcoded_state.strand("transcript cDNA", gex_interval)
  barcoded_state.strand("ATAC DNA", [role("cell-barcoded ATAC DNA")])
  barcoded_state.strand("ADT cDNA", list(adt_precursor()),
                         label="Representative cell-barcoded ADT cDNA strand")
@@ -371,7 +372,8 @@ def protocol_graph():
                      state=adt_amp.state,source=adt_source)
  g.declare_reviewed_scope((cdna_adt_amp.id,),adt_source)
  expanded_state=Scene()
- expanded_state.strand("transcript cDNA", [role("amplified transcript cDNA")])
+ expanded_state.strand("transcript cDNA", cdna_aliquot.state.strands["transcript cDNA"].segs,
+                       label="Retained bead-derived GEX interval in the amplified mixture")
  expanded_state.strand("ADT cDNA", cdna_aliquot.state.strands["ADT cDNA"].segs,
                        label="Tracked ADT region in the amplified mixture; native complementary ends open")
  expanded=g.product("expanded_cdna_pool","amplified transcript and ADT cDNA",MaterialKind.MOLECULAR,
@@ -387,7 +389,8 @@ def protocol_graph():
          "contact. Opposing primer and transcript-specific contacts remain open."))
  selection=g.input("cdna_size_selection","0.6x followed by 2.0x SPRI size separation",MaterialKind.SELECTION)
  cdna=g.product("cdna","large transcript-cDNA fraction",MaterialKind.MOLECULAR,
-     state=molecule("GEX cDNA",(role("cell barcode"),role("UMI"),role("transcript cDNA"))))
+     state=Construct(expanded.state.strands["transcript cDNA"].segs,
+                     name="Selected GEX cDNA bead-derived interval"))
  copied=g.product("copied_tags","small ADT-cDNA fraction",MaterialKind.MOLECULAR,state=Construct(expanded.state.strands["ADT cDNA"].segs, name="Selected ADT cDNA reference"))
  g.react("separate_cdna","Separate large cDNA and small ADT products by size",StepKind.SELECTION,
      ((expanded,InputRole.TEMPLATE),(selection,InputRole.SELECTION)),(cdna,copied),changes_molecule=False)

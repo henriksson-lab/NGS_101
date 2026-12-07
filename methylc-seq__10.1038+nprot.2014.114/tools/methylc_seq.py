@@ -237,9 +237,9 @@ def protocol_graph() -> ProtocolGraph:
         graph.discard(rejected, "Physical workup fractions; retained insert lengths can vary.")
         current = eluate
     qc = graph.product("preconversion_qc_aliquot", "1 µL aliquot for Qubit DNA concentration",
-                       MaterialKind.QC)
+                       MaterialKind.QC, state=current.state)
     stock = graph.product("measured_ligation_stock", "Ligation stock after the Qubit allocation",
-                          MaterialKind.MOLECULAR, state=ligated.state)
+                          MaterialKind.MOLECULAR, state=current.state)
     graph.react("preconversion_qc_allocate", "Withdraw a Qubit aliquot before conversion",
                 StepKind.SPLIT, ((current, InputRole.TEMPLATE),), (qc, stock), changes_molecule=False)
     result = graph.product("preconversion_concentration", "Qubit DNA concentration",
@@ -253,7 +253,7 @@ def protocol_graph() -> ProtocolGraph:
     conversion_input = graph.product("conversion_input", "Selected adapter-ligated DNA for conversion",
                                      MaterialKind.MOLECULAR, state=stock.state)
     stock_remainder = graph.product("preconversion_stock_remainder", "Untransferred adapter-ligated stock, if present",
-                                    MaterialKind.MOLECULAR)
+                                    MaterialKind.MOLECULAR, state=stock.state)
     graph.react("allocate_bisulfite", "Select up to 450 ng or 20 µL for conversion, whichever is less",
                 StepKind.SPLIT, ((stock, InputRole.TEMPLATE), (result, InputRole.CONDITION)),
                 (conversion_input, stock_remainder), changes_molecule=False)

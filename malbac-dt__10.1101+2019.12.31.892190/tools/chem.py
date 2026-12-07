@@ -149,8 +149,10 @@ def protocol_graph():
                     changes_molecule=False)
             g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                                      'Well stock outside the transferred aliquot.'))
+            peer_state = state('other original-plate wells with independent row and column assignments',
+                               outer=True, rna=True, other=True)
             others = g.input('original_other_wells', 'The 1 µL contributions from the other original-plate wells',
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=peer_state, source=SOURCE)
             pool = g.product('original_combined_wells', 'Combined original-plate cDNA aliquots',
                              MaterialKind.MOLECULAR, state=finished.state)
             g.react('original_pool', 'Pool the aliquots from the original plate',
@@ -166,8 +168,8 @@ def protocol_graph():
         else:
             well = g.product('automated_well_contribution', 'Representative automated well contribution',
                              MaterialKind.MOLECULAR, state=finished.state, inferred=True)
-            well_stock = g.product('automated_well_remainder', 'Untransferred automated well stock',
-                                   MaterialKind.MOLECULAR, inferred=True)
+            well_stock = g.product('automated_well_remainder', 'Untransferred automated well stock, if any',
+                                   MaterialKind.MOLECULAR, state=finished.state, inferred=True)
             g.react('automated_pool_allocate', 'INFERRED — withdraw a contribution from the automated well',
                     StepKind.SPLIT, ((finished, InputRole.TEMPLATE),), (well, well_stock),
                     source=AUTOMATED_WORKUP_REFERENCE, changes_molecule=False)
@@ -182,8 +184,8 @@ def protocol_graph():
                     source=AUTOMATED_WORKUP_REFERENCE, changes_molecule=False)
             cleanup_input = g.product('automated_cleanup_input', 'Selected part of the pool for bead recovery',
                                       MaterialKind.MOLECULAR, state=finished.state, inferred=True)
-            pool_stock = g.product('automated_pool_remainder', 'Pool material outside cleanup allocation',
-                                   MaterialKind.MOLECULAR, inferred=True)
+            pool_stock = g.product('automated_pool_remainder', 'Pool material outside cleanup allocation, if any',
+                                   MaterialKind.MOLECULAR, state=pool.state, inferred=True)
             g.react('automated_cleanup_allocate', 'INFERRED — allocate pooled cDNA for bead purification',
                     StepKind.SPLIT, ((pool, InputRole.TEMPLATE),), (cleanup_input, pool_stock),
                     source=AUTOMATED_WORKUP_REFERENCE, changes_molecule=False)

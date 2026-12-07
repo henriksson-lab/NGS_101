@@ -69,30 +69,34 @@ def circle_rows_model():
     return CIRCLE.rows("Gibson-assembled covalent circle")
 
 
-def rca_construct(copies=3):
-    """A schematic concatemer whose repeat units come from the circular template."""
+def rca_construct(copies=3, *, template=CIRCLE_TEMPLATE):
+    """A repeat reference in the orientation of one strand of the duplex circle."""
     # Exact hexamer landing is stochastic, so show units rather than fabricate one site.
     parts = []
     for i in range(copies):
-        for s in CIRCLE_TEMPLATE:
+        for s in template:
             parts.append(seg(f"copy {i + 1}: {s.name}", s.top, s.tag,
                              placeholder=s.placeholder, inferred=s.inferred,
                              bottom=s.bottom, feature=s.feature, length_bp=s.length_bp))
     return Construct(parts, name=f"{copies}-repeat R2C2 RCA concatemer")
 
 
-def branched_rca_rows():
-    """Model-derived displaced products represent random-primed phi29 branches."""
+def branched_rca_scene(template):
+    """Selected strand products from random-primed phi29 copying."""
     sc = Scene()
-    sc.strand("primary RCA product", list(rca_construct(3)), label="primary RCA strand")
-    sc.strand("displaced branch 1", list(rca_construct(2)), label="displaced branch")
-    sc.strand("displaced branch 2", list(rca_construct(1)), label="short displaced branch")
-    return sc.rows()
+    sc.strand("primary RCA product", list(rca_construct(3, template=template)), label="primary RCA strand")
+    sc.strand("displaced branch 1", list(rca_construct(2, template=template)), label="displaced branch")
+    sc.strand("displaced branch 2", list(rca_construct(1, template=template)), label="short displaced branch")
+    return sc
 
 
-def debranched_rca_scene():
-    """A single linear concatemer released from the branched RCA network."""
-    product = rca_construct()
+def branched_rca_rows():
+    return branched_rca_scene(CIRCLE_TEMPLATE).rows()
+
+
+def debranched_rca_scene(product=None):
+    """A selected linear concatemer released from the branched RCA network."""
+    product = product or rca_construct()
     sc = Scene()
     sc.strand("debranched concatemer", list(product), label=product.name)
     sc.labels("debranched concatemer")
@@ -308,7 +312,7 @@ def protocol_graph(*, human=False):
     phi29 = graph.input("phi29", "phi29 strand-displacing polymerase",
                         MaterialKind.CATALYST)
     rca_sample = graph.product("rca_sample", "Branched product from the representative well",
-                               MaterialKind.MOLECULAR, state=tuple(branched_rca_rows()))
+                               MaterialKind.MOLECULAR, state=branched_rca_scene(rca_input.state.linear))
     rca_other = graph.product("rca_other_products", "Branched products from the other four wells",
                               MaterialKind.MOLECULAR)
     graph.react("rolling_circle", "Random-prime rolling-circle amplification in separate wells",
@@ -331,8 +335,10 @@ def protocol_graph(*, human=False):
     t7 = graph.input("t7_endonuclease", "T7 endonuclease I", MaterialKind.CATALYST)
     t7_buffer = graph.input("t7_buffer", "Water and NEB Buffer 2 for simultaneous elution and debranching",
                             MaterialKind.CONDITION, source=release_source)
+    retained_primary = Construct(retained_branched.state.strands["primary RCA product"].segs,
+                                  name="Selected debranched R2C2 concatemer")
     debranched = graph.product("debranched", "Debranched concatemers in the bead-containing mixture",
-                               MaterialKind.MOLECULAR, state=debranched_rca_scene())
+                               MaterialKind.MOLECULAR, state=debranched_rca_scene(retained_primary))
     graph.react("debranch", "Elute and debranch RCA with T7 endonuclease (37 °C, 2 h)",
                 StepKind.DIGESTION,
                 ((retained_branched, InputRole.TEMPLATE), (t7, InputRole.CATALYST),

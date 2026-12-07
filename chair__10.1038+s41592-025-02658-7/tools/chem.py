@@ -105,9 +105,13 @@ def dna_library() -> Construct:
     ], name="ChAIR-DNA library (contact molecule)")
 
 
-RNA_LIBRARY = Construct([role("10x Multiome GEX P5 end"), role("10x GEX cell barcode"),
-                         role("UMI", tag="umi"), role("poly(dT)VN and cDNA insert"),
-                         role("10x GEX P7 end with sample index")],
+GEX_CELL = role("10x GEX cell barcode", tag="cbc",
+                molecular_feature=feature("gex_cell_barcode", "cell_barcode", "whitelist",
+                                          whitelist="10x Multiome GEX gel-bead barcodes"))
+GEX_UMI = role("GEX UMI", tag="umi",
+               molecular_feature=feature("gex_umi", "umi", "random"))
+RNA_LIBRARY = Construct([role("10x Multiome GEX P5 end"), GEX_CELL, GEX_UMI,
+                         role("poly(dT)VN and cDNA insert"), role("10x GEX P7 end with sample index")],
                         name="ChAIR-RNA library roles")
 
 FINAL_LIBRARY = dna_library()
@@ -146,7 +150,11 @@ def contact_state():
 
 
 def gem_state():
-    return molecule("GEM products", (CELL, role("transposed ChAIR DNA"), role("cDNA")))
+    scene = Scene()
+    scene.strand("DNA", [CELL, role("Transposed ChAIR DNA")], label="Cell-barcoded ChAIR DNA")
+    scene.strand("cDNA", [GEX_CELL, GEX_UMI, role("mRNA-derived cDNA")],
+                 label="Cell-barcoded GEX cDNA")
+    return scene
 
 
 def _pcr(g, ident, label, template, primer_supply, hifi, out, *, source=None, reverse=None):
@@ -300,17 +308,19 @@ def protocol_graph():
             StepKind.EXTENSION, ((emulsion, R), (carried_enzymes, C)), (gems,),
             source="ChAIR Supplementary Information steps 36–41 and CG000338 Rev G introduction")
     recovery = g.input("recovery_agent", "Recovery Agent", MaterialKind.SELECTION)
-    broken = g.product("recovered", "aqueous GEM products", M)
+    recovery_source = "Published ChAIR Supplementary Information steps 42–60"
+    broken = g.product("recovered", "aqueous GEM products", M, state=gems.state)
     oil = g.product("partitioning_oil", "Recovery Agent/partitioning oil phase", MaterialKind.WASTE)
     g.react("break_emulsion", "Break emulsion; remove oil phase", StepKind.CLEANUP,
-            ((gems, R), (recovery, InputRole.SELECTION)), (broken, oil), changes_molecule=False)
+            ((gems, R), (recovery, InputRole.SELECTION)), (broken, oil), changes_molecule=False, source=recovery_source)
     g.discard(oil, "removed from the bottom of the tube")
     pk = g.input("proteinase_k", "Proteinase K", MaterialKind.CATALYST)
-    decrosslinked = g.product("decrosslinked", "decrosslinked DNA and cDNA", M)
+    decrosslinked = g.product("decrosslinked", "decrosslinked DNA and cDNA", M, state=broken.state)
     g.react("decrosslink", "Proteinase K, 65 °C 2 h (reverse crosslinks)",
             StepKind.DEPROTEINIZATION, ((broken, R), (pk, C)), (decrosslinked,))
     dyna = g.input("dynabeads_cleanup", "Dynabeads Cleanup Mix (" + kit + ")", MaterialKind.SELECTION)
-    cleaned = g.product("cleaned", "purified nucleic acids in Elution Solution I", M)
+    cleaned = g.product("cleaned", "purified nucleic acids in Elution Solution I",
+                        M, state=decrosslinked.state)
     sup1 = g.product("cleanup_supernatant", "Dynabeads cleanup supernatant and ethanol washes",
                      MaterialKind.WASTE)
     g.react("dynabeads_cleanup_step", "Dynabeads cleanup and elution", StepKind.CLEANUP,
@@ -319,11 +329,15 @@ def protocol_graph():
     g.discard(sup1, "removed on the magnet")
     m280 = g.input("m280", "Dynabeads M-280 streptavidin, iBlock- and genomic-DNA-blocked",
                    MaterialKind.SELECTION)
-    dna = g.product("dna_component", "biotinylated DNA on M-280 beads (DNA component)", M, state=contact_state())
-    cdna = g.product("cdna_component", "M-280 supernatant (cDNA component)", M)
+    dna = g.product("dna_component", "biotinylated DNA on M-280 beads (DNA component)", M,
+                    state=molecule("Traced DNA class in the bead fraction",
+                                   tuple(cleaned.state.strands["DNA"].segs)))
+    cdna = g.product("cdna_component", "M-280 supernatant (cDNA component)", M,
+                     state=molecule("Traced cDNA class in the supernatant",
+                                    tuple(cleaned.state.strands["cDNA"].segs)))
     g.react("streptavidin_capture", "Capture biotinylated dsDNA on M-280 beads (RT 45 min)",
             StepKind.AFFINITY_CAPTURE, ((cleaned, R), (m280, InputRole.SELECTION)),
-            (dna, cdna), changes_molecule=False)
+            (dna, cdna), changes_molecule=False, source=recovery_source)
 
     hifi = g.input("nebnext_hifi", "NEBNext High-Fidelity 2× PCR Master Mix", MaterialKind.CATALYST)
     dna_amp = g.product("dna_preamp", "pre-amplified ChAIR DNA", M, state=molecule("pre-amplified ChAIR DNA", (CELL, role("pre-amplified contact and accessible DNA"))))
@@ -408,7 +422,7 @@ def protocol_graph():
                    "barcode and R3 is the second genomic mate. This is a FASTQ naming convention; "
                    "instrument cycles remain open."))
 
-    cdna_clean = g.product("cdna_clean", "1.8× SPRI-purified cDNA component", M, state=molecule("cDNA component", (role("GEX cell barcode"), role("molecular UMI"), role("cDNA"))))
+    cdna_clean = g.product("cdna_clean", "1.8× SPRI-purified cDNA component", M, state=cdna.state)
     cdna_rej = g.product("cdna_sup_rejects", "1.8× SPRI supernatant", MaterialKind.WASTE)
     g.react("cdna_cleanup", "1.8× SPRI of the M-280 supernatant", StepKind.CLEANUP,
             ((cdna, R), (spri, InputRole.SELECTION)), (cdna_clean, cdna_rej),
@@ -420,7 +434,7 @@ def protocol_graph():
     cdna_preamp_clean = spri_recovery(
         "cdna_preamp_cleanup", "Recover pre-amplified cDNA by 1.6× SPRI",
         cdna_amp, "35 µL recovered cDNA for amplification")
-    cdna_full = g.product("cdna_amplified", "amplified cDNA", M)
+    cdna_full = g.product("cdna_amplified", "amplified cDNA", M, state=cdna_preamp_clean.state)
     _pcr(g, "cdna_amplification", "Amplify cDNA (7 cycles)", cdna_preamp_clean,
          "cDNA Primers", hifi, cdna_full)
     cdna_full_clean = spri_recovery(

@@ -1,5 +1,6 @@
 """Vitak et al. 2017 SCI-seq four-index library geometry."""
 from __future__ import annotations
+from dataclasses import replace
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
@@ -7,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
 import nextera as nx
 import seqprimers as sp
+from assembly_geometry import pcr_product
 from batch_ngs import seg
 from chemdraw import Construct, Row, Scene, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer
@@ -136,7 +138,7 @@ def protocol_graph():
     sorting=graph.input("sorting_rule","FANS redistribution of 22 nuclei per PCR well",
                         MaterialKind.SELECTION)
     resorted=graph.product("resorted","pooled and resorted indexed nuclei",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR,state=tagged.state)
     excluded=graph.product("excluded","nuclei excluded during sorting",MaterialKind.WASTE)
     graph.react("resort","Pool and resort22 nuclei per PCR well",StepKind.SAMPLING,
                 ((tagged,InputRole.TEMPLATE),(sorting,InputRole.SELECTION)),
@@ -151,8 +153,15 @@ def protocol_graph():
                       MaterialKind.CATALYST, source=pcr_source)
     sybr = graph.input("library_pcr_sybr", "SYBR Green, FMC BioProducts 50513",
                        MaterialKind.CONDITION, source=pcr_source)
+    # Keep both transposase barcode features from the sorted fragment class.
+    # The reference's outer S5/S7 intervals become represented after extension.
+    extended_reference = Construct([
+        GAP_EXTENDED.get("S5"),
+        *resorted.state.strands["top"].segs,
+        GAP_EXTENDED.get("S7 reverse complement"),
+    ], name=GAP_EXTENDED.name)
     extended = graph.product("extended", "Gap-extended indexed fragments",
-                              MaterialKind.MOLECULAR, state=GAP_EXTENDED)
+                              MaterialKind.MOLECULAR, state=extended_reference)
     components = (
         (i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL),
         (mix, InputRole.CATALYST), (sybr, InputRole.CONDITION),
@@ -172,8 +181,12 @@ def protocol_graph():
         statement="Vitak Supplementary Protocol Tables 1 and 2 give the transferred "
                   "Tn5 ends and indexed PCR primer families. The 3′ s5 and s7 blocks anneal "
                   "to the gap-extended duplex. Index and flow-cell blocks are 5′ primer tails.")
-    library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
-                          state=FINAL_LIBRARY)
+    copied = pcr_product(geometry, PCR_I5, PCR_I7, name=FINAL_LIBRARY.name,
+                         whole_placeholders=True)
+    indexed = Construct([
+        replace(part, top=part.top.upper()) if part.placeholder else part for part in copied
+    ], name=copied.name)
+    library=graph.product("library",indexed.name,MaterialKind.LIBRARY,state=indexed)
     graph.react("library_pcr","Add second PCR-well indexes: 15–20 cycles monitored in real time",
                 StepKind.PCR,
                 ((extended,InputRole.TEMPLATE), *retained),
@@ -256,7 +269,7 @@ def protocol_graph():
                                   assay.id,"quantify_library","normalize_library","prepare_loading",loaded.id),
                                  qc_source)
     graph.sequence(loaded, SequencingPlan(
-        library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
+        library=loaded.state, primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
         read_lengths={"Read 1": 50, "Read 2": 50},
         read_uses={"Read 1": "include", "Read 2": "include",

@@ -197,7 +197,12 @@ def protocol_graph():
             changes_molecule=False, source=cdna_primer_source)
     g.declare_reviewed_scope((cdna_mix.id, "inventory_cdna_primer_mix", pool.id, pool_r.id), cdna_primer_source)
     amp_pol=g.input("cdna_polymerase","10x cDNA amplification master mix",MaterialKind.CATALYST)
-    amplified=g.product("amplified_pool","amplified cDNA with antibody-derived tags",MaterialKind.MOLECULAR,state=population("post-cDNA-PCR CITE-seq products",(role("amplified cDNA >300 bp; native ends unassigned"),),tuple(adt_precursor().segments)))
+    transcript = cdna.state.strands["switched transcript cDNA"]
+    retained_transcript = (*transcript.segs[:-1], role("amplified distal cDNA end"))
+    amplified=g.product("amplified_pool","amplified cDNA with antibody-derived tags",
+                        MaterialKind.MOLECULAR,
+                        state=population("post-cDNA-PCR CITE-seq products",
+                                         retained_transcript, tuple(adt_precursor().segments)))
     preamp_geometry = StrandPCRGeometry(
         cdna.state,
         (PCRStrandContact("switched transcript cDNA", pool_r.id, pool_r.state, len(V2_CDNA_REVERSE)),),
@@ -212,8 +217,8 @@ def protocol_graph():
             geometry=preamp_geometry,source=cdna_primer_source)
     fractionation_source = "Stoeckius et al., published CITE-seq protocol, p. 4, post-amplification SPRI selection"
     spri=g.input("spri_06x","0.6X SPRI beads",MaterialKind.SELECTION,source=fractionation_source)
-    rna=g.product("rna_branch","bead-bound cDNA >300 bp",MaterialKind.MOLECULAR,state=molecule("post-PCR transcript fraction",(role("amplified transcript cDNA; native ends unassigned"),)))
-    adt=g.product("adt_branch","supernatant ADTs ~180 bp",MaterialKind.MOLECULAR,state=population("short ADT fraction", tuple(adt_precursor().segments),
+    rna=g.product("rna_branch","bead-bound cDNA >300 bp",MaterialKind.MOLECULAR,state=molecule("post-PCR transcript fraction", amplified.state.strands["population 1"].segs))
+    adt=g.product("adt_branch","supernatant ADTs ~180 bp",MaterialKind.MOLECULAR,state=population("short ADT fraction", amplified.state.strands["population 2"].segs,
                                                    (role("potential partner strands and carryover species"),)))
     g.react("split","Retain cDNA on beads and collect ADTs in the supernatant",StepKind.SELECTION,
             ((amplified,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(rna,adt),

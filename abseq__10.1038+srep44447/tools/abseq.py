@@ -66,7 +66,7 @@ def soe_contributors(lysate, barcode):
     return view
 
 
-def linked_product_view():
+def linked_product_view(label="Representative linked duplex region from Figure 1d"):
     """Regional arrangement from Figure 1d for a selected CD3 product."""
     barcode = Segment('Cell barcode', 'NNNNNNNNNN', placeholder=True, inferred=True,
                       note='Illustrative width; the paper also uses eight-N notation.',
@@ -79,7 +79,7 @@ def linked_product_view():
                   feature=feature('abseq.umi', 'umi', 'random'))
     return Scene.duplex(
         [barcode, homology, tag, umi],
-        label='Representative linked duplex region from Figure 1d',
+        label=label,
     )
 
 
@@ -174,7 +174,6 @@ def protocol_graph():
                       K.CONDITION, source=exchange_source)
     g.declare_reviewed_scope((cycling.id,), exchange_source)
     linked_daughters = []
-    linked_view = linked_product_view()
     tag_view = inactive.state
     for i, (daughter, stock) in enumerate(zip(exchanged, exchanged_stocks), 1):
         daughter_p5 = g.product(f'soe_p5_{i}', 'P5 already present in this daughter', K.OLIGO, state=p5.state)
@@ -197,7 +196,8 @@ def protocol_graph():
                 geometry=PCRGeometry.unavailable(
                     daughter.state, reason='Complete contributing strand orders and primer placements remain unresolved.'))
         linked = g.product(f'linked_{i}', f'Linked SOE products in daughter {i}', K.MOLECULAR,
-                           state=linked_view, inferred=True)
+                           state=linked_product_view(f"Daughter {i}: representative linked duplex region"),
+                           inferred=True)
         g.react(f'extend_soe_{i}', f'INFERRED — illustrate linked DNA after overlap extension in daughter {i}',
                 S.EXTENSION, ((antibody_copy,R.TEMPLATE),(barcode_copy,R.STRUCTURAL),(residual_enzyme,R.CATALYST)),
                 (linked,), geometry=UnresolvedOverlapExtension(
@@ -210,7 +210,16 @@ def protocol_graph():
         g.declare_reviewed_scope((f'soe_{i}', f'extend_soe_{i}', linked.id), SOURCE)
         linked_daughters.append(linked)
     breaker = g.input('emulsion_breaker', 'Perfluorooctanol and centrifugation', K.CONDITION)
-    aqueous = g.product('aqueous', 'Combined aqueous DNA after emulsion break', K.MOLECULAR, state=linked_daughters[0].state)
+    combined = Scene()
+    for i, daughter in enumerate(linked_daughters, 1):
+        top = daughter.state.strands["top"]
+        bottom = daughter.state.strands["bottom"]
+        strand = f"daughter {i} top"
+        combined.strand(strand, top.segs, label=top.label)
+        combined.anneal(f"daughter {i} bottom", bottom.segs, to=strand,
+                        pair=(bottom.segs[-1].name, top.segs[0].name), label=bottom.label)
+    aqueous = g.product('aqueous', 'Combined aqueous DNA after emulsion break',
+                        K.MOLECULAR, state=combined)
     oil = g.product('recovery_oil', 'Separated oil and emulsion material', K.WASTE)
     g.react('break_emulsion', 'Break the cycled droplets and collect the aqueous phase', S.EXTRACTION,
             tuple((x,R.TEMPLATE) for x in linked_daughters) + ((breaker,R.CONDITION),),

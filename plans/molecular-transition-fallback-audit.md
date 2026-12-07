@@ -6474,3 +6474,12 @@ has already been installed on the selected molecular class, then carry
 that feature through the actual retained branch. Keep peer libraries
 independent and leave acquisition unassigned where no source describes
 the matching run.
+
+### Checkpoint 11980 verify missing strand ends at a retained reaction boundary
+
+Use the unresolved-geometry inventory to prioritize named end repair,
+tailing, opening and ligation steps that already identify the retained
+molecule. Add the source-established end polarity, pairing and chemical
+state to that actual input or output. Keep unknown interior bases
+symbolic. For a recovered molecule or pool, trace the checked end to
+the next operation before assigning a contact there.

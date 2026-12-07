@@ -162,9 +162,9 @@ def protocol_graph() -> ProtocolGraph:
                 (purified, cleanup_waste), source=input_scope)
     graph.discard(cleanup_waste, "Excluded during preamplification-product cleanup.")
     picogreen = graph.product("preamp_picogreen", "Analytical PicoGreen quantification aliquot",
-                              MaterialKind.QC)
+                              MaterialKind.QC, state=purified.state)
     bioanalyzer = graph.product("preamp_bioanalyzer", "Analytical Bioanalyzer sizing aliquot",
-                                MaterialKind.QC)
+                                MaterialKind.QC, state=purified.state)
     measured = graph.product("measured_preamp", "Retained cDNA from a sample that passes both checks",
                              MaterialKind.MOLECULAR, state=purified.state)
     graph.react("allocate_preamp_qc", "Reserve separate cDNA samples for concentration and sizing",
@@ -187,8 +187,8 @@ def protocol_graph() -> ProtocolGraph:
         measured_conditions.append((result, InputRole.CONDITION))
     selected_input = graph.product("nextera_input", "Selected 0.8 ng amplified cDNA",
                                    MaterialKind.MOLECULAR, state=measured.state)
-    rest = graph.product("preamp_remaining_stock", "Material outside the selected Nextera input",
-                         MaterialKind.MOLECULAR)
+    rest = graph.product("preamp_remaining_stock", "Untransferred amplified cDNA, if present",
+                         MaterialKind.MOLECULAR, state=measured.state)
     graph.react("allocate_nextera_cdna", "Select the reported cDNA input for Nextera XT",
                 StepKind.SPLIT, ((measured, InputRole.TEMPLATE), *measured_conditions),
                 (selected_input, rest),

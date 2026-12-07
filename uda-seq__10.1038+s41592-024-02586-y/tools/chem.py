@@ -350,13 +350,17 @@ def protocol_graph():
     g.discard(oil,"pink oil phase removed from the bottom of the tube and discarded")
     well=g.product("well","representative well (2 µL of nuclei)",MaterialKind.MOLECULAR,
                    state=released.state, inferred=True, source=ATAC_KIT)
-    other=g.product("other_wells","other wells of the 96-well plate",MaterialKind.MOLECULAR)
-    g.react("redistribute","Mix and dispense 2 µL per well into a 96-well plate",StepKind.SPLIT,
-            ((released,InputRole.TEMPLATE),),(well,other),changes_molecule=False)
-    g.mark_terminal(Terminal("other_wells",Disposition.UNRESOLVED,
-        "each other well is processed identically with its own well-unique index primers; drawn once"))
-
     recovery_source = "Wang et al. published Methods, Release of cells from droplets and splitting"
+    other=g.product("other_wells","other wells of the 96-well plate",
+                    MaterialKind.MOLECULAR, state=released.state,
+                    source=recovery_source)
+    g.react("redistribute","Mix and dispense 2 µL per well into a 96-well plate",StepKind.SPLIT,
+            ((released,InputRole.TEMPLATE),),(well,other),changes_molecule=False,
+            source=recovery_source)
+    g.mark_terminal(Terminal("other_wells",Disposition.UNRESOLVED,
+        "Independent well contributions carry the same pre-indexing molecular classes. "
+        "Exact droplet identifiers may vary across molecules, and well-specific primers are added later."))
+
     pk = g.input("proteinase_k", "Proteinase K (1 µL per well)", MaterialKind.CATALYST,
                  source=recovery_source)
     eb = g.input("well_digest_eb", "EB buffer (5 µL per well)", MaterialKind.CONDITION,
