@@ -103,21 +103,41 @@ def _sccc_graph(d, final):
     bead_primer = graph.input("bead_primer", "droplet oligo(dT) cell-barcode/UMI primer",
                               MaterialKind.OLIGO)
     rt = graph.input("reverse_transcriptase", "reverse transcriptase", MaterialKind.CATALYST)
-    cdna = graph.product("barcoded_cdna", "cell-barcoded SRT cDNA",
-                         MaterialKind.MOLECULAR,
-                         state=molecule("barcoded SRT cDNA", (CELL, UMI,
-                             role("insertion-flank cDNA"), role("terminal-repeat cDNA"))))
-    graph.react("reverse_transcribe", "Reverse-transcribe and barcode the SRT transcript",
+    division_source = "Published Cell STAR Methods, Single cell RNA-seq library preparation, lines 222–226"
+    host_rna = graph.input("endogenous_rna_at_rt", "Endogenous polyadenylated RNA within the same GEMs",
+                           MaterialKind.MOLECULAR, source=division_source)
+    mixed_cdna = Scene()
+    mixed_cdna.strand("endogenous cDNA", (CELL, UMI, role("endogenous transcript cDNA")),
+                      label="Cellular transcript-derived first strand")
+    mixed_cdna.strand("other cDNA", (CELL, UMI, role("insertion-flank cDNA"),
+                      role("terminal-repeat cDNA")), label="Independent junction-derived cDNA")
+    cdna = graph.product("barcoded_cdna", "Mixed cDNA made during GEM-RT with TSO omitted",
+                         MaterialKind.MOLECULAR, state=mixed_cdna)
+    graph.react("reverse_transcribe", "Reverse-transcribe the co-present RNA templates",
                 StepKind.REVERSE_TRANSCRIPTION,
-                ((transcript, InputRole.TEMPLATE), (bead_primer, InputRole.STRUCTURAL),
-                 (rt, InputRole.CATALYST)), (cdna,))
-    expression = graph.product("expression_branch", "expression-library aliquot",
-                               MaterialKind.MOLECULAR, state=cdna.state)
-    junction = graph.product("junction_branch", "SRT-junction aliquot",
-                             MaterialKind.MOLECULAR, state=cdna.state)
-    graph.react("split_branches", "Split expression and SRT-junction branches",
-                StepKind.SPLIT, ((cdna, InputRole.TEMPLATE),), (expression, junction),
-                changes_molecule=False)
+                ((transcript, InputRole.TEMPLATE), (host_rna, InputRole.TEMPLATE),
+                 (bead_primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (cdna,),
+                source=division_source)
+    gem_cleanup = graph.input("initial_gem_cleanup_supply",
+                              "Post GEM-RT cleanup; elute with 36.5 µL Elution Solution I",
+                              MaterialKind.SELECTION, source=division_source)
+    recovered_gem = graph.product("recovered_mixed_gem_cdna", "36 µL mixed GEM-RT eluate transferred",
+                                  MaterialKind.MOLECULAR, state=cdna.state)
+    initial_waste = graph.product("initial_gem_workup", "Workup fractions outside transferred eluate",
+                                  MaterialKind.WASTE)
+    graph.react("recover_before_expression_split", "Transfer the Post GEM-RT eluate before splitting",
+                StepKind.CLEANUP, ((cdna, InputRole.TEMPLATE), (gem_cleanup, InputRole.SELECTION)),
+                (recovered_gem, initial_waste), source=division_source)
+    graph.discard(initial_waste, "Physical workup fractions excluded from the transferred eluate")
+    expression = graph.product("expression_branch", "18 µL expression-library aliquot",
+                               MaterialKind.MOLECULAR, state=recovered_gem.state)
+    junction = graph.product("junction_branch", "18 µL SRT-junction aliquot",
+                             MaterialKind.MOLECULAR, state=recovered_gem.state)
+    graph.react("split_branches", "Split the recovered cDNA for expression and junction libraries",
+                StepKind.SPLIT, ((recovered_gem, InputRole.TEMPLATE),), (expression, junction),
+                changes_molecule=False, source=division_source)
+    graph.declare_reviewed_scope((host_rna.id, gem_cleanup.id, "recover_before_expression_split"),
+                                  division_source)
     reviewed = ["cell", "rna_polymerase", "transcribe_srt", "bead_primer",
                 "reverse_transcriptase", "reverse_transcribe", "split_branches"]
     expression_final = Construct([role("10x expression P5 end"), CELL, UMI,
@@ -215,7 +235,10 @@ def _sccc_graph(d, final):
         "for 30 s and 72 °C for 5 min, then 72 °C for 10 min and hold at 4 °C",
         MaterialKind.CONDITION, source=enrich_source,
     )
-    amplicon = graph.product("junction_amplicon", "phosphorylated internally biotinylated SRT amplicons", MaterialKind.MOLECULAR, state=junction.state)
+    junction_view = molecule("Selected junction-library product class",
+                             junction.state.strands["other cDNA"].segs)
+    amplicon = graph.product("junction_amplicon", "Phosphorylated internally biotinylated SRT amplicons",
+                             MaterialKind.MOLECULAR, state=junction_view)
     graph.react("amplify_junction", "Amplify the SRT junction from 9 µl RT product with the two phosphorylated biotinylated primers", StepKind.PCR,
                 ((junction, InputRole.TEMPLATE), (junction_forward, InputRole.STRUCTURAL),
                  (junction_reverse, InputRole.STRUCTURAL), (junction_polymerase, InputRole.CATALYST),
@@ -350,7 +373,7 @@ def _sccc():
                                           role("transposon terminal repeat"),
                                           role("genomic insertion flank"), role("poly(A)"))),
          "Removing the transposon's polyadenylation signal makes the insertion junction part of the RNA 3′ UTR."),
-        ("Run droplet RT and split the barcoded first-strand product",
+        ("Run droplet RT, recover the eluate and split it",
          molecule("SRT cDNA", (CELL, UMI, role("insertion-flank cDNA"),
                                 role("terminal-repeat cDNA"))),
          "One aliquot becomes the expression library; the other is amplified specifically for SRT transcripts."),

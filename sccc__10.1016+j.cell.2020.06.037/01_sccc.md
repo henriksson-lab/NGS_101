@@ -111,3 +111,12 @@ Reviewed the published Methods XML text lines 232–234, publisher Supplementary
 ### Cleanup of the expression aliquot
 
 The [published Cell Methods, Single cell RNA-seq library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC7510185/) sends the second RT reaction to the Silane cleanup beginning at step D. The [Chromium Single Cell 3′ v2 guide CG00052 Rev D, step 2D onward](https://assets.ctfassets.net/an68im79xiti/UhAMGmlaEMmYMaA4A4Uwa/274a813b81e42cba81345d49380432d7/CG00052_SingleCell3_ReagentKitv2UserGuide_RevD.pdf#page=24) prepares the Silane mix, captures cDNA, washes the beads and elutes the retained material. This cleanup is specific to the expression aliquot after the second RT. The guide provides the referenced cleanup sequence, and the study's exact guide revision remains unassigned.
+
+### Recovered mixed cDNA before expression processing
+
+The authors transfer 36 µL after the initial Post GEM-RT cleanup and split
+it into two 18 µL aliquots. Both are portions of the same preparation
+containing cellular cDNA and junction-derived cDNA. Template-switch oligo
+is restored to the expression aliquot, which undergoes its own subsequent
+Silane cleanup.
+[Published single-cell RNA-seq library Methods](https://doi.org/10.1016/j.cell.2020.06.037)

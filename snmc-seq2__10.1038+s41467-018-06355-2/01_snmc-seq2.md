@@ -36,3 +36,13 @@ specification and exact native P7 landing remain open. No predecessor primer
 bases, fixed tail length or read-trimming parameter is transferred to snmC-seq2.
 
 The first pooled SPRI workup retains the priming products on the beads, washes them three times, and elutes them in EB. The physically transferred supernatant enters a clean plate for denaturation and Adaptase. The selected indexed priming product remains visible throughout the workup. [Luo et al., Supplementary Methods, Steps 6–10](https://pmc.ncbi.nlm.nih.gov/articles/PMC6147798/).
+
+## Column pools and sequencing input
+
+Published Supplementary Methods steps 22–26 combine eight second-SPRI
+eluates from each column. Each of the 12 column pools is then purified,
+measured independently, normalized, and combined for sequencing. The graph
+preserves the other seven eluates as members of the selected column and
+distinguishes the other measured column pools at the final transfer.
+Peer index assignments and recoveries remain open.
+[Published Supplementary Information](https://doi.org/10.1038/s41467-018-06355-2)

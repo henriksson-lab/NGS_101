@@ -301,12 +301,21 @@ def protocol_graph():
                 (purified, excluded), source=SI)
     graph.discard(excluded, "Excluded by post-PCR purification; composition unspecified")
     controls_source = SI + "; ‘Preparation of spike-ins’, printed p. 6"
-    phix = graph.input("phix_library", "Prepared PhiX sequencing control library (FC-110-3001)",
-                       MaterialKind.LIBRARY, source=controls_source)
+    phix_source = (controls_source + "; Illumina 2013 technical note, ‘Using a PhiX Control "
+                   "for HiSeq Sequencing Runs’, FC-110-3001")
+    phix_state = molecule("Prepared PhiX control", (role("Commercial sequencing library fragments"),))
+    phix = graph.input("phix_library", "Prepared PhiX Control v3 library (FC-110-3001)",
+                       MaterialKind.LIBRARY, state=phix_state, source=phix_source)
+    calibration_state = molecule("Synthetic TAIL-seq calibrators",
+                                 (role("Independently amplified and gel-purified calibrator molecules"),))
     controls = graph.input("poly_a_controls", "Independently amplified and gel-purified barcoded poly(A) calibrators",
-                           MaterialKind.LIBRARY, source=controls_source)
+                           MaterialKind.LIBRARY, state=calibration_state, source=controls_source)
+    mixture = Scene.duplex(purified.state.segments, label="Selected sample TAIL-seq library duplex")
+    for stock in (phix, controls):
+        strand, = stock.state.strands.values()
+        mixture.strand(stock.id, strand.segs, label=stock.label)
     library = graph.product("library", "TAIL-seq sequencing mixture with independent controls",
-                            MaterialKind.LIBRARY, state=purified.state, source=controls_source)
+                            MaterialKind.LIBRARY, state=mixture, chemical_state=purified.state, source=controls_source)
     graph.react("pool_controls", "Combine the sample library with the prepared PhiX and poly(A) controls",
                 StepKind.POOL,
                 ((purified, InputRole.TEMPLATE), (phix, InputRole.TEMPLATE),
@@ -321,7 +330,7 @@ def protocol_graph():
                 (loaded,), changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope((instrument.id, "load_pool", loaded.id), acquisition_source)
     graph.sequence(loaded, SequencingPlan(
-        library=loaded.state, primers=SEQ_PRIMERS, acquired_roles=("Read 1", "Read 2"),
+        library=purified.state, primers=SEQ_PRIMERS, acquired_roles=("Read 1", "Read 2"),
         read_lengths=READ_LENGTHS, read_uses={"Read 1": "include", "Read 2": "extract_then_include"},
         unassigned_roles=("Index 1 (i7)",),
         limitation="Supplementary Methods give the 51 × 251 paired-end run and barcoded spike-ins. "

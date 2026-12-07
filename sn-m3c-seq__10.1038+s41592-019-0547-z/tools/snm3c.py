@@ -1,4 +1,5 @@
 """Lee2019 sn-m3C-seq: owned contact front end and source-qualified2018 native finish."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -196,15 +197,21 @@ def protocol_graph():
              reverse_region=NATIVE_P7_REGION,
              statement='The P5 footprint pairs with copied RP-H after successful initial copying. '
                        'The native P7 binding site and whole-template geometry remain open.'))
- paired_amp=g.input('paired_amp','Indexed contact library in the corresponding PCR plate well',
-                    MaterialKind.MOLECULAR)
- clean1=g.product('clean1','First recovered pool',MaterialKind.LIBRARY,state=POST_PCR_STATE)
- w1=g.product('waste1','First cleanup non-retained fraction',MaterialKind.WASTE)
  cleanup_source = 'Lee et al. 2019 library Methods citing Luo et al. 2018 Supplementary Methods steps 17–22'
+ paired_amp=g.input('paired_amp','Indexed contact library in the corresponding PCR plate well',
+                    MaterialKind.MOLECULAR,
+                    state=role_scene('independently indexed DNA from corresponding PCR well',
+                                     'Other well before the first cleanup'),
+                    source=cleanup_source)
+ first_pool_view = deepcopy(amp.state)
+ first_pool_view.strand('paired PCR well', paired_amp.state.strands["DNA"].segs,
+                        label='Corresponding indexed PCR well contribution')
+ clean1=g.product('clean1','First recovered pool',MaterialKind.LIBRARY,state=first_pool_view)
+ w1=g.product('waste1','First cleanup non-retained fraction',MaterialKind.WASTE)
  magnet_workup = g.input('magnet_workup', 'Magnetic separation, washes and elution',
                          MaterialKind.CONDITION, source=cleanup_source)
  round1 = g.product('first_plate_pool', 'Corresponding indexed PCR well contents combined with SPRI beads',
-                    MaterialKind.LIBRARY, state=POST_PCR_STATE)
+                    MaterialKind.LIBRARY, state=first_pool_view)
  g.react('pool_first_plate_pairs', 'Combine corresponding PCR wells from four plates into two',
          StepKind.POOL, ((amp, InputRole.TEMPLATE), (paired_amp, InputRole.TEMPLATE),
                         (spri, InputRole.SELECTION)), (round1,),
@@ -214,11 +221,17 @@ def protocol_graph():
          (clean1, w1), source=cleanup_source)
  g.discard(w1,'Physical cleanup fraction.')
  paired_eluate=g.input('paired_eluate','First cleanup eluate from the corresponding well of the other plate',
-                       MaterialKind.MOLECULAR)
- clean2=g.product('clean2','Second recovered pool',MaterialKind.LIBRARY,state=POST_PCR_STATE)
+                       MaterialKind.MOLECULAR,
+                       state=role_scene('two independently indexed PCR-well lineages after first cleanup',
+                                        'Other plate eluate'),
+                       source=cleanup_source)
+ second_pool_view = deepcopy(clean1.state)
+ second_pool_view.strand('paired first-cleanup eluate', paired_eluate.state.strands["DNA"].segs,
+                         label='Corresponding eluate from the other plate')
+ clean2=g.product('clean2','Second recovered pool',MaterialKind.LIBRARY,state=second_pool_view)
  w2=g.product('waste2','Second cleanup non-retained fraction',MaterialKind.WASTE)
  round2 = g.product('second_plate_pool', 'Corresponding first-cleanup eluates combined with fresh SPRI beads',
-                    MaterialKind.LIBRARY, state=POST_PCR_STATE)
+                    MaterialKind.LIBRARY, state=second_pool_view)
  g.react('pool_second_plate_pairs', 'Combine corresponding eluates from two plates into one',
          StepKind.POOL, ((clean1, InputRole.TEMPLATE), (paired_eluate, InputRole.TEMPLATE),
                         (spri, InputRole.SELECTION)), (round2,),
@@ -230,18 +243,24 @@ def protocol_graph():
                            round1.id, round2.id), cleanup_source)
  g.discard(w2,'Physical cleanup fraction.')
  other_wells=g.input('other_column_wells','Other SPRI-recovered well eluates in the plate column',
-                     MaterialKind.MOLECULAR)
+                     MaterialKind.MOLECULAR,
+                     state=role_scene('separately recovered material from the other column wells',
+                                      'Other eluates from this column'),
+                     source=cleanup_source)
+ column_pool_view = deepcopy(clean2.state)
+ column_pool_view.strand('other column eluates', other_wells.state.strands["DNA"].segs,
+                          label='Other recovered column eluates')
  column=g.product('column_pool','Combined library eluates from one plate column',
-                  MaterialKind.LIBRARY,state=POST_PCR_STATE)
+                  MaterialKind.LIBRARY,state=column_pool_view)
  g.react('pool_column','Pool recovered well eluates by column before the third cleanup',
          StepKind.POOL,((clean2,InputRole.TEMPLATE),(other_wells,InputRole.TEMPLATE)),(column,))
- clean3=g.product('clean3','Third SPRI-recovered column pool',MaterialKind.LIBRARY,state=POST_PCR_STATE)
+ clean3=g.product('clean3','Third SPRI-recovered column pool',MaterialKind.LIBRARY,state=column_pool_view)
  w3=g.product('waste3','Third final cleanup non-retained fraction',MaterialKind.WASTE)
  g.react('cleanup3','Inherited final 0.8× SPRI cleanup',StepKind.CLEANUP,
          ((column,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(clean3,w3))
  g.discard(w3,'Physical cleanup fraction.')
  measured=g.product('measured_pool','Recovered column pool retained for sequencing',
-                    MaterialKind.LIBRARY,state=POST_PCR_STATE)
+                    MaterialKind.LIBRARY,state=column_pool_view)
  normalization_source = 'Lee et al. 2019 library Methods and Luo et al. 2018 Supplementary Methods step 26'
  qc = g.product('qubit_qc', 'Analytical column-pool aliquot', MaterialKind.QC,
                 state=clean3.state)

@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, MolecularState, Scene, Segment, complement_segments, feature, revcomp
 from protocol_model import role
 import illumina as il
 import nextera as nx
@@ -320,8 +320,25 @@ def protocol_graph() -> ProtocolGraph:
     graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                                  "Untransferred library volume and fate are unassigned."))
     graph.declare_reviewed_scope(("allocate_library_qc", "allocate_loading"), qc_source)
+    # Table 5 rows X536_spike-in and X755_spike-in provide the PCR orders.
+    spike_i5 = (
+        Segment("P5", il.P5),
+        Segment("X536 i5", "TCCTACGG", feature=feature("snatac.spike_i5", "sample_index", "fixed")),
+        Segment("X536 fixed 3′ arm", "AGCAGCCGTCGCAG"),
+    )
+    spike_i7 = (
+        Segment("P7", il.P7),
+        Segment("X755 i7", "CTAAGAAC", feature=feature("snatac.spike_i7", "sample_index", "fixed")),
+        Segment("X755 fixed 3′ arm", "CAGAGCACCCGAGCC"),
+    )
+    insert = role("Other spike-in intervals and insert remain unresolved", inferred=True)
+    spike_view = Scene.duplex(
+        (*spike_i5, insert, *complement_segments(spike_i7)),
+        label="INFERRED — primer-derived intervals in the separate base-diversity library",
+        unpaired=(insert.name + "'",),
+    )
     spike_in = graph.input("base_diversity_library", "Separate base-diversity library from Supplementary Table 5",
-                           MaterialKind.LIBRARY, source=qc_source)
+                           MaterialKind.LIBRARY, source=qc_source, state=spike_view, inferred=True)
     declare_input_origin(
         graph, spike_in, title="Preissl et al. 2018 and Supplementary Table 5",
         url="https://doi.org/10.1038/s41593-018-0079-3",
@@ -330,8 +347,16 @@ def protocol_graph() -> ProtocolGraph:
         limitation="The source describes different transposon and PCR oligos for this library. "
                    "It enters only at lane loading. Its complete product ensemble and "
                    "contribution to the lane remain unassigned.")
+    main_view = Scene.duplex(
+        library.state.segments, label="Main snATAC library",
+        unpaired=tuple(part.name + "'" for part in library.state if part.is_role_token()),
+    )
+    lane_view = MolecularState(
+        "Independent libraries in the HiSeq lane",
+        tuple(main_view.rows()) + tuple(spike_in.state.rows()),
+    )
     lane = graph.product("main_lane_library_mix", "snATAC library and independent base-diversity control",
-                         MaterialKind.LIBRARY, state=final)
+                         MaterialKind.LIBRARY, state=lane_view)
     graph.react("mix_base_diversity_library", "Combine the selected lane contribution with the sequencing spike-in",
                 StepKind.POOL, ((library, InputRole.TEMPLATE), (spike_in, InputRole.TEMPLATE)),
                 (lane,), changes_molecule=False, source=qc_source,

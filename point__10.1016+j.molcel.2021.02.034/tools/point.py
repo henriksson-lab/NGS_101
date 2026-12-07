@@ -10,7 +10,7 @@ from illumina import NEBNEXT_ARM_READ1, NEBNEXT_ARM_READ2, NEBNEXT_HAIRPIN_MODEL
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PrimerExtension
-from protocol_model import role
+from protocol_model import molecule, role
 from protocol_handoff import declare_input_origin
 SOURCE='Sousa-Luís et al.2021 doi:10.1016/j.molcel.2021.02.034, VOR STAR Methods JATS487–503'
 VENDOR = 'NEB E7760S Instruction Manual v1.0, April 2017, §§ 4.3–4.8 and FAQ; NEB E7335 oligo table p. 5'
@@ -133,9 +133,12 @@ def seq_graph():
                                 SequencingPlan)
     g=ProtocolGraph('POINT-seq — source Pol-II nascent-RNA library',authority=SOURCE,
                     representation='published_instance')
+    nuclear_material = molecule('Crude nuclear pellet', (
+        role('nuclear chromatin and associated nascent-RNA complexes; occupancy unassigned'),
+    ))
     pellet = g.input(
         'chromatin', 'Crude nuclear pellet from 10⁷ HeLa or HCT116 cells', K.MOLECULAR,
-        primary=True,
+        primary=True, state=nuclear_material,
         source='POINT STAR Methods, POINT methodology and library prep; '
                'Nojima et al. (2016), DOI 10.1038/nprot.2016.012, cell fractionation steps 8–12',
     )
@@ -144,15 +147,16 @@ def seq_graph():
         source='POINT published STAR Methods (JATS line 489); Nojima et al. 2016, '
                'Cell fractionation steps 8–13, with pellet recovered at step 12.',
         limitation='POINT uses the cited crude nuclear preparation and supplies its '
-                   'own downstream detergent treatment. The prepared pellet has no '
-                   'imported molecular state.',
+                   'own downstream detergent treatment. The crude fraction is '
+                   'represented as a molecular class with unassigned occupancy.',
         version='Nature Protocols 11:413–429 (2016)',
         title='Nojima et al. mammalian NET-seq protocol',
         url='https://doi.org/10.1038/nprot.2016.012',
     )
     def material(k,label,kind=K.MOLECULAR):return g.input(k,label,kind)
     def op(k,label,x,extra,kind):
-        out=g.product(k+'_product',label+' material; exact occupied molecules and recovery unassembled',K.MOLECULAR)
+        out=g.product(k+'_product',label+' material; exact occupied molecules and recovery unassembled',
+                      K.MOLECULAR, state=x.state if kind is S.GENERIC else None)
         g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(extra),(out,),changes_molecule=kind is not S.GENERIC)
         return out
     def clean(k,label,x,supply):

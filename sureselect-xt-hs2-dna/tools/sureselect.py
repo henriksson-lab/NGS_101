@@ -15,19 +15,16 @@ import illumina as il
 import seqprimers as sp
 from chemdraw import complement_segments, feature
 
-def hybrid_capture_scene() -> Scene:
-    """An indexed library hybridized to one complementary biotinylated RNA bait."""
-    library = [seg("left adapter", "X" * 12, placeholder=True),
-               seg("off-target flank", "N" * 8, placeholder=True),
-               seg("target interval", "ACGTTGCAACGTTGCAACGT"),
-               seg("right flank / adapter", "Y" * 16, placeholder=True)]
-    bait = [seg("biotinylated RNA bait", "ACGTTGCAACGTTGCAACGT")]
+def hybrid_capture_scene(library) -> Scene:
+    """Keep the incoming library ends around a conditional RNA–DNA capture interval."""
+    target = next(part for part in library if part.name == "captured target insert")
+    bait, = complement_segments((target,))
     sc = Scene()
-    sc.strand("library", library, label="indexed library")
-    sc.anneal("bait", complement_segments(bait), to="library",
-              pair=("biotinylated RNA bait'", "target interval"),
+    sc.strand("library", library, label="Representative indexed DNA strand")
+    sc.anneal("bait", (bait,), to="library", pair=(bait.name, target.name),
               label="5'-biotin RNA bait")
-    sc.mark("bait", "biotinylated RNA bait'", "streptavidin capture")
+    sc.mark("bait", bait.name, "streptavidin capture")
+    sc.note("bait", "Regional pairing only. The native bait sequence and its occupied span remain unassigned.")
     return sc
 
 
@@ -131,7 +128,7 @@ def workflow():
     indexed = Scene.duplex(list(FINAL_LIBRARY), label="indexed HS2 library")
     w.react("INFERRED library arms — index by PCR", indexed.rows(),
             name="indexed HS2 library")
-    w.react("Hybridize the target interval to a biotinylated bait",hybrid_capture_scene().rows(),name="bait-bound target library",note="Libraries are pooled (8 or 16 indexes, 4 µg) and pre-incubated with the XT HS2 Blocker Mix before the probe is added.")
+    w.react("Hybridize the target interval to a biotinylated bait",hybrid_capture_scene(FINAL_LIBRARY.segments).rows(),name="bait-bound target library",note="Libraries are pooled (8 or 16 indexes, 4 µg) and pre-incubated with the XT HS2 Blocker Mix before the probe is added.")
     w.react("Capture, wash and amplify",[
             Row(chunks=[("bait—library duplex + streptavidin bead → retained", None, False)]),
             Row(chunks=[("unbound library → stringent wash → discarded", None, False)]),
@@ -209,8 +206,13 @@ def protocol_graph():
                                   "precapture_cleanup","precapture_cleanup_waste"),precapture_source)
     others=graph.input("other_indexed_libraries","other uniquely dual-indexed HS2 libraries",
                        MaterialKind.MOLECULAR,source=src("Chapter 4 Step 1, Table 30"))
+    pool_state = Scene()
+    pool_state.strand("selected", precapture.state.segments, label="Selected indexed library class")
+    pool_state.strand("peers", [seg("independently indexed library products", "X" * 20,
+                                    placeholder=True, inferred=True)],
+                     label="Other uniquely indexed libraries added to capture")
     pool=graph.product("capture_pool","pre-capture pool of 8 or 16 indexed libraries (4 µg total, dried to 4 µL)",
-                       MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
+                       MaterialKind.MOLECULAR,state=pool_state)
     graph.react("pool","Pool indexed libraries before capture",StepKind.POOL,
                 ((precapture,InputRole.TEMPLATE),(others,InputRole.TEMPLATE)),(pool,),
                 changes_molecule=False)
@@ -220,7 +222,7 @@ def protocol_graph():
                      MaterialKind.MOLECULAR)
     hybridized=graph.product("hybridized","bait-bound target library molecules",
                              MaterialKind.MOLECULAR,
-                             state=tuple(hybrid_capture_scene().rows()))
+                             state=hybrid_capture_scene(pool.state.strands["selected"].segs))
     graph.react("hybridize","Hybridize target intervals to the probe, 65 °C or 67.5 °C for 16–24 h",
                 StepKind.HYBRIDIZATION,
                 ((pool,InputRole.TEMPLATE),(blocker,InputRole.STRUCTURAL),
@@ -229,19 +231,8 @@ def protocol_graph():
     beads=graph.input("streptavidin","SureSelect Streptavidin Beads; Wash Buffer 1, then 6 × Wash Buffer 2 at 70 °C",
                       MaterialKind.SELECTION,source=src("Chapter 4 Steps 3–4"))
     capture_source = src("Chapter 4 Steps 4–5")
-    capture_template = Scene()
-    interval = seg("Unknown paired target interval", "N" * 20, placeholder=True)
-    capture_template.strand("selected DNA", (seg("Left library arm", "X" * 8, placeholder=True),
-                                             interval,
-                                             seg("Right library arm", "X" * 8, placeholder=True)),
-                            label="Selected indexed library strand before on-bead PCR")
-    paired, = complement_segments((interval,))
-    capture_template.anneal("bound RNA bait", (paired,), to="selected DNA",
-                             pair=(paired.name, interval.name), label="Bead-associated RNA bait")
-    capture_template.note("bound RNA bait", "Only the regional DNA–RNA pairing is represented. "
-                          "The capture and primer sequences remain unassigned.")
     captured = graph.product("captured", "Bead-bound target-enriched library",
-                            MaterialKind.MOLECULAR, state=capture_template, source=capture_source)
+                            MaterialKind.MOLECULAR, state=hybridized.state, source=capture_source)
     unbound=graph.product("unbound","unbound off-target library molecules",
                           MaterialKind.WASTE)
     graph.react("capture","Capture bait-bound molecules (30 min, room temperature)",

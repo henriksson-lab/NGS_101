@@ -61,7 +61,18 @@ RPI='GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA'
 STAGGER='CACCCGAGAATTCCA'
 CALR='GCAGCAGAGAAACAAATGAAGGAC'
 def native_state(stage):
- return population(('cDNA',(role('native10x endA; '+stage),role('cellbarcode lineage',molecular_feature=CELL),role('nativeUMI width unassigned',molecular_feature=UMI),role('native target-bearing cDNA'),role('native10x endB')),'actual '+stage+' DNA class'),('residual',(role('possible originalRNA, originalssDNA, primers and non-target products; partition unresolved'),),'independent carried native populations'))
+ return population(
+     ('cDNA', (
+         role('native 10x end A; ' + stage),
+         role('Chromium 3′ v2 cell barcode', length_bp=16, molecular_feature=CELL),
+         role('Chromium 3′ v2 UMI', length_bp=10, molecular_feature=UMI),
+         role('native target-bearing cDNA'),
+         role('native 10x end B'),
+     ), 'actual ' + stage + ' DNA class'),
+     ('residual', (
+         role('possible original RNA, original ssDNA, primers and non-target products; partition unresolved'),
+     ), 'independent carried native populations'),
+ )
 def targeted_duplex():
     return Construct([
         Segment("incorporated zero-stagger handle", STAGGER, "r2", inferred=True),
@@ -167,7 +178,9 @@ def native_expression_library(g, expression):
 
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
- first=g.input('first_cdna','selected3′v2 native recovered first-strand10x cDNA; prior version-native kit chemistry bounded',M.MOLECULAR,state=native_state('recovered single-stranded firstcopy'),primary=True)
+ first=g.input('first_cdna','Recovered Chromium 3′ v2 first-strand cDNA entering the initial PCR',
+               M.MOLECULAR,state=native_state('recovered first-strand'),primary=True,
+               source='Nam et al. GoT Methods and Fig. 1a; CG00052 Rev D Steps 2.1–2.2 stage reference; CG000108 Rev A Fig. 4 architecture')
  vendor = "10x CG00052 Rev D §2.2 and CG000108 Rev A Fig. 4"
  kit = g.input("native_amp_kit", "Historical 10x 3′ v2 cDNA Primer Mix",
                M.MOLECULAR, source=vendor)
@@ -237,8 +250,8 @@ def protocol_graph():
  declare_input_origin(
      g, 'first_cdna', protocol='10x-chromium-single-cell-3-ge-v2', page='10x-3prime-v2.html',
      version='3′ v2 chemistry; study guide revision unassigned',
-     stage='Recovered first-strand cDNA after emulsion breakage and recovery, before bulk amplification',
-     source='Nam et al. 2019, associated manuscript PMC6782071, GoT Methods paragraph and Fig. 1a step 1.',
+     stage='Recovered first-strand cDNA after emulsion breakage and post-GEM-RT recovery, before Step 2.2 bulk amplification',
+     source='Nam et al. 2019, PMC6782071 GoT Methods and Fig. 1a step 1; CG00052 Rev D §§2.1–2.3 and CG000108 Rev A Fig. 4 as v2 references.',
      limitation=('The selected v2 native study adds one amplification cycle after this handoff. Its '
                  '3 µL genotyping aliquot is taken later, after amplification and cleanup. The '
                  'selected guide revision and complete incoming first-strand geometry remain unassigned.'))

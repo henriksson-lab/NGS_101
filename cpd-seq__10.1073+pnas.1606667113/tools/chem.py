@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, complement_segments
+from chemdraw import Scene, Segment, Construct, MolecularState, feature, revcomp, oligo, complement_segments
 from protocol_model import role, molecule
 from protocol_handoff import declare_input_origin
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SourceCoverage, SequencingPlan
@@ -65,6 +65,10 @@ TRP1_TOP = 'CCTCTCTATGGGCAGTCGGTGATT'
 TRP1_BOTTOM = 'ATCACCGACTGCCCATAGAGAGGC'
 A1_TOP = 'ATCCTCTTCTGAGTCGGAGACACGCAGGGATGAGATGGC'
 A1_BOTTOM = 'CCATCTCATCCCTGCGTGTCTCCGACTCAGAAGAGGATNNNNNN'
+PEER_ADAPTERS = (
+    ('A2', 'ATCACGAACTGAGTCGGAGACACGCAGGGATGAGATGGC'),
+    ('A3', 'ATCTCAGGCTGAGTCGGAGACACGCAGGGATGAGATGGC'),
+)
 PRIMER_A = 'CCATCTCATCCCTGCGTGTCTCCGAC'
 PRIMER_TRP1 = 'CCTCTCTATGGGCAGTCGGTGATT'
 SAMPLE = feature('cpd_a1_sample', 'sample_index', 'fixed')
@@ -266,14 +270,26 @@ def protocol_graph():
         LIBRARY, PCRPrimer('Primer trP1', PRIMER_TRP1), PCRPrimer('Primer A', PRIMER_A),
         statement='Both printed PCR primers land on the copied duplex interval. The original terminal ddC is beyond the primer-A site; the amplicon ends at the primer-defined boundary.'))
     library=cleanup(g,'library','Final AMPure cleanup of the amplified A1 library',amplified,amplified.state)
-    companion = tuple(
-        g.input(key.lower()+'_library',key+' separately produced and purified library',
-                K.LIBRARY,source=source) for key in ('A2','A3')
+    companions = []
+    code_width = len(A1_CODE)
+    for name, top in PEER_ADAPTERS:
+        if top[code_width:] != A1_TOP[code_width:]:
+            raise ValueError(f"{name} must share the source A1 constant region")
+        code = Segment(name + ' sample code', top[:code_width],
+                       feature=feature(f'cpd_{name.lower()}_sample', 'sample_index', 'fixed'))
+        parts = (*LIBRARY.segments[:2], code, *LIBRARY.segments[3:])
+        state = Scene.duplex(parts, label=f"INFERRED — separately prepared {name} library interval",
+                             unpaired=tuple(part.name + "'" for part in parts if part.is_role_token()))
+        companions.append(g.input(name.lower()+'_library', name+' separately produced and purified library',
+                                  K.LIBRARY, source=source, state=state))
+    pool_view = MolecularState(
+        'Independent A1, A2 and A3 libraries',
+        tuple(row for stock in (library, *companions) for row in stock.state.rows()),
     )
     pool=g.product('sequencing_pool','Three independently barcoded CPD-seq library contributions',
-                   K.LIBRARY,state=library.state)
+                   K.LIBRARY,state=pool_view)
     g.react('pool_libraries','Combine the A1, A2 and A3 libraries for sequencing',S.POOL,
-            tuple((sample,R.TEMPLATE) for sample in (library,*companion)),(pool,),
+            tuple((sample,R.TEMPLATE) for sample in (library,*companions)),(pool,),
             changes_molecule=False,source=source)
     platform=g.input('ion_proton','Ion Proton',K.CONDITION,source=source)
     loaded=g.product('loaded_library','Barcoded CPD-seq pool presented for Ion Proton acquisition',

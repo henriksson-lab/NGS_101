@@ -54,7 +54,7 @@ TITLE="RAGE-Seq — repertoire and gene expression by sequencing"
 NOTES="01_rage_seq.html"
 SOURCE='Singh et al., NatureCommunications(2019), <a href="https://doi.org/10.1038/s41467-019-11049-4">doi:10.1038/s41467-019-11049-4</a>; Methods droplet RNA, capture design, targeted capture, Nanopore sequencing and demultiplexing.'
 SUMMARY="Source-amplified Chromium3′v2 cDNA is aliquoted to matched Illumina expression and double-hybrid-capture long-read receptor libraries."
-CAVEAT="This graph begins with the source-amplified3′v2 cDNA pool, whose initial commercial RT/amplification is a declared upstream boundary. Exact R1/TSO reamplification primers and16ntbarcode/10ntUMI come from the defining paper; oligo(dT), remaining native TSO, full capture-bound first-cycle geometry and full historical adapter body and opposite junction remain unassigned. The inferred ONT end preparation and AMX1D 3′ dT follow a historical same-kit reference. Physical hybrid capture enrichment does not establish pure receptor recovery. LSK1081D is baseline; the one LSK3081D2 sample was analysed as1D, not merged into one adapter chemistry."
+CAVEAT="This graph begins with the source-amplified 3′ v2 cDNA stock for one sample, whose initial commercial RT/amplification is a declared upstream boundary. Exact R1/TSO reamplification primers and16ntbarcode/10ntUMI come from the defining paper; oligo(dT), remaining native TSO, full capture-bound first-cycle geometry and full historical adapter body and opposite junction remain unassigned. The inferred ONT end preparation and AMX1D 3′ dT follow a historical same-kit reference. Physical hybrid capture enrichment does not establish pure receptor recovery. LSK1081D is baseline; the one LSK3081D2 sample was analysed as1D, not merged into one adapter chemistry."
 LONG_LIBRARY=_long_library()
 SHORT_LIBRARY=Construct([role("source Chromium3′v2 Illumina adapter/index assembly unassigned"),Segment("source16ntcellbarcode","N"*16,placeholder=True,feature=CELL_BARCODE),Segment("source10ntUMI","N"*10,placeholder=True,feature=UMI),role("matched transcriptome fragment; full end geometry unassigned")],name="RAGE matched expression library")
 FINAL_LIBRARIES=(("Long-read receptor library",LONG_LIBRARY,(),"Native adapter assembly bounded; source R1/TSO and identifier lineage retained.","BaselineLSK108 onR9.4.1; statedLSK308/R9.5.1 sample alternatives remain separate."),("Matched expression library",SHORT_LIBRARY,(),"Matched3′v2 transcriptome aliquot; historical library finishing remains source-named boundary.","SourceNextSeq500 “150bps,paired-end”; per-read/index cycle allocation unassigned."))
@@ -173,12 +173,12 @@ def protocol_graph():
     expression_source = "Singh et al. 2019, Droplet-based scRNA-Seq, PMC6635368 JATS line 166"
     cdna_state = _duplex(_amplicon("amplified 10x 3′ v2 full-length cDNA"))
     cdna = graph.input("cdna", "Chromium 3′ v2 full-length cDNA (2 extra amplification cycles)",
-                       MaterialKind.MOLECULAR, state=cdna_state, primary=True)
+                       MaterialKind.MOLECULAR, state=cdna_state, primary=True, source=expression_source)
     expression = graph.product("expression_branch", "30 µL (tumor 35 µL) cDNA for the Illumina library",
                                MaterialKind.MOLECULAR, state=cdna_state)
     receptor = graph.product("receptor_branch", "remaining cDNA for targeted capture",
                              MaterialKind.MOLECULAR, state=cdna_state)
-    graph.react("split", "Take the expression-library aliquot and retain the remainder for capture",
+    graph.react("split", "Split the same sample’s full-length cDNA stock before expression-library shearing",
                 StepKind.SPLIT, ((cdna, InputRole.TEMPLATE),), (expression, receptor),
                 changes_molecule=False, source=expression_source)
     reviewed=()
@@ -310,7 +310,7 @@ def protocol_graph():
         source="Singh et al. 2019 Methods, Droplet-based scRNA-Seq and Targeted capture "
                "(PMC6635368, lines 164–174); CG00052 Rev D Steps 2–3 as a stage reference.",
         limitation="RAGE-Seq adds two cycles to the initial cDNA amplification and allocates "
-                   "the pooled cDNA before expression-library fragmentation. The capture "
+                   "the same sample’s cDNA stock before expression-library fragmentation. The guide places that stock after the Step 2.3 cleanup; study-specific cleanup and QC are unassigned. The capture "
                    "aliquot enters a separate PCR after this split. Molecular state remains "
                    "locally declared, with the historical guide revision unassigned.")
     return graph.require_publishable()

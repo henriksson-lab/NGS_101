@@ -358,3 +358,13 @@ HiSeq 2500 lane. The human–mouse mixture follows the shared workup, with
 its own 15 pM MiSeq loading and read schedule. The aliquot and lane
 volumes remain unspecified.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5862073/)
+
+### Base-diversity library in the main HiSeq lane
+
+The main lane contains the native snATAC library and a separately prepared
+base-diversity library. The latter view shows the expected terminal
+contributions of the X536 and X755 primers printed in Supplementary Table 5.
+The spike-in insert, full transposon-to-PCR junctions and read boundaries
+remain unassigned. The read layout on this page follows the main snATAC
+library.
+[Published Methods and Supplementary Table 5](https://doi.org/10.1038/s41593-018-0079-3)

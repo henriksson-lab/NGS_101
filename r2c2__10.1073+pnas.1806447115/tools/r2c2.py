@@ -11,6 +11,7 @@ from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry, ClosedCircle
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_handoff import declare_input_origin
+from pcr import PCRGeometry
 from protocol_model import molecule, role
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
@@ -43,7 +44,7 @@ SPLINT_ISPCR_OVERLAP = "ACTCTGCGTTGATACCACTGCTT"
 CDNA = Construct([
     seg("ISPCR end", ISPCR, "p5", inferred=True),
     seg("7-nt TSO index", "NNNNNNN", "cbc", placeholder=True, feature=TSO_INDEX),
-    seg("full-length cDNA", "X" * 34, placeholder=True, length_bp=34),
+    seg("full-length cDNA", "X" * 34, placeholder=True),
     seg("8-nt Nextera A index", "NNNNNNNN", "cbc", placeholder=True, feature=PCR_INDEX),
     seg("Nextera A end", "[Nextera A site]", "p7", placeholder=True),
 ], name="Tn5Prime full-length cDNA")
@@ -235,10 +236,31 @@ def _rapid_finish(graph, concatemers):
 
 def protocol_graph(*, human=False):
     graph = ProtocolGraph(TITLE, authority=SOURCE)
-    input_label = ("Reamplified full-length Tn5Prime human B-cell cDNA, before tagmentation"
-                   if human else "Tn5Prime indexed SIRV E2 full-length ds cDNA")
-    cdna = graph.input("indexed_cdna", input_label,
-                       MaterialKind.MOLECULAR, state=CDNA, primary=True)
+    input_label = ("Pooled dual-indexed full-length Tn5Prime human B-cell cDNA, before tagmentation"
+                   if human else "One independently amplified and dual-indexed SIRV E2 cDNA aliquot")
+    input_cdna = graph.input("indexed_cdna", input_label,
+                             MaterialKind.MOLECULAR, state=CDNA, primary=True)
+    cdna = input_cdna
+    if human:
+        input_source = "Volden et al. published R2C2 Materials and Methods, Single B Cell Lysates, PMC6166824 line 153"
+        ispcr = graph.input("human_ispcr", "ISPCR reamplification primer",
+                            MaterialKind.OLIGO, state=Construct([seg("ISPCR", ISPCR)]),
+                            source=input_source)
+        universal = graph.input("human_nextera_a_universal", "Nextera_A_Universal reamplification primer",
+                                MaterialKind.OLIGO, source=input_source)
+        mix = graph.input("human_reamplification_mix", "KAPA HiFi Readymix for 15-cycle reamplification",
+                          MaterialKind.CATALYST, source=input_source)
+        cdna = graph.product("human_r2c2_reamplified", "Reamplified full-length indexed cDNA for circle assembly",
+                             MaterialKind.MOLECULAR, state=input_cdna.state, inferred=True)
+        graph.react("reamplify_human_input", "Reamplify the pooled B-cell cDNA before circle assembly",
+                    StepKind.PCR, ((input_cdna, InputRole.TEMPLATE), (ispcr, InputRole.STRUCTURAL),
+                                   (universal, InputRole.STRUCTURAL), (mix, InputRole.CATALYST)),
+                    (cdna,), source=input_source,
+                    geometry=PCRGeometry.unavailable(
+                        input_cdna.state, reason="ISPCR order and the full-length input stage are established. "
+                        "Complete native terminal geometry and the ordered Nextera_A_Universal sequence remain open."))
+        graph.declare_reviewed_scope((ispcr.id, universal.id, mix.id, "reamplify_human_input"),
+                                     input_source)
     splint = graph.input("dna_splint", "terminally complementary lambda-DNA splint",
                          MaterialKind.ADAPTER, state=SPLINT)
     assembly = graph.input("hifi_assembly", "NEBuilder HiFi assembly enzyme mix",
@@ -395,7 +417,7 @@ def protocol_graph(*, human=False):
             ("ont_adapter", "adapter_ligase", "attach_ont_adapters", "sequencing_library"), SOURCE)
     declare_input_origin(graph, "indexed_cdna",
         title="Tn5Prime — Cole et al. 2018", url="https://doi.org/10.1093/nar/gky182",
-        stage=("Full-length human B-cell cDNA after the R2C2-specific ISPCR/Nextera A Universal reamplification"
+        stage=("Pooled full-length human B-cell cDNA before R2C2-specific ISPCR/Nextera A Universal reamplification"
                if human else "Amplified full-length, dual-indexed SIRV E2 cDNA before Tn5 tagmentation"),
         source="Volden et al. 2018, published Materials and Methods, Single B Cell Lysates "
                "(PMC6166824, lines 145–153), and Supplementary Table S3; Cole et al. 2018, "
@@ -403,5 +425,6 @@ def protocol_graph(*, human=False):
         version="Cole et al., Nucleic Acids Research 46:e62 (2018)",
         limitation="Cole establishes the amplified, indexed cDNA stage before Tn5 "
                    "fragmentation. Volden adds a B-cell-specific reamplification of the "
-                   "pooled full-length cDNA for R2C2. The molecular state is declared locally.")
+                   "pooled full-length cDNA for R2C2. The SIRV E2 aliquots enter directly and separately. "
+                   "The molecular state is declared locally.")
     return graph.require_publishable()

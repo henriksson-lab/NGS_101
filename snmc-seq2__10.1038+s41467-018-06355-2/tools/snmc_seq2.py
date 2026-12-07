@@ -305,21 +305,27 @@ def protocol_graph():
     g.declare_reviewed_scope((magnet_workup.id, 'pool_first_plate_pairs', 'pool_second_plate_pairs',
                               round1.id, round2.id), cleanup_source)
     g.discard(waste2, 'Physical cleanup fraction.')
+    column_source = 'Luo et al. 2018, published snmC-seq2 Supplementary Methods steps 22–26'
+    peer_wells_state = Scene()
+    peer_wells_state.strand('peer column wells', (
+        role('Seven other second-SPRI eluates from the same column; index members unassigned'),
+    ), label='Separately recovered peer well contributions')
     other_wells = g.input('other_column_wells', 'Recovered eluates from the seven other wells in the column',
-                          MaterialKind.MOLECULAR)
+                          MaterialKind.LIBRARY, state=peer_wells_state, source=column_source)
     column = g.product('column_pool', 'Column eluates pooled in one of 12 tubes',
-                       MaterialKind.LIBRARY, state=POST_PCR_STATE)
+                       MaterialKind.LIBRARY, state=(*clean2.state.rows(), *other_wells.state.rows()))
     g.react('pool_column', 'Combine the eight recovered eluates from one plate column', StepKind.POOL,
-            ((clean2, InputRole.TEMPLATE), (other_wells, InputRole.TEMPLATE)), (column,))
+            ((clean2, InputRole.TEMPLATE), (other_wells, InputRole.TEMPLATE)), (column,),
+            changes_molecule=False, source=column_source)
     clean3 = g.product('clean3', 'Third 0.8× SPRI recovered column pool',
-                       MaterialKind.LIBRARY, state=POST_PCR_STATE)
+                       MaterialKind.LIBRARY, state=column.state)
     waste3 = g.product('waste3', 'third library-cleanup non-retained fraction', MaterialKind.WASTE)
     g.react('cleanup3', 'Third final 0.8× SPRI cleanup', StepKind.CLEANUP,
             ((column, InputRole.TEMPLATE), (spri, InputRole.SELECTION)), (clean3, waste3))
     g.discard(waste3, 'Physical cleanup fraction.')
     measurement_source = 'Luo et al. 2018, Supplementary Protocol step 26 and Methods, PMC6147798 line 153'
     measured = g.product('measured_pool', 'Column pool retained for sequencing',
-                         MaterialKind.LIBRARY, state=POST_PCR_STATE)
+                         MaterialKind.LIBRARY, state=clean3.state)
     qc = g.product('qubit_qc', 'Aliquot of the third SPRI-cleaned column pool',
                    MaterialKind.QC)
     g.react('quantify', 'Reserve a sample of the recovered column pool for measurement',
@@ -336,9 +342,14 @@ def protocol_graph():
     g.mark_terminal(Terminal(result.id, Disposition.QC, 'Assayed material remains outside the sequencing pool.'))
     g.declare_reviewed_scope(('quantify', qubit.id, 'measure_column_pool', result.id),
                              measurement_source)
+    peer_columns_state = Scene()
+    peer_columns_state.strand('peer column pools', (
+        role('Other independently recovered and measured column pools; index members unassigned'),
+    ), label='Peer library stocks from the 12-tube set')
     other_columns = g.input('other_columns', 'Other measured column pools from the 12-tube set',
-                            MaterialKind.MOLECULAR)
-    library_out = g.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=POST_PCR_STATE)
+                            MaterialKind.LIBRARY, state=peer_columns_state, source=column_source)
+    library_out = g.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY,
+                            state=(*measured.state, *other_columns.state.rows()))
     g.react('pool_for_sequencing', 'Normalize concentrations and pool the libraries for sequencing',
             StepKind.POOL, ((measured, InputRole.TEMPLATE), (other_columns, InputRole.TEMPLATE),
                             (estimate, InputRole.CONDITION)), (library_out,),

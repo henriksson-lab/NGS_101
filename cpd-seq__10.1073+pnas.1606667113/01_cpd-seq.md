@@ -60,3 +60,12 @@ pointing toward the inline sample code. The resulting panel is a
 compatibility check. The original run primer, barcode handling and cycle
 allocation remain open.
 [Life Technologies Ion Proton sequencing example](https://patents.google.com/patent/US20190048335A1/en)
+
+### Independently indexed libraries in the Ion Proton pool
+
+The published preparation combines separately amplified and purified A1, A2
+and A3 libraries. The lane view retains the represented A1 material and
+shows separate A2 and A3 duplex intervals derived from their printed adapter
+orders and the shared primer boundaries. The genomic inserts, sample-to-code
+assignment and run primer geometry remain open.
+[Published SI, oligonucleotides and CPD-seq library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC4987812/)

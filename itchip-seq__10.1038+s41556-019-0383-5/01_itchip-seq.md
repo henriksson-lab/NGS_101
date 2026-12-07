@@ -388,3 +388,12 @@ Inspected: Original publisher HTML abstract97; original MOESM1 PDF text24–37,7
 Original T5-1/i5-N501 table rows agree with model; source confirms pre-ChIP tagmentation and custom index architecture. Removed unverified acquired150-base mask and presumed physical disposal of non-library Tn5 classes.
 
 Deferred: Full original main Methods and run mask; remaining oligo-family rows and custom sequencing oligos; recovery and precise reaction ordering. This capped pass does not establish a complete source review or publication-wide absence.
+
+## Custom Nextera lane stock
+
+The cited Protocol Exchange v1 step 29 distinguishes PhiX from a second
+diversity library whose connector A and B regions are replaced by randomized
+21- and 27-base intervals. The lane graph carries the two known intervals
+from that independently prepared stock. The preparation and other regions
+of the diversity library remain unassigned.
+[Protocol Exchange version 1](https://protocolexchange.researchsquare.com/article/pex-555/v1.pdf)

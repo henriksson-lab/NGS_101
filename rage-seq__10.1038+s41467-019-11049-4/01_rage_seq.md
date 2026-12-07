@@ -25,7 +25,7 @@ The page covers the targeted receptor branch: re-amplification, double capture, 
 
 - The ONT SQK-LSK108/SQK-LSK308 kit protocols (end-prep/dA-tailing and adapter-end chemistry) were not read.
 - The NimbleGen SeqCap EZ User's Guide v3.0 and Double Capture Technical Note, cited in Methods, were not read. They describe hybridization, washes and the replaced TS-PCR oligos.
-- The 10x Chromium 3′ v2 user guide (bead-primer oligo(dT), TSO, Illumina library) was not read for this page.
+- CG00052 Rev D §§2.2–3.1 locates the amplified stock before expression-library shearing. The study guide revision and exact cleanup and sizing allocations remain unassigned. The defining Methods allocates the expression and capture volumes from each sample’s own stock after the two additional amplification cycles.
 
 ## Native graph migration — 2026-10-18 batch04
 

@@ -11,7 +11,7 @@ import tenx_v2 as v2
 import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from endprep import dA_tail_only, dA_tailed_scene
 from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
@@ -168,12 +168,24 @@ def protocol_graph():
     failed=g.product("failed","empty or unresolved droplet products",MaterialKind.MOLECULAR)
     g.react("partition","Partition stained cells with barcoded beads",StepKind.PARTITION,((stained,InputRole.TEMPLATE),(droplets,InputRole.CONDITION)),(occupied,failed),changes_molecule=False)
     g.mark_terminal(Terminal(failed.id,Disposition.UNRESOLVED,"Cell assignment is computational; unresolved droplets are not a demonstrated physical discard fraction."))
+    cdna_primer_source = "10x CG000108 Rev A Fig. 4, Steps 1.5 and 2.2, and CG00052 Rev D."
     bead=g.input("bead_primer","10x v2 cell-barcode/UMI oligo(dT) bead primer",MaterialKind.OLIGO)
     rt=g.input("rt","10x reverse transcription (MMLV-type DNA-dependent polymerase activity)",MaterialKind.CATALYST)
-    cdna=g.product("cdna","cell-barcoded, UMI-tagged transcript cDNA",MaterialKind.MOLECULAR,state=molecule("CITE-seq cDNA",(role("cell barcode",molecular_feature=CELL),role("UMI",molecular_feature=UMI),role("mRNA cDNA"))))
+    tso = g.input("v2_rt_primer", "Chromium 3′ v2 RT primer (TSO), PN-310354",
+                  MaterialKind.OLIGO, source=cdna_primer_source)
+    cdna_view = Scene()
+    cdna_view.strand("switched transcript cDNA", (
+        Segment("Bead-side handle", BEAD_R1_V2),
+        role("cell barcode", molecular_feature=CELL),
+        role("UMI", molecular_feature=UMI),
+        role("Native oligo(dT) interval and transcript cDNA"),
+        Segment("Copied TSO terminal interval", revcomp(V2_CDNA_REVERSE + "GGG"), inferred=True),
+    ), label="INFERRED — successfully switched transcript cDNA following v2 Figure 4")
+    cdna=g.product("cdna","Cell-barcoded transcript cDNA, represented switched class",
+                   MaterialKind.MOLECULAR,state=cdna_view,inferred=True)
     copied=g.product("copied_adt","cell-barcoded, UMI-tagged antibody-tag copies",MaterialKind.MOLECULAR,state=molecule("single-stranded CITE-seq ADT copy",tuple(adt_copy_parts())))
-    g.react("reverse_transcribe","Extend the bead primer on mRNA and on the DNA antibody tags in each GEM",StepKind.REVERSE_TRANSCRIPTION,((occupied,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,copied))
-    cdna_primer_source = "10x CG000108 Rev A Fig. 4, Step 2.2 and CG00052 Rev D."
+    g.react("reverse_transcribe","Extend the bead primer on mRNA and on the DNA antibody tags in each GEM",StepKind.REVERSE_TRANSCRIPTION,((occupied,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),(tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,copied),source=cdna_primer_source)
+    g.declare_reviewed_scope((tso.id,), cdna_primer_source)
     cdna_mix = g.input("cdna_primer_mix", "10x v2 cDNA Primer Mix", MaterialKind.MOLECULAR,
                        source=cdna_primer_source)
     pool = g.product("cdna_primers", "Forward member of the cDNA Primer Mix", MaterialKind.OLIGO,
@@ -186,10 +198,18 @@ def protocol_graph():
     g.declare_reviewed_scope((cdna_mix.id, "inventory_cdna_primer_mix", pool.id, pool_r.id), cdna_primer_source)
     amp_pol=g.input("cdna_polymerase","10x cDNA amplification master mix",MaterialKind.CATALYST)
     amplified=g.product("amplified_pool","amplified cDNA with antibody-derived tags",MaterialKind.MOLECULAR,state=population("post-cDNA-PCR CITE-seq products",(role("amplified cDNA >300 bp; native ends unassigned"),),tuple(adt_precursor().segments)))
-    g.react("amplify_cdna","Amplify cDNA for 10 cycles (manufacturer workflow)",StepKind.PCR,((cdna,InputRole.TEMPLATE),(copied,InputRole.TEMPLATE),(pool,InputRole.STRUCTURAL),(pool_r,InputRole.STRUCTURAL),(amp_pol,InputRole.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(population("incoming cDNA-PCR mixture",tuple(cdna.state.strands["molecule"].segs),tuple(copied.state.strands["molecule"].segs)),reason="The transcript and antibody-tag copies enter the same amplification. "
-        "CG000108 prints both primers. The ADT strand carries the bead handle in forward-primer "
-        "orientation, so that primer needs the complementary daughter. A switch-derived "
-        "reverse-primer site on the ADT copy remains unassigned."),source=cdna_primer_source)
+    preamp_geometry = StrandPCRGeometry(
+        cdna.state,
+        (PCRStrandContact("switched transcript cDNA", pool_r.id, pool_r.state, len(V2_CDNA_REVERSE)),),
+        "The v2 reverse primer pairs with the copied TSO on the switched transcript class. "
+        "The forward primer requires the first complementary daughter. The ADT switch-derived "
+        "site and occupancy remain unassigned.",
+        template_id=cdna.id,
+    )
+    g.react("amplify_cdna","Amplify cDNA for 10 cycles (manufacturer workflow)",StepKind.PCR,
+            ((cdna,InputRole.TEMPLATE),(copied,InputRole.TEMPLATE),(pool,InputRole.STRUCTURAL),
+             (pool_r,InputRole.STRUCTURAL),(amp_pol,InputRole.CATALYST)),(amplified,),
+            geometry=preamp_geometry,source=cdna_primer_source)
     fractionation_source = "Stoeckius et al., published CITE-seq protocol, p. 4, post-amplification SPRI selection"
     spri=g.input("spri_06x","0.6X SPRI beads",MaterialKind.SELECTION,source=fractionation_source)
     rna=g.product("rna_branch","bead-bound cDNA >300 bp",MaterialKind.MOLECULAR,state=molecule("post-PCR transcript fraction",(role("amplified transcript cDNA; native ends unassigned"),)))

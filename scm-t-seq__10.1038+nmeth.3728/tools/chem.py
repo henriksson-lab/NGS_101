@@ -200,15 +200,24 @@ def protocol_graph():
     rna_lib = cleanup(g, 'rna_xt_cleanup', rna_lib,
                       'INFERRED — AMPure XP PCR Clean-Up, ' + xt_guide, library=True)
     rna_run_source = "Angermueller et al. (2016), Online Methods, Sample collection & Single-cell sequencing"
-    peers = g.input('rna_peer_libraries', 'Other indexed scM&T RNA libraries for the multiplexed pool',
+    peers = g.input('rna_peer_libraries',
+                    'Other separately prepared one-fifth-volume Nextera XT transcriptome libraries',
                     MaterialKind.LIBRARY, source=rna_run_source)
-    rna_pool = g.product('rna_sequencing_pool', 'Multiplexed RNA libraries for HiSeq 2000',
+    rna_pool = g.product('rna_indexed_pool', 'Multiplexed RNA libraries for one HiSeq 2000 lane',
                          MaterialKind.LIBRARY, state=rna_lib.state, inferred=rna_lib.inferred)
     g.react('rna_pool_libraries', 'Pool indexed RNA libraries for the reported sequencing lane',
             StepKind.POOL, ((rna_lib,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)), (rna_pool,),
             changes_molecule=False, source=rna_run_source)
-    g.declare_reviewed_scope((peers.id, 'rna_pool_libraries', rna_pool.id), rna_run_source)
-    g.sequence(rna_pool, SequencingPlan(library=RNA, acquired_roles=('Read 1','Read 2'),
+    sequencer = g.input('hiseq2000', 'Illumina HiSeq 2000', MaterialKind.CONDITION,
+                        source=rna_run_source)
+    rna_submitted = g.product('rna_sequencing_pool', 'RNA library pool at the selected HiSeq 2000 lane',
+                              MaterialKind.LIBRARY, state=rna_pool.state)
+    g.react('submit_rna_pool', 'Submit the indexed RNA pool as its own lane contribution',
+            StepKind.GENERIC, ((rna_pool,InputRole.TEMPLATE),(sequencer,InputRole.CONDITION)),
+            (rna_submitted,), changes_molecule=False, source=rna_run_source)
+    g.declare_reviewed_scope((peers.id, 'rna_pool_libraries', rna_pool.id, sequencer.id,
+                              'submit_rna_pool', rna_submitted.id), rna_run_source)
+    g.sequence(rna_submitted, SequencingPlan(library=RNA, acquired_roles=('Read 1','Read 2'),
                                        read_lengths={'Read 1':125,'Read 2':125},
                                        limitation=SEQUENCING_UNAVAILABLE))
     dna=cleanup(g,'dna_recovery',dna,'G&T-style AMPure recovery; defining2016 DNA elution10µlH2O')
@@ -288,15 +297,21 @@ def protocol_graph():
         state=contam.state,
     ))
     peers = g.input('peer_scbs_libraries',
-                    'Other independently purified scBS-seq well libraries (16–20 libraries per lane total)',
+                    'Other independently purified scBS-seq libraries from the same parallel plate preparation',
                     MaterialKind.LIBRARY, source=bisulfite_source)
-    pool = g.product('dna_sequencing_pool',
+    pool = g.product('dna_indexed_pool',
                      'Multiplexed scBS-seq lane pool containing target and primer-derived DNA',
                      MaterialKind.LIBRARY, state=final_dna.state)
     g.react('pool_scbs_libraries','Combine purified scBS-seq libraries for lane sequencing',StepKind.POOL,
             ((final_dna,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),
             (pool,),changes_molecule=False)
-    g.sequence(pool,SequencingPlan(library=pool.state,acquired_roles=('Read 1','Read 2'),
+    dna_submitted = g.product('dna_sequencing_pool', 'Separate multiplexed pool of 16–20 well libraries for HiSeq 2000',
+                              MaterialKind.LIBRARY, state=pool.state)
+    g.react('submit_dna_pool', 'Submit the methylome pool separately from the transcriptome pool',
+            StepKind.GENERIC, ((pool,InputRole.TEMPLATE),(sequencer,InputRole.CONDITION)),
+            (dna_submitted,), changes_molecule=False, source=bisulfite_source)
+    g.declare_reviewed_scope(('submit_dna_pool',), bisulfite_source)
+    g.sequence(dna_submitted,SequencingPlan(library=pool.state,acquired_roles=('Read 1','Read 2'),
                read_lengths={'Read 1':125,'Read 2':125},
                limitation=SEQUENCING_UNAVAILABLE+' The schematic represents the target class. '
                'Primer-derived products enter the same sequencing pool; their structures remain unresolved.'))

@@ -331,25 +331,40 @@ def protocol_graph():
     graph.declare_reviewed_scope(("quantify_indexed_pool",peers.id,"combine_indexed_pools",
                                   "quantify_sequencing_pool",sequencing_pool.id),
                                  src + "; final pool quantification and sequencing")
-    lane_source = src + "; Methods, sequencing of scSPLAT K562 batch 1"
+    lane_source = (src + "; Methods, sequencing of scSPLAT K562 batch 1; "
+                   "Luo et al. 2018, snmC-seq2 library preparation")
+    companion_state = Scene()
+    companion_state.strand("snmc_top", [
+        role("indexed snmC-seq2 forward end", inferred=True, molecular_feature=feature(
+            "snmc_lane_i5", "sample_index", "unknown")),
+        role("RP-H-derived cell barcode", inferred=True, molecular_feature=feature(
+            "snmc_lane_cell", "cell_barcode", "unknown")),
+        role("copied bisulfite-converted DNA", inferred=True),
+        role("Adaptase-side indexed end", inferred=True, molecular_feature=feature(
+            "snmc_lane_i7", "sample_index", "unknown")),
+    ], label="Independent snmC-seq2 library class, one strand shown")
     companion = graph.input("snmc_seq2_lane_companion",
                             "Independently prepared snmC-seq2 libraries for the K562 batch 1 lane",
-                            MaterialKind.LIBRARY, source=lane_source)
+                            MaterialKind.LIBRARY, state=companion_state,
+                            inferred=True, source=lane_source)
     declare_input_origin(
         graph, companion, protocol="snmc-seq2__10.1038+s41467-018-06355-2",
         page="snmc-seq2.html", version="Luo et al. 2018",
         stage="Finished snmC-seq2 libraries independently prepared and added at lane pooling",
         source=lane_source,
         limitation="Luo et al. 2018 Methods describe post-index PCR SPRI purification and concentration measurement. The scSPLAT Methods establish shared lane allocation of independently prepared libraries. Specific companion library members, indexes and pool contributions are unassigned.")
+    lane_state = deepcopy(companion.state)
+    lane_state.strand("scsplat_top", sequencing_pool.state.segments,
+                      label="Selected scSPLAT library class, one strand shown")
     lane = graph.product("k562_batch1_lane_stock",
                          "NovaSeq lane stock with scSPLAT K562 batch 1 and snmC-seq2 libraries",
-                         MaterialKind.LIBRARY, state=sequencing_pool.state, inferred=True)
+                         MaterialKind.LIBRARY, state=lane_state, inferred=True)
     graph.react("pool_k562_batch1_lane", "Allocate the two prepared library sets to the same NovaSeq lane",
                 StepKind.POOL, ((sequencing_pool, InputRole.TEMPLATE), (companion, InputRole.TEMPLATE)),
                 (lane,), changes_molecule=False, source=lane_source)
     graph.declare_reviewed_scope((companion.id, "pool_k562_batch1_lane", lane.id), lane_source)
     graph.sequence(lane, SequencingPlan(
-        library=lane.state, primers=SEQ_PRIMERS, limitation=SEQUENCING_UNAVAILABLE, acquired_roles=("Read 1", "Read 2"),
+        library=sequencing_pool.state, primers=SEQ_PRIMERS, limitation=SEQUENCING_UNAVAILABLE, acquired_roles=("Read 1", "Read 2"),
         # The study reports PE150. The primer map includes physical dual-index
         # sites, but the executed lane index acquisition mask remains open.
         read_lengths={"Read 1": 150, "Read 2": 150},

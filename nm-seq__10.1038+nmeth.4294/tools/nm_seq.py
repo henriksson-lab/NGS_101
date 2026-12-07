@@ -7,6 +7,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan
 from chemdraw import Scene,Segment,MolecularState,Workflow,workflow_panel
 from protocol_model import role
+from protocol_handoff import declare_input_origin
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from illumina import TRIM_SEEN_IN_READ1
@@ -274,6 +275,15 @@ def protocol_graph():
     control_precursor.strand('untreated fragments', (role('Untreated RNA fragments; terminal classes open'),))
     control_rna = g.input('control_rna', 'Untreated input fragments allocated to the control library',
                           K.MOLECULAR, primary=True, state=control_precursor)
+    declare_input_origin(
+        g, control_rna, stage='Fragmented untreated input RNA at the small-RNA library entry',
+        title='Dai et al. 2017, Nm-seq Methods', url='https://pmc.ncbi.nlm.nih.gov/articles/PMC5712428/',
+        version='Associated manuscript NIHMS922173',
+        source='Nm-seq Methods, PMC5712428 line 125',
+        limitation='The manuscript explicitly assigns untreated input fragments to a separate kit preparation '
+                   'with overnight 3′ ligation. The exact branch point from the fragmented sample and '
+                   'any control-specific end handling remain unassigned.',
+    )
     control_kit = g.input('control_kit_supply',
                           'Separately allocated small-RNA library kit supplies for the untreated input',
                           K.MOLECULAR)

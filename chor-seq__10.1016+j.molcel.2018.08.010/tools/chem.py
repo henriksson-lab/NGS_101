@@ -195,8 +195,20 @@ def protocol_graph():
             (b.stock('postligation_beads', 'Agencourt AMPure XP beads', K.SELECTION, R.SELECTION),),
             state=b.x.state)
     own=b.split('own_pool_input','Allocate the indexed nascent sample to the time-course pool','Indexed T0 library aliquot','Remaining T0 library stock')
-    others=g.input('other_indexed_timepoints','Separately prepared indexed T1, T6 and T12 samples',K.MOLECULAR)
-    pool=g.product('indexed_timecourse_pool','Indexed time-course DNA pool before click labeling',K.MOLECULAR,state=own.state);g.react('pool_timepoints','Pool the indexed libraries before the click reaction',S.POOL,((own,R.TEMPLATE),(others,R.TEMPLATE)),(pool,));b.x=pool
+    timecourse_source = "Published ChOR-seq STAR Methods, ChOR-seq experiments (PMC6202308 line 393)"
+    other_view = Scene()
+    other_view.strand("other time points", [
+        Segment("Separately indexed T1, T6 and T12 libraries", "[independent time-point libraries]",
+                placeholder=True)
+    ], label="Other libraries with their own time-point indexes")
+    others=g.input('other_indexed_timepoints','Separately prepared indexed T1, T6 and T12 samples',
+                   K.MOLECULAR,state=other_view,source=timecourse_source)
+    pool_view = Drawing((*own.state.rows(), Row(), *others.state.rows()))
+    pool=g.product('indexed_timecourse_pool','Indexed time-course DNA pool before click labeling',
+                   K.MOLECULAR,state=pool_view)
+    g.react('pool_timepoints','Pool the indexed libraries before the click reaction',S.POOL,
+            ((own,R.TEMPLATE),(others,R.TEMPLATE)),(pool,),changes_molecule=False,source=timecourse_source)
+    b.x=pool
     b.split('click_input','Allocate 200 ng of pooled indexed DNA to click labeling','200 ng of pooled indexed DNA','Remaining indexed DNA pool')
     b.op('click', 'Click-label EdU in the indexed DNA pool', S.CHEMICAL_CONVERSION, (
         b.stock('biotin_teg_azide', 'Biotin-TEG azide label donor', K.MOLECULAR, R.STRUCTURAL),
@@ -206,7 +218,8 @@ def protocol_graph():
         b.stock('click_ascorbate', 'Sodium ascorbate reductant', K.MOLECULAR, R.STRUCTURAL),
         b.cond('click_conditions', 'Source Click-iT buffer and room-temperature incubation'),
     ), product='Biotin-tagged EdU DNA and unreacted companion material',
-        state=indexed_fragment(index, retained_chromatin, clicked=True))
+        state=Drawing((*indexed_fragment(index, retained_chromatin, clicked=True).rows(), Row(),
+                       *others.state.rows())))
     size_beads = g.input('postclick_size_condition', 'Agencourt AMPure XP beads for 200–700 bp selection',
                          K.SELECTION)
     selected = g.product('postclick_size_kept', 'Recovered post-click size fraction',
@@ -219,7 +232,13 @@ def protocol_graph():
     b.x = selected
     b.op('postclick_resuspend', 'Resuspend the size-selected DNA in TE', S.GENERIC,
          (b.cond('postclick_te', 'TE buffer'),), product='Size-selected DNA in TE', state=selected.state)
-    on_bead = indexed_fragment(index, retained_chromatin, clicked=True, captured=True)
+    captured_peer_view = Scene()
+    captured_peer_view.strand("other retained time points", [
+        Segment("Possible captured library fractions from other time points",
+                "[captured T1, T6 and T12 fractions]", placeholder=True)
+    ], label="Independent indexed material in the captured size fraction")
+    on_bead = Drawing((*indexed_fragment(index, retained_chromatin, clicked=True, captured=True).rows(),
+                       Row(), *captured_peer_view.rows()))
     bead_stock = g.input('t1_bead_stock', 'MyOne streptavidin T1 bead stock', K.MOLECULAR)
     washed_stock = g.product('t1_prewash_kept', 'Washed T1 beads', K.MOLECULAR)
     prewash_waste = g.product('t1_prewash_waste', 'Separated T1 bead prewash fractions', K.WASTE)
@@ -253,13 +272,20 @@ def protocol_graph():
     buf = g.product('pcr_buffer', 'Buffer in the ReadyMix', K.CONDITION)
     g.react('pcr_components', 'Account for components of the ReadyMix', S.GENERIC,
             ((bulk, R.TEMPLATE),), (e, nt, buf), changes_molecule=False, source=kit_source)
-    primer_mix = g.input('pcr_primer_stock', 'KAPA Library Amplification Primer Mix from KK8504',
+    primer_mix = g.input('pcr_primer_stock',
+                         'KAPA Library Amplification Primer Mix from KK8504 (10×, 20 µM each in the supplier guide)',
                          K.MOLECULAR, source=kit_source)
-    f = g.product('pcr_forward', 'Forward oligo in the primer mix', K.OLIGO)
-    r = g.product('pcr_reverse', 'Reverse oligo in the primer mix', K.OLIGO)
+    f = g.product('pcr_forward', 'P5-side oligo in the supplied primer mix', K.OLIGO)
+    r = g.product('pcr_reverse', 'P7-side oligo in the supplied primer mix', K.OLIGO)
     g.react('pcr_primer_components', 'Account for the two oligos in the supplied primer mix', S.GENERIC,
             ((primer_mix, R.TEMPLATE),), (f, r), changes_molecule=False, source=kit_source)
-    copies = indexed_fragment(index, retained_chromatin, copied=True)
+    peer_copies = Scene()
+    peer_copies.strand("other time-point copies", [
+        Segment("Possible PCR products from other indexed time points",
+                "[T1, T6 and T12 product classes]", placeholder=True)
+    ], label="Independent PCR product populations")
+    copies = Drawing((*indexed_fragment(index, retained_chromatin, copied=True).rows(),
+                      Row(), *peer_copies.rows()))
     pcr_suspension = Drawing((*on_bead.rows(), Row(), *copies.rows()))
     b.op('onbead_pcr', 'INFERRED P5/P7 intervals — amplify captured DNA from the washed beads for 10–15 cycles',
          S.PCR, ((e, R.CATALYST), (nt, R.STRUCTURAL), (f, R.STRUCTURAL),

@@ -6416,3 +6416,13 @@ version. Keep another contributor as an explicit class when its identity or
 preparation is unassigned. Record the original and sections that establish
 each contributor, and retain an open source item where the evidence is
 incomplete.
+
+### Checkpoint 11860 revisit disabled protocols with a named preparation
+
+Rank disabled previews with an identified, retrievable preparation
+source and a concrete missing sequence or junction. Look for a reported
+oligo that can be carried from the cited input or stock into a visible
+reaction. Where a period kit guide provides only a comparator, preserve
+the difference in version and scope and record the next source required
+to establish the native preparation. Recheck both publication gates
+before changing catalogue status.

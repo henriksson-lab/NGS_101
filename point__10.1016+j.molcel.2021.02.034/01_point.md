@@ -81,7 +81,7 @@ reads were sampled for this pass.
 [NEBNext Multiplex Oligos manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf)
 
 Nojima et al. (2016), Procedure steps 8–16, was checked for the
-delegated preparation of nuclei. Steps 8–12 cover nuclear fractionation.
+delegated preparation of nuclei. Steps 8–12 cover nuclear fractionation. Step 12 supplies the crude nuclear pellet to the POINT-specific NUN1 resuspension. The graph preserves the nuclear chromatin and nascent-RNA molecular class through resuspension and detergent treatment with occupancy unassigned.
 The POINT-seq article specifies its own downstream NUN/Empigen treatment,
 DNase solubilization and directional library. The mNET-seq adapter and
 PCR choices from steps 69–95 do not apply to POINT-seq.

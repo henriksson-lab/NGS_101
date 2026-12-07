@@ -393,21 +393,54 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.GENERIC,
                 ((retained, InputRole.TEMPLATE), (normalization, InputRole.CONDITION), *estimates),
                 (normalized,), changes_molecule=False, source=qc_source)
+    normalization_source = "Picelli et al. 2014 Nature Protocols, Library pooling, Steps 37–40"
+
+    def verify_pool_concentration(key, stock, label):
+        aliquot = graph.product(key + "_qubit_aliquot", label + " analytical aliquot",
+                                MaterialKind.QC, state=stock.state)
+        retained_stock = graph.product(key + "_retained", label + " physical stock retained",
+                                       MaterialKind.LIBRARY, state=stock.state)
+        split_id = key + "_allocate_qubit"
+        graph.react(split_id, "Withdraw a separate Qubit sample",
+                    StepKind.SPLIT, ((stock, InputRole.TEMPLATE),), (aliquot, retained_stock),
+                    changes_molecule=False, source=normalization_source)
+        assay = graph.input(key + "_qubit", "Qubit assay for " + label.lower(),
+                            MaterialKind.CONDITION, source=normalization_source)
+        measured = graph.product(key + "_measured_qubit", "Analytical sample used for concentration verification",
+                                 MaterialKind.QC)
+        concentration = graph.product(key + "_verified_concentration", "Measured concentration for adjustment",
+                                      MaterialKind.CONDITION)
+        measure_id = key + "_measure_qubit"
+        graph.react(measure_id, "Verify concentration after dilution or pooling",
+                    StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (assay, InputRole.CONDITION)),
+                    (measured, concentration), changes_molecule=False, source=normalization_source)
+        graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Independent analytical material."))
+        adjusted = graph.product(key + "_verified_stock", label + " stock checked against 2 nM",
+                                 MaterialKind.LIBRARY, state=retained_stock.state)
+        update_id = key + "_adjust_if_needed"
+        graph.react(update_id, "Use the measured concentration to adjust to 2 nM if needed",
+                    StepKind.GENERIC, ((retained_stock, InputRole.TEMPLATE),
+                                       (concentration, InputRole.CONDITION)), (adjusted,),
+                    changes_molecule=False, source=normalization_source)
+        graph.declare_reviewed_scope((split_id, assay.id, measure_id, update_id), normalization_source)
+        return adjusted
+
+    confirmed = verify_pool_concentration("single_library", normalized, "Diluted single-library")
     peers = graph.input("other_normalized_libraries",
-                        "Independently prepared and diluted libraries at the same stated molarity",
-                        MaterialKind.LIBRARY, source=qc_source,
-                        chemical_state={"allocation": "independent library stocks",
-                                        "scope": "Other stock memberships and amounts unassigned."})
+                        "Independently checked 2 nM stocks with distinct N5xx/N7xx combinations",
+                        MaterialKind.LIBRARY, source=normalization_source)
     library = graph.product("library", "Pooled SMART-seq2 libraries for HiSeq 2000",
-                            MaterialKind.LIBRARY, state=final)
-    graph.react("pool_libraries", "Pool the separately indexed libraries", StepKind.POOL,
-                ((normalized, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (library,))
+                            MaterialKind.LIBRARY, state=confirmed.state)
+    graph.react("pool_libraries", "Pool equal molar amounts of the independently indexed libraries",
+                StepKind.POOL, ((confirmed, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (library,),
+                changes_molecule=False, source=normalization_source)
+    verified_pool = verify_pool_concentration("pooled_library", library, "Indexed pool")
     allocated = graph.product("hiseq_aliquot", "Reported 10 pmol from the indexed pool",
                               MaterialKind.LIBRARY, state=library.state)
     reserve = graph.product("pool_reserve", "Remaining pooled stock, if any", MaterialKind.LIBRARY,
                             state=library.state)
     graph.react("allocate_hiseq_submission", "Select the reported 10 pmol from the pool",
-                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (allocated, reserve),
+                StepKind.SPLIT, ((verified_pool, InputRole.TEMPLATE),), (allocated, reserve),
                 changes_molecule=False, source=source)
     graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
                                  "The article gives the submitted amount. Any residual stock is unassigned."))

@@ -208,25 +208,47 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((cells,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),
                  (reverse_transcriptase,InputRole.CATALYST)),(first,))
-    peer=graph.input("peer_wells","first-strand cDNA from the other RT wells",
-                     MaterialKind.MOLECULAR)
-    pooled=graph.product("pooled_cdna","pooled round-1-barcoded cells and cDNA",
-                         MaterialKind.MOLECULAR,state=rt_first_strand())
-    graph.react("pool","Pool the 384 RT wells",StepKind.POOL,
-                ((first,InputRole.TEMPLATE),(peer,InputRole.TEMPLATE)),(pooled,),
-                changes_molecule=False)
-    droplets=graph.input("droplet_device","overloaded 10x scATAC droplet channel",
-                         MaterialKind.CONDITION)
-    partitioned=graph.product("productive_droplets","droplets containing round-1 cDNA and bead oligo",
-                              MaterialKind.MOLECULAR,state=pooled.state)
-    empty=graph.product("unproductive_droplets","droplets without usable cell/bead combinations",
-                        MaterialKind.WASTE)
-    graph.react("partition","Overload pooled cells into the bead-barcoding droplets",
+    pool_source = "Datlinger et al. published Methods, PMC7612019 lines 183–189"
+    peer = graph.input("peer_wells", "Other cells or nuclei carrying first-strand cDNA from their RT wells",
+                       MaterialKind.MOLECULAR, source=pool_source)
+    rinse = graph.input("rt_well_recovery_rinse", "Cold PBS with 1% BSA returned from well washes",
+                        MaterialKind.CONDITION, source=pool_source)
+    pooled = graph.product("pooled_cdna", "Pooled cells or nuclei carrying round-1-barcoded cDNA",
+                           MaterialKind.MOLECULAR, state=first.state)
+    graph.react("pool", "Collect the 384-well RT preparation and its well washes in one tube",
+                StepKind.POOL, ((first,InputRole.TEMPLATE),(peer,InputRole.TEMPLATE),(rinse,InputRole.CONDITION)),
+                (pooled,), changes_molecule=False, source=pool_source)
+    recovery = graph.input("pre_gem_recovery", "Pellet, resuspend in Ampligase buffer, filter and concentrate",
+                           MaterialKind.SELECTION, source=pool_source)
+    concentrated = graph.product("concentrated_rt_pool", "Concentrated cells or nuclei with round-1 cDNA",
+                                 MaterialKind.MOLECULAR, state=pooled.state)
+    excluded = graph.product("pre_gem_rejected", "Separated pre-GEM supernatants and excluded filter material",
+                             MaterialKind.WASTE)
+    graph.react("concentrate_rt_pool", "Recover the concentrated, filtered round-1 preparation",
+                StepKind.CLEANUP, ((pooled,InputRole.TEMPLATE),(recovery,InputRole.SELECTION)),
+                (concentrated,excluded), changes_molecule=False, source=pool_source)
+    graph.discard(excluded, "These fractions leave the selected RT preparation.")
+    partition_source = pool_source + "; 10x CG000168 Rev C, Step 2, hardware and consumables only"
+    droplets = graph.input("droplet_device", "Chromium Chip E loaded with the local thermoligation mix",
+                           MaterialKind.CONDITION, source=partition_source)
+    bead = graph.input("bead_oligo", "10x Single Cell ATAC Gel Beads PN 2000132, inlet 2 stock",
+                       MaterialKind.ADAPTER, state=tuple(bead_oligo()), source=partition_source)
+    oil = graph.input("partition_oil", "Partitioning Oil PN 220088, inlet 3",
+                      MaterialKind.CONDITION, source=partition_source)
+    partitioned = graph.product("productive_droplets", "Round-1 cDNA carried into bead-barcoding droplets",
+                                MaterialKind.MOLECULAR, state=concentrated.state)
+    carried_bead = graph.product("carried_droplet_bead_oligo", "Bead barcode contribution in the same droplets",
+                                 MaterialKind.ADAPTER, state=bead.state)
+    empty = graph.product("unproductive_droplets", "Other droplets with unresolved cell and bead combinations",
+                          MaterialKind.MOLECULAR)
+    graph.react("partition", "Partition the prepared cell pool and the separate bead stock",
                 StepKind.PARTITION,
-                ((pooled,InputRole.TEMPLATE),(droplets,InputRole.CONDITION)),(partitioned,empty))
-    graph.discard(empty,"unproductive droplets do not contribute indexed library molecules")
-    bead=graph.input("bead_oligo","10x scATAC gel-bead oligo",MaterialKind.ADAPTER,
-                     state=tuple(bead_oligo()))
+                ((concentrated,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
+                 (oil,InputRole.CONDITION),(droplets,InputRole.CONDITION)),
+                (partitioned,carried_bead,empty), source=partition_source)
+    graph.mark_terminal(Terminal(empty.id, Disposition.UNRESOLVED,
+                                 "Physical fates of other droplets are unassigned."))
+    graph.declare_reviewed_scope((rinse.id, recovery.id, "concentrate_rt_pool", oil.id), partition_source)
     bridge=graph.input("bridge","3-prime-ddC bridge oligo",MaterialKind.OLIGO,
                        state=tuple(bridge_oligo()))
     ligase=graph.input("ampligase","thermostable DNA ligase",MaterialKind.CATALYST)
@@ -234,7 +256,7 @@ def protocol_graph() -> ProtocolGraph:
                           MaterialKind.MOLECULAR,state=ligated_first_strand())
     graph.react("barcode_ligation","Ligate the bead barcode to the RT-primer end",
                 StepKind.LIGATION,
-                ((partitioned,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),
+                ((partitioned,InputRole.TEMPLATE),(carried_bead,InputRole.STRUCTURAL),
                  (bridge,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),
                 geometry=AdapterLigationGeometry.known(
                     "splinted",ligation_ready_scene(),ligation_scene(),

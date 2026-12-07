@@ -80,3 +80,14 @@ protocol and specifies its own reagent concentrations.
 
 
 In the selected EdU qChOR route, the STAR Methods place a magnetic rack between on-bead PCR and AMPure cleanup of the supernatant. The graph shows the rack at separation and carries the PCR supernatant forward while retaining the bead residue as a separate outcome. The acquisition plan declares single-end Read 1 and leaves the selected instrument and cycle count open. [Published STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6202308/)
+
+### Time-course pool through click capture
+
+The separate indexed time-point libraries join before click labeling.
+The captured mixture and PCR input can contain contributions from these
+independently indexed libraries. The drawings leave the captured and
+amplified representation of each time point open. The period KK8504 guide
+describes the P5- and P7-side oligos as a supplied 10× mix containing 20 µM
+of each primer. Exact ordered sequences and occupied study sites remain open.
+[Published ChOR-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6202308/)
+· [KAPA Hyper Prep data sheet, p. 6](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf#page=6)

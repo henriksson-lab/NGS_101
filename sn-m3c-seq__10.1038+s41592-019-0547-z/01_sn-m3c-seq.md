@@ -38,3 +38,14 @@ diagram therefore shows the locally paired RP-H interval and a symbolic
 opposite end.
 
 The regional P5 check uses the representative P7-copy state produced in the preceding extension. The native P7 footprint is still unresolved.
+
+### Material inherited during plate consolidation
+
+The cited Luo et al. protocol combines corresponding PCR wells from four
+plates into two, then combines corresponding first-cleanup eluates into a
+single plate. The column pool also receives recovered eluates from its other
+wells. The mixture views preserve each contribution as an independent
+indexed library class. Exact index members and residual-material recovery
+remain open.
+[Lee et al. library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC6765423/)
+· [Luo et al. Supplementary Methods, steps 17–23](https://doi.org/10.1038/s41467-018-06355-2)

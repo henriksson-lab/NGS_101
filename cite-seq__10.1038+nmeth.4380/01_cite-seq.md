@@ -73,3 +73,13 @@ RPI index remain open.
 ### Chromium v2 transcript-library construction
 
 The CITE-seq Online Methods assign the CBMC transcript branch to the Chromium v2 manufacturer workflow. The inspected CG00052 Rev D §§3.1–3.6 comparator documents enzymatic fragmentation and end preparation, SPRI selection, adapter ligation, cleanup, sample-index PCR and final cleanup. The graph shows these conditional operations. The assay scheme CG000108 Rev A Fig. 4 prints the ligating adapter and both sample-index primer architectures. Those contacts and the copied product are checked on a representative v2 barcode-bearing transcript fragment. The study's exact guide revision, sample-index well, fragment termini and acquired cycles remain open. [10x Chromium v2 guide](https://assets.ctfassets.net/an68im79xiti/UhAMGmlaEMmYMaA4A4Uwa/274a813b81e42cba81345d49380432d7/CG00052_SingleCell3_ReagentKitv2UserGuide_RevD.pdf)
+
+### Native transcript cDNA entering the shared amplification
+
+The published 10x v2 CBMC route uses the manufacturer’s cDNA amplification
+before separating the transcript and antibody-tag products. CG000108 Rev A,
+Figure 4, establishes the reverse cDNA primer contact on the copied
+template-switch interval of the successfully switched transcript class.
+The antibody-tag copy enters the same PCR as a separate substrate. Its
+opposite site and the complete first-copy populations remain open.
+[Published CITE-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5669064/)

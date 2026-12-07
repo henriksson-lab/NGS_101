@@ -11,6 +11,8 @@ import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Row, Scene, Segment, complement_segments, duplex_rows, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer
+from protocol_model import role
+from protocol_handoff import declare_input_origin
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, MolecularRelation, ProtocolGraph,
                             SequencingPlan, StepKind)
 
@@ -218,14 +220,31 @@ def protocol_graph() -> ProtocolGraph:
     graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Analytical library quantification."))
     phix = graph.input("phix", "PhiX sequencing control library", MaterialKind.LIBRARY,
                        source=sequencing_source)
-    balance_control = graph.input("base_diversity_stock", "Study-prepared base-diversity library with randomized connector regions",
-                                  MaterialKind.LIBRARY, source=sequencing_source)
+    balance_state = Scene()
+    balance_state.strand("connector A interval", (
+        role("Connector A replaced by a randomized 21-base region", length_bp=21),
+    ), label="Diversity stock, partial interval A")
+    balance_state.strand("connector B interval", (
+        role("Connector B replaced by a randomized 27-base region", length_bp=27),
+    ), label="Same diversity stock, partial interval B")
+    balance_control = graph.input("base_diversity_stock",
+                                  "Study-prepared base-diversity library with randomized connector regions",
+                                  MaterialKind.LIBRARY, state=balance_state, source=sequencing_source)
+    declare_input_origin(
+        graph, balance_control, stage="Completed randomized-connector library for the custom Nextera lane",
+        title="Ai et al., ItChIP-simultaneous indexing and tagmentation",
+        url="https://protocolexchange.researchsquare.com/article/pex-555/v1.pdf",
+        version="Protocol Exchange version 1 (10.21203/rs.2.11366/v1)",
+        source="Custom single-cell Nextera sequencing, step 29",
+        limitation="Step 29 establishes both randomized connector widths; the stock preparation, "
+                   "remaining polymer structure, and individual sequences remain unassigned.",
+    )
     selected_rows = duplex_rows(
         sequencing_stock.state, label="Selected itChIP library duplex",
         unpaired=tuple(p.name + "'" for p in sequencing_stock.state if p.is_role_token()))
     control_rows = (
         Row(chunks=[("Independent PhiX sequencing control library", None, False)]),
-        Row(chunks=[("Independent base-diversity control library with randomized connector", None, False)]),
+        *balance_control.state.rows(),
     )
     loaded = graph.product("lane_stock", "Custom Nextera sequencing pool with both control libraries",
                            MaterialKind.LIBRARY, state=(*selected_rows, *control_rows))

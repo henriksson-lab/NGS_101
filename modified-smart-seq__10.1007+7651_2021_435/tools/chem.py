@@ -3,6 +3,8 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from batch_ngs import seg
+from copy import deepcopy
+from protocol_model import role
 from chemdraw import Construct, Scene, complement_segments, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from assembly_geometry import pcr_product
@@ -144,42 +146,51 @@ def protocol_graph():
  graph.react("cdna_pcr","Amplify cDNA in each well (98 °C 5 min; 16 × 98/65/72 °C; 72 °C 5 min)",StepKind.PCR,
              ((paired_cdna, InputRole.TEMPLATE), *cdna_mix),(amplified,),
              geometry=geometry)
+ pool_source = "Zheng et al. published chapter §3.7 steps 1–7; QIAGEN QIAquick Spin Handbook 01/2020, vacuum procedure"
+ peer_view = Scene()
+ peer_view.strand("other wells", [role("Independent amplified cDNA from other wells on this plate")])
  peer_wells = graph.input("other_cdna_wells", "Amplified cDNA from other wells on the same plate",
-                          MaterialKind.MOLECULAR)
+                          MaterialKind.MOLECULAR, state=peer_view, source=pool_source)
+ plate_view = deepcopy(amplified.state)
+ plate_view.strand("other wells", peer_view.strands["other wells"].segs,
+                   label="Independent well barcodes retained in the plate pool")
  plate_pool = graph.product("unpurified_plate_pool", "Combined well-tagged cDNA from one plate",
-                            MaterialKind.MOLECULAR, state=amplified.state)
+                            MaterialKind.MOLECULAR, state=plate_view, chemical_state=amplified.chemical_state)
  graph.react("pool_cdna_wells", "Pool the amplified wells within their original plate",
              StepKind.POOL, ((amplified, InputRole.TEMPLATE), (peer_wells, InputRole.TEMPLATE)),
-             (plate_pool,), changes_molecule=False)
+             (plate_pool,), changes_molecule=False, source=pool_source)
  column=graph.input("qiaquick","5 vol Buffer PB, one QIAquick column per plate, 80% ethanol wash, 50 µl elution",MaterialKind.SELECTION)
- eluted=graph.product("purified_pool","column-purified plate pool of well-tagged cDNA",MaterialKind.MOLECULAR, state=amplified.state,
-                      chemical_state=amplified.chemical_state)
+ eluted=graph.product("purified_pool","column-purified plate pool of well-tagged cDNA",MaterialKind.MOLECULAR, state=plate_pool.state,
+                      chemical_state=plate_pool.chemical_state)
  flow=graph.product("column_flowthrough","column flow-through and wash",MaterialKind.WASTE)
  graph.react("pool_column_purify","Purify the combined plate pool on one QIAquick column",StepKind.CLEANUP,
-             ((plate_pool,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(eluted,flow),changes_molecule=False)
+             ((plate_pool,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(eluted,flow),
+             changes_molecule=False,source=pool_source)
  graph.discard(flow,"Column flow-through and washes are discarded.")
  exo=graph.input("exonuclease_i","Exonuclease I (1 U/µl, NEBuffer 3.1), 37 °C 30 min, 80 °C 2 min",MaterialKind.CATALYST)
- digested=graph.product("exo_treated","cDNA with residual single-stranded primers digested",MaterialKind.MOLECULAR, state=amplified.state,
-                      chemical_state=amplified.chemical_state)
+ digested=graph.product("exo_treated","cDNA with residual single-stranded primers digested",MaterialKind.MOLECULAR, state=eluted.state,
+                      chemical_state=eluted.chemical_state)
  graph.react("exo_digest","Digest leftover primers with Exonuclease I after pooling",StepKind.DIGESTION,
              ((eluted,InputRole.TEMPLATE),(exo,InputRole.CATALYST)),(digested,))
  spri1=graph.input("spri_07","0.7 vol SPRI beads, three 80% ethanol washes",MaterialKind.SELECTION)
- cleaned=graph.product("cleaned_cdna","purified full-length cDNA of one plate",MaterialKind.MOLECULAR, state=amplified.state,
-                      chemical_state=amplified.chemical_state)
+ cleaned=graph.product("cleaned_cdna","purified full-length cDNA of one plate",MaterialKind.MOLECULAR, state=digested.state,
+                      chemical_state=digested.chemical_state)
  waste=graph.product("spri1_supernatant","bead supernatant with primer digestion products and short material",MaterialKind.WASTE)
  graph.react("spri_cdna","Purify full-length cDNA with 0.7× SPRI beads",StepKind.CLEANUP,
              ((digested,InputRole.TEMPLATE),(spri1,InputRole.SELECTION)),(cleaned,waste),changes_molecule=False)
  graph.discard(waste,"The 0.7× bead supernatant is removed.")
  qubit=graph.product("cdna_qubit_sample","Qubit dsDNA HS concentration sample",MaterialKind.QC)
  sizing=graph.product("cdna_bioanalyzer_sample","Bioanalyzer cDNA integrity sample",MaterialKind.QC)
- retained=graph.product("measured_cdna","Full-length cDNA retained after assessment",MaterialKind.MOLECULAR, state=amplified.state,
-                      chemical_state=amplified.chemical_state)
+ retained=graph.product("measured_cdna","Full-length cDNA retained after assessment",MaterialKind.MOLECULAR, state=cleaned.state,
+                      chemical_state=cleaned.chemical_state)
  graph.react("allocate_cdna_qc","Reserve cDNA for concentration and integrity checks",StepKind.SPLIT,
              ((cleaned,InputRole.TEMPLATE),),(qubit,sizing,retained),changes_molecule=False)
  graph.mark_terminal(Terminal(qubit.id,Disposition.QC,"Used for Qubit quantification."))
  graph.mark_terminal(Terminal(sizing.id,Disposition.QC,"Used for Bioanalyzer integrity assessment."))
- aliquot=graph.product("tagmentation_aliquot","50 ng full-length cDNA for tagmentation",MaterialKind.MOLECULAR)
- reserve=graph.product("untagmented_cdna_reserve","cDNA stock outside the tagmentation aliquot",MaterialKind.MOLECULAR)
+ aliquot=graph.product("tagmentation_aliquot","50 ng full-length cDNA from the purified plate pool",
+                       MaterialKind.MOLECULAR,state=retained.state,chemical_state=retained.chemical_state)
+ reserve=graph.product("untagmented_cdna_reserve","cDNA stock outside the tagmentation aliquot",
+                       MaterialKind.MOLECULAR,state=retained.state,chemical_state=retained.chemical_state)
  graph.react("allocate_tagmentation_cdna","Take the cDNA aliquot for tagmentation",StepKind.SPLIT,
              ((retained,InputRole.TEMPLATE),),(aliquot,reserve),changes_molecule=False)
  graph.mark_terminal(Terminal(reserve.id,Disposition.UNRESOLVED,"Outside the traced tagmentation aliquot."))
