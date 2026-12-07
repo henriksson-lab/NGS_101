@@ -424,14 +424,16 @@ def full_v2_graph():
     g.react('picogreen', 'Reserve analytical aliquots of the cleaned cDNA', S.SPLIT,
             ((x, R.TEMPLATE),), (assay, remainder), changes_molecule=False, source=SOURCE)
     dye = inp('picogreen_dye', 'Quant-iT PicoGreen dsDNA fluorescence reagent Q33120')
-    dye_bound = g.product('picogreen_assay_mix', 'PicoGreen-containing analytical aliquots', K.QC)
+    dye_bound = g.product('picogreen_assay_mix', 'PicoGreen-containing analytical aliquots',
+                          K.QC, state=assay.state)
     g.react('prepare_picogreen', 'Combine analytical cDNA aliquots with PicoGreen dye',
             S.BINDING, ((assay, R.TEMPLATE), (dye, R.STRUCTURAL)), (dye_bound,),
             changes_molecule=False, source=SOURCE)
     reader = inp('picogreen_reader', 'SpectraMax i3x fluorescence plate reader', K.CONDITION)
     concentrations = g.product('measured_cdna_concentrations', 'Fluorescence-derived cDNA concentration per well',
                                K.CONDITION)
-    measured = g.product('measured_picogreen_aliquots', 'PicoGreen assay mixtures', K.QC)
+    measured = g.product('measured_picogreen_aliquots', 'PicoGreen assay mixtures',
+                         K.QC, state=dye_bound.state)
     g.react('measure_cdna', 'Measure per-well dsDNA with the SpectraMax i3x',
             S.GENERIC, ((dye_bound, R.TEMPLATE), (reader, R.CONDITION)),
             (measured, concentrations), changes_molecule=False, source=SOURCE)

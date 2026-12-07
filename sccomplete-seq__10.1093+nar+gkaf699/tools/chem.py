@@ -260,11 +260,15 @@ def protocol_graph():
                 ((b.x, R.TEMPLATE),), (aliquot, remainder), source=qc_source)
         instrument = g.input(name + '_bioanalyzer', 'Agilent 2100 Bioanalyzer', K.CONDITION,
                              source=qc_source)
-        measured = g.product(name + '_qc_measured', 'Library size and concentration verified', K.QC)
+        measured = g.product(name + '_qc_measured', 'Analyzed library aliquot', K.QC,
+                             state=aliquot.state)
+        report = g.product(name + '_qc_report', 'Library size and concentration assessment', K.QC)
         g.react(name + '_measure', 'Verify library size and concentration', S.GENERIC,
-                ((aliquot,R.TEMPLATE),(instrument,R.CONDITION)), (measured,),
+                ((aliquot, R.TEMPLATE), (instrument, R.CONDITION)), (measured, report),
                 changes_molecule=False, source=qc_source)
-        g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analytical material; exact amounts unassigned.'))
+        g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Assayed material remains separate.'))
+        g.mark_terminal(Terminal(report.id, Disposition.QC, 'Library assessment.'))
+        g.declare_reviewed_scope((instrument.id, name + '_measure'), qc_source)
         b.x = remainder
         selected.append(b.aliquot(name+'_pool_input','Sourceactualindexedlibrarypoolallocation, volumeunassigned','Selected'+name+'librarypoolaliquot','Untransferred'+name+'librarystock'))
     pool=g.product('library_pool','ActualsourceindexedlargeRNA/smallRNA/ADT/HTOsequencingpool',K.MOLECULAR);g.react('pool','Sourcephysicalindexedfourlibrarypool, exactamounts/indexchoicesunassigned',S.POOL,tuple((x,R.TEMPLATE)for x in selected),(pool,));b.x=pool

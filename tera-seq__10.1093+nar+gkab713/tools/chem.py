@@ -41,15 +41,19 @@ def check_rna_integrity(g, x):
     source = 'Published RNA preparation, PMC8599856 JATS 61 and Supplementary Figure S1a'
     kept = g.product('rna_integrity_kept', 'RNA reserved for library preparation',
                      K.MOLECULAR, state=x.state)
-    aliquot = g.product('rna_integrity_aliquot', 'Separate RNA quality-control aliquot', K.QC)
+    aliquot = g.product('rna_integrity_aliquot', 'Separate RNA quality-control aliquot',
+                        K.QC, state=x.state)
     g.react('rna_integrity', 'Allocate an aliquot for the RNA integrity assay',
             S.SPLIT, ((x, R.TEMPLATE),), (kept, aliquot), source=source)
     analyzer = g.input('rna_bioanalyzer', 'Agilent Bioanalyzer', K.CONDITION, source=source)
     result = g.product('rna_integrity_measured', 'Analytical total-RNA integrity trace', K.QC)
+    assayed = g.product('rna_integrity_assayed', 'Assayed total-RNA aliquot', K.QC,
+                        state=aliquot.state)
     g.react('assess_rna_integrity', 'Assess the aliquot on the Bioanalyzer',
-            S.GENERIC, ((aliquot, R.TEMPLATE), (analyzer, R.CONDITION)), (result,),
+            S.GENERIC, ((aliquot, R.TEMPLATE), (analyzer, R.CONDITION)), (result, assayed),
             changes_molecule=False, source=source)
-    g.mark_terminal(Terminal(result.id, Disposition.QC, 'Source analytical assay.'))
+    g.mark_terminal(Terminal(result.id, Disposition.QC, 'Analytical RNA integrity trace.'))
+    g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Physical analytical material.'))
     g.declare_reviewed_scope((analyzer.id, 'assess_rna_integrity'), source)
     return kept
 
@@ -62,7 +66,7 @@ def quantify_library(g, library):
             S.SPLIT, ((library, R.TEMPLATE),), (retained, aliquot))
     assay = g.input('qubit_dna_hs', 'Thermo Fisher Qubit DNA HS assay reagents', K.CONDITION)
     measured = g.product('qubit_measured', 'Library aliquot after the Qubit DNA HS measurement',
-                         K.QC)
+                         K.QC, state=aliquot.state)
     mass_estimate = g.product('library_mass_estimate', 'Qubit DNA HS result for the library preparation',
                               K.CONDITION)
     g.react('qubit_assay', 'Quantify the separate aliquot with the Qubit DNA HS assay',

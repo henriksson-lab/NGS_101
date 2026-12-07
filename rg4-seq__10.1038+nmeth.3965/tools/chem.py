@@ -389,12 +389,23 @@ def graph_for_condition(condition='K+'):
             S.GENERIC, ((measured, R.TEMPLATE), (curve, R.CONDITION)), (assayed, estimate),
             changes_molecule=False, source=SOURCE)
     g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Analytical material from library quantification.'))
-    other=g.input("other_libraries","Other independently prepared library stocks; index assignments unassigned",
-                  K.MOLECULAR)
-    pool = g.product("quantified_pool", "Quantified sequencing pool", K.LIBRARY, state=library.state)
-    g.react("pool", "Pool independently indexed libraries after quantification", S.POOL,
-            ((stock, R.TEMPLATE), (other, R.TEMPLATE), (estimate, R.CONDITION)), (pool,),
-            changes_molecule=False, source=quant_source)
+    own = g.product('selected_pool_aliquot', 'Library contribution selected using its concentration',
+                    K.LIBRARY, state=stock.state)
+    remainder = g.product('remaining_pool_stock', 'Untransferred library stock',
+                          K.LIBRARY, state=stock.state)
+    pooling_source = 'Kwok et al., Protocol Exchange DOI 10.1038/protex.2016.060, step 31.'
+    g.react('allocate_pool_input', 'Select a pooling aliquot using the qPCR estimate',
+            S.SPLIT, ((stock, R.TEMPLATE), (estimate, R.CONDITION)), (own, remainder),
+            changes_molecule=False, source=pooling_source)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             'Untransferred stock. Amount and fate remain open.'))
+    other = g.input('other_libraries', 'Selected contributions from independently indexed libraries',
+                    K.MOLECULAR)
+    pool = g.product('quantified_pool', 'Quantified sequencing pool', K.LIBRARY, state=library.state)
+    g.react('pool', 'Pool selected independently indexed libraries', S.POOL,
+            ((own, R.TEMPLATE), (other, R.TEMPLATE)), (pool,),
+            changes_molecule=False, source=pooling_source)
+    g.declare_reviewed_scope(('allocate_pool_input', own.id, remainder.id), pooling_source)
     run_source = 'Kwok et al., Protocol Exchange DOI 10.1038/protex.2016.060, step 32.'
     sequencer = g.input("nextseq", "Illumina NextSeq 500", K.CONDITION, source=run_source)
     submitted = g.product("sequencing_pool", "Pool submitted for single-end acquisition", K.LIBRARY,

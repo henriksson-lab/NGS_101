@@ -250,8 +250,10 @@ def protocol_graph():
     qc_source = 'Published scEdU-seq Methods, Library amplification by in-vitro transcription and PCR.'
     retained = g.product('final_qc_retained', 'Purified production library after analytical sampling',
                          K.MOLECULAR, state=x.state)
-    qubit_sample = g.product('final_qubit_sample', 'Analytical aliquot for abundance measurement', K.QC)
-    bioanalyzer_sample = g.product('final_bioanalyzer_sample', 'Analytical aliquot for library quality assessment', K.QC)
+    qubit_sample = g.product('final_qubit_sample', 'Analytical aliquot for abundance measurement',
+                             K.QC, state=x.state)
+    bioanalyzer_sample = g.product('final_bioanalyzer_sample', 'Analytical aliquot for quality assessment',
+                                   K.QC, state=x.state)
     g.react('final_qc', 'Withdraw samples for Qubit and Bioanalyzer', S.SPLIT,
             ((x, R.TEMPLATE),), (retained, qubit_sample, bioanalyzer_sample), source=qc_source)
     for key, aliquot, apparatus, description in (
@@ -259,11 +261,14 @@ def protocol_graph():
         ('bioanalyzer', bioanalyzer_sample, 'Bioanalyzer', 'Assess final library quality'),
     ):
         instrument = g.input('final_' + key, apparatus, K.CONDITION, source=qc_source)
-        assessed = g.product('final_' + key + '_assayed', 'Measured analytical aliquot', K.QC)
+        assessed = g.product('final_' + key + '_assayed', 'Analytical aliquot after the assay',
+                             K.QC, state=aliquot.state)
+        report = g.product('final_' + key + '_report', description, K.QC)
         g.react('measure_final_' + key, description, S.GENERIC,
-                ((aliquot, R.TEMPLATE), (instrument, R.CONDITION)), (assessed,),
+                ((aliquot, R.TEMPLATE), (instrument, R.CONDITION)), (assessed, report),
                 changes_molecule=False, source=qc_source)
         g.mark_terminal(Terminal(assessed.id, Disposition.QC, 'Separate analytical aliquot.'))
+        g.mark_terminal(Terminal(report.id, Disposition.QC, 'Analytical result.'))
     g.declare_reviewed_scope(('final_qc', 'measure_final_qubit', 'measure_final_bioanalyzer'), qc_source)
     run_source = 'Published PMC11239516 Methods, Sequencing, line 188'
     run = g.input('nextseq_run', 'NextSeq 500 or NextSeq 2000, reported v2.5 chemistry',

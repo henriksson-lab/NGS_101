@@ -162,8 +162,26 @@ def protocol_graph():
     loading_source = 'Published Duplex Pro-Seq DNA sequencing, PMC6168144 line 220.'
     quant = qc('kapa','Separate KAPA library quantification aliquot',
                'Measured library concentration for the loading target',loading_source)
-    op('denature','18ullibrary+2ul1NNaOH5minRT thenice',S.THERMAL_TREATMENT,'SourceNaOH','Denatured sequencing preparation retaining PEG-linked structure and reaction components',state=x.state)
-    phix=g.input('phix','Source separately denatured PhiX,5percent libraryconcentration',K.MOLECULAR,primary=True);pool=g.product('phix_pool','Physical loading pool with PhiX',K.MOLECULAR,state=x.state);g.react('phix_add','SourcePhiX addition',S.POOL,((x,R.TEMPLATE),(phix,R.TEMPLATE)),(pool,));x=pool
+    alkali = g.input('denature_stock', '18 µL library plus 2 µL of 1 N NaOH, 5 min at room temperature',
+                     K.CONDITION, source=loading_source)
+    linked_strands = g.product('denature_product', 'Representative PEG-linked library complex after denaturation',
+                               K.MOLECULAR, state=linked_product_view())
+    other_strands = g.product('denatured_companions', 'Co-present released complementary strands and other DNA',
+                              K.MOLECULAR)
+    g.react('denature', 'Denature the library strands with NaOH and cool on ice',
+            S.STRAND_SEPARATION, ((x, R.TEMPLATE), (alkali, R.CONDITION)),
+            (linked_strands, other_strands), source=loading_source)
+    phix = g.input('phix', 'Separately denatured PhiX, at 5% of the library concentration', K.MOLECULAR, primary=True,
+                   source=loading_source)
+    pool_view = deepcopy(linked_strands.state)
+    pool_view.strand('other DNA', [Segment('Unassigned DNA companions', '[DNA]', placeholder=True)])
+    pool_view.strand('PhiX', [Segment('Independent PhiX fragments', '[PhiX]', placeholder=True)])
+    pool = g.product('phix_pool', 'Physical loading pool containing library strands and PhiX',
+                     K.MOLECULAR, state=pool_view)
+    g.react('phix_add', 'Add denatured PhiX to the library preparation',
+            S.POOL, ((linked_strands, R.TEMPLATE), (other_strands, R.TEMPLATE), (phix, R.TEMPLATE)),
+            (pool,), source=loading_source, changes_molecule=False)
+    x = pool
     op('neutralize', 'Neutralize with 2 µL of 1 N HCl', S.QUENCHING,
        'Source HCl', 'Neutralized library and PhiX mixture', state=x.state)
     ht1 = g.input('ht1', 'Illumina HT1 buffer', K.CONDITION)
@@ -202,6 +220,8 @@ def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from seqprimers import unresolved_read_content_table
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
 
     graph = protocol_graph()
     terminal = "library"
@@ -210,6 +230,7 @@ def render_page():
         head('Duplex Proximity Sequencing'), '<main class="wrap"><h1>Duplex Proximity Sequencing</h1>',
         info('Private preview. The selected plasma cfDNA library was acquired on MiSeq with overlapping reads and custom index timing. The diagram includes representative primer contacts. Exact occupied primer structures and amplicon-specific cycle counts remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, terminal)),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         unresolved_read_content_table(
             None, plan.limitation, read_lengths=plan.read_lengths,
             acquired_roles=plan.acquired_roles, declared_only=True,

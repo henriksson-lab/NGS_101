@@ -128,9 +128,10 @@ def cleanup(g,key,x,label,measurement=None):
     g.react(key,label,S.CLEANUP,inputs,(kept,waste));g.discard(waste,'Actual source workup only; no perfect selectivity claim.');return kept
 def digest(g,key,x):
     enzymes=g.input(key+'_enzymes','Source I-SceI5U/I-CeuI5U/CutSmart; genomic off-target sites and carrier copy distribution unassigned',K.CATALYST)
-    mixture = Scene()
-    mixture.strand('library DNA', [role('Library DNA without a recognized carrier restriction site')],
-                   label='Representative retained library class')
+    mixture = Scene.duplex(
+        [Segment('Library DNA without a recognized carrier site', 'X' * 24, placeholder=True)],
+        label='Representative intact library duplex',
+    )
     mixture.strand('carrier fragments', [role('Cleaved carrier and other site-bearing DNA fragments')],
                    label='Fragment recovery after bead selection is unassigned')
     mixture.strand('residual DNA', [role('Possible uncut or partly cut carrier DNA')],
@@ -303,14 +304,16 @@ def graph_for_cleanup(short_fragments=None):
     x=cleanup(g,'pcr_clean',x,'Source1.8xAMPure;42ulelution thenconcentrate14ul')
     x=digest(g,'digest2',x)
     x=cleanup(g,'clean2',x,'Source stringent1xAMPure;42ulelution thenconcentrate12ul')
-    qc_input = g.product('second_bioanalyzer_assay', 'Separate analytical aliquot', K.QC)
+    qc_input = g.product('second_bioanalyzer_assay', 'Separate analytical aliquot',
+                         K.QC, state=x.state)
     production = g.product('second_bioanalyzer_production', 'Reserved production DNA',
                            K.MOLECULAR, state=x.state, chemical_state=x.chemical_state)
     g.react('second_bioanalyzer', 'Allocate DNA for sizing and reserve the production DNA',
             S.SPLIT, ((x,R.TEMPLATE),), (production,qc_input))
     measurement = g.product('optional_size_observation', 'Short-fragment presence by HS DNA Bioanalyzer',
                              K.CONDITION)
-    qc_spent = g.product('optional_size_qc_spent', 'Analyzed sizing aliquot', K.QC)
+    qc_spent = g.product('optional_size_qc_spent', 'Analyzed sizing aliquot',
+                         K.QC, state=qc_input.state)
     g.react('measure_optional_size', 'Measure whether fragments below 300 bp remain',
             S.GENERIC, ((qc_input,R.TEMPLATE),), (measurement,qc_spent), changes_molecule=False,
             source='Published Methods, carrier depletion and sequencing, JATS lines 195–199')

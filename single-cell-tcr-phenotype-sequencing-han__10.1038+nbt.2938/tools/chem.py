@@ -150,7 +150,19 @@ def protocol_graph():
             changes_molecule=False)
 
     lib=clean(g,'gel',pool,'Pooled TCR/phenotype MiSeq library','1.2% agarose gel; excise350–380bp; QIAquick gel extraction',K.LIBRARY)
-    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),limitation='Source specifies MiSeq paired-end. Exact run-cycle allocation and final primer coordinates are deferred.'))
+    run_source = 'Published PMC4337815 Methods, Single-cell sorting and sequencing and Sequence analysis.'
+    instrument = g.input('miseq', 'Illumina MiSeq', K.CONDITION, source=run_source)
+    submitted = g.product('library_at_acquisition', 'Gel-purified TCR and phenotype pool at acquisition',
+                          K.LIBRARY, state=lib.state)
+    g.react('load_library', 'Submit the recovered pool for paired-end sequencing',
+            S.GENERIC, ((lib, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((instrument.id, 'load_library', submitted.id), run_source)
+    g.sequence(submitted, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        limitation='The published analysis assembles mates using a consensus overlap of at least '
+                   '100 bases. The overlap criterion does not specify instrument cycles. '
+                   'Exact run settings and final primer contacts remain open.'))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     g.add_source_item(SourceItem('unassembled_source','Full source primer-pool, intermediate and final-strand assembly',LIMIT+' Source material is available for follow-up; not an absence finding.'))
     return g
@@ -183,7 +195,7 @@ def render_page():
     return '\n'.join([head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="01_han_tcr.html">Research notes</a></p>',
         info(LIMIT),info(f'The <a href="{CORRIGENDUM}">published correction</a> gives 0.06 µM '
-             'per V-region primer in the first reaction. The nested TCR reaction retains its separately reported 0.6 µM.'),info('Source wording discrepancy: main Methods calls the common5′ handle23bases, while its printed literal and SupplementaryFigure1 give '+str(len(HANDLE5))+'bases. This model retains the literal '+HANDLE5+' and does not infer an omitted base. The combined TCR primer concentration ratio is also left unassigned because the main text gives conflicting prose and numeric values.'),detail(),''.join(workflow_panel(workflow_from_protocol_graph(protocol_graph(),endpoint)) for endpoint in ['gel_kept', 'phenotype_barcoding_product']),'</div>'])
+             'per V-region primer in the first reaction. The nested TCR reaction retains its separately reported 0.6 µM.'),info('Source wording discrepancy: main Methods calls the common5′ handle23bases, while its printed literal and SupplementaryFigure1 give '+str(len(HANDLE5))+'bases. This model retains the literal '+HANDLE5+' and does not infer an omitted base. The combined TCR primer concentration ratio is also left unassigned because the main text gives conflicting prose and numeric values.'),detail(),''.join(workflow_panel(workflow_from_protocol_graph(protocol_graph(),endpoint)) for endpoint in ['library_at_acquisition', 'phenotype_barcoding_product']),'</div>'])
 
 def selftest():
     from checks import Check

@@ -5838,3 +5838,10 @@ graph check and still fails the rendered sequence requirement. Assess each
 blocker at its source locator. A single graph diagnostic can cover several
 molecular gaps. Trace analytical material separately from the result that
 informs loading.
+
+### Checkpoint 10820 track elution and denaturation products through loading
+
+Use the reported transfer to trace any primer that enters with the
+recovered template. Show independent strand populations that remain
+co-present after denaturation and any separately added control. Keep
+the representative linked molecule identifiable through acquisition.

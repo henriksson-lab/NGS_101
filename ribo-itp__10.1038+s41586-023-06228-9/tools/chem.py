@@ -335,8 +335,10 @@ def graph_for_mode(mode='single_cell_mnase'):
             ((selected, R.TEMPLATE), (device, R.CONDITION)), (x,),
             changes_molecule=False, source=sequencing_source)
     g.declare_reviewed_scope((device.id, 'submit_library', x.id), sequencing_source)
-    limitation = ('Published NovaSeq 6000. The analysis extracts 12 UMI bases and drops four '
-                  'RT-derived positions. The supplementary workbook counts clipped, mapped and UMI-deduplicated reads separately. Physical index, priming and junction geometry remain open.')
+    limitation = ('Published NovaSeq 6000. The analysis extracts 12 UMI bases, drops four '
+                  'RT-derived positions and trims the reported 3′ adapter motif. Downstream '
+                  'analysis uses 29–35 nt footprints after processing. Physical index, priming '
+                  'and junction geometry remain open.')
     if mode == '100_cell_mnase':
         g.sequence(x, SequencingPlan(
             acquired_roles=('Read 1',), read_uses={'Read 1': 'extract_then_include'},

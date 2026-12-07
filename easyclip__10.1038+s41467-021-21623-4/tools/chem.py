@@ -156,9 +156,21 @@ def protocol_graph():
     x=clean(g,'membrane',x,'NuPAGE180V30–50min/transfernitrocellulose400mA27min;imageandcutselectedminimalbandandhigher. Main200V45min/400–500mA25min alternatives separate')
     x=op(g,'pk',x,'Workbook375ulPKbuffer+25ulProteinaseK50–55C45min',S.DEPROTEINIZATION)
     x=clean(g,'dt_capture',x,'TransferPKextract to20uloligodTbeads/600ulBIB,4C20min;BIB/NT2/PBSwashes. Mainroomtemperature orKCl alternatives unselected')
-    primer=g.input('rt_primer','Source P3.tall.V4 RTprimer',K.OLIGO,state=Construct([Segment('source RTprimer',RT)]))
-    y=g.product('eluted','Source13.3ul transferred RNA/primer supernatant',K.MOLECULAR);rem=g.product('elution_remainder','Beads and untransferred source liquid; exact composition/fate unassigned',K.MOLECULAR);c=g.input('elution_condition','Workbook12.4ulwater+3ul1uMprimer;95C3min,13.3ulsupernatant transfer/4C5min',K.CONDITION)
-    g.react('elute','Source primer-assisted heatelution/physical transfer',S.STRAND_SEPARATION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(c,R.CONDITION)),(y,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'No complete consumption or perfect capture assumption.'))
+    elution_source = 'Published Supplementary Data 1, LysisToRT, heat elution.'
+    primer = g.input('rt_primer', 'Source P3.tall.V4 RT primer', K.OLIGO,
+                     state=Construct([Segment('Source RT primer', RT)]),
+                     source=elution_source)
+    y = g.product('eluted', '13.3 µL transferred RNA in primer-containing supernatant', K.MOLECULAR)
+    carried = g.product('eluted_rt_primer', 'RT primer contribution in the transferred eluate',
+                        K.OLIGO, state=primer.state, source=elution_source)
+    remainder = g.product('elution_remainder', 'Beads and untransferred source liquid', K.MOLECULAR)
+    elution = g.input('elution_condition', '12.4 µL water and 3 µL of 1 µM primer; heat at 95 °C for 3 min, then cool the transferred eluate',
+                      K.CONDITION, source=elution_source)
+    g.react('elute', 'Heat-elute into the RT primer solution and transfer the supernatant',
+            S.STRAND_SEPARATION, ((x, R.TEMPLATE), (primer, R.STRUCTURAL), (elution, R.CONDITION)),
+            (y, carried, remainder), source=elution_source)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             'Beads and untransferred liquid remain; exact composition is unassigned.'))
     g.annotate(DetailView(y.id, 'INFERRED — P3.tall.V4 contact on L3',
                           'The workbook sequences support a 20-base 3′ contact on the L3 precursor. '
                           'The rest of the dye-conjugated reagent, primer occupancy and copying extent remain open.',
@@ -171,7 +183,7 @@ def protocol_graph():
     x=g.product('rt_product','cDNA plus original RNA/primer/RT reagents; directly toPCR',
                 K.MOLECULAR,state=cdna)
     g.react('rt','Selected workbookparagraph53C40min/55C10min/80C10min; adjacent50/10/5 table unresolved',
-            S.REVERSE_TRANSCRIPTION,((y,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(x,))
+            S.REVERSE_TRANSCRIPTION,((y,R.TEMPLATE),(carried,R.STRUCTURAL),(rt,R.CATALYST)),(x,))
     branches=[g.product('pcr_input_'+str(i),'Source PCR aliquot≤3.3ul to47ul mix; exact volumes unassigned',K.MOLECULAR,state=x.state)for i in range(7)];rest=g.product('rt_remainder','Source remainingRT stock; allocation not stoichiometrically assigned',K.MOLECULAR);g.react('pcr_allocate','Workbook7PCRtubes from8reactionmastermix; exact RT allocation unassigned',S.SPLIT,((x,R.TEMPLATE),),(*branches,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Seven upper bounds do not assert seven maximal aliquots from20ul.'))
     g.annotate(DetailView(
         'pcr_allocate', 'INFERRED — P6 on the cDNA and P3 on the daughter',

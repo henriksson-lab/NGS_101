@@ -178,7 +178,13 @@ def protocol_graph():
     g.react('ligate','INFERRED — ligate the legacy genomic adapter to the adenylated DNA',S.LIGATION,
             ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),
             geometry=end_reference)
-    x=cleanup(g,'size',ligated,'Source2%agarose~200–350bpfragmentgelpurification')
+    x=cleanup(g,'size',ligated,'Select ~200–350 bp adapter-ligated DNA on a 2% agarose gel')
+    gel_source = 'Associated PMC3679896 Methods, TAmC-Seq library generation, line 152'
+    recovered = g.product('gel_recovered', 'DNA recovered from the selected gel interval',
+                          K.MOLECULAR, state=x.state, source=gel_source)
+    g.react('recover_selected_dna', 'Recover gel-selected DNA for PCR', S.GENERIC,
+            ((x, R.TEMPLATE),), (recovered,), changes_molecule=False, source=gel_source)
+    x = recovered
     x=unknown_pcr(g,'pcr',x,'Source18PCRcycles','SourcehistoricalIlluminagenomicChIP-libraryPCRenzymesunreviewed')
     x=qc(g,'bioanalyzer',x,'SourceBioanalyzerDNA1000quality/quantificationaliquot')
     load=g.product('load_selected','Selected production library contribution for actual loading; volume unassigned',K.MOLECULAR)
