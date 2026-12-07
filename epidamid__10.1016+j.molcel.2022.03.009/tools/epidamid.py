@@ -16,6 +16,7 @@ from chemdraw import Construct,Scene,Segment,complement_segments,feature,oligo,r
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from damid import DamMarkedGATC
+from seqprimers import read_spec
 from illumina import P7
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (DetailView, InputRole, MaterialKind, MolecularRelation,
@@ -154,6 +155,15 @@ SEQUENCING_UNAVAILABLE = (
     "This view uses the reported 75-base run option. Read 1 supplies the UMI and cell barcode before "
     "DamID genomic alignment. Exact sequencing-primer landing and mate acquisition remain unassigned."
 )
+READ_SPECS = (read_spec("Read 1", 75,
+                       "Starts with the cell barcode and UMI. The barcode assigns DamID or CEL-Seq2 origin.",
+                       "extract_then_include"),)
+READ_SPECS_NOTE = (
+    "The 75-base option here comes from the NextSeq 500 Methods. The study also reports "
+    "100-base reads on NextSeq 2000. DamID reads map to genomic GATC positions and CEL-Seq2 "
+    "reads support transcript counts. Exact mate acquisition and primer landing remain open."
+)
+
 
 def oligos():
  yield oligo("DamID2 adapter top (Markodimitraki 2020 example)",[Segment("DamID2 top",DAMID2_TOP,"t7")])

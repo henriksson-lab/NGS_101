@@ -193,10 +193,10 @@ READ_LENGTHS = {"Read 1": 40}
 SPEC = SimpleNamespace(TITLE=DEFINITION.title, NOTES="01_r_chip.html",
     SOURCE='<a href="https://doi.org/10.1016/j.molcel.2017.10.008">Chen et al., Molecular Cell2017</a>; selected detailed reference: <a href="https://doi.org/10.1038/s41596-019-0154-6">Chen et al., Nature Protocols2019</a>.',
     SUMMARY=DEFINITION.summary, FINAL_LIBRARY=FINAL_LIBRARY, SEQ_PRIMERS=SEQ_PRIMERS,
-    FINAL_CAPTION="Primer-derived R-ChIP endpoint; this completed duplex is not the incoming partially duplex ligation product.",
-    SEQUENCING_INTRO="The2019 reference reports single-end40nt Read1 on HiSeq2500. Index acquisition is unassigned; source barcode presence is not a demonstrated index read.",
+    FINAL_CAPTION="Inferred final duplex from the printed primers and one-ended ligation. The 5-base sample barcode lies between P5 and the Read 1 site.",
+    SEQUENCING_INTRO="The 2019 reference used 40-base single-end Read 1 on HiSeq 2500. The sample barcode is present in the library. Its acquisition remains unassigned.",
     SHOW_READ_CONTENT=False,
-    READ_SPECS=(sp.read_spec("Read 1",40,"captured DNA signal from ligated adapter side","include"),sp.read_spec("Index 1 (i7)","unassigned","Acquisition unassigned","undetermined"),sp.read_spec("Index 2 (i5)","unassigned","Source5nt barcode near P5; physical acquisition unassigned","undetermined")))
+    READ_SPECS=(sp.read_spec("Read 1", 40, "Reads from the ligated adapter into the captured DNA in template orientation", "include"),))
 SPEC.CAVEAT = DEFINITION.caveat
 SPEC.READ_LENGTHS = READ_LENGTHS
 SPEC.oligos = lambda: (

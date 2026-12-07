@@ -18,26 +18,16 @@ TITLE="ECCITE-seq"
 NOTES="01_eccite-seq.html"
 SOURCE='Defining source: <a href="https://doi.org/10.1038/s41592-019-0392-0">Mimitou et al., <i>Nature Methods</i> (2019)</a>.'
 SUMMARY="ECCITE-seq adapts 10x 5′ chemistry so transcript, antibody tag, sample hashtag and directly captured sgRNA products receive a common cell barcode and UMI. Modality-specific handles then support separate libraries, alongside standard immune-receptor enrichment when desired."
-CAVEAT=("The schematic follows the Methods: all molecules share one 10x 5′ RT in the GEM; "
-        "cDNA amplification carries spiked hashtag, guide-tag and protein-tag additive primers; "
-        "0.6X SPRI keeps mRNA cDNA on beads and the short tag/guide products in the supernatant, "
-        "which is cleaned twice at 2.0X and split into separate SI-PCR + RPI-x, D7xx_s and "
-        "Next_nst_x PCRs (MOESM3 first enriches guides with SI-PCR + gd_add_v4). Tag and guide libraries are assembled from the printed SI-PCR, tag, "
-        "RPI1, D701_s and Next_nst_x bases; the 16-nt cell barcode, 10-nt UMI and the last nine "
-        "Read 1 bases come from the 10x bead oligo, which ECCITE sources do not print (marked inferred), "
-        "and the transcript library's stages use historical CG000086 Rev K §6 as a conditional kit-family reference. The study guide revision and native oligo placement remain open. The protein-tag library's Index 1 "
-        "and Read 2 primers are derived from the small-RNA RPI1 handle; the sources do not name "
-        "the sequencing primer mix. "
-        "Supplementary Table 3 in the publisher's MOESM1 prints 49 antibody barcodes "
-        "of 15 bases and three of 12 bases (lines 219–387); Tables 4–5 print 12-base "
-        "mouse/human hashtags (lines 389–460). Representative examples of all three "
-        "sizes are drawn here. "
-        "The MOESM3 oligo examples (lines 385–396) instead show eight <code>x</code> "
-        "characters despite calling the example barcode 12 nt; the identity of those "
-        "eight positions is unresolved. They are not substituted for the Table 3–5 barcodes. "
-        "Methods name the scaffold RT primer gd_RT_v4, while the MOESM3 oligo list (line 399) "
-        "calls the same sequence sg_RT_v4. Immune-receptor (TCR α/β and γ/δ) enrichment follows "
-        "the 10x V(D)J branch and is not drawn.")
+CAVEAT = (
+    "The historical CG000086 Rev K supplies a conditional transcript-library reference. "
+    "The study's kit revision and native oligo placement remain open. The bead-derived "
+    "Read 1 end and compatible antibody-tag Index 1 and Read 2 sites are inferred. "
+    "Tables 3–5 give 15- and 12-base antibody barcodes and 12-base mouse and human hashtags. "
+    "The MOESM3 ordering examples show eight placeholder characters despite naming a "
+    "12-base barcode. The finished examples follow the barcode tables. "
+    "Methods call the scaffold RT primer gd_RT_v4 and the MOESM3 oligo list calls it sg_RT_v4. "
+    "Optional immune-receptor enrichment follows the separate 10x V(D)J branch."
+)
 CELL=feature("cell_barcode","cell_barcode","whitelist",whitelist="10x-chromium-5prime")
 UMI=feature("umi","umi","random")
 ANTIBODY_FEATURE=feature("antibody_barcode","feature_barcode","whitelist",whitelist="ECCITE-seq Supplementary Table 3")
@@ -117,6 +107,12 @@ READ_SPECS={"Final transcript library":(
     sp.read_spec("Index 1 (i7)",8,"sample index; native species unassigned","demultiplex"),
     sp.read_spec("Read 2",39,"transcript; selected source HiSeq route, NovaSeq alternative91cycles","include"))}
 SEQUENCING_UNAVAILABLE={"Final transcript library":"Historical 10xV(D)J manufacturer preparation not reconstructed; source read recipe is retained separately."}
+READ_USES = {
+    "Final antibody-tag library, 15-base example": {"Read 2": "extract"},
+    "Final antibody-tag library, 12-base example": {"Read 2": "extract"},
+    "Final sample-hashtag library": {"Read 2": "extract_and_demultiplex"},
+}
+
 
 
 def independent_populations(label,*groups):

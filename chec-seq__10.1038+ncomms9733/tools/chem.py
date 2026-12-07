@@ -1,6 +1,6 @@
 """Protocol-owned source, oligos, workflow and reaction graph."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, bases_pair, feature, panel
+from chemdraw import Construct, Scene, Segment, bases_pair, feature
 import illumina as il
 import seqprimers as sp
 from pcr import PCRGeometry
@@ -76,12 +76,15 @@ def oligos():
 ORSI_REFERENCE, ORSI_REFERENCE_PRIMERS = chec_library()
 FINAL_LIBRARY = None
 SEQ_PRIMERS = ()
-TOPOLOGY_PANELS = (("Separate later Orsi adapter reference", panel(orsi_adapter_scene().rows(), caption="2015 Basic Protocol3 reagent reference; not a study-specific adapter assignment.")),)
 TITLE = 'ChEC-seq — calcium-triggered chromatin endogenous cleavage sequencing'
 NOTES = '01_chec_seq.html'
 SOURCE = '<a href="https://doi.org/10.1038/ncomms9733">Zentner et al., Nature Communications (2015)</a>; the exact displayed library oligos come from the Henikoff laboratory’s separate <a href="https://doi.org/10.1002/0471142727.mb2131s110">Orsi et al. stepwise protocol (2015)</a>.'
 SUMMARY = 'A protein of interest is genetically fused to MNase. Digitonin admits calcium into living yeast, activating cleavage beside occupied binding sites; short two-cut fragments are selected and converted into a paired-end Illumina library.'
-CAVEAT = 'ChEC-seq reports calcium-triggered cleavage by a mobile protein–MNase fusion, not an antibody-captured footprint. A free nuclear MNase control and early kinetic samples are essential because slower cleavage contains accessibility, enzyme-bias and transient-collision signal. The defining Methods specify2.5:1 negative AMPure selection: keep the small-DNA supernatant, then re-extract and precipitate it to remove RNase before library preparation; this second recovery is summarized in the graph. The exact oligo strings shown here come from a separate same-laboratory Orsi procedure; the defining ChEC article does not itself print a sample-index assignment.'
+CAVEAT = (
+    "The open workflow starts with the short DNA fragments recovered from the original digest. "
+    "The cited 2013 TruSeq workflow supports the inferred regional adapter stem and dA/dT junction. "
+    "The complete Orsi adapter is a separate reference. Exact native stocks, primer contact and index acquisition remain open."
+)
 FINAL_CAPTION = 'The selected insert is bounded by two MNase-created ends near a protein-binding event. End repair and dA-tailing erase the original overhang geometry but retain both genomic boundary coordinates; the illustrated Orsi variant has one six-base i7 index and no i5 index. This does not identify the exact adapters/index member in the defining 2015 ChEC experiment.'
 READ_LENGTHS = {'Read 1': 25, 'Read 2': 25}
 SEQUENCING_INTRO = 'The defining data set used 25-base paired-end reads. Standard TruSeq Read 1 and Read 2 sites are computed here on the separately illustrated Orsi-derived construct. Its six-position index is shown with six Index1 cycles; this is not a recovered 2015 instrument mask or sample-index assignment.'
@@ -312,10 +315,10 @@ def protocol_graph() -> ProtocolGraph:
 
 # The separate 2015 ordering reference above is not the defining experiment's endpoint.
 SHOW_READ_CONTENT=False
-READ_SPECS=(sp.read_spec("Read 1",25,"Defining source paired-end genomic boundary read","include"),
-            sp.read_spec("Read 2",25,"Defining source paired-end opposite boundary read","include"),
-            sp.read_spec("Index 1 (i7)",None,"Native historical index acquisition/width unassigned","undetermined"),
-            sp.read_spec("Index 2 (i5)",None,"Native historical index scheme/acquisition unassigned","undetermined"))
-SEQUENCING_ENDING="Defining source25-cycle paired-end sequencing. Native adapter/index identity, acquired index cycles and run-primer landing remain unassigned in this capped pass."
+READ_SPECS=(sp.read_spec("Read 1", 25, "Genomic sequence inward from one MNase-created fragment end", "include"),
+            sp.read_spec("Read 2", 25, "Genomic sequence inward from the opposite MNase-created end", "include"))
+SEQUENCING_ENDING = (
+    "The 25-base mates identify opposite ends of each recovered yeast DNA fragment. "
+    "The original adapter stock, sequencing-primer landing sites and index acquisition remain unassigned."
+)
 SEQUENCING_INTRO=""
-CAVEAT += " INFERRED — the cited 2013 TruSeq workflow supports the regional adapter stem and dA/dT join. Exact historical adapter stocks, outer arms, primer identities, and index sequencing cycles remain open."

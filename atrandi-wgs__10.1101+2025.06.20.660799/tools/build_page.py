@@ -13,10 +13,10 @@ import atrandi as A
 import illumina as il
 import seqprimers as sp
 from chemdraw import (Construct, Scene, Segment, annotation_rows, complement_segments, oligo,
-                      panel, strand_row)
+                      panel, protocol_graph_panels, strand_row)
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from page import head
-from protocol_views import assemble_page, WorkflowSection
+from protocol_views import assemble_page
 from protocol_graph import AnnotationSlot
 
 OUT = HERE.parent / "atrandi_wgs.html"
@@ -325,22 +325,32 @@ def sequencing() -> str:
     i1.anneal("Index 1 primer", INDEX1_PRIMER, to="top", pair=("I1 anneal", "TruSeq Read 2"),
               above=True)
     i1.arrow("Index 1 primer", "Index 1: i7", length=4)
-    return f"""<h2>Library sequencing</h2>
-<p><info>Paired-end: Read&nbsp;1 enters genomic DNA from the non-barcode adapter; Read&nbsp;2 begins with the four cell barcodes and then enters genomic DNA.</info></p>
+    readout = sp.read_spec_table((
+        sp.read_spec("Read 1", 128, "Genomic DNA from the non-barcode end", "include"),
+        sp.read_spec("Index 1 (i7)", 6, "Sample index in the vendor primer example", "demultiplex"),
+        sp.read_spec("Read 2", 172, "Four cell barcodes in D, C, B, A order, then genomic DNA",
+                     "extract_then_include"),
+    ), "Atrandi library-prep guide V3 example. Index use and length depend on primer selection. "
+       "The study reports NovaSeq X with custom indexing. Its exact acquisition mask remains open.")
+    return f"""<h2>Sequencing readout</h2>
+{readout}
+{panel(lib_scene().rows(), caption="INFERRED — library with the V3 example adapter and i7 primer")}
 
-<h3>(1) Read 1 &mdash; genomic DNA from the non-barcode adapter</h3>
+<details><summary>Reference sequencing-primer footprints</summary>
+<h3>Read 1 &mdash; genomic DNA from the non-barcode adapter</h3>
 {panel(r1.rows())}
 
-<h3>(2) Index 1 read &mdash; the 6-bp i7 sample index (top strand as template)</h3>
+<h3>Index 1 read &mdash; the 6-bp i7 sample index (top strand as template)</h3>
 {panel(i1.rows())}
 
-<h3>(3) Read 2 &mdash; cell barcode then genomic DNA</h3>
+<h3>Read 2 &mdash; cell barcode then genomic DNA</h3>
 {panel(r2.rows())}
 
 <div id="seqprimers"></div>
 {sp.section(lib, A.SEQ_PRIMERS,
             required_roles=A.ACQUIRED_ROLES,
-            read_lengths={"Index 1 (i7)": 6})}
+            read_lengths={"Index 1 (i7)": 6}, show_read_content=False)}
+</details>
 
 <h2>Read 2 barcode layout</h2>
 <div class="tw">
@@ -349,24 +359,17 @@ def sequencing() -> str:
 {barcode_layout_rows()}
 </table>
 </div>
-</div>
 """
 
 
 def main() -> None:
     graph = A.protocol_graph()
-    parts = [head("Atrandi PTA Library Chemistry"), preamble(), AnnotationSlot.INTRO,
-             oligos(),
-             WorkflowSection("Reaction graph"),
-             "<h2>Step-by-step library generation</h2>",
-             "<h3>(1) Encapsulate single cells in SPCs and lyse</h3>",
-             "<p><info>Cells are diluted to a Poisson loading of &lambda;&nbsp;&le;&nbsp;0.1 and "
-             "encapsulated on the Atrandi ONYX. Lysis is a four-enzyme cocktail (lysostaphin, "
-             "mutanolysin, lysozyme, achromopeptidase) overnight at 37&nbsp;&deg;C, then "
-             "proteinase&nbsp;K at 55&nbsp;&deg;C, then 4&nbsp;M guanidine thiocyanate &mdash; all "
-             "performed through the capsule shell, which retains the genomic DNA throughout.</info></p>",
-             step_pta(), step_endprep(), step_barcode_a(), step_barcode_bcd(),
-             step_release_frag(), step_adapter(), step_pcr(), step_final(), sequencing()]
+    parts = [head("Atrandi PTA Library Chemistry"), preamble(), sequencing(), AnnotationSlot.INTRO,
+             "<h2>Finish the sequencing library</h2>",
+             protocol_graph_panels(graph, first_view=(("library", "pre_pcr"),)),
+             "<details><summary>Source oligos and supporting molecular views</summary>",
+             oligos(), step_pta(), step_endprep(), step_barcode_a(), step_barcode_bcd(),
+             step_release_frag(), step_adapter(), step_pcr(), step_final(), "</details>", "</div>"]
     OUT.write_text(assemble_page(graph, parts), encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

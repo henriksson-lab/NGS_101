@@ -8,8 +8,9 @@ from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, pa
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
     SequencingPlan, Terminal, Disposition, MolecularRelation)
 from pcr import PCRGeometry
-from page import head, info, caveat, table
-from protocol_views import assemble_page, WorkflowSection
+from page import head, caveat
+import seqprimers as sp
+from protocol_views import assemble_page
 
 PAGE_FILE='paired_vh_vl.html'
 SOURCE='https://doi.org/10.1038/nbt.2492; Methods memory B-cell pairing; published Supplementary Fig.1/Tables5-6'
@@ -210,14 +211,33 @@ def protocol_graph():
     return g.require_publishable()
 
 def render_page():
-    g=protocol_graph()
-    return assemble_page(g,(head('Paired VH:VL — physical chain linkage'),'<main class="wrap" data-protocol-complete="true"><h1>Paired VH:VL</h1><p>mRNA captured from microwell-isolated cells is converted to physically linked heavy/light-chain amplicons in an emulsion. Native pairing is reported by chain linkage, not by an invented cell barcode.</p><p><a href="https://doi.org/10.1038/nbt.2492">DeKosky et al. (2013)</a> · <a href="01_paired_vh_vl.html">Research note and source scope</a></p>',
-        caveat('<strong>INFERRED — occupied chain contexts.</strong> Source primer tails are known, but receptor sequences, gene lengths, occupied primer sites and complete library finishing remain unassembled. The underlying article is a final-version author manuscript, compared with the published supplement; full final/AM equivalence is not asserted. Complementary tails do not prove amplification specificity or correct single-cell pairing.'),
-        '<h2>Preparation</h2><ol><li>Capture mRNA on poly(dT) beads in 125-pL microwells sealed by a BSA-blocked dialysis membrane. Recover and wash beads before emulsification.</li><li>Use the actual prepared Quanta RT-PCR reaction mixture with BSA and Table 5 primers. RT is followed by tail incorporation, annealing and overlap-extension PCR.</li><li>Break the emulsion and recover cDNA, carrying source coproduct classes with unresolved identity/fates.</li><li>Select 4 µl of 40 µl recovered cDNA for nested PCR; preserve the nominal 36 µl remaining stock. Gel-select the approximately 850 bp product population.</li><li>Retain a source-limited handoff to the actual MiSeq 2×250 endpoint. No unreviewed adapter kit or whole read-primer geometry is supplied.</li></ol>',
-        '<h2>Known primer relation</h2>',panel(g.materials['chain_pair'].state.rows(),caption='INFERRED — occupied heavy/light contexts with the source-known complementary 17-base tails; symbolic chain bodies have no assigned gene length'),
-        panel((strand_row(g.materials['linked'].state),),caption='INFERRED — linked heavy/light reference with one copy of the overlap'),panel(primer_pool().rows(),caption='Four exact source Table 5 representatives; remaining degenerate pool members and transcript coverage are not reconstructed'),
-        '<h2>Read setup and source limits</h2><p>The source approximately 850 bp product places CDR-H3 and CDR-L3 near opposite outer portions for paired-end 250-base reads. Actual per-cycle coordinates, sequencing adapters/indexing and complete receptor molecules remain unassigned. Supplementary Fig1c’s coproduct remains copresent through recovery; the gel is not claimed to remove it quantitatively. Optional separate-chain amplification and antibody-expression validation are different branches and are not substituted here.</p>',
-        WorkflowSection('Reaction workflow'),'</main>'))
+    g = protocol_graph()
+    plan = g.sequencing['library']
+    return assemble_page(g, (
+        head('Paired VH:VL'),
+        '<main class="wrap" data-protocol-complete="true"><h1>Paired VH:VL</h1>',
+        '<p>The repertoire library physically links heavy- and light-chain cDNA from '
+        'microwell-isolated B cells. Mate pairs carry the corresponding chain information.</p>',
+        '<p><a href="https://doi.org/10.1038/nbt.2492">DeKosky et al. (2013)</a> · '
+        '<a href="01_paired_vh_vl.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        panel((strand_row(g.materials['linked'].state),),
+              caption='INFERRED — linked VH:VL interval in the selected approximately 850 bp product'),
+        sp.read_spec_table(
+            (sp.read_spec(role, plan.read_lengths[role],
+                          'One end of the linked product, covering one chain’s CDR3 region', 'include')
+             for role in plan.acquired_roles),
+            plan.limitation + ' The analysis pairs productive VH and VL assignments by the '
+            'shared Illumina read ID. The native mate-to-chain assignment remains open.'),
+        caveat('INFERRED — the displayed overlap uses the source-known primer tails. '
+               'Individual occupied receptor sequences and full finishing remain open. Source scope '
+               'combines the author manuscript with the published supplement.'),
+        '<h2>Link the chain copies and select the repertoire library</h2>',
+        protocol_graph_panels(g, first_view=(('linked', 'chain_pair'), ('selected', 'nested_template'))),
+        '<details><summary>Source primer examples</summary>',
+        panel(primer_pool().rows(), caption='Four published Table 5 representative oligos'),
+        '</details>', '</main>',
+    ))
 
 def selftest():
     from checks import Check

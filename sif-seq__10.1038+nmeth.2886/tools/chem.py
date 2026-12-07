@@ -397,24 +397,17 @@ def selftest():
 
 PAGE_FILE = 'sif_seq.html'
 def render_page():
-    from html import escape
     from page import head, info
     from chemdraw import panel, protocol_graph_panels, workflow_from_protocol_graph, workflow_panel
     from protocol_views import assemble_page, OligoSection, OligoEntry
+    from seqprimers import read_spec, read_spec_table
     g=protocol_graph().require_publishable()
     oligos=OligoSection('Known cloning and recovery oligos',tuple(OligoEntry(name,tuple(oligo_scene(name).strands['oligo'].segs),mods=('phosphorothioate before terminal 3′ T' if name=='adaptor_a' else '5′ phosphate' if name=='adaptor_b' else '')) for name in ('adaptor_a','adaptor_b','forward','reverse')))
-    # Use the shared graph render for coverage and its distinct precursor branches.
-    library_label = g.materials['sorted_library'].label
-    heading = f"<h3>{escape(library_label)}</h3>"
-    caption = f"{library_label} provenance"
-    sorted_spine = workflow_panel(workflow_from_protocol_graph(g, 'sorted_library'), caption=caption)
-    input_spine = workflow_panel(workflow_from_protocol_graph(g, 'input_library'), caption=caption)
-    checks, first_heading, remainder = protocol_graph_panels(g).partition(heading)
-    sorted_support, sorted_found, remainder = remainder.partition(sorted_spine)
-    _, second_heading, remainder = remainder.partition(heading)
-    input_support, input_found, outcomes = remainder.partition(input_spine)
-    if not all((first_heading, sorted_found, second_heading, input_found)):
-        raise ValueError("SIF-seq recovery paths are missing from the graph render")
+    sorted_recovery = workflow_panel(
+        workflow_from_protocol_graph(g, 'sorted_library',
+                                     stop_steps=frozenset({'sorted1_pcr'})),
+        caption="From one representative recovery amplicon to the selected library",
+    )
     input_recovery = workflow_panel(
         workflow_from_protocol_graph(g, 'input_library',
                                      stop_steps=frozenset({'input_control_allocation'})),
@@ -423,24 +416,21 @@ def render_page():
     return assemble_page(g, [
         head('SIF-seq — enhancer selection and sequencing'),
         '<div class="wrap" data-protocol-complete="true"><h1>SIF-seq</h1>',
-        '<p>PacBio RS sequencing identifies the genomic inserts recovered separately '
-        'from the YFP-selected mouse ES cells and the unsorted control.</p>',
         info('Source: <a href="https://doi.org/10.1038/nmeth.2886">Dickel et al.</a>. '
              'The associated manuscript and published supplement supply the modeled '
              'sections. Full final/manuscript equivalence remains unverified.'),
         info('The manuscript prints <strong>1% w/v saline</strong> and a '
              '<strong>0.4 µm strainer</strong>. The actual strainer specification '
              'remains unverified.'),
-        '<h2>Library preparation and recovery</h2>', checks,
-        '<h3>YFP-selected library</h3>', sorted_spine,
-        '<h3>Unsorted control</h3>', input_recovery,
         '<h2>Sequencing readout</h2>',
-        '<p>Genomic PCR contributions are pooled within each sample. '
-        'The selected and unsorted libraries continue separately to PacBio RS.</p>',
-        '<p>Exact SMRT finishing, primer placement, barcode assignments and run lengths '
-        'remain open.</p>', outcomes,
-        '<details><summary>Contributing materials and reactions</summary>',
-        sorted_support, input_support, '</details>',
+        read_spec_table((
+            read_spec('Sequencing output', None, 'Recovered mouse genomic insert', 'include'),
+        ), 'The YFP-selected sample and unsorted control have separate PacBio RS libraries. '
+           'Exact SMRT finishing, primer placement, barcode assignments and run lengths remain open.'),
+        '<h2>YFP-selected library</h2>', sorted_recovery,
+        '<details><summary>Unsorted control recovery</summary>', input_recovery, '</details>',
+        '<details><summary>Full preparation and other material outcomes</summary>',
+        protocol_graph_panels(g), '</details>',
         '<details><summary>Supporting molecular views and research notes</summary>',
         oligos,
         panel(adaptor_scene().rows(), caption='Published Y-adaptor orders. '

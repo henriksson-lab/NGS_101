@@ -320,3 +320,42 @@ SPEC = SimpleNamespace(
 )
 SPEC.protocol_graph = protocol_graph
 globals().update(vars(SPEC))
+
+
+def render_page():
+    from batch_page import oligo_rows
+    from chemdraw import protocol_graph_panels
+    from page import head, info
+    from protocol_views import assemble_page
+
+    graph = protocol_graph()
+    return assemble_page(graph, (
+        head(TITLE),
+        '<main class="wrap" data-protocol-complete="true"><h1>GoT-ChA</h1>',
+        f'<p><a href="{NOTES}">Research notes</a> · '
+        f'<a href="https://doi.org/{d.doi}">{d.citation}</a></p>',
+        '<p>GoT-ChA links somatic genotypes to chromatin accessibility in primary '
+        'human samples. Two sequencing libraries share a 10x barcode for each nucleus.</p>',
+        '<h2>Sequencing readout</h2>',
+        '<p>Both libraries use NovaSeq 6000. The paired genomic reads span the '
+        'target locus in GoT-ChA and the accessible fragment in the parent ATAC library. '
+        'Target primer placement determines which mate covers the variant.</p>',
+        sp.read_spec_table(READ_SPECS,
+                           'GoT-ChA uses an RPI-X sample index. The parent ATAC library '
+                           'uses a Plate N Set A sample index at i7. The 16-base i5 read '
+                           'identifies the same cell in both libraries.'),
+        info('Exact sequencing-primer landing sites and sample index members remain unassigned.'),
+        '<h2>From barcoded DNA to the two libraries</h2>',
+        '<p>The in-droplet reaction barcodes both ATAC fragments and targeted DNA. '
+        'The recovered mixture supplies separate aliquots for ATAC indexing and target enrichment.</p>',
+        '<div class="caveat">The Methods and Supplementary Table 1 disagree on the '
+        'single-target GoT-ChA_Rev handle and the printed P5 length. The drawing '
+        'leaves the first handle open and uses the 29-base Methods P5.</div>',
+        protocol_graph_panels(
+            graph, first_view=(("genotype_library", "post_gem_eluate"),
+                               ("atac_library", "post_gem_eluate")),
+            collapse_precursors=True),
+        '<details><summary>Oligo orders and source details</summary>',
+        info(CAVEAT), '<seq>', *oligo_rows(oligos()), '</seq>', '</details>',
+        '</main>',
+    ))

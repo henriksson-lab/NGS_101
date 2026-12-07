@@ -305,7 +305,9 @@ def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
     from chemistry_validation import check_graph,Status
+    from seqprimers import read_spec, read_spec_table
     g=protocol_graph();g.require_publishable()
+    plan = g.sequencing['library']
     overview=(
         '<div class="wrap" data-protocol-complete="true"><h1>CATCH-Seq</h1>'
         '<p>Make biotinylated RNA capture probes from selected BAC clones, then enrich independently prepared genomic DNA libraries. '
@@ -316,7 +318,9 @@ def render_page():
         +caveat('The two T7-adapter orders and their local duplex are known. Whole inline sample adapters, later T7F oligo assignment, '
                 'standard PCR primers, genomic/transcript sequences and complete end occupancy remain unassembled. '
                 'The bisulfite branch is not merged into this standard preparation. Passing the workflow gate is not complete molecular validation.')
-        +'<h2>Two preparations meet at capture</h2>'
+    )
+    bench_overview = (
+        '<h2>Two preparations meet at capture</h2>'
         +table(('Branch','Source-defined preparation','Actual allocation or pool'),(
             ('Sample libraries','QC and shear each genomic sample; repair ends, dA-tail and ligate one inline-barcode adapter set per sample.','24 independent sample inputs are prepared separately before selected balanced contributions form a 2 µg reference capture pool.'),
             ('BAC templates','QC selected BAC stocks, take weighted contributions and physically pool before shearing and T7-adapter ligation.','Unused BAC stocks remain separate; clone number and exact individual masses are unassigned.'),
@@ -326,7 +330,9 @@ def render_page():
             ('Standard release','Elute with NaOH, transfer to Tris, clean up and amplify for 18–22 cycles.','Keep the standard DNA eluate separate from residual beads and the alternative bisulfite route.'),
             ('Sequence','QC the captured library and select a final loading aliquot.','Unused library and QC fractions have explicit fates; no whole-stock loading is assumed.'),
         ))
-        +'<h2>T7-adapter ligation for BAC-derived probes</h2>'
+    )
+    probe_intro = (
+        '<h2>T7-adapter ligation for BAC-derived probes</h2>'
         +'<p>The adapter orders are 27 and 26 nucleotides. Their 26-base-pair core leaves '
          'a 3′ T protrusion. INFERRED — the reaction shows one local A/T ligation junction '
          'on a BAC fragment. Full end occupancy and the later T7F oligo remain open.</p>'
@@ -334,13 +340,20 @@ def render_page():
     ligation = workflow_from_protocol_graph(g, 'bac_t7_ligate_product',
                                             stop_steps={'bac_tail_clean'})
     molecules = workflow_panel(ligation, cls='long')
-    readout=('<h2>Capture conditions and read setup</h2>'
+    captured_library = workflow_panel(workflow_from_protocol_graph(
+        g, 'library', stop_steps={'capture_clean'}), cls='long')
+    readout = ('<h2>Sequencing readout</h2>'
+               + read_spec_table(
+                   (read_spec(f'Read {offset}', plan.read_lengths[f'R{offset}'],
+                              'Capture-enriched genomic DNA from the corresponding fragment end', 'include')
+                    for offset in (1, 2)),
+                   'Published Table S1 region 6, 24-plex capture on HiSeq. The libraries have inline '
+                   'sample barcodes. Their acquired positions and the loaded primers remain open.'))
+    conditions=('<h2>Capture conditions</h2>'
         +table(('Item','Source-defined scope'),(
             ('Reference hybridization','24-plex standard library pool, 2 µg; nominal 104 µl reaction, 65°C for 24–60 hours.'),
             ('Cot-1 wording','Methods prescribe 40-fold Cot-1. Results describe a typical 20:1 ratio and a 2.5–20-fold comparison series. The model selects the Methods reference and preserves these different scopes.'),
             ('Bead scaling','The source gives 35 µl C1 beads per 52 µl reference reaction. Exact execution/scaling for the selected 104 µl workflow remains unassigned.'),
-            ('Readout example','Table S1 region6: 24-plex capture and sequencing; HiSeq 2×100 bases.'),
-            ('Barcode / index layout','Inline sample-barcode meaning is known. Whole custom adapter/PCR primer bodies, selected values and precise acquired index/barcode cycle placement remain unassembled.'),
         ))
         +caveat('The nominal hybridization recipe retains its probe-volume and inhibitor-addition wording without silently normalizing volumes. '
                 'Reference doses, historical sample-specific optimizations and the differing Cot-1 Results conditions are not claimed to be identical.')
@@ -349,7 +362,13 @@ def render_page():
     audit=('<h2>Molecular validation scope</h2>'+table(('Claim status','Computed count'),tuple((s.value,str(sum(c.status==s for c in claims)))for s in Status))
            +'<p>The expanded workflow has all 24 sample preparations and three IVTs, including every QC allocation, warning and terminal fate. '
            'The repeated source inventory is parameterized by those source-declared counts, not inferred by scanning graph nodes.</p>')
-    return assemble_page(g,[head('CATCH-Seq — BAC-derived RNA probes and targeted DNA capture'),overview,molecules,readout,audit,
+    return assemble_page(g,[head('CATCH-Seq — BAC-derived RNA probes and targeted DNA capture'),overview,readout,
+        '<h2>From captured DNA to the sequencing library</h2>', captured_library,
+        probe_intro, molecules,
+        '<p>The model follows the Methods’ 40-fold Cot-1 reference. The Results describe '
+        'a typical 20:1 ratio and a 2.5–20-fold comparison series.</p>',
+        '<details><summary>Capture conditions and preparation inventory</summary>',
+        bench_overview, conditions, audit, '</details>',
         '<details><summary>Complete 24-sample preparation, validation warnings and material fates</summary>',
         WorkflowSection('Complete source-qualified workflow'),PlanLimitationSection('library'),'</details>',
         '<p><a href="01_catch-seq.html">Research note and source boundaries</a></p></div>'])

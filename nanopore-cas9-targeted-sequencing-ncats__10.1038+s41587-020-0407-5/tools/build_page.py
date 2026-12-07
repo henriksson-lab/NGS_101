@@ -16,12 +16,16 @@ def render():
       '<h1>nCATS &mdash; Cas9-guided nanopore adapter ligation</h1>',
       '<p class="research-notes"><a href="01_ncats.html">Research notes</a></p>',
       info('Defining source: <a href="https://doi.org/10.1038/s41587-020-0407-5">Gilpatrick et al., <i>Nature Biotechnology</i> (2020)</a>.'),
-      info('Dephosphorylate every pre-existing DNA end, then let Cas9 expose fresh phosphorylated ends at chosen loci. Only those new ends efficiently receive nanopore adapters.'),
-      render_annotations(graph,AnnotationSlot.BEFORE_WORKFLOW),'<h2>Reaction workflow</h2>',protocol_graph_panels(graph,cls='long'),
-      '<h2>Molecular details</h2>',workflow_panel(N.workflow(),cls='long'),
-      '<h2>Final targeted library</h2>',panel(N.final_rows(),cls='long',caption='The selected native target remains unamplified, preserving long-range sequence and base modifications. ** marks the exact checked T:A adapter-ligation boundaries; adapter roles are proprietary.'),
-      '<h2>Nanopore entry</h2>',info('There is no sequencing primer. An LSK109 motor-loaded adapter engages a pore and controls passage of the intact native target strand. Reads begin at a Cas9-created adapter-bearing end and extend into the region of interest.'),
+      '<h2>Sequencing readout</h2>',
       sp.read_spec_table([sp.read_spec('Sequencing output',None,
           'native target strand from a Cas9-created adapter-bearing end','include')],
-          'Nanopore sequencing is primer-free; read length is molecule-dependent.'),'</div>'])
+          'Read length follows the native molecule. The motor adapter controls pore entry.'),
+      panel(N.final_rows(), cls='long',
+            caption='The native target retains its sequence and base modifications. Adapter body bases are proprietary.'),
+      '<h2>How target ends acquire the adapter</h2>',
+      render_annotations(graph,AnnotationSlot.BEFORE_WORKFLOW),
+      workflow_panel(N.workflow(), cls='long',
+                     caption='Representative human GPX1 contact and native target end states'),
+      '<details><summary>Full workflow and material outcomes</summary>',
+      protocol_graph_panels(graph, cls='long'), '</details></div>'])
 if __name__=='__main__': OUT.write_text(render(),encoding='utf-8'); print(f'wrote {OUT}')

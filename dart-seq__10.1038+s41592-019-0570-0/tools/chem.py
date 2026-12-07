@@ -13,6 +13,7 @@ from dataclasses import replace
 
 from chemdraw import Construct, Scene, Segment
 from types import SimpleNamespace
+import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from illumina import NEBNEXT_HAIRPIN_MODEL, NEBNEXT_ARM_READ1, NEBNEXT_UNIVERSAL_PRIMER
@@ -49,8 +50,15 @@ FINAL_LIBRARY = Construct([
 SEQ_PRIMERS=()
 FINAL_CAPTION="INFERRED — adapter-derived Read 1 interval. RNA U is read as a reference-oriented T substitution after strand-aware processing."
 SEQUENCING_INTRO=DEFINITION.sequencing
-SEQUENCING_ENDING="Source also permits paired-end sequencing; the graph selects typical SR50."
-SEQUENCING_UNAVAILABLE="Native sequencing primer/index geometry is unassigned; SR50 acquisition is source-declared."
+SEQUENCING_ENDING = (
+    "The selected run is the reported typical 50-base single-end HiSeq 4000 setup. "
+    "The supplementary protocol also permits paired-end acquisition."
+)
+SEQUENCING_UNAVAILABLE = "The loaded primer, sample index and index cycles remain unassigned."
+READ_SPECS = (sp.read_spec(
+    "Read 1", 50,
+    "Directional cDNA sequence. The analysis reverse-complements reads before calling RNA C-to-U sites.",
+    "include"),)
 
 def oligos():
     return ()

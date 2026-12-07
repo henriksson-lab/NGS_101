@@ -7302,3 +7302,18 @@ retain one specific source obligation. ac4C-seq and m1A-ID-seq also lack
 visible production sequence once their analytical controls are folded.
 Keep the twenty disabled and return to the ranked public first-view queue
 while the recorded source dependencies are pursued in later rounds.
+
+### Checkpoint 13420 check the assembled output type
+
+The site was adding a generic sequencing section to all 33 constructed-DNA
+pages. Preserve the explicit construct endpoint through assembly and keep
+the fallback for sequencing pages whose builders omit a read layout.
+Inspect the rendered output type during first-view review. Record any
+unmodelled recovery separately from whether the visible page explains its
+declared endpoint. For NGS pages, verify either an early readout or a direct
+link to each visible modality before the open molecular workflow.
+
+The [checkpoint ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13420.tsv)
+covers 13 sequencing pages and seven construct examples. Spear-ATAC,
+INSIGHT and LIBRA-seq remain outside this checkpoint's native-analysis
+review and are not counted in first-view coverage.

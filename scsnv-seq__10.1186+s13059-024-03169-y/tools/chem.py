@@ -83,7 +83,25 @@ GENO=Construct([role("nativeTapestri end A"),*GENO_INSERT,role("nativeTapestri e
 TENX_PRIMERS=GUIDE_PRIMERS=PURO_PRIMERS=GENO_PRIMERS=()
 FINAL_LIBRARIES=(("Transcriptome library",RNA,(),"Native10x5′HT reference; complete strands and run allocation unassigned.","Chromium identity links RNA-derived modalities."),("Guide and iBAR library",GUIDE,(),"Conditional ordered target and printed nested forward primer; intervening native assembly unassigned.","Guide19N and iBAR6N retain vector lineage."),("PuroR-barcode library",PURO,(),"Conditional PuroR target and printed nested forward primer; native reverse end unassigned.","PuroR12N links clonal descendants."),("Targeted genotype library",GENO,(),"Distinct Tapestri cells sampled from the expanded population; no Chromium barcode length or endpoint is inherited.","Clone linkage through vector identifiers is computational."))
 SHOW_READ_CONTENT=False
-READ_SPECS={name:tuple(sp.read_spec(r,"unassigned","NovaSeq6000 reported; native read/index acquisition unassigned in this source scope","undetermined") for r in ("Read 1","Read 2","Index 1 (i7)","Index 2 (i5)")) for name,*_ in FINAL_LIBRARIES}
+READ_SPECS = {
+    "Transcriptome library": (sp.read_spec(
+        "Sequencing output", "unassigned",
+        "Transcript-derived sequence for gene assignment, a Chromium cell barcode and a UMI for molecule counting",
+        "include"),),
+    "Guide and iBAR library": (sp.read_spec(
+        "Sequencing output", "unassigned",
+        "Guide and internal barcode assigned to a Chromium cell",
+        "include"),),
+    "PuroR-barcode library": (sp.read_spec(
+        "Sequencing output", "unassigned",
+        "Transcribed clone barcode assigned to a Chromium cell",
+        "include"),),
+    "Targeted genotype library": (sp.read_spec(
+        "Sequencing output", "unassigned",
+        "Targeted JAK1 and vector-barcode amplicons assigned to Tapestri cells. Vector barcodes link their clones to the Chromium data.",
+        "include"),),
+}
+READ_SPECS_NOTE = "The study establishes these library payloads. Mate and index cycle assignments remain open."
 
 
 def oligos():

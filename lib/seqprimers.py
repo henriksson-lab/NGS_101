@@ -647,14 +647,16 @@ def nanopore_read_content_table(lib: Construct | None,
 
 
 def ensure_read_content(page_html: str, reason: str) -> str:
-    """Ensure a generated protocol page cannot silently omit its read description.
+    """Ensure a generated sequencing page cannot silently omit its read description.
 
     Protocol builders should provide geometry-derived or source-declared rows.  This is
     the final publication boundary: it adds an explicit unresolved row when a legacy or
     source-dependent builder provides neither.  It deliberately does not infer read names,
-    orientation or handling from prose.
+    orientation or handling from prose. A rendered constructed-DNA endpoint already
+    states its output.
     """
-    if "<h3>Read content and handling</h3>" in page_html:
+    if ('data-protocol-output="constructed DNA"' in page_html
+            or "<h3>Read content and handling</h3>" in page_html):
         return page_html
     fallback = read_spec_table(
         [read_spec("Sequencing output", None,

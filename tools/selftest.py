@@ -651,6 +651,13 @@ check("construct rendering includes its complete preparation lineage",
       "join explicit fragments" in protocol_graph_panels(_assembly), True)
 check("construct outcomes are not relegated to side-product listings",
       "Other material outcomes" in protocol_graph_panels(_assembly), False)
+from seqprimers import ensure_read_content
+_construct_page = '<div>' + protocol_graph_panels(_assembly) + '</div>'
+check("construct pages keep their endpoint without sequencing fallback",
+      ensure_read_content(_construct_page, "fixture"), _construct_page)
+check("an unspecified sequencing page still gets a readout fallback",
+      "<h3>Read content and handling</h3>" in ensure_read_content("<div></div>", "fixture"),
+      True)
 check.raises("construct output does not waive a sequencing protocol's endpoint requirement",
              lambda: _assembly_graph(Disposition.SEQUENCING).require_publishable())
 check.raises("discard cannot be chosen as the required endpoint",
