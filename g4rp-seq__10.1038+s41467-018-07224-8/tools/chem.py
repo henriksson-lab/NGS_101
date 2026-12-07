@@ -16,7 +16,7 @@ NOTES = '01_g4rp_seq.html'
 HPRT1_QPCR_PRIMERS = ('ACCAGTCAACAGGGGACATAA', 'CTTCGTGGGGTCCTTTTCACC')
 
 
-SOURCE='Yang et al.2018 DOI10.1038/s41467-018-07224-8; published non-manuscript PMC6226477 Methods138–148, limitations116 and SI Fig6/7. Exact historical kits unreviewed.'
+SOURCE='Yang et al.2018 DOI10.1038/s41467-018-07224-8; published non-manuscript PMC6226477 Methods138–148, limitations116 and SI Fig6/7. Historical kit editions unresolved; reviewed manuals supply conditional references.'
 RIBO_ZERO = 'Illumina Ribo-Zero rRNA Removal Kit 15066012 v02 (August 2016), pp. 11–14.'
 TRIZOL = 'Thermo Fisher TRIzol Reagent User Guide MAN0001271 Rev. A.0, pp. 2–3.'
 @dataclass(frozen=True)
@@ -82,8 +82,11 @@ def protocol_graph():
     probe = g.input('biotasq', 'Source 100 µM BioTASQ; noncovalent G4-associated binding', K.MOLECULAR)
     association = g.product('probe_associated',
                            'BioTASQ-associated RNA complexes with free probe and background material', K.MOLECULAR)
-    g.react('probe_binding', 'Expose the pull-down preparation to BioTASQ', S.BINDING,
-            ((remaining, R.TEMPLATE), (probe, R.STRUCTURAL)), (association,))
+    probe_incubation = g.input('probe_incubation', 'Overnight at 4 °C before magnetic bead addition',
+                               K.CONDITION)
+    g.react('probe_binding', 'Incubate the pull-down preparation with BioTASQ', S.BINDING,
+            ((remaining, R.TEMPLATE), (probe, R.STRUCTURAL), (probe_incubation, R.CONDITION)),
+            (association,))
     beads = g.input('beads', '10 µg streptavidin magnetic beads', K.SELECTION)
     capture_conditions = g.input('capture_conditions', '2 h at 4 °C', K.CONDITION)
     bound = g.product('captured', 'Bead-associated BioTASQ complexes and possible carryover', K.MOLECULAR)
@@ -575,7 +578,7 @@ def protocol_graph():
     g.declare_reviewed_scope((
         'cells', 'formaldehyde', 'fixation_environment', 'crosslink', 'glycine',
         'quench_environment', 'quench', 'lysis_buffer', 'buffer_components', 'resuspend', 'sonication_settings', 'sonicate',
-        'biotasq', 'probe_binding', 'aliquot', 'beads', 'capture_conditions', 'capture', 'capture_wash_buffer', 'capture_wash', 'release_heat',
+        'biotasq', 'probe_incubation', 'probe_binding', 'aliquot', 'beads', 'capture_conditions', 'capture', 'capture_wash_buffer', 'capture_wash', 'release_heat',
         'reverse_crosslink', 'trizol', 'trizol_reagent', 'trizol_chloroform', 'trizol_phase_spin', 'dnase', 'dnase_digest',
         'fragment_condition', 'fragment', 'ribozero', 'ribozero_hybridize', 'ribozero_beads',
         'ribodeplete', 'truseq',
@@ -632,6 +635,7 @@ def validation_graph():
 def render_page():
     from page import head, info
     from protocol_views import render_annotations
+    from seqprimers import unresolved_read_content_table
 
     graph = protocol_graph()
     parts = [head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
@@ -644,7 +648,15 @@ def render_page():
                   'The TruSeq end-preparation drawing is a conditional vendor reference.')]
     for endpoint, label in (('library_submitted', 'Baseline pull-down library'),
                             ('input_library_submitted', 'Baseline input-control library')):
-        parts.extend((f'<h2>{label}</h2>', workflow_panel(workflow_from_protocol_graph(graph, endpoint))))
+        plan = graph.sequencing[endpoint]
+        parts.extend((
+            f'<h2>{label}</h2>',
+            workflow_panel(workflow_from_protocol_graph(graph, endpoint)),
+            unresolved_read_content_table(
+                plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
+                declared_only=True, read_uses=plan.read_uses,
+            ),
+        ))
     parts.append(render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW))
     parts.extend((info('The aliquot diagram tracks each material’s destination. Exact '
                        'input-control timing and BioTASQ exposure are unassigned.'),

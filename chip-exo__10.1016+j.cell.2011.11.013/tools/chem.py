@@ -269,7 +269,9 @@ def protocol_graph():
     g.sequence(submitted, SequencingPlan(
         acquisition="unspecified",
         limitation="Published Experimental Procedures report an Applied Biosystems SOLiD genome "
-                   "sequencer. Read roles, cycle counts and colour-space primer placement remain "
+                   "sequencer and report archive submission SRA044886. The later MACE paper separately "
+                   "analyzes the original Reb1 data and describes an Illumina P5 adapter for its "
+                   "own libraries. Original read roles, cycle counts and primer placement remain "
                    "unassigned. Reported strand-specific peak positions are calculated after acquisition."))
     g.add_source_item(SourceItem('pending','Extended Experimental Procedures (NIHMS338311-supplement-01.doc), upstream ChIP workup and exact SOLiD reagent selection','Published main and associated manuscript establish P2 extension and P1 ligation order. Exact published chemistry supplement remains inaccessible.'))
     return g

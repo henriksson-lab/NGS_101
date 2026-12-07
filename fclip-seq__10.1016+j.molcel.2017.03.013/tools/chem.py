@@ -11,9 +11,9 @@ from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5, TRUSEQ_SMALL_RNA_PCR_ARM
 from page import head, info
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
-from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind
+from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind
 from protocol_model import molecule, role
-from protocol_views import render_annotations
+from protocol_views import deposited_read_layouts, render_annotations
 
 PAGE_FILE = "fclip-seq.html"
 SOURCE = "Kim, Jeong and Kim, doi:10.1016/j.molcel.2017.03.013; reported procedure for GEO GSM2459873 and published Table S5."
@@ -270,12 +270,15 @@ def protocol_graph():
     graph.declare_reviewed_scope((sequencer.id, "submit_library", submitted.id), acquisition)
     graph.sequence(submitted, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
+        deposited_reads=(DepositedReadLayout(
+            "SRR5179103", (("Read 1", 151), ("Read 2", 151)),
+            "https://www.ncbi.nlm.nih.gov/sra/SRR5179103",
+        ),),
         read_uses={
             "Read 1": "Trim the listed 5′ adapter motif before paired-read merging.",
             "Read 2": "Trim the listed 3′ adapter motif before paired-read merging.",
         },
-        limitation="The source review records paired 151-base archived reads on HiSeq 2500 "
-                   "for GSM2459873 / SRR5179103. The GEO processing entry reports Cutadapt "
+        limitation="For the HiSeq 2500 preparation GSM2459873, the GEO processing entry reports Cutadapt "
                    "trimming, PEAR merging and STAR "
                    "alignment to hg38 before cleavage-site analysis. Physical library ends, "
                    "acquisition mask and sequencing-primer placement remain open. The drawn "
@@ -313,6 +316,7 @@ def render_page():
              "Table S5 supplies the ordered stocks. The inferred primer contacts and indexed duplex describe selected template copies."),
         f'<p><a href="{TABLE_S5}">Published Table S5</a></p>',
         workflow_panel(workflow_from_protocol_graph(graph, "library_submitted")),
+        deposited_read_layouts(graph.sequencing["library_submitted"]),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         info("The sample record reports paired-end HiSeq 2500 sequencing. "
              "Read lengths and primer placement remain open."),

@@ -294,24 +294,36 @@ def graph_for_route(route='core'):
         if route == 'core' else ''
     )
     run_source = 'Published SI Appendix §I.5, DNA sequencing using next-generation short-read sequencing'
-    run_program = g.input(
-        'illumina_rounds',
-        'Illumina pilot, HiSeq rapid second round and supplemental HiSeq rapid or high-output runs',
-        K.CONDITION, source=run_source)
-    submitted = g.product('submitted_cell_pool', 'Same-cell library pool at sequencing submission',
-                          K.LIBRARY, state=pooled.state, source=run_source)
-    g.react('submit_cell_pool', 'Submit the same-cell pool for the reported sequencing rounds',
-            S.GENERIC, ((pooled, R.TEMPLATE), (run_program, R.CONDITION)), (submitted,),
+    pilot = g.product('pilot_intake', 'Same-cell pool contribution for pilot fragment assessment',
+                      K.LIBRARY, state=pooled.state, source=run_source)
+    second_round = g.product('rapid_run_intake', 'Same-cell pool contribution for second-round sequencing',
+                             K.LIBRARY, state=pooled.state, source=run_source)
+    further_round = g.product('further_run_reserve', 'Stock for supplemental third-round sequencing if needed',
+                              K.LIBRARY, state=pooled.state, source=run_source)
+    g.react('allocate_sequencing_rounds', 'INFERRED — distinguish library contributions to successive runs',
+            S.SPLIT, ((pooled, R.TEMPLATE),), (pilot, second_round, further_round), source=run_source)
+    g.mark_terminal(Terminal(pilot.id, Disposition.UNRESOLVED,
+                             'The reported 36- and 50-base pilot configurations differ by preparation.'))
+    g.mark_terminal(Terminal(further_round.id, Disposition.UNRESOLVED,
+                             'Use of the reserve and single- or paired-end format depend on the preparation.'))
+    run_program = g.input('illumina_rounds', 'Second-round HiSeq rapid run',
+                          K.CONDITION, source=run_source)
+    submitted = g.product('submitted_cell_pool', 'Second-round same-cell pool at sequencing submission',
+                          K.LIBRARY, state=second_round.state, source=run_source)
+    g.react('submit_cell_pool', 'Submit the second-round library contribution to HiSeq',
+            S.GENERIC, ((second_round, R.TEMPLATE), (run_program, R.CONDITION)), (submitted,),
             changes_molecule=False, source=run_source)
-    g.declare_reviewed_scope((run_program.id, 'submit_cell_pool', submitted.id), run_source)
+    g.declare_reviewed_scope(('allocate_sequencing_rounds', run_program.id,
+                              'submit_cell_pool', submitted.id), run_source)
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Use the pilot to characterize library fragments and the later '
-                             'acquisitions for coverage and base calling.'},
-        limitation='SI Appendix §I.5 reports successive pilot and production runs. The main article reports paired-end '
-                   '100-base sequencing. Read 1 is common to the reported rounds. Read 2 was '
-                   'used for some third-round acquisitions. The pooled endpoint leaves the selected '
-                   'cycle counts and primer, adapter and index placement unresolved.' + selected_archive))
+        read_lengths={'Read 1': 100},
+        read_uses={'Read 1': 'Use the second-round acquisition for coverage and base calling.'},
+        limitation='SI Appendix §I.5 specifies 100-base single-end sequencing for the second rapid run. '
+                   'This cycle count is for the reported second-round pool. No archive record is '
+                   'assigned to that acquisition here. Some supplemental third-round acquisitions '
+                   'used paired-end sequencing. Native primer, adapter and index contacts remain open.'
+                   + selected_archive))
 
     g.declare_reviewed_scope(COMMON_SCOPE+(CORE_SCOPE if route=='core' else TRANSPOSON_SCOPE),SOURCE)
     g.add_source_item(SourceItem(

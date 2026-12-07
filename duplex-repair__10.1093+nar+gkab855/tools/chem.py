@@ -10,16 +10,11 @@ from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, Pr
                             SequencingPlan, StepKind, Terminal)
 from accuracy_protocols import _workflow
 
-# Supplementary Figures S9-S10 legends: in those capillary-electrophoresis assays the NGS
-# adapters add 39-40 or 37-38 bp to the exposed 3' and 5' ends because "unique molecular
-# indices can be either 3 or 4 base pairs".  The legends do not say these are the custom
-# IDT dual-index adapters used for the sequenced libraries (inferred, not stated).
-# Neither the UMI composition (random or a fixed set) nor the position of the UMI or the
-# dual sample indexes within the custom adapters is published, so each feature marks the
-# whole adapter role, unsized, with unknown encoding.
-_UMI_NOTE = ("UMI within this custom IDT dual-index adapter; position, bases and composition "
-             "unpublished. Supplementary Figures S9-S10 legends give 3- or 4-bp UMIs for the "
-             "adapters in those CE assays; that these are the library adapters is inferred")
+# Supplementary Figures S9–S10 report tag lengths for the capillary assays.
+# The Clinical specimens Methods identify custom dual-index duplex-UMI adapters
+# without establishing that those test adapters were the clinical orders.
+_UMI_NOTE = ("The clinical adapters carry duplex UMIs. Exact position, bases, length and "
+             "encoding remain unassigned for these orders.")
 
 
 def _umi(side):
@@ -341,7 +336,9 @@ def protocol_graph():
                 (submitted,), changes_molecule=False, source=clinical_source)
     graph.declare_reviewed_scope((platform.id, "submit_clinical_pool", submitted.id), clinical_source)
     graph.sequence(submitted, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
-        limitation="HiSeq 2500 rapid run (100 bp paired-end) or HiSeq X (151 bp paired-end) is reported, but custom adapter and sequencing-primer bases are unavailable, so read starts and UMI cycles are not derived."))
+        limitation="The Clinical specimens Methods report HiSeq 2500 rapid 2 × 100 or HiSeq X 2 × 151. "
+                   "Clinical specimens are not assigned to a run here. The custom adapters carry dual sample "
+                   "indexes and duplex UMIs. Index acquisition, UMI cycles and native primer contacts remain open."))
     graph.declare_reviewed_scope((
         "damaged_dna", "lesion_enzymes", "lesion_excision", "blunting_enzymes", "fill_atp", "fill_dntps",
         "blunt_ends", "nick_ligase", "seal_nicks", "restricted_tailing_enzyme",

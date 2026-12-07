@@ -238,19 +238,24 @@ def protocol_graph():
     lib=qc(g,'final_qubit',lib,'SourceQubitDNAHS final library measurement; aliquot unassigned')
     lib=qc(g,'final_bioanalyzer',lib,'SourceBioAnalyzer final library QC; aliquot unassigned')
     lib=aliquot(g,'loading',lib,'Selected actualNextSeq500 library contribution; loading/pooling amounts unassigned')
-    bead = source_bead()
-    read1_site = Segment('Copied custom Read 1 footprint', CUSTOM_READ1, inferred=True)
-    reference = Scene.duplex((read1_site, *bead.segments[2:4]),
+    p5_copy = lib.state.strands['P5-bearing copy'].segs
+    p5_arm, barcode, umi = p5_copy[:3]
+    if (p5_arm.top != P5_HYBRID or barcode.feature.role != 'cell_barcode'
+            or umi.feature.role != 'umi'):
+        raise ValueError('The retained P5 copy must carry the barcode and UMI next to its custom arm')
+    read1_site = Segment('Copied custom Read 1 footprint',
+                         p5_arm.top[-len(CUSTOM_READ1):], inferred=True)
+    reference = Scene.duplex((read1_site, barcode, umi),
                              label='INFERRED — human poly(A) library barcode-end duplex')
     read1_oligo = Segment('Source custom Read 1 primer', CUSTOM_READ1)
     reference.anneal('read1', [read1_oligo], to='bottom',
                      pair=(read1_oligo.name, read1_site.name + "'"))
     g.annotate(DetailView(lib.id, 'INFERRED — custom Read 1 contact at the human barcode end',
         'The source custom Read 1 order matches the suffix written by the custom P5 hybrid. '
-        'If that human poly(A)-derived bead end is retained and copied, the next 20 bases are '
+        'On the represented P5-bearing copy carried through cleanup, the next 20 bases are '
         'the 12-base cell barcode and 8-base UMI. The distal Nextera end stays unresolved.',
         state=reference))
-    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':20,'Read 2':130},limitation='Main Methods and published detailed protocol specify NextSeq500,Read1=20,Read2=130; detailed protocol also specifies customRead1 primer. Primer landing and historical full-bead barcode/UMI widths remain deferred.'))
+    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':20,'Read 2':130},limitation='Main Methods and published detailed protocol specify NextSeq500,Read1=20,Read2=130; detailed protocol also specifies customRead1 primer. The compatible contact on the retained P5-derived daughter is conditional. Native occupancy, barcode membership and the distal arm remain unverified.'))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     g.declare_reviewed_scope(ADDITIONAL_REVIEWED,SOURCE)
     g.add_source_item(SourceItem('unassembled_source','Full source primer-pool, intermediate and final-strand assembly',LIMIT+' Source material is available for follow-up; not an absence finding.'))

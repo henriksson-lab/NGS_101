@@ -103,6 +103,14 @@
       "inspection_scope": "Original STAR Methods p. e4, native footprint library selection and characterization. Model the reported native PAGE band as a separate physical state before recovery and existing Bioanalyzer allocation. The defining authors delegate the library to Ingolia and designate their own Table S2 for PCR. The Edinburgh main PDF omits the table and the Cell and CDN attempts did not recover a supplement with verified identity.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "gsm3068264_hek_ribolace",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3068264",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Identified original RiboLace HEK-293 rep 1 in GSE112353, extraction and instrument fields. RPF size selection, ligation, RT, circularization, indexed PCR and HiSeq 2500 for this sample. Actual Table S2 orders and occupied indexed contacts remain open. No reads sampled."
     }
   ],
   "linked_information": {

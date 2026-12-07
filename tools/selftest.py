@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 import sys
+from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
 
@@ -412,7 +413,21 @@ check("a known sequence in a directly used production reagent can qualify",
       reagent_page.has_sequence_step(), True)
 from types import SimpleNamespace
 from batch_page import (_render_page_sequencing, _render_separate_readouts,
-                        _render_terminal_sequencing)
+                        _render_terminal_sequencing, render as render_batch_page)
+
+preview_graph = deepcopy(branch_graph)
+preview_graph.add_source_item(SourceItem("unread", "Unread original", "Test source gap"))
+preview_module = SimpleNamespace(
+    TITLE="Test private preview", NOTES="notes.html", SOURCE="test source", SUMMARY="test workflow",
+    SEQUENCING_ENDING="Test sequencing scope", protocol_graph=lambda: preview_graph,
+)
+check.raises("ordinary batch rendering rejects an unaccounted source",
+             lambda: render_batch_page(preview_module))
+preview_page = render_batch_page(preview_module, private_preview=True)
+check("private batch preview displays reactions without a publication marker",
+      ("Prepare second aliquot" in preview_page, "data-protocol-complete" in preview_page),
+      (True, False))
+
 mixed_graph = ProtocolGraph("mixed read plans", authority="test source")
 mixed_graph.input("known", "represented branch", MaterialKind.LIBRARY, state=known_insert_lib)
 mixed_graph.input("unknown", "unresolved branch", MaterialKind.LIBRARY)

@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from illumina import TRUSEQ_P5_FULL
 from page import head, info
@@ -181,18 +181,22 @@ def protocol_graph():
     g.declare_reviewed_scope((forward.id, reverse.id), PCR_OLIGO_REFERENCE)
     polymerase = g.input("library_polymerase", "Phusion polymerase", K.CATALYST)
     amplicon = Scene.duplex([
-        Segment("Left amplification-adapter region", "N" * 8, placeholder=True),
-        Segment("PCR copy of the affinity-enriched genomic interval", "N" * 24,
+        Segment("Primer 1.1 sequence retained on the reference copy",
+                forward.state.segments[0].top, inferred=True),
+        Segment("Copied interval; adapter and insert boundaries unassigned", "N" * 24,
                 placeholder=True),
-        Segment("Right amplification-adapter region", "N" * 8, placeholder=True),
-    ], label="Paired library regions; schematic widths and terminal chemistry unassigned")
+        Segment("Complement of primer 2.1 on the reference copy",
+                revcomp(reverse.state.segments[0].top), inferred=True),
+    ], label="INFERRED — product if the documented stock primer pair both extend")
+    amplicon.note("top", "The guide orders can define the termini of this conditional copy. "
+                  "Their occupied precursor sites and amplification geometry remain open.")
     pcr_mixture = deepcopy(amplicon)
     pcr_mixture.strand("retained original template",
                        x.state.strands["ligated"].segs,
                        label="Original affinity-enriched template in the PCR reaction")
     amplified = g.product("amplified_library", "PCR-amplified fragments and original templates",
                           K.MOLECULAR, state=pcr_mixture)
-    g.react("amplify_library", "PCR amplify gel-selected fragments", S.PCR,
+    g.react("amplify_library", "INFERRED — PCR amplify gel-selected fragments", S.PCR,
             ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (polymerase, R.CATALYST)),
             (amplified,), geometry=PCRGeometry.unavailable(

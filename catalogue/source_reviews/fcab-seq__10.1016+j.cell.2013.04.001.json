@@ -42,6 +42,15 @@
         "finding": "StandardfetcherPMCdownloadgate/notinCloudlicenceTDM; source notread, noabsenceconclusion."
       },
       "reason": "StandardfetcherPMCdownloadgate/notinCloudlicenceTDM; source notread, noabsenceconclusion."
+    },
+    {
+      "id": "inventor_fcab_patent",
+      "role": "other",
+      "locator": "https://patents.google.com/patent/WO2014165770A1/en",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "WO2014165770A1",
+      "inspection_scope": "Paragraphs 212–216 distinguish endogenous genomic bisulfite amplicons, synthetic 76mer, and the separate ChIP-linked example. Endogenous route supplies post-amplicon separate end preparation and adapter addition, paired 101-base MiSeq and index acquisition. Exact Table 1 orders and publisher-SI equivalence remain open."
     }
   ],
   "linked_information": {

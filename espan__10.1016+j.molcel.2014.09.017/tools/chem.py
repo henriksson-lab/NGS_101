@@ -1,4 +1,5 @@
 """Protocol-owned source-limited model; no finished-publication marker."""
+from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 import sys
@@ -29,6 +30,8 @@ def cleanup(g, ident, source, template, state):
 
 def render_page():
     import html
+    from seqprimers import unresolved_read_content_table
+
     g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
@@ -38,7 +41,15 @@ def render_page():
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), info(READOUT), '</main>'])
+    plan = g.sequencing['submitted_library']
+    parts.extend([
+        render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
+        unresolved_read_content_table(
+            plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,
+            declared_only=True, read_uses=plan.read_uses,
+        ),
+        info(READOUT), '</main>',
+    ])
     return '\n'.join(parts)
 
 def pop(label):
@@ -155,8 +166,12 @@ def protocol_graph():
     adapter=g.input('library_adapter','Subsequent sequencing adaptor for the duplex continuation',K.ADAPTER,
                     state=molecule('Sequencing adaptor stock', (role('ordered strands and ends unassigned'),)))
     joining=g.input('library_ligase','Catalyst for the subsequent adaptor ligation',K.CATALYST)
-    lib=g.product('library','Source strand-specific ssDNA-derived sequencing library',K.LIBRARY,
-                  state=duplex.state, inferred=True)
+    library_view = deepcopy(copied_view)
+    library_view.note('original', 'Subsequent adaptor attachment is reported. The retained insert '
+                                  'and original marker are shown here. The occupied adaptor '
+                                  'ends remain unresolved.')
+    lib = g.product('library', 'Source strand-specific ssDNA-derived sequencing library',
+                    K.LIBRARY, state=library_view, inferred=True)
     g.react('library_prep','Ligate the sequencing adaptor after duplex formation',S.LIGATION,
             ((duplex,R.TEMPLATE),(adapter,R.STRUCTURAL),(joining,R.CATALYST)),(lib,),
             geometry=AdapterLigationGeometry.unavailable(
@@ -177,6 +192,8 @@ def protocol_graph():
             changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((device.id, 'submit_library'), acquisition_source)
     g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+        read_uses={'Read 1': 'Map with its mate to yeast sacCer3',
+                   'Read 2': 'Map with its mate to yeast sacCer3'},
         limitation='Reported paired-end HiSeq 2000 or 2500. The analysis retains consistently '
                    'aligned pairs and calculates Watson and Crick strand coverage separately. '
                    'Read lengths and full primer contacts remain unassigned.'))

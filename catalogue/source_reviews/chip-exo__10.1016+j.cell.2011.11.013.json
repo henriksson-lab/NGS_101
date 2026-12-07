@@ -80,6 +80,14 @@
         "finding": "The 2011 Cell description gives resin-stage P2 attachment, post-elution P2 extension and subsequent P1 attachment, and defers the exact implementation to Extended Experimental Procedures. The authors’ 2012 detailed protocol supplies explicit platform variant references and is now inventoried. Its 2.0 and 5500 stock alternatives do not assign an exact 2011 stock or cycle mask."
       },
       "pass_2": null
+    },
+    {
+      "id": "mace_illumina_scope",
+      "role": "other",
+      "locator": "https://doi.org/10.1093/nar/gku846",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Wang et al. 2014 Methods distinguish public Reb1 SRA044886 reanalysis from their separate Illumina library with printed P5 adapter. The published 2011 route used SOLiD. The later P5 order does not establish a native reagent of the 2011 library."
     }
   ],
   "linked_information": {

@@ -271,15 +271,7 @@ def protocol_graph():
     g.react('cluster_reference', 'INFERRED — make surface-bound cluster copies from the applied library',
             S.EXTENSION, ((channel,R.TEMPLATE),(station,R.CONDITION),(polymerase,R.CATALYST)),
             (clusters,), source=station_source)
-    loaded = g.product('loaded_library', 'One selected multiplex pool on its flow-cell channel',
-                       K.LIBRARY, state=clusters.state, inferred=True)
-    g.react('transfer_flowcell', 'INFERRED — transfer the cluster-bearing flow cell to the Genome Analyzer',
-            S.GENERIC, ((clusters,R.TEMPLATE),(analyzer,R.CONDITION)), (loaded,),
-            changes_molecule=False, source=station_source)
-    g.declare_reviewed_scope((analyzer.id, 'load_channel', loaded.id), run_source)
-    g.declare_reviewed_scope((station.id, polymerase.id, 'cluster_reference', 'transfer_flowcell'),
-                             station_source)
-    landing = sp.locate(loaded.state, PE1_REFERENCE)
+    landing = sp.locate(clusters.state, PE1_REFERENCE)
     barcode_junction = nicked_adapter_junction('barcode').strands['continuous'].segs
     remnant = ''.join(seg.top for seg in barcode_junction if seg.name in {
         'genomic cohesive end', 'adjacent ApeKI site base',
@@ -288,8 +280,39 @@ def protocol_graph():
         raise ValueError('The selected barcode junction must retain the source CWGC remnant')
     if landing is None or landing.free5 or not landing.reads.startswith(BARCODE + remnant):
         raise ValueError('The PE1 reference must enter the inline barcode and then the ApeKI remnant')
+    sequencing_process = 'Bentley et al. 2008, cited by Elshire et al.; Fig. 1c, cluster linearization'
+    linearization = g.input('cluster_linearization_context',
+                            'Reference cleavage and denaturation conditions',
+                            K.CONDITION, source=sequencing_process, inferred=True)
+    pcr_arm, barcode, cohesive_end, adjacent_base = clusters.state.segments[:4]
+    if landing.strand != 'bottom' or landing.end != len(pcr_arm):
+        raise ValueError('The selected cluster contact must end at the barcode-bearing arm')
+    contact = Segment('PE1-compatible interval', pcr_arm.top[landing.start:landing.end],
+                      inferred=True)
+    regional_view = Scene()
+    regional_view.strand(
+        'PE1-compatible cluster template',
+        [role('Unassigned distal template'), *complement_segments(
+            (contact, barcode, cohesive_end, adjacent_base)), role('Unassigned adapter boundary')],
+        label='INFERRED — retained read-compatible span; cleavage endpoint open',
+    )
+    linearized = g.product('linearized_cluster_reference', 'Representative single-stranded read template',
+                            K.LIBRARY, state=regional_view, chemical_state=clusters.state, inferred=True)
+    g.react('linearize_clusters', 'INFERRED — expose the selected cluster strand for single-end acquisition',
+            S.CHEMICAL_CONVERSION, ((clusters, R.TEMPLATE), (linearization, R.CONDITION)),
+            (linearized,), source=sequencing_process)
+    loaded = g.product('loaded_library', 'One selected multiplex pool on its flow-cell channel',
+                       K.LIBRARY, state=linearized.state, chemical_state=linearized.chemical_state,
+                       inferred=True)
+    g.react('transfer_flowcell', 'INFERRED — transfer the cluster-bearing flow cell to the Genome Analyzer',
+            S.GENERIC, ((linearized,R.TEMPLATE),(analyzer,R.CONDITION)), (loaded,),
+            changes_molecule=False, source=station_source)
+    g.declare_reviewed_scope((analyzer.id, 'load_channel', loaded.id), run_source)
+    g.declare_reviewed_scope((station.id, polymerase.id, 'cluster_reference', 'transfer_flowcell'),
+                             station_source)
+    g.declare_reviewed_scope((linearization.id, 'linearize_clusters', linearized.id), sequencing_process)
     g.sequence(loaded, SequencingPlan(
-        library=loaded.state, primers=(PE1_REFERENCE,), acquired_roles=('Read 1',),
+        library=loaded.chemical_state, primers=(PE1_REFERENCE,), acquired_roles=('Read 1',),
         read_lengths={'Read 1': 86}, read_uses={'Read 1': 'extract_then_include'},
         limitation='The source reports 86-base single-end GAII reads and names PE1. The period '
                    'reference places that primer immediately upstream of the example inline '

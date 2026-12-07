@@ -235,7 +235,7 @@ def graph_for_control(control='reduced', *, spike_reference=False):
     g.annotate(DetailView('rt', 'INFERRED — cited Engreitz RAP RNA contact',
                           rap_rt.statement + ' Table S5 and p. 7 establish this RAP reference. '
                           'The original ac4C-seq adapter and primer assignments remain open.',
-                          state=rap_rt.rows()))
+                          state=rna_reference_contact(rap_rt)))
     rna_adapter = 'AGATCGGAAGAGCACACGTC'
     rt_primer = 'AGACGTGTGCTCTTCCG'
     rt_contact = revcomp(rt_primer[1:])
@@ -250,7 +250,7 @@ def graph_for_control(control='reduced', *, spike_reference=False):
     g.annotate(DetailView('rt', 'INFERRED — later protocol RT primer contact',
                           later_rt.statement + ' This reference is calculated from PMC9103714 '
                           'steps 35 and 39; the original study RT primer remains unassigned.',
-                          state=later_rt.rows()))
+                          state=rna_reference_contact(later_rt)))
     adapter = reference.strands['cDNA'].segs[-1]
     tagged = Construct([
         Segment('Completed later-protocol RT and first adapter interval',
@@ -319,9 +319,12 @@ def graph_for_control(control='reduced', *, spike_reference=False):
     scope += ['cdna_adapter', 'cdna_ligase', 'cdna_ligation',
               'pcr_forward', 'pcr_reverse', 'pcr_enzyme', 'library_pcr']
     g.declare_reviewed_scope(scope,SOURCE)
-    g.add_source_item(SourceItem('unreviewed_chemistry_library','Publisher chemistry SI, exact treatment/adapter/RT-primer versions, predecessor oligo supplements and read plan','The associated manuscript specifies the two ligations, TGIRT copy, 9–12-cycle PCR and paired acquisition. '
-        'The cited protocols qualify separate reference oligos. The original treatment and reagent variant, '
-        'actual RT and PCR orders, occupied contacts and sample-specific acquisition remain open.'))
+    g.add_source_item(SourceItem(
+        'unreviewed_chemistry_library', 'Native HeLa library reagent orders and acquisition',
+        'The associated manuscript specifies the two ligations, TGIRT copy, 9–12-cycle PCR and paired '
+        'acquisition. Engreitz Table S5 and the later ac4C-seq protocol independently identify their '
+        'own oligos. The 2020 HeLa treatment workup, native adapter and primer assignments, '
+        'occupied contacts and sample-specific acquisition remain open.'))
     return g
 
 def protocol_graph():return graph_for_control()
@@ -340,6 +343,26 @@ def sanger_primer_contact():
     view.anneal('Sanger RT primer', (primer,), to='RNA validation transcript',
                 pair=(primer.name, local_rna.name), label='Published Sanger validation RT primer')
     return view
+
+
+def rna_reference_contact(extension):
+    """Render a checked RT footprint on its original phosphorylated RNA adapter."""
+    start, end = extension.site()
+    adapter = extension.template.top().replace('T', 'U')
+    head = Segment('Unpaired 5′ RNA adapter region', adapter[:start])
+    target = Segment('RNA primer-binding interval', adapter[start:end])
+    tail = Segment('RNA beyond primer contact', adapter[end:])
+    primer = extension.primer.top()
+    leader = Segment('Unpaired 5′ primer base', primer[:-extension.anneal_nt])
+    anchor = Segment('Paired DNA primer region', primer[-extension.anneal_nt:])
+    scene = Scene()
+    scene.strand('RNA adapter', tuple(part for part in (head, target, tail) if part.top),
+                 label=extension.template.name, mod5='Phos', mod3='ddC')
+    scene.anneal('DNA primer', (leader, anchor), to='RNA adapter',
+                 pair=(anchor.name, target.name), unpaired=(leader.name,),
+                 label=extension.primer.name)
+    scene.arrow('DNA primer', 'Copy toward the RNA template 5′ end')
+    return scene
 
 
 def later_adapter_reference():

@@ -291,9 +291,11 @@ def protocol_graph():
         SOURCE + " Footprint STAR Methods describe native PAGE band recovery and Bioanalyzer "
         "characterization. The extraction conditions and sequencing configuration remain open.")
     graph.sequence(submitted, SequencingPlan(
-        acquisition="unspecified", limitation="The footprint library was sequenced. "
-        "The adjacent TruSeq HiSeq 2000 single-read description applies to whole-transcriptome "
-        "libraries. Footprint read length, index acquisition and primer placements remain open.",
+        acquisition="unspecified", limitation="The author-deposited HEK-293 RiboLace "
+        "sample GSM3068264 records HiSeq 2500 after footprint ligation, reverse transcription, "
+        "circularization and Illumina indexed PCR. The adjacent published HiSeq 2000 description "
+        "covers whole-transcriptome libraries. Footprint read length, index acquisition and "
+        "native occupied primer sites remain open.",
     ))
     graph.declare_reviewed_scope(
         ("nuclease_digest", "digestion_stop", "stop_digest", "quenched_digest", "capture_beads", "capture",

@@ -7,7 +7,7 @@ from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
-                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
+                            SequencingPlan, SourceClaim, SourceDiscrepancy, SourceItem, StepKind)
 import seqprimers as sp
 from illumina import TRIM_SEEN_IN_READ1
 TITLE='TSA-seq — distance mapping from a nuclear compartment'
@@ -225,9 +225,11 @@ def protocol_graph():
   r=g.input(key+'_reverse','native KAPA-compatible PCR primerB',MaterialKind.OLIGO)
   pol=g.input(key+'_polymerase','KAPA HiFi;8–16cycles',MaterialKind.CATALYST)
   copied_interior = Segment('Copied genomic DNA interior', interior.top, placeholder=True)
+  left_arm = role('Left library arm with unassigned sequence and length')
+  right_arm = role('Right library arm with unassigned sequence and length')
   product_view = Scene.duplex(
-      [Segment('Unassigned left library arm', 'X' * 8, placeholder=True),
-       copied_interior, Segment('Unassigned right library arm', 'X' * 8, placeholder=True)],
+      [left_arm, copied_interior, right_arm], on=copied_interior.name,
+      unpaired=(left_arm.name + "'", right_arm.name + "'"),
       label='INFERRED — representative amplified DNA duplex')
   product_view.strand('adapter index', [INDEX_ROLE],
                       label='Source six-base adapter barcode; position unassigned')
@@ -292,7 +294,12 @@ def protocol_graph():
      'pulldown_qa_allocate', 'pulldown_size_assay', 'pulldown_concentration_assay',
  )
  g.declare_reviewed_scope(REVIEWED + qc_scope,SOURCE)
- return g.require_publishable()
+ g.add_source_item(SourceItem(
+     'native_indexed_library_geometry', 'Native indexed adapter and PCR contacts',
+     'The published Methods identify KAPA Hyper Prep and six-base adapter barcodes. '
+     'The checked guide establishes a compatible end class. The observed read-through '
+     'interval does not identify the ordered adapter, occupied PCR primers, or sealed junctions.'))
+ return g
 
 REVIEWED=('rnase_a','digest_rna','dna_extract_again_selection','dna_extract_again','dna_precipitate_selection','dna_precipitate','cells','peroxidase_quench','quench_peroxidase','wash_quench_selection','wash_quench','antibody','immunostain','wash_stain_selection','wash_stain','hrp','tyramide','label','wash_label_selection','wash_label','reversal','release','dna_extract_selection','dna_extract','sonication','sonicate','split_input','beads','capture','wash_capture_selection','wash_capture','capture_release','release_pulldown','pulldown_extraction_solvent','extract_pulldown','glycogen','pulldown_precipitation','recover_pulldown','input_adapters','input_ligase','input_ligate','input_forward','input_reverse','input_polymerase','input_pcr','input_library','pulldown_adapters','pulldown_ligase','pulldown_ligate','pulldown_forward','pulldown_reverse','pulldown_polymerase','pulldown_pcr','pulldown_library')
 SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},protocol_graph=protocol_graph,oligos=lambda:())

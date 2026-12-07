@@ -881,7 +881,8 @@ def _workflow_start(graph: ProtocolGraph, terminal: str, stop_steps) -> str:
 
 def protocol_graph_panels(graph: ProtocolGraph, cls: str = "long", *,
                           annotations: bool = False,
-                          paths: tuple[tuple[str, tuple[str, ...]], ...] | None = None) -> str:
+                          paths: tuple[tuple[str, tuple[str, ...]], ...] | None = None,
+                          private_preview: bool = False) -> str:
     """Render sequencing lineages, produced precursors, and every other terminal.
 
     Linear SVGs stay readable while the graph may branch and join.  A non-spine input
@@ -898,12 +899,15 @@ def protocol_graph_panels(graph: ProtocolGraph, cls: str = "long", *,
     ``paths`` optionally supplies ordered (endpoint, stop-step IDs) views. Every
     graph reaction must appear on at least one displayed spine. This changes only
     presentation: paths use the same graph states and cannot omit a branch reaction.
+
+    ``private_preview`` permits local rendering while graph requirements remain
+    open. Publication metadata is emitted only after publication validation.
     """
-    graph.require_publishable()
-    # Computed from this validated graph, not publication status or source prose.
-    # Kept as machine-readable page metadata for the index's model-scope filter.
-    from model_completeness import markup as completeness_markup
-    panels = [completeness_markup(graph)]
+    panels = []
+    if not private_preview:
+        graph.require_publishable()
+        from model_completeness import markup as completeness_markup
+        panels.append(completeness_markup(graph))
     if annotations:
         from protocol_views import render_annotations
         from protocol_graph import AnnotationSlot

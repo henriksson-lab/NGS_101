@@ -78,17 +78,40 @@ def protocol_graph():
     graph.react('index_pcr', 'Add adapter and well-barcode sequences by second PCR', S.PCR,
                 ((index_input, R.TEMPLATE), (left, R.STRUCTURAL), (right, R.STRUCTURAL)), (indexed,),
                 geometry=PCRGeometry.unavailable(index_input.state, reason=INDEXES))
-    others = graph.input('other_indexed_wells', 'Independently prepared and indexed libraries from other wells',
+    plate_aliquot = graph.product('plate_aliquot', '5 µL contribution from the selected indexed well',
+                                  K.LIBRARY, state=indexed.state)
+    indexed_reserve = graph.product('indexed_reserve', 'Material outside the pooling aliquot',
+                                    K.LIBRARY, state=indexed.state)
+    graph.react('withdraw_pool_aliquot', 'Withdraw the reported 5 µL after the second PCR', S.SPLIT,
+                ((indexed, R.TEMPLATE),), (plate_aliquot, indexed_reserve), source=SOURCE)
+    graph.mark_terminal(Terminal(indexed_reserve.id, Disposition.UNRESOLVED,
+                                 'The source does not assign remaining indexed-well material.'))
+    others = graph.input('other_indexed_wells', 'Independently indexed 5 µL contributions from the other wells',
                          K.LIBRARY, primary=True)
-    pool = graph.product('plate_pool', 'Pooled indexed libraries from the plate', K.LIBRARY)
-    graph.react('pool_wells', 'Combine aliquots from the indexed wells', S.POOL,
-                ((indexed, R.TEMPLATE), (others, R.TEMPLATE)), (pool,))
+    pool = graph.product('plate_pool', 'Pooled indexed libraries from the 96-well plate',
+                         K.LIBRARY, state=plate_aliquot.state)
+    graph.react('pool_wells', 'Combine reported aliquots across the plate', S.POOL,
+                ((plate_aliquot, R.TEMPLATE), (others, R.TEMPLATE)), (pool,), source=SOURCE)
+    qc = graph.product('caliper_aliquot', 'Analytical material from the indexed plate pool',
+                       K.QC, state=pool.state, inferred=True)
+    retained = graph.product('acquisition_stock', 'Plate pool material retained for sequencing',
+                             K.LIBRARY, state=pool.state)
+    graph.react('allocate_caliper', 'INFERRED — distinguish molarity measurement material and retained pool',
+                S.SPLIT, ((pool, R.TEMPLATE),), (qc, retained), source=SOURCE)
+    assay = graph.input('caliper_dna_1k', 'Caliper DNA 1K assay', K.CONDITION, source=SOURCE)
+    result = graph.product('caliper_result', 'Analytical fraction measured for molarity',
+                           K.QC, state=qc.state)
+    graph.react('measure_caliper', 'Measure molarity of the indexed plate pool', S.GENERIC,
+                ((qc, R.TEMPLATE), (assay, R.CONDITION)), (result,), changes_molecule=False, source=SOURCE)
+    graph.mark_terminal(Terminal(result.id, Disposition.QC, 'Measurement volume is unassigned.'))
+    graph.declare_reviewed_scope(('withdraw_pool_aliquot', 'pool_wells', 'allocate_caliper',
+                                  assay.id, 'measure_caliper'), SOURCE)
     sequencer = graph.input('sequencer', 'Illumina HiSeq 2500 or MiSeq, reported Rapid Run format',
                             K.CONDITION, source=SOURCE)
     submitted = graph.product('submitted_pool', 'Plate pool at sequencing submission',
-                              K.LIBRARY, state=pool.state)
+                              K.LIBRARY, state=retained.state)
     graph.react('submit_pool', 'Submit the indexed plate pool for sequencing',
-                S.GENERIC, ((pool, R.TEMPLATE), (sequencer, R.CONDITION)), (submitted,),
+                S.GENERIC, ((retained, R.TEMPLATE), (sequencer, R.CONDITION)), (submitted,),
                 changes_molecule=False, source=SOURCE)
     graph.declare_reviewed_scope((sequencer.id, 'submit_pool', submitted.id), SOURCE)
     graph.sequence(submitted, SequencingPlan(
@@ -122,5 +145,6 @@ def selftest():
           (graph.steps['allocate_index_pcr'].inputs[0].material,
            graph.steps['index_pcr'].inputs[0].material), ('cleaned_product', 'index_input'))
     check('Wells meet only after indexing',
-          graph.steps['pool_wells'].inputs[0].material, 'indexed_well')
+          (graph.steps['withdraw_pool_aliquot'].inputs[0].material,
+           graph.steps['pool_wells'].inputs[0].material), ('indexed_well', 'plate_aliquot'))
     check.report()

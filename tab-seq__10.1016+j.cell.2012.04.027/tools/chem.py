@@ -6,7 +6,7 @@ from protocol_model import role
 from base_conversion import BasePath
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
-from protocol_graph import DepositedReadLayout, DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import DepositedReadLayout, DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind
 import seqprimers as sp
 
 def tab_path(base):
@@ -319,7 +319,13 @@ def protocol_graph():
      limitation=SEQUENCING_UNAVAILABLE,
  ))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
- return g.require_publishable()
+ g.add_source_item(SourceItem(
+     'original_supplements_and_wgbs_oligos', 'Original spike-in and WGBS library orders',
+     'The original Cell supplements remain unavailable through the checked routes. '
+     'The later TAB-seq protocol and the Rev. B Illumina WGBS guide provide '
+     'comparisons. The exact study spike-ins, Rev. A adapter stocks, and occupied '
+     'library primer contacts remain unassigned.'))
+ return g
 
 REVIEWED=('dna','shear','sonicate','controls','beta_gt','udp_glucose','glucosylation_buffer','glucosylate','glucose_cleanup_reagent','glucose_cleanup','mtet1','tet_cofactors','oxidize','proteinase','proteolyse','biospin_reagent','biospin','qiagen_reagent','qiagen','bisulfite','bisulfite_convert','forward','reverse','polymerase','library_pcr','library')
 SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},protocol_graph=protocol_graph,oligos=lambda:())

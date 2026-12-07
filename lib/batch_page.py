@@ -31,10 +31,10 @@ def oligo_rows(rows):
     return out
 
 
-def render(m) -> str:
+def render(m, *, private_preview: bool = False) -> str:
     graph_factory = getattr(m, "protocol_graph", None)
     graph = graph_factory() if callable(graph_factory) else None
-    if graph is not None:
+    if graph is not None and not private_preview:
         graph.require_publishable()
     parts = [head(m.TITLE), '<div class="wrap">', f'<h1>{m.TITLE}</h1>',
              f'<p class="research-notes"><a href="{m.NOTES}">Research notes</a></p>',
@@ -64,8 +64,12 @@ def render(m) -> str:
             if sections else None)
     if graph is not None:
         annotations(AnnotationSlot.BEFORE_WORKFLOW)
-        parts[1] = '<div class="wrap" data-protocol-complete="true">'
-        parts.extend(['<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long")])
+        if private_preview:
+            parts.append(info("Private protocol preview. Source review remains open."))
+        else:
+            parts[1] = '<div class="wrap" data-protocol-complete="true">'
+        parts.extend(['<h2>Reaction workflow</h2>',
+                      protocol_graph_panels(graph, cls="long", private_preview=private_preview)])
         annotations(AnnotationSlot.AFTER_WORKFLOW)
     elif workflow is not None:
         parts.extend(['<h2>Reaction workflow</h2>', workflow_panel(workflow, cls="long")])

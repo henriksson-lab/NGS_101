@@ -208,10 +208,11 @@ def protocol_graph():
     g.react('pcr_components','Expose actual PCR functional supplies without inventing a premix',S.GENERIC,((pcr_supply,R.STRUCTURAL),),(cat,nts,buffer),changes_molecule=False)
     program = g.input('pcr_program', '13-cycle program after delayed USER treatment',
                       K.CONDITION, source='Pu-seq Methods: Library production and sequencing')
-    amplified_view = Scene.duplex(
+    recovered_view = Scene.duplex(
         [copy_body], label='INFERRED — regional paired insert from the selected original strand',
     )
-    amplified_view.note('top', 'Native adapter ends and index assignments lie outside this view.')
+    recovered_view.note('top', 'Native adapter ends and index assignments lie outside this view.')
+    amplified_view = deepcopy(recovered_view)
     amplified_view.strand('other species', [role('Remaining templates, USER fragments and other PCR material')])
     amp = g.product('amp', '13-cycle PCR product with templates and reaction companions',
                     K.LIBRARY, state=amplified_view, inferred=True)
@@ -223,7 +224,8 @@ def protocol_graph():
         beads.id, 'insert_selection_step', 'end_clean', 'adapter', 'ligate', 'user_stock', 'user',
         'primer_forward', 'primer_reverse',
     ), library_source + '; operation and reagent roles only, exact kit orders remain open.')
-    x=cleanup(g,'library','Source finalAMPureXPpurification beforesequencing',amp,amp.state)
+    x = cleanup(g, 'library', 'Recover the final library by AMPure XP purification',
+                amp, recovered_view)
     acquisition_source = 'Associated EMS61634 Methods, Library production and sequencing, line 115'
     instruments = g.input('illumina_platform', 'Illumina HiSeq 2500 or NextSeq 500', K.CONDITION,
                           source=acquisition_source)

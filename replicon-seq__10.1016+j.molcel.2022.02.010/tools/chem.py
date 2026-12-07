@@ -131,14 +131,25 @@ def protocol_graph():
             ((x, R.TEMPLATE),), (aliquot, remainder))
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              'Untransferred mass and fate are unassigned.'))
+    loading_source = 'Oxford Nanopore SQK-LSK109 GDE_9063_v109_revAJ_14Aug2019, pp. 12–14'
+    sqb = g.input('sequencing_buffer', 'LSK109 reference Sequencing Buffer (SQB)',
+                  K.CONDITION, source=loading_source, inferred=True)
+    lb = g.input('loading_beads', 'LSK109 reference Loading Beads (LB), separate from cleanup beads',
+                 K.CONDITION, source=loading_source, inferred=True)
+    loading_mix = g.product('prepared_loading_mix', 'Retained library in the LSK109 reference loading mix',
+                            K.MOLECULAR, state=aliquot.state, inferred=True)
+    g.react('prepare_loading_mix', 'INFERRED — combine the selected library with reference loading stocks',
+            S.GENERIC, ((aliquot, R.TEMPLATE), (sqb, R.CONDITION), (lb, R.CONDITION)),
+            (loading_mix,), changes_molecule=False, source=loading_source)
     flowcell = g.input('minion_flowcell', 'MinION FLO-MIN106 R9 flow cell', K.CONDITION)
     library = g.product('library', 'Native DNA library loaded on the reported MinION flow cell',
-                        K.LIBRARY, state=aliquot.state)
+                        K.LIBRARY, state=loading_mix.state)
     g.react('load_minion', 'Load the selected native DNA library',
-            S.GENERIC, ((aliquot, R.TEMPLATE), (flowcell, R.CONDITION)),
+            S.GENERIC, ((loading_mix, R.TEMPLATE), (flowcell, R.CONDITION)),
             (library,), changes_molecule=False)
+    g.declare_reviewed_scope((sqb.id, lb.id, 'prepare_loading_mix'), loading_source)
     g.declare_reviewed_scope(('loading', flowcell.id, 'load_minion', library.id),
-                             'Published PMC8995386, Replicon-seq library preparation, line 144')
+                             'Associated manuscript PMC8995386, Replicon-seq library preparation, line 144')
     g.sequence(library, SequencingPlan(
         acquired_roles=('Nanopore strand',),
         read_uses={'Nanopore strand': 'Basecall current traces with Guppy, map reads to the custom '

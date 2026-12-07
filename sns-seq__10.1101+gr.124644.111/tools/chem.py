@@ -168,8 +168,10 @@ def protocol_graph():
                               'copy_cleanup_step', 'allocate_ga_input', ga.id, 'submit_library'),
                              instrument_source)
     g.sequence(lib, SequencingPlan(acquisition='unspecified',
-        limitation='The published method aligns the Genome Analyzer II sequences to hg19 with '
-                   'Bowtie. Acquired roles, cycles and primer layout remain unreviewed.'))
+        limitation='The published method sequences the random-primed nascent DNA and sheared '
+                   'genomic control separately on the Genome Analyzer II. Both are aligned '
+                   'to hg19 with Bowtie. Table 2 primers belong to a separate diagnostic '
+                   'aliquot. Exact library oligos, acquired roles and cycles remain open.'))
     g.add_source_item(SourceItem('supplement','Publisher Supplemental Methods, Table 1 and Data Analysis attachment','MainMethods/footnote1411links publisherarticleDOI; actualfile not recovered bystandardfetcher inthispass.'))
     g.add_source_item(SourceItem('linked_isolation','Exact isolation adaptations and original DNA Prime/GAII documents','Wang describes denaturation and cites a further extraction procedure. Exact extraction adaptations and full library assembly remain open.'))
     return g

@@ -8,5 +8,5 @@ from batch_page import render
 
 OUT = HERE.parent / "tsa-seq.html"
 if __name__ == "__main__":
-    OUT.write_text(render(chem), encoding="utf-8")
+    OUT.write_text(render(chem, private_preview=True), encoding="utf-8")
     print(f"wrote {OUT}")

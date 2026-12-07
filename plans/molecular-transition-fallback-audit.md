@@ -6385,3 +6385,13 @@ the exact gap that prevents attaching those bases to the native step.
 Compare the graph's recorded source requirements with the actual review.
 If the graph passes while a required original remains unread, register
 that source item and retain the publication hold.
+
+### Checkpoint 11800 repair recurring PCR fallbacks from the upstream material
+
+Rank repeated production fallbacks by their shared precursor and source
+scope. A plate can repeat the same unresolved reaction across many
+aliquots. Verify a supported contact on the retained molecular class
+once, then use that check wherever the graph carries that class into
+independently allocated reactions. Preserve distinct sample, well and
+branch choices. Report both the protocols improved and the affected
+reaction paths.

@@ -70,6 +70,17 @@
       "relevance": "relevant",
       "source_version": "US20150056615A1, Tables 1 and 3",
       "inspection_scope": "Authors’ patent identifies R2.1–R2.3 with C18 spacers and desthiobiotin-TEG. GSM833475 names a distinct R2.1b–R2.3b set. Exact naming and modification equivalence remain unresolved; the patent is a comparator and supplies no native order assignment."
+    },
+    {
+      "id": "kingston_rox2_2011_companion",
+      "role": "detailed_protocol",
+      "locator": "https://paperzz.com/doc/7896279/rox2-chart-protocol_complete_111128",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "source_version": "Kingston Lab, Simon et al., roX2 CHART Protocol, December 2011; archive title roX2 CHART protocol_complete_111128.",
+      "reason": "The search index exposes the dated cover and sections 3, 5, 6 and 7 for capture oligos, enrichment, DNA recovery and library assembly. The declared mirror returned HTTP 403 to the source fetcher. The full underlying document and ordering forms have not been verified.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {

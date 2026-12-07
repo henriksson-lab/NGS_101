@@ -119,7 +119,9 @@ def protocol_graph():
         "a modified Illumina PE ChIP-seq preparation and a Genome Analyzer IIx for replicate 1. Their exact DNA "
         "workup, adapter orders and occupied contacts remain unresolved. The authors’ patent "
         "US20150056615A1 Table 1 prints the R2.1–R2.3 oligos with C18 spacers and desthiobiotin–TEG. "
-        "It leaves the replicate-specific R2.1b–R2.3b orders and attachment chemistry open."))
+        "It leaves the replicate-specific R2.1b–R2.3b orders and attachment chemistry open. "
+        "The December 2011 Kingston Lab companion has dedicated capture-oligo, DNA recovery "
+        "and library sections. Its declared mirror returned HTTP 403 to the source fetcher."))
     return graph
 
 
@@ -138,6 +140,10 @@ def render_page():
              "final extraction steps show the later procedural reference. The "
              "original capture oligo orders and sequencing library assembly remain open."),
         workflow_panel(workflow_from_protocol_graph(graph, "reference_aqueous")),
+        info('The <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM833475">'
+             'replicate 1 deposit</a> identifies a modified Illumina PE ChIP-seq preparation '
+             'of genomic DNA on a Genome Analyzer IIx. The precise modifications, adapter '
+             'orders and occupied sites remain open.'),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))

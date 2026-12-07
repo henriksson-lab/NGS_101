@@ -130,6 +130,14 @@
       "relevance": "relevant",
       "reason": "Same title and revision; Song et al. prints part number 111257047. Read pages 7–13 and preserve study-specific input and gel selection.",
       "discovered_from": "final_online_methods"
+    },
+    {
+      "id": "geo_2011_cerebellum",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE25398",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Exact defining study series, read sample roster and platform scope. Mouse cerebellum Genome Analyzer II cohort, but no assignment of guide-stock primer occupancy or read lengths."
     }
   ],
   "linked_information": {

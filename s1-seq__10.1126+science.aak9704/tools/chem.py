@@ -3,7 +3,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from illumina import TRUSEQ_READ1, TRUSEQ_READ2
 from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
@@ -35,11 +36,23 @@ class SelectedResectedEnd:
         # A declared boundary class, not a prediction of exactS1cleavagesites/ends.
         return self.duplex_part,self.tail
 
+STUDY_SAMPLE = ('Author-deposited S1-seq wt2.1 (GSM2263206), Extraction protocol.')
+
+def adapter_stock(seq, *, biotin):
+    sc = Scene()
+    sc.strand('adapter sense', [Segment('ordered sense', seq)],
+              mod5='biotin' if biotin else '')
+    sc.anneal('adapter antisense', [Segment('ordered antisense', revcomp(seq))],
+              to='adapter sense', pair=('ordered antisense', 'ordered sense'),
+              mod5='P', mod3='inverted dT')
+    return sc
+
+
 def pcr_substrate():
     """Regional diagram of the two-adapter fragment in Figure 1A."""
     sc = Scene()
     sc.strand('fragment', [
-        Segment('first adapter region', '[biotin adapter]', placeholder=True),
+        Segment('first adapter region', TRUSEQ_READ1),
         Segment('genomic duplex', 'N' * 24, placeholder=True),
         Segment('second adapter region', '[second adapter]', placeholder=True),
     ], mod5='biotin', label='Representative adapter-bearing fragment')
@@ -51,15 +64,15 @@ def pcr_substrate():
 def first_tagged_fragment(label='Representative first-adapter-bearing fragment'):
     """Regional first-adapter view for the retained DNA before or after shearing."""
     sc = Scene()
-    adapter = Segment('first adapter region', '[first adapter]', placeholder=True)
+    adapter = Segment('first adapter region', TRUSEQ_READ1)
     genomic = Segment('paired genomic region', 'N' * 24, placeholder=True)
     complement = Segment('paired genomic complement', 'n' * 24, placeholder=True)
     sc.strand('tagged fragment', [adapter, genomic], mod5='biotin',
               label=label)
     sc.anneal('genomic complement', [complement], to='tagged fragment',
               pair=(complement.name, genomic.name), label='Paired genomic interval')
-    sc.note('genomic complement', 'Only the genomic pairing is specified. The adapter duplex, '
-            'its local ligation geometry and the distal sheared end remain unresolved.')
+    sc.note('genomic complement', 'The deposited adapter order identifies the marked strand. The '
+            'exact junction and distal sheared end remain unresolved.')
     return sc
 
 
@@ -92,20 +105,17 @@ def protocol_graph():
            reagent='Source S1-seq nuclease; end-processing reagents and conditions unreviewed',
            catalyst=True, state=processed,
            product='Processed genomic DNA and remaining cleavage products in the plug')
-    donor = Scene()
-    donor.strand('biotinylated component', [Segment('unknown adapter body', '[first adapter]',
-                                                     placeholder=True)], mod5='biotin')
-    donor.note('biotinylated component', 'Figure 1A identifies the 5′ biotin mark. '
-               'Any companion strand and its contacting end remain unresolved.')
-    a = g.input('first_adapter', '5′-biotinylated first adapter', K.ADAPTER, state=donor)
+    donor = adapter_stock(TRUSEQ_READ1, biotin=True)
+    a = g.input('first_adapter', 'Published wt2.1 P5 adapter duplex', K.ADAPTER,
+                state=donor, source=STUDY_SAMPLE)
     lig = g.input('first_ligase', 'Source first-adapter ligation reagents', K.CATALYST)
     y = g.product('first_ligated', 'First-adapter-bearing DNA and ligation companions',
                   K.MOLECULAR, state=first_tagged_fragment('Labeled genomic DNA before shearing'))
     g.react('first_ligation', 'Ligate the first adapter in the plug before sonication', S.LIGATION,
             ((x, R.TEMPLATE), (a, R.STRUCTURAL), (lig, R.CATALYST)), (y,),
             geometry=AdapterLigationGeometry.unavailable(
-                'The original Figure 1A identifies 5′ biotin but does not establish '
-                'the participating donor terminus, annealing or sealed junction.', x.state, a.state))
+                'The deposit provides the ordered adapter duplex. The selected genomic '
+                'end and its exact sealed junction remain unresolved.', x.state, a.state))
     extraction = g.input('plug_extraction_conditions', 'Source plug extraction procedure; '
                          'reagents and conditions unassigned', K.CONDITION)
     x = g.product('extract_product', 'Recovered DNA preparation before sonication',
@@ -150,10 +160,16 @@ def protocol_graph():
     g.declare_reviewed_scope(
         (selection.id, repair_mix.id, repair_buffer.id, nts.id, 'repair_captured_end',
          'repair_bead_wash_condition', 'repair_bead_wash'), reference)
-    a=g.input('second_adapter','Sourceoppositeendsecondadapter; fullbody/endgeometryunreviewed',K.ADAPTER);lig=g.input('second_ligase','Sourcesecondadapterligationreagentsunreviewed',K.CATALYST);y=g.product('second_ligated','Two-adapter DNA classes and ligation companions',K.MOLECULAR,state=pcr_substrate())
+    # P7 has its phosphate and inverted dT on the antisense oligo in this view.
+    second_donor = adapter_stock(TRUSEQ_READ2[:-1], biotin=False)
+    a = g.input('second_adapter', 'Published wt2.1 P7 adapter duplex', K.ADAPTER,
+                state=second_donor, source=STUDY_SAMPLE)
+    lig = g.input('second_ligase', 'Source second-adapter ligation reagents', K.CATALYST)
+    y = g.product('second_ligated', 'Two-adapter DNA classes and ligation companions',
+                  K.MOLECULAR, state=pcr_substrate())
     g.react('second_ligation','SourceoppositeendadapterligationAFTERfragmentpurification',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.unavailable(
-                'The retained bead-associated fragment is known. The original does not resolve its '
-                'second joining end, donor structure or sealed junction.', x.state))
+                'The deposit provides the ordered donor duplex. The retained fragment junction '
+                'at the sheared end remains unresolved.', x.state, second_donor))
     f=g.input('forward','ActualsourceforwardPCRprimerclass,wholebodyunreviewed',K.OLIGO);r=g.input('reverse','ActualsourcereversePCRprimerclass,wholebodyunreviewed',K.OLIGO)
     supplies=g.input('pcr_supplies','ActualsourcePCRsupplyinventory; identities/doses/stockpackaging behindgatedSI, notnamedfreshmastermix',K.MOLECULAR)
     poly=g.product('polymerase','ActualsourcePCRcatalyticfunction, identityunreviewed',K.CATALYST);nt=g.product('pcr_nt','ActualPCRnucleotidefunction, identities/doses/provenanceunassembled',K.MOLECULAR);other=g.product('pcr_other','OtheractualsourcePCRsupplies',K.MOLECULAR)
@@ -169,7 +185,12 @@ def protocol_graph():
     g.react('pcr','SourcelowcyclelibraryPCR',S.PCR,((y,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(nt,R.STRUCTURAL),(other,R.STRUCTURAL)),(out,),geometry=PCRGeometry.unavailable(y.state, reason='Figure 1A places the first biotin adapter and the second adapter at opposite ends. The 2017 supplementary methods remain inaccessible, so exact adapter junctions and primer sites remain open.'))
     loaded=g.product('loading_selected','ActualselectedlibraryDNAsequencing contribution; sourceamountunassigned',K.LIBRARY,state=out.state);rest=g.product('loading_remainder','UntransferredsourcePCRDNAstock; laterfateunassigned',K.MOLECULAR)
     g.react('loading','SourceactualselectedDNA-librarycontribution, noentirestockconsumptionassumption',S.SPLIT,((out,R.TEMPLATE),),(loaded,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actualuntransferredstock.'))
-    g.sequence(loaded,SequencingPlan(limitation='Actualsource deepsequencingandresectionendpointmapping; exactplatform/cycles/primersunreviewed. Genomicreadcoordinatesareinferredprocessed-boundarypositions,notnativeDSBcleavagepositionsoruniversalpreciseS1cuts.'))
+    g.sequence(loaded, SequencingPlan(
+        acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
+        read_uses={'Read 1': 'Trim the library adapter and map the processed endpoint to SacCer2.'},
+        limitation='GSM2263206 reports 50-base single-end Illumina HiSeq 2000 acquisition. '
+                   'Occupied sequencing and index contacts remain open.'))
+    g.declare_reviewed_scope(('first_adapter', 'second_adapter'), STUDY_SAMPLE)
     g.declare_reviewed_scope(('first_ligation', 'extract', 'sonicate', 'biotin_recover',
                               'second_ligation', 'pcr', loaded.id),
                              'Associated Science manuscript PMC5234563 Figure 1A caption, line 440')
@@ -187,7 +208,7 @@ def render_page():
     return '\n'.join((
         head('S1-seq'), '<main class="wrap"><h1>S1-seq</h1>',
         '<p><a href="01_s1_seq.html">Research notes</a></p>',
-        info('Private schematic. ' + 'The selected meiotic yeast library view follows Figure 1A. The original methods supplement remains open, including adapter bodies, both junctions and primer contacts. Inferred workup steps are identified in the workflow.'),
+        info('Private schematic. ' + 'The selected meiotic yeast library view follows Figure 1A. The original methods supplement remains open, with both junctions and primer contacts still open. GSM2263206 supplies the ordered adapter duplexes. Inferred workup steps are identified in the workflow.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')),
         '</main>',
     ))

@@ -45,6 +45,15 @@
       },
       "pass_2": null,
       "reason": "The chapter gives a 50-base single-end instruction, and separately discusses paired-end sequencing for its latest libraries. Neither specifically identifies the 2017 run."
+    },
+    {
+      "id": "gsm2263206_wt2_1",
+      "role": "other",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2263206",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "2016 author deposit for original 2017 Science paper, wild-type wt2.1",
+      "inspection_scope": "Extraction protocol supplies both exact adaptor orders, terminal modifications, PCR primer orders (index 1 example), and 50-base single-end Illumina HiSeq 2000 acquisition. Scope is the deposited yeast library. The Science SI remains inaccessible; no raw reads were used."
     }
   ],
   "linked_information": {
