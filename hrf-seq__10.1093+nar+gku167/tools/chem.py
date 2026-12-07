@@ -102,7 +102,9 @@ HRF_SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["R2"])
 TITLE = 'HRF-Seq — hydroxyl-radical RNA accessibility'
 NOTES = '01_hrf_seq.html'
 SOURCE = 'Kielpinski and Vinther, Nucleic Acids Research (2014), <a href="https://doi.org/10.1093/nar/gku167">doi:10.1093/nar/gku167</a>.'
-SUMMARY = 'Hydroxyl radicals cleave solvent-exposed ribose backbones; random-primed RT, a seven-base molecular barcode and paired-end sequencing recover both break and priming coordinates.'
+SUMMARY = ("The starting cDNA carries the random-primer and hydroxyl radical cleavage "
+           "coordinates from reverse transcription. Adapter ligation adds the seven-base "
+           "molecular barcode at the break-reporting end.")
 CAVEAT = 'The selected ribosome/random-RT route probes solvent-exposed ribose. RNaseP/cassette-specific RT is a distinct source variant. The local PCR copying order is derived from Table S1 on the single-stranded, 3′-aminoblocked ligation product. The copying panels share the same 4+20-cycle PCR program and reagent stock. The probed cDNA body remains symbolic.'
 FINAL_LIBRARY = HRF_FINAL_LIBRARY
 FINAL_CAPTION = 'Representative indexed member of the published four-primer family. Read 1 begins with the seven-base molecular barcode; Read 2 reports the random-priming end.'

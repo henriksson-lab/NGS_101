@@ -10,7 +10,8 @@ from protocol_graph import AnnotationSlot
 from protocol_views import deposited_read_layouts, render_annotations, handoff_section, sequencing_limitation
 
 
-def render(m, *, compact_first_view: bool = False) -> str:
+def render(m, *, compact_first_view: bool = False,
+           first_view: tuple[tuple[str, str], ...] = ()) -> str:
     graph_factory = getattr(m, "protocol_graph", None)
     graph = graph_factory() if callable(graph_factory) else None
     if graph is not None:
@@ -54,7 +55,7 @@ def render(m, *, compact_first_view: bool = False) -> str:
         workflow = workflow_from_sections(sections) if sections else None
     if graph is not None:
         annotations(AnnotationSlot.BEFORE_WORKFLOW)
-        parts.extend(['<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long")])
+        parts.extend(['<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long", first_view=first_view)])
         annotations(AnnotationSlot.AFTER_WORKFLOW)
     elif workflow is not None:
         parts.extend(['<h2>Reaction workflow</h2>',

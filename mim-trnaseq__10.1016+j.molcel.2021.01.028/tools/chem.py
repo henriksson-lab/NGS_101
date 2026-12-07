@@ -1,5 +1,6 @@
 """mim-tRNAseq owns primer-dependent TGIRT, chemical ends and ss-circle input."""
 from copy import deepcopy
+import seqprimers as sp
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from circular import circularize_ssdna,CircularizationGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -11,7 +12,9 @@ TITLE='mim-tRNAseq — modification-induced misincorporation tRNA sequencing'
 DOI='10.1016/j.molcel.2021.01.028'
 SOURCE='Behrens et al., Molecular Cell(2021), <a href="https://doi.org/10.1016/j.molcel.2021.01.028">doi:10.1016/j.molcel.2021.01.028</a>; published Methods and TableS4.'
 NOTES='01_mim_trnaseq.html'
-SUMMARY='Barcoded3′adapter ligation, primer-dependent low-salt TGIRT and single-strand cDNA circularization retain native modification-dependent substitutions.'
+SUMMARY = ("The view starts with purified adapter-ligated tRNA. Earlier ligation joins the "
+           "sample-identifying I1 adapter to the tRNA 3′ end. Primer-dependent TGIRT copies that "
+           "adapter together with the tRNA before single-strand cDNA circularization.")
 CAVEAT='Selected route is primer-dependent TGIRT42°C16h after representative I1 adapter ligation; I2–I4 are source alternatives. The tRNA input includes source CC/CCA synthetic standards as independent RNA species. Template-switching/high-salt/short-RT comparators and charging oxidation/β-elimination are not substituted. ddC is a physical terminal nucleotide; iSp18 is a nonnucleotide spacer retained in physical cDNA/circles. The first-copy view follows the DNA tract that reaches the reverse-primer region without crossing iSp18. The indexed reverse copy is then drawn on this local template. Subsequent PCR and whole-library geometry remain open.'
 ADAPTER_BASES='GATATCGTCAAGATCGGAAGAGCACACGTCTGAA'
 RT_LEFT='AGATCGGAAGAGCGTCGTGTAGGGAAAGAG'
@@ -64,6 +67,16 @@ FINAL_CAPTION='Source PCR primer-derived ends and six-base physical sample index
 SEQUENCING_INTRO='Source sequences150cycles on NextSeq; run read/index allocation and exact sequencing primer are not assigned here.'
 SEQUENCING_ENDING=SEQUENCING_INTRO
 SEQUENCING_UNAVAILABLE='150total reported cycles are not assigned to Read1 or index cycles without a source recipe.'
+
+READ_SPECS = (
+    sp.read_spec("Sequencing output", "unassigned by read",
+                 "tRNA-derived sequence and modification-dependent substitutions. "
+                 "The ligation-adapter barcode identifies the sample during processing.",
+                 "extract_then_include"),
+)
+READ_SPECS_NOTE = ("The source reports 150 NextSeq cycles without stating how they are allocated "
+                   "to reads and indexes. The first 10 bases of the source ligation adapter "
+                   "identify the sample. Processing also trims the two leading RN bases.")
 
 def oligos():
     return ('I1 ordered precursor:5′-p'+ADAPTER_BASES+'/ddC/-3′ (Mth preadenylation precedes RNA ligation)',

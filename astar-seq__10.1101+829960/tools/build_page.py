@@ -17,6 +17,8 @@ import illumina as il
 import nextera as nx
 from page import head, info
 import seqprimers as sp
+from protocol_graph import AnnotationSlot
+from protocol_views import render_annotations
 
 OUT = HERE.parent / "astar-seq.html"
 
@@ -31,7 +33,6 @@ def preamble() -> str:
 {info(A.SOURCE)}
 {info('Tagment genomic DNA first, then reverse-transcribe RNA in the same Fluidigm C1 chamber. Biotin separates the two products before their final library reactions.')}
 {info(f'Unverified source-version difference: the <a href="https://www.biorxiv.org/content/10.1101/829960v1">bioRxiv v1 supplement</a>, Supplementary Experimental Procedures (media-6 lines 1603–1615), prints a total of {A.HARVEST_UL_PREPRINT:g} µL C1 Harvest Reagent and mixes {A.HARVEST_UL_PREPRINT:g} µL sample with {A.HARVEST_UL_PREPRINT:g} µL beads. An earlier audit recorded approximately {A.HARVEST_UL_PUBLISHED:g} µL from a search-index snippet of the later <a href="https://genome.cshlp.org/content/suppl/2020/07/22/gr.257840.119.DC1/Supplemental_Material.pdf">Genome Research Supplemental Methods</a>; that PDF could not be retrieved (HTTP 404/403, 2026-10-17), so the published value is not verified. No modelled molecule depends on either volume.')}
-{info('The preprint Supplementary Experimental Procedures (media-6 lines 1618–1655) give heat elution (water, 90 °C, 10 min), the 9 + 11-cycle cDNA re-amplification and the library PCRs. The eluate strand form is unresolved. The off-chip PCR contact diagram shows a conditional duplex reference.')}
 '''
 
 
@@ -176,32 +177,49 @@ def sequencing(graph) -> str:
     atac_plan = graph.sequencing["atac_library"]
     rna_plan = graph.sequencing["rna_library"]
     atac, rna = atac_plan.library, rna_plan.library
-    return f'''<h2>Sequencing</h2>
-{info('ATAC: paired-end 2 &times; 50. RNA: paired-end 2 &times; 101. Both use standard Nextera sequencing primers; neither molecule carries a cell barcode or UMI. Cell identity is the C1 chamber\'s dual-index pair.')}
+    return f'''<h2>Sequencing readout</h2>
+{info("The ATAC library uses paired 50-base reads and the RNA library paired 101-base reads. The chamber’s dual-index pair identifies the cell. The index cycle counts remain unassigned.")}
+<h3>ATAC read layout</h3>
+{sp.read_content_table(atac, atac_plan.primers, atac_plan.read_lengths,
+    read_uses=atac_plan.read_uses, acquired_roles=atac_plan.acquired_roles,
+    unassigned_roles=atac_plan.unassigned_roles, read_length_basis=atac_plan.read_length_basis)}
+<h3>RNA read layout</h3>
+{sp.read_content_table(rna, rna_plan.primers, rna_plan.read_lengths,
+    read_uses=rna_plan.read_uses, acquired_roles=rna_plan.acquired_roles,
+    unassigned_roles=rna_plan.unassigned_roles, read_length_basis=rna_plan.read_length_basis)}
+<details><summary>Final library diagrams and Nextera primer positions</summary>
 <h3>ATAC Read 1 and Read 2</h3>
 {read_scene(atac, sp.NEXTERA["R1"], "Read 1 into accessible genomic DNA")}
 {read_scene(atac, sp.NEXTERA["R2"], "Read 2 into the opposite end")}
 <h3>RNA Read 1 and Read 2</h3>
 {read_scene(rna, sp.NEXTERA["R1"], "Read 1 into cDNA")}
 {read_scene(rna, sp.NEXTERA["R2"], "Read 2 into the opposite end")}
-{sp.section(atac, atac_plan.primers, heading="Sequencing-primer sites and ATAC read content",
-    intro="The ATAC and RNA libraries share adapter geometry, and the tables show their distinct genomic-DNA and cDNA payloads.",
+{sp.section(atac, atac_plan.primers, heading="Nextera primer positions",
+    intro="The ATAC and RNA libraries share this adapter geometry.",
     required_roles=atac_plan.required_roles, read_lengths=atac_plan.read_lengths,
     read_uses=atac_plan.read_uses, unassigned_roles=atac_plan.unassigned_roles,
-    read_length_basis=atac_plan.read_length_basis)}
-<h3>RNA library readout</h3>
-{sp.read_content_table(rna, rna_plan.primers, rna_plan.read_lengths,
-    read_uses=rna_plan.read_uses, acquired_roles=rna_plan.acquired_roles,
-    unassigned_roles=rna_plan.unassigned_roles, read_length_basis=rna_plan.read_length_basis)}
-</div>'''
+    read_length_basis=atac_plan.read_length_basis, show_read_content=False)}
+</details>'''
 
 
 def main() -> None:
     graph = A.protocol_graph()
-    OUT.write_text("\n".join([head("ASTAR-seq library chemistry"), preamble(), oligos(),
-                              "<h2>Reaction workflow</h2>",
-                              protocol_graph_panels(graph, cls="long", annotations=True),
-                              sequencing(graph)]), encoding="utf-8")
+    OUT.write_text("\n".join([
+        head("ASTAR-seq library chemistry"), preamble(),
+        render_annotations(graph, AnnotationSlot.INTRO),
+        sequencing(graph), render_annotations(graph, AnnotationSlot.SEQUENCING),
+        "<h2>Finish each library after separating DNA and cDNA</h2>",
+        info("The ATAC fraction carries the ends installed by the first tagmentation. "
+             "The RNA fraction binds to streptavidin through the biotin introduced in on-chip cDNA PCR. "
+             "The form of the heat-eluted cDNA strands remains unresolved."),
+        render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
+        protocol_graph_panels(graph, cls="long",
+                              first_view=(("atac_library", "atac_fraction"),
+                                          ("rna_library", "bead_cdna"))),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '<details><summary>Oligo orders</summary>', oligos(), '</details>',
+        '</div>',
+    ]), encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 
 

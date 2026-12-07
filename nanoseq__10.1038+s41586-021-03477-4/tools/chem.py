@@ -34,7 +34,10 @@ SOURCE_OLIGO_EXCEPTIONS = {
 
 TITLE="NanoSeq — nanorate duplex sequencing"
 SOURCE='Abascal et al., <a href="https://doi.org/10.1038/s41586-021-03477-4">Nature (2021)</a>; published Methods, accepted manuscript and published SI Notes 2/4; <a href="https://doi.org/10.21203/rs.3.pex-1298/v1">Protocol Exchange v1</a>.'
-SUMMARY="HpyCH4V fragmentation, modified dATP/ddBTP A-tailing, duplex-barcoded adapter ligation and a molecular bottleneck precede UDI PCR and duplex consensus analysis."
+SUMMARY = ("The view starts with 3′ dA-tailed genomic fragments. Earlier HpyCH4V cleavage "
+           "provides the genomic CA at the start of the selected read, and Klenow tailing "
+           "provides the ligation end. Duplex-adapter ligation adds the random three-base "
+           "barcode used for consensus analysis.")
 CAVEAT="Selected HpyCH4V plus ddBTP route, without the optional diversity spacer. Complete historical xGen1080799 adapter strands, primer footprints and UDI index widths remain unassigned. The expected product shows primer-derived ends from the cited dried UDI families. Proposed nick-termination chemistry remains a candidate mechanism (SI Note4)."
 SEQUENCING="The instrument acquires 150 bases per mate on HiSeq 2500, HiSeq X or NovaSeq. Barcode extraction and adapter clipping happen after acquisition. Source read starts NNNTCA or NNNXTCA: 3 random barcode bases, optional spacer, adapter T and HpyCH4V CA. The no-spacer representative is drawn; index acquisition and cycles remain unassigned."
 READ_LENGTHS = {"Read 1": 150, "Read 2": 150}

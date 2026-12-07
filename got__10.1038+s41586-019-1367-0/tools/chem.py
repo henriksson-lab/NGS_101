@@ -51,7 +51,10 @@ SOURCE_OLIGO_EXCEPTIONS={'locus_primer':'PublishedSupplementTable5 gives selecte
 TITLE='GoT — native linear targeted transcript genotyping'
 NOTES='01_got.html'
 SOURCE='Nam et al. Nature2019 doi:10.1038/s41586-019-1367-0; associated author manuscript PMC6782071 Methods GoT/CircularizationGoT; originalSupplementTable5.'
-SUMMARY='Selected3′v2 recovered native first-strand cDNA is amplified before an actual aliquot enters linear genotyping. Native transcriptome remainder is a separate experimental allocation; identifier lineage survives target and index PCR.'
+SUMMARY = ("The view starts after native 10x 3′ v2 cDNA amplification and physical allocation "
+           "of separate genotype and expression aliquots. Earlier bead-primed reverse "
+           "transcription supplies the cell barcode and UMI retained in the amplified cDNA. "
+           "Target enrichment and index PCR preserve those identifiers in the genotype library.")
 CAVEAT='Selected linear3′v2 route, not a combined3′v2/v3/5′ reagent design. Native10x ordered ends/UMI width are unassigned; source recovered first-strand RNA/DNA populations remain distinct from amplified copies. Circularization and Gibson alternatives are source-known separate experiments summarized explicitly below, with disputed handle assignments retained and full native geometry deferred.'
 CELL=feature('cell_barcode','cell_barcode','whitelist',whitelist='native10x3primev2 selected chemistry; members unassigned')
 UMI=feature('umi','umi','random')

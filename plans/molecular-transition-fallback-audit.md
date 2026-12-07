@@ -7148,3 +7148,12 @@ bench handling. Preserve visible changes that explain the library, keep
 the graph and reaction states shared, and check that the shorter view
 retains a visible sequence-bearing reaction. Record any route that still
 needs a dedicated workflow edit.
+
+### Checkpoint 13160 explain features already present at the starting state
+
+When the named starting material already carries an identifier, a ligated
+end or a selected fragment, indicate in the first view where that feature
+came from. Check that the closed preparation actually depicts the cited
+transition. Keep the final structure and readout easy to reach, and review
+source-backed sequence or endpoint gaps discovered at either boundary.
+Compare each distinct modality separately before signing off a shared view.

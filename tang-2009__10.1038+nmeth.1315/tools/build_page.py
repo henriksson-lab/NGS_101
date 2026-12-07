@@ -11,7 +11,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import tang2009 as T
 import seqprimers as sp
-from chemdraw import (Scene, Segment, annotation_rows, complement_segments, oligo, panel,
+from chemdraw import (Construct, Scene, Segment, annotation_rows, complement_segments, oligo, panel,
                       protocol_graph_panels)
 from page import head, info
 
@@ -133,31 +133,38 @@ def solid_library() -> str:
 
 
 def sequencing(graph) -> str:
-    lib=T.final_library()
-    plan, = graph.sequencing.values()
-    return (sp.unavailable_diagram(lib,"the loaded SOLiD sequencing oligo is outside this model evidence scope",
-                                   roles=("Read 1",))
-            +"<h2>Sequencing</h2>"
+    (terminal, plan), = graph.sequencing.items()
+    lib = Construct(graph.materials[terminal].state.strands["daughter"].segs,
+                    name="Tang 2009 unbarcoded SOLiD library")
+    return ("<h2>Sequencing readout</h2>"
             +info("The selected Online Methods run acquires a 50-base SOLiD read from P1. The supplementary tables also label 35-mer runs. The loaded sequencing oligo remains unassigned.")
             +sp.read_spec_table([sp.read_spec(role, plan.read_lengths.get(role),
                 "single-end cDNA sequence entered from P1",plan.read_uses[role])
                 for role in plan.acquired_roles],
                 "The source declares SOLiD output; instrument-primer identity remains outside the modeled evidence.")
+            +sp.unavailable_diagram(lib, "The loaded SOLiD sequencing oligo remains unassigned.",
+                                    roles=("Read 1",))
             +'<details class="sources"><summary>Related source</summary><ul>'
              '<li><a href="https://doi.org/10.1038/nprot.2009.236">Tang et al. 2010 '
              'protocol</a>: adds sixteen 6-nt barcoded P2 adapters for multiplexing; '
-             'this is not part of the 2009 schematic.</li></ul></details></div>')
+             'this is not part of the 2009 schematic.</li></ul></details>')
 
 
 def main() -> None:
     graph = T.protocol_graph()
     blocked_pcr = graph.steps["blocked_pcr"].geometry
-    parts = [head("Tang 2009 library chemistry"), preamble(), oligos(),
-             "<h2>Library construction</h2>",
-             protocol_graph_panels(graph, cls="long", annotations=True),
+    parts = [head("Tang 2009 library chemistry"), preamble(), sequencing(graph),
+             "<h2>From end-blocked cDNA to the SOLiD library</h2>",
+             info("The earlier cDNA PCR with amine-modified primers blocks the original "
+                  "amplicon ends. The selected library comes from sheared, adapter-ligated "
+                  "cDNA fragments."),
+             protocol_graph_panels(graph, cls="long", annotations=True,
+                                   first_view=(("library_cleanup_retained",
+                                                "blocked_cleanup_retained"),)),
+             '<details><summary>Conditional amine-primer binding</summary>',
              panel(blocked_pcr.rows(), cls="long",
                    caption="The two amine-modified primers face inward on a representative purified cDNA duplex."),
-             sequencing(graph)]
+             '</details><details><summary>Oligo orders</summary>', oligos(), '</details></div>']
     OUT.write_text("\n".join(parts), encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

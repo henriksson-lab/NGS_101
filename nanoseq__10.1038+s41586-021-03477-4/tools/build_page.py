@@ -6,5 +6,6 @@ from batch_page import render
 import chem
 OUT=HERE.parent/"nanoseq.html"
 if __name__=="__main__":
- OUT.write_text(render(chem.SPEC),encoding="utf-8")
+ OUT.write_text(render(chem.SPEC, compact_first_view=True, link_readout=True,
+                       first_view=(("library", "a_tailed"),)),encoding="utf-8")
  print(f"wrote {OUT}")

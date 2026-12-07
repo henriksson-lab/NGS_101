@@ -1,14 +1,19 @@
 """HiRES joint Hi-C and RNA library, as described by the author protocol."""
+from dataclasses import replace
+
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp, complement_segments
 from protocol_model import role
-from protocol_graph import Terminal, Disposition
+from protocol_graph import AnnotationSlot, DetailView, Terminal, Disposition
 import seqprimers as sp
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 TITLE = 'HiRES — single-cell Hi-C and RNA-seq'
 NOTES = '01_hires.html'
 SOURCE = 'Defining <a href="https://doi.org/10.1126/science.adg3797">Science paper</a>; <a href="https://doi.org/10.21769/BioProtoc.4886">author protocol</a>; authors\' <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE223917">GEO GSE223917</a> sample records.'
-SUMMARY = 'The same fixed nucleus is reverse-transcribed, MboI-digested and proximity-ligated, then sorted into its own well. A joint amplification feeds tagmentation, an RNA-P7/i5 enrichment and i7 indexing PCR.'
+SUMMARY = ('The same paired 150-base read layout supplies DNA-contact and transcript read classes. '
+           'Both start in the same sorted nucleus. MboI digestion and proximity ligation '
+           'create the joined DNA, and GAT5-RT attaches the handle and UMI to the cDNA '
+           'before the nucleus is sorted.')
 CAVEAT = "This schematic follows the authors' Bio-protocol (doi:10.21769/BioProtoc.4886) and GEO GSE223917 sample records. The Science full text and supplement are pending source review. INFERRED — the RNA-P7 enrichment view shows the 23-base landing computed from the published RNA-P7 and GAT5-RT sequences, on a transcript-derived strand that retains this interval. Native TruePrep oligos, the opposite i5 landing, selected index-member bases and acquired index cycles remain unresolved. The two read classes come from one physical library."
 UMI_FEATURE = feature('hires_umi', 'umi', 'random', note='GAT5-RT N8; sourceGEO deduplication association, not GAT5-7N priming window')
 I5_FEATURE = feature('hires_i5', 'sample_index', 'unknown', note='well-specificUD primer; member/physicalwidth unassigned')
@@ -32,7 +37,7 @@ READ_SPECS = (
     sp.read_spec("Index 1 (i7)", "unassigned", "Well UD index acquisition unassigned", "undetermined"),
     sp.read_spec("Index 2 (i5)", "unassigned", "Well UD index acquisition unassigned", "undetermined"),
 )
-SEQUENCING_ENDING = ("The author protocol reports a single NovaSeq 6000 paired-end 150 run. "
+SEQUENCING_ENDING = ("The author protocol reports paired-end 150-base NovaSeq 6000 sequencing. "
                     "The DNA and RNA classes are assigned computationally from those same paired reads. "
                     "The native dual-index run settings remain unassigned.")
 GAT5_RT = 'GTAGGTGTGAGTGATGGTTGAGGTAGTATTGCGCAATGNNNNNNNNTTTTTTTTTTTTTTTVN'
@@ -253,5 +258,16 @@ def protocol_graph():
     g.sequence(joint, SequencingPlan(
         acquired_roles=tuple(JOINT_READ_LENGTHS), read_lengths=JOINT_READ_LENGTHS,
         read_uses=JOINT_READ_USES, limitation=SEQUENCING_ENDING))
+    readout_region = Scene()
+    retained_rna = joint.state.strands['RNA-P7 product']
+    readout_region.strand('retained RNA class',
+                          [replace(segment, inferred=True) for segment in retained_rna.segs],
+                          label='RNA-P7 copy represented in the pooled library')
+    g.annotate(DetailView(
+        joint.id, 'INFERRED — retained transcript-derived interval',
+        'The retained RNA-P7 copy illustrates the transcript arm. The outer TruePrep '
+        'ends, occupied sequencing sites and full index layout remain unresolved.',
+        state=readout_region, slot=AnnotationSlot.SEQUENCING,
+    ))
     g.declare_reviewed_scope(('cells', 'formaldehyde', 'fix_permeabilize', 'gat5_rt', 'rt', 'reverse_transcribe', 'mboi', 'digest', 'ligase', 'proximity_ligate', 'facs', 'sort', 'qiagen_protease', 'lyse', 'gat5', 'gat5_7n', 'polymerase', 'preamp', 'transposome', 'tn5', 'tagment', 'sds_stop', 'stop_tagment', 'rna_p7', 'i5', 'pcr_polymerase', 'initial_extension', 'enrich_pcr', 'i7', 'index_pcr', 'other_well_libraries', 'pool_wells', 'ampure', 'pool_select', 'joint_library'), source)
     return g.require_publishable()

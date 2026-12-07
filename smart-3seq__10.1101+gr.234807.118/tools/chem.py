@@ -137,20 +137,35 @@ def indexed_product(template):
 
 def render_page():
     from page import head, info
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from protocol_views import WorkflowSection, assemble_page
+    import seqprimers as sp
+    from chemdraw import protocol_graph_panels
+    from protocol_views import assemble_page
 
     graph = protocol_graph()
+    terminal, = graph.sequencing
+    plan = graph.sequencing[terminal]
     return assemble_page(graph, (
         head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>Smart-3SEQ</h1>',
         info('Reference-RNA route from <a href="https://doi.org/10.1101/gr.234807.118">Foley et al.</a> and Supplemental File 2 (January 2019).'),
         info('INFERRED — the switched duplex shows a representative local product with checked PCR sites. Transcript and sample index sequences vary.'),
-        WorkflowSection('Reaction workflow'),
-        '<h2>Library size measurement</h2>',
-        workflow_panel(workflow_from_protocol_graph(
-            graph, 'tapestation_selected', stop_steps={'tapestation'})),
+        '<h2>Reference-RNA read layout</h2>',
+        sp.read_spec_table((
+            sp.read_spec('Read 1', plan.read_lengths['Read 1'],
+                         'Bases 1–5: UMI. Bases 6–8: switch junction. Remaining bases: transcript-derived sequence.',
+                         'extract_then_include'),
+            sp.read_spec('Index 1 (i7)', plan.read_lengths['Index 1 (i7)'],
+                         'Sample index', 'demultiplex'),
+        ), "Reference RNA on NextSeq 500 High Output v2 (FC-404-2005). Native primer sites "
+           "and the selected sample index remain open."),
+        info('The released parser moves the first five bases to the read name and drops bases '
+             '6–8 before retaining transcript sequence for alignment.'),
+        '<h2>From template-switched cDNA to the sequencing library</h2>',
+        info('The opening duplex contains the UMI copied from the 2S template-switch oligo '
+             'and a representative three-base switch junction. The full preparation shows '
+             '1S first-strand copying followed by switching in the same incubation.'),
+        protocol_graph_panels(graph, collapse_precursors=True,
+                              first_view=((terminal, 'rt_ts_product'),)),
         AnnotationSlot.AFTER_WORKFLOW,
-        '<h2>Reference-RNA run</h2><p>NextSeq 500 with High Output v2 (FC-404-2005), Read 1 at 86 bases and i7 at 6 bases. Read 1 begins with the five-base UMI and three G bases at the switch junction, followed by transcript-derived sequence. The released parser moves bases 1–5 into the read name as the UMI, drops bases 6–8, and retains the remaining sequence for alignment. Index member and complete sequencing-primer landing are unassigned.</p>',
         '<p><a href="01_smart-3seq.html">Research notes</a></p></main>',
     ))
 
@@ -188,6 +203,7 @@ def protocol_graph():
     b.x = nascent
     switched = b.op('rt_ts', 'INFERRED — synthesize the complementary cDNA strand in the same RT incubation',
          kind=S.TEMPLATE_SWITCHING, state=template, source=rt_source,
+         product='Representative template-switched cDNA duplex',
          inputs=((carried_tso, R.STRUCTURAL), (carried_enzyme, R.CATALYST)),
          reason='The source describes sequential copying events inside one RT mixture.')
     heated = b.op('rt_heat', 'Heat the RT mixture and cool it before PCR', S.THERMAL_TREATMENT,

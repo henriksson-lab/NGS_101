@@ -17,7 +17,10 @@ TITLE = "Single-stranded library preparation for ancient or damaged DNA"
 NOTES = "01_single-stranded-library.html"
 SOURCE = 'Defining source: <a href="https://doi.org/10.1038/nprot.2013.038">Gansauge & Meyer, <i>Nature Protocols</i> (2013)</a>.'
 PROCEDURE = "Gansauge & Meyer 2013 Procedure"
-SUMMARY = "Heat-denatured individual DNA strands receive a biotinylated 3′ adapter, are captured on streptavidin beads, copied into duplexes, blunt-ligated to a second adapter and completed by indexed PCR."
+SUMMARY = ("In the reported double-indexed MiSeq example, the paired reads enter opposite "
+           "ends of the copied DNA fragment. The workflow opens with individual strands "
+           "released by heat denaturation. These acquire a biotinylated 3′ adapter for "
+           "capture, then a second adapter on the copied strand before indexed PCR.")
 CAVEAT = ("Modified oligos are shown with their published modifications. The damaged insert remains a placeholder because every recovered strand can have a different length and lesion pattern. "
           "Oligos, enzymes and conditions follow the corrected (15 May 2013) Nature Protocols article: Table 1, Reagent setup and Procedure Steps 1–34. "
           "The index-2 sequencing primer (Supplementary Fig. 1 \"Read 4 seq\") is not printed in Table 1 or Step 34, which defers to Illumina's multiplex instructions; its bases are inferred from the Supplementary Fig. 1 adaptor sequence under that arrow. Read lengths are not specified by the protocol.")
@@ -406,7 +409,7 @@ def protocol_graph():
     graph.mark_terminal(Terminal(assayed.id, Disposition.QC, "Independent analytical aliquot."))
     graph.declare_reviewed_scope(("allocate_final_qc", analyzer.id, "final_qc", sequencing_stock.id), final_source)
     graph.sequence(sequencing_stock,SequencingPlan(
-        library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
+        library=sequencing_stock.state, primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
         read_uses={"Read 1": "include", "Read 2": "include",
                    "Index 1 (i7)": "demultiplex", "Index 2 (i5)": "demultiplex"},

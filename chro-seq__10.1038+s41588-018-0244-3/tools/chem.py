@@ -2,6 +2,7 @@
 from copy import deepcopy
 from dataclasses import replace
 from types import SimpleNamespace
+import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import revcomp, Construct, Scene, Segment
 from illumina import P5, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
@@ -17,9 +18,11 @@ SOURCE = ('<a href="https://doi.org/10.1038/s41588-018-0244-3">Chu et al., Natur
           'and <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3309957">GSM3309957</a> cite '
           '<a href="https://doi.org/10.1126/science.1229386">Kwak et al. (2013)</a>. '
           '<a href="https://doi.org/10.1038/nprot.2016.086">Mahat et al. (2016), Table 1</a> corroborates VRA3.')
-SUMMARY = ("Isolated chromatin retains engaged polymerases. ATP/GTP plus biotin-CTP/biotin-UTP "
-           "support run-on, followed by RNA recovery, base hydrolysis, three streptavidin captures, "
-           "two RNA-adapter ligations, reverse transcription and PCR. This graph shows the ChRO branch.")
+SUMMARY = ("The selected Jurkat single-end read starts at the nascent RNA 3′ end. "
+           "The 76-base value is the mean deposited read length. Exact instrument "
+           "cycles and index acquisition remain open. The workflow begins with RNA "
+           "recovered in the first streptavidin capture. Its biotin label came from "
+           "run-on incorporation before hydrolysis and capture, as shown in the full preparation.")
 CAVEAT = ("INFERRED — the displayed VRA3 body and modifications follow the common PRO-seq 3′ adapter "
           "in the library preparation expressly cited by the two Jurkat ChRO sample records. "
           "The complete VRA5-derived read interval recurs in both Jurkat deposits and supports "
@@ -51,6 +54,8 @@ SEQUENCING_ENDING = ("The selected Jurkat deposits SRR7616133 and SRR7616134 are
                      "by the read 3′ end. The first six sequenced bases are a molecule identifier only "
                      "for libraries marked in Supplementary Table 1; this does not set an instrument-wide run mask.")
 SEQUENCING_UNAVAILABLE = ""
+READ_SPECS = (sp.read_spec("Read 1", None,
+    "Nascent-RNA-derived cDNA; read 5′ end represents the nascent RNA 3′ end", "include"),)
 OLIGOS = (
     "Cited PRO-seq predecessor, 3′ RNA adapter VRA3: 5′-pGAUCGUCGGACUGUAGAACUCUGAAC-/Inverted dT/-3′",
     "Cited PRO-seq predecessor, 5′ RNA adapter VRA5: 5′-CCUUGGCACCCGAGAAUUCCA-3′",
@@ -403,5 +408,5 @@ def protocol_graph():
 
 SPEC = SimpleNamespace(**{name: globals()[name] for name in (
     "TITLE", "NOTES", "SOURCE", "SUMMARY", "CAVEAT", "FINAL_LIBRARY", "SEQ_PRIMERS",
-    "READ_LENGTHS", "FINAL_CAPTION", "SEQUENCING_INTRO", "SEQUENCING_ENDING", "SEQUENCING_UNAVAILABLE",
+    "READ_LENGTHS", "READ_SPECS", "FINAL_CAPTION", "SEQUENCING_INTRO", "SEQUENCING_ENDING", "SEQUENCING_UNAVAILABLE",
     "oligos", "protocol_graph")})

@@ -11,6 +11,7 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 import nextera as nx
 import scths as S
+import seqprimers as sp
 from chemdraw import annotation_rows, oligo, panel, strand_row, protocol_graph_panels
 from protocol_views import PrimerBindingSection
 from page import head, info
@@ -53,16 +54,27 @@ def construction() -> str:
 
 def main() -> None:
     graph = S.protocol_graph()
+    plan = graph.sequencing["sequencing_pool"]
     page = "\n".join([head("scTHS-seq library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>scTHS-seq &mdash; T7-amplified single-cell accessibility</h1>',
         info('Defining source: <a href="https://doi.org/10.1038/nbt.4038">Lake et al., <i>Nature Biotechnology</i> (2018)</a>.'),
-        oligos(), '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
-        PrimerBindingSection(
-            "sequencing_pool", "Sequencing", "HiSeq 2500 production readout",
-            intro_html="The long Index 2 read covers i5, the connector, the r5 cell barcode, "
-                       "and three s5 bases. The separate MiSeq validation acquisition used "
-                       "50/32/32 cycles for Read 1, Index 1 and Index 2.",
-        ).render(graph), '</div>'])
+        '<h2>Sequencing readout</h2>',
+        info("Read 1 reports genomic sequence. The long Index 2 read covers i5, the "
+             "connector, the r5 cell barcode and three s5 bases. The separate MiSeq "
+             "validation used 50/32/32 cycles for Read 1, Index 1 and Index 2."),
+        sp.read_content_table(plan.library, plan.primers, plan.read_lengths,
+                              plan.read_uses, plan.acquired_roles),
+        '<details><summary>Final library and HiSeq 2500 primer sites</summary>',
+        PrimerBindingSection("sequencing_pool", "Primer binding", "HiSeq 2500 primer positions",
+                             show_read_content=False).render(graph),
+        '</details>',
+        '<h2>From the first accessible-site insertion to the library</h2>',
+        info("The first tagmentation adds the T7 promoter and r5 cell barcode. Gap filling "
+             "makes the promoter double-stranded before the workflow shown here begins."),
+        protocol_graph_panels(graph, cls="long",
+                              first_view=(("sequencing_pool", "gap_filled"),)),
+        '<details><summary>Oligo orders</summary>', oligos(), '</details>',
+        '</div>'])
     OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

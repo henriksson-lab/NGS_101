@@ -103,7 +103,10 @@ for _library, _primers in ((DNA, DNA_P), (RNA, RNA_P)):
 TITLE = "scCARE-seq — chromatin architecture and RNA expression"
 NOTES = "01_sccare-seq.html"
 SOURCE = '<a href="https://doi.org/10.1038/s41594-023-01066-9">Qu, Sun et al., <i>Nature Structural &amp; Molecular Biology</i> (2023)</a>.'
-SUMMARY = "In fixed nuclei, a UMI- and RT-barcoded oligo(dT) primes cDNA, MboI digestion and T4 ligation join chromatin contacts and the cDNA is made double-stranded; single nuclei are then sorted into wells, lysed, tagmented, pre-amplified with a three-primer mix and split into Nextera-indexed DNA and TruSeq-i5/Nextera-i7 RNA PCRs."
+SUMMARY = ("The view starts with the two mixed aliquots split from one preamplified well. "
+           "Earlier oligo(dT)-primed reverse transcription installs the RNA UMI and RT barcode. "
+           "MboI digestion and direct ligation create the chromatin GATC contact junction. "
+           "Later PCR uses different primers to amplify and index the DNA-contact and RNA libraries.")
 CAVEAT = ("Step order, enzymes and conditions come from the published article's Methods "
           "('scCARE-seq experimental procedure', Qu et al. 2023) and oligos from Supplementary Table 1. "
           "Unlike bulk CARE-seq, the single-cell protocol uses the plain oligo(dT) primer, has no "
@@ -189,11 +192,22 @@ def population(*, copied=False, ds=False, contact=False, carrier=False, tagged=F
 
 
 SHOW_READ_CONTENT=False
-READ_SPECS={name:tuple(sp.read_spec(role,"unassigned",meaning,"undetermined") for role,meaning in (
-    ("Read 1", "Source-associated insert or RNA UMI/RT-reaction barcode; acquisition cycles unassigned"),
-    ("Read 2", "Insert sequence; acquisition cycles unassigned"),
-    ("Index 1 (i7)", "Physical N701 sample index; acquisition cycles unassigned"),
-    ("Index 2 (i5)", "Physical N501/T501 well index; acquisition cycles unassigned"))) for name,*_ in FINAL_LIBRARIES}
+READ_SPECS = {
+    heading: (
+        sp.read_spec("Read 1", "unassigned", first, "undetermined"),
+        sp.read_spec("Read 2", "unassigned", second, "undetermined"),
+        sp.read_spec("Index 1 (i7)", "unassigned", "Representative physical N701 index",
+                     "undetermined"),
+        sp.read_spec("Index 2 (i5)", "unassigned", index2, "undetermined"),
+    )
+    for heading, first, second, index2 in (
+        ("DNA-contact library", "Genomic contact insert in the compatible model",
+         "Opposite genomic contact end in the compatible model", "Representative physical N501 index"),
+        ("RNA library", "UMI and RT barcode before transcript cDNA in the compatible model",
+         "Transcript cDNA from the Nextera end in the compatible model",
+         "Representative physical T501 index"),
+    )
+}
 READ_SPECS_NOTE="Methods specify Illumina sequencing but do not assign the run cycles in this scoped source pass; physical N8 index primers do not establish index acquisition."
 
 
