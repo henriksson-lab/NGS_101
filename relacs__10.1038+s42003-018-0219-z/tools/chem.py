@@ -303,10 +303,15 @@ def protocol_graph():
         clean(f'chip_wash_{wash_number}', f'Wash captured immunocomplexes for 5 min with iDeal buffer {wash_number}')
     eluate = g.product('chip_eluate', 'Manually recovered ChIP eluate', K.MOLECULAR)
     residual = g.product('chip_residual', 'Residual bead material', K.MOLECULAR)
+    elution_source = ('Published RELACS ChIP Methods, PMC6281648 line 185; '
+                      'companion Protocol Exchange 10.1038/protex.2018.098, section 6 steps 37–39')
     g.react('chip_elute', 'Manually recover the ChIP eluate', S.CLEANUP,
             ((x, R.TEMPLATE),
-             inp('chip_elution_supplies', 'iDeal kit elution conditions pending original manual review')),
-            (eluate, residual))
+             inp('chip_elution_supplies',
+                 'ChIP elution buffer in the companion protocol. Exact study formulation remains open.',
+                 source=elution_source)),
+            (eluate, residual), source=elution_source)
+    g.declare_reviewed_scope(('chip_elution_supplies',), elution_source)
     g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED, 'Residual bead material after elution.'))
     x = eluate
     de_crosslink_source = ('Arrigoni et al., ChIP Methods; companion Protocol Exchange '

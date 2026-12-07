@@ -130,12 +130,12 @@ def detection_scene() -> Scene:
 
 def workflow() -> Workflow:
   w=Workflow(MolecularState("adjacent PLAYR probes on target RNA",
-    (Row(chunks=[("Topology above: Probe 2 and Probe 1 expose the complete split docking platform",None,False)]),)),track_graph=False)
-  w.react("Hybridize the phosphorylated insert and universal backbone to the probe tails (100 nM each, 1× SSC, 37 °C, 30 min; wash twice)",
+    (Row(chunks=[("Two adjacent target-bound probes expose the split docking site",None,False)]),)),track_graph=False)
+  w.react("Dock the phosphorylated insert and backbone on the probe tails",
     hybridized_reporter_rows(),name="ligation-ready insert/backbone on the probe pair",
     note="Frei 2016 Online Methods 'PLAYR protocol'; Nature Protocols reagent setup and Steps 23–24. Insert/backbone hybridization is a separate incubation before ligation.")
-  w.react("T4 DNA ligase seals both nicks (room temperature/21 °C, 30 min; wash twice)",CIRCLE.rows("closed reporter circle"),name="RNA-templated reporter circle",note="Both circle oligos and their probe-tail docking sequences are published.")
+  w.react("Seal both nicks to close the reporter circle",CIRCLE.rows("closed reporter circle"),name="RNA-templated reporter circle",note="Both circle oligos and their probe-tail docking sequences are published.")
   w.react("Position a probe-pair member's 3'-OH as the RCA primer",rca_priming_rows(),name="Probe-primed reporter circle (Probe 1 shown)",note="The return path above is the covalently closed circle; the lower expansion shows its exact primer-binding junction. No separate RCA primer is added.")
-  w.react("Phi29 rolling-circle amplification (30 °C, ≥2 h flow cytometry, ≥4 h mass cytometry)",rolony_scene().rows(),name="single-stranded reporter RCA concatemer",note="Phi29 extends the bound probe around the circle into complementary tandem repeats in the fixed cell.")
-  w.react("Hybridize the 5′-Z-labelled detection oligo (37 °C, 30 min)",detection_scene().rows(),name="cytometry-ready PLAYR signal",note="Z is a 5′-C6-thiol (metal-polymer conjugate, mass cytometry) or a fluorophore (flow cytometry). The detection oligo reports the insert identity; no nucleotide sequencing follows.")
+  w.react("Copy the reporter circle into tandem repeats",rolony_scene().rows(),name="single-stranded reporter RCA concatemer",note="Phi29 extends the bound probe around the circle into complementary tandem repeats in the fixed cell.")
+  w.react("Bind the labeled detection probe to the reporter repeats",detection_scene().rows(),name="cytometry-ready PLAYR signal",note="Z is a 5′-C6-thiol (metal-polymer conjugate, mass cytometry) or a fluorophore (flow cytometry). The detection oligo reports the insert identity; no nucleotide sequencing follows.")
   return w

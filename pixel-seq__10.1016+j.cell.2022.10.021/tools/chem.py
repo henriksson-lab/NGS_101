@@ -472,7 +472,9 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
     graph.mark_terminal(Terminal(uninformative.id, Disposition.UNRESOLVED,
         "Lack of both primer sites does not establish physical removal."))
     graph.sequence(library, SequencingPlan(
-        final, tuple(primers), tuple(p.role for p in primers)))
+        library.state, tuple(primers), acquired_roles=("Read 1", "Read 2"),
+        read_uses={"Read 1": "undetermined", "Read 2": "include"},
+        unassigned_roles=("Index 1 (i7)",)))
     graph.annotate(Highlight(
         "index_pcr", "Single-indexed TruSeq/Nextera hybrid (model correction)",
         "STAR Methods use the TruSeq libP5 primer and Nextera index primers after Nextera XT "
@@ -530,7 +532,7 @@ def get():
         FINAL_CAPTION="Representative informative Pixel-seq fragment: TruSeq libP5 end, UMI-primer UMI and T7-promoter anchor, the template's 24-base polony barcode, polony sequencing-primer site and poly(T), then antisense cDNA ending at a Nextera i7 end. The i7 window length is a placeholder (INFERRED).",
         SEQ_PRIMERS=primers,
         READ_LENGTHS=None,
-        SEQUENCING_INTRO="TruSeq Read 1 reads the UMI, the T7-promoter anchor and then the spatial barcode; Read 2 starts at the Nextera mosaic end inside the transcript. The inspected author manuscript names the primers but not the instrument run lengths (it cites NovaSeq S4 only for a cost estimate). Barcode and UMI are extracted with Flexbar, barcodes mapped to the polony map with up to two mismatches, and paired reads aligned with STAR.",
+        SEQUENCING_INTRO="The compatible TruSeq Read 1 starts toward the UMI, T7-promoter anchor and spatial barcode. Read 2 enters the transcript from the Nextera end. The analysis links the extracted transcript-library barcodes to a separately sequenced map of 24-base polony barcodes. The inspected manuscript describes paired-end alignment and leaves the exact per-mate trimming boundaries, run lengths and index-read acquisition unassigned.",
         SEQUENCING_ENDING="", SEQUENCING_UNAVAILABLE="",
     )
     spec.protocol_graph = lambda: _protocol_graph(final, primers)

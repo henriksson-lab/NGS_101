@@ -9,7 +9,7 @@ import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (AnnotationSlot, Highlight, InputRole, MaterialKind,
+from protocol_graph import (Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition)
 from protocol_model import molecule, role
 
@@ -37,11 +37,16 @@ def shotgun_library():
 TITLE="Illumina DNA Prep shotgun metagenomics"
 NOTES="01_shotgun-metagenomics.html"
 SOURCE='Illumina <a href="https://support.illumina.com/downloads/illumina-dna-prep-reference-guide-1000000025416.html">DNA Prep Reference Guide 1000000025416 v12</a> and <a href="https://www.illumina.com/content/dam/illumina/gcs/assembled-assets/marketing-literature/novaseq-shotgun-metagenomics-app-note-m-na-00010/novaseq-shotgun-metagenomics-app-note-m-na-00010.pdf">shotgun-metagenomics application note M-NA-00010 v2.0</a>.'
-SUMMARY="Selected reference implementation: DNA Prep guide1000000025416 v12 (April2026) at10ng community DNA, with on-bead tagmentation, wash, UD-index PCR and IPB recovery. The 2024 application note supplies the metagenomics context and Set A example; its historical executed recipe is not equated with the later guide."
-CAVEAT="Public transposase adapter and index-primer arms are source-known. Native BLT strand gaps, bead attachment and pre-PCR end occupancy remain unassigned; the completed final library is distinct from that precursor. The selected Set A well remains unassigned. The guide is April2026; the ©2024 application note reports2×251 sequencing but leaves index cycles unassigned. The drawn guide-recommended2×151/10/10 run is a separate reference configuration."
+SUMMARY=("The selected reference follows the April 2026 DNA Prep guide for community DNA. "
+         "Bead-linked tagmentation supplies the handles and PCR adds unique dual indexes.")
+CAVEAT=("The native BLT strand gaps, bead attachment, pre-PCR occupancy and specific Set A "
+        "index well remain unassigned.")
 FINAL_LIBRARY,SEQ_PRIMERS=shotgun_library()
 FINAL_CAPTION="A representative community-DNA fragment after bead-linked tagmentation and dual-index PCR."
-SEQUENCING_INTRO="Selected v12 guide recommendation:2×151 biological reads plus10 cycles per index. The ©2024 metagenomics application note reports2×251 on HiSeq2500 Rapid Run/NovaSeq6000 SP, with index acquisition unassigned in that historical run."
+SEQUENCING_INTRO=("The April 2026 guide recommends two 151-base genomic reads and two "
+                  "10-cycle index reads for the selected setup. The 2024 application note "
+                  "reports paired 251-base reads on HiSeq 2500 Rapid Run or NovaSeq 6000 SP. "
+                  "The application note leaves the index cycles unassigned.")
 
 # Application note M-NA-00010 v2.0 lines 215-221: 10 ng community DNA in 30 µl, Illumina
 # DNA Prep (M) Tagmentation, IDT for Illumina DNA/RNA UD Indexes Set A; lines 239-242:
@@ -121,10 +126,10 @@ def protocol_graph():
  graph.react("ipb_cleanup","Double-sided IPB cleanup, ethanol washes, elute in RSB",StepKind.CLEANUP,((amplified,InputRole.TEMPLATE),(ipb,InputRole.SELECTION)),(library,large,small),changes_molecule=False)
  graph.discard(large,"is discarded with the first bead plate")
  graph.discard(small,"is discarded with the second-bind supernatant")
- graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=tuple(SEQ_PRIMERS),read_lengths=dict(READ_LENGTHS)))
+ graph.sequence(library,SequencingPlan(library=library.state, primers=tuple(SEQ_PRIMERS),
+                                      acquired_roles=tuple(READ_LENGTHS),
+                                      read_lengths=READ_LENGTHS, read_length_basis="recommended"))
  graph.annotate(Highlight("pcr_program","PCR cycle number is derived",
   "The ©2024 application note states10ng and a350bp insert summary. The selected April2026 guide assigns8 PCR cycles at10–24ng; this is a current reference choice, not proof of the historical experiment's executed cycle count or insert extent."))
- graph.annotate(Highlight("library","Read configuration",
-  "Separate source scopes: selected April2026 guide p32 recommends151×10×10×151; ©2024 application note reports2×251 on HiSeq2500 Rapid Run/NovaSeq6000 SP, with index cycles unassigned. No complete revision equivalence or historical151/10/10 acquisition is asserted.",slot=AnnotationSlot.SEQUENCING))
  graph.declare_reviewed_scope(("community_dna","blt_adapter","tn5","tag_program","tagment","tsb","stop_tagmentation","wash_beads","wash","i5_primer","i7_primer","polymerase","pcr_program","index_pcr","ipb","ipb_cleanup","library"),SOURCE)
  return graph.require_publishable()

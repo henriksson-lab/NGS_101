@@ -267,53 +267,48 @@ def molecular_walkthroughs():
 
 
 def render_page():
-    from page import head,info,caveat,table
-    from chemdraw import panel
-    from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
-    from chemistry_validation import check_graph,Status
-    g=protocol_graph();g.require_publishable()
-    overview=(
-        '<div class="wrap" data-protocol-complete="true"><h1>Epi-Decoder</h1>'
-        '<p>Measure protein binding at one genomic locus by sequencing yeast reporter barcodes. '
-        'Each clone carries a tagged protein and two known barcodes around the HO/KanMX reporter. '
-        'TAP immunoprecipitation enriches protein-associated reporter DNA; input DNA measures clone abundance.</p>'
-        +info('Source: <a href="https://doi.org/10.1371/journal.pbio.2005542">Korthout et al., PLOS Biology (2018)</a>. '
-              'Selected HO/KanMX preparation: published Methods, S1 Figure and S7 oligonucleotide table. '
-              'The ADE2 construction and validation-qPCR branches are separate.')
-        +caveat('The preparation and six whole PCR/read-primer orders are declared. Selected genomic alleles, '
-                'barcode values and complete occupied PCR/read-landing geometry remain unassembled. '
-                'A passing workflow gate checks source coverage and material fates; it does not establish every molecular reaction.')
-        +'<h2>How the assay works</h2>'
-        +table(('Stage','Physical preparation','What it preserves'),(
-            ('Chromatin','Fix, lyse and sonicate the pooled yeast culture.','Clone-specific reporter DNA and protein-associated chromatin.'),
-            ('Input and ChIP','Allocate 100 µl input and 1 ml separately for IgG-Sepharose TAP-ChIP.','Input abundance and protein-associated DNA remain separate.'),
-            ('Four PCRs','Amplify UP and DN regions separately from both input and ChIP DNA.','A six-base sample index distinguishes the source input/IP plate.'),
-            ('Sequence','Select equimolar PCR contributions, pool and gel-select 100–150 bp DNA.','Reporter counts support a computational ChIP/input comparison.'),
-        ))
-        +info('The genomic barcodes identify clone-linked protein/locus reporters. They are not single-cell barcodes or deduplication UMIs. '
-              'Counting, filtering and normalization are computational analyses, not additional DNA-cleavage steps.')
-        +'<h2>Read setup</h2>'
-        +table(('Item','Source-defined scope'),(
-            ('Platform','HiSeq2500 or MiSeq; single-end, more than 50 bases. No exact integer cycle count is invented.'),
-            ('Custom read primers','2B_UP_Seq and 2B_DN_Seq, one or a mixture; this mixed UP/DN model declares both.'),
-            ('Reporter/index','The HO analysis extracts 20-base reporter barcodes and six-base sample indices. Exact read-cycle placement and a separate index-read recipe are unassembled.'),
-        ))
-        +'<h2>Source wording to retain</h2>'
-        +caveat('The source adds one-tenth culture volume of Fix Solution, printed as 1% formaldehyde. '
-                'The model preserves both the stock wording and volume ratio; it does not silently call 1% the final culture concentration.')
-        +'<h2>Known PCR and sequencing oligos</h2>'
-        +'<p>Whole source orders from S7 Table. NNNNNN denotes the six-base sample-index window; selected index values are unassigned. '
-        'The source S1 Figure places P5–seq–U1/D1 forward primers and P7–index–U2/D2 reverse primers on the two reporter regions.</p>'
-    )
-    oligos=''.join('<h3>'+name+'</h3>'+panel(oligo(name).rows(),caption='Whole source oligo; complete selected genomic amplicon is not implied.')for name in ORDERS)
-    claims=check_graph(g)
-    audit=('<h2>Molecular validation scope</h2>'+table(('Claim status','Computed count'),tuple((s.value,str(sum(c.status==s for c in claims)))for s in Status))
-           +'<p>Unresolved molecular relations and all side-fraction fates remain visible in the complete source-qualified workflow below.</p>')
-    return assemble_page(g,[head('Epi-Decoder — reporter barcodes and TAP-ChIP'),overview,
-        '<h2>Step by step</h2><p>INFERRED — source locus references and intended PCR classes distinguish the shared chromatin preparation, separate input/IP branches and four PCRs. Exact occupied fragments, genomic alleles, index members and complete primer/read geometry remain unassembled.</p>',
-        *(workflow_panel(w,caption=caption)for w,caption in zip(molecular_walkthroughs(),('Shared chromatin preparation','Input: clone abundance reference','TAP-ChIP: protein-associated reporter DNA','Combine selected PCR contributions for sequencing'))),
-        '<h2>How the custom read primers relate to the PCR primers</h2><p>Each source custom read oligo is a complete suffix of its forward PCR primer. These computed local sites explain the primer design; the unknown genomic interval still prevents an exact barcode/read-cycle map.</p>',
-        *(panel(read_binding_scene(locus).rows(),caption='INFERRED — '+locus+' PCR reference and local custom-read primer pairing; whole source allele unassembled')for locus in ('UP','DN')),
-        oligos,audit,'<details><summary>Complete preparation, allocations and model warnings</summary>',WorkflowSection('Complete preparation and material fates'),'</details>',PlanLimitationSection('library'),'<p><a href="01_epi-decoder.html">Research note and open boundaries</a></p></div>'])
+    import seqprimers as sp
+    from page import head, info, caveat
+    from chemdraw import panel, protocol_graph_panels
+
+    graph = protocol_graph().require_publishable()
+    plan = graph.sequencing['library']
+    readout = tuple(sp.read_spec(role, '>50 bases reported',
+                                'Reporter-barcode sequence from the selected input or TAP-ChIP pool',
+                                'extract') for role in plan.acquired_roles)
+    captions = ('Shared chromatin preparation', 'Input clone-abundance reference',
+                'TAP-ChIP reporter DNA', 'Four PCR contributions and selected library')
+    return "\n".join((
+        head('Epi-Decoder'), '<div class="wrap" data-protocol-complete="true"><h1>Epi-Decoder</h1>',
+        info('Korthout et al., <a href="https://doi.org/10.1371/journal.pbio.2005542">PLOS Biology (2018)</a>. '
+             'The selected experiment measures protein association with the yeast HO/KanMX locus.'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table(readout, 'Single-end HiSeq 2500 or MiSeq. The analysis extracts '
+                           'a 20-base reporter barcode and a six-base sample index. '
+                           'The exact cycle count and separate index acquisition remain unassigned.'),
+        '<p>The input library measures each clone’s abundance. The TAP-ChIP library measures '
+        'the corresponding protein-associated reporter DNA. The analysis compares the two counts.</p>',
+        caveat('INFERRED — the supported local primer contacts describe the selected reporter '
+               'classes. Complete occupied amplicons, exact barcode members and read-cycle '
+               'positions remain unresolved.'),
+        '<h2>How the reporter library is made</h2>',
+        '<p>The open path traces the input UP reporter. Input DN and both TAP-ChIP '
+        'reporter classes enter the pool as separate PCR contributions.</p>',
+        protocol_graph_panels(graph, cls='long', collapse_precursors=True,
+                              first_view=(('library', 'input_up_template'),)),
+        '<p><strong>Source wording.</strong> The Methods give 1% formaldehyde for the '
+        'Fix Solution and specify adding one-tenth culture volume. The final concentration '
+        'is unassigned here.</p>',
+        *(f'<details><summary>{caption}</summary>{workflow_panel(workflow)}</details>'
+          for caption, workflow in zip(captions, molecular_walkthroughs())),
+        '<details><summary>Published oligos and local custom read primer contacts</summary>',
+        '<p>Both custom read primers are complete suffixes of their respective forward '
+        'PCR primers. These contacts are shown on the intended PCR references.</p>',
+        *(panel(read_binding_scene(locus).rows(),
+                caption=f'INFERRED — {locus} reporter reference') for locus in ('UP','DN')),
+        *(panel(oligo(name).rows(), caption=name) for name in ORDERS),
+        '</details>',
+        '<p><a href="01_epi-decoder.html">Research notes</a></p></div>',
+    ))
 
 if __name__=='__main__':selftest()

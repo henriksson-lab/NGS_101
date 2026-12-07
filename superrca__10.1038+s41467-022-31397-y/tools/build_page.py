@@ -21,20 +21,23 @@ def render() -> str:
         f'<h1>{M.TITLE}</h1>',
         '<p class="research-notes"><a href="01_superrca.html">Research notes</a></p>',
         info(M.SOURCE),
-        info(f'INFERRED — the PCR product shows a representative local human IDH2 R140Q interval '
-             f'from <a href="{M.IDH2_REFERENCE}">the published IDH2 chromatograms</a>. '
-             'The original superRCA report tested this allele. Full amplicon boundaries, circularized '
-             'strand orientation and ordered assay oligos remain unresolved. The peer-review response '
-             'points to Supplementary Table S2, which remains an open source.'),
-        '<h2>Molecular workflow</h2>', workflow_panel(M.workflow(), cls="long"),
-        '<h2>Detection output</h2>',
-        info("Fluorescent probes distinguish mutant and wild-type superRCA objects. "
-             "A flow cytometer counts those objects. The NGS and ddPCR methods in "
-             "the paper are independent comparisons."),
+        '<h2>Flow cytometry readout</h2>',
+        '<p>A flow cytometer counts labeled superRCA objects. Probe fluorescence distinguishes '
+        'the mutant and wild-type allele classes. The paper also shows fluorescence microscopy '
+        'and compares independent NGS and ddPCR measurements.</p>',
+        info(f'INFERRED — the displayed IDH2 R140Q interval is a representative local reference '
+             f'from <a href="{M.IDH2_REFERENCE}">published IDH2 chromatograms</a>. '
+             'The superRCA report tested this allele. The full amplicon, retained circle strand '
+             'and assay oligo sequences remain unresolved. The peer-review response cites '
+             'Supplementary Table S2.'),
+        '<details><summary>Readout classification</summary>',
         sp.read_spec_table([
-            sp.read_spec("Sequencing output", None,
-                         "No sequencing library or nucleotide reads", "not_applicable")
-        ], "superRCA is quantified by flow cytometry or fluorescence microscopy."),
+            sp.read_spec("Sequencing output", None, "None", "not_applicable")
+        ], "The measured output is allele-class fluorescence."),
+        '</details>',
+        '<h2>Link an allele to a fluorescent object</h2>', workflow_panel(M.workflow(compact=True), cls="long"),
+        '<details><summary>Full workflow and retained reaction mixture</summary>',
+        workflow_panel(M.workflow(), cls="long"), '</details>',
         '</div>',
     ])
 

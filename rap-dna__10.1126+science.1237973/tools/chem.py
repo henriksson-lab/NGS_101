@@ -152,6 +152,9 @@ def protocol_graph():
     ), probe_source)
     x=op(g,'dsg',cells,'Source2mMDSG45min',S.CROSS_LINKING,reagent='SourceDSG')
     x=op(g,'fa',x,'Source3%formaldehyde10min',S.CROSS_LINKING,reagent='Sourceformaldehyde')
+    g.declare_reviewed_scope(('dsg', 'dsg_conditions', 'dsg_reagent',
+                              'fa', 'fa_conditions', 'fa_reagent'),
+                             'Deposited Science Supporting Materials p. 5, Crosslinking')
     x=op(g,'lyse',x,'Sourcecelllysis/chromatinfragmentationpreparation',S.EXTRACTION,reagent='Sourcebufferdetails inactualSIunreviewed')
     chromatin = Scene()
     chromatin.strand('crosslinked chromatin DNA',
@@ -197,13 +200,20 @@ def protocol_graph():
     condition=g.input('hyb_conditions','Sourceheatedlysate/RNAprobes45C2h',K.CONDITION);y = g.product('hybridized', 'RNA probe and chromatin complex mixture with free probes',
                   K.MOLECULAR, state=capture_rna_contact(), inferred=True)
     g.react('hybridize','INFERRED RNA contact — hybridize the antisense probes to Xist',S.HYBRIDIZATION,((kept,R.TEMPLATE),(probe,R.STRUCTURAL),(condition,R.CONDITION)),(y,))
-    g.declare_reviewed_scope(('hybridize',), 'Published Science Methods, RAP and figure 1A')
+    g.declare_reviewed_scope(('hyb_conditions', 'hybridize'),
+                             'Deposited Science Supporting Materials pp. 5–6, RAP and figure 1A')
     beads=g.input('capture_beads','SourcestreptavidincoatedbeadsforbiotinRNAprobecomplexes',K.SELECTION);yes=g.product('bound','Sourceprobe-boundRNA/chromatinDNA/proteinbeadpreparation',K.MOLECULAR,state=y.state);no=g.product('capture_unbound','Physicallyseparatedunboundcapturecompanion, sourceexactfateunassigned',K.MOLECULAR)
     g.react('capture','Sourceprobecomplexstreptavidincapture',S.AFFINITY_CAPTURE,((y,R.TEMPLATE),(beads,R.SELECTION)),(yes,no));g.mark_terminal(Terminal(no.id,Disposition.UNRESOLVED,'Noidealpurity orsourceunstateddownstreamfate.'))
     x=clean(g,'wash',yes,'Sourcesix45Cwashes retainingbeadprobe/chromatinpreparation',state=yes.state)
     g.declare_reviewed_scope(('capture_beads','capture','wash_condition','wash'),
                              'Deposited RAP Supporting Materials p. 6, capture and wash')
-    x=op(g,'proteinase_release',x,'SourceProteinaseK65Covernightrelease/de-crosslinking',S.DEPROTEINIZATION,reagent='SourceProteinaseK/65Cconditions',product='ReleasedchromatinDNAplusendogenousRNA/RNAprobes/protein/peptide/beadcompanions untilactualworkup; capturedDNAdoesnotinheritprobebiotin',state=released_library_input())
+    x=op(g,'proteinase_release',x,'Release DNA and reverse crosslinks in the DNA elution branch',
+         S.DEPROTEINIZATION,reagent='Proteinase K, NaCl and RAP Elution Buffer',
+         product='Released genomic DNA and co-present RNA, probes, peptides and beads before workup',
+         state=released_library_input())
+    g.declare_reviewed_scope(('proteinase_release_reagent', 'proteinase_release_parts',
+                              'proteinase_release'),
+                             'Deposited Science Supporting Materials p. 6, Eluting for DNA sequencing')
     recovery_source = 'Engreitz et al. Science 2013, published PDF pp. 1–2 and 7, RAP recovery and library preparation'
     recovery = g.input('released_dna_recovery_condition', 'Source DNA isolation workup after release; exact procedure open',
                        K.SELECTION, source=recovery_source)
@@ -268,14 +278,17 @@ def protocol_graph():
                               'rap_repaired_cleanup',tail.id,tail_buffer.id,'tail_library_ends',
                               'rap_tailed_cleanup_condition','rap_tailed_cleanup',ligase.id,
                               'ligate_barcoded_adapter'),kit_source)
-    loaded = g.product('loading_selected', 'Selected DNA sequencing library fraction', K.LIBRARY)
-    rest = g.product('loading_remainder', 'Untransferred DNA library preparation', K.MOLECULAR)
+    loaded = g.product('loading_selected', 'Selected DNA sequencing library fraction',
+                       K.LIBRARY, state=x.state)
+    rest = g.product('loading_remainder', 'Untransferred DNA library preparation',
+                     K.MOLECULAR, state=x.state)
     g.react('loading', 'Allocate the selected DNA library fraction for sequencing', S.SPLIT,
-            ((x, R.TEMPLATE),), (loaded, rest))
+            ((x, R.TEMPLATE),), (loaded, rest), changes_molecule=False, source=library_source)
     g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, 'The untransferred library stock has no assigned fate.'))
     peers = g.input('peer_rap_libraries','Other adapter-barcoded RAP libraries for the multiplexed run',
                     K.LIBRARY,source=library_source)
-    pooled = g.product('pooled_rap_library','Multiplexed RAP DNA sequencing pool',K.LIBRARY,state=x.state)
+    pooled = g.product('pooled_rap_library', 'Multiplexed RAP DNA sequencing pool',
+                       K.LIBRARY, state=loaded.state)
     g.react('pool_rap_libraries','Pool the barcoded RAP DNA libraries',S.POOL,
             ((loaded,R.TEMPLATE),(peers,R.TEMPLATE)),(pooled,),changes_molecule=False,source=library_source)
     device = g.input('rap_hiseq', 'Illumina HiSeq', K.CONDITION, source=library_source)
@@ -284,7 +297,8 @@ def protocol_graph():
     g.react('submit_rap_library', 'Submit the multiplexed pool to the HiSeq', S.GENERIC,
             ((pooled, R.TEMPLATE), (device, R.CONDITION)), (submitted,),
             changes_molecule=False, source=library_source)
-    g.declare_reviewed_scope((peers.id, 'pool_rap_libraries', device.id, 'submit_rap_library'),
+    g.declare_reviewed_scope(('loading', peers.id, 'pool_rap_libraries', device.id,
+                              'submit_rap_library', submitted.id),
                              library_source)
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),

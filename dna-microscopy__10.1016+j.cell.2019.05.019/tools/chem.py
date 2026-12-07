@@ -614,6 +614,31 @@ def molecular_walkthrough(graph):
     return workflow
 
 
+def overlap_readout_walkthrough(graph):
+    from chemdraw import MolecularState, Workflow
+
+    start = graph.materials['hydrogel_product']
+    workflow = Workflow(MolecularState(start.label, tuple(start.state.rows())), track_graph=False)
+    stages = (
+        ('Copy the tagged cDNA in the gel', 'beacon_copy',
+         'The beacon copy is shown. Target copies carry the other overlap end.'),
+        ('INFERRED — anneal the beacon and target copies', 'overlap_pair',
+         'The local 3′ contact is reconstructed from Table S2 and Figure S1D.'),
+        ('Extend the paired copies to record the join', 'in_situ_overlap_product',
+         'The joined strand carries both transcript UMIs and the event identifier.'),
+        ('Recover the joined molecules from the gel', 'ampure1_kept',
+         'The retained fraction supplies re-amplification.'),
+        ('Re-amplify existing joins and recover the product', 'ampure2_kept',
+         'Interference oligos suppress new joins during this PCR.'),
+        ('Add sequencing ends and recover the indexed library', 'library',
+         'The sample index lies next to SBS12. Its exact bases are unassigned.'),
+    )
+    for action, material_id, note in stages:
+        material = graph.materials[material_id]
+        workflow.react(action, material.state.rows(), name=material.label, note=note)
+    return workflow
+
+
 def rendered_oligos(named_scenes):
     from html import escape
     for name, scene in named_scenes:
@@ -638,13 +663,13 @@ def render_page():
     )))
     read_specs = (
         read_spec('Read 1', sequencing.read_lengths['Read 1'],
-                  f'SBS3, <code>{TRUSEQ["R1"].seq}</code>. Begins on the beacon-UMI side, '
+                  f'SBS3 ({TRUSEQ["R1"].seq}). Begins on the beacon-UMI side, '
                   'reading toward the concatemer interior.', 'extract'),
         read_spec('Index 1 (i7)', sequencing.read_lengths['Index 1 (i7)'],
-                  'Sample index directly 5′ of SBS12 on the reverse primer. Sample 1 is i388.',
+                  'Sample index beside SBS12 on the reverse primer. Sample 1 is i388.',
                   'demultiplex'),
         read_spec('Read 2', sequencing.read_lengths['Read 2'],
-                  f'SBS12, <code>{TRUSEQ["R2"].seq}</code>. Begins on the target-UMI side, '
+                  f'SBS12 ({TRUSEQ["R2"].seq}). Begins on the target-UMI side, '
                   'reading toward the concatemer interior and covering target sequence.',
                   'extract_then_include'),
     )
@@ -656,11 +681,27 @@ def render_page():
         'original transcript molecules for spatial reconstruction.</p>',
         '<p><a href="https://doi.org/10.1016/j.cell.2019.05.019">Weinstein et al., Cell (2019)</a> · '
         '<a href="01_chem.html">Research notes and source evidence</a></p>',
+        '<h2>NextSeq 550 read layout</h2>',
+        read_spec_table(read_specs, 'Run lengths are from Table S1. R1 and R2 face inward. '
+                        'Exact cycle offsets depend on the complete sample-specific template.'),
+        panel(sequencing_sites(graph.materials['library'].state).rows(),
+              caption='SBS3 and SBS12 primers on the indexed concatemer region map'),
+        '<p>After demultiplexing, the authors parse both transcript UMIs and the two OE-derived '
+        'parts of the event identifier. They cluster these identifiers and count distinct events '
+        'linking each beacon–target pair for spatial reconstruction.</p>',
         caveat('The diagrams follow the published fourplex sample 1 bead-plate preparation. Bracketed '
                'segments stand for regions of undisplayed sequence. The figure and tables establish '
                'the UMI and UEI regions, local overlap junction and SBS sites. The inferred annealed '
                'intermediate is reconstructed from Table S2 and Figure S1D. Exact sample-index '
                'bases, complete rev-ill-X and base-by-base read coordinates remain unresolved.'),
+        '<p><strong>Final indexing evidence.</strong> STAR Methods assigns rev-ill-214 to '
+        're-amplification and rev-ill-X to final indexing. Figure S1D labels the reverse '
+        'post-amplification oligo rev-ill-214. The final model retains the 8-base barcode '
+        'position with unspecified bases.</p>',
+        '<h2>How the concatemer records a joining event</h2>',
+        workflow_panel(overlap_readout_walkthrough(graph),
+                       caption='Tagged cDNA in the gel to the indexed concatemer library'),
+        '<details><summary>Bead-plate setup and preparation conditions</summary>',
         '<h2>Bead-plate setup</h2><p>For sample 1, the authors acid-washed 3 mm glass beads in 1 M HCl '
         'at 50–60°C for 4–5 h and stored them in 90% ethanol. They rinsed the beads in acetone, treated '
         'them with 2% APTES in acetone for 60 s, rinsed four times with water and once with isopropanol, '
@@ -674,26 +715,17 @@ def render_page():
         '37°C with 5% CO₂.</p>',
         '<h2>Step-by-step preparation</h2>',
         workflow_panel(molecular_walkthrough(graph), caption='From fixed-cell RNA to the indexed concatemer library'),
+        '</details>',
+        '<details><summary>Sample 1 oligo orders</summary>',
         '<h2>Sample 1 oligos</h2><p>Table S1 gives the RT pool. Table S2 gives the amplification primers. '
         'The lowercase stretches retain the authors’ read-parsing tolerance notation.</p>',
         table(('Oligo', 'Published 5′→3′ sequence'), oligos),
-        '<h2>NextSeq 550 read layout</h2>',
-        panel(sequencing_sites(graph.materials['library'].state).rows(), caption='SBS3 and SBS12 primers on the indexed concatemer region map'),
-        read_spec_table(read_specs, 'Run lengths are from Table S1. R1 and R2 face inward; '
-                        'the exact cycle offsets depend on the complete sample-specific template.'),
-        '<p>After demultiplexing, the authors parse each transcript UMI and the two OE-derived '
-        'parts of the event identifier, then cluster the identifiers and count distinct events '
-        'linking each beacon–target pair. These counts feed spatial reconstruction.</p>',
-        '<h2>Other published samples</h2><p>Samples 2 and 3 use the other fourplex RT pools in Table S1. '
+        '</details>',
+        '<details><summary>Other published samples</summary><p>Samples 2 and 3 use the other fourplex RT pools in Table S1. '
         'The paper uses 850 nM per RT oligo in samples 1–2 and 100 nM in sample 3. Sample 3 uses '
         'a slide chamber (Fig. S1B–C). All three fourplex samples have 103-base R1 and 151-base R2. '
         'The 24-plex preparations use the different oligos and programs described in STAR Methods '
-        'and Tables S5/S6, with runs of either 57 or 151 bases for R2.</p>',
-        '<h2>Final indexing evidence</h2><p>STAR Methods names rev-ill-X for the final PCR and places '
-        'the 8-nt sample barcode next to SBS12. Figure S1D labels the reverse post-amplification '
-        'oligo rev-ill-214. Table S2 lists rev-ill-214, and STAR Methods assigns it to the earlier '
-        're-amplification. The indexed model therefore shows the barcode position with unspecified '
-        'bases. The fixed sequence printed for rev-ill-214 belongs to the intermediate view.</p>',
+        'and Tables S5/S6, with runs of either 57 or 151 bases for R2.</p></details>',
         '<details><summary>Reaction graph and physical fractions</summary>',
         WorkflowSection('Preparation graph'), '</details></main>',
     ])

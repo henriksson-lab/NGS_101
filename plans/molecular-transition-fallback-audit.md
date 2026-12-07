@@ -7246,3 +7246,14 @@ state the distinction near the affected result. Give each independent
 preparation its own labelled disclosure and keep its primer contacts and
 run settings scoped to that route. For vendor workflows, identify the
 point where the guide ends and platform loading or acquisition begins.
+
+### Checkpoint 13360 verify endpoints and revisit disabled source blockers
+
+Continue first-reading review for native reporter, immune repertoire,
+community profiling and optical assays. Put the measured signal and its
+source scope ahead of the selected preparation. Fold detailed oligo and
+handling references and retain distinct physical branches. Recheck a
+bounded set of disabled records against the actual originals or verified
+access failures and record the precise missing evidence. Count a repaired
+protocol in public first-reading coverage only after it passes the
+publication gate and its rendered default view has been checked.

@@ -3,6 +3,7 @@ from chemdraw import Segment, feature, revcomp
 import illumina as il
 import nextera as nx
 from pcr import PCRGeometry, PCRPrimer
+import seqprimers as sp
 from protocol_model import chain
 
 from readout_protocols import Construct, Definition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, _authority, _unavailable, molecule, role
@@ -155,10 +156,9 @@ PCR1_AMPLICON = Construct(PCR1_PARTS, name="PCR-I product with shared Nextera ta
 FINAL_PARTS = (Segment("P5", il.P5, "p5"), WELL_I5, *PCR1_PARTS,
                WELL_I7, Segment("P7 (reverse complement)", il.P7_RC, "p7"))
 SEQUENCING_LIMITATION = (
-    "The Methods state NovaSeq sequencing at 300,000 reads per well for the 384-well protocol "
-    "but do not print read lengths or index-read cycles. The protocols.io 96-well v2 protocol "
-    "(dx.doi.org/10.17504/protocols.io.kqdg3k6xpv25/v2, step 50) prefers 2x150 nt for the manual "
-    "96-well variant; no acquired cycle counts are assigned here.")
+    "The selected 384-well library was sequenced on NovaSeq. Its run cycles "
+    "and loaded primers remain unassigned. The separate manual 96-well v2 "
+    "protocol (protocols.io, step 50) recommends 2 × 150 bases.")
 
 def _tirtl():
     return chain(molecule("cells distributed across replicate wells", (
@@ -185,7 +185,13 @@ SPEC = SimpleNamespace(
     SUMMARY=d.summary, CAVEAT="The indexing reaction shows the published well A1 primer pair. The plate barcode and receptor-specific C/V regions vary with the plate and transcript.", FINAL_LIBRARY=FINAL_LIBRARY, SEQ_PRIMERS=(),
     FINAL_CAPTION=d.endpoint, SEQUENCING_INTRO=d.endpoint, READ_LENGTHS=None,
     SEQUENCING_ENDING=d.endpoint + " " + SEQUENCING_LIMITATION,
-    SEQUENCING_UNAVAILABLE=("Supplementary Data 1 publishes the full V/C primer and well-specific UDI families. The A1 example shows exact indexing-primer attachment; the selected TCR insert, plate barcode and loaded sequencing primers remain unassigned."),
+    READ_SPECS=(sp.read_spec("Sequencing output", "Run cycles unassigned",
+                            "TCR insert, inline plate barcode and dual well indexes",
+                            "undetermined"),),
+    READ_SPECS_NOTE=("The open library is the 384-well example. The plate barcode and "
+                     "well indexes identify aliquots; co-occurrence across wells supports "
+                     "computational chain pairing."),
+
     workflow=_tirtl, oligos=lambda: (
         "<p>Published Supplementary Data 1, representative PCR I primers (5′→3′):</p>",
         "<p>P7_TRAV01-1: GTCTCGTGGGCTCGGAGATGTGTATAAGAGACAGTCATTCCTTAGTCGCTCTGATAGTTATGGTTA</p>",

@@ -65,7 +65,9 @@ if problems := sp.verify(FINAL_LIBRARY, SEQ_PRIMERS,
     raise ValueError("EMP ITS final library: " + "; ".join(problems))
 
 FINAL_CAPTION = "EMP.ITSkabir paired-end, single-index fusion-primer product. The twelve-base Golay barcode is read in its own custom index read."
-SEQUENCING_INTRO = "The cleaned pool is sequenced with 5–10% PhiX added for complexity (EMP ITS page). Three published custom primers sequence the fungal insert from both ends and read the twelve-base Golay barcode. There is no i5/Index 2 read. The Read 2 oligo shown for landing is one member of the ordered V/R-degenerate pool. The EMP page defers run settings to Caporaso et al. 2012; acquired cycle counts for EMP ITS are not fixed here."
+SEQUENCING_INTRO = ("The custom reads cover both ends of fungal ITS1 and the 12-base "
+                    "Golay sample barcode. The Read 2 diagram uses one member of the "
+                    "ordered degenerate pool. Run lengths remain unassigned for this ITS library.")
 SHOW_READ_CONTENT = True
 
 def sections():
@@ -131,8 +133,12 @@ def protocol_graph():
                 ((pooled,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(library,waste),
                 source=PAGE, changes_molecule=False)
     graph.discard(waste,"removed by the clean-up kit")
-    graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
-                                          primers=tuple(SEQ_PRIMERS)))
+    graph.sequence(library,SequencingPlan(
+        library=library.state, primers=tuple(SEQ_PRIMERS),
+        acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),
+        limitation="The protocol links the Caporaso platform reference for sequencing "
+                   "and calls for a separate PhiX control. Run cycles remain unassigned "
+                   "for this fungal ITS preparation."))
     graph.declare_reviewed_scope((
         "community_dna","fusion_forward","fusion_reverse","pcr_polymerase","pcr_cycling",
         "fusion_pcr","other_samples","pool_samples","cleanup_kit","pool_cleanup",

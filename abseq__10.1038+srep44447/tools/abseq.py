@@ -10,8 +10,8 @@ from chemdraw import Construct, Scene, Segment, feature, panel, protocol_graph_p
 from pcr import PCRGeometry
 from protocol_graph import (MolecularRelation, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
     SequencingPlan, Terminal, Disposition, SourceDiscrepancy, SourceClaim, AnnotationSlot)
-from protocol_views import render_annotations, assemble_page, WorkflowSection
-from page import head, info, caveat, table
+from protocol_views import assemble_page
+from page import head, caveat
 
 PAGE_FILE='abseq.html'
 SOURCE='https://doi.org/10.1038/srep44447; Results Microfluidic workflow/Bioinformatic workflow; Methods'
@@ -272,7 +272,7 @@ def protocol_graph():
                    state=stock.state,inferred=True)
     g.react('load_allocate','Actual sequencing loading contribution',S.SPLIT,((stock,R.TEMPLATE),),(load,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Untransferred source stock'))
     g.sequence(load,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':50},
-        read_uses={'Read 1':'include'},
+        read_uses={'Read 1':'extract'},
         limitation='Article specifies MiSeq v2 single-read 50-cycle sequencing, but exact primer site and per-cycle antibody/UMI/cell-barcode spans are not reconstructed.'))
     g.declare_reviewed_scope(('cells','conjugates','stain','stained','facs_buffer','washed','unbound','wash',
         'proteinase','released','proteolyse','heat','inactive','heat_inactivate','barcode_template',
@@ -292,16 +292,29 @@ def protocol_graph():
     return g.require_publishable()
 
 def render_page():
-    g=protocol_graph()
+    g = protocol_graph()
+    plan = g.sequencing['sequenced']
+    readout = sp.read_spec_table(
+        (sp.read_spec('Read 1', plan.read_lengths['Read 1'],
+                      'Antibody identity, cell barcode and UMI', plan.read_uses['Read 1']),),
+        'The reported MiSeq v2 single-read run counts antibody tags by cell. UMI counts '
+        'remove duplicate copies. Exact cycle spans and primer landing remain unresolved.')
     return assemble_page(g,(head('Abseq — original droplet protein reporters'),'<main class="wrap" data-protocol-complete="true"><h1>Abseq</h1><p>DNA-tagged antibodies report cell-surface proteins. Droplet SOE-PCR physically links reporter identity and UMI material to a clonal cell barcode.</p><p><a href="https://doi.org/10.1038/srep44447">Shahi et al. (2017)</a> · <a href="01_abseq.html">Research note</a></p>',
-        caveat('This source-qualified frontend keeps full conjugate/tag strands, occupied SOE overlap geometry and bulk-PCR/finishing details unassembled. It is the original Shahi method, not a current BD kit or antibody RT recipe. Productive barcode-containing lineages are represented; source dilution (~1template per10drops) and stochastic mergers do not guarantee every compartment is occupied or correctly paired.'),
-        '<p>The inferred linked-duplex view follows Figure 1d and uses a symbolic shared interval. '
-        'The nominal span comes from the reported contributor and product lengths. '
-        'The paper also uses eight-N barcode notation. Exact overlap sequence and barcode width remain open.</p>',
+        '<h2>Sequencing readout</h2>', readout,
+        caveat('The linked-duplex view follows Figure 1d and uses a symbolic shared interval. '
+               'The complete tag strands, occupied overlap geometry and bulk-PCR primers remain unresolved.'),
+        '<h2>From the droplet to the sequenced reporter</h2>',
+        '<p>The open path follows one productive daughter droplet through joining, then rejoins '
+        'the other daughter fractions at emulsion break. A separate aliquot of the bulk-amplified '
+        'stock is used for sequencing.</p>',
+        AnnotationSlot.BEFORE_WORKFLOW,
+        protocol_graph_panels(g, cls='long', collapse_precursors=True,
+                              first_view=(('library', 'cycled_input_1'),)),
+        '<details><summary>Preparation conditions and reference components</summary>',
         '<h2>Preparation</h2><ol><li>Block and stain Jurkat/Raji cells with purified antibody–DNA complexes, then wash away unbound material.</li><li>Lyse in proteinase-K droplets, heat-inactivate the protease and separately prepare a dilute clonal-barcode emulsion.</li><li>Merge lysate, barcode and reagent droplets; mix and split each mother droplet into four actual portions before 11 cycles of SOE-PCR.</li><li>Break the emulsion, recover DNA, digest unlinked ssDNA with ExoI and carry out source-positive bulk PCR with its detailed supplies left unassigned.</li><li>Allocate Qubit/Bioanalyzer/qPCR material and sequence a 15 pM library contribution on MiSeq v2: single-read 50 cycles.</li></ol>',
         '<h2>Known components</h2>',panel(identity_components().rows(),caption='Source identity components displayed separately; CD3/CD19 alternatives and random eight-base UMI do not reconstruct full tag order'),panel(primer_scene().rows(),caption='Printed P5 and P7 primers for SOE analysis (20 and 24 bases). Native occupied sites and bulk-PCR primer orders remain open.'),
-        '<h2>Read and source limits</h2><p>The single 50-cycle read carries antibody/cell/UMI information, but exact cycle spans and full primer landing remain unresolved. The FAM 3Taq1 probe and bioinformatic filtering motif are different reported sequences; neither is silently used to reconstruct a shared overlap. PCR/NGS barcode clustering is computational filtering, not a physical molecular separation.</p>',
-        AnnotationSlot.BEFORE_WORKFLOW,WorkflowSection('Source-qualified productive-lineage preparation'),'</main>'))
+        '<p>The FAM 3Taq1 probe and computational filtering motif are distinct reported sequences. '
+        'The overlap sequence remains unresolved.</p>', '</details></main>'))
 
 def selftest():
     from checks import Check

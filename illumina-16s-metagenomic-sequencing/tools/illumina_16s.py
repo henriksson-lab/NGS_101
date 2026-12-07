@@ -159,8 +159,11 @@ def protocol_graph():
     graph.react("cleanup2","Purify the indexed library before quantification/pooling",StepKind.CLEANUP,
                 ((amplified,InputRole.TEMPLATE),(beads2,InputRole.SELECTION)),(library,waste2),changes_molecule=False)
     graph.discard(waste2,"Cleanup wash/excluded material; exact molecular composition unassigned.")
-    graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,
-                   acquired_roles=ACQUIRED_ROLES,read_lengths=READ_LENGTHS))
+    graph.sequence(library,SequencingPlan(
+        library=library.state, primers=SEQ_PRIMERS, acquired_roles=ACQUIRED_ROLES,
+        read_lengths=READ_LENGTHS, read_length_basis="recommended",
+        limitation="The displayed MiSeq v3 dual-index run is a guide configuration. "
+                   "The exact sample, index members and read-through extent remain unassigned."))
     graph.declare_reviewed_scope(("community_dna","v3_forward","v4_reverse","pcr1_polymerase","pcr1",
         "cleanup1_beads","cleanup1","transfer_volume","aliquot","i5_primer","i7_primer","pcr2_polymerase","pcr2",
         "cleanup2_beads","cleanup2","library"),SOURCE)

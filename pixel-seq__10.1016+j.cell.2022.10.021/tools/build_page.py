@@ -6,5 +6,7 @@ import chem
 from batch_page import render
 OUT = HERE.parent / "pixel-seq.html"
 if __name__ == "__main__":
-    OUT.write_text(render(chem), encoding="utf-8")
+    OUT.write_text(render(chem, compact_first_view=True, link_readout=True,
+                          collapse_precursors=True,
+                          first_view=(("sequencing_library", "eluted_second_strands"),)), encoding="utf-8")
     print(f"wrote {OUT}")

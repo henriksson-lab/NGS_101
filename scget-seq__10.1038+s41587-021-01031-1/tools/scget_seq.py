@@ -108,8 +108,11 @@ FINAL_CAPTION = ("Representative TnHME-A.4 product. The inline barcode distingui
 SEQUENCING_INTRO = ("The study reports paired 50-base reads on NovaSeq 6000, with its custom "
                     "Read 1 primer added to the standard mix. The inline barcode assigns "
                     "chromatin modality and the 10x barcode assigns cell.")
-SEQUENCING_UNAVAILABLE = ("The complete dedicated 10x cell-barcode sequencing-primer oligo "
-                          "remains unassigned; genomic Read 1, Index 1 and Read 2 sites are shown.")
+SEQUENCING_LIMITATION = (
+    "The defining Methods report the two 50-base mates and the custom Read 1 primer. "
+    "The kit supplies a sample-index primer-binding reference. The original run’s "
+    "index cycle counts and loaded cell-barcode primer remain unassigned."
+)
 
 
 def index_pcr_geometry():
@@ -230,9 +233,11 @@ def protocol_graph():
                               state=geometry))
     graph.sequence(library, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
-        acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
-        read_uses={"Read 1": "include", "Index 1 (i7)": "demultiplex",
-                   "Read 2": "include"}, limitation=SEQUENCING_UNAVAILABLE))
+        acquired_roles=("Read 1", "Read 2"),
+        read_lengths={"Read 1": 50, "Read 2": 50},
+        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
+        read_uses={"Read 1": "extract_then_include", "Read 2": "include"},
+        limitation=SEQUENCING_LIMITATION))
     graph.declare_reviewed_scope((
         "nuclei", "modality_adapters", "transposases", "dual_tagmentation",
         "gel_bead_oligo", "droplet_barcoding", "si_p5_primer", "si_p7_primer", "index_copy",

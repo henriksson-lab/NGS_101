@@ -5,13 +5,14 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from chemdraw import (Construct, Scene, Segment, complement_segments, feature,
+                      protocol_graph_panels, revcomp, workflow_from_protocol_graph, workflow_panel)
 from illumina import PE_PCR_PRIMER_2, TRUSEQ_P5_FULL, TRUSEQ_READ1
 from page import head, info
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (InputRole as R, MaterialKind as K, ProtocolGraph,
                             SequencingPlan, StepKind as S)
-from protocol_views import WorkflowSection, assemble_page
+from protocol_views import assemble_page
 import seqprimers as sp
 
 
@@ -154,25 +155,40 @@ def protocol_graph():
 
 
 def render_page():
-    return assemble_page(protocol_graph(), (
+    graph = protocol_graph()
+    plan = graph.sequencing["shifted_library"]
+    shifted = workflow_from_protocol_graph(graph, "shifted_library", stop_steps={"clean"})
+    unshifted = workflow_from_protocol_graph(graph, "unshifted_library", stop_steps={"separate"})
+    return assemble_page(graph, (
         head(TITLE), '<div class="wrap" data-protocol-complete="true">', f"<h1>{TITLE}</h1>",
         '<p class="research-notes"><a href="01_chem.html">Research notes</a></p>',
-        info(f'<a href="{DOI}">Zuo and Stormo (2014)</a>. The printed LacOR2 sequence '
-             'illustrates one of the tested operator pools. The DNA strands shown in the '
-             'protein binding and separation steps track the DNA carried along each path.'),
-        WorkflowSection("Prepare one labeled pool, then recover and index both fractions",
-                        paths=(("shifted_library", ()), ("unshifted_library", ("separate",)))),
-        info("The Methods recommend a typical MiSeq single-end 75-base read. The study’s "
-             "GSM1499819 metadata place the fraction barcode inside the read before the "
-             "operator and its flanking sequence. " + LIMIT),
-        sp.section(indexed_library_reference()[1],
+        info(f'<a href="{DOI}">Zuo and Stormo (2014)</a>. LacOR2 represents a tested operator pool.'),
+        '<h2>Readout of the two gel fractions</h2>',
+        sp.read_spec_table(
+            [sp.read_spec("Read 1", "Unassigned", "Inline fraction barcode, then operator and flanks",
+                          "extract_then_include")],
+            "Separate the reads by the fraction barcode, then count each operator variant in the two fractions."
+        ),
+        info('The Methods give a typical MiSeq single-end 75-base setup. The '
+             '<a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1499819">'
+             'GSM1499819 sample record</a> describes the inline fraction barcode. ' + LIMIT),
+        sp.section(plan.library,
                    (READ_1,),
                    heading="Conditional read start on indexed LacOR2",
                    required_roles=("Read 1",),
+                   show_read_content=False,
                    intro="The reference read starts at the inline fraction index, "
                          "before the LacOR2 flank and operator."),
+        '<h2>From the labeled pool to the shifted-fraction library</h2>',
+        workflow_panel(shifted),
+        '<details><summary>Unshifted-fraction indexing</summary>',
+        workflow_panel(unshifted), '</details>',
+        '<details><summary>Full substrate preparation and fraction workflows</summary>',
+        protocol_graph_panels(graph, paths=(("shifted_library", ()), ("unshifted_library", ("separate",)))),
+        '</details>',
         "</div>",
     ))
+
 
 
 def selftest():

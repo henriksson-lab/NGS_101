@@ -126,8 +126,10 @@ def single_strand(reference):
 
 FINAL_CAPTION = ("INFERRED — 8-nt i5/i7 windows drawn; index lengths are not stated. MQ barcode-1 amplicon: "
                  "Read 1 crosses the N5–7 diversity bases, then the 8-nt analyte barcode and the MQ stem.")
-SEQUENCING_INTRO = ("MiSeq, ~4 million 50-bp single-end reads (Methods). Read 1 primer identity and index-read "
-                    "cycles are not stated; the TruSeq Read 1 primer is inferred from the source-built site.")
+SEQUENCING_INTRO = ("MiSeq reported 50-base single-end reads. Read 1 supplies the analyte barcode: the "
+                    "analysis counts released and heat-recovered reporters separately and normalizes "
+                    "both with spike-ins. The TruSeq Read 1 placement is inferred from the library "
+                    "site. Index-read acquisition remains unassigned.")
 
 
 def oligos():
@@ -190,8 +192,10 @@ def _library_prep(graph, sample, prefix, label, pcr1_cycles, primers):
     graph.react(prefix + "_cleanup", "Clean up and size-select (NucleoMag 1.2× bead:sample)", StepKind.SELECTION,
                 ((r2, InputRole.TEMPLATE), (kit3, InputRole.SELECTION)), (lib, w2))
     graph.discard(w2, "bead supernatant and washes")
-    graph.sequence(lib, SequencingPlan(library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
-                                       acquired_roles=("Read 1",), read_lengths={"Read 1": 50}))
+    graph.sequence(lib, SequencingPlan(library=lib.state, primers=tuple(SEQ_PRIMERS),
+                                       acquired_roles=("Read 1",), read_lengths={"Read 1": 50},
+                                       read_uses={"Read 1": "extract"},
+                                       unassigned_roles=("Index 1 (i7)", "Index 2 (i5)")))
     return [prefix + x for x in ("_oligo_cleanup", "_clean", "_oligo_cleanup_waste", "_purify", "_extend_p5", "_extend_mq", "_complete_round1", "_round1", "_pcr1",
                                  "_pcr_cleanup", "_round1_clean", "_pcr_cleanup_waste", "_pcr1_cleanup", "_round2",
                                  "_pcr2", "_size_select", "_library", "_size_select_waste", "_cleanup")]
@@ -241,13 +245,13 @@ def protocol_graph():
     ligand = graph.input("ligand", "sample: 125 µM ATP, 30 µM MQ, 25 µM PQ or PBS buffer", MaterialKind.BIOLOGICAL,
                          state=molecule("small-molecule sample", (role("cognate ligand"),)))
     released = graph.product("released", "'released' sample: SROs displaced into the supernatant", MaterialKind.MOLECULAR,
-                             chemical_state=SRO)
+                             state=single_strand(SRO), chemical_state=SRO)
     retained = graph.product("retained", "beads with SROs still paired to unswitched LBOs", MaterialKind.MOLECULAR, state=rows)
     graph.react("release", "Ligand binding (45 min, rotator) folds the LBO stem-loop and displaces the SRO; collect supernatant",
                 StepKind.BINDING, ((bound, InputRole.TEMPLATE), (ligand, InputRole.ANALYTE)), (released, retained))
     heat = graph.input("strand_separation", "Mg-free strand separation buffer, 95°C", MaterialKind.CONDITION)
     boiled = graph.product("boiled", "'boiled' sample: SROs heat-released from the beads", MaterialKind.MOLECULAR,
-                           chemical_state=SRO)
+                           state=single_strand(SRO), chemical_state=SRO)
     spent = graph.product("spent_beads", "beads carrying biotin-LBO", MaterialKind.WASTE)
     graph.react("boil", "Boil off the remaining SROs to measure total sensor (percentage release)",
                 StepKind.THERMAL_TREATMENT, ((retained, InputRole.TEMPLATE), (heat, InputRole.CONDITION)), (boiled, spent))

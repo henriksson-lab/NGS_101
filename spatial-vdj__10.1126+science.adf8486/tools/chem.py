@@ -15,6 +15,7 @@ import oligos_spatial_vdj as oligos
 import stahl_indexing as indexing
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition,AnnotationSlot,SourceClaim,SourceDiscrepancy
 from page import head, info, caveat, table
+import seqprimers as sp
 from protocol_views import assemble_page, WorkflowSection, PlanLimitationSection, HandoffSection
 from chemdraw import panel
 PAGE_FILE = 'spatial-vdj.html'
@@ -116,8 +117,16 @@ def amp(b,key,label,primers,programme,kapa=True):
         b.op(key,label,S.PCR,supplies,geometry=geometry,state=receptor_class(stage))
     else:
         reason=('The Rev A cDNA primer pair is now declared, but actual source reaction collections, first-cycle occupancy and products remain unassembled; knowing the primer orders does not validate the PCR.'if key in ('preamp','postcapture')else'Published indexing order and cited Ståhl primer patterns; actual sample index, occupied products and 2023 formulation remain unassembled. Precursor reagent concentrations are not assigned to the 2023 reaction.')
-        b.op(key,label,S.MAGIC,supplies,reason=reason,
-             state=receptor_class('captured') if key=='postcapture' else None)
+        if key == 'index':
+            indexed = b.g.product(
+                'index_product', 'INFERRED — representative indexed TRB product',
+                K.MOLECULAR, state=receptor_class('indexed'), inferred=True)
+            b.g.react(key, label, S.MAGIC, ((b.x, R.TEMPLATE),) + supplies, (indexed,),
+                      reason=reason)
+            b.x = indexed
+        else:
+            b.op(key, label, S.MAGIC, supplies, reason=reason,
+                 state=receptor_class('captured') if key == 'postcapture' else None)
 
 def cleanup(b,key,label):b.clean(key,label,extra=(b.stock(key+'_beads','Actualsource '+label+' bead allocation',K.SELECTION,R.SELECTION),))
 def qc(b,key,label):
@@ -369,12 +378,16 @@ def receptor_class(stage):
     return Construct(parts,'INFERRED — '+stage+' TRB molecule class; not an occupied transcript reconstruction')
 
 
+def product_scene(con, label):
+    bottom = complement_segments(list(con))
+    return Scene.duplex(list(con), bottom=bottom,
+                        unpaired=tuple(seg.name for seg in bottom if seg.is_role_token()),
+                        label=label)
+
+
 def step_scene(stage,*,primers=False):
     con=visium_rev_a.full_cdna() if stage=='input' else receptor_class(stage)
-    bottom=complement_segments(list(con))
-    sc=Scene.duplex(list(con),bottom=bottom,
-        unpaired=tuple(seg.name for seg in bottom if seg.is_role_token()),
-        label='Full-length cDNA' if stage=='input' else 'INFERRED — '+stage+' TRB class')
+    sc=product_scene(con, 'Full-length cDNA' if stage=='input' else 'INFERRED — '+stage+' TRB class')
     sc.labels('top')
     if primers:
         # These are independent reagent orders. Do not place a V primer against
@@ -463,81 +476,94 @@ def molecular_walkthrough():
     return w
 
 
+def retained_walkthrough(graph):
+    source = graph.materials['source'].state
+    workflow = Workflow(MolecularState('Spatially tagged cDNA before fragmentation',
+                                       tuple(source.rows())), track_graph=False)
+    products = (
+        ('capture_product', 'Enrich constant-region bait targets', 'Receptor cDNA with the original spatial tag'),
+        ('rep1_outer_product', 'Amplify the outer TRB region', 'Tag-side end retained and V-region end bounded'),
+        ('rep1_inner_product', 'Add the inner V-primer handle', 'Read 2 handle added while the spatial tag is retained'),
+        ('index_clean_kept', 'Pool all four inner products, add the sample index and clean up',
+         'Representative indexed library with an unassigned sample-index value'),
+    )
+    for material_id, action, label in products:
+        scene = product_scene(graph.materials[material_id].state, label)
+        workflow.react(action, scene.rows(), name='INFERRED — ' + label)
+    return workflow
+
+
 def render_page():
-    g=protocol_graph()
-    paper='<a href="https://www.science.org/doi/full/10.1126/science.adf8486">Published article</a>'
-    data='<a href="https://www.science.org/doi/suppl/10.1126/science.adf8486/suppl_file/science.adf8486_data_s1_to_s5.zip">Data S1 (within Data S1–S5)</a>'
-    reads=table(('Read', 'Cycles', 'How to interpret it'), (
-        ('Read 1', str(g.sequencing['library'].read_lengths['Read 1']),
-         'Short spatial-tag read. The published run recipe is explicit; an exact cycle-by-cycle SR binding and base map is not assembled here.'),
-        ('Index read', str(g.sequencing['library'].read_lengths['Index']),
-         'Single six-base sample index. The cited PCR Index order is P7 + XXXXXX + the Read2 foot; the displayed library strand carries its complement. Sample-specific bases and sample-sheet assignments remain unassigned.'),
-        ('Read 2', str(g.sequencing['library'].read_lengths['Read 2']),
-         'Long receptor read. The authors designed the asymmetric run to cover the entire CDR3 and part of the constant region from the 5′ end.'),
-    ))
-    identifiers=table(('Information', 'Meaning', 'Interpretation limit'), (
-        ('Spatial barcode', 'Links a receptor molecule to a Visium tissue spot and the matched gene-expression map.',
-         'A spot is a spatial sampling unit, not an individual-cell identifier. The final article’s LR parsing extracts 16 bases after the adapter anchor.'),
-        ('UMI', 'Groups amplified reads derived from the same tagged molecule within a spot.',
-         'The LR parsing extracts the next 12 bases. The SR pipeline groups by the combination of spatial barcode and UMI; UMI counts are not cell counts.'),
-        ('CDR3 and receptor annotation', 'Identify and compare receptor clonotypes using the receptor sequence and MiXCR calls.',
-         'A clonotype label is a computational assignment, not a sample index, antigen-specificity measurement or physical pairing of receptor chains.'),
-        ('Sample index', 'Separates prepared tissue-section libraries multiplexed on the sequencer.',
-         'All four TRB PCR replicates for an individual sample receive the same index.'),
-    ))
-    branches=table(('Route', 'Receptor coverage and purpose', 'Scope on this page'), (
-        ('SR Spatial VDJ', 'TRA or TRB, using seminested V-region PCR and asymmetric Illumina reads.',
-         'The TRB branch is represented: 12-cycle outer PCR, 8-cycle inner PCR. TRA uses a 14-cycle outer PCR and different V primers.'),
-        ('LR Spatial VDJ', 'Full-length IG and TR transcripts, prepared as PacBio SMRTbell libraries; used for IG somatic hypermutation and class-switch analyses.',
-         'Context only. Its adapter ligation and long-read preparation are not modelled by the SR workflow.'),
-        ('Bulk / validation PCR', 'Separate experiments validate receptor sequences or evaluate capture.',
-         'These are not interchangeable spatial libraries; the supplementary Fig. S1F validation PCR loses the spatial barcode.'),
-    ))
-    return assemble_page(g,[head('Spatial VDJ — spatial receptor sequencing, short-read TRB'),
+    graph = protocol_graph()
+    plan = graph.sequencing['library']
+    read_specs = (
+        sp.read_spec('Read 1', plan.read_lengths['Read 1'], 'Spatial barcode and UMI side',
+                     'extract'),
+        sp.read_spec('Index 1 (i7)', plan.read_lengths['Index'], 'Single sample index',
+                     'demultiplex'),
+        sp.read_spec('Read 2', plan.read_lengths['Read 2'], 'TRB CDR3 and part of the constant region',
+                     'include'),
+    )
+    return assemble_page(graph, [
+        head('Spatial VDJ — spatial receptor sequencing, short-read TRB'),
         '<div class="wrap" data-protocol-complete="true"><h1>Spatial VDJ</h1>',
-        '<p class="subtitle">Map lymphocyte receptor clones back to their tissue locations.</p>',
-        info('<a href="https://doi.org/10.1126/science.adf8486">Engblom, Thrane, Lin et al., <i>Science</i> (2023)</a>. This schematic follows the published <strong>short-read TRB</strong> preparation, starting from full-length Visium cDNA before fragmentation.'),
-        '<nav aria-label="On this page"><a href="#principle">What it measures</a> · <a href="#preparation">Preparation</a> · <a href="#primers">Primers</a> · <a href="#readout">Readout</a> · <a href="#limits">Scope and limits</a></nav>',
-        '<h2 id="principle">Connect receptor identity to tissue position</h2>',
-        '<p>Spatial VDJ adds immune-receptor sequencing to a spatial gene-expression experiment. A receptor’s complementarity-determining region 3 (<strong>CDR3</strong>) helps distinguish lymphocyte clones. The spatial barcode places that sequence on the tissue image, so clone distributions can be compared with gene-expression patterns and anatomical regions.</p>',
-        '<p>The crucial starting point is <strong>full-length cDNA before fragmentation</strong>. The receptor sequence and the spatial tag are still connected at that stage. Constant-region hybridization capture enriches rare receptor transcripts; the short-read route then uses seminested PCR to bring the CDR3 region within reach of Illumina sequencing. '+paper+', Results “Spatial VDJ” and target-enrichment/SR Methods.</p>',
-        HandoffSection(),
-         '<h2 id="preparation">Step by step: from full-length cDNA to the TRB library</h2>',
-        '<p>Follow the connected molecular states below. The top strand runs from the spatial-tag end toward the receptor’s V end; its receptor sequence therefore appears in the reverse order to the original RNA. A variable <strong>constant / J / CDR3 / V</strong> region replaces the unknown transcript, with no invented allele or measurable length. Each reagent row gives a source primer, not a fabricated occupied V-gene binding site.</p>',
-        caveat('INFERRED — the walkthrough shows expected molecular classes, not validated full amplicons. The upstream Visium duplex and input primer orders are source declarations. The selected receptor products retain those source tag features; their V-site placement, full amplicon sequence and selected sample-index values remain unresolved; the cited Ståhl index-primer patterns are now declared. Dotted inferred sequence and bracketed regions preserve those limits. The separate process graph below records the actual partial-validation boundary.'),
-        workflow_panel(molecular_walkthrough(),caption='Step-by-step SR-TRB preparation: source input, receptor capture, outer PCR, seminested handle addition and indexed library class'),
-        table(('Receptor / index PCR','Published programme'),(
-            ('Outer TRB, 12 cycles','98°C 5 min; 12 × (98°C 20 s, 65°C 30 s, 72°C 90 s); 72°C 7 min.'),
-            ('Inner TRB, 8 cycles','98°C 5 min; 8 × (98°C 20 s, 72°C 30 s, 72°C 90 s); 72°C 7 min. Both consecutive 72°C entries are retained as printed.'),
-            ('Indexing, 8 cycles','98°C 3 min; 8 × (98°C 20 s, 60°C 30 s, 72°C 90 s); 72°C 5 min.'))),
-        '<p><strong>Why capture IG for a TRB experiment?</strong> The authors cocaptured IG and TR to provide enough product for the capture protocol despite low TR transcript abundance. They recommend both probe pools for either sequencing route. The selected 1:3 ratio comes from triplicating TR probe sequences in the order and mixing equal volumes of the resulting IG and TR pools; it does not mean adding three volumes of TR pool. '+paper+', “Target enrichment of spatial cDNA”.</p>',
-        '<h2 id="primers">How to reconstruct the primers</h2>',
-        '<p>All ordering sequences below are written <strong>5′→3′</strong>. The upstream Visium Rev A appendix supplies the cDNA primer pair; the receptor-specific orders come from published Data S1. Gene-specific target portions and shared 5′ tails are kept separate so that a handle is not mistaken for a genomic binding site.</p>',
-        table(('Primer or stage','Sequence or construction,5′→3′','Design and binding role'),primer_design_rows()),
-        panel(partread1_binding().rows(),caption='Computed PartRead1 binding on a denatured strand of the imported Visium Rev A cDNA. Barcode and UMI lie on the extension side and are retained in receptor-directed products. The other original strand is not shown in this site view; no TRBV coordinate or full receptor amplicon is asserted.'),
-        '<p><strong>PartRead1</strong> recognizes the universal partial Read1 sequence of the spatial cDNA and is reused in both receptor-specific PCRs. <strong>Outer TRBV</strong> primers target V genes upstream of CDR3. <strong>Inner TRBV</strong> primers target closer to CDR3 and carry a shared Read2-compatible 5′ handle for subsequent TruSeq indexing. One matching V-gene example is shown below; each reaction uses the published primer pool, not just this pair. '+data+', SR-Spatial VDJ worksheets.</p>',
-        '<details><summary>Earlier read-through check</summary><p>Raw tonsil FASTQs are deposited under controlled access at <a href="https://ega-archive.org/datasets/EGAD00001011062">EGA</a>. The public <a href="https://zenodo.org/records/7961605">Zenodo archive</a> also contains processed TSV exports. We checked only their <code>targetSequences</code> fields in the first 100 TRB rows, finding no informative P5/P7/Read1/Read2 adapter read-through; this does not establish absence in the full dataset. Saved-input VDJCA contents and raw EGA reads were not inspected. Upstream trimming and UMI collapsing still limit interpretation. This earlier read-through search is now superseded for the primer patterns by the supplied Ståhl original. It does not establish sample-specific index values or modifications.</p></details>',
-        '<p><strong>Historical indexing source recovered.</strong> <a href="https://doi.org/10.1126/science.aaf2403">Ståhl et al.2016</a>, published supplement PDF pp8–9, supplies the three PCR orders above. This is the method explicitly cited by Engblom’s indexing paragraph. The precursor qPCR uses InPE1.0 0.5 µM, InPE2.0 0.01 µM and PCR Index 0.5 µM, with KAPA HiFi HotStart ReadyMix KK2601 and EVA green. These are the <em>2016 precursor conditions</em>; the 2023 eight-cycle programme is shown above, and exact 2023 reagent doses are not assigned from that citation alone. This does not replace the Visium starting cDNA with the older ST capture/IVT preparation.</p>',
-        panel(index_binding('forward').rows(),caption='INFERRED — InPE1.0 binding to the retained PartRead1 end of the denatured inner-product class; the P5/Read1 extension is a first-cycle overhang. Only the local handle is shown. Pairing is computed from the source oligos; receptor occupancy is not asserted.'),
-        panel(index_binding('index').rows(),caption='INFERRED — local handle view: PCR Index binds through its 13-base Read2 foot; P7 and the selected six-base index overhang. InPE2.0 is an alternative primer at the same end, covering the entire 34-base handle, not a simultaneously occupied overlapping site.'),
-        panel(primer_example().rows(),caption='Independent source primer orders: the universal pair and one TRBV outer/inner example. Only the3′ target-specific part of an inner primer participates in its first-cycle receptor binding; its shared 5′ handle is carried as an overhang.'),
-        '<p><strong>Reusing the design.</strong> Choose the matching outer/inner gene entry from the published pool: the same gene name identifies a pair, not identical binding positions. Outer targets lie 5′ of CDR3; inner targets lie closer to CDR3. Keep the source Read2 handle at the 5′ end of an inner primer, with its V-specific sequence at the3′ end. No universal sequence alone selects a receptor. Re-targeting requires the relevant transcript/allele and actual binding coordinates; the displayed variable transcript cannot establish those sites, amplicon length or specificity. Gene-specific annealing should be assessed from the binding portion rather than treating the nonbinding5′ handle as a first-cycle duplex.</p>',
-        '<p><strong>What is inherited, and what is added?</strong> Spatial barcode and UMI come from the Visium starting cDNA. The outer/inner primers do not create new ones. The inner primer adds the Read2-compatible handle. The later index PCR adds sample demultiplexing information; its three primer patterns and six-base index location are supplied by the explicitly cited Ståhl method. Individual sample/index assignments are still unassigned.</p>',
-        '<p><strong>Capture probes</strong> target IG and TRA/TRB constant regions. <strong>Blocking oligos</strong> occupy universal adapter sequences to reduce off-target capture. The Read1+polyT blocker contains a degenerate N window and a polyT tract; those N bases are a reagent pattern, not a declared barcode or UMI for a particular molecule.</p>',
-        panel(oligos.pool_scene('blockers').rows(),caption='The two published capture-blocker patterns from Data S1. N and V retain their source degeneracy; terminal modifications are not assigned from sequence-only cells.'),
-        '<details><summary>All published oligo sequences</summary><p>Whole source orders are retained, including repeated source rows. Sequences alone do not establish terminal modifications, occupied transcript binding sites or a complete library construct.</p>',oligo_tables(),'</details>',
-        '<h2 id="readout">What the reads and identifiers tell you</h2>',reads,
-        '<p>The final article gives an explicit 16-base spatial barcode followed by a 12-base UMI in its <em>long-read processing</em> description. That verifies the tag interpretation, but does not by itself establish every short-read cycle boundary or a complete Visium primer structure. '+paper+', “LR Spatial VDJ read processing” and “SR Spatial VDJ clonotype analysis”.</p>',identifiers,
-        '<p><strong>From reads to a tissue map.</strong> The published SR analysis filters low-quality reads, requires a valid Visium barcode and the inner-V primer sequence, and collapses reads by barcode plus UMI. For tonsil repertoire analysis, each UMI group must have at least three supporting reads. MiXCR supplies CDR3/clonotype calls, which become a clone-by-spatial-barcode count matrix and are matched to the gene-expression map. The authors also filter index-hopping candidates and a small number of suspected overamplification artifacts. These analysis choices affect the reported clone map; sequencing yield alone is not a count of clones or cells. '+paper+', “SR Spatial VDJ clonotype analysis”.</p>',
-        '<h2 id="limits">Branches and interpretation limits</h2>',branches,
-        '<p><strong>Spatial colocalization does not physically pair receptor chains.</strong> Spatial VDJ captures individual receptor transcripts. The paper predicts IG heavy/light pairing computationally with “repair” and evaluates predictions using matched single-cell VDJ data. A TRB map alone does not identify its paired TRA chain or establish antigen specificity. '+paper+', receptor-pairing Results.</p>',
-        caveat('This page represents the published preparation order and source oligos. The pre-fragmentation starting duplex and cDNA primer pair now come from the exact cited Visium Rev A declaration. The cited Ståhl primer patterns and their handle binding sites are now resolved. Selected index values, terminal modifications of the Data S1 reagents, occupied receptor sites, complete amplicons and a source-qualified full SR sequencing cycle map remain unassembled. These are model boundaries, not a claim that the publication omits those details.'),
-        '<details><summary>Read-plan detail</summary>',PlanLimitationSection('library'),'</details>',
-        '<h2>Published source discrepancies</h2>',AnnotationSlot.BEFORE_WORKFLOW,
-        '<details><summary>Full reaction workflow, physical fractions and validation</summary><p>The expanded workflow retains separate PCR replicates, cleanup fractions, analytical aliquots and stock remainders. Its unresolved transitions expose where molecular products or reagent geometry have not been assembled.</p>',
-        WorkflowSection('Source-qualified SR-TRB reaction workflow'),'</details>',
+        info('<a href="https://doi.org/10.1126/science.adf8486">Engblom, Thrane, Lin et al., '
+             '<i>Science</i> (2023)</a>. This page shows the short-read TRB route from full-length '
+             'Visium cDNA to a tissue map of receptor clonotypes.'),
+        '<h2 id="readout">Sequencing readout</h2>',
+        sp.read_spec_table(read_specs, 'Reported NovaSeq 6000 SP run for short-read TRB. '
+                           'The exact short-read primer register and complete cycle boundaries remain open.'),
+        '<p>The short-read analysis groups reads by spatial barcode and UMI. The published '
+        'long-read analysis reports a 16-base spatial barcode and a 12-base UMI. Each '
+        'spatial barcode identifies a capture spot. CDR3 calls locate clonotypes on the tissue '
+        'map. The assay captures individual receptor transcripts.</p>',
+        panel(product_scene(graph.materials['index_clean_kept'].state,
+                            'INFERRED — indexed TRB library').rows(),
+              caption='INFERRED — representative indexed TRB product. '
+              'The spatial tag is inherited from the Visium cDNA. The cited Ståhl primers supply '
+              'the sample-index position. The occupied V sites, full amplicons and sample-specific '
+              'index values remain unresolved.'),
+        '<h2 id="preparation">How the library is made</h2>',
+        '<p>Capture enriches full-length receptor cDNA. Outer and inner PCR retain the original '
+        'spatial tag and bring CDR3 into reach of the long read. The four inner products for one '
+        'sample are pooled before adding a shared sample index.</p>',
+        workflow_panel(retained_walkthrough(graph), caption='One retained replicate through its '
+                       'inner TRB product and the representative indexed sample library. '
+                       'The other three replicates and the sequencing pool are detailed below.'),
+        '<h3>Published source discrepancies</h3>', AnnotationSlot.BEFORE_WORKFLOW,
+        '<details><summary>Visium input and sequencing evidence</summary>', HandoffSection(),
+        PlanLimitationSection('library'),
+        '<p>The linked <a href="https://doi.org/10.1126/science.aaf2403">Ståhl et al. supplement</a> '
+        'supplies three indexing primer patterns on pp. 8–9. The 2023 Methods supply the selected '
+        'indexing programme. The exact 2023 reagent formulation and sample-sheet values remain open.</p>',
+        '<p>The <a href="https://ega-archive.org/datasets/EGAD00001011062">EGA raw deposit</a> '
+        'is controlled access. The earlier <a href="https://zenodo.org/records/7961605">Zenodo</a> '
+        'check examined only the first 100 processed TRB rows. It recovered no informative adapter '
+        'read-through in those rows. The actual untrimmed reads and primer contacts remain unverified.</p>',
+        '</details>',
+        '<details><summary>Primer contacts and source oligos</summary>',
+        table(('Primer or stage', 'Sequence or construction, 5′→3′', 'Design and binding role'),
+              primer_design_rows()),
+        panel(partread1_binding().rows(), caption='Computed PartRead1 contact on the retained Visium '
+              'handle. The transcript-side V coordinates remain open.'),
+        panel(index_binding('forward').rows(), caption='INFERRED — InPE1.0 at the retained PartRead1 end.'),
+        panel(index_binding('index').rows(), caption='INFERRED — PCR Index on the copied Read 2 handle. '
+              'InPE2.0 is a separate alternative at the overlapping site.'),
+        panel(primer_example().rows(), caption='Independent source primer orders for the universal '
+              'pair and one TRBV example.'),
+        oligo_tables(), '</details>',
+        '<details><summary>Earlier preparation and detailed TRB walkthrough</summary>',
+        workflow_panel(molecular_walkthrough(), caption='Published SR-TRB preparation and conditional '
+                       'molecular classes'), '</details>',
+        '<details><summary>Other published routes</summary>',
+        '<p>Short-read TRA uses different V primers. The separate long-read route prepares '
+        'PacBio libraries from full-length IG and TR transcripts. Bulk and validation PCR '
+        'experiments have their own sampling and barcode boundaries.</p></details>',
+        '<details><summary>Full reaction workflow, physical fractions and validation</summary>',
+        WorkflowSection('Source-qualified SR-TRB reaction workflow'), '</details>',
         '<p class="research-notes"><a href="01_spatial_vdj.html">Research notes and source-reading scope</a></p>',
-        '</div>'])
+        '</div>',
+    ])
 
 
 def selftest():

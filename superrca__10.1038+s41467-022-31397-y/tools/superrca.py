@@ -48,14 +48,14 @@ def cluster(*, labelled: bool = False) -> Scene:
     return sc
 
 
-def workflow() -> Workflow:
+def workflow(*, compact: bool = False) -> Workflow:
     w = Workflow(MolecularState("patient genomic DNA",
                                 tuple(molecule("patient genomic DNA", tuple(GENOMIC)).rows())),
                  track_graph=False)
     amplicon_duplex = Scene.duplex((IDH2_R140Q,), label="Local IDH2 R140Q amplicon interval")
-    w.pcr("INFERRED local IDH2 R140Q interval — high-fidelity target PCR, 15 cycles", PCR,
+    w.pcr("INFERRED — amplify a representative target interval", PCR,
           amplicon_duplex.rows(), name="target amplicon",
-          note="The PCR uses SuperFi DNA polymerase, its separately supplied buffer, "
+          note="The 15-cycle PCR uses SuperFi DNA polymerase, its separately supplied buffer, "
                "and dNTPs. The reference R140Q interval is shown in its coding "
                "orientation. Whole amplicon boundaries and occupied sites remain unassigned.")
     w.react("Anneal ligation template across the amplicon ends",
@@ -91,11 +91,12 @@ def workflow() -> Workflow:
             padlock_circle.rows(),
             name="padlock circles around primary RCA product",
             note=PADLOCK_CLOSURE.statement + " Exact arms and backbone remain unassigned pending original supplementary material.")
-    w.react("Incubate the ligated padlocks with secondary polymerase mix",
-            padlock_circle.rows(),
-            name="preincubated padlock circles",
-            note="The secondary primers and nucleotide mixture are added after this preincubation. "
-                 "The inherited reaction mixture remains present.")
+    if not compact:
+        w.react("Incubate the ligated padlocks with secondary polymerase mix",
+                padlock_circle.rows(),
+                name="preincubated padlock circles",
+                note="The secondary primers and nucleotide mixture are added after this preincubation. "
+                     "The inherited reaction mixture remains present.")
     w.react("Added primers and Phi29 perform secondary RCA",
             cluster().rows(),
             name="superRCA object",
