@@ -495,17 +495,35 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.CLEANUP, ((pooled, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
                 (initial, initial_waste), changes_molecule=False)
     graph.discard(initial_waste, "Removed while the initial bead fraction is retained.")
-    buffer = graph.input("post_pcr_rebinding_buffer", "Water and AMPure buffer for repeated workups",
-                         MaterialKind.CONDITION)
+    cleanup_source = source + " Supplementary Protocol §§13.4–13.9"
+    retained_beads = initial
+    for pass_number in range(1, 5):
+        key = f"library_wash_{pass_number}"
+        buffer = graph.input(key + "_buffer", "Water and AMPure buffer for this resuspension",
+                             MaterialKind.CONDITION, source=cleanup_source)
+        ethanol = graph.input(key + "_ethanol", "80% ethanol for two washes",
+                              MaterialKind.CONDITION, source=cleanup_source)
+        washed = graph.product(key + "_retained", "DNA on the retained AMPure beads",
+                               MaterialKind.MOLECULAR, state=retained_beads.state)
+        waste = graph.product(key + "_waste", "Removed wash liquids", MaterialKind.WASTE)
+        graph.react(key, f"Resuspend and wash the retained beads, pass {pass_number}",
+                    StepKind.CLEANUP, ((retained_beads, InputRole.TEMPLATE),
+                                       (buffer, InputRole.CONDITION), (ethanol, InputRole.CONDITION)),
+                    (washed, waste), changes_molecule=False, source=cleanup_source)
+        graph.discard(waste, "Removed while the bead-bound library is retained.")
+        graph.declare_reviewed_scope((key, buffer.id, ethanol.id), cleanup_source)
+        retained_beads = washed
+    elution = graph.input("post_pcr_elution_buffer", "Elution Buffer for the final recovery",
+                           MaterialKind.CONDITION, source=cleanup_source)
     cleaned = graph.product("sequencing_pool", "Purified sci-Hi-C PCR pool in EB",
-                            MaterialKind.LIBRARY, state=final)
-    waste = graph.product("post_pcr_waste", "Removed liquids from repeated bead workups",
-                          MaterialKind.WASTE)
-    graph.react("clean_library_pool", "Repeat the resuspension and washes, then elute the library",
-                StepKind.CLEANUP, ((initial, InputRole.TEMPLATE), (buffer, InputRole.CONDITION)),
-                (cleaned, waste), changes_molecule=False)
-    graph.discard(waste, "Removed during repeated workups before the final elution.")
-    graph.declare_reviewed_scope(("bind_library_pool", buffer.id), source + " Supplementary Protocol §13.4–13.9")
+                            MaterialKind.LIBRARY, state=retained_beads.state)
+    residual = graph.product("post_pcr_waste", "Beads and material outside the final eluate",
+                             MaterialKind.WASTE)
+    graph.react("clean_library_pool", "Elute the library from the washed beads",
+                StepKind.CLEANUP, ((retained_beads, InputRole.TEMPLATE), (elution, InputRole.CONDITION)),
+                (cleaned, residual), changes_molecule=False, source=cleanup_source)
+    graph.discard(residual, "Excluded by the final elution transfer.")
+    graph.declare_reviewed_scope(("bind_library_pool", elution.id), cleanup_source)
     qc_source = source + " Supplementary Protocol §§13.9 and 14.1"
     qubit = graph.product("library_qubit", "Qubit concentration aliquot", MaterialKind.QC)
     junction_qc = graph.product("library_junction_qc", "Library aliquot for EcoRI junction validation",

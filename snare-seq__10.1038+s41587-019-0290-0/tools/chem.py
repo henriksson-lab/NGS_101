@@ -446,9 +446,14 @@ def protocol_graph() -> ProtocolGraph:
         Row(chunks=[("Residual copies and non-target product recovery are unassigned.", None, False)]),
     ))
     rna_amp = mol("rna_amp", "Tso-PCR amplified RNA preparation", rna_amp_state)
+    add_input("rna_enrichment_primer", "Separate Tso-PCR addition for the cDNA enrichment", MaterialKind.OLIGO,
+              state=TSO_PCR)
+    add_input("rna_enrichment_polymerase", "Polymerase for the separate cDNA enrichment PCR",
+              MaterialKind.CATALYST)
     add_step("rna_enrich", "Enrich cDNA with Tso-PCR alone", StepKind.PCR,
-             (Input(selected_rna_material.id, InputRole.TEMPLATE), Input("tso_pcr", InputRole.STRUCTURAL),
-              Input("pcr_polymerase", InputRole.CATALYST)), (rna_amp,),
+             (Input(selected_rna_material.id, InputRole.TEMPLATE),
+              Input("rna_enrichment_primer", InputRole.STRUCTURAL),
+              Input("rna_enrichment_polymerase", InputRole.CATALYST)), (rna_amp,),
              geometry=PCRGeometry.symmetric(
                  rna_template, PCRPrimer("Table S4 Tso-PCR", TSO_PCR, anneal_nt=len(TSO_PCR)),
                  statement="The same source primer binds opposing SMART sites on the "
@@ -609,7 +614,7 @@ def protocol_graph() -> ProtocolGraph:
         "tso", "reverse_transcriptase", "gap_fill_polymerase", "t7_ligase", "rt_ligation",
         "exonuclease_i", "exo_i", "preamp_bead_count", "allocate_preamp_beads",
         "preamp_bead_spin", "pellet_preamp_beads", "tso_pcr", "nextera_r2", "pcr_polymerase", "preamp_pcr",
-        "preamp_column", "purify_preamp", "split_halves", "spri_06x", "rna_pre_selection", "rna_enrich",
+        "preamp_column", "purify_preamp", "split_halves", "spri_06x", "rna_pre_selection", "rna_enrichment_primer", "rna_enrichment_polymerase", "rna_enrich",
         "spri_06x_second", "rna_post_selection", "nextera_xt", "rna_xt_inventory",
         "rna_xt_tagment", "rna_finish_p5", "rna_finish_p7", "finish_rna", "p5xx_tso", "ad2x", "finish_atac", "page_gel", "size_atac", "atac_column", "purify_atac",
         "rna_library", "atac_library",

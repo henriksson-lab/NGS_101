@@ -227,8 +227,8 @@ def protocol_graph():
                            MaterialKind.CATALYST)
     adapter_rna=graph.product("adapter_rna","3-prime-adapter-ligated RBP-bound RNA",
                               MaterialKind.MOLECULAR,state=tuple(rna_adapter_ligation_rows()))
-    free_adapter=graph.product("free_rna_adapter","unincorporated RNA adapter",
-                               MaterialKind.WASTE)
+    free_adapter=graph.product("free_rna_adapter", "Unincorporated RNA adapter in the ligation mixture",
+                               MaterialKind.ADAPTER, state=rna_adapter.state)
     rna_geometry=reported_adapter_end(
         "X1A RNA adapter",kind="single-strand",polarity="5-prime",
         terminal_sequence=RNA_X1A_BARCODE+"N"*5+X1A_TAIL,
@@ -238,7 +238,19 @@ def protocol_graph():
                 StepKind.LIGATION,
                 ((repaired,InputRole.TEMPLATE),(rna_adapter,InputRole.STRUCTURAL),
                  (rna_ligase,InputRole.CATALYST)),(adapter_rna,free_adapter),geometry=rna_geometry)
-    graph.discard(free_adapter,"on-bead ligation lets the washes remove unincorporated adapter (paper Methods)")
+    wash_source = "Published eCLIP Supplementary Protocol 1, Wash beads after RNA adapter ligation"
+    wash_buffer = graph.input("post_adapter_wash_buffers", "Wash buffer and high-salt wash buffer",
+                              MaterialKind.CONDITION, source=wash_source)
+    washed_rna = graph.product("washed_rna_adapter_complexes", "Adapter-ligated complexes on washed beads",
+                               MaterialKind.MOLECULAR, state=adapter_rna.state)
+    adapter_waste = graph.product("post_adapter_supernatants", "Separated washes and unincorporated adapter",
+                                  MaterialKind.WASTE)
+    graph.react("wash_rna_adapter", "Wash the ligated complexes on the magnet before gel loading",
+                StepKind.CLEANUP, ((adapter_rna, InputRole.TEMPLATE), (free_adapter, InputRole.TEMPLATE),
+                                   (wash_buffer, InputRole.CONDITION)), (washed_rna, adapter_waste),
+                changes_molecule=False, source=wash_source)
+    graph.discard(adapter_waste, "Removed with the source washes. Exact adapter recovery is unassigned.")
+    graph.declare_reviewed_scope((wash_buffer.id, "wash_rna_adapter"), wash_source)
     membrane=graph.input("membrane","SDS-PAGE, nitrocellulose transfer and band-to-+75 kDa excision",
                          MaterialKind.SELECTION)
     proteinase=graph.input("proteinase_k","Proteinase K",MaterialKind.CATALYST)
@@ -248,7 +260,7 @@ def protocol_graph():
                              MaterialKind.WASTE)
     graph.react("membrane_select","Select the RBP band to 75 kDa above it and release RNA",
                 StepKind.SELECTION,
-                ((adapter_rna,InputRole.TEMPLATE),(membrane,InputRole.SELECTION),
+                ((washed_rna,InputRole.TEMPLATE),(membrane,InputRole.SELECTION),
                  (proteinase,InputRole.CATALYST)),(released,off_window))
     graph.discard(off_window,"membrane outside the excised lane region is not processed")
     rt_primer=graph.input("rt_primer","AR17 reverse-transcription primer",

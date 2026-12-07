@@ -157,7 +157,7 @@ def walkthrough(graph):
     add('3 · SSIII extends to the protein crosslink stop',_linear_scene(materials['rt_hybrid'].state).rows(),
         'INFERRED — source primer-derived linear cDNA reference',
         'RNA/primer/dNTP annealing70°C5min then42°C. SSIII42°C10min,50°C40min,55°C20min; hold4°C. The cDNA retains the complete RT primer, copies the upstream L3 interval and an unassigned RNA interval to crosslink stop. The focused cDNA reference does not establish exact peptide occupancy or quantitative truncation. Printed source volume inconsistencies remain stated below.')
-    add('4 · Digest RNA, then physically recover and size-select cDNA',_linear_scene(materials['gel_recovery_retained'].state).rows(),
+    add('4 · Digest RNA, then physically recover and size-select cDNA',materials['rnase_mixture'].state.rows(),
         'INFERRED — selected cDNA class; digestion and purification are separate',
         '95°C2min then RNaseA37°C20min produces RNA fragments; ethanol recovery follows.6%TBE-urea gel selects100–175nt and175–350nt classes, recovered separately. No degradation fragment is silently removed before cleanup. This reference selects one class; the other fraction and residual material remain separate in the preparation graph.')
     add('5 · CircLigase closes the cDNA3′OH to its original5′P',materials['cdna_circle'].state,
@@ -188,9 +188,10 @@ def protocol_graph():
     g=ProtocolGraph('iCLIP — replicate-1 source preparation',authority=SOURCE,representation='published_instance')
     def state(label):return Construct([Segment(label,'[unassembled occupied molecular state]',placeholder=True,inferred=True)],name=label)
     def condition(i,label):return g.input(i,label,K.CONDITION)
-    def clean(i,x,label,carrier=None):
+    def clean(i,x,label,carrier=None,*,retained_state=None):
         c=condition(i+'_conditions',label)
-        y=g.product(i+'_retained','Retained '+label,K.MOLECULAR,state=x.state)
+        y=g.product(i+'_retained','Retained '+label,K.MOLECULAR,
+                    state=x.state if retained_state is None else retained_state)
         w=g.product(i+'_removed','Physically separated recovery rejects; composition unassigned',K.WASTE)
         ports=[(x,R.TEMPLATE),(c,R.CONDITION)]
         if carrier:ports.append((carrier,R.STRUCTURAL))
@@ -255,19 +256,24 @@ def protocol_graph():
     digestion_source = 'Published iCLIP Supplementary Methods p. 3, RT and RNA removal'
     denature_heat = condition('rt_hybrid_heat', '95 °C for 2 minutes before RNA removal')
     denatured = g.product('heated_rt_hybrid', 'Heat-denatured reverse-transcription mixture',
-                           K.MOLECULAR)
+                           K.MOLECULAR, state=cdna.state)
     g.react('heat_rt_hybrid', 'Heat the cDNA–RNA mixture before adding RNase A',
             S.THERMAL_TREATMENT, ((cdna,R.TEMPLATE),(denature_heat,R.CONDITION)), (denatured,),
             source=digestion_source)
     rnase = g.input('rnase_a', 'Source RNase A, 1 µL; incubate at 37 °C for 20 minutes',
                     K.CATALYST)
+    digestion_view = _linear_scene(denatured.state)
+    digestion_view.strand('digested RNA', [
+        Segment('RNA digestion products and possible residual template', '[RNA]', placeholder=True),
+    ], label='Separate RNA-derived material before precipitation')
     digested = g.product('rnase_mixture', 'cDNA and RNA digestion products before physical recovery',
-                         K.MOLECULAR, state=linear_cdna(), inferred=True)
+                         K.MOLECULAR, state=digestion_view, inferred=True)
     g.react('remove_rna', 'Digest RNA with RNase A', S.DIGESTION,
             ((denatured,R.TEMPLATE),(rnase,R.CATALYST)), (digested,), source=digestion_source)
     g.declare_reviewed_scope((denature_heat.id, 'heat_rt_hybrid'), digestion_source)
     blue2=g.input('cdna_glycoblue','Source0.5µlGlycoBlue for cDNA precipitation',K.MOLECULAR)
-    recovered=clean('cdna_precipitation',digested,'TE/acetate/ethanol precipitation;6µlresuspension',blue2)
+    recovered=clean('cdna_precipitation',digested,'TE/acetate/ethanol precipitation;6µlresuspension',
+                    blue2, retained_state=denatured.state)
     gel=clean('cdna_size_gel',recovered,'6percentTBEurea gel;100–175nt and175–350nt selected classes')
     sized = g.product('cdna_size_fraction_selected', 'Excised L2 gel slice (100–175 nt cDNA)',
                       K.MOLECULAR, state=gel.state)
@@ -295,7 +301,7 @@ def protocol_graph():
     cdna=clean('gel_recovery',eluate,'Precipitate recovered filtrate and resuspend L2 cDNA in 12µL',glycogen)
     g.declare_reviewed_scope((crushed.id, 'crush_l2_gel', spinx.id, 'clear_l2_extract'), gel_source)
     lig2=g.input('circligase','Source0.75µlCircLigaseII+MnCl2;60C1h',K.CATALYST)
-    closed=circularize_ssdna(linear_cdna(),five_prime_phosphate=True)
+    closed=circularize_ssdna(cdna.state,five_prime_phosphate=True)
     circle=g.product('cdna_circle','INFERRED — replicate-1 cDNA circle; complete primer retained',K.MOLECULAR,state=tuple(closed.rows()),chemical_state=closed,inferred=True)
     g.react('circularize','INFERRED — intramolecular source cDNA closure',S.CIRCULARIZATION,((cdna,R.TEMPLATE),(lig2,R.CATALYST)),(circle,),geometry=CircularizationGeometry.known('single-strand intramolecular ligation',statement='Published5Pprimer/CircLigaseII; unassigned captured RNA and efficiency.'),relations=(MolecularRelation.CIRCLE_CLOSURE,))
     opener=g.input('linearization_primer','Source BamHI-site annealing oligo;1µl10µM',K.OLIGO,state=Construct([Segment('linearization primer',LINEARIZATION_PRIMER)]))

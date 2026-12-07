@@ -127,6 +127,8 @@ def population(stage,*,carrier=False):
     if carrier:
         sc.strand("trna",[role("10ng tRNA carrier; retained amount and later recovery unassigned")],label="independent RNA polymer population")
     if stage in {"first_pcr","second_pcr"}:
+        sc.strand("PCR primer carryover", [role("Possible unincorporated PCR primer species")],
+                  label="Separate reaction companions; their recovery and transfer are unassigned")
         sc.note("mouse genomic daughters","Polymerase copying does not reproduce 5mC protection or U chemistry in ordinary DNA daughters. Original modified molecules can remain; their survival and native primer selection are unresolved.")
     if stage in {"filled", "prepared"}:
         sc.note("mouse genomic a", "New fill-in C comes from ordinary dCTP. Native cytosine methylation and exact flank sequence are unassigned.")
@@ -230,10 +232,24 @@ def protocol_graph():
     g.annotate(DetailView(template.id, 'INFERRED — PCR contacts for the separate 2015 protocol',
                           later_contacts.statement, state=later_contacts.rows()))
     gel=g.input("gel","12%native polyacrylamide TBE gel;recover200–500bp",M.SELECTION)
-    library=g.product("size_selected_library","recovered200–500bp native indexed scRRBS library",M.LIBRARY,state=second.state)
+    gel_source = "Guo et al., published Methods, Single-cell RRBS (PMC3847781, line 105)"
+    band = g.product("selected_gel_band", "Selected 200–500 bp gel region",
+                     M.MOLECULAR, state=second.state)
     off=g.product("gel_waste","physical material outside recovered gel interval",M.WASTE)
-    g.react("size_selection","Recover source200–500bp native-PAGE fraction",K.SELECTION,((second,I.TEMPLATE),(gel,I.SELECTION)),(library,off),changes_molecule=False)
-    g.discard(off,"Physically excluded gel fraction; co-migrating originalDNA/tRNA/adaptor classes within the slice remain unresolved. Read filtering is computational, not physical removal.")
+    g.react("size_selection","Select the source 200–500 bp native PAGE region",K.SELECTION,
+            ((second,I.TEMPLATE),(gel,I.SELECTION)),(band,off),changes_molecule=False,source=gel_source)
+    g.discard(off,"Physically excluded gel fraction; co-migrating original DNA, tRNA and adapter classes remain unresolved.")
+    recovery = g.input("gel_recovery_condition", "Recovery from the selected gel region; exact workup unassigned",
+                       M.CONDITION, source=gel_source)
+    library = g.product("size_selected_library", "Recovered 200–500 bp native indexed scRRBS library",
+                        M.LIBRARY, state=band.state)
+    spent_gel = g.product("spent_gel_band", "Gel material after library recovery", M.MOLECULAR)
+    g.react("recover_selected_library", "Recover DNA from the selected gel region", K.EXTRACTION,
+            ((band, I.TEMPLATE), (recovery, I.CONDITION)), (library, spent_gel),
+            changes_molecule=False, source=gel_source)
+    g.mark_terminal(Terminal(spent_gel.id, Disposition.UNRESOLVED,
+                             "DNA remaining in the gel is unassigned."))
+    g.declare_reviewed_scope((recovery.id, "recover_selected_library"), gel_source)
     size_qc = g.product("fragment_analyzer_sample", "Fragment Analyzer sizing sample",
                         M.QC, state=library.state)
     quant_qc = g.product("library_qpcr_sample", "Standard-curve qPCR quantification sample",

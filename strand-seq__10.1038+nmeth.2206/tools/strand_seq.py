@@ -237,27 +237,75 @@ def protocol_graph():
                 StepKind.CHEMICAL_CONVERSION,
                 ((adapted,InputRole.TEMPLATE),(damage,InputRole.CONDITION)),
                 (parental,nascent))
-    graph.mark_terminal(Terminal(nascent.id,Disposition.UNRESOLVED,"UV nicking reduces intact amplification templates; physical removal of nascent fragments is not established by nicking alone."))
     pe1=graph.input("pe1_primer","Illumina PE 1.0 PCR primer",MaterialKind.OLIGO,
                     state=_PE1_COPY.primer)
     indexed=graph.input("indexed_primer","custom P7/index/PE2 PCR primer",
                         MaterialKind.OLIGO, state=_INDEXED_COPY.primer)
-    polymerase=graph.input("pcr_polymerase","library PCR polymerase",MaterialKind.CATALYST)
-    library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
-                          state=FINAL_LIBRARY)
+    polymerase=graph.input("pcr_polymerase","Phusion HF master mix",MaterialKind.CATALYST)
+    amplified=graph.product("amplified_library", "PCR library with possible original DNA carryover",
+                            MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     graph.react("library_pcr","Amplify intact parental-template molecules: 15 Phusion HF PCR cycles",
                 StepKind.PCR,
-                ((parental,InputRole.TEMPLATE),(pe1,InputRole.STRUCTURAL),
+                ((parental,InputRole.TEMPLATE),(nascent,InputRole.TEMPLATE),(pe1,InputRole.STRUCTURAL),
                  (indexed,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
-                (library,),geometry=StrandPCRGeometry(
+                (amplified,),geometry=StrandPCRGeometry(
                     parental.state,
                     (PCRStrandContact("parental", indexed.id, _INDEXED_COPY.primer,
                                       _INDEXED_COPY.anneal_nt),),
                     "The indexed primer can contact the displayed intact parental strand. "
                     "PE1.0 uses the subsequent copied strand. Exact index identity and "
-                    "amplification across the mixture remain unresolved."))
+                    "amplification across the mixture remain unresolved.", template_id=parental.id))
+    cleaned = recover_library_dna(
+        "recover_amplified", amplified, "Recover amplified Strand-seq library",
+        known_method="AMPure XP cleanup and EB elution after PCR",
+    )
+    qc_source = "Falconer et al., published Library construction and Illumina sequencing, lines 122–126"
+    size_sample = graph.product("individual_size_sample", "Individual library sizing aliquot",
+                                MaterialKind.MOLECULAR, state=cleaned.state)
+    indexed_stock = graph.product("individual_indexed_stock", "Indexed library retained for pooling",
+                                  MaterialKind.LIBRARY, state=cleaned.state)
+    graph.react("allocate_individual_sizing", "Separate an aliquot for sizing before pooling",
+                StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (size_sample, indexed_stock),
+                changes_molecule=False, source=qc_source)
+    chip = graph.input("individual_sizing_chip", "Agilent High Sensitivity chip", MaterialKind.CONDITION,
+                       source=qc_source)
+    size_trace = graph.product("individual_size_trace", "Individual Strand-seq library size trace",
+                               MaterialKind.QC)
+    graph.react("size_individual_library", "Check the individual indexed library size distribution",
+                StepKind.GENERIC, ((size_sample, InputRole.TEMPLATE), (chip, InputRole.CONDITION)),
+                (size_trace,), changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(size_trace.id, Disposition.QC, "Separate analytical sample."))
+    other_libraries = graph.input("other_indexed_libraries", "Other indexed Strand-seq libraries",
+                                  MaterialKind.LIBRARY, source=qc_source)
+    pooled = graph.product("pooled_libraries", "Pooled indexed Strand-seq libraries",
+                           MaterialKind.LIBRARY, state=indexed_stock.state)
+    graph.react("pool_libraries", "Pool the indexed libraries for sequencing",
+                StepKind.POOL, ((indexed_stock, InputRole.TEMPLATE), (other_libraries, InputRole.TEMPLATE)),
+                (pooled,), changes_molecule=False, source=qc_source)
+    gel = graph.input("library_size_gel", "Novex TBE PAGE gel", MaterialKind.SELECTION, source=qc_source)
+    selected_pool = graph.product("size_selected_pool", "Recovered 200–400 bp pooled Strand-seq library",
+                            MaterialKind.LIBRARY, state=pooled.state)
+    excluded = graph.product("outside_selected_size", "Material outside the recovered gel region",
+                             MaterialKind.WASTE)
+    graph.react("select_pooled_library", "Recover the 200–400 bp region of the pooled library",
+                StepKind.SELECTION, ((pooled, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
+                (selected_pool, excluded), changes_molecule=False, source=qc_source)
+    graph.discard(excluded, "Excluded by the gel workup. Recovery of individual species is unassigned.")
+    graph.declare_reviewed_scope(("allocate_individual_sizing", chip.id, "size_individual_library",
+                                  other_libraries.id, "pool_libraries", gel.id, "select_pooled_library"), qc_source)
+    quantification = graph.input("pooled_library_qc",
+                                  "Agilent DNA 1000, Nanodrop quantification and Qubit concentration confirmation",
+                                  MaterialKind.CONDITION, source=qc_source)
+    library = graph.product("library", "Size-selected pool diluted for sequencing",
+                            MaterialKind.LIBRARY, state=selected_pool.state)
+    graph.react("prepare_pool_for_sequencing", "Quantify and dilute the selected pool for sequencing",
+                StepKind.GENERIC, ((selected_pool, InputRole.TEMPLATE),
+                                   (quantification, InputRole.CONDITION)), (library,),
+                changes_molecule=False, source=qc_source,
+                reason="The original specifies dilution to 10 nM. Measurement allocations are unassigned.")
+    graph.declare_reviewed_scope((quantification.id, "prepare_pool_for_sequencing"), qc_source)
     graph.sequence(library, SequencingPlan(
-        library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
+        library=library.state, primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),
         read_lengths={"Read 1": 76, "Index 1 (i7)": 7, "Read 2": 76},
         limitation="The original Illumina sequencing Methods report paired 76-base reads "

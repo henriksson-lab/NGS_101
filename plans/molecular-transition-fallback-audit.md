@@ -5772,3 +5772,11 @@ read direction. Carry source-supported identifier regions through the
 representative copy, pooling and finishing states. Build the read
 diagram from the retained loading material and preserve uncertainty
 where the physical primer or acquisition setting remains open.
+
+### Checkpoint 10660 retain companion material until physical cleanup
+
+Route nuclease-damaged material and possible unincorporated primers
+through the source's remaining mixture. Bind a verified contact to the
+named amplifiable strand when several populations enter PCR. Keep gel
+selection, DNA recovery, and analytical sampling distinct when the
+original describes separate operations.

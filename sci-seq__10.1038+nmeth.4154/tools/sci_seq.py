@@ -142,34 +142,45 @@ def protocol_graph():
                 ((tagged,InputRole.TEMPLATE),(sorting,InputRole.SELECTION)),
                 (resorted,excluded),changes_molecule=False)
     graph.discard(excluded,"nuclei outside the sorted PCR-well allocation are not processed")
-    fill=graph.input("gap_polymerase","Tn5 gap-extension polymerase",MaterialKind.CATALYST)
-    extended=graph.product("extended","gap-extended indexed fragments",MaterialKind.MOLECULAR,
-                           state=GAP_EXTENDED)
-    graph.react("gap_extend","Extend the transposase-created gaps",StepKind.EXTENSION,
-                ((resorted,InputRole.TEMPLATE),(fill,InputRole.CATALYST)),(extended,))
-    i5=graph.input("pcr_i5",PCR_I5.name,MaterialKind.OLIGO,state=PCR_I5,
-                   source="Vitak Supplementary Protocol Table 2")
-    i7=graph.input("pcr_i7",PCR_I7.name,MaterialKind.OLIGO,state=PCR_I7,
-                   source="Vitak Supplementary Protocol Table 2")
-    geometry=PCRGeometry.exact(
-        GAP_EXTENDED,
+    pcr_source = SOURCE + " Online Methods, combinatorial indexing"
+    i5 = graph.input("pcr_i5", PCR_I5.name, MaterialKind.OLIGO, state=PCR_I5,
+                     source="Vitak Supplementary Protocol Table 2")
+    i7 = graph.input("pcr_i7", PCR_I7.name, MaterialKind.OLIGO, state=PCR_I7,
+                     source="Vitak Supplementary Protocol Table 2")
+    mix = graph.input("gap_polymerase", "Nextera PCR Master Mix from kit FC-121-1031",
+                      MaterialKind.CATALYST, source=pcr_source)
+    sybr = graph.input("library_pcr_sybr", "SYBR Green, FMC BioProducts 50513",
+                       MaterialKind.CONDITION, source=pcr_source)
+    extended = graph.product("extended", "Gap-extended indexed fragments",
+                              MaterialKind.MOLECULAR, state=GAP_EXTENDED)
+    components = (
+        (i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL),
+        (mix, InputRole.CATALYST), (sybr, InputRole.CONDITION),
+    )
+    retained = tuple(
+        (graph.product("after_hold_" + material.id, material.label + " in the same PCR well",
+                       material.kind, state=material.state), role)
+        for material, role in components
+    )
+    graph.react("gap_extend", "Extend the tagged ends during the opening 72 °C PCR hold",
+                StepKind.EXTENSION, ((resorted, InputRole.TEMPLATE), *components),
+                (extended, *(material for material, _ in retained)), source=pcr_source)
+    geometry = PCRGeometry.exact(
+        extended.state,
         PCRPrimer("PCR-well i5 primer", PCR_I5.top(), len(nx.S5)),
         PCRPrimer("PCR-well i7 primer", PCR_I7.top(), len(nx.S7)),
         statement="Vitak Supplementary Protocol Tables 1 and 2 give the transferred "
                   "Tn5 ends and indexed PCR primer families. The 3′ s5 and s7 blocks anneal "
                   "to the gap-extended duplex. Index and flow-cell blocks are 5′ primer tails.")
-    polymerase=graph.input("pcr_polymerase","Nextera PCR Master Mix from kit FC-121-1031",
-                           MaterialKind.CATALYST)
-    sybr=graph.input("library_pcr_sybr", "SYBR Green, FMC BioProducts 50513",
-                    MaterialKind.CONDITION)
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
                           state=FINAL_LIBRARY)
     graph.react("library_pcr","Add second PCR-well indexes: 15–20 cycles monitored in real time",
                 StepKind.PCR,
-                ((extended,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
-                 (i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),(sybr,InputRole.CONDITION)),
+                ((extended,InputRole.TEMPLATE), *retained),
                 (library,),geometry=geometry,relations=(MolecularRelation.PCR_PRODUCT,))
-    finishing_source = SOURCE + " Online Methods, combinatorial indexing"
+    graph.declare_reviewed_scope(("gap_extend", mix.id, sybr.id,
+                                  *(material.id for material, _ in retained)), pcr_source)
+    finishing_source = pcr_source
     other_wells = graph.input(
         "other_pcr_wells", "Indexed PCR products from the other wells", MaterialKind.LIBRARY)
     aliquot = graph.product("pcr_pool_contribution", "5 µL of the selected PCR well",
@@ -254,6 +265,6 @@ def protocol_graph():
                    "and Index 2 advances 21. The dark cycles are omitted from the deposited index strings."))
     graph.declare_reviewed_scope((
         "nuclei","depletion_condition","deplete_nucleosomes","indexed_transposome",
-        "tn5","tagment","sorting_rule","resort","gap_polymerase","gap_extend",
-        "pcr_i5","pcr_i7","pcr_polymerase","library_pcr_sybr","library_pcr","library"),SOURCE)
+        "tn5","tagment","sorting_rule","resort",
+        "pcr_i5","pcr_i7","library_pcr","library"),SOURCE)
     return graph.require_publishable()

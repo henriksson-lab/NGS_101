@@ -174,12 +174,11 @@ def protocol_graph() -> ProtocolGraph:
                          MaterialKind.CONDITION)
     productive=graph.product("productive_droplets","droplets with plate-indexed nuclei and gel bead",
                               MaterialKind.MOLECULAR,state=indexed_fragment())
-    empty=graph.product("unproductive_droplets","droplets without usable nucleus/bead combinations",
-                        MaterialKind.WASTE)
+    empty=graph.product("unproductive_droplets","Other droplets in the same collected emulsion",
+                        MaterialKind.MOLECULAR)
     graph.react("partition","Overload pooled nuclei into the 10x scATAC channel",
                 StepKind.PARTITION,
                 ((recovered,InputRole.TEMPLATE),(droplets,InputRole.CONDITION)),(productive,empty))
-    graph.discard(empty,"unproductive droplets do not contribute library molecules")
     bead=graph.input("bead_oligo","10x scATAC v1.1 gel-bead oligo",MaterialKind.ADAPTER,
                      state=tuple(bead_oligo()))
     polymerase=graph.input("gap_fill_polymerase","gap-fill and linear-extension polymerase",
@@ -189,7 +188,7 @@ def protocol_graph() -> ProtocolGraph:
                            MaterialKind.MOLECULAR, state=productive.state)
     graph.react("gem_opening", "Initial gap-fill hold in the assembled GEM reaction",
                 StepKind.EXTENSION,
-                ((productive,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),
+                ((productive,InputRole.TEMPLATE),(empty,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),
                 (filled,), source=gem_source)
     graph.declare_reviewed_scope(("gem_opening",), gem_source)
     duplex_reference = droplet_indexed_fragment()

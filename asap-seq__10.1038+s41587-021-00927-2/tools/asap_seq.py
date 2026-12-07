@@ -243,15 +243,12 @@ def protocol_graph():
     g.react("tagment", "Tagment accessible chromatin (10x step 1)", StepKind.TAGMENTATION,
             ((permeable, InputRole.TEMPLATE), (transposome, InputRole.STRUCTURAL), (tn5, InputRole.CATALYST)),
             (tagged, other_tagment))
-    g.mark_terminal(Terminal(other_tagment.id, Disposition.UNRESOLVED,
-                             "Physical recovery of the other tagmentation classes is open."))
     droplets = g.input("droplets", "10x scATAC GEM partitioning", MaterialKind.CONDITION)
     occupied = g.product("occupied", "GEMs with cell, bead, barcoding mix and bridge", MaterialKind.MOLECULAR, state=tagged.state)
     other_gems = g.product("other_gems", "Empty or multiply occupied GEM classes", MaterialKind.MOLECULAR)
     g.react("partition", "Partition cells with gel beads and barcoding mix", StepKind.PARTITION,
-            ((tagged, InputRole.TEMPLATE), (droplets, InputRole.CONDITION)), (occupied, other_gems), changes_molecule=False)
-    g.mark_terminal(Terminal(other_gems.id, Disposition.UNRESOLVED,
-                             "The source does not assign a physical recovery path for these classes."))
+            ((tagged, InputRole.TEMPLATE), (other_tagment, InputRole.TEMPLATE),
+             (droplets, InputRole.CONDITION)), (occupied, other_gems), changes_molecule=False)
     bridge = g.input("bridge", "0.5 µl 1 µM BOA (and/or BOB) 3′-inverted-dT bridge in barcoding mix", MaterialKind.OLIGO,
                      state=boa_state(), source=SOURCE + " (Methods; MOESM1 Oligos)")
     bead = g.input("bead_primer", "scATAC v1.1 gel-bead primer PN-2000210", MaterialKind.OLIGO, state=bead_primer(), source=GUIDE)
@@ -259,7 +256,8 @@ def protocol_graph():
     barcoded = g.product("barcoded", "cell-barcoded ATAC fragments and bridge-extended antibody tags", MaterialKind.MOLECULAR,
                          state=molecule("barcoded pool", (role("cell-barcoded ATAC fragments"), role("cell-barcoded TSA tags"))))
     g.react("gem_barcoding", "40°C 5 min bridge annealing, 72°C extension, 12-cycle linear barcoding", StepKind.EXTENSION,
-            ((occupied, InputRole.TEMPLATE), (bridge, InputRole.STRUCTURAL), (bead, InputRole.STRUCTURAL),
+            ((occupied, InputRole.TEMPLATE), (other_gems, InputRole.TEMPLATE),
+             (bridge, InputRole.STRUCTURAL), (bead, InputRole.STRUCTURAL),
              (polymerase, InputRole.CATALYST)), (barcoded,))
     silane = g.input("silane", "silane bead cleanup, 43.5 µl elution; 3 µl set aside", MaterialKind.SELECTION)
     eluate = g.product("eluate", "silane eluate", MaterialKind.MOLECULAR, state=barcoded.state)

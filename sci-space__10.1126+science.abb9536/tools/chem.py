@@ -221,9 +221,22 @@ def protocol_graph():
  g.react("allocate_final_qc","Withdraw separate concentration and size QC aliquots",
          StepKind.SPLIT,((pool,InputRole.TEMPLATE),),(qubit,sizing,retained),
          changes_molecule=False)
- g.mark_terminal(Terminal(qubit.id,Disposition.QC,"Used for Qubit concentration measurement."))
- g.mark_terminal(Terminal(sizing.id,Disposition.QC,"Used for TapeStation visualization."))
- g.declare_reviewed_scope(("allocate_final_qc",retained.id),SOURCE)
+ assay_source = "Published sci-Space Supplemental Methods p. 5, Sequencing"
+ for key, aliquot, instrument in (
+     ("qubit", qubit, "Qubit fluorometer"),
+     ("tapestation", sizing, "TapeStation D1000 DNA ScreenTape"),
+ ):
+  assay = g.input("final_" + key + "_assay", instrument, MaterialKind.CONDITION,
+                  source=assay_source)
+  observed = g.product("final_" + key + "_result", f"Library measurement by {instrument}",
+                       MaterialKind.QC)
+  step = "measure_final_" + key
+  g.react(step, f"Measure the analytical aliquot with {instrument}", StepKind.GENERIC,
+          ((aliquot, InputRole.TEMPLATE), (assay, InputRole.CONDITION)), (observed,),
+          changes_molecule=False, source=assay_source)
+  g.mark_terminal(Terminal(observed.id, Disposition.QC, "Independent analytical aliquot."))
+  g.declare_reviewed_scope((assay.id, step), assay_source)
+ g.declare_reviewed_scope(("allocate_final_qc",retained.id),assay_source)
  run_source = "Published sci-Space Supplemental Methods p. 5, Sequencing"
  loading = g.input("nextseq_prep_conditions", "Source library denaturation and dilution to 2 pM",
                    MaterialKind.CONDITION, source=run_source)

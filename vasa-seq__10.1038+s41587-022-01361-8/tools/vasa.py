@@ -389,6 +389,19 @@ def protocol_graph() -> ProtocolGraph:
                                      "Untransferred volume and subsequent fate are unassigned."))
         reviewed.extend((recovery.id, f"{fmt}_recover_ivt", f"{fmt}_allocate_qubit", qubit.id,
                          f"{fmt}_measure_arna", f"{fmt}_adjust_arna", f"{fmt}_allocate_depletion"))
+        finish_source = "VASA-seq published Methods, downstream library preparation, PMC9750877 line 390"
+        probes = graph.input(f"{fmt}_depletion_probes", "Source rRNA depletion DNA probes",
+                              MaterialKind.OLIGO)
+        hybrid_conditions = graph.input(f"{fmt}_depletion_hybrid_conditions", "Source probe hybridization buffer and cooling ramp",
+                                          MaterialKind.CONDITION)
+        hybrid = graph.product(f"{fmt}_depletion_hybrid", "RNA and hybridized depletion probes",
+                                MaterialKind.MOLECULAR,state=selected.state)
+        graph.react(f"{fmt}_hybridize_depletion_probes", "Hybridize the rRNA probes before adding RNase H",
+                    StepKind.HYBRIDIZATION, ((selected, InputRole.TEMPLATE),(probes, InputRole.STRUCTURAL),
+                                              (hybrid_conditions, InputRole.CONDITION)), (hybrid,),
+                    source=finish_source)
+        graph.declare_reviewed_scope((probes.id,hybrid_conditions.id,f"{fmt}_hybridize_depletion_probes"),
+                                     finish_source)
         ready_view = Scene()
         ready_view.strand("aRNA", list(arna.chemical_state), mod3="OH",
                           label="Selected retained aRNA 3′ end")
@@ -401,9 +414,40 @@ def protocol_graph() -> ProtocolGraph:
                              MaterialKind.MOLECULAR)
         graph.react(f"{fmt}_depletion", f"Digest rRNA from VASA-{fmt} aRNA with hybridized probes",
                     StepKind.DIGESTION,
-                    ((selected, InputRole.TEMPLATE), (rnase_h, InputRole.CATALYST)),
+                    ((hybrid, InputRole.TEMPLATE), (rnase_h, InputRole.CATALYST)),
                     (depleted, rrna))
-        graph.mark_terminal(Terminal(rrna.id, Disposition.UNRESOLVED, "Digestion products pass through source-described DNase and AMPure cleanup, whose individual recovery states remain unrepresented."))
+        dnase = graph.input(f"{fmt}_depletion_dnase", "RQ DNase I", MaterialKind.CATALYST)
+        dnase_conditions = graph.input(f"{fmt}_depletion_dnase_conditions", "Water and CaCl₂ for the DNase reaction",
+                                       MaterialKind.CONDITION)
+        digested = graph.product(f"{fmt}_dnase_treated", "DNase-treated mixture with retained aRNA and reaction products",
+                                 MaterialKind.MOLECULAR,state=depleted.state)
+        graph.react(f"{fmt}_digest_depletion_probes", "Digest DNA probes in the retained RNase H mixture",
+                    StepKind.DIGESTION,
+                    ((depleted, InputRole.TEMPLATE), (rrna, InputRole.TEMPLATE),
+                     (dnase, InputRole.CATALYST), (dnase_conditions, InputRole.CONDITION)),
+                    (digested,), source=finish_source)
+        beads = graph.input(f"{fmt}_depletion_beads", "1.6× AMPure XP for aRNA recovery", MaterialKind.SELECTION)
+        recovered = graph.product(f"{fmt}_depletion_recovered", "Recovered aRNA eluate",
+                                  MaterialKind.MOLECULAR,state=depleted.state,
+                                  chemical_state=depleted.chemical_state,inferred=True)
+        separated = graph.product(f"{fmt}_depletion_separated", "Separated cleanup fractions",
+                                   MaterialKind.WASTE)
+        graph.react(f"{fmt}_cleanup_depleted_arna", "Recover the DNase-treated aRNA",
+                    StepKind.CLEANUP, ((digested, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                    (recovered, separated), changes_molecule=False,source=finish_source)
+        graph.discard(separated, "Physical cleanup fractions. Class-specific recovery is unassigned.")
+        ligation_input = graph.product(f"{fmt}_ra3_input", "5 µL recovered aRNA for RA3 ligation",
+                                        MaterialKind.MOLECULAR,state=recovered.state,
+                                        chemical_state=recovered.chemical_state,inferred=True)
+        remaining = graph.product(f"{fmt}_ra3_reserve", "Remaining aRNA eluate",
+                                    MaterialKind.MOLECULAR,state=recovered.state)
+        graph.react(f"{fmt}_allocate_ra3_input", "Take 5 µL of aRNA eluate for ligation",
+                    StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (ligation_input, remaining),
+                    changes_molecule=False,source=finish_source)
+        graph.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED, "Remainder lies outside the ligation aliquot."))
+        graph.declare_reviewed_scope((dnase.id,dnase_conditions.id,beads.id,
+                                      f"{fmt}_digest_depletion_probes",f"{fmt}_cleanup_depleted_arna",
+                                      f"{fmt}_allocate_ra3_input"),finish_source)
         ligated_reference = ligated_arna()
         if fmt == "drop":
             ligated_reference = Construct([
@@ -419,8 +463,8 @@ def protocol_graph() -> ProtocolGraph:
                                 chemical_state=ligated_reference)
         graph.react(f"{fmt}_ra3_ligation", f"Ligate RA3 to VASA-{fmt} aRNA",
                     StepKind.LIGATION,
-                    ((depleted, InputRole.TEMPLATE), (ra3, InputRole.STRUCTURAL),
-                     (ligase, InputRole.CATALYST)), (ligated,), geometry=ra3_ligation_geometry(ra3.state, depleted.state))
+                    ((ligation_input, InputRole.TEMPLATE), (ra3, InputRole.STRUCTURAL),
+                     (ligase, InputRole.CATALYST)), (ligated,), geometry=ra3_ligation_geometry(ra3.state, ligation_input.state))
         anneal_source = "VASA-seq published Methods, downstream library preparation, PMC9750877 line 390"
         anneal_hold = graph.input(f"{fmt}_rtp_anneal_conditions", "Source RTP anneal hold and rapid cooling",
                                   MaterialKind.CONDITION,source=anneal_source)

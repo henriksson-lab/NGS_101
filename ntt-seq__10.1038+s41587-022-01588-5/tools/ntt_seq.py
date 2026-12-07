@@ -217,8 +217,8 @@ def protocol_graph():
     graph.discard(wash, "is removed before target-proximal tagmentation")
     tagged = graph.product("target_coded_fragments", TAGGED.name,
                            MaterialKind.MOLECULAR, state=TAGGED)
-    tn5_waste = graph.product("tn5_waste", "non-amplifiable or mistargeted Tn5 products",
-                              MaterialKind.WASTE)
+    tagmentation_companions = graph.product("tagmentation_companions", "Other tagmented classes and reaction material",
+                              MaterialKind.MOLECULAR)
     mg_buffer = graph.input("tagmentation_buffer",
                             "tagmentation buffer (10 mM MgCl2, 300 mM NaCl), 37 °C 1 h",
                             MaterialKind.CONDITION)
@@ -226,8 +226,21 @@ def protocol_graph():
                 StepKind.TAGMENTATION,
                 ((targeted, InputRole.TEMPLATE), (loaded_adapters, InputRole.STRUCTURAL),
                  (nanobody_tn5, InputRole.CATALYST), (mg_buffer, InputRole.CONDITION)),
-                (tagged, tn5_waste))
-    graph.discard(tn5_waste, "does not retain the productive MEDSA/MEDSB configuration")
+                (tagged, tagmentation_companions))
+    recovery_source = "NTT-seq Methods, single cell encapsulation, PCR, and library construction"
+    nuclei_buffer = graph.input("post_tagment_nuclei_buffer", "Diluted Nuclei Buffer for resuspension",
+                                MaterialKind.CONDITION, source=recovery_source)
+    pellet = graph.product("post_tagment_pellet", "Recovered and resuspended cells after tagmentation",
+                           MaterialKind.MOLECULAR, state=tagged.state)
+    separated = graph.product("post_tagment_supernatant", "Removed post-tagmentation supernatant",
+                               MaterialKind.WASTE)
+    graph.react("recover_tagmented_cells", "Pellet the tagmented cells and resuspend before encapsulation",
+                StepKind.CLEANUP,
+                ((tagged, InputRole.TEMPLATE), (tagmentation_companions, InputRole.TEMPLATE),
+                 (nuclei_buffer, InputRole.CONDITION)), (pellet, separated),
+                changes_molecule=False, source=recovery_source)
+    graph.discard(separated, "Removed supernatant. Recovery of individual end classes is unassigned.")
+    graph.declare_reviewed_scope((nuclei_buffer.id, "recover_tagmented_cells"), recovery_source)
     gel_bead = graph.input(
         "gel_bead_oligo", "10x scATAC gel-bead amplification oligo",
         MaterialKind.OLIGO, state=Construct([seg("P5", il.P5, "p5"),
@@ -245,7 +258,7 @@ def protocol_graph():
     graph.react("linear_amplification",
                 "GEM incubation: 72 °C 5 min (inferred gap fill), 98 °C 30 s, 12 cycles linear amplification with gel-bead oligo",
                 StepKind.EXTENSION,
-                ((tagged, InputRole.TEMPLATE), (gel_bead, InputRole.STRUCTURAL),
+                ((pellet, InputRole.TEMPLATE), (gel_bead, InputRole.STRUCTURAL),
                  (linear_polymerase, InputRole.CATALYST)), (cell_barcoded,))
     recovered_gems = recover_fraction(
         graph, cell_barcoded, "recover_gems", "Break the GEM emulsion and recover aqueous DNA",

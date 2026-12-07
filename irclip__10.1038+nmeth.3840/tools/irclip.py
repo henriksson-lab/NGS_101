@@ -286,16 +286,22 @@ def protocol_graph():
     p3=g.input('p3short','P3short cDNA elution oligo',MaterialKind.OLIGO,
                state=Construct([Segment('P3short',P3SHORT)]))
     heat=g.input('heat_manganese','P3short/MnCl2 heating and cooling',MaterialKind.CONDITION)
+    elution_companions = Scene()
+    elution_companions.strand("P3short", list(p3.state), label="Elution oligo; occupancy unassigned")
+    elution_companions.strand("RNA-derived material", [
+        Segment("RNA degradation products and possible residual template", "[RNA products]",
+                placeholder=True),
+    ])
     eluate=g.product('cdna_eluate','INFERRED cDNA backbone in RNA-degradation/elution mixture',MaterialKind.MOLECULAR,
                      chemical_state=SpacerMixture(linear,('RNA degradation products','P3short; occupancy unassigned')),
-                     state=tuple(linear.rows()),inferred=True)
+                     state=Drawing((*linear.rows(), *elution_companions.rows())),inferred=True)
     g.react('release_cdna','Source RNA degradation/cDNA elution; do not assign debris to waste',
             StepKind.CHEMICAL_CONVERSION,((captured,InputRole.TEMPLATE),(p3,InputRole.STRUCTURAL),
                                         (heat,InputRole.CONDITION)),(eluate,))
     circligase=g.input('circligase','CircLigase II',MaterialKind.CATALYST)
     circle=linear.close()
     closed=g.product('cdna_circle','INFERRED closed cDNA backbone; both C18 links and GGATCC retained',
-                     MaterialKind.MOLECULAR, state=Drawing(tuple(circle.rows())),
+                     MaterialKind.MOLECULAR, state=Drawing((*circle.rows(), *elution_companions.rows())),
                      chemical_state=SpacerMixture(circle,eluate.chemical_state.other_material),inferred=True)
     g.react('circularize','CircLigase II (60 °C, 1.5 h); preserve all covalent backbone nodes',
             StepKind.CIRCULARIZATION,((eluate,InputRole.TEMPLATE),(circligase,InputRole.CATALYST)),(closed,),

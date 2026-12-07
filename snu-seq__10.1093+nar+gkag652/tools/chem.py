@@ -1,4 +1,5 @@
 """SNU-seq owns its pulse-label selection and two dated kit references."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
@@ -233,12 +234,17 @@ def protocol_graph():
             cdna = prepared
         random=add('random_primer',second_label+'; full ordered strand unassigned',MaterialKind.OLIGO)
         enzyme=add('second_enzyme','dated guide second-strand DNA polymerase mix E2',MaterialKind.CATALYST)
+        ds_reference = quantseq_second_strand()
+        second_strand_mixture = deepcopy(ds_reference)
+        second_strand_mixture.strand('Other reaction material', [
+            role('Possible excess primer and RNA degradation products', inferred=True),
+        ], label='Co-present material before magnetic cleanup')
         ds=product('double_stranded','Random-primed double-stranded DNA and retained reaction companions',
-                   state=quantseq_second_strand())
+                   state=second_strand_mixture)
         step('second_strand','Random-prime the second DNA strand',StepKind.EXTENSION,
              ((cdna,InputRole.TEMPLATE),(random,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST)),(ds,))
         cleanup=add('cleanup','dated guide magnetic bead purification',MaterialKind.SELECTION)
-        clean=product('clean_ds','purified double-stranded DNA',state=ds.state)
+        clean=product('clean_ds','purified double-stranded DNA',state=ds_reference)
         waste=product('cleanup_waste','non-retained cleanup fraction',kind=MaterialKind.WASTE)
         step('purify_ds','Purify DNA before PCR',StepKind.CLEANUP,
              ((ds,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),(clean,waste))

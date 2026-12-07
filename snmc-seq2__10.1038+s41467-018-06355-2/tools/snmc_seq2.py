@@ -146,22 +146,29 @@ def protocol_graph():
     converted = g.product('converted', 'bisulfite-converted original DNA', MaterialKind.MOLECULAR, state=converted_state())
     g.react('convert', 'Bisulfite-convert original genomic and lambda DNA', StepKind.CHEMICAL_CONVERSION,
             ((released, InputRole.TEMPLATE), (bs, InputRole.CONDITION)), (converted,))
-    binding = g.input('binding', '80µl M-binding buffer; Zymo384-well binding plate', MaterialKind.SELECTION)
-    cleaned = g.product('cleaned', 'desulfonated/washed DNA eluted in7µl primer solution', MaterialKind.MOLECULAR, state=converted.state)
-    bs_waste = g.product('bs_waste', 'binding/desulfonation/wash non-retained fractions', MaterialKind.WASTE)
-    g.react('recover_bs', 'Bind, wash, desulfonate15min, wash twice and elute converted DNA', StepKind.CLEANUP,
-            ((converted, InputRole.TEMPLATE), (binding, InputRole.SELECTION)), (cleaned, bs_waste))
-    g.discard(bs_waste, 'Source plate-cleanup non-retained fractions; species composition unassigned.')
     primer_state = Scene(); primer_state.strand('primer', random_parts(), label='representative RP-H AD002', mod5='SpC3')
     primer = g.input('random_primer', 'source P5L_AD002_H representative', MaterialKind.OLIGO, state=primer_state)
+    binding = g.input('binding', '80µl M-binding buffer; Zymo384-well binding plate', MaterialKind.SELECTION)
+    cleaned = g.product('cleaned', 'desulfonated/washed DNA eluted in7µl primer solution', MaterialKind.MOLECULAR, state=converted.state)
+    eluted_primer = g.product('eluted_random_primer', 'RP-H from the elution solution in the same well',
+                              MaterialKind.OLIGO,state=primer.state)
+    bs_waste = g.product('bs_waste', 'binding/desulfonation/wash non-retained fractions', MaterialKind.WASTE)
+    g.react('recover_bs', 'Bind, wash, desulfonate15min, wash twice and elute converted DNA', StepKind.CLEANUP,
+            ((converted, InputRole.TEMPLATE), (binding, InputRole.SELECTION), (primer, InputRole.STRUCTURAL)),
+            (cleaned, bs_waste, eluted_primer))
+    g.discard(bs_waste, 'Source plate-cleanup non-retained fractions; species composition unassigned.')
     heat = g.input('denature', '95°C3min then ice2min', MaterialKind.CONDITION)
     annealed = g.product('annealed', 'denatured converted DNA with RP-H', MaterialKind.MOLECULAR, state=cleaned.state)
+    annealing_primer = g.product('annealing_random_primer', 'Same RP-H after the denaturation hold',
+                                 MaterialKind.OLIGO,state=primer.state)
     g.react('denature_dna', 'Denature converted DNA with indexed RP-H', StepKind.THERMAL_TREATMENT,
-            ((cleaned, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL), (heat, InputRole.CONDITION)), (annealed,))
+            ((cleaned, InputRole.TEMPLATE), (eluted_primer, InputRole.STRUCTURAL), (heat, InputRole.CONDITION)),
+            (annealed, annealing_primer))
     polymerase = g.input('strand_polymerase', 'Klenow exo-minus random-priming mix', MaterialKind.CATALYST)
     primed = g.product('primed', 'RP-H-initiated DNA copies', MaterialKind.MOLECULAR, state=primed_state())
     g.react('random_prime', 'Random extension:4°C5min,25°C5min,37°C60min', StepKind.EXTENSION,
-            ((annealed, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)), (primed,))
+            ((annealed, InputRole.TEMPLATE), (annealing_primer, InputRole.STRUCTURAL),
+             (polymerase, InputRole.CATALYST)), (primed,))
     exo = g.input('exo', 'ExonucleaseI', MaterialKind.CATALYST)
     rsap = g.input('rsap', 'rSAP', MaterialKind.CATALYST)
     treated = g.product('treated', 'treated expected RP-H copies', MaterialKind.MOLECULAR, state=primed.state)
