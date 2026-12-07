@@ -132,10 +132,20 @@ def _conditional_first_contacts(converted):
         primer = Construct([Segment(
             f"Canonical {arm_name} reference oligo", reference, inferred=True,
         )], name=f"Canonical {arm_name} reference")
-        yield arm_name, PrimerExtension(
+        first = PrimerExtension(
             template, primer, len(reference),
             statement=f"The reference oligo pairs across the depicted {arm_name}-derived end.",
         )
+        other_name, other = ("P5", P5) if arm_name == "P7" else ("P7", P7)
+        other_primer = Construct([Segment(
+            f"Canonical {other_name} reference oligo", other, inferred=True,
+        )], name=f"Canonical {other_name} reference")
+        second = PrimerExtension(
+            first.product(f"Conditional first copy from {arm_name}"), other_primer,
+            len(other), statement=f"The {other_name} reference binds the copied opposite arm.",
+        )
+        yield arm_name, first, second
+
 
 
 def protocol_graph():
@@ -293,13 +303,20 @@ def protocol_graph():
         'Carry the recovered converted DNA forward to PCR.',
         'Both amounts refer to the transition from post-conversion purification to amplification.',
         'Any intervening dilution, pooling, or additional transfer remains unassigned.'))
-    for arm, extension in _conditional_first_contacts(x.state):
+    for arm, extension, reciprocal in _conditional_first_contacts(x.state):
         g.annotate(DetailView(
             "pcr", f"INFERRED — conditional {arm} contact on a converted single strand",
             "The canonical full-arm oligo checks the depicted Figure S1A/Table S1 terminal region. "
             "The Roche KK2623 data sheet identifies the target class; the exact primer footprint "
             "in that stock has not been assigned.",
             state=extension,
+        ))
+        g.annotate(DetailView(
+            "pcr", f"INFERRED — reciprocal contact after the {arm} reference extension",
+            "The opposite arm is present on the computed first copy, which retains the "
+            "template-derived UMI and copies uracil as the complementary base A. "
+            "The commercial primer footprint and the study product remain unresolved.",
+            state=reciprocal,
         ))
     x = amplified
     clean('pcr_clean_first', 'First 0.65× AMPure XP purification after PCR')

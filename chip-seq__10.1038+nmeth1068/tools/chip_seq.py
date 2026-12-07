@@ -9,7 +9,7 @@ from chemdraw import Construct, Row, Scene, Segment, revcomp
 from chromatin_epigenetics import antibody_enzyme_rows
 from adapter_ligation import AdapterLigationGeometry
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 from protocol_model import molecule, role
@@ -325,10 +325,13 @@ def protocol_graph():
                     StepKind.PCR,
                     ((template, InputRole.TEMPLATE), (primer1, InputRole.STRUCTURAL),
                      (primer2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                    (amplified,), source=ARTICLE, geometry=PCRGeometry.unavailable(
-                        template.state, reason="The study names primers 1.1 and 2.1 for this recovered "
-                        "aliquot. Exact correspondence to the legacy orders and their placement "
-                        "on the founding strands remain inferred."))
+                    (amplified,), source=ARTICLE, geometry=StrandPCRGeometry(
+                        template.state,
+                        (PCRStrandContact("top", primer2.id, reverse_ref.primer,
+                                          reverse_ref.anneal_nt),),
+                        "INFERRED legacy reference. Primer 2.1 pairs on the selected retained "
+                        "adapter-ligated strand. Primer 1.1 contacts its copied daughter. "
+                        "Exact study stock sequences and complete first-cycle occupancy remain open."))
         retained = graph.product("sequencing_library" + suffix, FINAL_LIBRARY.name,
                                  MaterialKind.LIBRARY, state=amplified.state)
         excluded = graph.product("pcr_cleanup_excluded" + suffix, "Fractions excluded by MinElute",
@@ -347,10 +350,9 @@ def protocol_graph():
     graph.mark_terminal(Terminal(alternative.id, Disposition.UNRESOLVED,
                                  "The article reports both PCRs and does not identify which supplied sequencing."))
     graph.declare_reviewed_scope(("allocate_pcr", aliquot_10.id, aliquot_15.id), ARTICLE)
-    for extension in genomic_pcr_reference(ligated.state):
-        graph.annotate(DetailView(
-            ligated.id, "INFERRED — " + extension.primer.name + " contact",
-            extension.statement + " " + OLIGO_SOURCE, state=extension.rows()))
+    graph.annotate(DetailView(
+        "library_pcr", "INFERRED — primer 1.1 contact on the copied daughter",
+        forward_ref.statement + " " + OLIGO_SOURCE, state=forward_ref.rows()))
     graph.annotate(SourceDiscrepancy(
         "size_select", "Size selection and PCR: article versus Illumina 2007 guide",
         (SourceClaim("Robertson et al. 2007, Methods \u201cIllumina library construction and sequencing\u201d",

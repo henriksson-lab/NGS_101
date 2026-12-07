@@ -9,7 +9,7 @@ from illumina import NEBNEXT_ARM_READ2, NEBNEXT_UNIVERSAL_PRIMER, TRUSEQ_READ1, 
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from protocol_views import render_annotations
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, StrandPCRGeometry
 from seqprimers import read_spec, read_spec_table
 TITLE='CLAPS-seq selected genomic OG preparation'
 PAGE_FILE = 'claps-seq.html'
@@ -86,19 +86,6 @@ def extension_reference():
     released.strand('extension', [primer, priming_end, copied], mod3='OH',
                     label='INFERRED — complementary strand released by NaOH')
     return duplex, released
-
-
-def universal_primer_reference(ligated):
-    """Shared local contact projected from the retained ligation reference."""
-    original = ligated.strands['Ad2-tagged extension strand']
-    template = original.segs[-1]
-    landing = Segment('universal primer 3′ contact', NEBNEXT_UNIVERSAL_PRIMER[-len(AD2T):])
-    tail = Segment('universal primer 5′ tail', NEBNEXT_UNIVERSAL_PRIMER[:-len(AD2T)])
-    reference = Scene()
-    reference.strand('AD2T region', [template], mod3=original.mod3)
-    reference.anneal('E7335 universal primer', [tail, landing], to='AD2T region',
-                     pair=(landing.name, template.name), mod3='terminal PS bond')
-    return reference
 
 
 def first_pcr_copy_reference(ligated):
@@ -260,7 +247,12 @@ def protocol_graph():
     pcr_source = 'Published CLAPS-seq Methods, PMC8643665 line 121'
     primer_stock = g.input('pcr_oligo_kit', 'One selected NEBNext multiplex oligo kit: E7335L or E7600S',
                            K.MOLECULAR, source=pcr_source)
-    forward = g.product('pcr_forward', 'Forward primer from the selected kit', K.OLIGO)
+    universal_reference = Construct([
+        Segment('E7335 universal primer', NEBNEXT_UNIVERSAL_PRIMER, inferred=True),
+    ], name='Conditional E7335 universal primer')
+    forward = g.product('pcr_forward', 'Forward primer from the selected kit',
+                        K.OLIGO, state=universal_reference, inferred=True,
+                        source='NEBNext E7335 v8.0_6/24 p. 5, conditional reference')
     reverse = g.product('pcr_reverse', 'Reverse primer from the selected kit', K.OLIGO)
     g.react('pcr_oligo_components', 'Identify the two oligo roles in the selected kit',
             S.GENERIC, ((primer_stock, R.TEMPLATE),), (forward, reverse),
@@ -274,10 +266,12 @@ def protocol_graph():
             (reverse, R.STRUCTURAL),
             inp('pcr_polymerase', 'Source NEBNext Ultra II Q5 polymerase, M0544S'),
         ),
-        PCRGeometry.unavailable(
+        StrandPCRGeometry(
             prod.state,
-            reason='The Methods name E7335L or E7600S. The loaded members, their exact '
-                   'landings, and the complete library configuration remain unassigned.',
+            (PCRStrandContact('Ad2-tagged extension strand', forward.id,
+                              universal_reference, len(AD2T)),),
+            'INFERRED E7335 reference. The universal primer pairs with the retained AD2T '
+            'region. The selected kit, index and native occupied sites remain open.',
         ),
         product='Amplified production library; whole indexed products and read masks unassembled',
         state=amplified_state,
@@ -285,13 +279,6 @@ def protocol_graph():
     g.declare_reviewed_scope(
         ('sticky_ligase', 'ligate2', 'ad2_clean_condition', 'ad2_clean', 'pcr_polymerase', 'pcr'),
         pcr_source)
-    g.annotate(DetailView(
-        'pcr', 'INFERRED — E7335 universal primer on an AD2T reference',
-        'NEB E7335 manual v8.0_6/24 p. 5 and published Table S1 support this local '
-        'match if E7335L was used and AD2T is retained in the ligated strand. '
-        'The study kit choice, selected index and occupied PCR sites remain open.',
-        universal_primer_reference(prod.state),
-    ))
     first_copy = first_pcr_copy_reference(prod.state)
     g.annotate(DetailView(
         'pcr', 'INFERRED — first copy creates an E7335 index-primer site',

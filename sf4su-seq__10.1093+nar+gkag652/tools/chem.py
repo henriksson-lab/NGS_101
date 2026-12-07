@@ -396,8 +396,24 @@ def protocol_graph():
         (indexed_product, indexed_forward, indexed_reverse, indexed_enzyme, indexed_mix),
         geometry=indexed_docking)
 
+    finishing_extension = PrimerExtension(
+        indexed_copy, indexed_forward.state, len(PCR_FORWARD),
+        statement="The indexed daughter has copied the full SR primer. The next SR-primed "
+                  "copy can retain the opposite index arm.")
+    completed_copy = finishing_extension.product("Complement of the indexed daughter")
+    completed_view = Scene()
+    completed_view.strand("indexed daughter", indexed_copy,
+                          label="INFERRED — indexed strand in the dated kit reference")
+    completed_view.anneal(
+        "complement", completed_copy, to="indexed daughter",
+        pair=(next(iter(completed_copy)).name, copied_arm.name),
+        unpaired=tuple(part.name for part in completed_copy if part.is_role_token()))
+    completed_view.note("indexed daughter",
+                        "The reference preserves the index position. The study index "
+                        "and native insert are unassigned.")
+
     amplified = graph.product("library_amplified", "indexed library preparation after PCR",
-                              MaterialKind.MOLECULAR, state=SPEC.FINAL_LIBRARY)
+                              MaterialKind.MOLECULAR, state=completed_view, inferred=True)
     dimer = graph.product("adapter_dimer", "source-observed adapter-dimer product class", MaterialKind.MOLECULAR, state=molecule("adapter dimer", (role("adapter-derived short DNA product"),)))
     graph.react("library_pcr", "INFERRED kit reference — continue library amplification", StepKind.PCR,
                 ((indexed_product, InputRole.TEMPLATE), (indexed_forward, InputRole.STRUCTURAL),
@@ -405,10 +421,10 @@ def protocol_graph():
                  (indexed_mix, InputRole.STRUCTURAL)),
                 (amplified, dimer), geometry=PCRGeometry.unavailable(
                     founding_duplex, reason="The founding reference retains the unpaired indexed tail. "
-                    "The published Methods identify the NEBNext Small RNA Library kit family without specifying an index stock or guide revision. The manual-supported front-primer contact is conditional on the modeled founding duplex. Actual later-cycle occupancy remains open."))
+                    "The published Methods identify the NEBNext Small RNA Library kit family without specifying an index stock or guide revision. The product view is derived from the manual-supported next SR extension. Actual later-cycle occupancy remains open."))
     graph.mark_terminal(Terminal(dimer.id, Disposition.UNRESOLVED, "Supplementary Figure4C shows an adapter-dimer band; its experiment-specific removal or carryover is not assigned by the inspected source."))
     library = graph.product("library_library", "indexed sequencing library retained after QC allocation",
-                            MaterialKind.LIBRARY, state=SPEC.FINAL_LIBRARY)
+                            MaterialKind.LIBRARY, state=amplified.state, inferred=True)
     qc = graph.product("library_quality_check", "Bioanalyzer DNA High Sensitivity analytical allocation",
                        MaterialKind.QC)
     graph.react("allocate_library_qc", "Allocate a separate DNA High Sensitivity chip QC sample",

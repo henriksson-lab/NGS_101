@@ -1,5 +1,6 @@
 """Protocol-owned source, oligos, molecular workflow and reaction graph."""
 from copy import deepcopy
+from dataclasses import replace
 
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, Workflow, feature, revcomp
@@ -254,25 +255,33 @@ def protocol_graph() -> ProtocolGraph:
     forward = graph.input("library_forward", "P5 primer (selected 2023 study member unassigned)", MaterialKind.OLIGO, source=M23)
     reverse = graph.input("library_reverse", "Illumina-indexed P7 primer (selected 2023 member/index length unassigned)", MaterialKind.OLIGO, source=M23)
     pol = graph.input("library_polymerase", "library PCR polymerase identity unassigned in this declaration", MaterialKind.CATALYST, source=M23)
-    retained_umi = next(part for part in adapted.state.strands["molecule"].segs
-                        if part.feature == UMI.feature)
-    product_parts = [retained_umi if part.feature == UMI.feature else part
-                     for part in FINAL_LIBRARY]
+    parental = adapted.state.strands["molecule"]
+    # Preserve the source-known inner cDNA in the representative amplified class.
+    # This leaves the actual indexed-primer termini outside the displayed interval.
+    retained_umi = next(part for part in parental.segs if part.feature == UMI.feature)
+    product_parts = (
+        FINAL_LIBRARY.segments[0],
+        *(replace(part, inferred=True) for part in RT_PRIMER),
+        role("Copy of the converted RNA"),
+        retained_umi,
+        replace(DNA_ADAPTER_ARM, inferred=True, note="Sequence copied without the adapter spacer"),
+        *FINAL_LIBRARY.segments[-2:],
+    )
     product = Scene.duplex(
         product_parts,
-        label="INFERRED — newly amplified DNA duplex; native ordered ends open",
+        label="INFERRED — amplified class retaining both handle intervals",
         unpaired=tuple(part.name + "'" for part in product_parts if part.is_role_token()),
     )
-    product.note("top", "The original terminal C3 block belongs to the ligated precursor. "
-                        "A new PCR copy does not inherit that terminal spacer.")
+    product.note("top", "The shown amplified class retains the full handle intervals. "
+                        "The native primer orders and boundaries are unresolved. "
+                        "The C3 spacer stays on the parental strand.")
     pcr_mixture = deepcopy(product)
-    parental = adapted.state.strands["molecule"]
     pcr_mixture.strand("parental cDNA", parental.segs,
                        label="Independent parental UMI-tagged cDNA with its original terminal block",
                        mod5=parental.mod5, mod3=parental.mod3)
     amplified = graph.product("library_amplified", "GLORI library PCR product",
                               MaterialKind.MOLECULAR, state=pcr_mixture, inferred=True)
-    graph.react("library_pcr", "Amplify with the named P5/indexed-P7 primers", StepKind.PCR,
+    graph.react("library_pcr", "INFERRED product interval — amplify with named P5/indexed-P7 primers", StepKind.PCR,
                 ((adapted, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
                  (pol, InputRole.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(adapted.state,
                     reason="The input is single-stranded UMI-tagged cDNA. Reference views show the conditional first copy and later P5 contact. "

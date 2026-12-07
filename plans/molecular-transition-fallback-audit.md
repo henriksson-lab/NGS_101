@@ -5924,3 +5924,12 @@ junction or reaction. Record the disposition of inspected analysis files
 without treating them as proof that chemistry details were absent. If the
 defining paper cites separate sources for different components, track each
 dependency and keep the study-specific assembly open until supported.
+
+### Checkpoint 11040 follow verified PCR copies into the displayed product
+
+When a dated kit reference supports a local extension, derive the next
+strand from the retained intermediate and the declared primer. Display
+that representative product through cleanup and allocation. Keep native
+primer assignments and occupied sites open where the original study
+does not identify them. Verify pairing and feature retention at the
+actual reaction output.

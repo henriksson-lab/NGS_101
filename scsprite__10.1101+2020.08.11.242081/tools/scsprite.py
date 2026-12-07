@@ -440,7 +440,20 @@ def protocol_graph():
  graph.react("q5_inventory","Identify co-present Q5 master-mix components",StepKind.GENERIC,
              ((mix,InputRole.TEMPLATE),),(polymerase,nucleotides,buffer),changes_molecule=False)
  dye=graph.input("evagreen","Separately added EvaGreen real-time reporter",MaterialKind.MOLECULAR)
- amplified=graph.product("amplified","amplified six-tag library",MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+ pcr_companions = Scene()
+ for key, label in (
+     ("primer_dimers", "Possible primer dimers"),
+     ("small_nonspecific", "Possible small nonspecific amplicons"),
+     ("long_amplicons", "Possible long amplicons"),
+ ):
+  pcr_companions.strand(key, [Segment(label, "[structure unassigned]", placeholder=True)])
+ paired_library = Scene.duplex(
+     list(FINAL_LIBRARY), label=FINAL_LIBRARY.name,
+     unpaired=tuple(part.name + "'" for part in FINAL_LIBRARY if part.is_role_token()),
+ )
+ pcr_products = (*paired_library.rows(), *pcr_companions.rows())
+ amplified=graph.product("amplified","Amplified six-tag DNA and possible off-size PCR products",
+                         MaterialKind.LIBRARY,state=pcr_products)
  graph.react("library_pcr","Amplify the six-tag library in the 14-cycle real-time PCR",StepKind.PCR,
              ((purified,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),
               (polymerase,InputRole.CATALYST),(nucleotides,InputRole.STRUCTURAL),
@@ -465,7 +478,8 @@ def protocol_graph():
                      MaterialKind.CONDITION,source=dilution_source)
  selected=graph.product("gel_slice","Excised 300–1,000 bp agarose fraction",
                         MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
- gel_waste=graph.product("gel_waste","Gel material outside the selected interval",MaterialKind.WASTE)
+ gel_waste=graph.product("gel_waste","Gel material outside the selected interval",
+                         MaterialKind.WASTE,state=pcr_companions)
  graph.react("gel_select","Run the E-gel and excise the desired interval",StepKind.SELECTION,
              ((diluted,InputRole.TEMPLATE),(gel,InputRole.SELECTION),
               (excision,InputRole.CONDITION)),(selected,gel_waste),

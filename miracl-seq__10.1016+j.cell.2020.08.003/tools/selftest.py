@@ -19,8 +19,10 @@ guide = Source(
 if have(c, guide, label="Chromium v2 vendor component orders"):
     source = guide.path.read_text().replace("rGrGrG", "GGG")
     graph = protocol_graph()
-    for name in ("template_switch_oligo", "cdna_forward", "cdna_reverse"):
-        c(name + " guide order", graph.materials[name].state.top() in source, True)
+    for name in ("template_switch_oligo", "cdna_forward", "cdna_reverse", "si_primer_stock"):
+        c(name + " guide order", graph.materials[name].state.top() in source.replace("-", ""), True)
+    reverse_index = graph.materials["library_reverse"].state
+    c("printed reverse index primer class", "-".join(part.top for part in reverse_index) in source, True)
     adapter = graph.materials["read2_adapter"].state
     long, short = ("".join(part.top for part in adapter.strands[name].segs)
                    for name in ("long", "short"))

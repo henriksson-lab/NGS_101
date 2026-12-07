@@ -4,6 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from protocol_views import render_annotations
+from illumina import P7
 from page import head,info
 PAGE_FILE='chem.html'
 
@@ -163,7 +164,9 @@ def library_preparation(graph, partitioned, barcode_primers):
                 (amplified,), geometry=PCRGeometry.unavailable(
                     aliquot.state, reason='Native cDNA and reporter primer contacts remain unassigned.'))
     reporter_copy = Construct(
-        [Segment('copied reporter handle', revcomp(HANDLE), inferred=True)],
+        [Segment('Copied reporter region toward primer extension', 'XXXXXXXX', placeholder=True,
+                 inferred=True),
+         Segment('copied reporter handle', revcomp(HANDLE), inferred=True)],
         name='Conditional reporter-copy terminal window',
     )
     additive = Construct(
@@ -174,11 +177,13 @@ def library_preparation(graph, partitioned, barcode_primers):
         reporter_copy, additive, len(additive),
         'Supplementary Table 2, printed p. 27. The primer has two terminal phosphorothioate bonds.',
     )
+    guide_copy = contact.product('Conditional first additive primer extension')
     graph.annotate(DetailView(
         'preamp', 'INFERRED — conditional surface-protein primer contact',
         'The printed primer pairs if reporter copying reached the complete handle. '
-        'The rest of the physical precursor and the opposite PCR contact remain open.',
-        state=contact,
+        'Its extension copies the remaining handle base from the template. '
+        'The opposite PCR contact remains open.',
+        state=(*contact.rows(), *Scene.duplex(list(guide_copy), label=guide_copy.name).rows()),
     ))
     clean = bead_cleanup(graph, 'preamp_cleanup', amplified, 'Clean up the first-round PCR')
     spri = graph.input('fractionation_beads', 'Double SPRIselect size selection', K.SELECTION)
@@ -221,6 +226,25 @@ def library_preparation(graph, partitioned, barcode_primers):
                     geometry=PCRGeometry.unavailable(
                         aliquot.state, reason='The matched deposit identifies the fraction and primer '
                                                'roles but leaves native structures unassigned.'))
+    surface_index = feature('traps.surface_index_reference', 'sample_index', 'fixed',
+                            note='Sequence printed in the Table 2 surface-protein order.')
+    second_surface_primer = Construct([
+        Segment('P7 arm', P7),
+        Segment('Table 2 surface index', 'CGTGAT', feature=surface_index),
+        Segment('Index-adjacent primer tract', 'GTGACTGGAGTTC'),
+        Segment('Reporter-handle footprint', HANDLE, note='Two terminal phosphorothioate bonds'),
+    ], name='Table 2 surface protein second amplification primer')
+    second_contact = PrimerExtension(
+        reporter_copy, second_surface_primer, len(HANDLE),
+        'Supplementary Table 2 specifies this order for surface-protein library amplification.',
+    )
+    graph.annotate(DetailView(
+        'finish_protein', 'INFERRED — second surface-protein primer contact',
+        'The source primer can pair across the complete handle on a complementary '
+        'reporter copy. Persistence of that copy and the opposite PCR contact in the '
+        'actual tag aliquot remain open.',
+        state=second_contact,
+    ))
     assay = graph.product('mrna_bioanalyzer', 'mRNA library material for Bioanalyzer QC', K.QC)
     mrna = graph.product('mrna_library', 'Retained mRNA-derived library for sequencing pool',
                          K.LIBRARY)

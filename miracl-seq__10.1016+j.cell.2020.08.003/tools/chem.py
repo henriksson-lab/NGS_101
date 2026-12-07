@@ -6,7 +6,7 @@ import rt
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import role
 from assembly_geometry import pcr_product
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 import illumina as il
 import seqprimers as sp
 from rare_cell_and_affinity import _scene, _workflow
@@ -289,9 +289,20 @@ def _miracl_graph(spec):
                 (recovered, cleanup_waste), changes_molecule=False, source=cleanup_source)
     graph.discard(cleanup_waste, "The guide recovers the bead eluate for sample-index PCR.")
     graph.declare_reviewed_scope(("post_ligation_beads", "recover_ligated_cdna"), cleanup_source)
-    index_source = "10x CG00052 Rev D, Step 3.5, Sample Index PCR"
+    index_source = "10x CG00052 Rev D, Step 3.5, and CG000108 Rev A Fig. 4, Sample Index PCR"
+    si_forward = Construct([
+        Segment("P5 region", il.P5[:20], inferred=True),
+        Segment("PN-220111 remaining bases", "GATCTACACTCTTTCCCTACACGACGCTC", inferred=True),
+    ], name="Guide PN-220111 SI-PCR primer")
+    read2_contact = il.TRUSEQ_READ2[:21]
+    si_reverse = Construct([
+        Segment("P7 region", il.P7, inferred=True),
+        Segment("Sample index (member unassigned)", "N" * 8, placeholder=True,
+                inferred=True, feature=SAMPLE_INDEX),
+        Segment("Read 2 contact", read2_contact, inferred=True),
+    ], name="Guide PN-220103 sample-index primer class")
     si_primer = graph.input("si_primer_stock", "Guide SI-PCR Primer PN 220111",
-                            MaterialKind.OLIGO, source=index_source)
+                            MaterialKind.OLIGO, state=si_forward, inferred=True, source=index_source)
     amplification_mix = graph.input("index_amplification_stock", "Guide Amplification Master Mix",
                                     MaterialKind.MOLECULAR, source=index_source)
     water = graph.input("index_water", "Guide nuclease-free water",
@@ -304,9 +315,9 @@ def _miracl_graph(spec):
                                    (water, InputRole.CONDITION)), (prepared_mix,),
                 changes_molecule=False, source=index_source)
     forward = graph.product("library_forward", "SI-PCR forward-primer contribution",
-                            MaterialKind.OLIGO, inferred=True)
+                            MaterialKind.OLIGO, state=si_primer.state, inferred=True)
     reverse = graph.input("library_reverse", "Separately added sample-index primer; study member open",
-                          MaterialKind.OLIGO, source=index_source)
+                          MaterialKind.OLIGO, state=si_reverse, inferred=True, source=index_source)
     polymerase = graph.product("library_polymerase", "Polymerase contribution in the prepared mix",
                                MaterialKind.CATALYST, inferred=True)
     mix_components = graph.product("index_mix_components", "Other components of the prepared mix",
@@ -323,9 +334,12 @@ def _miracl_graph(spec):
                 ((recovered, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
                  (mix_components, InputRole.STRUCTURAL)),
-                (library,), source=index_source, geometry=PCRGeometry.unavailable(
-                    recovered.state, reason="The representative post-ligation strand is shown. Exact initial paired "
-                    "index landings and the study member remain unassigned."))
+                (library,), source=index_source, geometry=StrandPCRGeometry(
+                    recovered.state,
+                    (PCRStrandContact("barcode-bearing strand", reverse.id, si_reverse, len(read2_contact)),),
+                    "CG000108 Rev A Fig. 4 gives the PN-220103 3′ arm, which lands on "
+                    "the retained ligated Read 2 adapter. The opposite founder contact "
+                    "and the study-specific index member remain open."))
     qc_source = "10x CG00052 Rev D, §§3.7–3.8, post-library QC and quantification"
     retained = graph.product("retained_library", "Library stock retained outside QC",
                              MaterialKind.LIBRARY, state=library.state, inferred=True)

@@ -50,3 +50,11 @@ barcode-bearing strand in the representative view. The subsequent
 PCR checks both printed v2 primer contacts on this copied daughter.
 The graph does not assign that geometry to every molecule in the
 study's pooled cDNA.
+
+### Sample-index PCR contact
+
+Figure 4 of CG000108 Rev A prints the PN-220111 and PN-220103 guide primer
+classes. The PN-220103 3′ arm pairs to 21 bases on the retained Read 2
+adapter of the representative post-ligation strand. The forward founder
+contact, study-specific index member and qPCR oligo identities remain
+open.

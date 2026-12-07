@@ -88,9 +88,11 @@ place second-strand synthesis after redistribution, followed by Tn5
 tagmentation, lysis and PCR. That PCR targets the RT-derived handle and
 the inserted adapter, adding the second well index. The schematic now
 follows these operations into the pooled transcript and hash library.
-Exact pilot primer orders, index assignments and occupied contacts remain
-open.
-[Defining pilot](https://pmc.ncbi.nlm.nih.gov/articles/PMC7289078/) · [Cao et al., two-level overview](https://pmc.ncbi.nlm.nih.gov/articles/PMC5894354/)
+The Cao et al.’s two-level workflow 2017 preprint prints an S7-terminated P7
+primer. Its 3′ arm pairs to the reverse-complemented handle of the
+representative sci-Plex hash copy in a conditional view. Exact pilot
+primer orders, index assignments and occupied contacts remain open.
+[Defining pilot](https://pmc.ncbi.nlm.nih.gov/articles/PMC7289078/) · [Cao et al., two-level overview](https://pmc.ncbi.nlm.nih.gov/articles/PMC5894354/) · [Cao et al., original preprint comparator](https://doi.org/10.1101/104844)
 
 ### Two-level pilot read processing
 

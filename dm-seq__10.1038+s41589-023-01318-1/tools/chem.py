@@ -235,17 +235,36 @@ def graph_for_branch(branch='optimized_gbm'):
     g.react('qpcr', 'Withdraw the analytical template from the deaminated DNA',
             S.SPLIT, ((x, R.TEMPLATE),), (production, analytical), changes_molecule=False,
             source=qpcr_source)
-    assay = g.input('qpcr_master', 'KAPA qPCR Master Mix KK4621 and reference indexing primer supplies',
-                    K.CONDITION, source=qpcr_source)
+    assay = g.input('qpcr_master', 'KAPA qPCR Master Mix KK4621', K.CATALYST,
+                    source=qpcr_source)
+    qpcr_primers = g.input('qpcr_primer_stock', 'Analytical indexing-primer allocation',
+                           K.MOLECULAR, source=qpcr_source)
+    qpcr_f = g.product('qpcr_forward', 'Forward role in the analytical primer allocation',
+                       K.OLIGO)
+    qpcr_r = g.product('qpcr_reverse', 'Reverse role in the analytical primer allocation',
+                       K.OLIGO)
+    g.react('qpcr_primer_components', 'Identify the two analytical primer roles',
+            S.GENERIC, ((qpcr_primers, R.TEMPLATE),), (qpcr_f, qpcr_r),
+            changes_molecule=False, source=qpcr_source)
+    amplified = g.product('qpcr_amplified', 'Independent amplification mixture for fluorescence measurement',
+                          K.MOLECULAR, inferred=True)
+    g.react('qpcr_amplify', 'INFERRED from the detailed guide — amplify the analytical aliquot',
+            S.PCR, ((analytical, R.TEMPLATE), (qpcr_f, R.STRUCTURAL),
+                    (qpcr_r, R.STRUCTURAL), (assay, R.CATALYST)),
+            (amplified,), geometry=PCRGeometry.unavailable(
+                analytical.state, reason='The guide names the analytical indexing-primer allocation. '
+                'Its selected orders and contacts on the retained adapter-bearing DNA remain open.'),
+            source=qpcr_source)
     result = g.product('qpcr_result', 'Analytical qPCR trace with estimated half-maximum cycle',
                        K.QC)
     cycles = g.product('index_cycle_decision', 'Production cycle selection informed by the analytical trace',
                        K.CONDITION)
     g.react('qpcr_measure', 'INFERRED from the detailed guide — estimate the cycle at half-maximum fluorescence',
-            S.GENERIC, ((analytical, R.TEMPLATE), (assay, R.CONDITION)), (result, cycles),
+            S.GENERIC, ((amplified, R.TEMPLATE),), (result, cycles),
             changes_molecule=False, source=qpcr_source)
     g.mark_terminal(Terminal(result.id, Disposition.QC, 'Only the cycle decision feeds production PCR.'))
-    g.declare_reviewed_scope(('qpcr', 'qpcr_master', 'qpcr_measure'), qpcr_source)
+    g.declare_reviewed_scope(('qpcr', 'qpcr_master', 'qpcr_primer_stock', 'qpcr_primer_components',
+                              'qpcr_amplify', 'qpcr_measure'), qpcr_source)
     x=index_pcr(g,'index_pcr',production,cycles,commercial=branch=='si_commercial')
     x=cleanup(g,'pcr_clean',x,'Source0.8xSPRI')
     if branch == 'si_commercial':

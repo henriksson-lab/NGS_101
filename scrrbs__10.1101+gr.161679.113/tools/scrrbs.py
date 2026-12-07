@@ -120,7 +120,15 @@ def population(stage,*,carrier=False):
                     text=(species+" "+strand+" converted original: unmethylatedC→U when converted; "+("original genomic5mC and " if species=="mouse genomic" else "")+"protected-adaptorC retained; native junctions unassigned")
                 sc.strand(species+strand,[role(text,indexed=True)],label="independent converted original; former genomic partners need not complement" if stage in {"sulfonated","converted"} else "native adaptor-ligated original strand class")
         elif stage in {"first_pcr","second_pcr"}:
-            sc.strand(species+" daughters",[role(species+" ordinary PCR DNA daughters; converted-site readoutT/A and retainedC/G; native ends/index coordinate unassigned",indexed=True)],label="ordinary DNA copies; methyl protection is not copied")
+            daughter = species + " daughters"
+            insert = Segment(species + " copied insert", "XXXXXXXX", placeholder=True)
+            sc.strand(daughter, [
+                role("Unresolved adapter and index region", indexed=True), insert,
+                role("Unresolved opposite adapter region"),
+            ], label="Representative ordinary PCR product")
+            paired, = complement_segments([insert])
+            sc.anneal(species + " daughter insert complement", [paired], to=daughter,
+                      pair=(paired.name, insert.name), label="Paired PCR insert interval")
             sc.strand(species+" originals",[role(species+" possible carried U-bearing originals / protected methylated adaptors; recovery and second-round transfer unassigned",indexed=True)],label="independent original polymers; not chemically erased by PCR")
         else:
             raise ValueError(stage)

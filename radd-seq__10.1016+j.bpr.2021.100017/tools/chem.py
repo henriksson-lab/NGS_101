@@ -61,14 +61,18 @@ def lt_adapter_junction():
     return scene
 
 
-def _lt_reference_extensions(junction):
-    """Continue the two-ended adapter 1 example with canonical reference oligos."""
+def _lt_reference_template(junction):
+    """Continue the selected strand from the same two-ended adapter 1 example."""
     universal_then_insert = junction.strands["universal strand"].segs
     insert_then_indexed = junction.strands["indexed strand"].segs
-    template = Construct(
+    return Construct(
         [*universal_then_insert, *insert_then_indexed[1:]],
         name="Single strand after denaturing a two-ended LT adapter 1 example",
     )
+
+
+def _lt_reference_extensions(template):
+    """Compute copies with canonical reference oligos."""
     p7 = Construct([Segment("Reference P7 oligo", il.P7, "r2", inferred=True)],
                    name="Canonical P7 reference")
     first = PrimerExtension(
@@ -269,7 +273,18 @@ def protocol_graph():
                 recovered.state,reason='The kit guide identifies the PCR primer cocktail and '
                                        'the two-adapter substrate class. Exact study primer identities, '
                                        'occupied contacts and adapter strand paths remain unresolved.'))
-    first_reference, second_reference = _lt_reference_extensions(junction)
+    reference_template = _lt_reference_template(junction)
+    reference_strand = Scene()
+    reference_strand.strand("denatured LT template", reference_template.segments,
+                           label="INFERRED — single strand in the two-ended LT adapter 1 case")
+    g.annotate(DetailView(
+        "nano_recover_2", "INFERRED — two-ended LT adapter 1 template before reference PCR",
+        "This denatured strand represents the carried ligation interval in the adapter 1 "
+        "comparison. The displayed opposite end assumes the same adapter. The study "
+        "PCR precursor, adapter member and kit format remain unresolved.",
+        state=reference_strand,
+    ))
+    first_reference, second_reference = _lt_reference_extensions(reference_template)
     g.annotate(DetailView(
         "nano_amplify", "INFERRED — P7 reference on a two-ended LT adapter 1 example",
         "With the printed Illumina adapter 1 at each end, the canonical P7 reference "

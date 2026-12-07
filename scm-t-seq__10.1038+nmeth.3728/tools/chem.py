@@ -3,7 +3,7 @@ from chemdraw import Construct, Scene, Segment, feature, revcomp
 from protocol_model import role
 from protocol_graph import (DetailView, Disposition, Terminal, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind)
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 import illumina as il
 import seqprimers as sp
 
@@ -64,15 +64,20 @@ def rna_state(switched=False,amplified=False):
     return sc
 
 
-def ispcr_reference(tso, primer):
+def ispcr_reference(switched, tso, primer):
+    """Check both ISPCR contacts on the conditional full-copy lineage."""
     handle, = (part for part in tso.strands['TSO'].segs if part.name == 'SMART handle')
-    copied = Segment('copied TSO handle', revcomp(handle.top), inferred=True)
-    primer_part, = primer.segments
-    view = Scene()
-    view.strand('conditional cDNA', [copied])
-    view.anneal('ISPCR primer', primer.segments, to='conditional cDNA',
-                pair=(primer_part.name, copied.name))
-    return view
+    incoming = switched.strands['cDNA']
+    reference = Construct([
+        *incoming.segs,
+        Segment('copied TSO handle', revcomp(handle.top), inferred=True),
+    ], name='Conditional first-strand cDNA with a fully copied TSO handle')
+    first = PrimerExtension(reference, primer, len(primer),
+                            'ISPCR primes the copied G&T TSO handle when fully present.')
+    first_copy = first.product('Conditional first ISPCR copy')
+    second = PrimerExtension(first_copy, primer, len(primer),
+                             'The same ISPCR species primes the copied capture handle.')
+    return [*first.rows(), *second.rows()]
 
 
 def first_dna_copies():
@@ -153,11 +158,11 @@ def protocol_graph():
     preamp=g.product('rna_preamp','amplified full-length cDNA mixture',MaterialKind.MOLECULAR,state=rna_state(True,True))
     g.react('rna_preamp_pcr','Amplify native template-switched cDNA',StepKind.PCR,((switched,InputRole.TEMPLATE),(ispcr,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(preamp,),geometry=PCRGeometry.unavailable(switched.state,symmetric_species=True,reason='A single-stranded cDNA mixture enters one-species ISPCR. The copied TSO extent and native first-cycle sites remain unresolved.'))
     g.annotate(DetailView(
-        'rna_preamp_pcr', 'INFERRED — ISPCR contact on the copied G&T TSO handle',
-        'The cited 2015 G&T oligos support this match if reverse transcriptase '
-        'copies the full TSO handle. The actual copied extent and native PCR '
-        'geometry remain unresolved.',
-        ispcr_reference(tso.state, ispcr.state),
+        'rna_preamp_pcr', 'INFERRED — reciprocal ISPCR contacts on a complete-switch reference',
+        'The first ISPCR extension requires a complete copy of the TSO handle. '
+        'Its product presents the reciprocal site from the capture primer. The actual copied '
+        'extent and native PCR geometry remain unresolved.',
+        ispcr_reference(switched.state, tso.state, ispcr.state),
     ))
     preamp=cleanup(g,'rna_preamp_cleanup',preamp,'G&T2015 reference1:1AMPure recovery; exact2016 elution choice unassigned')
     trans=g.input('xt_transposome','historical NexteraXT native loaded adapters; strands/gaps unassigned',MaterialKind.ADAPTER)

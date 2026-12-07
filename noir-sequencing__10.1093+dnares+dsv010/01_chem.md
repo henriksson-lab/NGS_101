@@ -101,3 +101,15 @@ Supplementary Fig. S5 identifies the MiSeq example as TK102U and analyzes read f
 ### Ion OneTouch PCR and template-positive particle enrichment
 
 Published section 2.4 names the Ion PI Template OT2 200 Kit v2 or v3 and both OneTouch instruments. The v3 user guide MAN0009133 Rev. B.0, chapters 3–4, separates template amplification from recovery and enrichment of template-positive particles. The graph now withholds the unassembled amplification chemistry from the explicit enrichment operation. The exact kit revision for the selected sample and the particle PCR contacts remain open. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4535617/) · [Kit guide](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0009133_Ion_PI_Template_OT2_200_Kit_v3_UG.pdf#page=54)
+
+### Universal primer contact in the Ion preparation
+
+Supplementary Table S2 (pp. 12–13) prints the T01 sense-adapter order for
+TK102U, the TK102U region primer and universal T_PCR_A. A completed
+representative linear copy of this sense adapter presents the complementary
+T_PCR_A arm. The graph carries that regional strand through AMPure
+purification and bead removal and checks the primer on the retained PCR
+input. The underlined T01 sample index appears as an example alongside
+the separate twelve-base molecular barcode. The selected sample member,
+native ligation junction, opposite PCR primer assignment and Ion run
+geometry remain unresolved.

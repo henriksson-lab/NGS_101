@@ -65,14 +65,15 @@ def bulk_pcr_precursor(*,preamplified=False):
     if preamplified:
         daughter=(
             Segment('forward primer-derived region','[forward primer-derived end]',placeholder=True),
-            Segment('copied insert','[genomic copy]',placeholder=True),
+            Segment('copied insert', 'XXXXXXXX', placeholder=True,
+                    note='Representative paired PCR insert; display width is schematic.'),
             Segment('reverse primer-derived region','[opposite primer-derived end]',placeholder=True),
         )
         sc.strand('daughter', daughter, label='Representative amplified duplex')
         complement = complement_segments(daughter)
         sc.anneal('daughter complement', complement, to='daughter',
                   pair=(complement[1].name, daughter[1].name),
-                  unpaired=tuple(segment.name for segment in complement))
+                  unpaired=(complement[0].name, complement[2].name))
     return sc
 
 def trueprep_reference_contacts():

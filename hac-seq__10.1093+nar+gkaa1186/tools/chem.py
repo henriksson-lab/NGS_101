@@ -194,13 +194,17 @@ def vendor_pcr_stocks():
  return sc
 
 
-def vendor_pcr_copy_reference():
-    """Conditional DNA copies from the printed E7300 v5.0 adapter and primers."""
-    cdna = Construct([
+def vendor_cdna_reference():
+    """Conditional cDNA continuation for the kit-family comparison."""
+    return Construct([
         Segment("SR RT primer-derived region", VENDOR_RT_PRIMER, inferred=True),
         Segment("Unknown cDNA insert", "X" * 24, placeholder=True),
         Segment("Copy of the 5′ SR adapter", revcomp(TRUSEQ_SMALL_RNA_RA5), inferred=True),
     ], name="Conditional full E7300 v5.0 first-strand cDNA")
+
+
+def vendor_pcr_copy_reference(cdna):
+    """Conditional DNA copies from the printed E7300 v5.0 adapter and primers."""
     forward = PrimerExtension(
         cdna,
         Construct([Segment("SR primer", VENDOR_FORWARD, inferred=True)],
@@ -341,12 +345,18 @@ def graph_for_group(group):
  g.react('kit_rt','Reverse-transcribe at the study-specific 60 °C for one hour',
          S.REVERSE_TRANSCRIPTION,((ligated5,R.TEMPLATE),(ligated5,R.SELF_PRIMER),
                                  (reverse_transcriptase,R.CATALYST)),(copied,))
+ reference_cdna = vendor_cdna_reference()
+ g.annotate(DetailView('kit_rt', 'INFERRED — the E7300 reference cDNA that can enter PCR',
+     'This conditional first strand starts with the retained kit-reference RT primer '
+     'and ends with the copied 5′ adapter if reverse transcription reaches it. '
+     'The study product and RT extent remain unresolved.',
+     state=reference_cdna))
  x=pcr(g,'kit_pcr',copied,'Amplify library cDNA',
        (('Source kit forward primer',None),('Source kit reverse primer',None)))
  g.annotate(DetailView('kit_pcr','INFERRED — E7300 v5.0 reference PCR stocks',
      'The 2018 manual lists an SR primer and a choice of index primers. This vendor example does not identify the study kit revision, actual index or covalent amplicon.',
      state=vendor_pcr_stocks()))
- forward, reverse = vendor_pcr_copy_reference()
+ forward, reverse = vendor_pcr_copy_reference(reference_cdna)
  g.annotate(DetailView('kit_pcr', 'INFERRED — SR primer on conditional first-strand cDNA',
      forward.statement + ' The exact study kit and RT extent remain unassigned.',
      state=forward.rows()))

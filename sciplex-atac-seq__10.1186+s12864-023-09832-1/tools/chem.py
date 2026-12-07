@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from protocol_model import role
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 import nextera as nx
 import seqprimers as sp
 TITLE='sciPlex-ATAC-seq — native two-level route'
@@ -58,7 +58,7 @@ def hash_capture_copy_reference():
     template = Construct(
         extended_capture_parts()[-2:],
         name="Conditional hash-capture strand, terminal window")
-    primer = Construct([Segment("S7 annealing arm", nx.S7)],
+    primer = Construct([Segment("S7 annealing arm", nx.S7, inferred=True)],
                        name="S7 arm of the indexed Nextera P7 primer")
     return PrimerExtension(
         template, primer, len(nx.S7),
@@ -185,7 +185,9 @@ def protocol_graph():
  x=op('reverse_crosslinks','Reverse crosslinks at 65 °C using the preloaded buffer',
       K.DEPROTEINIZATION,selected,selected.state,((proteinase,I.CATALYST),(well_buffer,I.CONDITION)))
  f = inp('pcr_p5', 'Indexed P5 primer for this well', M.OLIGO)
- r = inp('pcr_p7', 'Indexed P7 primer for this well', M.OLIGO)
+ hash_copy = hash_capture_copy_reference()
+ r = inp('pcr_p7', 'Indexed P7 primer for this well; S7 arm shown', M.OLIGO,
+         hash_copy.primer)
  pcrmix = inp('pcr_mix', 'NEBNext High-Fidelity 2× PCR Master Mix', M.MOLECULAR)
  initial_enzyme = g.product('pcr_initial_enzyme', 'Polymerase from the supplied PCR Master Mix', M.CATALYST)
  initial_components = g.product('pcr_initial_components', 'Other components of the same Master Mix', M.MOLECULAR)
@@ -195,12 +197,12 @@ def protocol_graph():
  water = inp('pcr_water', 'Water added to the PCR mix', M.MOLECULAR)
  bsa = inp('pcr_bsa', 'BSA added to the PCR mix', M.MOLECULAR)
  initial = inp('initial_hold', '72 °C for 5 minutes before cycling')
- hash_copy = hash_capture_copy_reference()
  initial_input = x
  x = g.product('initial_extension_out', 'Post-extension preparation in the same PCR well',
                M.MOLECULAR, state=initial_input.state)
  f_in_well = g.product('p5_in_well', 'Indexed P5 primer available in the well', M.OLIGO)
- r_in_well = g.product('p7_in_well', 'Indexed P7 primer available in the well', M.OLIGO)
+ r_in_well = g.product('p7_in_well', 'Indexed P7 primer available in the well; S7 arm shown',
+                       M.OLIGO, state=r.state)
  enzyme = g.product('pcr_enzyme', 'Polymerase from the supplied PCR Master Mix', M.CATALYST)
  other_components = g.product('pcr_components', 'Other PCR mix components in the well', M.MOLECULAR)
  g.react('initial_extension', 'Hold the assembled PCR at 72 °C before cycling', K.EXTENSION,
@@ -245,10 +247,11 @@ def protocol_graph():
  g.react('pcr', 'Amplify both library classes for 22 cycles, then perform the final extension', K.PCR,
          ((x, I.TEMPLATE), (f_in_well, I.STRUCTURAL), (r_in_well, I.STRUCTURAL),
           (enzyme, I.CATALYST), (other_components, I.STRUCTURAL)),
-         (product, original), geometry=PCRGeometry.unavailable(
-             x.state, reason='The initial extension receives mixed gapped genomic DNA and extended hashes. '
-             'Formation of complete first copies and the full physical indexed primer contacts '
-             'remain unresolved. The companion views check local contacts on copied references.'))
+         (product, original), geometry=StrandPCRGeometry(
+             x.state, (PCRStrandContact('capture', r_in_well.id, hash_copy.primer, len(nx.S7)),),
+             'The linked two-level protocol names the shared Nextera handle classes. The '
+             'localized S7 footprint is supported on the representative carried capture strand. '
+             'Full indexed primer orders, LNA traversal and native genomic gap filling remain open.'))
  pooled_state = state(copied=True)
  pcrpeers = inp('pcrwell_peers', 'Post-PCR mixtures from the other wells', M.MOLECULAR, pooled_state)
  x = op('pool_pcr', 'Pool whole post-PCR wells before column cleanup', K.POOL, product, pooled_state,

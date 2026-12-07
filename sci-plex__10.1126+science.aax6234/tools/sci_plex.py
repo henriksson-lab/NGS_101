@@ -11,10 +11,10 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import nextera as nx
 import seqprimers as sp
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
 from protocol_model import role
-from protocol_graph import (Disposition, Highlight, InputRole, MaterialKind,
+from protocol_graph import (DetailView, Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind, Terminal,
                             AnnotationSlot)
 
@@ -221,6 +221,20 @@ def protocol_graph():
                     reason="The delegated workflow identifies the two target regions. "
                            "The pilot's primer orders, assignments and occupied contacts remain unresolved."),
                 source=pilot_predecessor)
+    hash_precursor = Construct(lysed.state.strands["co-carried hash-derived DNA"].segs,
+                               name="Representative carried hash-derived strand")
+    p7_reference = PrimerExtension(
+        hash_precursor,
+        Construct([Segment("S7 PCR footprint", nx.S7, inferred=True)],
+                  name="Cao two-level preprint P7 3′ arm"),
+        len(nx.S7),
+        "The original Cao two-level preprint (bioRxiv 104844 v1, Methods, "
+        "PCR reactions) prints the S7 arm. The sci-Plex A1 hash order supplies "
+        "its complement after copying. This compatibility check leaves the "
+        "pilot's P7 stock, native occupancy and RT-side contact open.",
+    )
+    graph.annotate(DetailView(lysed.id, "INFERRED — P7 reference contact on the carried hash copy",
+                              p7_reference.statement, state=p7_reference.rows()))
     graph.declare_reviewed_scope((
         "pilot_second_strand_mix", "make_pilot_duplexes", "pilot_tn5", "pilot_tn5_adapter",
         "tagment_pilot_cdna", "pilot_lysis_conditions", "lyse_second_round_nuclei",

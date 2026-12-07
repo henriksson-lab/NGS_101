@@ -11,7 +11,7 @@ from hairpin import Hairpin
 from protocol_model import closed_circle, role
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceCoverage,SourceItem,DetailView
 AUTHORITY = ("Published PMC6281648 Methods 145–201 and Supplementary Fig. 1C/Table 2. "
              "The cited detailed protocol and vendor manual support scoped reference views.")
@@ -326,13 +326,21 @@ def protocol_graph():
     primers=components('primer_supplies','Actual2ul10uMuniversal+2ul10uMindexedprimerstocks, aggregateinventorynotpremix',[
         ('universal',K.OLIGO,R.STRUCTURAL,'ActualuniversalPCRprimer; wholeordernotassembledinselectedpass'),('indexed',K.OLIGO,R.STRUCTURAL,'ActualindexedChIPPCRprimer; wholebody/indexidentityunassigned')],prepared=False)
     opened=g.product('user_open_product','Source opened hairpin DNA plus co-present USER and unreacted classes',K.MOLECULAR,state=opened_chromatin(restriction_fragment),inferred=True)
+    indexed_reference, universal_reference = pcr_primer_references(opened.state)
+    primer_references = {
+        'primer_supplies_indexed': indexed_reference.primer,
+        'primer_supplies_universal': universal_reference.primer,
+    }
     carried=[];carryports=[]
     for m,port_role in pc+primers:
+        reference = primer_references.get(m.id)
         c=g.product('carried_'+m.id, 'Same physical component carried through the USER incubation: '+m.label,
-                    m.kind, state=m.state, source=m.source)
+                    m.kind, state=reference if reference is not None else m.state,
+                    source=('NEBNext E7335 oligo reference; study order unassigned'
+                            if reference is not None else m.source),
+                    inferred=reference is not None)
         carried.append(c);carryports.append((c,port_role))
     g.react('user_open','Source18DNA+25PCRmaster+3USER+2universal+2indexed/37C15min; retainPCRcomponents',S.DIGESTION,((x,R.TEMPLATE),)+pc+((user,R.CATALYST),)+primers,(opened,)+tuple(carried),reason='SourceUSERdUopeningpositive; fullopenedDNA/endchemistry/coproduceduracilunassembled. PCRcomponentportsinventorysamephysicalmixture, notseparationorfreshadditions.');x=opened
-    indexed_reference, universal_reference = pcr_primer_references(x.state)
     index_daughter = indexed_reference.product('Representative Bar1 indexed daughter')
     index_product_view = Scene()
     index_product_view.strand('Indexed daughter', list(index_daughter),
@@ -346,17 +354,13 @@ def protocol_graph():
     copied_duplex = Scene.duplex(list(copied), label='INFERRED — conditional Bar1 library duplex')
     op('pcr','INFERRED reference — amplify the opened Bar1 library in the source PCR',
        ports=tuple(carryports), kind=S.PCR, state=copied_duplex,
-       geometry=PCRGeometry.unavailable(
-           opened.state, reason='Supplementary Figure 1C supports the opened two-adapter precursor. '
-                                'The Methods identify universal and indexed additions without resolving their '
-                                'ordered sequences. The E7335 indexed contact projects onto the opened '
-                                'Bar1 arm, while its universal contact belongs to the modeled daughter.'))
-    g.annotate(DetailView(
-        'pcr', 'INFERRED — E7335 indexed primer on the opened Bar1 arm',
-        'The vendor index 1 example checks the 32-base contact on a denatured strand from '
-        'the same retained USER-opened Bar1 reference entering PCR. The study index set and '
-        'actual occupied contacts remain open.',
-        indexed_reference))
+       geometry=StrandPCRGeometry(
+           opened.state,
+           (PCRStrandContact('top', 'carried_primer_supplies_indexed',
+                             indexed_reference.primer, indexed_reference.anneal_nt),),
+           'INFERRED E7335 reference contact on the retained opened Bar1 arm. '
+           'The universal primer contact is on the indexed daughter. The study '
+           'orders and occupied sites remain open.'))
     g.annotate(DetailView(
         'pcr', 'INFERRED — universal primer on the representative indexed daughter',
         'A complete copy of the opened Bar1 strand produces the opposite 33-base tract. '
@@ -495,6 +499,8 @@ def selftest():
       tuple((port.material, port.role) for port in g.steps['normalize_library'].inputs),
       (('library_qc_retained', R.TEMPLATE), ('measured_concentration', R.CONDITION)))
     c('PhiXisactualfinalpoolinput','phix'in{p.material for p in g.steps['final_pool'].inputs},True)
-    c('Native PCR geometry remains unresolved', g.steps['pcr'].geometry.availability, 'unavailable')
+    c('Only the conditional indexed input contact is assigned',
+      tuple(contact.primer_id for contact in g.steps['pcr'].geometry.contacts),
+      ('carried_primer_supplies_indexed',))
     c('Privatepartial',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

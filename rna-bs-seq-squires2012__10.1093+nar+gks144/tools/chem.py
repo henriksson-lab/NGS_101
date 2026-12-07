@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from page import head, info, table
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
                             Disposition, SequencingPlan, SourceItem, StepKind, Terminal)
 from protocol_model import molecule, role
@@ -184,10 +184,14 @@ def protocol_graph():
                 StepKind.PCR, ((library, InputRole.TEMPLATE), (p1_beads, InputRole.SELECTION),
                                (epcr_forward, InputRole.STRUCTURAL), (epcr_reverse, InputRole.STRUCTURAL),
                                (epcr_polymerase, InputRole.CATALYST)), (emulsion,),
-                geometry=PCRGeometry.unavailable(
-                    library.state, reason="The kit comparator uses a P1-bearing bead on the "
-                    "recovered in-gel PCR pool. The study library's exact P1 end and "
-                    "the solution primer landing remain unresolved."),
+                geometry=StrandPCRGeometry(
+                    library.state,
+                    (PCRStrandContact("bottom", epcr_forward.id, epcr_forward.state, len(P1)),),
+                    "Rev. F Appendix A identifies the in-gel 5′ primer as ePCR P1. Its "
+                    "site is checked on the actual library state in the standard-kit "
+                    "comparison. The study P1 end and the opposing ePCR primer order "
+                    "and contact remain unresolved.",
+                ),
                 source=BEAD_GUIDE)
     beads = recover(graph, "washed_beads", "Break the emulsion and recover washed beads", emulsion)
     enriched = recover(graph, "enriched_beads", "Select templated beads by P2-mediated enrichment",

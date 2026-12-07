@@ -19,7 +19,7 @@ def operations(g):
         g.react(key,label,kind,inputs,(y,));return y
     def clean(key,x,label,*,output_kind=K.MOLECULAR):
         z=g.input(key+'_selection',label,K.SELECTION)
-        y=g.product(key+'_kept','Physically retained source fraction: '+label,output_kind)
+        y=g.product(key+'_kept','Physically retained source fraction: '+label,output_kind,state=x.state)
         w=g.product(key+'_removed','Physically removed fractions: '+label,K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
     return op,clean
@@ -85,7 +85,7 @@ def feature_index_pcr(graph, feature_input):
     master = graph.input('feature_pcr_master', 'Comparator amplification master mix PN 220125',
                          K.CATALYST)
     product = graph.product('feature_library_product', 'Indexed combined HTO/ADT library preparation',
-                            K.MOLECULAR)
+                            K.MOLECULAR, state=feature_input.state, inferred=True)
     graph.react('feature_library', 'Index the combined 5′ HTO and ADT library by PCR', S.PCR,
                 ((feature_input, R.TEMPLATE), (si, R.STRUCTURAL), (indexed, R.STRUCTURAL),
                  (master, R.CATALYST)), (product,), source=FEATURE_GUIDE,
@@ -131,8 +131,20 @@ def protocol_graph():
             source=amplification_source, changes_molecule=False)
     amp_mix = g.input('preamp_master_mix', 'Comparator Amplification Master Mix PN 220125',
                       K.CATALYST, inferred=True, source=amplification_source)
+    cdna_view = Scene.duplex(
+        [Segment('Amplified transcript-derived insert', 'XXXXXXXX', placeholder=True, inferred=True,
+                 note='Schematic span; adapter pairing and lengths remain unassigned.')],
+        label='INFERRED — representative paired cDNA interval',
+    )
+    feature_view = Scene.duplex(
+        [Segment('Amplified feature-derived insert and barcode region', 'XXXXXX',
+                 placeholder=True, inferred=True,
+                 note='Schematic span; tag positions and adapter pairing remain unassigned.')],
+        label='INFERRED — representative paired feature-DNA interval',
+    )
     amplified = g.product('source_processing_product',
-                          'Amplified cDNA and reporter products before separation', K.MOLECULAR)
+                          'Amplified cDNA and reporter products before separation', K.MOLECULAR,
+                          state=(*cdna_view.rows(), *feature_view.rows()), inferred=True)
     g.react('source_processing', 'INFERRED — co-amplify cDNA and reporter products before separation',
             S.PCR, ((x, R.TEMPLATE), (first_role, R.STRUCTURAL), (other_role, R.STRUCTURAL),
                     (amp_mix, R.CATALYST)), (amplified,), source=amplification_source,
@@ -140,17 +152,18 @@ def protocol_graph():
                 reason='The comparator gives one primer stock and shows both product classes. '
                        'The study-specific revision, cycle count, primer orders and contacts remain open.'))
     beads=g.input('fractionation_beads','SPRIselect cleanup, CG000186 Rev A §3.2 comparator',K.SELECTION)
-    pellet=g.product('cdna_pellet','Pellet routed to cDNA cleanup',K.MOLECULAR)
-    supernatant=g.product('feature_supernatant','Transferred supernatant routed to feature DNA cleanup',K.MOLECULAR)
+    pellet=g.product('cdna_pellet','Pellet routed to cDNA cleanup',K.MOLECULAR,state=cdna_view,inferred=True)
+    supernatant=g.product('feature_supernatant','Transferred supernatant routed to feature DNA cleanup',
+                            K.MOLECULAR,state=feature_view,inferred=True)
     waste=g.product('fractionation_waste','Untransferred supernatant',K.WASTE)
     g.react('library_fractionation','INFERRED — retain pellet and transferred supernatant separately',
             S.CLEANUP,((amplified,R.TEMPLATE),(beads,R.SELECTION)),(pellet,supernatant,waste))
     g.discard(waste,'Guide §3.2 removes remaining supernatant after the separate transfer.')
     cdna=clean('cdna_branch',pellet,'Pellet cDNA cleanup, guide §3.2A comparator')
     feature_input=clean('feature_branch',supernatant,'Supernatant feature DNA cleanup, guide §3.2B comparator')
-    gene=g.product('gene_input','cDNA allocated to the gene-expression library',K.MOLECULAR)
-    tcr=g.product('tcr_input','cDNA allocated to mouse T-cell enrichment',K.MOLECULAR)
-    unused=g.product('retained_cdna','Any remaining purified cDNA stock',K.MOLECULAR)
+    gene=g.product('gene_input','cDNA allocated to the gene-expression library',K.MOLECULAR,state=cdna.state,inferred=True)
+    tcr=g.product('tcr_input','cDNA allocated to mouse T-cell enrichment',K.MOLECULAR,state=cdna.state,inferred=True)
+    unused=g.product('retained_cdna','Any remaining purified cDNA stock',K.MOLECULAR,state=cdna.state,inferred=True)
     g.react('library_allocation','Allocate purified cDNA to GEX and TCR preparations',
             S.SPLIT,((cdna,R.TEMPLATE),),(gene,tcr,unused),changes_molecule=False)
     g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Actual stock balance and fate unassigned.'))
