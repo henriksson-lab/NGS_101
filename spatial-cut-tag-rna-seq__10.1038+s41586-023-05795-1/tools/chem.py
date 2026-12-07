@@ -300,8 +300,11 @@ def protocol_graph():
      'Table 4 PCR Primer 1 pairs to the copied barcode-B arm on the free Primer 2 daughter.')
  opposite_copy=opposite.product('First copy initiated by PCR Primer 1')
  daughter_pair=Scene()
- daughter_pair.strand('primer 2 copy',list(first_copy),label='retained Primer 2 daughter')
- daughter_pair.strand('primer 1 copy',list(opposite_copy),label='new Primer 1 daughter')
+ daughter_pair.strand('primer 1 copy',list(opposite_copy),label='INFERRED — newly copied Primer 1 strand')
+ daughter_pair.anneal('primer 2 copy',list(first_copy),to='primer 1 copy',
+     pair=(first_copy.segments[-1].name,opposite_copy.segments[0].name),
+     unpaired=tuple(part.name for part in first_copy if part.is_role_token()),
+     label='INFERRED — retained Primer 2 strand paired across the copied interval')
  two_copies=g.product('rna_opposite_copy','Selected Primer 1 and Primer 2 daughters',
                        M.MOLECULAR,state=daughter_pair,chemical_state=opposite_copy)
  opposite_components = carry_pcr_components('rna_copy_two', 'after the opposite copy', first_copy_components)
@@ -315,11 +318,14 @@ def protocol_graph():
  first_mixture.strand('bead originals',[role('original biotinylated cDNA/RNA and possible co-carried classes; remain on beads')],label='original bead-associated population retained through first5cycles')
  first=g.product('rna_first_mixture','first5cycle PCR mixture with original beads and free daughterDNA',M.MOLECULAR,state=first_mixture,chemical_state=free_template)
  rna_preamp_components = carry_pcr_components('rna_preamp', 'after five PCR cycles', opposite_components)
+ first_pcr_geometry = PCRGeometry.exact(
+     opposite_copy, PCRPrimer('Table 4 PCR Primer 1', B_PREFIX),
+     PCRPrimer('Table 4 PCR Primer 2', PCR2),
+     statement='Both printed primers face inward on the computed daughter duplex. '
+               'Earlier bead-bound parent occupancy and other product classes remain open.')
  g.react('rna_first_pcr','Continue amplification within the source five-cycle on-bead PCR',K.PCR,
          ((two_copies,I.TEMPLATE),(bead_parent,I.TEMPLATE),*pcr_ports(opposite_components)),(first,*rna_preamp_components),
-         geometry=PCRGeometry.unavailable(two_copies.state,
-             reason='Both initiating contacts are shown separately in the selected ancestry. The representative '
-                    'mixture does not establish a complete paired duplex or all products before bead removal.'))
+         geometry=first_pcr_geometry)
  cdna=first
  bead_rule=inp('bead_removal_selection','Source removebeads after5PCRcycles',M.SELECTION)
  free=g.product('free_cdna','free daughterDNA inPCRsolution',M.MOLECULAR,

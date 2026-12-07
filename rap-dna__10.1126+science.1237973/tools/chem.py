@@ -1,4 +1,5 @@
 """Protocol-owned selected chemical classes; incomplete source-qualified graph."""
+from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 import sys
@@ -94,14 +95,61 @@ def protocol_graph():
                   "target region and leaves synthesis handles and complete ends unresolved.")
     templates = g.input("probe_dna_templates", "Microarray-synthesized Xist DNA oligo pool",
                         K.OLIGO, state=template)
-    p=op(g,'probe_pcr',templates,'SourcePCRincorporatesT7promoter intoDNAtargetpool',S.PCR,reagent='SourceprobePCRprimer/polymerasecomponentsunreviewed')
-    ivt=g.input('ivt_supplies','AggregateactualsourceRNA-IVTsupplies; stockcount/packaging/UTPsubstitutionfraction/formulationunreviewed',K.MOLECULAR)
-    utp=g.product('biotin_utp','Actualsourcebiotin-UTP RNAbuildingblock; preciseadduct/fractionunreviewed',K.MOLECULAR);othernt=g.product('other_ivt_nt','OtheractualRNA-polymerizationsubstratefunctions; exactNTPmix/UTPfractionunassembled',K.MOLECULAR);t7=g.product('t7','Actualpromoter-compatibleIVTpolymerasefunction; preciseenzymeidentity/doseunreviewed',K.CATALYST);cond=g.product('ivt_conditions','ActualsourceIVTconditions, detailedSIunreviewed',K.CONDITION)
-    g.react('ivt_parts','ActualsameIVTadditionfunctions, notuninspectedcommercialpremixorfreshduplicateadditions',S.GENERIC,((ivt,R.TEMPLATE),),(utp,othernt,t7,cond),changes_molecule=False)
-    probe=g.product('rna_probe_mix','ActualRNAprobes plusuntranscribedDNA/remainingNT/enzyme/reagentcompanions; no pureRNA/noDNaseworkupassumed',K.MOLECULAR)
-    g.react('probe_ivt','ActualsourceIVT producesbiotinylatedantisenseRNA',S.TRANSCRIPTION,((p,R.TEMPLATE),(utp,R.STRUCTURAL),(othernt,R.STRUCTURAL),(t7,R.CATALYST),(cond,R.CONDITION)),(probe,))
-    ready=g.product('probe_preparation_product','SourceRNA-containingprobe-stockboundary; DNase/purification/fragmentendsunassembled, no extraoperationasserted',K.MOLECULAR)
-    g.react('probe_preparation','Probe-stockreadiness interface, notproofofaDNase/purificationreaction',S.GENERIC,((probe,R.TEMPLATE),),(ready,),changes_molecule=False);probe=ready
+    probe_source = 'Engreitz et al. deposited Science Supporting Materials p. 5, Probe generation'
+    enriched = op(g, 'probe_enrichment_pcr', templates,
+                  'Amplify the selected tiled Xist probe pool',
+                  S.PCR, reagent='Phusion High-Fidelity PCR Master Mix and source probe-set primers',
+                  state=templates.state)
+    promoter = Segment('Source T7 promoter region', 'GGATTCTAATACGACTCACTATAGGG')
+    transcribed_region = Segment('Xist probe template interval', 'X' * 24, placeholder=True,
+                                 note='Schematic span. Table S4/S5 are separate source files.')
+    promoter_view = Scene.duplex((promoter, transcribed_region),
+                                 label='T7 promoter-bearing probe template duplex')
+    promoter_view.note('top', 'The deposited supplement gives the promoter order. Other oligo '
+                              'domains and exact primer landing sites remain open.')
+    p = op(g, 'probe_pcr', enriched, 'Add the printed T7 promoter in the second PCR',
+           S.PCR, reagent='Source promoter-addition primers with full orders open',
+           state=promoter_view)
+    ivt=g.input('ivt_supplies','Source RNA transcription supplies for the selected probe pool',
+                K.MOLECULAR, source=probe_source)
+    utp=g.product('biotin_utp','Source 16-biotin-UTP RNA substrate',K.MOLECULAR)
+    othernt=g.product('other_ivt_nt','Co-present transcription nucleotide substrates',K.MOLECULAR)
+    t7=g.product('t7','T7 RNA polymerase',K.CATALYST)
+    cond=g.product('ivt_conditions','Physical transcription conditions',K.CONDITION)
+    g.react('ivt_parts','Identify contributions to the probe transcription reaction',
+            S.GENERIC,((ivt,R.TEMPLATE),),(utp,othernt,t7,cond),changes_molecule=False,
+            source=probe_source)
+    ivt_view = deepcopy(p.state)
+    ivt_view.strand('antisense RNA', (Segment('Xist probe RNA body', '[antisense capture region]',
+                                             placeholder=True),))
+    probe=g.product('rna_probe_mix','Biotinylated antisense RNA and carried DNA templates',
+                    K.MOLECULAR,state=ivt_view)
+    g.react('probe_ivt','Transcribe the promoter-bearing Xist probe templates',
+            S.TRANSCRIPTION,((p,R.TEMPLATE),(utp,R.STRUCTURAL),(othernt,R.STRUCTURAL),
+                             (t7,R.CATALYST),(cond,R.CONDITION)),(probe,),source=probe_source)
+    dnase = g.input('probe_dnase', 'Source TURBO DNase for template removal', K.CATALYST,
+                    source=probe_source)
+    retained_rna = ivt_view.strands['antisense RNA'].segs
+    rna_view = Scene()
+    rna_view.strand('antisense RNA', retained_rna,
+                    label='Xist probe; positions of biotinylated U unassigned')
+    digested_view = deepcopy(rna_view)
+    digested_view.strand('DNA fragments', (
+        Segment('Digested template population', '[DNA fragments; endpoints unassigned]',
+                placeholder=True),
+    ))
+    digested = g.product('probe_after_dnase', 'Probe RNA and DNA digestion products',
+                         K.MOLECULAR,state=digested_view)
+    g.react('probe_template_digest','Digest the original probe-template DNA',
+            S.DIGESTION,((probe,R.TEMPLATE),(dnase,R.CATALYST)),(digested,),source=probe_source)
+    probe=clean(g,'probe_preparation',digested,'Recover the RNA probes on an RNeasy column',
+                state=rna_view)
+    g.declare_reviewed_scope((
+        templates.id, 'probe_enrichment_pcr_reagent', 'probe_enrichment_pcr_parts',
+        'probe_enrichment_pcr', 'probe_pcr_reagent', 'probe_pcr_parts', 'probe_pcr',
+        ivt.id, 'ivt_parts', 'probe_ivt', dnase.id, 'probe_template_digest',
+        'probe_preparation_condition', 'probe_preparation',
+    ), probe_source)
     x=op(g,'dsg',cells,'Source2mMDSG45min',S.CROSS_LINKING,reagent='SourceDSG')
     x=op(g,'fa',x,'Source3%formaldehyde10min',S.CROSS_LINKING,reagent='Sourceformaldehyde')
     x=op(g,'lyse',x,'Sourcecelllysis/chromatinfragmentationpreparation',S.EXTRACTION,reagent='Sourcebufferdetails inactualSIunreviewed')
@@ -264,15 +312,17 @@ def render_page():
     workflow = workflow_from_protocol_graph(
         graph, 'submitted_rap_library', stop_steps=frozenset(('recover_released_dna',)),
     )
+    probe_workflow = workflow_from_protocol_graph(graph, 'probe_preparation_kept')
     return "\n".join((
         head('RAP-DNA library preparation'), '<main class="wrap"><h1>RAP-DNA library preparation</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         info(
-            'Private downstream preview begins with recovered DNA from the endogenous Xist capture. '
+            'The probe workflow prepares the antisense RNA used in endogenous Xist capture. '
             'INFERRED — the later kit guide supports the terminal end class; study barcoded adapters, '
             'occupied seals and PCR contacts remain open.'
         ),
-        workflow_panel(workflow), '</main>',
+        '<h2>Prepare the Xist capture probes</h2>', workflow_panel(probe_workflow),
+        '<h2>Prepare the recovered DNA library</h2>', workflow_panel(workflow), '</main>',
     ))
 
 
@@ -294,7 +344,8 @@ def selftest():
     c('FragmentationhasactualTURBODNasecatalyst',g.steps['sonicate'].inputs[1].material,'sonicate_enzyme')
     c('ProteinaseKisactualcatalyst',g.steps['proteinase_release'].inputs[1].material,'proteinase_release_enzyme')
     c('IVTconsumessamepreparedbiotinUTP',g.steps['probe_ivt'].inputs[1].material,'biotin_utp')
-    c('Probe readinessdoesnotinventDNaseenzyme','probe_preparation_enzyme' in g.materials,False)
+    c('Published probe-template DNase precedes the RNeasy cleanup',
+      g.steps['probe_preparation'].inputs[0].material, 'probe_after_dnase')
     c('RAP amplification consumes the barcoded adapter ligation product',
       g.steps['dna_library'].inputs[0].material,'rap_adapted_library')
     c('PreclearbeforeRNAhybridization',g.steps['hybridize'].inputs[0].material,'precleared')

@@ -17,10 +17,14 @@ SAMPLE_ID=feature('tri_c_sample','sample_index','unknown',note='Differential lib
 ENDPOINT=role('physical sonication endpoint; coordinate identifier, no added barcode bases',molecular_feature=SHEARING_ID)
 R2_REFERENCE = "GGTCAAAGTAGCATACACCCATCT"  # mm9 chr11:32150965–32150988, 1-based inclusive
 def contact_parts():
- return [role('viewpoint fragment'),Segment('first NlaIII ligation junction','CATG'),role('reporter fragment1'),Segment('second NlaIII ligation junction','CATG'),role('reporter fragment2')]
+ return [role('left R2 viewpoint flank'),
+         Segment('R2 viewpoint reference window', R2_REFERENCE, inferred=True),
+         role('right R2 viewpoint flank'), Segment('first NlaIII ligation junction','CATG'),
+         role('reporter fragment1'), Segment('second NlaIII ligation junction','CATG'),
+         role('reporter fragment2')]
 FINAL_LIBRARY=Construct([role('native Illumina end A'),ENDPOINT,*contact_parts(),role('native indexed Illumina end B',molecular_feature=SAMPLE_ID)],name='Tri-C source-limited captured endpoint')
 SEQ_PRIMERS=()
-FINAL_CAPTION='Illustrative multiway endpoint, with physical shearing-coordinate identity and native adapter/index roles. It is not an assumed canonical TruSeq library.'
+FINAL_CAPTION='Illustrative multiway endpoint retaining the selected genomic R2 window, physical shearing coordinate and native adapter/index roles. It is not an assumed canonical TruSeq library.'
 SEQUENCING_INTRO='First erythroid experiment MiSeq v2 PE250; second multiplexed erythroid/ES experiment NextSeq v2 PE150. Index acquisition remains unassigned.'
 SEQUENCING_ENDING=SEQUENCING_INTRO
 READ_SPECS=(sp.read_spec('Read 1','250 first experiment;150 second','viewpoint/reporter contacts; computational duplicate filtering by physical coordinates','include'),sp.read_spec('Read 2','250 first experiment;150 second','viewpoint/reporter contacts','include'),sp.read_spec('Index 1 (i7)','unassigned','Native sample index acquisition unassigned','undetermined'),sp.read_spec('Index 2 (i5)','unassigned','Native index acquisition unassigned','undetermined'))

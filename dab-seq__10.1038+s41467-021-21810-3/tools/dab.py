@@ -74,7 +74,7 @@ def dna_library_template():
 
 def _cleanup(g,key,template,reagent,label,kind=K.MOLECULAR):
     beads=g.input(key+'_reagent',reagent,K.SELECTION)
-    retained=g.product(key+'_kept',label,kind)
+    retained=g.product(key+'_kept',label,kind,state=template.state)
     waste=g.product(key+'_waste','Unretained '+key.replace('_',' ')+' material',K.WASTE)
     g.react(key,key.replace('_',' '),S.CLEANUP,
         ((template,R.TEMPLATE),(beads,R.SELECTION)),(retained,waste))
@@ -265,7 +265,18 @@ def protocol_graph():
                     ('nt', 'Nucleotide contribution in this Library Mix', K.MOLECULAR),
                     ('buffer', 'Buffer contribution in this Library Mix', K.CONDITION),
                 ))
-            product=g.product(key+'_pcr_product','Indexed '+assay+'PCRproduct for source recoverypair '+pair,K.MOLECULAR)
+            product_view = None
+            if assay == 'antibody':
+                product_view = Scene()
+                product_view.strand(
+                    'selected antibody tag interval', template.state.strands['copied_tag'].segs,
+                    label='INFERRED — reporter-derived interval retained in an indexed antibody product',
+                )
+                product_view.note('selected antibody tag interval',
+                                  'The source amplifies the captured tag before cleanup. '
+                                  'The capture probe, occupied primer sites and complete index arms are open.')
+            product=g.product(key+'_pcr_product','Indexed '+assay+'PCRproduct for source recoverypair '+pair,
+                              K.MOLECULAR,state=product_view)
             geometry_limit = 'Whole intermediate, opposing primer positions and selected index assignments remain unassembled.'
             if assay == 'antibody':
                 geometry_limit = ('The conditional antibody P7 footprint is shown in the primer reference panel. '
@@ -300,14 +311,14 @@ def protocol_graph():
                         changes_molecule=False, source=qc_source)
                 g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical material.'))
                 g.declare_reviewed_scope((instrument.id, measure_step), qc_source)
-            contribution=g.product(key+'_contribution','Selected library-to-run contribution; volume/run-groupingunassigned',K.LIBRARY)
+            contribution=g.product(key+'_contribution','Selected library-to-run contribution; volume/run-groupingunassigned',K.LIBRARY,state=retained.state)
             stock_rest=g.product(key+'_library_remainder','Untransferred library stock; amountunassigned',K.LIBRARY)
             g.react(key+'_select_contribution','Select library contribution for source assay run',S.SPLIT,((retained,R.TEMPLATE),),(contribution,stock_rest),changes_molecule=False)
             g.mark_terminal(Terminal(stock_rest.id,Disposition.UNRESOLVED,'Run-grouping across technical/patient libraries is unassigned; no whole-library consumption asserted.'))
-            control_mix=g.product(key+'_control_mixture','Source20percentPhiX sequencing-mixture interface for selectedlibrary contribution',K.LIBRARY)
+            control_mix=g.product(key+'_control_mixture','Source20percentPhiX sequencing-mixture interface for selectedlibrary contribution',K.LIBRARY,state=contribution.state)
             g.react(key+'_control_mix','Include actualsourcePhiX control contribution',S.POOL,((contribution,R.TEMPLATE),(phix,R.TEMPLATE)),(control_mix,),changes_molecule=False,
                 reason='Source20percentPhiX; fractionconvention/doses and groupingofsame-assaylibraries unassigned. Each terminal is acontributioninterface, not oneflowcell. PatientDNA/antibodyassays are never combined.')
-            loading=g.product(key+'_loading','Selected final sequencing loadingaliquot',K.LIBRARY)
+            loading=g.product(key+'_loading','Selected final sequencing loadingaliquot',K.LIBRARY,state=control_mix.state)
             mix_rest=g.product(key+'_loading_remainder','Untransferred selected sequencingmixture; amountunassigned',K.LIBRARY)
             g.react(key+'_select_loading','Select loadingaliquot without consuming entire mixture',S.SPLIT,((control_mix,R.TEMPLATE),),(loading,mix_rest),changes_molecule=False)
             g.mark_terminal(Terminal(mix_rest.id,Disposition.UNRESOLVED,'Loading/residual volumes unassigned.'))

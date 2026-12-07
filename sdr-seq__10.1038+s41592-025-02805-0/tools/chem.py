@@ -1,8 +1,8 @@
 """SDR-seq native V2 mixed droplets and source-specific library PCRs."""
-from chemdraw import Scene,Segment,feature,complement_segments
+from chemdraw import Construct, Scene, Segment, feature, complement_segments, revcomp
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 import seqprimers as sp
 TITLE='SDR-seq — source V2 matched DNA/RNA libraries'
 NOTES='01_sdr_seq.html'
@@ -39,13 +39,14 @@ def mixture(stage):
  sc.strand('originalRNA',[role('originalpolyARNAwithphysicalU orretainedprocessingproducts; RNAfateunassigned')],label='independentRNA')
  if stage!='fixed':sc.strand('RTcDNA',[*rt_parts(),role('antisensetranscriptcDNA; actual firststrand')],label='originalRTprimer+newnormalDNAcDNA; possibleoriginal retained')
  if stage in ('dropletPCR','dnaindexed','rnaindexed'):
-  d=[*cell_parts(),role('nativecopiedCS/gDNA targetchain; primer/endgeometryunassigned'),Segment('sourceR2Ntargetingoverhang',R2N)]
-  r=[*cell_parts(),role('nativecopiedCSjunction; relativeplacementbounded'),role('retainedRTsamplebarcode',length_bp=8,molecular_feature=RT_SAMPLE),role('retainedN8UMI',length_bp=8,molecular_feature=UMI),role('targetedcDNA'),Segment('sourceRNAR2overhang',R2)]
+  d=[*cell_parts(),role('nativecopiedCS/gDNA targetchain; primer/endgeometryunassigned'),Segment('Copied gDNA R2N overhang',revcomp(R2N),inferred=True)]
+  r=[*cell_parts(),role('nativecopiedCSjunction; relativeplacementbounded'),role('retainedRTsamplebarcode',length_bp=8,molecular_feature=RT_SAMPLE),role('retainedN8UMI',length_bp=8,molecular_feature=UMI),role('targetedcDNA'),Segment('Copied RNA R2 overhang',revcomp(R2),inferred=True)]
   if stage in ('dnaindexed','rnaindexed'):
    selected=d if stage=='dnaindexed' else r
-   selected.extend([role('installedi5sampleindex',length_bp=8,molecular_feature=I5),role('installedi7sampleindex',length_bp=8,molecular_feature=I7)])
-  sc.strand('gDNAcopies',d,label='newnormalDNA gDNA-target class; '+('preferentiallyDNAindexamplified' if stage=='dnaindexed' else 'co-carriedtargetclass'))
-  sc.strand('rnacopies',r,label='newnormalDNA cDNA-target class; '+('preferentiallyRNAindexamplified' if stage=='rnaindexed' else 'co-carriedtargetclass'))
+   selected.insert(0, role('Installed i5 sample index', length_bp=8, molecular_feature=I5))
+   selected.append(role('Installed i7 sample-index complement', length_bp=8, molecular_feature=I7))
+  sc.strand('gDNAcopies',d,label='INFERRED — forward-derived gDNA strand; '+('preferentiallyDNAindexamplified' if stage=='dnaindexed' else 'co-carriedtargetclass'))
+  sc.strand('rnacopies',r,label='INFERRED — forward-derived cDNA strand; '+('preferentiallyRNAindexamplified' if stage=='rnaindexed' else 'co-carriedtargetclass'))
  sc.strand('residualoligos',[role('independentfreeprimers/beadoligos/offtargetDNA orhydrolysates; noassumedphysicaldiscard')],label='independentpotentialcarryover')
  return sc
 
@@ -107,8 +108,8 @@ def protocol_graph():
  rule=inp('split_rule','15µl inputeachindexPCR; allocationdoesnotpurifymodalities')
  g.react('split_index_inputs','Takephysicalmixedaliquots fordistinctoverhangPCRs',K.SAMPLING,((y,I.TEMPLATE),(rule,I.CONDITION)),(dna,rna,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Unallocatedmixedmaterialnotassumeddestroyed.'))
  i5=inp('index_i5','V2Nextera_R1N_S502 representative8ntfamily',M.OLIGO,ss('i5',[Segment('P5',P5),Segment('sourcei5example','CTCTCTAT',feature=I5),Segment('R1Narm',R1N_INDEX_ARM)]))
- di7=inp('dna_i7','V2Nextera_R2N_N701 representative8ntfamily',M.OLIGO,ss('dnai7',[Segment('P7',P7),Segment('sourcei7example','TCGCCTTA',feature=I7),Segment('R2Narm',R2N_INDEX_ARM)]))
- ri7=inp('rna_i7','V2Illumina_R2_N701; selectR2 pertext/Table2, notdetailedRNA tableR2N',M.OLIGO,ss('rnai7',[Segment('P7',P7),Segment('sourcei7example','TCGCCTTA',feature=I7),Segment('R2arm',R2)]))
+ di7=inp('dna_i7','V2Nextera_R2N_N701 representative8ntfamily',M.OLIGO,Construct([Segment('P7',P7),Segment('sourcei7example','TCGCCTTA',feature=I7),Segment('R2Narm',R2N_INDEX_ARM)], name='Representative DNA i7 primer'))
+ ri7=inp('rna_i7','V2Illumina_R2_N701; selectR2 pertext/Table2, notdetailedRNA tableR2N',M.OLIGO,Construct([Segment('P7',P7),Segment('sourcei7example','TCGCCTTA',feature=I7),Segment('R2arm',R2)], name='Representative RNA i7 primer'))
  index_source = 'Cited SDR-seq protocols.io v1, step 10.1, pp. 16–17'
  dna_i5=g.product('dna_i5_aliquot','R1N-i5 aliquot for the DNA PCR',M.OLIGO,state=i5.state)
  rna_i5=g.product('rna_i5_aliquot','R1N-i5 aliquot for the RNA PCR',M.OLIGO,state=i5.state)
@@ -124,7 +125,15 @@ def protocol_graph():
           ((mix,I.TEMPLATE),),(enzyme,other),changes_molecule=False,source=index_source)
   g.declare_reviewed_scope((mix.id,name+'_index_inventory'),index_source)
   output=g.product(name+'_indexed',name+'preferentialindexedcopies withpossibleotherclasses',M.MOLECULAR,state=mixture(stage))
-  g.react(name+'_index_pcr',name+'overhang-specificPCR onactualmixed15µl input;10cycles',K.PCR,((input_,I.TEMPLATE),(forward,I.STRUCTURAL),(reverse,I.STRUCTURAL),(enzyme,I.CATALYST),(other,I.STRUCTURAL)),(output,),geometry=PCRGeometry.unavailable(input_.state,reason='Actualrecoveredmixture; primerchoice supplies preferentialamplification, no modalitypurificationclaim.'))
+  # Published Extended Data Fig. 3e assigns the R2N/R2 sites to the recovered amplicon classes.
+  overhang_strand = 'gDNAcopies' if name == 'dna' else 'rnacopies'
+  local_geometry = StrandPCRGeometry(
+      input_.state,
+      (PCRStrandContact(overhang_strand, reverse.id, reverse.state, len(reverse.state.segments[-1])),),
+      'INFERRED — the printed reverse indexing arm pairs at the copied R2N/R2 tail of '
+      'the selected amplicon class. The opposite site and population occupancy remain open.',
+  )
+  g.react(name+'_index_pcr',name+'overhang-specificPCR onactualmixed15µl input;10cycles',K.PCR,((input_,I.TEMPLATE),(forward,I.STRUCTURAL),(reverse,I.STRUCTURAL),(enzyme,I.CATALYST),(other,I.STRUCTURAL)),(output,),geometry=local_geometry,source=index_source)
   output=clean(name+'_cleanup','Clean up the indexed library (Tapestri v2 guide, step 7.7)',output)
   analytical=g.product(name+'_qc_sample','Analytical aliquot of the cleaned '+name+' library',M.QC)
   retained=g.product(name+'_qc_stock','Cleaned '+name+' library retained after QC sampling',M.MOLECULAR,state=output.state)

@@ -7,7 +7,7 @@ from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKi
 from chemdraw import Scene,Segment,feature,Construct,revcomp,complement_segments,MolecularState,Workflow,workflow_panel
 from protocol_model import role
 from illumina import P7,TRUSEQ_READ1,TRUSEQ_READ2,NEBNEXT_UNIVERSAL_PRIMER
-from pcr import PCRGeometry,PCRPrimer
+from pcr import PCRGeometry,PCRPrimer,PCRStrandContact,StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 TITLE='BALI published2026 single-digit spatial RNA route'
 AUTHORITY='PublishedPNAS2026PMC13214022 main129–141 andSIAppendix321–389/TableS2originalp32. SIjoint450–555 read onlyforpositivealternativeboundary; no2024preprintauthority. Twooriginals, sourceinvestigationclosed.'
@@ -47,6 +47,16 @@ def paired_index(top_name,bottom_name):
 REVIEWED_INPUTS = '''input equilibrate_stock oct_buffer fix_stock quench_stock pbs_buffer permeabilize_stock perm_wash_buffer acid_stock acid_wash_buffer heat_stock rt_switch_oligo_0 rt_dntp_stock rt_primer_condition rt_switch_oligo_1 rt_switch_enzyme rt_switch_buffer rt_switch_companions rt_wash_buffer stain_stock stain_wash_buffer svz_index_top svz_index_bottom svz_anneal_condition svz_uncage_stock svz_uncage_wash_buffer svz_ligate_stock svz_lig_wash_buffer cortex_index_top cortex_index_bottom cortex_anneal_condition cortex_uncage_stock cortex_uncage_wash_buffer cortex_ligate_stock cortex_lig_wash_buffer lysis_stock minelute_buffer qpcr_forward qpcr_reverse qpcr_mix analytical_eva_green production_eva_green pcr_stock pcr_oligo_0 pcr_oligo_1 ampure_buffer other_libraries'''.split()
 REVIEWED_OPERATIONS = '''equilibrate oct fix quench pbs permeabilize perm_wash acid acid_wash heat rt_prepare_primer rt_copy rt_switch rt_wash stain stain_wash svz_index_anneal svz_index_aliquot svz_uncage svz_uncage_wash svz_ligate svz_lig_wash cortex_index_anneal cortex_index_aliquot cortex_uncage cortex_uncage_wash cortex_ligate cortex_lig_wash lysis minelute qpcr_input qpcr_components qpcr qpcr_cycle_choice pcr_cycle_choice unused_lysate pcr_components pcr ampure tapestation pool interface library'''.split()
 
+def universal_pcr_geometry(template, primer):
+    return StrandPCRGeometry(
+        template, tuple(PCRStrandContact(region, primer.id, primer.state, len(TRUSEQ_READ1))
+                        for region in ('SVZ', 'Cortex')),
+        'The universal primer pairs with the inferred copied BL617 interval on each selected '
+        'ligated cDNA. The indexed primer requires a reciprocal copy and the heterogeneous '
+        'amplicons remain unresolved.',
+    )
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance');x=g.input('input','SourcefreshfrozenE16.5embryonicbraincoronalcryosection; selectedRNAbranch',K.BIOLOGICAL,primary=True)
     def op(key,label,kind,stock,product,oligos=(),retained_inputs=(),adapter_geometry=None,catalyst=None,magic_reason=None,state=None):
@@ -64,9 +74,15 @@ def protocol_graph():
             ins.extend(((enz,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION),(dye,R.CONDITION)))
         else:ins.append((c,R.CATALYST if enzyme else R.CONDITION))
         ins.extend(retained_inputs)
-        for i,name in enumerate(oligos):ins.append((g.input(key+'_oligo_'+str(i),name,K.OLIGO,state=inventory(name),chemical_state=chemistry(name)),R.STRUCTURAL))
+        for i,name in enumerate(oligos):
+            ordering=inventory(name)
+            primer_state=Construct(ordering.strands[name].segs) if name=='universal' else ordering
+            primer=g.input(key+'_oligo_'+str(i),name,K.OLIGO,state=primer_state,chemical_state=chemistry(name))
+            ins.append((primer,R.STRUCTURAL))
+            if name=='universal':
+                universal=primer
         kw={}
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state, reason='The recovered cDNA population is the incoming template. The separate conditional view locates the universal footprint after successful switching and the index footprint on its complementary copy.')
+        if kind==S.PCR:kw['geometry']=universal_pcr_geometry(x.state, universal)
         if kind==S.LIGATION:kw['geometry']=adapter_geometry
         if kind==S.MAGIC:kw['reason']=magic_reason or 'Source-specificcombinedoperation;actualmoleculartransitionunassembled.'
         if kind==S.GENERIC:kw['changes_molecule']=False
@@ -144,7 +160,7 @@ def protocol_graph():
     x = eluate
     allocation('qpcr_input','Source2ulqPCRaliquot;Q5/EvaGreen/universal+A012;40cycles98C15s68C20s72C20safter98C3min;thresholdone-thirdplateau',None)
     # qPCR has its own source primer inventory; analytical rather than production output.
-    qf=g.input('qpcr_forward','Actual.25ul50uM universal primer',K.OLIGO,state=inventory('universal'));qr=g.input('qpcr_reverse','Actual.5ul50uM A012 primer',K.OLIGO,state=inventory('A012'));qc=g.input('qpcr_mix','Q5 master mix for the analytical qPCR aliquot',K.MOLECULAR)
+    qf=g.input('qpcr_forward','Actual.25ul50uM universal primer',K.OLIGO,state=Construct(inventory('universal').strands['universal'].segs));qr=g.input('qpcr_reverse','Actual.5ul50uM A012 primer',K.OLIGO,state=inventory('A012'));qc=g.input('qpcr_mix','Q5 master mix for the analytical qPCR aliquot',K.MOLECULAR)
     qe=g.product('qpcr_enzyme','Q5 polymerase component of the analytical master mix',K.CATALYST)
     qn=g.product('qpcr_nts','dNTP component of the same analytical master mix',K.MOLECULAR)
     qb=g.product('qpcr_buffer','Buffer component of the same analytical master mix',K.CONDITION)
@@ -156,8 +172,7 @@ def protocol_graph():
             ((g.materials['qpcr_input_allocated'], R.TEMPLATE), (qf, R.STRUCTURAL),
              (qr, R.STRUCTURAL), (qe, R.CATALYST), (qn, R.STRUCTURAL),
              (qb, R.CONDITION), (qd, R.CONDITION)), (qout,),
-            geometry=PCRGeometry.unavailable(
-                g.materials['qpcr_input_allocated'].state, reason='The A012 analytical reaction receives its own recovered lysate aliquot. The reference contact is on a conditional complementary copy and leaves first-strand occupancy unresolved.'))
+            geometry=universal_pcr_geometry(g.materials['qpcr_input_allocated'].state, qf))
     assay = g.product('qpcr_readout', 'Analytical qPCR measurement', K.QC)
     cycles = g.product('pcr_cycle_choice', 'Production cycle count selected from the qPCR curve', K.CONDITION)
     g.react('qpcr_cycle_choice', 'Use the measured signal to set production cycles',

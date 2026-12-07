@@ -198,16 +198,27 @@ def protocol_graph() -> ProtocolGraph:
                             MaterialKind.OLIGO, source=rna_source, inferred=True)
     rt_enzyme = graph.input("rna_rt_enzyme", "Smart-seq2 reverse transcriptase contribution",
                             MaterialKind.CATALYST, source=rna_source, inferred=True)
+    transcript_interval = Segment("Matched endogenous cDNA interval", "XXXX...XXXX", placeholder=True)
+    first_strand = Scene()
+    first_strand.strand("cDNA", [role("Oligo(dT)-derived end"), transcript_interval],
+                        label="INFERRED — matched first-strand cDNA")
+    first_strand.strand("parent RNA", [role("Original RNA retained in the reaction")])
     copied = graph.product("rna_first_cdna", "Matched first-strand cDNA reaction",
-                           MaterialKind.MOLECULAR, inferred=True)
+                           MaterialKind.MOLECULAR, state=first_strand, inferred=True)
     graph.react("rna_reverse_transcription", "INFERRED — make matched first-strand cDNA",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((rna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
                  (rt_enzyme, InputRole.CATALYST)), (copied,), source=rna_source)
     tso = graph.input("rna_tso", "Smart-seq2 template-switch oligo contribution",
                       MaterialKind.OLIGO, source=rna_source, inferred=True)
+    switched_state = Scene()
+    switched_state.strand(
+        "cDNA", [*first_strand.strands["cDNA"].segs, role("Template-switch-derived end")],
+        label="INFERRED — switched matched cDNA strand",
+    )
+    switched_state.strand("parent RNA", list(first_strand.strands["parent RNA"].segs))
     switched = graph.product("rna_switched_cdna", "Matched template-switched cDNA",
-                             MaterialKind.MOLECULAR, inferred=True)
+                             MaterialKind.MOLECULAR, state=switched_state, inferred=True)
     graph.react("rna_template_switch", "INFERRED — add the switched cDNA handle during RT",
                 StepKind.TEMPLATE_SWITCHING,
                 ((copied, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),
@@ -216,8 +227,13 @@ def protocol_graph() -> ProtocolGraph:
                       MaterialKind.OLIGO, source=rna_source, inferred=True)
     polymerase = graph.input("rna_cdna_polymerase", "Smart-seq2 cDNA amplification polymerase",
                              MaterialKind.CATALYST, source=rna_source, inferred=True)
+    amplified_state = Scene.duplex(
+        list(switched_state.strands["cDNA"].segs), on=transcript_interval.name,
+        unpaired=("Oligo(dT)-derived end'", "Template-switch-derived end'"),
+        label="INFERRED — matched endogenous cDNA PCR product interior",
+    )
     rna_cdna = graph.product("rna_cdna", "Matched amplified single-cell cDNA",
-                             MaterialKind.MOLECULAR, inferred=True)
+                             MaterialKind.MOLECULAR, state=amplified_state, inferred=True)
     graph.react("rna_preparation", "INFERRED — amplify matched Smart-seq2 cDNA", StepKind.PCR,
                 ((switched, InputRole.TEMPLATE), (amp, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (rna_cdna,), source=rna_source,

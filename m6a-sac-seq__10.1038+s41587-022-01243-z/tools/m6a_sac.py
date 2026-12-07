@@ -241,8 +241,16 @@ def graph_for_control(control):
         'then 65 °C for 5 min and hold at 4 °C',
         MaterialKind.CONDITION, inferred=True, source=QPCR_REFERENCE,
     )
+    _, _, random_window, adapter_body = production.state.strands['ligated cDNA'].segs
+    tracked_copy = Scene.duplex(
+        [Segment('Unassigned amplified cDNA and proximal arm', 'N' * 8, placeholder=True),
+         random_window, replace(adapter_body, inferred=True),
+         Segment('Unassigned distal amplification arm', 'N' * 8, placeholder=True)],
+        label='INFERRED — selected PCR copy retaining the cDNA-adapter interval')
+    tracked_copy.note('top', 'The copied donor bases and random window remain separate from '
+                      'the unknown primer footprints. The physical donor 3′ block is not copied.')
     measured = g.product('qpcr_readout', 'Spent analytical qPCR with amplified DNA and dye',
-                         MaterialKind.QC)
+                         MaterialKind.QC, state=tracked_copy)
     cycles = g.product('qpcr_cycle_choice', 'Production cycle selection from analytical fluorescence',
                        MaterialKind.CONDITION, inferred=True)
     g.react('qpcr', 'INFERRED — Amplify the 1 µl analytical aliquot and record fluorescence',
@@ -263,19 +271,10 @@ def graph_for_control(control):
     pf=g.product('pcr_forward','Forward functional primer class from actual source oligo supplies',MaterialKind.OLIGO)
     pr=g.product('pcr_reverse','Reverse functional primer class from actual source oligo supplies',MaterialKind.OLIGO)
     g.react('pcr_oligo_inventory','Actual copresent functional primer classes; no extra fresh oligo dose',StepKind.GENERIC,((oligos,InputRole.TEMPLATE),),(pf,pr),changes_molecule=False)
-    barcode = next(part for part in production.state.strands['ligated cDNA'].segs
-                   if part.feature is not None)
-    barcode_duplex = Scene.duplex(
-        [Segment('Unassigned amplified cDNA and proximal arm', 'N' * 8, placeholder=True),
-         barcode,
-         Segment('Unassigned distal amplification arm', 'N' * 8, placeholder=True)],
-        label='INFERRED — tracked adapter-window-bearing PCR class')
-    barcode_duplex.note('top', 'Exact amplicon arms, adapter-window read placement and '
-                               'identifier function remain open.')
     b.op('pcr', 'Amplify the separate production library; cycle count unassigned', StepKind.PCR,
          supplies + ((pf, InputRole.STRUCTURAL), (pr, InputRole.STRUCTURAL),
                      (cycles, InputRole.CONDITION)),
-         state=barcode_duplex, inferred=True,
+         state=tracked_copy, inferred=True,
          geometry=PCRGeometry.unavailable(
              production.state, reason='The selected ligated first-strand class represents the '
              'incoming eluate. Full primer identities, sites and amplified molecules remain unassigned.'))

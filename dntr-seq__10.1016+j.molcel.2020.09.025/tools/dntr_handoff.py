@@ -196,8 +196,19 @@ def protocol_graph():
                                       (polymerase, InputRole.CATALYST), (dntps, InputRole.STRUCTURAL),
                                       (primer, InputRole.STRUCTURAL)),
                 (incubated, held_polymerase, held_dntps, held_primer), source=preamp_source)
+    incorporated = primer_view.strands['IS_PCR'].segs[0]
+    transcript_core = Segment('Cytosolic cDNA interior', 'X' * 24, placeholder=True,
+                              inferred=True)
+    amplified_mrna = Scene()
+    amplified_mrna.strand('cDNA daughter', (incorporated, transcript_core),
+                          label='Selected cDNA daughter carrying the IS_PCR interval')
+    opposite, = complement_segments((transcript_core,))
+    amplified_mrna.anneal('paired cDNA interior', (opposite,), to='cDNA daughter',
+                         pair=(opposite.name, transcript_core.name))
+    amplified_mrna.note('cDNA daughter', 'The primer-derived region is shown on a productive copy. '
+                        'The opposite end and initial contact are unassigned.')
     preamplified = graph.product('mrna_preamplified', 'Preamplified cDNA for bead cleanup',
-                                 MaterialKind.MOLECULAR)
+                                 MaterialKind.MOLECULAR, state=amplified_mrna, inferred=True)
     graph.react('mrna_preamplification', 'Preamplify cDNA using 21 cycles and one IS_PCR species',
                 StepKind.PCR, ((incubated, InputRole.TEMPLATE), (held_primer, InputRole.STRUCTURAL),
                                (held_polymerase, InputRole.CATALYST), (held_dntps, InputRole.STRUCTURAL)),
@@ -210,7 +221,7 @@ def protocol_graph():
         beads = graph.input(f'mrna_preamp_beads_{pass_number}', '0.7× SPRI beads',
                             MaterialKind.SELECTION, source=rna_source)
         recovered = graph.product(f'mrna_preamp_clean_{pass_number}', 'Recovered preamplified cDNA',
-                                  MaterialKind.MOLECULAR)
+                                  MaterialKind.MOLECULAR, state=stock.state)
         removed = graph.product(f'mrna_preamp_waste_{pass_number}', 'Excluded SPRI fractions',
                                 MaterialKind.WASTE)
         graph.react(f'mrna_preamp_cleanup_{pass_number}', f'Recover preamplified cDNA, SPRI pass {pass_number}',
@@ -219,9 +230,9 @@ def protocol_graph():
         graph.discard(removed, 'Physical cleanup rejects.')
         stock = recovered
     aliquot = graph.product('mrna_qc_aliquot', 'Analytical cDNA aliquot from an example sampled well',
-                            MaterialKind.QC, inferred=True)
+                            MaterialKind.QC, state=stock.state, inferred=True)
     retained = graph.product('mrna_retained_cdna', 'Cleaned cDNA retained for library construction',
-                             MaterialKind.MOLECULAR, inferred=True)
+                             MaterialKind.MOLECULAR, state=stock.state, inferred=True)
     graph.react('mrna_qc_split', 'INFERRED — allocate cDNA from a sampled well for quantification',
                 StepKind.SPLIT, ((stock, InputRole.TEMPLATE),), (aliquot, retained),
                 changes_molecule=False, source=QUANT_SOURCE)
@@ -258,6 +269,13 @@ def protocol_graph():
     graph.declare_reviewed_scope(('mrna_qc_split', dye.id, 'mrna_measure_cdna', peers.id,
                                   'mrna_estimate_plate', target.id, 'mrna_normalize_cdna',
                                   normalized.id), QUANT_SOURCE)
+    graph.declare_reviewed_scope((
+        annealing.id, 'identify_cytosolic_components', 'anneal_mrna_primer', tso.id, ss.id,
+        'synthesize_mrna_cdna', heat_stop.id, 'heat_stop_mrna_cdna', mix.id,
+        'identify_preamp_components', 'mrna_exonuclease_hold', 'mrna_preamplification',
+        'mrna_preamp_beads_1', 'mrna_preamp_cleanup_1', 'mrna_preamp_beads_2',
+        'mrna_preamp_cleanup_2',
+    ), preamp_source)
     dna_source = SOURCE + ', DNTR-seq single-cell DNA libraries'
     detailed_dna_source = 'DNTR-seq Version 1, DOI 10.17504/protocols.io.bdthi6j6, steps 8–10'
     first_index = graph.input('nuclear_index_primer_a', 'First Table S4 well-index primer',

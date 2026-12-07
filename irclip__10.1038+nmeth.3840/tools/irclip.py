@@ -367,7 +367,12 @@ def protocol_graph():
         K.CONDITION, source=pcr_source,
     )
     g.declare_reviewed_scope((pcr1_program.id, pcr2_program.id), pcr_source)
-    product2=g.product('pcr2_product','Source three-cycle final PCR2 library class; whole occupied product unassembled',K.MOLECULAR,state=Construct([Segment('final library','[source final library class]',placeholder=True,inferred=True)]))
+    pcr2_reference = Construct([
+        Segment('Unknown PCR2 interval downstream of the read start', '[internal interval]',
+                placeholder=True, inferred=True),
+        Segment('Complementary PCR2 P6 arm', revcomp(P6SOLEXA), inferred=True),
+    ])
+    product2=g.product('pcr2_product','Source final PCR2 library with inferred copied P6 interval; complete molecule unresolved',K.MOLECULAR,state=pcr2_reference)
     g.react('pcr2','Actual PCR2 three cycles; source known primer polymers retained',S.PCR,((eluate2,R.TEMPLATE),(p3s,R.STRUCTURAL),(p6s,R.STRUCTURAL),(nt2,R.STRUCTURAL),(enzyme2,R.CATALYST),(buf2,R.CONDITION),(pcr2_program,R.CONDITION)),(product2,),geometry=PCRGeometry.unavailable(eluate2.state,reason='Source known primers and actual3cycle amplification; whole occupied sourcePCR1 template/primer sites and full product remain unassembled.'))
     library=clean('final_cleanup',product2,'Source36µlAMPure;2x70percentwash;20µlwater')
     qc_source = 'Zarnegar et al. 2016, Online Methods, PMC5477425 JATS line 77'
@@ -386,15 +391,10 @@ def protocol_graph():
     g.mark_terminal(Terminal(measured.id,Disposition.QC,'The measured aliquot remains separate from the sequencing contribution.'))
     g.declare_reviewed_scope(('library_bioanalyzer','measure_library_qc'),qc_source)
     loaded=select('loading',retained,'Selected source sequencing library contribution; volume/run cycles/pooled sample allocation unassigned',kind=K.LIBRARY)
-    g.sequence(loaded,SequencingPlan(limitation='Associated manuscript prints custom P6sequencing primer, but acquired read cycles, readend count, native final binding geometry and sample loading/pooling remain unassigned in this model.',acquisition='unspecified'))
-    reference_template = Construct([
-        Segment('Unknown PCR2 interval downstream of the read start', 'N' * 12,
-                placeholder=True, inferred=True),
-        Segment('Complementary PCR2 P6 arm', revcomp(P6SOLEXA), inferred=True),
-    ])
+    g.sequence(loaded,SequencingPlan(limitation='Associated manuscript prints custom P6sequencing primer, but acquired read cycles, readend count, full native final sequencing geometry and sample loading/pooling remain unassigned in this model.',acquisition='unspecified'))
     sequencing_primer = Construct([Segment('Printed custom P6 sequencing primer', P6SEQUENCING)])
     read_contact = PrimerExtension(
-        reference_template, sequencing_primer, len(P6SEQUENCING),
+        loaded.state, sequencing_primer, len(P6SEQUENCING),
         'The complete custom P6 primer pairs to the copied terminal tract of P6solexa '
         'in a representative PCR2 strand. It faces the unresolved internal interval.')
     g.annotate(DetailView('pcr2', 'INFERRED — Custom P6 sequencing primer on the copied PCR2 arm',

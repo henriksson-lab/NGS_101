@@ -6195,3 +6195,11 @@ Start with disabled models whose remaining publication diagnostics
 point to one original or one molecular handoff. Confirm the cited
 edition and the matching preparation before using a comparator.
 Continue broader section reviews alongside these restoration attempts.
+
+### Checkpoint 11380 verify upstream transformations and downstream reuse
+
+When a PCR fallback depends on a generated primer-facing interval,
+trace both the upstream source oligo and the physical copy that
+reaches PCR. Verify the supported local contact against those
+independently derived inputs. Continue source and visible sequence
+checks on disabled entries with a plausible repair.

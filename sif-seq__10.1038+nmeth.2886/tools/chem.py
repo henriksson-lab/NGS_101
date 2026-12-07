@@ -325,18 +325,23 @@ def protocol_graph():
                       K.MOLECULAR, state=genomic_view)
             for i in range(1, RECOVERY_PCRS + 1)
         ]
-        rest=g.product(group+'_gdna_remainder','UntransferredsourcegDNAstock; quantityunassigned',K.MOLECULAR)
+        rest=g.product(group+'_gdna_remainder','UntransferredsourcegDNAstock; quantityunassigned',
+                       K.MOLECULAR,state=genomic_view)
         g.react(group+'_dna_allocations','Allocate actualgDNA BEFOREfiveindependentPCRreactions',S.SPLIT,((b.x,R.TEMPLATE),),tuple(aliquots)+(rest,));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'ActualgDNAstockremainderunassigned'));products=[]
         for i,dna in enumerate(aliquots,1):
             tag=group+str(i);sup=b.components(tag+'_pcr_supplies','Actual50ulPlatinumTaqHFPCRsuppliesaggregate; packaging/stockcountunassigned',[
                 ('enzyme',K.CATALYST,R.CATALYST,'ActualPlatinumTaqHighFidelityenzymeclass'),('nts',K.MOLECULAR,R.STRUCTURAL,'ActualPCRnucleotidecomponentclass; dosesunassigned'),('buffer',K.CONDITION,R.CONDITION,'ActualPCRbufferco-components')])
             product=g.product(tag+'_pcr_product','ActualindependentrecoveryPCRproductclass; primer-endviewinferred, wholegenomicinsert/offproductsunassembled',K.MOLECULAR,state=recovery_reference(),chemical_state={'reference_scope':'INFERRED primer-derivedDNAends, notwholeintegratedtemplate','sample_group':group})
             g.react(tag+'_pcr','INFERRED — primer-derived product-end view; source50ul/up100nggDNA/94C2min/30x94C30s55C30s68C90s',S.PCR,((dna,R.TEMPLATE),(primers[('forward',tag)],R.STRUCTURAL),(primers[('reverse',tag)],R.STRUCTURAL))+sup,(product,),geometry=PCRGeometry.unavailable(dna.state,reason='KnownwholeattBprimers/sourceactualgenomicPCR; integratedGateway/genomictemplatejunctions/fulloccupiedsitesnotassembled, no vectorrecipeinheritance.'));products.append(product)
-        pool=g.product(group+'_pcr_pool','Actualphysicalpoolof5independentsame-samplePCRproducts',K.MOLECULAR,state=recovery_reference(),chemical_state={'reference_scope':'INFERRED primer-derivedends ofreportedampliconclass; fullmixtureunassembled','sample_group':group})
+        pool=g.product(group+'_pcr_pool','Actualphysicalpoolof5independentsame-samplePCRproducts',
+                       K.MOLECULAR,state=products[0].state,
+                       chemical_state={'reference_scope':'Representative primer-derived interval carried from one of the pooled products','sample_group':group})
         g.react(group+'_pool_pcr','INFERRED — retained primer-end view; sourcepoolfiveactualPCRproductsBEFOREAMPurepurification',S.POOL,tuple((x,R.TEMPLATE)for x in products),(pool,));b.x=pool;b.cleanup(group+'_ampure','INFERRED — retained primer-end view; sourceAMPureXPpurification; ratio/elutionvolumeunassigned',preserve=True)
         b.allocation(group+'_loading','INFERRED — retained primer-end view; actualPacBioRSfinishing/loadingcontribution; amountunassigned','Actualsourceampliconallocationforsequencing','Untransferredsampleampliconstock')
         finishing=g.input(group+'_ngs_supplies','ActualreportedPacBioRSfinishing/loadinginventory; precisechemistry/SMRTbell/primer/polymerasedosesunassembled',K.MOLECULAR)
-        library=g.product(group+'_prepared_library','PacBio RS preparation; native library geometry unresolved',K.LIBRARY)
+        library=g.product(group+'_prepared_library',
+                          'PacBio RS preparation; tracked internal amplicon interval only',
+                          K.LIBRARY,state=b.x.state,inferred=True)
         g.react(group+'_ngs_finish','AMsourcePCRampliconssequencedonPacBioRS; finishingunassembled',S.MAGIC,((b.x,R.TEMPLATE),(finishing,R.STRUCTURAL)),(library,),reason='ActualNGSendpointreported; no modernSMRTbell/adapter/primer/lengthdefaultimported. Upstreamconstruct/FACSstagesnotsequencing.')
         acquisition_source = 'Dickel et al. Methods, PMC4008384 JATS line 145'
         instrument = g.input(group+'_pacbio_rs', 'PacBio RS sequencing context', K.CONDITION)

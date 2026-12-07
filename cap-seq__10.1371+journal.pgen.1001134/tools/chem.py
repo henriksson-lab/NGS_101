@@ -3,7 +3,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
-from protocol_graph import DetailView, ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,SourceItem,SourceClaim,SourceDiscrepancy,DepositedReadLayout
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,SourceItem,SourceClaim,SourceDiscrepancy,DepositedReadLayout,Disposition,Terminal
 from adapter_ligation import reported_adapter_end
 import illumina as il
 import seqprimers as sp
@@ -227,8 +227,13 @@ def protocol_graph():
                       M.MOLECULAR, state=washed.state)
  other_fractions = g.product('cap_other_fractions', 'Other eluate fractions from the same column',
                              M.MOLECULAR, state=washed.state)
+ spent_matrix = g.product('spent_cxxc_matrix','Used CXXC matrix with possible retained DNA',
+                          M.MOLECULAR)
  g.react('elute', 'Collect the CAP eluate fractions with 1 M NaCl',
-         K.EXTRACTION, ((washed, I.TEMPLATE), (salt, I.CONDITION)), (fraction, other_fractions))
+         K.EXTRACTION, ((washed, I.TEMPLATE), (salt, I.CONDITION)),
+         (fraction, other_fractions, spent_matrix))
+ g.mark_terminal(Terminal(spent_matrix.id, Disposition.UNRESOLVED,
+                          'The used matrix is outside the collected eluate. Remaining DNA is unassigned.'))
  eluate = g.product('eluate', 'Combined 1 M NaCl CAP eluate', M.MOLECULAR, state=fraction.state)
  g.react('pool_eluate', 'Pool the fractions from the same CAP column',
          K.POOL, ((fraction, I.TEMPLATE), (other_fractions, I.TEMPLATE)), (eluate,),

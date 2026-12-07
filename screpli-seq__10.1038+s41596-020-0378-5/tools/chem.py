@@ -119,9 +119,16 @@ def state(label, stage):
                 role("representative recipient flank"),
                 Segment("recipient dA", "A", inferred=True),
                 Segment("adapter-side window", NEXTFLEX_BOTTOM_PREFIX[:12], inferred=True),
+                Segment("catalogue distal Read 2 arm", NEXTFLEX_BOTTOM_PREFIX[12:], inferred=True),
+                Segment("unassigned catalogue index member", "N" * 6, placeholder=True,
+                        inferred=True, feature=sample_index(label)),
+                Segment("catalogue P7-complement arm", NEXTFLEX_BOTTOM_SUFFIX, inferred=True),
             ], label="INFERRED local ligation product; complete junction population unassigned")
             sc.junction("local_join", "recipient dA", "adapter-side window",
                         "recipient 3′ end joined to adapter 5′ end")
+            sc.note("local_join", "The catalogue adapter orientation is retained on this "
+                    "regional product. The actual index member, whole native geometry "
+                    "and occupied PCR sites remain unassigned.")
         else:
             for name in ("TPC1","TPC2"):
                 sc.strand(name,list(tpc(name))+[role(label+" extended ordinary DNA copy; native insert/distal end and index position unassigned",molecular_feature=sample_index(label))],label=name+"-initiated physical daughter; terminal primer bond remains phosphorothioate")

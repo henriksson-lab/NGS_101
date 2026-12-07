@@ -133,8 +133,9 @@ def _bulk_library(g,prefix,dna,cycles):
   return g.input(prefix+'_'+suffix,label,kind,state=state,source=SWIFT_GUIDE),port
 
  adaptase=stock('swift_adaptase_mix','Reference Adaptase reaction mix',K.CONDITION,R.CONDITION)
+ genomic_core = Segment('Selected genomic DNA interior', 'XXXXXX', placeholder=True)
  first=molecule('Adaptase reference product',(
-     role('Heat-recovered genomic DNA',inferred=True),
+     genomic_core,
      role('3′ Adaptase tail and first truncated adaptor',inferred=True),
  ))
  adapted=g.product(prefix+'_swift_adapted','DNA with the first reference adaptor at its 3′ end',
@@ -142,8 +143,7 @@ def _bulk_library(g,prefix,dna,cycles):
  g.react(prefix+'_swift_adaptase','INFERRED — tail the selected DNA strand and attach the first truncated adaptor',
          S.CHEMICAL_CONVERSION,((dna,R.TEMPLATE),adaptase),(adapted,),source=SWIFT_GUIDE)
  def duplex_view():
-  parent=Segment('Genomic DNA interior','XXXXXX',placeholder=True,inferred=True)
-  tail=role('First truncated adaptor and Adaptase tail',inferred=True)
+  parent, tail = adapted.state.strands['molecule'].segs
   complement,=complement_segments((parent,))
   view=Scene()
   view.strand('parent DNA',[parent,tail],label='INFERRED parent with first adaptor')
@@ -151,8 +151,8 @@ def _bulk_library(g,prefix,dna,cycles):
               label='INFERRED complementary DNA interior and selected adaptor class')
   return view
 
- extension_y1=stock('swift_extension_y1','Reference Y1 contribution to Extension mix; role unresolved',
-                    K.MOLECULAR,R.STRUCTURAL)
+ extension_y1=stock('swift_extension_y1','Reference Enzyme Y1 contribution to the Extension mix',
+                    K.CATALYST,R.CATALYST)
  extension_y2=stock('swift_extension_y2','Reference Enzyme Y2 contribution to Extension mix',
                     K.CATALYST,R.CATALYST)
  duplex=g.product(prefix+'_swift_extended','DNA with a complementary strand copied from the adapted parent',
@@ -191,8 +191,12 @@ def _bulk_library(g,prefix,dna,cycles):
  pcr_buffer=stock('swift_pcr_buffer','Reference Buffer R1 in the Indexing PCR mix',K.CONDITION,R.CONDITION)
  pcr_reagent=stock('swift_pcr_reagent','Reference Reagent R2 in the Indexing PCR mix; composition unresolved',
                    K.MOLECULAR,R.STRUCTURAL)
+ indexed_reference = Construct(
+     (*BULK_LIBRARY.segments[:2], prepared.state.strands['parent DNA'].segs[0],
+      *BULK_LIBRARY.segments[3:]), name=BULK_LIBRARY.name,
+ )
  amplified=g.product(prefix+'_swift_amplified','Indexed PCR DNA before cleanup',K.MOLECULAR,
-                     state=BULK_LIBRARY,inferred=True)
+                     state=indexed_reference,inferred=True)
  g.react(prefix+'_library_prep','Amplify the bulk library for '+cycles+' PCR cycles',S.PCR,
          ((prepared,R.TEMPLATE),*primers,polymerase,pcr_buffer,pcr_reagent),(amplified,),
          geometry=PCRGeometry.unavailable(prepared.state, reason='Actual Swift primer members and full binding sites remain open.'))
@@ -215,7 +219,7 @@ def _bulk_library(g,prefix,dna,cycles):
          changes_molecule=False,source=acquisition_source)
  g.declare_reviewed_scope((platform.id,prefix+'_present_library',loaded.id),acquisition_source)
  g.sequence(loaded,SequencingPlan(
-     library=BULK_LIBRARY, read_lengths={'Read 1':80}, acquired_roles=('Read 1',),
+     library=indexed_reference, read_lengths={'Read 1':80}, acquired_roles=('Read 1',),
      read_uses={'Read 1':'Trim adapter sequence and low-quality bases before genomic alignment'},
      limitation='The associated manuscript reports single-end NextSeq 500 reads of 80 bases. '
                 'The four matched DMSO-control HEK293 input and IP runs average 83 deposited '

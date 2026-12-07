@@ -224,8 +224,19 @@ def protocol_graph():
  indexes = g.input("ht_indexes", "HT indexed adapter stock for the F5C2 D702/D503 example",
                    MaterialKind.ADAPTER, state=adapter_view)
  ligase = g.input("ht_kit", "TruSeq HT adapter ligation mix", MaterialKind.CATALYST, source=ht_guide)
- adapted_view = Scene.duplex([fragment], label="INFERRED duplex interior after HT ligation")
- adapted_view.note("top", "Adapter-bearing ends are outside this window. Native strand paths are unresolved.")
+ adapted_view = Scene()
+ ht_adapter_arm = role("HT adapter arm beyond the verified pairing interval", inferred=True)
+ adapted_view.strand("fragment", [fragment, tail, ht_adapter_arm],
+                     label="INFERRED — internal duplex and one representative sealed 3′ dA end")
+ copied_tip = Segment("Adapter-derived dT", adapter_tip.top, inferred=True)
+ opposite_arm = role("Opposite HT adapter arm unassigned", inferred=True)
+ adapted_view.anneal("opposite strand", [opposite_arm, copied_tip, fragment], to="fragment",
+                      pair=(fragment.name, fragment.name), unpaired=(opposite_arm.name,),
+                      label="Reference opposite strand with donor dT paired to recipient dA")
+ adapted_view.junction("fragment", tail.name, ht_adapter_arm.name,
+                       "Recipient 3′ end joined to the adapter 5′ end")
+ adapted_view.note("fragment", "Local compatibility comes from the period TruSeq HT guide. "
+                   "Study adapter arms, index placement and primer sites remain open.")
  adapted = g.product("ht_adapted", "Representative adapter-bearing profile fragments",
                      MaterialKind.MOLECULAR, state=adapted_view, inferred=True, source=ht_guide)
  g.react("ht_ligate", "INFERRED — ligate indexed adapters to the prepared HT fragments",

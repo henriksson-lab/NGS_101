@@ -2,8 +2,8 @@
 from chemdraw import Construct, Scene, Segment, Workflow, feature, revcomp
 import seqprimers as sp
 from illumina import P5
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition, DetailView
-from pcr import PCRGeometry
+from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import role
 from rare_cell_and_affinity import _scene, _workflow
@@ -421,9 +421,15 @@ def _bag_graph(spec):
     graph.declare_reviewed_scope((chip.id,"allocate_bioanalyzer","measure_pre_tagment","allocate_tagment_input"),mass_source)
     transposome = graph.input("transposome", "Amplicon Tagment enzyme in Nextera TD buffer (55 °C, 5 min)", MaterialKind.ADAPTER)
     tn5 = graph.input("tn5", "Tn5 transposase (Nextera XT kit)", MaterialKind.CATALYST)
+    retained_interval = Scene()
+    adapter_site = Segment("Adapter3 reverse complement", revcomp(ADAPTER3_COMMON), inferred=True)
+    retained_interval.strand(
+        "Adapter3-retaining fragment",
+        [role("Tn5-derived end, gap and insert unresolved"), adapter_site],
+        label="INFERRED selected Adapter3-retaining fragment",
+    )
     tagmented = graph.product("tagmented", "tagmented BAG-tagged amplicons", MaterialKind.MOLECULAR,
-                              state=_scene("tagmented precursor", role("retained round-3 Adapter3-bearing end"),
-                                           role("opposite Tn5-derived end and gaps unassigned")))
+                              state=retained_interval)
     waste = graph.product("tn5_waste", "fragments lacking the tag-bearing end (candidate nonamplifying class)",
                           MaterialKind.MOLECULAR)
     graph.react("tagment", "Tagment ~1.5 ng pooled amplicons",
@@ -438,20 +444,8 @@ def _bag_graph(spec):
                 StepKind.QUENCHING,((tagmented,InputRole.TEMPLATE),(waste,InputRole.TEMPLATE),
                                     (neutralizer,InputRole.CONDITION)),
                 (neutralized,),changes_molecule=False)
-    landing = Scene()
-    adapter_site = Segment("Adapter3 reverse complement", revcomp(ADAPTER3_COMMON), inferred=True)
-    landing.strand("retained candidate strand", [role("tagged fragment continues"), adapter_site])
-    landing.anneal("P5-Adapter3", [Segment("P5 spacer and platform arm", P5_ADAPTER3[:-len(ADAPTER3_COMMON)]),
-                                  Segment("Adapter3 contact", ADAPTER3_COMMON)],
-                   to="retained candidate strand",
-                   pair=("Adapter3 contact", adapter_site.name),
-                   unpaired=("P5 spacer and platform arm",))
-    graph.annotate(DetailView(neutralized.id, "Conditional P5-Adapter3 contact before index PCR",
-                            "INFERRED — the common Adapter3 arm is retained in this selected class. "
-                            "The view checks that paired interval; the Tn5/N70x end remains unassigned.",
-                            state=landing))
     p5_primer = graph.input("p5_adapter3", "P5-Adapter3 final PCR primer", MaterialKind.OLIGO,
-                            state=P5_ADAPTER3)
+                            state=Construct([Segment("P5-Adapter3", P5_ADAPTER3)]))
     n7_primer = graph.input("n7_primer", "Nextera N70x indexed final PCR primer (N701 representative)", MaterialKind.OLIGO,
                             state=N701_PRIMER)
     index_source = "Hybrid BAG-seq author protocol v1, steps 38.3–38.4."
@@ -477,11 +471,13 @@ def _bag_graph(spec):
                  (n7_primer, InputRole.STRUCTURAL), (final_polymerase, InputRole.CATALYST),
                  (final_mix_other, InputRole.STRUCTURAL), (final_water, InputRole.CONDITION),
                  (final_program, InputRole.CONDITION)),
-                (pcr_product,), source=index_source, geometry=PCRGeometry.unavailable(
-                    neutralized.state, reason="The input is the neutralized tagmentation mixture from pooled "
-                                               "third-round PCR products. A selected retained Adapter3 arm gives the "
-                                               "conditional P5 contact shown separately. Native fragment termini and "
-                                               "the opposing N70x register remain open."))
+                (pcr_product,), source=index_source, geometry=StrandPCRGeometry(
+                    neutralized.state,
+                    (PCRStrandContact("Adapter3-retaining fragment", p5_primer.id, p5_primer.state,
+                                      len(ADAPTER3_COMMON)),),
+                    "The common Adapter3 arm is inferred on the selected retained strand in the "
+                    "neutralized mixture. Its P5 contact is checked locally. Native fragment "
+                    "termini and the opposing N70x register remain open."))
     final_beads = graph.input("ampure_final", "0.8× AMPure XP cleanup", MaterialKind.SELECTION)
     library = graph.product("library", "hybrid BAG-seq library", MaterialKind.LIBRARY,
                             state=spec.FINAL_LIBRARY)

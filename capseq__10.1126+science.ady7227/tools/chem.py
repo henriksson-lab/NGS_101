@@ -9,7 +9,7 @@ from chemdraw import Construct, Scene, Segment, panel, revcomp, workflow_from_pr
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from pcr import PCRGeometry
 from protocol_graph import (
-    Disposition, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, StepKind as S, Terminal,
+    Disposition, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, SourceItem, StepKind as S, Terminal,
 )
 from protocol_handoff import declare_input_origin
 from protocol_model import role
@@ -185,7 +185,31 @@ def protocol_graph():
                         (dntps, R.STRUCTURAL), (buffer, R.CONDITION)), (copied,),
                 geometry=PCRGeometry.unavailable(
                     pcr_template.state, reason="Table S25 remains inaccessible; exact primer and index geometry are open."))
-    library = physical_recovery(graph, copied, "after_pcr", "0.6×–0.8× SPRIselect")
+    low_beads = graph.input("post_pcr_low_cut", "SPRIselect for the deposited double-sided post-PCR selection",
+                            K.SELECTION, source=GEO)
+    clear = graph.product("post_pcr_first_supernatant", "First-cut supernatant for the second bead cut",
+                          K.LIBRARY, state=copied.state)
+    oversized = graph.product("post_pcr_first_beads", "Excluded first-cut bead fraction", K.WASTE)
+    graph.react("post_pcr_select_low", "Retain the first-cut supernatant in the 0.6×–0.8× selection",
+                S.CLEANUP, ((copied, R.TEMPLATE), (low_beads, R.SELECTION)), (clear, oversized),
+                source=GEO)
+    graph.discard(oversized, "Outside the selected double-sided interval.")
+    library = physical_recovery(graph, clear, "after_pcr", "Second SPRI cut and 20 µL water elution")
+    graph.declare_reviewed_scope((low_beads.id, "post_pcr_select_low", "after_pcr_beads", "after_pcr"),
+                                 GEO + "; Extraction protocol, post-PCR double-sided SPRI")
+    graph.declare_reviewed_scope((
+        cdna.id, "fs_mix", "fs_buffer", "fs_program", "fragment_and_prepare", "before_ligation_beads",
+        "before_ligation", "adapter_forward", "adapter_reverse", "adapter_annealing",
+        "anneal_adapter", "allocate_adapter", "ligation_mix", "ligation_enhancer",
+        "ligate", "ligation_diluent", "dilute_ligation", "after_ligation_beads",
+        "after_ligation", "allocate_pcr_template", "forward_index", "reverse_index",
+        "index_pcr", library.id,
+    ), GEO + "; Extraction protocol, sequenced white-blood-cell cDNA workup")
+    graph.add_source_item(SourceItem(
+        "published_index_and_capsule_geometry", "Published Table S25 and upstream capsule handoff",
+        "GSM8830586 names the selected primers in Table S25 and describes the downstream white-blood-cell "
+        "library. Exact indexing contacts, equivalence to the Science version, and native capsule cDNA "
+        "production remain unreviewed."))
     graph.sequence(library, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
                    limitation="GEO NextSeq 2000 paired-end. Acquired cycles and exact primers remain open."))
     return graph

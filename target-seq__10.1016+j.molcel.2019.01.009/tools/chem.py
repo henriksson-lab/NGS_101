@@ -2,7 +2,7 @@
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from protocol_model import molecule, role
 from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 import seqprimers as sp
 SEQ_PRIMERS=()
 SEQUENCING_INTRO=''
@@ -128,7 +128,7 @@ def protocol_graph():
  tso=g.input('tso','nativeTSO-LNA …ACATrGrG+G',M.OLIGO,state=mol('physicalTSO',Segment('nativeTSO',TSO_BASES,note='terminal rGrG+G; RNA/RNA/LNA')))
  switched=g.product('switched','actual switchedssDNA and independently targeted material',M.MOLECULAR,state=mixed('switched'))
  g.react('switch','Native template switching during RTprogram',K.TEMPLATE_SWITCHING,((first,I.TEMPLATE),(tso,I.STRUCTURAL),(rt,I.CATALYST)),(switched,))
- isp=g.input('ispcr','sourceISPCR',M.OLIGO,state=ISPCR)
+ isp=g.input('ispcr','Source ISPCR',M.OLIGO,state=Construct([Segment('ISPCR', ISPCR)]))
  targets=g.input('targets','sample-specificgDNA/cDNA PCRprimerpairs TableS2a; components explicitly separate fromISPCR',M.OLIGO)
  seqamp=g.input('seqamp','SeqAmp DNA polymerase',M.CATALYST)
  pcr_program=g.input('preamp_program','Selected full-length HSPC program: 22 cycles',
@@ -136,7 +136,13 @@ def protocol_graph():
  g.declare_reviewed_scope((pcr_program.id,), 'Rodriguez-Meira et al., full-length HSPC RT-PCR')
  pre=g.product('preamp_material','native mixed transcriptome/target preamp daughters+originals',M.MOLECULAR,state=preamp_state())
  residual=g.product('preamp_residual','originalRNA/gDNA/ssDNA andnontarget products; recovery unassigned',M.MOLECULAR,state=switched.state)
- g.react('preamp','Amplify actual mixed genomicDNA andss cDNA withISPCR andnative targetpairs',K.PCR,((switched,I.TEMPLATE),(isp,I.STRUCTURAL),(targets,I.STRUCTURAL),(seqamp,I.CATALYST),(pcr_program,I.CONDITION)),(pre,residual),geometry=PCRGeometry.unavailable(switched.state,reason='Actual heterogeneous native originalDNA/ss cDNA input; sample-specific pool and sequential firstcycles unassigned.'))
+ g.react('preamp','Amplify actual mixed genomicDNA andss cDNA withISPCR andnative targetpairs',K.PCR,((switched,I.TEMPLATE),(isp,I.STRUCTURAL),(targets,I.STRUCTURAL),(seqamp,I.CATALYST),(pcr_program,I.CONDITION)),(pre,residual),geometry=StrandPCRGeometry(
+       switched.state,
+       (PCRStrandContact('cDNA', isp.id, isp.state, len(ISPCR)),),
+       'The printed ISPCR anneals to the copied switch sequence of the selected '
+       'oligo(dT)-primed cDNA in the actual mixed input. The heterogeneous genomic '
+       'and targeted cDNA pool and subsequent primer contacts remain open.',
+   ))
  unresolved(g,residual,'PCR does not erase original templates; partition through source aliquots and later beads remains unassigned.')
  tx=g.product('tx_aliquot','selected14µl mixed preamp aliquot fortranscriptome',M.MOLECULAR,state=pre.state)
  geno=g.product('geno_aliquot','1.5µl unpurified mixed preamp aliquot forgenotyping',M.MOLECULAR,state=pre.state)
