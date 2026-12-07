@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
-from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
 from pcr import PCRGeometry, PrimerExtension
@@ -312,17 +312,24 @@ def protocol_graph():
                 source=AMPLIFICATION_SOURCE)
     graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                                  "No assignment of this stock to the distinct Sequel II route."))
-    enzymes = graph.input("minion_end_prep_mix", "FFPE DNA Repair Mix and E7546 End Prep enzymes",
+    repair = graph.input("minion_ffpe_repair_mix", "NEBNext FFPE DNA Repair Mix",
+                         MaterialKind.CATALYST, source=ONT_REFERENCE, inferred=True)
+    repair_buffer = graph.input("minion_ffpe_repair_buffer", "NEBNext FFPE DNA Repair Buffer",
+                                MaterialKind.CONDITION, source=ONT_REFERENCE, inferred=True)
+    enzymes = graph.input("minion_end_prep_mix", "NEBNext Ultra II End-prep enzyme mix",
                           MaterialKind.CATALYST, source=ONT_REFERENCE, inferred=True)
-    duplex = Construct([Segment("cDNA insert and terminal sequence unassigned",
-                                "N" * 24, placeholder=True)])
+    end_prep_buffer = graph.input("minion_end_prep_buffer", "Ultra II End-prep reaction buffer",
+                                  MaterialKind.CONDITION, source=ONT_REFERENCE, inferred=True)
+    duplex = Construct(nanopore.state.strands["top"].segs)
     ends = dA_tailed_scene(EndPreparedDuplex(
-        duplex, five_prime_phosphate=False, overhang_inferred=True), label="End-prepared cDNA")
+        duplex, five_prime_phosphates=(None, None), overhang_inferred=True), label="End-prepared cDNA")
     prepared = graph.product("minion_prepared", "Representative MinION end-prepared cDNA",
                              MaterialKind.MOLECULAR, state=ends, inferred=True, source=ONT_REFERENCE)
     graph.react("minion_end_prep", "INFERRED — repair and dA-tail MinION cDNA",
                 StepKind.END_REPAIR,
-                ((nanopore, InputRole.TEMPLATE), (enzymes, InputRole.CATALYST)),
+                ((nanopore, InputRole.TEMPLATE), (repair, InputRole.CATALYST),
+                 (repair_buffer, InputRole.CONDITION), (enzymes, InputRole.CATALYST),
+                 (end_prep_buffer, InputRole.CONDITION)),
                 (prepared,), source=ONT_REFERENCE)
     beads = graph.input("minion_end_cleanup_beads", "AMPure XP cleanup stock",
                         MaterialKind.CONDITION, source=ONT_REFERENCE, inferred=True)
@@ -340,18 +347,20 @@ def protocol_graph():
                          MaterialKind.CATALYST, source=ONT_REFERENCE, inferred=True)
     buffer = graph.input("minion_ligation_buffer", "SQK-LSK109 ligation buffer (LNB)",
                          MaterialKind.CONDITION, source=ONT_REFERENCE, inferred=True)
-    insert = duplex.segments[0]
-    opposite_insert, = complement_segments([insert])
-    tail = Segment("cDNA terminal dA", "A", inferred=True)
+    ready_top = ready.state.strands["top"].segs
+    ready_bottom = ready.state.strands["bottom"].segs
+    tail = ready_top[-1]
     adapter_end = Segment("Compatible AMX terminal dT", revcomp(tail.top), inferred=True)
     adapter_body = role("AMX strand continuation")
     paired = Scene()
-    paired.strand("cDNA", [insert, tail, adapter_body],
+    paired.strand("cDNA", [*ready_top, adapter_body],
                   label="Selected AMX-linked cDNA end, with other contacts unassigned")
-    paired.anneal("opposite", [adapter_end, opposite_insert], to="cDNA",
+    paired.anneal("opposite", [adapter_end, *ready_bottom], to="cDNA",
                   pair=(adapter_end.name, tail.name),
                   label="Local complementary interval")
     paired.junction("cDNA", tail.name, adapter_body.name, text="Inferred covalent join")
+    paired.overhang("opposite", ready_bottom[-1].name, polarity="3-prime", owner="substrate",
+                   text="Opposite 3′ dA in this one-junction view")
     paired.note("cDNA", "Selected compatible junction only. Other strand joins, "
                 "terminal occupancies and motor structure remain open.")
     ligated = graph.product("minion_ligated", "Selected AMX-linked cDNA in the ligation mixture",
@@ -430,7 +439,8 @@ def protocol_graph():
                             "to distinguish elongating from polyadenylated transcripts"},
         limitation="Study MinION sequencing of cDNA. Native read lengths vary. Full motor-adapter geometry, "
                    "study-specific loading conditions and flow-cell model remain open."))
-    graph.declare_reviewed_scope(("minion_end_prep_mix", "minion_end_prep", "minion_end_cleanup_beads",
+    graph.declare_reviewed_scope((repair.id, repair_buffer.id, enzymes.id, end_prep_buffer.id,
+                                 "minion_end_prep", "minion_end_cleanup_beads",
                                  "minion_end_cleanup", "minion_amx", "minion_quick_ligase",
                                  "minion_ligation_buffer", "minion_adapter_ligation", "minion_library_beads",
                                  "minion_library_cleanup", "minion_allocate_loading", "minion_sequencing_buffer", "minion_loading_beads",

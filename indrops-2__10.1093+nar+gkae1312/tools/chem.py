@@ -353,8 +353,12 @@ def protocol_graph() -> ProtocolGraph:
          StepKind.FRAGMENTATION, ((retained, InputRole.TEMPLATE), (frag, InputRole.CONDITION)),
          (arna_frag, other_frag))
     edta = inp("ivt_fragmentation_stop", "EDTA fragmentation stop", MaterialKind.CONDITION)
+    fragment_mix = Scene()
+    for name, material in (("barcode-bearing RNA", arna_frag), ("internal RNA", other_frag)):
+        fragment_mix.strand(name, material.state.strands["molecule"].segs,
+                            label="Independent " + name + " fragment class")
     stopped = graph.product("ivt_stopped_rna", "Stopped mixture of barcode-bearing and internal fragments",
-                            MaterialKind.MOLECULAR, state=arna_frag.state)
+                            MaterialKind.MOLECULAR, state=fragment_mix)
     step("stop_ivt_fragmentation", "Stop RNA fragmentation with EDTA", StepKind.QUENCHING,
          ((arna_frag, InputRole.TEMPLATE), (other_frag, InputRole.TEMPLATE), (edta, InputRole.CONDITION)),
          (stopped,), changes_molecule=False)
@@ -373,9 +377,20 @@ def protocol_graph() -> ProtocolGraph:
     pe2n6 = inp("pe2_n6", "PE2-N6 random-hexamer RT primer", MaterialKind.OLIGO,
                 state=Construct([pe2_arm, random_arm]))
     primescript = inp("ivt_second_rt_enzyme", "PrimeScript reverse transcriptase", MaterialKind.CATALYST)
-    ivt_cdna = prod("ivt_cdna", "PE2-tagged second-step cDNA",
-                    (pe2_arm, random_arm, role("Copied transcript fragment"), role("Copied poly(U) interval"),
-                     *complement_segments([UMI, CELL]), role("Copied PE1-side interval, extent unresolved")))
+    second_rt_view = Scene()
+    second_rt_view.strand(
+        "barcode-bearing cDNA", [pe2_arm, random_arm, role("Copied transcript fragment"),
+                                role("Copied poly(U) interval"),
+                                *complement_segments([UMI, CELL]),
+                                role("Copied PE1-side interval, extent unresolved")],
+        label="Representative barcode-bearing second-step cDNA",
+    )
+    second_rt_view.strand(
+        "internal cDNA", [pe2_arm, random_arm, role("Copied internal RNA fragment")],
+        label="Independent candidate copy of an internal RNA fragment",
+    )
+    ivt_cdna = graph.product("ivt_cdna", "PE2-tagged second-step cDNA mixture",
+                             MaterialKind.MOLECULAR, state=second_rt_view)
     step("ivt_second_rt", "Random-prime the RNA fragments with PE2-N6 and reverse-transcribe",
          StepKind.REVERSE_TRANSCRIPTION,
          ((recovered, InputRole.TEMPLATE), (pe2n6, InputRole.STRUCTURAL),

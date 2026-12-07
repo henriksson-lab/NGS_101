@@ -3,6 +3,17 @@
   "status": "blocked",
   "source_checklist": [
     {
+      "id": "illumina_legacy_stranded_total_rna_identity",
+      "role": "vendor",
+      "locator": "https://www.illumina.com/products/by-type/sequencing-kits/library-prep-kits/truseq-stranded-total-rna.html",
+      "source_version": "Illumina product information, legacy TruSeq Stranded Total RNA and current replacement catalogue",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Product identity section distinguishes legacy Ribo-Zero Human/Mouse/Rat RS-122-2201–2203 and Gold RS-122-2301–2303, and reports changed replacement configuration. The defining Methods line 148 does not assign a kit catalogue identifier, and these options are comparator identities only. Direct GSE112898 and matched GSM3090949 GEO metadata were inaccessible through this pass’s browser route. Existing reviewed matched sample inventory remains evidence of the preparations, not exact variants. No read sequences retrieved.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
       "id": "source_1",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/g4rp-seq__10.1038+s41467-018-07224-8/s41467-018-07224-8_PMC6226477.pdf.txt",

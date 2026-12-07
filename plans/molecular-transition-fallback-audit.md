@@ -6188,3 +6188,10 @@ connected section and review its inputs, reactions and retained
 product against the defining source. Attach evidence where the
 source supports the local model. Record revision discrepancies and
 leave publication blocked while required sections remain open.
+
+### Checkpoint 11360 prioritize the last publication blockers
+
+Start with disabled models whose remaining publication diagnostics
+point to one original or one molecular handoff. Confirm the cited
+edition and the matching preparation before using a comparator.
+Continue broader section reviews alongside these restoration attempts.

@@ -197,7 +197,16 @@ def protocol_graph():
  pre_cycle_program=inp("index_fill_program", "72 °C for 3 min", MaterialKind.CONDITION)
  g.declare_reviewed_scope((indexing_program.id, pre_cycle_program.id),
                           "Rodriques Supplementary Methods, PCR cleanup and Nextera Tagmentation, lines 118–128")
- extended=out("initial_extension_out","Tagged preparation after the pre-cycle extension",tagged.state)
+ extended_view=tagged_scene()
+ candidate=extended_view.strands["barcoded tagged fragment"].segs[0]
+ copied_handle=Segment("Copied native bead handle",revcomp(candidate.top),inferred=True)
+ extended_view.anneal("reference bead-handle copy",[copied_handle],
+                       to="barcoded tagged fragment",pair=(copied_handle.name,candidate.name),
+                       label="INFERRED — local complement in a successfully extended candidate")
+ extended_view.note("reference bead-handle copy","The retained local interval can support the "
+                    "Truseq5 reference contact. The exact founding strand extent and opposite "
+                    "N700 site are unassigned.")
+ extended=out("initial_extension_out","Tagged preparation after the pre-cycle extension",extended_view)
  carried_f=out("cycling_forward","Truseq5 primer carried in the same well",f.state,MaterialKind.OLIGO)
  carried_r=out("cycling_reverse","N700 primer carried in the same well",r.state,MaterialKind.OLIGO)
  carried_p=out("cycling_enzyme","Indexing polymerase carried in the same well",kind=MaterialKind.CATALYST)

@@ -13,7 +13,7 @@
         "reviewer": "curation",
         "date": "2026-12-06",
         "locations": "Published JATS supplement mapping MOESM4, original Plate Specs worksheet Plate 1 A01 CelSeq-dTV1 row, and published supplementary Detailed Protocol p. 8.",
-        "finding": "The original A01 whole order agrees base-for-base with the p. 8 primer example and the model. The checked workbook is Supplementary Table 1, and its historical F5 filename identity remains unverified."
+        "finding": "The original A01 whole order agrees base-for-base with the p. 8 primer example and the model. The checked workbook is Supplementary Table 1. Its complete Plate Specs worksheet has 384 distinct sequences in four 96-well stock plates. All use the common 50-base handle, N8 window, unique 8-base barcode, T24 and terminal V. Historical F5 filename identity and source sample transfers remain unverified."
       },
       "pass_2": null
     },

@@ -52,7 +52,8 @@ def selftest():
     second=experiment_graph(2)
     c('RNase digestion retains molecular material until physicalcollection',g.steps['rnase'].outputs,('rnase_product',))
     c('ReleasedR derives from physically collected post-RNase mixture',g.steps['collect_r'].inputs[0].material,'rnase_product')
-    c('Captured RNA tag remains upstream in residual fraction','biotinRNA' in str(g.materials['residual'].state.rows()),True)
+    c('Captured RNA tag remains upstream in residual fraction',
+      g.materials['residual'].state.strands['tagged RNA'].mod5, 'biotin-linked')
     c('Experiment1 retains original NEBNext librarybranch','NEBNextChIPSeq' in g.steps['library_prep'].label,True)
     c('Experiment2 retains original IntegenX librarybranch','IntegenXPrepX' in second.steps['library_prep'].label,True)
     c('Original yield-onlyKlenow is not an NGSlibrary reaction',all('Klenow' not in s.id for s in g.steps.values()),True)
@@ -288,11 +289,31 @@ def experiment_graph(experiment):
     b=g.product('mock_retained','retained beads after mock wash',K.MOLECULAR,state=bound.state)
     w=g.product('mock_w','source collected W mock-wash supernatant',K.MOLECULAR,state=pop('mock released molecules/background; composition unquantified'))
     g.react('mock','Source15minRT mock wash then physical supernatant collection',S.CLEANUP,((bound,R.TEMPLATE),(condition,R.CONDITION)),(b,w));g.mark_terminal(Terminal(w.id,Disposition.STORED,'Source W comparison fraction.'))
-    b=op(g,'rnase','Source RNaseI0.02U/µl in200µlRNB15minRT; no physical removal yet',S.DIGESTION,b,pop('releasedDNA classes with possible RNA remnants; biotin-bearing cleaved RNA remains upstream; other bound DNA and debris persist'),'source RNaseI',K.CATALYST,R.CATALYST)
-    sep=g.input('release_condition','source physical collection of RNase supernatant',K.CONDITION)
-    released=g.product('released','source R supernatant',K.MOLECULAR,state=pop('RNase-releasedDNA and possible RNA/DNA/reagent carryover; no transfer of upstream biotin tag toDNA'))
-    residual=g.product('residual','post-R retained bead fraction',K.MOLECULAR,state=pop('bead-associated biotinRNA fragments, directly taggedbrokenDNA and possible unreleased chains'))
-    g.react('collect_r','Collect source R supernatant after RNase reaction',S.CLEANUP,((b,R.TEMPLATE),(sep,R.CONDITION)),(released,residual))
+    release_source = 'Published NSCR Supplemental Methods, step VI, RNase I and collection of fractions R and C'
+    release_mixture = Scene()
+    release_mixture.strand('nascent DNA', (role('Released nascent single-stranded DNA'),),
+                          label='Candidate DNA released by cleavage of its RNA leader')
+    release_mixture.strand('tagged RNA', (role('Cleaved RNA leader, retaining the upstream tag'),),
+                          mod5='biotin-linked', label='Independent bead-associated candidate')
+    release_mixture.strand('background', (role('Directly tagged broken DNA and other retained material'),),
+                          label='Separate bead-associated background')
+    b=op(g,'rnase','Digest RNA leaders without yet collecting the supernatant',
+         S.DIGESTION,b,release_mixture,'Source RNase I (Fermentas EN0601) in RNB',K.CATALYST,R.CATALYST)
+    recovered_view = Scene()
+    recovered_view.strand('nascent DNA', release_mixture.strands['nascent DNA'].segs,
+                          label='Selected single-stranded DNA in the R supernatant')
+    recovered_view.strand('carryover', (role('Possible co-recovered RNA, DNA and reagent companions'),))
+    bead_view = Scene()
+    for name in ('tagged RNA','background'):
+        item = release_mixture.strands[name]
+        bead_view.strand(name, item.segs, mod5=item.mod5, label=item.label)
+    sep=g.input('release_condition','Physical collection of RNase supernatant',K.CONDITION,
+                source=release_source)
+    released=g.product('released','Source R supernatant',K.MOLECULAR,state=recovered_view,
+                       source=release_source)
+    residual=g.product('residual','Post-R retained beads',K.MOLECULAR,state=bead_view,
+                       source=release_source)
+    g.react('collect_r','Collect source R supernatant after RNase reaction',S.CLEANUP,((b,R.TEMPLATE),(sep,R.CONDITION)),(released,residual),source=release_source)
     residual=cleanup(g,'residual_tewash','Source residual-bead1mlTEwash before alkali',residual,residual.state)
     alkaline = op(g, 'alkali', 'Treat the retained bead fraction with alkali',
                    S.CHEMICAL_CONVERSION, residual,

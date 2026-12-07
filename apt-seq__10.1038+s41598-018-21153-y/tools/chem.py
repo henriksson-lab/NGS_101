@@ -3,7 +3,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, AnnotationSlot, DetailView, SourceItem, SequencingPlan
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from page import head,info
 from protocol_views import render_annotations
 PAGE_FILE='chem.html'
@@ -50,9 +50,10 @@ class AptamerPopulation:
         sc.strand('aptamer',[Segment('source left flank',APT_HANDLE),Segment('TD05 affinity sequence',TD05_CORE,feature=feature('aptseq.td05','feature_barcode','fixed')),Segment('source right flank',APT_RIGHT),Segment('printed B before A tail','B',placeholder=True,note='Source IUPAC B is C/G/T;not biotin.'),Segment('source polyA tail','A'*21)],label='DNA TD05 example;source folded population' if self.folded else 'DNA TD05 source strand;fold state no longer asserted')
         sc.note('aptamer','One published panel member;other source aptamers differ. No binding specificity/yield or predicted fold supplied.')
         if self.copied:
-            sc.strand('aptamer copy', [Segment('copied aptamer component',
-                      '[barcoded aptamer DNA complement]', placeholder=True)],
-                      label='DNA complement of the source aptamer')
+            sc.strand('aptamer copy', [
+                Segment('Copied aptamer upstream interval', 'X' * 24, placeholder=True),
+                Segment('Complement of the source left flank', revcomp(APT_HANDLE), inferred=True),
+            ], label='INFERRED — selected DNA copy reaching the complete TD05 flank')
             sc.strand('transcript RNA', [Segment('transcript', '[mRNA]', placeholder=True)],
                       label='RNA retained in the transcript cDNA hybrid')
             sc.strand('transcript cDNA', [Segment('transcript copy', '[barcoded cDNA]', placeholder=True)],
@@ -61,19 +62,6 @@ class AptamerPopulation:
 
 
 DROPSEQ_REFERENCE = 'Cited Drop-seq laboratory protocol v3.1, 28 December 2015, p. 3'
-
-
-def aptamer_pcr_contact():
-    """Local reference for the source-specific primer after complete aptamer copying."""
-    target = Segment("Copied aptamer flank", revcomp(APT_HANDLE), inferred=True)
-    foot = Segment("TC/TD/TE primer contact", APT_HANDLE)
-    tail = Segment("Unpaired 5′ Nextera tail", APT_EXTENSION)
-    scene = Scene()
-    scene.strand("Selected aptamer copy",
-                 [Segment("Copied aptamer body", "X" * 24, placeholder=True), target])
-    scene.anneal("TC/TD/TE primer", [tail, foot], to="Selected aptamer copy",
-                 pair=(foot.name, target.name), unpaired=(tail.name,))
-    return scene
 
 
 def mixed_amp_reference(tagmented=False):
@@ -157,13 +145,20 @@ def protocol_graph():
     program = g.input('preamplification_program', '13 cycles for the joint library PCR',
                       K.CONDITION, source='Published Apt-seq Methods line 99')
     g.declare_reviewed_scope((program.id,), 'Published Apt-seq Methods line 99')
-    g.react('preamplify','INFERRED — joint PCR with the aptamer-specific and SMART primers',S.PCR,((copied,R.TEMPLATE),(primer,R.STRUCTURAL),(smart,R.STRUCTURAL),(polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL),(program,R.CONDITION)),(product,),geometry=PCRGeometry.unavailable(copied.state,reason='Methods identify the two copied substrate classes and joint primer pool; full occupied products and primer sites remain open.'))
-    g.annotate(DetailView(
-        'preamplify', 'INFERRED — aptamer-specific primer on the copied flank',
-        'Supplementary Tables 1 and 2 give the shared TD05 flank and the ordered PCR primer. '
-        'If copying reaches the complete flank, the primer binds the complementary copy '
-        'with its Nextera tail left free. Whole mixed PCR and the opposite contact remain open.',
-        aptamer_pcr_contact()))
+    ratio = g.input('aptamer_primer_ratio', 'Aptamer-specific primer at 1:20 relative to SMART PCR primer',
+                    K.CONDITION, source='Published Apt-seq Methods line 99')
+    g.declare_reviewed_scope((ratio.id,), 'Published Apt-seq Methods line 99')
+    g.react('preamplify', 'INFERRED — joint PCR with the aptamer-specific and SMART primers',
+            S.PCR, ((copied,R.TEMPLATE),(primer,R.STRUCTURAL),(smart,R.STRUCTURAL),
+                    (polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL),
+                    (program,R.CONDITION),(ratio,R.CONDITION)), (product,),
+            geometry=StrandPCRGeometry(
+                copied.state, (PCRStrandContact('aptamer copy', primer.id, primer.state,
+                                                 len(APT_HANDLE)),),
+                'Tables 1 and 2 support the local TD05 contact if the copy reaches the full '
+                'flank. The Nextera tail stays free at this contact. Opposing and transcript '
+                'PCR contacts remain open.',
+            ))
     tagmentation_source = 'Published PMC5811598 Methods, Single-cell experiments.'
     nextera_stock = g.input('nextera_stock', 'Supplied Nextera tagmentation reagent',
                             K.MOLECULAR, source=tagmentation_source)

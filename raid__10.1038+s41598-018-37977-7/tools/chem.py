@@ -67,7 +67,7 @@ from adapter_ligation import AdapterLigationGeometry
 TITLE='RAID — fixed-cell RNA reporter capture and indexed library preparation'
 NOTE='01_raid.html'
 SOURCE='Published PMC6365588 DOI10.1038/s41598-018-37977-7 Methods62–90; published SI FigS2 and Detailed Protocol 2018-05-15 pp. 8–12'
-LIMIT='Source RNA reporter and reversible fixation/conjugation are local. The selected ARC primer contact drawings are inferred from the printed orders. Full pCp/linker geometry, the exact cell-primer repertoire, complete IVT and library products, and run-primer assignments remain unresolved.'
+LIMIT='Source RNA reporter and reversible fixation/conjugation are local. The selected ARC primer contact drawings are inferred from the printed orders. Full pCp/linker geometry, the historical F5 filename and actual cell-to-well allocation, complete IVT and library products, and run-primer assignments remain unresolved.'
 SOURCE_FILE='s41598-018-37977-7_PMC6365588.xml.txt'
 COMPENSATION='GGGAGACCGACGAAACTGTTAACG'
 ARC_MARKER='ATCAGTCAACAG'
@@ -215,7 +215,10 @@ def protocol_graph():
     primer_source = ("Published Detailed Protocol p. 8 and Supplementary Table 1, Plate Specs, "
                      "Plate 1 A01 CelSeq-dTV1")
     primers = g.input('rt_primers', 'Published Plate 1 A01 CelSeq-dTV1 RT oligo',
-                      K.OLIGO, state=Construct(example_cell_primer()), source=primer_source)
+                      K.OLIGO, state=Construct(example_cell_primer()), source=primer_source,
+                      chemical_state={'published_stock': '384 distinct ordered RT oligos across four 96-well stock plates',
+                                      'selected_stock_well': 'Plate 1 A01',
+                                      'biological_well_assignment': 'open'})
     rt=g.input('rt','MaximaHminus source reverse transcriptase',K.CATALYST)
     first_strands = Scene()
     for product_name, template_class in (

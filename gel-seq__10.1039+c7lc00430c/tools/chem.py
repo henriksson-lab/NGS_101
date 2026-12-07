@@ -345,6 +345,8 @@ def protocol_graph():
         'Primer II A and first-copy geometry on the actual gel-recovered hybrid',
         'Gel-seq Experimental section and the cited SMART-Seq v4 procedure. '
         'The period manual, Figure 2 and §V.C, gives shared primer-site architecture. '
+        'The later author protocol (JoVE e57315, Materials and §6) names SMART-Seq v4 '
+        'catalogue 634888 for its own procedure; the 2017 reagent lot and Primer II A order remain open. '
         'The defining Experimental section independently identifies the SMART-tagged random '
         'primer order. It retains the actual RNA/cDNA fraction as the amplification input. '
         'The kit manual alone does not establish which copied termini are occupied in that mixed preparation.'))

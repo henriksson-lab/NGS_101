@@ -201,3 +201,6 @@ submission. This model carries the same inferred sequence into the
 recovered band while retaining the source's converted-base classes.
 The production kit revision and native read-primer assignment remain
 open.
+
+
+Illumina's February 2009 catalogue lists the genomic adapter mix and PCR primers 1.1 and 2.1 in both the full FC-102-1001 kit and the FC-102-1003 oligo-only kit. It lists the Genome Analyzer genomic sequencing primer separately in the cluster generation supplies. The paper's preparation primer names therefore identify the commercial family. The exact study preparation stock, loaded sequencing primer and occupied junctions remain open. [Illumina catalogue, printed pp. 60–61](https://www.illumina.com/content/dam/illumina-marketing/documents/products/guides/2009_product_guide_dna_sequencing.pdf#page=7)

@@ -15,7 +15,7 @@ The 28 October pass reached only the publisher's indexed summary. The journal-pa
 
 The published Key Resources Table lists the universal PCR primer, modified TSO and three transposome oligos. It delegates the indexed families to Table S4, which is still pending along with the step-by-step supplement. The author’s later protocols.io v3 has a different date and requires its own applicability review. The protocol remains disabled pending the complete library model. Public reads were not analyzed.
 
-The analysis repository cited by the paper links the study-era [DNTR-seq protocol](https://doi.org/10.17504/protocols.io.bdthi6j6). That exact record was inaccessible in the browser pass. The later v3 export does not establish the study-era revision or supply the missing original Table S4. [Author repository](https://github.com/EngeLab/DNTRseq)
+The analysis repository cited by the paper links the study-era [DNTR-seq protocol](https://doi.org/10.17504/protocols.io.bdthi6j6). The direct PDF export identifies Version 1, dated March 20, 2020. Steps 8–11 describe genomic amplification, well pooling, two bead cleanups and an example NextSeq run. The indexed order list is delegated to the manuscript supplement, and the published Table S4 remains unread. [Version 1 PDF](https://www.protocols.io/view/direct-nuclear-tagmentation-and-rna-sequencing-dnt-bdthi6j6.pdf) · [Author repository](https://github.com/EngeLab/DNTRseq)
 
 ## Paired fraction handoff
 

@@ -3,6 +3,17 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "solid_3_mate_pair_comparator",
+      "role": "vendor",
+      "locator": "https://assets.thermofisher.com/TFS-Assets/LSG/manuals/4407413b.pdf",
+      "source_version": "Applied Biosystems SOLiD 3 System Library Preparation Guide 4407413 Rev. B",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Section 3.2 pp. 73–75 and 99–106, 2 × 25 bp mate-pair workflow and P1/P2 ligation, nick translation and amplification. This different original guide shares the 2 × 25 endpoint and several operations but does not establish that it was the source study revision or resolve its exact ordered oligos. The alternate tools.thermofisher.com cms_059675.pdf path for the already inspected System 2 manual did not open during this pass.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
       "id": "defining",
       "role": "defining",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2892098/",

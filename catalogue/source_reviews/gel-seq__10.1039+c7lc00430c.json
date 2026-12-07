@@ -3,6 +3,15 @@
   "status": "blocked",
   "source_checklist": [
     {
+      "id": "jove_followup_materials",
+      "role": "other",
+      "locator": "https://www.jove.com/t/57315/gel-seq-method-for-simultaneous-sequencing-library-preparation-dna",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Hoople et al. JoVE e57315 (2018), later author implementation",
+      "inspection_scope": "Table of Materials and Procedures §§3.4, 6.1–6.3. Identifies catalogue 634888 for its own procedure and confirms the PCR Primer II A role. The added random hexamer is optional there. No 2017 reagent lot, complete Primer II A order, or occupied founding site is established."
+    },
+    {
       "id": "article",
       "role": "defining",
       "locator": "https://escholarship.org/content/qt4120h56x/qt4120h56x.pdf?t=pgbs82",

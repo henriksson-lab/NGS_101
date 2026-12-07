@@ -3,6 +3,15 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "illumina_2009_single_read_catalogue",
+      "role": "vendor",
+      "locator": "https://www.illumina.com/content/dam/illumina-marketing/documents/products/guides/2009_product_guide_dna_sequencing.pdf#page=7",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina DNA Sequencing Product Guide, catalogue current as of February 2009",
+      "inspection_scope": "Printed pp. 60–61, Single-Read Sequencing, Genomic DNA Sample Prep and Standard Cluster Generation. The two kit variants share the named adapter and primers 1.1 and 2.1. The genomic run primer is catalogued with cluster generation supplies. No Meissner-specific stock assignment follows."
+    },
+    {
       "id": "illumina_dec2008_genomic_oligos",
       "role": "vendor",
       "locator": "https://www.seqanswers.com/filedata/fetch?id=303216",

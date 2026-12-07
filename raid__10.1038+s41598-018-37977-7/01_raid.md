@@ -80,3 +80,6 @@ The published supplement concludes library preparation with Qubit and Bioanalyze
 ## Selected ordered RT primer
 
 The published Supplementary Table 1 **Plate Specs** sheet identifies the Detailed Protocol p. 8 example as Plate 1 well A01, **CelSeq-dTV1**. The full vendor order matches the printed example, including the eight-base variable window and terminal V. The historical F5 filename and the selected cell-to-well mapping remain open. [Published Supplementary Table 1](https://pmc-oa-opendata.s3.amazonaws.com/PMC6365588.1/41598_2018_37977_MOESM4_ESM.xlsx)
+
+
+The Plate Specs worksheet contains 384 unique whole orders in four 96-well stock plates. All rows share the 50-base handle, eight-base random window, 24-base dT tract and printed terminal V. Each has a distinct eight-base cell barcode. The workbook gives stock-well identities. Mapping those wells to selected biological samples and identifying the historical F5 filename remain open. [Published Supplementary Table 1](https://pmc-oa-opendata.s3.amazonaws.com/PMC6365588.1/41598_2018_37977_MOESM4_ESM.xlsx)

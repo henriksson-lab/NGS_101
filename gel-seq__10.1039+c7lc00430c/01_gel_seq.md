@@ -73,3 +73,6 @@ and index members open. No reads were sampled.
 🟢 Gel-seq prepares different genomic and cDNA Nextera XT libraries from the recovered fractions. The two recovered indexed stocks feed their respective acquisition plans. Pooling, loading fractions and any untransferred remainders remain open.
 
 Both actual Nextera XT branches now show the common mosaic-end interval from the named ATM stock. The initial extension and the subsequent cycles share the same PCR mix and oligos. The diagram does not assign individual index members or complete primer footprints. [Illumina Nextera adapter table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/Nextera_Illumina-Sequences.htm).
+
+
+The authors' later Gel-seq demonstration uses SMART-Seq v4 catalogue 634888 and repeats the production cDNA PCR with the kit primer. Its §3 treats the added SMART-tagged hexamer as optional. The 2017 preparation retains its reported hexamer addition. The later materials table identifies that protocol's kit without resolving the original Primer II A order or occupied first-copy sites. [2018 author protocol and materials](https://www.jove.com/t/57315/gel-seq-method-for-simultaneous-sequencing-library-preparation-dna)

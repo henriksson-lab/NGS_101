@@ -79,20 +79,24 @@ def feature_index_pcr(graph, feature_input):
                   'reference. This does not assign a study Index N well or the combined HTO/ADT precursor.')
     graph.annotate(DetailView(feature_input.id, 'INFERRED — Rev A feature indexing contacts',
                               conditional.statement, state=conditional.rows()))
-    si = graph.input('feature_si_primers', 'Comparator SI Primer stock PN 2000095', K.OLIGO)
+    si = graph.input('feature_si_primers', 'Comparator SI Primer stock PN 2000095', K.OLIGO, source=FEATURE_GUIDE)
     indexed = graph.input('feature_index_member', 'Chromium i7 Multiplex Kit N, Set A; study well unassigned',
                           K.OLIGO, source=SOURCE + '; FACS and SUGAR-seq Methods')
     master = graph.input('feature_pcr_master', 'Comparator amplification master mix PN 220125',
-                         K.CATALYST)
+                         K.CATALYST, source=FEATURE_GUIDE)
+    programme = graph.input('feature_pcr_programme', 'Rev A comparator amplification programme',
+                            K.CONDITION, source=FEATURE_GUIDE)
     product = graph.product('feature_library_product', 'Indexed combined HTO/ADT library preparation',
                             K.MOLECULAR, state=feature_input.state, inferred=True)
     graph.react('feature_library', 'Index the combined 5′ HTO and ADT library by PCR', S.PCR,
                 ((feature_input, R.TEMPLATE), (si, R.STRUCTURAL), (indexed, R.STRUCTURAL),
-                 (master, R.CATALYST)), (product,), source=FEATURE_GUIDE,
+                 (master, R.CATALYST), (programme, R.CONDITION)), (product,), source=FEATURE_GUIDE,
                 geometry=PCRGeometry.unavailable(feature_input.state,
                     reason='The study reports one combined HTO/ADT library and names Index N Set A. '
                            'The Rev A comparator footprints do not locate the contacts on the '
                            'retained reporter-derived precursor or assign the selected well.'))
+    graph.declare_reviewed_scope((si.id, indexed.id, master.id, programme.id, 'feature_library'),
+                                 FEATURE_GUIDE + '; comparator scope only')
     return product
 
 
@@ -171,8 +175,10 @@ def protocol_graph():
     tcr=op('tcr_enrichment',tcr,'SourcemouseTcellVDJenrichment andTCRlibrarypreparation','ChromiumSingleCellVDJEnrichmentKit,mouseTcell;exacthistoricalrecipeunreviewed',output_kind=K.LIBRARY)
     indexed_feature = feature_index_pcr(g, feature_input)
     f = clean('feature_post_index', indexed_feature,
-              'INFERRED — Rev A §7.2 feature library cleanup: SPRIselect capture, ethanol washes, '
+              'INFERRED — Rev A §7.2 feature library cleanup: 1.2× SPRIselect, two ethanol washes, '
               'then transfer the Buffer EB eluate', output_kind=K.LIBRARY)
+    g.declare_reviewed_scope(('feature_post_index_selection', 'feature_post_index'),
+                             '10x CG000186 Rev A §7.2; comparator scope only')
     for x,label in ((gene,'Source5primeGEX'),(tcr,'SourceTCR'),(f,'CombinedsourceHTO/ADT')):
         end(g,x,label+' acquisitionexplicitlyreported;sequencer/readcycles/indexorientation/wholeprimersunassembledinselectedSUGARsource. NoRNAseq75SE orCRISPRscreenNextSeqrunborrowedfromseparatevalidationbranches.')
     return incomplete(g)

@@ -7,7 +7,7 @@ from chemdraw import Construct,Scene,Segment,feature,revcomp,panel,workflow_from
 from endprep import EndPreparedDuplex,dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import role
 from page import head,info
 PAGE_FILE='chem.html'
@@ -256,15 +256,34 @@ def protocol_graph():
             source=amplification_source,changes_molecule=False)
     g.declare_reviewed_scope(('amplification_water','tenx_cdna_additive','assemble_amplification_mix',
                               'amplification_mix_components'),amplification_source)
-    amplified=g.product('amplified','Amplified endogenous and barcode-derived populations in same reaction',K.MOLECULAR)
-    g.react('cdna_amplification','Amplify with source10xprimer mix plus SI-specific additive primer',S.PCR,((captured,R.TEMPLATE),(carried_primers,R.STRUCTURAL),(carried_additive,R.STRUCTURAL),(carried_mix,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(captured.state,reason='The companion view shows the additive site on the tag copy. The historical 10x primer members and full mixed-population PCR geometry remain open.'))
+    tag_window = Scene()
+    tag_window.strand('tag copy', captured.state.strands['copy'].segs,
+                      label='Selected carried tag interval; complete PCR ends open')
+    amplified_view = Scene()
+    amplified_view.strand('tag copy', tag_window.strands['tag copy'].segs,
+                          label='Selected carried tag interval; complete PCR ends open')
+    amplified_view.strand('endogenous', captured.state.strands['endogenous'].segs,
+                          label='Separate endogenous cDNA class in the same reaction')
+    amplified=g.product('amplified','Amplified endogenous and barcode-derived populations in same reaction',
+                        K.MOLECULAR,state=amplified_view)
+    g.react('cdna_amplification', 'INFERRED — amplify with the 10x primer mix and SI additive',
+            S.PCR, ((captured,R.TEMPLATE),(carried_primers,R.STRUCTURAL),
+                    (carried_additive,R.STRUCTURAL),(carried_mix,R.CATALYST)), (amplified,),
+            geometry=StrandPCRGeometry(
+                captured.state,
+                (PCRStrandContact('copy', carried_additive.id, carried_additive.state,
+                                  len(ADDITIVE_SI)),),
+                'The full SI additive pairs within the selected carried tag copy. '
+                'The historical 10x primer members and full mixed PCR geometry remain open.',
+            ),
+            source=amplification_source)
     spri=g.input('partition_spri','0.6×SPRI size selection',K.SELECTION)
     endogenous=g.product('endogenous','Bead-bound endogenous cDNA fraction retained for separate10x library preparation',K.MOLECULAR)
-    tags=g.product('tag_supernatant','Barcode-derived DNA supernatant; RETAINED, not discarded',K.MOLECULAR)
+    tags=g.product('tag_supernatant','Barcode-derived DNA supernatant; RETAINED, not discarded',K.MOLECULAR,state=tag_window)
     g.react('size_partition','Separate endogenous bead fraction from barcode supernatant',S.SELECTION,((amplified,R.TEMPLATE),(spri,R.SELECTION)),(endogenous,tags))
     endogenous_library(g, endogenous)
     clean=cleanup(g,'barcode_enrichment',tags,'Recovered barcode-derived cDNA','3.2×finalSPRI plus1.8×isopropanol;ethanol washes;EBelution',
-                  state=unknown('Recovered barcode-derived cDNA'))
+                  state=tags.state)
     yield_source = 'Published MULTI-seq Methods, scRNA-seq and snRNA-seq library preparation (PMC6837808)'
     sample = g.product('tag_qubit_aliquot', 'Separate barcode cDNA quantitation sample', K.QC)
     retained = g.product('tag_cdna_retained', 'Barcode cDNA retained for indexing',
@@ -445,8 +464,6 @@ def detail():
                'the sample tag. It lists R2 bases 17–26 for UMI extraction, while the named 10x v2 layout '
                'puts the UMI directly after the cell barcode. The equivalent physical read placement in the '
                'MULTI-seq tag library is still open.')
-        + panel(additive_extension_view().rows(),
-                caption='INFERRED — the SI additive primer pairs within the representative bead-primed tag copy')
         + panel(rpi_contact_reference().rows(),
                 caption='INFERRED — the RPIX contact on a copy of the SI additive primer')
         + panel(MembraneComplex().scene().rows(), caption='Published SI molecular-interface variant')

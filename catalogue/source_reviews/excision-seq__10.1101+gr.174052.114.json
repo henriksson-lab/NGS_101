@@ -3,6 +3,18 @@
   "status": "blocked",
   "source_checklist": [
     {
+      "id": "bryan_thesis_archival_candidate",
+      "role": "other",
+      "locator": "https://digitalcollections.cuanschutz.edu/downloads/qspj9-4z387/Bryan_ucdenveramc_1639D_10243.pdf",
+      "source_version": "Debra Suzi Bryan, CU Anschutz 2015 doctoral dissertation, archive qspj9-4z387",
+      "availability": "unavailable",
+      "reason": "The linked PDF did not open through the repository viewer or direct-download browser route.",
+      "relevance": "relevant",
+      "inspection_scope": "The institutional article record g1cdf-84h26 lists one article PDF and links the first-author dissertation qspj9-4z387. The dissertation item identifies the author, year, and exact PDF. Search indexing exposes a table-of-contents lead for High Resolution Genomic Uracil Mapping. The PDF body did not open through the repository viewer or download URL in this pass. Its yeast methods and specific correspondence to the article supplement remain unchecked. The exact publisher DC1 landing page was also inaccessible. No sequence files or reads were retrieved.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
       "id": "article",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/excision-seq__10.1101+gr.174052.114/gr.174052.114_PMC4158761.xml.txt",

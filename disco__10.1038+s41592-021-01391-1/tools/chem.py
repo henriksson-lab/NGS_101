@@ -5,7 +5,7 @@ The published Methods identify the bead lot and confirm the SMART primer and
 template-switch oligo. This model checks the first SMART primer extension on
 the copied TSO site, with the opposite bead-side site left sequence-unassigned.
 """
-from chemdraw import Construct, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 import illumina as il
 import rt
 from pcr import PCRGeometry, PrimerExtension
@@ -326,9 +326,13 @@ def protocol_graph() -> ProtocolGraph:
                  (kapa_rm, InputRole.CATALYST), (pcr_water, InputRole.CONDITION)),
                 (first_pcr_copy, original_beads, carried_smart, carried_mix),
                 geometry=FIRST_SMART_COPY, source=PUBLISHED_METHODS)
-    amplified = graph.product("amplified_cdna", "SMART-amplified cDNA with beads", MaterialKind.MOLECULAR, source=proto,
-                              state=molecule("amplified cDNA", (role("bead PCR handle (SMART-primed; inferred)", inferred=True), role("cell barcode"), role("UMI"),
-                                                                role("poly(T)"), role("cDNA"), role("SMART handle"))))
+    amplified_view = Scene()
+    amplified_view.strand("SMART copy", list(first_copy),
+                          label="Selected SMART-derived cDNA strand")
+    amplified_view.strand("original beads", list(FIRST_SMART_COPY.template),
+                          label="Co-carried bead-bound parent strand")
+    amplified = graph.product("amplified_cdna", "SMART-amplified cDNA with beads",
+                              MaterialKind.MOLECULAR, state=amplified_view, source=proto)
     graph.react("cdna_pcr", "Continue the same SMART PCR (total: 4 cycles at 65 °C anneal + 15–19 cycles at 67 °C)", StepKind.PCR,
                 ((first_pcr_copy, InputRole.TEMPLATE), (original_beads, InputRole.TEMPLATE),
                  (carried_smart, InputRole.STRUCTURAL), (carried_mix, InputRole.CATALYST)),
@@ -336,17 +340,29 @@ def protocol_graph() -> ProtocolGraph:
                 geometry=PCRGeometry.unavailable(
                     first_pcr_copy.state, symmetric_species=True,
                     reason="The initial TSO-side copy is computed above. The author bench protocol lists SMART PCR and P5 SMART PCR separately and uses SMART PCR at this cDNA stage. The opposite bead-side footprint remains unassigned; the later P5 SMART PCR oligo cannot fill that gap."))
-    bead_removal = graph.input("bead_removal", "spin down capture beads and transfer the PCR supernatant",
-                               MaterialKind.CONDITION, source=proto)
+    recovery_source = proto + ", cDNA amplification, steps 6–8"
+    water = graph.input("bead_recovery_water", "Water for diluting the PCR before bead removal",
+                        MaterialKind.CONDITION, source=recovery_source)
+    diluted = graph.product("diluted_amplified_cdna", "PCR mixture diluted for bead removal",
+                            MaterialKind.MOLECULAR, state=amplified.state)
+    graph.react("dilute_before_bead_removal", "Dilute the amplified PCR and carry the beads to centrifugation",
+                StepKind.GENERIC, ((amplified, InputRole.TEMPLATE), (water, InputRole.CONDITION)),
+                (diluted,), changes_molecule=False, source=recovery_source)
+    bead_removal = graph.input("bead_removal", "Centrifuge capture beads before transferring supernatant",
+                               MaterialKind.CONDITION, source=recovery_source)
     soluble = graph.product("soluble_cdna", "bead-free amplified cDNA", MaterialKind.MOLECULAR,
-                            state=amplified.state, source=proto)
-    spent_beads = graph.product("spent_beads", "capture beads retaining bead-bound strands", MaterialKind.WASTE, source=proto)
-    graph.react("remove_beads", "Separate the PCR supernatant from the capture beads", StepKind.CLEANUP,
-                ((amplified, InputRole.TEMPLATE), (bead_removal, InputRole.CONDITION)), (soluble, spent_beads), source=proto)
-    graph.discard(spent_beads, "left behind when the supernatant is transferred")
+                            state=first_pcr_copy.state, source=recovery_source)
+    spent_beads = graph.product("spent_beads", "capture beads retaining bead-bound strands",
+                                 MaterialKind.WASTE, state=original_beads.state, source=recovery_source)
+    graph.react("remove_beads", "Separate the PCR supernatant from the capture beads",
+                StepKind.CLEANUP,
+                ((diluted, InputRole.TEMPLATE), (bead_removal, InputRole.CONDITION)), (soluble, spent_beads),
+                source=recovery_source)
+    graph.discard(spent_beads, "Left behind when the supernatant is transferred.")
+    graph.declare_reviewed_scope((water.id, "dilute_before_bead_removal"), recovery_source)
     ampure1 = graph.input("ampure_06x", "0.6x AMPure beads", MaterialKind.SELECTION, source=proto)
     cdna = graph.product("purified_cdna", "purified cDNA (Qubit)", MaterialKind.MOLECULAR,
-                         state=amplified.state, source=proto)
+                         state=soluble.state, source=proto)
     small1 = graph.product("small_cdna_waste", "fragments below ~200 bp and primers", MaterialKind.WASTE, source=proto)
     graph.react("cdna_cleanup", "0.6x AMPure cleanup", StepKind.CLEANUP,
                 ((soluble, InputRole.TEMPLATE), (ampure1, InputRole.SELECTION)), (cdna, small1), source=proto)

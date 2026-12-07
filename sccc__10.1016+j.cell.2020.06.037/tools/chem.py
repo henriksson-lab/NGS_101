@@ -157,8 +157,19 @@ def _sccc_graph(d, final):
     graph.react("expression_amp_components", "Identify expression amplification stock components",
                 StepKind.GENERIC, ((amp_stock, InputRole.TEMPLATE),), (amp_f, amp_r, amp_pol),
                 changes_molecule=False, source=expression_source)
+    expression_insert = Segment("Native transcript cDNA interval", "XXXX...XXXX", placeholder=True)
+    amplified_expression_view = Scene.duplex(
+        [CELL, UMI, expression_insert, role("Native opposite PCR end unassigned")],
+        on=expression_insert.name,
+        unpaired=(CELL.name + "'", UMI.name + "'", "Native opposite PCR end unassigned'"),
+        label="INFERRED — endogenous expression amplicon class",
+    )
+    amplified_expression_view.strand(
+        "co-carried material", [role("Possible original strands and other PCR material")],
+        label="Separate population. Cleanup recovery unresolved.",
+    )
     amplified_expression = graph.product("expression_amp_product", "Amplified native expression cDNA",
-                                         MaterialKind.MOLECULAR, state=cleaned.state, inferred=True)
+                                         MaterialKind.MOLECULAR, state=amplified_expression_view, inferred=True)
     graph.react("expression_amplification", "Amplify the retained expression-branch cDNA",
                 StepKind.PCR, ((cleaned, InputRole.TEMPLATE), (amp_f, InputRole.STRUCTURAL),
                                (amp_r, InputRole.STRUCTURAL), (amp_pol, InputRole.CATALYST)),

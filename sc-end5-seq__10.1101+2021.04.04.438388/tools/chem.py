@@ -170,6 +170,33 @@ def protocol_graph() -> ProtocolGraph:
                     geometry=PCRGeometry.unavailable(
                         switched.state,
                         reason="The preprint names the kit cDNA primer mix. This model has not assigned the original kit-specific primer sequences or footprints on the switched cDNA; the two end components remain inferred."))
+        pre_frag_scope = ("Moody et al. v2, lines 354–356, standard continuation. "
+                          "10x CG000086 Rev K §§3.2–3.3 and §6.1 comparator.")
+        pre_frag_beads = graph.input(prefix + "_pre_fragment_beads",
+                                     "SPRIselect for reference post-amplification recovery",
+                                     MaterialKind.SELECTION, source=pre_frag_scope)
+        cleaned_amp = graph.product(prefix + "_cleaned_amp", "Recovered amplified cDNA",
+                                    MaterialKind.MOLECULAR, state=amplified.state, inferred=True)
+        cleanup_waste = graph.product(prefix + "_pre_fragment_waste",
+                                      "Unretained cleanup material", MaterialKind.WASTE)
+        pre_frag_cleanup = prefix + "_pre_fragment_cleanup"
+        graph.react(pre_frag_cleanup, "INFERRED — recover the amplified cDNA before fragmentation",
+                    StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE),
+                                       (pre_frag_beads, InputRole.SELECTION)),
+                    (cleaned_amp, cleanup_waste), changes_molecule=False, source=pre_frag_scope)
+        graph.discard(cleanup_waste, "The guide carries the cleaned cDNA eluate forward.")
+        pre_frag_qc = graph.product(prefix + "_pre_fragment_qc", "Guide cDNA quantification aliquot",
+                                     MaterialKind.QC, state=cleaned_amp.state)
+        pre_frag_kept = graph.product(prefix + "_pre_fragment_kept",
+                                       "cDNA retained for standard library construction",
+                                       MaterialKind.MOLECULAR, state=cleaned_amp.state, inferred=True)
+        pre_frag_allocation = prefix + "_pre_fragment_qc_split"
+        graph.react(pre_frag_allocation, "INFERRED — reserve a cDNA quantification aliquot",
+                    StepKind.SPLIT, ((cleaned_amp, InputRole.TEMPLATE),),
+                    (pre_frag_qc, pre_frag_kept), changes_molecule=False, source=pre_frag_scope)
+        graph.mark_terminal(Terminal(pre_frag_qc.id, Disposition.QC,
+                                       "Guide analytical material is separate from the retained cDNA."))
+        graph.declare_reviewed_scope((pre_frag_beads.id, pre_frag_cleanup, pre_frag_allocation), pre_frag_scope)
         guide_scope = 'Moody et al. v2 Methods, 5′ kit continuation; 10x CG000086 Rev F, §6.1'
         frag_mix = graph.input(prefix + "_fragmentation_mix",
                                "Guide 5′ GEX fragmentation/end-preparation enzyme mix",
@@ -183,7 +210,7 @@ def protocol_graph() -> ProtocolGraph:
         graph.react(prefix + "_gex_end_prep",
                     "INFERRED — fragment and end-prepare cDNA for 5′ GEX library construction",
                     StepKind.FRAGMENTATION,
-                    ((amplified, InputRole.TEMPLATE), (frag_mix, InputRole.CATALYST)), (prepared,),
+                    ((pre_frag_kept, InputRole.TEMPLATE), (frag_mix, InputRole.CATALYST)), (prepared,),
                     source=guide_scope)
         construction_source = "Moody et al. v2 delegated 5′ kit continuation; 10x CG000086 Rev K §§6.2–6.5 comparator"
         def clean_gex(key, template, label):

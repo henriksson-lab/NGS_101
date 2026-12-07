@@ -259,34 +259,51 @@ def protocol_graph():
                                   'mrna_estimate_plate', target.id, 'mrna_normalize_cdna',
                                   normalized.id), QUANT_SOURCE)
     dna_source = SOURCE + ', DNTR-seq single-cell DNA libraries'
+    detailed_dna_source = 'DNTR-seq Version 1, DOI 10.17504/protocols.io.bdthi6j6, steps 8–10'
     first_index = graph.input('nuclear_index_primer_a', 'First Table S4 well-index primer',
                               MaterialKind.OLIGO, source=dna_source)
     second_index = graph.input('nuclear_index_primer_b', 'Second Table S4 well-index primer',
                                MaterialKind.OLIGO, source=dna_source)
     pcr_mix = graph.input('nuclear_pcr_mix', 'Published nuclear-library PCR mixture',
                           MaterialKind.CATALYST, source=dna_source)
+    original_region = next(
+        part for part in quenched.state.strands['left-tagged strand'].segs
+        if part.name == 'Shared genomic interval'
+    )
+    indexed_view = Scene.duplex(
+        [original_region], label='Selected copied genomic core; native index arms remain open',
+    )
+    program = graph.input('nuclear_pcr_program',
+                          'Version 1 program begins with a gap-fill hold before indexing cycles',
+                          MaterialKind.CONDITION, inferred=True, source=detailed_dna_source)
     indexed = graph.product('indexed_nuclear_well', 'Amplified genomic DNA in the original well',
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR, state=indexed_view)
     graph.react('nuclear_pcr', 'Amplify the quenched genomic preparation in the same well',
                 StepKind.PCR, ((quenched, InputRole.TEMPLATE), (pcr_mix, InputRole.CATALYST),
                                (first_index, InputRole.STRUCTURAL),
-                               (second_index, InputRole.STRUCTURAL)), (indexed,),
+                               (second_index, InputRole.STRUCTURAL),
+                               (program, InputRole.CONDITION)), (indexed,),
                 geometry=PCRGeometry.unavailable(
                     quenched.state, reason='The defining Methods assign both primers to Table S4. '
                     'The exact wells, oligo orders and occupied contacts remain unresolved.'),
                 source=dna_source)
     aliquot = graph.product('nuclear_pool_aliquot', 'Selected well contribution to the nuclear pool',
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR, state=indexed.state)
     reserve = graph.product('nuclear_well_reserve', 'Untransferred amplified well material',
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR, state=indexed.state)
     graph.react('allocate_nuclear_pool', 'Withdraw the reported 1.5 µL from the indexed well',
                 StepKind.SPLIT, ((indexed, InputRole.TEMPLATE),), (aliquot, reserve),
                 changes_molecule=False, source=dna_source)
     graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED, 'The paper does not assign a downstream fate.'))
     other_wells = graph.input('other_nuclear_wells', 'Contributions from other amplified wells',
                               MaterialKind.MOLECULAR, primary=True, source=dna_source)
+    pooled_view = Scene.duplex(
+        [original_region], label='Tracked genomic core from the selected indexed well',
+    )
+    pooled_view.strand('other wells', [Segment('Unassigned other well contributions',
+                       '[other indexed nuclear libraries]', placeholder=True)])
     pooled = graph.product('nuclear_pool', 'Combined indexed nuclear library stock',
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=pooled_view)
     graph.react('pool_nuclear_wells', 'Combine the selected well contributions',
                 StepKind.POOL, ((aliquot, InputRole.TEMPLATE), (other_wells, InputRole.TEMPLATE)),
                 (pooled,), source=dna_source)
@@ -295,18 +312,18 @@ def protocol_graph():
         cleanup = graph.input(f'nuclear_beads_{pass_number}', '0.9× SPRI cleanup',
                               MaterialKind.SELECTION, source=dna_source)
         recovered = graph.product(f'nuclear_clean_{pass_number}', 'Recovered nuclear library pool',
-                                  MaterialKind.MOLECULAR)
+                                  MaterialKind.MOLECULAR, state=stock.state)
         removed = graph.product(f'nuclear_waste_{pass_number}', 'Separated SPRI fractions',
                                 MaterialKind.WASTE)
         graph.react(f'nuclear_cleanup_{pass_number}', f'Recover the pooled library, SPRI pass {pass_number}',
                     StepKind.CLEANUP, ((stock, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
-                    (recovered, removed), source=dna_source)
+                    (recovered, removed), changes_molecule=False, source=dna_source)
         graph.discard(removed, 'Separated physical cleanup fractions.')
         stock = recovered
     instrument = graph.input('nuclear_sequencer', 'Published Illumina NextSeq 550',
                              MaterialKind.CONDITION, source=dna_source)
     loaded = graph.product('nuclear_library_loaded', 'Recovered nuclear pool submitted to sequencing',
-                           MaterialKind.LIBRARY)
+                           MaterialKind.LIBRARY, state=stock.state)
     graph.react('submit_nuclear_pool', 'Submit the recovered nuclear pool to the NextSeq 550',
                 StepKind.GENERIC, ((stock, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False, source=dna_source)
@@ -320,6 +337,7 @@ def protocol_graph():
         other_wells.id, 'pool_nuclear_wells', 'nuclear_beads_1', 'nuclear_cleanup_1',
         'nuclear_beads_2', 'nuclear_cleanup_2', instrument.id, 'submit_nuclear_pool', loaded.id,
     ), dna_source)
+    graph.declare_reviewed_scope((program.id,), detailed_dna_source)
     graph.add_source_item(SourceItem(
         'pending_library_sources', 'Published Table S4 and native library finishing',
         'The nuclear library is drawn through amplification, pooling and submission. The exact Version 1 protocol '

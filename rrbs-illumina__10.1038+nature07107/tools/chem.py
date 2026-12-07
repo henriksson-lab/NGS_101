@@ -538,8 +538,10 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         'historical_adapter_revision', 'Exact historical kit applicability',
         'Published Online Methods name the historical Illumina family. The period guide '
-        'supports a compatible methylated donor geometry; the study-specific stock revision '
-        'and both native ligation junctions remain open.'))
+        'supports a compatible methylated donor geometry. The February 2009 Illumina catalogue '
+        'lists the genomic adapter mix and primers 1.1 and 2.1 in the full FC-102-1001 kit '
+        'and the oligo-only FC-102-1003 kit. Those names do not distinguish the source stock '
+        'revision or establish native ligation junctions.'))
     g.add_source_item(SourceItem(
         'native_preparative_pcr', 'Native preparative PCR primer occupancy',
         'The study distinguishes analytical PfuTurbo Cx cycle selection from production '

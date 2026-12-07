@@ -25,13 +25,13 @@ def operations(g):
             condition=g.input(key+'_conditions',label+'; source exposure, not an extra chemical dose',K.CONDITION);inputs.append((condition,R.CONDITION))
         y=g.product(key+'_product',label+'; preparation includes unremoved reaction components',output_kind,state=state)
         g.react(key,label,kind,inputs,(y,),**kw);return y
-    def clean(key, x, label, *, kept_label=None, source=None):
+    def clean(key, x, label, *, kept_label=None, source=None, extra=()):
         selection = g.input(key + '_selection', label, K.SELECTION, source=source)
         retained = g.product(key + '_kept', kept_label or 'Physically retained source fraction: ' + label,
                              K.MOLECULAR, state=x.state, source=source)
         removed = g.product(key + '_removed', 'Physically removed fractions: ' + label, K.WASTE,
                             source=source)
-        g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (selection, R.SELECTION)),
+        g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (selection, R.SELECTION), *extra),
                 (retained, removed), source=source)
         g.discard(removed, 'Source physical workup only; no perfect specificity or purity assertion.')
         return retained
@@ -485,15 +485,30 @@ def protocol_graph():
         'and acquired cycles remain unassigned.',
         {'Read 1': 'Reference Visium role: extract a spatial barcode and molecular identifier',
          'Read 2': 'Reference Visium role: map the transcript-derived insert'})
+    adt_cleanup_source = 'Published SPOTS Supplementary Note 2, Antibody-product cleanup'
+    ethanol_first = g.input('adt_first_ethanol', '80% ethanol for the single first-cut wash',
+                            K.CONDITION, source=adt_cleanup_source)
+    ethanol_second = g.input('adt_second_ethanol', '80% ethanol for two second-cut washes',
+                             K.CONDITION, source=adt_cleanup_source)
+    first_water = g.input('adt_first_resuspension', '50 µL water for the first bead resuspension',
+                          K.CONDITION, source=adt_cleanup_source)
+    second_water = g.input('adt_second_elution', '45 µL water to elute the twice-cleaned DNA',
+                           K.CONDITION, source=adt_cleanup_source)
     adt = clean("adt_cleanup1", adt,
-                "First 1.9× SPRI: discard supernatant, wash and resuspend the beads in 50 µl water",
-                kept_label="Resuspended first-cleanup beads and retained ADT preparation")
+                "First 1.9× SPRI: discard supernatant and retain the washed beads in suspension",
+                kept_label="Resuspended first-cleanup beads and retained ADT preparation",
+                source=adt_cleanup_source,
+                extra=((ethanol_first,R.CONDITION),(first_water,R.CONDITION)))
     adt = clean("adt_cleanup2", adt,
-                "Add 95 µl beads directly to the resuspension, retain the pellet and wash twice",
-                kept_label="Washed beads retaining the selected ADT products")
+                "Add 95 µL beads directly to the resuspension, retain the pellet and wash twice",
+                kept_label="Washed beads retaining the selected ADT products", source=adt_cleanup_source,
+                extra=((ethanol_second,R.CONDITION),))
     adt = clean("adt_pre_pcr_elution", adt,
-                "Resuspend beads in 45 µl water, magnetically clear and transfer the supernatant",
-                kept_label="45 µl bead-cleared ADT eluate for indexing PCR")
+                "Elute the second pellet, magnetically clear and transfer the supernatant",
+                kept_label="45 µL bead-cleared ADT eluate for indexing PCR", source=adt_cleanup_source,
+                extra=((second_water,R.CONDITION),))
+    g.declare_reviewed_scope((ethanol_first.id, ethanol_second.id, first_water.id, second_water.id),
+                             adt_cleanup_source)
     f=g.input('si_pcr','2.5 µl of SI-PCR primer',K.OLIGO,state=Construct([Segment('SI-PCR',SI_PCR)]))
     r=g.input('rpi','2.5 µl of RPIx primer; published RPI_B1 shown as the example',
               K.OLIGO,state=rpi_example())

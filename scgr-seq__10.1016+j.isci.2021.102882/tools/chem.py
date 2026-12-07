@@ -254,7 +254,18 @@ def protocol_graph():
             ((cells,R.TEMPLATE),(x,R.STRUCTURAL)),(stained,), source=stain_source)
     g.declare_reviewed_scope((cells.id, 'stain'), stain_source)
     x=clean('cell_washes',stained,'Three1mLPBS/BSAwashes;retaincells')
-    x=op('pick',x,'Countcells;TOPickvisualsingle-cellpickintoPCRtube;notbulk1x10^4branch')
+    picker = g.input('single_cell_picker', 'TOPick I Live Cell Pick system', K.CONDITION,
+                     source=stain_source)
+    picked = g.product('picked_cell', 'One stained cell in a PCR tube', K.MOLECULAR, state=x.state)
+    unpicked = g.product('stained_cells_outside_pick', 'Other stained cells outside the modeled tube',
+                         K.MOLECULAR, state=x.state)
+    g.react('pick', 'Allocate one live cell to a PCR tube', S.SAMPLING,
+            ((x,R.TEMPLATE),(picker,R.CONDITION)), (picked, unpicked),
+            changes_molecule=False, source=stain_source)
+    g.mark_terminal(Terminal(unpicked.id, Disposition.UNRESOLVED, 'Other wells and residual stock are outside the selected tube.'))
+    g.declare_reviewed_scope((picker.id, 'pick', 'cell_washes_selection', 'cell_washes'),
+                             stain_source)
+    x = picked
     x=op('uv',x,'365nm15W15minphotorelease;cellandDNA/remnantsremaincopresent','SourceUVcondition',state=LectinReporter('released').scene(),kind=S.CHEMICAL_CONVERSION)
     g.declare_reviewed_scope(('uv_reagent', 'uv'), stain_source)
     sup=g.product('barcode_supernatant','RecoveredreleasedDNA-barcodesupernatant;solublecarryoverpossible',K.MOLECULAR,state=LectinReporter('released').scene())
@@ -284,7 +295,11 @@ def protocol_graph():
     g.react('barcode_pcr_step','INFERRED — first copy and tag amplification in the same 20-cycle PCR',
             S.PCR,((sup,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),
             (pcr,),geometry=geometry)
+    barcode_source = 'Published scGR-seq STAR Methods, PMC8349903 lines 338–340; Tables S1 and S15'
+    g.declare_reviewed_scope(('spin_condition', 'separate', f.id, r.id, enzyme.id,
+                              'barcode_pcr_step'), barcode_source)
     lib=clean('barcode_cleanup',pcr,'Source AMPure XP purification; ratio/historical vendor protocol unreviewed')
+    g.declare_reviewed_scope(('barcode_cleanup_selection', 'barcode_cleanup'), barcode_source)
     qa,lib=analytical_allocation(g,'barcode_qa',lib,'MultiNA size and quantity assessment')
     multina_source = 'Published scGR-seq Methods, Single-cell lectin barcode sequencing, PMC8349903'
     multina = g.input('barcode_qa_device', 'Shimadzu MultiNA', K.CONDITION, source=multina_source)
