@@ -208,8 +208,13 @@ def protocol_graph(*, gel_purification=True):
     clean('final_clean', '0.8× AMPure XP cleanup of the adapter PCR product', state=x.state)
     lib = g.product('library', 'Illumina-compatible HybriSeq DNA reporter library',
                     K.LIBRARY, state=x.state)
-    g.react('load', 'MiSeq loading at 15 pM', S.GENERIC,
-            ((x, R.TEMPLATE), cond('loading', '15 pM')), (lib,), changes_molecule=False)
+    run_source = 'Published PMC12365068 Methods, Sequencing and data processing, line 190'
+    instrument = g.input('miseq', 'Illumina MiSeq, v3 150-cycle kit', K.CONDITION, source=run_source)
+    concentration = g.input('loading', '15 pM library concentration', K.CONDITION, source=run_source)
+    g.react('load', 'Load the adapter-bearing library on the MiSeq', S.GENERIC,
+            ((x, R.TEMPLATE), (concentration, R.CONDITION), (instrument, R.CONDITION)), (lib,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((instrument.id, concentration.id, 'load', lib.id), run_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 75, 'Read 2': 75},

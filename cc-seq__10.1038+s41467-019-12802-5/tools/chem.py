@@ -48,7 +48,27 @@ class B:
         y=self.g.product(key+'_bound','Source bead/membrane bound mixture; purity unassigned',K.MOLECULAR);u=self.g.product(key+'_unbound','Unretained physical capture fraction',K.MOLECULAR);self.g.react(key,label,S.AFFINITY_CAPTURE,((self.x,R.TEMPLATE),)+tuple(inputs),(y,u));self.g.mark_terminal(Terminal(u.id,Disposition.UNRESOLVED,'No later recovery assigned.'));self.x=y
     def finish(self,limitation):
         self.split('loading_split','Source library aliquot for loading/pooling; amounts unassembled',[('aliquot','Selected library loading aliquot',None),('remainder','Untransferred library stock',Disposition.UNRESOLVED)])
-        other=self.g.input('other_library_aliquots','Other source multiplexed library aliquots; identities/amounts unassembled',K.MOLECULAR);lib=self.g.product('library','Actual source library pool; whole products unassembled',K.LIBRARY,state=self.x.state);self.g.react('pool','Source multiplexed sequencing pool',S.POOL,((self.x,R.TEMPLATE),(other,R.TEMPLATE)),(lib,));self.g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation=limitation));self.g.add_source_item(SourceItem('pending','Whole molecular products/history-specific kit internals/read landing unassembled.','Selected bounded pass only; no confirmed absence/full chemistry proof.'));return self.g
+        graph = self.g
+        other = graph.input('other_library_aliquots', 'Other multiplexed library aliquots', K.MOLECULAR)
+        pool = graph.product('sequencing_pool', 'Multiplexed library pool',
+                             K.LIBRARY, state=self.x.state)
+        graph.react('pool', 'Combine multiplexed libraries', S.POOL,
+                    ((self.x, R.TEMPLATE), (other, R.TEMPLATE)), (pool,))
+        source = 'Published PMC6813358, Deep sequencing and data analysis of CC-seq libraries, line 225'
+        instrument = graph.input('sequencer', 'Illumina MiSeq or NextSeq 500', K.CONDITION,
+                                 source=source)
+        library = graph.product('library', 'CC-seq pool at sequencing submission',
+                                K.LIBRARY, state=pool.state)
+        graph.react('submit_pool', 'Submit multiplexed libraries for paired-end sequencing',
+                    S.GENERIC, ((pool, R.TEMPLATE), (instrument, R.CONDITION)), (library,),
+                    changes_molecule=False, source=source)
+        graph.declare_reviewed_scope(('pool', instrument.id, 'submit_pool', library.id), source)
+        graph.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+                                               limitation=limitation))
+        graph.add_source_item(SourceItem(
+            'pending', 'Whole molecular products, historical kit internals and read landing remain open',
+            'Selected bounded pass only.'))
+        return graph
 
 from illumina import TRUSEQ_READ1,NEBNEXT_ARM_READ2
 P5TOP=TRUSEQ_READ1

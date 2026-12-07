@@ -83,7 +83,15 @@ def protocol_graph():
     pool = graph.product('plate_pool', 'Pooled indexed libraries from the plate', K.LIBRARY)
     graph.react('pool_wells', 'Combine aliquots from the indexed wells', S.POOL,
                 ((indexed, R.TEMPLATE), (others, R.TEMPLATE)), (pool,))
-    graph.sequence(pool, SequencingPlan(
+    sequencer = graph.input('sequencer', 'Illumina HiSeq 2500 or MiSeq, reported Rapid Run format',
+                            K.CONDITION, source=SOURCE)
+    submitted = graph.product('submitted_pool', 'Plate pool at sequencing submission',
+                              K.LIBRARY, state=pool.state)
+    graph.react('submit_pool', 'Submit the indexed plate pool for sequencing',
+                S.GENERIC, ((pool, R.TEMPLATE), (sequencer, R.CONDITION)), (submitted,),
+                changes_molecule=False, source=SOURCE)
+    graph.declare_reviewed_scope((sequencer.id, 'submit_pool', submitted.id), SOURCE)
+    graph.sequence(submitted, SequencingPlan(
         acquired_roles=('Well barcode', 'Receptor insert'),
         read_lengths={'Well barcode': 15, 'Receptor insert': 150},
         limitation='Reported cycle counts. The insert read is primed from the C segment in '
@@ -100,7 +108,7 @@ def render_page():
         '<p><a href="01_pairseq.html">Research notes</a></p>',
         info('Private workflow. Unknown insert bases are schematic placeholders. '
              'Receptor pairing is computed from shared wells after sequencing.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'plate_pool')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_pool')),
         '</main>',
     ))
 

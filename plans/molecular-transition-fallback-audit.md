@@ -5604,3 +5604,10 @@ evidence for the represented library. Record the computational read
 selection independently of any physical sequence or lesion assignment.
 A study-level deposit identifies a retrieval target while per-run
 geometry still requires evidence for the matched sample.
+
+### Checkpoint 10200 keep platform-specific supplies conditional
+
+Check whether custom sequencing primers belong to a reported platform
+or to the exact selected specimen. Display platform-specific orders
+with their evidence scope and preserve uncertainty on the production
+handoff. Record related author workflow steps with their own provenance.

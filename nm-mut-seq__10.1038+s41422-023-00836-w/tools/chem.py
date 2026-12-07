@@ -210,9 +210,13 @@ def protocol_graph():
         g.mark_terminal(Terminal(q.id, Disposition.QC, 'The analytical aliquot is not returned.'))
         library = g.product(arm + '_library', 'Separate Nm-Mut-seq preparation for NextSeq 550',
                             K.LIBRARY, state=retained.state)
+        run_source = 'Published Supplementary Information Extended library protocol, line 4254'
+        instrument = g.input(arm + '_nextseq', 'Illumina NextSeq 550', K.CONDITION,
+                             source=run_source)
         g.react(arm + '_load', 'Submit this library to NextSeq 550', S.GENERIC,
-                ((retained,R.TEMPLATE),), (library,), changes_molecule=False,
-                source='Published Supplementary Information Extended library protocol, line 4254')
+                ((retained, R.TEMPLATE), (instrument, R.CONDITION)), (library,),
+                changes_molecule=False, source=run_source)
+        g.declare_reviewed_scope((instrument.id, arm + '_load', library.id), run_source)
         g.sequence(library, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':75},
             limitation='Exact library primer landing and the function of both N5 windows remain unassigned.'))
     g.add_source_item(SourceItem('pending','SelectedExtendedDay2/3only. SIshortMethodsstart50ug→100ugintermediate differs fromExtended50ug; not imported upstream. Actual21ul/equal-halves/table10ul and PCR15/21vs12–15wordings retained.','No confirmedabsence or complete source review.'));return g

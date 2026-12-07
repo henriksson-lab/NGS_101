@@ -133,8 +133,20 @@ def protocol_graph():
                     'Nextera library amplification supplies; exact primer and index stocks open'),))
     g.declare_reviewed_scope((loaded.id, 'tagment_inventory', 'tagmentation',
                               'library_amplification_stock', 'library_finishing'), finish_source)
-    lib=g.product('library','Source selected Constellation Drop-seq sequencing library',K.LIBRARY);g.react('loading','Source NextSeq loading preparation',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 20, 'Read 2': 50}, limitation='Selected published Drop-seq branch NextSeq500 paired20x50bp. Whole bead/cell barcode/UMI/cDNA/PCR/tagmentation geometry unassembled; no whole-library or read-landing claim.'))
+    run_source = 'Published Supplemental Methods, DropSeq and Constellation-Seq of DropSeq libraries'
+    instrument = g.input('nextseq', 'Illumina NextSeq sequencing', K.CONDITION,
+                         source=run_source)
+    lib = g.product('library', 'Selected Constellation Drop-seq sequencing library',
+                    K.LIBRARY, state=x.state)
+    g.react('loading', 'Submit the selected Constellation Drop-seq library for sequencing',
+            S.GENERIC, ((x, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((instrument.id, 'loading', lib.id), run_source)
+    g.sequence(lib, SequencingPlan(
+        limitation='The selected Constellation Drop-seq subsection reports NextSeq sequencing. '
+                   'The adjacent standard DropSeq subsection specifies NextSeq 500 with 20 × 50 '
+                   'paired-end reads. Its run program remains a reference for the targeted branch. '
+                   'The selected acquisition layout and exact library geometry remain open.'))
     g.add_source_item(SourceItem('unassembled','The reference SMART primer is identified. Its selected occupancy, full precursor, kit version and whole library geometry remain open. Selected no-TSO branch only.','Capped positive preparation scope; not absence or full chemistry audit.'));return g
 
 def selftest():

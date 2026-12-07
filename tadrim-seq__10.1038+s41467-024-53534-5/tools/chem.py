@@ -209,7 +209,10 @@ def protocol_graph():
             S.GENERIC, ((x,R.TEMPLATE),(platform,R.CONDITION)), (lib,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((platform.id, 'load', lib.id), run_source)
-    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150}, limitation='Source HiSeq X-Ten.Wholeindexedconstruct/primerlanding/genomicjunctions/quantitativeyieldunassembled. ContactDNA-RNA/RNA-RNAreportersnotproofdirectbiologicalbinding.'))
+    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150},
+        read_uses={'Read 1': 'Analyze jointly with its mate to identify and map contact reporter ends.',
+                   'Read 2': 'Analyze jointly with its mate to identify and map contact reporter ends.'},
+        limitation='Source HiSeq X-Ten.Wholeindexedconstruct/primerlanding/genomicjunctions/quantitativeyieldunassembled. ContactDNA-RNA/RNA-RNAreportersnotproofdirectbiologicalbinding.'))
     g.add_source_item(SourceItem('pending','SourceSIgapfill8ul10mMdNTP/100ulversusmain1mMlabelpreserved;completehistoricalkits/sealedchimeras/readlandingunassembled.','Twopublishedoriginals,noconfirmedabsence.'));return g
 
 def render_page():

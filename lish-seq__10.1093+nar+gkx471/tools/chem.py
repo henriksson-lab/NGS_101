@@ -4,8 +4,9 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,Scene,Segment,revcomp,feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import AnnotationSlot,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry,PCRPrimer
+from protocol_views import render_annotations
 from illumina import P5,P7,TRUSEQ_READ2,INDEX1_PRIMER
 OF='AGATCGGAAGAGCACAC'
 OR='GGAGCTGTCGTTCACTC'
@@ -162,19 +163,21 @@ def protocol_graph():
                      K.SELECTION,R.SELECTION)
         wash(key, f'QIAquick cleanup {pass_number}: bind, wash and recover the eluate',
              (matrix,))
-    split('load_aliquot','Actualsequencerloadingallocation; volumeunassigned','Source Illumina loading aliquot','Untransferredpooledlibrarystock; fateunassigned')
     load_source = 'Published Methods, LISH-seq; Additional Table S3, Custom_Read1_SP and i5_SP.'
-    read1 = inp('nextseq_read1', 'Reported custom Read 1 primer', K.OLIGO, R.STRUCTURAL,
-                state=source_primer(CUSTOM_R1), source=load_source)
-    i5 = inp('nextseq_i5', 'Reported custom i5 sequencing primer', K.OLIGO, R.STRUCTURAL,
-             state=source_primer(CUSTOM_I5), source=load_source)
-    platform = inp('nextseq_500', 'Illumina NextSeq 500 or HiSeq 2500; tonsil specimen instrument unassigned', source=load_source)
+    platform = inp('illumina_platform', 'Illumina NextSeq 500 or HiSeq 2500; tonsil specimen instrument unassigned',
+                   source=load_source)
     lib = g.product('library', 'Selected Plus-slide LISH Illumina preparation',
                     K.LIBRARY, state=x.state)
-    g.react('load', 'Submit the recovered library and custom primers for Illumina sequencing', S.GENERIC,
-            ((x, R.TEMPLATE), platform, read1, i5), (lib,), changes_molecule=False,
-            source=load_source)
-    g.declare_reviewed_scope((platform[0].id,), load_source)
+    g.react('load', 'Submit the recovered library for Illumina sequencing', S.GENERIC,
+            ((x, R.TEMPLATE), platform), (lib,), changes_molecule=False, source=load_source)
+    primer_view = Scene()
+    primer_view.strand('Read 1', source_primer(CUSTOM_R1).strands['primer'].segs)
+    primer_view.strand('i5', source_primer(CUSTOM_I5).strands['primer'].segs)
+    g.annotate(DetailView('load', 'NextSeq 500 custom sequencing primers',
+                          'The source specifies these primers on the NextSeq 500. '
+                          'The instrument used for the selected specimen is unassigned.',
+                          state=primer_view, slot=AnnotationSlot.SEQUENCING))
+    g.declare_reviewed_scope((platform[0].id, 'load', lib.id), load_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
         read_uses={'Read 1': 'Trim the final ten bases to retain the reporter interval'},
@@ -203,6 +206,7 @@ def render_page():
              'An opposed contact requires its complement. The preview retains the printed '
              'ordering and leaves the occupied first-PCR site open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        render_annotations(graph, AnnotationSlot.SEQUENCING),
         "</main>",
     ))
 

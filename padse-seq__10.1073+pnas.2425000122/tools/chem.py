@@ -139,7 +139,20 @@ def protocol_graph():
                  '72 °C 20 s); 72 °C 5 min')), geometry=contact)
     b.split('outsource_aliquot','Source5ngconvertedPCRDNAselectedforSangon',[('selected','Source5ngPCRDNAforsequencingprovider',None),('rest','UntransferredPCRstock; mass/fateunassigned',Disposition.UNRESOLVED)])
     b.op('provider_library','SourceSangonBiotechlibrarypreparation/NGS; exactplatform/recipe/rununassigned',S.MAGIC,(b.stock('provider_preparation','Actualoutsourcedsequencinglibraryconstructionmolecularpreparation; exactstock/adapter/indexendsunassembled',K.MOLECULAR,R.STRUCTURAL),),product='Sourceproductionsequencinglibrary; wholeadapted/indexedproductsunassembled')
-    lib=g.product('library','SourceproviderproductionNGSlibraryaliquot; assayproteinproximitywithDNAreporters',K.LIBRARY);g.react('load','SourceNGSproviderboundary, no inventedIlluminaplatform/endgeometry',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceNGSafter5ngPCRDNA→Sangon; platform/runmask/libraryadapter/index/readlandingunassigned. Barcode/molecularIDcountsnotphysicalcleanup. Fixedcell30nmbranchonly; noorigami/Sangerrecipeinheritance.'))
+    provider_source = ('Published PMC12012555 SI Appendix pp. 3–4, PCR of SDA products '
+                       'on DNA origami substrates and on fixed cells for NGS')
+    provider = g.input('sangon_sequencing', 'Sangon Biotech sequencing service',
+                       K.CONDITION, source=provider_source)
+    lib = g.product('library', 'Provider sequencing library from fixed-cell proximity reporters',
+                    K.LIBRARY, state=b.x.state)
+    g.react('load', 'Submit the provider-prepared library for sequencing', S.GENERIC,
+            ((b.x, R.TEMPLATE), (provider, R.CONDITION)), (lib,),
+            changes_molecule=False, source=provider_source)
+    g.declare_reviewed_scope((provider.id, 'load', lib.id), provider_source)
+    g.sequence(lib, SequencingPlan(
+        limitation='The fixed-cell NGS Methods refer to the origami NGS subsection for '
+                   'the provider handoff. Platform, run settings, adapter and read landing '
+                   'remain open. Barcode and molecular ID counts are computational.'))
     g.add_source_item(SourceItem('unassembled','Knownsource5azidewholeprobes/TPN30/proteinlabelsretained; fullAbDNAbackbone/nick/SDAproducts/providerlibraryunassembled.','Localcomputedpairingsareconditionalcandidateviews, notwholechemicalvalidation orsourceabsence.'));return g
 
 PAGE_FILE = 'padse-seq.html'

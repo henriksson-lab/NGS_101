@@ -115,7 +115,8 @@ def protocol_graph():
     g.declare_reviewed_scope((flowcell.id, 'load'), run_source)
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Variable-length native genomic DNA; adducts inferred from nanopore signal'},
+        read_uses={'Read 1': 'Basecall with Dorado, align to sacCer3, and align the current '
+                             'signal to k-mers with Uncalled4 before adduct inference.'},
         limitation='The published Methods specify SQK-LSK110, FLO-MIN106 and a 24-hour run with MUX scans every six hours. '
                    'Historical adapter, motor and native read-start geometry remain open.',
     ))

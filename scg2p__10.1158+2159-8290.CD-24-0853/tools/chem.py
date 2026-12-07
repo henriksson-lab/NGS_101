@@ -65,9 +65,15 @@ def protocol_graph():
         amplified = opaque(g, label+'_index_pcr',
                            'Amplify the entire '+label+'-origin fraction (15 cycles)',
                            part, (library_mix, indexes))
-        library = g.product(label+'_library', label+'-origin amplicon library', K.LIBRARY)
-        g.react(label+'_load', 'Retain the library for sequencing', S.GENERIC,
-                ((amplified, R.TEMPLATE),), (library,), changes_molecule=False)
+        run_source = 'Associated author manuscript PMC12874418 line 217, Multiplex PCR and sequencing'
+        instrument = g.input(label + '_novaseq', 'NovaSeq 6000 at Weill Cornell Medicine Genomics Core',
+                             K.CONDITION, source=run_source)
+        library = g.product(label + '_library', label + '-origin amplicon library submitted for sequencing',
+                            K.LIBRARY, state=amplified.state)
+        g.react(label + '_load', 'Submit the ' + label + '-origin library for sequencing', S.GENERIC,
+                ((amplified, R.TEMPLATE), (instrument, R.CONDITION)), (library,),
+                changes_molecule=False, source=run_source)
+        g.declare_reviewed_scope((instrument.id, label + '_load', library.id), run_source)
         g.sequence(library, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': 150, 'Read 2': 150},

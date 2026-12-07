@@ -187,9 +187,13 @@ def protocol_graph():
         g.mark_terminal(Terminal(qc.id, Disposition.QC, 'Analytical material is not returned.'))
         library = g.product(key('library'), 'Independent ' + arm + ' Rho-seq sequencing library',
                             K.LIBRARY, state=prod.state)
+        run_source = 'Associated manuscript PMC8792297 sequencing Methods, JATS 288'
+        instrument = g.input(key('sequencer'), 'HiSeq 2500 or NovaSeq S1; assignment open',
+                             K.CONDITION, source=run_source)
         g.react(key('identity'), 'Submit this library for paired-end Illumina sequencing',
-                S.GENERIC, ((prod,R.TEMPLATE),), (library,), changes_molecule=False,
-                source='Associated manuscript PMC8792297 sequencing Methods, JATS 288')
+                S.GENERIC, ((prod, R.TEMPLATE), (instrument, R.CONDITION)), (library,),
+                changes_molecule=False, source=run_source)
+        g.declare_reviewed_scope((instrument.id, key('identity'), library.id), run_source)
         g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': 50, 'Read 2': 50},
             limitation='Associated manuscript reports HiSeq 2500 or NovaSeq S1. '

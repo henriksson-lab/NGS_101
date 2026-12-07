@@ -185,9 +185,14 @@ def protocol_graph():
        geometry=PCRGeometry.unavailable(
            x.state, reason='The selected single-strand adapter-ligated cDNA enters PCR. '
                            'The candidate contacts use the NEB E7335 reference. Exact study stock and full products remain open.'))
-    lib = g.product('library', 'Source enriched m7G-seq library', K.LIBRARY)
-    g.react('load', 'Source sequencer loading', S.GENERIC, ((x, R.TEMPLATE),), (lib,),
-            changes_molecule=False)
+    run_source = 'Associated manuscript PMC6588483 Methods, line 215'
+    device = g.input('nextseq', 'Illumina NextSeq 500', K.CONDITION, source=run_source)
+    lib = g.product('library', 'Enriched m7G-seq library submitted to the NextSeq 500',
+                    K.LIBRARY, state=x.state)
+    g.react('load', 'Submit the enriched library for single-end acquisition', S.GENERIC,
+            ((x, R.TEMPLATE), (device, R.CONDITION)), (lib,), changes_molecule=False,
+            source=run_source)
+    g.declare_reviewed_scope((device.id,), run_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 80},
         limitation='Reported NextSeq 500 single-end 80 bp. Complete primer landing and read masks '

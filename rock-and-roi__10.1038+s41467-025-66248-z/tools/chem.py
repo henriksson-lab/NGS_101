@@ -152,7 +152,16 @@ def protocol_graph():
     pool=g.product('paired_library_pool','Source1:1WTA:TSO selectedlibrarypool',K.MOLECULAR);g.react('pool','Source actual two-library pool, not whole-stock consumption',S.POOL,tuple((x,R.TEMPLATE)for x in selected),(pool,))
     lib=g.product('sequencing_library','Source pool plus actualPhiXDNAcontrol',K.LIBRARY)
     g.react('loading','Source3percentPhiX and customRead1primer addition',S.GENERIC,((pool,R.TEMPLATE),add(g,'phix','Source PhiXDNAsequencinglibrary',K.MOLECULAR,R.SPIKE_IN),add(g,'custom_read1','Source customRead1sequencingprimer',K.OLIGO,R.STRUCTURAL,state=strand(SEQ_PRIMER,'custom_read1'))),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 60, 'Read 2': 62}, limitation='Selected cell-line/Pdgfra runNovaSeq6000R1:60/R2:62; leukemia/HeLaR2:180 are separate run branches. Full bead/index/read landing and vendor library structures unassembled; custom primer literal retained without invented landing.'))
+    run_source = 'Published PMC12695968 Sequencing Methods line 352, Pdgfra and cell-line mixture'
+    instrument = g.input('novaseq_sp200', 'Illumina NovaSeq 6000 SP 200 at FGCZ',
+                         K.CONDITION, source=run_source)
+    submitted = g.product('submitted_pool', 'RoCK/WTA pool submitted for paired acquisition',
+                          K.LIBRARY, state=lib.state)
+    g.react('submit_pool', 'Submit the loaded library pool to the NovaSeq 6000',
+            S.GENERIC, ((lib, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((instrument.id, 'submit_pool', submitted.id), run_source)
+    g.sequence(submitted,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 60, 'Read 2': 62}, limitation='Selected cell-line/Pdgfra runNovaSeq6000R1:60/R2:62; leukemia/HeLaR2:180 are separate run branches. Full bead/index/read landing and vendor library structures unassembled; custom primer literal retained without invented landing.'))
     g.add_source_item(SourceItem('unassembled','Cited protocols.io v2 reviewed in bounded sections; exact BD Doc 210966 and 23-21711-00 still unreviewed; whole beadfactory/polymerase products and read structures unassembled. FluorescentQC20ul/scaledreactions sourcepositive but not imported as production losses.','Not absence/full chemistry audit.'));return g
 
 def selftest():

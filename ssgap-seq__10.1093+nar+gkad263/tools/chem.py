@@ -178,7 +178,16 @@ def protocol_graph():
     b.clean('spri1','SourcefirstSPRIpurificationround');b.clean('spri2','SourcesecondSPRIpurificationround')
     b.split('library_qc','ActualQubitandqPCRQCaliquotsfromqualifiedlibrary',[('production','Remainingproductionlibrary',None),('qubit','SourceQubitQCaliquot; quantityunassigned',Disposition.QC),('qpcr','SourceqPCRQCaliquot; quantityunassigned',Disposition.QC)])
     b.split('loading','Selectedsequencingaliquot/remainder; amountunassigned',[('selected','Sourceproductionloadingaliquot',None),('rest','Untransferredfinishedlibrarystock',Disposition.UNRESOLVED)])
-    lib=g.product('library','SelectedssGap-seqproductionlibraryaliquot',K.LIBRARY,state=b.x.state);g.react('load','SourceMiniSeqMidOutput300cyclePE150',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(
+    run_source = 'Published PMC10287960 Library preparation, line 85'
+    instrument = g.input('miniseq_mid', 'Illumina MiniSeq, 300-cycle Mid Output kit',
+                         K.CONDITION, source=run_source)
+    lib = g.product('library', 'Selected ssGap-seq library submitted to the MiniSeq',
+                    K.LIBRARY, state=b.x.state)
+    g.react('load', 'Submit the selected library to the MiniSeq', S.GENERIC,
+            ((b.x, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((instrument.id, 'load', lib.id), run_source)
+    g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
         limitation='Published MiniSeq paired-end acquisition. The vendor xGen model places synthetic '

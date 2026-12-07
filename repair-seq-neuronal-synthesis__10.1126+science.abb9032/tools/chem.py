@@ -121,11 +121,29 @@ def protocol_graph():
                     'XXXXXXXX', placeholder=True),
         ], label='Selected amplified library duplex'))
     b.clean('pcr_cleanup','Recover the amplified library eluate after post-PCR AMPure cleanup',kind=K.LIBRARY)
-    g.sequence(b.x, SequencingPlan(
+    peers = g.input('peer_libraries', 'Other prepared dual-index neuronal libraries',
+                    K.LIBRARY, source=PUBLISHED_SUPPLEMENT)
+    pooled = g.product('sequencing_pool', 'Pooled neuronal Repair-seq libraries', K.LIBRARY,
+                       state=b.x.state)
+    g.react('pool_for_sequencing', 'Pool dual-index libraries before sequencing', S.POOL,
+            ((b.x, R.TEMPLATE), (peers, R.TEMPLATE)), (pooled,),
+            changes_molecule=False, source=PUBLISHED_SUPPLEMENT)
+    sequencer = g.input('nextseq_500', 'Illumina NextSeq 500', K.CONDITION,
+                        source=PUBLISHED_SUPPLEMENT)
+    loaded = g.product('loaded_library_pool', 'Library pool at paired-end acquisition',
+                        K.LIBRARY, state=pooled.state)
+    g.react('load_pool', 'Load the neuronal library pool onto the NextSeq 500', S.GENERIC,
+            ((pooled, R.TEMPLATE), (sequencer, R.CONDITION)), (loaded,),
+            changes_molecule=False, source=PUBLISHED_SUPPLEMENT)
+    g.declare_reviewed_scope((peers.id, 'pool_for_sequencing', sequencer.id,
+                              'load_pool', loaded.id), PUBLISHED_SUPPLEMENT)
+    g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         limitation='The published supplement reports paired-end acquisition on Illumina '
                    'NextSeq 500 using pooled dual-index libraries. Read and index cycle '
-                   'counts, index acquisition and physical primer contacts remain open.',
+                   'counts, index acquisition and physical primer contacts remain open. The author '
+                   'workflow describes TapeStation QC, AMPure size selection and Qubit '
+                   'quantification before sequencing; exact study applicability remains open.',
     ))
     g.add_source_item(SourceItem(
         'matmeth', 'Reconcile the published library preparation with the associated author protocol.',
@@ -142,13 +160,14 @@ def render_page():
 
     graph = protocol_graph()
     title = 'Repair-seq neuronal synthesis'
-    workflow = workflow_from_protocol_graph(graph, 'pcr_cleanup_kept', stop_steps={'clicked_cleanup'})
+    workflow = workflow_from_protocol_graph(graph, 'loaded_library_pool', stop_steps={'clicked_cleanup'})
     return "\n".join((
         head(title),
         '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_repair-seq.html">Research notes</a></p>',
         info('Library preparation starts with recovered neuronal DNA. Swift adapter and primer assignments remain limited to the named kit components.'),
         workflow_panel(workflow),
+        info(graph.sequencing['loaded_library_pool'].limitation),
         '</main>',
     ))
 
@@ -163,7 +182,9 @@ def selftest():
       g.steps['capture'].inputs[0].material,'pooled_library')
     c('Amplification uses washed bead-associated DNA',g.steps['amplify'].inputs[0].material,'bound_wash_kept')
     c('Non-retained pull-down fraction is discarded by the source',g.terminals['unbound'].disposition,Disposition.DISCARD)
-    c('PCR cleanup supplies the sequenced library',set(g.sequencing),{'pcr_cleanup_kept'})
+    c('PCR cleanup supplies the pool used for acquisition',
+      (g.steps['pool_for_sequencing'].inputs[0].material, set(g.sequencing)),
+      ('pcr_cleanup_kept', {'loaded_library_pool'}))
     c('Cellular precursor not fresh EdUTP',g.materials['edu'].label.find('deoxyuridine')>=0,True)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'science.abb9032_PMC9179101.xml.txt'
     if have(c,Source(p,'https://doi.org/10.1126/science.abb9032')):
