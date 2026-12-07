@@ -1,7 +1,9 @@
 """Vendor-revision-owned native molecular declaration."""
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from protocol_model import molecule, role
-from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
+from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot, DetailView
+from illumina import P7
+from nextera import S7
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex,dA_tailed_scene
@@ -57,20 +59,29 @@ N701_BASES = "TCGCCTTA"
 N701 = feature("nextera_xt.n701_example", "sample_index", "fixed",
                note="Representative XT-v2 N701 member, not an assigned sample")
 PCR_PROGRAM=((72,180),(95,30),('12 cycles',((95,10),(55,30),(72,30))),(72,300))
-def partial_state(extended=False):
+def partial_state(input_scene=None):
  sc=Scene()
  for k in ('A','B'):
-  sc.strand('native'+k,(role('native partial ATM end '+k+'; loaded strand/ends unassigned'),role('source genomic strand '+k),role('opposite partial boundary; '+('source72C extension applied, completion geometry unassigned' if extended else 'gap/junction geometry unassigned'))),label='actual native tagged DNA strand '+k)
- sc.strand('other_native', (role('Co-carried tagmentation classes; end and later recovery unassigned'),),
-           label='Other co-present DNA from the same tagmentation reaction')
+  strand_name='native'+k
+  if input_scene is None:
+   end=role('native partial ATM end '+k+'; loaded strand/ends unassigned')
+   genomic=role('source genomic strand '+k)
+   boundary=role('opposite partial boundary; gap/junction geometry unassigned')
+  else:
+   end,genomic,_=input_scene.strands[strand_name].segs
+   boundary=role('opposite partial boundary; source 72 °C extension applied, completion geometry unassigned')
+  sc.strand(strand_name,(end,genomic,boundary),label='actual native tagged DNA strand '+k)
+ companions=(role('Co-carried tagmentation classes; end and later recovery unassigned'),)
+ if input_scene is not None:
+  companions=input_scene.strands['other_native'].segs
+ sc.strand('other_native',companions,label='Other co-present DNA from the same tagmentation reaction')
  return sc
 
-def daughter_state(single=False):
+def daughter_state(single=False, *, reference_index=None):
  sc=Scene()
  strands=('A',) if single else ('A','B')
  for k in strands:
-  index7 = (Segment('representative physical N701', N701_BASES, inferred=True, feature=N701)
-            if k == 'A' and not single else
+  index7 = (reference_index if k == 'A' and reference_index is not None else
             Segment('XT-v2 physical index7 '+k, 'N'*INDEX_WIDTH, placeholder=True, feature=I7))
   sc.strand('daughter'+k, (
       role('native platform end A; strand arrangement unassigned'),
@@ -101,15 +112,36 @@ def protocol_graph():
  g.react('neutralize','Neutralize the complete tagged reaction with NT',K.QUENCHING,
          ((tagged,I.TEMPLATE),(nt,I.CONDITION)),(neutral,),changes_molecule=False)
  p5=g.input('p5','selected XT/v2 index primer; native strand/placement unassigned;8base code',M.OLIGO)
- p7=g.input('p7','selected XT/v2 index primer; native strand/placement unassigned;8base code',M.OLIGO)
+ reference_n701 = (
+  Segment('reference P7', P7, inferred=True),
+  Segment('representative physical N701', N701_BASES, inferred=True, feature=N701),
+  Segment('reference S7 end', S7, inferred=True),
+ )
+ reference_primer=Scene()
+ reference_primer.strand('N701',reference_n701,label='INFERRED — later vendor N701 primer example')
+ p7=g.input('p7','selected XT/v2 index primer; native member unassigned',M.OLIGO,
+            state=reference_primer, inferred=True, source='Illumina Adapter Sequences 1000000002694 v22 pp. 2–3 and XT v2 N7xx table')
+
  npm=g.input('npm','NPM PCR master mix',M.CATALYST)
- extended=g.product('extended','native initial72C-extension material; extent unassigned',M.MOLECULAR,state=partial_state(True))
+ extended=g.product('extended','native initial72C-extension material; extent unassigned',M.MOLECULAR,state=partial_state(neutral.state))
  carried = tuple(
   g.product(stock.id+'_carried',stock.label+' carried after the initial hold',stock.kind,state=stock.state)
   for stock in (p5,p7,npm)
  )
  g.react('initial_extension','Initial72C3min source PCR-program hold; gap size/completion mechanism unassigned',K.EXTENSION,((neutral,I.TEMPLATE),(p5,I.STRUCTURAL),(p7,I.STRUCTURAL),(npm,I.CATALYST)),(extended,*carried),source=SOURCE)
- daughter=pcr(g,'index_pcr',extended,daughter_state(),'INFERRED — representative N701 index after PCR (95 °C 30 s; 12 cycles at 95/55/72 °C for 10/30/30 s; 72 °C 5 min)',*carried)
+ carried_reference = carried[1].state.strands['N701'].segs
+ daughter=pcr(g,'index_pcr',extended,daughter_state(reference_index=carried_reference[1]),'INFERRED — representative N701 index after PCR (95 °C 30 s; 12 cycles at 95/55/72 °C for 10/30/30 s; 72 °C 5 min)',*carried)
+ contact_view=Scene()
+ regional_site, = complement_segments(carried_reference[-1:])
+ contact_view.strand('reference_template', (extended.state.strands['nativeA'].segs[1],regional_site),
+                     label='INFERRED — hypothetical completed S7 copy next to the retained genomic region')
+ contact_view.anneal('reference_primer',carried_reference,to='reference_template',
+                     pair=('reference S7 end',regional_site.name),
+                     label='Later vendor N701 order with paired 3′ S7 interval')
+ g.annotate(DetailView('index_pcr','INFERRED — conditional N701 contact after the initial hold',
+                      'Illumina 1000000002694 v22 identifies this 3′ S7 interval. The site drawn opposite it '
+                      'represents a completed S7 copy. Occupancy and the extent of the 72 °C copy in the '
+                      'actual 2023 preparation remain unassigned.', state=contact_view))
  clean=recover(g,'pcr_cleanup',daughter,'StandardDNA:50µl supernatant+30µlIPB; discard supernatant; two80%EtOH washes; elute52.5µlRSB and transfer50µl')
  qc=g.product('qc_aliquot','1 µl undiluted cleaned double-stranded library',M.QC,state=clean.state)
  normalization_stock=g.product('normalization_stock','Cleaned library remaining after QC sampling',M.MOLECULAR,state=clean.state)

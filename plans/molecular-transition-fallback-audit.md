@@ -6311,3 +6311,11 @@ Start with steps where the source identifies at least one primer and
 a molecular interval that should survive into PCR. Check the source
 and the actual input together. Use a conditional comparison for
 known reference geometry when the study's input remains unresolved.
+
+### Checkpoint 11660 trace founding copies across PCR boundaries
+
+Prioritize unavailable steps where a source-known primer can be
+checked on the actual first-strand or intermediate PCR product.
+Where the copied interval is supported, carry it into the next
+reaction and track library identifiers in the resulting material.
+Keep uncertain native contacts and product assignments explicit.

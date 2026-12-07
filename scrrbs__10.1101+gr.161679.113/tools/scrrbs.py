@@ -103,7 +103,7 @@ def add_mspi_duplex(scene, species, *, stage, reference_window=None):
                 scene.overhang(key, tail.name, polarity="3-prime", owner="substrate", text="new 3′ dA")
 
 
-def population(stage,*,carrier=False):
+def population(stage,*,carrier=False,host_fill=None):
     """Each row is an independent polymer class, not a covalent species mixture."""
     sc=Scene()
     for species in ("mouse genomic","unmethylated lambda spike-in"):
@@ -120,17 +120,31 @@ def population(stage,*,carrier=False):
                     text=(species+" "+strand+" bisulfite-treated original: unmethylatedC deaminated to sulfonated uracil adduct before desulfonation; "+("original genomic5mC and " if species=="mouse genomic" else "")+"protected-adaptorC retained; native junctions unassigned")
                 if stage=="converted":
                     text=(species+" "+strand+" converted original: unmethylatedC→U when converted; "+("original genomic5mC and " if species=="mouse genomic" else "")+"protected-adaptorC retained; native junctions unassigned")
-                sc.strand(species+strand,[role(text,indexed=True)],label="independent converted original; former genomic partners need not complement" if stage in {"sulfonated","converted"} else "native adaptor-ligated original strand class")
+                parts = [role(text, indexed=True)]
+                if species == "mouse genomic" and strand == "a" and host_fill is not None:
+                    if stage == "sulfonated":
+                        parts.extend(
+                            role("sulfonated uracil from ordinary fill C")
+                            if base == "C" else Segment("retained ordinary fill " + base, base)
+                            for base in host_fill.top
+                        )
+                    else:
+                        parts.append(host_fill)
+                    parts.append(role("remaining terminal junction and adaptor"))
+                sc.strand(species+strand,parts,label="independent converted original; former genomic partners need not complement" if stage in {"sulfonated","converted"} else "native adaptor-ligated original strand class")
         elif stage in {"first_pcr","second_pcr"}:
             daughter = species + " daughters"
             insert = Segment(species + " copied insert", "XXXXXXXX", placeholder=True)
+            body = [insert]
+            if species == "mouse genomic" and host_fill is not None:
+                body.append(host_fill)
             sc.strand(daughter, [
-                role("Unresolved adapter and index region", indexed=True), insert,
+                role("Unresolved adapter and index region", indexed=True), *body,
                 role("Unresolved opposite adapter region"),
             ], label="Representative ordinary PCR product")
-            paired, = complement_segments([insert])
-            sc.anneal(species + " daughter insert complement", [paired], to=daughter,
-                      pair=(paired.name, insert.name), label="Paired PCR insert interval")
+            paired = complement_segments(body)
+            sc.anneal(species + " daughter insert complement", paired, to=daughter,
+                      pair=(insert.name + "'", insert.name), label="Paired PCR insert interval")
             sc.strand(species+" originals",[role(species+" possible carried U-bearing originals / protected methylated adaptors; recovery and second-round transfer unassigned",indexed=True)],label="independent original polymers; not chemically erased by PCR")
         else:
             raise ValueError(stage)
@@ -189,7 +203,8 @@ def protocol_graph():
                               kind="cohesive", polarity="3-prime")
     adapter=g.input("methylated_adapters","Illumina standard premethylated indexed adaptors;native physical strands/index member unassigned",M.ADAPTER,state=adapter_view)
     ligase=g.input("ligase","30U high-concentration T4 DNA ligase;25µl reaction",M.CATALYST)
-    ligated=g.product("ligated","native premethylated-indexed-adaptor ligation population",M.MOLECULAR,state=population("ligated"))
+    ordinary_fill = prepared.state.strands["mouse genomic a"].segs[-2]
+    ligated=g.product("ligated","native premethylated-indexed-adaptor ligation population",M.MOLECULAR,state=population("ligated", host_fill=ordinary_fill))
     g.react("adapter_ligation", "INFERRED donor end — ligate the source premethylated indexed adapters",
             K.LIGATION, ((prepared,I.TEMPLATE),(adapter,I.STRUCTURAL),(ligase,I.CATALYST)),
             (ligated,), geometry=reported_adapter_end(
@@ -199,12 +214,12 @@ def protocol_graph():
                           "adapter dT end is inferred; named stock, full strands and sealed "
                           "junctions remain unassigned."))
     bis=g.input("bisulfite","MethyCode/Invitrogen kit,150µl;98°C10min denaturation then64°C2.5h conversion",M.CONDITION)
-    converted=g.product("converted","separate bisulfite-treated original strands;sulfonated deaminated sites before desulfonation;protected adaptorC retained",M.MOLECULAR,state=population("sulfonated"))
+    converted=g.product("converted","separate bisulfite-treated original strands;sulfonated deaminated sites before desulfonation;protected adaptorC retained",M.MOLECULAR,state=population("sulfonated", host_fill=ordinary_fill))
     g.react("bisulfite_conversion","Denature and bisulfite-convert native ligated populations",K.CHEMICAL_CONVERSION,((ligated,I.TEMPLATE),(bis,I.CONDITION)),(converted,))
     trna=g.input("trna","10ng tRNA carrier",M.MOLECULAR)
     column = g.input("column", "Study Zymo-Spin column and binding supplies", M.SELECTION)
     bound = g.product("column_bound", "Column-bound bisulfite-treated DNA with carrier present",
-                      M.MOLECULAR, state=population("sulfonated", carrier=True))
+                      M.MOLECULAR, state=population("sulfonated", carrier=True, host_fill=ordinary_fill))
     flowthrough = g.product("column_binding_waste", "Initial column flow-through", M.WASTE)
     g.react("column_bind", "Bind bisulfite-treated DNA to the column with tRNA carrier", K.CLEANUP,
             ((converted,I.TEMPLATE), (trna,I.STRUCTURAL), (column,I.SELECTION)),
@@ -212,8 +227,10 @@ def protocol_graph():
     g.discard(flowthrough, "Excluded during column loading; class-specific recovery remains open.")
     desulfonation = g.input("desulfonation_buffer", "On-column desulfonation reagent",
                             M.CONDITION)
+    converted_fill = Segment("representative converted ordinary fill",
+                             ordinary_fill.top.replace("C", "U"))
     desulfonated = g.product("column_desulfonated", "Desulfonated U-bearing DNA still on column",
-                             M.MOLECULAR, state=population("converted", carrier=True))
+                             M.MOLECULAR, state=population("converted", carrier=True, host_fill=converted_fill))
     g.react("desulfonate", "Desulfonate uracil adducts on the column", K.CHEMICAL_CONVERSION,
             ((bound,I.TEMPLATE), (desulfonation,I.CONDITION)), (desulfonated,))
     elution = g.input("column_elution_buffer", "Study wash and 30 µL elution", M.CONDITION)
@@ -231,7 +248,10 @@ def protocol_graph():
         "first_pcr_program", "50 µL reaction: 95 °C for 2 min, then 25 cycles of 95 °C for "
         "20 s, 60 °C for 30 s and 72 °C for 1 min", M.CONDITION, source=pcr_source,
     )
-    first=g.product("first_pcr","firstPCR ordinary daughters plus possible originalDNA/tRNA",M.MOLECULAR,state=population("first_pcr",carrier=True))
+    recovered_fill = purified.state.strands["mouse genomica"].segs[-2]
+    copied_fill = Segment("representative PCR copy of ordinary fill",
+                          recovered_fill.top.replace("U", "T"))
+    first=g.product("first_pcr","firstPCR ordinary daughters plus possible originalDNA/tRNA",M.MOLECULAR,state=population("first_pcr", carrier=True, host_fill=copied_fill))
     g.react("library_pcr","First PCR with uracil-tolerant PfuTurbo Cx",K.PCR,((purified,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(cx,I.CATALYST),(first_program,I.CONDITION)),(first,),geometry=PCRGeometry.unavailable(purified.state,reason="Actual recovered U-bearing native ligation population plus possible tRNA. Exact study primer species, first-cycle sites and native adaptor ends remain unassigned. The companion view describes the later protocol only."))
     template = g.product("second_template", "First-round material entering second PCR",
                          M.MOLECULAR, state=first.state)
@@ -246,7 +266,8 @@ def protocol_graph():
         "10 s, 60 °C for 30 s and 72 °C for 1 min", M.CONDITION, source=pcr_source,
     )
     g.declare_reviewed_scope((first_program.id, second_program.id), pcr_source)
-    second=g.product("amplified","secondPCR ordinary daughters;possible carried originalDNA/tRNA",M.MOLECULAR,state=population("second_pcr",carrier=True))
+    first_round_fill = template.state.strands["mouse genomic daughters"].segs[-2]
+    second=g.product("amplified","secondPCR ordinary daughters;possible carried originalDNA/tRNA",M.MOLECULAR,state=population("second_pcr", carrier=True, host_fill=first_round_fill))
     g.react("second_pcr","Second PCR with Phusion",K.PCR,((template,I.TEMPLATE),(sf,I.STRUCTURAL),(sr,I.STRUCTURAL),(phusion,I.CATALYST),(second_program,I.CONDITION)),(second,),geometry=PCRGeometry.unavailable(template.state,reason="The second PCR consumes first-round material. Methods do not establish separation of newly copied DNA from U-bearing originals and tRNA during the transfer, or identify the second-round primer orders and contacts."))
     later_contacts = later_protocol_contacts()
     g.annotate(DetailView(template.id, 'INFERRED — PCR contacts for the separate 2015 protocol',

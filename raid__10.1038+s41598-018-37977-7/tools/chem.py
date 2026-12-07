@@ -378,12 +378,17 @@ def finish_library(g, products, preamp_forward, preamp_reverse, insert):
                 feature=feature('raid.index','sample_index','unknown')),
         Segment('reverse library primer tail',il.TRUSEQ_READ2[:-1]),
     ]))
-    reference = PCRGeometry.exact(
-        template.state, PCRPrimer('forward library primer',forward.state.top(),len(preamp_forward)),
-        PCRPrimer('reverse indexing primer',reverse.state.top(),len(preamp_reverse)),
-        statement='Both sites are checked on the conditional preamplification product. Native precursor composition remains unresolved.')
-    g.annotate(DetailView(template.id,'INFERRED — index-PCR contacts on the selected preamplification product',
-                          reference.statement,state=reference.rows()))
+    contact = PCRGeometry.single_contact(
+        template.state, PCRPrimer('forward library primer', forward.state.top(), len(preamp_forward)),
+        strand='bottom',
+        statement='The forward library primer lands on the retained preamplification duplex. '
+                  'This regional product is inferred, and native mixture composition is unresolved.')
+    reverse_contact = PCRGeometry.single_contact(
+        template.state, PCRPrimer('reverse indexing primer', reverse.state.top(), len(preamp_reverse)),
+        strand='top', statement='The printed indexing primer can pair on the inferred opposite '
+                                'preamp end. The sample-specific index remains unassigned.')
+    g.annotate(DetailView(template.id, 'INFERRED — reciprocal indexing contact',
+                          reverse_contact.statement, state=reverse_contact.rows()))
     indexed_view = Scene.duplex([
         replace(forward.state.segments[0], inferred=True),
         insert,
@@ -395,7 +400,7 @@ def finish_library(g, products, preamp_forward, preamp_reverse, insert):
             ((template,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
              (index_enzyme,R.CATALYST),(index_dntp,R.STRUCTURAL),(index_conditions,R.CONDITION),
              (program,R.CONDITION)),(indexed,), source=index_source,
-            geometry=PCRGeometry.unavailable(template.state,reason=reference.statement))
+            geometry=contact)
 
     index_exo = g.input('index_exoi','0.5 µL Exonuclease I after indexing PCR',K.CATALYST)
     final_digest = g.product('index_treated','Indexed DNA with primer-digestion products',

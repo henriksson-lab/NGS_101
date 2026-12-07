@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from copy import deepcopy
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,DetailView,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import MolecularState, Construct, Scene, Segment, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from pcr import PCRGeometry, PrimerExtension
 from illumina import NEBNEXT_UNIVERSAL_PRIMER, TRUSEQ_READ2
 from protocol_views import render_annotations
@@ -211,11 +211,10 @@ def graph_for_control(control='reduced', *, spike_reference=False):
         [Segment('amplified cDNA insert', 'X' * 24, placeholder=True)],
         label='Amplified duplex insert; primer-derived ends unresolved',
     )
-    amplification_mix = deepcopy(product_view)
-    amplification_mix.strand('companions', [
-        Segment('Original ligated ss-cDNA and other reaction components',
-                '[original ligated ss-cDNA and reaction companions]', placeholder=True),
-    ], label='Other material in the PCR mixture')
+    amplification_mix = MolecularState(
+        'Amplified duplex interval and possible original ligated cDNA',
+        tuple(product_view.rows()) + tuple(recovered.state.rows()),
+    )
     library = g.product('library', 'Amplified library with remaining PCR material', K.LIBRARY,
                         state=amplification_mix)
     g.react('library_pcr', 'Amplify the ligated cDNA for 9–12 cycles', S.PCR,
@@ -272,6 +271,15 @@ def graph_for_control(control='reduced', *, spike_reference=False):
         g.annotate(DetailView('library_pcr', 'INFERRED — later protocol 2P primer contact',
                               contact.statement + ' The 2020 library orders and occupancy remain open.',
                               state=contact.rows()))
+    reference_product = second.product('Conditional 2P amplicon')
+    reference_duplex = Scene.duplex(
+        reference_product.segments, label='INFERRED — duplex after the two later 2P copies',
+        unpaired=tuple(part.name + "'" for part in reference_product if part.is_role_token()),
+    )
+    g.annotate(DetailView('library_pcr', 'INFERRED — downstream amplicon in the later protocol',
+                          'The later protocol primer footprints support this local copied interval. '
+                          'The indexed 5′ region and native 2020 preparation remain unresolved.',
+                          state=reference_duplex))
     matched_run = control == 'reduced' and not spike_reference
     archive = (
         'GSE135826 and GSM4034818/SRX6714147 identify a wild-type HeLa total-RNA reduction replicate '

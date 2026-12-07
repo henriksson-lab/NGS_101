@@ -212,8 +212,14 @@ def protocol_graph():
                                   MaterialKind.OLIGO)
     polymerase = graph.input("pilot_pcr_polymerase", "Polymerase for the pilot indexing PCR",
                              MaterialKind.CATALYST)
+    hash_precursor = Construct(lysed.state.strands["co-carried hash-derived DNA"].segs,
+                               name="Representative carried hash-derived strand")
+    indexed_hash = Construct(
+        (FINAL_LIBRARY.segments[0], *hash_precursor, FINAL_LIBRARY.segments[-1]),
+        name=FINAL_LIBRARY.name,
+    )
     indexed_plate = graph.product("indexed_pilot_plate", "Independent second-indexed pilot well libraries",
-                                 MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+                                 MaterialKind.MOLECULAR, state=indexed_hash)
     graph.react("sci_rna_indexing", "Amplify and add the second well index",
                 StepKind.PCR, ((lysed, InputRole.TEMPLATE), (rt_side, InputRole.STRUCTURAL),
                                (transposon_side, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
@@ -221,8 +227,6 @@ def protocol_graph():
                     reason="The delegated workflow identifies the two target regions. "
                            "The pilot's primer orders, assignments and occupied contacts remain unresolved."),
                 source=pilot_predecessor)
-    hash_precursor = Construct(lysed.state.strands["co-carried hash-derived DNA"].segs,
-                               name="Representative carried hash-derived strand")
     p7_reference = PrimerExtension(
         hash_precursor,
         Construct([Segment("S7 PCR footprint", nx.S7, inferred=True)],
@@ -233,8 +237,17 @@ def protocol_graph():
         "its complement after copying. This compatibility check leaves the "
         "pilot's P7 stock, native occupancy and RT-side contact open.",
     )
-    graph.annotate(DetailView(lysed.id, "INFERRED — P7 reference contact on the carried hash copy",
+    graph.annotate(DetailView("sci_rna_indexing", "INFERRED — P7 reference contact on the carried hash strand",
                               p7_reference.statement, state=p7_reference.rows()))
+    reference_daughter = p7_reference.product("Representative first S7-initiated daughter")
+    daughter_view = Scene()
+    daughter_view.strand("reference daughter", list(reference_daughter), label=reference_daughter.name)
+    graph.annotate(DetailView(
+        "sci_rna_indexing", "INFERRED — daughter from the P7 reference contact",
+        "This reference copy carries the hash and first-round identifier regions. "
+        "The sequence projects only the known S7 primer arm and copied interval.",
+        state=daughter_view,
+    ))
     graph.declare_reviewed_scope((
         "pilot_second_strand_mix", "make_pilot_duplexes", "pilot_tn5", "pilot_tn5_adapter",
         "tagment_pilot_cdna", "pilot_lysis_conditions", "lyse_second_round_nuclei",

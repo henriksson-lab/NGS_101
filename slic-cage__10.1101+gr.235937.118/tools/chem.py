@@ -9,7 +9,7 @@ import illumina as il
 from chemdraw import Construct,Segment,Scene,revcomp,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import (ProtocolGraph,MaterialKind as K,InputRole as R,
     StepKind as S,SequencingPlan,SourceItem,Terminal,Disposition,DetailView)
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 
@@ -90,7 +90,8 @@ def murata_linker_reference():
 def retained_linker_reference():
     view = Scene()
     view.strand('linker-ligated cDNA', [
-        Segment('Barcode, cDNA and distal linker', 'X' * 24, placeholder=True),
+        Segment('Retained distal linker interval', MURATA_3_LINKER_DOWN, inferred=True),
+        Segment('cDNA, barcode and linker junctions', 'X' * 24, placeholder=True),
         Segment('Common 5′-linker target', 'AGATCGGAAGAGCGTCG', inferred=True),
     ], label='INFERRED — regional first strand remaining after USER')
     return view
@@ -107,11 +108,15 @@ def second_strand_contact(retained, *, extended=False):
     tail = Segment('Second-strand primer 5′ tail', il.TRUSEQ_P5_FULL[:-len(contact)])
     view = Scene()
     view.strand('linker-ligated cDNA', template.segs, label=template.label)
-    extension = [Segment('Remaining second-strand copy', 'X' * 24,
-                         placeholder=True, inferred=True)] if extended else []
+    extension = []
+    if extended:
+        extension = [
+            Segment('Copied cDNA and linker junction', 'X' * 24, placeholder=True, inferred=True),
+            Segment('Copied distal linker interval', revcomp(template.segs[0].top), inferred=True),
+        ]
     view.anneal('second strand', [tail, contact, *extension], to='linker-ligated cDNA',
                 pair=(contact.name, target.name), unpaired=(tail.name,),
-                label='INFERRED — regional second-strand product' if extended
+                label='INFERRED — regional second strand extending through the distal linker' if extended
                 else 'INFERRED — second-strand primer on the common linker end')
     return view
 
@@ -325,9 +330,11 @@ def graph_for_cleanup(short_fragments=None):
     g.react('pcr','Amplify the 18 µL preparative aliquot using cycles from the whole-library Ct',
             S.PCR, ((prod,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enz,R.CATALYST),
                     (production_cycles,R.CONDITION)), (x,), source=pcr_source,
-            geometry=PCRGeometry.unavailable(prod.state,
-                reason='The physical post-carrier-digestion mixture enters preparative PCR. '
-                       'The inherited linker reference does not establish exact native contacts.'))
+            geometry=StrandPCRGeometry(
+                prod.state, (PCRStrandContact('second strand', r.id, r.state, len(REV)),),
+                'INFERRED — adapter_r1 pairs with the inherited distal linker interval on '
+                'a second strand copied through that linker and retained after carrier depletion. '
+                'The opposite native site and full precursor assembly remain open.'))
     reference = murata_linker_reference()
     g.annotate(DetailView('pcr', 'INFERRED — primer contacts on the Murata linker reference',
                           reference.statement, state=reference.rows()))

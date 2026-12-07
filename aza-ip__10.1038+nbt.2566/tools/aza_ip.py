@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import AnnotationSlot,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
-from chemdraw import (Construct, Scene, Segment, complement_segments, revcomp,
+from chemdraw import (Construct, MolecularState, Scene, Segment, complement_segments, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
 from illumina import P7, P7_RC, TRUSEQ_SMALL_RNA_RA5
@@ -240,12 +240,12 @@ def protocol_graph():
             changes_molecule=False, source=pcr_stock_source)
     g.declare_reviewed_scope(('directional_pcr_stock', 'directional_pcr_inventory'), pcr_stock_source)
     amplification_source = SOURCE + ' Library preparation and high-throughput sequencing, line 100.'
-    amplified_view = Scene()
-    amplified_view.strand('PCR product', (Segment('Amplified directional library DNA', 'XXX...XXX',
-                                                  placeholder=True),))
-    for name in ('rna', 'cdna'):
-        amplified_view.strand('possible original ' + name, cdna.state.strands[name].segs,
-                              label='INFERRED — possible carryover from RT')
+    core = Segment('Copied cDNA interval', 'X' * 24, placeholder=True)
+    amplified_duplex = Scene.duplex([core], label='Selected library duplex interval')
+    amplified_view = MolecularState(
+        'Amplicon duplex and possible original RNA and cDNA',
+        tuple(amplified_duplex.rows()) + tuple(cdna.state.rows()),
+    )
     amplified = g.product('amplified_cdna', 'Amplified directional library and possible original templates',
                           K.MOLECULAR, state=amplified_view)
     g.react('library_pcr', 'Amplify the cDNA library', S.PCR,
@@ -285,7 +285,7 @@ def protocol_graph():
         beads = g.input(bead_id, f'AMPure XP for reference cleanup {number}', K.SELECTION,
                         inferred=True, source=cleanup_source)
         recovered = g.product(output_id, f'Directional library eluate after cleanup {number}',
-                              K.LIBRARY, inferred=True, source=cleanup_source)
+                              K.LIBRARY, state=amplified_duplex, inferred=True, source=cleanup_source)
         excluded = g.product(step_id + '_excluded', 'Excluded physical cleanup fractions',
                              K.WASTE, inferred=True)
         g.react(step_id, f'INFERRED — recover the retained DNA from cleanup {number}',

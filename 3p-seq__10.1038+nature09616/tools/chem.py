@@ -6,7 +6,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from illumina import TRUSEQ_READ1
 
@@ -384,6 +384,21 @@ def protocol_graph():
     g.react("finishing_desalt_allocate", "Allocate the G-25 input and freeze the rest",
             S.SPLIT, ((neutralized, R.TEMPLATE),), (for_desalting, frozen), source=finishing_source)
     g.mark_terminal(Terminal(frozen.id, Disposition.STORED, "Frozen remainder outside this PCR."))
+    forward_sequence = "CAAGCAGAAGACGGCATACGAGTTCAGAGTTCTACAGTCCGA"
+    forward_arm = Segment("Solexa forward primer 3′ arm", forward_sequence[-21:])
+    copied_adapter = Segment("Complement of source 5′ adapter prefix",
+                             revcomp(five_prime.top[:len(forward_arm.top)].replace("U", "T")),
+                             inferred=True)
+    remaining_adapter = five_prime.top[len(forward_arm.top):].replace("U", "T")
+    complete_copy = Construct([
+        *recovered_strand.strands["First-strand cDNA"].segs,
+        Segment("Copy of the remaining 5′ adapter bases", revcomp(remaining_adapter), inferred=True),
+        copied_adapter,
+    ], name="Conditional full first strand across both adapter junctions")
+    recovered_strand.strand(
+        "adapter-complete first strand", complete_copy.segments,
+        label="INFERRED — selected cDNA if reverse transcription copies the entire 5′ adapter",
+    )
     desalted = clean(g, "finishing_workup", for_desalting, "Desalt the selected RT material on G-25",
                      state=recovered_strand)
     x = g.product("finishing_pcr_aliquot", "10 µL desalted RT preparation for selected PCR",
@@ -393,17 +408,6 @@ def protocol_graph():
     g.react("finishing_pcr_allocate", "Select the reported desalted PCR input",
             S.SPLIT, ((desalted, R.TEMPLATE),), (x, excess), source=finishing_source, changes_molecule=False)
     g.mark_terminal(Terminal(excess.id, Disposition.UNRESOLVED, "Remainder fate unassigned."))
-    forward_sequence = "CAAGCAGAAGACGGCATACGAGTTCAGAGTTCTACAGTCCGA"
-    forward_arm = Segment("Solexa forward primer 3′ arm", forward_sequence[-21:])
-    copied_adapter = Segment("Complement of source 5′ adapter prefix",
-                             revcomp(five_prime.top[:len(forward_arm.top)].replace("U", "T")),
-                             inferred=True)
-    remaining_adapter = five_prime.top[len(forward_arm.top):].replace("U", "T")
-    complete_copy = Construct([
-        *x.state.strands["First-strand cDNA"].segs,
-        Segment("Copy of the remaining 5′ adapter bases", revcomp(remaining_adapter), inferred=True),
-        copied_adapter,
-    ], name="Conditional full first strand across both adapter junctions")
     forward_construct = Construct([
         Segment("Solexa forward 5′ tail", forward_sequence[:-len(forward_arm.top)]), forward_arm,
     ], name="Source Solexa PCR forward primer")
@@ -411,9 +415,6 @@ def protocol_graph():
         complete_copy, forward_construct, len(forward_arm.top),
         "The first strand must reach the entire 5′ RNA adapter before the forward primer can extend.")
     forward_daughter = forward_extension.product("Conditional Solexa forward daughter")
-    g.annotate(DetailView(x.id, "INFERRED — Solexa forward primer on a complete 5′ adapter copy",
-                          "Verified 21-base terminal contact on the representative full first strand.",
-                          state=forward_extension.rows()))
     forward = g.input("pcr_primer_f", "Solexa PCR forward primer", K.OLIGO,
                       state=forward_construct, source=finishing_source)
     reverse_sequence = "AATGATACGGCGACCACCGA"
@@ -453,9 +454,13 @@ def protocol_graph():
              (enzyme, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION),
              (pcr_program, R.CONDITION)),
             (amplified,), source=finishing_source,
-            geometry=PCRGeometry.unavailable(
-                x.state, reason="The recovered cDNA includes the RT primer. The extent of "
-                                "5′ adapter copying and actual PCR occupancy remain open. Both verified footprints are conditional."))
+            geometry=StrandPCRGeometry(
+                x.state,
+                (PCRStrandContact("adapter-complete first strand", forward.id,
+                                  forward_construct, len(forward_arm.top)),),
+                "The source Solexa primer contacts the carried adapter-complete cDNA class. "
+                "The opposite primer requires a subsequent copy. The actual fraction of each class "
+                "and complete PCR output remain unresolved."))
     x = amplified
     x = clean(g, "finishing_pcr_precipitation", x, "Precipitate amplified DNA with ethanol", state=x.state)
     gel = g.input("finishing_pcr_gel", "2% agarose gel with SYBR Gold visualization",

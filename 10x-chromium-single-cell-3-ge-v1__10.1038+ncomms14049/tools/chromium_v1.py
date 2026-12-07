@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import illumina as il
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from endprep import EndPreparedDuplex, dA_tailed_scene
 import sys as _sys
 from pathlib import Path as _Path
@@ -57,11 +57,6 @@ def first_strand(insert_nt: int = 28) -> Construct:
                       inferred("template-switch end", "N" * 18, "tso",
                                placeholder=True)],
                      name="10x 3-prime v1 first-strand architecture")
-
-
-def amplified_cdna(insert_nt: int = 28) -> Construct:
-    return Construct(list(first_strand(insert_nt)),
-                     name="10x 3-prime v1 amplified-cDNA architecture")
 
 
 SEQ_PRIMERS = tuple(sp.TRUSEQ[k] for k in ("R1", "I1", "I2", "R2"))
@@ -180,8 +175,20 @@ def protocol_graph():
                           MaterialKind.CATALYST, source=preamp_source)
     pre_water = graph.input("preamp_water", "8 µL nuclease-free water in the cDNA amplification mix",
                             MaterialKind.CONDITION, source=preamp_source)
+    recovered_strand = recovered.state.strands["cDNA"]
+    retained_interval = Construct(recovered_strand.segs).slice("P7", "antisense cDNA")
+    copied_interval = complement_segments(list(retained_interval))
+    copied_view = Scene()
+    copied_view.strand("retained first strand", recovered_strand.segs,
+                       label="Retained switched first-strand cDNA")
+    copied_view.anneal("representative complementary copy", copied_interval,
+                       to="retained first strand",
+                       pair=(copied_interval[-1].name, retained_interval.segments[0].name),
+                       label="INFERRED — complementary sequence through the tracked adapter-side interval")
+    copied_view.note("representative complementary copy",
+                     "The exact switch-side primer tract and the extent of native copying remain open.")
     copied = graph.product("complementary_copy", "Representative cDNA after copying from the switch end",
-                           MaterialKind.MOLECULAR, state=amplified_cdna(), inferred=True,
+                           MaterialKind.MOLECULAR, state=copied_view, inferred=True,
                            source=inferred_src)
     pre_additive = graph.input("preamp_additive", "5 µL cDNA Additive",
                                MaterialKind.MOLECULAR, source=preamp_source)

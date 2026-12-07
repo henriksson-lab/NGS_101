@@ -294,8 +294,10 @@ def add_library_boundary(graph, arm, recovered):
                      K.CATALYST, inferred=True, source=guide)
     rt_buffer = graph.input(arm + '_rt_buffer', 'Separate guide RT buffer',
                             K.CONDITION, inferred=True, source=guide)
+    retained_insert = Segment('RNA-derived DNA interval', 'X' * 24, placeholder=True,
+                              inferred=True, note='Representative interval; actual length unassigned.')
     cdna_view = molecule('Selected first-strand cDNA', (role('RT-derived region'),
-                          role('copied RNA fragment'), role('opposite adapter-derived region')))
+                          retained_insert, role('opposite adapter-derived region')))
     cdna = graph.product(arm + '_cdna', 'cDNA with companion RNA and reagents',
                          K.MOLECULAR, state=cdna_view, inferred=True)
     graph.react(arm + '_rt', 'INFERRED — copy adapter-bearing RNA from its retained primer',
@@ -308,15 +310,19 @@ def add_library_boundary(graph, arm, recovered):
                           inferred=True, source=guide)
     mix = graph.input(arm + '_pcr_mix', 'Guide amplification mix', K.CATALYST,
                       inferred=True, source=guide)
-    _, retained_insert, _ = cdna.state.strands['molecule'].segs
-    amplified_parts = [role('unassigned indexed library end A'), retained_insert,
-                       role('unassigned indexed library end B')]
+    left = role('unassigned indexed library end A')
+    right = role('unassigned indexed library end B')
     amplified_duplex = Scene.duplex(
-        amplified_parts, label='Selected PCR library duplex with retained RNA-derived interval',
-        unpaired=tuple(part.name + "'" for part in amplified_parts),
+        [left, retained_insert, right],
+        label='Selected PCR library duplex with retained RNA-derived interval',
+        unpaired=(left.name + "'", right.name + "'"),
+    )
+    pcr_mixture = MolecularState(
+        'Amplified duplex and possible co-carried first-strand preparation',
+        tuple(amplified_duplex.rows()) + tuple(cdna.state.rows()),
     )
     library = graph.product(arm + '_amplified', 'Source amplified DNA library', K.LIBRARY,
-                            state=amplified_duplex)
+                            state=pcr_mixture)
     graph.react(arm + '_library_prep', f'Amplify the library for {PCR_CYCLES} cycles', S.PCR,
                 ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                  (mix, R.CATALYST)), (library,), geometry=PCRGeometry.unavailable(
@@ -328,7 +334,7 @@ def add_library_boundary(graph, arm, recovered):
         guide)
 
     denatured_view = Scene()
-    denatured_view.strand('selected library strand', library.state.strands['top'].segs,
+    denatured_view.strand('selected library strand', amplified_duplex.strands['top'].segs,
                           label='Selected library strand, sequence and pairing after recovery unassigned')
     retained = graph.product(arm + '_library', 'Gel-purified DNA library', K.LIBRARY,
                              state=denatured_view)

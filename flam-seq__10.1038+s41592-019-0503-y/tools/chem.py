@@ -1,4 +1,5 @@
 """Protocol-owned source-qualified partial chemistry. No public schematic endpoint."""
+from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 import sys
@@ -6,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
 from protocol_model import role
 from protocol_graph import DetailView, Highlight, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 
 def scene(name, text):
@@ -200,14 +201,25 @@ def protocol_graph():
     x=qc(g,'cdna_qc',x,'Source optional1ul Bioanalyzer aliquot')
     p = g.input('pcr_rv', 'Source Univ. RV Primer; identity relative to PCR primer 1 unresolved',
                 K.OLIGO, state=scene('pcr_rv', '[named source PCR primer]'))
-    q=g.input('pcr_iia','Source5primePCRPrimerIIA; exactbody/landingnotassignedfromTSObody',K.OLIGO,state=scene('pcr_iia','[named source PCR primer]'))
+    primer_guide = 'Clontech SMART PCR cDNA Synthesis Kit PT3041-1 (PR752244), p. 8'
+    iia_order = Construct([Segment('Clontech 5′ PCR Primer II A', SMART_HANDLE)])
+    q = g.input('pcr_iia', 'Source 5′ PCR Primer II A', K.OLIGO, state=iia_order,
+                source=primer_guide)
     pcr_source = 'Published Supplementary Protocol MOESM3, cDNA library amplification, step 1'
     buffer = g.input('pcr_buffer', 'Advantage 2SA PCR buffer', K.CONDITION, source=pcr_source)
     polymerase = g.input('pcr_polymerase', 'Advantage 2 Polymerase Mix', K.CATALYST, source=pcr_source)
     dntps = g.input('pcr_dntps', 'Separate dNTP mix', K.MOLECULAR, source=pcr_source)
     water = g.input('pcr_water', 'Water added to the study PCR mix', K.CONDITION, source=pcr_source)
+    pcr_input_view = deepcopy(x.state)
+    pcr_input_view.strand(
+        'switch-complete cDNA',
+        [*x.state.strands['cdna'].segs[:-1],
+         Segment('Template-switch junction bases', '[junction]', placeholder=True),
+         Segment('Conditional copied switch region', revcomp(TSO_BODY), inferred=True)],
+        label='INFERRED — first strand in the class containing the copied isoTSO handle',
+    )
     pcr_template = g.product('pcr_template', 'Diluted first-strand cDNA contribution',
-                             K.MOLECULAR, state=x.state)
+                             K.MOLECULAR, state=pcr_input_view)
     reserve = g.product('cdna_outside_pcr', 'Any recovered cDNA outside this PCR contribution',
                         K.MOLECULAR, state=x.state)
     g.react('allocate_pcr', 'Select the study PCR contribution from recovered cDNA',
@@ -226,29 +238,14 @@ def protocol_graph():
             ((pcr_template, R.TEMPLATE), (p, R.STRUCTURAL), (q, R.STRUCTURAL), (buffer, R.CONDITION),
              (polymerase, R.CATALYST), (dntps, R.STRUCTURAL),
              (water, R.CONDITION)), (amplified,),
-            geometry=PCRGeometry.unavailable(
+            geometry=StrandPCRGeometry(
                 pcr_template.state,
-                reason='The study recipe names its primer stocks. The Univ. RV alias and '
-                       'occupied native sites on full-length products remain unresolved.'),
+                (PCRStrandContact('switch-complete cDNA', q.id, iia_order, len(iia_order)),),
+                'The named vendor primer contacts the selected first-strand class if the '
+                'printed isoTSO handle was copied. The Univ. RV alias and full product remain unresolved.'),
             source=pcr_source)
     g.declare_reviewed_scope(('allocate_pcr', 'pcr', 'pcr_rv', 'pcr_iia', 'pcr_buffer',
                               'pcr_polymerase', 'pcr_dntps', water.id), pcr_source)
-    # The named primer is printed in Clontech PT3041-1 (PR752244), p. 8.
-    # MOESM3 does not establish that the switch body was retained in every template.
-    iia_order = TSO_BODY[:22]
-    iia_reference = PrimerExtension(
-        Construct([*pcr_template.state.strands['cdna'].segs[:-1],
-                   Segment('Conditional copied switch region', revcomp(TSO_BODY), inferred=True)]),
-        Construct([Segment('Clontech 5′ PCR Primer II A', iia_order)]),
-        len(iia_order),
-        'If the MOESM3 switch body was copied, the named Clontech primer has this contact.')
-    g.annotate(DetailView(
-        'pcr', 'Conditional switch-side PCR contact',
-        'Clontech SMART PCR cDNA Synthesis Kit manual PT3041-1 (PR752244), p. 8, '
-        'prints the named 5′ PCR Primer II A order. MOESM3 supplies the switch body. '
-        'This view assumes its incorporation; the Univ. RV assignment and actual occupied '
-        'founder remain unresolved.',
-        state=iia_reference))
     g.annotate(Highlight(
         'pcr', 'Conditional PCR cycle-selection comparison',
         'Published MOESM3, cDNA amplification step 2, describes four separately '

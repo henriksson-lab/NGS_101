@@ -376,10 +376,15 @@ def protocol_graph():
     second_view = Scene()
     second_view.strand('retained first daughter',first_daughter,
                        label='Retained first-copy class')
+    p5_fixed = first.state.strands['candidate first copy'].segs[0]
+    copied_p5_fixed = Segment('Copied fixed P5G10 body', revcomp(p5_fixed.top), inferred=True)
     second_view.strand('candidate second copy', [
         *primer_parts('P7T12',P7T12),
-        role('Copied first-daughter interval; exact occupied termini unresolved', inferred=True),
-    ], label='INFERRED — second-copy class, full pairing unassigned')
+        role('Copied intervening interval and unresolved HN register', inferred=True),
+        copied_p5_fixed,
+    ], label='INFERRED — second-copy class reaching the fixed P5G10 body')
+    second_view.note('candidate second copy', 'A copy reaching the first daughter’s 5′ end '
+                     'retains the fixed P5G10 complement. The HN register remains unresolved.')
     second_view.strand('retained parent candidates', [
         role('Original TdT-tailed and dideoxy-C-capped DNA; survival unassigned'),
     ], label='Independent original template class carried in the same PCR')
@@ -410,8 +415,8 @@ def protocol_graph():
             ((second,R.TEMPLATE), *second_ports, (program,R.CONDITION)), (amplified,),
             geometry=PCRGeometry.unavailable(
                 second.state, reason='The stock follows both reported initiation cycles. Figure 1 '
-                                     'supports local tail contacts, but native occupancy and complete '
-                                     'product assembly remain unresolved.'), source=pcr_source)
+                                     'supports the fixed-body complement in a copy reaching the far end. '
+                                     'The 3′ HN and VN registers and complete product remain unresolved.'), source=pcr_source)
     g.declare_reviewed_scope(('pcr_initial_denaturation_reagent','pcr_initial_denaturation',
                               'first_copy_program','first_pcr_copy','second_copy_program',
                               'second_pcr_copy'), pcr_source)

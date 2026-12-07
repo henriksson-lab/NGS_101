@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Scene, Segment, revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 import illumina as il
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import molecule, role
@@ -225,6 +225,21 @@ def protocol_graph():
             )
             g.annotate(DetailView(prefix + "kit_prepare", "INFERRED — E7300 reference PCR contact",
                                   reference_contact.statement, state=reference_contact))
+            reference_daughter = reference_contact.product("Conditional SR-primer daughter")
+            reference_index = Construct([
+                Segment("E7300 v5.0 P7", il.P7, inferred=True),
+                Segment("E7300 v5.0 Index 1 example", "CGTGAT", inferred=True,
+                        feature=feature("arm.e7300_2018.index_1", "sample_index", "fixed")),
+                Segment("Shared E7300 v5.0 index-primer arm", il.TRUSEQ_READ2, inferred=True,
+                        note="The last internucleotide bond is phosphorothioate."),
+            ], name="May 2018 NEB E7300 Index 1 primer example")
+            index_contact = PrimerExtension(
+                reference_daughter, reference_index, len(retained_primer.top),
+                "NEB E7300 v5.0, p. 18. The common index-primer suffix pairs with the "
+                "copied SR RT-primer interval if the SR-primer daughter reaches it.",
+            )
+            g.annotate(DetailView(prefix + "kit_prepare", "INFERRED — E7300 index contact on the SR-primer daughter",
+                                  index_contact.statement, state=index_contact.rows()))
         template = dna
         gel_source = SOURCE + "; Life Technologies E-Gel SizeSelect, MAN0006812 (2012), Run Conditions"
         gel = g.input(prefix + "gel_material", "2% SizeSelect agarose E-Gel", MaterialKind.SELECTION)

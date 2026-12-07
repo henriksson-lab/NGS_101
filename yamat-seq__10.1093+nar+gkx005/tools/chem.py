@@ -109,14 +109,14 @@ def rtp_contact_scene():
 
 
 
-def vendor_pcr_references():
+def vendor_pcr_references(first_strand):
     """Vendor RP1 and RPI contacts if RT copied through Y5."""
     footprint = TRUSEQ_SMALL_RNA_RA5[:-5]
     if not Y5_DNA.startswith(footprint):
         raise ValueError('The Y5 adapter must supply the vendor RP1 interval')
     template = Construct((
         Segment('Vendor RTP', RTP_REFERENCE, inferred=True),
-        role('Intervening copied material', inferred=True),
+        *first_strand.strands['cdna'].segs[1:-1],
         Segment('Copied Y5 arm', revcomp(Y5_DNA), inferred=True),
     ), name='Representative cDNA conditional on copying through Y5')
     primer = Construct((Segment('Vendor RP1', P5 + footprint, inferred=True),),
@@ -126,7 +126,7 @@ def vendor_pcr_references():
     indexed_primer = Construct((
         Segment('Vendor RPI P7 tail', P7, inferred=True),
         Segment('Vendor RPI index slot', 'N' * 6, placeholder=True, inferred=True,
-                feature=feature('yamat.vendor_reference_index', 'sample_index', 'fixed')),
+                feature=feature('yamat.vendor_reference_index', 'sample_index', 'unknown')),
         Segment('Vendor RPI common arm', TRUSEQ_SMALL_RNA_PCR_ARM, inferred=True),
     ), name='Illumina RPI vendor reference')
     rpi_copy = PrimerExtension(
@@ -219,7 +219,7 @@ def protocol_graph():
                      'contact only if extension copied the complete Y5 end. The RPI example depends '
                      'on the RP1 daughter. The historical primer pair and occupied sites remain open.'),
              source=SOURCE)
-    rp1_reference, rpi_reference = vendor_pcr_references()
+    rp1_reference, rpi_reference = vendor_pcr_references(first.state)
     for title, reference in (
         ('RP1 contact on a complete Y5 copy', rp1_reference),
         ('RPI contact on the RP1 daughter', rpi_reference),
@@ -230,6 +230,14 @@ def protocol_graph():
             'The reference requires copying the Y5 arm and using the vendor orders. '
             'Native first-strand reach and historical kit revision remain open.',
             state=reference.rows()))
+    reference_product = tuple(rpi_reference.product())
+    role_names = tuple(part.name + "'" for part in reference_product if part.is_role_token())
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — amplicon derived from the two reference contacts',
+        'The vendor-reference RPI copies the actual representative RP1 daughter in this '
+        'conditional route. The historical primer pair and study index remain unresolved.',
+        state=Scene.duplex(list(reference_product), unpaired=role_names,
+                           label='Conditional RP1 and RPI daughter duplex')))
     gel=g.input('gel','8% native PAGE; excise mature-tRNA amplified region',M.SELECTION)
     selected=g.product('selected_gel_slice','Excised native-PAGE slice carrying mature-tRNA amplicons',
                        M.MOLECULAR,state=amplified.state,inferred=True)

@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, revcomp
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, SourceClaim, SourceDiscrepancy, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from protocol_views import render_annotations
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from circular import CircularizationGeometry
@@ -22,9 +22,9 @@ def oligo(g, key, name, bases, **mods):
         if i: parts.append(Segment('Internal biotin-dT', 'T', note='Source [BtndT]; physical modification not inherited by copies'))
         if block: parts.append(Segment(key + str(i), block, placeholder=bool(set(block)-set('ACGTU')), note='IUPAC synthesis pattern retained; full landing unassembled'))
     sc = Scene(); sc.strand(key, parts, **mods)
-    return g.input(key, name, K.OLIGO, state=sc)
+    return g.input(key, name, K.OLIGO, state=sc, chemical_state=Construct(parts))
 
-def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), state=None, pcr_limit=None):
+def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=(), state=None, pcr_limit=None, geometry=None):
     catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.PCR, S.DEPHOSPHORYLATION}
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
@@ -33,7 +33,7 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     if kind == S.MAGIC:
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
     if kind == S.PCR:
-        kwargs['geometry'] = PCRGeometry.unavailable(x.state, reason=pcr_limit)
+        kwargs['geometry'] = geometry or PCRGeometry.unavailable(x.state, reason=pcr_limit)
         if len(structural) < 2:
             for arm in ('f', 'r'):
                 inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
@@ -230,30 +230,33 @@ def branch(g, key, x):
     recovery_view = deepcopy(cdna)
     recovery_view.strand('RNA products', [Segment('Possible RNA carryover', '[possible RNA remnants]', placeholder=True)],
                          label='Possible carryover after bead recovery; amount unassigned')
-    x = clean(g, 'cdna_' + key, x, 'Source AMPure XP recovery', recovered_state=recovery_view)
-    bi = oligo(g, 'bio_' + key, 'Published Table2 internally biotinylated 5BioNotI_' + key, BIO_A if key == 'a' else BIO_B)
-    amp = oligo(g, 'amp_' + key, 'Published Table2 3AmpNotI_' + key, AMP_A if key == 'a' else AMP_B)
     copied_cap = CappingOligo().dna_copy()
     reference_cdna = Construct([
-        *x.state.strands['First-strand cDNA'].segs[:2],
+        *recovery_view.strands['First-strand cDNA'].segs[:2],
         Segment('Copied native transcript', 'X' * 24, placeholder=True),
         Segment('Complete capping oligo copy', copied_cap, inferred=True),
     ], name='Representative full-length first-strand cDNA')
-    first = PrimerExtension(
-        reference_cdna, Construct(list(bi.state.strands[bi.id].segs)), len(copied_cap),
-        '5BioNotI pairs if reverse transcription reaches through the capping sequence.')
+    recovery_view.strand('cap-complete first strand', reference_cdna.segments,
+                         label='INFERRED — cDNA class if reverse transcription reaches the capping oligo')
+    x = clean(g, 'cdna_' + key, x, 'Source AMPure XP recovery', recovered_state=recovery_view)
+    bi = oligo(g, 'bio_' + key, 'Published Table2 internally biotinylated 5BioNotI_' + key, BIO_A if key == 'a' else BIO_B)
+    amp = oligo(g, 'amp_' + key, 'Published Table2 3AmpNotI_' + key, AMP_A if key == 'a' else AMP_B)
+    first_contact = StrandPCRGeometry(
+        x.state,
+        (PCRStrandContact('cap-complete first strand', bi.id, bi.chemical_state, len(copied_cap)),),
+        '5BioNotI pairs to the capping sequence in the full-length cDNA class. '
+        'Truncated molecules may lack this site. Whole-product occupancy remains unresolved.',
+    )
+    first, = first_contact.bindings()
     second = PrimerExtension(
         first.product('Representative 5BioNotI extension'),
         Construct(list(amp.state.strands[amp.id].segs)), 18,
         'The 3′ end of 3AmpNotI pairs to the copied fixed portion of the matching RT primer.')
     x = op(g, 'pcr_' + key, x, 'Source Phusion10-cycle full-length cDNA PCR', S.PCR, reagent='Phusion HF mixture; paired tube-specific barcode primers', structural=(bi, amp), product='Barcoded biotinylated dsDNA PCR products plus original templates/primers/reagents',state=matched_amplicon(key),
-           pcr_limit='The 5BioNotI contact requires first-strand cDNA that reached and copied the cap oligo. '
-                     'The shown 3AmpNotI contact is on the daughter of that complete-copy reference.')
-    for label, extension in (('5BioNotI on capping-oligo copy', first),
-                             ('3AmpNotI on subsequent copy', second)):
-        g.annotate(DetailView('pcr_' + key, f'INFERRED — Tube {key.upper()} {label}',
-                              extension.statement + ' Occupancy in the actual pool remains unresolved.',
-                              state=extension.rows()))
+           geometry=first_contact)
+    g.annotate(DetailView('pcr_' + key, f'INFERRED — Tube {key.upper()} 3AmpNotI on subsequent copy',
+                          second.statement + ' Occupancy in the actual pool remains unresolved.',
+                          state=second.rows()))
     return clean(g, 'pcr_clean_' + key, x,
                  'Recover the corresponding tube-specific cDNA amplicon with AMPure XP',
                  source='Associated TIF-seq manuscript PMC3705217, JATS lines 258–267')

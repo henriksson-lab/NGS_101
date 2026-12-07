@@ -56,7 +56,7 @@ The detailed protocol prints the bead, template-switch and SMART PCR handles. Fo
 
 ## Index PCR contact
 
-Section 5 of the published detailed protocol specifies the custom P5 hybrid and the Nextera XT kit for 3′-end selection. The hybrid's 3′ segment pairs with the complement of the published bead PCR handle on a conditional human poly(A)-derived fragment that retained that handle. The figure shows this contact separately from the actual indexing reaction. The cited Drop-seq Cell supplement describes a kit-side N701 primer for its reported route. The DART-seq supplement names the kit and custom P5 hybrid but leaves the corresponding study-specific kit-side member and actual tagmented ends unresolved.
+Section 5 of the published detailed protocol specifies the custom P5 hybrid and the Nextera XT kit for 3′-end selection. The hybrid's 3′ segment pairs with the complement of the published bead PCR handle on a conditional human poly(A)-derived fragment that retained that handle. The indexing reaction checks this contact on the retained regional tagmentation product and derives a P5-bearing copy that carries the cell barcode and UMI into cleanup. The cited Drop-seq Cell supplement describes a kit-side N701 primer for its reported route. The DART-seq supplement names the kit and custom P5 hybrid but leaves the corresponding study-specific kit-side member and actual tagmented ends unresolved.
 
 ## Human IgG-targeted first-strand view
 

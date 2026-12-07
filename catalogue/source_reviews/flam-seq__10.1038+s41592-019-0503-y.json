@@ -175,6 +175,22 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "The DOI resolver and version-specific Protocol Exchange and PDF routes did not return a readable original."
+    },
+    {
+      "id": "clontech_pt3041_1_pr752244",
+      "role": "linked_material",
+      "locator": "https://takara.co.kr/file/manual/pdf/PT3041-1.pdf#page=8",
+      "source_version": "Clontech SMART PCR cDNA Synthesis Kit PT3041-1 (PR752244)",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_4",
+      "pass_1": {
+        "reviewer": "checkpoint_11660_source_reader",
+        "date": "2026-12-07",
+        "locations": "Printed p. 8, List of Components, 5′ PCR Primer II A entry.",
+        "finding": "The named vendor primer order pairs to the copied MOESM3 isoTSO handle on the selected first-strand class. This direct component match does not establish historical lot, switch extent, or Univ. RV primer identity."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

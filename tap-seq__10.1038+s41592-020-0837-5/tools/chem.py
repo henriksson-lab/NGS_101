@@ -112,13 +112,14 @@ def pcr(g,key,template,forward,reverse,label,conditions):
             "bead-derived site. The initial target-primer landing on recovered cDNA remains unresolved.")
         g.annotate(DetailView(template.id, 'INFERRED — PCR1 PartialRead1 contact after copying',
                               first_handle.statement, state=first_handle.rows()))
-    geometry = PCRGeometry.unavailable(
-        template.state, reason='The actual bead-derived and target template is unresolved. '
-                               'Local matches on the inferred products are shown separately.')
-    if reference is not None:
-        g.annotate(DetailView(
-            template.id, 'INFERRED — ' + ('ARFIP2 PCR3 contacts' if key == 'adapters' else 'PCR2 PartialRead1 contact'),
-            reference.statement, state=reference.rows()))
+    if key == 'inner':
+        geometry = reference
+    else:
+        geometry = PCRGeometry.unavailable(
+            template.state, reason='The full native bead-derived and target template is unresolved.')
+    if key == 'adapters':
+        g.annotate(DetailView(template.id, 'INFERRED — ARFIP2 PCR3 contacts',
+                              reference.statement, state=reference.rows()))
     out=g.product(key+'_product',label,K.MOLECULAR,state=regional_product,chemical_state={'inherited_cell_and_molecule_identifiers':template.chemical_state,'source_sample_index':r.state.get('sample index').feature if key=='adapters' else None,'occupied_product':'unassembled; no inferred whole-strand order'})
     g.react(key,'INFERRED — ' + label,S.PCR,ports,(out,),geometry=geometry)
     return out

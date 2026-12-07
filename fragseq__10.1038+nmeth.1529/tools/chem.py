@@ -72,7 +72,9 @@ def splinted_adapter_views(sample_class):
     right = Segment("3′ adapter stem window", "XXXXX", placeholder=True)
     start = Segment("RNA 5′ terminal window", "NNNNN", placeholder=True)
     end = Segment("RNA 3′ terminal window", "NNNNN", placeholder=True)
-    body = Segment("RNA interior", "XXXXXXXX", placeholder=True)
+    _, representative_insert, *_ = FINAL_LIBRARY
+    body = Segment("RNA interior", "X" * (len(representative_insert.top) - len(start.top) - len(end.top)),
+                   placeholder=True)
     left_pair, right_pair = complement_segments((left, right))
     left_five = Segment("left splint degenerate footprint", "NNNNN", placeholder=True)
     right_five = Segment("right splint degenerate footprint", "NNNNN", placeholder=True)
@@ -204,9 +206,9 @@ def protocol_graph():
         rna_parts = ligated.state.strands["adapter-ligated RNA"].segs
         primer_parts = ligated.state.strands["3′ splint and primer"].segs
         cdna_parts = (
-            *primer_parts, role("RNA-fragment cDNA and copied distal adapter"),
+            *primer_parts,
+            *complement_segments(rna_parts[:3], suffix=" first-strand copy"),
         )
-        cdna_state = molecule("First-strand cDNA", cdna_parts)
         hybrid_state = Scene()
         hybrid_state.strand("cDNA", cdna_parts, label="First-strand cDNA extended from the 3′ splint")
         hybrid_state.strand("RNA template", rna_parts, label="Covalently adapter-ligated RNA template")
@@ -231,7 +233,8 @@ def protocol_graph():
         g.declare_reviewed_scope((transfer,), rt_processing_source)
         rnase = g.input(prefix + "_rnase_h", "RNase H from the cited ABI protocol", MaterialKind.CATALYST)
         cdna = g.product(prefix + "_cdna", label + " cDNA after kit RNase H treatment",
-                         MaterialKind.MOLECULAR, state=cdna_state)
+                         MaterialKind.MOLECULAR,
+                         state=molecule("First-strand cDNA", rt_aliquot.state.strands["cDNA"].segs))
         residual_rna = g.product(prefix + "_rt_template_rna", label + " RNA and hydrolysis products",
                                  MaterialKind.MOLECULAR)
         g.react(prefix + "_digest_rt_rna", "Digest template RNA after reverse transcription", StepKind.DIGESTION,
@@ -244,8 +247,17 @@ def protocol_graph():
         r = g.input(prefix + "_reverse", "Sample-barcoding P2 kit primer, selected member unassigned",
                     MaterialKind.OLIGO, state=P2_STOCK, source=KIT_MANUAL)
         pol=g.input(prefix+'_polymerase','source-delegated SOLiD PCR reagents',MaterialKind.CATALYST)
-        library=g.product(prefix+'_pcr_product',label+' barcoded PCR product',MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
-        g.react(prefix+'_pcr','INFERRED — PCR-barcoded '+label+' product with kit primer ends',StepKind.PCR,((cdna,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),geometry=PCRGeometry.unavailable(cdna.state,reason='Tracked first-strand cDNA is the PCR target; remaining RNA material is separately unresolved. Vendor primer bodies are shown. Sample assignments and first-copy PCR pairing remain open.'))
+        copied = cdna.state.strands["molecule"].segs
+        # The interior is inherited from the kit-reference first strand; the outer
+        # PCR-arm placement remains an inferred end model.
+        interior = complement_segments(copied[-4:-1], suffix=" sense copy")
+        p1_arm, _, *p2_parts = FINAL_LIBRARY
+        library_view = Construct(
+            (p1_arm, *interior, *p2_parts),
+            name="INFERRED — barcoded library with termini from the retained first strand",
+        )
+        library=g.product(prefix+'_pcr_product',label+' barcoded PCR product',MaterialKind.MOLECULAR,state=library_view)
+        g.react(prefix+'_pcr','INFERRED — PCR-barcoded '+label+' product with kit primer ends',StepKind.PCR,((cdna,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),geometry=PCRGeometry.unavailable(cdna.state,reason='Tracked first-strand cDNA is the PCR target; remaining RNA material is separately unresolved. The inherited fragment intervals and vendor primer bodies are shown. Sample assignments and first-copy PCR pairing remain open.'))
         gel_after=g.input(prefix+'_pcr_gel','6%nativeTBEgel;25–100nt insert window',MaterialKind.SELECTION)
         gel_library=g.product(prefix+'_library',label+' barcoded gel-selected library',MaterialKind.MOLECULAR,state=library.state)
         gel_waste=g.product(prefix+'_pcr_gel_waste','material outside the excised nativegel window',MaterialKind.WASTE)

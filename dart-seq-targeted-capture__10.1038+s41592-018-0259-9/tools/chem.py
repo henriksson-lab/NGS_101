@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, AnnotationSlot, DetailView, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, Terminal, Disposition, SourceItem
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import role
 import illumina as il
 from page import head, info
@@ -68,31 +68,27 @@ def poly_a_cdna_reference():
 def index_pcr(g, tagged):
     forward = g.input(
         'index_pcr_forward', 'Published custom P5-PCR hybrid', K.OLIGO,
-        state=Construct([Segment('Source P5 hybrid', P5_HYBRID)]),
-        chemical_state={'source_terminal_bonds': 'T*A*C; two phosphorothioate bonds'})
+        state=Construct([Segment('Source P5 hybrid', P5_HYBRID,
+                                 note='T*A*C; two terminal phosphorothioate bonds')]))
     reverse = g.input('index_pcr_reverse', 'Kit-side indexing primer; study member unassigned', K.OLIGO)
     enzyme = g.input('index_pcr_enzyme', 'Source Nextera library PCR', K.CATALYST)
     nucleotides = g.input('index_pcr_nucleotides',
                           'Source library PCR nucleotide supply; formulation unassembled', K.MOLECULAR)
-    product = g.product('index_pcr_product', 'Indexed DART-seq products', K.MOLECULAR)
-    reference = Construct([
-        Segment('Retained bead PCR handle', BEAD_HANDLE, inferred=True),
-        *source_bead().segments[2:],
-        role('downstream fragment and kit end unassigned'),
-    ], name='Conditional human poly(A) bead-end duplex')
-    contact = PCRGeometry.single_contact(
-        reference, PCRPrimer('Custom P5 hybrid', forward.state.top(), len(BEAD_HANDLE)),
-        strand='bottom', statement='The hybrid pairs with the complement of the bead handle '
-        'if that handle remains intact on a human poly(A)-derived fragment. Placement shows '
-        'the local handle contact only. The distal kit end remains unresolved.')
-    g.annotate(DetailView(tagged.id, 'INFERRED — Custom P5 hybrid on a retained bead end',
-                          contact.statement, state=contact.rows()))
-    g.react('index_pcr', 'Index tagmented cDNA with custom P5 hybrid and kit-side primer',
+    contact = StrandPCRGeometry(
+        tagged.state, (PCRStrandContact('retained bead-end strand', forward.id,
+                                        forward.state, len(BEAD_HANDLE)),),
+        'INFERRED — the P5 hybrid pairs to the copied bead handle on a tagmented '
+        'fragment that retains that interval. The distal kit-side contact remains unresolved.')
+    first_copy, = contact.bindings()
+    indexed = Scene()
+    indexed.strand('P5-bearing copy', first_copy.product().segments,
+                   label='INFERRED — selected P5-bearing copy with retained cell barcode and UMI')
+    indexed.strand('other products', [role('Remaining product and original template classes')])
+    product = g.product('index_pcr_product', 'Indexed DART-seq products', K.MOLECULAR, state=indexed)
+    g.react('index_pcr', 'INFERRED — index tagmented cDNA with custom P5 hybrid and kit-side primer',
             S.PCR, ((tagged, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-                    (enzyme, R.CATALYST), (nucleotides, R.STRUCTURAL)), (product,),
-            geometry=PCRGeometry.unavailable(
-                tagged.state, reason='The incoming tagmented strands and actual kit-side primer '
-                'contact are unresolved. The companion view checks a conditional bead-end contact.'))
+                    (enzyme, R.CATALYST), (nucleotides, R.STRUCTURAL)), (product,), geometry=contact,
+            source='Published detailed protocol MOESM3, section 5b')
     return product
 
 
@@ -224,8 +220,18 @@ def protocol_graph():
     adapters=g.product('loaded_adapters','Same-source loaded adapter components; whole original ends unassembled, not freshly added free adapter stock',K.ADAPTER)
     g.react('tagmentation_components', 'View co-present tagging components of the same stock; formulation and loaded strands unresolved', S.GENERIC,
             ((tagstock,R.TEMPLATE),), (tn,adapters), changes_molecule=False)
-    tagged=g.product('tagged','Tagmented amplified cDNA',K.MOLECULAR,
-                     state=Construct([role('Tagmented cDNA; retained ends and tag geometry unresolved')]))
+    copied_bead_end = amplicons.state.strands['top'].segs
+    tail_start = next(i for i, part in enumerate(copied_bead_end)
+                      if part.name.endswith("sourceT30'"))
+    tagged_view = Scene()
+    tagged_view.strand(
+        'retained bead-end strand',
+        [role('Unassigned distal tagmented end'),
+         *[replace(part, inferred=True) for part in copied_bead_end[tail_start:]]],
+        label='INFERRED — selected tagmented fragment retaining the bead-end contact',
+    )
+    tagged_view.strand('other fragments', [role('Other tagged and retained cDNA classes')])
+    tagged = g.product('tagged', 'Tagmented amplified cDNA', K.MOLECULAR, state=tagged_view)
     g.react('tagment','Nextera cDNA tagmentation',S.TAGMENTATION,((amplicons,R.TEMPLATE),(tn,R.CATALYST),(adapters,R.STRUCTURAL)),(tagged,))
     indexed=index_pcr(g,tagged)
     lib=clean(g,'library_cleanup',indexed,'Targeted-capture DART-seq library','Source library purification',K.LIBRARY)

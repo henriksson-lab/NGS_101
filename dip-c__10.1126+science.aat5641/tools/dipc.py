@@ -98,7 +98,20 @@ def protocol_graph() -> ProtocolGraph:
                           MaterialKind.OLIGO)
         polymerase = g.input(prefix + "_mix", f"META round {stage} amplification mix; recipe unassigned",
                              MaterialKind.CATALYST)
-        state = final_library() if stage == 3 else precursor.state
+        # Only the depicted retained contact interval is known here.
+        copied_contact = precursor.state.strands["top"].segs[1:-1]
+        if stage == 3:
+            state = unresolved_illumina_library(
+                Construct(copied_contact), "Dip-C META-derived library", indexed=None,
+            )
+        else:
+            state = Scene.duplex(
+                list(meta_tagged_contact(copied_contact)),
+                label=f"INFERRED — round {stage} daughter with retained contact interval",
+                unpaired=("left META end", "right META end", "left META end'", "right META end'"),
+            )
+            state.junction("top", copied_contact[0].name, copied_contact[1].name,
+                           "Copied proximity-ligation boundary")
         product = g.product("library" if stage == 3 else prefix + "_product",
                             f"Representative META round {stage} product",
                             MaterialKind.LIBRARY if stage == 3 else MaterialKind.MOLECULAR,

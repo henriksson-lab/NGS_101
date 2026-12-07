@@ -89,22 +89,8 @@ def pe_end_reference(*, sealed=False):
     return scene
 
 
-def pe_primer_contact(name, primer, copied_interval):
-    """Conditional contact on a copied legacy PE region, independently of the CAP template."""
-    scene = Scene()
-    scene.strand("Reference template", [Segment("Adapter-derived interval", copied_interval,
-                                               inferred=True)])
-    length = len(copied_interval)
-    scene.anneal(name, [
-        Segment("5′ primer extension", primer[:-length]),
-        Segment("3′ primer contact", primer[-length:]),
-    ], to="Reference template", pair=("3′ primer contact", "Adapter-derived interval"))
-    return scene
-
-def legacy_pe_amplicon_reference(selected_insert=None):
-    """Compute one complete copy lineage assuming two vendor-reference adapter ends."""
-    if selected_insert is None:
-        selected_insert = Segment("Unknown enriched genomic interval", "X" * 24, placeholder=True)
+def legacy_pe_reference_copies(selected_insert):
+    """Compute two reference copies assuming two vendor-reference adapter ends."""
     template = Construct([
         Segment("Legacy PE adapter arm", il.TRUSEQ_READ1, inferred=True),
         selected_insert,
@@ -117,7 +103,7 @@ def legacy_pe_amplicon_reference(selected_insert=None):
     forward = Construct([Segment("PE PCR Primer 1.0", il.TRUSEQ_P5_FULL, inferred=True)])
     second = PrimerExtension(first.product(), forward, len(il.TRUSEQ_READ1),
                              "Reference second copy through the copied opposite arm.")
-    return second.product("INFERRED — legacy PE reference amplicon")
+    return first, second
 
 
 def dna_state(adapted=False, enriched=False):
@@ -269,9 +255,13 @@ def protocol_graph():
  g.react("pcr_premix_components", "Identify components of the same PCR premix", K.GENERIC,
          ((premix, I.TEMPLATE),), (polymerase, nucleotides, conditions),
          changes_molecule=False, source=source)
- amplified_reference = legacy_pe_amplicon_reference(insert.segments[0])
+ genomic_interval = recovered.state.strands["DNA"].segs[1]
+ first_copy, second_copy = legacy_pe_reference_copies(genomic_interval)
+ amplified_reference = second_copy.product("INFERRED — legacy PE reference amplicon")
  library_view = Scene.duplex(list(amplified_reference), label=amplified_reference.name)
  amplified_view = Scene.duplex(list(amplified_reference), label=amplified_reference.name)
+ amplified_view.strand("reference founding copy", first_copy.product().segments,
+                       label="INFERRED — first copy on the legacy PE reference")
  amplified_view.strand("original CAP template", recovered.state.strands["DNA"].segs,
                        label="Representative original adapter-bearing strand in the PCR mixture")
  amplified = g.product("amplified", "CAP PCR mixture with a conditional amplified strand pair",
@@ -286,14 +276,10 @@ def protocol_graph():
                                                  "Primer 1 is shown on a complementary daughter. "
                                                  "The study stocks and native occupancy remain open."),
          source=source)
- g.annotate(DetailView("library_pcr", "INFERRED — legacy PE PCR Primer 1.0 contact",
-             "This is the conditional site on a complementary copy of the vendor's PE Read 1 adapter strand.",
-             state=pe_primer_contact("PE PCR Primer 1.0", il.TRUSEQ_P5_FULL, revcomp(il.TRUSEQ_READ1))))
- g.annotate(DetailView("library_pcr", "INFERRED — legacy PE PCR Primer 2.0 contact",
-             "This reference requires the vendor's phosphorylated PE adapter and the adjacent "
-             "3′ dA from the ligated insert. Study primer occupancy remains unresolved.",
-             state=pe_primer_contact("PE PCR Primer 2.0", il.PE_PCR_PRIMER_2,
-                                     "A" + PE_DONOR)))
+ g.annotate(DetailView("library_pcr", "INFERRED — legacy PE PCR Primer 1.0 on the first copy",
+             second_copy.statement, state=second_copy.rows()))
+ g.annotate(DetailView("library_pcr", "INFERRED — legacy PE PCR Primer 2.0 at the adapter junction",
+             first_copy.statement, state=first_copy.rows()))
  qiaquick = "QIAGEN QIAquick Spin Handbook, July 2002, PCR purification pp. 18–20"
  column = g.input("pcr_cleanup_column", "QIAquick PCR Purification column from the cited Solexa preparation",
                   M.SELECTION, source=qiaquick)
