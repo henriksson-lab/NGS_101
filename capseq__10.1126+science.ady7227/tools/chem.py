@@ -15,6 +15,7 @@ from protocol_handoff import declare_input_origin
 
 PAGE_FILE = "capseq.html"
 GEO = "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM8830586"
+RUNINFO = "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX27885710"
 GUIDE = "NEBNext Ultra II FS DNA Library Prep E7805/E6177, vendor workflow Figure 1"
 FORWARD = "GATCGGAAGAGCACACGTCTGAACTCCAGTCAC"
 REVERSE = "GCTCTTCCGATCT"
@@ -225,34 +226,53 @@ def protocol_graph():
     graph.add_source_item(SourceItem(
         "published_index_and_capsule_geometry", "Published Table S25 and upstream capsule handoff",
         "GSM8830586 names the selected primers in Table S25 and describes the downstream white-blood-cell "
-        "library. Exact indexing contacts, equivalence to the Science version, and native capsule cDNA "
+        "library. The Science supplement and table archive returned HTTP 403. "
+        "Exact indexing contacts, equivalence to the Science version, and native capsule cDNA "
         "production remain unreviewed."))
-    graph.sequence(library, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
-                   limitation="GEO NextSeq 2000 paired-end. Acquired cycles and exact primers remain open."))
+    graph.sequence(library, SequencingPlan(
+        acquired_roles=("Read 1", "Read 2"),
+        read_uses={"Read 1": "extract", "Read 2": "undetermined"},
+        limitation="NCBI lists six paired NextSeq 2000 runs, SRR32577150–SRR32577155, each "
+                   "with a mean of 123 deposited bases per spot. The archive summary leaves the "
+                   "mate split, acquired cycles, index payload and exact primers unassigned.",
+    ))
     return graph
 
 
 def render_page():
     from page import head, info
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    plan = graph.sequencing["after_pcr_retained"]
     title = "CapSeq"
     return "\n".join((
         head(title),
         '<main class="wrap"><h1>CapSeq</h1>',
         '<p><a href="01_capseq.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((
+            read_spec("Read 1", "unassigned", "Processed cell barcodes and UMI", plan.read_uses["Read 1"]),
+            read_spec("Read 2", "unassigned", "Paired output", plan.read_uses["Read 2"]),
+        ), plan.limitation),
+        info('After removing the linker intervals, the depositor reassembles Read 1 as '
+             'BC3 (8 bases), BC2 (10), BC1 (8), and UMI (8). These are processed positions. '
+             f'<a href="{GEO}">GEO sample</a> · <a href="{RUNINFO}">NCBI run summary</a>.'),
         info("Private preview of the deposited human white-blood-cell cDNA preparation. "
              "The ligation product illustrates one fully joined end. Complete dual-end "
              "molecules and Table S25 primer contacts remain unresolved."),
-        "<h2>Custom adapter preparation</h2>",
-        workflow_panel(workflow_from_protocol_graph(graph, "adapter")),
         "<h2>cDNA library preparation</h2>",
+        workflow_panel(workflow_from_protocol_graph(graph, "after_pcr_retained",
+                                                    stop_steps={"before_ligation_select_low"})),
+        '<details><summary>Full cDNA preparation, adapter assembly and patent comparison</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, "after_pcr_retained")),
+        workflow_panel(workflow_from_protocol_graph(graph, "adapter")),
         panel(patent_p7_contact().rows(),
               caption="INFERRED — conditional p7 primer contact from patent Table 5. "
                       "The diagram shows the matched base interval, with the primer tail and "
                       "adapter modifications outside this comparison. The actual study primer "
                       "and index assignment remain open."),
+        '</details>',
         "</main>",
     ))
 

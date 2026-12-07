@@ -73,7 +73,14 @@ def finish(g, x):
                    'match the conditional NEBNext SR adapter shown here. Historical occupied primer sites '
                    'and index acquisition remain unassigned.',
     ))
-    g.add_source_item(SourceItem('pending','Complete oligos, endpoints and linked chemistry originals remain unreviewed','Positive selected preparation only; not an absence audit.'));return g
+    g.add_source_item(SourceItem(
+        'pending', 'Native small-RNA kit assignment and sequencing contacts',
+        'The defining Methods name the NEBNext Small RNA Library Prep kit without a '
+        'catalogue number. NEB Expressions Issue I (2018), p. 14, names E7330 in '
+        'its later Cappable-seq procedure; a separate NEB PDF export names E7300. '
+        'These are reference assignments. The study kit edition, occupied PCR and '
+        'sequencing contacts, and index acquisition remain open.'))
+    return g
 
 SOURCE='Published PMC4782308 Methods150–190 and Supplementary Note A opening; selected E.coli route only.'
 def rna_end(name, modification):
@@ -380,9 +387,11 @@ def protocol_graph():
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
-    from protocol_views import render_annotations, sequencing_limitation
+    from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    plan = graph.sequencing['library']
     return ''.join((
         head('Cappable-seq — E. coli enriched library'),
         '<main class="wrap"><h1>Cappable-seq — E. coli enriched library</h1>',
@@ -390,9 +399,15 @@ def render_page():
         info('Private schematic of the enriched E. coli branch. The November 2015 NEB manual '
              'supports the inferred adapter and RT-primer views. The study kit revision, '
              'PCR primer assignment and complete sequencing construct remain unresolved.'),
+        '<h2>Sequencing readout</h2>',
+        read_spec_table((
+            read_spec('Read 1', plan.read_lengths['Read 1'],
+                      'Map the retained RNA 5′ end to identify the transcription start site.',
+                      'include'),
+        ), plan.limitation),
+        '<h2>Library preparation</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
-        sequencing_limitation(graph.sequencing['library']),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         '</main>',
     ))
 

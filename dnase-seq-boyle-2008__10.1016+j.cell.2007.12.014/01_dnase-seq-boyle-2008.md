@@ -236,3 +236,8 @@ The product, PAGE-recovered DNA and sequencing-primer placement use
 that same sequence model. Figure S11 supports the end-trimming stage,
 while the native linker junctions and acquired cycle allocation remain
 open.
+
+
+### Archive and source scope at checkpoint 13440
+
+The [GSM252783 text record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM252783&targ=self&form=text&view=quick) has no sample-level supplementary file or SRA relation. [GSE8486](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE8486) lists a combined GFF/PAIR archive. The defining article specifies 20-base Solexa alignment tags. No exact instrument cycle mask was established and no reads were sampled.

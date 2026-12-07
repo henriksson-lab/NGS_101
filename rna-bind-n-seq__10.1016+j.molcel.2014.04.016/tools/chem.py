@@ -6,6 +6,7 @@ from chemdraw import Construct, MolecularState, Scene, Segment, feature, revcomp
 from protocol_graph import AnnotationSlot, DetailView, Disposition, Terminal, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA5
 from page import head,info
+import seqprimers as sp
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import molecule, role
 from protocol_views import render_annotations
@@ -44,11 +45,26 @@ def split(g,key,x,labels):
 
 def render_page():
     graph = protocol_graph()
-    return (head(TITLE) + '<main class="wrap"><h1>' + TITLE + '</h1>' + info(LIMIT)
-            + '<p><a href="01_chem.html">Research notes</a></p>'
-            + workflow_panel(workflow_from_protocol_graph(graph, LANE))
-            + render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW)
-            + info(READOUT) + '</main>')
+    return '\n'.join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>', info(LIMIT),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table(
+            (sp.read_spec('Sequencing output', None,
+                          'The 40-base randomized RNA interval. The library carries an RPI '
+                          'index to identify its preparation.', 'extract_then_include'),),
+            graph.sequencing[LANE].limitation),
+        '<h2>Copy the recovered RNA and index the cDNA</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT,
+                                                    stop_steps={'rt_allocation'})),
+        '<details><summary>Full CELF1 selection and shared sequencing pool</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, LANE)), '</details>',
+        '<details><summary>Separate input-RNA comparator library</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'input_library',
+                                                    stop_steps={'ivt_gel'})), '</details>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '</main>',
+    ))
 
 
 TITLE='RNA Bind-n-Seq — CELF1 selection and library preparation'

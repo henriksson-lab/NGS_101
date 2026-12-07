@@ -1554,11 +1554,14 @@ def _svg_row(row: Row, *, x: float, y: float, font: float, cell: float,
     native = [v for v in visuals if isinstance(v, StrandVisual)]
     pairing = ""
     if pairing_scopes is not None and len(native) == 1 and native[0].pairing_scope is not None:
-        scope = pairing_scopes.setdefault(native[0].pairing_scope, len(pairing_scopes))
-        strand = html.escape(native[0].strand, quote=True)
-        partner = html.escape(native[0].partner, quote=True)
+        strand_visual = native[0]
+        scope = pairing_scopes.setdefault(strand_visual.pairing_scope, len(pairing_scopes))
+        strand = html.escape(strand_visual.strand, quote=True)
+        partner = html.escape(strand_visual.partner, quote=True)
         pairing = (f' data-chem-pairing-scope="{scope}" data-chem-strand="{strand}"'
-                   f' data-chem-partner="{partner}"')
+                   f' data-chem-partner="{partner}"'
+                   f' data-chem-sequence-start="{strand_visual.start}"'
+                   f' data-chem-sequence-end="{strand_visual.end}"')
     out.append(f'<text{text_class}{pairing} x="{x:g}" y="{baseline:.2f}" xml:space="preserve">'
                + "".join(pieces) + "</text>")
     return out

@@ -5,9 +5,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
 from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan,DetailView,AnnotationSlot
-from protocol_views import render_annotations
+from protocol_views import render_annotations, sequencing_limitation
 from pcr import PCRGeometry,PCRPrimer
-from page import head,info
+from page import head,info,table
 import illumina as il
 PAGE_FILE='chem.html'
 
@@ -31,16 +31,27 @@ def aliquot(g,key,x,label,*,store_remainder=False):
 
 def render_page():
     g=protocol_graph()
+    endpoint, reporter = ENDPOINTS
+    plan = g.sequencing[endpoint]
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="'+NOTE+'">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        table(('Acquired read', 'Bases', 'Reported use'),
+              ((role, str(plan.read_lengths[role]), plan.read_uses[role]) for role in plan.acquired_roles)),
+        sequencing_limitation(plan),
+        info('The printed RT primer has an eight-base random window and an eight-base cell barcode. '
+             'The reported 14-base Read 2 does not establish how many bases of either window were acquired.'),
         info('Private incomplete source model. '+LIMIT),
         info('The RAID supplement lists dNTPs as coming from the Herculase II kit. '
              'Agilent 600675-12 Rev. J0 lists dNTPs as a separate PCR supply. The model '
              'retains the reported dNTP addition. The study kit edition and packaging remain unresolved.'),
-        detail(),
-        ''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ENDPOINTS),
+        '<h2>Library preparation from amplified RNA</h2>',
+        workflow_panel(workflow_from_protocol_graph(g, endpoint, stop_steps={'library_rt_input'})),
+        '<details><summary>Full RNA and library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(g, endpoint)), '</details>',
+        '<details><summary>Antibody–RNA reporter preparation and reference states</summary>',
+        workflow_panel(workflow_from_protocol_graph(g, reporter)), detail(), '</details>',
         render_annotations(g,AnnotationSlot.AFTER_WORKFLOW),
-        info('Reported NextSeq 500 run uses 63 bases for Read 1, 14 for Read 2 and six for the Illumina index. Exact primer landing and cell-identifier coverage remain open.'),
         '</main>'])
 
 def selftest():

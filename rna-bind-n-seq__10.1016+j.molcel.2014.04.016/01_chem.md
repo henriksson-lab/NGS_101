@@ -86,6 +86,13 @@ file metadata during this pass. The browseable 2014 RBFOX2 and MBNL1
 experiments are different protein series. Exact CELF1 read cycles and the
 selected sample index remain open. No reads were sampled.
 
+The later ENCODE analysis identifies individual candidate CELF1 records,
+including ENCFF002DFL, ENCFF002DFK and ENCFF002DFN. Their direct file records
+were inaccessible during this review. Their study-sample match and cycle
+layout remain open. No reads were sampled.
+[ENCODE CELF1 series](https://www.encodeproject.org/experiments/ENCSR992NHR/) ·
+[Later analysis, CELF1 file table](https://pmc.ncbi.nlm.nih.gov/articles/PMC11269977/)
+
 ### Indexed duplex through gel recovery and pooling
 
 Published Supplemental Methods §1.3 gives the RP1 and RPI orders,

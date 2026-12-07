@@ -7317,3 +7317,20 @@ The [checkpoint ledger](../catalogue/curation_rounds/2026-12-08-first-reading-13
 covers 13 sequencing pages and seven construct examples. Spear-ATAC,
 INSIGHT and LIBRA-seq remain outside this checkpoint's native-analysis
 review and are not counted in first-view coverage.
+
+### Checkpoint 13440 compare historical run records with chemical scope
+
+Recheck private previews that already show fixed production bases. Pair
+each archive record with the defining preparation before assigning its
+readout. Keep instrument cycles, deposited spot length and downstream
+alignment length distinct. Treat published but inaccessible chemistry
+tables as open source items. A matched run can support its read layout
+while adapter occupancy and earlier molecular handoffs still need
+independent evidence.
+
+The [checkpoint ledger](../catalogue/curation_rounds/2026-12-08-disabled-source-13440.tsv)
+records nineteen rebuilt previews and the deferred CapZyme scope. CapSeq's
+reverse adapter exposed a verifier false positive. The linter now reads
+the Scene's explicit sequence bounds, so an amino-modification label
+beside a longer partner cannot be parsed as sequence. The declared stem
+contact is still checked.

@@ -4,6 +4,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from page import head,info
+import seqprimers as sp
 from pcr import PCRGeometry
 PAGE_FILE='chem.html'
 
@@ -42,7 +43,28 @@ def split(g,key,x,labels):
     g.react(key,'Physical source allocation;amounts explicit only where inspected',S.SPLIT,((x,R.TEMPLATE),),tuple(out));return out
 
 def render_page():
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+info(READOUT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),ENDPOINT))+'</main>'
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info('Private preview of the resin recovery route.'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table(
+            (sp.read_spec('Sequencing output', None,
+                          'AA leader, three-base condition barcode and 21-base randomized DNA region',
+                          'extract_then_include'),), READOUT),
+        '<h2>Prepare the recovered DNA for sequencing</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT,
+                                                    stop_steps={'qc_allocate'})),
+        '<details><summary>Full resin preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT)), '</details>',
+        '<details><summary>Separate quantitative PCR</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'qpcr_result',
+                                                    stop_steps={'qc_allocate'}), reference=True),
+        '</details>',
+        '</main>',
+    ))
+
 
 TITLE='Bind-n-Seq — source DNA selection and sequencing'
 SOURCE='Published PMC2794170 Methods25–59/Results63–77,Fig1originalPDFp3;published SI TableS1A/B'

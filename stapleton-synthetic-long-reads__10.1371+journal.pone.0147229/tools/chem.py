@@ -11,7 +11,8 @@ from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from circular import CircularizationGeometry
-from page import head,info
+from page import head,info,table
+from protocol_views import sequencing_limitation
 PAGE_FILE='chem.html'
 TITLE='Stapleton synthetic long reads — source-specific barcode pairing'
 SOURCE='Published PMC4720449 DOI10.1371/journal.pone.0147229 Methods183–212,S13Table and S1Note;no BAsE/Loop kit recipe inheritance'
@@ -536,22 +537,35 @@ PAIR_TARGETS = tuple("""
 def protocol_graph():return variant_graph('dna_two_tube')
 
 def render_page():
-    parts = [head(TITLE), '<main class="wrap"><h1>'+TITLE+'</h1>', info(LIMIT),
-             '<p><a href="01_stapleton.html">Research notes</a></p>']
+    rna = variant_graph('rna_two_tube')
+    parts = [
+        head(TITLE), '<main class="wrap"><h1>'+TITLE+'</h1>',
+        '<p><a href="01_stapleton.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        table(('Component', 'Reported use'), (
+            ('Short cDNA reads', 'Group reads by molecule barcode and assemble each group to recover transcript sequence and splice junctions.'),
+            ('Molecule barcode', 'Associates reads derived from the same starting cDNA.'),
+        )),
+        sequencing_limitation(rna.sequencing['run_pool']), info(LIMIT),
+        '<h2>Barcode installation on human cDNA</h2>',
+        workflow_panel(workflow_from_protocol_graph(rna, 'rna_front_product')),
+        '<details><summary>Full human cDNA library and barcode pairing</summary>',
+        workflow_panel(workflow_from_protocol_graph(rna, 'run_pool')), '</details>',
+    ]
     for variant, label in (
         ('dna_two_tube', 'Plant genomic DNA, two-tube barcode pairing'),
-        ('rna_two_tube', 'RNA-derived cDNA, two-tube barcode pairing'),
         ('dna_single_tube', 'Genomic DNA, single-tube barcode pairing'),
     ):
         graph = variant_graph(variant)
         endpoint = 'run_pool' if variant.endswith('two_tube') else 'main_loading'
-        parts.extend((f'<h2>{label}</h2>', workflow_panel(workflow_from_protocol_graph(graph, endpoint))))
-        if variant.startswith('dna'):
-            parts.extend((
-                '<h3>Analytical estimate of doubly barcoded molecules</h3>',
-                workflow_panel(workflow_from_protocol_graph(
-                    graph, 'complexity_result', stop_steps={'reserve_complexity_sample'})),
-            ))
+        parts.extend((
+            f'<details><summary>{label}</summary>',
+            workflow_panel(workflow_from_protocol_graph(graph, endpoint)),
+            '<details><summary>Analytical estimate of doubly barcoded molecules</summary>',
+            workflow_panel(workflow_from_protocol_graph(
+                graph, 'complexity_result', stop_steps={'reserve_complexity_sample'}), reference=True),
+            '</details></details>',
+        ))
     parts.append('</main>')
     return '\n'.join(parts)
 

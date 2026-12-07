@@ -195,3 +195,8 @@ the terminal bond chemistry, or the shared p5 contact to the GEO library.
 The published Science Table S25 and the original patent PDF still need
 inspection. No public sequencing reads were sampled.
 [Patent Example 3 and Tables 1–5](https://patents.google.com/patent/WO2026190526A1/en)
+
+
+### Archive and source scope at checkpoint 13440
+
+The [CapSeq white-blood-cell run record](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX27885710) reports six paired NextSeq 2000 runs, SRR32577150–SRR32577155, each with a mean of 123 deposited bases per spot. GEO reports the order and lengths of cell barcodes and UMI in reassembled Read 1. The mate split, acquired cycles, and index placement remain open. The official supplementary Methods PDF and Tables S1–S26 ZIP both returned HTTP 403. No reads were sampled.

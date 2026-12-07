@@ -39,8 +39,11 @@ def orientation(line: str) -> str | None:
 NOT_BASES = re.compile(r"/[^/\s]+/|\[[^\]]*\]|\([^)]*\)")   # /5Phos/, [8bp UMI], (A)n
 
 
-def cells(line: str) -> dict[int, str]:
+def cells(line: str, span: tuple[int, int] | None = None) -> dict[int, str]:
     out = {}
+    if span is not None:
+        start, end = span
+        line = " " * start + line[start:end]
     line = NOT_BASES.sub(lambda m: " " * len(m.group()), line)
     # only what lies between the strand's own end labels is sequence: a gutter label
     # ("cDNA") before 5'-/3'- or a note after -3'/-5' is not
@@ -63,11 +66,11 @@ def lint_text(text: str) -> list[tuple[str, str, str, int]]:
     """-> [(caption, upper line, lower line, n bad columns)]"""
     found = []
 
-    def check_pair(caption, a, b):
+    def check_pair(caption, a, b, span_a=None, span_b=None):
         oa, ob = orientation(a), orientation(b)
         if not oa or not ob or oa == ob:
             return
-        ca, cb = cells(a), cells(b)
+        ca, cb = cells(a, span_a), cells(b, span_b)
         both = set(ca) & set(cb)
         bad = [c for c in both if not bases_pair(ca[c], cb[c])]
         if bad:
@@ -90,10 +93,11 @@ def lint_text(text: str) -> list[tuple[str, str, str, int]]:
         workflow = "reaction-panel" in classes.split()
 
         def check_state():
-            strands = {(scope, name): line for scope, name, _, line in explicit}
-            for scope, _, partner, line in explicit:
+            strands = {(scope, name): (line, span) for scope, name, _, line, span in explicit}
+            for scope, _, partner, line, span in explicit:
                 if (scope, partner) in strands:
-                    check_pair(action, strands[scope, partner], line)
+                    other, other_span = strands[scope, partner]
+                    check_pair(action, other, line, other_span, span)
 
         for attrs, row in re.findall(r"<text\b([^>]*)>(.*?)</text>", svg.group(1), flags=re.S):
             # Typed SVG annotations can contain strings such as "5'-phosphate" without
@@ -122,7 +126,11 @@ def lint_text(text: str) -> list[tuple[str, str, str, int]]:
                     r'data-chem-partner="([^"]*)"', attrs,
                 )
                 if relationship:
-                    explicit.append((*relationship.groups(), plain))
+                    bounds = re.search(
+                        r'data-chem-sequence-start="(\d+)" data-chem-sequence-end="(\d+)"', attrs,
+                    )
+                    span = tuple(map(int, bounds.groups())) if bounds else None
+                    explicit.append((*relationship.groups(), plain, span))
             lines.append(plain)
         if workflow:
             check_state()

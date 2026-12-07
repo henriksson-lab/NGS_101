@@ -394,24 +394,38 @@ def render_page():
     index_span, = sp.feature_spans(reference, (index_primer,), {index_primer.role: 6})
     if (index_span.feature.id, index_span.cycle_start, index_span.cycle_end) != ('apex_rip.i7', 1, 6):
         raise ValueError('The conditional TruSeq index contact must lead into the six-base sample index')
+    plan = graph.sequencing['loaded_pool']
     return '\n'.join((
-        head(title),
-        '<main class="wrap"><h1>APEX-RIP</h1>',
+        head(title), '<main class="wrap"><h1>APEX-RIP</h1>',
         '<p><a href="01_apex_rip.html">Research notes</a></p>',
-        info('Private preview of the optimized host-cell RNA route. The historical TruSeq v2 '
-             'guide supplies representative inferred steps. The study guide revision, sample '
-             'variant, exact indexed adapter and primer contacts remain unassigned. The inferred '
-             'enrichment product shows representative universal and indexed adapter intervals. '
-             'The kit guide uses six index bases for the sample sheet. Rev F Table 10 gives a '
-             'parenthesized C for AR013’s seventh cycle, while Adapter Sequences v00 prints A '
-             'after the six bases for index 13. The model leaves the post-index boundary open. '
-             'The study reports paired-end 50 plus indexing, with index cycles unassigned.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_pool')),
+        info('Private preview of the host-cell RNA library. The TruSeq RNA v2 guide '
+             'supports the inferred library chemistry shown here.'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table(
+            (sp.read_spec('Read 1', plan.read_lengths['Read 1'],
+                          'One end of an RNA-derived cDNA fragment', 'include'),
+             sp.read_spec('Read 2', plan.read_lengths['Read 2'],
+                          'Opposite end of the same fragment', 'include'),
+             sp.read_spec('Index 1 (i7)', None, 'Sample index', 'demultiplex')),
+            plan.limitation),
+        info('GEO series GSE106493 lists HiSeq 2000. Individual archive runs remain '
+             'unmatched to the HiSeq 2500 preparation described in the Methods.'),
+        info('Rev F Table 10 gives a parenthesized C for AR013’s seventh cycle. '
+             'Adapter Sequences v00 prints A after the six index bases for index 13. '
+             'The reference leaves this boundary open.'),
+        '<h2>Adapt and enrich the recovered cDNA</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'adapted_cdna',
+                                                    stop_steps={'purify_repaired'})),
+        workflow_panel(workflow_from_protocol_graph(graph, 'amplified_cdna',
+                                                    stop_steps={'purify_ligated'})),
+        '<details><summary>Full host-cell RNA preparation and separate quality check</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_pool')), '</details>',
+        '<details><summary>Conditional TruSeq sequencing-primer footprints</summary>',
         sp.diagram(reference, primers,
                    caption='INFERRED — standard TruSeq contacts on the submitted regional reference. '
                            'Index 1 enters the six-base sample index. The seventh cycle, actual '
                            'index member and historical primer stocks remain unassigned.'),
-        '</main>',
+        '</details>', '</main>',
     ))
 
 

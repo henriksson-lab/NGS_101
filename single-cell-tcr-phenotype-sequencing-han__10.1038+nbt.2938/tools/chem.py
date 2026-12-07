@@ -212,10 +212,37 @@ def source_checks(c,g):
     c('Phenotype and TCR aliquots remain separate',tuple(g.steps['branch'].outputs),('tcr_aliquot','phenotype_aliquot','first_remainder'))
 
 def render_page():
-    return '\n'.join([head(TITLE),'<div class="wrap"><h1>'+TITLE+'</h1>',
+    from page import table
+    from protocol_views import sequencing_limitation
+
+    graph = protocol_graph()
+    endpoint = 'library_at_acquisition'
+    return '\n'.join((head(TITLE), '<div class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="01_han_tcr.html">Research notes</a></p>',
-        info(LIMIT),info(f'The <a href="{CORRIGENDUM}">published correction</a> gives 0.06 µM '
-             'per V-region primer in the first reaction. The nested TCR reaction retains its separately reported 0.6 µM.'),info('Source wording discrepancy: main Methods calls the common5′ handle23bases, while its printed literal and SupplementaryFigure1 give '+str(len(HANDLE5))+'bases. This model retains the literal '+HANDLE5+' and does not infer an omitted base. The combined TCR primer concentration ratio is also left unassigned because the main text gives conflicting prose and numeric values.'),detail(),''.join(workflow_panel(workflow_from_protocol_graph(protocol_graph(),endpoint)) for endpoint in ['library_at_acquisition', 'phenotype_barcoding_product']),'</div>'])
+        '<h2>Sequencing readout</h2>',
+        table(('Output', 'Reported use'), (
+            ('MiSeq Read 1 and Read 2', 'Overlap the mates to recover a TCR or phenotype amplicon.'),
+            ('Plate, row and column barcodes', 'Assign each amplicon to its original well and link the two measurements by cell.'),
+        )),
+        sequencing_limitation(graph.sequencing[endpoint]),
+        info(LIMIT),
+        info(f'The <a href="{CORRIGENDUM}">published correction</a> gives 0.06 µM '
+             'per V-region primer in the first reaction. The nested TCR reaction reports 0.6 µM.'),
+        info(f'The Methods describe a 23-base common 5′ handle. Its printed sequence and Supplementary '
+             f'Figure 1 give {len(HANDLE5)} bases. The schematic uses {HANDLE5}. '
+             'Conflicting prose and numeric values leave the combined TCR primer concentration ratio unassigned.'),
+        '<h2>Cell identification and library pooling</h2>', detail(),
+        workflow_panel(workflow_from_protocol_graph(graph, 'tcr_barcoding_product', stop_steps={'branch'}),
+                       caption='TCR amplicons'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'phenotype_barcoding_product', stop_steps={'branch'}),
+                       caption='Phenotype amplicons'),
+        workflow_panel(workflow_from_protocol_graph(graph, endpoint, stop_steps={'pool'}),
+                       caption='Pooled MiSeq library'),
+        '<details><summary>Full TCR preparation and pooling</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, endpoint)), '</details>',
+        '<details><summary>Full phenotype preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'phenotype_barcoding_product')),
+        '</details></div>'))
 
 def selftest():
     from checks import Check

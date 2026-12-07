@@ -375,6 +375,10 @@ def protocol_graph():
     graph.declare_reviewed_scope((platform.id, 'submit_library', submitted.id), run_source)
     graph.sequence(submitted, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 150, "Read 2": 150},
+        read_uses={
+            "Read 1": "Its strand-specific alignment boundary places the dU call.",
+            "Read 2": "Its alignment supports the properly paired, uniquely mapped read requirement.",
+        },
         limitation="The supplement reports paired 150-base reads on NovaSeq 6000. The sample-index layout and exact primer sites remain open.",
     ))
     graph.declare_reviewed_scope((
@@ -399,18 +403,27 @@ def protocol_graph():
 def render_page():
     from page import head, info
     from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
+    plan = graph.sequencing["submitted_library"]
     return "\n".join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         info('Private schematic based on the ACS article and Supporting Information. '
              'The selected molecular views represent host DNA and the named oligo orders.'),
+        '<h2>Sequencing readout</h2>',
+        read_spec_table(
+            (read_spec(role, plan.read_lengths[role], plan.read_uses[role],
+                       "include" if role == "Read 1" else "not_used")
+             for role in plan.acquired_roles),
+            plan.limitation,
+        ),
+        '<p>Both mates align to hg19 in the human analysis. The reported dU lies one '
+        'base upstream of the Read 1 alignment start on the positive strand, or one '
+        'base downstream of its alignment end on the negative strand.</p>',
+        '<h2>Library preparation</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, "submitted_library")),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        info('The reported paired-end run uses 150 bases per mate. In the human branch, both '
-             'mates are aligned to hg19 and must form a proper pair. The retained Read 1 start '
-             'on the positive strand or end on the negative strand places the reported dU '
-             'one nucleotide beyond that alignment boundary.'),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
         f'<p><a href="{ARTICLE}">Article</a> · <a href="{SUPPLEMENT}">Supporting Information</a> · '
         f'<a href="{NEB_REFERENCE}">NEB primer reference</a> · '
         '<a href="01_ucaps-seq.html">Research notes</a></p></main>',

@@ -67,6 +67,12 @@ strands[1] = ('AAAAAA', strands[1][1], strands[1][2])
 damaged[1] = replace(rows[1], chunks=strands)
 c('Workflow pairing lint rejects a damaged declared duplex',
   bool(lint_text(rendered_reaction_rows(damaged))), True)
+modified = Scene()
+modified.strand('adapter', [Segment('stem', 'ACGTAC'), Segment('extension', 'AAAAAA')])
+modified.anneal('modified strand', [Segment('stem complement', 'GTACGT')],
+                to='adapter', pair=('stem complement', 'stem'), mod5='AmMC6')
+c('Workflow pairing lint ignores strand-end modification labels beside a longer partner',
+  lint_text(rendered_reaction_rows(modified.rows())), [])
 
 
 def rendered_reaction(segments):

@@ -8,7 +8,7 @@ from chemdraw import Scene,Construct,Segment,feature,revcomp,panel,workflow_from
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
-from page import head,info
+from page import head,info,table
 PAGE_FILE='chem.html'
 TITLE='Subassembly — published metagenomic preparation'
 SOURCE='Published NatureMethods DOI10.1038/nmeth.1416 SI MOESM439,Table4 printedp11 and Protocols1–3;final published Online Methods checked for the generic library and sequencing overview'
@@ -198,6 +198,8 @@ def protocol_graph():
             reason='The source reports sequencing after the gel check. Intervening cleanup and loading preparation remain unresolved.')
     g.sequence(pair_library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 36, 'Read 2': 36},
+        read_uses={'Read 1': 'Identify one native fragment-end tag',
+                   'Read 2': 'Identify the tag at the opposite end of the same fragment'},
         limitation='Published Step 8d tag-pairing run, with Ad1_seq and Ad2_seq. Gel QC is reported; actual cleanup and primer landing remain unresolved.'))
     # The lake-sediment library forms an intermolecular blunt joint within its PCR pool.
     concatemer_buffer = reagent('concatemer_ligation_buffer', 'NEB Quick Ligation Buffer', K.CONDITION)
@@ -333,9 +335,39 @@ REVIEWED_TARGETS += tuple(
 
 
 def render_page():
-    g=protocol_graph()
-    return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',info(LIMIT),'<p><a href="01_subassembly.html">Research notes</a></p>',
-        ''.join(workflow_panel(workflow_from_protocol_graph(g,e)) for e in ('ad1_paired_acquisition', 'ad2_paired_acquisition', 'merging_library')),panel(native_tag_scene().rows(),caption='Native-fragment identifier component,not an added random barcode'),'</main>'])
+    from protocol_views import sequencing_limitation
+
+    graph = protocol_graph()
+    ad1 = 'ad1_paired_acquisition'
+    ad2 = 'ad2_paired_acquisition'
+    pairing = graph.sequencing['merging_library']
+    return '\n'.join((
+        head(TITLE), '<main class="wrap"><h1>'+TITLE+'</h1>',
+        '<p><a href="01_subassembly.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        table(('Library', 'Read', 'Bases', 'Reported use'), (
+            ('Subassembly', 'Read 1', str(graph.sequencing[ad1].read_lengths['Read 1']),
+             'Native fragment-end sequence groups reads derived from the same long fragment.'),
+            ('Subassembly', 'Read 2', str(graph.sequencing[ad1].read_lengths['Read 2']),
+             'Breakpoint sequence contributes to local assembly within each tag group.'),
+            *(('Tag pairing', role, str(pairing.read_lengths[role]), pairing.read_uses[role])
+              for role in pairing.acquired_roles),
+        )),
+        sequencing_limitation(graph.sequencing[ad1], 'subassembly'),
+        sequencing_limitation(pairing, 'tag pairing'),
+        info(LIMIT),
+        '<h2>Subassembly library from breakpoint-adapted DNA</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, ad1, stop_steps={'breakpoint_ligation'}),
+                       caption='Ad1 tag-end branch'),
+        '<details><summary>Full Ad1 preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, ad1)), '</details>',
+        '<details><summary>Ad2 tag-end branch</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, ad2)), '</details>',
+        '<details><summary>Independent tag-pairing library</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'merging_library')), '</details>',
+        '<details><summary>Native tag placement</summary>',
+        panel(native_tag_scene().rows(), caption='Native fragment-end identifier'), '</details></main>',
+    ))
 
 def selftest():
     from checks import Check

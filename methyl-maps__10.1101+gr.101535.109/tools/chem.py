@@ -10,7 +10,7 @@ from chemdraw import Construct, Scene, Segment, panel, workflow_from_protocol_gr
 from assembly_geometry import dna_window
 from adapter_ligation import AdapterLigationGeometry
 from endprep import blunt_duplex_scene
-from page import head, info
+from page import head, info, table
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 from protocol_model import molecule, role
@@ -354,13 +354,11 @@ def protocol_graph():
     graph.declare_reviewed_scope(("solid_allocate_beads", "solid_slide", "solid_deposit_beads", loaded.id),
                                  deposition_source)
     graph.sequence(loaded, SequencingPlan(
-        acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1":25, "Read 2":25},
-        read_uses={"Read 1": "Map one of the two source tags independently in color space",
-                   "Read 2": "Map the other source tag independently in color space"},
-        limitation="The study reports 25-base R2 and F2 tags on each SOLiD bead. "
-                   "The two mapped tags are paired computationally. This view does not assign "
-                   "R2 or F2 to a numbered read direction. Exact sequencing primer contacts "
-                   "and platform read geometry remain open."))
+        acquired_roles=("R2", "F2"), read_lengths={"R2": 25, "F2": 25},
+        read_uses={"R2": "Map independently in color space",
+                   "F2": "Map independently in color space"},
+        limitation="The two SOLiD tags from each bead are paired computationally after mapping. "
+                   "Exact sequencing primer contacts and physical read directions remain open."))
     graph.declare_reviewed_scope(
         ("repaired_tags", "mate_pair_linkers", "tag_ligase", ligation_atp.id, "attach_mate_pair_linkers", "linked_tags", "m280", "capture", "bbw_wash", "bw_wash", "neb_wash", "wash_1", "wash_2", "wash_3", "wash_4", "pol_i", "dntps", "nick_translation_condition", "pol_i_treatment",
          "allocate_pcr", "test_p1", "test_p2", "test_mix", "test_mix_components", "test_pcr",
@@ -379,16 +377,23 @@ def protocol_graph():
 
 def render_page():
     graph = protocol_graph()
+    plan = graph.sequencing["solid_sequencing_slide"]
     return "\n".join([
         head("Methyl-MAPS"), '<main class="wrap"><h1>Methyl-MAPS</h1>',
         '<p><a href="01_source_access.html">Research notes</a></p>', info(SOURCE),
-        info("Private preview of the human restriction-enzyme compartment from the repaired precursor used for mate-pair linker ligation."),
+        '<h2>Sequencing readout</h2>',
+        table(("SOLiD tag", "Bases", "Processing"),
+              [(tag, str(plan.read_lengths[tag]), plan.read_uses[tag]) for tag in plan.acquired_roles]),
+        info(plan.limitation),
+        '<h2>Human restriction-enzyme library</h2>',
+        info("Private preview of the restriction-enzyme compartment from the repaired precursor used for mate-pair linker ligation."),
         workflow_panel(workflow_from_protocol_graph(graph, "solid_sequencing_slide")),
+        '<details><summary>Historical guide P1/P2 PCR reference</summary>',
         panel(solid_reference_contacts().rows(),
               caption="INFERRED — P1/P2 PCR contacts on the 2009 SOLiD 3 Plus guide reference"),
-        info(graph.sequencing["solid_sequencing_slide"].limitation),
         info("The original places test and production PCR after on-bead processing. "
              "The selected amplified library band was recovered before SOLiD acquisition."),
+        '</details>',
         "</main>",
     ])
 

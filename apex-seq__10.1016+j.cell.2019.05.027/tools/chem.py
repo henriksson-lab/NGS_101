@@ -381,24 +381,39 @@ def protocol_graph():
     return g
 
 def render_page():
+    import seqprimers as sp
     from page import head, info
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations
 
     graph = protocol_graph()
+    plan = graph.sequencing['loaded_library']
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_apex_seq.html">Research notes</a></p>',
-        info(f'Poly(A)-selected NES cytosol preparation from the '
-             f'<a href="{PUBLISHED}">published article</a>. '
-             'Poly(A) selection shows an illustrative local duplex. '
-             'Full bead-oligo and RNA-tail lengths are unassigned. The blunt and dA-tailed '
-             'cDNA ends follow the cited kit-family reference.'),
+        info(f'Private preview of the poly(A)-selected NES cytosol preparation. '
+             f'<a href="{PUBLISHED}">Published article</a>.'),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table(
+            (sp.read_spec(role, plan.read_lengths[role],
+                          'One end of an RNA-derived cDNA fragment', 'include')
+             for role in plan.acquired_roles),
+            plan.limitation),
+        info(plan.read_uses['Read 1']),
         render_annotations(graph, AnnotationSlot.INTRO),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '<h2>From the recovered RNA to the adapter-bearing library</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'stranded_first_cdna',
+                                                    stop_steps={'select_poly_a'})),
+        workflow_panel(workflow_from_protocol_graph(graph, 'truseq_ligated',
+                                                    stop_steps={'stranded_second_cleanup'})),
+        '<details><summary>Full selected cytosol preparation and MiSeq quality check</summary>',
         workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),
+        '</details>',
+        '<details><summary>Historical kit guides</summary>',
         f'<p><a href="{STRANDED_GUIDE}">TruSeq Stranded mRNA guide</a> · '
         f'<a href="{V2_GUIDE}">TruSeq RNA v2 guide</a></p>',
-        '</main>',
+        '</details>', '</main>',
     ))
 
 

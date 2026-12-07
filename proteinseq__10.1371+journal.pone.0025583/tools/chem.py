@@ -8,6 +8,7 @@ from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, DetailView, AnnotationSlot
 from page import head,info
+import seqprimers as sp
 from protocol_views import render_annotations
 PAGE_FILE='chem.html'
 
@@ -76,8 +77,29 @@ def measure(g,key,x,label):
     return keep
 
 def render_page():
-    g=protocol_graph()
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(g,ENDPOINT))+render_annotations(g,AnnotationSlot.AFTER_WORKFLOW)+'</main>'
+    graph = protocol_graph()
+    plan = graph.sequencing[ENDPOINT]
+    return '\n'.join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>', info(LIMIT),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table(
+            (sp.read_spec('Read 1', plan.read_lengths['Read 1'],
+                          'Six-base sample index and protein-specific DNA reporter sequence',
+                          plan.read_uses['Read 1']),),
+            plan.limitation),
+        info('Count uniquely mapped reporter reads by protein after sample demultiplexing.'),
+        '<h2>Join the selected reporter and add the sequencing index</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'ligation_product',
+                                                    stop_steps={'probe_wash'})),
+        workflow_panel(workflow_from_protocol_graph(graph, 'enrich_product',
+                                                    stop_steps={'preamp_split'})),
+        '<details><summary>Full production path and library quantification</summary>',
+        workflow_panel(workflow_from_protocol_graph(graph, ENDPOINT)), '</details>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '</main>',
+    ))
+
 
 from illumina import P5,P7
 TITLE='ProteinSeq — published solid-phase PLA and NGS continuation'

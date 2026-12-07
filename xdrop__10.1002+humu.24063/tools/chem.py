@@ -9,7 +9,8 @@ from adapter_ligation import AdapterLigationGeometry
 from endprep import blunt_duplex_scene
 from protocol_model import closed_circle, role
 from pcr import PCRGeometry, PCRPrimer
-from page import head,info
+from page import head,info,table
+from protocol_views import sequencing_limitation
 PAGE_FILE='chem.html'
 
 def unknown(label):return Construct([Segment(label,'[unassembled]',placeholder=True)])
@@ -71,12 +72,23 @@ def finish_sequencing(g, library):
 
 def render_page():
     g=protocol_graph()
+    endpoint = ENDPOINTS[0]
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',
         '<p class="research-notes"><a href="'+NOTE+'">Research notes</a></p>',
-        info('Private incomplete source model. '+LIMIT),detail(),
+        '<h2>Sequencing readout</h2>',
+        table(('Output', 'Reported use'), (
+            ('PacBio polymerase read', 'Repeated passes over the SMRTbell insert supply the circular consensus sequence (CCS).'),
+            ('TP53 CCS spanning both sites', 'Phase the two TP53 variants in the same Jurkat DNA molecule.'),
+        )),
+        sequencing_limitation(g.sequencing[endpoint]),
+        info('Private incomplete source model. '+LIMIT),
+        '<h2>SMRTbell library preparation</h2>',
+        workflow_panel(workflow_from_protocol_graph(g, endpoint, stop_steps={'smrtbell_input'})),
+        '<details><summary>Full Jurkat enrichment and library preparation</summary>',
+        workflow_panel(workflow_from_protocol_graph(g, endpoint)), '</details>',
+        '<details><summary>TP53 detector and reference contacts</summary>', detail(),
         panel(detector_reference().rows(), caption='INFERRED — detector contacts on TP53 RefSeqGene'),
-        ''.join(workflow_panel(workflow_from_protocol_graph(g,x)) for x in ENDPOINTS),
-        info(g.sequencing[ENDPOINTS[0]].limitation), '</main>'])
+        '</details></main>'])
 
 def selftest():
     from checks import Check

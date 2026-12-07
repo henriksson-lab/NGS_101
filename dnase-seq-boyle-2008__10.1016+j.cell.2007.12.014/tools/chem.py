@@ -37,7 +37,10 @@ def render_page():
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p class="research-notes"><a href="' + NOTES + '">Research notes</a></p>',
              info(SOURCE), info(SUMMARY), info('Private partial source model. ' + CAVEAT)]
-    parts.extend(['<h2>Sequencing boundary</h2>',
+    parts.extend(['<h2>Sequencing readout</h2>',
+                  '<p>One Solexa tag reports a DNase-cleaved end. The alignment input '
+                  'contains 20 genomic bases per tag. The original acquisition cycles '
+                  'remain open.</p>',
                   '<p>' + html.escape(plan.limitation) + '</p>',
                   sp.read_content_table(plan.library, plan.primers, acquired_roles=plan.acquired_roles,
                                         unassigned_roles=plan.unassigned_roles, read_uses=plan.read_uses),
@@ -413,8 +416,10 @@ def protocol_graph():
         'cited MPSS, DNase-chip and plasmid-cloning methods have distinct endpoints.'))
     g.add_source_item(SourceItem(
         'solexa_run_assignment', 'Selected Solexa acquisition cycles',
-        'The original Methods and GSM252783 identify the Solexa run class. The released '
-        'tag length does not establish exact acquired cycles or other mate and index acquisition.'))
+        'The original Methods and GSM252783 identify the Solexa run class. The sample has no '
+        'SRA relation or per-sample supplementary file in its GEO text record. The series '
+        'bundle lists GFF and PAIR files. The reported 20-base alignment tags leave actual '
+        'Solexa cycles and other mate and index acquisition unassigned.'))
     return g
 
 def selftest():

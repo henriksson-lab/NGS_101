@@ -546,16 +546,22 @@ def protocol_graph():
                 S.GENERIC, ((kept, R.TEMPLATE), (platform, R.CONDITION)), (lib,),
                 changes_molecule=False, source=run_source)
         g.declare_reviewed_scope((load_step, lib.id), run_source)
-        read_2_use = {
-            'hic': 'Filter Read 2 by ligation linker 1 or 2 before Hi-C alignment. '
-                   'Store spatial barcode information separately in the contact pair file.',
-            'rna': 'Extract spatial barcodes A and B and the UMI from Read 2 for the '
-                   'gene-by-barcode expression matrix.',
+        read_uses = {
+            'hic': {
+                'Read 1': 'Genomic sequence for contact mapping.',
+                'Read 2': 'Filter by ligation linker 1 or 2 before Hi-C alignment. '
+                          'Store spatial barcodes separately in the contact pair file.',
+            },
+            'rna': {
+                'Read 1': 'Transcript-derived sequence for expression mapping.',
+                'Read 2': 'Extract spatial barcodes A and B and the UMI for the '
+                          'gene-by-barcode expression matrix.',
+            },
         }[name]
         g.sequence(lib, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': 150, 'Read 2': 150},
-            read_uses={'Read 2': read_2_use},
+            read_uses=read_uses,
             limitation='The manuscript reports paired-end 150-base acquisition. '
                        'Exact primer sites, index reads and replicate pooling remain unassigned.',
         ))
@@ -580,21 +586,36 @@ def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
     from protocol_views import render_annotations
+    from seqprimers import read_spec, read_spec_table
 
     graph = protocol_graph()
     title = "Spatial Hi-C-RNA"
+    hic = graph.sequencing["hic_library"]
+    rna = graph.sequencing["rna_library"]
     return "\n".join((
         head(title),
         f'<main class="wrap"><h1>{title}</h1>',
+        '<p><a href="01_spatial-hi-c-rna.html">Research notes</a></p>',
         info("The two workflows follow the separate DNA and RNA fractions. Table S7 establishes the P5 stock. Occupied contacts and sequencing-primer geometry remain open."),
+        '<h2>Sequencing readout</h2>',
+        '<p>The chromatin contact and expression libraries use paired 150-base reads '
+        'on NovaSeq X Plus.</p>',
+        '<h3>Hi-C readout</h3>',
+        read_spec_table((
+            read_spec("Read 1", hic.read_lengths["Read 1"], hic.read_uses["Read 1"], "include"),
+            read_spec("Read 2", hic.read_lengths["Read 2"], hic.read_uses["Read 2"], "include"),
+        ), hic.limitation),
+        '<h3>RNA readout</h3>',
+        read_spec_table((
+            read_spec("Read 1", rna.read_lengths["Read 1"], rna.read_uses["Read 1"], "include"),
+            read_spec("Read 2", rna.read_lengths["Read 2"], rna.read_uses["Read 2"], "extract"),
+        ), rna.limitation),
         "<h2>Hi-C library</h2>",
         workflow_panel(workflow_from_protocol_graph(graph, "hic_library")),
-        info(graph.sequencing["hic_library"].read_uses["Read 2"]),
         "<h2>RNA library</h2>",
         workflow_panel(workflow_from_protocol_graph(graph, "rna_library")),
-        info(graph.sequencing["rna_library"].read_uses["Read 2"]),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        '<p><a href="01_spatial-hi-c-rna.html">Research notes</a></p></main>',
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        '</main>',
     ))
 
 

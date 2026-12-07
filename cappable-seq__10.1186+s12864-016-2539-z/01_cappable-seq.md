@@ -84,3 +84,10 @@ two retained reference strands. The source inventory records the
 published extraction boundary, capping, fragmentation, capture and
 decapping separately from the 2015 kit-family comparison. The
 historical kit and actual primer occupancy still limit publication.
+
+The 2016 Methods identify the kit family. The 2018 NEB Cappable-seq
+article specifies E7330, while a separate vendor PDF export identifies
+E7300. Both are comparisons for the named kit family. The study's
+kit catalogue number, revision and index acquisition remain open.
+[NEB Expressions 2018, p. 14](https://www.neb.com/-/media/nebus/files/expressions/nebexpressions_issuei_2018.pdf#page=14)
+[NEB Cappable-seq procedure, PDF export p. 3](https://www.neb.com/en-au/protocols/2018/01/19/cappable-seq-for-prokaryotic-transcription-start-site-determination?pdf=true#page=3)

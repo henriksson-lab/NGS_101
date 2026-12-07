@@ -34,7 +34,13 @@ def render_page():
     g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
-             info('Private incomplete model. ' + CAVEAT)]
+             '<h2>Sequencing readout</h2>', info(READOUT),
+             '<h2>HindIII contact junction</h2>', info('Private incomplete model. ' + CAVEAT),
+             workflow_panel(workflow_from_protocol_graph(g, 'join_product', stop_steps={'fix'})),
+             '<h2>From the selected junction-bearing fragments to the library</h2>',
+             workflow_panel(workflow_from_protocol_graph(g, 'sequencing_library',
+                                                         stop_steps={'gel_selection_step'})),
+             '<details><summary>Full preparation, analytical comparisons and oligo orders</summary>']
     if callable(globals().get('oligos')):
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
@@ -46,7 +52,7 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(
             g, 'production_cleanup_comparison',
             stop_steps={'post_cleanup_qc', 'pre_cleanup_qc'})),
-        render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), info(READOUT), '</main>',
+        '</details>', render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), '</main>',
     ])
     return '\n'.join(parts)
 
@@ -78,7 +84,14 @@ TITLE='Hi-C (original2009)'
 NOTES='01_hi-c-original.html'
 SOURCE='<a href="https://doi.org/10.1126/science.1181369">Defining article</a>; Associated author manuscript PMC2858594, main112–118 and Fig1caption320; <a href="https://www.aidenlab.org/papers/Science.Genome.Folding.Supplemental.pdf">Original Supporting Online Material</a>, Hi-C methods pp. 2–5'
 CAVEAT='Selected HindIII branch. The local restriction and junction drawings derive from Figure 1A and the HindIII cut site. The original Supporting Online Material identifies biotin-14-dCTP and its removal at unligated ends. The historical paired-end adapter and primer orders are source-backed. A selected sealed end is inferred. Native junction occupancy and PCR contacts remain open. The NcoI replication uses a separate route.'
-READOUT='Illumina Genome Analyzer. The original alignment methods describe two 76-base reads per pair.'
+READOUT = (
+    'The Illumina Genome Analyzer reads opposite ends of each retained contact fragment. '
+    'The original alignment methods use paired 76-base reads. The HindIII GM06990 archive '
+    'sample <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM455133">GSM455133</a> '
+    'links to <a href="https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX011608">SRR027956</a>, '
+    'which reports a mean of 152 deposited bases per paired spot. The lane-specific cycle '
+    'mask and exact occupied sequencing primers remain open.'
+)
 PREVIEWS=(("Source-qualified partial molecular route","sequencing_library"),
           ("Analytical production cleanup comparison","production_cleanup_comparison"))
 
@@ -415,6 +428,7 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         'native_paired_end_acquisition', 'Native paired sequencing primer and lane programming',
         'The Science article and SOM Section II establish two GM06990 lanes and paired '
-        '76-base alignment inputs. The instrument mask and actual occupied run primers '
+        '76-base alignment inputs. GSM455133 links to SRR027956, with a matching '
+        'mean of 152 deposited bases per paired spot. The instrument mask and actual occupied run primers '
         'remain open.'))
     return g

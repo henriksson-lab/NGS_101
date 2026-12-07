@@ -13,7 +13,7 @@ from page import head, info
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import AnnotationSlot, DepositedReadLayout, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind
 from protocol_model import molecule, role
-from protocol_views import deposited_read_layouts, render_annotations
+from protocol_views import render_annotations
 
 PAGE_FILE = "fclip-seq.html"
 SOURCE = "Kim, Jeong and Kim, doi:10.1016/j.molcel.2017.03.013; reported procedure for GEO GSM2459873 and published Table S5."
@@ -332,18 +332,29 @@ def protocol_graph():
 
 
 def render_page():
+    from seqprimers import read_spec, read_spec_table
+
     graph = protocol_graph()
+    plan = graph.sequencing["library_submitted"]
+    archive = plan.deposited_reads[0]
     return "\n".join([
         head("fCLIP-seq"), '<main class="wrap"><h1>fCLIP-seq</h1>',
         '<p><a href="01_fclip-seq.html">Research notes</a></p>', info(SOURCE),
         info("Private preview of HEK293T fCLIP-seq using the matched sample record. "
              "Table S5 supplies the ordered stocks. The inferred primer contacts and indexed duplex describe selected template copies."),
-        f'<p><a href="{TABLE_S5}">Published Table S5</a></p>',
+        '<h2>Sequencing readout</h2>',
+        read_spec_table(
+            (read_spec(role, None, plan.read_uses[role], "include")
+             for role in plan.acquired_roles),
+            "The HEK293T replicate was sequenced on HiSeq 2500. Exact acquired cycles and "
+            "primer placement remain open.",
+        ),
+        f'<p>The archive run <a href="{archive.source_url}">{archive.accession}</a> reports '
+        f'{archive.reads[0][1]} and {archive.reads[1][1]} deposited bases for Read 1 and Read 2.</p>',
+        '<h2>Library preparation</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, "library_submitted")),
-        deposited_read_layouts(graph.sequencing["library_submitted"]),
-        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        info("The sample record reports paired-end HiSeq 2500 sequencing. "
-             "Read lengths and primer placement remain open."),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW, collapse_detail_views=True),
+        f'<p><a href="{TABLE_S5}">Published Table S5</a></p>',
         "</main>",
     ])
 
