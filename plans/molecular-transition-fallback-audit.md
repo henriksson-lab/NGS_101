@@ -7137,3 +7137,14 @@ Use that copy for the library display where possible. When a separate
 display is needed for labels or feature spans, validate that its fixed
 bases agree with the represented copy. Keep exact acquired read roles
 open whenever the original source only supports a compatible scaffold.
+
+### Checkpoint 13140 review workflow length after moving the readout
+
+The last pass put the readout within immediate reach, but some defaults
+still show more than twenty reaction labels. Inspect the complete closed
+view after adding an early readout. Where the graph already has a suitable
+named intermediate, start the default workflow there and fold preceding
+bench handling. Preserve visible changes that explain the library, keep
+the graph and reaction states shared, and check that the shorter view
+retains a visible sequence-bearing reaction. Record any route that still
+needs a dedicated workflow edit.

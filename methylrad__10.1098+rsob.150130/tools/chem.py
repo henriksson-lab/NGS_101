@@ -379,8 +379,9 @@ PAGE_FILE = 'methylrad.html'
 
 def render_page():
     from page import head, info, caveat, table
-    from chemdraw import panel
-    from protocol_views import assemble_page, WorkflowSection, PlanLimitationSection
+    import seqprimers as sp
+    from chemdraw import panel, protocol_graph_panels
+    from protocol_views import assemble_page
     from chemistry_validation import check_graph, Status
     g = protocol_graph()
     g.require_publishable()
@@ -389,7 +390,13 @@ def render_page():
     intro += caveat('This is a source-qualified preparation with known adapter components. Occupied genomic substrates, cleavage distributions, terminal phosphorylation, sealed ligation/PCR products, sample-index assignments and complete sequencing-primer landings remain unassembled in the physical graph. Conditional copied-end references below are explicitly labelled. The workflow records these limits; it does not establish complete reaction validation or confirmed missing disclosure.')
     intro += caveat('Published polarity discrepancy: overview §2.1 says four-base 5′ overhangs; Figure 1 caption says four-base 3′ overhangs. The selected digest diagram follows §2.1 and the <a href="' + FSPEI_SOURCE + '">NEB FspEI cut specification</a>. The cited <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3131316/">Cohen-Karni enzyme characterization</a> also supports the staggered family cut offsets. Table S5 places the compatible NNNN at the antisense 5′ end. Actual fragment sequences and ligation occupancy remain open.')
     intro += caveat('INFERRED — the workflow and primer views include a conditional 32-nt symmetrically methylated tag with different adapters at its ends. Genomic bases, occupied junctions, complete end chemistry and sample-index values remain unassigned. Known primer footprints validate only this reference; they do not complete the physical reaction graph.')
-    preparation = WorkflowSection('Preparation, molecule by molecule')
+    plan = g.sequencing['library']
+    readout = sp.read_spec_table((
+        sp.read_spec('Read 1', plan.read_lengths['Read 1'],
+                     'FspEI tag. ' + plan.read_uses['Read 1'], 'include'),
+        sp.read_spec('Index 1 (i7)', None, 'Six physical sample-index positions; acquisition unassigned',
+                     'undetermined'),
+    ), plan.limitation)
     references = ''
     references += '<h2>Primer design and copied arms</h2>'+table(('Source primer','5′→3′ ordering pattern','Binding / contributed sequence'),(
         ('P1', '<code>'+P1+'</code>', 'First-PCR forward primer; binds the Read1 adapter arm.'),
@@ -405,7 +412,12 @@ def render_page():
     claims = check_graph(g)
     references += '<h2>Validation scope</h2>' + table(('Molecular claim', 'Count'), tuple((status.value, str(sum(c.status == status for c in claims))) for status in Status))
     return assemble_page(g, [head('MethylRAD'), intro, AnnotationSlot.INTRO,
-        preparation, AnnotationSlot.AFTER_WORKFLOW, references, PlanLimitationSection('library'),
+        '<h2>Read layout</h2>', readout,
+        '<h2>From the retained FspEI digest to the sequenced library</h2>',
+        protocol_graph_panels(g, collapse_precursors=True,
+                              first_view=(('library', 'digest_qc_remainder'),)),
+        '<details><summary>Conditional contacts, adapter orders and validation scope</summary>',
+        AnnotationSlot.AFTER_WORKFLOW, references, '</details>',
         '<p><a href="01_methylrad.html">Research note and source differences</a></p></div>'])
 
 if __name__ == '__main__':

@@ -30,7 +30,7 @@ FINAL_CAPTION='INFERRED — two-stage completion with Table 1 index 1–12 famil
 SEQ_PRIMERS=()
 SEQUENCING_ENDING='Section 6 describes single-read 50-base HiSeq or 75-base MiniSeq/NextSeq runs as generally sufficient, depending on viewpoint primer placement. The index is six bases in Table 1.'
 SEQUENCING_UNAVAILABLE='Exact loaded sequencing oligos and a particular acquired run are unassigned; source PCR-site architecture does not itself establish the loaded primer.'
-READ_SPECS=(sp.read_spec('Read 1','50 or 75 source examples','optional spacer, viewpoint genomic arm, then captured reporter','include'),sp.read_spec('Index 1 (i7)','6','sample identity; selected index unassigned','demultiplex'))
+READ_SPECS=(sp.read_spec('Read 1','50 or 75 source examples','optional spacer, viewpoint genomic arm, then captured reporter','include'),sp.read_spec('Index 1 (i7)','unassigned','six-base physical sample index; acquired cycles unassigned','undetermined'))
 
 def oligos():
     return ('Reading inverse-PCR tail: 5′-'+READING_TAIL+'-[optional 0–5-base spacer]-[viewpoint arm]-3′',

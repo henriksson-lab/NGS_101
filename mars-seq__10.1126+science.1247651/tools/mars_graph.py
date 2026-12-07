@@ -56,9 +56,11 @@ def ivt_state(stage="intact",dnase=False,*,template_state=None):
   promoter = Construct(template).span("T7 promoter")
   initial = transcript[0].top
   start = promoter[1] - len(initial)
-  if not next(segment for segment in template if segment.name == "T7 promoter").top.endswith(initial):
-   raise ValueError("Initial RNA bases must match the coding end of the T7 promoter")
-  sc.strand("aRNA", transcript, at=start, label=rna_label+" aligned to the copied DNA interval")
+  known_rna = "".join(part.top for part in transcript if not part.is_role_token())
+  copied_dna = "".join(part.top for part in template if not part.is_role_token())
+  if copied_dna[start:].replace("T", "U") != known_rna:
+   raise ValueError("The fixed T7 RNA interval must match the copied coding sequence")
+  sc.strand("aRNA", transcript, label=rna_label)
   add_duplex(sc, "original promoter DNA", template, "Retained DNA duplex, coding strand",
              complement_label="Retained DNA duplex, T7 template strand")
   ercc = template_state.strands["ERCC duplexes"]
@@ -130,13 +132,21 @@ WELL_NT,UMI_NT,RANDOM_NT=6,4,3
 NOTES="01_mars-seq.html"
 SOURCE="https://doi.org/10.1126/science.1247651"
 RT2="TCTAGCCTTCTCGCAGCACATC"
-READ_LIMIT="Original2014SupplementMethods:HiSeq2500 paired-end; cycle numbers/index acquisition unassigned. Canonical TruSeq sites provide only computed endpoint compatibility; loaded sequencing oligos remain unverified."
-CAVEAT="The ligation panel shows the representative acceptor class in Supplementary Fig. S2. INFERRED—Original SupplementTableS7 prints RT2 TCTAGCCTTCTCGCAGCACATC, whereas Methods calls it complementary to adapterAGATCGGAAGAGCGTCGTGTAG. Its reversal CTACACGACGCTCTTCCGATCT equals the computed adapter reverse complement; possible3′→5′listing is unresolved. The printed oligo is retained without choosing its landing; the expected Read1-side PCR daughter remains inferred. Later2019RT2 does not settle the2014order. Original2014fullMethods coauthor upload is independently distinguished from the two-page table extract. ExoI follows24wellintermediatepooling, then1.2×SPRI/192cellbatches; no2019reagent/order inheritance."
+READ_LIMIT = ("The 2014 supplementary Methods specify paired-end HiSeq 2500. Cycle counts "
+              "and index acquisition remain unassigned. The inferred TruSeq sites show "
+              "compatible priming positions on the expected PCR daughter.")
+CAVEAT = ("Supplementary Table S7 prints RT2 as <code>TCTAGCCTTCTCGCAGCACATC</code>. "
+          "The Methods describe a primer complementary to the ligated adapter, which "
+          "gives <code>CTACACGACGCTCTTCCGATCT</code> in 5′→3′ order. The printed sequence "
+          "may be in 3′→5′ order. Its physical contact remains unresolved, so the "
+          "Read 1 side of the final library is inferred.")
 # Original2014TableS7 splits each printed PCR primer across sequence/role-label lines.
 SOURCE_OLIGO_EXCEPTIONS={"pcr_forward":"Jaitin2014TableS7: role label interrupts two printed sequence lines; assembled directly from the original table.","pcr_reverse":"Jaitin2014TableS7: role label interrupts two printed sequence lines; assembled directly from original table."}
 
 TITLE=PROTOCOL+" — native three-level indexed T7 amplification"
-SUMMARY="Actual RT1-extended cDNA becomes a paired T7-promoter template. T7 makes new RNA copies, DNA-template digestion precedes physical recovery, and fragmented RNA acquires a phosphorylated/C3-blocked pool adapter before RT2 and PCR."
+SUMMARY=("Read 1 carries adapter random bases, the pool barcode and the RNA tag. "
+         "Read 2 carries the cell-well barcode and UMI added at first-strand synthesis. "
+         "The 2014 study reports paired-end HiSeq 2500 sequencing and leaves cycle counts unassigned.")
 ADAPTER_MOD3="C3 spacer; no3′OH"
 INDEX=feature("pool_barcode","sample_index","fixed",note="Representative ix1 source adapter; inline4-base identity, not an instrument index read")
 CELL=feature("cell_barcode_well","cell_barcode","whitelist",whitelist=PROTOCOL+" RT1 set")

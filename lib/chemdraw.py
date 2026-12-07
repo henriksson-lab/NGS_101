@@ -885,6 +885,7 @@ def _workflow_start(graph: ProtocolGraph, terminal: str, stop_steps) -> str:
 def protocol_graph_panels(graph: ProtocolGraph, cls: str = "long", *,
                           annotations: bool = False,
                           paths: tuple[tuple[str, tuple[str, ...]], ...] | None = None,
+                          first_view: tuple[tuple[str, str], ...] = (),
                           private_preview: bool = False,
                           collapse_precursors: bool = False) -> str:
     """Render sequencing lineages, produced precursors, and every other terminal.
@@ -906,6 +907,11 @@ def protocol_graph_panels(graph: ProtocolGraph, cls: str = "long", *,
 
     ``collapse_precursors`` puts separately drawn precursors after the main
     spine in a closed disclosure. Their use still appears on the main spine.
+
+    ``first_view`` supplies (endpoint, starting material) pairs on production
+    spines. Their diagrams derive from the same graph as the full workflow,
+    which remains available in a closed disclosure. Validation and source
+    annotations stay outside the disclosure.
 
     ``private_preview`` permits local rendering while graph requirements remain
     open. Publication metadata is emitted only after publication validation.
@@ -960,6 +966,20 @@ def protocol_graph_panels(graph: ProtocolGraph, cls: str = "long", *,
         if producer is not None:
             pending.extend(port.material for port in producer.inputs
                            if port.role in contributing_roles)
+
+    for endpoint, start in first_view:
+        if endpoint not in production_materials or start not in graph.materials:
+            raise ValueError("first-view path needs a production endpoint and known start")
+        producer = graph.producer_of(start)
+        stop = frozenset({producer.id}) if producer is not None else frozenset()
+        if endpoint == start or _workflow_start(graph, endpoint, stop) != start:
+            raise ValueError("first-view start must precede the endpoint on its display spine")
+        material = graph.materials[endpoint]
+        panels.append(workflow_panel(
+            workflow_from_protocol_graph(graph, endpoint, stop_steps=stop), cls=cls,
+            caption=f'{graph.materials[start].label} → {material.label}'))
+    if first_view:
+        panels.append("<details><summary>Full preparation and material outcomes</summary>")
 
     if paths is not None:
         displayed = set()
@@ -1077,6 +1097,8 @@ def protocol_graph_panels(graph: ProtocolGraph, cls: str = "long", *,
                 f'<section data-graph-target="{target}" '
                 f'data-graph-disposition="{html.escape(terminal.disposition.value, quote=True)}">'
                 f'{body}</section>')
+        panels.append("</details>")
+    if first_view:
         panels.append("</details>")
     if annotations:
         for slot in (AnnotationSlot.AFTER_WORKFLOW, AnnotationSlot.SEQUENCING):

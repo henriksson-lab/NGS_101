@@ -13,8 +13,12 @@ if revcomp(S.BRANCH_T[:12])!=S.BRANCH_B+'G':raise ValueError('physical BranchB3�
 TITLE='stLFR — single-tube long-fragment reads'
 NOTES='01_stlfr.html'
 SOURCE='Wang2019 GenomeResearch doi:10.1101/gr.245126.118 Methods; Cheng2018 original detailedprotocol doi:10.1038/protex.2018.116 steps61–81 and original orderedworkbook.'
-SUMMARY='Selected singleTransposon1T/3′branch route forstLFR1–3: capture on preassembled3setbarcoded beads, RNA-splinted barcode ligation, source digestions/washes, recessed3′branch ligation, PCR and reportedBGI circle/DNB readout.'
-CAVEAT='ThreeN10barcode sets and source modifications remain local; multiple long molecules can share a bead barcode. Native genomic ends/gaps and physical BGIcircle assembly remain unassigned. Original branchPCR and common-adapter variants are disclosed below. No two-transposon/I llumina alternative is substituted. Hydrolysis/collision/nonamplification are not physical discard classes.'
+SUMMARY=('The BGISEQ-500 output contains two 100-base genomic reads. The detailed '
+         'protocol associates a 42-position co-barcode string with Read 1. Its '
+         'three barcode sets come from a bead adapter joined to captured genomic DNA '
+         'by RNA-splinted ligation before the branch adapter is added.')
+CAVEAT=('A bead barcode can label multiple long DNA molecules. The genomic ends and '
+        'the physical structure of the BGISEQ-500 circle remain unresolved.')
 READOUT_REFERENCE=Construct([role('BGI native readout flank; physical circle geometry unassigned'),*S.barcode_read().segments,role('genomic subfragment'),role('native circle/DNB assembly unassigned')],name='stLFR source readout reference; physical circle not constructed')
 FINAL_CAPTION='Source42position barcode architecture and genomic readout; this is not a drawn physical DNAcircle.'
 FINAL_LIBRARY=None

@@ -324,6 +324,14 @@ headings and construct-only pages for manual inspection.
 Use `--first-view` to prioritize expanded secondary material and pages
 whose recognized readout follows a long workflow.
 
+For a default workflow that starts from an already represented intermediate,
+pass `first_view=((endpoint, starting_material),)` to `protocol_graph_panels()`.
+Both entries are graph material IDs. The starting material must be on the
+display spine leading to a retained production endpoint. The renderer keeps
+the complete preparation in a disclosure and displays its validation warnings
+outside it. Check the first view for visible sequence and retain any source
+discrepancies that affect its library or readout.
+
 Use `--restoration-queue` for disabled published entries. It sorts private previews
 with passing visible-sequence checks first, then uses recorded source-review
 blockers to prioritize inspection. Build the candidate's private preview directly

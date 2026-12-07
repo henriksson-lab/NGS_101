@@ -33,7 +33,8 @@ def oligo_rows(rows):
 
 def render(m, *, private_preview: bool = False, compact_first_view: bool = False,
            supporting_sections: tuple[str, ...] = (), link_readout: bool = False,
-           collapse_precursors: bool = False) -> str:
+           collapse_precursors: bool = False,
+           first_view: tuple[tuple[str, str], ...] = ()) -> str:
     graph_factory = getattr(m, "protocol_graph", None)
     graph = graph_factory() if callable(graph_factory) else None
     if graph is not None and not private_preview:
@@ -80,15 +81,16 @@ def render(m, *, private_preview: bool = False, compact_first_view: bool = False
             parts[1] = '<div class="wrap" data-protocol-complete="true">'
         parts.extend(['<h2>Reaction workflow</h2>',
                       protocol_graph_panels(graph, cls="long", private_preview=private_preview,
-                                            collapse_precursors=collapse_precursors)])
+                                            collapse_precursors=collapse_precursors,
+                                            first_view=first_view)])
         annotations(AnnotationSlot.AFTER_WORKFLOW)
     elif workflow is not None:
         parts.extend(['<h2>Reaction workflow</h2>', workflow_panel(workflow, cls="long")])
-    for title, markup in getattr(m, "TOPOLOGY_PANELS", ()):
-        parts.extend([f'<h2>{title}</h2>', markup])
     plans = _distinct_plans(graph)
     if link_readout:
         parts.append('<section id="sequencing-readout" aria-label="Sequencing readout">')
+    for title, markup in getattr(m, "TOPOLOGY_PANELS", ()):
+        parts.extend([f'<h2>{title}</h2>', markup])
     if _render_separate_readouts(m, plans):
         _render_terminal_sequencing(m, graph, plans, parts, annotations)
     else:

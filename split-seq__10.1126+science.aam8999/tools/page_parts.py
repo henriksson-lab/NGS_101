@@ -108,13 +108,15 @@ def render_page(protocol, *, graph_factory=None):
        f'2021 Table S3 terminal C*T modification. Whether the difference reflects a '
        f'version change or omitted notation is unresolved; the official 2021 publisher '
        f'attachment has not been compared byte for byte.</div>' if micro else ''),
-      f'<h2>Key oligos</h2><seq>{"".join(oligos)}</seq>',
-      '<h2>Reaction workflow</h2>',protocol_graph_panels(graph,cls="long"),
-      ("" if micro else _splint_panels(graph)),
-      (sp.diagram(final,S.MICRO_SEQ_PRIMERS) if micro else
-       sp.unavailable_diagram(final,"the downstream primer-binding geometry has not yet been reconstructed")),
-      '<h2>Read layout</h2>',panel([strand_row(r1,prefix="Read 1  ",suffix=""),strand_row(r2,prefix="Read 2  ",suffix="")],cls="small",caption=("Read lengths (Read 1 74 nt, Read 2 86 nt, index 6 nt) are from the 2019 bioRxiv v2 supplementary methods and the authors' 2024 <i>Nature Protocols</i> procedure (Read 1 74 nt or longer); the 2021 <i>Science</i> supplementary methods were not available." if micro else "Published SPLiT-seq architecture: transcript in Read 1; combinatorial identity in Read 2.")),
-      table(("Read","Reports"),rows),
+      (f'<h2>Key oligos</h2><seq>{"".join(oligos)}</seq>' if micro else ''),
+      ('<h2>Reaction workflow</h2>' + protocol_graph_panels(graph,cls="long") if micro else ''),
+      (sp.diagram(final,S.MICRO_SEQ_PRIMERS) if micro else ''),
+      '<h2>Read layout</h2>',
+      (panel([strand_row(r1,prefix="Read 1  ",suffix=""),
+              strand_row(r2,prefix="Read 2  ",suffix="")], cls="small",
+             caption="Read lengths (Read 1 74 nt, Read 2 86 nt, index 6 nt) are from the 2019 bioRxiv v2 supplementary methods and the authors' 2024 <i>Nature Protocols</i> procedure (Read 1 74 nt or longer); the 2021 <i>Science</i> supplementary methods were not available.")
+       if micro else ''),
+      (table(("Read","Reports"),rows) if micro else ''),
       ("" if micro else info(
           'NCBI RunInfo reports the cultured-cell comparison as paired-end NextSeq 550 acquisition '
           'with a mean of 160 bases per spot in <a href="https://www.ncbi.nlm.nih.gov/sra/?term=SRR6750056">'
@@ -133,4 +135,14 @@ def render_page(protocol, *, graph_factory=None):
       ], ("Read contents and primer landing sites are derived from Supplementary Table S3; "
           "cycle numbers are from the 2019 bioRxiv v2 supplement and 2024 protocol."
           if micro else "Read roles and contents are source-declared; Table S12 prints the PCR oligos, but this model has not reconstructed the exact primer-binding geometry.")),
+      ('' if micro else sp.unavailable_diagram(
+          final, "Native sequencing primer occupancy and the final library ends remain unassigned")),
+      ('' if micro else '<h2>From the barcoded cDNA to the library</h2>'
+       + '<p>Reverse transcription adds barcode 1. Two splinted ligations add barcodes 2 and 3. '
+         'Library PCR supplies the fourth sublibrary barcode.</p>'
+       + protocol_graph_panels(graph, cls="long",
+                               first_view=(("library", "captured_cdna"),))),
+      ('' if micro else '<details><summary>Splinted ligation junctions</summary>'
+       + _splint_panels(graph) + '</details>'),
+      ('' if micro else f'<details><summary>Oligo orders</summary><seq>{"".join(oligos)}</seq></details>'),
       '</div>'])

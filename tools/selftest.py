@@ -354,6 +354,14 @@ check("precursor disclosure preserves both the visible production path and the s
        _collapsed_branch.index("<summary>Supporting preparation workflows</summary>")),
       (2, 1, True, True))
 
+_compact_branch = measure(protocol_graph_panels(
+    branch_graph, first_view=(("library", "a"),)))
+check("a compact production view keeps its visible sequence and the full reference workflows",
+      (_compact_branch["visible_steps"], _compact_branch["hidden_steps"],
+       _compact_branch["visible_sequence_gate"]), (1, 3, True))
+check.raises("a compact workflow rejects a start on a different branch",
+             lambda: protocol_graph_panels(branch_graph, first_view=(("library", "b"),)))
+
 decision_graph = ProtocolGraph("Analytical result feeding production", authority="test source")
 sample = decision_graph.input("sample", "Prepared DNA", MaterialKind.MOLECULAR, primary=True,
                               state=Construct([Segment("unknown fixture", "XXXX", placeholder=True)]))

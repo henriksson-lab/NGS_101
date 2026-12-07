@@ -90,7 +90,12 @@ SEQUENCING_ENDING = (
     'Final library PCR cycles were selected by qPCR after the five-cycle pre-amplification.'
 )
 SEQUENCING_UNAVAILABLE='HiSeq2500 single-end60or76bp is source reported; exact run-primer molecules, acquired index mask and selected index member remain unassigned.'
-READ_SPECS=(sp.read_spec('Read 1','60or76','bisulfite-derived genomic sequence; CpG T signal combines5fC/5caC and incomplete protection background','include'),sp.read_spec('Index 1 (i7)','unassigned','NEBNext Index Primers Set1 sample index; member unassigned','undetermined'))
+READ_SPECS = (
+    sp.read_spec("Read 1", "60 or 76", "Bisulfite-derived genomic sequence with combined "
+                 "CpG 5fC/5caC signal and incomplete-protection background", "include"),
+    sp.read_spec("Index 1 (i7)", "unassigned", "NEBNext Index Primers Set 1. "
+                 "Index member and acquisition remain unassigned.", "undetermined"),
+)
 
 def adapter_scene():
  sc=Scene();core=ADAPTER_F[-13:-1]
@@ -239,26 +244,34 @@ def protocol_graph():
 
 def render_page():
  from page import head,info
- from chemdraw import panel
+ from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
  from protocol_views import assemble_page,WorkflowSection
  g=protocol_graph()
+ workflow = workflow_from_protocol_graph(g, "loaded_library", stop_steps={"adapter_cleanup"})
  return assemble_page(g,(head(TITLE),'<div class="wrap" data-protocol-complete="true">',f'<h1>{TITLE}</h1>',f'<p class="research-notes"><a href="{NOTES}">Research notes</a></p>',info(SOURCE),
-  '<h2>Protect ordinary CpG cytosines before conversion</h2>',
-  '<p>Genome-scale MAB-seq ligates methylated adapters, then uses two rounds of M.SssI with SAM to protect unmodified CpG cytosines. Bisulfite treatment leaves a combined5fC/5caC signal reported as T. Five-cycle preamplification precedes qPCR-guided final amplification.</p>',
+  '<h2>Sequencing readout</h2>',
+  sp.read_spec_table(READ_SPECS, "The associated manuscript reports HiSeq 2500 single-end "
+                     "60- or 76-base reads. Exact acquisition settings and historical primer "
+                     "placement remain unassigned."),
+  '<p>Both 5fC and 5caC contribute to the CpG T call after bisulfite treatment and amplification. '
+  'Incomplete protection and conversion contribute background.</p>',
   info(CAVEAT),
+  '<h2>Library preparation</h2>',
+  '<p>The view starts with the retained adapter-ligated genomic DNA. Two rounds of M.SssI '
+  'protect ordinary CpG cytosines before bisulfite treatment. Five-cycle preamplification '
+  'precedes qPCR-guided final amplification.</p>',
+  workflow_panel(workflow, cls="long"),
+  '<details><summary>Full preparation, calibration and material outcomes</summary>',
+  WorkflowSection('Full preparation and molecular validation'),'</details>',
+  '<details><summary>Methylated adapter orders and primer reference</summary>',
+  '<seq>'+''.join(oligos())+'</seq>',
+  panel(adapter_scene().rows(),caption='Printed methylated custom Y-adapter pair: twelve-base common core, 3′ dT, forward terminal phosphorothioate and reverse 5′ phosphate. The per-position 5mC map and occupied genomic junction remain unassigned.'),
   info("INFERRED — the documented NEB Set 1 example uses a modern E7335 primer table. The "
        "two first-copy panels derive compatible binding from the printed methylated adapters "
        "and inferred junction dA. The vendor reference reports a terminal phosphorothioate bond "
        "in each primer. The historical primer version and sample assignment remain open."),
-  '<h2>Physical products and sequencing calls</h2>',
-  '<p>The panels show alternative source-defined CpG classes, not particular genomic sequences.5fC gives U and5caC gives5caU; both are reported as T after amplification. A T call alone cannot distinguish those starting modifications. Incomplete protection or conversion contributes background; the diagrams establish neither perfect conversion nor a quantitative assay result. Non-CpG cytosines are outside this protection table.</p>',
-  '<h2>Known methylated adapter orders</h2>','<seq>'+''.join(oligos())+'</seq>',
-  panel(adapter_scene().rows(),caption='Printed methylated custom Y-adapter pair: twelve-base common core,3-primeT end, forward terminal phosphorothioate and reverse5-prime phosphate. A per-position5mC map and occupied genomic junction are not invented.'),
-  '<h2>Source and reaction boundaries</h2>',
-  '<p>This view uses the explicitly identified associated2014 author manuscript and published supplementary controls, without asserting full final-version equivalence. It starts with unenriched genomic DNA; optional ChIP enrichment, locus-specific four-round MAB and caMAB are separate routes. Each protection round is a compound schedule:25µL for4h, then25µL fresh same-concentration enzyme/SAM and8h; purification follows each round. ReadyMix catalyst, nucleotide and buffer classes come from the same named physical supply.</p>',
-  '<h2>Read setup and aliquots</h2>',
-  '<p>The 2014 associated manuscript reports HiSeq 2500 single-end 60 or 76 bases. The candidate Set 1 primer architecture is shown in the workflow. Exact study-era primer version, selected index, sequencing-primer molecules and acquired index mask remain unassigned. The qPCR aliquot stays separate from retained DNA; final library loading has an explicit untransferred stock remainder. No pool membership, read landing or index sequence is inferred from the kit name.</p>',
-  WorkflowSection('Full preparation and molecular validation'),'</div>'))
+  '</details></div>'))
+
 
 def selftest():
  import re

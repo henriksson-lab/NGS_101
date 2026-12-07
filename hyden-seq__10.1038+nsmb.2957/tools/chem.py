@@ -12,7 +12,7 @@ from pcr import PCRGeometry,PCRPrimer
 from protocol_graph import ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,SequencingPlan,MolecularRelation
 from protocol_model import molecule,role
 from protocol_graph import Terminal,Disposition
-from protocol_views import WorkflowSection,assemble_page
+from protocol_views import assemble_page
 from page import head,info
 PAGE_FILE='hyden-seq.html';TITLE='HydEn-seq — hydrolytic 5-prime end capture';NOTES='01_hyden-seq.html'
 SOURCE='<a href="https://doi.org/10.1038/nsmb.2957">Clausen et al.(2015)</a>, associated manuscript PMC4351163 and publisher SupplementaryTable1,renderedpage4.'
@@ -169,15 +169,24 @@ def protocol_graph():
 ADDITIONAL_REVIEWED_SCOPE=('retained_adapter','synthesis_nucleotides','kapa_stock','kapa_nucleotides','kapa_buffer','kapa_components','own_pool_aliquot_selected','own_pool_aliquot_remaining','own_pool_aliquot','other_library_stocks','other_pool_aliquots_selected','other_pool_aliquots_remaining','other_pool_aliquots','sequencing_pool','library_pool','loading_selected','loading_remaining','loading')
 
 def render_page():
+ from chemdraw import protocol_graph_panels
+
  g=protocol_graph().require_publishable()
  return assemble_page(g,(head(TITLE),'<div class="wrap" data-protocol-complete="true"><h1>HydEn-seq</h1>',info(SOURCE),'<p>'+SUMMARY+'</p>',info(CAVEAT),
- WorkflowSection('Preparation, molecule by molecule'),
- '<h2>Incoming second-strand adapter</h2>',panel(g.materials['second_strand_adapter'].state.rows(), caption='Source ARC76/77 pairing; random N6 genomic contact remains unassigned'),
- '<h2>Capture the hydrolysis-generated end</h2><p>Alkaline hydrolysis exposes DNA 5′OH ends. The source uses 3′-phosphatase-minus T4 PNK, preserving the hydrolysis-associated 3′phosphate class while installing 5′phosphate. T4 RNA ligase joins the 3′OH of ARC140 to that DNA 5′phosphate. ARC140 carries a 5′amine/C6 linker; it is not a free 5′OH adapter.</p>',
- '<h2>Source oligos</h2><seq>',''.join('<p>'+row+'</p>' for row in oligos()),'</seq>',
- '<h2>Library and read setup</h2><p>ARC76/77 is annealed once, then its retained primer component supports T7 DNA synthesis. Its N6 window is random priming, not a UMI. KAPA ReadyMix and ARC49/ARC84 amplify a source-indexed reference. Libraries are purified and actual selected contributions pooled for HiSeq 2500 paired-end 50-base sequencing. ARC84 (ACATCG) is a printed example, not a reconstructed study sample assignment; other pooled members, index read mask and occupied whole fragment remain unassigned.</p>',
- '<p>INFERRED — fragment positions and source-derived primer-arm assemblies are reference states, not an observed genomic molecule. The source shifts aligned end counts one base upstream computationally to infer the hydrolyzed rNMP. Native ends/background can also contribute; no molecular coordinate shift is drawn.</p>',
+ '<h2>Sequencing readout</h2>',
+ sp.read_spec_table(READ_SPECS, "The associated manuscript reports HiSeq 2500 paired-end 50-base reads. "
+                    "The 15-base cutoff applies after trimming. The analysis shifts aligned end "
+                    "counts one base upstream to infer the hydrolyzed rNMP."),
+ '<h2>Library preparation</h2>',
+ '<p>The view starts with the phosphorylated DNA before ARC140 capture. Alkaline hydrolysis '
+ 'exposes 5′ hydroxyls, and 3′-phosphatase-minus T4 PNK installs 5′ phosphate while retaining '
+ 'the hydrolysis-associated 3′ phosphate class.</p>',
+ protocol_graph_panels(g, first_view=(("loaded_library", "heat2_product"),)),
+ '<details><summary>Second-strand adapter and source oligos</summary>',
+ panel(g.materials['second_strand_adapter'].state.rows(), caption='Source ARC76/77 pairing; random N6 genomic contact remains unassigned.'),
+ '<seq>',''.join('<p>'+row+'</p>' for row in oligos()),'</seq></details>',
  '<p><a href="'+NOTES+'">Source notes and remaining questions</a></p></div>'))
+
 
 def selftest():
  import re

@@ -17,7 +17,7 @@ OUT = HERE.parent / "smart-seq3xpress.html"
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Segment, Scene, complement_segments, feature, oligo, panel, protocol_graph_panels, revcomp
+from chemdraw import Construct, Segment, Scene, complement_segments, feature, oligo, panel, protocol_graph_panels, revcomp, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (DetailView, Disposition, Terminal, InputRole, MaterialKind, SequencingPlan, StepKind,
@@ -309,28 +309,45 @@ def index_pcr(graph, released, polymerase):
 def render_page():
     graph = protocol_graph()
     ordered = ordered_oligos() + info("Terminal phosphorothioate linkages are marked *. Both A1 index oligos come from the author-linked workbook; their pairing is illustrative and does not assign a barcode to a published cell.")
-    finals, sequencing = [], []
+    finals, sequencing, readouts = [], [], []
     for terminal, heading, read_description in (
         ("library", "5-prime fragments", "The published analysis uses the TSO-derived tag to identify UMI reads."),
         ("internal_library", "Internal fragments", "Internal reads contribute transcript sequence without the TSO-derived UMI tag."),
     ):
         plan = graph.sequencing[terminal]
         finals.extend(["<h3>" + heading + "</h3>", panel(Scene.duplex(plan.library.segments).rows(), cls="long")])
+        readouts.extend([
+            "<h3>" + heading + "</h3>", info(read_description),
+            sp.read_content_table(plan.library, plan.primers, plan.read_lengths,
+                                  read_uses=plan.read_uses,
+                                  acquisition_unspecified=plan.acquisition_unspecified),
+        ])
         sequencing.append(sp.section(
             plan.library, plan.primers, heading="Sequencing: " + heading, intro=read_description,
             required_roles=plan.required_roles, read_lengths=plan.read_lengths, read_uses=plan.read_uses,
             unplaced_reads=plan.unplaced_reads, acquisition_unspecified=plan.acquisition_unspecified,
             unassigned_roles=plan.unassigned_roles, read_length_basis=plan.read_length_basis,
+            show_read_content=False,
         ))
+    workflow = workflow_from_protocol_graph(
+        graph, "library", stop_steps={"reverse_transcription"})
     return assemble_page(graph, [head("SMART-seq3xpress library chemistry"),
         '<div class="wrap" data-protocol-complete="true"><h1>SMART-seq3xpress — full-length single-cell mRNA</h1>',
         info('Defining source: <a href="https://doi.org/10.1038/s41587-022-01311-4">Hagemann-Jensen et al.2022</a>; original <a href="https://doi.org/10.17504/protocols.io.yxmvmk1yng3p/v1">author protocol v1</a>.'),
-        info("This declaration selects the final published improved WW TSO, Maxima H Minus RT, the SeqAmp pre-amplification option, dilution of the cDNA without bead cleanup, the commercial ATM (Nextera XT) or TDE1 tagmentation route with SDS stop, Phusion index PCR, and the pooled 0.7:1 PEG-bead cleanup. The original switched cDNA and the first pre-amplification copy are shown separately. The 5-prime tag and identifier stay with the represented terminal fragment through the opening PCR hold. The retained s5 region supports a checked local i5 contact with the illustrative primer. The opposite tagmentation-derived end and internal-class contacts remain unresolved. Stock Nextera sequencing-primer sites are computed on the endpoint; no experiment-specific run cycle recipe is selected."),
-        info("This page represents the Illumina-compatible dual-index library before any MGI conversion. The defining paper also reports MGI adapter conversion/circularization and custom sequencing primers; that branch is outside this schematic."),
-        AnnotationSlot.INTRO, ordered,
-        "<h2>Step-by-step library generation</h2>", protocol_graph_panels(graph, cls="long"),
-        AnnotationSlot.AFTER_WORKFLOW, "<h2>Final libraries</h2>", *finals,
-        "<h2>Library sequencing</h2>", *sequencing,
+        '<h2>Read layout</h2>',
+        info("These compatible primer layouts describe the Illumina library before any MGI "
+             "conversion. Experiment-specific read cycles remain unassigned."),
+        *readouts, AnnotationSlot.INTRO,
+        "<h2>From first-strand cDNA to the sequenced 5′ fragment</h2>",
+        info("The improved WW template-switch oligo introduces the 5′ tag and identifier. "
+             "The illustrated SeqAmp copy carries them through pooled library preparation. "
+             "Independent internal fragments remain in the output."),
+        workflow_panel(workflow, cls="long"), AnnotationSlot.AFTER_WORKFLOW,
+        '<details><summary>Full workflow, contributing branches and material outcomes</summary>',
+        protocol_graph_panels(graph, cls="long", collapse_precursors=True),
+        '</details>',
+        '<details><summary>Oligo orders, final library and sequencing-primer diagrams</summary>',
+        ordered, *finals, *sequencing,
         info("Published Smart-seq analysis used zUMIs 2.8.2 or later. The separately benchmarked 10x reads were processed with zUMIs 2.9.3."),
         info("Index source: author protocol DOI yxmvmk1yng3p/v1, attached 384set_Nextera_BC_order.xls, sheets UD_i5_indices and UD_i7_indices, A1. The workbook defines available oligos; it does not assign this illustrative pair to an experimental well."),
         info("The ordered TSO has eight N positions followed by the two-base WW spacer. The deposited annotation tables call NNNNNNNNWW a ten-position UMI, matching UMI(12-21) after the eleven-base tag in the author protocol. Both regions therefore carry the UMI feature here; only eight positions are fully degenerate N, and WW retains its spacer function."),
@@ -338,7 +355,7 @@ def render_page():
         '<li>Final paper Methods: low-volume RT, improved TSO, pre-amplification options, library preparation and sequencing.</li>'
         '<li>Original author protocol v1: modified ordered oligos and linked complete index workbook.</li>'
         '<li>Workbook sheets UD_i5_indices and UD_i7_indices: complete illustrative A1 primers.</li>'
-        '</ul></details>', "</div>"])
+        '</ul></details></details>', "</div>"])
 
 
 def protocol_graph() -> ProtocolGraph:

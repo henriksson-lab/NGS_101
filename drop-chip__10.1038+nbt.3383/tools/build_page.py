@@ -14,7 +14,7 @@ import seqprimers as sp
 from chemdraw import (Construct, Scene, Segment, annotation_rows, oligo, panel,
                       protocol_graph_panels, strand_row)
 from endprep import ligation_product_scene
-from page import head, info, table
+from page import head, info
 
 OUT = HERE.parent / "drop-chip.html"
 
@@ -92,18 +92,18 @@ def reads(graph) -> str:
                     seg("PacI half", "TTAA"),
                     seg("genomic DNA", "XXXXXXXX...", placeholder=True)], name="Read 2")
     return f"""<h2>Read layout</h2>
-{sp.unavailable_diagram(final, "the selected Illumina library-primer bases remain unresolved from the checked article and supplements")}
-{panel([strand_row(r1, prefix="Read 1  ", suffix=""),
-        strand_row(r2, prefix="Read 2  ", suffix="")],
-       cls="small", caption="Published barcode coordinates and Supplementary Fig. 2B read boundaries: "
-                            "collected Read 1 begins at the barcode after the 11-nt constant; "
-                            "Read 2 includes that constant before its barcode. The Methods states "
-                            "11 initial dark cycles but does not specify their per-read run setup.")}
-{table(("Read", "Published layout"), rows)}
 {sp.read_spec_table([
     sp.read_spec(role, plan.read_lengths.get(role), content, plan.read_uses[role])
     for role, content in rows if role in plan.acquired_roles
-], "Original Sequencing Methods specify 2 × 60 bp and 11 initial dark cycles; their per-read setup and exact outer primer assignments remain unverified. No index-read acquisition is assigned in this pass.")}"""
+], plan.limitation)}
+<details><summary>Read structure and sequencing-primer limits</summary>
+{sp.unavailable_diagram(final, "the selected Illumina library-primer bases remain unresolved from the checked article and supplements")}
+{panel([strand_row(r1, prefix="Read 1  ", suffix=""),
+        strand_row(r2, prefix="Read 2  ", suffix="")],
+       cls="small", caption="Published barcode coordinates and Supplementary Fig. 2B read boundaries. "
+                            "Read 1 starts at the barcode. Read 2 includes the 11-base constant before its barcode.")}
+</details>"""
+
 
 
 def render() -> str:
@@ -132,8 +132,12 @@ def render() -> str:
         'oligos with the top-strand constant, so this model uses a listed top strand '
         'and computes its complement. The intended lower figure motifs remain uncertain. '
         'Fig. 2B labels the outer ends only “Illumina adapter”, leaving those bases unresolved.</div>',
-        oligos(), '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
-        reads(graph), '</div>',
+        reads(graph),
+        '<h2>From blunt nucleosomal DNA to the sequenced library</h2>',
+        protocol_graph_panels(graph, cls="long", collapse_precursors=True,
+                              first_view=(("library", "repaired_dna"),)),
+        '<details><summary>Oligo orders and barcode adaptor</summary>',
+        oligos(), '</details></div>',
     ])
 
 
