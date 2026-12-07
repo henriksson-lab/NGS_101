@@ -285,7 +285,11 @@ def protocol_graph():
  atac_bead=g.input("atac_bead_primer","Multiome P5/cell-barcode ATAC bead primer",MaterialKind.OLIGO,
      state=Construct([Segment("P5",il.P5),Segment("cell barcode","N"*16,placeholder=True,feature=CELL),Segment("ATAC spacer",ATAC_SPACER)]),source=MULTIOME_GUIDE)
  barcoding=g.input("barcoding_enzyme","Multiome Barcoding Enzyme Mix PN-2000266",MaterialKind.CATALYST)
- pool_state=molecule("barcoded TEA-seq mixture",(role("cell-barcoded transcript cDNA"),role("cell-barcoded ATAC DNA"),role("cell-barcoded ADT cDNA")))
+ pool_state=Scene()
+ pool_state.strand("transcript cDNA", [role("cell-barcoded transcript cDNA")])
+ pool_state.strand("ATAC DNA", [role("cell-barcoded ATAC DNA")])
+ pool_state.strand("ADT cDNA", list(adt_precursor()),
+                   label="Selected carried ADT strand; complete co-amplified population open")
  barcoded_state = Scene()
  barcoded_state.strand("transcript cDNA", [role("cell-barcoded transcript cDNA")])
  barcoded_state.strand("ATAC DNA", [role("cell-barcoded ATAC DNA")])
@@ -343,10 +347,6 @@ def protocol_graph():
          "The printed ADT-Rev-AMP contacts the copied capture handle on a selected recovered "
          "ADT strand. Commercial primer identities and contacts on the other precursor "
          "classes remain unresolved."))
- adt_contact = PCRGeometry.single_contact(
-     adt_precursor(), PCRPrimer("ADT-Rev-AMP", adt_amp.state.top(), len(adt_amp.state)),
-     strand="top", statement="Supplementary file 5 and TEA-seq Methods name this primer. "
-     "This reference shows its contact on the copied ADT handle within the mixed preparation.")
  preamp_spri=g.input("preamp_spri","2.0× SPRIselect cleanup",MaterialKind.SELECTION)
  preamplified=g.product("preamplified_pool","purified preamplified ATAC, GEX and ADT mixture",MaterialKind.MOLECULAR,state=pool_state)
  preamp_waste=g.product("preamp_spri_waste","unbound primers and reagents",MaterialKind.WASTE)
@@ -370,19 +370,25 @@ def protocol_graph():
  cdna_adt_amp=g.input("cdna_adt_rev_amp","Separate ADT-Rev-AMP addition, 2 µM",MaterialKind.OLIGO,
                      state=adt_amp.state,source=adt_source)
  g.declare_reviewed_scope((cdna_adt_amp.id,),adt_source)
+ expanded_state=Scene()
+ expanded_state.strand("transcript cDNA", [role("amplified transcript cDNA")])
+ expanded_state.strand("ADT cDNA", cdna_aliquot.state.strands["ADT cDNA"].segs,
+                       label="Tracked ADT region in the amplified mixture; native complementary ends open")
  expanded=g.product("expanded_cdna_pool","amplified transcript and ADT cDNA",MaterialKind.MOLECULAR,
-     state=molecule("amplified cDNA mixture",(role("transcript cDNA"),role("ADT cDNA"))))
+     state=expanded_state)
  g.react("amplify_cdna","Amplify cDNA and ADTs with added ADT-Rev-AMP",StepKind.PCR,
      ((cdna_aliquot,InputRole.TEMPLATE),(cdna_primers,InputRole.STRUCTURAL),
       (cdna_adt_amp,InputRole.STRUCTURAL),(cdna_pol,InputRole.CATALYST),
       (cdna_other,InputRole.STRUCTURAL)),(expanded,),
-     geometry=PCRGeometry.unavailable(cdna_aliquot.state,reason="The source names the cDNA primer mixture and ADT-Rev-AMP; commercial primer-pair binding geometry is not assembled in this model."))
- g.annotate(DetailView(cdna_aliquot.id, "INFERRED — ADT-Rev-AMP contact in the cDNA aliquot",
-                       adt_contact.statement, state=adt_contact.rows()))
+     geometry=StrandPCRGeometry(
+         cdna_aliquot.state,
+         (PCRStrandContact("ADT cDNA", cdna_adt_amp.id, cdna_adt_amp.state, len(cdna_adt_amp.state)),),
+         "The selected ADT strand survives into the aliquot and has the source ADT-Rev-AMP "
+         "contact. Opposing primer and transcript-specific contacts remain open."))
  selection=g.input("cdna_size_selection","0.6x followed by 2.0x SPRI size separation",MaterialKind.SELECTION)
  cdna=g.product("cdna","large transcript-cDNA fraction",MaterialKind.MOLECULAR,
      state=molecule("GEX cDNA",(role("cell barcode"),role("UMI"),role("transcript cDNA"))))
- copied=g.product("copied_tags","small ADT-cDNA fraction",MaterialKind.MOLECULAR,state=adt_precursor())
+ copied=g.product("copied_tags","small ADT-cDNA fraction",MaterialKind.MOLECULAR,state=Construct(expanded.state.strands["ADT cDNA"].segs, name="Selected ADT cDNA reference"))
  g.react("separate_cdna","Separate large cDNA and small ADT products by size",StepKind.SELECTION,
      ((expanded,InputRole.TEMPLATE),(selection,InputRole.SELECTION)),(cdna,copied),changes_molecule=False)
  reviewed=["cells","antibodies","stain","transposome","tn5","tagment","droplets","partition",

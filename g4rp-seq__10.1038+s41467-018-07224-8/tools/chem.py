@@ -170,10 +170,20 @@ def protocol_graph():
             (hybrids,), source=RIBO_ZERO)
     depletion_beads = g.input('ribozero_beads', 'Prepared Ribo-Zero magnetic beads',
                               K.SELECTION, source=RIBO_ZERO)
+    depleted_view = Scene()
+    depleted_view.strand('recovered RNA', [
+        Segment('RNA fragments retained in the supernatant', '[RNA, sequence and ends unassigned]',
+                placeholder=True, inferred=True),
+    ])
+    captured_view = Scene()
+    captured_view.strand('bead-bound RNA class', [
+        Segment('RNA–probe hybrids and captured probe material', '[bound molecular classes]',
+                placeholder=True, inferred=True),
+    ])
     supernatant = g.product('ribozero_supernatant', 'Transferred rRNA-depleted RNA supernatant',
-                            K.MOLECULAR, inferred=True, source=RIBO_ZERO)
+                            K.MOLECULAR, state=depleted_view, inferred=True, source=RIBO_ZERO)
     bead_fraction = g.product('ribozero_bead_fraction', 'Beads with captured probes and RNA hybrids',
-                              K.MOLECULAR, inferred=True, source=RIBO_ZERO)
+                              K.MOLECULAR, state=captured_view, inferred=True, source=RIBO_ZERO)
     g.react('ribodeplete', 'Ribo-Zero reference mechanism — collect the supernatant after bead capture',
             S.AFFINITY_CAPTURE, ((hybrids, R.TEMPLATE), (depletion_beads, R.SELECTION)),
             (bead_fraction, supernatant), source=RIBO_ZERO)
@@ -184,7 +194,7 @@ def protocol_graph():
                           'Guide-reference sodium acetate, glycogen carrier and ethanol',
                           K.SELECTION, inferred=True, source=cleanup_reference)
     pellet = g.product('ribozero_rna_pellet', 'Precipitated RNA pellet in the reference workup',
-                       K.MOLECULAR, inferred=True, source=cleanup_reference)
+                       K.MOLECULAR, state=supernatant.state, inferred=True, source=cleanup_reference)
     precipitation_waste = g.product('ribozero_precipitation_waste', 'Separated precipitation supernatant',
                                     K.WASTE, inferred=True)
     g.react('ribozero_precipitate', 'INFERRED — precipitate depleted RNA and retain the pellet',
@@ -194,7 +204,7 @@ def protocol_graph():
     wash = g.input('ribozero_ethanol_wash', 'Guide-reference 70% ethanol pellet wash',
                    K.SELECTION, inferred=True, source=cleanup_reference)
     washed = g.product('ribozero_washed_pellet', 'Washed and dried reference RNA pellet',
-                       K.MOLECULAR, inferred=True, source=cleanup_reference)
+                       K.MOLECULAR, state=supernatant.state, inferred=True, source=cleanup_reference)
     wash_waste = g.product('ribozero_wash_waste', 'Separated pellet wash liquid', K.WASTE)
     g.react('ribozero_wash', 'INFERRED — wash and dry the depleted RNA pellet',
             S.CLEANUP, ((pellet, R.TEMPLATE), (wash, R.SELECTION)), (washed, wash_waste),
@@ -203,7 +213,7 @@ def protocol_graph():
     solvent = g.input('ribozero_resuspension_stock', 'Kit-compatible RNA resuspension liquid',
                       K.CONDITION, inferred=True, source=cleanup_reference)
     depleted = g.product('ribodepleted', 'Resuspended rRNA-depleted RNA for library preparation',
-                         K.MOLECULAR, inferred=True, source=cleanup_reference)
+                         K.MOLECULAR, state=supernatant.state, inferred=True, source=cleanup_reference)
     g.react('ribozero_cleanup', 'INFERRED — resuspend the RNA for library preparation',
             S.GENERIC, ((washed, R.TEMPLATE), (solvent, R.CONDITION)), (depleted,),
             changes_molecule=False, source=cleanup_reference,

@@ -6158,3 +6158,25 @@ stage in the same vessel. Use the vendor source for the named stock
 and qualify its revision. An unchanged reaction mixture can feed a
 new thermal program while the contacts on its native template
 remain unresolved.
+
+### Checkpoint 11320 verify contacts on the incoming molecule
+
+For each repeated PCR fallback, first trace the retained strands
+through the preceding cleanup or transfer. Establish a single contact
+only when the source identifies the primer and its complementary
+site on a strand of that incoming material. Keep a contact on a
+representative sequence in a conditional view and record the
+specific missing evidence for the actual precursor.
+
+For a mixed aliquot, a strand-specific check can establish a contact
+on one carried class while keeping the other classes and the opposing
+primer open. TEA-seq and snapTotal-seq provide examples. In parallel,
+check whether disabled entries can be restored by recovering a cited
+original or closing a specific reaction or sequencing handoff gap.
+Re-run the publication gates before changing catalogue status.
+
+Refresh the fallback inventory from the current models and use the
+most recent ledger scope when choosing candidates. Give older reviews
+priority when fallback counts and source access are comparable.
+For a disabled entry, prioritize its recorded publication blocker
+over a higher count of incidental fallbacks.

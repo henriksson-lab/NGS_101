@@ -361,9 +361,35 @@ def protocol_graph():
         'The difference does not establish a unique upper cutoff for the selected preparation.',
     ))
     g.discard(excluded, 'Gel material outside the footprint window goes no further in this branch.')
-    x = clean(g, 'foot_size', excised,
-              'Recover excised footprints by salt extraction, filtration, ethanol precipitation and resuspension')
-    g.declare_reviewed_scope((gel.id, 'foot_size_select'), footprint_source)
+    gel_recovery_source = 'Published Supplementary Protocol MOESM3, step 83 a–f'
+    recovery_conditions = (
+        ('foot_gel_extract', 'Extract excised footprint RNA and pass it through a filter',
+         'Gel-breaker tube, 0.3 M NaCl extraction and filter tube',
+         'Filtered footprint RNA extract', 'Gel debris and retained filter material'),
+        ('foot_gel_precipitate', 'Precipitate the filtered RNA with Glyco-Blue and ethanol',
+         'Glyco-Blue and ethanol with cold precipitation and centrifugation',
+         'Footprint RNA pellet', 'Separated precipitation supernatant'),
+    )
+    x = excised
+    scope = [gel.id, 'foot_size_select']
+    for key, label, condition, retained, excluded in recovery_conditions:
+        reagent = g.input(key + '_reagent', condition, K.SELECTION, source=gel_recovery_source)
+        recovered = g.product(key + '_retained', retained, K.MOLECULAR)
+        waste = g.product(key + '_excluded', excluded, K.WASTE)
+        g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (reagent, R.SELECTION)),
+                (recovered, waste), source=gel_recovery_source)
+        g.discard(waste, 'Excluded by this physical footprint recovery.')
+        x = recovered
+        scope.extend((reagent.id, key))
+    water = g.input('foot_gel_resuspension_water', 'Water for the dried footprint RNA pellet',
+                    K.CONDITION, source=gel_recovery_source)
+    recovered = g.product('foot_recovered_rna', 'Footprint RNA submitted to the first adapter ligation',
+                          K.MOLECULAR)
+    g.react('foot_size', 'Dry and resuspend the footprint RNA pellet', S.GENERIC,
+            ((x, R.TEMPLATE), (water, R.CONDITION)), (recovered,),
+            changes_molecule=False, source=gel_recovery_source)
+    g.declare_reviewed_scope((*scope, water.id, 'foot_size'), gel_recovery_source)
+    x = recovered
     for key,label,enzyme in (('ligate3','Source adenylated3adapter,90°C1min denature then Rnl2(1–249)K227Q overnight on ice','source truncated Rnl2'),('ligate5','Source5adapter/ATP,90°C1min then Rnl1 1h37°C','source Rnl1')):
         five_prime = key == 'ligate5'
         adapter_state = five_prime_adapter_scene() if five_prime else adenylated_adapter_view()

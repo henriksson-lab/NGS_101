@@ -294,7 +294,12 @@ def protocol_graph():
     monitor = g.input('qpcr_monitoring',
                       'BioRad thermocycler with SYBR monitoring and cycle choice based on the input and amplification curve',
                       K.CONDITION, source=SOURCE)
-    g.react('cdna_pcr','Amplify cDNA for 20–30 cycles with SYBR monitoring',S.PCR,((tcon,R.TEMPLATE),(single,R.STRUCTURAL),(poly,R.CATALYST),(dntps,R.STRUCTURAL),(dye,R.STRUCTURAL),(mix_buffer,R.CONDITION),(water,R.CONDITION),(monitor,R.CONDITION)),(amplified,),
+    cdna_program = g.input(
+        'cdna_qpcr_program', '95 °C for 3 min, then 20–30 cycles of 98 °C for 10 s, '
+        '65 °C for 30 s and 72 °C for 3 min',
+        K.CONDITION, source='Published Gel-seq Experimental section, qt4120h56x PDF lines 490–497',
+    )
+    g.react('cdna_pcr','Amplify cDNA for 20–30 cycles with SYBR monitoring',S.PCR,((tcon,R.TEMPLATE),(single,R.STRUCTURAL),(poly,R.CATALYST),(dntps,R.STRUCTURAL),(dye,R.STRUCTURAL),(mix_buffer,R.CONDITION),(water,R.CONDITION),(monitor,R.CONDITION),(cdna_program,R.CONDITION)),(amplified,),
         geometry=PCRGeometry.unavailable(tcon.state,symmetric_species=True,reason='The SMART-Seq v4 manual identifies shared primer-binding sequence from '
                         'the CDS and switch oligos. Gel-seq also adds a random primer with a '
                         'SMART handle and amplifies a recovered hybrid preparation. The exact '
@@ -333,7 +338,7 @@ def protocol_graph():
                        'additional read layout and primer/index identities remain open.'))
 
     g.declare_reviewed_scope(REVIEWED + (
-        'random_rt_primer', 'pcr_mix_inventory', 'qpcr_water', monitor.id
+        'random_rt_primer', 'pcr_mix_inventory', 'qpcr_water', monitor.id, cdna_program.id
     ), SOURCE)
     g.add_source_item(SourceItem(
         'native_smart_amplification',

@@ -353,7 +353,7 @@ def protocol_graph():
                            K.MOLECULAR, state=pcr_ready.state)
     g.react('pcr_allocation', 'Reserve a separate analytical PCR aliquot', S.SPLIT,
             ((pcr_ready, R.TEMPLATE),), (analytical, production))
-    qc_conditions = g.input('pcr_titration_conditions', 'Separate 25 µL analytical PCR for cycle selection',
+    qc_conditions = g.input('pcr_titration_conditions', '25 µL analytical PCR with 5 pmol each of primers 1.1 and 2.1, and 2.5 U PfuTurbo Cx',
                             K.CONDITION)
     qc_products = g.product('pcr_titration_products', 'PCR products for determining the minimum cycle count',
                             K.QC)
@@ -406,6 +406,11 @@ def protocol_graph():
     )
     full_copy = forward_copy.product('Conditional RRBS PCR strand with both primer-derived regions')
     copied_state = BisulfiteState('copied', adapters=True, debris=True)
+    preparative_volume = g.input(
+        'preparative_pcr_volume', '25 µL per preparative tube, eight separate reactions',
+        K.CONDITION, source=prep_source,
+    )
+    g.declare_reviewed_scope((preparative_volume.id,), prep_source)
     amplified_tubes = []
     for tube, aliquot in enumerate(aliquots, start=1):
         reaction = 'pcr' if tube == 1 else f'pcr_tube_{tube}'
@@ -413,7 +418,8 @@ def protocol_graph():
                               K.MOLECULAR, state=copied_state, chemical_state=full_copy)
         g.react(reaction, f'Preparative PCR tube {tube} copies U-derived sequence as T', S.PCR,
                 ((aliquot, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-                 (pcr, R.CONDITION), (selected_cycles, R.CONDITION), (pcr_enzyme, R.CATALYST),
+                 (pcr, R.CONDITION), (selected_cycles, R.CONDITION), (preparative_volume, R.CONDITION),
+                 (pcr_enzyme, R.CATALYST),
                  (pcr_nt, R.STRUCTURAL), (pcr_buffer, R.CONDITION)),
                 (amplified,), geometry=PCRGeometry.unavailable(
                     aliquot.state, reason='Each preparative tube receives selected converted material from the production stock. '

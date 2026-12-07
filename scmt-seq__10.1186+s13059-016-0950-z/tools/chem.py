@@ -360,11 +360,17 @@ def protocol_graph():
     dna_f = g.input('dna_f', 'first-round native scRRBS PCR primer A', MaterialKind.OLIGO)
     dna_r = g.input('dna_r', 'first-round native scRRBS PCR primer B', MaterialKind.OLIGO)
     dna_pol = g.input('dna_pol', 'scRRBS PCR polymerase; identity unassigned', MaterialKind.CATALYST)
-    round1_state = duplex([role('native DNA PCR end A'), role('PCR-copied DNA: converted U positions yield T/A pairs'),
-                           role('native DNA PCR end B')], 'first-round PCR DNA')
-    round1_state.strand(
-        "co-carried original", [role("Possible carried U-bearing original templates")],
-        label="Independent originals; further transfer unassigned")
+    copied_core = Segment('PCR-copied methylome interval', 'X' * 24, placeholder=True,
+                          note='Converted U positions give ordinary T/A pairs in PCR copies.')
+    round1_state = Scene()
+    round1_state.strand('methylome copy',
+                        (role('native DNA PCR end A'), copied_core, role('native DNA PCR end B')),
+                        label='Representative first-round PCR DNA')
+    copied_complement, = complement_segments((copied_core,))
+    round1_state.anneal('methylome copy complement', (copied_complement,), to='methylome copy',
+                        pair=(copied_complement.name, copied_core.name))
+    for name, strand in recovered.state.strands.items():
+        round1_state.strand(name, strand.segs, label='Possible original converted strand; transfer unassigned')
     round1 = g.product('round1', 'first-round DNA amplicons; second-round handoff unassigned',
                        MaterialKind.MOLECULAR, state=round1_state)
     g.react('dna_pcr1', 'First methylome PCR:20 cycles', StepKind.PCR,
@@ -392,7 +398,7 @@ def protocol_graph():
              (second_r, InputRole.STRUCTURAL), (second_pol, InputRole.CATALYST)), (round2,),
             geometry=PCRGeometry.unavailable(
                 round1.state,
-                reason="The first-round products feed this reaction. Study primer occupancy and "
+                reason="The representative paired first-round product feeds this reaction. Study primer occupancy and "
                        "inter-round handling remain unresolved. The Guo reference uses separate polymerase formulations."))
     reference = delegated_rrbs_contacts()
     g.annotate(DetailView(round1.id, "INFERRED — QP1 and QP2 contacts on the cited RRBS reference",

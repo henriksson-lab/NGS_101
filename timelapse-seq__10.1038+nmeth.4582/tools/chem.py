@@ -1,4 +1,6 @@
 """Source-owned K562 total-RNA TimeLapse route with dated-kit scope explicit."""
+from copy import deepcopy
+
 from chemdraw import Construct, Scene, Segment, feature
 from illumina import P5, P7_RC
 from pcr import PCRGeometry
@@ -193,10 +195,11 @@ def protocol_graph():
     graph.react('pcr2_components','INFERRED — identify PCR2 components in the added mix',
                 StepKind.GENERIC,((mix,InputRole.TEMPLATE),),(f2,r2,pol2,pcr2_buffer,pcr2_water),changes_molecule=False)
     intact = depleted.state.strands['intact library cDNA']
-    amplified_view = Scene.duplex(
+    selected_duplex = Scene.duplex(
         intact.segs, label='INFERRED — selected indexed PCR2 daughter duplex',
         unpaired=tuple(part.name + "'" for part in intact.segs if part.is_role_token()),
     )
+    amplified_view = deepcopy(selected_duplex)
     amplified_view.strand('cleaved rRNA cDNA', depleted.state.strands['cleaved rRNA cDNA'].segs,
                           label='Cleavage products still in the mixture before final cleanup')
     library=graph.product('library','PCR2 reaction with amplified DNA and carried cleavage fragments',
@@ -209,10 +212,14 @@ def protocol_graph():
             reason='The dated vendor guide sends the full ZapR treatment mixture into PCR2. It contains '
                    'intact indexed cDNA and co-present cleavage fragments. The study guide edition, '
                    'universal primer orders and occupied contacts remain open.'))
-    final_clean=graph.product('final_clean',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
+    final_clean=graph.product('final_clean',FINAL_LIBRARY.name,MaterialKind.LIBRARY,
+                              state=selected_duplex,inferred=True)
     kit_wash2=graph.product('kit_wash2','final library cleanup wash material',MaterialKind.WASTE)
     graph.react('cleanup_pcr2','INFERRED — dated-kit final cleanup after PCR2',StepKind.CLEANUP,
-        ((library,InputRole.TEMPLATE),(kit_beads,InputRole.SELECTION)),(final_clean,kit_wash2))
+        ((library,InputRole.TEMPLATE),(kit_beads,InputRole.SELECTION)),(final_clean,kit_wash2),
+        changes_molecule=False,source='SMARTer Pico Input Mammalian manual (112216), §V.F',
+        reason='The recovered view follows the selected indexed duplex. Recovery of individual '
+               'cleavage fragments remains unassigned.')
     graph.discard(kit_wash2,'Dated manual final purification removes wash fractions; exact discarded molecular species unassigned.')
     sequencer=graph.input('hiseq_context','Study Illumina HiSeq 4000 paired-end sequencing',
                           MaterialKind.CONDITION)

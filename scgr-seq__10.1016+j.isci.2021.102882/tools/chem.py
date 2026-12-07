@@ -225,23 +225,38 @@ def ramda_library(g, pellet, clean):
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE);op,clean=operations(g)
+    conjugation_source = 'Published scGR-seq STAR Methods, PMC8349903 line 330; Results and Fig. 1A'
     lectin=g.input('lectin','Source lectin panel;representativerPVL,otherlectins/negativeIgGcontrolsnotcollapsedasonebinder',K.MOLECULAR)
     linker=g.input('linker','Source namedphotocleavableDBCO-NHSResults;MethodsabbreviatesDBCO-NHS,exactstructureunassembled',K.MOLECULAR)
     x=g.product('activated','DBCO-functionalizedlectin plusunreactedlinker/reagents',K.MOLECULAR)
-    g.react('activate','Lectin+10xmolarNHSlinker20C1h dark',S.GENERIC,((lectin,R.TEMPLATE),(linker,R.STRUCTURAL)),(x,))
-    x=op('quench',x,'Add1MTris10uL20C15mindark toquenchexcessNHS','SourceTrisquenchingcondition')
+    activation = g.input('activation_conditions', 'Source NHS activation conditions',
+                         K.CONDITION, source=conjugation_source)
+    g.react('activate', 'Covalently attach the NHS linker to lectin amino groups',
+            S.CHEMICAL_CONVERSION, ((lectin,R.TEMPLATE),(linker,R.STRUCTURAL),(activation,R.CONDITION)),
+            (x,), source=conjugation_source)
+    x=op('quench',x,'Add1MTris10uL20C15mindark toquenchexcessNHS','SourceTrisquenchingcondition',kind=S.QUENCHING)
     x=clean('desalt',x,'SephadexG25 removeexcesslinker;noquantitativepurityassertion')
     dna=g.input('azide_tag','Source5prime-azideDNA;whole rPVLtagfromTableS1',K.OLIGO,state=LectinReporter().scene())
     out=g.product('conjugated','Lectin–linker–DNA conjugate classesplusfreeDNA/reactants',K.MOLECULAR,state=LectinReporter('conjugated').scene())
-    g.react('click','Source4Ccouplingwith10xmolar5prime-azideDNA;reactiontimeunassembled',S.GENERIC,((x,R.TEMPLATE),(dna,R.STRUCTURAL)),(out,))
+    coupling = g.input('coupling_conditions', 'Source incubation at 4 °C',
+                       K.CONDITION, source=conjugation_source)
+    g.react('click', 'Couple the 5′ azide reporter to the activated lectin',
+            S.CHEMICAL_CONVERSION, ((x,R.TEMPLATE),(dna,R.STRUCTURAL),(coupling,R.CONDITION)),
+            (out,), source=conjugation_source)
+    g.declare_reviewed_scope((lectin.id, linker.id, activation.id, 'activate', 'quench_reagent',
+                              'quench', dna.id, coupling.id, 'click'), conjugation_source)
     x=clean('affinity',out,'Appropriatesugar–Sepharoseaffinitychromatography;removeunboundDNA/recoveractivelectinconjugates')
     x=clean('dialysis',x,'SourceTube-O-DIALYZERdialysis then10kDaMWCOconcentration;actualseparations')
     cells=g.input('cells','Source cellsinsuspension;singlecellpreparationmodel',K.BIOLOGICAL,primary=True)
     stained=g.product('stained','Cellswithboundlectinconjugates plusunboundpanel/buffer',K.MOLECULAR,state=LectinReporter('conjugated').scene())
-    g.react('stain','1x10^5cells/41proteins0.5ug/ml4C1hPBS1%BSA',S.GENERIC,((cells,R.TEMPLATE),(x,R.STRUCTURAL)),(stained,))
+    stain_source = 'Published scGR-seq STAR Methods, PMC8349903 line 338'
+    g.react('stain', 'Bind DNA-barcoded lectins to the cell surface', S.BINDING,
+            ((cells,R.TEMPLATE),(x,R.STRUCTURAL)),(stained,), source=stain_source)
+    g.declare_reviewed_scope((cells.id, 'stain'), stain_source)
     x=clean('cell_washes',stained,'Three1mLPBS/BSAwashes;retaincells')
     x=op('pick',x,'Countcells;TOPickvisualsingle-cellpickintoPCRtube;notbulk1x10^4branch')
-    x=op('uv',x,'365nm15W15minphotorelease;cellandDNA/remnantsremaincopresent','SourceUVcondition',state=LectinReporter('released').scene())
+    x=op('uv',x,'365nm15W15minphotorelease;cellandDNA/remnantsremaincopresent','SourceUVcondition',state=LectinReporter('released').scene(),kind=S.CHEMICAL_CONVERSION)
+    g.declare_reviewed_scope(('uv_reagent', 'uv'), stain_source)
     sup=g.product('barcode_supernatant','RecoveredreleasedDNA-barcodesupernatant;solublecarryoverpossible',K.MOLECULAR,state=LectinReporter('released').scene())
     pellet=g.product('cell_pellet','SamecellpelletretainedforRNA;lectin/linker/cellremnantsmayremain',K.MOLECULAR)
     spin=g.input('spin_condition','Sourcecentrifugation/supernatanttransfer;fullhandlingdetailsunreviewed',K.CONDITION)

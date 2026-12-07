@@ -71,11 +71,12 @@ def probe_pool():
  sc.strand("other viewpoints",[role("other independently ordered pool members",length_bp=120)],label="separate probe population",mod5="Biosg")
  return sc
 
-def captured_state():
+def captured_state(template):
  sc=Scene()
- sc.strand("captured library strand",list(FINAL_LIBRARY),label="denatured target strand; captured orientation/extent unassigned")
- sc.mark("captured library strand", FINAL_LIBRARY.segments[0].name, "P5 adapter region used by capture PCR")
- sc.mark("captured library strand", FINAL_LIBRARY.segments[-1].name, "P7 adapter region used by capture PCR")
+ sc.strand("captured library strand", list(template),
+           label="representative retained library strand; captured orientation and probe footprint unassigned")
+ sc.mark("captured library strand", template.segments[0].name, "P5-containing adapter region")
+ sc.mark("captured library strand", template.segments[-1].name, "P7-containing adapter region")
  sc.strand("biotin capture probe", [Segment("source Hba-1 capture probe", HBA_PROBE)],
            label="Published Hba-1 probe, one example of a hybridizing pool member", mod5="Biosg")
  sc.note("biotin capture probe",
@@ -251,7 +252,7 @@ def protocol_graph() -> ProtocolGraph:
             MaterialKind.CONDITION)
         hybrid = graph.product(f"capture_hybrid_round{n}",
                                f"round-{n} library hybridized to biotinylated probes",
-                               MaterialKind.MOLECULAR, state=captured_state())
+                               MaterialKind.MOLECULAR, state=captured_state(template.state))
         substrate = ("1.5–2 µg indexed library, or pooled indexed libraries"
                      if n == 1 else "75% of round-1 amplified material, up to 2 µg")
         graph.react(f"capture_hybridization_round{n}",
@@ -320,6 +321,7 @@ def protocol_graph() -> ProtocolGraph:
                     geometry=PCRGeometry.unavailable(
                         bound.state, reason=(
                             "The resuspended washed beads are the selected template for this round. "
+                            "The adapter-region labels track the retained library ends. "
                             "The supplement names the Post LM-PCR oligos without resolving their orders "
                             "or occupied registers on the captured library.")))
         cleanup_id = f"post_capture_cleanup_{n}"

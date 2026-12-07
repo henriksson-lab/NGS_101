@@ -113,11 +113,25 @@ PRE_PCR = Construct([
     seg("S7 reverse complement", nx.S7_RC, "s7"),
 ], name="twice-tagmented nano-CT molecule before SI-PCR")
 
-def second_tagmentation_mixture():
-    return molecule("Second-tagmentation DNA mixture", (
-        role("cell-barcoded MeA-bearing DNA"),
-        role("MeB-compatible end; precise strand and gap state unresolved"),
-    ))
+def second_tagmentation_mixture(parent=None):
+    if parent is None:
+        return molecule("Second-tagmentation DNA mixture", (
+            role("cell-barcoded MeA-bearing DNA"),
+            role("MeB-compatible end; precise strand and gap state unresolved"),
+        ))
+    mixture = Scene()
+    retained = [
+        replace(part, inferred=True) for part in parent.strands["selected GEM copy"].segs
+    ]
+    mixture.strand(
+        "retained GEM interval", [*retained, role("MeB-side junction and strand geometry unresolved")],
+        label="INFERRED — inherited cell-barcode and MeA interval in a retained fragment",
+    )
+    mixture.strand(
+        "additional DNA classes", [role("Other possible second-tagmentation DNA classes")],
+        label="Co-recovered molecules. Individual strand and gap states unassigned.",
+    )
+    return mixture
 
 
 FINAL_LIBRARY = Construct([
@@ -324,7 +338,7 @@ def protocol_graph():
                                   "inventory_meb_stock"), qubit_source)
     meb_buffer = graph.input("meb_tagmentation_buffer", "Magnesium-containing TD buffer for second tagmentation",
                              MaterialKind.CONDITION, source=SOURCE)
-    mixture = second_tagmentation_mixture()
+    mixture = second_tagmentation_mixture(meb_template.state)
     twice_tagged = graph.product("twice_tagged", "Second-tagmentation DNA with unassigned companion classes",
                                  MaterialKind.MOLECULAR, state=mixture)
     graph.react("meb_tagment", "Install the opposite MeB end on linear products",

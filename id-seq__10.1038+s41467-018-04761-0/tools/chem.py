@@ -203,6 +203,11 @@ def protocol_graph():
     buffer=g.product('pcr1_buffer','Copresent actual PCR1 PFU buffer condition components',K.CONDITION)
     bsa=g.product('pcr1_bsa','Copresent actual PFU-buffer BSA0.1mg/ml; no fresh added dose',K.MOLECULAR)
     g.react('pcr1_buffer_inventory','Components of the same actual PFU-buffer allocations; no physical separation',S.GENERIC,((buffer_stock,R.TEMPLATE),),(buffer,bsa),changes_molecule=False)
+    pcr_source = "Published ID-seq Methods, Sample barcoding and sequencing library preparation"
+    program = g.input('native_pcr_program', 'Shared programme for well and plate PCRs. '
+                      'The study specifies 60 °C or 54 °C annealing, with branch assignment open.',
+                      K.CONDITION, source=pcr_source)
+    g.declare_reviewed_scope((program.id,), pcr_source)
     branches=[]
     well_contact, well_example, plate_contact, plate_example = reference_barcoding()
     for key in ('a','b'):
@@ -215,7 +220,8 @@ def protocol_graph():
         if key == 'a':
             label = 'INFERRED — conditional workbook example of well PCR1'
         g.react(key+'_well_pcr',label,S.PCR,
-            ((x,R.TEMPLATE),(spike,R.SPIKE_IN),(fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(bsa,R.STRUCTURAL)),(y,),
+            ((x,R.TEMPLATE),(spike,R.SPIKE_IN),(fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),(bsa,R.STRUCTURAL),(program,R.CONDITION)),(y,),
+            source=pcr_source,
             geometry=PCRGeometry.unavailable(x.state,reason='The released ends and actual primer members remain unassigned. A conditional workbook example is shown separately.'))
         branches.append(y)
     g.annotate(DetailView('a_pcr_input', 'INFERRED — conditional FLD0151 contact on the reporter',
@@ -243,7 +249,8 @@ def protocol_graph():
     g.react('pcr2_buffer_inventory','Components of the same actual PCR2 buffer allocation; no physical separation',S.GENERIC,((buffer2_stock,R.TEMPLATE),),(buf2,bsa2),changes_molecule=False)
     indexed=g.product('indexed','Plate-index PCR reaction with a conditional workbook example',
                       K.MOLECULAR, state=reference_duplex(plate_example))
-    g.react('plate_pcr','INFERRED — PCR2 adds plate index and second adapter',S.PCR,((allocated,R.TEMPLATE),(fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(pol2,R.CATALYST),(nt2,R.STRUCTURAL),(buf2,R.CONDITION),(bsa2,R.STRUCTURAL)),(indexed,),
+    g.react('plate_pcr','INFERRED — PCR2 adds plate index and second adapter',S.PCR,((allocated,R.TEMPLATE),(fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(pol2,R.CATALYST),(nt2,R.STRUCTURAL),(buf2,R.CONDITION),(bsa2,R.STRUCTURAL),(program,R.CONDITION)),(indexed,),
+        source=pcr_source,
         geometry=PCRGeometry.unavailable(allocated.state,reason='Plate25 is separate source inventory only; actual historical plate-index member, full pooled product/end assembly and selected experimental well remain unassigned.'))
     g.annotate(DetailView(allocated.id, 'INFERRED — conditional plate25 contact on the PCR1 product',
                           plate_contact.statement, state=plate_contact.rows()))

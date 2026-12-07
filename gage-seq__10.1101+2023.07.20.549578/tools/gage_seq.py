@@ -317,6 +317,22 @@ def protocol_graph():
         g.declare_reviewed_scope((assay.id,prefix+"_allocate_preamp_qc",
                                   prefix+"_quantify_preamp",prefix+"_allocate_fragmentation"),assay_source)
         tag_source = "Published GAGE-seq Supplementary Methods, Hi-C and scRNA-seq library construction"
+        tube_count = 2 if prefix == "dna" else 4
+        selected_tube = g.product(prefix + "_fragmentation_tube", "Selected tagmentation aliquot",
+                                  MaterialKind.MOLECULAR, state=template.state)
+        sibling_tubes = g.product(
+            prefix + "_peer_fragmentation_tubes", f"Other {tube_count - 1} tagmentation aliquot(s)",
+            MaterialKind.MOLECULAR, state=template.state,
+        )
+        allocation_id = prefix + "_allocate_fragmentation_tubes"
+        g.react(allocation_id, f"Allocate preamplified stock to {tube_count} tagmentation tubes",
+                StepKind.SPLIT, ((template, InputRole.TEMPLATE),), (selected_tube, sibling_tubes),
+                changes_molecule=False, source=tag_source)
+        g.mark_terminal(Terminal(sibling_tubes.id, Disposition.UNRESOLVED,
+                                 "Parallel aliquots undergo the source tagmentation and indexing. "
+                                 "The graph follows one tube through PCR."))
+        g.declare_reviewed_scope((allocation_id,), tag_source)
+
         stock = g.input(prefix+"_tn5_stock", tagment_stock, MaterialKind.MOLECULAR)
         enzyme = g.product(prefix+"_tn5", "Catalytic contribution of the loaded stock", MaterialKind.CATALYST)
         adapter = g.product(prefix+"_tn5_adapter", "Adapter contribution of the same stock", MaterialKind.ADAPTER)
@@ -326,7 +342,7 @@ def protocol_graph():
         tagged=g.product(prefix+"_tagged","actual pre-index tagmented "+prefix+" population",MaterialKind.MOLECULAR,state=molecule("pre-index "+prefix,(role("tagmented "+prefix+" molecule; native strand/gap assembly unassigned"),)))
         other=g.product(prefix+"_other","other tagmentation end classes",MaterialKind.MOLECULAR,inferred=True)
         g.react("tagment_"+prefix,"Tagment "+prefix+" branch at 55 °C for 5 min",StepKind.TAGMENTATION,
-                ((template,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST),
+                ((selected_tube,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST),
                  (td,InputRole.CONDITION)),(tagged,other))
         nt = g.input(prefix+"_nt", "Nextera XT Neutralize Tagment Buffer", MaterialKind.CONDITION)
         neutral = g.product(prefix+"_neutralized", "Neutralized tagmentation mixture", MaterialKind.MOLECULAR,

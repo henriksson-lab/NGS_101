@@ -355,6 +355,10 @@ def finish_library(g, products, preamp_forward, preamp_reverse, insert):
     template = cleanup(g,'preamp_cleanup',treated,'Recover the 15 µL preamplified library aliquot',
                        '26 µL AMPure XP and two 80% ethanol washes', state=treated.state)
 
+    index_source = "Published RAID Detailed Protocol MOESM1 pp. 11–12, Library Prep PCR"
+    program = g.input('index_program', 'Six indexing cycles with 60 °C annealing',
+                      K.CONDITION, source=index_source)
+    g.declare_reviewed_scope((program.id,), index_source)
     stock = g.input('index_mix','One 9 µL library PCR mix',K.MOLECULAR)
     forward = g.product('index_forward','Forward library primer from the PCR mix',K.OLIGO,
                         state=Construct([Segment('forward library primer',il.TRUSEQ_P5_FULL)]))
@@ -386,7 +390,8 @@ def finish_library(g, products, preamp_forward, preamp_reverse, insert):
                         K.MOLECULAR,state=indexed_view)
     g.react('index_pcr','INFERRED — selected product of the six-cycle indexing PCR',S.PCR,
             ((template,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
-             (index_enzyme,R.CATALYST),(index_dntp,R.STRUCTURAL),(index_conditions,R.CONDITION)),(indexed,),
+             (index_enzyme,R.CATALYST),(index_dntp,R.STRUCTURAL),(index_conditions,R.CONDITION),
+             (program,R.CONDITION)),(indexed,), source=index_source,
             geometry=PCRGeometry.unavailable(template.state,reason=reference.statement))
 
     index_exo = g.input('index_exoi','0.5 µL Exonuclease I after indexing PCR',K.CATALYST)

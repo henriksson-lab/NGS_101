@@ -76,12 +76,14 @@ def zipcode_rpi_reference():
     template = Segment("copied Zipcode 1 flanking interval", revcomp(handle), inferred=True)
     barcode = Segment("copied spatial-code bases", revcomp(code), "cbc",
                       inferred=True, feature=REGION)
+    tail = Segment("CITE RPI1 upstream bases", CITE_RPI1[:-len(RPI1_ZIP1_SITE)])
     landing = Segment("RPI1 handle match", handle)
     primer_tip = Segment("RPI1 terminal bases", code)
     view = Scene()
     view.strand("copy reference", [barcode, template])
-    view.anneal("RPI1 terminal tract", [landing, primer_tip], to="copy reference",
-                pair=(landing.name, template.name))
+    view.anneal("Representative CITE RPI1", [tail, landing, primer_tip], to="copy reference",
+                pair=(landing.name, template.name), unpaired=(tail.name,),
+                label="Original CITE RPI1 order aligned only over the local copied interval")
     return view
 
 
@@ -197,7 +199,12 @@ def protocol_graph():
   r=inp(prefix+"_reverse","CITE smallRNA RPIx class; member/extent unassigned" if iszip else "native10x sample-index primer",MaterialKind.OLIGO)
   pol=inp(prefix+"_polymerase","KAPA HiFi" if iszip else "native10x PCR mix",MaterialKind.CATALYST)
   out=prod(prefix+"_library","native amplified "+prefix+" library",library_scene(iszip),MaterialKind.LIBRARY)
-  g.react(prefix+"_index_pcr","Amplify actual native "+prefix+" precursor",StepKind.PCR,((x,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(out,),geometry=PCRGeometry.unavailable(x.state,reason="Native ordered primer/member geometry unassigned; no completed library used as input."))
+  pcr_limit = ("The twice-purified zipcode branch retains the displayed copied zipcode interval. "
+               "The separate CITE RPI1 reference pairs locally there. The study-selected "
+               "RPI member and native occupied ends remain open." if iszip else
+               "The retained transcript adapter-ligation eluate is the template. Native ordered "
+               "primer membership and occupied ends remain open.")
+  g.react(prefix+"_index_pcr","Amplify actual native "+prefix+" precursor",StepKind.PCR,((x,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(out,),geometry=PCRGeometry.unavailable(x.state,reason=pcr_limit))
   if not iszip: out=clean("rna_final_size","Final double-sided SPRI3.6",out)
   qc_source = ("Hu et al., published Methods, Library construction and sequencing" if iszip
                else "10x CG000183 Rev A, Library QC and Appendix, selected v3 GEX route")

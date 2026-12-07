@@ -252,9 +252,9 @@ def independent_populations(label, *groups):
     return sc
 
 
-def preamplified_mixture():
+def preamplified_mixture(host_parts):
     sc=Scene.duplex(tuple(PREAMPLIFIED_GUIDE),unpaired=tuple(s.name+"'" for s in PREAMPLIFIED_GUIDE if s.is_role_token()))
-    sc.strand("other preamplified cDNA population",[role("preamplified endogenous cDNA; native ends unassigned")],
+    sc.strand("other preamplified cDNA population",host_parts,
               label="same tube: endogenous transcript cDNA population")
     return sc
 
@@ -318,11 +318,12 @@ def protocol_graph():
                                    "10x 3′ v3 gel-bead primer"),
                    source="10x CG000184 Rev A, oligonucleotide appendix")
     rt = g.input("rt", "reverse transcriptase", MaterialKind.CATALYST)
+    host_parts = [*bead.state.segments[:3], role("endogenous cDNA with unassigned distal end")]
     shared = g.product("shared_cdna", "cell-barcoded mRNA and guide cDNA",
                        MaterialKind.MOLECULAR,
                        state=independent_populations("first-strand cDNA mixture",
                          tuple(_barcoded_guide_cdna_scene().strands["guide cDNA"].segs),
-                         (role("cell barcode",molecular_feature=CELL_BARCODE),role("UMI",molecular_feature=UMI_FEATURE),role("endogenous first-strand cDNA"))))
+                         host_parts))
     g.react("reverse_transcribe",
             "Capture mRNA and the programmed 8A8G guide with the same bead primer",
             StepKind.REVERSE_TRANSCRIPTION,
@@ -337,7 +338,7 @@ def protocol_graph():
     preamp_pol = g.input("preamp_polymerase", "10x cDNA amplification master mix",
                          MaterialKind.CATALYST)
     preamp = g.product("preamp_cdna", "pre-amplified cDNA (1st PCR)",
-                       MaterialKind.MOLECULAR, state=preamplified_mixture())
+                       MaterialKind.MOLECULAR, state=preamplified_mixture(host_parts))
     g.react("preamplify", "INFERRED outer end boundaries — pre-amplify cDNA following CG000184 (the 1st PCR)", StepKind.PCR,
             ((shared, InputRole.TEMPLATE), (tenx_primers, InputRole.STRUCTURAL),
              (tenx_primers_2, InputRole.STRUCTURAL), (preamp_pol, InputRole.CATALYST)), (preamp,),
@@ -355,8 +356,13 @@ def protocol_graph():
 
     spri_a = g.input("spri_0_6_1_2", "0.6× left-sided then 0.6–1.2× double-sided bead size selection",
                      MaterialKind.SELECTION, source=METHODS)
+    host_fraction = Scene()
+    host_fraction.strand("selected endogenous cDNA", host_parts,
+                         label="Selected host transcript class for the mRNA library")
+    host_fraction.note("selected endogenous cDNA",
+                       "The source directs this size fraction to the mRNA workflow. Other carried classes and splice variants remain open.")
     rna_branch = g.product("rna_branch", "0.6× left-sided fraction for the mRNA library",
-                           MaterialKind.MOLECULAR, state=preamp.state)
+                           MaterialKind.MOLECULAR, state=host_fraction)
     guide_branch = g.product("guide_branch", "0.6–1.2× fraction for index gRNA library I",
                              MaterialKind.MOLECULAR, state=preamp.state)
     small_waste = g.product("below_1_2x", "material not bound at 1.2×",

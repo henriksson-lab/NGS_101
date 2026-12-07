@@ -305,7 +305,16 @@ def protocol_graph():
     g.annotate(DetailView(rna_template.id, "INFERRED — RNA-library primer contacts from cited Smart-seq2",
                           rna_reference.statement, state=rna_reference.rows()))
     sel=g.input("xp_size_select","AMPure XP size selection for 150–700 bp fragments",MaterialKind.SELECTION)
-    atac_amp=g.product("atac_amplified","10–16-cycle universal/barcode-primer PCR product",MaterialKind.MOLECULAR,state=ATAC,inferred=True,source=endpoint_src)
+    indexed_atac_state = Scene.duplex(
+        [Segment("Unassigned indexed-library flank", "X" * 8, placeholder=True, inferred=True),
+         *atac_pre.state.segments,
+         Segment("Unassigned opposite library flank", "X" * 8, placeholder=True, inferred=True)],
+        label="INFERRED — indexed ATAC class retaining the amplified transposed core",
+    )
+    indexed_atac_state.note("top", "The published PCR names one universal and one barcode primer. "
+                                    "The model preserves the incoming core. Barcode placement and outer primer sequences remain open. Flank widths are schematic.")
+    atac_amp=g.product("atac_amplified","10–16-cycle universal/barcode-primer PCR product",
+                       MaterialKind.MOLECULAR,state=indexed_atac_state,inferred=True,source=endpoint_src)
     u=g.input("atac_universal","ATAC universal primer, sequence unresolved",MaterialKind.OLIGO,inferred=True,source=endpoint_src)
     b=g.input("atac_barcode","ATAC barcode primer, sequence unresolved",MaterialKind.OLIGO,inferred=True,source=endpoint_src)
     stock = g.input("atac_final_master_mix", "25 µl NEBNext High-Fidelity 2× PCR Master Mix",
@@ -321,7 +330,7 @@ def protocol_graph():
     g.react("atac_final_pcr","Amplify 10–16 more cycles with 20 µM universal and barcode primers (15 for one cell)",StepKind.PCR,((atac_pre,InputRole.TEMPLATE),(u,InputRole.STRUCTURAL),(b,InputRole.STRUCTURAL),(neb2,InputRole.CATALYST),(mix_components,InputRole.STRUCTURAL)),(atac_amp,),
             geometry=PCRGeometry.unavailable(atac_pre.state,reason="The source names the universal "
                 "and barcode primers. Exact primers, occupied sites and added tails remain unresolved."))
-    atac_linear=g.product("atac_linear","size-selected ATAC library before BGISEQ conversion",MaterialKind.MOLECULAR,state=ATAC,inferred=True,source=endpoint_src)
+    atac_linear=g.product("atac_linear","size-selected ATAC library before BGISEQ conversion",MaterialKind.MOLECULAR,state=atac_amp.state,inferred=True,source=endpoint_src)
     atac_sel_waste=g.product("atac_size_waste","fragments outside 150–700 bp",MaterialKind.WASTE)
     g.react("atac_size_select","Size-select 150–700 bp with XP beads; elute in TE",StepKind.SELECTION,((atac_amp,InputRole.TEMPLATE),(sel,InputRole.SELECTION)),(atac_linear,atac_sel_waste));g.discard(atac_sel_waste,"removed by bead size selection")
     convert_for_bgiseq("atac", atac_linear, "scCAT-seq chromatin accessibility")

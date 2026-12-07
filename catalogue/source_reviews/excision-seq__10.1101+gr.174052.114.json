@@ -22,7 +22,7 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Publisher printed this exact supplemental landing page in final PDF p. 10. Legacy landing route and alternate route did not yield a readable methods body in this pass. The table/attachment itself remains unidentified.",
-      "inspection_scope": "PublishedmainMethodsStrainsandoligonucleotides andExcision-seqlibrarymethods explicitly cite SupplementalMethods; mainJATSlinkattributes/ZIPmembers inspected, no actualmethodsbody identified."
+      "inspection_scope": "The published Methods sections Strains and oligonucleotides and Excision-seq library methods explicitly delegate to Supplemental Methods. The MANIFEST links the defining article to published PMC4158761.1 and maps the separate cache archive to the Europe PMC supplementaryFiles endpoint for PMC4158761. The retrieved archive contains eight assets, JPG and GIF renditions of article Figures 1–4. The exact publisher DC1 landing page was rechecked and remains inaccessible. The archive does not supply the delegated methods attachment."
     },
     {
       "id": "yeast_run_report",

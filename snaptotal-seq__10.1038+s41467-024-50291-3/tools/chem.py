@@ -11,7 +11,7 @@ from batch_ngs import seg
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from endprep import (ThreePrimeOverhangAdapter, cohesive_ligation_geometry,
                      dA_tailed_scene, repair_and_dA_tail)
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension, PCRStrandContact, StrandPCRGeometry
 from assembly_geometry import pcr_product
 from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Terminal)
@@ -53,6 +53,8 @@ if not _SPACER.endswith(GAT27):
 if revcomp(CUSTOM_READ2) != CUSTOM_I7:
     raise AssertionError("custom i7 primer is printed as the reverse complement of Read 2")
 
+SAMPLE_INDEX_I7 = feature("sample_index_i7", "sample_index", "unknown",
+                          note="CGAGTAAT is printed only as an example index")
 FINAL_LIBRARY = Construct([
     seg("P5", il.P5, "p5"),
     seg("i5 library barcode", "J" * 8, "cbc", placeholder=True,
@@ -67,8 +69,7 @@ FINAL_LIBRARY = Construct([
                         note="printed only as NNNNNNNN in Supplementary Data 12")),
     seg("Read 2 / Index 1 arm", revcomp(TRUSEQ_P7_ARM), "r2"),
     seg("i7 reverse complement", "I" * 8, "cbc", placeholder=True,
-        feature=feature("sample_index_i7", "sample_index", "unknown",
-                        note="CGAGTAAT is printed only as an example index")),
+        feature=SAMPLE_INDEX_I7),
     seg("P7 reverse complement", il.P7_RC, "p7"),
 ], name="snapTotal-seq standard-primer library")
 SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["I2"], sp.TRUSEQ["R2"])
@@ -327,9 +328,12 @@ def protocol_graph():
     graph.declare_reviewed_scope((dsn_buffer.id, edta.id, "quench_dsn",
                                   dsn_beads.id, "purify_after_dsn"), pcr_source)
     enriched_state = Scene.duplex(
-        [Segment("Re-amplified DNA with unassigned retained end structure", "XXXXXXXX", placeholder=True)],
-        label="Selected DSN-surviving amplicon class",
+        [Segment("Adapter-DSC-derived primer interval", ADAPTER_DSC),
+         Segment("Retained cDNA region", "XXXXXXXX", placeholder=True)],
+        label="Representative productive post-DSN PCR duplex, regional view",
     )
+    enriched_state.note("top", "The enrichment primer supplies this end. Its copied "
+                               "complement faces the final TruSeq-P7 primer. The P5-side register remains open.")
     enriched = graph.product("enriched_fragments", "undigested fragments re-amplified",
                              MaterialKind.MOLECULAR, state=enriched_state)
     enrichment_template = pcr_aliquot(recovered_dsn, "enrichment_pcr_template", 8)
@@ -352,34 +356,26 @@ def protocol_graph():
     graph.discard(enrichment_excluded, "Excluded by the published post-enrichment AMPure cleanup.")
     graph.declare_reviewed_scope((enrichment_beads.id, "purify_enriched_fragments"), pcr_source)
     index_template = pcr_aliquot(purified_enriched, "library_pcr_template", 1)
+    p7_primer = Construct([
+        Segment("P7", il.P7),
+        Segment("Representative i7", TRUSEQ_P7_EXAMPLE[len(il.P7):-len(TRUSEQ_P7_ARM)],
+                feature=SAMPLE_INDEX_I7),
+        Segment("Printed TruSeq-P7 arm", TRUSEQ_P7_ARM),
+    ], name="TruSeq-P7 example")
     truseq_p7 = graph.input("p7_primer", "Truseq-P7 primer (8-nt i7 index)", MaterialKind.OLIGO,
-                             state=TRUSEQ_P7_EXAMPLE)
+                             state=p7_primer)
+    local_contact = StrandPCRGeometry(
+        index_template.state,
+        (PCRStrandContact("bottom", truseq_p7.id, p7_primer, len(ADAPTER_DSC) - len(ADAPTER_PCR)),),
+        "The post-DSN enrichment PCR installs the printed Adapter-DSC primer. On the "
+        "representative productive duplex its copied complement supplies the final P7 "
+        "primer’s 3′ contact. The P5 contact, both complete strands and other products remain open.")
     library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     graph.react("library_pcr", "Final PCR, standard option: Truseq-P7 + Illumina-P5, 5 cycles",
                 StepKind.PCR,
                 ((index_template, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (truseq_p7, InputRole.STRUCTURAL), (deep_vent, InputRole.CATALYST), *pcr_supplies), (library,),
-                geometry=PCRGeometry.unavailable(
-                    index_template.state, reason="The terminal order and register of the native "
-                    "DSN-surviving precursor remain unresolved. The named P7 primer adds "
-                    "the i7 and P7 ends during this reaction."))
-    p7_contact = "GTGTGCTCTTCCGATCT"
-    reference = Construct([
-        Segment("P5 target in the prior library", ILLUMINA_P5, inferred=True),
-        Segment("Retained interval", "XXXXXXXX", placeholder=True),
-        Segment("Complementary cell-barcode primer arm", revcomp(p7_contact), inferred=True),
-    ], name="Conditional precursor before P7 addition")
-    conditional = PCRGeometry.exact(
-        reference, PCRPrimer("Illumina-P5", ILLUMINA_P5),
-        PCRPrimer("Truseq-P7", TRUSEQ_P7_EXAMPLE, anneal_nt=len(p7_contact)),
-        statement="Methods and Supplementary Data 12 specify the P7 primer contact on the "
-                  "cell-barcode primer interval. The P5-side site is conditional on retention "
-                  "of the prior amplification end.",
-    )
-    graph.annotate(DetailView("library_pcr", "INFERRED — conditional primer-facing precursor",
-                              conditional.statement + " This comparison requires both ends on the "
-                              "same retained post-DSN molecule, which the Methods do not establish.",
-                              state=conditional))
+                geometry=local_contact, source=pcr_source)
     graph.sequence(library, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS),

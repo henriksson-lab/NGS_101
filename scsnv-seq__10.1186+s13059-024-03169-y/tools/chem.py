@@ -165,7 +165,7 @@ def protocol_graph():
  small=g.product("small","small SPRI fraction for guide/iBAR and PuroR nested enrichment",MaterialKind.MOLECULAR,state=amplified.state)
  g.react("fractionate","Retain transcriptome and small SPRI fractions",StepKind.SELECTION,((amplified,InputRole.TEMPLATE),(selection,InputRole.SELECTION)),(large,small),changes_molecule=False)
  prep=g.input("rna_prep","5′ HT v2 fragmentation and end preparation reagents",MaterialKind.CONDITION)
- fragment=Segment("endogenous cDNA fragment","N",placeholder=True)
+ fragment=Segment("endogenous cDNA fragment", "X" * 24, placeholder=True)
  prepared=g.product("rna_prepared","end-prepared endogenous transcriptome cDNA fragments",MaterialKind.MOLECULAR,
                     state=dA_tailed_scene(EndPreparedDuplex((fragment,), five_prime_phosphate=None,
                                                           overhang_inferred=True)),inferred=True)
@@ -207,7 +207,16 @@ def protocol_graph():
  i5=g.input("rna_i5","GEX sample-index primer at the i5 end; member unassigned",MaterialKind.OLIGO)
  i7=g.input("rna_i7","GEX sample-index primer at the i7 end; member unassigned",MaterialKind.OLIGO)
  index_mix=g.input("rna_index_mix","GEX sample-index PCR mix",MaterialKind.CATALYST)
- indexed=g.product("rna_indexed","Indexed transcriptome library",MaterialKind.MOLECULAR,state=RNA,inferred=True)
+ indexed_view = Scene()
+ indexed_view.strand("indexed GEX strand", (*RNA.segments[:3], fragment, RNA.segments[-1]),
+                     label="Representative indexed endogenous cDNA")
+ paired_core, = complement_segments((fragment,))
+ indexed_view.anneal("GEX duplex core", (paired_core,), to="indexed GEX strand",
+                     pair=(paired_core.name, fragment.name))
+ indexed_view.note("indexed GEX strand",
+                   "The paired endogenous cDNA interval follows the selected ligated template. "
+                   "Full primer-derived arms and base-resolved barcode geometry remain open.")
+ indexed=g.product("rna_indexed","Indexed transcriptome library",MaterialKind.MOLECULAR,state=indexed_view,inferred=True)
  g.react("rna_index_pcr","INFERRED — amplify and index the transcriptome library",StepKind.PCR,
          ((ligated_clean,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),(i7,InputRole.STRUCTURAL),
           (index_mix,InputRole.CATALYST)),(indexed,),source=GEX_SOURCE,

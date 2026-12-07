@@ -292,10 +292,24 @@ def protocol_graph():
                               'measure_tag_concentration'), yield_source)
     p5=g.input('p5','Published SI UniversalI5/P5 primer',K.OLIGO,state=Construct([Segment('P5 primer',P5)]))
     rpi=g.input('rpi','Published SI TruSeqRPIX with unassigned6base library index',K.OLIGO,state=rpi_primer())
-    kapa=g.input('kapa','KAPAHiFiHotStart;SI prints repeat98/60/72°C steps8–12times; total-cycle interpretation unassigned',K.CATALYST)
+    index_source = "McGinnis et al. 2019, Supplementary Information, steps 25–26"
+    stock = g.input('kapa', 'KAPA HiFi HotStart ReadyMix for barcode library PCR',
+                    K.MOLECULAR, source=index_source)
+    kapa = g.product('tag_index_enzyme', 'Polymerase from that ReadyMix', K.CATALYST)
+    mix_other = g.product('tag_index_mix_other', 'Other constituents of the same ReadyMix', K.MOLECULAR)
+    g.react('tag_index_mix_roles', 'Identify co-present barcode PCR master-mix contributions',
+            S.GENERIC, ((stock, R.TEMPLATE),), (kapa, mix_other),
+            changes_molecule=False, source=index_source)
+    water = g.input('tag_index_water', 'Water added separately to final reaction volume',
+                    K.CONDITION, source=index_source)
+    program = g.input('tag_index_program', 'SI repeats the 98/60/72 °C cycle steps 8–12 times',
+                      K.CONDITION, source=index_source)
+    g.declare_reviewed_scope(('tag_index_mix_roles', water.id, program.id), index_source)
     library=g.product('library_pcr','Barcode library-PCR products with source sample tags and distinct sequencer index',
                       K.MOLECULAR, state=indexed_tag_reference(), inferred=True)
-    g.react('library_amplify','INFERRED — representative indexed product from the SI-specific barcode PCR',S.PCR,((selected,R.TEMPLATE),(p5,R.STRUCTURAL),(rpi,R.STRUCTURAL),(kapa,R.CATALYST)),(library,),geometry=PCRGeometry.unavailable(selected.state,reason='The native PCR template and occupied contacts remain unresolved. The product view follows checked extensions on the conditional tag cDNA.'))
+    g.react('library_amplify','INFERRED — representative indexed product from the SI-specific barcode PCR',S.PCR,((selected,R.TEMPLATE),(p5,R.STRUCTURAL),(rpi,R.STRUCTURAL),(kapa,R.CATALYST),
+            (mix_other,R.STRUCTURAL),(water,R.CONDITION),(program,R.CONDITION)),(library,),
+            source=index_source,geometry=PCRGeometry.unavailable(selected.state,reason='The native PCR template and occupied contacts remain unresolved. The product view follows checked extensions on the conditional tag cDNA.'))
     final=cleanup(g,'library_cleanup',library,'Purified MULTI-seq barcode-library material',
                   '1.6× SPRI cleanup, ethanol washes and EB elution',state=library.state,kind=K.LIBRARY)
     qa = g.product('barcode_library_qa', 'Analytical aliquot for Bioanalyzer High Sensitivity DNA',
