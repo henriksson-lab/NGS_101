@@ -58,7 +58,7 @@ def selftest():
     c('Naked positive derives from purified nonmethylated control',g.steps['positive_allocation'].inputs[0].material,'nonmeth_purified')
     c('Positive is repurified after its own marking',g.steps['positive_digest_rna'].inputs[0].material,'positive_marked')
     c('SAM doses enter the original reaction at distinct stages',
-      (g.steps['start_marking'].inputs[2].material, g.steps['mark'].inputs[2].material),
+      (g.steps['start_marking'].inputs[2].material, g.steps['mark'].inputs[1].material),
       ('sam_initial', 'sam_replenish'))
     c('Final QA allocations do not become production library',tuple(g.terminals[k].disposition for k in ('qubit_result','bioanalyzer_result')),(Disposition.QC,Disposition.QC))
     c('Secondphysicalcleanup retained',g.steps['library_step'].inputs[0].material,'cleanup_one')
@@ -234,9 +234,16 @@ def protocol_graph():
             (intermediate,))
     x = g.product('mark_product', 'EcoGII-treated chromatin and reaction material',
                   K.MOLECULAR, state=pop('Chromatin DNA with installed m6dA and possible native marks'))
+    continuation = g.input('mark_continuation', 'Continue incubation at 37 °C after replenishment',
+                           K.CONDITION)
     g.react('mark', 'Replenish SAM after 15 min and continue the same marking reaction',
-            S.CHEMICAL_CONVERSION, ((intermediate, R.TEMPLATE), (ecogii, R.CATALYST),
-                                   (sam_replenish, R.STRUCTURAL), (cutsmart, R.CONDITION)), (x,))
+            S.CHEMICAL_CONVERSION, ((intermediate, R.TEMPLATE), (sam_replenish, R.STRUCTURAL), (continuation, R.CONDITION)),
+            (x,), reason='The intermediate retains the EcoGII and CutSmart buffer from the '
+                         'initial reaction. Only the SAM replenishment is a new addition.')
+    marking_source = 'Published eLife.59404 v2, SAMOSA on K562-derived oligonucleosomes'
+    g.declare_reviewed_scope(
+        ('mark_allocations', sam_initial.id, sam_replenish.id, cutsmart.id, ecogii.id,
+         continuation.id, 'start_marking', 'mark'), marking_source)
     x=op(g,'rnase','Treat the marking mixture with RNase A',S.DIGESTION,x,
          pop('marked DNA, proteins, RNA cleavage products and reagents'),
          'source RNase A',K.CATALYST,R.CATALYST)
@@ -250,6 +257,10 @@ def protocol_graph():
             S.SPLIT,((x,R.TEMPLATE),),(dna_qc,retained),changes_molecule=False,
             source='Published eLife.59404 v2, SAMOSA on K562-derived oligonucleosomes')
     g.mark_terminal(Terminal(dna_qc.id,Disposition.QC,'Pre-shear Qubit High Sensitivity DNA assay'))
+    g.declare_reviewed_scope(
+        ('rnase_stock', 'rnase', 'proteolyze_stock', 'proteolyze', 'organic_condition',
+         'organic_step', 'ethanol_condition', 'ethanol_step', 'allocate_recovered_dna_qc'),
+        marking_source)
     x=retained
     x=op(g,'shear','Selected original G-tube3380g1min approximately10kb; variantMNase experiments omit',S.FRAGMENTATION,x,x.state,'source G-tube; no in-vitroarray0.8x substitution')
     x=cleanup(g,'concentrate','Source0.45xAMPurePB concentration',x,x.state)

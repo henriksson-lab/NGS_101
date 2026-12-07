@@ -198,11 +198,21 @@ def protocol_graph():
                 ((phosphorylated[0], R.TEMPLATE), (phosphorylated[1], R.STRUCTURAL),
                  (anneal_conditions, R.CONDITION)), (h,))
         tops.append(h)
-    enzyme=g.input('hind_t7','SourceHindIII/T7DNAligase;fullconditionsunreviewed',K.CATALYST)
-    linked=g.product('half_linked','Sourcehalf-linker-bearingchromatinpopulationplusunligatedDNA/freehalflinkers/enzymes;sourceA/Ballocation/mixinggeometryunreviewed',K.MOLECULAR)
-    g.react('digest_half_ligate','SourceHindIII/T7simultaneousdigestionandcohesivehalf-linkerligation;A/Bbatchallocationunassembled',S.MAGIC,((x,R.TEMPLATE),(tops[0],R.STRUCTURAL),(tops[1],R.STRUCTURAL),(enzyme,R.CATALYST)),(linked,),reason='PublishedSIestablisheshalf-linkerligationandfourresultinglinkerclasses;preciseA/Ballocation/mixingtimingisoutsideinspectedmainMethods,notinvented.')
+    linker_source = 'Published DLO Hi-C Supplementary Figures 2a and 3a–c'
+    hindiii = g.input('hindiii', 'HindIII restriction enzyme', K.CATALYST, source=linker_source)
+    t7 = g.input('half_linker_ligase', 'T7 DNA ligase for half-linker attachment',
+                 K.CATALYST, source=linker_source)
+    linked = g.product('half_linked', 'Half-linker-bearing chromatin and co-present unligated material',
+                       K.MOLECULAR)
+    g.react('digest_half_ligate', 'Simultaneous HindIII digestion and half-linker ligation',
+            S.MAGIC, ((x, R.TEMPLATE), (tops[0], R.STRUCTURAL), (tops[1], R.STRUCTURAL),
+                      (hindiii, R.CATALYST), (t7, R.CATALYST)), (linked,), source=linker_source,
+            reason='The figure specifies both enzymes in the combined operation. '
+                   'The preparation and allocation of A and B within that operation remain open.')
     mixed=g.product('pellet','Sourcecentrifugedlinker-bearingchromatinpellet;purityandA/Bcompositionunquantified',K.MOLECULAR);sup=g.product('supernatant','Actualsourceexcludedexcess-linkersupernatantwithpossiblecompanions',K.WASTE)
     g.react('spin','Sourcecentrifugationremovesexcesslinkersbeforenextligation',S.CLEANUP,((linked,R.TEMPLATE),),(mixed,sup));g.discard(sup,'Sourcephysicallyexcludedfraction;notallunligatedDNAassumedremoved.')
+    g.declare_reviewed_scope(('cells', 'fix_egs', 'fix_fa', 'double_crosslink',
+                              hindiii.id, t7.id, 'digest_half_ligate', 'spin'), linker_source)
     matrix = g.input('ligation_gel', 'Gel matrix for the in-gel proximity ligation', K.CONDITION)
     embedded = g.product('embedded_contact_chromatin', 'Retained linker-bearing chromatin in gel',
                          K.MOLECULAR, state=mixed.state)

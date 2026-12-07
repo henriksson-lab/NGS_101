@@ -186,13 +186,20 @@ def protocol_graph():
     x=rt
     op('rna_digest','Source0.5ulRNaseH/0.3ulRNaseA37C30min',S.DIGESTION,'RNaseH/RNaseA','SourcecDNAandRNAtranscript/primerfragments; noinstantaneousphysicalRNAremoval')
     window = Segment('Mouse-derived tagged cDNA window', 'X' * 24, placeholder=True)
-    double_stranded = Scene.duplex([window], label='Selected DNA duplex after second-strand synthesis')
-    double_stranded.note('top', 'Barcode and UMI boundaries are outside this genomic window.')
+    sss_order = inventory_state('SourceSSSprimer N4UMI N6bc3 sp2').strands['SSS'].segs
+    tracked_window = [*sss_order, window]
+    double_stranded = Scene()
+    double_stranded.strand('top', tracked_window, label='INFERRED — successful SSS daughter')
+    opposing, = complement_segments([window])
+    double_stranded.anneal('companion', [opposing], to='top', pair=(opposing.name, window.name),
+                           label='Paired genomic interval; opposite end outside this view')
+    double_stranded.note('top', 'The published SSS primer contributes barcode 3 and the IVT transcript UMI '
+                         'to the selected successful copy. Its occupied native start site remains open.')
     op('sss','SourceQ5secondstrandsynthesis; programmeunassignedinselectedmain',S.EXTENSION,'27ulwater/20ul5xQ5buffer/20ulGCenhancer/1ulQ5/1ulSSSprimer','Sourcebc3/UMI-taggeddsDNAclassesandRNA/reagentremnants',('SourceSSSprimer N4UMI N6bc3 sp2',),state=double_stranded)
     clean('sss_clean','SourceDCC5')
     representative = Construct(x.state.strands['top'].segs)
     tailed = dA_tailed_scene(EndPreparedDuplex(representative, five_prime_phosphate=None),
-                            label='Selected WGS duplex with opposed 3′ dA ends')
+                            label='INFERRED — compatible WGS duplex with opposed 3′ dA ends')
     op('library_tail', 'INFERRED — dA-tail the WGS duplexes in library preparation', S.TAILING,
        'Source library-preparation A-tailing chemistry; exact formulation unassigned',
        'Selected dA-tailed WGS precursor among other reaction species', state=tailed)
@@ -202,10 +209,10 @@ def protocol_graph():
     ligated.strand('selected library strand', [role('WGS adapter-derived end'), *representative,
                    role('Opposite WGS adapter-derived end')],
                    label='INFERRED — adapter-bearing WGS library precursor')
-    companion = complement_segments(list(representative))[0]
+    companion = complement_segments(list(representative))
     ligated.anneal('PCR precursor partner', [
-        role('Partner WGS adapter region'), companion, role('Opposite partner adapter region')],
-        to='selected library strand', pair=(companion.name, representative.segments[0].name),
+        role('Partner WGS adapter region'), *companion, role('Opposite partner adapter region')],
+        to='selected library strand', pair=(companion[-1].name, representative.segments[0].name),
         unpaired=('Partner WGS adapter region', 'Opposite partner adapter region'),
         label='Paired genomic-copy interval; adapter arms unassigned')
     ligated.note('selected library strand', 'Figure 1B retains the duplex and permits either P5/P7 '
@@ -219,14 +226,16 @@ def protocol_graph():
     g.react('library_kit', 'INFERRED — ligate adapters for WGS sequencing', S.LIGATION,
             ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (precursor,),
             geometry=AdapterLigationGeometry.unavailable(
-                'The adapter step receives the retained cDNA-derived duplex carrying the '
+                'The displayed full duplex is a reference for the dA-tailed end class. '
+                'Whether an opposing strand spans the complete SSS-primer interval before '
+                'ligation remains open. The adapter step receives the retained cDNA-derived duplex carrying the '
                 'third barcode and UMI. Figure 1B supports symmetric attachment after A-tailing. '
                 'The Methods give NEBNext Ultra II as an example. The exact study stock and '
                 'sealed junctions remain open.', x.state, adapter.state), source=wgs_source)
     x = precursor
-    copied_window = ligated.strands['selected library strand'].segs[1]
-    pcr_duplex = Scene.duplex([copied_window], label='Selected WGS amplicon duplex interval')
-    pcr_duplex.note('top', 'The copied genomic window derives from the ligated precursor. '
+    copied_window = ligated.strands['selected library strand'].segs[1:-1]
+    pcr_duplex = Scene.duplex(copied_window, label='Selected WGS amplicon duplex interval')
+    pcr_duplex.note('top', 'The copied interval retains the barcode 3 and IVT UMI inherited from the SSS primer. '
                            'The exact PCR arm sequences and ends remain open.')
     op('pcr','Sourceminimal3PCRcycles forWGSsequencingadaptors',S.PCR,'HistoricalNEBNextUltraII amplificationcomponent','SourceNGSlibrarycopies; cellbarcode/IVTtranscriptUMImeaningretained',('Historicalkitforwardprimeridentityunassembled','Historicalkitreverseprimeridentityunassembled'),state=pcr_duplex)
     library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY,state=x.state)

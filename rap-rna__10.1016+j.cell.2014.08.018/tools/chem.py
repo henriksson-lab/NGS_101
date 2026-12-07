@@ -127,16 +127,25 @@ def graph_for_branch(branch='amt',short_target=True):
     x=g.input('cells',selected_cells,K.MOLECULAR,primary=True)
     if branch in {'amt','minus_amt'}:
         x=op(g,'photo',x,'Source0.5mg/mlAMT(orPBSminusAMTcontrol),longwaveUV7min',S.CROSS_LINKING,reagent='AMT+UV' if branch=='amt' else 'SourcePBS+UVcontrol; noAMTintroduced',molecular=True,product='SourceAMT RNAcrosslinkpopulation withunreactedRNA andcellcompanions retained' if branch=='amt' else 'SourceUVcontrolcellpopulation; noinstalledAMTadductasserted')
-        x=op(g,'nuclear_enrich',x,'SourceAMT nuclearenrichment; exactphysicalpartitiondetails in gatedSI',reagent='SourceunreviewedAMTnuclearenrichmentprocedure')
+        x=op(g,'nuclear_enrich',x,'Enrich nuclei before TRIzol isolation',S.EXTRACTION,
+             reagent='Nuclear-enrichment conditions delegated to the Extended Experimental Procedures',
+             product='Nuclear-enriched preparation retained for TRIzol isolation')
         x=op(g,'trizol',x,'SourceAMTTRIzol isolation removesprotein/DNAassociation beforeRNAcapture',S.EXTRACTION,reagent='SourceTRIzolworkup',molecular=True)
         x=clean(g,'trizol_recover',x,'SourceAMTnucleicacidextraction/recovery')
         x=op(g,'fragment',x,'SourceAMTRNAfragmentation tosource100ntmedian',S.FRAGMENTATION,reagent='Sourcefragmentationconditions unreviewedSI')
         x=op(g,'dnase',x,'SourceAMTdigestresidualDNA afterfragmentation',S.DIGESTION,reagent='SourceDNase, completeends unassembled',product='SourcecrosslinkedRNA plusdigestedDNAproducts andotherreactioncompanions retained')
-        x=op(g,'capture_input',x,'Source purified RNA recovery after DNase; detailed cleanup unreviewed',reagent='Exact DNase cleanup unreviewed')
+        x=clean(g,'capture_input',x,'Recover purified RNA after DNase treatment')
         selected=g.product('capture_rna_2ug','Actual 2 ug purified RNA allocation for capture',K.MOLECULAR)
         remainder=g.product('capture_rna_remainder','Untransferred purified RNA stock if any; amount and later fate unassigned',K.MOLECULAR)
         g.react('capture_allocate','Allocate source 2 ug RNA before capture; original stock amount unassigned',S.SPLIT,((x,R.TEMPLATE),),(selected,remainder))
         g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Amount and later fate of this local stock remainder remain unassembled.'))
+        g.declare_reviewed_scope(
+            ('cells', 'photo', 'photo_reagent', 'nuclear_enrich', 'trizol', 'trizol_reagent',
+             'trizol_recover', 'fragment', 'dnase', 'dnase_enzyme', 'capture_input',
+             'capture_allocate'),
+            'Engreitz et al. published Cell Experimental Procedures, RAP with AMT Crosslinking, and '
+            'PMC4177037 JATS line 155. This scope identifies the source operations and '
+            '2 µg allocation. Outstanding Extended Experimental Procedures govern their details.')
         x=selected
     else:
         if branch=='fa_dsg':x=op(g,'dsg',x,'Source2mMDSG before3%FA',S.CROSS_LINKING,reagent='SourceDSG',molecular=True,product='Sourceprotein-proteincrosslinkedcellclasses plusunreactedcompanions')

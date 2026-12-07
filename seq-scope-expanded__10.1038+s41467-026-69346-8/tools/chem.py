@@ -226,19 +226,23 @@ def graph_for_assay(assay):
   g.react('rna_sss', 'INFERRED — prime and copy the array-bound cDNA with Randomer v2',
           S.EXTENSION, ((washed,R.TEMPLATE),(primer,R.STRUCTURAL),(klenow,R.CATALYST),(ss_mix,R.CONDITION)),
           (secondary,), source=delegate)
-  alkali = g.input('rna_elution_buffer', 'Cited-protocol alkaline elution of the secondary strand',
-                   K.CONDITION, source=delegate)
+  elution_source = 'Cited Seq-Scope Nat Protoc, PMC11896753 Part 3, secondary-strand extraction'
+  alkali = g.input('rna_elution_buffer', 'Two sequential 50 µL applications of 0.1 N NaOH per unit',
+                   K.CONDITION, source=elution_source)
   released = g.product('rna_secondary_eluate', 'Recovered secondary-strand solution',
                         K.MOLECULAR, state=copy_view, inferred=True)
   chip_rest = g.product('rna_spent_chip', 'Chip retaining array-bound originals and residual material',
                          K.MOLECULAR)
   g.react('rna_ss_elute', 'Collect the secondary-strand eluates and retain the array separately',
           S.STRAND_SEPARATION, ((secondary,R.TEMPLATE),(alkali,R.CONDITION)),
-          (released,chip_rest), source=delegate)
+          (released,chip_rest), source=elution_source)
   g.mark_terminal(Terminal(chip_rest.id,Disposition.UNRESOLVED,
                            'Original array strands are outside the recovered cDNA fraction.'))
-  neutral = op(g,'rna_ss_neutralize',released,'Neutralize the recovered strand solution',
-               S.QUENCHING,'Cited-protocol neutralization buffer',state=released.state)
+  neutral = op(g,'rna_ss_neutralize',released,'Neutralize the two collected eluates together',
+               S.QUENCHING,'50 µL cited neutralization buffer per 100 µL alkaline eluate',
+               state=released.state)
+  g.declare_reviewed_scope((alkali.id, 'rna_ss_elute', released.id, chip_rest.id,
+                             'rna_ss_neutralize_stock', 'rna_ss_neutralize'), elution_source)
   clean = cleanup(g,'rna_ss_clean',neutral,'Purify the recovered secondary strand with AMPure XP')
   x=op(g, 'cited_library', clean, 'Amplify and size-select the recovered secondary cDNA using the cited Seq-Scope protocol',
        reagent='Kim et al. 2024, DOI 10.1038/s41596-024-01065-0, Part 3 steps 85–94; '

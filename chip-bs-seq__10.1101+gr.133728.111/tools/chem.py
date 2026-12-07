@@ -207,12 +207,14 @@ def protocol_graph():
         backup = g.product(branch + '_backup', 'Source untransferred bisulfite DNA after diagnostic consumption and24ul preparative allocation; remaining volume unassigned, stored−80C', K.MOLECULAR)
         g.react(branch + '_pcr_split', 'Retain backup separately from preparative PCR aliquots', S.SPLIT, ((sample, R.TEMPLATE),), (pcr_input, peer_templates, backup))
         g.mark_terminal(Terminal(backup.id, Disposition.STORED, 'Source backup stored at−80°C; not chemically destroyed or added to the library.'))
-        f = g.input(branch + '_lpx1', 'Source Illumina LPX1.1 production primer; exact ordered body unresolved', K.OLIGO)
-        r = g.input(branch + '_lpx2', 'Source Illumina LPX2.1 production primer; exact ordered body unresolved', K.OLIGO)
+        pcr_source = 'Published PMC3371717 Methods, ChIP-BS post-bisulfite amplification, line 150'
+        f = g.input(branch + '_lpx1', 'Illumina LPX1.1 at 0.3 µM per preparative reaction',
+                    K.OLIGO, source=pcr_source)
+        r = g.input(branch + '_lpx2', 'Illumina LPX2.1 at 0.3 µM per preparative reaction',
+                    K.OLIGO, source=pcr_source)
         nts=g.input(branch+'_pcr_nt','Actual0.25mMeachdNTP for each25ul preparativePCR; stockcount unassigned',K.MOLECULAR)
         buffer=g.input(branch+'_pcr_buffer','Actual1xTurboCx buffer for preparativePCR',K.CONDITION)
         enzyme = g.input(branch + '_polymerase', 'Source1.25UPfuTurboCx Hotstart per25ul preparative reaction; cycle count chosen from analytical gels, not universally22', K.CATALYST)
-        pcr_source = 'Published PMC3371717 Methods, ChIP-BS post-bisulfite amplification, line 150'
         pcr_products = []
         retained = pcr_input.state.strands['retained converted strand']
         amplified_region = Scene.duplex(
@@ -343,7 +345,8 @@ def protocol_graph():
                 '_bisulfite', '_bisulfite_reagent', '_bisulfite_repeat', '_bisulfite_repeat_reagent',
                 '_post_qc', '_post_qc_supplies', '_post_qc_components', '_post_qc_amplify',
                 '_post_qc_gel', '_post_qc_run_gel', '_pcr_split', '_lpx1', '_lpx2', '_pcr_nt',
-                '_pcr_buffer', '_polymerase', '_amplify')),
+                '_pcr_buffer', '_polymerase', '_pcr_input', '_pcr_peer_templates',
+                '_amplify')),
             'Published PMC3371717 Methods line 150, repeated FFPE treatment, diagnostic cycle '
             'selection, preparative amplification and stored remainder; exact LPX orders remain open.')
     g.add_source_item(SourceItem('predecessors', 'Remaining directly cited originals and historical kit geometry',

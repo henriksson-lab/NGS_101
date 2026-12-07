@@ -225,11 +225,9 @@ def protocol_graph_for(mode='nextseq'):
             'three_ligation', 'GnomeGen supply in the related patent',
             'CN105734053B names K02420s for this related preparation and SSV21124 '
             'for terminal tagging. The defining article leaves its NextSeq stock suffix open. '
-            'The comparison does not assign an adapter order or modification.',
+            'The related patent also describes ethanol recovery after ligation. '
+            'The defining study links ligation to RT without resolving that workup or exact adapter chemistry.',
             state=ready))
-        x = clean(g, 'adapter_precipitation', x,
-                  'INFERRED — recover adapter-ligated RNA by the related CN105734053A ethanol workup',
-                  recovered_state=x.state)
     rt_source = "Yu et al., published Materials and Methods (PMC7297374, lines 79 and 99)"
     g.annotate(DetailView(
         x.id, 'RT primer contact on the ligated RNA adapter',
@@ -369,6 +367,20 @@ def protocol_graph_for(mode='nextseq'):
         g.declare_reviewed_scope(('allocate_acquisitions',), graph_source)
         for instrument_mode, aliquot in zip(('hiseq', 'novaseq'), aliquots):
             add_acquisition(g, aliquot, instrument_mode, library_id=instrument_mode + '_library')
+    if mode == 'nextseq':
+        g.declare_reviewed_scope(
+            ('total_rna', 'rnase_reagent', 'rnase', 'polya_beads', 'capture',
+             'three_ligation_adapter', 'three_ligation_reagent', 'three_ligation',
+             'cdna_clean_condition', 'cdna_clean', 'pcr_reagent', 'pcr_f', 'pcr_r',
+             'pcr', 'size_condition', 'size', 'storage_reagent', 'storage'),
+            'Yu et al., published PMC7297374 Materials and Methods line 79. '
+            'Scope covers reported operations and functional stocks while leaving native orders and '
+            'the selected size window unassigned.')
+        g.declare_reviewed_scope(
+            ('rna_digest_reagent', 'digest_rt_rna', 'terminal_tagging_oligo',
+             'terminal_tagging_polymerase', 'second'),
+            'Yu et al. Figure 1A and Materials and Methods line 79; '
+            + SCRIPTSEQ_SOURCE + ' for the conditional tagging mechanism.')
     g.add_source_item(SourceItem(
         'historical_library_junctions', 'Historical adapter, terminal-tagging and PCR junctions',
         'Yu et al. library preparation Methods name GnomeGen, ScriptSeq v2 and the later '

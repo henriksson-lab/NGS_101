@@ -6804,3 +6804,12 @@ source route before selecting a candidate. Prefer evidence that narrows
 an unavailable operation to a specific physical contact or a verified
 material transition. Rerun the affected schematic and keep genuinely
 unresolved native inputs as explicit publication findings.
+
+### Checkpoint 12660 verify scope for protocols with multiple graph findings
+
+Separate missing reviewed-scope entries from missing chemistry. Read
+the original method for the selected branch and explicitly tie each
+supported stock or operation to its source. Where the source establishes
+the incoming material, propagate that state into subsequent reactions.
+Keep uncertain contacts and absent sections open, and compare the
+publication findings of the revised graph with the starting graph.

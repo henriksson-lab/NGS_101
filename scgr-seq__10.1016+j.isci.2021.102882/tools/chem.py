@@ -223,7 +223,8 @@ def ramda_library(g, pellet, clean):
                                           'The neutralized Nextera XT preparation is a reference route, '
                                           'with separate index primers and unassigned study contacts.'),
             source=RAMDA_GUIDE)
-    g.declare_reviewed_scope((program.id,), pcr_source)
+    g.declare_reviewed_scope((forward.id, reverse.id, npm.id, program.id,
+                              'ramda_index_inventory', 'ramda_index'), pcr_source)
     return clean('ramda_library_cleanup', enriched,
                  'INFERRED — recover the purified RNA-derived sequencing library',
                  kind=K.LIBRARY)

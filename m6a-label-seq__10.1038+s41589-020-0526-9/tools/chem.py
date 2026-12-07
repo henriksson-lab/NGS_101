@@ -106,10 +106,17 @@ def protocol_graph():
         platform = ('Matched GEO GSM4491380 records HiSeq X Ten. ' if arm == 'treated' else '')
         submitted = g.product(arm + '_submission', 'Independent ' + arm + ' sequencing submission',
                               K.LIBRARY, state=lib.state)
+        acquisition_source = ('Author-deposited SRA SRX8158973, matched GSM4491380'
+                              if arm == 'treated' else 'Published Supplementary Figure S4 workflow')
         g.react(arm + '_load', 'Submit this arm’s library for sequencing',
                 S.GENERIC, ((lib,R.TEMPLATE),), (submitted,), changes_molecule=False,
-                source='Published Supplementary Figure S4 workflow')
-        g.sequence(submitted,SequencingPlan(limitation=platform + 'Library primer, index and complete read layout remain open.'))
+                source=acquisition_source)
+        if arm == 'treated':
+            g.declare_reviewed_scope((arm + '_load', submitted.id), acquisition_source)
+        g.sequence(submitted, SequencingPlan(
+            acquired_roles=('Read 1', 'Read 2') if arm == 'treated' else (),
+            limitation=platform + 'Library primer, index and complete read layout remain open.',
+        ))
 
     g.add_source_item(SourceItem('pending','Actual final main Methods needed; SI31 validation oligos and analytical RT screens are not assigned to core library. Workflow-only source scope.','No confirmed absence or complete source review.'));return g
 

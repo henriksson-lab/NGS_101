@@ -285,6 +285,8 @@ def protocol_graph():
         g.annotate(DetailView('pcr', title, caption, state=reference))
     x = amplified
     x=clean(g,'pcr_clean',x,'Source0.6xDNAbeads/80percentEtOHtwice/elutesupernatant')
+    g.declare_reviewed_scope(('pcr_clean', 'pcr_clean_condition'),
+                             'Published FLAM-seq Supplementary Protocol MOESM3, cDNA amplification steps 3–6')
     qc_source = 'Published FLAM-seq Supplementary Protocol MOESM3, cDNA amplification step 7'
     sizing = g.product('fragment_analyzer_aliquot', '1 µL purified cDNA for Fragment Analyzer', K.QC)
     quant = g.product('cdna_qubit_aliquot', 'Analytical cDNA for Qubit quantitation', K.QC)
@@ -303,11 +305,36 @@ def protocol_graph():
                 (measured,),source=qc_source,changes_molecule=False)
         g.mark_terminal(Terminal(measured.id,Disposition.QC,'Separate analytical material.'))
         g.declare_reviewed_scope((instrument.id,key + '_measure'),qc_source)
+    g.declare_reviewed_scope(('library_qc',), qc_source)
     x = kept
-    x=op(g,'damage_repair',x,'SourceSMRTbell1.0SPv3DNArepair37C60min',S.END_REPAIR,reagent='NamedDNArepairmix/buffer/NAD+/ATP/dNTPs',product='Repair-treateddsDNAandoriginalmolecular/reagentcompanions')
-    x=op(g,'end_repair',x,'End-repair the source cDNA for blunt ligation',S.END_REPAIR,
-         reagent='Historical SMRTbell End Repair Mix',state=blunt_reference())
-    x=clean(g,'repair_clean',x,'Source0.6xAMPure/80percentEtOHtwice/EBsupernatant')
+    repair_source = 'Published Supplementary Protocol MOESM3, SMRTbell preparation steps 1–3'
+    repair = g.input('damage_repair_reagent', 'DNA Damage Repair Mix', K.CATALYST)
+    components = tuple(
+        g.input(key, label, K.CONDITION) for key, label in (
+            ('damage_repair_buffer', 'DNA Damage Repair Buffer'),
+            ('damage_repair_nad', 'NAD+'),
+            ('damage_repair_atp', 'ATP high'),
+            ('damage_repair_dntp', 'dNTPs'),
+            ('damage_repair_water', 'Water to adjust volume'),
+        )
+    )
+    repaired = g.product('damage_repair_product', 'Damage-repair-treated cDNA in the same reaction mix',
+                         K.MOLECULAR, state=x.state)
+    g.react('damage_repair', 'Treat the retained cDNA with the SMRTbell damage-repair mix',
+            S.END_REPAIR, ((x, R.TEMPLATE), (repair, R.CATALYST),
+                           *((component, R.CONDITION) for component in components)),
+            (repaired,), source=repair_source)
+    end_mix = g.input('end_repair_reagent', 'Historical SMRTbell End Repair Mix', K.CATALYST)
+    x = g.product('end_repair_product', 'End-repaired cDNA in the reaction mixture',
+                  K.MOLECULAR, state=blunt_reference())
+    g.react('end_repair', 'Add End Repair Mix directly to the damage-repair reaction',
+            S.END_REPAIR, ((repaired, R.TEMPLATE), (end_mix, R.CATALYST)), (x,),
+            source=repair_source)
+    g.declare_reviewed_scope(('damage_repair', repair.id, *(item.id for item in components),
+                              'end_repair', end_mix.id), repair_source)
+    x = clean(g, 'repair_clean', x, 'Recover end-repaired cDNA in the cleared EB eluate')
+    g.declare_reviewed_scope(('repair_clean', 'repair_clean_condition'),
+                             'Published Supplementary Protocol MOESM3, SMRTbell preparation steps 4–8')
     x = qc(g, 'repair_size_qc', x,
            'Optional branch shown: withdraw a 1 µL Bioanalyzer aliquot after end-repair cleanup')
     g.declare_reviewed_scope(('repair_size_qc',), 'Published Supplementary Protocol, SMRTbell preparation step 9')
@@ -331,6 +358,8 @@ def protocol_graph():
                 'blunt',x.state,adapter_scene,
                 statement='Published Supplementary Protocol names end-repaired DNA and Annealed Blunt Adapter. '
                           'The diagram establishes flush local ends; adapter sequence and complete hairpin structure remain open.'))
+    g.declare_reviewed_scope(('smrtbell_ligation', adapter.id, ligase.id, buffer.id, atp.id, water.id),
+                             ligation_source)
     cleanup_source = 'Published Supplementary Protocol MOESM3, SMRTbell preparation steps 11–22'
     heat = g.input('smrt_ligase_inactivation', '65 °C ligase inactivation following ligation',
                    K.CONDITION, source=cleanup_source)
@@ -348,8 +377,12 @@ def protocol_graph():
             source=cleanup_source)
     g.declare_reviewed_scope((heat.id, 'inactivate_smrt_ligase', exo3.id, exo7.id, 'exo'),
                              cleanup_source)
-    x=clean(g,'smrt_clean1',x,'Source0.6xAMPure/80percentEtOHtwice/EBsupernatant')
-    x=clean(g,'smrt_clean2',x,'Source repeatedAMPurecleanup/elute11ulEB')
+    x = clean(g, 'smrt_clean1', x, 'Recover the first AMPure fraction in 30 µL EB')
+    x = clean(g, 'smrt_clean2', x, 'Repeat AMPure cleanup on the first eluate and recover in 11 µL EB')
+    g.declare_reviewed_scope(('smrt_clean1', 'smrt_clean1_condition'),
+                             'Published Supplementary Protocol MOESM3, SMRTbell preparation steps 14–19')
+    g.declare_reviewed_scope(('smrt_clean2', 'smrt_clean2_condition'),
+                             'Published Supplementary Protocol MOESM3, SMRTbell preparation steps 20–22')
     smrt_qc_source = 'Published Supplementary Protocol MOESM3, SMRTbell preparation step 23'
     size = g.product('smrt_size_aliquot', 'Analytical size aliquot of the cleaned library', K.QC, state=x.state)
     concentration = g.product('smrt_concentration_aliquot', 'Analytical concentration aliquot', K.QC, state=x.state)

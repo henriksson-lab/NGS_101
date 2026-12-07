@@ -351,6 +351,10 @@ def protocol_graph():
                        K.MOLECULAR, state=Drawing((*a.state.rows(), Row(), *b.state.rows())))
     g.react('pool', 'Pool the separately digested sticky-ended preparations', S.POOL,
             ((a, R.TEMPLATE), (b, R.TEMPLATE)), (pooled,))
+    g.declare_reviewed_scope(
+        ('pool',), 'Published TIF-seq Supplementary Information MOESM98 protocol overview. '
+        'This route pools the separately NotI-treated cDNA preparations. '
+        'The associated manuscript describes a different pooling order.')
     selected_digest = g.product('circularization_input', 'Reported 300–600 ng of digested cDNA',
                                 K.MOLECULAR, state=pooled.state, inferred=True)
     unused_digest = g.product('unused_digest', 'Any unallocated pooled digest',
@@ -401,12 +405,21 @@ def protocol_graph():
                   K.MOLECULAR, state=circles.state)
     g.react('exonuclease', 'Digest linear DNA with Exonucleases I and III', S.DIGESTION,
             ((circles, R.TEMPLATE), (exo_i, R.CATALYST), (exo_iii, R.CATALYST)), (x,))
+    circle_workup_source = ('Published Nature Methods p. 6, TIF-Seq method; '
+                            'PMC3705217 lines 269–280 corroborate circularization, '
+                            'exonuclease treatment, quench and workup.')
     edta = g.input('exonuclease_edta', 'EDTA for exonuclease inactivation', K.CONDITION)
+    quenched = g.product('edta_exonuclease_digest', 'EDTA-treated circular DNA and digestion products',
+                         K.MOLECULAR, state=x.state)
+    g.react('stop_exonuclease', 'Add EDTA to the exonuclease-treated mixture', S.QUENCHING,
+            ((x, R.TEMPLATE), (edta, R.CONDITION)), (quenched,), changes_molecule=False)
+    temperature = g.input('exonuclease_heat', '70 °C for 30 min', K.CONDITION)
     stopped = g.product('stopped_exonuclease_digest',
-                        'Circular DNA and digestion products after EDTA and heat inactivation',
-                        K.MOLECULAR, state=x.state)
-    g.react('stop_exonuclease', 'Inactivate exonucleases with EDTA and heat', S.QUENCHING,
-            ((x, R.TEMPLATE), (edta, R.CONDITION)), (stopped,), changes_molecule=False)
+                        'Heat-treated circular DNA and digestion products',
+                        K.MOLECULAR, state=quenched.state)
+    g.react('heat_exonuclease_digest', 'Heat the EDTA-treated mixture before organic extraction',
+            S.THERMAL_TREATMENT, ((quenched, R.TEMPLATE), (temperature, R.CONDITION)),
+            (stopped,), changes_molecule=False)
     extracted = clean(g, 'circle_organic_extract', stopped,
                       'Recover circular DNA by phenol–chloroform extraction')
     pellet = clean(g, 'circle_clean', extracted, 'Precipitate recovered circular DNA with ethanol')
@@ -427,6 +440,12 @@ def protocol_graph():
         'Published TIF-seq Fig. 1a (MOESM94) and Supplementary Information. '
         'Fig. 1a shows circularized cDNA and the recovered library interval spanning '
         'its former end-to-end junction. The sonication operation is specified by the supplement.')
+    g.declare_reviewed_scope(
+        (ligase.id, exo_i.id, exo_iii.id, 'exonuclease', edta.id, 'stop_exonuclease',
+         temperature.id, 'heat_exonuclease_digest', 'circle_organic_extract_condition',
+         'circle_organic_extract', 'circle_clean_condition', 'circle_clean',
+         elution_buffer.id, 'resuspend_circles', 'sonicate_reagent'),
+        circle_workup_source)
     ampure = g.input('fragment_cleanup_beads', 'AMPure XP for recovery of fragmented circular cDNA',
                      K.SELECTION, source=SOURCE)
     retained = g.product('fragment_cleanup_bound', 'Bead-retained DNA fragment mixture',
@@ -456,6 +475,11 @@ def protocol_graph():
     x = clean(g, 'wash', bound,
               'Wash the captured beads according to the cited manufacturer instructions '
               '(historical instructions pending review)')
+    g.declare_reviewed_scope(
+        (beads.id, capture_condition.id, 'capture', 'wash_condition', 'wash'),
+        'Published Nature Methods p. 6, TIF-Seq method; PMC3705217 lines 279–283 '
+        'corroborate biotin capture and delegation of the wash to the M-280 instructions. '
+        'The historical wash formulation remains open.')
     insert = Construct([Segment('Captured cDNA junction fragment', 'XXXX...XXXX', placeholder=True,
                                 inferred=True)])
     repaired_reference = blunt_duplex_scene(insert, label='INFERRED — flush-end bead-associated duplex')

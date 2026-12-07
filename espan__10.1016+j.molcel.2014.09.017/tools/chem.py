@@ -111,12 +111,18 @@ def protocol_graph():
     g.mark_terminal(Terminal(excluded.id, Disposition.UNRESOLVED,
                              'Physical fate of material outside the recovered fraction is unassigned.'))
     g.declare_reviewed_scope((antibody.id, 'chip'), chip_source)
+    g.declare_reviewed_scope(('cells', 'brdu', 'label_stock', 'label'),
+                             'Published eSPAN Methods, Yeast Strains and Figure 1A. '
+                             'The local G1-release preparation still depends on the supplement.')
     x = chip
     x=op(g,'proteolyze','Source proteins digested AFTER proteinChIP; resulting peptides remain physically present until actual sourceworkup',S.DEPROTEINIZATION,x,pop('source protein-associatedDNA with physical proteolyticremnants; no nativeDNA removal or assumed crosslink reversal'),'source protein-digestionreagent/conditions unreviewed',K.CATALYST,R.CATALYST)
     denaturing = g.input('denature_stock', 'DNA denaturation conditions; exact procedure unresolved',
                         K.CONDITION)
+    nascent_insert = Segment('original nascent DNA', 'XXXX', placeholder=True)
+    label_view = Scene()
+    label_view.strand('original', (nascent_insert,), label='Denatured BrdU-bearing DNA class')
     nascent = g.product('denature_nascent', 'Denatured BrdU-bearing DNA class', K.MOLECULAR,
-                        state=pop('BrdU-bearing single-stranded DNA'))
+                        state=label_view)
     companions = g.product('denature_companions', 'Other separated strands and reaction remnants',
                            K.MOLECULAR, state=pop('unlabelled single-stranded DNA and other material'))
     g.react('denature', 'Separate the ChIP DNA strands before anti-BrdU enrichment',
@@ -124,12 +130,13 @@ def protocol_graph():
             (nascent, companions),
             reason='The two classes describe material in the same denatured preparation.')
     ab = g.input('brdu_antibody', 'Anti-BrdU antibody; exact capture support unresolved', K.SELECTION)
-    nascent_insert = Segment('original nascent DNA', 'XXXX', placeholder=True)
     selected_view = Scene()
-    selected_view.strand('original', (nascent_insert,), label='Selected BrdU-bearing ssDNA')
+    selected_view.strand('original', nascent.state.strands['original'].segs,
+                         label='Selected BrdU-bearing ssDNA')
     selected_view.ligation_end('original', nascent_insert.name, kind='single-strand',
                                polarity='3-prime', owner='substrate',
                                text='Reported receiving 3′ end; terminal chemistry unassigned')
+    g.declare_reviewed_scope(('proteolyze', 'denature'), chip_source)
     selected = g.product('nascent', 'Recovered BrdU-enriched nascent ssDNA for library preparation',
                          K.MOLECULAR, state=selected_view)
     other = g.product('nonselected', 'Nonselected BrdU-IP fraction', K.MOLECULAR)
@@ -138,6 +145,8 @@ def protocol_graph():
             reason='The associated manuscript reports isolation of ssDNA by BrdU-IP and delegates to '
                    'Viggiani et al. (2010), DOI 10.1101/pdb.prot5385. The local wash and recovery '
                    'procedure remains unresolved.')
+    g.declare_reviewed_scope((ab.id, 'brdu_ip'), chip_source +
+                             '. The original delegates detailed BrdU-IP conditions to Viggiani et al.')
     g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED, 'Later fate of the nonselected material is unresolved.'))
     marker_region = role('3′ marker oligo')
     marked_view = Scene()

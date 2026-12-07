@@ -183,7 +183,26 @@ def protocol_graph():
          'add_da', 'post_tailing_recovery', 'post_tailing_recovery_condition'),
         endprep_source)
     op('ligate1','SourceAd1100pmolperugDNA/NEBNextT4QuickLigase4Covernight',S.LIGATION,((prepared[1],R.STRUCTURAL),inp('quickligase','SourceNEBNextT4QuickLigase')),ad1_geometry(x.state), state=ad1_product(x.state, prepared[1].state))
-    clean('ad1_clean','Source0.7xFragSelectbeads/elute15ul.1xTE',state=x.state)
+    ad1_source = 'Published CLAPS-seq Methods, Fragmentation, end-repair and first adaptor ligation, line 111'
+    beads = g.input('ad1_clean_condition', '0.7× DNA FragSelect XP', K.SELECTION, source=ad1_source)
+    elution = g.input('ad1_elution', '15 µL 0.1× TE after removal of cleanup fractions',
+                      K.CONDITION, source=ad1_source)
+    recovered = g.product('ad1_clean_kept', 'Recovered Ad1-bearing DNA in 0.1× TE',
+                          K.MOLECULAR, state=x.state)
+    separated = g.product('ad1_clean_waste', 'Outside the Ad1 eluate', K.WASTE)
+    g.react('ad1_clean', 'Recover ligated Ad1-bearing DNA before streptavidin capture', S.CLEANUP,
+            ((x, R.TEMPLATE), (beads, R.SELECTION), (elution, R.CONDITION)),
+            (recovered, separated), source=ad1_source)
+    g.discard(separated, 'Outside the recovered eluate; molecular partition remains unassigned.')
+    x = recovered
+    g.declare_reviewed_scope((beads.id, elution.id, 'ad1_clean', 'ad1_split',
+                              'shear', 'sonicator', 'dna_split', 'endprep_mix', 'endprep',
+                              'quickligase', 'ligate1'), ad1_source)
+    g.declare_reviewed_scope(('ad1t', 'ad1b', 'ad1_buffer', 'anneal_ad1',
+                              'ad2t', 'ad2b', 'ad2_buffer', 'anneal_ad2'),
+                             'Published CLAPS-seq Supplementary Table S1, pp. 1–2 and annealing legend')
+    g.declare_reviewed_scope(('ad2_split',),
+                             'Published CLAPS-seq Methods, Second adaptor ligation, line 121')
     op('capture','Source5ulC1beads+10ugsalmonDNAinbindingbuffer4C1h',S.AFFINITY_CAPTURE,(inp('c1','SourceMyOneStreptavidinC1',K.SELECTION,R.SELECTION),inp('salmon','Source10ugsalmonspermDNAphysicalblockingstock',K.MOLECULAR,R.STRUCTURAL),cond('capture_buffer','Source.5MNaCl/5mMMgCl2/Tris8/EDTA/Tween/CA630')),state=x.state)
     capture_washes=('1× B&W buffer','1× B&W buffer','Wash Buffer II','Wash Buffer II',
                     'Wash Buffer III','Wash Buffer III','1× TE','0.1× TE')

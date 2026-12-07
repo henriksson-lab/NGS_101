@@ -140,11 +140,16 @@ def protocol_graph():
     graph.react("identify_rt_input", "Identify the template and priming contributions in the ligation reaction",
                 StepKind.GENERIC, ((ligated, InputRole.TEMPLATE),), (rt_template, rt_priming),
                 changes_molecule=False, source=KIT)
-    rt_supplies = graph.input("rt_supplies", "Rev. F reverse transcription buffer and nucleotide mix",
+    rt_supplies = graph.input("rt_supplies", "Rev. F reverse transcription buffer and nuclease-free water",
                               MaterialKind.CONDITION, source=KIT, inferred=True)
+    rt_nucleotides = graph.input("rt_nucleotides", "dNTPs in the guide's one RT master mix",
+                                 MaterialKind.MOLECULAR, source=KIT + ", p. 11", inferred=True)
+    rt_hold = graph.input("rt_hold", "Guide RT hold at 42 °C for 30 min",
+                          MaterialKind.CONDITION, source=KIT + ", p. 11", inferred=True)
     graph.react("copy", "INFERRED — copy the adapter-ligated RNA to cDNA", StepKind.REVERSE_TRANSCRIPTION,
                 ((rt_template, InputRole.TEMPLATE), (rt_priming, InputRole.STRUCTURAL),
-                 (reverse_transcriptase, InputRole.CATALYST), (rt_supplies, InputRole.CONDITION)),
+                 (reverse_transcriptase, InputRole.CATALYST), (rt_supplies, InputRole.CONDITION),
+                 (rt_nucleotides, InputRole.STRUCTURAL), (rt_hold, InputRole.CONDITION)),
                 (cdna,), source=KIT)
     purified = recover(graph, "purified_cdna", "Reference MinElute cleanup of cDNA", cdna)
     selected = recover(graph, "selected_cdna", "PAGE-select cDNA with 50–120 nt inserts",
@@ -264,6 +269,17 @@ def protocol_graph():
         "Model the human HeLa sample described in the paper and submission.",
         "The paper names this submission and the run is linked through its experiment SRX036806.",
         "The reason for the conflicting taxon field is unresolved."))
+    graph.declare_reviewed_scope(
+        (adapters.id, ligase.id, ligation_buffer.id, 'identify_rt_input', reverse_transcriptase.id,
+         rt_supplies.id, rt_nucleotides.id, rt_hold.id, 'copy',
+         'purified_cdna_method', 'purified_cdna_step'),
+        KIT + ', pp. 10–12. Guide-specific functional components and processing only.')
+    graph.declare_reviewed_scope(
+        ('selected_cdna_method', 'selected_cdna_step', p1.id, p2.id, polymerase.id,
+         'allocate_gel_slices', 'amplify_1', 'amplify_2', 'combine_pcr_products',
+         'library_method', 'library_step'),
+        KIT + ', printed pp. 19–21 and Appendix A; Squires et al. p. 5025 for the '
+        'selected 50–120 nt inserts. Native PCR orders and occupancies remain unassigned.')
     graph.add_source_item(SourceItem(
         "open", "Study-specific adapter and bead workflow",
         "Squires et al. 2012, p. 5025, enters kit adapter hybridization with already "

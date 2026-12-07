@@ -7,21 +7,6 @@ from page import head,info
 from adapter_ligation import AdapterLigationGeometry
 PAGE_FILE='chem.html'
 
-def operations(g):
-    def op(key,x,label,reagent=None,state=None,kind=S.GENERIC,reagent_kind=K.CONDITION,reagent_role=R.CONDITION):
-        inputs=[(x,R.TEMPLATE)]
-        if reagent:
-            z=g.input(key+'_reagent',reagent,reagent_kind);inputs.append((z,reagent_role))
-        y=g.product(key+'_product',label+'; preparation includes unremoved reaction components',K.MOLECULAR,state=state)
-        kw={'reason':'Actualsourceoperation; wholeoccupiedgeometry/stoichiometryunassembled.'} if kind==S.MAGIC else {}
-        if kind==S.GENERIC:kw['changes_molecule']=False
-        g.react(key,label,kind,inputs,(y,),**kw);return y
-    def clean(key,x,label,*,state=None):
-        z=g.input(key+'_selection',label,K.SELECTION)
-        y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR,state=state)
-        w=g.product(key+'_removed','Physically removed fractions: '+label,K.WASTE)
-        g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
-    return op,clean
 
 def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=label))
 def incomplete(g):
@@ -87,14 +72,25 @@ def foundation():
     sc=Scene();sc.strand('foundation',[Segment('common source foundationbody','CGACTGCGAGCTGATG'),Segment('sourceFd7identity','GCCTTGAT',feature=feature('protseq.fd7','feature_barcode','fixed',note='Construct/target foundation identity,not cell or UMI.')),Segment('source foundationtail','GATAACG')],mod5='phosphate',label='Source TableS2 Fd7 example;exact experimental target assignment unassembled');return sc
 
 def protocol_graph():
-    g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance');op,clean=operations(g)
+    g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
+    def clean(key,x,label,*,state=None):
+        z=g.input(key+'_selection',label,K.SELECTION)
+        y=g.product(key+'_kept','Physically retained source fraction: '+label,K.MOLECULAR,state=state)
+        w=g.product(key+'_removed','Physically removed fractions: '+label,K.WASTE)
+        g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
     def aliquots(k,stock,labels,remainder):
         parts=[g.product(k+'_'+str(i+1),label,stock.kind,state=stock.state,chemical_state=stock.chemical_state) for i,label in enumerate(labels)]
         rest=g.product(k+'_rest',remainder,stock.kind,state=stock.state,chemical_state=stock.chemical_state)
         g.react(k,'Actualsourceallocation toindependentportions, notcopyingstock',S.SPLIT,((stock,R.TEMPLATE),),parts+[rest]);g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Untransferredstock, possiblyzero/handlingloss; quantityunassigned.'));return parts
-    def transformed(k,x,label,ports):
-        y=g.product(k+'_product',label+'; allcleavage/unligated/reagentcompanions retaineduntilactualwash',K.MOLECULAR)
-        g.react(k,label,S.MAGIC,((x,R.TEMPLATE),)+tuple(ports),(y,),reason='ActualsourceDNA-changingoperation; exactoccupiedsubstrate/junction/cleavagegeometryunassembled, no perfectevent/yieldclaim.');return y
+    def ligate_chip(key, recipient, donor, ligase, buffer, label, evidence, limit):
+        inputs = (recipient,) if recipient is donor else (recipient, donor)
+        scenes = tuple(material.state for material in inputs if isinstance(material.state, Scene))
+        product = g.product(key + '_product', label + '; unligated material may coexist',
+                            K.MOLECULAR, state=recipient.state)
+        g.react(key, label, S.LIGATION, ((recipient, R.TEMPLATE), (donor, R.STRUCTURAL),
+                                       (ligase, R.CATALYST), (buffer, R.CONDITION)),
+                (product,), source=evidence, geometry=AdapterLigationGeometry.unavailable(limit, *scenes))
+        return product
     targets=g.input('targets','Actualsix-cycleDNA-target populations; individualmemberassignmentunexpanded',K.OLIGO,primary=True)
     fd=g.input('foundation','Actualsix-cyclefoundationpool; wholemember/targetassignmentunassembled. Fd7helper isONLYsourceinventoryreference, notassertedusedinmeasuredsixcyclerun.',K.OLIGO,chemical_state={'source_identity':feature('protseq.foundation','feature_barcode','unknown',note='Actualfoundationidentity; memberassignmentunassembled, noFd7 experimentalassignment')})
     fc=g.input('forward_cololinker','SourceFC wholepolymerunassembled',K.OLIGO);rc=g.input('reverse_cololinker','SourceRC wholepolymerunassembled',K.OLIGO)
@@ -106,7 +102,8 @@ def protocol_graph():
     portions=aliquots('foundation_allocate',prepared,['Actualfirst30ulFoundationMixload','Actualsecond30ulFoundationMixload'],'UntransferredFoundationMix; nominal40ulbeforeunquantifiedhandlingloss')
     dna=g.product('foundation_loaded_dna','CopresentDNAcomponents ofsameactualtwo30ulloads',K.MOLECULAR);cat=g.product('foundation_loaded_ligase','CopresentactualT4ligaseofsameFoundationMixloads',K.CATALYST);buf=g.product('foundation_loaded_buffer','OthercopresentFoundationMixsupplies/28C15min',K.CONDITION)
     g.react('foundation_parts','Components oftwoactualsequentialloads, notanextra enzymeaddition',S.GENERIC,((portions[0],R.TEMPLATE),(portions[1],R.STRUCTURAL)),(dna,cat,buf),changes_molecule=False)
-    x=transformed('seed',chip,'ActualT4ligation oftetheredfoundationclasses,28C15min',((dna,R.STRUCTURAL),(cat,R.CATALYST),(buf,R.CONDITION)))
+    x = ligate_chip('seed', chip, dna, cat, buf, 'Ligate the foundation-containing material to the chip',
+                     SOURCE, 'Occupied chip surface and foundation ends remain unassigned.')
     x=clean('seed_wash',x,'Source100percentformamidewash40C90s; retainchipclasses')
     blocking=g.input('block_supplies','Actualsourceblockingbuffer/ChipBlockingSolution inventory; exactcomponentbodies/packagingunassembled',K.MOLECULAR)
     blockers=g.product('block_oligos','ActualsourceblockingDNAfunctions; fullbodiesunassembled',K.OLIGO);blockother=g.product('block_other','Otheractualblockingmaterial; fullrecipeunassembled',K.MOLECULAR)
@@ -119,6 +116,7 @@ def protocol_graph():
         Segment('Barcode-chain interval', '[selected chain member and terminal contact unassigned]',
                 placeholder=True),
     ], label='On-chip DNA retained after cleavage and wash')
+    cycle_source = 'Published PMC8717419 Methods, Barcoding cycles and barcode sequencing, lines 605–607.'
     for cycle,portion in enumerate(bridge_parts,1):
         name='cycle'+str(cycle)
         binder=g.input(name+'_binder','Actualround-specificDNA-binder/barcodepopulation; wholemember/junctionunassembled',K.OLIGO)
@@ -126,11 +124,15 @@ def protocol_graph():
         bsa=g.input(name+'_bsa','ActualsourceBSA AFTERannealing, BEFOREchipincubation; final100ugml',K.MOLECULAR)
         mix=join(g,name+'_bsa_add',(mix,bsa),'ActualpostannealingBSAaddition tosourcebinder solution')
         x=join(g,name+'_bind',(x,mix),'ActualDNA-DNAbinding RT30min; specificity/occupancyunassigned')
-        x=clean(name+'_wash',x,'Sourcewashout ofunboundbinders, retainchip-associatedpopulation')
+        x=clean(name+'_wash',x,'Wash out unbound binders; retain the chip-associated preparation',
+                state=chip_chain)
         ligstock=g.input(name+'_ligase_stock','Actualsource2xT4BluntTAligasemix addition; exactDNA-sixcycledosesunassigned, noSpotTagdoseinheritance',K.MOLECULAR)
-        lig=g.product(name+'_ligase','CopresentactualT4ligasecomponent',K.CATALYST);other=g.product(name+'_ligase_other','OtheractualsourceMMsupplies; noATPidentity/doseinferredfromunreadguide',K.MOLECULAR)
+        lig=g.product(name+'_ligase','CopresentactualT4ligasecomponent',K.CATALYST);other=g.product(name+'_ligase_other','Other components of the same ligase mix',K.CONDITION)
         g.react(name+'_ligase_parts','Sameactualroundligasemixfunctions, noextrafreshdoses',S.GENERIC,((ligstock,R.TEMPLATE),),(lig,other),changes_molecule=False)
-        x=transformed(name+'_ligate',x,'ActualsourceT4ligation retainsoriginalDNAbodies, no perfectincorporation',((lig,R.CATALYST),(other,R.STRUCTURAL)))
+        x = ligate_chip(name + '_ligate', x, x, lig, other,
+                         'Ligate a retained binder to the barcode foundation',
+                         cycle_source, 'The same washed chip carries the binder and recipient chain. '
+                         'The exact member, occupied bridge and sealed junction remain unassigned.')
         eco=g.input(name+'_ecori','ActualsourceEcoRI catalyst; selectedDNA-sixcycledoseunassigned',K.CATALYST)
         restriction=g.input(name+'_restriction_bridge','Knownsourcecomplementaryrestrictionbridge, fulloccupiedbindinggeometryunassembled',K.OLIGO,state=Construct([Segment('source restrictionbridge',RESTRICTION_BRIDGE)]))
         conditions=g.input(name+'_digest_buffer','ActualsourceCutSmart/digestionconditions; noSpotTagspecificvolumeimport',K.CONDITION)
@@ -138,6 +140,12 @@ def protocol_graph():
         g.react(name+'_digest','ActualEcoRI DNAcleavage, releasedDNA remainsuntilwash',S.DIGESTION,((x,R.TEMPLATE),(eco,R.CATALYST),(restriction,R.STRUCTURAL),(conditions,R.CONDITION)),(digested,));x=digested
         x=clean(name+'_release_wash',x,'Sourceformamide/bufferwash physicallyremovesreleasedDNAclasses; retainedchainyieldunassigned',
                 state=chip_chain)
+        g.declare_reviewed_scope(
+            tuple(name + suffix for suffix in (
+                '_binder', '_bridge', '_bsa_add', '_bind', '_wash_selection', '_wash',
+                '_ligase_stock', '_ligase_parts', '_ligate', '_ecori', '_restriction_bridge',
+                '_digest_buffer',
+            )), cycle_source)
     pairs=g.input('ngs_pair_supplies','Actualsource1.5ul2:1 1uMUniversalNGSadapter/bridgepreparation; exactconcentrationconventionunassigned',K.MOLECULAR)
     ad=g.product('ngs_adapter','Copresentknown5P universalNGSadaptor',K.OLIGO,state=adapter_scene());abr=g.product('ngs_bridge','CopresentknownNGSadapterbridge9/5',K.OLIGO,state=Construct([Segment('source bridge',NGS_BRIDGE)]))
     g.react('ngs_pair_parts','Actualsameadapter/bridge inventory, notnewfreeadditions',S.GENERIC,((pairs,R.TEMPLATE),),(ad,abr),changes_molecule=False)
@@ -171,17 +179,22 @@ def protocol_graph():
               state=retained_tagged)
     x = clean('adapter_wash', x, 'Repeat the 500 µL water wash after 90 seconds', state=x.state)
     phix=g.input('phix','Actual20ul20pMdenaturedPhiX DNAcontrol',K.MOLECULAR);ht1=g.input('ht1','Actual580ulHT1buffer',K.CONDITION)
-    control=g.product('cartridge_phix','Actualprepared600ulPhiXcartridgecontrolsample; notligatedtobarcodechains',K.QC)
-    g.react('cartridge_control','SourcePhiXcontrolloadedincartridgesamplewell, notcovalentchainincorporation',S.GENERIC,((phix,R.TEMPLATE),(ht1,R.CONDITION)),(control,),changes_molecule=False);g.mark_terminal(Terminal(control.id,Disposition.QC,'Separateactualcartridgecontrol; mixing/acquisitionbeyondsourceinstructionsnotinferred.'))
-    run_source = 'Published PMC8717419 Methods, Barcoding cycles and barcode sequencing.'
-    instrument = g.input('adapted_miseq', 'MiSeq with adapted on-chip run instructions',
+    run_source = 'Published PMC8717419 Methods, Barcoding cycles and barcode sequencing and NGS sequencing.'
+    control = g.product('cartridge_phix_stock', 'Prepared 600 µL PhiX cartridge control', K.QC)
+    g.react('cartridge_control', 'Dilute PhiX with HT1 for the cartridge sample well',
+            S.GENERIC, ((phix, R.TEMPLATE), (ht1, R.CONDITION)),
+            (control,), changes_molecule=False, source=run_source)
+    instrument = g.input('adapted_miseq', 'MiSeq run with initial chip washing and cartridge library loading omitted',
                          K.CONDITION, source=run_source)
     ready = g.product(ENDPOINT, 'Washed chip submitted for barcode-chain sequencing',
-                      K.MOLECULAR, state=x.state)
-    g.react('ready', 'Submit the washed chip to MiSeq with initial washing and library loading omitted',
-            S.GENERIC, ((x, R.TEMPLATE), (instrument, R.CONDITION)), (ready,),
-            changes_molecule=False, source=run_source)
-    g.declare_reviewed_scope((instrument.id,), run_source)
+                      K.LIBRARY, state=x.state)
+    loaded_control = g.product('cartridge_phix', 'PhiX loaded separately into the cartridge sample well', K.QC)
+    g.react('ready', 'Submit the washed chip and its separate cartridge control to the MiSeq',
+            S.GENERIC, ((x, R.TEMPLATE), (control, R.TEMPLATE), (instrument, R.CONDITION)),
+            (ready, loaded_control), changes_molecule=False, source=run_source)
+    g.mark_terminal(Terminal(loaded_control.id, Disposition.QC,
+                             'Separate control; native acquisition for this run remains open.'))
+    g.declare_reviewed_scope((instrument.id, ready.id), run_source)
     end(g, ready, 'The acquisition concerns the demonstrated DNA barcode chain. '
         'The selected run cycles, native primer contact and whole chain remain open.')
     return incomplete(g)
@@ -211,7 +224,10 @@ def selftest():
     c('5NitInd is actualmodifiedresidue,not DNA N/I',set(UniversalBridge().universal_residues),{'5-Nitroindole'})
     c('Bridge stocksplit feeds independentroundportions',g.steps['cycle2_bridge'].inputs[1].material,'bridge_allocation_2')
     c('BSAadded afteractualbinder/bridgeannealing',g.steps['cycle1_bsa_add'].inputs[0].material,'cycle1_bridge_product')
-    c('Ligationisactualmoleculartransformation',g.steps['cycle1_ligate'].kind,S.MAGIC)
+    c('The washed chip already carries the ligation partners',
+      (g.steps['cycle1_ligate'].kind,
+       tuple(port.material for port in g.steps['cycle1_ligate'].inputs[:2])),
+      (S.LIGATION, ('cycle1_wash_kept', 'cycle1_wash_kept')))
     c('Restrictionbridge isactualDNAcontributor',g.steps['cycle1_digest'].inputs[2].material,'cycle1_restriction_bridge')
     c('PhiXcartridgecontrol separatefrombarcodechain',g.terminals['cartridge_phix'].disposition,Disposition.QC)
     c('Foundation retains5phosphate',foundation().strands['foundation'].mod5,'phosphate')

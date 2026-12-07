@@ -50,7 +50,7 @@ def selftest():
     c('Every DNA molecular output continues to an operation or explicit terminal',not any(m.kind in {K.MOLECULAR,K.LIBRARY} and m.id not in g.terminals and not any(port.material==m.id for step in g.steps.values() for port in step.inputs) for m in g.materials.values()))
     c('Unselected source preparation fractions remain explicitly unresolved',g.terminals['isolation_other'].disposition is Disposition.UNRESOLVED)
     c('2D gel aliquot ends at QC and cloning receives its sister fraction',
-      (g.terminals['trapped_qc'].disposition, g.steps['clone_boundary'].inputs[0].material),
+      (g.terminals['replicon_mapping_assayed'].disposition, g.steps['clone_boundary'].inputs[0].material),
       (Disposition.QC, 'trapped_for_clone'))
     c('Bubble topology is not inherited as native topology of propagated clones',isinstance(g.materials['clones'].state,BubblePopulation) and g.materials['clones'].state.stage=='cloned')
     c.report()
@@ -130,12 +130,29 @@ def protocol_graph():
     g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Exact fate of the material outside the recovered fraction remains unassigned.'))
     qc = g.product('trapped_qc', 'Trapped origin material reserved for 2D gel replicon mapping', K.QC,
                    state=trapped.state)
+    primary_source = 'Mesner et al. 2013 Methods, Preparation of bubble libraries (PMC3814878 line 229)'
+    g.declare_reviewed_scope(('genomic', 'ri_predecessors', 'isolate_ri'), primary_source)
+    g.declare_reviewed_scope(
+        ('ecori', 'ecori_digest', 'agarose_trap', 'isolate_trap'),
+        'Mesner et al. 2013 Methods line 229 and cited Mesner et al. 2011 p. 388, '
+        'Bubble trapping and origin library preparation. Native recovery and detailed '
+        'workup conditions remain open.')
     cloning_input = g.product('trapped_for_clone', 'Trapped origin material carried to cloning',
                               K.MOLECULAR, state=trapped.state)
     g.react('allocate_trapped', 'Reserve a trapped-material aliquot for 2D gel replicon mapping',
             S.SPLIT, ((trapped, R.TEMPLATE),), (qc, cloning_input), changes_molecule=False,
             source='Mesner et al. 2013 Methods; ' + CLONING_SOURCE)
-    g.mark_terminal(Terminal(qc.id, Disposition.QC, 'Physical analytical aliquot outside the cloned library.'))
+    gel = g.input('replicon_mapping_gel', 'Two-dimensional gel replicon-mapping assay',
+                  K.CONDITION, source=primary_source)
+    assayed = g.product('replicon_mapping_assayed', 'Assayed trapped-material aliquot',
+                        K.QC, state=qc.state)
+    g.react('assess_trapped_material', 'Assess the trapped material by 2D gel replicon mapping',
+            S.GENERIC, ((qc, R.TEMPLATE), (gel, R.CONDITION)), (assayed,),
+            changes_molecule=False, source=primary_source)
+    g.declare_reviewed_scope(('allocate_trapped', gel.id, 'assess_trapped_material'),
+                             primary_source)
+    g.mark_terminal(Terminal(assayed.id, Disposition.QC,
+                             'Analytical material outside the cloned library.'))
     vector = g.input('cloning_vector', 'EcoRI-digested pGem7 reference vector', K.MOLECULAR,
                      source=CLONING_SOURCE, inferred=True)
     cloning = g.input('cloning', 'Conditions for EcoRI-site cloning; exact mix unassigned', K.CONDITION)

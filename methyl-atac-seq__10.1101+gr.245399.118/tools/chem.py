@@ -131,10 +131,9 @@ def protocol_graph():
     x = op(g, 'lyse_cells', x, 'Lyse cells in the modified Omni buffer', S.PERMEABILIZATION,
            reagent='NP-40, Tween-20 and digitonin lysis buffer',
            product='Lysate containing permeabilized nuclei')
-    x = clean(g, 'nuclei', x, 'Wash in RSB with Tween-20 and recover the nuclei pellet')
-    g.declare_reviewed_scope(('lyse_cells', 'lyse_cells_reagent', 'nuclei', 'nuclei_condition'),
+    x = clean(g, 'nuclei', x, 'Wash in RSB with Tween-20 and pellet the nuclei at 500 × g')
+    g.declare_reviewed_scope(('cells', 'lyse_cells', 'lyse_cells_reagent', 'nuclei', 'nuclei_condition'),
                              'Published Methods, modified Omni-ATAC-seq and methyl-ATAC-seq')
-    x=clean(g,'nuclei_recovery',x,'Source500g10min4C nuclei recovery')
     for key in ('a','b'):
         a=adapter(key);g.input('me_'+key,'Published methylated ME-'+key.upper()+' oligo; source tokens retained',K.OLIGO,state=a.scene('me_'+key),chemical_state=a)
     sc=Scene();sc.strand('me_rev',[Segment('me_rev',ME_RC)],mod5='phosphate');g.input('me_rev','Published Tn5MErev /5Phos/ oligo',K.OLIGO,state=sc)
@@ -161,6 +160,12 @@ def protocol_graph():
         'Production of active Tn5 transposase and Fig. 1A–B (https://doi.org/10.1101/gr.177881.114)',
     )
     g.react('load_tn5','Load actual mixed source A/B duplex/glycerol preparation with Tn5; no exact occupancy asserted',S.BINDING,((duplexes[0],R.TEMPLATE),(duplexes[1],R.STRUCTURAL),(glycerol,R.STRUCTURAL),(enzyme,R.CATALYST)),(assembly,))
+    g.declare_reviewed_scope(
+        ('me_a', 'me_b', 'me_rev', 'reverse_allocations', 'anneal_a', 'anneal_b',
+         'anneal_a_step', 'anneal_b_step', 'glycerol', 'load_tn5'),
+        'Spektor et al. published Methods, Tn5 production and assembly, PMC6581052 '
+        'JATS line 104, and Supplementary Table S3. The study specifies the two methylated '
+        'duplex preparations and mixing order. Exact occupancy of loaded complexes remains open.')
     selected=g.product('loaded_7ul','Actual7ul source loaded-transposome contribution',K.MOLECULAR)
     remainder=g.product('loaded_stock','Untransferred source loaded stock; later use/actual amount unassigned',K.MOLECULAR)
     g.react('loaded_allocation','Actual7ul library-reaction contribution selected from prepared loaded stock',S.SPLIT,((assembly,R.TEMPLATE),),(selected,remainder))
@@ -169,6 +174,10 @@ def protocol_graph():
     loaded_adapters=g.product('loaded_adapters','Methylated A/B donor classes co-present in same7ul; whole occupied complex geometry unassembled',K.ADAPTER)
     loaded_other=g.product('loaded_other','Other actual7ul loaded-stock material, including unreacted/buffer companions',K.MOLECULAR)
     g.react('loaded_components','Expose same actual loaded-stock components, not new free Tn5/adaptor doses',S.GENERIC,((selected,R.STRUCTURAL),),(loaded_enzyme,loaded_adapters,loaded_other),changes_molecule=False)
+    g.declare_reviewed_scope(
+        ('loaded_allocation', 'loaded_components'),
+        'Published methyl-ATAC-seq Methods, PMC6581052 JATS line 112, state the 7 µL '
+        'addition from that prepared transposome stock. Component roles are co-present.')
     spike=g.input('lambda','Source0.01ng unmethylated lambda DNA conversion control',K.MOLECULAR)
     y=g.product('tagged','Tagmented chromatin/lambda with methylated adapter strands, other end combinations and physical Tn5 companions; no endpoint composition predicted',K.MOLECULAR,state=repair_contact(filled=False))
     g.react('tagment','Source7ul methylated transposome37C30min',S.TAGMENTATION,((x,R.TEMPLATE),(loaded_adapters,R.STRUCTURAL),(loaded_enzyme,R.CATALYST),(loaded_other,R.STRUCTURAL),(spike,R.SPIKE_IN)),(y,))

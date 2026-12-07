@@ -67,12 +67,13 @@ def adapted_precursor(stage, prior=None):
 
     return s
 
-def amplified_library():
+def amplified_library(precursor):
+    converted_insert = precursor.strands['parent'].segs[0]
     return Scene.duplex([
         Segment('First library end', 'X' * 8, placeholder=True),
-        Segment('Copied converted insert', 'X' * 24, placeholder=True),
+        converted_insert,
         Segment('Opposite library end', 'X' * 8, placeholder=True),
-    ], label='Selected amplified duplex; library ends and insert length are unassigned')
+    ], label='INFERRED amplified copy of the retained bisulfite-treated interval')
 
 
 PAGE_FILE = 'ssgap-seq.html'
@@ -181,7 +182,9 @@ def protocol_graph():
     pcr_program = g.input('pcr_program', '16 published library amplification cycles; individual holds unassigned',
                           K.CONDITION, source='Published PMC10287960 Library preparation, line 85')
     b.op('pcr','Source16PCRcycles; exactwholeprimer/runlandingunassembled',S.PCR,((cat,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pcr_program,R.CONDITION)),geometry=PCRGeometry.unavailable(b.x.state, reason='The compatible xGen adapter-bearing strand classes are shown. Historical oligo identities and exact primer contacts remain open.'),
-         state=amplified_library())
+         state=amplified_library(b.x.state))
+    g.declare_reviewed_scope((pcr_program.id, 'pcr'),
+                             'Published PMC10287960 Library preparation, line 85; native contacts open.')
     b.clean('spri1','SourcefirstSPRIpurificationround');b.clean('spri2','SourcesecondSPRIpurificationround')
     assay_source = 'Published PMC10287960 Library preparation, line 85'
     production = g.product('library_qc_production', 'Quantified library stock retained for sequencing',

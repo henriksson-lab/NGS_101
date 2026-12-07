@@ -138,8 +138,20 @@ def graph_for_route(route='core'):
          ((heat,R.CONDITION),),state=x.state)
     if route=='core':
         core_source = 'SISSOR Appendix §I.3; Peters et al. 2012 Supplementary Methods, CoRE fragmentation'
-        q=inp('core_enzymes','SourceUDG+EndonucleaseIV/exo-Klenowbuffer37°C2h,65°C15min')
-        x=op('core_incision',x,'CoRE uracil-base excision/incision in copied DNA;not entire-strand disposal',S.DIGESTION,((q,R.CATALYST),),state=core_fragment_state(filled=False))
+        udg = inp('core_udg', 'Uracil DNA glycosylase', source=core_source)
+        endo = inp('core_endonuclease_iv', 'Endonuclease IV', source=core_source)
+        incision_buffer = inp('core_incision_buffer', 'Exonuclease-deficient Klenow buffer; 37 °C for 2 hours',
+                              K.CONDITION, source=core_source)
+        x = op('core_incision', x, 'Excise uracil and incise at the resulting sites',
+               S.DIGESTION, ((udg, R.CATALYST), (endo, R.CATALYST), (incision_buffer, R.CONDITION)),
+               state=core_fragment_state(filled=False), source=core_source)
+        heat_incision = inp('core_incision_heat', '65 °C for 15 minutes after incision',
+                            K.CONDITION, source=core_source)
+        x = op('core_incision_inactivate', x, 'Heat the incised preparation before adding Klenow',
+               S.THERMAL_TREATMENT, ((heat_incision, R.CONDITION),), state=x.state,
+               source=core_source)
+        g.declare_reviewed_scope((udg.id, endo.id, incision_buffer.id, heat_incision.id,
+                                  'core_incision_inactivate'), core_source)
         pol=inp('core_klenow','Source exonuclease-deficient Klenow')
         dntp=inp('core_dntps','dNTPs added with Klenow',K.MOLECULAR)
         x=op('core_fill',x,'Source Klenow copies from incised sites to produce duplex fragments',
@@ -357,7 +369,7 @@ def graph_for_route(route='core'):
 # Literal source inventory from main Fig1/Results74/Methods164 and SI I.3-I.5.
 # Unresolved source items are tracked separately for shared and route-specific obligations.
 COMMON_SCOPE=tuple('cell device capture als lyse_separate partition ns neutralize mda_mix mda_components mda retrieval retrieve inactivate_phi29 mda_heat parallel_preparations pool_libraries cell_pool'.split())
-CORE_SCOPE=tuple('core_enzymes core_incision core_klenow core_dntps core_fill neb_loop core_ligation core_ligate loop_user loop_user_components loop_open loop_beads loop_bead_capture loop_elution_water loop_water_elution core_f core_index core_poly core_pcr core_library_procedure core_library_step'.split())
+CORE_SCOPE=tuple('core_incision core_klenow core_dntps core_fill neb_loop core_ligation core_ligate loop_user loop_user_components loop_open loop_beads loop_bead_capture loop_elution_water loop_water_elution core_f core_index core_poly core_pcr core_library_procedure core_library_step'.split())
 TRANSPOSON_SCOPE=tuple('library_als mda_denature library_ns library_neutralize unmodified_hexamers pol1 second_strand ampligase nick_seal ethanol_recovery_procedure ethanol_recovery_step nextera tag_adapters tagment transposase_protease inactivate_transposase tag_klenow tag_fill_dntp tag_fill_condition tag_fill adapter1 barcode_adapter tag_poly tag_pcr1 illumina1 illumina2 tag_poly2 tag_pcr2 tag_ampure_procedure tag_ampure_step tag_library_procedure tag_library_step'.split())
 
 def protocol_graph():return graph_for_route('core')
@@ -396,7 +408,9 @@ def selftest():
     c('Capture/retrieval preserve molecular identity',(g.steps['capture'].changes_molecule,g.steps['retrieve'].changes_molecule),(False,False))
     c('One stock supplies primer and nucleotide components',tuple(g.steps['mda_components'].outputs),('mda_hexamers','mda_phi29','mda_nucleotides','mda_buffer'))
     c('MDA nucleotide contribution is molecular substrate',next(i.role for i in g.steps['mda'].inputs if i.material=='mda_nucleotides'),R.STRUCTURAL)
-    c('CoRE fill consumes the incised preparation',g.steps['core_fill'].inputs[0].material,'core_incision_mixture')
+    c('CoRE fill consumes the heat-treated, incised preparation',
+      tuple(g.steps[key].inputs[0].material for key in ('core_incision_inactivate', 'core_fill')),
+      ('core_incision_mixture', 'core_incision_inactivate_mixture'))
     c('CoRE PCR geometry references the recovered USER-treated precursor',
       g.steps['core_pcr'].geometry.template is g.materials['loop_cleanup'].state, True)
     for route_graph, route_item in ((g, 'core_library_contacts'),
