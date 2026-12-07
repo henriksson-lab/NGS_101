@@ -66,7 +66,7 @@ class RNAHistory:
             raise ValueError('The represented end repair follows MazF, once')
         return replace(self, end_repaired=True)
 
-    def rows(self):
+    def scene(self):
         sc = Scene()
         if self.mazf_exposed:
             sc.strand('uncut', [Segment('retained uncut RNA', '[uncut RNA]', placeholder=True)],
@@ -86,7 +86,10 @@ class RNAHistory:
             sc.note(first, 'FTO-treated population; residual m6A/intermediates and conversion fractions unassigned, not assumed fully erased.')
         if self.end_repaired:
             sc.note(first, 'Source T4PNK treatment recorded; exact phosphate/hydroxyl state remains unassembled.')
-        return tuple(sc.rows())
+        return sc
+
+    def rows(self):
+        return tuple(self.scene().rows())
 
 
 def control_oligo():
@@ -199,7 +202,7 @@ def add_library_boundary(graph, arm, recovered):
     kit_input_source = 'Published PMC6609220, Materials and Methods, m6A-REF-seq library preparation'
     kit_rna = replace(measured, id=arm + '_kit_rna',
                       label='10 ng of fragmented mRNA for the study VAHTS NR801 kit',
-                      source=kit_input_source)
+                      state=measured.chemical_state.scene(), source=kit_input_source)
     remainder = replace(measured, id=arm + '_rna_remainder', label='Untransferred quantified RNA')
     graph.react(arm + '_kit_allocation', 'Select 10 ng for NR801',
                 S.SPLIT, ((measured, R.TEMPLATE), (concentration, R.CONDITION)),
@@ -218,6 +221,8 @@ def add_library_boundary(graph, arm, recovered):
                               K.ADAPTER, state=adapter_view, inferred=True, source=guide)
         ligase = graph.input(arm + '_' + name + '_ligase', 'Guide ' + name.upper() + ' enzyme mix',
                              K.CATALYST, inferred=True, source=guide)
+        buffer = graph.input(arm + '_' + name + '_buffer', 'Guide ' + name.upper() + ' buffer',
+                             K.CONDITION, inferred=True, source=guide)
         regions = [role('selected RNA fragment'), role('3′ adapter region', inferred=True)]
         junctions = [(regions[0].name, regions[1].name, 'inferred 3′ adapter junction')]
         if name == 'rl5':
@@ -233,10 +238,11 @@ def add_library_boundary(graph, arm, recovered):
             limitation += (' Version 7.1 uses preadenylated RL3 at an eligible RNA 3′ hydroxyl. '
                            'The actual post-PNK population does not establish an eligible terminus.')
         graph.react(operation, 'INFERRED — attach the ' + end + ' RNA adapter', S.LIGATION,
-                    ((current, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
-                    (product,), geometry=AdapterLigationGeometry.unavailable(
-                        limitation, adapter_view), source=guide)
-        inventory.extend((adapter.id, ligase.id, operation))
+                    ((current, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST),
+                     (buffer, R.CONDITION)), (product,),
+                    geometry=AdapterLigationGeometry.unavailable(
+                        limitation, current.state, adapter.state), source=guide)
+        inventory.extend((adapter.id, ligase.id, buffer.id, operation))
         current = product
         if name == 'rl3':
             rt_primer = graph.input(arm + '_rt_primer', 'Guide RT primer',

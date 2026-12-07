@@ -179,7 +179,9 @@ def protocol_graph():
           b.cond('pk_program','Source37C15min then70C15min')), state=hybrid)
     rla_state = Scene()
     rla_state.strand("RLA", [Segment("RLA polymer and ends unresolved", "[RLA]", placeholder=True)])
-    rla = g.input('rla_stock', 'RNA004 RNA Ligation Adapter (RLA)', K.ADAPTER, state=rla_state)
+    rla_source = 'Published DRAP3R Methods, PMC12775064, Direct RNA Sequencing library preparation'
+    rla = g.input('rla_stock', 'RNA004 RNA Ligation Adapter (RLA)', K.ADAPTER,
+                  state=rla_state, source=rla_source)
     ligase = g.input('rla_ligase', 'T4 DNA ligase in the available RNA004 guide', K.CATALYST,
                      inferred=True, source=RNA004_GUIDE)
     retained_hybrid = deepcopy(b.x.state)
@@ -187,16 +189,19 @@ def protocol_graph():
     retained_hybrid.note(rna_strand,
                          "RLA is contributed at the source ligation step. "
                          "The motor adapter and its linkage lie outside this resolved interval.")
-    b.op('rla', 'Ligate the RNA004 sequencing adapter after the nuclease workup', S.LIGATION,
-         ((rla,R.STRUCTURAL),(ligase,R.CATALYST)),
+    ligation_buffer = g.input('rla_buffer', 'NEBNext Quick Ligation Reaction Buffer in the available RNA004 guide',
+                              K.CONDITION, inferred=True, source=RNA004_GUIDE)
+    b.op('rla', 'Ligate the RNA004 sequencing adapter after proteinase K treatment', S.LIGATION,
+         ((rla,R.STRUCTURAL),(ligase,R.CATALYST),(ligation_buffer,R.CONDITION)),
          geometry=AdapterLigationGeometry.unavailable(
-             'The study delegates RLA ligation to RNA004. The available guide identifies the '
-             'ligase, with the study-era revision, actual RLA contact and seal unresolved.',
-             b.x.state, rla_state),
+             'The study delegates RLA ligation to RNA004 after proteinase K treatment of the '
+             'RNA/cDNA preparation. The available guide identifies the ligase and buffer; '
+             'the study-era revision, actual RLA contact and seal remain unresolved.',
+             b.x.state, rla.state),
          state=retained_hybrid, product='Motor-adapter-associated library with the known RNA/cDNA interval')
     b.clean('final_cleanup','Recover the adapter-ligated library using the study’s 2× AMPure XP cleanup')
     g.declare_reviewed_scope(
-        ('rla_stock','rla_ligase','rla','final_cleanup_condition','final_cleanup'),
+        ('rla_stock','rla_ligase','rla_buffer','rla','final_cleanup_condition','final_cleanup'),
         'Published DRAP3R Methods, PMC12775064 PDF lines 795–803, and the available RNA004 '
         'guide, section 3. The study overrides bead type and ratio.',
     )

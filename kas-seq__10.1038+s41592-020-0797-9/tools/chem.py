@@ -129,8 +129,8 @@ def _capture(g,prefix,dna,*,reserve,bead_volume):
 
 
 def _bulk_library(g,prefix,dna,cycles):
- def stock(suffix, label, kind, port):
-  return g.input(prefix+'_'+suffix,label,kind,source=SWIFT_GUIDE),port
+ def stock(suffix, label, kind, port, *, state=None):
+  return g.input(prefix+'_'+suffix,label,kind,state=state,source=SWIFT_GUIDE),port
 
  adaptase=stock('swift_adaptase_mix','Reference Adaptase reaction mix',K.CONDITION,R.CONDITION)
  first=molecule('Adaptase reference product',(
@@ -164,19 +164,19 @@ def _bulk_library(g,prefix,dna,cycles):
          S.EXTENSION,((adapted,R.TEMPLATE),extension_y1,extension_y2),(duplex,),source=SWIFT_GUIDE)
  clean=_cleanup(g,prefix+'_swift_extension_cleanup',duplex,
                 'Swift reference — recover extended DNA by bead cleanup')
+ adapter_view=Scene()
+ adapter_view.strand('kit adaptor',[role('Second truncated adaptor; sequence and end geometry open')])
  adapter=stock('swift_second_adapter','Reference second truncated adaptor in the ligation reagents',
-               K.ADAPTER,R.STRUCTURAL)
+               K.ADAPTER,R.STRUCTURAL,state=adapter_view)
  ligase=stock('swift_ligase','Reference ligation enzyme B3',K.CATALYST,R.CATALYST)
  ligation_buffer=stock('swift_ligation_buffer','Reference Buffer B1 in the Ligation mix',
                        K.CONDITION,R.CONDITION)
  ligated=g.product(prefix+'_swift_ligated','Reference DNA with the second truncated adaptor',
                    K.MOLECULAR,state=duplex_view(second_adaptor=True),inferred=True)
- adapter_view=Scene()
- adapter_view.strand('kit adaptor',[role('Second truncated adaptor; sequence and end geometry open')])
  g.react(prefix+'_swift_ligate','INFERRED — ligate the second truncated adaptor after extension',
          S.LIGATION,((clean,R.TEMPLATE),adapter,ligase,ligation_buffer),(ligated,),source=SWIFT_GUIDE,
          geometry=AdapterLigationGeometry.unavailable('The exact second-adaptor ligating ends remain open.',
-                                                      adapter_view))
+                                                      clean.state, adapter[0].state))
  prepared=_cleanup(g,prefix+'_swift_ligation_cleanup',ligated,
                    'Swift reference — recover adaptor-bearing DNA by bead cleanup')
  primers=(stock('swift_p5','P5-side PCR primer contribution, member unassigned',K.OLIGO,R.STRUCTURAL),

@@ -5464,3 +5464,10 @@ polymerase fill-in, digestion and physical recovery where the source
 specifies them. When a named product's historical implementation is open,
 keep period-guide steps explicitly inferred and preserve the available
 recipient and adapter evidence.
+
+### Checkpoint 9840 distinguish ligation fractions and supplied mixes
+
+Where the same adapter is used on independently recovered material, trace each
+branch to its actual ligation substrate. Distinguish neutralization and other
+solution changes from separation. Identify buffer and enzyme contributions
+according to the source stock and the way it is supplied.

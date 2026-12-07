@@ -114,6 +114,16 @@ def protocol_graph():
                 StepKind.THERMAL_TREATMENT,
                 ((prepared_clean,InputRole.TEMPLATE),(equilibrate,InputRole.CONDITION)),
                 (ligation_ready,), source=METHODS+"; "+PROTOCOLSIO)
+    ligation_input = graph.product("ligation_dna_aliquot", "30 µL of conditioned end-prepared DNA",
+                                   MaterialKind.MOLECULAR, state=ligation_ready.state)
+    retained_stock = graph.product("ligation_dna_remainder", "End-prepared DNA outside the ligation aliquot",
+                                   MaterialKind.MOLECULAR, state=ligation_ready.state)
+    graph.react("allocate_ligation_dna", "Transfer the source's 30 µL DNA aliquot to ligation",
+                StepKind.SPLIT, ((ligation_ready, InputRole.TEMPLATE),),
+                (ligation_input, retained_stock), changes_molecule=False, source=METHODS+"; "+PROTOCOLSIO)
+    graph.mark_terminal(Terminal(retained_stock.id, Disposition.UNRESOLVED,
+                                 "Amount and fate of DNA remaining outside the selected aliquot are unassigned."))
+    graph.declare_reviewed_scope(("allocate_ligation_dna",), METHODS+"; "+PROTOCOLSIO)
     adapter_view = Scene()
     adapter_view.strand("AMX-F interval", [AMX_F_INTERVAL],
                         label="Inferred regional sequence; stock ends unresolved")
@@ -131,10 +141,10 @@ def protocol_graph():
     geometry=AdapterLigationGeometry.unavailable(
         "The study uses AMX-F with the recovered unbarcoded DNA preparation. "
         "The inferred adapter interval is internal sequence evidence. The exact termini, "
-        "sealed junction and motor-bearing strand remain open.", ligation_ready.state, adapter.state)
+        "sealed junction and motor-bearing strand remain open.", ligation_input.state, adapter.state)
     graph.react("attach_motor_adapter","INFERRED adapter interval — ligate the SQK-LSK110 motor adapter",
                 StepKind.LIGATION,
-                ((ligation_ready,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
+                ((ligation_input,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
                  (ligase,InputRole.CATALYST),(ligation_buffer,InputRole.CONDITION)),
                 (library,),geometry=geometry, source=METHODS+"; "+buffer_source)
     lfb=graph.input("lfb_wash","centrifugal pelleting with two LFB washes",MaterialKind.SELECTION,source=METHODS)

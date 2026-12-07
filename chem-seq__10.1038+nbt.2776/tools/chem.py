@@ -137,12 +137,14 @@ def preparation_graph(route='in_vivo'):
     datp = g.input("library_datp", "dATP for the single-base tail", K.MOLECULAR)
     tailed = g.product("tailed_precursor", "Representative genomic DNA with opposed 3′ dA overhangs",
                        K.MOLECULAR, inferred=True, state=dA_tailed_scene(EndPreparedDuplex(
-                           insert, five_prime_phosphate=False, overhang_inferred=True)))
+                           insert, five_prime_phosphates=(None, None), overhang_inferred=True)))
     g.react("library_a_tail", "INFERRED — add the dA ends described for directional ligation",
             S.TAILING, ((repaired, R.TEMPLATE), (tail_polymerase, R.CATALYST), (datp, R.STRUCTURAL)),
             (tailed,), source=end_reference)
+    adaptor_stock = Scene()
+    adaptor_stock.strand("Solexa adaptor stock", [role("Historical adaptor strands and termini unassigned")])
     finishing = g.input("ngs_finishing_inventory", "Solexa adaptor oligo mix; native strands unassigned",
-                        K.ADAPTER, source=end_reference)
+                        K.ADAPTER, state=adaptor_stock, source=end_reference)
     ligase = g.input("library_ligase", "Library ligase role", K.CATALYST)
     template = g.product("ligated_precursor", "Linker-ligated DNA entering library PCR",
                          K.MOLECULAR, state=Construct([role("adapter-ligated captured DNA")]))
@@ -150,7 +152,8 @@ def preparation_graph(route='in_vivo'):
             ((tailed, R.TEMPLATE), (finishing, R.STRUCTURAL), (ligase, R.CATALYST)),
             (template,), source=end_reference, geometry=AdapterLigationGeometry.unavailable(
                 "The cited procedure gives the selected dA end class and names the adaptor mix. "
-                "Historical adapter ends and occupied junctions remain open.", tailed.state))
+                "Historical adapter ends and occupied junctions remain open.",
+                tailed.state, finishing.state))
     g.declare_reviewed_scope(("library_end_enzymes", "library_end_repair", "library_tail_polymerase",
                               "library_datp", "library_a_tail", "library_ligase"), end_reference)
     forward = g.input("library_forward", "Solexa forward PCR oligo role", K.OLIGO)

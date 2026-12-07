@@ -145,7 +145,7 @@ def protocol_graph():
     tailing = g.input("pre_tail_mix", "Predigestion dA-tailing reagents, stock unresolved", K.CATALYST)
     tailed = g.product("pre_tailed", "dA-tailed duplex fragment class", K.MOLECULAR,
                        state=dA_tailed_scene(EndPreparedDuplex(
-                           Construct([repaired_region]), five_prime_phosphate=False,
+                           Construct([repaired_region]), five_prime_phosphates=(None, None),
                            three_prime_overhang="A")))
     g.react("pre_a_tail", "Add opposing 3′ dA overhangs", S.TAILING,
             ((repaired, R.TEMPLATE), (tailing, R.CATALYST)), (tailed,), source=PREPARATION_SOURCE)
@@ -172,9 +172,8 @@ def protocol_graph():
             ((tailed, R.TEMPLATE), (pre_adapter, R.STRUCTURAL), (pre_ligase, R.CATALYST)),
             (pre_ligated,), source=PREPARATION_SOURCE,
             geometry=AdapterLigationGeometry.unavailable(
-                "Figure 1A shows the dA-tailed substrate. The adapter bodies and "
-                "their ligation-facing ends remain unresolved. A complementary 3′ dT "
-                "would fit the depicted 3′ dA tail, but the study stock is unassigned.",
+                "Figure 1A shows the receiving dA-tailed fragment class. Its 5′ end states, "
+                "the study adapter-facing ends and the occupied junctions remain open.",
                 tailed.state, pre_adapter.state))
     pre_recipe = g.input('pre_recipe','Predigestion PCR and library workup, stocks unresolved',K.CONDITION)
     pre_library = g.product('pre_output','source predigestion library plus unassigned physical carryover',K.LIBRARY,state=ExcisionState('pre_library'))

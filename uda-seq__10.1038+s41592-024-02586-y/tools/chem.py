@@ -267,7 +267,12 @@ def protocol_graph():
     enzymes = g.input("gem_enzymes", "Source in-GEM reverse transcriptase and ligase inventory",
                       MaterialKind.MOLECULAR, source=gem_source)
     rna = g.product("gem_rna", "RNA contribution within the same GEMs", MaterialKind.MOLECULAR)
-    atac = g.product("gem_atac", "Tagmented DNA contribution within the same GEMs", MaterialKind.MOLECULAR)
+    atac_substrate = Scene()
+    atac_substrate.strand("Tagmented chromatin inside the GEM", [
+        role("Genomic DNA with Tn5-installed ends; native strand orders unassigned"),
+    ])
+    atac = g.product("gem_atac", "Tagmented DNA contribution within the same GEMs",
+                     MaterialKind.MOLECULAR, state=atac_substrate)
     rt_primer = g.product("gem_rt_primer", "GEX priming oligo contribution from the gel bead",
                           MaterialKind.OLIGO)
     atac_bead = g.product("gem_atac_oligo", "ATAC barcode oligo contribution from the gel bead",
@@ -292,8 +297,9 @@ def protocol_graph():
             StepKind.LIGATION, ((atac, InputRole.TEMPLATE), (atac_bead, InputRole.STRUCTURAL),
             (ligase, InputRole.CATALYST)), (tagged_atac,), source=gem_source,
             geometry=AdapterLigationGeometry.unavailable(
-                "The source names ATAC barcode ligation. The native splint, substrate ends and "
-                "occupied junction remain open.", atac_bead.state))
+                "ATAC barcode ligation receives the tagmented genomic DNA already present in the GEM. "
+                "The native splint, terminal contacts and occupied junction remain open.",
+                atac.state, atac_bead.state))
     precursor = barcoded_precursors()
     barcoded = g.product("droplet_barcoded", "Nuclei with barcoded cDNA and ATAC fragments",
                          MaterialKind.MOLECULAR, state=precursor, inferred=True, source=ATAC_KIT)

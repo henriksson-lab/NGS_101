@@ -170,17 +170,19 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
     adapter_view.strand('adapter 2 stock', [role('truncated adapter 2; native ends unassigned')])
     adapter2 = graph.input('adapter2', 'Truncated adapter 2', MaterialKind.ADAPTER,
                            state=adapter_view, source=SWIFT_MANUAL)
-    ligase = graph.input('ligation_enzyme', 'Swift adapter ligation enzyme',
+    ligase = graph.input('ligation_enzyme', 'Swift guide Enzyme B3',
                          MaterialKind.CATALYST, source=SWIFT_MANUAL)
+    ligation_buffer = graph.input('ligation_buffer', 'Swift guide Buffer B1 in the ligation mix',
+                                  MaterialKind.CONDITION, source=SWIFT_MANUAL)
     precursor = extension_duplex()
     precursor.note('new Adapter 1 extension strand',
                    'Truncated Adapter 2 is attached to the copied strand. The occupied end is unassigned.')
     ligated = graph.product('ligated_dna', 'Copied strand with truncated adapter 2',
                             MaterialKind.MOLECULAR, state=precursor)
-    graph.react('bottom_strand_ligation', 'Ligate truncated adapter 2 to the copied strand',
+    graph.react('bottom_strand_ligation', 'Guide reference — add ligation mix to the recovered extension eluate',
                 StepKind.LIGATION,
                 ((recovered_extension, InputRole.TEMPLATE), (adapter2, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST)), (ligated,),
+                 (ligase, InputRole.CATALYST), (ligation_buffer, InputRole.CONDITION)), (ligated,),
                 geometry=AdapterLigationGeometry.unavailable(
                     'The Swift guide gives the strand and stage but does not establish a native '
                     'ligating register for these study molecules.', recovered_extension.state, adapter2.state),
@@ -250,7 +252,7 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
     ), source)
     graph.declare_reviewed_scope((
         'adaptase', 'adaptase_attach', 'extension_primer', 'extension_enzyme',
-        'adapter_extension', 'adapter2', 'ligation_enzyme', 'bottom_strand_ligation',
+        'adapter_extension', 'adapter2', 'ligation_enzyme', 'ligation_buffer', 'bottom_strand_ligation',
         'post_ligation_beads', 'clean_ligation', 'p5_primer', 'p7_primer', 'pcr_enzyme', 'index_pcr', 'library_cleanup',
         'purify_library', 'sequencing_library',
     ), SWIFT_MANUAL)

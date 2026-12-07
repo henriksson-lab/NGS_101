@@ -124,7 +124,18 @@ def protocol_graph():
     left=g.product('left','L-source supernatant after alkaline release',K.MOLECULAR,state=downstream_state('source L-eluate DNA; exact cleavage-side strand/end identity unassembled'))
     pellet=g.product('residual_pellet','residual bead-associated DNA after L release',K.MOLECULAR,state=downstream_state('source residual biotin-associated DNA; possible residual complementary/background DNA'))
     g.react('l_release','Sequential L-release: alkaline denaturation then collect supernatant; retain residual pellet for R',S.STRAND_SEPARATION,((current,R.TEMPLATE),(alkali,R.CONDITION)),(left,pellet))
-    left=cleanup(g,'l_neutralize','L-source HCl neutralization and Zymo column workup',left,left.state)
+    l_source = 'Published DEPACE-seq L-library Methods, PMC13443447 line 104'
+    acid = g.input('l_neutralization_acid', 'HCl for neutralizing the collected alkaline eluate',
+                   K.CONDITION, source=l_source)
+    neutralized = g.product('l_neutralized', 'Neutralized L eluate before column purification',
+                            K.MOLECULAR, state=left.state, source=l_source)
+    g.react('l_neutralize', 'Neutralize the collected L eluate with HCl', S.QUENCHING,
+            ((left,R.TEMPLATE),(acid,R.CONDITION)), (neutralized,), source=l_source)
+    left = cleanup(g, 'l_column_recovery', 'Recover neutralized L DNA on a Zymo-Spin IC column',
+                   neutralized, neutralized.state)
+    g.declare_reviewed_scope((
+        acid.id, 'l_neutralize', 'l_column_recovery_condition', 'l_column_recovery_step',
+    ), l_source)
     heat=g.input('l_heat_condition','95C5min then immediate ice',K.CONDITION)
     denatured=g.product('l_denatured','denatured L-eluate DNA',K.MOLECULAR,state=left.state)
     g.react('l_denature','Denature L DNA before customP7 ligation',S.THERMAL_TREATMENT,((left,R.TEMPLATE),(heat,R.CONDITION)),(denatured,))
@@ -178,8 +189,17 @@ def downstream_state(label):
     return mixture(('source-derived DNA',(role(label),)),('possible carryover',(role('background DNA, residual templates and reaction components; exact recovery unquantified'),)))
 
 def source_ligation(g,ident,label,template,adapter):
-    donor=g.input(ident+'_adapter','Source adapter strands, fullassemblyunreviewed',K.ADAPTER,state=adapter,chemical_state=p7_chemistry() if ident.endswith('p7') else {'scope':'SourceP5 modifiedstrandinventory; wholejunctionunassembled'})
-    ligase=g.input(ident+'_ligase',label,K.CATALYST)
+    p7 = ident != 'p5'
+    donor=g.input(ident+'_adapter','Custom P7 adapter' if p7 else 'Custom P5 adapter',
+                  K.ADAPTER,state=adapter,chemical_state=p7_chemistry() if p7 else
+                  {'scope':'Source P5 modified strand inventory; complete junction unassembled'})
+    if p7:
+        source = 'Published DEPACE-seq dual-elution Methods, PMC13443447 lines 104–106'
+        ligase_label = 'NEB Instant Sticky-End Ligase Master Mix (M0370L)'
+    else:
+        source = 'Published DEPACE-seq P5-ligation Methods, PMC13443447 line 96'
+        ligase_label = 'P5 ligation catalyst; specific stock unassigned'
+    ligase=g.input(ident+'_ligase',ligase_label,K.CATALYST,source=source)
     g.declare_reviewed_scope((donor.id,), SOURCE + " Supplementary Information, adapter preparation and Table S1")
     if ident == "p5":
         state = p5_joined_view(template.state, donor.state)
@@ -190,15 +210,19 @@ def source_ligation(g,ident,label,template,adapter):
                       "The diagram shows one compatible junction.")
     else:
         state = downstream_state('source adapter-ligated DNA roles; exact junction assembly unreviewed')
+        recipient = ('Denatured, column-recovered L eluate' if ident == 'l_p7'
+                     else 'Column-recovered R primer-extension preparation')
         geometry = AdapterLigationGeometry.unavailable(
-            'The released single-stranded DNA and the separately prepared P7 adapter enter this reaction. '
+            recipient + ' receives the separately prepared P7 adapter. '
             'The fixed P7 interval pairs in the supplied adapter. Its occupied degenerate '
             'register, the substrate end and the sealed junction remain unresolved.',
             template.state, donor.state)
     out = g.product(ident + '_product', label, K.MOLECULAR, state=state,
                     inferred=ident == "p5")
     g.react(ident, label, S.LIGATION, ((template, R.TEMPLATE), (donor, R.STRUCTURAL),
-                                       (ligase, R.CATALYST)), (out,), geometry=geometry)
+                                       (ligase, R.CATALYST)), (out,), geometry=geometry, source=source)
+    if p7:
+        g.declare_reviewed_scope((ligase.id, ident), source)
     return out
 
 def source_pcr(g,ident,label,template,*,product_id=None):

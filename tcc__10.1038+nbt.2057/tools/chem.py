@@ -224,7 +224,11 @@ def protocol_graph():
                      label="Conditional 3′ dT donor for the retained bead-bound DNA")
     reference.ligation_end("compatible adapter end", donor_tip.name, kind="cohesive",
                            polarity="3-prime", owner="adapter")
-    ligase = g.input("adapter_ligase", "T4 ligase in rapid ligation buffer", K.CATALYST)
+    ligation_source = "Kalhor et al. Supplementary Methods, pp. 43–44"
+    ligase = g.input("adapter_ligase", "Enzymatics T4 DNA ligase", K.CATALYST,
+                      source=ligation_source)
+    ligation_buffer = g.input("adapter_ligation_buffer", "Enzymatics 1× rapid ligation buffer",
+                               K.CONDITION, source=ligation_source)
     bead_contacts = Scene.duplex(
         insert.segments,
         label='Paired genomic interval of the bead-bound adapter-ligation product',
@@ -236,7 +240,8 @@ def protocol_graph():
     ligated = g.product("adapter_product", "C1-bound contact DNA in the ligation mixture",
                         K.MOLECULAR, state=reaction_mix)
     g.react("adapter_ligate", "Ligate adapters on C1 beads", S.LIGATION,
-            ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (ligated,),
+            ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST),
+             (ligation_buffer, R.CONDITION)), (ligated,), source=ligation_source,
             geometry=AdapterLigationGeometry.unavailable(
                 "Supplementary Methods pp. 43–44 identify the retained bead-bound fragment "
                 "with 3′ dA ends and name an Illumina paired-end adapter. A 3′ dT candidate "

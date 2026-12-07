@@ -12,8 +12,10 @@ ligation = graph.steps["attach_motor_adapter"]
 template, = (port.material for port in ligation.inputs if port.role is InputRole.TEMPLATE)
 check("conditioning receives the retained end-prepared DNA",
       graph.steps["condition_end_prep"].inputs[0].material, "end_prepared_clean")
-check("motor adapter ligation uses the conditioned end-prepared DNA", template,
-      "ligation_ready")
+check("ligation aliquot comes from the conditioned end-prepared DNA",
+      graph.steps["allocate_ligation_dna"].inputs[0].material, "ligation_ready")
+check("motor adapter ligation uses the selected DNA aliquot", template,
+      "ligation_dna_aliquot")
 prepared_duplex = graph.materials[template].state
 check("pelleting keeps the end-prepared duplex in the retained fraction",
       prepared_duplex is graph.materials["end_prepared"].state)

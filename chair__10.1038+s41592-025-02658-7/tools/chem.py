@@ -12,6 +12,8 @@ The bioRxiv preprint (10.1101/2024.05.03.592322) is superseded and not used.
 """
 import illumina as il
 import nextera as nx
+from copy import deepcopy
+
 from chemdraw import Construct, Scene, Segment, complement, feature, revcomp
 from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Terminal, Disposition)
@@ -400,7 +402,7 @@ def protocol_graph():
     dilution = g.input("gex_prep_elution_buffer", "Buffer EB in the Rev G end-preparation recipe",
                        MaterialKind.CONDITION, inferred=True, source=gex_source)
     cdna_insert = Construct([Segment("Fragmented cDNA insert", "X" * 24, placeholder=True)])
-    end_prepared = EndPreparedDuplex(cdna_insert, five_prime_phosphate=False, overhang_inferred=True)
+    end_prepared = EndPreparedDuplex(cdna_insert, five_prime_phosphates=(None, None), overhang_inferred=True)
     ready = g.product("gex_end_prepared", "Representative fragmented and end-prepared cDNA", M,
                       state=dA_tailed_scene(end_prepared,
                           label="Representative GEX cDNA ends; 5′ modifications unassigned"),
@@ -427,9 +429,8 @@ def protocol_graph():
                            end_prep_sup, waste_label="Second SPRI supernatant and bead washes")
     adapter_stock = Scene()
     adapter_stock.strand("Rev G adapter stock", (
-        role("Distal stock structure unresolved"),
-        Segment("Same-part reference 3′ dT", "T", inferred=True),
-    ), label="Adaptor Oligos PN-2000094, conditional terminal reference")
+        role("Ordered strands and termini unassigned"),
+    ), label="Adaptor Oligos PN-2000094")
     adapter = g.input("gex_adapter", "GEX adaptor oligo stock", MaterialKind.ADAPTER,
                       state=adapter_stock, source=gex_source)
     ligase = g.input("gex_ligase", "GEX DNA ligase", MaterialKind.CATALYST, source=gex_source)
@@ -444,10 +445,10 @@ def protocol_graph():
             ((selected, R), (adapter, InputRole.STRUCTURAL), (ligase, C)), (adapted,),
             geometry=AdapterLigationGeometry.unavailable(
                 "The Rev G p. 19 diagram places the Read 2-side tract before sample-index PCR. "
-                "CG000317 Rev B p. 70 provides a conditional dT tip for the same part number "
-                "shown on this stock. Study adapter strands and the sealed junction remain open.",
-                selected.state, adapter_stock), source=gex_source)
-    comparison = dA_tailed_scene(selected.chemical_state)
+                "The separate CG000317 Rev B p. 70 reference supplies a conditional dT tip "
+                "for the same part number. Study adapter strands and the sealed junction remain open.",
+                selected.state, adapter.state), source=gex_source)
+    comparison = deepcopy(selected.state)
     comparison.anneal("reference dT tip", [Segment("Adapter 3′ dT", "T", inferred=True)],
                       to="top", pair=("Adapter 3′ dT", "top 3-prime dA"), label="Conditional adapter tip")
     comparison.ligation_end("reference dT tip", "Adapter 3′ dT", polarity="3-prime",

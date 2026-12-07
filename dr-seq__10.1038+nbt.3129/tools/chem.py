@@ -5,6 +5,7 @@ from adapter_ligation import AdapterLigationGeometry
 from dataclasses import replace
 from chemdraw import (Construct, MolecularState, Row, Scene, Segment, Workflow,
                       complement_segments, duplex_rows, feature)
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import P5, TRUSEQ_SMALL_RNA_RA3
 from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (DetailView, Highlight, InputRole, MaterialKind, ProtocolGraph,
@@ -442,8 +443,11 @@ def protocol_graph():
     end_reference = "NEBNext Ultra DNA Library Prep Kit for Illumina E7370 v9.1_1/23, §1, conditional guide reference"
     end_mix = g.input("dna_end_prep_mix", "Guide-reference end preparation enzyme mix",
                       MaterialKind.CATALYST, inferred=True, source=end_reference)
-    prepared_state = molecule("Guide-reference end-prepared fragment", (
-        role("Ad-2-depleted DNA interval; actual termini unassigned", inferred=True),))
+    insert = Construct([Segment("Ad-2-depleted DNA interval", "XXXX", placeholder=True)])
+    prepared_state = dA_tailed_scene(
+        EndPreparedDuplex(insert, five_prime_phosphates=(None, None), overhang_inferred=True),
+        label="INFERRED — guide-reference end-prepared duplex",
+    )
     prepared = g.product("dna_end_prepared", "Conditionally end-prepared Ad-2-depleted fragments",
                          MaterialKind.MOLECULAR, state=prepared_state, inferred=True)
     g.react("dna_end_prepare", "INFERRED — prepare fragment ends with the Ultra guide reaction",
@@ -451,18 +455,22 @@ def protocol_graph():
             (prepared,), source=end_reference)
     g.declare_reviewed_scope((end_mix.id, "dna_end_prepare"), end_reference)
     ligation_source = "NEBNext Ultra DNA Library Prep E7370 v9.1_1/23, §2, conditional guide reference"
+    adapter_stock = molecule("Separately supplied adapter contribution", (
+        role("Study adapter strand orders and ends unassigned"),))
     adapter = g.input("dna_adapter_contribution", "Guide-reference adapter contribution",
-                      MaterialKind.ADAPTER, source=ligation_source, inferred=True)
+                      MaterialKind.ADAPTER, state=adapter_stock, source=ligation_source, inferred=True)
     ligase = g.input("dna_ligase_contribution", "Guide-reference ligase contribution",
                      MaterialKind.CATALYST, source=ligation_source, inferred=True)
+    ligated_state = Scene.duplex(insert.segments, label="Retained DNA interval; adapter junctions unassigned")
     ligated = g.product("dna_ligated", "Conditionally adapter-ligated DNA fragments",
-                        MaterialKind.MOLECULAR, state=prepared.state, inferred=True)
+                        MaterialKind.MOLECULAR, state=ligated_state, inferred=True)
     g.react("dna_adapter_ligation", "INFERRED — ligate adapters to prepared DNA fragments",
             StepKind.LIGATION, ((prepared, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                                 (ligase, InputRole.CATALYST)), (ligated,), source=ligation_source,
             geometry=AdapterLigationGeometry.unavailable(
-                "The comparator guide discloses ligation. Study-specific adapter ends, pairing, "
-                "and sealed product remain unassigned."))
+                "The guide supplies the end-prepared duplex reference and specifies a separate adapter. "
+                "Study-specific adapter ends, pairing and sealed product remain unassigned.",
+                prepared.state, adapter.state))
     g.declare_reviewed_scope((adapter.id, ligase.id, "dna_adapter_ligation"), ligation_source)
     dna_library=g.product("dna_library","indexed genome sequencing library",MaterialKind.LIBRARY,state=DNA)
     g.react("dna_library_prep","Finish the indexed DNA library using NEBNext Ultra",StepKind.MAGIC,

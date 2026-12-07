@@ -185,8 +185,13 @@ def truseq_repaired_insert(xhoi_view, *, tailed=False):
     if tailed:
         top.append(Segment("top 3′ dA", "A", inferred=True))
         bottom.append(Segment("bottom 3′ dA", "A", inferred=True))
-    return Scene.duplex(top, on=insert.name, bottom=bottom,
+    view = Scene.duplex(top, on=insert.name, bottom=bottom,
                         label="A-tailed BLESS insert" if tailed else "Blunt BLESS insert")
+    if tailed:
+        for strand in ("top", "bottom"):
+            view.ligation_end(strand, f"{strand} 3′ dA", kind="cohesive",
+                              polarity="3-prime", owner="substrate")
+    return view
 
 
 def protocol_graph():
@@ -350,8 +355,15 @@ def protocol_graph():
                 StepKind.TAILING,
                 ((blunt, InputRole.TEMPLATE), (tail_mix, InputRole.CATALYST)),
                 (tailed,), source=TRUSEQ_V2_GUIDE)
-    adapter = graph.input("truseq_adapter", "TruSeq LT single-index adapter, member unresolved",
-                          MaterialKind.ADAPTER, source=TRUSEQ_V2_GUIDE)
+    guide_donor = Scene()
+    guide_donor.strand("TruSeq LT guide adapter", [
+        Segment("Indexed adapter body", "[order unassigned]", placeholder=True),
+        Segment("Guide 3′ dT", "T", inferred=True),
+    ], label="INFERRED for BLESS — 3′ dT specified by the kit guide")
+    guide_donor.ligation_end("TruSeq LT guide adapter", "Guide 3′ dT", kind="cohesive",
+                            polarity="3-prime", owner="adapter")
+    adapter = graph.input("truseq_adapter", "TruSeq LT guide single-index adapter, study member unresolved",
+                          MaterialKind.ADAPTER, state=guide_donor, inferred=True, source=TRUSEQ_V2_GUIDE)
     ligase = graph.input("truseq_ligase", "TruSeq ligation mix",
                          MaterialKind.CATALYST, source=TRUSEQ_V2_GUIDE)
     shell = Scene()
@@ -363,9 +375,10 @@ def protocol_graph():
                 StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (ligated,),
-                geometry=AdapterLigationGeometry.unavailable(
-                    "The guide specifies a complementary adapter 3′ dT. Complete supplied adapter "
-                    "strand orders and the study-specific index member are unresolved.", tailed.state),
+                geometry=AdapterLigationGeometry.known(
+                    "cohesive", tailed.state, adapter.state,
+                    statement="The kit guide establishes the local 3′ dA and 3′ dT contact for this "
+                              "guide reference. Study-specific strand orders, index member and seals remain open."),
                 source=TRUSEQ_V2_GUIDE)
     cleanup = graph.input("truseq_ligation_cleanup_beads", "Guide-reference AMPure ligation cleanup",
                           MaterialKind.SELECTION, source=TRUSEQ_V2_GUIDE, inferred=True)

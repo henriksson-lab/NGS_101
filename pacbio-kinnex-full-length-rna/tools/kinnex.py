@@ -374,9 +374,13 @@ def protocol_graph():
         "assembly_components", "Kinnex terminal adapter bc01–04 stock (one per library)",
         MaterialKind.ADAPTER, state=terminal_adapter_index_view(), inferred=True,
         source=SOURCE + " (step 5.1) " + FULL_LENGTH_ARRAY_SOURCE)
-    assembly_enzyme = graph.input("assembly_enzyme", "Kinnex enzyme in Kinnex array and repair buffer",
-                                  MaterialKind.CATALYST)
-    ligase = graph.input("array_ligase", "Kinnex ligase", MaterialKind.CATALYST)
+    mix_source = "PacBio 103-238-700 Rev09 step 5.1.2"
+    array_buffer = graph.input("array_buffer", "Kinnex array and repair buffer",
+                               MaterialKind.CONDITION, source=mix_source)
+    assembly_enzyme = graph.input("assembly_enzyme", "Kinnex enzyme",
+                                  MaterialKind.CATALYST, source=mix_source)
+    ligase = graph.input("array_ligase", "Kinnex ligase", MaterialKind.CATALYST,
+                          source=mix_source)
     closed = graph.product(
         "closed_array", "Kinnex arrays with terminal adapters (full and partial arrays)",
         MaterialKind.MOLECULAR, state=tuple(dumbbell_rows(SMRTBELL)), inferred=True,
@@ -386,7 +390,8 @@ def protocol_graph():
         "complementary overhangs, joins the ordered array and attaches terminal adapters",
         StepKind.LIGATION,
         ((array_input, InputRole.TEMPLATE), (assembly_components, InputRole.STRUCTURAL),
-         (assembly_enzyme, InputRole.CATALYST), (ligase, InputRole.CATALYST)), (closed,),
+         (array_buffer, InputRole.CONDITION), (assembly_enzyme, InputRole.CATALYST),
+         (ligase, InputRole.CATALYST)), (closed,),
         source=SOURCE + " (step 5.1) " + ARRAY_SOURCE + " " + FULL_LENGTH_ARRAY_SOURCE,
         geometry=AdapterLigationGeometry.unavailable(
             "Kinnex enzyme generates a one-nucleotide gap at dU within the segmentation adapter "
@@ -463,7 +468,7 @@ def protocol_graph():
         plan, read_uses={"Polymerase read": "Yes — derive HiFi consensus, then segment cDNA reads"}))
     reviewed.extend((
         "array_volume", "array_input", "pool_remainder", "select_array_input",
-        "assembly_components", "assembly_enzyme", "array_ligase", "assemble_array",
+        "assembly_components", "array_buffer", "assembly_enzyme", "array_ligase", "assemble_array",
         "repair", "repair_array", "array_beads", "array_cleanup", "repaired_clean",
         "nuclease", "remove_incomplete", "digested", "final_beads", "final_cleanup",
         "library", "sequencing_primer", "annealing_buffer", "anneal_sequencing_primer",

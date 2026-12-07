@@ -7,7 +7,7 @@ from chemdraw import (Construct, Scene, Segment, complement_segments, feature, o
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+                            StepKind, Terminal, Disposition)
 
 SOURCE=('Sholes et al. 2022, <a href="https://doi.org/10.1101/gr.275868.121">'
         'doi:10.1101/gr.275868.121</a>.')
@@ -146,6 +146,16 @@ def protocol_graph() -> ProtocolGraph:
             (barcode_ready, prep_waste), source=KIT_SOURCE)
     g.discard(prep_waste, "Removed during recovery of end-prepared DNA.")
 
+    barcode_portion = g.product("barcode_portion", "End-prepared DNA allocated to one barcode reaction",
+                                MaterialKind.MOLECULAR, state=barcode_ready.state, inferred=True)
+    unused_prepared = g.product("unused_prepared_dna", "Any end-prepared DNA outside the barcode allocation",
+                                MaterialKind.MOLECULAR, state=barcode_ready.state, inferred=True)
+    g.react("select_barcode_portion", "Select the recovered DNA portion for the RevV barcode reaction",
+            StepKind.SPLIT, ((barcode_ready, InputRole.TEMPLATE),),
+            (barcode_portion, unused_prepared), source=KIT_SOURCE)
+    g.mark_terminal(Terminal(unused_prepared.id, Disposition.UNRESOLVED,
+                             "Unused amount and downstream fate remain unassigned."))
+
     barcode_stock = Scene()
     barcode_stock.strand("native barcode stock",
                          [Segment("EXP-NBD104 donor", "[reactive ends unassigned]", placeholder=True)])
@@ -162,12 +172,12 @@ def protocol_graph() -> ProtocolGraph:
     barcoded=g.product("barcoded","native-barcoded tagged gDNA (1 µg input)",MaterialKind.MOLECULAR,
                        state=barcoded_view)
     g.react("native_barcode","Ligate native EXP-NBD104 barcodes to recovered end-prepared DNA",
-            StepKind.LIGATION, ((barcode_ready, InputRole.TEMPLATE), (barcodes, InputRole.STRUCTURAL),
+            StepKind.LIGATION, ((barcode_portion, InputRole.TEMPLATE), (barcodes, InputRole.STRUCTURAL),
                                 (barcode_ligase, InputRole.CATALYST)), (barcoded,),
             geometry=AdapterLigationGeometry.unavailable(
                 "The matching RevV protocol identifies the recovered end-prepared DNA and "
                 "Blunt/TA Ligase Master Mix. The historical barcode donor's termini, member and "
-                "occupied junction remain unresolved.", barcode_ready.state, barcodes.state),
+                "occupied junction remain unresolved.", barcode_portion.state, barcodes.state),
             source=KIT_SOURCE)
     barcode_cleanup = g.input("barcode_cleanup", "AMPure XP cleanup, ethanol washes and water elution",
                               MaterialKind.SELECTION)
@@ -188,6 +198,16 @@ def protocol_graph() -> ProtocolGraph:
             StepKind.POOL, ((barcode_cleaned, InputRole.TEMPLATE),(peer, InputRole.TEMPLATE)),
             (barcode_pool,), changes_molecule=False,
             source="Sholes et al. Results, two samples per flow cell; ONT NBE_9065_v109 revV p. 12.")
+    motor_portion = g.product("motor_portion", "Pooled barcoded DNA portion for AMII ligation",
+                              MaterialKind.MOLECULAR, state=barcode_pool.state, inferred=True)
+    pool_remainder = g.product("barcode_pool_remainder", "Any pooled DNA outside the AMII allocation",
+                               MaterialKind.MOLECULAR, state=barcode_pool.state, inferred=True)
+    g.react("select_motor_portion", "Select the pooled barcoded DNA portion for the RevV AMII reaction",
+            StepKind.SPLIT, ((barcode_pool, InputRole.TEMPLATE),),
+            (motor_portion, pool_remainder), source=KIT_SOURCE)
+    g.mark_terminal(Terminal(pool_remainder.id, Disposition.UNRESOLVED,
+                             "Unused amount and downstream fate remain unassigned."))
+
     motor_view = Scene()
     motor_view.strand("Adapter Mix II stock", [
         Segment("AMII reagent", "[stock strands and termini unassigned]", placeholder=True),
@@ -199,12 +219,12 @@ def protocol_graph() -> ProtocolGraph:
                         source=KIT_SOURCE)
     library=g.product("library","barcoded TeloTag nanopore library",MaterialKind.LIBRARY,state=nanopore_library())
     g.react("ligate_motor","Attach the motor-loaded nanopore sequencing adapter",StepKind.LIGATION,
-            ((barcode_pool,InputRole.TEMPLATE),(motor,InputRole.STRUCTURAL),(motor_ligase,InputRole.CATALYST),
+            ((motor_portion,InputRole.TEMPLATE),(motor,InputRole.STRUCTURAL),(motor_ligase,InputRole.CATALYST),
              (motor_buffer,InputRole.CONDITION)),(library,),
             geometry=AdapterLigationGeometry.unavailable(
                 "The matching ONT workflow identifies AMII for the prepared barcoded DNA. "
                 "Historical stock termini, accepting strand and sealed junction remain open.",
-                barcode_pool.state, motor.state))
+                motor_portion.state, motor.state), source=KIT_SOURCE)
     motor_cleanup = g.input("motor_cleanup", "AMPure XP cleanup with kit fragment buffer and EB elution",
                              MaterialKind.SELECTION)
     recovered = g.product("sequencing_library", "Recovered motor-adapted TeloTag library",
@@ -222,6 +242,7 @@ def protocol_graph() -> ProtocolGraph:
                               "gap_fill_dntps","tag_buffer",
                               "anneal_fill","nick_ligase","seal_nick","ampure","cleanup_tagged",
                               "short_read_eliminator","size_select","kit_repair","kit_endprep","endprep_beads","clean_endprep",
+                              "select_barcode_portion","select_motor_portion",
                               "native_barcodes","barcode_ligase","native_barcode","motor_adapter","motor_ligase","motor_buffer",
                               "barcode_cleanup","clean_barcode_pool","peer_barcoded_sample","pool_barcoded_samples","ligate_motor","library",
                               "motor_cleanup","clean_motor_library","sequencing_library"),SOURCE)

@@ -107,18 +107,21 @@ def protocol_graph():
             changes_molecule=False)
     x = t
     retained_bridge = bridge(ligated_rna=role('RNA fragment', inferred=True), show_reverse=False)
+    retained_bridge.strand('bridge-primed cDNA', (
+        role('cDNA extension from the co-retained bridge primer; extent and register open', inferred=True),
+    ), label='Separate view of the candidate cDNA contribution')
     op('rt', 'Reverse-transcribe the RNA joined to the bridge', S.REVERSE_TRANSCRIPTION,
        ((p, R.STRUCTURAL), inp('mmlv', 'Source MMLV RNase H−'),
         nt('rt_nt', 'Source 0.5 mM dNTP mixture; per-base or total convention unassigned')),
        state=retained_bridge)
     clean('rt_wash', 'Wash nuclei three times after reverse transcription', state=retained_bridge)
-    op('proximal_ligate', 'Join nearby nucleic acids with T4 DNA ligase', S.PROXIMITY_LIGATION,
+    op('proximal_ligate', 'Resuspend washed nuclei for T4 DNA ligase proximity joining', S.PROXIMITY_LIGATION,
        (inp('dna_ligase', 'Source T4 DNA ligase'),
         cond('dna_lig_buffer', 'Source ATP/Triton/BSA ligation buffer')),
        AdapterLigationGeometry.unavailable(
-           'The retained view shows the forward bridge already covalently attached to the RNA. '
-           'The cDNA, its pairing register, the other participating ends and the new '
-           'proximity bonds remain unresolved.', x.state))
+           'The washed nuclei retain the RNA with its covalently attached forward bridge. '
+           'The candidate cDNA is a separate view of co-carried material with unknown extent. '
+           'Pairing, other participating ends and the proximity seals remain unresolved.', x.state))
     op('reverse_crosslink','SourceproteinaseK/SDS65C3h800rpm',S.DEPROTEINIZATION,(inp('pk','SourceproteinaseK'),cond('pk_buffer','SourceTris/SDS/NaCl/EDTA')))
     clean('organic','SourceequivalentphenolchloroformIAA/MaxTractcollectupperaqueousfraction')
     op('carrier_add','SourceSIstep22add2ulGlycoBluecarrierbeforeprecipitation',S.GENERIC,(inp('glycoblue','Source2ulGlycoBluemolecularcarrier;concentrationandquantitativecarryoverunassigned',K.MOLECULAR,R.STRUCTURAL),),product='SourceaqueousDNA/RNApreparationplusGlycoBluecarrier;recovery/carryoverunassigned')
