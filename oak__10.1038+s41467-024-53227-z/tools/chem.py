@@ -310,9 +310,48 @@ def protocol_graph():
         other=g.product(key+"_gem_other","other GEM occupancy outcomes",MaterialKind.MOLECULAR)
         g.react(key+"_partition","Overload fixed carriers into GEMs",StepKind.PARTITION,((current,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),(condition,InputRole.CONDITION)),(gem,other),changes_molecule=False)
         g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,"Occupancy/cell-QC classification is not physical discard."))
-        rt=g.input(key+"_gem_reagents","source standard Multiome GEM barcoding recipe" if atac else "source in-GEMRT53°C45min",MaterialKind.CONDITION if atac else MaterialKind.CATALYST)
-        copied=g.product(key+"_copied","barcoded cDNA beside independent chromatin populations",MaterialKind.MOLECULAR,state=carrier("GEMbarcoded",copied=True,atac=atac))
-        g.react(key+"_gem_barcode","Barcode configured GEM analytes",StepKind.MAGIC if atac else StepKind.REVERSE_TRANSCRIPTION,((gem,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),(rt,InputRole.CONDITION if atac else InputRole.CATALYST)),(copied,),**({"reason":"Historical Multiome RNA/ATAC barcoding chemistry is source-delegated; exact native substrate occupancy remains unresolved."} if atac else {}))
+        if atac:
+            gem_source = ("OAK Methods, PMC11499997 line 198; delegated Chromium Multiome "
+                          "CG000338 Rev B, pp. 17–18 and §§2.5–2.6")
+            rt = g.input("multi_gem_reagents", "Multiome GEM Master Mix including RT reagents",
+                         MaterialKind.CATALYST, source=gem_source)
+            gex_primer = g.product("multi_gem_gex_primer", "Released poly(dT) GEX oligo class",
+                                  MaterialKind.OLIGO)
+            atac_oligo = g.product("multi_gem_atac_oligo", "Released spacer-bearing ATAC oligo class",
+                                  MaterialKind.OLIGO)
+            prepared = g.product("multi_gem_prepared", "Transposed DNA and RNA in the same loaded GEM",
+                                 MaterialKind.MOLECULAR, state=gem.state)
+            g.react("multi_gem_oligo_release", "Release both bead oligo classes within the GEM",
+                    StepKind.GENERIC, ((gem, InputRole.TEMPLATE), (bead, InputRole.STRUCTURAL)),
+                    (prepared, gex_primer, atac_oligo), source=gem_source, changes_molecule=False)
+            dual_state = carrier("GEM-barcoded", copied=True, atac=True)
+            dual_state.strand(
+                "ATAC barcode-bearing products",
+                [role("ATAC droplet barcode; native junction and width open",
+                      molecular_feature=DROPLET, inferred=True),
+                 role("ATAC oligo spacer and transposed genomic DNA interval", inferred=True)],
+                label="INFERRED — independently barcoded ATAC preparation",
+            )
+            copied = g.product("multi_copied", "Barcoded expression cDNA and ATAC DNA in the same GEM",
+                               MaterialKind.MOLECULAR, state=dual_state, inferred=True)
+            g.react("multi_gem_barcode", "INFERRED — make expression cDNA and barcode the ATAC fragments",
+                    StepKind.EXTENSION,
+                    ((prepared, InputRole.TEMPLATE), (gex_primer, InputRole.STRUCTURAL),
+                     (atac_oligo, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (copied,),
+                    source=gem_source,
+                    reason="Both products arise during the same incubation. The guide distinguishes "
+                           "poly(dT)-primed RT and spacer-mediated ATAC barcoding without assigning "
+                           "OAK-specific oligo occupancy or the complete ATAC covalent geometry.")
+            g.declare_reviewed_scope(
+                ("multi_gem_oligo_release", "multi_gem_reagents", "multi_gem_barcode"), gem_source)
+        else:
+            rt = g.input("rna_gem_reagents", "Source in-GEM RT, 53 °C for 45 min", MaterialKind.CATALYST)
+            copied = g.product("rna_copied", "Barcoded cDNA beside independent chromatin populations",
+                               MaterialKind.MOLECULAR, state=carrier("GEM-barcoded", copied=True))
+            g.react("rna_gem_barcode", "Reverse-transcribe the RNA-only GEM analytes",
+                    StepKind.REVERSE_TRANSCRIPTION,
+                    ((gem, InputRole.TEMPLATE), (bead, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
+                    (copied,))
         if atac:
             quencher=g.input("multi_gem_quench_stock","Standard Multiome protocol quench; historical formulation unverified",
                              MaterialKind.CONDITION)
@@ -406,4 +445,4 @@ def protocol_graph():
     g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)
     return g.require_publishable()
 
-REVIEWED_TARGETS=("starting","assay_routes","rna_fix_condition","rna_fix","rna_overload_rule","rna_bead","rna_partition","rna_gem_reagents","rna_gem_barcode","rna_recovery_selection","rna_recovery","rna_carrier_wash_selection","rna_carrier_wash","rna_aliquot_rule","rna_redistribute","rna_heat","rna_release","rna_silane_selection","rna_silane","rna_i5","rna_tso","rna_cdna_pol","rna_cdna_pcr","rna_p5","rna_i7","rna_lib_pol","rna_library_pcr","rna_library","multi_input","multi_fix_condition","multi_fix","multi_transposome","multi_tn5","multi_tagment","multi_tagment_recovery_selection","multi_tagment_recovery","multi_overload_rule","multi_bead","multi_partition","multi_gem_reagents","multi_gem_barcode","multi_gem_quench_stock","multi_gem_quench","multi_recovery_selection","multi_recovery","multi_carrier_wash_selection","multi_carrier_wash","multi_aliquot_rule","multi_redistribute","multi_heat","multi_release","multi_silane_selection","multi_silane","multi_pre_mix","multi_pre_components","multi_pre_primers","multi_pre_other","multi_pre_pol","multi_preamp_pcr","multi_preamp_cleanup_selection","multi_preamp_cleanup","multi_split","multi_rna_i5","multi_rna_tso","multi_rna_cdna_pol","multi_rna_cdna_pcr","multi_rna_p5","multi_rna_i7","multi_rna_lib_pol","multi_rna_library_pcr","multi_rna_library","atac_p5","atac_i7","atac_pol","atac_pcr","atac_size_selection","atac_size","atac_size_clean")
+REVIEWED_TARGETS=("starting","assay_routes","rna_fix_condition","rna_fix","rna_overload_rule","rna_bead","rna_partition","rna_gem_reagents","rna_gem_barcode","rna_recovery_selection","rna_recovery","rna_carrier_wash_selection","rna_carrier_wash","rna_aliquot_rule","rna_redistribute","rna_heat","rna_release","rna_silane_selection","rna_silane","rna_i5","rna_tso","rna_cdna_pol","rna_cdna_pcr","rna_p5","rna_i7","rna_lib_pol","rna_library_pcr","rna_library","multi_input","multi_fix_condition","multi_fix","multi_transposome","multi_tn5","multi_tagment","multi_tagment_recovery_selection","multi_tagment_recovery","multi_overload_rule","multi_bead","multi_partition","multi_gem_quench_stock","multi_gem_quench","multi_recovery_selection","multi_recovery","multi_carrier_wash_selection","multi_carrier_wash","multi_aliquot_rule","multi_redistribute","multi_heat","multi_release","multi_silane_selection","multi_silane","multi_pre_mix","multi_pre_components","multi_pre_primers","multi_pre_other","multi_pre_pol","multi_preamp_pcr","multi_preamp_cleanup_selection","multi_preamp_cleanup","multi_split","multi_rna_i5","multi_rna_tso","multi_rna_cdna_pol","multi_rna_cdna_pcr","multi_rna_p5","multi_rna_i7","multi_rna_lib_pol","multi_rna_library_pcr","multi_rna_library","atac_p5","atac_i7","atac_pol","atac_pcr","atac_size_selection","atac_size","atac_size_clean")

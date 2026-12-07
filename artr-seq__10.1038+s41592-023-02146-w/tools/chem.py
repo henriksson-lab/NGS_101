@@ -95,7 +95,16 @@ def protocol_graph():
     b.op('block','Block nonspecific binding sites for 30 minutes at room temperature',S.BINDING,inputs=(b.stock('blocking_buffer','Actual1mgmlBSA/.2UulRNaseOUTinDPBSblockingbuffer',chemical_state={'source_molecular_carrier':'BSAprotein1mgml','source_inhibitor':'RNaseOUTprotein.2Uul'}),))
     b.op('primary','Incubate the fixed PTBP1 sample with primary antibody for one hour at room temperature',S.BINDING,inputs=(antibody_stock(b,'primary_ab','ActualPTBP1primaryantibodydilution; executedratioaslocallyguidedorfallback, notassumedalways1to200'),));b.clean('primary_wash','Source3xDPBS3minRTafterprimarystain')
     b.op('secondary','Incubate with the fluorescent secondary antibody for 30 minutes at room temperature',S.BINDING,inputs=(antibody_stock(b,'secondary_ab','Actualfluorophore-labeledsecondaryantibody1to500'),));b.clean('secondary_wash','Source3xDPBS3minRTaftersecondarystain')
-    b.op('localize_rt','Source10nMpAGRTaseinblockingbuffer30minRT',inputs=(b.stock('fusion_stock','Actualprepared10nMpAG-engineeredMMLV25to497/30aalinkerprotein in1mgmlBSA/.2UulRNaseOUTblockingbuffer',chemical_state={'enzyme_provenance':'Purifiedsourcefusionstock, geneticconstruction/purificationoutsidegraph','source_molecular_carrier':'BSA1mgmlwithRNaseOUTproteinintheactualdiluent'}),),product='SourceantibodylocalizedpAGRTase/fixedcellcomplexes; unboundandtargetoccupancyunassembled');b.clean('fusion_wash','Source3xDPBS3minRTafterpAGRTasestain')
+    localization_source = 'Published ARTR-seq Methods and Extended Data Fig. 1a'
+    fusion = b.stock('fusion_stock', '10 nM prepared pAG-RTase fusion in blocking buffer',
+                     chemical_state={'enzyme_provenance': 'Published purified fusion stock',
+                                     'source_molecular_carrier': 'BSA and RNaseOUT in the blocking buffer'})
+    incubation = b.cond('fusion_binding_condition', '30 min at room temperature')
+    b.op('localize_rt', 'Bind pAG-RTase to antibody-associated complexes', S.BINDING,
+         inputs=(fusion, incubation), source=localization_source,
+         product='Fixed-cell preparation with antibody-bound and unbound pAG-RTase classes')
+    g.declare_reviewed_scope(('fusion_binding_condition',), localization_source)
+    b.clean('fusion_wash', 'Wash three times with DPBS after pAG-RTase binding')
     template=g.product('localized_cell_template','Templatecomponentofactualwashedcells/RNA/antibodycomplexes',K.MOLECULAR);retained=g.product('retained_pag_rtase','SameactualpAGRTasealreadylocalized/washed, amountretainedunassigned',K.CATALYST,chemical_state={'provenance':'Producedcomponentofwashedlocalize_rtpreparation, notfreshRTenzymeaddition','occupied_antibody_linkage':'Unassembledsourceproximitytargetingcomplex'})
     g.react('localized_components','Same-cellcomponentbookkeeping, nophysicalRTaseisolationordissociation',S.GENERIC,((b.x,R.TEMPLATE),),(template,retained),changes_molecule=False);b.x=template
     primer=g.input('rt_primer','Actual2uMadapterN10RTprimer',K.OLIGO,state=oligo_scene('rt'),chemical_state={'source_ordering':SOURCE_ORDERS['rt'],'N10meaning':'Randomprimingsequence, notUMI'})

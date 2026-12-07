@@ -336,7 +336,10 @@ def protocol_graph():
     g.react("atac_prepare","Reported low-throughput ATAC preparation — native reaction details deferred",StepKind.MAGIC,((chromatin,InputRole.TEMPLATE),(atac_method,InputRole.CONDITION)),(atac_library,),reason="The input is the separated same-cell nucleus, before any assigned accessibility reaction. "
             "Hu et al. 2016 supplies the separation only; its nuclear branch uses methylome preparation. "
             "Jiang et al. Methods give a Chromium Multiome protocol for the distinct high-throughput organoid "
-            "route. Low-throughput accessibility fragmentation, adapter installation and acquisition remain unassigned.")
+            "route (Methods, D45 retinal organoids; Supplementary Fig. 8). Its constraints "
+            "do not identify an accessibility recipe for the earlier physical split. "
+            "The retained input is nuclear chromatin from that same cell. The selected "
+            "low-throughput ATAC fragmentation, adapter installation and acquisition remain unassigned.")
     g.sequence(atac_library,SequencingPlan(library=ATAC,primers=(),acquired_roles=(),acquisition="unspecified",read_lengths={},limitation="Low-throughput ATAC native assembly and acquisition are deferred; no generic shell or high-throughput run is substituted."))
     g.annotate(SourceDiscrepancy(
         target="rt_primer", title="Low-throughput barcode length in Supplementary Data 2",

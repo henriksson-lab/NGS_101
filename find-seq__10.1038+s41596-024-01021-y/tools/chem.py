@@ -155,9 +155,58 @@ def protocol_graph():
  g.annotate(DetailView('wta', 'INFERRED — reverse-primer contact on a first copy',
                        reverse_contact.statement, state=reverse_contact))
  x=recover(g,'wta_cleanup',x,'0.8XAMPureXP;elute20µl; matrix/original class partition unassigned')
- kit=g.input('xt_kit','referenced NexteraXT kit; exactexecutionrevision unassigned',M.CONDITION)
- library=g.product('library','native NexteraXT-derived selected-cell library',M.LIBRARY,state=mol('native library',role('native platform ends/index selection unassigned'),role('selected-cell daughter cDNA'),role('UMI-bearing tag population where retained',molecular_feature=UMI)))
- g.react('xt_boundary','NexteraXT tagmentation/library preparation per referenced manufacturer instructions',K.MAGIC,((x,I.TEMPLATE),(kit,I.CONDITION)),(library,),reason='Step 102 delegates to the manufacturer. Illumina reference 15031942 v07 describes the general kit workflow; the selected experiment’s kit revision, installed termini and occupied PCR sites remain unassigned.')
+ source_qc = "Shin et al. Nature Protocols, step 101, host WTA quality assessment"
+ using = g.product('xt_qualified_wta', 'WTA material retained for host transcriptome library preparation',
+                   M.MOLECULAR, state=x.state)
+ sample = g.product('xt_wta_qc', 'Analytical WTA sample', M.QC)
+ g.react('allocate_xt_qc', 'Reserve a WTA sample for the reported quality checks',
+         K.SPLIT, ((x,I.TEMPLATE),), (using,sample),source=source_qc,changes_molecule=False)
+ instruments = g.input('xt_qc_instruments', 'Qubit dsDNA assay and Bioanalyzer trace',
+                       M.CONDITION, source=source_qc)
+ report = g.product('xt_wta_qc_result', 'Measured WTA quantity for library preparation', M.CONDITION)
+ assay = g.product('xt_wta_measured', 'Analytical WTA sample after QC', M.QC)
+ g.react('measure_xt_wta', 'Measure WTA quantity and assess the trace', K.GENERIC,
+         ((sample,I.TEMPLATE),(instruments,I.CONDITION)),(report,assay),
+         source=source_qc,changes_molecule=False)
+ g.mark_terminal(Terminal(assay.id,Disposition.QC,'Separate analytical WTA sample.'))
+ g.declare_reviewed_scope(('allocate_xt_qc',instruments.id,'measure_xt_wta'),source_qc)
+ xt_source = ("Shin et al. step 102 delegates to Nextera XT; Illumina 15031942 v07, "
+              "Tagment Genomic DNA, Amplify Libraries and Clean Up Libraries")
+ kit = g.input('xt_kit','Nextera XT amplicon tagmentation mix',M.MOLECULAR,source=xt_source)
+ tn5 = g.product('xt_tn5','Transposase contribution in the amplicon tagmentation mix',M.CATALYST)
+ ends = g.product('xt_loaded_oligos','Co-present loaded oligos; actual order and occupancy open',M.ADAPTER)
+ g.react('xt_tagment_stock','Identify co-present transposome components',K.GENERIC,
+         ((kit,I.TEMPLATE),),(tn5,ends),source=xt_source,changes_molecule=False)
+ tagged_state = mol('Selected tagmented host WTA class',
+                    role('WTA daughter fragment and transferred end intervals; exact geometry open'))
+ tagged = g.product('xt_tagged', 'Tagmented host WTA', M.MOLECULAR, state=tagged_state)
+ g.react('xt_tagment','Tagment the selected host WTA',K.TAGMENTATION,
+         ((using,I.TEMPLATE),(tn5,I.CATALYST),(ends,I.STRUCTURAL),(report,I.CONDITION)),(tagged,),source=xt_source)
+ nt = g.input('xt_nt', 'Neutralize Tagment Buffer from the reference workflow', M.CONDITION,
+              source=xt_source)
+ stopped = g.product('xt_neutralized','Neutralized WTA tagmentation product',M.MOLECULAR,state=tagged.state)
+ g.react('xt_neutralize','Neutralize the recovered tagmentation reaction',K.QUENCHING,
+         ((tagged,I.TEMPLATE),(nt,I.CONDITION)),(stopped,),source=xt_source)
+ index_a = g.input('xt_index_a','Nextera XT index-primer role A; member open',M.OLIGO,source=xt_source)
+ index_b = g.input('xt_index_b','Nextera XT index-primer role B; member open',M.OLIGO,source=xt_source)
+ mix = g.input('xt_pcr_mix','Nextera PCR Master Mix',M.CATALYST,source=xt_source)
+ library_state = mol('Native library',role('native platform ends and index selection unassigned'),
+                     role('selected-cell daughter cDNA'),
+                     role('UMI-bearing tag population where retained',molecular_feature=UMI))
+ indexed = g.product('xt_indexed','Indexed host WTA library before cleanup',M.MOLECULAR,state=library_state)
+ g.react('xt_index_pcr','Amplify and index the neutralized WTA fragments',K.PCR,
+         ((stopped,I.TEMPLATE),(index_a,I.STRUCTURAL),(index_b,I.STRUCTURAL),(mix,I.CATALYST)),
+         (indexed,),source=xt_source,geometry=PCRGeometry.unavailable(
+             stopped.state,reason="The delegated workflow gives the reaction order. The selected "
+                                  "kit revision, loaded strands and primer contacts remain unassigned."))
+ beads = g.input('xt_index_cleanup_beads','Post-index library bead cleanup',M.SELECTION,source=xt_source)
+ library = g.product('library','Native Nextera XT-derived selected-cell library',M.LIBRARY,state=indexed.state)
+ waste = g.product('xt_index_waste','Excluded post-index cleanup fractions',M.WASTE)
+ g.react('xt_index_cleanup','Recover the indexed library from the bead workup',K.CLEANUP,
+         ((indexed,I.TEMPLATE),(beads,I.SELECTION)),(library,waste),source=xt_source,changes_molecule=False)
+ g.discard(waste,'Excluded cleanup fractions; species-specific recovery remains open.')
+ g.declare_reviewed_scope((kit.id,'xt_tagment_stock','xt_tagment',nt.id,'xt_neutralize',index_a.id,index_b.id,
+                           mix.id,'xt_index_pcr',beads.id,'xt_index_cleanup'),xt_source)
  g.sequence(library,SequencingPlan(limitation=SOURCE_LIMITATION))
  return manual_scope(g)
-REVIEWED=('cell','matrix_dt','agarose','conjugate','lysis','encapsulate_lyse','break_emulsion_selection','break_emulsion','wash2a_selection','wash2a','wash2b_selection','wash2b','rtwash1_selection','rtwash1','rtwash2_selection','rtwash2','rt','tso','rt_copy','switch','stop','stop_rt','tween1_selection','tween1','tween2_selection','tween2','tween3_selection','tween3','markers','marker_reverse','marker_probes','taq','marker_pcr','gate','sort','melt','recover_sorted','wta_f','wta_r','wta_pol','wta_components','wta_cycle_setting','wta','wta_cleanup_selection','wta_cleanup','xt_kit','xt_boundary','library')
+REVIEWED=('cell','matrix_dt','agarose','conjugate','lysis','encapsulate_lyse','break_emulsion_selection','break_emulsion','wash2a_selection','wash2a','wash2b_selection','wash2b','rtwash1_selection','rtwash1','rtwash2_selection','rtwash2','rt','tso','rt_copy','switch','stop','stop_rt','tween1_selection','tween1','tween2_selection','tween2','tween3_selection','tween3','markers','marker_reverse','marker_probes','taq','marker_pcr','gate','sort','melt','recover_sorted','wta_f','wta_r','wta_pol','wta_components','wta_cycle_setting','wta','wta_cleanup_selection','wta_cleanup','library')

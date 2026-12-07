@@ -258,16 +258,32 @@ def protocol_graph():
     g=ProtocolGraph('TF-chRDP sharedp53capture and separateDNA/RNAlibraryroutes',authority=AUTHORITY,representation='published_instance');cells=g.input('source_cells','Actualsame-treatmentHCT116culturecollection; dishnumbersunassigned, notone30Mcelldish',K.BIOLOGICAL,primary=True);t=T(g,cells)
     t.op('treat','375uM5FU9h selectedtreatment, notDMSOcontrol',ports=(t.stock('fu','Actual5FU375uM culturemediumallocation; aggregateamountunassigned',K.MOLECULAR,R.STRUCTURAL),))
     t.clean('initial_wash','Two20mlDPBS washes perdishreference')
-    t.op('fa','FAFIRST:1percent20mlperdishreference/20minRT50rpm',ports=(t.stock('fa_stock','ActualaggregateFAstockallocations;20ml1percentperdishreference, multiplicityunassigned',K.MOLECULAR,R.STRUCTURAL),))
+    t.op('fa', 'Cross-link with formaldehyde first', kind=S.CROSS_LINKING,
+         source='Published §3.3.1',
+         ports=(t.cond('fa_stock', '20 mL of 1% formaldehyde per dish, 20 min at room temperature and 50 rpm'),))
     t.op('fa_quench','Glycine1.74ml2.5Mperdishreference/0.2Mfinal/10min',ports=(t.stock('fa_glycine','Actualaggregateglycineallocations; sourceperdishreference retained',K.MOLECULAR,R.STRUCTURAL),t.cond('fa_quench_conditions','ActualRT10min50rpm')),kind=S.QUENCHING);t.clean('fa_wash','Two20mlDPBS washesperdishreference')
-    t.op('egs','EGSSECOND:2mM20mlperdishreference/45minRT50rpm',ports=(t.stock('egs_stock','ActualaggregateEGSstockallocations, dishnumbersunassigned',K.MOLECULAR,R.STRUCTURAL),))
+    t.op('egs', 'Cross-link the washed cells with EGS', kind=S.CROSS_LINKING,
+         source='Published §3.3.2',
+         ports=(t.cond('egs_stock', '20 mL of 2 mM EGS per dish, 45 min at room temperature and 50 rpm'),))
     t.op('egs_quench','Glycine1.74ml2.5Mperdishreference/10min',ports=(t.stock('egs_glycine','Actualaggregateglycineallocations',K.MOLECULAR,R.STRUCTURAL),t.cond('egs_quench_conditions','ActualRT10min50rpm')),kind=S.QUENCHING);t.clean('egs_wash','TwoDPBS washes then coldDPBS/PI rinse/scrape')
     t.op('treatment_pool','Physicalsame-treatmentcellpool after~20Mcellsperdishcollection; dishcardinalityunassembled',ports=(t.cond('treatment_pool_scope','Actualsourcephysicalpool boundary; unknownnumberofcontributingdishstocks, nofakeone-dish30Msample'),))
-    t.take('sample','Actual~30Mcellselectedsample;5000rpm5minpellet/freezeoptional','Untransferredsame-treatmentcellpool')
+    t.clean('pooled_cell_wash', 'Pellet the pooled cells and discard the supernatant at 2,000 rpm for 5 min at 4 °C')
+    t.op('pooled_cell_resuspend', 'Resuspend the pooled cell pellet in DPBS and count the cells',
+         kind=S.GENERIC, source='Published §3.3.3')
+    t.take('sample', 'Select a counted aliquot of approximately 30 million cells',
+           'Untransferred same-treatment pooled cells')
+    t.clean('sample_pellet', 'Pellet the selected aliquot at 5,000 rpm for 5 min at 4 °C')
+    g.declare_reviewed_scope(
+        ('pooled_cell_wash', 'pooled_cell_wash_conditions', 'pooled_cell_resuspend',
+         'sample_pellet', 'sample_pellet_conditions'), 'Published §3.3.3')
     t.op('lysis','10ml0.1percentSDSFAbuffer+PI/RT15min',ports=(t.stock('lysis_buffer','Actual10mlSDSFAbufferwithPI allocation',K.MOLECULAR,R.STRUCTURAL),))
-    t.op('permeabilize','Add1ml10percentSDS/37C20min',ports=(t.stock('sds','Actual1ml10percentSDS',K.MOLECULAR,R.STRUCTURAL),))
+    t.op('permeabilize', 'Permeabilize the nuclei with SDS', kind=S.PERMEABILIZATION,
+         source='Published §3.5.2',
+         ports=(t.cond('sds', 'Add 1 mL of 10% SDS and rotate at 37 °C for 20 min'),))
     t.clean('nuclear_wash','2000rpm10min4C,retainpellet;10ml0.1percentSDSFAbufferwash then12000rpm15min')
-    t.op('sonic_resuspend','Resuspendpellet3mlSDSlysisbuffer/PI',ports=(t.stock('sonic_buffer','Actual3ml0.1percentSDSlysisbuffer/PI',K.MOLECULAR,R.STRUCTURAL),))
+    t.op('sonic_resuspend', 'Resuspend the nuclear pellet before division into sonication tubes',
+         kind=S.GENERIC, source='Published §3.6',
+         ports=(t.cond('sonic_buffer', '3 mL of 0.1% SDS lysis buffer with protease inhibitor'),))
     tubes=[g.product('sonic_tube_'+str(i),'Actual1mlsonicationtube'+str(i),K.MOLECULAR)for i in range(1,4)];g.react('sonic_allocate','Actual3mlstockdividedintoTHREE1mlsonicationtubes',S.SPLIT,((t.x,R.TEMPLATE),),tuple(tubes));sonics=[]
     for i,x in enumerate(tubes,1):
         t.x=x;t.op('sonic'+str(i),'Source38percentamplitude5min/30son-off/onice',ports=(t.cond('sonic'+str(i)+'_conditions','Actualsameprogramme; fragment/enddistributionunassigned'),),kind=S.FRAGMENTATION);sonics.append(t.x)

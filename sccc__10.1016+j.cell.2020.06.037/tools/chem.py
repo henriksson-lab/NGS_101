@@ -227,9 +227,11 @@ def _sccc_graph(d, final):
     fragment_mix = graph.input("expression_fragment_mix", "Chromium 3′ v2 Fragmentation Mix",
                                MaterialKind.CATALYST, source=fragmentation_source, inferred=True)
     segment = Segment("Retained interval of expression cDNA", "XXXX...XXXX", placeholder=True)
-    fragments = Scene.duplex([CELL, UMI, segment], on=segment.name,
-                             unpaired=(CELL.name + "'", UMI.name + "'"),
-                             label="INFERRED — fragment class retaining the bead-derived tag")
+    fragments = dA_tailed_scene(
+        EndPreparedDuplex(Construct([CELL, UMI, segment]), five_prime_phosphate=None,
+                          overhang_inferred=True),
+        label="INFERRED — tag-bearing expression cDNA class after end preparation",
+    )
     fragments.strand("other fragments", [role("Other cDNA fragments; tag and ends unassigned")])
     prepared = graph.product("expression_prepared_fragments",
                              "Fragmented, end-prepared expression cDNA mixture",
@@ -239,20 +241,76 @@ def _sccc_graph(d, final):
                                          (fragment_mix, InputRole.CATALYST)),
                 (prepared,), source=fragmentation_source,
                 reason="The guide incubates one fragmentation mixture through end repair and A-tailing. "
-                       "The selected fragment interval and the native ends remain unassigned.")
+                       "The selected fragment interval and individual 5′ end states remain open.")
     graph.declare_reviewed_scope((aliquot_condition.id, "allocate_expression_fragmentation",
                                   fragment_mix.id, "fragment_expression_cdna"), fragmentation_source)
-    expression_library = graph.product("expression_library", "scCC expression library",
-                                       MaterialKind.LIBRARY, state=expression_final)
-    graph.react("expression_library_prep", "Complete the expression library per 10x 3′ kit instructions",
-                StepKind.MAGIC, ((prepared, InputRole.TEMPLATE),), (expression_library,),
-                reason="The cited historical guide places size selection before adaptor ligation "
-                       "and index PCR. The native stock ends, occupied intermediates and primer "
-                       "geometry remain open for the study preparation.")
+
+    finish_source = ("Published scCC Methods, single cell RNA-seq library preparation; "
+                     "10x Chromium 3′ v2 CG00052 Rev D §§3.2–3.6")
+    def recover_expression_library(key, label, material, kind, *, library_id=None):
+        beads = graph.input(key + "_beads", "SPRIselect for " + label.lower(),
+                            MaterialKind.SELECTION, source=finish_source)
+        recovered = graph.product(
+            library_id or key + "_retained", label,
+            MaterialKind.LIBRARY if library_id else MaterialKind.MOLECULAR,
+            state=material.state,
+        )
+        excluded = graph.product(key + "_excluded", "Excluded bead workup fractions", MaterialKind.WASTE)
+        graph.react(key, label, kind, ((material, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                    (recovered, excluded), source=finish_source, changes_molecule=False)
+        graph.discard(excluded, "Only the selected eluate proceeds. Species-specific recovery is open.")
+        graph.declare_reviewed_scope((beads.id, key, recovered.id), finish_source)
+        return recovered
+
+    selected = recover_expression_library(
+        "expression_pre_ligation_size_select", "Select end-prepared expression fragments on both size boundaries",
+        prepared, StepKind.SELECTION,
+    )
+    adaptor = graph.input("expression_adaptor", "10x Adaptor Mix (220026)",
+                          MaterialKind.ADAPTER, source=finish_source)
+    ligase = graph.input("expression_ligase", "DNA Ligase in the v2 Adaptor Ligation Mix",
+                          MaterialKind.CATALYST, source=finish_source)
+    ligated_view = molecule("INFERRED — adapter-ligated expression fragment class",
+                            (role("Unassigned installed adaptor region"), CELL, UMI, segment,
+                             role("Opposite fragment end and adapter junction unassigned")))
+    ligated = graph.product("expression_adapter_ligated", "Adaptor-ligated expression fragments",
+                            MaterialKind.MOLECULAR, state=ligated_view, inferred=True)
+    graph.react("expression_ligate", "INFERRED — ligate the v2 Adaptor Mix after size selection",
+                StepKind.LIGATION,
+                ((selected, InputRole.TEMPLATE), (adaptor, InputRole.STRUCTURAL),
+                 (ligase, InputRole.CATALYST)), (ligated,), source=finish_source,
+                geometry=AdapterLigationGeometry.unavailable(
+                    "The guide specifies A-tailing and the adaptor stock. Its physical oligo "
+                    "orders, contacting adapter end and sealed junction remain open.",
+                    selected.state,
+                ))
+    graph.declare_reviewed_scope((adaptor.id, ligase.id, "expression_ligate"), finish_source)
+    purified = recover_expression_library("expression_post_ligation_cleanup", "Recover the ligation eluate",
+                                           ligated, StepKind.CLEANUP)
+    common = graph.input("expression_si_primer", "v2 SI-PCR Primer (220111)",
+                         MaterialKind.OLIGO, source=finish_source)
+    index = graph.input("expression_i7_primer", "Assigned Chromium i7 Sample Index primer",
+                        MaterialKind.OLIGO, source=finish_source)
+    mix = graph.input("expression_index_mix", "v2 Amplification Master Mix",
+                      MaterialKind.CATALYST, source=finish_source)
+    indexed = graph.product("expression_indexed", "Indexed expression library before final size selection",
+                            MaterialKind.MOLECULAR, state=expression_final, inferred=True)
+    graph.react("expression_index_pcr", "INFERRED — index and amplify the recovered expression fragments",
+                StepKind.PCR,
+                ((purified, InputRole.TEMPLATE), (common, InputRole.STRUCTURAL),
+                 (index, InputRole.STRUCTURAL), (mix, InputRole.CATALYST)),
+                (indexed,), source=finish_source,
+                geometry=PCRGeometry.unavailable(
+                    purified.state, reason="Native primer orders and occupied sites remain unresolved. "
+                                           "The guide varies cycle count with amplified cDNA amount."))
+    graph.declare_reviewed_scope((common.id, index.id, mix.id, "expression_index_pcr"), finish_source)
+    expression_library = recover_expression_library(
+        "expression_post_index_size_select", "Recover the indexed expression library by two-sided size selection",
+        indexed, StepKind.SELECTION, library_id="expression_library",
+    )
     graph.sequence(expression_library, SequencingPlan(limitation=
                    "Expression library sequenced on HiSeq 2500 or NovaSeq; linked to the scCC branch "
                    "by cell barcode. Run lengths and kit primer geometry remain unassigned."))
-    reviewed.extend(("expression_library_prep", "expression_library"))
     junction_forward = graph.input("srt_enrich_forward",
         "Bio_Illumina_Seq1_scCC_10X_3xPT (5′ phosphate, internal biotin-dT, three 3′ phosphorothioates)",
         MaterialKind.OLIGO,

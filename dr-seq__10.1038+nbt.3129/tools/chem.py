@@ -504,14 +504,19 @@ def protocol_graph():
         state=conditional_end,
     ))
     g.declare_reviewed_scope((adapter.id, ligase.id, enhancer.id, "dna_adapter_ligation"), ligation_source)
-    preindex = g.product("dna_preindex", "Study adapter-bearing DNA entering index PCR",
-                         MaterialKind.MOLECULAR, state=ligated.state)
-    g.react("dna_preindex_recovery", "Unresolved adapter workup before cell-specific indexing",
-            StepKind.MAGIC, ((ligated, InputRole.TEMPLATE),),
-            (preindex,), source=dna_methods,
-            reason="The study names the kit and subsequent cell-specific index primers. "
-                   "Its adapter treatment and pre-PCR cleanup remain unassigned. "
-                   "The displayed interior is the same representative DNA interval.")
+    cleanup_source = "NEBNext Ultra DNA Library Prep E7370 v9.1_1/23, §3 and §4, conditional guide reference"
+    cleanup = g.input("dna_adapter_recovery_reagent",
+                      "Guide-reference SPRIselect or AMPure XP recovery; branch unassigned",
+                      MaterialKind.SELECTION, inferred=True, source=cleanup_source)
+    preindex = g.product("dna_preindex", "Conditionally recovered adapter-bearing DNA for index PCR",
+                         MaterialKind.MOLECULAR, state=ligated.state, inferred=True)
+    excluded = g.product("dna_adapter_recovery_excluded", "Excluded fraction in the guide-reference recovery",
+                         MaterialKind.WASTE, inferred=True)
+    g.react("dna_preindex_recovery", "INFERRED — recover the ligated DNA before cell-specific indexing",
+            StepKind.CLEANUP, ((ligated, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
+            (preindex, excluded), source=cleanup_source, changes_molecule=False)
+    g.discard(excluded, "Conditional guide cleanup or size-selection fraction. The original study does not assign partition efficiencies.")
+    g.declare_reviewed_scope((cleanup.id, "dna_preindex_recovery"), cleanup_source)
     forward = g.input("genome_index_partner", "Opposing amplification primer; study order unassigned",
                       MaterialKind.OLIGO, source=dna_methods)
     catalyst = g.input("genome_index_polymerase", "Polymerase activity for the cell-specific index PCR",
@@ -525,7 +530,7 @@ def protocol_graph():
             (dna_library,), source=dna_methods,
             geometry=PCRGeometry.unavailable(preindex.state, reason="Native index primer identity, "
                                              "the opposing contact and adapter processing remain open."))
-    g.declare_reviewed_scope(("dna_preindex_recovery", forward.id, catalyst.id), dna_methods)
+    g.declare_reviewed_scope((forward.id, catalyst.id), dna_methods)
     g.sequence(dna_library,SequencingPlan(library=dna_endpoint,acquired_roles=("Read 1","Read 2"),limitation="HiSeq2500 paired50 or100 DNA runs; no particular alternative or physical primer/index architecture is assigned."))
 
     p1 = g.input("p1", "P1 transcript-branch primer", MaterialKind.OLIGO,

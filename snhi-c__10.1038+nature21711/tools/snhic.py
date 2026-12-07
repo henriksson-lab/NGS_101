@@ -189,20 +189,23 @@ def protocol_graph() -> ProtocolGraph:
     service_source = "Flyamer et al. author-submitted GSM2110049 extraction protocol, GSE80006"
     service_stock = g.input("vbcf_neb_reagents", "NEB reagents for VBCF standard Solexa DNA preparation",
                             MaterialKind.MOLECULAR, source=service_source)
-    g.react("library_prep", "Receive the retained library fraction from VBCF",
+    service_library = g.product("vbcf_library_material", "Library material within the VBCF workup",
+                                MaterialKind.MOLECULAR, state=final, inferred=True)
+    g.react("library_prep", "Account for the unresolved molecular preparation within VBCF",
             StepKind.MAGIC, ((core_submission, InputRole.TEMPLATE),
-                             (service_stock, InputRole.STRUCTURAL),
-                             (window, InputRole.SELECTION)), (library, outside_window),
+                             (service_stock, InputRole.STRUCTURAL)), (service_library,),
             source=core_source + "; " + service_source,
-            reason="The supplement establishes the selection interval within the VBCF preparation. "
-                   "The pronucleus record identifies the NEB reagent family. The position of that "
-                   "selection relative to end conversion, its physical method, the kit components "
-                   "and the adapter orders remain unresolved.")
+            reason="The pronucleus record identifies the NEB reagent family. This boundary does "
+                   "not assign the native kit, adapter orders or the chronology of size selection "
+                   "relative to end conversion.")
+    g.react("vbcf_size_select", "Account for the reported VBCF library size selection",
+            StepKind.SELECTION, ((service_library, InputRole.TEMPLATE), (window, InputRole.SELECTION)),
+            (library, outside_window), changes_molecule=False, source=core_source)
     g.mark_terminal(Terminal(
         outside_window.id, Disposition.UNRESOLVED,
         "Excluded from the submitted sequencing library. The source leaves its final handling unassigned.",
     ))
-    g.declare_reviewed_scope(("submit_library_input", window.id, "read_nanodrop"),core_source)
+    g.declare_reviewed_scope(("submit_library_input", window.id, "vbcf_size_select", "read_nanodrop"),core_source)
     g.declare_reviewed_scope((service_stock.id,), service_source)
     peers = g.input("peer_cell_libraries", "Prepared libraries from other nuclei on the lane",
                     MaterialKind.MOLECULAR, source=CITATION)

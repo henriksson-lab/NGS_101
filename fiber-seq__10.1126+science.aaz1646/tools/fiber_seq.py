@@ -54,7 +54,7 @@ def library_region(sheared):
 
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
- nuclei=g.input('nuclei','source2.5millionS2 or300000K562 nuclei; selectedS2 route',M.BIOLOGICAL,state=fiber(),primary=True)
+ nuclei=g.input('nuclei','Source K562 nuclei; human Sequel II System 2.0 route',M.BIOLOGICAL,state=fiber(),primary=True)
  hia5=g.input('hia5','original in-houseHia5,200U;37C10min',M.CATALYST)
  sam=g.input('sam','source0.8mMSAM/BufferA',M.CONDITION)
  marked=g.product('marked','original Hia5-marked chromatinDNA',M.MOLECULAR,state=fiber(True))
@@ -88,9 +88,8 @@ def protocol_graph():
  g.declare_reviewed_scope(('allocate_fragment_analyzer',instrument.id,'measure_fragment_analyzer'),qc_source)
  shear=g.input('shear_conditions','Megaruptor, 10–15 kb target',M.CONDITION)
  x=op(g,'shear',x,'Mechanically shear original markedDNA to source10–15kb target',K.FRAGMENTATION,fiber(True),shear,I.CONDITION)
- kit=g.input('native_kit','original2020 PacBio preparation referenced withoutkitname',M.CONDITION)
  prepared=g.product('prepared_library','Native marked-DNA PacBio library; exact topology and ends unassigned',M.MOLECULAR,state=library_region(x.state),inferred=True)
- g.react('native_library_boundary','INFERRED hairpin interval — prepare the native PacBio library',K.MAGIC,((x,I.TEMPLATE),(kit,I.CONDITION)),(prepared,),reason='The Science supplement names Sequel II System 2.0 and the PacBio library endpoint. The inferred region is the documented SMRTbell primer target. The marked strand intervals come from the actual sheared preparation. Kit steps, end-processing, strand closure and hairpin attachment remain open.')
+ g.react('native_library_boundary','INFERRED hairpin interval — prepare the native PacBio library',K.MAGIC,((x,I.TEMPLATE),),(prepared,),reason='For the selected human K562 route, the supplement names Sequel II System 2.0 and supplies the sheared input, but does not name the preparation kit. The marked strands come from this same preparation. The conditional SMRTbell primer-target interval leaves native end processing, hairpin ligation, closure and cleanup unresolved.' )
  instrument=g.input('sequel_context','PacBio Sequel II sequencing context for the selected marked-DNA route',M.CONDITION)
  lib=g.product('library','Native marked-DNA library submitted for Sequel II sequencing',M.LIBRARY,
                state=prepared.state,inferred=True)
@@ -100,4 +99,4 @@ def protocol_graph():
  g.sequence(lib,SequencingPlan(limitation=LIMIT))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('nuclei','hia5','sam','mark','sds','stop','extract_enzymes','deproteinize','phenol1_selection','phenol1','precip1_selection','precip1','rnase2','rna_digest2','phenol2_selection','phenol2','chloroform_selection','chloroform','precip2_selection','precip2','ampure_selection','ampure','shear_conditions','shear','native_kit','native_library_boundary','library')
+REVIEWED=('nuclei','hia5','sam','mark','sds','stop','extract_enzymes','deproteinize','phenol1_selection','phenol1','precip1_selection','precip1','rnase2','rna_digest2','phenol2_selection','phenol2','chloroform_selection','chloroform','precip2_selection','precip2','ampure_selection','ampure','shear_conditions','shear','native_library_boundary','library')

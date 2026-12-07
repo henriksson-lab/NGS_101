@@ -193,8 +193,10 @@ def protocol_graph():
                  M.MOLECULAR,state=ont_aliquot.state,inferred=True)
  g.react('ont_boundary','Prepare the selected LAP-CAP aliquot for the named kit ligation',
          K.MAGIC,((ont_aliquot,I.TEMPLATE),(kit,I.CONDITION)),(ready,),
-         reason='The exact ACDE_9110_v110_revC_10Nov2020 revision could not be verified. '
-                'Any pretreatment, recovery or changes to the chosen cDNA ends remain unassigned.',
+         reason='The exact ACDE_9110_v110_revC_10Nov2020 PromethION procedure remains open. '
+                'The archived ACDE_9110_v110 Rev T copy dated 10 Nov 2020 is explicitly for '
+                'MinION/GridION. Its shared kit and date leave the Rev C pretreatment, recovery '
+                'and cDNA ends unverified.',
          source=ont_source)
  adapter=g.input('ont_adapter','Native SQK-LSK110 sequencing adapter',M.ADAPTER,source=ont_source)
  ligation_supply=g.input('ont_ligation_supply','Native kit ligation reagent, exact formulation unresolved',
@@ -208,11 +210,22 @@ def protocol_graph():
          geometry=AdapterLigationGeometry.unavailable(
              'The original cited revision is required to place the native donor and recipient ends '
              'and verify post-ligation selection and recovery.', ready.state),source=ont_source)
+ load_input=g.product('ont_load_input','Selected adapter-ligated contribution to PromethION',
+                      M.LIBRARY,state=ontlib.state,inferred=True)
+ unallocated=g.product('ont_unallocated_library','Any adapter-ligated material outside the final load',
+                       M.LIBRARY,state=ontlib.state,inferred=True)
+ g.react('allocate_ont_load','Select the retained library for the PromethION load',K.SPLIT,
+         ((ontlib,I.TEMPLATE),),(load_input,unallocated),source=ont_source,
+         changes_molecule=False,
+         reason='The reported 75 fmol is the pre-kit input. The final loading amount and any remainder are unassigned.')
+ unresolved(g,unallocated,'Unassigned post-preparation library material outside the sequenced load.')
  flow_cell=g.input('ont_flow_cell','Source PromethION flow cell FLO-PRO002',M.CONDITION)
  loaded=g.product('ont_loaded_library','Prepared ONT library loaded for sequencing',
-                  M.LIBRARY,state=ontlib.state,inferred=True)
+                  M.LIBRARY,state=load_input.state,inferred=True)
  g.react('load_ont_flow_cell','Load the prepared library into the PromethION flow cell',K.GENERIC,
-         ((ontlib,I.TEMPLATE),(flow_cell,I.CONDITION)),(loaded,),changes_molecule=False)
+         ((load_input,I.TEMPLATE),(flow_cell,I.CONDITION)),(loaded,),
+         changes_molecule=False,source=ont_source)
+ g.declare_reviewed_scope(('allocate_ont_load',),ont_source)
  g.sequence(loaded, SequencingPlan(
      acquired_roles=("Nanopore strand",), read_uses={"Nanopore strand": "include"},
      limitation="The PromethION FLO-PRO002 run lasted 72 h. Basecalled strand reads are used for "

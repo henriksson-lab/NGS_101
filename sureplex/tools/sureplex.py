@@ -65,10 +65,23 @@ def commercial_stages(g,key,template,pool,pool2):
                      M.MOLECULAR, state=template.state)
  g.react(key + "_add_preamp", "Add Pre-amp Cocktail to the extraction mixture", K.GENERIC,
          ((template,I.TEMPLATE),(pool,I.CONDITION)), (pre_mix,), changes_molecule=False, source=source)
+ cold = g.input(key + "_cold_hold_conditions", "Source 4 °C block hold and storage on ice",
+                M.CONDITION, source=source)
+ def hold(product, stage):
+  step = key + "_" + stage.replace("-", "_") + "_cold_hold"
+  held = g.product(step + "_material", "Same " + product.label + " after the cold hold",
+                   M.MOLECULAR, state=product.state)
+  g.react(step, "Hold the " + stage + " reaction cold", K.THERMAL_TREATMENT,
+          ((product,I.TEMPLATE),(cold,I.CONDITION)), (held,),
+          changes_molecule=False, source=source)
+  g.declare_reviewed_scope((step,), source)
+  return held
+ g.declare_reviewed_scope((cold.id,), source)
  pre = g.product(key+'_preamp','12-cycle '+key+' proprietarypreamp material',M.MOLECULAR,state=ss(key+' preamp',(role('possible no-cell amplificationproducts; identity unassigned' if key=='control' else 'genomicDNA-derived native12cycle preamp molecules; ends unassigned'),)))
  g.react(key+'_preamp_stage','Cycle the '+key+' preamplification mixture 12 times',K.MAGIC,
          ((pre_mix,I.TEMPLATE),),(pre,),source=source,
          reason='The primer species and first-copy geometry in the commercial mixture remain unassigned.')
+ pre = hold(pre, "pre-amplification")
  amp_mix = g.product(key + "_amp_mix", "Pre-amplification reaction with added Amplification Cocktail",
                      M.MOLECULAR, state=pre.state)
  g.react(key + "_add_amp", "Add freshly prepared Amplification Cocktail to the same tube", K.GENERIC,
@@ -78,7 +91,7 @@ def commercial_stages(g,key,template,pool,pool2):
  if key=='sample':wga.state.strand('oppositeWGA',[role('opposite native WGA DNAstrand; terminal andpairing coordinatesunassigned')],label='source double-stranded WGA strandclass')
  g.react(key+'_wga_stage','NativeSurePlex '+key+' amplification14cycles',K.MAGIC,((amp_mix,I.TEMPLATE),),(wga,),source=source,
          reason='Native primer, copy architecture and occupied sites remain unassigned.')
- return wga
+ return hold(wga, "amplification")
 
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)

@@ -243,10 +243,12 @@ def workflow() -> Workflow:
                       graph.materials["ont_adapted_families"].state.rows(),
                       name="ONT-adapted CELLO-seq library",
                       note="Table S5 supplies the oligos. Primer assignment, the splint junction and ONT adapter geometry remain inferred or open.")
-    wf.react("INFERRED — recover the ligated library by bead cleanup",
-             graph.materials["library"].state.rows(),
-             name="Purified ONT-adapted duplex",
-             note="Both kit guides specify post-ligation AMPure cleanup. The study’s wash buffer and size preference remain unassigned.")
+    wf.react("INFERRED — bind adapter-ligated DNA and wash the retained beads",
+             graph.materials["ont_washed_bead_stock"].state.rows(),
+             name="Washed bead fraction",
+             note="The LSK109 amplicon guide lists two possible wash buffers. The study choice remains unassigned.")
+    wf.react("INFERRED — elute the motor-adapted cDNA and transfer the supernatant",
+             graph.materials["library"].state.rows(), name="Purified ONT-adapted duplex")
     return wf
 
 
@@ -428,17 +430,32 @@ def protocol_graph() -> ProtocolGraph:
                  (motor_ligase, InputRole.CATALYST), (motor_ligation_buffer, InputRole.CONDITION)),
                 (adapted_families,), geometry=_ont_ligation_geometry(prepared_families.state, ont.state),
                 source=ont_source)
-    cleanup = graph.input("ont_cleanup_beads", "Post-ligation AMPure XP and kit wash/elution buffers",
+    cleanup = graph.input("ont_cleanup_beads", "Post-ligation AMPure XP",
                           MaterialKind.SELECTION, inferred=True, source=ont_source)
-    library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
-                            state=adapted_families.state, inferred=True, source=ont_source)
-    waste = graph.product("ont_cleanup_waste", "Removed post-ligation cleanup fractions",
+    wash_buffer = graph.input("ont_cleanup_wash", "LFB or SFB from the amplicon kit guide; study choice open",
+                              MaterialKind.SELECTION, inferred=True, source=ont_source)
+    washed = graph.product("ont_washed_bead_stock", "Retained and washed adapter-ligated bead fraction",
+                           MaterialKind.MOLECULAR, state=adapted_families.state,
+                           inferred=True, source=ont_source)
+    waste = graph.product("ont_cleanup_waste", "Removed post-ligation supernatant and washes",
                           MaterialKind.WASTE)
-    graph.react("ont_cleanup", "INFERRED — recover motor-adapted cDNA from beads",
+    graph.react("ont_cleanup", "INFERRED — bind adapter-ligated cDNA and wash the retained beads",
                 StepKind.CLEANUP,
-                ((adapted_families, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
-                (library, waste), changes_molecule=False, source=ont_source)
-    graph.discard(waste, "Separated post-ligation fractions. Wash-buffer choice and insert-size effects remain unassigned.")
+                ((adapted_families, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION),
+                 (wash_buffer, InputRole.SELECTION)),
+                (washed, waste), changes_molecule=False, source=ont_source)
+    graph.discard(waste, "The amplicon guide provides two wash buffers; selected study buffer and size effects remain unassigned.")
+    eluent = graph.input("ont_elution_buffer", "Elution Buffer (EB) from the amplicon kit guide",
+                         MaterialKind.CONDITION, inferred=True, source=ont_source)
+    library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
+                            state=washed.state, inferred=True, source=ont_source)
+    spent = graph.product("ont_spent_beads", "Cleared beads after recovering the eluate",
+                          MaterialKind.WASTE)
+    graph.react("ont_elute_library", "INFERRED — elute the motor-adapted cDNA and transfer the supernatant",
+                StepKind.CLEANUP, ((washed, InputRole.TEMPLATE), (eluent, InputRole.CONDITION)),
+                (library, spent), changes_molecule=False, source=ont_source)
+    graph.discard(spent, "The kit reference retains the eluate after magnetic separation.")
+    graph.declare_reviewed_scope((wash_buffer.id, eluent.id, "ont_elute_library"), ont_source)
     load_input = graph.product("ont_loading_input", "Selected post-cleanup sequencing contribution",
                                MaterialKind.MOLECULAR, state=library.state, inferred=True)
     rest = graph.product("ont_library_remainder", "Any library stock outside the loading contribution",

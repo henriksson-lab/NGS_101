@@ -113,12 +113,22 @@ def protocol_graph():
  g.declare_reviewed_scope(('wga4_lysis_buffer', 'wga_cap_transfer', 'transfer_profile_lysate',
                            'wga_lysis_heat', 'inactivate_profile_lysis'), wga_source)
  preparation_source = "Beagrie et al. published Whole genome amplification Methods; Sigma WGA4 bulletin, Library Preparation"
- wga=g.input("wga4_reagent","Single cell library preparation buffer and stabilisation solution",
+ wga=g.input("wga4_reagent","2.9 µL single-cell library preparation buffer",
              MaterialKind.CONDITION,source=preparation_source)
+ stabilizer=g.input("wga4_stabilizer","1.4 µL library stabilisation solution",
+                     MaterialKind.CONDITION,source=preparation_source)
+ buffered=g.product("wga_buffered","Profile lysate with both buffer additions in the same well",
+                     MaterialKind.MOLECULAR,state=inactivated.state)
+ g.react("add_wga_preparation_buffers","Add preparation buffer and stabilisation solution",
+         StepKind.GENERIC,((inactivated,InputRole.TEMPLATE),(wga,InputRole.CONDITION),
+                           (stabilizer,InputRole.CONDITION)),(buffered,),changes_molecule=False,
+         source=preparation_source)
  denatured=g.product("wga_denatured","Profile DNA after the pre-enzyme heating and cooling",
-                      MaterialKind.MOLECULAR,state=inactivated.state)
- g.react("denature_wga_template","Heat in WGA4 preparation buffer at 95 °C, then cool on ice",
-         StepKind.THERMAL_TREATMENT,((inactivated,InputRole.TEMPLATE),(wga,InputRole.CONDITION)),
+                      MaterialKind.MOLECULAR,state=buffered.state)
+ denaturation=g.input("wga_denaturation_conditions","95 °C for 4 min, then 2 min on ice",
+                       MaterialKind.CONDITION,source=preparation_source)
+ g.react("denature_wga_template","Heat the buffered well at 95 °C, then cool on ice",
+         StepKind.THERMAL_TREATMENT,((buffered,InputRole.TEMPLATE),(denaturation,InputRole.CONDITION)),
          (denatured,),source=preparation_source)
  enzyme=g.input("wga4_preparation_enzyme","WGA4 Library Preparation Enzyme",
                 MaterialKind.CATALYST,source=preparation_source)
@@ -140,7 +150,8 @@ def protocol_graph():
  g.react("hold_wga_precursor", "Hold the prepared wells at 75 °C", StepKind.THERMAL_TREATMENT,
          ((prepared, InputRole.TEMPLATE), (final_hold, InputRole.CONDITION)), (heated,),
          changes_molecule=False, source=preparation_source)
- g.declare_reviewed_scope(("denature_wga_template", enzyme.id, programme.id,
+ g.declare_reviewed_scope((wga.id, stabilizer.id, "add_wga_preparation_buffers",
+                           "denature_wga_template", denaturation.id, enzyme.id, programme.id,
                            final_hold.id, "hold_wga_precursor"),preparation_source)
  spin = g.input("wga_pre_pcr_spin", "Post-preparation centrifugation of the PCR plate",
                 MaterialKind.CONDITION, source=preparation_source)
@@ -342,7 +353,7 @@ def protocol_graph():
   g.declare_reviewed_scope((step, submitted.id), lane_source)
   g.sequence(submitted, SequencingPlan(library=submitted.state, acquired_roles=("Read 1",),
                                       limitation=SEQUENCING_INTRO))
- g.declare_reviewed_scope(("nucleus","cryosection","section","capture_cap","microdissect","wga4_lysis","lyse","wga4_reagent","prepare","wga_amplification_mix","wga_mix_components","wga_polymerase","wga","wga_cleanup","purify_wga","select_ht_input","ht_fragmentation_conditions","ht_fragment","ht_end_prep","ht_repair","ht_tailing_mix","ht_tail","ht_kit","ht_indexes","ht_ligate","ht_cleanup_beads","ht_cleanup","ht_primer_cocktail","ht_primer_components","ht_enrichment_mix","ht_library","pippin","select_library","allocate_pool","other_indexed_profiles","pool_libraries","library"),SOURCE)
+ g.declare_reviewed_scope(("nucleus","cryosection","section","capture_cap","microdissect","wga4_lysis","lyse","prepare","wga_amplification_mix","wga_mix_components","wga_polymerase","wga","wga_cleanup","purify_wga","select_ht_input","ht_fragmentation_conditions","ht_fragment","ht_end_prep","ht_repair","ht_tailing_mix","ht_tail","ht_kit","ht_indexes","ht_ligate","ht_cleanup_beads","ht_cleanup","ht_primer_cocktail","ht_primer_components","ht_enrichment_mix","ht_library","pippin","select_library","allocate_pool","other_indexed_profiles","pool_libraries","library"),SOURCE)
  return g.require_publishable()
 
 SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},oligos=oligos,protocol_graph=protocol_graph)

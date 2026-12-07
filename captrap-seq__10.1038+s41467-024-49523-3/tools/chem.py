@@ -542,23 +542,25 @@ def protocol_graph():
                 "The comparator supports hairpin ligation in the named kit family. "
                 "The reference prescribes dA tails. Native adapter strands, occupied ends and sealed nicks remain open.",
                 prepared.state, hairpins.state))
-    reference_contact = deepcopy(prepared.state)
-    adapter_tip = Segment("candidate hairpin 3′ dT", "T", inferred=True)
-    reference_contact.anneal(
-        "reference hairpin tip", (adapter_tip,), to="top",
-        pair=(adapter_tip.name, "top 3-prime dA"),
-        label="INFERRED — same-kit local A/T contact",
-    )
-    reference_contact.overhang("reference hairpin tip", adapter_tip.name,
-                               polarity="3-prime", owner="adapter",
-                               text="Candidate complement of the retained cDNA 3′ dA")
-    g.annotate(DetailView(
-        "ligate_pacbio", "INFERRED — local A/T contact in the PacBio kit reference",
-        "The 101-791-800 v02 checklist pairs end-repaired and A-tailed amplicons with its "
-        "Overhang Adapter v3. This complementary dT is conditional on that kit-family contact. "
-        "Native kit revision, ordered hairpin body and covalent seam remain unresolved.",
-        state=reference_contact,
-    ))
+    for side in ("top", "bottom"):
+        reference_contact = deepcopy(prepared.state)
+        adapter_tip = Segment("candidate hairpin 3′ dT", "T", inferred=True)
+        reference_contact.anneal(
+            "reference hairpin tip", (adapter_tip,), to=side,
+            pair=(adapter_tip.name, f"{side} 3-prime dA"),
+            label="INFERRED — same-kit local A/T contact",
+        )
+        reference_contact.overhang("reference hairpin tip", adapter_tip.name,
+                                   polarity="3-prime", owner="adapter",
+                                   text="Candidate complement of the retained cDNA 3′ dA")
+        g.annotate(DetailView(
+            "ligate_pacbio", f"INFERRED — local A/T contact on the {side} cDNA strand",
+            "The 101-791-800 v02 checklist pairs end-repaired and A-tailed amplicons with its "
+            "Overhang Adapter v3. This view checks one end of the actual retained reference "
+            "duplex. Native adapter revision, simultaneous occupancy and the sealed junctions "
+            "remain unassigned.",
+            state=reference_contact,
+        ))
     recovery_source = pacbio_source + "; p. 12, Purification of SMRTbell Templates"
     pacbio_beads = g.input("pacbio_ligation_cleanup", "AMPure PB recovery beads in the amplicon checklist",
                            MaterialKind.SELECTION, source=recovery_source)

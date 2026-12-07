@@ -208,7 +208,10 @@ def protocol_graph():
             reason="The original places library construction after sonication and UDG before PCR. "
                    "The duplex view retains only the supported uracil-marked core into that step. "
                    "The associated NIHMS800865 supplementary procedures remain access-gated. "
-                   "Methods reports size selection during library construction, but does not locate it relative to UDG or assign attachment chemistry, occupied ends or the selection recipe.")
+                   "Methods reports size selection during library construction, but leaves its position "
+                   "relative to UDG open. The matched NT2 DRIPc replicate GEO GSM1720613 gives only "
+                   "a generic Illumina preparation. The 2019 authors’ ordered end-repair, dA-tailing "
+                   "and ligation protocol describes its own preparation.")
     udg = g.input("udg", "UDG DNA glycosylase before PCR", MaterialKind.CATALYST)
     retained = g.product("retained_cdna", "retained first-strand library precursor", MaterialKind.MOLECULAR,
                          state=retained_precursor(tagged.state), inferred=True)

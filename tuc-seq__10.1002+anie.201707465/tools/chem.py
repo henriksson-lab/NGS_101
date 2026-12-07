@@ -186,7 +186,10 @@ def protocol_graph():
         reason='The submitted input is an equimolar pool of gel-purified amplicons. The study '
                'names GATC Biotech as the library preparation and HiSeq service. It describes '
                'computational demultiplexing by the amplicon barcodes separately. The '
-               'provider’s physical adapter, end-processing and acquisition recipe remain unresolved.')
+               'provider’s physical adapter, end-processing and acquisition recipe remain unresolved. '
+               'Both sample barcode windows are already present on the submitted amplicons, and the '
+               'reported analysis uses the forward and reverse barcodes for demultiplexing. The '
+               'Supporting Information names no service protocol or adapter document.')
     acquisition_source = "Published TUC-seq Supporting Information, HEK293 amplicon sequencing"
     hiseq = graph.input('hiseq_context', 'Illumina HiSeq acquisition at GATC Biotech',
                         MaterialKind.CONDITION, source=acquisition_source)

@@ -138,19 +138,23 @@ def protocol_graph():
  adapter5_view.note('molecule', 'Its 3′ end joins the retained RNA 5′ phosphate in the productive junction. '
                     'Exact adapter chemistry and splint contacts remain unresolved.')
  a5=g.input('adapter5','nativeLB5-prime adapter',M.ADAPTER,state=adapter5_view)
- splint=g.input('splint','native randomized ligation splint; strand unassigned',M.OLIGO,
-                state=ss('separate randomized splint',(role('randomized splint; length and register unresolved'),)))
  l5=g.input('ligase5','NEBNext LB 5′ ligase',M.CATALYST)
  atp5=g.input('ligation5_atp','ATP for 5′ adapter ligation',M.MOLECULAR,source=SOURCE+' §4.2')
  enhancer5=g.input('ligation5_enhancer','NEBNext LB Ligation Enhancer',M.CONDITION,source=SOURCE+' §4.2')
+ ligation5_program=g.input('ligation5_program','37 °C for 30 min, then hold at 4 °C',
+                            M.CONDITION,source=SOURCE+' §4.4')
+ g.declare_reviewed_scope((ligation5_program.id,), SOURCE+' §4.4')
  dual=g.product('dual','both adapters on target RNA',M.MOLECULAR,state=dual_adapter_product(processed.state))
  carried_debris=g.product('adapter_products_after_ligation','Processed excess adapter products remain in the ligation mixture',M.MOLECULAR)
  generated=g.product('generated_rt_primer','RT priming contribution modified from the previously ligated 3′ adapter in the same reaction; topology open',M.OLIGO,state=ss('native priming component; topology unassigned',(role('3-adapter-derived RT priming moiety; chemistry/connectivity unassigned'),)))
- g.react('ligate5','Ligate the 5′ adapter and generate the RT primer at 37 °C for 30 minutes (§4, Fig. 1)',K.LIGATION,((processed,I.TEMPLATE),(debris,I.TEMPLATE),(a5,I.STRUCTURAL),(splint,I.STRUCTURAL),
-     (l5,I.CATALYST),(atp5,I.STRUCTURAL),(enhancer5,I.CONDITION)),(dual,generated,carried_debris),geometry=AdapterLigationGeometry.unavailable(
-     'The input RNA bearing the 3′ adapter, 5′ adapter and randomized splint are shown. '
-     'The occupied splint register and generated RT primer connectivity remain unresolved.',
-     processed.state,a5.state,splint.state))
+ g.react('ligate5','Ligate the 5′ adapter and generate the RT priming contribution (§4, Fig. 1)',K.LIGATION,
+     ((processed,I.TEMPLATE),(debris,I.TEMPLATE),(a5,I.STRUCTURAL),(l5,I.CATALYST),
+      (atp5,I.STRUCTURAL),(enhancer5,I.CONDITION),(ligation5_program,I.CONDITION)),
+     (dual,generated,carried_debris),geometry=AdapterLigationGeometry.unavailable(
+     'NEB describes a randomized splint-based workflow. The §4.2 mixture names the adapter, '
+     'ATP, enhancer and ligase stocks. The splint stock assignment, its contacts and the '
+     'connectivity of the 3′-adapter-derived priming contribution remain unassigned.',
+     processed.state,a5.state),source=SOURCE+' §4 and Fig. 1')
  rt_source = SOURCE + ' §5.1–3'
  rt = g.input('rt', 'NEBNext LB RT Enzyme Mix', M.CATALYST, source=rt_source)
  rt_buffer = g.input('rt_buffer', 'NEBNext LB RT Reaction Buffer', M.CONDITION, source=rt_source)
@@ -231,4 +235,4 @@ def protocol_graph():
  g.declare_reviewed_scope((rt_buffer.id, dtt.id, rt_program.id), rt_source)
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('rna','heat','denature','adapter3','ligase3','ligation3_buffer','ligation3_program','ligate3','adapter_processing','process_adapter','adapter5','splint','ligase5','ligation5_atp','ligation5_enhancer','ligate5','generated_rt_primer','rt','rt_copy','rt_beads1','rt_first_bind','rt_second_bind_selection','rt_second_bind','forward','reverse','polymerase','pcr','post_first_beads','post_first_bind','post_second_bind_selection','post_second_bind','post_elution_te','post_library_elution','allocate_library_qc','optional_qc_diluent','prepare_library_qc','library_qc_analyzer','measure_library_qc','library')
+REVIEWED=('rna','heat','denature','adapter3','ligase3','ligation3_buffer','ligation3_program','ligate3','adapter_processing','process_adapter','adapter5','ligase5','ligation5_atp','ligation5_enhancer','ligate5','generated_rt_primer','rt','rt_copy','rt_beads1','rt_first_bind','rt_second_bind_selection','rt_second_bind','forward','reverse','polymerase','pcr','post_first_beads','post_first_bind','post_second_bind_selection','post_second_bind','post_elution_te','post_library_elution','allocate_library_qc','optional_qc_diluent','prepare_library_qc','library_qc_analyzer','measure_library_qc','library')

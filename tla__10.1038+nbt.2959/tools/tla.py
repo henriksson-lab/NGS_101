@@ -247,14 +247,26 @@ def protocol_graph():
             (fragmented,), source=fragmentation_source)
     g.declare_reviewed_scope(("fragmentation_conditions", "fragment_amplicons"),
                              fragmentation_source)
-    prep=g.input("ngs_prep","Delegated manufacturer workflow; exact revision and kit unassigned",
-                 K.CONDITION,
-                 source="de Vree et al., Online Methods: TLA sample preparation and Supplementary Figure 1a")
-    library=g.product("library","Illumina libraries from randomly fragmented TLA amplicons",K.LIBRARY,
-        state=duplex("INFERRED library class; adapter identity/order unassigned", "unassigned sequencing-library end", "random fragment of chimeric amplicon", "unassigned sequencing-library end opposite"))
-    g.react("prepare_library","INFERRED end arrangement — prepare the fragmented DNA for Illumina sequencing",S.MAGIC,
-        [(fragmented,R.TEMPLATE),(prep,R.CONDITION)],[library],
-        reason="The fragments are the explicit input to the manufacturer workflow in Supplementary Fig1. The main Methods identify Illumina platforms. The study-specific kit, its reaction sequence and exact adapter/index geometry remain unresolved.")
+    preparation_source = "de Vree et al., Online Methods: TLA sample preparation and Supplementary Figure 1a"
+    fragment_interval, = fragmented.state.strands["top"].segs
+    library_parts = [
+        role("unassigned library end at one side of the fragment", inferred=True),
+        fragment_interval,
+        role("unassigned library end at the opposite side", inferred=True),
+    ]
+    library_view = Scene.duplex(
+        library_parts, on=fragment_interval.name,
+        label="INFERRED — the actual fragmented TLA interval within the library",
+        unpaired=tuple(part.name + "'" for part in library_parts if part.is_role_token()),
+    )
+    library=g.product("library","Illumina libraries from randomly fragmented TLA amplicons",
+                      K.LIBRARY,state=library_view)
+    g.react("prepare_library", "INFERRED — prepare retained amplicon fragments for Illumina sequencing",
+            S.MAGIC, ((fragmented,R.TEMPLATE),), (library,), source=preparation_source,
+            reason="Supplementary Figure 1a distinguishes TLA primers without NGS tails from 4C. "
+                   "It shows random fragmentation before delegated library preparation. The "
+                   "main Methods name Illumina acquisition platforms without identifying a "
+                   "library-preparation kit, reactions, adapter orders or index placement.")
     loading=g.product("loading","Selected sequencing-loading portion; amount unassigned",K.LIBRARY,state=library.state)
     library_stock=g.product("library_stock","Untransferred prepared library stock; amount unassigned",K.LIBRARY,state=library.state)
     g.react("select_loading","Select the source sequencing contribution",S.SPLIT,[(library,R.TEMPLATE)],[loading,library_stock])
@@ -267,7 +279,7 @@ def protocol_graph():
 # Independently curated source obligations and the source-defined eightfold array.
 QC_ITEMS=tuple(key+suffix for key in ("undigested_qc","digested_qc","ligated_qc","secondary_digest_qc","qubit_qc") for suffix in ("","_analytical","_continuing"))
 PCR_ITEMS=tuple(key+suffix for key in ("pcr1","pcr2","pcr3","pcr4","pcr5","pcr6","pcr7","pcr8") for suffix in ("_aliquot","_components","_template","_f","_r","_enzyme","_nt","_buffer","_reaction","_product"))
-SOURCE_INVENTORY=("cells","formaldehyde","fixation_conditions","crosslink","glycine","quench","lysis_buffer","lyse","nla","digest_primary","ligase","proximity","protease","de_crosslink","rnase","digest_rna","extraction_solvent","extract_dna","precipitation_supplies","purify","nsp","digest_secondary","dilution","circularize","cleanup_circles","forward","reverse","polymerase","pcr_nucleotides","pcr_buffer","pcr_mix","make_pcr_mix","divide_pcr_mix","pool_pcr","pcr_template","template_stock","select_pcr_template","ngs_prep","prepare_library","library","secondary_ligase","loading","library_stock","select_loading") + QC_ITEMS + PCR_ITEMS
+SOURCE_INVENTORY=("cells","formaldehyde","fixation_conditions","crosslink","glycine","quench","lysis_buffer","lyse","nla","digest_primary","ligase","proximity","protease","de_crosslink","rnase","digest_rna","extraction_solvent","extract_dna","precipitation_supplies","purify","nsp","digest_secondary","dilution","circularize","cleanup_circles","forward","reverse","polymerase","pcr_nucleotides","pcr_buffer","pcr_mix","make_pcr_mix","divide_pcr_mix","pool_pcr","pcr_template","template_stock","select_pcr_template","prepare_library","library","secondary_ligase","loading","library_stock","select_loading") + QC_ITEMS + PCR_ITEMS
 
 
 def walkthrough(g):

@@ -6708,3 +6708,13 @@ contact on the actual retained molecule or a source-qualified strand
 within it. Preserve mixed originals and copies when the method carries
 both. Use the existing local geometry types for verified contacts and
 record upstream evidence gaps when the placement is only conditional.
+
+### Checkpoint 12460 prioritize opaque transitions on the sequenced route
+
+Use the built-graph inventory to prioritize opaque steps and unavailable
+ligation geometry on the structural ancestry of sequenced products. Start
+with steps that compress named source operations into one boundary.
+Replace them with the supported operations and carry the actual input
+through each step. Preserve local ligation geometry and record unassigned
+bases or contacts at the operation where they matter. Escalate a source
+hold only after checking the relevant procedural references.

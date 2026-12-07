@@ -81,7 +81,7 @@ def original_rna_parts(extended=False):
             seg('DNAcopiedRTguide',revcomp(RT_PRIMER))]
  return parts
 
-def native_state(stage):
+def native_state(stage, *, captured_duplex=None):
  sc=Scene()
  if stage in ('rna','extended','user'):
   parts = original_rna_parts(extended=stage != 'rna')
@@ -96,7 +96,10 @@ def native_state(stage):
   parts=list(INSERT);sc.strand('daughter',parts,label='PCRdaughter DNA; originalRNA/dU/TSOrG/LNA modifications not copied')
   sc.anneal('daughteropposite',complement_segments(parts),to='daughter',pair=(parts[0].name+"'",parts[0].name),unpaired=tuple(p.name+"'" for p in parts if p.is_role_token()))
  elif stage=='smrtbell':
-  parts=[*list(INSERT),role('nativehairpinA; bases/length/ligationendsunassigned'),*complement_segments(list(INSERT)),role('nativehairpinB; bases/length/ligationendsunassigned')]
+  parts=[*captured_duplex.strands['daughter'].segs,
+         role('native hairpin A; bases and ligating termini unassigned'),
+         *captured_duplex.strands['daughteropposite'].segs,
+         role('native hairpin B; bases and ligating termini unassigned')]
   rows=list(circle_rows(Construct(parts,name='sourceclosedSMRTbell; topologyonly'),closure_label='two nativehairpins join oppositeinsertstrands; no fixedhairpinlength'))
   residual=Scene();residual.strand('residuals',[role('possible originalDNA/RNA/guide/TSO/PCR and unclosedclasses; kit-specific recoveryunassigned')]);rows.extend(residual.rows())
   return MolecularState('nativeSMRTbell closedcircuit; hairpinendgeometry unassigned',tuple(rows))
@@ -197,20 +200,25 @@ def protocol_graph():
   graph.react(name+'_sample','Takeequimolarcontribution from'+name,K.SAMPLING,((x,I.TEMPLATE),(molarity,I.CONDITION)),(take,left),changes_molecule=False)
   from protocol_graph import Terminal,Disposition
   graph.mark_terminal(Terminal(left.id,Disposition.UNRESOLVED,'Not assignedtopooledSMRTbellinput; no physicaldisposalasserted.'));chosen.append(take)
- pool=prod('selected','equimolarpool of independentlyselectedcDNApopulations','selected')
+ pool=graph.product('selected','Equimolar pool of independently selected cDNA populations',
+                    M.MOLECULAR,state=chosen[0].state)
  graph.react('pool','Recombine two selectedpopulations at equalmolarity',K.POOL,tuple((x,I.TEMPLATE) for x in chosen),(pool,),changes_molecule=False)
  kit=inp('native_kit','SMRTbell Template Prep Kit; 2019 stock revision unassigned',M.CONDITION)
  native_stock = Scene()
  native_stock.strand('2019 kit hairpin', [role('Hairpin sequence and ligating termini unassigned')])
  adapter=inp('native_hairpin','SMRTbell hairpin adapter; exact sequence and end geometry unassigned',
              M.ADAPTER, state=native_stock)
- lib=prod('library','closed SMRTbell template with possible original or unclosed classes','smrtbell',M.LIBRARY)
+ lib=graph.product('library','Closed SMRTbell template with possible original or unclosed classes',
+                   M.LIBRARY,state=native_state('smrtbell',captured_duplex=pool.state))
  graph.react('native_smrtbell','Ligate circular adapters to the pooled cDNA',K.LIGATION,
              ((pool,I.TEMPLATE),(adapter,I.STRUCTURAL),(kit,I.CONDITION)),(lib,),
              geometry=AdapterLigationGeometry.unavailable(
                  '2019 Fig. 1a identifies circular adapter ligation. The selected pool carries the '
                  'source PCR duplex interior. Methods leaves kit revision, precursor end processing, '
-                 'hairpin ends and nuclease workup unassigned.', pool.state, adapter.state))
+                 'hairpin ends and nuclease workup unassigned. The PacBio 1.0 insert '
+                 'lists a blunt adapter; the distinct Express 2.0 guide describes A/T '
+                 'ligation. Neither document establishes the 2019 study stock.',
+                 pool.state, adapter.state))
  reference_end = dA_tailed_scene(
      EndPreparedDuplex(Construct(pool.state.strands['daughter'].segs),
                        five_prime_phosphate=None, overhang_inferred=True),
