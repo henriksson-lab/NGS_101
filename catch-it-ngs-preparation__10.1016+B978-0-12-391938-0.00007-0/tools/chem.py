@@ -159,8 +159,19 @@ def protocol_graph():
     graph.react('prepare_loading', 'Dilute the retained library after analytical measurement',
                 StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (dilution, InputRole.CONDITION)),
                 (library,), changes_molecule=False)
-    graph.sequence(library, SequencingPlan(
+    acquisition_source = 'CATCH-IT chapter, Figure 7.4 and Library analysis §4'
+    instrument = graph.input('hiseq_2000', 'Illumina HiSeq 2000, one lane per sample',
+                             MaterialKind.CONDITION, source=acquisition_source)
+    submitted = graph.product('submitted_library', 'CATCH-IT library submitted for paired acquisition',
+                              MaterialKind.LIBRARY, state=library.state, inferred=library.inferred)
+    graph.react('submit_library', 'Submit the diluted library to one HiSeq 2000 lane',
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), acquisition_source)
+    graph.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
+        read_uses={'Read 1': 'Map jointly to the Drosophila genome with Novoalign.',
+                   'Read 2': 'Map jointly to the Drosophila genome with Novoalign.'},
         limitation='Figure 7.4 reports paired-end HiSeq 2000 acquisition. '
                    'Study-specific sequencing primers and cycle counts remain open.',
     ))
@@ -185,7 +196,7 @@ def render_page():
         info("The chapter transfers the bead-purified ligation eluate into Phusion HF PCR "
              "with the two printed primers, dNTPs and HF buffer. It specifies 12–18 "
              "amplification cycles. Both primer orders carry a terminal phosphorothioate bond."),
-        workflow_panel(workflow_from_protocol_graph(protocol_graph(), "library")),
+        workflow_panel(workflow_from_protocol_graph(protocol_graph(), "submitted_library")),
         panel(reverse.rows(), caption=f"PE reverse primer on the ligated strand ({len(initial_site)} bases paired)"),
         panel(forward.rows(), caption=f"PE forward primer on the first copy ({len(copied_site)} bases paired)"),
         sp.section(

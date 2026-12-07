@@ -187,8 +187,15 @@ def protocol_graph():
                     'batch membership and normalization procedure unassigned', K.LIBRARY)
     x = o.join('pool', (x, peers), 'Multiplex the full-run libraries per lane',
                kind=S.POOL, outkind=K.LIBRARY, state=x.state)
-    loading, _ = o.split('loading', x, 'Selected full-run pool contribution for sequencing',
-                         'Remainder of the pool; allocation and fate unspecified')
+    source = 'Published PMC4914102 Methods, library preparation and sequencing, line 71'
+    device = g.input('sequencing_platform', 'Illumina MiSeq or HiSeq 2500',
+                     K.CONDITION, source=source)
+    loading = g.product(ENDPOINT, 'Full-run library pool submitted for sequencing',
+                        K.LIBRARY, state=x.state)
+    g.react('loading', 'Submit the multiplexed lane pool for sequencing',
+            S.GENERIC, ((x, R.TEMPLATE), (device, R.CONDITION)), (loading,),
+            changes_molecule=False, source=source)
+    g.declare_reviewed_scope((device.id,), source)
     return finish(g, loading, 'Full-production sequencing was on MiSeq or HiSeq 2500 in single- '
                   'or paired-end 150-base mode. The representative TP_2 pool is not assigned '
                   'to one of those modes. Neither index read nor Read 2 is assigned for this pool. Some libraries were checked separately with '

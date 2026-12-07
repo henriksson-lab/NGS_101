@@ -250,7 +250,7 @@ def protocol_graph():
                                       'Ion OneTouch emulsion PCR; bead-associated and untemplated classes remain unresolved')
             enrichment = g.input('ion_es', 'Ion OneTouch ES bead enrichment preparation',
                                  K.SELECTION, source=bead_source)
-            templated = g.product('ion_load_out', 'Enriched template-positive Ion Sphere Particle suspension',
+            templated = g.product('ion_enriched_suspension', 'Enriched template-positive Ion Sphere Particle suspension',
                                   K.LIBRARY)
             excluded = g.product('ion_enrichment_fractions', 'Particles and solution outside the enriched output',
                                  K.WASTE)
@@ -258,13 +258,28 @@ def protocol_graph():
                     S.SELECTION, ((amplified_beads, R.TEMPLATE), (enrichment, R.SELECTION)),
                     (templated, excluded), source=bead_source)
             g.discard(excluded, 'The template-positive particle suspension feeds acquisition.')
-            g.sequence(templated, SequencingPlan(acquisition='unspecified',
+            run_source = 'Published PMC4535617 section 2.4, Sequencing'
+            instrument = g.input('ion_proton', 'Ion Proton sequencer', K.CONDITION,
+                                 source=run_source)
+            chemistry = g.input('ion_sequencing_kit', 'Ion PI Sequencing 200 Kit v2 or v3',
+                                K.CONDITION, source=run_source)
+            loaded = g.product('ion_load_out', 'Enriched particles submitted for Ion Proton sequencing',
+                               K.LIBRARY)
+            g.react('ion_submit', 'Submit the enriched particle suspension for Ion Proton sequencing',
+                    S.GENERIC, ((templated, R.TEMPLATE), (instrument, R.CONDITION),
+                                (chemistry, R.CONDITION)), (loaded,), changes_molecule=False,
+                    source=run_source)
+            g.sequence(loaded, SequencingPlan(acquisition='unspecified',
                 limitation='Source Ion Proton acquisition. Actual cycle and variant allocations remain open.'))
         else:
             library = g.product('illumina_load_out', 'Purified human DNA library supplied to MiSeq',
                                 K.LIBRARY, state=x.state, inferred=True)
+            run_source = 'Published PMC4535617 section 2.4, Sequencing'
+            instrument = g.input('illumina_miseq', 'Illumina MiSeq', K.CONDITION,
+                                 source=run_source)
             g.react('illumina_load', 'Supply the recovered indexed library to MiSeq', S.GENERIC,
-                    ((x, R.TEMPLATE),), (library,), changes_molecule=False, source=SOURCE)
+                    ((x, R.TEMPLATE), (instrument, R.CONDITION)), (library,),
+                    changes_molecule=False, source=run_source)
             g.sequence(library, SequencingPlan(acquired_roles=('Read 1',),
                 read_uses={'Read 1': 'Group the TK102U reads by molecular barcode and apply the '
                                       'reported erroneous-tag cutoff before molecule counting.'},

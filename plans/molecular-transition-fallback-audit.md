@@ -5645,3 +5645,10 @@ Verify that terminal acquisition consumes the selected preparation.
 Represent a documented submission separately from any unread workup
 or unresolved primer geometry. Keep data-analysis rules in the
 sequencing plan and tie them to the reported acquired read.
+
+### Checkpoint 10320 preserve acquisition evidence by preparation
+
+Trace the selected retained library to the reported acquisition. Keep
+conditions from separate preparation variants and archive-level
+instrument labels out of the selected sample's physical handoff unless
+the source connects them.

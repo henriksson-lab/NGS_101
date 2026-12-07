@@ -68,10 +68,6 @@ def op(g,key,label,kind,x,out_state,reagent_label,reagent_kind=K.CONDITION,reage
     return product
 
 
-def native(g,x,limitation):
-    # Source acquisition may be stated without fabricated sequencing primers/cycle counts.
-    g.sequence(x,SequencingPlan(limitation=limitation))
-
 def pending(g,label):
     g.add_source_item(SourceItem('unreviewed_assembly',label,'Named source operations are represented; historical end/kit/primer assembly and complete original-version applicability unreviewed.'))
 
@@ -81,7 +77,7 @@ NOTES='01_d-nascent.html'
 SOURCE='Associated manuscript EMS82269 Methods106/118/124; published SI MOESM1 selected genomic branch scope; 10.1038/s41592-019-0394-y.'
 CAVEAT='Selected original yeast HU/BrdU-depletion genomic1DLSK109 route. Synthetic2D/1D2, barcoded training,8kb training shearing and BrdU-IP Illumina validation are separate. Historical end/adaptor assembly and final-VOR method applicability remain unreviewed.'
 READOUT='Native MinIONMk1/R9.4 acquisition retains incorporatedBrdU chemical identity. HMM calls, segmentation and fork inference are computational; a calledT does not chemically remove the bromine or imply perfect incorporation/detection. No fixed native read length.'
-PREVIEWS=(('SelectedHU native genomic branch','library'),)
+PREVIEWS=(('SelectedHU native genomic branch','minion_library'),)
 from dataclasses import dataclass
 @dataclass(frozen=True)
 class BrdUDNA:
@@ -151,7 +147,19 @@ def protocol_graph():
             source='Associated manuscript, Nanopore sequencing Methods.')
     x = cleanup(g, 'library', 'Recover library after the ONT long-molecule enrichment wash',
                 bound, bound.state)
-    native(g,x,'Source native MinIONMk1/R9.4 translocation, no sequencing primer or arbitrary nucleotide cycle count. Exact historical adapter/motor/end geometry unreviewed.')
+    run_source = 'Associated manuscript PMC7617212, Nanopore sequencing Methods, lines 511–512'
+    device = g.input('minion_r94', 'MinION Mk1 with R9.4 flow cell for the 1D ligation library',
+                     K.CONDITION, source=run_source)
+    submitted = g.product('minion_library', 'Recovered 1D library submitted for nanopore sequencing',
+                          K.LIBRARY, state=x.state)
+    g.react('submit_minion_library', 'Submit the recovered 1D library to MinION',
+            S.GENERIC, ((x, R.TEMPLATE), (device, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((device.id, 'submit_minion_library', submitted.id), run_source)
+    g.sequence(submitted, SequencingPlan(
+        acquired_roles=('Read 1',),
+        limitation='Reported 1D MinION Mk1/R9.4 translocation. Exact historical '
+                   'adapter and motor contacts and native read lengths remain open.'))
     g.declare_reviewed_scope(
         ('library_beads', 'library_bind', 'library_condition', 'library_step', 'library'),
         'Associated manuscript PMC7617212, Nanopore sequencing Methods, lines 498–501 of the PDF text.')

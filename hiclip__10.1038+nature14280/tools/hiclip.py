@@ -518,7 +518,16 @@ def protocol_graph():
         'The manuscript gives a hiCLIP-specific setting. The archive instrument label is study-level.',
         'The exact instrument assignment for the selected accession remains open.',
     ))
-    g.sequence(recovered, SequencingPlan(
+    run_source = 'Associated 2015 hiCLIP manuscript, High-throughput DNA sequencing'
+    run = g.input('hiclip_single_read', 'Reported hiCLIP single-read sequencing program',
+                  K.CONDITION, source=run_source)
+    submitted = g.product('hiclip_submitted_library', 'Selected hiCLIP sequencing submission',
+                          K.LIBRARY, state=recovered.state, inferred=True)
+    g.react('submit_hiclip_library', 'Submit the recovered hiCLIP library for single-read acquisition',
+            S.GENERIC, ((recovered, R.TEMPLATE), (run, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((run.id, 'submit_hiclip_library', submitted.id), run_source)
+    g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 196},
         read_uses={'Read 1': 'Extract inline identifiers, then trim and locate hybrid arms '
                             'on each side of the internal adapter'},
@@ -594,7 +603,7 @@ def render_page():
              'The PCR views distinguish the retained-strand P5Solexa site from the P3Solexa site on its conditional copy. '
              'The study product population and exact read mask remain open.'),
         render_annotations(graph, AnnotationSlot.INTRO),
-        workflow_panel(workflow_from_protocol_graph(graph, 'reference_recovered_library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'hiclip_submitted_library')),
         info('The manuscript reports 196 cycles on MiSeq with kit MS-102-2002. '
              '<a href="https://content.ilabsolutions.com/wp-content/uploads/2013/04/V2_ReagentPrepGuide.pdf">'
              'Illumina guide 15034097 Rev. A</a> identifies this as the 300-cycle cartridge. '

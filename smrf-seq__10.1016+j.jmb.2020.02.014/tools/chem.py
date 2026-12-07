@@ -310,8 +310,9 @@ def graph_for_branch(direct=False,enriched=False):
     g.sequence(acquired, SequencingPlan(
         acquisition='unspecified',
         limitation='The published library construction Methods report six-hour PacBio RS II movies. '
-                   'Circular insert passes are not separate Illumina read roles. The historical '
-                   'loading, occupied primer and polymerase geometry remain open.',
+                   'The analysis uses successive circular passes to generate consensus reads '
+                   'before deduplication and bisulfite alignment. The historical loading, '
+                   'occupied primer and polymerase geometry remain open.',
     ))
     g.declare_reviewed_scope(('library_qc', assessed.id),
                              'PMC7669280 Methods, SMRTbell library construction, line 148')

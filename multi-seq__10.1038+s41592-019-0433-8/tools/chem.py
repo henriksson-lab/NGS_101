@@ -319,9 +319,12 @@ def protocol_graph():
                               chip.id, 'barcode_library_measure'), qa_source)
     g.sequence(loading, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
-        limitation='The published analysis uses the first 16 bases of Read 1 for the cell barcode '
-                   'and the first eight bases of Read 2 for the sample tag. The paper puts the '
-                   'UMI deduplication window at Read 2 bases 17–26. The paper-linked '
+        read_uses={
+            'Read 1': 'Match the first 16 bases to the cell barcode reference.',
+            'Read 2': 'Assign the sample tag from the first eight bases and collapse '
+                      'duplicate UMIs using bases 17–26 in the published analysis.',
+        },
+        limitation='The paper-linked '
                    'deMULTIplex code available today takes its configurable UMI from Read 1. '
                    'SI step 39 permits barcode sequencing independently or alongside the '
                    'endogenous library. The selected pooling route, study code revision, '
