@@ -172,5 +172,10 @@
     "assessment": "The second contact shows the local dT tract landing on the copied deoxy block of the selected daughter, with the preceding copied genomic interval retained as unknown.",
     "open": "VN/HN anchors, tail lengths and the full starting PCR geometry remain unresolved.",
     "verification": "Focused selftest and private workflow rendering passed."
+  },
+  "checkpoint_12520_publication_check": {
+    "source_scope": "Published PMC6925131 Figure 1 and Methods line 223, and existing SRR10298718 metadata / prior processed-file observations.",
+    "assessment": "Separate native copying/contact from acquisition and recorded mate-length discrepancy. No sampled reads in this pass. The published primer orders do not determine exact occupied geometry.",
+    "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
   }
 }

@@ -244,5 +244,11 @@
     "scope": "Boyle et al. published Experimental Procedures p. 320 and original GEO GSM252783, full sample record.",
     "finding": "The printed Solexa primer view follows the same conditional amplicon through PAGE and loading. The selected GEO record lists no supplementary file or direct SRA relation.",
     "open": "The linked original supplementary PDF is still unreadable. The exact native ligation junctions and physical cycle settings remain open. No reads were sampled."
+  },
+  "checkpoint_12520_publication_check": {
+    "source_scope": "Published Cell Supplemental Data for S0092867407016133 cover and Figure S11 extracted lines 100–103; final Experimental Procedures and source-recorded GSM252783.",
+    "assessment": "Reconfirmed this publisher supplement identity and its limited evidence for trimmed end class. The unresolved graph obligations are now specific native linker sealing/associated workup and the exact native Solexa acquisition cycles.",
+    "open": "No promotion. Both exact obligations remain, and visible sequence passes.",
+    "verification": "Fresh private suite and render with duplex lint. Source checklist and graph gate checks repeated."
   }
 }

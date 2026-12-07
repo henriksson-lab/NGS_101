@@ -406,5 +406,10 @@
     "source": "NAR published correction PMC3695521 PDF p. 6370 and main PMC3597643 Methods “The 3′T-fill reaction,” XML text line 56.",
     "finding": "Verified the duplicate PDF’s correction scope. Connected the actual locally T-filled cluster material directly to source HiSeq 2000 acquisition. Historical V2 primer identity and complete study acquisition geometry remain open.",
     "scope": "Private protocol only. No sequencing reads sampled."
+  },
+  "checkpoint_12520_publication_check": {
+    "source_scope": "Wilkening et al. published PMC3597643 Main Methods, The 3′T-fill reaction; legacy Illumina Genomic DNA guide and recorded Mpx 03 GEO/SRA scope.",
+    "assessment": "Separate historical fill-primer stock and register from the selected Mpx 01 run mask. Both are still unverified; the legacy primer comparison and separate Mpx 03 deposit cannot supply them.",
+    "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
   }
 }

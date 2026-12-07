@@ -407,9 +407,12 @@ def protocol_graph():
         'pending_library_sources', 'Published Table S4 and native library finishing',
         'The nuclear library is drawn through amplification, pooling and submission. The exact Version 1 protocol '
         'establishes a sampled-well quantification procedure and gives an example pooled NextSeq '
-        'nuclear-library run in step 11. Table S4 orders, occupied contacts and assignment of '
-        'the example run mask to the selected study library remain open, '
-        'as does the mRNA indexed library finishing after quenched cDNA tagmentation.',
+        'nuclear-library run in step 11. The published STAR Methods Key Resources Table and '
+        'mRNA library finishing section point to published Table S4 for study indexing primers. '
+        'The later author protocols.io V.2 is a comparison and sends readers back to the manuscript '
+        'supplement for the Nxxx/Sxxx index series. The exact Table S4, occupied contacts on '
+        'both substrates, and assignment of the example run mask to the selected nuclear library '
+        'remain open. The mRNA handoff is drawn to the quenched cDNA in the indexing plate.',
     ))
     return graph
 

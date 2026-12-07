@@ -176,5 +176,10 @@
     "result": "Scoped local suites/sourceguard/chemistry checks pass;private/incomplete state preserved. Fullsite490builders/link clean;no new public promotion."
   },
   "pass_1": null,
-  "pass_2": null
+  "pass_2": null,
+  "checkpoint_12520_publication_check": {
+    "source_scope": "Bryan et al. published PMC4158761 Fig. 1B and Methods around line 118. Legacy publisher DC1 and DOI-based lookup paths retried.",
+    "assessment": "Carry the actual modeled adapter intervals and surviving Figure 1B internal bases through abasic conversion. Exact Supplemental Methods still inaccessible; the institutional thesis remains an independent comparator.",
+    "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
+  }
 }

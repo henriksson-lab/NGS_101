@@ -1,4 +1,5 @@
-"""Source-owned2010 CAP-seq affinity chemistry and bounded predecessor stages."""
+"""2010 CAP-seq affinity chemistry and bounded predecessor stages."""
+from copy import deepcopy
 from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PrimerExtension
@@ -108,22 +109,21 @@ def legacy_pe_reference_copies(selected_insert):
     return first, second
 
 
-def dna_state(adapted=False, enriched=False):
+def dna_state(genomic=None, *, adapted=False):
     sc = Scene()
-    genomic = Segment('Paired genomic interval; CpG methylation retained', 'N' * 24,
-                      placeholder=True, inferred=True, note='Schematic span.')
+    if genomic is None:
+        genomic = Segment('Paired genomic interval; CpG methylation retained', 'N' * 24,
+                          placeholder=True, inferred=True, note='Schematic span.')
     opposite, = complement_segments((genomic,))
     left = role('Native Solexa adapter A; exact junction unassigned')
     right = role('Native Solexa adapter B; exact junction unassigned')
     top = (left, genomic, right) if adapted else (genomic,)
     opposite_ends = (role('Opposite end B; continuity open'), role('Opposite end A; continuity open'))
     bottom = (opposite_ends[0], opposite, opposite_ends[1]) if adapted else (opposite,)
-    sc.strand('DNA', top, label='CXXC-enriched population' if enriched else 'Selected native DNA class')
+    sc.strand('DNA', top, label='Selected native DNA class')
     sc.anneal('opposite', bottom, to='DNA', pair=(opposite.name, genomic.name),
               unpaired=tuple(part.name for part in opposite_ends) if adapted else ())
     sc.strand('residuals', [role('Possible co-carried input polymers and off-affinity DNA')])
-    if enriched:
-        sc.strand('reagent residuals', [role('Possible CXXC preparation DNA fragments and other reagent remnants')])
     return sc
 
 def protocol_graph():
@@ -131,11 +131,11 @@ def protocol_graph():
            'Skene 2010 Supplemental Experimental Procedures, lines 149–174')
  g=ProtocolGraph(TITLE,authority=source,representation="published_instance")
  raw=g.input('genomic_dna','original genomicDNA sample',M.BIOLOGICAL,state=dna_state(),primary=True)
- insert = Construct([Segment("Genomic insert", "XXX...XXX", placeholder=True)])
  sonication = g.input("sonication", "Sonication as in the cited MAP preparation", M.CONDITION)
  fragments = g.product("fragments", "Sonicated CAP input DNA", M.MOLECULAR, state=dna_state())
  g.react("fragment", "Sonicate the input genomic DNA", K.FRAGMENTATION,
          ((raw, I.TEMPLATE), (sonication, I.CONDITION)), (fragments,))
+ insert = Construct(fragments.state.strands["DNA"].segs)
  repair = g.input("repair", "Cited MAP polynucleotide kinase and end-repair polymerases", M.CATALYST)
  blunt = g.product("blunt", "Blunt phosphorylated duplex after end repair", M.MOLECULAR,
                    state=Scene.duplex(list(insert), label="Blunt phosphorylated duplex", mod5="p"))
@@ -160,7 +160,8 @@ def protocol_graph():
  klenow = g.input("klenow", "Klenow fragment (3′–5′ exo−)", M.CATALYST)
  datp = g.input("tail_datp", "dATP supplied in the cited MAP tailing reaction", M.MOLECULAR)
  tail_buffer = g.input("tail_buffer", "NEB Buffer 2 for the cited MAP tailing reaction", M.CONDITION)
- duplex = EndPreparedDuplex(insert, overhang_inferred=True)
+ duplex = EndPreparedDuplex(Construct(recovered_blunt.state.strands["top"].segs),
+                            overhang_inferred=True)
  tailed = g.product("tailed", "Duplex with opposed 3′ dA overhangs", M.MOLECULAR,
                     state=dA_tailed_scene(duplex), chemical_state=duplex)
  g.react("a_tail", "INFERRED — representative 3′ dA-tailed duplex before ligation", K.TAILING,
@@ -192,8 +193,9 @@ def protocol_graph():
  adapters = g.input("adapters", "Illumina paired-end adapter family named in the cited MAP preparation",
                     M.ADAPTER, state=end_geometry.scenes[0], inferred=True)
  ligase = g.input("ligase", "T4 DNA ligase named in the cited MAP preparation", M.CATALYST)
+ genomic, _ = clean_tail.state.strands["top"].segs
  adapted = g.product("adapted", "Adapter-ligated genomic DNA before CAP", M.MOLECULAR,
-                     state=dna_state(True))
+                     state=dna_state(genomic, adapted=True))
  g.react("ligate", "INFERRED — representative 3′ dA/dT ends at adapter ligation", K.LIGATION,
          ((clean_tail, I.TEMPLATE), (adapters, I.STRUCTURAL), (ligase, I.CATALYST)), (adapted,),
          geometry=end_geometry)
@@ -220,7 +222,14 @@ def protocol_graph():
  immobilized=g.product('immobilized_cxxc','DNaseI-treated CXXC on nickelSepharose; reagentDNAfragmentretentionunassigned',M.SELECTION,state=treated_state)
  g.react('immobilize','Immobilize recombinantCXXC on nickelSepharose',K.BINDING,((treated,I.TEMPLATE),(ni,I.SELECTION)),(immobilized,))
  buffer=g.input('binding_buffer','columnbuffer0.1MNaCl',M.CONDITION)
- bound=g.product('bound','CXXC-bound adapterDNA population',M.MOLECULAR,state=dna_state(adapted=True,enriched=True));flow=g.product('flowthrough','physically unbound columnfraction',M.WASTE)
+ bound_state = deepcopy(adapted.state)
+ bound_state.note('DNA', 'CXXC selection retains the original adapter-bearing DNA. The exact junctions remain open.')
+ bound_state.strand('reagent residuals', [
+     role('Possible CXXC preparation DNA fragments and other reagent remnants'),
+ ])
+ bound = g.product('bound', 'CXXC-bound adapter-bearing DNA population',
+                   M.MOLECULAR, state=bound_state)
+ flow = g.product('flowthrough', 'Physically unbound column fraction', M.WASTE)
  g.react('bind','Bind adapterDNA toCXXCmatrix in0.1MNaCl',K.AFFINITY_CAPTURE,((adapted,I.TEMPLATE),(immobilized,I.SELECTION),(buffer,I.CONDITION)),(bound,flow));g.discard(flow,'Columnflowthrough physically separated; no complete methylationclass specificity asserted.')
  wash=g.input('wash_buffer','selectedhuman600mMNaCl; mouse560mM is separate',M.CONDITION)
  washed=g.product('washed','salt-washed retainedDNA',M.MOLECULAR,state=bound.state);waste=g.product('wash_waste','physically removed washfractions',M.WASTE)

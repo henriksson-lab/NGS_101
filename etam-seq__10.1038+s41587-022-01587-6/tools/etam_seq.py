@@ -451,14 +451,19 @@ def graph_for_control(control):
                    'The Reporting Summary assigns MiSeq to the separate amplicon deep-sequencing assay. '
                    'Exact NovaSeq cycles, index acquisitions, historical primer orders and binding sites remain unresolved.'))
     g.add_source_item(SourceItem(
-        'final_route', 'Production-library version and study-specific acquisition',
-        'The accepted manuscript Methods specify 10–11 typical cycles on adapter-ligated cDNA '
-        'using an E6440S primer pair and a separate M0544 master mix, followed by AMPure recovery. '
-        'Matched GEO GSM6463599 and SRA SRX17085463 establish that the released HeLa FTO-minus '
-        'replicate was sequenced with two mates but do not describe the index or loading recipe. '
-        'The full version-of-record library methods and historical E6440S primer/well assignment '
-        'are still needed to verify the occupied contacts. The deposited 60/160 base lengths '
-        'do not establish the instrument run mask.'))
+        'published_library_methods', 'Version-of-record production-library methods',
+        'The accepted manuscript specifies 10–11 typical cycles using E6440S, separate '
+        'M0544 mix and AMPure recovery. The version-of-record production text remains '
+        'unverified. Published Reporting Summary acquisition context is independently available.'))
+    g.add_source_item(SourceItem(
+        'historical_index_primer_orders', 'Historical E6440S ordered primers and actual well',
+        'Native PCR contacts require version-matched historical primer orders and study well assignment. '
+        'The locally paired references do not establish either.'))
+    g.add_source_item(SourceItem(
+        'native_acquisition_mask', 'Native sequencing and index acquisition',
+        'The selected HeLa FTO-minus replicate matches GSM6463599 and SRX17085463. '
+        'Its released 60/160 base mates do not specify the programmed run mask, '
+        'index acquisition, loading primer or other sample-specific settings.'))
     scope += ['rt_primer', 'rt_anneal_heat', 'anneal_rt_primer', 'rt', 'rt_dntp',
               'rt_buffer', 'rt_rnaseout', 'reverse_transcribe', 'sds_elution', 'sds_heat', 'release_cdna', 'dna_cleanup', 'clean_cdna',
               'cdna_adapter', 'cdna_ligation_incubation', 'postligation_cleanup', 'clean_adapted_cdna_step',

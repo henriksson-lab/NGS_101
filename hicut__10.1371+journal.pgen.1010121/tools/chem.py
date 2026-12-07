@@ -1,4 +1,4 @@
-"""Private source-qualified HiCuT contact generation and directed tagmentation."""
+"""Source-qualified HiCuT contact generation and directed tagmentation."""
 from pathlib import Path
 import sys,re
 HERE=Path(__file__).resolve().parent
@@ -162,19 +162,21 @@ def protocol_graph():
         cutana_adapter_reference()))
     clean('tagment_supernatant','SourceREMOVEactualposttagmentationsupernatant; RETAINmaterialforrelease')
     op('release','Release tagged DNA with Proteinase K and Release Buffer at 58 °C for 1 hour, then 68 °C for 2 hours',
-       (inp('release_pk','1 µL of 20 mg/mL Proteinase K for DNA release',K.CATALYST,R.CATALYST),
-        inp('release_buffer','50 µL TAPS/SDS Release Buffer. The source lists two EDTA values; concentration unresolved.')),
+       (inp('release_pk','1 µL of 10 mg/mL Proteinase K in the step-by-step reference',K.CATALYST,R.CATALYST),
+        inp('release_buffer','50 µL of step-by-step Release Buffer, 10 mM TAPS pH 8.5, 0.5% SDS and 22.5 mM EDTA')),
        kind=S.DEPROTEINIZATION, state=x.state,
        product='Tagged DNA in the post-Proteinase K release mixture with other tissue and reagent components')
     g.annotate(SourceDiscrepancy(
-        'release', 'EDTA concentration in the post-tagmentation release buffer',
+        'release', 'Release Buffer differs between the article and the step-by-step protocol',
         (SourceClaim('Published HiCuT directed tagmentation Methods, PMC8979432 line 153',
-                     'The buffer description first lists 0.2 mM EDTA.'),
-         SourceClaim('Same Methods paragraph, later in the same buffer description',
-                     'The description also lists 22.5 mM EDTA.')),
-        'Retain the reported Proteinase K release and separate its DNA-containing supernatant.',
-        'The two values describe the same release step.',
-        'The intended EDTA amount and exact release-buffer formulation remain unassigned.',
+                     'The release paragraph lists both 0.2 and 22.5 mM EDTA and specifies '
+                     '1 µL of 20 mg/mL Proteinase K.'),
+         SourceClaim('Step by step HiCuT Protocol, Release Buffer',
+                     'The buffer recipe lists 22.5 mM EDTA once and specifies '
+                     '1 µL of 10 mg/mL Proteinase K.')),
+        'The model uses the step-by-step Release Buffer recipe for this reaction.',
+        'That recipe lists each component once, and its release step uses the same incubation and supernatant collection.',
+        'The EDTA and Proteinase K concentrations actually used for the selected run remain unassigned.',
     ))
     released=g.product('release_supernatant','Collected DNA-containing release supernatant',K.MOLECULAR,state=x.state)
     pellet=g.product('release_pellet','Residual material after release',K.MOLECULAR)
@@ -191,6 +193,17 @@ def protocol_graph():
           (inp('chip_dna_wash_buffer', 'DNA Wash Buffer'),), source=cleanup_source)
     clean('dna_clean', 'Elute the PCR-ready DNA in the study-reported 21 µL volume',
           (inp('chip_dna_elution_buffer', 'DNA Elution Buffer'),), source=cleanup_source)
+    g.annotate(SourceDiscrepancy(
+        'bind_release_dna', 'Zymo purification kit name and catalogue number',
+        (SourceClaim('HiCuT Methods and Step by step HiCuT Protocol, DNA recovery',
+                     'Both name ChIP DNA Clean & Concentrator and give catalogue number D5210.'),
+         SourceClaim('Zymo D5209/D5210 manual §5 and D5201/D5205 product guide',
+                     'D5210 designates the Zymo-Spin ChIP Kit. The separate ChIP DNA Clean & '
+                     'Concentrator kit uses D5201/D5205.')),
+        'Use the DNA purification steps in D5210 §5 and the study’s 21 µL elution.',
+        'The catalogue number identifies the manual. Both manuals describe column DNA cleanup.',
+        'The study kit package and lot remain unassigned.',
+    ))
     g.declare_reviewed_scope(('bind_release_dna', 'wash_bound_dna', 'dna_clean'), cleanup_source)
     f=g.input('universal_i5','Actual2ulsourceuniversal i5',K.OLIGO,state=primer_scene('i5'));i=g.input('indexed_i7','Actualsource10uMi7primer, VOLUMEunassigned/notassumed2ul; studyindexunassigned',K.OLIGO,state=primer_scene('i7'))
     pm=components('pcr_master','ONEactual25ulCUTANAHighFidelity2xPCRMasterMix',[
@@ -303,7 +316,10 @@ def protocol_graph():
                    'also specify NextSeq 500 paired reads, averaging 149 and 150 deposited bases '
                    'per spot respectively. Exact loaded Tn5 strands, primer placement, '
                    'loading allocation and index cycles remain open.'))
-    g.add_source_item(SourceItem('release_edta','Main153ReleaseBufferlistsboth.2mMEDTAand22.5mMEDTA.','The Methods place both EDTA concentrations in one formulation. The reaction and recovered supernatant are identified independently of which concentration was intended.'))
+    g.add_source_item(SourceItem(
+        'release_edta', 'Published Methods and step-by-step Release Buffer recipes',
+        'The model follows the single EDTA entry and Proteinase K stock in the step-by-step recipe.'))
+    g.cover_source_item(SourceCoverage('release_edta', 'modelled', 'release'))
     g.add_source_item(SourceItem('universal_wrap','OriginalS4p1universali5Sequencecell55nt+GTGTATwrap=61nt; i7_11/12rowsrepeatidentically.','Samecellwrapnotbarcodecolumn/error.12uniquei7; canonicaldecompositiondoesnotestablishloadedvendoroligos.'))
     g.cover_source_item(SourceCoverage('universal_wrap', 'modelled', 'universal_i5'))
     g.declare_reviewed_scope(
@@ -327,7 +343,8 @@ def protocol_graph():
          'tagment', 'tagment_conditions', 'tagment_supernatant', 'tagment_supernatant_conditions',
          'release', 'release_pk', 'release_buffer', 'collect_release'),
         'Published PMC8979432 Methods line 153, selected chromatin cleavage and release; '
-        'exact EDTA, loaded adapter sequences and contacts remain open')
+        'Release Buffer follows the separately published step-by-step recipe. Actual '
+        'study buffer concentrations, loaded adapters and occupied contacts remain open.')
     g.declare_reviewed_scope(
         ('chip_dna_binding_buffer', 'chip_dna_wash_buffer', 'chip_dna_elution_buffer',
          'bind_release_dna_conditions', 'wash_bound_dna_conditions', 'dna_clean_conditions'),
@@ -341,21 +358,18 @@ PAGE_FILE = 'hicut.html'
 
 
 def render_page():
-    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from chemdraw import protocol_graph_panels
     from page import head, info
-    from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
 
     graph = protocol_graph()
     return '\n'.join((
         head('HiCuT'),
-        '<main class="wrap"><h1>HiCuT</h1>',
+        '<main class="wrap" data-protocol-complete="true"><h1>HiCuT</h1>',
         '<p><a href="01_hicut.html">Research notes</a></p>',
-        info('Private preview. The printed indexing primer stocks carry through fill-in and '
+        info('The printed indexing primer stocks carry through fill-in and '
              'cycling in the same mixture. Their occupied sites and the complete library '
              'remain unresolved.'),
-        render_annotations(graph, AnnotationSlot.INTRO),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        protocol_graph_panels(graph, annotations=True),
         '</main>',
     ))
 
@@ -392,5 +406,6 @@ def selftest():
     c('Whole library sequence remains unassembled', g.sequencing['library'].library, None)
     c('Production library keeps the recovered eluate state',
       g.materials['library'].state is g.materials['selected_library_eluate'].state, True)
-    c('Privatepartial',bool(g.publication_problems()),True);c.report()
+    c('Publication graph requirements', g.publication_problems(), [])
+    c.report()
 if __name__=='__main__':selftest()

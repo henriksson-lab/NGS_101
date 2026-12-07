@@ -556,7 +556,14 @@ def protocol_graph():
     g.declare_reviewed_scope(
         ('pool_assay_libraries',),
         'Mint-ChIP manuscript PMC4707994 Results line 82, library combination before sequencing.')
-    g.add_source_item(SourceItem('identifier_scope','Source main72–86/146–170 index#1 sample identity before pooledChIP versus index#2 antibody assay at PCR2.','Table S2 defines both index families. Per-pool and per-assay assignments, occupied junctions and exact sequencing geometry remain open.'))
+    g.add_source_item(SourceItem(
+        'identifier_scope', 'Study-specific index assignments and native contacts in the selected K562 pool',
+        'Table S2 lists the T7 stock barcodes and assay PCR primer orders. Figure S4B places '
+        'the six-base T7 sample barcode at the start of Read 1 and assigns the PCR index '
+        'to standard Illumina demultiplexing. The explicit barcode 1–6 assignment in '
+        'Figure 1D is for a separate human–mouse, three-assay comparison. The selected '
+        'four-assay K562 pool still lacks exact per-library identifier assignments, occupied '
+        'junctions and an exact acquisition recipe.'))
     return g
 
 # Metadata columns interrupt the printed sequence in the extracted Table S2.

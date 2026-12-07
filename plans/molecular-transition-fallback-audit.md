@@ -6737,3 +6737,13 @@ For disabled entries, run a clean private preview and both publication
 gates before a status change. Where an original still cannot be reviewed,
 record the verified locator and the access outcome. Keep independent
 absence review and original-source requirements intact.
+
+### Checkpoint 12520 verify remaining publication findings against original sources
+
+Start with disabled previews that build, have visible sequence, and report
+one outstanding graph finding. Read the corresponding source item and
+the original materials before deciding whether it can be closed. Split
+compound findings by the physical operation or evidence they concern.
+A single graph finding may hide several unresolved steps. Use a fresh
+preview, the normal graph contract, and an independent source check for
+any proposed restoration.

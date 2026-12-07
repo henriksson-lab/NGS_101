@@ -264,9 +264,14 @@ def protocol_graph():
     abasic_view = Scene()
     abasic_view.strand('intact strand', list(adapted.state.strands['lower'].segs), rev=True,
                        label='Undamaged adapter-bearing opposite strand')
+    left_adapter, figure_insert, right_adapter = adapted.state.strands['upper'].segs
+    left, intact_bases, right = figure_insert.top.split("U")
+    if left or right:
+        raise ValueError("Figure 1B local uracils must flank the displayed intact interval")
     abasic_view.strand('abasic strand',
-                       (role('adapter interval'), role('abasic genomic sites after UDG'),
-                        role('opposite adapter interval')),
+                       (left_adapter, role('Abasic site after UDG'),
+                        Segment('Retained Figure 1B bases between the lesions', intact_bases),
+                        role('Opposite abasic site after UDG'), right_adapter),
                        label='Abasic strand; continuous until excision')
     abasic_view.strand('released nucleobases', (role('Free uracil'),))
     post_abasic = g.product('post_abasic', 'Adapter-bearing DNA after uracil base excision',

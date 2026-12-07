@@ -320,5 +320,11 @@
     "assessment": "Located vendor links for historical lot documentation. The linked v1 specification and checked E6440S lot certificate were inaccessible in this pass; kept the two structural oligos on the one kit inventory and existing conditional contacts.",
     "open": "final_route remains unaccounted for. Exact working E6440S documentation/selected well and final study run assignment remain open.",
     "verification": "Private testing and render passed with 12 sequence-bearing states; ordinary publication gate remains open."
+  },
+  "checkpoint_12520_publication_check": {
+    "source_scope": "Associated PMC10625715 Methods line 211, published Reporting Summary and matched SRX17085463 deposited spans.",
+    "assessment": "The manuscript names the E6440S stock and AMPure recovery. Separately track the final published production text, native historical primer order and selected well, and native acquisition cycles. No additional read sampling.",
+    "open": "No promotion. Three independent obligations remain, and visible sequence passes.",
+    "verification": "Fresh private suite and render with duplex lint. Source checklist and graph gate checks repeated."
   }
 }

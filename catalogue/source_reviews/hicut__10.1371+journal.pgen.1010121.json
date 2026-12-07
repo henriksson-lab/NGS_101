@@ -3,6 +3,27 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "step_by_step_release",
+      "role": "supplement",
+      "locator": "https://journals.plos.org/plosgenetics/article/file?type=supplementary&id=info:doi/10.1371/journal.pgen.1010121.s011",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Step by step HiCuT Protocol, pgen.1010121.s011.docx",
+      "inspection_scope": "Chromatin cleavage and tagmentation at lines 55–58 and Buffers, Release Buffer at lines 110–115. The supplement specifies 22.5 mM EDTA and 1 µL of 10 mg/mL Proteinase K. The graph follows the coherent local recipe and displays the differences with published main JATS line 153. The actual run concentrations remain unresolved.",
+      "pass_1": {
+        "reviewer": "checkpoint_12520_implementation",
+        "date": "2026-12-07",
+        "locations": "Published supplement, lines 55–58 and 110–115; published JATS Methods line 153.",
+        "finding": "The supplement lists 22.5 mM EDTA once and specifies the 10 mg/mL Proteinase K stock. Both documents use the same release incubation and retained supernatant."
+      },
+      "pass_2": {
+        "reviewer": "checkpoint_12520_independent_reader",
+        "date": "2026-12-07",
+        "locations": "Published supplement, Release Buffer; published JATS Methods line 153; Zymo D5210 §5 and D5201/D5205 manuals.",
+        "finding": "Confirmed both release discrepancies and independently checked the DNA cleanup kit-name mismatch. The publication schematic shows both discrepancies and assigns the cleanup method by the printed D5210 catalogue number."
+      }
+    },
+    {
       "id": "published_s3_gwas_workbook",
       "role": "supplement",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8979432.1/pgen.1010121.s009.xlsx",

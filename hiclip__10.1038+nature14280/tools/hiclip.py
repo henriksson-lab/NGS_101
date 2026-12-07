@@ -503,31 +503,15 @@ def protocol_graph():
         'Both sources specify the two barcode sequences, but disagree on their condition labels.',
         'Native assignment of the condition to the deposited read bins remains unresolved.',
     ))
-    recovery_source = 'Sugimoto et al. 2017, nprot.2016.188 accepted version, steps 111–113'
-    check = g.product('reference_pcr_qc', 'Reference post-PCR analytical gel aliquot', K.QC,
-                       state=library.state, inferred=True)
-    stock = g.product('reference_pcr_stock', 'PCR stock retained for reference AMPure cleanup',
-                      K.MOLECULAR, state=library.state, inferred=True)
-    g.react('allocate_post_pcr_qc', 'INFERRED — reserve a separate post-PCR gel aliquot',
-            S.SPLIT, ((library, R.TEMPLATE),), (stock, check), changes_molecule=False,
-            source=recovery_source)
-    g.mark_terminal(Terminal(check.id, Disposition.QC, 'Later-protocol analytical gel allocation.'))
-    beads = g.input('reference_post_pcr_beads', 'AMPure XP for the reference PCR recovery',
-                    K.SELECTION, source=recovery_source)
-    retained_daughter = Scene.duplex(
-        stock.state.strands['top'].segs,
-        label='INFERRED — representative daughter duplex in the recovered library')
-    retained_daughter.note('top', 'The copied Rt15clip identifier remains associated with '
-                           'this daughter. Recovery of original strands is unassigned.')
-    recovered = g.product('reference_recovered_library', 'Reference recovered hiCLIP library',
-                          K.LIBRARY, state=retained_daughter, inferred=True)
-    rejected = g.product('reference_post_pcr_excluded', 'Material outside the recovered fraction', K.WASTE)
-    g.react('reference_post_pcr_cleanup', 'INFERRED — recover the retained PCR stock by AMPure cleanup',
-            S.CLEANUP, ((stock, R.TEMPLATE), (beads, R.SELECTION)), (recovered, rejected),
-            source=recovery_source, changes_molecule=False)
-    g.discard(rejected, 'Excluded by the later-protocol cleanup.')
-    g.declare_reviewed_scope(('allocate_post_pcr_qc', beads.id, 'reference_post_pcr_cleanup',
-                              recovered.id), recovery_source)
+    run_source = 'Associated 2015 hiCLIP manuscript, Methods lines 174 and 206'
+    recovered = g.product('hiclip_ready_for_submission', 'Native hiCLIP library prepared for submission',
+                          K.LIBRARY, state=library.state, inferred=True)
+    g.react('hiclip_post_pcr_handoff', 'Unresolved — post-PCR handling before hiCLIP sequencing',
+            S.MAGIC, ((library, R.TEMPLATE),), (recovered,), source=run_source,
+            reason='The manuscript gives amplification and sequencing settings. The analytical gel '
+                   'allocation and AMPure recovery in the expanded 2017 protocol steps 111–113 '
+                   'describe that separate version. Native handling and population recovery remain open.')
+    g.declare_reviewed_scope(('hiclip_post_pcr_handoff',), run_source + '; bounded handoff only')
     g.annotate(SourceDiscrepancy(
         recovered.id, 'Instrument metadata for the hiCLIP readout differs',
         (SourceClaim('2015 accepted manuscript, High-throughput DNA sequencing',
@@ -538,12 +522,11 @@ def protocol_graph():
         'The manuscript gives a hiCLIP-specific setting. The conflicting archive assignment is also sample-specific.',
         'The exact instrument assignment for the selected accession remains open.',
     ))
-    run_source = 'Associated 2015 hiCLIP manuscript, High-throughput DNA sequencing'
     run = g.input('hiclip_single_read', 'Reported hiCLIP single-read sequencing program',
                   K.CONDITION, source=run_source)
     submitted = g.product('hiclip_submitted_library', 'Selected hiCLIP sequencing submission',
                           K.LIBRARY, state=recovered.state, inferred=True)
-    g.react('submit_hiclip_library', 'Submit the recovered hiCLIP library for single-read acquisition',
+    g.react('submit_hiclip_library', 'Submit the hiCLIP library for single-read acquisition',
             S.GENERIC, ((recovered, R.TEMPLATE), (run, R.CONDITION)), (submitted,),
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((run.id, 'submit_hiclip_library', submitted.id), run_source)

@@ -436,11 +436,13 @@ def full_mrna_graph():
     g.add_source_item(SourceItem(
         'unreviewed_full_library',
         'Study-era E7490/E7530 procedure, study oligo pack, native PCR and sequencing geometry',
-        'Main Methods181 and Additional file 4 mRNA library construction. E7420 and E7300 '
-        'are delegated only by other library routes. The E7335 reference proves a local '
-        'compatible contact on a reference only. The mRNA PCR cleanup and mapped-run handoff are tracked independently of the unassigned oligo pack. The source establishes the retained NotI-digested preparation '
-        'as the input to the sixteen-cycle mRNA PCR. The actual primer pack, molecular '
-        'composition of that preparation, and sequencing-primer landing remain open.'))
+        'Main Methods and Additional file 4, mRNA library construction, PCR Enrichment. '
+        'The supplement assigns an Index Primer/i7 Primer and a Universal PCR Primer/i5 Primer '
+        'to the sixteen-cycle PCR on the purified carrier-removal preparation. These are '
+        'reported stock roles. The exact study primers, occupied contacts on the recovered '
+        'NotI-treated DNA and sequencing-primer landing remain open. The inspected May 2020 '
+        'E7530 v10.1 guide is a later kit comparison. The E7335 footprint belongs to the '
+        'compatible reference. The study-era E7490/E7530 procedural versions remain open.'))
     return g
 
 PAGE_FILE = 'holo-seq.html'

@@ -128,7 +128,16 @@ def protocol_graph():
                 S.FRAGMENTATION, ((cdna, R.TEMPLATE), (fs_mix, R.CATALYST),
                                   (fs_buffer, R.CONDITION), (fs_program, R.CONDITION)), (tailed,),
                 source=GEO)
-    selected = physical_recovery(graph, tailed, "before_ligation", "0.6×–0.8× SPRIselect")
+    first_beads = graph.input("before_ligation_low_cut", "SPRIselect for the deposited double-sided selection",
+                              K.SELECTION, source=GEO)
+    clear = graph.product("before_ligation_first_supernatant", "First-cut supernatant for the second bead cut",
+                          K.MOLECULAR, state=tailed.state)
+    oversized = graph.product("before_ligation_first_beads", "Excluded first-cut bead fraction", K.WASTE)
+    graph.react("before_ligation_select_low", "Retain the first-cut supernatant in the 0.6×–0.8× selection",
+                S.CLEANUP, ((tailed, R.TEMPLATE), (first_beads, R.SELECTION)), (clear, oversized),
+                changes_molecule=False, source=GEO)
+    graph.discard(oversized, "Outside the selected double-sided interval.")
+    selected = physical_recovery(graph, clear, "before_ligation", "Second SPRI cut and 17.5 µL water elution")
     duplex = adapter_duplex()
     donor = annealed_adapter_stock(graph, duplex)
     ligase = graph.input("ligation_mix", "NEBNext Ultra II ligation master mix", K.CATALYST, source=GEO)
@@ -139,7 +148,7 @@ def protocol_graph():
                 S.LIGATION, ((selected, R.TEMPLATE), (donor, R.STRUCTURAL),
                              (ligase, R.CATALYST), (enhancer, R.CONDITION)), (ligated,),
                 geometry=AdapterLigationGeometry.known(
-                    "cohesive", prepared, duplex,
+                    "cohesive", selected.state, duplex,
                     statement="The deposited strands pair over a 12-base stem and leave one 3′ dT. "
                               "The named kit end-preparation mode supplies opposed 3′ dA overhangs."))
     water = graph.input("ligation_diluent", "Nuclease-free water to 100 µL",
@@ -199,7 +208,7 @@ def protocol_graph():
                                  GEO + "; Extraction protocol, post-PCR double-sided SPRI")
     graph.declare_reviewed_scope((
         cdna.id, "fs_mix", "fs_buffer", "fs_program", "fragment_and_prepare", "before_ligation_beads",
-        "before_ligation", "adapter_forward", "adapter_reverse", "adapter_annealing",
+        "before_ligation", first_beads.id, "before_ligation_select_low", "adapter_forward", "adapter_reverse", "adapter_annealing",
         "anneal_adapter", "allocate_adapter", "ligation_mix", "ligation_enhancer",
         "ligate", "ligation_diluent", "dilute_ligation", "after_ligation_beads",
         "after_ligation", "allocate_pcr_template", "forward_index", "reverse_index",

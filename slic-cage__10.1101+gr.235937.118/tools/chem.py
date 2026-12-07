@@ -383,14 +383,27 @@ def graph_for_cleanup(short_fragments=None):
     reference = murata_linker_reference()
     g.annotate(DetailView('pcr', 'INFERRED — primer contacts on the Murata linker reference',
                           reference.statement, state=reference.rows()))
-    x=cleanup(g,'pcr_clean',x,'Source1.8xAMPure;42ulelution thenconcentrate14ul')
-    x=digest(g,'digest2',x)
-    x=cleanup(g,'clean2',x,'Source stringent1xAMPure;42ulelution thenconcentrate12ul')
+    concentrator = g.input('post_pcr_concentrator', 'Centrifugal concentrator',
+                           K.CONDITION, source=pcr_source)
+    x = cleanup(g, 'pcr_clean', x, 'Recover the PCR library using 1.8× AMPure and elute in 42 µL water')
+    concentrated = g.product('pcr_concentrated', 'Amplified library concentrated to 14 µL',
+                             K.MOLECULAR, state=x.state)
+    g.react('pcr_concentrate', 'Concentrate the amplified eluate before the second carrier digest',
+            S.GENERIC, ((x, R.TEMPLATE), (concentrator, R.CONDITION)), (concentrated,),
+            changes_molecule=False, source=pcr_source)
+    x = digest(g, 'digest2', concentrated)
+    eluate = cleanup(g, 'clean2', x, 'Recover the digested library using 1× AMPure and elute in 42 µL water')
+    x = g.product('clean2_concentrated', 'Recovered eluate concentrated to 12 µL for size assessment',
+                  K.MOLECULAR, state=eluate.state)
+    g.react('clean2_concentrate', 'Concentrate the second depleted eluate before fragment sizing',
+            S.GENERIC, ((eluate, R.TEMPLATE), (concentrator, R.CONDITION)), (x,),
+            changes_molecule=False, source=pcr_source)
     g.declare_reviewed_scope((
         'digest1_enzymes', 'digest1', 'digest1_heat_condition', 'digest1_heat',
         'clean1_selection', 'clean1', 'qpcr_allocate', 'diagnostic_allocate', f.id, r.id,
         enz.id, 'pcr', 'pcr_clean_selection', 'pcr_clean', 'digest2_enzymes', 'digest2',
         'digest2_heat_condition', 'digest2_heat', 'clean2_selection', 'clean2',
+        concentrator.id, 'pcr_concentrate', 'clean2_concentrate',
     ), pcr_source)
     qc_input = g.product('second_bioanalyzer_assay', 'Separate analytical aliquot',
                          K.QC, state=x.state)
@@ -566,7 +579,7 @@ def selftest():
     c('Production PCR excludes analytical qPCR DNA',g.steps['pcr'].inputs[0].material,'pcr_input')
     c('Whole and carrier qPCR have separate physical templates',(g.steps['whole_qpcr'].inputs[0].material,g.steps['carrier_qpcr'].inputs[0].material),('whole_input','carrier_input'))
     c('Carrier fragments remain through first heat treatment',g.steps['digest1_heat'].inputs[0].material,'digest1_mixture')
-    c('Second digestion follows actual PCR cleanup',g.steps['digest2'].inputs[0].material,'pcr_clean_kept')
+    c('Second digestion consumes the concentrated PCR cleanup eluate',g.steps['digest2'].inputs[0].material,'pcr_concentrated')
     c('Unknown QC outcome remains unassigned',g.steps['optional_size'].kind,S.MAGIC)
     c('Positive QC branch has actual size-selection fractions',graph_for_cleanup(True).steps['optional_size'].kind,S.CLEANUP)
     c('Negative QC branch does not invent size selection','optional_size' in graph_for_cleanup(False).steps,False)

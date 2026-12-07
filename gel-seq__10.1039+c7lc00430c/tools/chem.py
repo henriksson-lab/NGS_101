@@ -404,8 +404,10 @@ def protocol_graph():
         'The defining Experimental section independently identifies the SMART-tagged random '
         'primer order. It retains the actual RNA/cDNA fraction as the amplification input. '
         'The kit manual alone does not establish which copied termini are occupied in that mixed preparation. '
-        'The accessible RSC article page identifies the published supplement but its Methods body '
-        'and linked ESI PDF were inaccessible in this review.'))
+        'The institutional version of record supplies the Experimental section. The inspected '
+        'published ESI sequencing section and Table S1 support the MiSeq plan. The exact cited '
+        'Nextera XT 15031942 Rev. E applies after SMART cDNA amplification and cleanup, '
+        'and leaves the earlier Primer II A contact unresolved.'))
     return g
 
 

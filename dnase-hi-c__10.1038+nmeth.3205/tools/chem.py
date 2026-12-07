@@ -567,8 +567,11 @@ def protocol_graph():
     g.declare_reviewed_scope(('dangling_dntps', 'shear_buffer', 'prepare_shear'), dangling_source)
     g.declare_reviewed_scope(('sequencing_library',), g.authority)
     g.add_source_item(SourceItem('unreviewed_vor_and_assembly','Remaining native strand and index assembly',
-                                 'The version of record is verified for the selected route. Physical '
-                                 'bridge/insert assembly, actual index member and index acquisition remain open.'))
+                                 'The published whole-genome Methods and Supplementary Table 23 establish '
+                                 'separate bridge/blocker and sequencing-adapter stocks and the universal and '
+                                 'indexed library PCR orders. The K562 replicate SRX520273 establishes its '
+                                 'paired insert acquisition. The occupied bridge and insert strands in the '
+                                 'recovered library, selected index member and index acquisition remain open.'))
     g.annotate(SourceDiscrepancy('a_tail','Published first dA-tail dATP values differ',
         (SourceClaim('Version of record, end repair and dA-tailing', '0.15 mM dATP'),
          SourceClaim('Same paragraph, stock volume and reaction volume', '3 µL of 20 mM in 300 µL gives 0.20 mM')),

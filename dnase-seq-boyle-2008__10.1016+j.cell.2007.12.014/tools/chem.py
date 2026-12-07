@@ -392,12 +392,15 @@ def protocol_graph():
         read_uses={'Read 1': 'include'}))
     g.declare_reviewed_scope(('nuclei','dnase','cut','dnase_digest','linker1','ligation1_condition','tagged','ligate_linker1','mmei','cleaved','mmei_digest','streptavidin','retained','wash','capture','linker2','ligation2_condition','adapted','ligate_linker2','forward','reverse','pcr_condition','pcr_polymerase','amplified','pcr','page_cleanup_condition','page_cleanup_dna','page_cleanup_waste','page_cleanup'),g.authority)
     g.add_source_item(SourceItem(
-        'unreviewed_original', 'Native linker junctions and sequencing acquisition',
-        'Published Supplemental Data (PII S0092867407016133, DNase I cleavage pattern) '
-        'describes T4 trimming of protruding ends and the blunt end class. It reports an average '
-        'offset for cleavages rather than exact overhangs at individual genomic sites. The exact native '
-        'junctions, genomic terminal chemistry, workup and Solexa cycle allocation remain open. '
-        'The cited MPSS, DNase-chip and plasmid-cloning routes have distinct library endpoints.'))
+        'native_linker_geometry', 'Native linker junctions and workup',
+        'The recovered published Supplemental Figure S11 confirms T4 trimming and the '
+        'representative blunt precursor; the three-base stagger is an average. '
+        'The exact native junctions, terminal chemistry and workups remain open. The '
+        'cited MPSS, DNase-chip and plasmid-cloning methods have distinct endpoints.'))
+    g.add_source_item(SourceItem(
+        'solexa_run_assignment', 'Selected Solexa acquisition cycles',
+        'The original Methods and GSM252783 identify the Solexa run class. The released '
+        'tag length does not establish exact acquired cycles or other mate and index acquisition.'))
     return g
 
 def selftest():

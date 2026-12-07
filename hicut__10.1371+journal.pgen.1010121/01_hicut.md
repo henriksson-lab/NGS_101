@@ -63,7 +63,14 @@ remain unresolved.
 
 ### DNA release before column purification
 
-The [published HiCuT Methods, Chromatin cleavage and tagmentation](https://pmc.ncbi.nlm.nih.gov/articles/PMC8979432/) remove the tagmentation supernatant, incubate the retained material with Proteinase K and Release Buffer, then collect a new DNA-containing supernatant for column purification. The private model represents the protease treatment and the later physical transfer separately. The source's two EDTA values remain unresolved.
+The [published HiCuT Methods, Chromatin cleavage and tagmentation](https://pmc.ncbi.nlm.nih.gov/articles/PMC8979432/) remove the tagmentation supernatant, incubate the retained material with Proteinase K and Release Buffer, then collect a new DNA-containing supernatant for column purification. The model represents the protease treatment and the later physical transfer separately.
+
+The main article lists 0.2 and 22.5 mM EDTA in the same paragraph and
+specifies 1 µL of 20 mg/mL Proteinase K. The accompanying step-by-step
+protocol gives a single EDTA concentration of 22.5 mM and specifies 1 µL
+of 10 mg/mL Proteinase K. The model uses that protocol's Release Buffer
+recipe. The concentrations actually used for the selected run remain open.
+[Published step-by-step protocol](https://journals.plos.org/plosgenetics/article/file?type=supplementary&id=info:doi/10.1371/journal.pgen.1010121.s011)
 
 The published In situ contact generation Methods (PMC8979432, line 147)
 separates the DdeI/DpnII digestion from a 65 °C heat-inactivation hold

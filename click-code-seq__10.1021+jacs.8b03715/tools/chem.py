@@ -286,6 +286,8 @@ def protocol_graph():
     graph.discard(capture_waste, "Removed bead washes.")
     pnk = graph.input("t4_pnk", "T4 polynucleotide kinase", MaterialKind.CATALYST, source=SOURCE)
     atp = graph.input("pnk_atp", "ATP phosphate donor", MaterialKind.MOLECULAR, source=SOURCE)
+    pnk_buffer = graph.input("pnk_buffer", "T4 PNK buffer in the kinase resuspension",
+                             MaterialKind.CONDITION, source=SOURCE)
     phosphorylated_view = Scene()
     phosphorylated_view.strand("tagged", tagged_parts, mod5="phosphate", mod3="TEG-biotin",
                                 label="Representative phosphorylated coded strand")
@@ -297,7 +299,8 @@ def protocol_graph():
                                 MaterialKind.MOLECULAR, state=phosphorylated_view, inferred=True)
     graph.react("phosphorylate_coded_dna", "Phosphorylate the captured strand's 5′ end",
                 StepKind.PHOSPHORYLATION,
-                ((washed, InputRole.TEMPLATE), (pnk, InputRole.CATALYST), (atp, InputRole.STRUCTURAL)),
+                ((washed, InputRole.TEMPLATE), (pnk, InputRole.CATALYST),
+                 (atp, InputRole.STRUCTURAL), (pnk_buffer, InputRole.CONDITION)),
                 (pnk_product,), source=SOURCE)
     phosphorylated = graph.product("phosphorylated_bead_dna", "Washed bead-associated DNA after T4 PNK",
                                    MaterialKind.MOLECULAR, state=phosphorylated_view, inferred=True)
@@ -309,12 +312,19 @@ def protocol_graph():
     adapter = graph.input("lp7_adapter", "Pre-annealed L-P7 and L-P7-c duplex",
                           MaterialKind.ADAPTER, state=lp7_adapter_scene(), source=SOURCE)
     ligase = graph.input("t4_ligase", "T4 DNA ligase", MaterialKind.CATALYST, source=SOURCE)
+    ligation_buffer = graph.input("lp7_ligase_buffer", "T4 ligase buffer in the ligation resuspension",
+                                  MaterialKind.CONDITION, source=SOURCE)
+    peg = graph.input("lp7_peg", "PEG-4000 in the ligation resuspension", MaterialKind.CONDITION,
+                     source=SOURCE)
+    tween = graph.input("lp7_tween", "Tween-20 in the ligation resuspension", MaterialKind.CONDITION,
+                       source=SOURCE)
     ligated = graph.product("bead_ligation", "Bead-associated ligation products", MaterialKind.MOLECULAR,
                             state=lp7_adapter_scene(tagged_parts=tagged_parts),
                             inferred=True, source=SOURCE)
     graph.react("attach_lp7", "Ligate the L-P7 adaptor to bead-associated DNA", StepKind.LIGATION,
                 ((phosphorylated, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST)), (ligated,),
+                 (ligase, InputRole.CATALYST), (ligation_buffer, InputRole.CONDITION),
+                 (peg, InputRole.CONDITION), (tween, InputRole.CONDITION)), (ligated,),
                 geometry=AdapterLigationGeometry.known(
                     "splinted", phosphorylated.state, adapter.state,
                     statement="Figure S7 locates the L-P7 attachment at the phosphorylated genomic 5′ end. "
@@ -463,8 +473,8 @@ def protocol_graph():
                                                    "run mask remain open."))
     graph.declare_reviewed_scope(("clicked_yeast_dna", "denature_capture_conditions", "denature_capture_input",
                                   "streptavidin_capture", "capture_coded_dna", "bead_wash_buffer",
-                                  "wash_coded_dna", "t4_pnk", "pnk_atp", "phosphorylate_coded_dna",
-                                  "wash_after_pnk", "phosphorylated_bead_dna", "lp7_adapter", "t4_ligase", "attach_lp7",
+                                  "wash_coded_dna", "t4_pnk", "pnk_atp", pnk_buffer.id, "phosphorylate_coded_dna",
+                                  "wash_after_pnk", "phosphorylated_bead_dna", "lp7_adapter", "t4_ligase", ligation_buffer.id, peg.id, tween.id, "attach_lp7",
                                   "wash_after_lp7", "release_conditions", "heat_ligated_beads",
                                   "release_magnet", "collect_library", "released_strand",
                                   "p5_first", "p7_first", "vent_exo", "index_pcr",

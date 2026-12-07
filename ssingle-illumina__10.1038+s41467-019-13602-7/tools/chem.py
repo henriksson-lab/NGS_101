@@ -511,16 +511,17 @@ def protocol_graph():
         'preparation_paths', 'sds_aliquot', 'mnase_aliquot', 'hmw_lysis_reagent', 'hmw_lysis',
         'hmw_proteinase_reagent', 'hmw_proteinase', 'hmw_dna_clean_condition', 'hmw_dna_clean_step',
     ), g.authority)
-    g.add_source_item(SourceItem('remaining_source_and_assembly','Native DNA copying topology and occupied PCR and run-primer sites',
-                                 'Published Figure 1 and Methods line 223 provide anchored primer orders and PE150 acquisition. '
-                                 'The published preparation permits multiple DNA inputs. The selected K562 archive links '
-                                 'to a specific paired run but supplies no occupied library junctions or trimming-stage '
-                                 'metadata that reconciles the observed mate lengths with the report. '
-                                 'The original instrument run configuration and submitted-file transformation record '
-                                 'would address acquisition. Published Figure 1 and the Methods primer orders '
-                                 'alone do not establish the RNA/DNA contacts occupied during the linear primer-to-PCR '
-                                 'handoff or the complete reciprocal product. The compatibility calculation '
-                                 'only covers the local retained ends.'))
+    g.add_source_item(SourceItem(
+        'native_copying_geometry', 'Native DNA copying topology and selected PCR-footprint geometry',
+        'Published Figure 1 and Methods line 223 provide anchored primer orders. They do '
+        'not establish occupied templates during the RNA/DNA linear primer-to-PCR handoff '
+        'or the complete reciprocal product. The compatibility calculation is local.'))
+    g.add_source_item(SourceItem(
+        'selected_run_mask', 'Selected K562 run configuration and file transformation',
+        'The Methods describe PE150. The linked paired run SRR10298718 reports deposited '
+        'lengths that do not establish the as-run instrument mask or trimming stage. '
+        'The original instrument configuration and submitted-file transformation would '
+        'address the acquisition discrepancy.'))
     return g
 
 def selftest():

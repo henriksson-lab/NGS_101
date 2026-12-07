@@ -428,10 +428,17 @@ def protocol_graph():
     g.declare_reviewed_scope(('rt_primer', 'p7_adapter'), 'Published Supplementary Table 3, 3′T-fill rows')
     g.declare_reviewed_scope(
         ('pe1', 'pe2'), 'Published Main Methods and Illumina document 1000000002694 v01 p. 34, PE DNA')
-    g.add_source_item(SourceItem('pending', 'Historical genomic sequencing primer V2 and remaining read geometry',
-                               'The yeast source names genomic DNA sequencing primer V2 for cBot fill-in. The later '
-                               'human TIF-Seq2 application of 3′T-fill gives local RT and PCR orders but does '
-                               'not establish the original yeast V2 stock, site or acquisition geometry.'));return g
+    g.add_source_item(SourceItem(
+        'cbot_v2_stock', 'Historical genomic DNA sequencing primer V2 for cBot fill',
+        'The yeast original names this exact V2 stock. The legacy Illumina Genomic DNA '
+        'primer supports the conditional local contact, but does not establish historical '
+        'V2 order, register or occupied geometry.'))
+    g.add_source_item(SourceItem(
+        'selected_hiseq_run_mask', 'Native HiSeq 2000 acquisition mask for Mpx 01',
+        'The methods establish paired read roles. GEO GSM985061 and SRR539265 report '
+        'another adapter member, Mpx 03, and do not assign the Mpx 01 base-by-base '
+        'run or selected sequencing-primer landings.'))
+    return g
 
 
 def render_page():

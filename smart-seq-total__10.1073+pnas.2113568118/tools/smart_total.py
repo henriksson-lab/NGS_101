@@ -280,7 +280,26 @@ def graph_for_version(version=2,collection=False):
         g.declare_reviewed_scope((dye.id, reader.id, 'v1_split_for_measurement', 'v1_measure_cdna',
                                   diluent.id, 'v1_normalize', 'v1_index_allocate',
                                   i5.id, i7.id, master.id, program.id, 'v1_index'), cleanup_source)
-    remaining = ('Downstream v1 workup and sequencing geometry remain unassembled.' if version == 1
+        pool_source = 'Published PMC8713755 Library Pooling, Ribosomal Sequence Digestion, and Sequencing, lines 129–131'
+        other_wells = g.input('v1_other_plate_wells', 'Other prepared library wells on the same plate',
+                              K.MOLECULAR, source=pool_source)
+        pool = g.product('v1_plate_pool', 'Pooled v1 plate library, before AMPure recovery',
+                         K.MOLECULAR, state=endpoint.state)
+        g.react('v1_pool_plate', 'Combine the indexed well with other plate libraries', S.POOL,
+                ((endpoint, R.TEMPLATE), (other_wells, R.TEMPLATE)), (pool,),
+                changes_molecule=False, source=pool_source)
+        pool_beads = g.input('v1_pool_ampure', '0.8× AMPure bead allocation for the plate pool',
+                             K.SELECTION, source=pool_source)
+        endpoint = g.product('v1_clean_plate_pool', 'Recovered v1 plate library pool',
+                             K.MOLECULAR, state=pool.state)
+        rejected = g.product('v1_plate_pool_removed', 'Separated plate-pool AMPure fractions', K.WASTE)
+        g.react('v1_clean_pool', 'Recover the first AMPure-purified plate pool', S.CLEANUP,
+                ((pool, R.TEMPLATE), (pool_beads, R.SELECTION)), (endpoint, rejected),
+                changes_molecule=False, source=pool_source)
+        g.discard(rejected, 'Removed during purification. Individual library recoveries are unassigned.')
+        g.declare_reviewed_scope((other_wells.id, 'v1_pool_plate', pool_beads.id, 'v1_clean_pool'),
+                                  pool_source)
+    remaining = ('Downstream v1 DASH handling and sequencing geometry remain unassembled.' if version == 1
                  else 'Remaining TSO/AP processing, PCR/indexing, DASH and sequencing remain unassembled.')
     g.mark_terminal(Terminal(endpoint.id, Disposition.UNRESOLVED, remaining))
     g.declare_reviewed_scope(['cell_rna','polya','atp','tail','oligo_dt','ssii','rt','tso','switch','rt_stop_heat','stop_rt','udg','udg_digestion_buffer','udg_temperature','udg_excision'],SOURCE)
@@ -679,7 +698,7 @@ def render_page():
       workflow_panel(workflow_from_protocol_graph(graph, 'measured_picogreen_aliquots')),
       AnnotationSlot.AFTER_WORKFLOW,
       '<h2>Smart-seq-total v1 through direct indexing</h2>',
-      workflow_panel(workflow_from_protocol_graph(v1, 'v1_indexed')),
+      workflow_panel(workflow_from_protocol_graph(v1, 'v1_clean_plate_pool')),
       render_annotations(v1, AnnotationSlot.AFTER_WORKFLOW),
       '</div>'))
 
