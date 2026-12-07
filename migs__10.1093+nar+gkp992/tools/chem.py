@@ -226,7 +226,7 @@ def historical_kit(g, recovered):
                          K.CONDITION, source=KIT_SOURCE, inferred=True)
     donor = ready.state.strands['adapter donor'].segs
     left = Segment('Opposite adapter partner joined at the 5′ end', TRUSEQ_READ1, inferred=True)
-    genomic = Segment('Unknown genomic interval', 'X' * 24, placeholder=True)
+    genomic = donor[0]
     template = Construct([left, genomic, *donor[1:]], name='Selected denatured genomic library strand')
     first = PrimerExtension(template, primer_2.state, len(GENOMIC_PRIMER_2),
                             'Primer 2.1 pairs across the local donor junction and insert-derived dA '
@@ -351,6 +351,17 @@ def protocol_graph():
             ((library, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
             changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), acquisition_source)
+    acquired_reference = Construct(submitted.state.strands["bottom"].segs,
+                                   name="Retained complementary library strand")
+    read_contact = PrimerExtension(
+        acquired_reference,
+        Construct([Segment("Legacy Genomic DNA Sequencing Primer", TRUSEQ_READ1, inferred=True)]),
+        len(TRUSEQ_READ1),
+        "The legacy sequencing oligo lands directly on the retained complementary strand "
+        "and faces the genomic insert. The study-selected GAII primer is unassigned.",
+    )
+    g.annotate(DetailView("submit_library", "INFERRED — sequencing contact on the retained MiGS library",
+                          read_contact.statement, read_contact.rows()))
     g.sequence(submitted, SequencingPlan(
         limitation=SEQUENCING_UNAVAILABLE + ' The mapping analysis extends unique 36-base alignments '
                    'to 120 bases computationally. This describes assignment to genomic windows.',

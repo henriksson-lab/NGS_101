@@ -97,8 +97,22 @@ def prepare_yeast_fragments(graph, ape, polymerase):
     ), ROCHE_YEAST_GUIDE)
     fragments = graph.product("yeast_fragments", "Sheared yeast genomic DNA", MaterialKind.MOLECULAR)
     sonication = graph.input("shearing_conditions", "Covaris S220 in Tris–EDTA", MaterialKind.CONDITION)
+    deferoxamine = graph.input("deferoxamine", "Deferoxamine reported in the yeast pre-excision reactions",
+                               MaterialKind.CONDITION, source=SOURCE)
+    bht = graph.input("bht", "Butylated hydroxytoluene reported in the yeast pre-excision reactions",
+                      MaterialKind.CONDITION, source=SOURCE)
+    protected = graph.product("protected_yeast_dna",
+                              "Yeast DNA with antioxidant contributions in the pre-excision preparation",
+                              MaterialKind.MOLECULAR)
+    graph.react("identify_antioxidants", "Account for the two reported pre-excision antioxidants",
+                StepKind.GENERIC, ((dna, InputRole.TEMPLATE), (deferoxamine, InputRole.CONDITION),
+                                   (bht, InputRole.CONDITION)), (protected,), changes_molecule=False,
+                source=SOURCE,
+                reason="The source gives the named compounds and a stated concentration without "
+                       "assigning stock versus final concentration or individual additions.")
     graph.react("shear_yeast_dna", "Shear in Tris–EDTA with a Covaris S220", StepKind.FRAGMENTATION,
-                ((dna, InputRole.TEMPLATE), (sonication, InputRole.CONDITION)), (fragments,), source=SOURCE)
+                ((protected, InputRole.TEMPLATE), (sonication, InputRole.CONDITION)),
+                (fragments,), source=SOURCE)
     incised = graph.product("ape1_treated_fragments", "Fragments after pretreatment of abasic sites",
                             MaterialKind.MOLECULAR)
     graph.react("pretreat_abasic_sites", "Treat pre-existing abasic sites with APE1", StepKind.DIGESTION,
@@ -118,7 +132,8 @@ def prepare_yeast_fragments(graph, ape, polymerase):
                 source=SOURCE)
     graph.discard(excluded, "Only the recovered DNA proceeds to lesion marking.")
     graph.declare_reviewed_scope((
-        "yeast_cells", "extraction_kit", "shearing_conditions", "shear_yeast_dna",
+        "yeast_cells", "extraction_kit", "deferoxamine", "bht", "identify_antioxidants",
+        "shearing_conditions", "shear_yeast_dna",
         "pretreat_abasic_sites", "blocking_ddntps", "block_background_ends",
         "monarch_kit", "purify_blocked_dna",
     ), SOURCE)
@@ -450,7 +465,7 @@ def protocol_graph():
                                   "allocate_size_qc", "tapestation", "measure_size", "final_library",
                                   "miseq_flow_cell", "load_miseq", "loaded_yeast_library"), SOURCE)
     graph.add_source_item(SourceItem("library_completion", "Full defining methods and study-specific run geometry",
-                                     "Published defining full text, exact extraction-kit revision and local antioxidant additions, source-specific "
+                                     "Published defining full text, exact extraction-kit revision and antioxidant allocation, source-specific "
                                      "physical adapter and index assignments, and MiSeq primer geometry"))
     return graph
 

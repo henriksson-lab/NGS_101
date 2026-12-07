@@ -126,8 +126,15 @@ def protocol_graph():
                        reagent.kind, state=reagent.state), role)
         for reagent, role in index_reagents
     )
+    initial_hold = graph.input("initial_extension_hold", "72 °C for 3 minutes",
+                               MaterialKind.CONDITION, source=SOURCE)
+    indexing_program = graph.input(
+        "indexing_program",
+        "95 °C for 30 s; 12 cycles of 95 °C for 10 s, 55 °C for 30 s and 72 °C for 30 s; 72 °C for 5 min",
+        MaterialKind.CONDITION, source=SOURCE)
+    graph.declare_reviewed_scope((initial_hold.id, indexing_program.id), SOURCE)
     graph.react("initial_extension", "Initial 72 °C hold in the assembled Nextera PCR mixture; extent of fill-in outside this view",
-                StepKind.EXTENSION, ((neutralized, InputRole.TEMPLATE), *index_reagents),
+                StepKind.EXTENSION, ((neutralized, InputRole.TEMPLATE), *index_reagents, (initial_hold, InputRole.CONDITION)),
                 (extended, *(reagent for reagent, _ in carried_reagents)), source=SOURCE)
     indexed_duplex = Scene.duplex([
         mosaic_end,
@@ -137,7 +144,7 @@ def protocol_graph():
     amplified = graph.product("indexed_dna", "Indexed DNA and PCR companions",
                               MaterialKind.MOLECULAR, state=indexed_duplex, inferred=True)
     graph.react("pcr", "INFERRED — regional duplex from PCR in the same reaction mixture",
-                StepKind.PCR, ((extended, InputRole.TEMPLATE), *carried_reagents),
+                StepKind.PCR, ((extended, InputRole.TEMPLATE), *carried_reagents, (indexing_program, InputRole.CONDITION)),
                 (amplified,), geometry=PCRGeometry.unavailable(
                     extended.state,
                     reason="The Methods identify the primer classes and cycle schedule. "

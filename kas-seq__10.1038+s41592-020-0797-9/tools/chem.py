@@ -136,23 +136,29 @@ def _bulk_library(g,prefix,dna,cycles):
  genomic_core = Segment('Selected genomic DNA interior', 'XXXXXX', placeholder=True)
  first=molecule('Adaptase reference product',(
      genomic_core,
-     role('3′ Adaptase tail and first truncated adaptor',inferred=True),
+     role('3′ Adaptase tail', inferred=True),
+     role('first truncated adaptor', inferred=True),
  ))
  adapted=g.product(prefix+'_swift_adapted','DNA with the first reference adaptor at its 3′ end',
                    K.MOLECULAR,state=first,inferred=True)
  g.react(prefix+'_swift_adaptase','INFERRED — tail the selected DNA strand and attach the first truncated adaptor',
          S.CHEMICAL_CONVERSION,((dna,R.TEMPLATE),adaptase),(adapted,),source=SWIFT_GUIDE)
  def duplex_view():
-  parent, tail = adapted.state.strands['molecule'].segs
-  complement,=complement_segments((parent,))
-  view=Scene()
-  view.strand('parent DNA',[parent,tail],label='INFERRED parent with first adaptor')
-  view.anneal('copied DNA',[complement],to='parent DNA',pair=(complement.name,parent.name),
-              label='INFERRED complementary DNA interior and selected adaptor class')
+  parts = adapted.state.strands['molecule'].segs
+  parent = parts[0]
+  complement, = complement_segments((parent,))
+  extension_primer = role('first truncated adaptor primer region', inferred=True)
+  view = Scene()
+  view.strand('parent DNA', parts, label='INFERRED — parent with first adaptor')
+  view.anneal('copied DNA', [extension_primer, complement], to='parent DNA',
+              pair=(complement.name, parent.name), unpaired=(extension_primer.name,),
+              label='INFERRED — adaptor-primed copy of the genomic interval')
+  view.note('copied DNA', 'Swift places the first truncated adaptor primer region at this copy’s 5′ end. '
+            'The native primer sequence and occupied contact remain unassigned.')
   return view
 
- extension_y1=stock('swift_extension_y1','Reference Enzyme Y1 contribution to the Extension mix',
-                    K.CATALYST,R.CATALYST)
+ extension_y1=stock('swift_extension_y1','Reference Reagent Y1 contribution to the Extension mix',
+                    K.MOLECULAR,R.STRUCTURAL)
  extension_y2=stock('swift_extension_y2','Reference Enzyme Y2 contribution to Extension mix',
                     K.CATALYST,R.CATALYST)
  duplex=g.product(prefix+'_swift_extended','DNA with a complementary strand copied from the adapted parent',
@@ -174,8 +180,8 @@ def _bulk_library(g,prefix,dna,cycles):
  ligated_view.strand('parent DNA', retained_parent.segs, label=retained_parent.label)
  second_adaptor = role('Second truncated adaptor', inferred=True)
  ligated_view.anneal('copied DNA', [*retained_copy.segs, second_adaptor], to='parent DNA',
-                     pair=(retained_copy.segs[0].name, retained_parent.segs[0].name),
-                     unpaired=(second_adaptor.name,), label=retained_copy.label)
+                     pair=(retained_copy.segs[1].name, retained_parent.segs[0].name),
+                     unpaired=(retained_copy.segs[0].name, second_adaptor.name), label=retained_copy.label)
  ligated_view.note('copied DNA', 'The second adaptor is shown regionally. Occupied terminal bases and the seal remain open.')
  ligated=g.product(prefix+'_swift_ligated','Reference DNA with the second truncated adaptor',
                    K.MOLECULAR,state=ligated_view,inferred=True)

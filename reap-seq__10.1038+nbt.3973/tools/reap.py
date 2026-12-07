@@ -19,6 +19,7 @@ from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
 from page import head, info
 from protocol_views import render_annotations
+from protocol_model import role
 
 PAGE_FILE = 'reap.html'
 SOURCE = 'https://doi.org/10.1038/nbt.3973; published MOESM5, Discussion/Figs. 2-3/Tables 6-7'
@@ -185,14 +186,16 @@ def protocol_graph():
     selection_guide = SOURCE + '; Fig. 3; 10x Genomics CG00026 Rev B, sections 4.1–4.2'
     covaris = g.input('rna_shearing_conditions', 'Covaris acoustic shearing conditions',
                        K.CONDITION, source=selection_guide)
+    fragment = Segment('RNA-derived DNA interval', 'XXXXXXXX', placeholder=True)
     sheared = g.product('rna_sheared', 'Sheared cDNA fragment distribution; exact fragment ends open',
-                       K.MOLECULAR)
+                       K.MOLECULAR, state=Scene.duplex([fragment]))
+
     g.react('rna_shearing', 'Shear recovered cDNA before size selection', S.FRAGMENTATION,
             ((recovered, R.TEMPLATE), (covaris, R.CONDITION)), (sheared,), source=selection_guide)
     upper_beads = g.input('rna_upper_spri_beads', 'First SPRIselect addition', K.SELECTION,
                           source=selection_guide)
     supernatant = g.product('rna_sheared_supernatant', 'Transferred first SPRI supernatant',
-                            K.MOLECULAR)
+                            K.MOLECULAR, state=sheared.state)
     upper_excluded = g.product('rna_upper_excluded', 'Excluded first bead fraction', K.WASTE)
     g.react('rna_upper_spri', 'Remove the first bead fraction and transfer the supernatant',
             S.SELECTION, ((sheared, R.TEMPLATE), (upper_beads, R.SELECTION)),
@@ -201,7 +204,7 @@ def protocol_graph():
     lower_beads = g.input('rna_lower_spri_beads', 'Second SPRIselect addition', K.SELECTION,
                           source=selection_guide)
     selected = g.product('rna_size_selected', 'Bead-retained, washed and eluted cDNA fragments',
-                         K.MOLECULAR)
+                         K.MOLECULAR, state=supernatant.state)
     lower_excluded = g.product('rna_lower_excluded', 'Excluded second supernatant and washes',
                                K.WASTE)
     g.react('rna_lower_spri', 'Retain the second bead fraction, wash and elute the cDNA',
@@ -216,9 +219,7 @@ def protocol_graph():
                          K.CONDITION, source=end_guide, inferred=True)
     end_enzyme = g.input('rna_end_enzyme', '10x v1 End Repair and A-tailing Enzyme stock',
                          K.CATALYST, source=end_guide, inferred=True)
-    reference_insert = Construct([
-        Segment('RNA-derived DNA interval', 'XXXXXXXX', placeholder=True),
-    ])
+    reference_insert = Construct(selected.state.strands['top'].segs)
     reference_ends = EndPreparedDuplex(
         reference_insert, five_prime_phosphate=False, overhang_inferred=True)
     repaired = g.product('rna_end_repaired', 'End-repaired RNA-derived DNA in the same reaction mixture',
@@ -246,20 +247,27 @@ def protocol_graph():
                               'rna_cdna_cleanup'), guide)
     g.declare_reviewed_scope(('rna_end_buffer', 'rna_end_enzyme', 'rna_end_repair', 'rna_end_enzyme_carryover', 'rna_a_tail'), end_guide)
     ligation_guide = '10x Genomics CG00026 Rev B, §4.4 p. 33; conditional 2016 v1 comparator'
+    adaptor_view = Scene()
+    adaptor_view.strand('R1 adapter stock', [role('Unknown v1 adapter strands and terminal chemistry')])
     adapter_stock = g.input('rna_ligation_adaptor', 'Reference R1 Adaptor Mix', K.ADAPTER,
-                            source=ligation_guide, inferred=True)
+                            state=adaptor_view, source=ligation_guide, inferred=True)
     ligase = g.input('rna_ligation_enzyme', 'Reference DNA ligase', K.CATALYST,
                      source=ligation_guide, inferred=True)
     buffer = g.input('rna_ligation_buffer', 'Reference ligation buffer and water', K.CONDITION,
                      source=ligation_guide, inferred=True)
+    *carried_interval, _ = tailed.state.strands['top'].segs
+    ligated_view = Scene.duplex(carried_interval, label='Retained adapter-bearing cDNA interior')
+    ligated_view.strand('attached adapter region', adaptor_view.strands['R1 adapter stock'].segs)
+    ligated_view.note('attached adapter region', 'Adapter connection is reported through the v1 '
+                      'reference. Exact native junction and ordered stock remain unresolved.')
     rna_ligated = g.product('rna_adapter_ligated', 'Reference ligation mixture from RNA-derived cDNA',
-                           K.MOLECULAR, inferred=True)
+                           K.MOLECULAR, state=ligated_view, inferred=True)
     g.react('rna_adapter_ligation', 'INFERRED — attach the v1 reference Read 1 adapter',
             S.LIGATION, ((tailed,R.TEMPLATE),(adapter_stock,R.STRUCTURAL),
                          (ligase,R.CATALYST),(buffer,R.CONDITION)), (rna_ligated,),
             geometry=AdapterLigationGeometry.unavailable(
                 'The guide specifies the R1 Adaptor Mix. The study-selected stock, exact adapter '
-                'strand and cDNA contacts remain unresolved.', tailed.state), source=ligation_guide)
+                'strand and cDNA contacts remain unresolved.', tailed.state, adapter_stock.state), source=ligation_guide)
     g.declare_reviewed_scope((adapter_stock.id,ligase.id,buffer.id,'rna_adapter_ligation'), ligation_guide)
     rna_retained = rna_ligated
     for cleanup_no, section in enumerate(('4.5', '4.6'), start=1):
@@ -277,8 +285,47 @@ def protocol_graph():
         g.discard(excluded, 'Removed during the corresponding reference bead cleanup.')
         g.declare_reviewed_scope((cleanup_stock.id, prefix), cleanup_source)
         rna_retained = recovered
+    index_source = '10x Genomics CG00026 Rev B §4.7 Sample Index PCR; conditional v1 comparator'
+    si_primer = g.input('rna_si_primer', 'Reference SI-PCR Primer', K.OLIGO,
+                        source=index_source, inferred=True)
+    index_primer = g.input('rna_sample_index', 'Reference Single Cell 3′ Sample Index',
+                           K.OLIGO, source=index_source, inferred=True)
+    index_mix = g.input('rna_index_mix', 'Reference Amplification Master Mix',
+                        K.CATALYST, source=index_source, inferred=True)
+    program = g.input('rna_index_program', 'Ten cycles in the manufacturer reference',
+                      K.CONDITION, source=index_source)
+    insert = rna_retained.state.strands['top'].segs
+    indexed_view = Scene.duplex(insert, label='Reference amplified RNA-library interior')
+    indexed_view.note('top', 'The index-bearing ends and the selected sample index remain unresolved.')
+    indexed = g.product('rna_reference_indexed', 'Conditionally indexed v1 RNA-library DNA',
+                        K.MOLECULAR, state=indexed_view, inferred=True)
+    g.react('rna_reference_index_pcr', 'INFERRED — index the reference RNA-library DNA',
+            S.PCR, ((rna_retained, R.TEMPLATE), (si_primer, R.STRUCTURAL),
+                    (index_primer, R.STRUCTURAL), (index_mix, R.CATALYST),
+                    (program, R.CONDITION)), (indexed,),
+            geometry=PCRGeometry.unavailable(rna_retained.state,
+                reason='The guide names the two primer supplies. Study-specific orders, native '
+                       'occupancy and the selected index remain unassigned.'), source=index_source)
+    g.declare_reviewed_scope((si_primer.id, index_primer.id, index_mix.id, program.id,
+                              'rna_reference_index_pcr'), index_source)
+    rna_retained = indexed
+    for cleanup_no, section in enumerate(('4.8', '4.9'), start=1):
+        cleanup_source = f'10x Genomics CG00026 Rev B §{section}; conditional v1 comparator'
+        key = f'rna_post_index_{cleanup_no}'
+        cleanup_stock = g.input(key + '_beads', 'Reference SPRIselect', K.SELECTION,
+                                source=cleanup_source)
+        recovered = g.product(key + '_retained', 'Recovered indexed RNA-library DNA',
+                              K.MOLECULAR, state=rna_retained.state, inferred=True)
+        excluded = g.product(key + '_excluded', 'Removed supernatant and washes', K.WASTE)
+        g.react(key, 'INFERRED — recover the reference library with SPRIselect',
+                S.CLEANUP, ((rna_retained, R.TEMPLATE), (cleanup_stock, R.SELECTION)),
+                (recovered, excluded), changes_molecule=False, source=cleanup_source)
+        g.discard(excluded, 'Physical removal in the reference cleanup.')
+        g.declare_reviewed_scope((cleanup_stock.id, key), cleanup_source)
+        rna_retained = recovered
     g.mark_terminal(Terminal(rna_retained.id, Disposition.UNRESOLVED,
-                             'Reference post-ligation cleanup only. Exact native indexing and acquisition remain open.'))
+                             'Completed reference workup. Native REAP RNA library index assignment, '
+                             'molecular contacts and acquisition remain unverified.'))
     recovery_source = ('Peterson et al., published Online Methods, REAP-seq assay, PDF p. 6')
     recoveries = (
         ('protein_spri_recovery', 'Recover reporter DNA from the supernatant with 45 µL SPRI',
@@ -386,13 +433,13 @@ def render_page():
     graph = protocol_graph()
     return '\n'.join([head('REAP-seq — partial protein model'),'<div class="wrap"><h1>REAP-seq</h1>',
         '<p class="research-notes"><a href="01_reap_seq.html">Research notes</a></p>',
-        info('INFERRED — Protein strand coordinates reconstructed from published Supplementary Table 7. The original assay orders antibody labeling and v1 droplet processing before the 0.6× SPRI split of recovered DNA. The retained cDNA proceeds through amplification, Covaris shearing and two-sided SPRI size selection. RNA-library construction through adapter ligation is conditional on the cited v1 reference. Exact PCR primer polarity and i5 instrument orientation require further source review.'),
+        info('INFERRED — Protein strand coordinates reconstructed from published Supplementary Table 7. The original assay orders antibody labeling and v1 droplet processing before the 0.6× SPRI split of recovered DNA. The retained cDNA proceeds through amplification, Covaris shearing and two-sided SPRI size selection. RNA-library ligation, indexing and cleanup follow the cited v1 reference as conditional steps. The study-selected RNA index and acquisition remain unresolved. Exact PCR primer polarity and i5 instrument orientation require further source review.'),
         info('Published discrepancy: Online Methods, Antibody DNA barcode conjugations, prints a '
              'poly(dT) reporter tail paired with bead poly(dT). Supplementary Methods, Overview and '
              'Fig. 2, describe a poly(dA) reporter. The model uses the complementary '
              'poly(dA) reporter and poly(dT) bead primer shown in the supplement.'),
         panel(Scene.duplex(list(lib)).rows(),cls='long',caption='INFERRED — protein-library strand reconstruction from Table 7; PCR polarity unresolved.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'rna_adapter_ligated')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'rna_post_index_2_retained')),
         workflow_panel(workflow_from_protocol_graph(graph, 'protein_library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         info('Supplementary Table 7 gives 26 cycles as the minimum for Read 1. '

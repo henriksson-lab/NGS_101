@@ -177,7 +177,15 @@ def protocol_graph():
     x = op('neutralize', x, 'INFERRED — neutralize tagmentation before downstream amplification',
            'Drop-seq v3.1 Nextera neutralization reagent', state=x.state, kind=S.QUENCHING,
            changes_molecule=False)
-    p5 = g.input('index_p5', 'Cited Drop-seq New-P5-SMART PCR hybrid oligo', K.OLIGO)
+    p5_reference = Scene()
+    p5_reference.strand('New-P5-SMART',
+                        [Segment('Published Drop-seq New-P5-SMART order',
+                                 'AATGATACGGCGACCACCGAGATCTACACGCCTGTCCGCGGAAGCAGTGGTATCAACGCAGAGTAC',
+                                 inferred=True)],
+                        label='INFERRED — Drop-seq v3.1 New-P5-SMART reference')
+    p5_reference.note('New-P5-SMART', 'The printed order has phosphorothioate linkages T*A and A*C.')
+    p5 = g.input('index_p5', 'Cited Drop-seq New-P5-SMART PCR hybrid oligo', K.OLIGO,
+                 state=p5_reference, inferred=True, source=DROPSEQ_REFERENCE + '; oligo table')
     n70x = g.input('index_n70x', 'Cited Drop-seq Nextera N70X index oligo; member unassigned', K.OLIGO)
     index_mix = g.input('index_mix', 'Cited Drop-seq Nextera PCR mix', K.CATALYST)
     indexed = g.product('indexed_mixture', 'Indexed aptamer and transcript library classes in a shared preparation', K.MOLECULAR)
@@ -185,6 +193,21 @@ def protocol_graph():
             S.PCR, ((x,R.TEMPLATE), (p5,R.STRUCTURAL), (n70x,R.STRUCTURAL),
                     (index_mix,R.CATALYST)), (indexed,),
             geometry=PCRGeometry.unavailable(x.state, reason='The cited method establishes the primer families. The native post-tagmentation templates, their primer contacts and the selected index remain unassembled.'))
+    aptamer_tail = x.state.strands['Aptamer amplicon'].segs[0]
+    target = Segment('Complement of the source aptamer-primer tail',
+                     revcomp(aptamer_tail.top), inferred=True)
+    n70x_site = Segment('N70X terminal binding tract', nx.S7, inferred=True)
+    contact = Scene()
+    contact.strand('copied aptamer terminus', [target],
+                   label='INFERRED — regional complementary aptamer strand')
+    contact.anneal('N70X reference', [n70x_site], to='copied aptamer terminus',
+                   pair=(n70x_site.name, target.name), label='Nextera N70X shared 3′ tract')
+    g.annotate(DetailView(
+        'index_pcr', 'INFERRED — potential N70X contact on the copied aptamer end',
+        'The assay adds this Nextera tract with its aptamer PCR primer. The standard N70X '
+        '3′ tract pairs to a complementary copy of that interval. Occupancy, the selected '
+        'index and the other native primer contact remain open.',
+        state=contact))
     x = clean('library_cleanup', indexed, 'Recover indexed libraries with the cited AMPure XP cleanup',
               kind=K.LIBRARY)
     run_source = 'Published PMC5811598, Single-cell experiments and Sequencing and data analysis'

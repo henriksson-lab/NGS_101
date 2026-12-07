@@ -269,7 +269,7 @@ def graph_for_control(control):
     ligated = g.product('adapted_cdna', 'First-strand cDNA ligated to the C3-blocked adapter',
                         MaterialKind.MOLECULAR, state=ligated_scene)
     geometry = AdapterLigationGeometry.known(
-        'single-strand', adapter_scene, purified.state,
+        'single-strand', purified.state, adapter_scene,
         statement='First-strand cDNA supplies the 3′ hydroxyl. The adapter supplies the 5′ phosphate.')
     g.react('ligate_cdna_adapter', 'Ligate the cDNA 3′ end to the phosphorylated adapter',
             StepKind.LIGATION,
@@ -415,11 +415,13 @@ def graph_for_control(control):
                    'Exact cycles, index acquisitions, historical primer orders and binding sites remain unresolved.'))
     g.add_source_item(SourceItem(
         'final_route', 'Production-library version and study-specific acquisition',
-        'The accepted manuscript gives the selected library-making procedure, and GEO GSM6463599 '
-        'and SRA SRX17085463 corroborate the HeLa FTO-minus replicate and paired NovaSeq 6000 '
-        'layout. The publisher version-of-record landing page was verified. Its equivalent '
-        'full library Methods, exact cycle and index acquisition, and occupied primer sites '
-        'remain open.'))
+        'The accepted manuscript Methods specify 10–11 typical cycles on adapter-ligated cDNA '
+        'using an E6440S primer pair and a separate M0544 master mix, followed by AMPure recovery. '
+        'Matched GEO GSM6463599 and SRA SRX17085463 establish that the released HeLa FTO-minus '
+        'replicate was sequenced with two mates but do not describe the index or loading recipe. '
+        'The full version-of-record library methods and historical E6440S primer/well assignment '
+        'are still needed to verify the occupied contacts. The deposited 60/160 base lengths '
+        'do not establish the instrument run mask.'))
     scope += ['rt_primer', 'rt_anneal_heat', 'anneal_rt_primer', 'rt', 'rt_dntp',
               'rt_buffer', 'rt_rnaseout', 'reverse_transcribe', 'sds_elution', 'sds_heat', 'release_cdna', 'dna_cleanup', 'clean_cdna',
               'cdna_adapter', 'cdna_ligation_incubation', 'postligation_cleanup', 'clean_adapted_cdna_step',

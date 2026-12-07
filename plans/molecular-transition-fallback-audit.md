@@ -6241,3 +6241,11 @@ window independently of any covalent join. Carry the annealed
 recipient into the reaction that uses it. Continue examining
 published and disabled routes whose donor or end chemistry can
 be resolved from their own originals.
+
+### Checkpoint 11500 target remaining publication gates
+
+Recheck disabled graphs and visible reactions together. Start with
+entries where one remaining diagnostic has a concrete source lead
+or a model repair supported by the defining method. Treat broad
+diagnostics as groups of unresolved requirements. Change status only
+after the complete publication checks pass.

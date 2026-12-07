@@ -473,6 +473,11 @@ def protocol_graph():
     indexed_reference = Scene.duplex(
         [replace(part, inferred=True) for part in second.product()],
         label='INFERRED — representative daughter duplex after successive copies')
+    original = allocation.state.strands['reopened cDNA']
+    indexed_reference.strand('possible original opened cDNA', original.segs,
+                             label='Possible independent input cDNA remaining after PCR')
+    indexed_reference.note('possible original opened cDNA',
+                           'The original is distinct from the copied duplex; recovery remains unresolved.')
     library = g.product('library', 'Amplified hiCLIP library population', K.MOLECULAR,
                         state=indexed_reference, inferred=True)
     g.react('library_pcr', 'INFERRED — amplify the hiCLIP library for 24 cycles', S.PCR,
@@ -500,7 +505,7 @@ def protocol_graph():
     ))
     recovery_source = 'Sugimoto et al. 2017, nprot.2016.188 accepted version, steps 111–113'
     check = g.product('reference_pcr_qc', 'Reference post-PCR analytical gel aliquot', K.QC,
-                       inferred=True)
+                       state=library.state, inferred=True)
     stock = g.product('reference_pcr_stock', 'PCR stock retained for reference AMPure cleanup',
                       K.MOLECULAR, state=library.state, inferred=True)
     g.react('allocate_post_pcr_qc', 'INFERRED — reserve a separate post-PCR gel aliquot',
@@ -602,7 +607,7 @@ def protocol_graph():
     g.add_source_item(SourceItem(
         'unreviewed_final_vor', 'Final published hiCLIP Methods and local library geometry',
         'The accessible Nature article preview gives the final article identity and figure captions. '
-        'The PDF request returns that preview. The associated manuscript and the later expanded '
+        'The publisher full Methods and PDF remain inaccessible in the latest check. The associated manuscript and the later expanded '
         'hiCLIP protocol remain separately versioned evidence. The final procedure and remaining '
         'study-specific PCR and sequencing contacts still need verification.'))
     return g

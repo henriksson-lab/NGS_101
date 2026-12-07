@@ -53,6 +53,8 @@ READOUT = ('Published Illumina Genome Analyzer GA I (run 1) and GA II (run 2), v
             'with primer-binding region B checked on the 3′ side. '
             'Run-specific cycle counts, exact read offsets and loaded primer sites remain open.')
 ENDPOINT='pool_product'
+TARGET_LENGTH = 93  # Defining Methods, Binding reactions.
+
 @dataclass(frozen=True)
 class SourceTarget:
     barcode:str='AAC'
@@ -64,13 +66,19 @@ class SourceTarget:
 def branch_graph(branch='resin'):
     if branch not in {'resin','gel'}:raise ValueError('Published resin or gel enrichment branch required')
     g=ProtocolGraph(TITLE+' ('+branch+')',authority=SOURCE);op,clean=operations(g)
+    encoded = SourceTarget().encoded_region()
+    flank_length = TARGET_LENGTH - sum(map(len, encoded))
+    if flank_length <= 0:
+        raise ValueError('The source target must leave room for both primer-binding regions')
     region = [
         Segment('Primer A flank; local length unassigned', 'XXX...XXX', placeholder=True),
-        *SourceTarget().encoded_region(),
+        *encoded,
         Segment('Primer B flank; local length unassigned', 'XXX...XXX', placeholder=True),
     ]
     single = Scene()
-    single.strand('template', region, label='Representative 93-base synthesis product')
+    single.strand('template', region, label=(
+        f'Representative {TARGET_LENGTH}-base synthesis product; '
+        f'{flank_length} bases across both flanks, individual lengths unassigned'))
     dna=g.input('ss_template','Synthetic 93-mer with source leader, condition barcode and Illumina flanks',
                 K.OLIGO,state=single,primary=True)
     rp=g.input('extension_primer','Source reverse primer88µM;wholebodyunreviewed',K.OLIGO)

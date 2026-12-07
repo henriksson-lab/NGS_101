@@ -204,8 +204,9 @@ def protocol_graph():
     bsa=g.product('pcr1_bsa','Copresent actual PFU-buffer BSA0.1mg/ml; no fresh added dose',K.MOLECULAR)
     g.react('pcr1_buffer_inventory','Components of the same actual PFU-buffer allocations; no physical separation',S.GENERIC,((buffer_stock,R.TEMPLATE),),(buffer,bsa),changes_molecule=False)
     pcr_source = "Published ID-seq Methods, Sample barcoding and sequencing library preparation"
-    program = g.input('native_pcr_program', 'Shared programme for well and plate PCRs. '
-                      'The study specifies 60 °C or 54 °C annealing, with branch assignment open.',
+    program = g.input('native_pcr_program', '95 °C for 3 min, then 10 cycles of 95 °C for 30 s, 60 or 54 °C for 30 s '
+                      'and 72 °C for 30 s. Finish at 72 °C for 5 min and hold at 12 °C. '
+                      'Annealing temperature assignment remains open.',
                       K.CONDITION, source=pcr_source)
     g.declare_reviewed_scope((program.id,), pcr_source)
     branches=[]

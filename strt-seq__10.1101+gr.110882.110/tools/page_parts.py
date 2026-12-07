@@ -138,10 +138,16 @@ def strt_tso_fragment() -> Construct:
     ], name="Representative STRT TSO-end fragment")
 
 
-def strt_p2_scene() -> Scene:
+def strt_p2_scene(recipient: Scene) -> Scene:
     """The original STRT TSO-end fragment after P2-adapter ligation."""
-    sc = Scene.duplex([*strt_tso_fragment(), seg("P2 adapter'", revcomp(S.P2_TOP), "p7")])
-    sc.junction("top", "5′ cDNA fragment", "P2 adapter'", "P2 ligation")
+    native_parts = recipient.strands["top"].segs
+    dA = native_parts[-1]
+    adapter_complement = revcomp(S.P2_TOP)
+    if dA.top != adapter_complement[0]:
+        raise ValueError("The retained cDNA dA must pair with the printed P2 dT tip")
+    continuation = seg("P2 adapter beyond the paired dA", adapter_complement[1:], "p7")
+    sc = Scene.duplex([*native_parts, continuation])
+    sc.junction("top", dA.name, continuation.name, "P2 ligation after the retained cDNA dA")
     return sc
 
 
@@ -411,23 +417,25 @@ def graph_for(protocol: str) -> ProtocolGraph:
                           state=strt_p2_adapter_scene())
     ligase = graph.input("dna_ligase", "T4 DNA ligase", MaterialKind.CATALYST)
     ligated = graph.product("p2_ligated_fragments", "P2-ligated cDNA fragments",
-                            MaterialKind.MOLECULAR, state=strt_p2_scene())
+                            MaterialKind.MOLECULAR, state=strt_p2_scene(washed_tail.state))
     geometry = AdapterLigationGeometry.known(
         "cohesive", washed_tail.state, adapter.state,
         statement="The printed P2 adapter exposes a 3′-T for the cDNA 3′-dA.")
     sali = graph.input("sali", "SalI-HF in the same ligation mix", MaterialKind.CATALYST)
+    carried_sali = graph.product("sali_in_ligation_mix", "SalI-HF already present in the P2 ligation mixture",
+                                 MaterialKind.CATALYST)
     graph.react("ligate_p2", "Ligate the P2 adapter in the combined ligase/SalI mix", StepKind.LIGATION,
                 ((washed_tail, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST), (sali, InputRole.CATALYST)),
-                (ligated,), geometry=geometry)
+                (ligated, carried_sali), geometry=geometry)
     selected = graph.product("tso_end_fragments", "bead-bound TSO-end fragments",
-                             MaterialKind.MOLECULAR, state=strt_p2_scene())
+                             MaterialKind.MOLECULAR, state=ligated.state)
     released = graph.product("released_three_prime_fragments",
                              "released oligo-dT-end fragments", MaterialKind.MOLECULAR)
     graph.react("sali_select", "Release oligo-dT-end fragments with SalI-HF",
                 StepKind.DIGESTION,
                 ((ligated, InputRole.TEMPLATE),
-                 (sali, InputRole.CATALYST)), (selected, released))
+                 (carried_sali, InputRole.CATALYST)), (selected, released))
     ebt = graph.input("ebt_wash", "EBT wash", MaterialKind.SELECTION)
     washed = graph.product("washed_fragments", "Washed PCR-ready bead-bound TSO ends",
                            MaterialKind.MOLECULAR, state=selected.state,

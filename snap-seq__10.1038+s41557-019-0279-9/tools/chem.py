@@ -149,6 +149,7 @@ def oligos():
 class APHistory:
     stage:str
     representative_copy: Construct | None = None
+    forward_copy: Construct | None = None
     def __post_init__(self):
         if self.stage not in {'input','hips','biotin','p7','captured','cold','hot_eluent','bead_residue','second_bound','supernatant','primed','copied','p5_ligated','library'}:
             raise ValueError('unsupported snAP-seq stage')
@@ -180,6 +181,9 @@ class APHistory:
             if self.representative_copy is not None:
                 sc.strand('reverse primer copy', [replace(part, inferred=True) for part in self.representative_copy],
                           label='INFERRED — conditional reverse-primer daughter strand', mod3='OH')
+            if self.forward_copy is not None:
+                sc.strand('forward primer copy', [replace(part, inferred=True) for part in self.forward_copy],
+                          label='INFERRED — conditional forward daughter after reciprocal copying')
             sc.strand('carryover',[role('residual templates/off-target DNA; complete removal not asserted')],label='possible physical carryover')
         if self.stage in {'captured','cold','hot_eluent','supernatant','second_bound','primed','copied','p5_ligated','library'}:
             sc.strand('blocker',[role('possible poly(dI:dC) blocking DNA carryover; partition/recovery unquantified')],label='independent blocking DNA, not joined to genomic sequence')
@@ -372,8 +376,9 @@ def protocol_graph():
         'The full forward primer pairs on the daughter computed from the conditional '
         'reverse copy. This does not establish a second contact on the original precursor.',
     )
+    paired_product = forward_reference.product('Representative product after both founding copies')
     library=g.product('library','source amplified library roles',K.LIBRARY,
-                      state=APHistory('library', reverse_daughter), inferred=True)
+                      state=APHistory('library', reverse_daughter, paired_product), inferred=True)
     g.react('pcr', 'Amplify the recovered P5-bearing DNA', S.PCR,
             ((clean, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (q5, R.CATALYST), (q5nts, R.STRUCTURAL), (q5buffer, R.CONDITION)),
@@ -424,11 +429,7 @@ def protocol_graph():
                 'printed amplification primers. Native complete amplicon geometry and the '
                 'exact analytical kit configuration remain open.'),
             source=kapa_source)
-    contact_template = Construct((
-        Segment('Copy of the printed forward PCR primer', PCR_FORWARD, inferred=True),
-        role('Library interior unresolved'),
-        Segment('Complement of the printed reverse PCR primer', revcomp(PCR_REVERSE), inferred=True),
-    ), name='Selected analytical terminal intervals')
+    contact_template = qa.state.forward_copy
     contacts = PCRGeometry.exact(
         contact_template, PCRPrimer('KAPA Primer 1', il.P5[:20]), PCRPrimer('KAPA Primer 2', il.P7[:21]),
         statement='Both terminal primer contacts fit the outer intervals implied by the printed '

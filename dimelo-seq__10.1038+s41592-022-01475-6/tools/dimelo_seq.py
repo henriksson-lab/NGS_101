@@ -34,10 +34,18 @@ AMX_F_INTERVAL = Segment("LSK110 start-adapter interval", "GTACTTCGTTCAGTTACGTAT
                          inferred=True)
 
 
-def adapted_library(recipient):
-    core = recipient.strands["top"].segs[:-1]
-    scene = Scene.duplex(core, label="Retained genomic duplex interval in the selected library")
-    scene.strand("adapter", [AMX_F_INTERVAL],
+def adapted_library(recipient, adapter):
+    top = recipient.strands["top"].segs
+    opposite = recipient.strands["bottom"].segs
+    scene = Scene()
+    scene.strand("retained native strand", top,
+                 label="Retained genomic interval and terminal dA contribution")
+    scene.anneal("retained native complement", opposite, to="retained native strand",
+                 pair=(opposite[0].name, top[0].name), unpaired=(opposite[-1].name,),
+                 label="Opposing retained genomic interval and dA contribution")
+    scene.note("retained native strand", "The end-prep-derived dA bases are shown with the retained "
+               "DNA. Their native ligation partners remain unresolved.")
+    scene.strand("adapter", adapter.strands["AMX-F interval"].segs,
                  label="Inferred internal AMX-F interval; attachment register unassigned")
     scene.blank("adapter")
     return scene
@@ -137,7 +145,7 @@ def protocol_graph():
                                   MaterialKind.CONDITION, inferred=True, source=buffer_source)
     graph.declare_reviewed_scope((ligation_buffer.id,), buffer_source)
     library=graph.product("library","motor-adapted marked native-DNA library",
-                          MaterialKind.LIBRARY, state=adapted_library(ligation_input.state))
+                          MaterialKind.LIBRARY, state=adapted_library(ligation_input.state, adapter.state))
     geometry=AdapterLigationGeometry.unavailable(
         "The study uses AMX-F with the recovered unbarcoded DNA preparation. "
         "The inferred adapter interval is internal sequence evidence. The exact termini, "

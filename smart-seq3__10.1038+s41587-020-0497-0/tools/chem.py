@@ -86,16 +86,49 @@ def cleanup(g, current, ident, label):
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
-    rna=g.input('rna','poly(A) RNA in cell lysate',M.MOLECULAR,state=single('RNA',(role('RNA transcript'),role('native poly(A) tract'))),primary=True)
+    cells = g.input('cells', 'Sorted mammalian cells in the prepared lysis wells',
+                    M.BIOLOGICAL, primary=True)
+    lysis_source = "Author Smart-seq3 protocol V.3, cell lysis and RT setup, steps 4–5"
+    lysis_heat = g.input('lysis_heat', '72 °C for 10 minutes followed by the 4 °C hold',
+                         M.CONDITION, source=lysis_source)
+    rna = g.product('rna', 'Poly(A) RNA in the cell lysate', M.MOLECULAR,
+                    state=single('RNA', (role('RNA transcript'), role('native poly(A) tract'))))
+    g.react('lyse_cells', 'Heat the prepared lysis wells before adding the RT master mix',
+            K.THERMAL_TREATMENT, ((cells, I.TEMPLATE), (lysis_heat, I.CONDITION)),
+            (rna,), source=lysis_source)
+    g.declare_reviewed_scope((cells.id, lysis_heat.id, 'lyse_cells'), lysis_source)
     dt_state=Scene();dt_state.strand('dT primer',DT,mod5='/5Biosg/')
     dt=g.input('dt','5-prime biotinylated Smartseq3_OligodT30VN',M.OLIGO,state=dt_state)
-    rt=g.input('rt','Maxima H Minus RT',M.CATALYST)
-    first=g.product('first','first-strand cDNA',M.MOLECULAR,state=single('first cDNA',(*DT,role('reverse-transcribed RNA'),role('native untemplated cDNA 3-prime boundary'))))
-    first.state.strands['molecule'].mod5='/5Biosg/'
-    first.state.strand('retained_RNA',(role('independent source RNA template'),),label='RNA retained after RT; extent and hybrid geometry unassigned')
-    g.react('reverse_transcription','Lyse at 72 C 10 min; RT 42 C 90 min and 10x(50 C 2 min/42 C 2 min)',K.REVERSE_TRANSCRIPTION,((rna,I.TEMPLATE),(dt,I.STRUCTURAL),(rt,I.CATALYST)),(first,))
-    tso_state=Scene();tso_state.strand('TSO',TSO,mod5='/5Biosg/')
-    tso=g.input('tso','5-prime biotinylated Smartseq3_N8_TSO with rGrGrG',M.OLIGO,state=tso_state)
+    rt_source = "Author Smart-seq3 protocol V.3, reverse transcription, step 5"
+    rt_mix = g.input('rt_mix', 'One dispensed RT master mix containing TSO and Maxima H Minus RT',
+                     M.MOLECULAR, source=rt_source)
+    rt = g.product('rt', 'Maxima H Minus RT from the dispensed RT mix', M.CATALYST)
+    tso_state = Scene()
+    tso_state.strand('TSO', TSO, mod5='/5Biosg/')
+    tso = g.product('tso', '5-prime biotinylated Smartseq3_N8_TSO from the same RT mix',
+                    M.OLIGO, state=tso_state, source=rt_source)
+    g.react('rt_mix_components', 'Identify the enzyme and template-switch oligo in the RT mix',
+            K.GENERIC, ((rt_mix, I.TEMPLATE),), (rt, tso), changes_molecule=False,
+            source=rt_source)
+    first = g.product('first', 'first-strand cDNA', M.MOLECULAR,
+                      state=single('first cDNA',
+                                   (*dt.state.strands['dT primer'].segs,
+                                    role('reverse-transcribed RNA'),
+                                    role('native untemplated cDNA 3-prime boundary'))))
+    first.state.strands['molecule'].mod5 = dt.state.strands['dT primer'].mod5
+    first.state.strand('retained_RNA', (role('independent source RNA template'),),
+                       label='RNA retained after RT; extent and hybrid geometry unassigned')
+    carried_tso = g.product('tso_in_rt', 'Co-present template-switch oligo from the existing RT mix',
+                            M.OLIGO, state=tso.state)
+    carried_rt = g.product('enzyme_in_rt', 'Co-present Maxima H Minus RT', M.CATALYST)
+    g.react('reverse_transcription',
+            'Reverse-transcribe with the TSO present '
+            '(42 °C for 90 min and ten cycles of 50 °C for 2 min and 42 °C for 2 min)',
+            K.REVERSE_TRANSCRIPTION,
+            ((rna, I.TEMPLATE), (dt, I.STRUCTURAL), (tso, I.STRUCTURAL), (rt, I.CATALYST)),
+            (first, carried_tso, carried_rt), source=rt_source)
+    g.declare_reviewed_scope((rt_mix.id, 'rt_mix_components', carried_tso.id, carried_rt.id),
+                             rt_source)
     switched_state = single(SWITCHED.name, tuple(SWITCHED))
     switched_state.strands['molecule'].mod5 = '/5Biosg/'
     switched = g.product('switched', SWITCHED.name, M.MOLECULAR, state=switched_state,
@@ -103,7 +136,7 @@ def protocol_graph():
     retained_rna = g.product('retained_rna', 'RNA class co-carried into the PCR mix', M.MOLECULAR,
                              state=single('Retained source RNA', (role('independent source RNA template'),)))
     g.react('template_switch', 'Copy the native template-switch oligo in the same RT',
-            K.TEMPLATE_SWITCHING, ((first, I.TEMPLATE), (tso, I.STRUCTURAL), (rt, I.CATALYST)),
+            K.TEMPLATE_SWITCHING, ((first, I.TEMPLATE), (carried_tso, I.STRUCTURAL), (carried_rt, I.CATALYST)),
             (switched, retained_rna))
     heat_source = "Author Smart-seq3 protocol V.3, reverse transcription and preamplification, steps 5–7"
     heat = g.input('rt_heat', '85 °C for 5 minutes at the end of RT', M.CONDITION, source=heat_source)

@@ -1,7 +1,6 @@
 """Schwalb et al. 2016 TT-seq molecular workflow."""
 from __future__ import annotations
 import sys
-from copy import deepcopy
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
@@ -337,10 +336,22 @@ def protocol_graph():
                           MaterialKind.ADAPTER, state=donor, inferred=True, source=KIT_SOURCE)
     ligase = graph.input('adapter_ligase', 'Kit-family adaptor ligation enzyme',
                          MaterialKind.CATALYST, inferred=True, source=KIT_SOURCE)
-    adapted_view = deepcopy(repaired.state)
-    adapted_view.note('first cDNA strand',
-                      'The kit-family adapter regions flank this duplex interior. '
-                      'The ends and sealed junctions remain unassigned.')
+    adapted_view = Scene()
+    retained = repaired.state.strands['first cDNA strand']
+    marked = repaired.state.strands['marked second strand']
+    first_arm = role('5′ adapter-derived region', inferred=True)
+    last_arm = role('3′ adapter-derived region', inferred=True)
+    analogue5 = role('5′ analogue-bearing adapter region', inferred=True)
+    analogue3 = role('3′ analogue-bearing adapter region', inferred=True)
+    adapted_view.strand('first cDNA strand', (first_arm, *retained.segs, last_arm),
+                        label='INFERRED — retained cDNA with both adapter regions')
+    adapted_view.anneal('marked second strand', (analogue5, *marked.segs, analogue3),
+                         to='first cDNA strand', pair=(marked.segs[0].name, retained.segs[0].name),
+                         unpaired=(analogue5.name, analogue3.name),
+                         label='INFERRED — marked cDNA and analogue-bearing adapter regions')
+    adapted_view.note('marked second strand', 'The kit family places the nucleotide analogue '
+                      'in this strand and one strand of the duplex adaptors. Exact ends, '
+                      'pairing at the adapters and sealed junctions remain unassigned.')
     adapted = graph.product('adapted', 'Adaptor-bearing duplex cDNA containing the marked strand',
                             MaterialKind.MOLECULAR, state=adapted_view, inferred=True, source=KIT_SOURCE)
     graph.react('attach_adapter', 'INFERRED — ligate the analogue-marked duplex adaptors',
@@ -359,11 +370,7 @@ def protocol_graph():
                 (filled,), source=KIT_SOURCE)
     selector = graph.input('strand_selection_mix', 'Ovation strand-selection mix',
                            MaterialKind.CATALYST, inferred=True, source=KIT_SOURCE)
-    retained_parts = [
-        role("5′ adapter-derived region", inferred=True),
-        *filled.state.strands['first cDNA strand'].segs,
-        role("3′ adapter-derived region", inferred=True),
-    ]
+    retained_parts = filled.state.strands['first cDNA strand'].segs
     stranded = graph.product('selected_cdna',
                              'Adaptor-bearing first-strand cDNA and strand-cleavage products',
                              MaterialKind.MOLECULAR, state=pcr_input_scene(retained_parts), inferred=True,

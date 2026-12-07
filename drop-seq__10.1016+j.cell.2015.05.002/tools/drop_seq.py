@@ -354,8 +354,15 @@ def protocol_graph() -> ProtocolGraph:
     stop_source = "Cell 2015 supplement, standard Nextera XT tagmentation; author protocol v3.1, tagmentation step 5 (comparator)"
     stop = graph.input("tagment_stop_buffer", "Nextera XT Neutralization Buffer",
                        MaterialKind.CONDITION, source=stop_source, inferred=True)
+    stopped_view = Scene()
+    stopped_view.strand("retained bead-end class", list(tagged.state), label=tagged.state.name)
+    stopped_view.strand("nonselected tagmented fragments",
+                        [Segment("cDNA fragments without the selectable bead end",
+                                 "[relative end geometry unassigned]", placeholder=True, inferred=True)],
+                        label="Co-present cDNA fragments after neutralization")
     stopped = graph.product("stopped_tagmentation", "Neutralized preparation containing both fragment classes",
-                            MaterialKind.MOLECULAR, state=selected, inferred=True)
+                            MaterialKind.MOLECULAR, state=stopped_view,
+                            chemical_state=selected, inferred=True)
     graph.react("stop_tagmentation", "INFERRED — neutralize the tagmentation mixture before PCR",
                 StepKind.QUENCHING, ((tagged,InputRole.TEMPLATE),(waste,InputRole.TEMPLATE),
                                    (stop,InputRole.CONDITION)), (stopped,),

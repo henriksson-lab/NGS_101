@@ -1,4 +1,5 @@
 """Private BACS preview of the human untreated-control cDNA library handoff."""
+from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
 import sys
@@ -186,8 +187,14 @@ def protocol_graph():
     product_view.note("top", "This conditional copy preserves the RT and ligated adapter "
                              "sequences. The six-base UMI stays next to the retained adapter. "
                              "Placeholder widths, full index arms and native PCR contacts remain open.")
+    pcr_preparation = deepcopy(product_view)
+    pcr_preparation.strand(
+        "possible original adapter-bearing cDNA", retained_strand.segs,
+        mod5=retained_strand.mod5, mod3=retained_strand.mod3,
+        label="Possible retained cDNA template with its original ligated UMI adapter",
+    )
     indexed = graph.product("indexed_cdna", "Dual-indexed control cDNA", MaterialKind.MOLECULAR,
-                            state=product_view, inferred=True, source=SOURCE)
+                            state=pcr_preparation, inferred=True, source=SOURCE)
     graph.react("index_pcr", "Amplify with a unique dual-index pair for 10–12 cycles",
                 StepKind.PCR,
                 ((recovered, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL),
@@ -201,7 +208,7 @@ def protocol_graph():
                                             "occupied footprints on that precursor or the study’s well."))
     ampure = graph.input("ampure", "0.8× AMPure XP cleanup", MaterialKind.SELECTION)
     cleaned = graph.product("cleaned_indexed_cdna", "Purified control library", MaterialKind.LIBRARY,
-                            state=indexed.state)
+                            state=product_view)
     cleanup_waste = graph.product("ampure_waste", "AMPure-separated fraction", MaterialKind.WASTE)
     graph.react("cleanup_indexed_cdna", "Purify the indexed cDNA", StepKind.CLEANUP,
                 ((indexed, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)),
@@ -276,8 +283,8 @@ def protocol_graph():
                                      "The current NEB 11.0_6/26 and earlier 10.1_1/26 combined manuals "
                                      "confirm one primer pair per well. These editions do not establish "
                                      "the study-era revision or exact BACS primer footprints and run index assignment. "
-                                     "The NEB protocol index also links the legacy standalone E6440 PDF "
-                                     "(manuale6440.pdf), which did not open during this source check. "
+                                     "The NEB protocol index distinguishes the standalone PCR and pooling guide from the product index spreadsheets. The standalone guide "
+                                     "(manuale6440.pdf) did not open during this source check. "
                                       "The product guide gives a nominal eight-base i7 and eight-base i5 pair. "
                                      "Its expected i5 orientation depends on the instrument workflow. The defining "
                                      "Methods identify the stock without selecting a well or establishing that either "
