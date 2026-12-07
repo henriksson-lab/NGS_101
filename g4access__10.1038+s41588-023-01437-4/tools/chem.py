@@ -19,9 +19,49 @@ KIT = "NEB E7645/E7103 manual, Version 6.1_5/20, Fig. 1 and §§1–4"
 def protocol_graph():
     graph = ProtocolGraph("G4access Raji workflow — size-selected DNA to paired reads",
                           authority=ARTICLE, representation="published_instance")
-    digest = graph.input(
+    digest_source = (
+        "Published G4access Methods, human-cell MNase digestion and short-fragment size selection"
+    )
+    lysate = graph.input(
+        "raji_lysate", "Raji MNase digest after RNase and proteinase K treatment",
+        MaterialKind.MOLECULAR, source=digest_source, primary=True)
+    sizing = graph.product("digest_sizing_aliquot", "125 µL MNase digest for quality control",
+                           MaterialKind.QC)
+    production = graph.product("digest_retained", "Digest retained for short-fragment isolation",
+                               MaterialKind.MOLECULAR)
+    graph.react("allocate_digest_sizing", "Separate a digest aliquot for quality control",
+                StepKind.SPLIT, ((lysate, InputRole.TEMPLATE),), (production, sizing),
+                source=digest_source)
+    qc_cleanup = graph.input("digest_qc_cleanup", "QIAquick PCR Purification Kit",
+                             MaterialKind.SELECTION, source=digest_source)
+    purified_sizing = graph.product("purified_digest_sizing", "Cleaned digest QC portion",
+                                    MaterialKind.QC)
+    sizing_waste = graph.product("digest_qc_cleanup_waste", "Removed QC cleanup material",
+                                 MaterialKind.WASTE)
+    graph.react("clean_digest_sizing", "Clean up the digest quality-control aliquot",
+                StepKind.CLEANUP, ((sizing, InputRole.TEMPLATE), (qc_cleanup, InputRole.SELECTION)),
+                (purified_sizing, sizing_waste), source=digest_source)
+    graph.discard(sizing_waste, "Removed from the analytical aliquot during column cleanup.")
+    qc_method = graph.input(
+        "digest_qc_method", "Agarose gel and high-sensitivity Bioanalyzer",
+        MaterialKind.CONDITION, source=digest_source)
+    sized_digest = graph.product("digest_qc_result", "Assayed MNase digest aliquot", MaterialKind.QC)
+    graph.react("verify_digest_size", "Check the MNase digest profile",
+                StepKind.GENERIC, ((purified_sizing, InputRole.TEMPLATE), (qc_method, InputRole.CONDITION)),
+                (sized_digest,), changes_molecule=False, source=digest_source)
+    graph.mark_terminal(Terminal(sized_digest.id, Disposition.QC,
+                                 "Digest quality-control material stays outside the library."))
+    extraction = graph.input("digest_extraction", "Phenol–chloroform and ethanol workup",
+                             MaterialKind.CONDITION, source=digest_source)
+    digest = graph.product(
         "purified_digest", "Phenol–chloroform-purified Raji MNase digest",
-        MaterialKind.MOLECULAR, source=ARTICLE, primary=True)
+        MaterialKind.MOLECULAR, source=digest_source)
+    digest_waste = graph.product("digest_extraction_waste", "Removed digest workup material",
+                                 MaterialKind.WASTE)
+    graph.react("purify_digest", "Purify DNA from the retained digest", StepKind.CLEANUP,
+                ((production, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)),
+                (digest, digest_waste), source=digest_source)
+    graph.discard(digest_waste, "Removed during extraction and precipitation.")
     gel = graph.input("size_selection_gel", "Polyacrylamide size selection",
                       MaterialKind.SELECTION, source=ARTICLE)
     excised = graph.product("excised_gel", "Excised gel containing the 0–100 bp DNA fraction",
@@ -78,6 +118,12 @@ def protocol_graph():
                 StepKind.SPLIT, ((library_stock, InputRole.TEMPLATE), (selection_basis, InputRole.CONDITION)),
                 (size_selected, unused), source=ARTICLE)
     graph.mark_terminal(Terminal(unused.id, Disposition.UNRESOLVED, "Remainder amount and fate unassigned."))
+    graph.declare_reviewed_scope(
+        (lysate.id, "allocate_digest_sizing", qc_cleanup.id, "clean_digest_sizing",
+         qc_method.id, "verify_digest_size",
+         extraction.id, "purify_digest", "size_selection_gel", "select_gel", "spin_filter",
+         "recover_gel_eluate", "precipitant", "precipitate_fragments", "allocate_fragment_sizing",
+         "fragment_analyzer", "verify_fragment_size", "titration_selection"), digest_source)
     kit = graph.input("kit", "NEBNext Ultra II DNA E7645S End Prep Enzyme Mix",
                       MaterialKind.CATALYST, source=KIT)
     end_prep_buffer = graph.input("end_prep_buffer", "NEBNext Ultra II End Prep Reaction Buffer",
@@ -220,7 +266,7 @@ def protocol_graph():
     graph.add_source_item(SourceItem(
         "open", "Study adapter and PCR oligo choice",
         "The E7645S library preparation kit is distinct from the separately supplied adapter and index oligos. Exact ligating arms, primer contacts, "
-        "index acquisition and the preparation up to the purified MNase digest remain open. The sequences in Supplementary Table S2 correspond to synthesis experiments, with no established assignment to the selected Raji library fragments."))
+        "index acquisition and the upstream preparation before the lysate supplied to the graph remain open. The sequences in Supplementary Table S2 correspond to synthesis experiments, with no established assignment to the selected Raji library fragments."))
     return graph
 
 
@@ -241,7 +287,7 @@ def render_page():
         head(title),
         '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_g4access.html">Research notes</a></p>',
-        info('The preview begins with the purified digest. Kit-family end preparation is shown with unresolved study adapter and primer orders.'),
+        info('The preview begins with the treated MNase digest. A separate aliquot is checked before the retained digest is purified. Kit-family end preparation is shown with unresolved study adapter and primer orders.'),
         workflow_panel(workflow),
         unresolved_read_content_table(
             plan.library, plan.limitation, plan.read_lengths, plan.acquired_roles,

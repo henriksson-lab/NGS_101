@@ -136,9 +136,13 @@ def clean(g,key,template,label):
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
  dna=g.input('dna','Human H1 genomic DNA',MaterialKind.BIOLOGICAL,state=sites('initial',include_controls=False),primary=True)
- shear=g.input('shear','source sonication; native fragment-size distribution unassigned',MaterialKind.CONDITION)
+ shear=g.input('shear','Source sonication; native fragment-size distribution unassigned',MaterialKind.CONDITION)
  fragmented=g.product('fragmented','sonicated genomic DNA',MaterialKind.MOLECULAR,state=sites('initial',include_controls=False))
  g.react('sonicate','Sonicate genomic DNA before treatment',StepKind.FRAGMENTATION,((dna,InputRole.TEMPLATE),(shear,InputRole.CONDITION)),(fragmented,))
+ g.declare_reviewed_scope(('dna', 'shear', 'sonicate'),
+                         'Yu et al. (2012), Results, Generation of Base-Resolution Maps of 5hmC in Embryonic Stem Cells, and '
+                         'Experimental Procedures, Glucosylation and Oxidation of Genomic DNA. '
+                         'Selected human H1 genomic DNA is sonicated before the modification reactions.')
  controls=g.input('controls','source C/5mC/5hmC spike-in DNA; selected constructs unassigned',MaterialKind.MOLECULAR)
  bgt=g.input('beta_gt',f'wild-type βGT;2012 source1µM,37°C{GLUCOSYLATION_MIN}min',MaterialKind.CATALYST)
  udp=g.input('udp_glucose','UDP-glucose, source glucose donor',MaterialKind.MOLECULAR)
@@ -323,9 +327,9 @@ def protocol_graph():
      'original_supplements_and_wgbs_oligos', 'Original spike-in and WGBS library orders',
      'The original Cell supplements remain unavailable through the checked routes. '
      'The later TAB-seq protocol and the Rev. B Illumina WGBS guide provide '
-     'comparisons. The exact study spike-ins, Rev. A adapter stocks, and occupied '
+     'comparisons. The genomic analysis identifies three cytosine-modification control domains. The exact study spike-in loci and orders, Rev. A adapter stocks, and occupied '
      'library primer contacts remain unassigned.'))
  return g
 
-REVIEWED=('dna','shear','sonicate','controls','beta_gt','udp_glucose','glucosylation_buffer','glucosylate','glucose_cleanup_reagent','glucose_cleanup','mtet1','tet_cofactors','oxidize','proteinase','proteolyse','biospin_reagent','biospin','qiagen_reagent','qiagen','bisulfite','bisulfite_convert','forward','reverse','polymerase','library_pcr','library')
+REVIEWED=('controls','beta_gt','udp_glucose','glucosylation_buffer','glucosylate','glucose_cleanup_reagent','glucose_cleanup','mtet1','tet_cofactors','oxidize','proteinase','proteolyse','biospin_reagent','biospin','qiagen_reagent','qiagen','bisulfite','bisulfite_convert','forward','reverse','polymerase','library_pcr','library')
 SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},protocol_graph=protocol_graph,oligos=lambda:())

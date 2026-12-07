@@ -83,3 +83,11 @@ Raji G4access DMSO replicates GSM5665731 and GSM5665732 match SRR16700957 and SR
 ### Checkpoint 3960 source follow-up
 
 The defining size-selection Methods verify the recovered short fragments with Bioanalyzer before library preparation. A separate analytical portion now leaves the recovered material before the 50 ng library allocation. The exact assay amount and native library oligos remain open. [Published Methods copy](https://studylib.net/doc/27792891/2023-esnault-et-al-nature-genetics)
+
+The human-cell Methods describe two distinct size checks. The first uses
+a 125 µL portion of the MNase digest after RNase and proteinase K treatment,
+with QIAquick purification before gel and Bioanalyzer analysis. The
+retained digest proceeds through phenol–chloroform purification and gel
+size selection. A separate Bioanalyzer check verifies the recovered
+short-fragment DNA before library allocation.
+[Published Methods copy](https://studylib.net/doc/27792891/2023-esnault-et-al-nature-genetics)

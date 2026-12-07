@@ -166,7 +166,8 @@ def protocol_graph():
                 source=SOURCE, changes_molecule=False)
     salt = graph.input("pcr_salt", "60 mM tetramethylammonium chloride", MaterialKind.CONDITION,
                        source=SOURCE)
-    thermal_program = graph.input("pcr_program", "Nine-cycle enrichment program in the published Methods",
+    thermal_program = graph.input("pcr_program", "50 µL PCR. Initial 45 s at 98 °C, nine cycles of 15 s at 98 °C, "
+                                  "30 s at 60 °C and 45 s at 72 °C, 2 °C/s ramp, then 5 min at 72 °C",
                                   MaterialKind.CONDITION, source=SOURCE)
     graph.declare_reviewed_scope((mix.id, "pcr_components", master_mix.id, "pcr_master_mix_components",
                                   salt.id, thermal_program.id), SOURCE)

@@ -140,9 +140,10 @@ def preparation_graph(branch='b'):
         b.cleanup(prefix+'_ethanol','Sourceethanolprecipitationwithglycogencarrier',ports=(b.inp(prefix+'_glycogen','Actualsourceglycogen molecularcarrier',K.MOLECULAR,R.STRUCTURAL),),state=b.x.state)
     def finish(prefix,cycles,is_a=False):
         if is_a:
-            insert = Construct([Segment('Sheared genomic duplex interval', 'N' * 24,
-                                        placeholder=True, note='Schematic span')])
+            insert = Construct(b.x.state.strands['top'].segs,
+                               name='Interior inherited from the selected sheared fraction')
             blunt = Scene.duplex(insert.segments, label='Representative end-repaired TruSeq LT duplex')
+            blunt.note('top', 'The same sheared interior is retained. The kit reference supplies blunt end geometry.')
             b.op(prefix+'_library_repair', 'INFERRED — end-repair the sheared fragment',
                  ports=(b.cat(prefix+'_end_repair_mix', 'TruSeq LT End Repair Mix'),),
                  kind=S.END_REPAIR, state=blunt, source=TRUSEQ_LT_GUIDE)
@@ -284,11 +285,29 @@ def preparation_graph(branch='b'):
     if branch=='a':
         p1=g.product('p1','ActualTEST500-retainedbeadP1; mostlycovalentG, notpure',K.MOLECULAR);p2=g.product('p2','ActualTEST500releasedP2 includingTandresealedG, notpure',K.MOLECULAR)
         g.react('salt_fractionate','SourceTEST5004CphysicalP1/P2fractionation',S.CLEANUP,((b.x,R.TEMPLATE),b.inp('test500','ActualTEST500.5MNaCl')),(p1,p2))
+        g.declare_reviewed_scope(
+            ('test500', 'salt_fractionate'),
+            'Published PMC7596052 JATS line 168 and Supplementary Fig. S1, physical P1/P2 separation.')
         for prefix,fraction in [('p1',p1),('p2',p2)]:
             b.x=fraction;recover(prefix)
-            b.op(prefix+'_covaris','SourceCovarisS2~200bp',ports=(b.inp(prefix+'_shear','ActualsourceCovarisconditions; exactdoseunassigned'),))
+            sheared = Scene.duplex(
+                [Segment('Sheared genomic duplex interior', 'N' * 24, placeholder=True,
+                         note='Schematic span from this fraction')],
+                label='Representative interior of the sheared fragment')
+            sheared.note('top', 'Before end repair the source does not assign individual terminal structures.')
+            b.op(prefix + '_covaris', 'Shear this DNA fraction to approximately 200 bp with Covaris S2',
+                 ports=(b.inp(prefix + '_shear', 'Covaris S2 conditions; exact dose unassigned'),),
+                 kind=S.FRAGMENTATION, state=sheared,
+                 source='Published PMC7596052 JATS line 170, eTIPa-seq library preparation')
             b.allocate(prefix+'_library_input','SI6FigS1p2 reports485ng DNAusedforsequencing; actualkitinputdilution/allocationunassembled','Actualsource485ngsequencingpreparationclass; not a new reagent dose','UntransferredDNAstock/fateunassigned')
             finish(prefix,10,True)
+            g.declare_reviewed_scope(
+                tuple(prefix + suffix for suffix in (
+                    '_digest', '_rnase_a', '_pk', '_organic', '_organic_conditions',
+                    '_ethanol', '_ethanol_conditions', '_glycogen', '_covaris', '_shear',
+                    '_library_pcr')),
+                'Published PMC7596052 JATS lines 168–170, separate P1 and P2 recovery, '
+                'Covaris shearing and ten-cycle TruSeq LT PCR. Exact stock orders remain open.')
     else:
         insert = Construct([Segment('Topo II-associated DNA interior', 'X' * 24, placeholder=True)])
         blunt = Scene.duplex(list(insert), label='Representative blunt on-bead DNA fragment')

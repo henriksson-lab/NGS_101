@@ -7,7 +7,7 @@ from chemdraw import Scene,Segment,feature,revcomp
 from illumina import P5,P7
 from nextera import S5,S7,ME
 from pcr import PCRGeometry
-from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceCoverage,SourceItem
+from protocol_graph import DetailView,SourceClaim,SourceDiscrepancy,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceCoverage,SourceItem
 from protocol_model import role
 from restriction import DPNII
 AUTHORITY='PublishedPMC8979432main143/147/151/153/157; publishedS4Tableactualp1. Closed2originals.'
@@ -166,6 +166,16 @@ def protocol_graph():
         inp('release_buffer','50 µL TAPS/SDS Release Buffer. The source lists two EDTA values; concentration unresolved.')),
        kind=S.DEPROTEINIZATION, state=x.state,
        product='Tagged DNA in the post-Proteinase K release mixture with other tissue and reagent components')
+    g.annotate(SourceDiscrepancy(
+        'release', 'EDTA concentration in the post-tagmentation release buffer',
+        (SourceClaim('Published HiCuT directed tagmentation Methods, PMC8979432 line 153',
+                     'The buffer description first lists 0.2 mM EDTA.'),
+         SourceClaim('Same Methods paragraph, later in the same buffer description',
+                     'The description also lists 22.5 mM EDTA.')),
+        'Retain the reported Proteinase K release and separate its DNA-containing supernatant.',
+        'The two values describe the same release step.',
+        'The intended EDTA amount and exact release-buffer formulation remain unassigned.',
+    ))
     released=g.product('release_supernatant','Collected DNA-containing release supernatant',K.MOLECULAR,state=x.state)
     pellet=g.product('release_pellet','Residual material after release',K.MOLECULAR)
     g.react('collect_release','Collect the new supernatant after DNA release',S.SPLIT,
@@ -333,6 +343,8 @@ PAGE_FILE = 'hicut.html'
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
 
     graph = protocol_graph()
     return '\n'.join((
@@ -342,6 +354,7 @@ def render_page():
         info('Private preview. The printed indexing primer stocks carry through fill-in and '
              'cycling in the same mixture. Their occupied sites and the complete library '
              'remain unresolved.'),
+        render_annotations(graph, AnnotationSlot.INTRO),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</main>',
     ))

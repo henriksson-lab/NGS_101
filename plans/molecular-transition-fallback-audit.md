@@ -6604,3 +6604,11 @@ source-inventory findings where reviewed originals support concrete
 operations. Group fixes by the exact source section and the material
 path it establishes. Record known stage boundaries independently of
 unresolved adapter sequences, geometry and publication status.
+
+### Checkpoint 12220 verify physical QC allocations and remaining routes
+
+Use the graph verifier's terminal-type findings to check analytical material
+at its actual split. Type a QC aliquot from the modeled allocation and check
+that its retained counterpart still feeds the production branch. For the
+rest of the batch, prioritize nearby source and molecular gates that a
+bounded check of the selected original can resolve.

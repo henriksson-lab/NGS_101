@@ -20,7 +20,9 @@ class B:
         y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder,disposition=Disposition.UNRESOLVED):
-        y=self.g.product(key+'_selected',selected,K.MOLECULAR,state=self.x.state);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR,state=self.x.state)
+        y=self.g.product(key+'_selected',selected,K.MOLECULAR,state=self.x.state)
+        remainder_kind = K.QC if disposition is Disposition.QC else K.MOLECULAR
+        r=self.g.product(key+'_remainder',remainder,remainder_kind,state=self.x.state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,disposition,remainder));self.x=y;return y
 
 def unknown_scene():
@@ -136,7 +138,17 @@ def protocol_graph():
     for i,(linear,splint)in enumerate(CIRCLES.items()):
         key='circle'+str(i+1);local_circle_window(linear);b.x=oligo_input(b,key+'_linear',linear,'Actualsource5PlinearUMIcircleprecursor '+linear);sp=oligo_input(b,key+'_splint',splint,'Actualsource16ntshortsplint '+splint)
         b.op(key+'_ligate','SourceT4ligase/shortsplintmakesCirc6G1orCirc7G1',S.MAGIC,((sp,R.STRUCTURAL),b.stock(key+'_ligase','ActualT4DNAligase'),b.cond(key+'_conditions','Detailedcircleligationdose/programmeunassembled')),reason='ActualTable3mappedcircleprecursor/splint; local8+8windowpairs, fulloccupiedproduct/alias24versus21equivalenceunassembled.')
-        b.clean(key+'_clean','SourceZymoOligoConcentratorspincolumn');b.split(key+'_qc','ActualTBEureagelQCaliquot','Actualproductioncirclestock','ActualanalyticalQCaliquot',Disposition.QC);b.split(key+'_anneal_input','Actual100nMcircleinputselectedfrompreparedstock','Actualcircleannealinput','Actualuntransferredcirclestock');circle_inputs.append(b.x)
+        b.clean(key + '_clean', 'Purify the circles on the Zymo Oligo Concentrator column')
+        b.split(key + '_qc', 'Check circle size and purity by TBE–urea gel',
+                'Retained circle stock', 'Analytical gel portion; amount unassigned', Disposition.QC)
+        b.split(key + '_anneal_input', 'Select the circle contribution for hybridization',
+                'Circle input for the 100 nM hybridization mixture', 'Untransferred circle stock')
+        g.declare_reviewed_scope(
+            (key + '_clean_condition', key + '_clean', key + '_qc', key + '_anneal_input'),
+            'Published PMC12339006 Methods line 214, circle purification, gel assay and '
+            'hybridization. The amount used for the gel remains unassigned.',
+        )
+        circle_inputs.append(b.x)
     b.x=anchored;b.op('circle_anneal','100nMeachCirc6G1/7G1hybridize40Cnight',S.HYBRIDIZATION,tuple((x,R.STRUCTURAL)for x in circle_inputs)+(b.cond('circle_hyb','2xSSC/10percentformamide/.1percentTween'),));b.clean('circle_wash','40Chybridizationwash/2xSSCT/1xSSCT/PBST')
     b.op('pre_rca','SelectENHANCEDpreRCA25ngulg32/1mMdNTP/.04UulT4DNApol',S.MAGIC,(b.stock('pre_rca_pol','ActualT4DNApolymerase'),b.stock('pre_rca_nt','Actual1mMdNTP',K.MOLECULAR,R.STRUCTURAL),b.stock('pre_rca_g32','ActualT4gene32protein',K.MOLECULAR,R.STRUCTURAL),b.cond('pre_rca_buffer','NEBuffer2.1; normal100uMdNTPalternativeoutsidegraph')),reason='Sourceinitialonce-copyUMIextensionbeforeRCA, fullheterogeneousoccupiedproductsunassembled.')
     b.op('rca','Phi29.2Uul/d(AUGC)TP250uM/g32/albumin4C1h30Cnight',S.MAGIC,(b.stock('phi29','Actualphi29'),b.stock('rca_nt','ActualsourceDNAprecursorsdA/dU/dG/dC, NOTsubstituteddT',K.MOLECULAR,R.STRUCTURAL),b.stock('rca_carriers','Actualg32/albumin',K.MOLECULAR,R.STRUCTURAL),b.cond('rca_buffer','Sourcephi29buffer, optionalfluoresceindUTPimagingnotadded')),reason='SourceanchoredtandemUMIDNAnanoballs; fullconcatemer/size/diffusion/yieldunassembled, notdeterministicspatialprediction.');b.clean('rca_wash','3x2xSSCT')
@@ -153,6 +165,19 @@ def protocol_graph():
     b.op('ivt_rt_anneal','Primers/dNTP500uM65C5min/ice BEFOREenzymeaddition',S.THERMAL_TREATMENT,((rt1,R.STRUCTURAL),(rt2,R.STRUCTURAL),b.stock('ivt_rt_nt','Actual500uMdNTP',K.MOLECULAR,R.STRUCTURAL),b.cond('ivt_rt_anneal_condition','Sourceprogramme')))
     b.op('ivt_rt','AddSSIII10Uul/Superase/5mMDTT/FSbuffer50C1h70C15min',S.MAGIC,(b.stock('ivt_ssiii','ActualSSIII'),b.stock('ivt_rt_inhibitor','ActualSuperase',K.MOLECULAR,R.STRUCTURAL),b.cond('ivt_rt_buffer','FSbuffer/DTT')),reason='SourceRNApostDNase/carryingactualexternalprimers/NTs fromanneal; nofreshprimer/NTaddition orwholeproductsproof.')
     b.op('ivt_exo','ExoI3.3Uul37C30min80C20min',S.DIGESTION,(b.stock('ivt_exo_stock','ActualExoI'),b.cond('ivt_exo_condition','Sourceprogramme')))
+    g.declare_reviewed_scope(
+        ('gel_denature_buffer', 'gel_denature', 'gel_stop_buffer', 'gel_stop',
+         'post_gel_pk_stock', 'post_gel_pk_buffer', 'post_gel_pk'),
+        'Published PMC12339006 Methods line 226, post-IVT hydrogel denaturation and recovery.',
+    )
+    g.declare_reviewed_scope(
+        ('rna_isolate_condition', 'rna_isolate', 'dnase_stock', 'dnase_buffer', 'dnase',
+         'rna_reclean_condition', 'rna_reclean', 'ivt_rt_uei', 'ivt_rt_cdna', 'ivt_rt_nt',
+         'ivt_rt_anneal_condition', 'ivt_rt_anneal', 'ivt_ssiii', 'ivt_rt_inhibitor',
+         'ivt_rt_buffer', 'ivt_rt', 'ivt_exo_stock', 'ivt_exo_condition', 'ivt_exo'),
+        'Published PMC12339006 Methods line 230, IVT RNA isolation and cDNA synthesis. '
+        'The source supplies addition order and workup; occupied RT sites remain open.',
+    )
     recovered_state = unknown_scene()
     recovered = g.product('post_rt_pcr_stock','Post-RT and exonuclease-treated stock for PCR',
                           K.MOLECULAR,state=recovered_state)
@@ -169,12 +194,17 @@ def protocol_graph():
         Segment('Unassigned amplified interval', 'XXXXXXXX', placeholder=True),
         *reversed(complement_segments(cdna_reverse)),
     ), label='INFERRED — cDNA product bounded by the reported PCR primers')
+    pcr_source = 'Published PMC12339006 Methods line 234, cDNA and UEI library preparation.'
+    g.declare_reviewed_scope(
+        ('identify_post_rt_pcr_stock', 'allocate_pcr_templates'), pcr_source,
+    )
     products=[]
     for i,template in enumerate(allocations):
         kind='cdna'if i<4 else'uei';key=kind+'_pcr'+str(i if i<4 else i-4);b.x=template
         program='95C2min/5cycles95C30s56C30s68C2min/20cycles95C30s68C2min/68C5min'if kind=='cdna'else'95C2min/1cycle95C30s66C30s68C2min/18cycles95C30s68C2min/68C5min'
         b.op(key,'Source'+kind+'PCR '+program,S.PCR,pcr_inputs(b,key,kind),geometry=PCRGeometry.unavailable(template.state,reason='Wholeoccupiedprimerlanding/heterogeneousampliconproductsunassembled; sourcewholeprimers/blockersretained.'),
              state=cdna_product if kind == 'cdna' else None);products.append(b.x)
+        g.declare_reviewed_scope((key + '_master', key + '_components', key), pcr_source)
     cleaned = {}
     for family, family_products in (('cdna', products[:4]), ('uei', products[4:])):
         key = family + '_pcr_cleanup'
@@ -188,19 +218,23 @@ def protocol_graph():
                 (*((product, R.TEMPLATE) for product in family_products), beads),
                 (kept, excluded))
         g.discard(excluded, 'Physical cleanup fractions excluded from the library')
+        g.declare_reviewed_scope((key + '_beads', key), pcr_source)
         cleaned[family] = kept
     custom=oligo_input(b,'custom_sbs3b_stock','SBS3B','Actualcustomspike-insequencingprimerstock, exactrunallocationunassembled');g.mark_terminal(Terminal(custom.id,Disposition.UNRESOLVED,'SourcecustomSBS3Baddedtosequencerrun; physicalper-library/poolallocationsoutsidepartialgraph, notinventedtwodoses.'))
     run_source = 'Published PMC12339006 Methods line 234, embryo library acquisition'
     platform = g.input('embryo_nextseq_500', 'Illumina NextSeq 500', K.CONDITION,
                        source=run_source)
     for kind, stock in cleaned.items():
-        b.x=stock;b.split(kind+'_quant','Actualsourceanalyticalquantificationaliquot, method/amountunassembled','Actualremainingproductionlibrary','Actualanalyticalaliquotnotreturned',Disposition.QC)
+        b.x = stock
+        b.op(kind + '_quant', 'Quantify purified library before acquisition',
+             S.GENERIC, state=stock.state,
+             product='Quantified library; sampling and measurement method unassigned')
         library = g.product(kind + '_library', kind + ' sequencing library', K.LIBRARY,
                             state=b.x.state)
         g.react(kind + '_load', 'Select library for NextSeq 500', S.GENERIC,
                 ((b.x, R.TEMPLATE), (platform, R.CONDITION)), (library,),
                 changes_molecule=False, source=run_source)
-        g.declare_reviewed_scope((kind + '_load', library.id), run_source)
+        g.declare_reviewed_scope((kind + '_quant', kind + '_load', library.id), run_source)
         g.sequence(library, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': 112, 'Read 2': 44},

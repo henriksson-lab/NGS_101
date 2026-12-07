@@ -409,17 +409,21 @@ def protocol_graph():
         retained_pcr1 = b.x.state
         assay_index = pcr2_reverse.segments[1]
         forward_prefix = pcr2_forward.segments[0]
+        reverse_prefix, _, reverse_arm = pcr2_reverse.segments
         amplified_pcr2 = Scene.duplex([
             Segment('Source PCR2_for outer P5 region', forward_prefix.top, inferred=True),
             Segment('Unassigned sequence before the sample barcode', 'N' * 8, placeholder=True),
             Segment('T7-derived sample barcode', 'N' * 6, placeholder=True,
                     inferred=True, feature=SAMPLE_INDEX_1),
             Segment('Unassigned intervening PCR2 DNA', 'N' * 24, placeholder=True),
+            Segment('Copied PCR2_rev SBS12 arm', revcomp(reverse_arm.top), inferred=True),
             Segment('Assay index-derived interval', 'N' * len(assay_index.top), placeholder=True,
                     inferred=True, feature=assay_index.feature),
+            Segment('Copied PCR2_rev outer P7 region', revcomp(reverse_prefix.top), inferred=True),
         ], label='INFERRED — retained barcode intervals of the ' + name + ' PCR2 class')
         amplified_pcr2.note('top', 'Both identifier roles are source-reported. '
-                                   'The shown P5 region follows PCR2_for incorporation. The assay member, other '
+                                   'The shown P5 region follows PCR2_for incorporation. The SBS12-to-P7 boundary follows '
+                                   'PCR2_rev incorporation and copying. The assay member, other '
                                    'outer intervals and intervening span remain unresolved.')
         forward = b.stock(name + '_pcr2_forward', 'Table S2 forward primer',
                           K.OLIGO, R.STRUCTURAL, state=pcr2_forward)

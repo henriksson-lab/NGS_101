@@ -22,8 +22,15 @@ def cleanup(g,key,x,label):
 def split(g,key,x,labels):
  ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
 
-def assay(g,key,x,label):
- y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
+def assay(g, key, x, label, *, source):
+ retained = g.product(key + '_0', 'Retained preparation after analytical sampling',
+                      K.MOLECULAR, state=x.state, chemical_state=x.chemical_state)
+ analytical = g.product(key + '_1', label, K.QC, state=x.state, chemical_state=x.chemical_state)
+ g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (retained, analytical),
+         changes_molecule=False, source=source)
+ g.mark_terminal(Terminal(analytical.id, Disposition.QC, 'Separate analytical material.'))
+ g.declare_reviewed_scope((key,), source)
+ return retained
 
 def oligo_scene(name,seq,mod5='',mod3=''):
  s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
@@ -161,7 +168,8 @@ def protocol_graph():
          ((x,R.TEMPLATE),(ligase,R.CATALYST)),(reporter,),geometry=geometry)
  x=reporter
  x=cleanup(g,'ligated_cell_wash',x,'Source3x500ulPBST washes and20um filtration; retained cells carry ligatedDNA reporters, actualcellloss not predicted')
- x=assay(g,'count_cells',x,'Separate source hemocytometer/single-cell-suspension check allocation')
+ x=assay(g, 'count_cells', x, 'Sample the ligated cells for counting and suspension QC',
+         source='Published HyPR-seq, Experimental Protocol, p. 33410, before Generation of emulsions.')
  used,rest=split(g,'cell_allocation',x,('Source2000cells for25ul emulsionPCR premix','Unused source ligated-cell stock; amount/fate unassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No implicit whole-cell-stock consumption.'))
  beads=g.input('beads','Source20000custom68mer photocleavable primer beads per25ul premix',K.OLIGO,state=bead_stock());idx=g.input('indexing_primer','Source500nM indexing primer from actualDatasetS3; whole body/samplevalue unreviewed',K.OLIGO,state=unknown('Source DatasetS3 indexing primer'))
  mix=g.input('evagreen','Source12.5ul2xEvaGreenSupermix plus buffers/water to25ul premix; catalyst and droplets oil components not fully assembled',K.CONDITION);premix=g.product('pcr_premix','Source25ul cells+beads+indexingprimer+PCRreagents physical mixture',K.MOLECULAR);g.react('premix','Source co-loaded cell/bead/PCR mixture before emulsification',S.GENERIC,((used,R.TEMPLATE),(beads,R.STRUCTURAL),(idx,R.STRUCTURAL),(mix,R.CONDITION)),(premix,),changes_molecule=False)
@@ -200,8 +208,9 @@ def protocol_graph():
  pool=x
  x=cleanup(g,'break_emulsions',pool,'Source40ul97%PFO,vortex5s/1000g1min; recover TOPaqueous layer, separate oil/otherphase waste')
  x=cleanup(g,'spri',x,'Source1.8xSPRI cleanup of aqueous amplicons')
- x=assay(g,'gel_qc',x,'Separate source gelQC around206bp and primer-dimercheck; not preparative gel size extraction')
- x=assay(g,'qubit_qc',x,'Separate source Qubitquantification aliquot')
+ qc_source = 'Published HyPR-seq, Experimental Protocol, p. 33410, Generation of emulsions.'
+ x=assay(g, 'gel_qc', x, 'Check the library aliquot for the reported 206 bp band and primer dimers', source=qc_source)
+ x=assay(g, 'qubit_qc', x, 'Sample the library for Qubit quantification', source=qc_source)
  return finish(g,x,'SourceMiSeq6pMorNextSeq5501.8pM;Read1=35bp customREAD1,customINDEX1,both;NextSeq also customINDEX2. '+INDEXING_NOTICE+' ReporterUMIs label hybridization/ligation events; many probes can bind sameRNA, not oneUMI-per-nativeRNA guarantee. Bead merging is computational, not chemical barcode fusion. UnselectedactualRNAvariant/modification is not directly sequenced.')
 
 PAGE_FILE = 'hypr-seq.html'

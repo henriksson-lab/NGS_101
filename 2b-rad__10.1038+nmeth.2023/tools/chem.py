@@ -97,7 +97,7 @@ class InvertedTCapInventory:
     @property
     def extendable_3oh(self):return False
     @property
-    def bond_geometry(self):return 'Table10selectedterminalinverted-dTnoncanonicalpolarity;exactbondgeometryunassembled'
+    def bond_geometry(self):return 'Published Supplementary File Appendix 1: inverted dT blocks the short strand 3′ end; exact noncanonical bond not drawn'
     @property
     def appendix_equivalence(self):return 'Unreviewed:postfixT(invT)mayannotateterminalTorindicateaddition;fullchemicalequivalence/sourceapplicabilitynotasserted'
     def selected_extension(self,bases):raise ValueError('BlockedterminalinvertedTcannotbeordinary3OHextensionprimer')
@@ -322,7 +322,7 @@ def protocol_graph():
         pcr_source)
     g.declare_reviewed_scope(
         ('gel_condition', 'gel'), 'Published 2b-RAD Supplementary Methods, SOLiD Purification')
-    g.add_source_item(SourceItem('pending','Historic SOLiD adapter, run priming and cap-bond geometry','The recovered version of record separates first PCR, gel recovery and barcoding PCR. The graph follows the differently organized detailed SOLiD AlfI supplement. Exact acquired cycles, cap geometry and primer contacts remain open.'))
+    g.add_source_item(SourceItem('pending','Historic SOLiD adapter, run priming and cap-bond geometry','The recovered version of record separates first PCR, gel recovery and barcoding PCR. The graph follows the differently organized detailed SOLiD AlfI supplement. Appendix 1 establishes the inverted dT cap as a 3′ extension block. Its exact bond depiction, occupied native primer contacts and acquired instrument cycles remain open.'))
     return g
 
 PAGE_FILE = '2b-rad.html'

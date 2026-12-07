@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceClaim,SourceDiscrepancy,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import AnnotationSlot,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceClaim,SourceDiscrepancy,SourceItem,SequencingPlan,Terminal,Disposition
 from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import P5, P5_RC, P7, P7_RC
@@ -17,7 +17,7 @@ INITIAL='SourceNA12878genomicDNA;20ngfragmentedDNAusedforlibrary; selected5hydro
 READOUT = ('The selected NA12878 NovaSeq S4 run used no index cycles. The HCT116 '
            'NovaSeq X run used a separate 161-base mate length and eight index cycles. '
            'The analysis classifies mates after trimming. Native primer placement remains open.')
-DEFERRED='Full12TableS1 oligo chemical orderings andquadruplex/USER/endgeometry unassembled although originaltablevisuallyread; source16ulpostconversioneluate vs20ulPCRinput unresolved; The cited CODEC analysis supports demultiplexing and trimming. Exact historical Methyl-CODEC kit formulations and any remaining procedural dependencies remain open.'
+DEFERRED='Full12TableS1 oligo chemical orderings andquadruplex/USER/endgeometry unassembled although originaltablevisuallyread; source16ulpostconversioneluate vs20ulPCRinput unresolved; The cited CODEC analysis supports demultiplexing and trimming. The Q5U catalyst dilution and accompanying reaction components remain unassigned, along with exact historical kit formulations and remaining procedural dependencies.'
 
 PAGE_FILE = "methyl-codec.html"
 ADAP5_1_INDEX_ARM = "CTTGAACGGACTGTCCAC"
@@ -282,8 +282,14 @@ def protocol_graph():
     q5u_source = ('Methyl-CODEC Library amplification and NEB M0515 product instructions. '
                   'The article specifies 25 µL with M0515; the vendor supplies an enzyme '
                   'and separate reaction buffer. The study reaction formulation remains open.')
-    polymerase = g.input('pcr_stock', 'Q5U Hot Start High-Fidelity DNA Polymerase M0515',
-                        K.CATALYST, source=q5u_source)
+    q5u_stock = g.input('pcr_stock', 'Q5U-containing contribution reported as 25 µL',
+                        K.MOLECULAR, source=q5u_source)
+    polymerase = g.product('pcr_polymerase', 'Source Q5U Hot Start DNA polymerase contribution',
+                           K.CATALYST)
+    g.react('pcr_stock_inventory', 'Identify the catalyst contribution from the reported Q5U supply',
+            S.GENERIC, ((q5u_stock, R.TEMPLATE),), (polymerase,), changes_molecule=False,
+            source=q5u_source)
+    g.declare_reviewed_scope(('pcr_stock_inventory',), q5u_source)
     amplified = g.product('pcr_product', 'Amplified DNA reporting copied uracil as thymine',
                           K.MOLECULAR, state=conversion_products('T'))
     g.react('pcr', 'Amplify the converted library', S.PCR,
@@ -302,7 +308,8 @@ def protocol_graph():
                      'The converted library is eluted in 16 µL after cleanup.')),
         'Carry the recovered converted DNA forward to PCR.',
         'Both amounts refer to the transition from post-conversion purification to amplification.',
-        'Any intervening dilution, pooling, or additional transfer remains unassigned.'))
+        'Any intervening dilution, pooling, or additional transfer remains unassigned.',
+        slot=AnnotationSlot.AFTER_WORKFLOW))
     for arm, extension, reciprocal in _conditional_first_contacts(x.state):
         g.annotate(DetailView(
             "pcr", f"INFERRED — conditional {arm} contact on a converted single strand",

@@ -457,6 +457,20 @@ def graph_for_cleanup(short_fragments=None):
         ('final_whole_f', 'final_whole_r', 'final_whole_kapa', 'final_whole_qpcr',
          'final_carrier_f', 'final_carrier_r', 'final_carrier_kapa', 'final_carrier_qpcr'),
         'Published Methods, PMC6280763 lines 191 and 199 and Tables S6–S7, final diagnostic assays.')
+    g.declare_reviewed_scope(
+        ('cage', 'cage_linker_5', 'cage_linker_5_stock', 'cage_linker_5_ligase',
+         'cage_linker_5_cleanup', 'cage_linker_5_cleanup_selection',
+         'cage_linker_5_second_cleanup', 'cage_linker_5_second_cleanup_selection',
+         'cage_linker_3', 'cage_linker_3_stock', 'cage_linker_3_ligase',
+         'cage_linker_3_cleanup', 'cage_linker_3_cleanup_selection'),
+        'SLIC-CAGE Methods line 185 and delegated Murata et al. 2014 §§3.15–3.18, '
+        'cDNA input, ordered linker ligations and three recoveries. Coverage of the '
+        'incoming cDNA boundary does not assert full RT/cap-trapping construction. '
+        'The child keeps samples separate and avoids complete centrifugal drying.')
+    g.declare_reviewed_scope(
+        ('final_qc', 'measure_picogreen', 'picogreen_reagent'),
+        'SLIC-CAGE Methods line 199 and Supplemental Fig. S20, '
+        'separate carrier assessment and library concentration measurements.')
     g.add_source_item(SourceItem('pending','Remaining Murata 2014 preparation sections and full carrier, cap, RT and library geometry','Publishedchild explicitly inherits named2014component with local pooling/drying exceptions; no whole recipe imported. Additional source records/code/results remain uninspected, not declared irrelevant or chemically absent.'))
     return g
 def protocol_graph():return graph_for_cleanup()

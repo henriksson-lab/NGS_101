@@ -424,7 +424,7 @@ def protocol_graph():
         denatured_view.strand(name, x.state.strands[name].segs,
                               label='Independent library population after denaturation')
     op('denature','Denature pooled libraries for loading',
-       ports=(inp('denaturation_conditions','Actualsourceinstrumentloadingprogrammeunassembled'),),
+       ports=(inp('denaturation_conditions','Illumina denaturation and loading guideline; exact revision and working conditions unassigned'),),
        kind=S.THERMAL_TREATMENT,state=denatured_view,
        product='Denatured pool with representative indexed sample molecules and PhiX')
     alloc('loading','ActualHiSeqloadingallocation; volumeunassigned')
@@ -484,7 +484,7 @@ def protocol_graph():
         'Published RELACS, PMC6281648 Methods line 189, USER opening and enrichment PCR. '
         'Exact native universal and indexed primer orders remain open.')
     g.declare_reviewed_scope(
-        ('pool_allocation', 'other_finished_libraries', 'phix', 'final_pool', 'denature',
+        ('pool_allocation', 'other_finished_libraries', 'phix', 'final_pool', 'denature', 'denaturation_conditions',
          'loading', 'load', library.id),
         'Published RELACS, PMC6281648 Methods line 197, library pool, denaturation and loading; '
         'matched archive SRR6761485 identifies the selected instrument record.')

@@ -369,21 +369,22 @@ def protocol_graph():
             source=finishing_source)
     g.discard(pcr_waste, 'Physical cleanup fractions.')
     qubit = g.product('qubit', 'Qubit concentration-measurement aliquot', K.QC,
-                      state=cleaned.state, inferred=True)
+                      state=cleaned.state, chemical_state=cleaned.chemical_state, inferred=True)
     tape = g.product('tapestation', 'TapeStation size-measurement aliquot', K.QC,
-                     state=cleaned.state, inferred=True)
+                     state=cleaned.state, chemical_state=cleaned.chemical_state, inferred=True)
     library = g.product('library', 'Library allocation for NextSeq 500', K.LIBRARY,
                         state=cleaned.state, chemical_state=cleaned.chemical_state, inferred=True)
     g.react('allocate_qc', 'Allocate cleaned library for QC and sequencing', S.SPLIT,
-            ((cleaned, R.TEMPLATE),), (qubit, tape, library))
+            ((cleaned, R.TEMPLATE),), (qubit, tape, library),
+            changes_molecule=False, source=finishing_source)
     qubit_instrument = g.input('qubit_instrument', 'Qubit fluorometer', K.CONDITION,
                                source=finishing_source)
     tape_instrument = g.input('tapestation_instrument', 'Agilent TapeStation', K.CONDITION,
                               source=finishing_source)
     measured = g.product('qubit_measured', 'Assayed Qubit material', K.QC,
-                         chemical_state=qubit.chemical_state)
+                         state=qubit.state, chemical_state=qubit.chemical_state)
     sized = g.product('tapestation_measured', 'Assayed TapeStation material', K.QC,
-                      chemical_state=tape.chemical_state)
+                      state=tape.state, chemical_state=tape.chemical_state)
     concentration = g.product('qubit_concentration', 'Measured library concentration',
                               K.CONDITION)
     distribution = g.product('tapestation_distribution', 'Measured library size distribution',

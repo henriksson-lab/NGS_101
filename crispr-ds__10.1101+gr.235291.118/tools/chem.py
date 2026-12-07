@@ -23,8 +23,14 @@ def cleanup(g,key,x,label,*,state=None):
 def split(g,key,x,labels):
  ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
 
-def assay(g,key,x,label):
- y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
+def assay(g, key, x, label):
+    kept = g.product(key + '_0', 'Retained preparation after source assay allocation; assay amount unassigned',
+                     K.MOLECULAR, state=x.state)
+    analytic = g.product(key + '_1', label, K.QC, state=x.state)
+    g.react(key, key, S.SPLIT, ((x, R.TEMPLATE),), (kept, analytic), changes_molecule=False)
+    g.mark_terminal(Terminal(analytic.id, Disposition.QC,
+                             'Separate analytical material; no implicit return to preparation.'))
+    return kept
 
 def pcr(g, key, x, label, primers):
     ps = [g.input(key + '_p' + str(i), lab, K.OLIGO, state=state)

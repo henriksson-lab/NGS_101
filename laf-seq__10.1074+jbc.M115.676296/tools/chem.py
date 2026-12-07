@@ -98,24 +98,31 @@ def protocol_graph():
                 StepKind.CLEANUP, ((ligated, InputRole.TEMPLATE), (capture, InputRole.SELECTION)),
                 (bound, capture_waste))
     graph.discard(capture_waste, "Outside the selected bead preparation.")
-    release = graph.input("release_buffer", "Published alkaline elution of the ligated library",
+    release = graph.input("release_buffer", "25% ammonium hydroxide for alkaline elution",
                           MaterialKind.CONDITION, source=SOURCE)
     eluted = strand(original, mod3="inverted dT")
     eluted.junction("dna", "5′ adapter P1", insert.name, "Retained P1 ligation junction")
-    recovered = graph.product("recovered_ssdna", "Eluted and recovered dual-adapter single-stranded DNA",
+    eluate = graph.product("eluted_ssdna", "Alkaline eluate of dual-adapter single-stranded DNA",
                               MaterialKind.MOLECULAR, state=eluted, chemical_state=original)
     residual_beads = graph.product("release_beads", "Separated bead-bound fraction with the affinity-splint class",
                                   MaterialKind.MOLECULAR, state=splint.state)
-    graph.react("recover_ligated_dna", "Elute the dual-adapter fragments from capture beads and dry",
+    graph.react("recover_ligated_dna", "Elute the dual-adapter fragments from capture beads",
                 StepKind.CLEANUP, ((bound, InputRole.TEMPLATE), (release, InputRole.CONDITION)),
-                (recovered, residual_beads), source=SOURCE)
+                (eluate, residual_beads), source=SOURCE)
     graph.mark_terminal(Terminal(residual_beads.id, Disposition.UNRESOLVED,
                                  "Residual bead-associated material is outside the recovered PCR input."))
+    vacuum = graph.input("vacuum_drying", "Vacuum drying after alkaline elution",
+                         MaterialKind.CONDITION, source=SOURCE)
+    recovered = graph.product("recovered_ssdna", "Vacuum-dried dual-adapter single-stranded DNA",
+                              MaterialKind.MOLECULAR, state=eluate.state, chemical_state=eluate.chemical_state)
+    graph.react("dry_eluate", "Vacuum-dry the eluted DNA before taking a qPCR aliquot",
+                StepKind.GENERIC, ((eluate, InputRole.TEMPLATE), (vacuum, InputRole.CONDITION)),
+                (recovered,), source=SOURCE, changes_molecule=False)
     template = graph.product("dual_adapter_ssdna", original.name, MaterialKind.MOLECULAR,
                              state=recovered.state, chemical_state=original)
     ligation_qc = graph.product("ligation_qpcr_aliquot", "Small aliquot for ligation-efficiency qPCR",
                                MaterialKind.QC, state=recovered.state, chemical_state=recovered.chemical_state)
-    graph.react("sample_ligation_qc", "Take a small fraction of the eluate for ligation-efficiency qPCR",
+    graph.react("sample_ligation_qc", "Take a small fraction of the recovered material for ligation-efficiency qPCR",
                 StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (template, ligation_qc), source=SOURCE)
     graph.mark_terminal(Terminal(ligation_qc.id, Disposition.QC,
                                  "Analytical ligation assay. The remainder feeds library PCR."))
@@ -190,7 +197,8 @@ def protocol_graph():
     )
     graph.declare_reviewed_scope(
         ("p1_adapter", "p1_splint", "t7_ligase", "ligate_p1", "second_capture_beads",
-         "capture_and_wash", "release_buffer", "recover_ligated_dna", "sample_ligation_qc"),
+         "capture_and_wash", "release_buffer", "recover_ligated_dna", vacuum.id, "dry_eluate",
+         "sample_ligation_qc"),
         "Published PMC4645595, Library Construction, line 1268, Table 1 and Figure 3. "
         "Native occupied splint contact and recovery distributions remain open.",
     )

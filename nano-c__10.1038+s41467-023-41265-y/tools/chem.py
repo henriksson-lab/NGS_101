@@ -264,7 +264,7 @@ def protocol_graph():
        kind=S.REVERSE_TRANSCRIPTION,
        product='NativeRNAwithstabilizingcDNA/reagents/uncopiedclasses; RNAremainsporesubstrate, wholeduplexunassembled',
        state=hybrid)
-    clean('kit_rt_cleanup','Recover the hybrid after reverse transcription in the RNA002 guide')
+    clean('kit_rt_cleanup', 'INFERRED — recover the hybrid with RNAClean XP before RMX ligation')
     second_supplies=components('rna002_second','ActualhistoricalRNA002secondligation reagentinventory; packagingunassigned',[
         ('adaptor',K.OLIGO,R.STRUCTURAL,'RNA002 RMX sequencing adapter reference; study stock preparation and adapter strands remain unassigned'),
         ('ligase',K.CATALYST,R.CATALYST,'T4 DNA ligase in the RNA002 guide; study lot and dose unassigned'),
@@ -349,6 +349,14 @@ def protocol_graph():
         ('kit_first_ligation', 'rt_inhibitor', 'kit_rt', 'kit_second_ligation'),
         'Published Nano-C, PMC10497529 line 245, SQK-RNA002 operations and study-specific '
         'timing/inhibitor changes. Exact adapter stock and ligation occupancy remain open.')
+    g.declare_reviewed_scope(
+        ('rna002_first', 'rna002_first_components', 'retain_rta_primer',
+         'rna002_rt', 'rna002_rt_components', 'kit_rt_cleanup',
+         'kit_rt_cleanup_conditions', 'rna002_second', 'rna002_second_components'),
+        'Nano-C published Methods line 245; ONT DRS_9080 v2 revR (14 Aug 2019), '
+        'pp. 6–8, RTA ligation, RT-mixture addition, hybrid recovery and RMX ligation. '
+        'Scope covers reference stock contributions and the carry-through of the first '
+        'adapter-associated preparation. The exact study guide revision remains open.')
     g.add_source_item(SourceItem('probe_modification','Data4A72 firstbasebiotinylated; B75/B76wholeprobes/T7/SbfI/targetarmsknown.','No5primebiotinlinkerchemistryinvented. binding_scene inferredtargetdefault; occupiedwholeDNAproductsandSbfIendsunassembled.'))
     g.add_source_item(SourceItem('source_quantities','Main231printedBSA10ugul;239recipe50.5ul;243IVT31ul.','Retainactualvalueswithoutnormalizingorpublicationerrorclaim.55→53.5,11→10and28.5fromunknownrepairedstockexplicit.'))
     return g

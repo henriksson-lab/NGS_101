@@ -24,8 +24,15 @@ def cleanup(g,key,x,label,*,state=None):
 def split(g,key,x,labels):
  ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
 
-def assay(g,key,x,label):
- y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
+def assay(g, key, x, label, *, source):
+ retained = g.product(key + '_0', 'Retained preparation after analytical sampling',
+                      K.MOLECULAR, state=x.state, chemical_state=x.chemical_state)
+ analytical = g.product(key + '_1', label, K.QC, state=x.state, chemical_state=x.chemical_state)
+ g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (retained, analytical),
+         changes_molecule=False, source=source)
+ g.mark_terminal(Terminal(analytical.id, Disposition.QC, 'Separate analytical material.'))
+ g.declare_reviewed_scope((key,), source)
+ return retained
 
 def pcr(g,key,x,label,primers,*,state=None):
  ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR,state=state);geom=PCRGeometry.unavailable(x.state,reason='The recovered capture eluate enters PCR. The source primer identities do not establish native inward sites or product geometry.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
@@ -124,7 +131,9 @@ def protocol_graph():
  other=g.input('other_wells','Other95 source indexed well ligation aliquots5ul each; actual sample/barcode assignments unreviewed',K.MOLECULAR,primary=True);pool=g.product('plate_pool','Source96-well physical pool; independent sample DNA/index classes retained',K.MOLECULAR);g.react('plate_pooling','Source equal well aliquots pooled platewise',S.POOL,((used,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
  x=cleanup(g,'ampure_pool',pool,'Source1xAMPureXP purification;resuspend210ul lowTE')
  x=op(g,'shear',x,'Source BioruptorNGS9cycles30s on/90s off; additional source-dependent cycles conditional',S.FRAGMENTATION)
- x=assay(g,'fragment_analyzer',x,'Separate source fragment-analyzer QC aliquot; additional shearing decision not automatically predicted')
+ x=assay(g, 'fragment_analyzer', x,
+         'Sample the sheared pool for Fragment Analyzer QC before RAD-tag recovery',
+         source='Ali et al., published Genetics, Rapture library preparation, lines 748–754.')
  x=cleanup(g,'rad_streptavidin',x,'Source30ul M280streptavidin beads washed2x100ul2xBW thenmixed equal2xBW/samplevol;RT20min;2x150ul1xBW,2x56CBW,2xNEBuffer4 washes; retain bound RAD-tag fraction')
  enz = g.input('release_sbfi', 'SbfI-HF in NEBuffer 4', K.CATALYST)
  release_mix = g.product('release_mix', 'Liberated RAD fragments and bead-associated material',

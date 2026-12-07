@@ -87,6 +87,16 @@ def protocol_graph():
     g.react("anneal_rt", "INFERRED — anneal the RT primer to the 3′ adaptor",
             S.HYBRIDIZATION, ((ligated, R.TEMPLATE), (primer, R.STRUCTURAL)), (annealed,))
 
+    free_adapter = single("free 3′ adaptor", [Segment("3′ adaptor body", THREE, inferred=True)],
+                          mod3="amine block")
+    free_adapter.anneal("kit RT primer", [Segment("RT primer", RT, inferred=True)],
+                        to="free 3′ adaptor", pair=("RT primer", "3′ adaptor body"))
+    g.annotate(DetailView(
+        "anneal_rt", "INFERRED — RT primer captures excess 3′ adaptor",
+        MANUAL + ", p. 8. This independent duplex illustrates how the kit limits adaptor-dimer "
+        "formation during the subsequent 5′ ligation. Its abundance and the exact historical "
+        "study stock are unassigned.", state=free_adapter))
+
     five_arm = Segment("Conditional 5′ adaptor", FIVE, inferred=True)
     adapter5_view = single("5′ adapter", [five_arm], mod3="OH")
     adapter5_view.ligation_end("5′ adapter", five_arm.name, kind="single-strand",

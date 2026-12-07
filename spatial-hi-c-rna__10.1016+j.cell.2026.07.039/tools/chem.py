@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp,feature,complement_segments
-from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import AnnotationSlot, DetailView, SourceClaim, SourceDiscrepancy, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import role
 from pcr import PCRGeometry
@@ -337,6 +337,17 @@ def protocol_graph():
                     label="Source on-bead template-switched cDNA class")
     b.op('tso', 'Template-switch the recovered bead-bound cDNA', S.TEMPLATE_SWITCHING, tso,
          product='Selected switched cDNA still on the same beads', state=switched)
+    g.annotate(SourceDiscrepancy(
+        'tso', 'Volume of the on-bead template-switching mixture',
+        (SourceClaim('Associated STAR Methods, RNA library generation, PMC13509204 line 284',
+                     'The written resuspension volume is 200 µL.'),
+         SourceClaim('Same Methods paragraph, listed component volumes',
+                     'The listed reagent volumes sum to 220 µL.')),
+        'Represent one preparation containing the named components and the retained beads.',
+        'Both values describe the mixture before the on-bead reaction.',
+        'The actual mixture volume and transferred amounts of its components remain unassigned.',
+        slot=AnnotationSlot.AFTER_WORKFLOW,
+    ))
     b.clean('tso_wash','400ulTris/Tweenthenwater')
     b.op('prepare_cdna_pcr','220ulbeadPCRstock110ul2xKAPAHiFiHotStart/8.8ul10uMprimer1and2/92.4ulwater',S.GENERIC,pcrmix(b,'cdna_pcr_mix','ONEactualsource220ulKAPApreparedPCRstock;8.8uleachprimerinterpretationunassembled'), state=b.x.state)
     b.split('cdna_50ul','Source50ulbeadPCRmixturepertube, selectedone','Actual50ulPCRinput','ActualotherbeadPCRallocations/stock, number/poolingscheduleunassembled')
@@ -547,12 +558,17 @@ def protocol_graph():
                 "and occupied template site remain open.",
                 state=stock.state,
             ))
-    g.add_source_item(SourceItem('mixture_limits','RNA-TSOdescribed200ulbutcomponents220ul; barcodeprepared5.5ulversusloaded4.5ul retainedasstock/aliquot; RTandP5recipeNT/volumeclosureunassembled.','No silentunit/volumeclosure or publicationerrorclaim; Table S7 verifies the P5 splint stock. Its N10 interval has no assigned function here.'));return g
+    g.add_source_item(SourceItem(
+        'mixture_limits', 'Unresolved TSO, reverse-transcription and P5 ligation formulations',
+        'The TSO paragraph gives a different resuspension volume from its component sum. '
+        'The reverse-transcription nucleotide convention and the P5 master mix ATP allocation '
+        'remain open. Table S7 supplies the P5 splint stock orders. The N10 function is unassigned.',
+    ))
+    return g
 
 def render_page():
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
-    from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations
 
     graph = protocol_graph()

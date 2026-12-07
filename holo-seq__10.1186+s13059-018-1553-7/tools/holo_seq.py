@@ -331,11 +331,21 @@ def full_mrna_graph():
         ds.state))
     late=inp('late_dna_carrier','Actual100ng approximately2kb DNA carrier introduced at ligation cleanup; full sequence/end distribution unassembled')
     retained_ends = ds.state
-    ds=clean('ligation_cleanup',ds,'1x',((late,R.STRUCTURAL),), state=retained_ends)
+    carrier_view = regions('Separate DNA carrier added at cleanup',
+                           'late DNA carrier; NotI-site and adapter status unassigned')
+    pre_digest = MolecularState(
+        'USER-opened cDNA reference and possible retained late DNA carrier',
+        tuple(retained_ends.rows()) + tuple(carrier_view.rows()),
+    )
+    ds=clean('ligation_cleanup',ds,'1x',((late,R.STRUCTURAL),), state=pre_digest)
     ds=aliquot('digest_template',ds,'43ul adaptor-ligated DNA selected for50ul NotI reaction')
     noti=inp('noti','Actual2ul NotI enzyme',K.CATALYST);cutbuf=inp('cutsmart','Actual5ul10xCutSmart Buffer',K.CONDITION)
+    digest_mixture = MolecularState(
+        'Representative DNA without a susceptible site and both products at a cut site',
+        ds.state.rows + tuple(noti_product_reference().rows()),
+    )
     ds=op('digest_noti','NotI37°C2h: local products at one susceptible site; uncut DNA and both fragments remain until cleanup',ds,((noti,R.CATALYST),(cutbuf,R.CONDITION)),S.DIGESTION,
-          state=noti_product_reference())
+          state=digest_mixture)
     ds=clean('digest_cleanup',ds,'1x', state=retained_ends)
     g.annotate(DetailView(
         'digest_cleanup', 'INFERRED — retained cDNA with a USER-opened adaptor',
