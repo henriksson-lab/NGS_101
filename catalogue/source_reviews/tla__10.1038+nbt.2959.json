@@ -177,5 +177,10 @@
       "Diagnostic assay chemistry and optional failed-control repeats; no claim those were performed in this generic continuation"
     ],
     "absence_claims": []
+  },
+  "bounded_continuity_audit_12960": {
+    "locations": "de Vree Supplementary Table 2, endogenous PSD2 anchor in patient-derived CCR row; Supplementary Figure 1a",
+    "finding": "The visible inverse-PCR step includes a distinct conditional product from the printed PSD2 primer pair. The generic reaction and later random fragmentation do not assign an occupied PSD2 circle or claim the exact primer-derived ends survive in every library fragment.",
+    "limits": "Exact occupied anchor sites, internal junctions and library-facing oligos remain unresolved. No reads sampled."
   }
 }

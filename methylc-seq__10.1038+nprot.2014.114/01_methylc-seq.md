@@ -75,3 +75,7 @@ of Tris-Cl. It then reserves 1 µL of eluate for Qubit. The schematic
 follows the indexed DNA through bead recovery and elution, then carries
 the remaining library into sequencing. Exact recovery of individual
 library molecules remains unassigned.
+
+The representative PCR library carries the insert-derived dA from the converted
+ligation junction into the read-facing adapter interval. The commercial
+primer footprints and exact occupied index membership remain open.

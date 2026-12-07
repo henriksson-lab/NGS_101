@@ -69,3 +69,7 @@ The E7330 manual's forward SR PCR primer has a 3′ tract complementary
 to the cDNA copy of the kit's 5′ SR adapter. The PCR panel checks that
 contact on a representative first strand that reached the adapter.
 The historical 2021 primer cocktail and the opposite contact remain open.
+
+🟡 The first-strand view shows the conditional complete copy of the modeled
+ligated 5′ SR adaptor. The NEB E7330S 2025 same-catalogue manual supports the
+adaptor sequence. The study's occupied primer and copying yield remain open.

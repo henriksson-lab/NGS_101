@@ -503,14 +503,18 @@ def protocol_graph():
         role("unresolved junction", inferred=True), read2_side,
     ], label="INFERRED — pre-indexing cDNA in the CG000338 Rev G reference")
     genomic_complement = selected.state.strands["bottom"].segs
-    adapted_view.anneal("retained GEX duplex interval", genomic_complement,
+    matched_tip = Segment("Reference adapter-derived dT", "T", inferred=True)
+    adapted_view.anneal("retained GEX duplex interval", [matched_tip, *genomic_complement],
                         to="retained GEX strand", pair=(insert.name + "'", insert.name),
                         unpaired=(genomic_complement[-1].name,))
+    adapted_view.junction("retained GEX duplex interval", matched_tip.name,
+                          genomic_complement[0].name, "Conditional 3′ dT to cDNA 5′ end seal")
     read2_complement = Segment("Read 2-side tract complement", revcomp(read2_side.top), "r2", inferred=True)
     adapted_view.anneal("reference Read 2-side complement", [read2_complement],
                         to="retained GEX strand", pair=(read2_complement.name, read2_side.name))
     adapted_view.note("retained GEX strand", f"The end-prep-derived {retained_dA.top} carries into "
-                      "this representative orientation. Its sealed bond and full adapter arm are unresolved.")
+                      "this representative orientation. The complementary dT boundary illustrates one reference seal. "
+                      "The complete donor and study-specific bond occupancy remain unresolved.")
     adapted = g.product("gex_adapted", "Adapter-ligated cDNA preparation", M,
                         state=adapted_view, inferred=True, source=gex_source)
     g.react("gex_ligation", "Ligate GEX adapters", StepKind.LIGATION,
@@ -522,10 +526,10 @@ def protocol_graph():
                 "for the same part number. Study adapter strands and the sealed junction remain open.",
                 selected.state, adapter.state), source=gex_source)
     comparison = deepcopy(selected.state)
-    comparison.anneal("reference dT tip", [Segment("Adapter 3′ dT", "T", inferred=True)],
-                      to="top", pair=("Adapter 3′ dT", "top 3-prime dA"), label="Conditional adapter tip")
+    comparison.anneal("reference dT tip", [matched_tip],
+                      to="top", pair=(matched_tip.name, "top 3-prime dA"), label="Conditional adapter tip")
     donor_contact = comparison.ligation_end(
-        "reference dT tip", "Adapter 3′ dT", polarity="3-prime",
+        "reference dT tip", matched_tip.name, polarity="3-prime",
         kind="cohesive", owner="adapter",
     )
     recipient_contact = next(end for end in comparison.overhangs

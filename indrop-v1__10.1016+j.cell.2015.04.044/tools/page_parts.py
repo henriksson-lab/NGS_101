@@ -107,41 +107,40 @@ def final_panel(protocol: str) -> str:
     return panel([strand_row(lib), strand_row(lib, "bottom"), *annotation_rows(lib)], caption=caption)
 
 
-def sequencing(protocol: str) -> str:
-    lib = I.library(protocol); primers = I.V1_PRIMERS if protocol == I.V1 else I.V2_PRIMERS
-    if any(sp.locate(lib, p) is None for p in primers): raise ValueError("inDrop read site missing")
-    if protocol == I.V1:
-        return (sp.section(
-            lib, primers, heading="Read layout",
-            intro=("Read 1 reports the two bead-barcode blocks and UMI; Read 2 "
-                   "reports cDNA (read assignment also stated in the authors' GEO GSE65525 "
-                   "data processing; Supplemental Information 'Sequencing and Data Filtering'). "
-                   "Table S5 prints no sequencing primer, so the canonical Illumina Read 1 and "
-                   "PE Read 2 primers are assumed from the library ends; no per-read cycle count is stated."),
-            required_roles=tuple(p.role for p in primers),
-            read_lengths=I.V1_READ_LENGTHS, read_uses=I.V1_READ_USES,
-            show_read_content=True) + '</div>')
-    rows = [("Read 1", "not stated", "sense cDNA"), ("Index 1", "not stated (6-nt listed index)", "sample index"), ("Read 2", "not stated", "barcode 1 (8&ndash;11) &middot; W1 (22) &middot; barcode 2 (8) &middot; UMI (6) &middot; poly(T)")]
-    specs = [
-        sp.read_spec("Read 1", "not stated", "sense cDNA", "include"),
-        sp.read_spec("Index 1 (i7)", "not stated", "6-nt sample index as listed in Supplementary Table", "demultiplex"),
-        sp.read_spec("Read 2", "not stated", "barcode 1, W1, barcode 2, UMI, then poly(T)", "extract"),
-    ]
-    return ('<h2>Read layout</h2>' + sp.diagram(lib, primers)
-            + table(("Read", "Cycles", "Content"), rows)
-            + sp.read_spec_table(specs, "Acquired cycle counts are not stated in the inspected supplements (MOESM454/455/460); the main protocol text was not available. Read contents follow the oligo table and the published indrops.py read anatomy.")
-            + '</div>')
+def sequencing(plan) -> tuple[str, str]:
+    readout = (
+        '<h2>Sequencing readout</h2>'
+        + sp.read_content_table(plan.library, plan.primers, plan.read_lengths,
+                                plan.read_uses, plan.acquired_roles)
+        + info("Read 1 reports the two bead barcode blocks and UMI. Read 2 reports cDNA. "
+               "The authors’ GEO GSE65525 read processing independently supports that assignment.")
+        + info(plan.limitation)
+    )
+    detail = (
+        '<details><summary>Sequencing-primer placement</summary>'
+        + sp.section(plan.library, plan.primers, required_roles=plan.required_roles,
+                     show_read_content=False)
+        + '</details>'
+    )
+    return readout, detail
 
 
 def render_page(protocol: str, out: Path, graph=None) -> None:
     graph = graph if graph is not None else I.protocol_graph(protocol)
     version_steps = v1_steps() if protocol == I.V1 else v2_steps()
-    html = "\n".join([head(f"{protocol} library chemistry"), preamble(protocol),
-                       render_annotations(graph, AnnotationSlot.INTRO),
-                       bead_oligos(protocol), library_oligos(protocol),
-                       '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
-                       '<h2>Molecular details</h2>', bead_steps(protocol), version_steps,
-                       sequencing(protocol)])
+    plan, = graph.sequencing.values()
+    readout, sequencing_detail = sequencing(plan)
+    html = "\n".join([
+        head(f"{protocol} library chemistry"), preamble(protocol),
+        render_annotations(graph, AnnotationSlot.INTRO),
+        readout,
+        '<h2>Library preparation</h2>', protocol_graph_panels(graph, cls="long"),
+        sequencing_detail,
+        '<details><summary>Bead and library oligo orders</summary>',
+        bead_oligos(protocol), library_oligos(protocol), '</details>',
+        '<details><summary>Supporting bead and library diagrams</summary>',
+        bead_steps(protocol), version_steps, '</details></div>',
+    ])
     html = html.replace('<div class="wrap">',
                         '<div class="wrap" data-protocol-complete="true">', 1)
     out.write_text(html, encoding="utf-8")

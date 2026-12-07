@@ -436,6 +436,10 @@ preview_page = render_batch_page(preview_module, private_preview=True)
 check("private batch preview displays reactions without a publication marker",
       ("Prepare second aliquot" in preview_page, "data-protocol-complete" in preview_page),
       (True, False))
+linked_page = render_batch_page(preview_module, private_preview=True, link_readout=True)
+check("batch page readout link comes before the workflow and reaches the readout section",
+      linked_page.index('href="#sequencing-readout"') < linked_page.index('Reaction workflow')
+      < linked_page.index('id="sequencing-readout"'), True)
 
 mixed_graph = ProtocolGraph("mixed read plans", authority="test source")
 mixed_graph.input("known", "represented branch", MaterialKind.LIBRARY, state=known_insert_lib)

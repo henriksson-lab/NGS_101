@@ -32,19 +32,30 @@ def render() -> str:
         head("CH-ATAC-seq library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>CH-ATAC-seq</h1>',
         info('Defining source: <a href="https://doi.org/10.1016/j.devcel.2024.01.015">Zhang et al., <i>Developmental Cell</i> (2024)</a>.'),
-        info('Every base drawn below is from the defining paper&rsquo;s Supplementary Table 1 (its ordered oligo table) or from <code>lib/nextera.py</code>; the genomic insert is a placeholder. Reaction order, enzymes, the 12-cycle PCR and the read recipe follow the paper&rsquo;s STAR Methods (&ldquo;Library construction of CH-ATAC-seq&rdquo; and &ldquo;MGI library preparation and sequencing&rdquo;).'),
+        '<p>Three indexing rounds label accessible genomic DNA before DNBSEQ-T7 acquisition.</p>',
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table((
+            sp.read_spec("Read 1", 100, "HY barcode at 1–10 and Tn5 barcode at 34–43, then genomic DNA", "extract_then_include"),
+            sp.read_spec("Read 2", 100, "Opposite genomic fragment end", "include"),
+        )),
+        '<p>The DNBSEQ-T7 recipe specifies dark cycles 11–33 and 44–62 of Read 1. '
+        'The PCR index is 10 bases in the library. The source leaves its acquisition '
+        'and exact custom TM primer sequences open.</p>',
         '<h2>Three indexing rounds</h2>',
         info('Tn5 barcode (384 wells: four 96-well plates) &rarr; hybridization barcode (768 wells: eight 96-well plates) &rarr; indexed PCR (one or more 96-well plates). Pools are split again between rounds.'),
         info('Published discrepancy &mdash; number of PCR indices: the Results (p. 795) say the third round uses &ldquo;384 indexed P7 adapters&rdquo;, but Supplementary Table 1 prints a sheet named &ldquo;96 MGI P7 indexed primers&rdquo; with 96 sequences, and the STAR Methods split nuclei into &ldquo;one or more 96-well plates&rdquo;. The model draws the 96 printed primers. How 384 PCR indices would be made from them is not stated.'),
         info('Published discrepancy &mdash; nuclei per PCR well: the Results (p. 795) collect &ldquo;3,000&ndash;6,000 nuclei for each well&rdquo; after the PNK reaction, while the STAR Methods (p. e4) load &ldquo;3,000-10,000 nuclei&rdquo; per well. Cell loading is not part of the molecular model, so neither value changes the drawn chemistry; which range applies to which experiment is not stated.'),
         info('Reduced-index variant (not drawn): for the fresh/fixed human&ndash;mouse cell-line mixtures the STAR Methods state that only 96 Tn5, 384 hybridization and 32 PCR indices were used. The workflow below shows the full 384 &times; 768 &times; 96-primer design.'),
+        info('INFERRED — the displayed adapter contacts and PCR copies are conditional. '
+             'Native circularization and DNB end geometry remain unresolved.'),
+        '<h2>Library preparation</h2>', protocol_graph_panels(graph, cls="long"),
+        '<details><summary>Full oligo orders and supporting molecular views</summary>',
         '<h2>Key oligos</h2>',
         info('Supplementary Table 1 writes the indexed Tn5 oligo as <code>A*AGCAGTGG&hellip;</code> with <code>*:Phosphorthioate</code>: the <code>*</code> marks a phosphorothioate <i>bond</i> between the first two bases, so the oligo is 52 bases beginning with the 23-nt SMART handle. The table also marks the PCR P5 primer and the Tn5 ME oligo 5′-phosphorylated. Bonds and 5′ groups are not drawn as bases.'),
         '<seq>', oligos, '</seq>',
         info('INFERRED — intermediate end-composition references below are computed from the source oligos and reported reactions. The full occupied Tn5 gap/ligation trajectory and MGI circularization/DNB products remain unassembled; primer-compatible ends do not establish those reactions.'),
         '<h2>Preparation, molecule by molecule</h2>',workflow_panel(C.walkthrough()),
         panel(C.library_pcr_reference().rows(),caption='INFERRED — source PCR feet and5′overhangs checked on the conditional pre-PCR reference.'),
-        '<details><summary>Full split-pool preparation graph</summary>',protocol_graph_panels(graph, cls="long"),'</details>',
         '<h2>Molecular details</h2>',
         '<h3>(1) Tagment with indexed-handle and Primer-C transposomes</h3>',
         info('Productive fragments receive the SMART handle and Tn5 barcode at one end, and s7 from Primer C at the other.'),
@@ -60,7 +71,7 @@ def render() -> str:
                    acquisition_unspecified=plan.acquisition_unspecified,
                    unassigned_roles=plan.unassigned_roles,
                    read_length_basis=plan.read_length_basis),
-        '</div>'
+        '</details></div>'
     ])
 
 

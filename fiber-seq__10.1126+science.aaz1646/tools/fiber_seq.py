@@ -1,16 +1,12 @@
 """Protocol-owned native molecules and source-bounded graph."""
-from chemdraw import Scene, Segment, revcomp
+from chemdraw import Scene, Segment, complement_segments, revcomp
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()
 SEQUENCING_UNAVAILABLE=''
 SHOW_READ_CONTENT=False
 import seqprimers as sp
-def population(*rows):
- sc=Scene()
- for key,parts,label in rows:sc.strand(key,tuple(parts),label=label)
- return sc
 def recover(g,key,x,label):
  reagent=g.input(key+'_selection',label,M.SELECTION)
  kept=g.product(key+'_retained','recovered '+x.label,M.MOLECULAR,state=x.state)
@@ -32,8 +28,18 @@ LIMIT='PacBio reads original modified genomic DNA. The exact stock primer and le
 SEQUENCING_ENDING=LIMIT
 READ_SPECS=(sp.read_spec('Sequencing output',None,'Original nativeDNA and kinetic methylation information; SequelII System2.0 selected. SourceSystem1.0/Sequel/control alternatives are separate experiments.','include'),)
 def fiber(marked=False):
- label='original native genomicDNA; Hia5-associatedm6dA positions/stochastic efficiency unassigned' if marked else 'original native genomicDNA; native marks unassigned'
- return population(('strandA',(role(label+' strandA'),),'original genomic strandA'),('strandB',(role(label+' strandB'),),'opposite original genomic strandB; independent methylation pattern'),('other',(role('chromatin proteins/RNA or their processing products; physical partition unassigned'),),'independent possible co-carried constituents'))
+    interval = Segment("Native genomic interval", "X" * 24, placeholder=True)
+    label = ("Original native DNA duplex; individual adenine states unassigned" if marked
+             else "Original native DNA duplex")
+    view = Scene()
+    view.strand("strandA", [interval], label=label)
+    opposite, = complement_segments([interval])
+    view.anneal("strandB", [opposite], to="strandA", pair=(opposite.name, interval.name),
+                label="Opposite genomic strand; independent modification pattern")
+    view.strand("other", [role("Possible chromatin proteins, RNA or processing products")],
+                label="Separate possible co-carried constituents")
+    return view
+
 # Shared portion of PacBio's documented hairpin primer target, in template orientation.
 SMRTBELL_LOOP_WINDOW = Segment(
     "SMRTbell primer-binding interval", revcomp("AACGGAGGAGGAGGA"), inferred=True,
@@ -41,15 +47,19 @@ SMRTBELL_LOOP_WINDOW = Segment(
 
 
 def library_region(sheared):
-    retained = [
-        (name, sheared.strands[name].segs, "Retained interval of " + sheared.strands[name].label)
-        for name in ("strandA", "strandB")
-    ]
-    return population(*retained, (
-        "hairpin",
-        (role("unassigned hairpin flank"), SMRTBELL_LOOP_WINDOW, role("unassigned hairpin flank")),
-        "Conditional SMRTbell primer interval; connection to the retained DNA remains open",
-    ))
+    original = sheared.strands["strandA"]
+    partner = sheared.strands["strandB"]
+    view = Scene()
+    view.strand("strandA", original.segs, label="Retained interval of native DNA")
+    view.anneal("strandB", partner.segs, to="strandA",
+                pair=(partner.segs[0].name, original.segs[0].name),
+                label="Retained complementary native strand")
+    view.strand("hairpin", [
+        Segment("Unknown 5′ flank", "X" * 6, placeholder=True), SMRTBELL_LOOP_WINDOW,
+        Segment("Unknown 3′ flank", "X" * 6, placeholder=True),
+    ], label="INFERRED — compatible SMRTbell primer-target interval", mod5="…", mod3="…")
+    view.note("hairpin", "Regional kit-family reference. Its connection to each native end remains open.")
+    return view
 
 
 def protocol_graph():
@@ -97,6 +107,14 @@ def protocol_graph():
          K.GENERIC,((prepared,I.TEMPLATE),(instrument,I.CONDITION)),(lib,),changes_molecule=False)
  g.declare_reviewed_scope((instrument.id,'load_sequel'),SOURCE+'; published supplement, library preparation and sequencing')
  g.sequence(lib,SequencingPlan(limitation=LIMIT))
+ g.annotate(SourceDiscrepancy(
+     "mark", "Supplement and K562 archive report different Hia5 amounts",
+     (SourceClaim("Science Supplementary Materials, Fiber-seq", "200 U"),
+      SourceClaim("GEO GSM4411222–GSM4411224 sample characteristics", "500 U")),
+     "The schematic follows the written method for the selected preparation.",
+     "The sample metadata give a different value. Neither source identifies an exact reconciliation.",
+     "A raw sequence read would not identify the amount added.",
+ ))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 REVIEWED=('nuclei','hia5','sam','mark','sds','stop','extract_enzymes','deproteinize','phenol1_selection','phenol1','precip1_selection','precip1','rnase2','rna_digest2','phenol2_selection','phenol2','chloroform_selection','chloroform','precip2_selection','precip2','ampure_selection','ampure','shear_conditions','shear','native_library_boundary','library')

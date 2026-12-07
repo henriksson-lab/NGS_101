@@ -42,3 +42,14 @@ The selected in-house A/B product now shows the two adapter-bearing transfer str
 🟢 Published Methods report a 2 µL aliquot of the cleaned eluate for Agilent 4200 TapeStation analysis, followed by mixing the barcoded libraries for paired-end HiSeq 2500 sequencing on a two-lane Turbo flow cell. Version 2, step 50, specifies capillary electrophoresis for library size distribution and concentration. Its PE25 example and recommendation do not assign cycle counts to every published experiment.
 
 The SPRI cleanup now follows DNA on the magnetic bead fraction before washing and transferring the eluate for QC. The article specifies 20 µL 1 mM Tris-HCl with 0.1 mM EDTA, which the model uses. Version 2 step 47 specifies 22 µL 10 mM Tris-HCl and documents the magnetic separation and wash order. [Published Methods](https://elifesciences.org/articles/63274) · [CUTAC Version 2, steps 42–49](https://doi.org/10.17504/protocols.io.bmbfk2jn)
+
+### Conditional paired sequencing contacts
+
+The fixed A and B arms and the permitted Buenrostro PCR products put both
+compatible sequencing-primer intervals immediately ahead of the genomic
+overhangs. The checked diagram shows those windows on the selected A/B
+library. It does not assign the actual sequencing primer stocks, acquisition
+mask or kit index members. The detailed protocol's exclusion of Nextera and
+NEBNext PCR primers remains in force for PCR.
+[Defining CUTAC Methods](https://doi.org/10.7554/eLife.63274) ·
+[Author protocol](https://doi.org/10.17504/protocols.io.bmbfk2jn)

@@ -159,3 +159,6 @@ cycle count, separate sample-index acquisition and native bound
 primers are still open.
 [ChAIR-PIPE example](https://github.com/fengchuiguo1994/ChAIR-PIPE#example)
 [Cell Ranger ARC 2.0 FASTQ input naming](https://www.10xgenomics.com/support/software/cell-ranger-arc/2.0/analysis/inputs/specifying-input-fastq-count)
+
+
+Carry the guide-supported 3′ dT into one conditional partner-side ligation bond on the retained cDNA. Keep the original retained dA and insert visible. Close detached comparator diagrams by default. Exact study oligo, distal junction, sealed native occupancy and acquisition remain unverified. No reads sampled.

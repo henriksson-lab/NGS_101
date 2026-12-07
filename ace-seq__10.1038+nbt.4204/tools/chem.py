@@ -115,18 +115,22 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                 ((treated, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)), (recovered,), changes_molecule=False)
     adaptase = graph.input('adaptase', 'Adaptase reagent and truncated adapter 1',
                            MaterialKind.CONDITION, source=SWIFT_MANUAL)
-    insert = Segment('ACE-treated insert', 'XXXX', placeholder=True,
-                     note='Representative internal duplex region; sequence, length and ends unassigned')
+    inserts = [
+        Segment("Unknown 5′ genomic flank", "X" * 5, placeholder=True),
+        Segment("Selected deaminated C position", "U", bottom="A", inferred=True,
+                note="Physical DNA uracil before PCR"),
+        Segment("Unknown 3′ genomic flank", "X" * 5, placeholder=True),
+    ]
     adaptase_tail = role("Adaptase 3′ tail; sequence and span unassigned")
     adapter_one = role("Ligated truncated Adapter 1; order unassigned")
     adapted_view = Scene()
-    adapted_view.strand("original ACE-treated strand", (insert, adaptase_tail, adapter_one),
+    adapted_view.strand("original ACE-treated strand", (*inserts, adaptase_tail, adapter_one),
                         label="INFERRED — Swift v2.0 Adaptase product")
     adapted_view.junction("original ACE-treated strand", adaptase_tail.name, adapter_one.name,
                           "Reported tail-to-adapter attachment")
     adapted = graph.product('adapted', 'Guide-reference DNA carrying a tail and truncated Adapter 1',
                             MaterialKind.MOLECULAR, state=adapted_view, inferred=True)
-    graph.react('adaptase_attach', 'Attach a 3′ tail and truncated adapter 1',
+    graph.react('adaptase_attach', 'INFERRED selected uracil class — attach a 3′ tail and truncated Adapter 1',
                 StepKind.CHEMICAL_CONVERSION,
                 ((recovered, InputRole.TEMPLATE), (adaptase, InputRole.CONDITION)),
                 (adapted,), source=SWIFT_MANUAL)
@@ -135,22 +139,22 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                                   state=Construct([role('Truncated Adapter 1 primer region')]))
     extension_enzyme = graph.input('extension_enzyme', 'Swift extension enzyme',
                                   MaterialKind.CATALYST, source=SWIFT_MANUAL)
-    copied_insert = complement_segments([insert])[0]
+    copied_insert = complement_segments(inserts)
     primer_region = role("Truncated Adapter 1 primer-derived 5′ region; occupied span unassigned")
     def extension_duplex():
         view = Scene()
-        view.strand('original ACE-treated strand', (insert, adaptase_tail, adapter_one))
+        view.strand('original ACE-treated strand', (*inserts, adaptase_tail, adapter_one))
         view.junction('original ACE-treated strand', adaptase_tail.name, adapter_one.name,
                       'Retained tail-to-adapter attachment')
-        view.anneal('new Adapter 1 extension strand', (primer_region, copied_insert,),
-                    to='original ACE-treated strand', pair=(copied_insert.name, insert.name),
+        view.anneal('new Adapter 1 extension strand', (primer_region, *copied_insert),
+                    to='original ACE-treated strand', pair=(copied_insert[1].name, inserts[1].name),
                     unpaired=(primer_region.name,))
         return view
 
     copied_view = extension_duplex()
     extended = graph.product('extended_dna', 'Adapter 1 primer extension product',
                              MaterialKind.MOLECULAR, state=copied_view)
-    graph.react('adapter_extension', 'Extend from the truncated adapter 1 primer',
+    graph.react('adapter_extension', 'INFERRED — copy the selected uracil-containing DNA from Adapter 1',
                 StepKind.EXTENSION,
                 ((adapted, InputRole.TEMPLATE), (extension_primer, InputRole.STRUCTURAL),
                  (extension_enzyme, InputRole.CATALYST)), (extended,), source=SWIFT_MANUAL)
@@ -195,7 +199,7 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
     adapter_two_region = role('Truncated Adapter 2 region; ligating register unresolved', inferred=True)
     precursor.anneal('new Adapter 1 extension strand', (*copy.segs, adapter_two_region),
                       to='original ACE-treated strand',
-                      pair=(copy.segs[-1].name, original.segs[0].name),
+                      pair=(copied_insert[1].name, inserts[1].name),
                       unpaired=(copy.segs[0].name, adapter_two_region.name),
                       label='INFERRED — retained complementary copy with Adapter 2')
     precursor.note('new Adapter 1 extension strand',

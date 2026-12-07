@@ -1,4 +1,5 @@
 """Published NJU-seq selected HeLa TR/NC preparation; private incomplete graph."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -6,7 +7,7 @@ from chemdraw import Construct,Scene,Segment,revcomp,MolecularState,Workflow,wor
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,SourceCoverage
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from illumina import TRUSEQ_SMALL_RNA_RA5
 TITLE='NJU-seq: selected HeLa TR/NC pair'
 SOURCE='Published PMC10985248, Methods 504/508 and Fig. 1. Selected HeLa TR/NC preparation.'
@@ -44,7 +45,7 @@ def sr_primer_contact():
         Segment('Copy of the 5′ SR adaptor', revcomp(TRUSEQ_SMALL_RNA_RA5), inferred=True),
     ))
     primer = Construct((
-        Segment('Vendor SR primer', 'AATGATACGGCGACCACCGAGATCTACACGTTTCAGAGTTCTACAGTCCGA',
+        Segment('Vendor SR primer', 'AATGATACGGCGACCACCGAGATCTACACGTTCAGAGTTCTACAGTCCGA',
                 inferred=True, note='Terminal phosphorothioate bond in the vendor order'),
     ))
     return PrimerExtension(
@@ -67,10 +68,10 @@ def small_rna_library(g, arm, rna):
     """Source-matched kit mechanism on one prepared RNA population."""
     prefix = arm + '_'
     scope = []
-    def reagent(suffix, label, kind, port):
+    def reagent(suffix, label, kind, port, **kwargs):
         key = prefix + suffix
         scope.append(key)
-        return (g.input(key, label, kind, source=NEB_SMALL_RNA), port)
+        return (g.input(key, label, kind, source=NEB_SMALL_RNA, **kwargs), port)
 
     def react(suffix, start, label, kind, ports, product, **kw):
         key = prefix + suffix
@@ -115,8 +116,11 @@ def small_rna_library(g, arm, rna):
                      K.MOLECULAR, state=view, inferred=True)
     react('sr_reverse_transcribe', joined_five, 'INFERRED — copy the adaptor-bearing RNA to cDNA',
           S.REVERSE_TRANSCRIPTION, ((retained_primer, R.STRUCTURAL), rt), cdna)
-    primers = tuple(reagent('sr_pcr_' + end, 'Kit PCR primer, ' + end + ' end',
-                            K.OLIGO, R.STRUCTURAL) for end in ('first','indexed'))
+    contact = sr_primer_contact()
+    common = reagent('sr_pcr_first', 'INFERRED — common E7580 SR PCR primer',
+                     K.OLIGO, R.STRUCTURAL, state=contact.primer, inferred=True)
+    indexed_primer = reagent('sr_pcr_indexed', 'Kit indexed primer; selected member unassigned',
+                             K.OLIGO, R.STRUCTURAL)
     mix, _ = reagent('sr_pcr_mix', 'LongAmp Taq 2× Master Mix', K.MOLECULAR, R.STRUCTURAL)
     polymerase = g.product(prefix + 'sr_pcr_enzyme', 'Polymerase from that master mix',
                            K.CATALYST)
@@ -127,13 +131,23 @@ def small_rna_library(g, arm, rna):
             S.GENERIC, ((mix, R.TEMPLATE),), (polymerase, mix_components),
             changes_molecule=False, source=NEB_SMALL_RNA)
     scope.append(inventory)
+    geometry = StrandPCRGeometry(
+        cdna.state,
+        (PCRStrandContact('first cDNA', common[0].id, contact.primer, contact.anneal_nt),),
+        'INFERRED — conditional E7580 SR PCR contact on the selected first cDNA. '
+        'Native lot, opposite contact and complete product remain open.',
+    )
+    product_view = deepcopy(cdna.state)
+    founder, = geometry.bindings()
+    product_view.strand(
+        'SR primer daughter', founder.product().segments,
+        label='INFERRED — first DNA copy from the SR primer; opposite contact unassigned',
+    )
     indexed = g.product(prefix + 'kit_product', 'Indexed DNA and retained reaction companions',
-                        K.MOLECULAR)
-    react('smallrna_kit', cdna, 'Amplify and index the RNA-derived cDNA',
-          S.PCR, (*primers, (polymerase, R.CATALYST), (mix_components, R.STRUCTURAL)), indexed,
-          geometry=PCRGeometry.unavailable(cdna.state, reason='The common kit-reference SR contact is checked on a '
-                                           'selected first cDNA. The whole incoming RT preparation is retained, '
-                                           'and study-specific occupancy and the opposite index site remain open.'))
+                        K.MOLECULAR, state=product_view, inferred=True)
+    react('smallrna_kit', cdna, 'INFERRED — amplify and index the RNA-derived cDNA',
+          S.PCR, (common, indexed_primer, (polymerase, R.CATALYST),
+                  (mix_components, R.STRUCTURAL)), indexed, geometry=geometry)
     g.declare_reviewed_scope(tuple(scope), NEB_SMALL_RNA)
     return indexed
 
@@ -262,65 +276,80 @@ def walkthrough(graph):
             for arm in ('TR','NC'):
                 sc.strand(arm,[role('historical kit DNA arm',inferred=True),role('RNA-derived DNA insert',inferred=True),role('opposite DNA arm; exact sequences unassembled',inferred=True)],label='INFERRED — '+arm+' DNA library class')
         else:
-            names={'total':'HeLa total RNA, 15 µg','depleted':'rRNA-depleted RNA; yield/purity unassigned','fragmented':'fragmented RNA; length/end chemistry unassigned','paired':'separate 1 µg TR and 1 µg NC RNA inputs','tailed':'source tail-ligation product mixture; exact junctions/ends unassembled'}
+            names={'paired':'separate fragmented RNA inputs for MgR and control','tailed':'source tail-ligation product mixture; exact junctions/ends unassembled'}
             sc.strand('rna',[role(names[stage],inferred=True)],label='INFERRED — RNA population class')
         return sc
-    w=Workflow(MolecularState('0 · Source HeLa RNA preparation',tuple(state('total').rows())),track_graph=False)
+    w=Workflow(MolecularState('Fragmented RNA for the matched preparations',tuple(state('paired').rows())),track_graph=False)
     def add(action,stage,name,note):w.react(action,state(stage).rows(),name=name,note=note)
-    add('1 · Hybridize rRNA probes; RNase H digestion, then DNase I','depleted',
-        'INFERRED — depletion changes the RNA population; it is not perfect removal',
-        'The selected HeLa route starts with 15 µg RNA. Add 1 µl H/M/R probe to 29 µl RNA; 95°C2 min, cool to 22°C at0.1°C/s, hold5 min. RNase H digestion is37°C30 min. The source says repeat5/3times without an assigned branch/count here. DNase I2 U at37°C30 min digests DNA probes, then VAHTS RNA Clean Beads physically recover the RNA. RNase H cleavage and DNase removal of probes are distinct operations.')
-    add('2 · Fragment RNA: 95°C for 10 min, then precipitate','fragmented',
-        'INFERRED — heterogeneous RNA fragments; no artificial end repair added',
-        'Use the source Thermo RNA fragmentation reagents. The printed precipitation additions are10 µl3 M NaOAc pH5.2,24 µl5 µg/µl glycogen and372 µl96% cold ethanol; these literal quantities are not silently corrected. The chemical fragmentation reaction and physical solvent/salt recovery are separate; native fragment3′ends remain unassembled.')
-    add('3 · Allocate separate 1 µg contributions for TR and NC','paired',
-        'INFERRED — matched physical preparations, not two different protocols',
-        'TR receives MgR later; NC follows the same source process without MgR protein. The actual untransferred RNA stock remains outside the selected pair, with amount and later fate unassigned. No pooling or perfect recovery is invented.')
-    add('4 · Supply the poly(A)-ssRNA tail for both preparations','tail',
+    add('Supply the poly(A) RNA tail','tail',
         'Source whole RNA ordering; both terminal p marks retained',
         'Each1 µg RNA contribution is supplied3 µl25 µM pAGCUAAAAAAAAAAAAp. This is a pre-synthesized RNA oligo, not enzymatic polyadenylation or a DNA oligo-dT primer. Both source terminal phosphate marks remain visible; exact recipient ends, ligase/cofactor identity and phosphate handling remain unassembled.')
-    add('5 · Source tail ligation: 16°C overnight, before MgR','tailed',
+    add('Ligate the RNA tail','tailed',
         'INFERRED — source-positive preparation; sealed junction geometry unresolved',
         'The source ligates this tail to help MgR engage fragments with complex secondary structure. Whole RNA/adapter occupancy and terminal processing are not established by the ordering string. The diagram does not delete the3′p, manufacture a3′OH or add an undocumented phosphatase to make an imagined reaction work.')
-    add('6 · MgR treatment versus matched no-MgR control','digested',
+    add('MgR digestion and untreated comparison','digested',
         'INFERRED — selected MgR pausing class at Nm+1',
         'TR:30 µg MgR in60 µl with20 mM Tris-Cl pH8.0,100 mM KCl and0.01 mM ZnCl2;37°C30 min. NC omits MgR protein. The published Results/Fig1 place the accumulated endpoint at Nm+1, one base on the3′side of Nm, during3′to5′degradation. The drawing is a source-supported class, not universal pausing, exact MgR entry chemistry or a fully sequenced tissue RNA.')
-    add('7 · RNA cleanup, then post-digestion 5′phosphorylation','phosphorylated',
+    add('Phosphorylate the recovered RNA at its 5′ end','phosphorylated',
         'INFERRED — recovered RNA end classes receive 5′phosphate',
         'RNA Clean & Concentrator5 recovery precedes the PNK reaction:39 µl RNA,5 µl10× T4PNK buffer,5 µl10 mM ATP and1 µl T4PNK3′phosphatase-minus. This step supplies5′phosphate; it does not establish or repair the earlier tail-ligation/MgR entry state and does not remove all3′phosphate ends.')
     cdna = graph.materials['tr_sr_cdna'].state
-    w.react('8 · Ligate small-RNA adaptors and reverse-transcribe', cdna.rows(),
+    w.react('Ligate small-RNA adapters and reverse-transcribe', cdna.rows(),
             name='INFERRED — local vendor-reference first-strand cDNA',
             note='The two preparations each use the named E7580 kit. The treated-branch reference shows '
                  'a copied 5′ adaptor interval after eligible RNA is reverse-transcribed. '
                  'The study lot and native occupied ends remain unassigned.')
-    add('9 · Amplify and index the separate small-RNA DNA libraries','library',
-        'INFERRED — actual kit output classes; whole library polymers unresolved',
-        'The Key Resources Table identifies the NEBNext Multiplex Small RNA Library Prep Set for Illumina as E7580. The 2018 NEB reference guide places 3′ adaptor ligation before SR RT primer annealing and 5′ adaptor ligation. Reverse transcription and indexing PCR follow. The E7580 guide calls for ATP-free RNA input. The paper adds ATP during PNK and leaves ATP removal before the kit unassigned. Exact oligos and occupied ends remain open.')
-    add('10 · Recover the TR and NC libraries separately from 6% PAGE','library',
+    pcr_product = graph.materials['tr_kit_product'].state
+    w.react('Amplify and index the separate DNA libraries', pcr_product.rows(),
+            name='INFERRED — E7580 SR-primer daughter in the treated-branch mixture',
+            note='The same conditional local contact applies to the matched no-MgR library. '
+                 'The study lot and native indexed-primer footprint remain open. The '
+                 'full workflow shows the SR primer footprint and both production branches.')
+    add('Size-select the two libraries separately','library',
         'INFERRED — gel-recovered library classes remain separate',
         'The source specifies fragments smaller than 50 nt without resolving whether this is insert or whole-library size. The recovered material proceeds to sequencing separately from the spent gel.')
-    add('11 · Submit the recovered TR and NC library preparations','library',
-        'INFERRED — DNA libraries reach the reported Illumina X-Ten readout',
-        'Actual read lengths, index masks, loaded primers and physical run grouping are unassigned. DNA read endpoints support RNA-end analysis; the Nm+1 accumulated endpoint is distinct from the Nm residue itself. Comparing TR and NC does not by itself prove a methylation fraction, perfect specificity or one unique library molecule.')
     return w
 
 
 def render_page():
-    from page import head,caveat,table
+    from page import head,caveat
     from chemdraw import panel
     from protocol_views import assemble_page,WorkflowSection
+    from seqprimers import unresolved_read_content_table
     g=protocol_graph()
-    content=[head('NJU-seq'),'<main class="wrap" data-protocol-complete="true"><h1>'+'NJU-seq'+'</h1><p>'+'MgR digestion profiles RNA endpoint patterns associated with endogenous 2′-O-methylation. A poly(A)-RNA tail is ligated before digestion, and matched treated and no-MgR preparations continue through phosphorylation and small-RNA library preparation.'+'</p><p><a href="'+'https://doi.org/10.1016/j.crmeth.2024.100721'+'">Defining published article</a> · <a href="01_chem.html">Research note and source scope</a></p>',caveat('<strong>Source-qualified preparation.</strong> Actual source-known inputs and process order are retained. Unknown occupied molecules, yields and whole library/read geometry remain explicit; local reagent views do not prove a unique reaction product.'),caveat('INFERRED — visible RNA population and stop classes do not assign biological sequences, occupied tail/MgR geometry or quantitative conversion. The source tail order is exact; recipient ends remain unresolved.'),'<h2 id="preparation">Preparation, molecule by molecule</h2>',workflow_panel(walkthrough(g)),'<h2>Known molecular parts</h2>',table(('Part','Role and source limit'),(('Poly(A)-ssRNA tail', 'Literal pAGCUAAAAAAAAAAAAp ordering, with both terminal phosphate marks preserved. The source fragment recipient ends and whole sealed junction remain unassembled.'), ('MgR', 'RNA digestion enzyme; exact pausing/occupancy is not assumed perfect. The RNA modification itself is not converted into a different base by the model.'), ('T4 PNK', 'Actual post-digestion 5′ phosphorylation with ATP. The 3′-phosphatase-minus enzyme is not used to silently heal all source RNA 3′ ends.'), ('Small-RNA library interface', 'The 2018 E7580 reference procedure supplies adaptor ligation, primer annealing, RT and indexing order. Actual kit members, footprints and occupied products remain open.')))]
-    content.append(panel(tail_inventory().rows(),caption='Whole source poly(A)-ssRNA tail; both terminal p marks retained, recipient RNA ends unassembled'))
-    contact = sr_primer_contact()
-    content.append(panel(contact.rows(),
-                         caption='INFERRED — common E7580 SR PCR primer contact on a reference cDNA'))
-    content.append(caveat(f'{contact.statement} The published kit name supports the reference. '
-                          f'The study lot and native occupied contacts remain open. '
-                          f'<a href="{NEB_E7580_OLIGOS}">NEB kit-family oligo table</a>.'))
-
-    content.extend(['<h2>Read setup</h2><p>'+'Illumina X-Ten; actual run/read/index cycle counts remain unassigned. MgR’s selected accumulated RNA endpoint is Nm+1, one residue3′of the Nm site. DNA read positions report surviving RNA endpoints; they are not a direct base conversion or a proof that every RNA endpoint corresponds to a methylated residue.'+'</p>','<h2>Source limits</h2><p>'+'This page follows published main504/508. The source says depletion is repeated “5/3” times without a resolved branch assignment here; that expression is retained. The source PAGE text says fragments smaller than 50 nt; insert versus whole-library size interpretation remains unassembled. Native RNA tail end marks and unresolved kit geometry are retained, not repaired from another methylation method. Nm-VAQ and analytical substrate assays are separate source branches.'+'</p>','<details><summary>Full workflow, stock fractions and unresolved chemistry</summary>',WorkflowSection('Selected published preparation'),'</details></main>'])
+    content = [
+        head('NJU-seq'),
+        '<main class="wrap" data-protocol-complete="true"><h1>NJU-seq</h1>',
+        '<p><a href="https://doi.org/10.1016/j.crmeth.2024.100721">Defining published article</a> · '
+        '<a href="01_chem.html">Research notes</a></p>',
+        '<h2>Sequencing readout</h2>',
+        '<p>Illumina X-Ten reads report surviving RNA endpoints. The selected MgR '
+        'accumulation site is one residue 3′ of the Nm site. Run, read and index '
+        'cycle counts remain unassigned.</p>',
+        '<details><summary>Read settings</summary>',
+        unresolved_read_content_table(None, g.sequencing['tr_loading'].limitation, declared_only=True),
+        '</details>',
+        '<h2 id="preparation">Library preparation</h2>',
+        '<p>Matched MgR-treated and untreated preparations share the same poly(A) RNA tail '
+        'ligation, 5′ phosphorylation and library construction.</p>',
+        caveat('INFERRED — the RNA endpoints and E7580 reference contact are conditional. '
+               'The tail order is published. Native recipient ends and whole-library geometry remain open.'),
+        workflow_panel(walkthrough(g)),
+        '<details><summary>Published RNA tail and E7580 reference</summary>',
+        panel(tail_inventory().rows(), caption='Published poly(A)-ssRNA tail with both terminal phosphates'),
+        caveat(
+            'INFERRED — the common SR primer and copied 5′ adaptor form a local contact '
+            f'in the <a href="{NEB_E7580_OLIGOS}">E7580 vendor reference</a>. '
+            'Native kit lot and occupancy remain open.'),
+        '</details>',
+        '<details><summary>Full workflow, stock fractions and source limits</summary>',
+        '<p>The published main text at 504/508 says depletion is repeated “5/3” times '
+        'without a resolved branch assignment. The PAGE text gives fragments smaller than '
+        '50 nt without distinguishing insert and whole-library size. Nm-VAQ and analytical '
+        'substrate assays are separate source branches.</p>',
+        WorkflowSection('Selected published preparation'),
+        '</details></main>',
+    ]
     return assemble_page(g,content)
 
 if __name__=='__main__':selftest()

@@ -3,9 +3,10 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from chemdraw import Construct, Row, Scene, Segment, complement_segments, MolecularState, Workflow, panel, revcomp, workflow_panel
+from seqprimers import read_spec, read_spec_table
 from circular import CircularizationGeometry
 from pcr import PCRGeometry
-from page import head, info, table
+from page import head, info
 from protocol_graph import Disposition, InputRole as R, MaterialKind as K, ProtocolGraph, StepKind as S, SequencingPlan, Terminal
 from protocol_model import Drawing, closed_circle, role
 from protocol_views import WorkflowSection, PlanLimitationSection, assemble_page
@@ -282,6 +283,16 @@ PCR_ITEMS=tuple(key+suffix for key in ("pcr1","pcr2","pcr3","pcr4","pcr5","pcr6"
 SOURCE_INVENTORY=("cells","formaldehyde","fixation_conditions","crosslink","glycine","quench","lysis_buffer","lyse","nla","digest_primary","ligase","proximity","protease","de_crosslink","rnase","digest_rna","extraction_solvent","extract_dna","precipitation_supplies","purify","nsp","digest_secondary","dilution","circularize","cleanup_circles","forward","reverse","polymerase","pcr_nucleotides","pcr_buffer","pcr_mix","make_pcr_mix","divide_pcr_mix","pool_pcr","pcr_template","template_stock","select_pcr_template","prepare_library","library","secondary_ligase","loading","library_stock","select_loading") + QC_ITEMS + PCR_ITEMS
 
 
+def psd2_product_reference():
+    forward, reverse = PSD2_PRIMERS
+    interior = role("PSD2-anchored amplicon interior; sequence and span unresolved", inferred=True)
+    return Scene.duplex((
+        Segment("Forward primer contribution", forward),
+        interior,
+        Segment("Complement of reverse primer contribution", revcomp(reverse)),
+    ), label="INFERRED — local termini of a product copied from the published PSD2 pair",
+        unpaired=(interior.name + "'",))
+
 def walkthrough(g):
     """Source-qualified class trajectory, not an exact target reconstruction."""
     def separate(label):
@@ -323,9 +334,11 @@ def walkthrough(g):
         'The separate primer strands are the Supplementary Table 2 pair for the PSD2 anchor '
         'in the patient-derived CCR row. The circle is generic and its occupied sites are '
         'unassigned. Source 200 µl setup: 800 ng template, 40 µl 5× PCR buffer, 4 µl 10 mM dNTPs, 10 µl primer set and 4 µl Phire polymerase; water to volume. The source prints 10 mM for the primer set; no unit correction is imposed here. Divide this single setup into eight 25 µl reactions, giving 100 ng template per reaction. Untransferred circle stock remains separate.')
-    add('8 · Outward anchor primers amplify across each circle',g.materials['amplified'].state,
+    product = Drawing(tuple(g.materials['amplified'].state.rows()) +
+                      (Row(),) + tuple(psd2_product_reference().rows()))
+    add('8 · Outward anchor primers amplify across each circle', product,
         'INFERRED — linear anchor-bounded chimeric PCR products',
-        'Choose two outward-facing primers within the anchor-containing primary fragment, directed toward its two neighboring primary restriction sites. Unlike the 4C comparison, TLA primers have no dangling NGS adapters. Source programme: 98°C 30 s; 34 cycles of 98°C 5 s / 55°C 5 s / 72°C 2 min; 72°C 5 min final. Pool the eight completed reactions. This generic drawing does not select a Table2 pair, invent its binding coordinates or claim one unique product.')
+        'Choose two outward-facing primers within the anchor-containing primary fragment, directed toward its two neighboring primary restriction sites. Unlike the 4C comparison, TLA primers have no dangling NGS adapters. Source programme: 98°C 30 s; 34 cycles of 98°C 5 s / 55°C 5 s / 72°C 2 min; 72°C 5 min final. Pool the eight completed reactions. The separate reference shows the possible primer-derived termini of a product from the published endogenous PSD2 pair. Circle occupancy, internal sequence and the span of that specific product remain unresolved.')
     add('9 · Randomly fragment the pooled TLA amplicons',g.materials['random_fragments'].state,
         'INFERRED — duplex interior of a selected random fragment',
         'Supplementary Figure 1a places random fragmentation after inverse PCR and before the '
@@ -347,30 +360,28 @@ def render_page():
         name = f"PSD2 primer {number}"
         scene.strand(name, [Segment(name, sequence)], label=name)
         primer_figures.append(panel(scene.rows(), caption=f"Published example {name}; exact circle landing unassigned"))
-    forward, reverse = PSD2_PRIMERS
-    interior = role("PSD2-anchored amplicon interior; sequence and span unresolved", inferred=True)
-    selected_product = Scene.duplex((
-        Segment("Forward primer contribution", forward),
-        interior,
-        Segment("Complement of reverse primer contribution", revcomp(reverse)),
-    ), label="INFERRED — local termini of a product copied from the published PSD2 pair",
-        unpaired=(interior.name + "'",))
     return assemble_page(g,(head(TITLE),'<div class="wrap" data-protocol-complete="true">',
         '<h1>'+TITLE+'</h1><p class="research-notes"><a href="01_tla.html">Research notes</a></p>',
         info('<a href="https://doi.org/10.1038/nbt.2959">de Vree et al., Nature Biotechnology (2014)</a>'),
         info("INFERRED — generic molecular ordering and primer/library boundaries are schematic. The PCR setup illustrates the published PSD2 primer pair. No target map or clone is assigned to the generic template. The CATG cohesive ends and restored core are known locally. Genomic cleavage coordinates and kit geometry remain unassigned. Crosslinked proximity does not establish a covalent DNA junction before ligation."),
         info("<a href='https://enzymefinder.neb.com/'>NEB Enzyme Finder</a> documents both enzymes’ 3′ CATG extensions. NlaIII recognizes CATG. The NspI recognition class RCATGY retains that core and therefore re-cuts only a subset of primary sites. TLA keeps captured fragment interiors, then fragments its larger PCR products for sequencing; it does not use the 4C adapter-tailed inverse-PCR endpoint."),
+        '<h2>Sequencing readout</h2>',
+        '<p>Paired ends report sequence within the fragmented TLA products. The study '
+        'maps mates independently because the products can contain reshuffled genomic junctions.</p>',
+        PlanLimitationSection("loading"),
+        '<details><summary>Read settings</summary>',
+        read_spec_table(
+            (read_spec(role, None, "Fragmented TLA amplicon", "include")
+             for role in g.sequencing["loading"].acquired_roles),
+            "The mates are mapped independently. Exact cycles and loaded primer placements are unassigned."),
+        '</details>',
         '<h2 id="preparation">From spatial proximity to an anchor-spanning library</h2>',
-        "<p>Crosslinking preserves proximity before DNA is digested and ligated. NspI trimming and a second ligation produce circular chimeric template classes. Outward primers on an anchor-containing fragment amplify across the circle; the resulting products undergo a separate, unassigned Illumina library preparation.</p>",
         workflow_panel(walkthrough(g)),
-        '<h2>Published example primer pair</h2>', *primer_figures,
-        panel(selected_product.rows(), caption="INFERRED — the exact primer-derived ends of a "
-              "completed two-primer product follow from the published orders. The occupied "
-              "circle and intervening sequence remain unassigned."),
-        table(("Source operation","Scope"),(("First and second ligation","Distinct Roche ligase additions: 20U then 100U, separated by de-crosslinking and purification."),("PCR array","One 200µl setup with 800ng template is divided into eight 25µl reactions, then pooled. Component views expose the same aliquots, not fresh reagent additions."),("Diagnostics","Undigested/digested, first-ligation and second-digest aliquots plus Qubit measurement remain analytical. Optional failed-control retries are outside this selected continuation."),("Readout","Paired-end acquisition on source-named Illumina platforms; exact cycle counts, indexes and priming geometry remain unassigned."))),
-        '<details><summary>Full source preparation and unresolved chemistry</summary>',
-        WorkflowSection("Proximity ligation and inverse-PCR library construction"),'</details>',
-        PlanLimitationSection("loading"),'</div>'))
+        '<details><summary>Published PSD2 primers and full preparation</summary>',
+        *primer_figures,
+        WorkflowSection("Proximity ligation and inverse-PCR library construction"),
+        '</details>',
+        '</div>'))
 
 
 def selftest():

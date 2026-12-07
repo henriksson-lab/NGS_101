@@ -82,3 +82,13 @@ the guide’s post-ligation bead cleanup (step 17) into indexing PCR. The
 source establishes the receiving strand and the physical cleanup. The
 adapter order, occupied end and sealed junction remain unassigned.
 [Swift Accel-NGS Methyl-Seq v2.0 guide](https://www.genetargetsolutions.com.au/wp-content/uploads/2019/07/Accel-NGS-Methyl-Seq-DNA-Library-Kit-Manual.pdf)
+
+### A deaminated base during library construction
+
+In the selected inferred class, the retained ACE-treated strand carries a
+physical U into the Swift Adaptase and extension steps. The new strand
+pairs A to that U. The original and its complementary copy persist
+through the modeled second-adapter stage; thymine is an amplified readout,
+rather than the physical deamination product. The example assigns no
+particular genomic molecule or precise modified adapter contact.
+[Defining article and Supplementary Protocol 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC6453757/)

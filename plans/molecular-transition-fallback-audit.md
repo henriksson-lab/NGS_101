@@ -7048,3 +7048,13 @@ explain it, and independent material or workflows are clearly separated.
 Use the full graph's states in the visible view. Record the revised
 first-view disposition per page and run the existing graph, sequence and
 pairing checks before publication.
+
+### Checkpoint 12960 pair first-view sign-off with sequence repairs
+
+Start with published pages from the first-reading queue. For pages with
+several readouts or a long reference view, a direct jump from the intro
+can keep the preparation and distinct endpoints in their original order.
+Keep experimental read assignments visible and put conditional order
+tables and detached compatibility diagrams behind disclosures. Carry
+in-progress sequence repairs into this batch only after checking their
+built first views against the restarted rules.

@@ -30,23 +30,22 @@ def oligos() -> str:
                                             F.seg("TruSeq Read 2", F.il.TRUSEQ_READ2, "r2")],
               three="-s-T-3'"),
     ]
-    return "<h2>Key oligos</h2><seq>" + "".join(rows) + "</seq>"
+    return "<seq>" + "".join(rows) + "</seq>"
 
 
 def construction() -> str:
     lib = F.final_library()
-    return f'''<h2>Library construction</h2>
-<h3>(1) Reverse-transcribe RNA inside fixed cells</h3>
+    return f'''<h3>First-strand cDNA</h3>
 {panel([strand_row([F.seg("first-strand cDNA", "X" * 28, placeholder=True),
                     F.seg("untemplated C", "CCC")])], cls="small",
        caption="No TSO is present yet; reverse transcriptase leaves the 3' C tail used in droplets.")}
-<h3>(2) Tagment RNA/cDNA hybrids in 96 wells</h3>
+<h3>Indexed tagmentation</h3>
 {panel(F.hybrid_tagment_scene().rows(), cls="small",
        caption="A homodimeric Tn5 adaptor installs the 6-nt round-1 barcode and TruSeq Read-2 handle.")}
-<h3>(3) Overload a 10x 5-prime channel and template-switch onto the bead TSO</h3>
+<h3>Gel-bead template switch oligo</h3>
 {panel([strand_row(F.bead_tso()), *annotation_rows(F.bead_tso())], cls="small",
        caption="The 16-nt droplet barcode and 10-nt UMI form the second cell index on the transcript's 5' fragment.")}
-<h3>(4) Enrich the TSO-bearing end, capture biotin products, then library-PCR</h3>
+<h3>Selected 5′ transcript fragment</h3>
 {panel([*F.final_scene().rows(), *annotation_rows(lib)], cls="small",
        caption="Only the 5'-terminal transcript fragment carries both the indexed Tn5 end and the droplet TSO end.")}'''
 
@@ -74,8 +73,10 @@ def main() -> None:
              'line remains uncertain from those conflicting source statements. The '
              '<a href="https://doi.org/10.1186/s13059-023-02944-7">publisher correction</a> '
              'restores lost layers in Fig. 1 but does not resolve the cell-line wording.'),
-        oligos(), '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
-        '<h2>Molecular details</h2>', construction(), sequencing(graph), '</div>'])
+        sequencing(graph), '<h2>Library preparation</h2>', protocol_graph_panels(graph, cls="long"),
+        '<details><summary>Oligo orders</summary>', oligos(), '</details>',
+        '<details><summary>Supporting molecular diagrams</summary>', construction(), '</details>',
+        '</div>'])
     OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

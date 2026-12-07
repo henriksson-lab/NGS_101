@@ -11,7 +11,7 @@ TITLE='PANDORA-seq — pan-small-RNA sequencing'
 NOTES='01_pandora_seq.html'
 SOURCE='Shi et al., Nature Cell Biology(2021), <a href="https://doi.org/10.1038/s41556-021-00652-7">doi:10.1038/s41556-021-00652-7</a>; published PMC8236090 Methods RNA isolation/treatments/library preparation.'
 SUMMARY='Pre-size-selected small RNA undergoes terminal repair and internal demethylation, then the source NEBNext E7330S adapter/RT/PCR route.'
-CAVEAT='Selected PNK-first/AlkB-second route; the source also compares reversed treatment order. Initial15–50nt selection precedes treatment; library preparation reselects15–45nt. The inferred 3′ and 5′ adapters come from the same catalogue number in the 2025 manual. The separate Takara assay in the paper corroborates the bases. The historical NEB lot, remaining oligos and complete library geometry remain unassigned.'
+CAVEAT='Selected PNK-first/AlkB-second route; the source also compares reversed treatment order. Initial15–50nt selection precedes treatment; library preparation reselects15–45nt. The inferred 3′ and 5′ adapters come from the same catalogue number in the 2025 manual. The separate Takara assay in the paper corroborates the bases. The displayed first strand represents a copy that reaches the inferred 5′ adapter. The historical NEB lot, occupied primer and complete library geometry remain unassigned.'
 SEQ_PRIMERS=()
 READ_LENGTHS=None
 SEQUENCING_INTRO='Source SE50 generally; sperm-head libraries useSE75. Sample-specific index acquisition/width and exact historical sequencing-primer sites remain unassigned.'
@@ -36,8 +36,7 @@ def forward_copy_reference(first_strand):
  first_strand_regions = first_strand.strands['molecule'].segs
  template = Construct([
      Segment('E7330 SR RT primer reference', revcomp(SR3_BASES), inferred=True),
-     *first_strand_regions[1:-1],
-     Segment('copied 5′ SR adapter', revcomp(SR5_BASES.replace('U','T')), inferred=True),
+     *first_strand_regions[1:],
  ], name='Conditional 5′-adapter copy on the retained first-strand model')
  primer=Construct([Segment('2025 SR PCR primer', P5+SR_PCR_CONTACT, inferred=True)],
                   name='E7330 forward PCR comparator')
@@ -158,11 +157,18 @@ def protocol_graph():
                'the repaired small-RNA 5′ phosphate. The historical lot and RT-primer pairing '
                'remain unassigned.'))
  rt=g.input('reverse_transcriptase','Source first-strand system;70°C2min,50°C1h',MaterialKind.CATALYST)
- ss=molecule('actual ss first-strand target',(role('source RT primer retained in cDNA'),role('copied3′adapter span beyond primer, extent unassigned'),role('small-RNA-derived cDNA'),role('copied5′adapter')))
- cdna=g.product('first_strand','actual source first-strand cDNA target',MaterialKind.MOLECULAR,state=ss)
+ source_five = two_adapter_rna.strands['RNA'].segs[0]
+ copied_five = Segment('copy through the inferred 5′ SR adapter',
+                       revcomp(source_five.top.replace('U','T')), inferred=True)
+ ss=molecule('INFERRED — representative first cDNA reaching the 5′ adapter',
+             (role('source RT primer retained in cDNA'),
+              role('copied 3′ adapter span beyond primer; extent unassigned'),
+              role('small-RNA-derived cDNA'), copied_five))
+ cdna=g.product('first_strand','first-strand cDNA target including an inferred full-copy class',
+                MaterialKind.MOLECULAR,state=ss,inferred=True)
  residual = g.product('rt_rna', 'RNA templates after RT', MaterialKind.MOLECULAR,
                       state=two_adapter_rna)
- g.react('reverse_transcribe','Reverse-transcribe adapted small RNA',StepKind.REVERSE_TRANSCRIPTION,((dual,InputRole.TEMPLATE),(rtp_for_rt,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,residual));g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'RT does not consume RNA; the defining Methods does not assign a template-removal reaction here. Graph follows cDNA targets into PCR; RNA recovery is unresolved.'))
+ g.react('reverse_transcribe','INFERRED full-copy class — reverse-transcribe adapted small RNA',StepKind.REVERSE_TRANSCRIPTION,((dual,InputRole.TEMPLATE),(rtp_for_rt,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,residual));g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'RT does not consume RNA; the defining Methods does not assign a template-removal reaction here. Graph follows cDNA targets into PCR; RNA recovery is unresolved.'))
  pcr_source = 'Published PANDORA-seq Methods, Small RNA library construction and deep sequencing.'
  cocktail=g.input('pcr_primer_cocktail','Study PCR Primer Cocktail',MaterialKind.MOLECULAR,source=pcr_source)
  f=g.product('pcr_forward','Forward primer role in the supplied cocktail',MaterialKind.OLIGO)

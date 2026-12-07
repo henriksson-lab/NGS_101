@@ -246,5 +246,10 @@
       ]
     }
   ],
-  "checkpoint_5360_scope": "Show separate samples of each final library for Qubit and Bioanalyzer. Keep the final stock distinct without transferring assay amounts."
+  "checkpoint_5360_scope": "Show separate samples of each final library for Qubit and Bioanalyzer. Keep the final stock distinct without transferring assay amounts.",
+  "bounded_continuity_audit_12960": {
+    "locations": "Chai et al. ChAIR Supplementary Information steps 78–81; CG000338 Rev G §7.3 and the same-part 10x CG000317 Rev B p. 70",
+    "finding": "Carry the guide-supported 3′ dT into one conditional partner-side ligation bond on the retained cDNA. Keep the original retained dA and insert visible. Close detached comparator diagrams by default.",
+    "limits": "Exact study oligo, distal junction, sealed native occupancy and acquisition remain unverified. No reads sampled."
+  }
 }

@@ -203,3 +203,6 @@ E7330S pathway therefore retains its separately supported kit-family
 inference and the published SR50 and PE2×75 declarations.
 [Optimization paper, Materials and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7031861/) ·
 [ENA run ERR3607378](https://www.ebi.ac.uk/ena/browser/view/ERR3607378)
+
+
+Derive the conditional first strand from the source-retained 5′ SR adapter. Show the copied tract in actual RT output and use the same construct in the checked conditional PCR view. Put the unrelated historical Ion Torrent comparison in a closed disclosure. Actual 2016 stock, RT completion, exact study PCR occupancy and index member remain open. No reads sampled.

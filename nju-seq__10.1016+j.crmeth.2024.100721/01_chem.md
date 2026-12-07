@@ -81,3 +81,8 @@ occupied sites, exact lot and indexed primer remain open.
 
 
 The library construction section describes recovery from 6% PAGE followed by submission to Illumina X-Ten. The diagram shows recovery and submission separately for the TR and NC library classes. It preserves the reported size-threshold ambiguity and leaves loaded primers and run layout open. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10985248/)
+
+🟡 The E7580 manual prints the common SR primer with two T bases directly after
+its adaptor-side G. The local 20-base contact uses that order. The PCR view
+retains the first cDNA and shows the conditional SR-primer daughter alongside
+it. The exact study lot and reciprocal indexed-primer contact remain open.

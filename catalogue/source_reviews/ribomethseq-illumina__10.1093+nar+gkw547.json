@@ -259,5 +259,10 @@
       "scope": "Positive sequence repair only. No absence claim or analysis of public reads.",
       "verification": "Protocol build and both focused checks passed. Direct visible-sequence gate and pairing lint passed."
     }
-  ]
+  ],
+  "bounded_continuity_audit_12960": {
+    "locations": "Marchand PMC5027498 Library preparation and published E7330S/L vendor manual v9.0_07/25 §§1–3, p. 20",
+    "finding": "Derive the conditional first strand from the source-retained 5′ SR adapter. Show the copied tract in actual RT output and use the same construct in the checked conditional PCR view. Put the unrelated historical Ion Torrent comparison in a closed disclosure.",
+    "limits": "Actual 2016 stock, RT completion, exact study PCR occupancy and index member remain open. No reads sampled."
+  }
 }

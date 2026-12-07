@@ -19,7 +19,8 @@ SR_ADAPTER5_RNA = 'GUUCAGAGUUCUACAGUCCGACGAUC'
 SR_RT_PRIMER = 'AGACGTGTGCTCTTCCGATCT'
 
 CAVEAT = (f'For the named E7330S route, both adapter sequences and their ligation geometry are inferred from the matching catalogue number in <a href="{KIT_MANUAL}#page=20">the NEB manual v9.0_07/25</a>. The <a href="https://archiv.ub.uni-heidelberg.de/volltextserver/19956/1/LIEBERS_THESIS.pdf#page=81">2015 Liebers dissertation, p. 73</a> corroborates the fixed bases. The 2016 revision and assignments between E7330S and the study’s stated Illumina alternative remain open. '
-          'This page documents the 2016 Marchand Illumina implementation (NEBNext Small RNA library), which is its defining source. The original 2015 Birkedal RiboMethSeq protocol is a distinct earlier Ion Torrent implementation and is not drawn; nothing below is transferred onto the drawn construct. '
+          'The earlier Ion Torrent preparation is a separate route.')
+ION_REFERENCE = ('This page documents the 2016 Marchand Illumina implementation (NEBNext Small RNA library), which is its defining source. The original 2015 Birkedal RiboMethSeq protocol is a distinct earlier Ion Torrent implementation and is not drawn; nothing below is transferred onto the drawn construct. '
           'The published Birkedal Experimental Section and Figure 1 confirm the original yeast Ion Torrent route. Its Wiley Supporting Information covers the corresponding library workup. '
           'According to that SI (Materials and Methods, pp. S3–S5; Figure S4), RNA at 1 µg/µl was mixed with an equal volume of 100 mM Na₂CO₃ pH 9.0 and heated at 90 °C for 1–10 min; 20–40-nt fragments were excised from a 10% denaturing gel and eluted near neutral pH to keep their 2′,3′-cyclic phosphates. '
           'Fragments (5′-OH, 2′,3′-cyclic phosphate) were cloned with a kinase-dead Arabidopsis tRNA ligase (AtRNL S701A, “AtRNLΔPNK”): first a T4 PNK-phosphorylated 3′ RNA adaptor corresponding to the Ion Torrent A sequence with a 4-nt barcode (CR30 5′-CGCACUGAGUCGGAG or CR35 5′-CGAGCUGAGUCGGAG; 30 °C 1 h), then one T4 PNK reaction to phosphorylate the ligation product and remove cyclic phosphates of unligated fragments, gel purification, ligation of an in vitro transcribed, HDV-ribozyme-cleaved 5′ adaptor (P1 IVT, 5′-triphosphate, 43 nt, 2′,3′-cyclic phosphate end), gel purification, FastAP removal of the junction 2′-phosphates, and reverse transcription with a short Ion A primer carrying barcode #1 (CGCA); libraries went to emulsion PCR and Ion Torrent/Proton sequencing (250 or 500 flows). '
@@ -41,20 +42,22 @@ def oligos():
 def sr_adapter():
     return Segment('E7330 3′ SR adapter', SR_ADAPTER_BASES, inferred=True)
 
-def sr_pcr_contacts(retained_adapter):
-    # Two successive copies of the E7330S v9.0 reference preparation.
-    rt_arm = revcomp(SR_ADAPTER_BASES)
+def first_strand_reference(retained_adapter):
     adapter_dna = retained_adapter.top.replace('U', 'T')
-    template = Construct((
-        Segment('Reference SR RT primer', rt_arm, inferred=True),
+    return Construct((
+        Segment('Reference SR RT primer', SR_RT_PRIMER, inferred=True),
         Segment('Hydrolysis-end cDNA interval', 'X' * 24, placeholder=True),
         Segment('Copied 5′ SR adapter', revcomp(adapter_dna), inferred=True),
     ), name='Conditional full-length E7330S first strand')
+
+
+def sr_pcr_contacts(retained_adapter, first_strand):
+    adapter_dna = retained_adapter.top.replace('U', 'T')
     sr = Construct((
         Segment('E7330 SR primer', P5 + adapter_dna[:21], inferred=True,
                 note='Vendor guide marks the final G–A phosphorothioate bond.'),
     ))
-    forward = PrimerExtension(template, sr, 21,
+    forward = PrimerExtension(first_strand, sr, 21,
                               'The SR primer contacts the copied 5′ adapter.')
     index = Construct((
         Segment('E7330 Index 1 P7 side', P7, inferred=True),
@@ -64,7 +67,7 @@ def sr_pcr_contacts(retained_adapter):
                 note='Vendor guide marks the final C–T phosphorothioate bond.'),
     ))
     indexed = PrimerExtension(forward.product('Conditional SR PCR daughter'), index,
-                              len(rt_arm), 'The indexed primer can extend once the daughter '
+                              len(SR_RT_PRIMER), 'The indexed primer can extend once the daughter '
                               'reaches the copied SR RT-primer interval.')
     return forward, indexed
 
@@ -236,12 +239,14 @@ def protocol_graph() -> ProtocolGraph:
                               "The exact 2016 reagent order and lot remain open."),
                 source=KIT_ADAPTER_SOURCE)
     rt = graph.input("rt_enzyme", "E7330S reverse-transcription enzyme (unassigned)", MaterialKind.CATALYST, source=M16)
-    cdna = graph.product("rt_product", "hydrolysis-fragment cDNA", MaterialKind.MOLECULAR,
-                         state=molecule("single-strand cDNA", (
-                             role("5′ kit RT-primer-derived end"),
-                             role("antisense cDNA across the RNA fragment"),
-                             role("3′ region toward the copied RNA 5′ adapter"),
-                         )))
+    retained_adapter = rna5.state.strands["RNA"].segs[0]
+    copy = first_strand_reference(retained_adapter)
+    cdna_view = Scene()
+    cdna_view.strand("cDNA", copy.segments, label=copy.name, mod3="OH")
+    cdna_view.note("cDNA", "This example extends through the retained RNA 5′ adapter. "
+                   "Historical kit stock and actual RT completion remain unassigned.")
+    cdna = graph.product("rt_product", "Hydrolysis-fragment cDNA",
+                         MaterialKind.MOLECULAR, state=cdna_view, inferred=True)
     graph.react("rt", "Extend the previously annealed primer on dual-adapter RNA", StepKind.REVERSE_TRANSCRIPTION,
                 ((rna5, InputRole.TEMPLATE), (rna5, InputRole.SELF_PRIMER), (rt, InputRole.CATALYST)), (cdna,))
     forward = graph.input("library_forward", "E7330S forward library primer (unassigned)", MaterialKind.OLIGO, source=M16)
@@ -266,7 +271,7 @@ def protocol_graph() -> ProtocolGraph:
                 (library,), geometry=PCRGeometry.unavailable(cdna.state,
                     reason="The selected E7330S vendor primer members and exact adapter/cDNA geometry remain "
                            "unassigned. RNA end preservation is the source readout contract, not an exact PCR proof."))
-    sr_contact, index_contact = sr_pcr_contacts(rna5.state.strands["RNA"].segs[0])
+    sr_contact, index_contact = sr_pcr_contacts(retained_adapter, copy)
     graph.annotate(DetailView(
         'library_pcr', 'INFERRED — E7330S forward contact on the copied 5′ adapter',
         sr_contact.statement + ' This is the v9.0 comparator if the 2016 RT reached the adapter.',

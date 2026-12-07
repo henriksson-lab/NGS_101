@@ -14,7 +14,7 @@ from indrop_v2_graph import TABLE1_CYCLES, protocol_graph
 OUT = HERE.parent / "indrop-v2.html"
 
 
-def v2_sequencing(protocol: str, graph) -> str:
+def v2_sequencing(protocol: str, graph) -> tuple[str, str]:
     """v2 read layout from the main text (custom primers, Table 1 and Step 166)."""
     if protocol != indrop.V2:
         raise ValueError(protocol)
@@ -29,8 +29,8 @@ def v2_sequencing(protocol: str, graph) -> str:
     rows = [(name, kit, str(r1), str(ix), str(r2)) for name, kit, r1, ix, r2 in TABLE1_CYCLES]
     return (
         '<h2>Sequencing readout</h2>'
-        + sp.read_spec_table(specs, plan.limitation)
-        + '<details><summary>Primer placement and alternative run configurations</summary>'
+        + sp.read_spec_table(specs, plan.limitation),
+        '<details><summary>Primer placement and alternative run configurations</summary>'
         + sp.diagram(plan.library, plan.primers)
         + table(("Configuration", "Kit", "Read 1", "Index", "Read 2"), rows)
         + '<p>The separate mouse immune-cell data example reports NextSeq 35/6/51 cycles.</p>'
@@ -42,13 +42,15 @@ def render() -> str:
     graph = protocol_graph()
     intro = page_parts.preamble(indrop.V2).replace(
         '<div class="wrap">', '<div class="wrap" data-protocol-complete="true">', 1)
+    readout, sequencing_detail = v2_sequencing(indrop.V2, graph)
     return "\n".join([
         head("inDrop v2 library chemistry"), intro,
         render_annotations(graph, AnnotationSlot.INTRO),
         render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
+        readout,
         '<h2>Library preparation</h2>',
         protocol_graph_panels(graph),
-        v2_sequencing(indrop.V2, graph),
+        sequencing_detail,
         '<details><summary>Bead and library oligo orders</summary>',
         page_parts.bead_oligos(indrop.V2), page_parts.library_oligos(indrop.V2),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),

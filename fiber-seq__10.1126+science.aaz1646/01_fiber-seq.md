@@ -152,3 +152,15 @@ open. No public sequencing reads were examined.
 
 
 The original supplementary sequencing description assigns the selected marked-DNA library to Sequel II. The workflow separates submission for sequencing from library preparation and leaves the historical kit, primer occupancy and native junction unresolved. It does not import the untreated control’s separate preparation.
+
+### Retained native duplex and source discrepancy
+
+The sheared preparation carries two complementary native DNA strands into
+the library step. Adenine modification patterns are left unassigned on
+both strands. The compatible SMRTbell primer-target interval is a separate
+regional reference with unresolved flanks and native junctions. The
+supplement's K562 method gives 200 U Hia5, whereas the study's K562 archive
+records GSM4411222–GSM4411224 report 500 U. The schematic follows the
+supplement. Read sequences cannot distinguish these amounts.
+[Published Fiber-seq supplement](https://www.science.org/doi/suppl/10.1126/science.aaz1646/suppl_file/aaz1646_stergachis_sm.pdf) ·
+[GEO series GSE146942](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE146942)

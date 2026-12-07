@@ -39,7 +39,8 @@ SAMPLE_INDEX = feature("sample_i7", "sample_index", "whitelist",
 
 def nextflex_library(index: str = NEXTFLEX_I7[0], *,
                      insert_label: str = "C→T-converted genomic insert",
-                     insert: Segment | None = None) -> tuple[Construct, tuple]:
+                     insert: Segment | None = None,
+                     junction: Segment = Segment("dA junction / Read 2 site start", "A")) -> tuple[Construct, tuple]:
     """Exact NEXTflex/TruSeq-compatible single-index endpoint used by MethylC-seq.
 
     P5 and the Read 1 site share their terminal/initial ACAC.  Modelling that overlap
@@ -52,7 +53,7 @@ def nextflex_library(index: str = NEXTFLEX_I7[0], *,
         Segment("P5 before shared ACAC", il.P5[:-4], "p5"),
         Segment("Read 1 site (shares ACAC with P5)", il.TRUSEQ_READ1, "r1"),
         insert if insert is not None else Segment(insert_label, "X" * 36, placeholder=True),
-        Segment("dA junction / Read 2 site start", "A"),
+        junction,
         Segment("Index 1 / Read 2 arm", il.INDEX1_PRIMER, "r2"),
         Segment("6-nt i7", index, "cbc",
                 feature=SAMPLE_INDEX),
@@ -322,10 +323,10 @@ def protocol_graph() -> ProtocolGraph:
                 changes_molecule=False, source=source + ", Procedure step 36")
     graph.declare_reviewed_scope((mastermix.id, "uracil_tolerant_mix_inventory"),
                                  source + ", Procedure step 36")
-    converted_insert = recovered.state.strands["representative converted strand"].segs[2]
+    converted_insert, retained_da = recovered.state.strands["representative converted strand"].segs[2:4]
     selected_copy = replace(converted_insert, name="PCR copy of converted genomic insert",
                             top=converted_insert.top.replace("U", "T"))
-    selected_library, selected_primers = nextflex_library(insert=selected_copy)
+    selected_library, selected_primers = nextflex_library(insert=selected_copy, junction=retained_da)
     amplified = Material("amplified_library", "MethylC-seq PCR products and reaction companions",
                          MaterialKind.MOLECULAR, state=selected_library, source=source)
     graph.add_step(Step(

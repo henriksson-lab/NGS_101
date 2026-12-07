@@ -106,3 +106,6 @@ forward oligo and the other carries the reverse-complement of the opposing
 oligo on that same strand. The circle’s occupied sites, captured fragments,
 and intervening product sequence remain unassigned.
 [Published article and Supplementary Table 2](https://doi.org/10.1038/nbt.2959)
+
+
+The visible inverse-PCR step includes a distinct conditional product from the printed PSD2 primer pair. The generic reaction and later random fragmentation do not assign an occupied PSD2 circle or claim the exact primer-derived ends survive in every library fragment. Exact occupied anchor sites, internal junctions and library-facing oligos remain unresolved. No reads sampled.

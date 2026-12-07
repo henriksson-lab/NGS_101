@@ -118,26 +118,38 @@ def sequencing(graph) -> str:
         intro_html="The dedicated Quail iPCRTag primer has one eight-base i7 index footprint. "
                    "The library has no i5 index.",
     ).render(graph)
-    return f"""<h2>Sequencing</h2>
-<p><info>Main cohort: 100-bp paired-end sequencing; the original Results also report deeper 150-bp reads for two MII libraries. The index read identifies the cell. The analysis strips the first nine bases and adapter
-contamination from both mates and filters poor-quality reads. For the mouse data, the study
-screens against human GRCh37 in paired-end mode before aligning residual reads individually
-to mouse NCBI37 in non-directional mode.</info></p>
-{primer_table}
-</div>"""
+    return (
+        '<h2>Sequencing readout</h2>'
+        + sp.read_spec_table((
+            sp.read_spec("Read 1", 100, "One end of the converted genomic fragment", "include"),
+            sp.read_spec("Index 1 (i7)", None, "Eight-base iPCRTag identifies the cell", "demultiplex"),
+            sp.read_spec("Read 2", 100, "Opposite converted fragment end", "include"),
+        ))
+        + '<p>The main cohort used paired 100-base reads. Two MII libraries were '
+          'sequenced more deeply with 150-base reads. Exact index acquisition cycles '
+          'remain open.</p>'
+        + '<details><summary>Primer placement and read processing</summary>'
+        + primer_table
+        + '<p>The analysis clips the first nine bases and adapter contamination from both '
+          'mates. For mouse samples it screens against human GRCh37 in paired-end mode '
+          'before aligning the residual reads individually to mouse NCBI37.</p>'
+        + '</details>'
+    )
 
 
 def main() -> None:
     graph = S.protocol_graph()
     first_copy, second_copy = S.initial_pcr_copies()
-    html = "\n".join([head("scBS-seq library chemistry"), preamble(), oligos(),
-                      "<h2>Reaction workflow</h2>", protocol_graph_panels(graph, cls="long"),
+    html = "\n".join([head("scBS-seq library chemistry"), preamble(), sequencing(graph),
+                      "<h2>Library preparation</h2>", protocol_graph_panels(graph, cls="long"),
+                      "<details><summary>Oligo orders and supporting molecular views</summary>",
+                      oligos(),
                       panel(first_copy.rows(),
                             caption="PE1.0 binds the copied oligo1 handle."),
                       panel(second_copy.rows(),
                             caption="The example iPCRTag binds the copied oligo2 handle."),
-                      "<h2>Molecular details</h2>", step_bisulfite(), step_oligo1(),
-                      step_oligo2(), final_library(), sequencing(graph)])
+                      step_bisulfite(), step_oligo1(),
+                      step_oligo2(), final_library(), "</details></div>"])
     html = html.replace('<div class="wrap">',
                         '<div class="wrap" data-protocol-complete="true">', 1)
     OUT.write_text(html, encoding="utf-8")

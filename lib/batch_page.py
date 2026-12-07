@@ -32,7 +32,8 @@ def oligo_rows(rows):
 
 
 def render(m, *, private_preview: bool = False, compact_first_view: bool = False,
-           supporting_sections: tuple[str, ...] = ()) -> str:
+           supporting_sections: tuple[str, ...] = (), link_readout: bool = False,
+           collapse_precursors: bool = False) -> str:
     graph_factory = getattr(m, "protocol_graph", None)
     graph = graph_factory() if callable(graph_factory) else None
     if graph is not None and not private_preview:
@@ -51,6 +52,8 @@ def render(m, *, private_preview: bool = False, compact_first_view: bool = False
     if getattr(m, "CAVEAT", ""):
         parts.append(f'<div class="caveat">{m.CAVEAT}</div>')
     annotations(AnnotationSlot.INTRO)
+    if link_readout:
+        parts.append('<p><a href="#sequencing-readout">Sequencing readout</a></p>')
     if callable(getattr(m, "oligos", None)):
         rows = oligo_rows(m.oligos())
         if rows:
@@ -76,13 +79,16 @@ def render(m, *, private_preview: bool = False, compact_first_view: bool = False
         else:
             parts[1] = '<div class="wrap" data-protocol-complete="true">'
         parts.extend(['<h2>Reaction workflow</h2>',
-                      protocol_graph_panels(graph, cls="long", private_preview=private_preview)])
+                      protocol_graph_panels(graph, cls="long", private_preview=private_preview,
+                                            collapse_precursors=collapse_precursors)])
         annotations(AnnotationSlot.AFTER_WORKFLOW)
     elif workflow is not None:
         parts.extend(['<h2>Reaction workflow</h2>', workflow_panel(workflow, cls="long")])
     for title, markup in getattr(m, "TOPOLOGY_PANELS", ()):
         parts.extend([f'<h2>{title}</h2>', markup])
     plans = _distinct_plans(graph)
+    if link_readout:
+        parts.append('<section id="sequencing-readout" aria-label="Sequencing readout">')
     if _render_separate_readouts(m, plans):
         _render_terminal_sequencing(m, graph, plans, parts, annotations)
     else:
@@ -91,6 +97,8 @@ def render(m, *, private_preview: bool = False, compact_first_view: bool = False
         if plan.deposited_reads:
             label = "; ".join(graph.materials[i].label for i in ids) if len(plans) > 1 else ""
             parts.append(deposited_read_layouts(plan, label))
+    if link_readout:
+        parts.append('</section>')
     parts.extend((*deferred_orders, *supporting_sections, '</div>'))
     return "\n".join(parts)
 
