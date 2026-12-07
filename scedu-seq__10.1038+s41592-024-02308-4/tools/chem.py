@@ -265,10 +265,18 @@ def protocol_graph():
                 changes_molecule=False, source=qc_source)
         g.mark_terminal(Terminal(assessed.id, Disposition.QC, 'Separate analytical aliquot.'))
     g.declare_reviewed_scope(('final_qc', 'measure_final_qubit', 'measure_final_bioanalyzer'), qc_source)
-    x = retained
-    library=g.product('library','Source sequencing preparation; full source-specific library geometry unassembled',K.LIBRARY,state=x.state)
-    g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
-    g.sequence(library,SequencingPlan(limitation=READOUT))
+    run_source = 'Published PMC11239516 Methods, Sequencing, line 188'
+    run = g.input('nextseq_run', 'NextSeq 500 or NextSeq 2000, reported v2.5 chemistry',
+                  K.CONDITION, source=run_source)
+    library = g.product('library', 'Retained library at sequencing submission',
+                        K.LIBRARY, state=retained.state)
+    g.react('loading', 'Submit the retained library to the reported NextSeq run',
+            S.GENERIC, ((retained, R.TEMPLATE), (run, R.CONDITION)), (library,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((run.id, 'loading', library.id), run_source)
+    g.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 100, 'Read 2': 100},
+        limitation=READOUT))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected source scope only; incomplete linked-source/whole molecular review, no accepted absence claim.'))
     return g
 

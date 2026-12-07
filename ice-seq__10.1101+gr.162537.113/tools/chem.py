@@ -307,6 +307,10 @@ def protocol_graph():
     graph.sequence(sequenced, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 75, "Read 2": 75},
+        read_uses={
+            "Read 1": "Map the first mate to the references for candidate RNA-editing analysis.",
+            "Read 2": "Map the second mate to the references for candidate RNA-editing analysis.",
+        },
         limitation="Published Supplemental Methods report 11 paired 75-nt Genome Analyzer II "
                    "lanes for the untreated library. The 65- and 60-nt lanes described there "
                    "reflect trimming after acquisition. Exact study adapter and primer contacts remain open.",

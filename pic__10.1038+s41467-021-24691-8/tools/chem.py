@@ -67,7 +67,14 @@ def oligo_scene(name,seq,mod5='',mod3=''):
  s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
 
 def finish(g,x,limitation):
- lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY,state=x.state,inferred=x.inferred);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(
+ source = 'Published PMC8292322, Methods, cDNA library preparation, line 172'
+ platform = g.input('hiseq1500', 'Illumina HiSeq 1500', K.CONDITION, source=source)
+ lib = g.product('library', 'Recovered PIC library submitted for sequencing',
+                 K.LIBRARY, state=x.state, inferred=x.inferred)
+ g.react('library_identity', 'Submit the recovered library to the HiSeq 1500', S.GENERIC,
+         ((x, R.TEMPLATE), (platform, R.CONDITION)), (lib,), changes_molecule=False, source=source)
+ g.declare_reviewed_scope((platform.id, 'library_identity', lib.id), source)
+ g.sequence(lib, SequencingPlan(
      acquired_roles=('Read 1', 'Read 2'),
      read_uses={'Read 1': 'Extract the six-base UMI and six-base RT sample barcode',
                 'Read 2': 'Map the expression read to the reference genome'},

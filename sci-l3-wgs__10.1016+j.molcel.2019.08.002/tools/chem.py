@@ -231,8 +231,11 @@ def protocol_graph():
     op('pcr','Sourceminimal3PCRcycles forWGSsequencingadaptors',S.PCR,'HistoricalNEBNextUltraII amplificationcomponent','SourceNGSlibrarycopies; cellbarcode/IVTtranscriptUMImeaningretained',('Historicalkitforwardprimeridentityunassembled','Historicalkitreverseprimeridentityunassembled'),state=pcr_duplex)
     library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY,state=x.state)
     g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
+    read_use = ('Process the mate pair to reorder the reads and assign the three cell barcodes '
+                'before alignment and variant analysis.')
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
+        read_uses={'Read 1': read_use, 'Read 2': read_use},
         limitation=READOUT + ' The published pipeline reorders the paired reads before extracting '
                    'the three cell-barcode tracts. Processed R1 therefore does not identify a fixed '
                    'instrument-side barcode landing.',

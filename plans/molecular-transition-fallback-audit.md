@@ -5589,3 +5589,10 @@ Keep the selected library state attached to the reported sequencing
 handoff, including when a control library is pooled for loading. Scope
 instrument, cycle and index evidence to the samples and fractions
 identified in the source.
+
+### Checkpoint 10160 distinguish native construction from read processing
+
+Trace the selected preparation to the reported instrument or facility.
+Document the source-reported use of acquired reads separately from
+the physical state. Keep conditional kit comparators and unresolved
+flow-cell preparation visible as evidence limits.

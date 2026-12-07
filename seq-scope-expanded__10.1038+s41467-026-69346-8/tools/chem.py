@@ -53,8 +53,25 @@ def pcr(g, key, template, label, primers, *, mix_ul, water_ul):
 def oligo_scene(name,seq,mod5='',mod3=''):
  s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
 
-def finish(g,x,limitation):
- lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY,state=unknown('Recovered library; study-specific endpoint geometry unassigned'));g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
+def finish(g, x, limitation, *, acquisition_source=None):
+    inputs = [(x, R.TEMPLATE)]
+    label = 'Source recovered sequencing library'
+    if acquisition_source:
+        instrument = g.input('novaseq_x', 'Illumina NovaSeq X', K.CONDITION,
+                             source=acquisition_source)
+        inputs.append((instrument, R.CONDITION))
+        label = 'Submit the size-selected antibody-tag library to the NovaSeq X'
+    lib = g.product('library', 'Source recovered sequencing preparation', K.LIBRARY,
+                    state=x.state or unknown('Study-specific endpoint geometry unassigned'))
+    g.react('library_identity', label, S.GENERIC, inputs, (lib,),
+            changes_molecule=False, source=acquisition_source)
+    if acquisition_source:
+        g.declare_reviewed_scope((instrument.id, 'library_identity'), acquisition_source)
+    g.sequence(lib, SequencingPlan(limitation=limitation))
+    g.add_source_item(SourceItem(
+        'pending', 'Full source-specific substrate/adapter/end/read geometry and historical kit originals',
+        'Selected original scope only; ordinary unresolved work is not confirmed source absence.'))
+    return g
 
 from dataclasses import dataclass
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2,TRUSEQ_SMALL_RNA_RA3
@@ -235,7 +252,8 @@ def graph_for_assay(assay):
  used,rest=split(g,'index_aliquot',x,('Source3ulATPCRproduct toindexPCR','Untransferred27ulATPCRstock;subsequentfateunassigned'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actual3of30ultransferdoesnotconsumewholeATstock.'))
  x=pcr(g,'index_pcr',used,'Source40ulindexPCR:20ul2xKAPA/4uleachprinted10mMP5TR1andP7SR1/3ulproduct/9ulwater;source6–8cyclesbasedonconcentration,exactchosenbranchunassigned',(('SourceP5TR1PSprimer',index_primer('P5TR1')),('SourceP7SR1PSprimer',index_primer('P7SR1'))), mix_ul=20, water_ul=9)
  x=cleanup(g,'index_clean',x,'Source1xAMPure30uleluate andagarose250bpband/ZymocleanGelDNARecovery')
- return finish(g,x,'SourceTotalSeqAproteinreadoutIlluminaNovaSeqX;dual10ntsampleindexprimerssourcepatterns,actualindexmembers/cyclemaskunassigned. Nativeprotein isreadthroughADTDNA;customoYoTR2oligos/primersremainseparatevariant,notinterchangedwithTotalSeqASR2. Printed100mM/10mMprimerstocksnotnormalizedbyguess. Primarycopydirectionandfullreadgeometryunassembled.')
+ return finish(g,x,'SourceTotalSeqAproteinreadoutIlluminaNovaSeqX;dual10ntsampleindexprimerssourcepatterns,actualindexmembers/cyclemaskunassigned. Nativeprotein isreadthroughADTDNA;customoYoTR2oligos/primersremainseparatevariant,notinterchangedwithTotalSeqASR2. Printed100mM/10mMprimerstocksnotnormalizedbyguess. Primarycopydirectionandfullreadgeometryunassembled.',
+               acquisition_source='Published PMC13000175, proteome analysis Methods, line 321')
 def protocol_graph():return graph_for_assay('rna')
 
 

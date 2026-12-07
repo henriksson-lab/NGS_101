@@ -264,8 +264,11 @@ def protocol_graph():
     g.react('loading','Submit the recovered cfDNA-derived sequencing library to the Genomics Core',S.GENERIC,
             ((x,R.TEMPLATE),(provider,R.CONDITION)),(library,),changes_molecule=False,source=sequencing_source)
     g.declare_reviewed_scope((provider.id, 'loading', library.id), sequencing_source)
-    g.sequence(library,SequencingPlan(acquired_roles=('Read 1',),
-                                     read_lengths={'Read 1': 75}, limitation=READOUT))
+    g.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1',), read_lengths={'Read 1': 75},
+        read_uses={'Read 1': 'Trim adapters and low-quality bases with Trim Galore. Align to '
+                               'hg19 and call CpG methylation after deduplication with Bismark.'},
+        limitation=READOUT))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected source scope only; incomplete linked-source/whole molecular review, no accepted absence claim.'))
     return g
 

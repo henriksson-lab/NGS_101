@@ -321,8 +321,12 @@ def protocol_graph():
                 S.GENERIC, ((library,R.TEMPLATE),(instrument,R.CONDITION)), (submitted,),
                 changes_molecule=False, source=acquisition)
         g.declare_reviewed_scope((step_id,submitted.id), acquisition)
+        read_use = ('Align to the bisulfite-converted hg19 reference using BSMAP for methylation analysis.'
+                    if branch == 'lm' else
+                    'Demultiplex and group reads into duplex families for mutation analysis.')
         g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                                             read_lengths={'Read 1': 100, 'Read 2': 100},
+                                            read_uses={'Read 1': read_use, 'Read 2': read_use},
                                             limitation=READOUT))
     g.declare_reviewed_scope(
         ('lm_wgs_pcr', 'la_wgs_pcr'),

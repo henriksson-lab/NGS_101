@@ -258,9 +258,19 @@ def protocol_graph():
     g.declare_reviewed_scope(('ont_repair_mix', 'ont_end_prep_mix', 'ont_end_prep',
                               'ont_amx', 'ont_quick_ligase', 'ont_ligation_buffer', 'ont_ligate',
                               'ont_recovery_beads', 'ont_wash', 'ont_recover'), ont_guide)
-    library=g.product('library','Source sequencing preparation; full source-specific library geometry unassembled',K.LIBRARY)
-    g.react('loading','Physical source loading preparation',S.GENERIC,((recovered,R.TEMPLATE),),(library,),changes_molecule=False)
-    g.sequence(library, SequencingPlan(limitation=READOUT + (
+    run_source = 'Published PMC11231365 Methods lines 194 and 198, Long-read library sequencing'
+    device = g.input('promethion', 'PromethION 48 with R9.4.1 flow cell',
+                     K.CONDITION, source=run_source)
+    library = g.product('library', 'Library submitted for nanopore acquisition', K.LIBRARY,
+                        state=recovered.state)
+    g.react('loading', 'Submit the recovered library to the PromethION 48',
+            S.GENERIC, ((recovered, R.TEMPLATE), (device, R.CONDITION)), (library,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((device.id, 'loading', library.id), run_source)
+    g.sequence(library, SequencingPlan(acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Assign strand and cell from barcode pairs, orient non-template '
+                               'reads to the template strand and remove barcode sequence.'},
+        limitation=READOUT + (
         ' Published Methods and Supplementary Figure S2 place the forward second barcode '
         'and reverse first barcode at the head and tail of template reads. Non-template '
         'reads start with the forward first barcode and end with the reverse second '

@@ -111,8 +111,13 @@ def protocol_graph():
     g.react('load_minion', 'Load the selected native DNA library',
             S.GENERIC, ((aliquot, R.TEMPLATE), (flowcell, R.CONDITION)),
             (library,), changes_molecule=False)
-    g.sequence(library, SequencingPlan(acquired_roles=('Nanopore strand',),
-                                      limitation=READOUT))
+    g.declare_reviewed_scope(('loading', flowcell.id, 'load_minion', library.id),
+                             'Published PMC8995386, Replicon-seq library preparation, line 144')
+    g.sequence(library, SequencingPlan(
+        acquired_roles=('Nanopore strand',),
+        read_uses={'Nanopore strand': 'Basecall current traces with Guppy, map reads to the custom '
+                                      'yeast reference with Minimap2 and call BrdU using DNAscent v2.'},
+        limitation=READOUT))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
     return g
 

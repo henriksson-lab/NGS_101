@@ -220,7 +220,12 @@ def protocol_graph():
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((novaseq.id, 'pool_samples', pool.id, 'loading', library.id),
                              run_source)
-    g.sequence(library,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150}, limitation=READOUT))
+    read_use = ('Trim adapters and low-quality bases, then align to the human reference. '
+                'Retain read families for strand-aware variant analysis.')
+    g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+                                       read_lengths={'Read 1': 150, 'Read 2': 150},
+                                       read_uses={'Read 1': read_use, 'Read 2': read_use},
+                                       limitation=READOUT))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
     return g
 

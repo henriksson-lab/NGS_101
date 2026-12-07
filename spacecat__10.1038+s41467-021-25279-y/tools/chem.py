@@ -34,10 +34,14 @@ def finish(g, x, limitation):
  source = SOURCE + '; Methods, sequencing, and Supplementary Table 1 CR1P ordering'
  primer = g.input('seqwell_cr1p', 'Seq-Well custom Read 1 primer', K.OLIGO,
                   state=oligo_scene('CR1P', CR1P), source=source)
- lib = g.product('library', 'Source recovered sequencing preparation', K.LIBRARY)
+ run_kit = g.input('nextseq_run_kit', 'NextSeq 500/550 High Output v2 kit, nominal 75 cycles',
+                   K.CONDITION, source=source)
+ lib = g.product('library', 'Source recovered sequencing preparation', K.LIBRARY,
+                 state=x.state)
  g.react('library_identity', 'Submit the array library pool and custom Read 1 primer',
-         S.GENERIC, ((x, R.TEMPLATE), (primer, R.STRUCTURAL)), (lib,),
-         changes_molecule=False, source=source)
+         S.GENERIC, ((x, R.TEMPLATE), (primer, R.STRUCTURAL), (run_kit, R.CONDITION)),
+         (lib,), changes_molecule=False, source=source)
+ g.declare_reviewed_scope((primer.id, run_kit.id, 'library_identity', lib.id), source)
  g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2', 'Index 1'),
                                read_lengths={'Read 1': 20, 'Read 2': 50, 'Index 1': 8},
                                limitation=limitation))
