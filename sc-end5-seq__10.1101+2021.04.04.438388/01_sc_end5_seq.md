@@ -117,3 +117,6 @@ for the reported Bioanalyzer and KAPA quality-control material separately
 from the library retained for paired-end sequencing. The exact study kit
 revision, adapter and indexing geometry, and analytical volumes remain open.
 [10x CG000086 Rev F, §6.1](https://assets.ctfassets.net/an68im79xiti/26tufAiwI0KCYA0ou2gCWK/1c44cd6e4d1004ba415464aa8dfeac19/CG000086_ChromiumSingleCellV_D_J_ReagentKits__UG_RevF.pdf#page=58)
+
+
+The scoped template-switch read reference TTTCTTATATGGG from v2 Methods lines 438–455 anchors one conditional switched-strand example. The diagram shows its complementary tract on the first strand and its copied read-oriented tract in amplified cDNA. Native bead orders, variation near the switch, and retention after library fragmentation remain unassigned.

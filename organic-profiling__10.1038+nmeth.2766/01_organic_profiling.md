@@ -78,3 +78,8 @@ The cited Henikoff 2011 main paper's Library Preparation subsection identifies t
 ## Whole PCR reaction into bead purification
 
 The defining Supplementary Figure 1c places AMPure XP cleanups immediately after TruSeq ligation and after library PCR in both the native input and affinity-selected branches. The graph now identifies the cleanup stocks as selection reagents and transfers the whole post-PCR mixture to bead purification. Original templates may remain in that mixture. Their fate and the bead ratios for these historical preparations remain unassigned. [Published Supplementary Information, Figure 1c](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.2766/MediaObjects/41592_2014_BFnmeth2766_MOESM254_ESM.pdf)
+
+🟡 The representative PCR daughter preserves the inferred common TruSeq stem on
+both sides of the retained MNase fragment from the ligated precursor. Fig. 1c
+supports that continuity through AMPure and PCR. The local view leaves the
+outer adapter arms and the first-cycle primer contacts open.

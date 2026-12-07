@@ -75,3 +75,13 @@ The full current adapter, standard sequencing primer, enzyme mix and polymerase 
   are described but not drawn in the graph.
 
 The 2026-12-03 recheck compared the defining Rev09 adapter-ligation section with the cached 96A insert and the named-index reference on p. 39. The indexed subroute uses that shared commercial reagent only. No public sequencing reads were analyzed.
+
+### Retained indexed adapter interval
+
+The selected illustration uses the Rev09 indexed option with a plate
+96A bc2002 adapter. The published local index interval follows the
+closed molecules through bead purification, nuclease treatment, size
+selection and Revio preparation. The vendor-order barcode is shown
+as a regional view of each hairpin class, with its position and direction
+around the complete circle unassigned.
+[PacBio procedure 102-166-600 Rev09](https://www.pacb.com/wp-content/uploads/Procedure-checklist-Preparing-whole-genome-and-metagenome-libraries-using-SMRTbell-prep-kit-3.0.pdf)

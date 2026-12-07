@@ -61,25 +61,27 @@ def forked_state(substrate, adapter):
  sc=Scene()
  left_arm=role('left fork; i5 context/position unassigned',molecular_feature=I5)
  right_arm=role('right fork; i7 context/position unassigned',molecular_feature=I7)
- sc.strand('top',[left_arm,left_t,core,top_a,right_arm,role('native UMI-associated context; placement/multiplicity unassigned',molecular_feature=UMI)],label='sealed PCR-free strand; platform tails remain unpaired')
+ # The 2025 manual prints each trim motif in its read direction. Show the
+ # two internal tracts in read-one strand orientation and leave the seam open.
+ left_interval = Segment('Read 2 read-through tract in Read 1 orientation',
+                         revcomp(TRIM_SEEN_IN_READ2[1:]), inferred=True)
+ right_interval = Segment('Read 1 read-through tract', TRIM_SEEN_IN_READ1[1:], inferred=True)
+ left_boundary = role('left local offset unassigned')
+ right_boundary = role('right local offset unassigned')
+ sc.strand('top', [left_arm, left_interval, left_boundary, left_t, core, top_a,
+                   right_boundary, right_interval, right_arm,
+                   role('native UMI context unassigned', molecular_feature=UMI)],
+           label='INFERRED — sealed PCR-free strand with regional read-through tracts')
  bottom_right=role('opposed right fork; exact stem unassigned')
  bottom_left=role('opposed left fork; exact stem unassigned')
  bottom=[bottom_right,right_t,*complement_segments((core,)),bottom_a,bottom_left]
  sc.anneal('bottom',bottom,'top',pair=(core.name+"'",core.name),unpaired=(bottom_right.name,bottom_left.name),label='opposed sealed strand')
  sc.junction('top',left_t.name,core.name,'local adapter–insert junction')
- sc.junction('top',top_a.name,right_arm.name,'local insert–adapter junction')
+ sc.junction('top',top_a.name,right_boundary.name,'local insert–adapter junction')
  sc.junction('bottom',right_t.name,core.name+"'",'local adapter–insert junction')
  sc.junction('bottom',bottom_a.name,bottom_left.name,'local insert–adapter junction')
- sc.note('top','The insert and paired dA/dT junction bases are shown. Distal adapter stem extent and fork sequences remain unresolved.')
- # Read 1 records the forward copy. The Read 2 motif lies in the reverse copy,
- # so represent its reverse complement when displaying this same forward strand.
- # The initial trim A is omitted because its position at the physical seam is open.
- sc.strand('read-through regions',[
-  Segment('internal Read 2 trim interval, reverse complement',revcomp(TRIM_SEEN_IN_READ2[1:]),inferred=True),
-  role('insert and unassigned junctions'),
-  Segment('internal Read 1 trim interval',TRIM_SEEN_IN_READ1[1:],inferred=True),
- ],label='Local sequence view of the forward copy')
- sc.note('read-through regions','Source v2.0_6/25 p. 1. Schematic spacing; stem, index and UMI positions unassigned.')
+ sc.note('top', 'The 2025 trim references locate the internal tracts on opposite sides '
+         'of the insert. Their spacing, stem extent, and index or UMI positions remain open.')
  return sc
 
 def adaptor_end():

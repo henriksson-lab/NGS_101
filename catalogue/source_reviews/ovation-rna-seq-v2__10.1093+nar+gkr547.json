@@ -271,5 +271,10 @@
       "verification": "Source review schema validated."
     }
   ],
-  "checkpoint_5340_scope": "Update the stale missing supplement entry and verify the external sequencing-library handoff. Earlier study kit revision and exact downstream NEB adapter stock remain open."
+  "checkpoint_5340_scope": "Update the stale missing supplement entry and verify the external sequencing-library handoff. Earlier study kit revision and exact downstream NEB adapter stock remain open.",
+  "bounded_continuity_audit_12940": {
+    "locations": "Tariq Methods, Sequencing, PMC3185437 JATS line 64",
+    "finding": "The native Ovation cDNA libraries form their own pool and are sequenced across four GAIIx lanes. Depict its contributing library types independently, and aggregate the acquisition across the four reported lanes without assigning per-lane molecules or barcode use.",
+    "scope": "Routine host sequencing. No reads sampled."
+  }
 }

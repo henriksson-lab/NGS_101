@@ -140,9 +140,6 @@ def _sccc_graph(d, final):
                                   division_source)
     reviewed = ["cell", "rna_polymerase", "transcribe_srt", "bead_primer",
                 "reverse_transcriptase", "reverse_transcribe", "split_branches"]
-    expression_final = Construct([role("10x expression P5 end"), CELL, UMI,
-                                  role("transcript cDNA"), EXPRESSION_INDEX,
-                                  role("10x expression P7 end")], name="scCC expression endpoint roles")
     tso = graph.input("expression_tso", "10x_TSO added back only to expression aliquot", MaterialKind.OLIGO)
     expression_rt = graph.input("expression_rt", "expression-branch reverse transcriptase", MaterialKind.CATALYST)
     switched = graph.product("expression_switched", "TSO-completed expression aliquot", MaterialKind.MOLECULAR,
@@ -293,6 +290,12 @@ def _sccc_graph(d, final):
                         MaterialKind.OLIGO, source=finish_source)
     mix = graph.input("expression_index_mix", "v2 Amplification Master Mix",
                       MaterialKind.CATALYST, source=finish_source)
+    expression_final = Construct([
+        role("10x expression P5 end"),
+        *purified.state.strands["molecule"].segs[1:-1],
+        EXPRESSION_INDEX,
+        role("10x expression P7 end"),
+    ], name="scCC expression endpoint roles")
     indexed = graph.product("expression_indexed", "Indexed expression library before final size selection",
                             MaterialKind.MOLECULAR, state=expression_final, inferred=True)
     graph.react("expression_index_pcr", "INFERRED — index and amplify the recovered expression fragments",

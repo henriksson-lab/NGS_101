@@ -143,3 +143,14 @@ ligated class carries the sealed RNA junction and C3 block into adapter
 cleanup and then into primer annealing. The annealed class is shown in the C1
 bead recovery. The insert sequence, sample-index assignments, occupancy and
 primer pairing during later heat treatment remain unassigned.
+
+### Copied RNA-adapter identifiers
+
+The selected first strand retains the printed RT primer, followed by
+the copied index and five-base random window from the RNA-side adapter.
+Those intervals are inferred for a copy that extends into the RNA insert.
+The later cDNA-side adapter has its own five-base random tract and remains
+distinct. The inferred complete PCR copy retains these intervals. Neither
+the particular sample index nor the occupied production-PCR primers are
+assigned. The final-version method and exact primer assignment remain open.
+[Published article and Supplementary Table 1](https://www.nature.com/articles/s41587-022-01243-z)

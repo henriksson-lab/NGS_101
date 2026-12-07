@@ -161,18 +161,19 @@ def _native_library_branch(graph, prefix, template, reviewed):
     f=graph.input(prefix+"_forward","native library forward-primer role unassigned",MaterialKind.OLIGO,inferred=True)
     r=graph.input(prefix+"_reverse","native library opposite-primer role unassigned",MaterialKind.OLIGO,inferred=True)
     p=graph.input(prefix+"_polymerase","native library-PCR enzyme; identity unassigned",MaterialKind.CATALYST)
-    retained_insert, = (segment for segment in adapted.state.strands["top"].segs
-                        if segment.name == NATIVE_INSERT.name)
+    # Fig. S1c carries ligated DNA through AMPure into PCR. Keep the local
+    # inferred TruSeq stem on the daughter without assigning whole primer sites.
+    retained_window = adapted.state.strands["top"].segs
     copied = Scene()
     copied.strand("copy", [
         role("native library end A; primer boundary unassigned", inferred=True),
-        retained_insert,
+        *retained_window,
         role("native library end B; index scheme unassigned", inferred=True,
              molecular_feature=feature("native_sample_index", "sample_index", "unknown")),
     ], label="INFERRED — representative native PCR daughter")
-    opposite = complement_segments([retained_insert])[0]
-    copied.anneal("opposite", [opposite], to="copy",
-                  pair=(opposite.name, retained_insert.name))
+    opposite = complement_segments(retained_window)
+    copied.anneal("opposite", opposite, to="copy",
+                  pair=(opposite[-1].name, retained_window[0].name))
     copied.strand("other", [role("possible templates and background; recovery unassigned")],
                   label="Separate reaction companions")
     amplified = graph.product(

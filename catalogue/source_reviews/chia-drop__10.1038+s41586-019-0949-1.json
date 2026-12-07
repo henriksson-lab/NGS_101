@@ -233,6 +233,19 @@
       "deferred": [
         "The exact historical adapter body and distal architecture remain open. No new read analysis."
       ]
+    },
+    {
+      "round": "2026-12-07-public-sequence-12940",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Endogenous S2 GEM primer, copy and end finishing",
+      "locations": "Published Figure 1a and MOESM1 p. 6; existing CG00043 Rev A study comparison and first 4,096 spots each of SRR7722052 and SRR7722053.",
+      "findings": "Carry the inferred full 33-base Read 1 arm into the bead-primer view and through each GEM copy and its end finishing. Figure 1a places it upstream of the barcode, while the existing matched read-through tests support the full interval.",
+      "deferred": [
+        "Complete bead and library adapter oligo orders, distal P5 boundary, exact commercial junctions and study index mask remain open."
+      ],
+      "verification": "Seven focused checks, public build and pairing lint."
     }
   ],
   "checkpoint_5200_scope": "Retain the blunt and two 3′ dA end states on the primary ChIA-Drop branch. Record the original RNAPII comparator separately and leave the commercial adapter identity open.",

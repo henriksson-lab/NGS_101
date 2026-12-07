@@ -95,7 +95,9 @@ and no family/source-absence equivalence is asserted.
 
 The kit-reference views now show an illustrative poly(A)/oligo(dT) contact
 and a paired DNA window after random-primed synthesis and RNA removal. Both
-branches carry that paired state into PCR. The drawn window leaves the total
+branches retain the same illustrative primer-derived dT window through RNA removal
+and on the first strand in the duplex entering PCR. The paired view checks
+only the copied interior. The drawn window leaves the total
 tail length, physical primer length, randomer register and ordered adapter
 ends unassigned.
 

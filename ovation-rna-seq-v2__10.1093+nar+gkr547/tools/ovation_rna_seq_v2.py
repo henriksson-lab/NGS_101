@@ -4,7 +4,7 @@ from __future__ import annotations
 from copy import deepcopy
 from types import SimpleNamespace
 
-from chemdraw import Construct, Scene, Segment, complement_segments, feature
+from chemdraw import Construct, MolecularState, Row, Scene, Segment, complement_segments, feature
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import (DetailView, Disposition, Terminal, Highlight, InputRole, MaterialKind,
@@ -277,8 +277,9 @@ def _ovation_graph(source: str) -> ProtocolGraph:
                        "TruSeq kit covers its comparison libraries. Exact historical "
                        "primer stock and native adapter contacts remain unresolved."))
     sequencing_source = source + " Materials and methods, Sequencing (PMC3185437 JATS line 64)"
+    peer_state = _duplex("Separate peer Ovation library insert; ends and barcode unassigned")
     other = g.input("other_ovation_libraries", "Other Ovation-system cDNA libraries from the same series",
-                    MaterialKind.LIBRARY, source=sequencing_source)
+                    MaterialKind.LIBRARY, state=peer_state, source=sequencing_source)
     ovation_contribution = g.product("selected_ovation_contribution",
                                     "Selected contribution from the recovered Ovation library",
                                     MaterialKind.LIBRARY, state=library.state)
@@ -289,13 +290,25 @@ def _ovation_graph(source: str) -> ProtocolGraph:
             changes_molecule=False, source=sequencing_source)
     g.mark_terminal(Terminal(residual_stock.id, Disposition.UNRESOLVED,
                              "Amounts and fate of stock outside the reported pool are unassigned."))
+    pool_state = MolecularState(
+        "Independent library contributions in the Ovation-only pool",
+        (*ovation_contribution.state.rows(), Row(), *peer_state.rows()),
+    )
     pooled = g.product("ovation_pool", "Ovation library pool for Genome Analyzer IIx",
-                       MaterialKind.LIBRARY, state=library.state)
+                       MaterialKind.LIBRARY, state=pool_state)
     g.react("pool_ovation_libraries", "Pool Ovation libraries at the reported equal concentrations",
             StepKind.POOL, ((ovation_contribution, InputRole.TEMPLATE), (other, InputRole.TEMPLATE)),
             (pooled,), changes_molecule=False, source=sequencing_source)
-    g.declare_reviewed_scope((other.id, "select_ovation_contribution", "pool_ovation_libraries", pooled.id), sequencing_source)
-    g.sequence(pooled, SequencingPlan(
+    lanes = g.input("ga2x_lanes", "Four Genome Analyzer IIx lanes in the comparison run",
+                    MaterialKind.CONDITION, source=sequencing_source)
+    acquired = g.product("ovation_acquisition", "Separate Ovation pool in its four acquisition lanes",
+                         MaterialKind.LIBRARY, state=pooled.state)
+    g.react("submit_ovation_pool", "Submit the Ovation pool across its four GAIIx lanes",
+            StepKind.GENERIC, ((pooled, InputRole.TEMPLATE), (lanes, InputRole.CONDITION)),
+            (acquired,), changes_molecule=False, source=sequencing_source)
+    g.declare_reviewed_scope((other.id, "select_ovation_contribution", "pool_ovation_libraries",
+                              pooled.id, lanes.id, "submit_ovation_pool", acquired.id), sequencing_source)
+    g.sequence(acquired, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 50, "Read 2": 50},
         read_uses={"Read 1": "include", "Read 2": "include"},

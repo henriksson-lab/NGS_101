@@ -139,3 +139,6 @@ steps as reference inferences and retains the excluded beads separately.
 Tariq et al. do not identify their kit revision or post-SPIA purification
 method, so the guide's final cleanup options are left unassigned.
 [NuGEN Ovation RNA-Seq V2 guide M01206 v9, §§ IV.D–F](https://api-prod.shop.tecan.com/medias/User-Guide-Ovation-RNA-Seq-System-V2-7102.pdf?attachment=true)
+
+
+Published Sequencing Methods report equal-concentration pooling within the Ovation preparation and loading that pool across four Genome Analyzer IIx lanes. The diagram shows the retained contributor and its peers as separate molecules. The four-lane output represents the same pool without assigning per-lane ratios or exact adapter contacts.

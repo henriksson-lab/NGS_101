@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from chemdraw import Construct, Segment, feature
+from chemdraw import Construct, Scene, Segment, feature
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Terminal, Disposition)
@@ -145,8 +145,6 @@ def _picoplex_graph(source: str) -> ProtocolGraph:
                 preamp.state,
                 reason="Figure 4/7 specifies the indexes; their physical primer-binding sites and "
                        "complete primer sequences remain unassigned."))
-    pool = g.product("pooled_libraries", "equal-volume pool of uniquely dual-indexed libraries",
-                     MaterialKind.LIBRARY, state=PICOPLEX_LIBRARY, inferred=True)
     pooling_source = MANUAL + ", Library Pooling for Purification, p. 12"
     aliquot = g.product("well_a1_pool_aliquot", "Typical 10 µL aliquot of the example A1 library",
                         MaterialKind.LIBRARY, state=library.state, inferred=True)
@@ -159,6 +157,13 @@ def _picoplex_graph(source: str) -> ProtocolGraph:
     others = g.input("other_libraries",
                      "Equal-volume aliquots of other uniquely dual-indexed PicoPLEX libraries",
                      MaterialKind.LIBRARY, state=PICOPLEX_LIBRARY, inferred=True)
+    pooled_view = Scene()
+    pooled_view.strand("example A1", aliquot.state.segments,
+                       label="INFERRED — example A1 library in the pool")
+    pooled_view.strand("other wells", others.state.segments,
+                       label="Independently indexed libraries from other wells")
+    pool = g.product("pooled_libraries", "Equal-volume pool of dual-indexed libraries",
+                     MaterialKind.LIBRARY, state=pooled_view, inferred=True)
     g.react("pool", "Combine equal-volume aliquots of the indexed libraries", StepKind.POOL,
             ((aliquot, InputRole.TEMPLATE), (others, InputRole.TEMPLATE)), (pool,),
             changes_molecule=False, source=pooling_source)
@@ -175,7 +180,7 @@ def _picoplex_graph(source: str) -> ProtocolGraph:
     ampure = g.input("ampure", "AMPure XP 1:1 (100 µL + 100 µL pool), two 80% ethanol washes, "
                      "50 µL TE elution", MaterialKind.SELECTION)
     clean = g.product("purified_pool", "AMPure-purified pooled PicoPLEX library",
-                      MaterialKind.LIBRARY, state=PICOPLEX_LIBRARY, inferred=True)
+                      MaterialKind.LIBRARY, state=cleanup_aliquot.state, inferred=True)
     waste = g.product("ampure_supernatant", "supernatant and washes with unincorporated primers",
                       MaterialKind.WASTE)
     g.react("ampure_cleanup", "Purify the pool on AMPure XP beads", StepKind.CLEANUP,

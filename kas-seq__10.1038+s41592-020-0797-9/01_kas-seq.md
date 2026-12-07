@@ -90,7 +90,9 @@ identifies that catalog number and documents Adaptase, extension, opposite-stran
 ligation and indexing PCR (workflow, p. 2; protocol, pp. 10–12).
 Appendix D, pp. 18–19, prints the same fixed insert-facing P5-side arm
 for the LT and HT indexing options. Appendix E describes the Adaptase
-tail at the original 3′ end.
+tail at the original 3′ end. The conditional bulk library view carries this same
+tail interval from the adapted parent to the PCR product, with bases and length
+left open.
 
 The indexing-PCR diagram displays that shared arm as an inference for
 the published bulk human preparation. The substrate remains

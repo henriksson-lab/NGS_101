@@ -26,22 +26,29 @@
     {
       "id": "vendor_assay",
       "role": "linked_material",
-      "locator": "Takara Bio SMARTer Human BCR IgG IgM H/K/L Profiling Kit user manual (kit named in chapter section 2.1 lines 70-71 and Fig. 5 caption)",
+      "locator": "https://www.takarabio.com/resourcedocument/x106772",
       "availability": "unavailable",
       "relevance": "relevant",
       "discovered_from": "chapter",
-      "reason": "Identity now established from the chapter (both readers, 2026-10-17). The kit user manual has not been retrieved or read, so whether it prints the dT primer, SMART UMI Oligo, PCR primer or adapter bases is unchecked.",
+      "reason": "Official Japanese Takara documentation index U100009427 identifies kit 634467 and links this User Manual asset. The attempted web retrieval and HTTP HEAD returned an access challenge (HTTP 403). Exact printed manual revision and oligo contents were not inspected. Individual oligo PDF links on the index are listed as safety data sheets.",
       "previous_locator": "Vendor UMI 5-prime RACE assay documentation mentioned in existing page",
-      "previous_state": "unavailable: Original vendor assay identity and guide cannot be verified until defining chapter is available."
+      "previous_state": "unavailable: Original vendor assay identity and guide cannot be verified until defining chapter is available.",
+      "catalogue_index": "https://catalog.takara-bio.co.jp/com/manual_info.php?unitid=U100009427"
     },
     {
       "id": "immcantation_universal",
       "role": "linked_material",
-      "locator": "Immcantation repository protocols/Universal constant-region consensus sequences (https://bitbucket.org/kleinstein/immcantation), cited at chapter section 3.10 step 2 line 843-849",
-      "availability": "unavailable",
+      "locator": "https://raw.githubusercontent.com/immcantation/immcantation/71406c5423531bd11eebf9a7eeae6d6e25f83627/protocols/Universal/Human_IG_CRegion_RC.fasta",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "chapter",
-      "reason": "Not retrieved. The chapter offers these IMGT-derived consensus sequences (first 30 nt of human constant regions) as analysis primers in place of the unavailable vendor primers; they are not the kit oligos, but a second reader has not yet checked them, so they are not excluded."
+      "reason": "The original repository migrated to GitHub. The current file and path history identify its last change in 2019, before the chapter. The chapter uses these consensus strings for isotype assignment, not as physical kit reagent orders.",
+      "pass_1": {
+        "reviewer": "bounded-readout-audit-12940",
+        "date": "2026-12-07",
+        "locations": "Original Human_IG_CRegion_RC.fasta, IGHA through IGLC3 records; path history and chapter §3.10 step 6",
+        "finding": "Human constant-region reverse-complement consensus strings match the analytic roles named in the chapter. Does not disclose physical PCR primers or occupied sites."
+      }
     }
   ],
   "linked_information": {
@@ -105,5 +112,10 @@
     "source": "Gupta et al., AIRR Community (2022), chapter 19, Fig. 1 and cDNA synthesis section; local NBK586949_ch19.pdf.txt lines 25–45 and 282–287.",
     "finding": "The visible reverse-transcription graph now carries its documented polyadenylated RNA substrate. The poly(A) interval depicts known composition without assigning an exact tail length.",
     "remaining": "Vendor primer and handle polymers remain unresolved. The UMI, index and constant-region placeholders contribute no bases to the publication check."
+  },
+  "bounded_readout_audit_12940": {
+    "scope": "Chapter Fig. 5 and §3.10 steps 2, 5 and 6; exact official Takara pointer/retrieval outcome and original analytic FASTA. No raw reads sampled.",
+    "finding": "Printed Read 2 example has PRIMER=GTACGGG after its 12-base UMI. The representative PCR2 strand now carries the inferred complementary sequence. Detailed kit/reaction origin remains unverified.",
+    "raw_read_gate": "The chapter’s exact S5 pair and example flow cell were sought by sample and flow-cell context without identifying a public matching accession. The relevant kit guide also remains inaccessible."
   }
 }

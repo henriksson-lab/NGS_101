@@ -9,6 +9,12 @@ c("GEM barcode length", len(next(s for s in chem.FINAL_LIBRARY if s.name.startsw
 c("random-primer UMI length", len(next(s for s in chem.FINAL_LIBRARY if s.name.startswith("8-nt"))), 8)
 graph = chem.protocol_graph()
 recovered = graph.materials["recovered"].state.strands["fragment 1"].segs
+read1 = chem.FINAL_LIBRARY.get("Read 1 arm")
+c("The read-supported arm is carried from the inferred bead primer into each copied fragment",
+  [(graph.materials["bead_oligo"].state.strands["bead oligo"].segs[0].top,
+    graph.materials["recovered"].state.strands[f"fragment {n}"].segs[0].top,
+    graph.materials["recovered"].state.strands[f"fragment {n}"].segs[0].inferred)
+   for n in range(1, 4)], [(read1.top, read1.top, True)] * 3)
 repaired = next(view.state for view in graph.annotations if view.target == "end_repair")
 tailed = graph.materials["tailed"].state
 ligated = graph.materials["ligated"].state

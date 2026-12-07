@@ -616,6 +616,19 @@
       "deferred": [
         "Exact overhang sequence and polarity, sealed junctions and actual length-class occupancy remain unassigned."
       ]
+    },
+    {
+      "round": "2026-12-07-public-sequence-12940",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Native RNA cDNA trimming interval through amplification",
+      "locations": "SMRT Link v13.1 pp. 100–101 and selected Iso-Seq v2 3′ primer FASTA; existing Rev09 full-length kit procedure records.",
+      "findings": "Show the inferred 24-base transcript-oriented 3′ interval on the poly(A) side of amplified cDNA and carry it into the orientation products and array.",
+      "deferred": [
+        "Exact primer ordering, poly(A) extent, physical ligating overhangs, and a matched Rev09 acquisition remain unassigned."
+      ],
+      "verification": "7 focused checks, public build and pairing lint."
     }
   ]
 }

@@ -79,3 +79,13 @@ PacBio procedure 101-693-800 v01, p. 15, instructs the reader to save the cleare
 The vendor training recommends fluorometric DNA quantification during SMRTbell construction. The diagram shows a reference Qubit aliquot from recovered SMRTbell DNA before the retained stock enters primer annealing. Exact loading concentration and run conditions remain unassigned. [PacBio Express 2.0 large-insert gDNA training](https://www.pacb.com/wp-content/uploads/SMRTbell-Express-TPK-2.0-Overview-Large-Insert-gDNA-Library-Prep-Customer-Training.pdf)
 
 The end-prepared insert shows both 3′ dA overhangs before ligation. The closed template stays visible through bead recovery, elution and the separate DNA concentration allocation.
+
+### Local primer window and Sequel loading
+
+The Primer v4 contact is shown between unresolved flanks of the same
+hairpin strand. The inferred extension direction follows the 3′ end of
+the bound primer; the full loop sequence and position relative to the insert
+remain open. The bound library is presented for Sequel diffusion loading,
+as prescribed for this primer on page 19. The final loading conditions
+depend on the selected Sample Setup.
+[PacBio Procedure 101-693-800 v01, p. 19](https://public-pages-files-2025.frontiersin.org/articles/705973/file/data_sheet_1.pdf/705973_supplementary-materials_datasheets_1_pdf/1#page=19)

@@ -15,4 +15,12 @@ if have(c, chapter, label="published AIRR chapter text"):
       all(f"IgG Reverse {n}, {d}, {s}." in text for n, (d, s) in enumerate(M.I5_INDEXES, 1)), True)
     c("chapter UMI start and linker/template-switch length",
       f"--start {M.UMI_LENGTH} --len {M.SMART_LINKER_LENGTH}" in text, True)
-build_page.render(M); c.report()
+    c("example Read 2 interval transcribed from the published extraction result",
+      f"PRIMER={M.READ2_LINKER_EXAMPLE}|BARCODE=" in text, True)
+graph = M.protocol_graph()
+copied = next(part for part in graph.materials["pcr2_product"].state
+              if part.name.startswith("Copied linker/template-switch"))
+c("PCR2 carries the copied complementary example interval",
+  (M.revcomp(copied.top), copied.inferred), (M.READ2_LINKER_EXAMPLE, True))
+build_page.render(M)
+c.report()

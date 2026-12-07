@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, Construct, feature, revcomp, panel
+from chemdraw import Scene, Segment, Construct, complement_segments, feature, revcomp, panel
 import illumina as il
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
@@ -110,14 +110,24 @@ def cdna_adapter_scene():
     return sc
 
 
+def selected_cdna_parts():
+    """A first strand that copied through the chosen RNA adapter and into RNA."""
+    copied_identifiers = complement_segments(rna_adapter_parts()[:2], suffix=" copy")
+    return [
+        Segment("Source RT primer", RT_PRIMER, inferred=True),
+        *(replace(part, top=part.top.upper(), inferred=True) for part in copied_identifiers),
+        Segment("Copied RNA sequence", "X" * 16, placeholder=True, inferred=True),
+    ]
+
+
 def ligated_cdna_reference():
     """Source-defined order for the selected, successfully ligated cDNA class."""
-    copied = Segment('Copied RNA sequence', '[variable cDNA]', placeholder=True, inferred=True)
+    cdna = selected_cdna_parts()
     window, body = cdna_adapter_parts()
     sc = Scene()
-    sc.strand('ligated cDNA', [Segment('Source RT primer', RT_PRIMER), copied, window, body],
+    sc.strand('ligated cDNA', [*cdna, window, body],
               mod3='SpC3', label='INFERRED — representative first-strand cDNA with 3′ adapter')
-    sc.junction('ligated cDNA', copied.name, window.name, 'Sealed cDNA 3′-adapter junction')
+    sc.junction('ligated cDNA', cdna[-1].name, window.name, 'Sealed cDNA 3′-adapter junction')
     sc.note('ligated cDNA', 'Copy boundaries and the adjacent nucleotide at the junction vary.')
     return sc
 
@@ -201,17 +211,22 @@ def graph_for_control(control):
         b.clean('iodine_wash','Actual bead wash/resuspend in 9 µl water')
     # The RT primer was physically added before bead capture; do not add a new primer dose here.
     rt=g.input('hiv_rt','Actual HIV RT: 1 µl for input 1 h; 2 µl for treated samples 3 h',MaterialKind.CATALYST)
-    b.op('rt','Source HIV RT at 37°C: '+('1 h input'if control=='input'else'3 h treated'),StepKind.REVERSE_TRANSCRIPTION,
+    cdna_substrate = Scene()
+    cdna_substrate.strand("cDNA", selected_cdna_parts(), mod3="OH",
+                          label="INFERRED — cDNA after copying through the RNA adapter into RNA")
+    rt_view = Scene()
+    rt_view.strand("cDNA", selected_cdna_parts(), mod3="OH",
+                   label="INFERRED — selected cDNA strand before RNA removal")
+    rt_view.strand("other material", [role("Template RNA and other occupied or incomplete molecules")])
+    b.op('rt','INFERRED selected copy — source HIV RT at 37°C: '+('1 h input'if control=='input'else'3 h treated'),StepKind.REVERSE_TRANSCRIPTION,
        ((rt,InputRole.CATALYST),b.material('rt_nts','Actual 2 µl 10 mM dNTP'),b.material('rt_other','Actual RT contributions: 2 µl 10× buffer / 2 µl 25 mM Mg / 1.25 µl 0.1 M DTT / 2 µl RNaseOUT; source RT-primer-bearing template, no fresh primer addition')),
+       state=rt_view, inferred=True,
        chemical_state={'source':'RNA/cDNA/primer/bead population; whole copied strands and mutation distribution unassembled','template':'Covalent modified RNA is not a canonical basecall; selected-path chemistry retained in prior stages','primer':'Actual preannealed RT primer carried through source preparation, occupancy unassigned'})
     b.clean('rt_wash','Actual post-RT bead wash; resuspend in 8 µl water')
     b.op('rnaseh','Add 1 µl RNase H buffer +1 µl RNase H;37°C30min',StepKind.DIGESTION,(b.catalyst('rnaseh_enzyme','Actual source 1 µl RNase H'),b.condition('rnaseh_buffer','Actual source 1 µl RNase H buffer')))
     b.clean('rnaseh_wash', 'Wash the beads after RNase H treatment')
     b.op('heat_resuspend', 'Resuspend washed beads in 50 µl water', StepKind.GENERIC,
          (b.condition('heat_water', 'Water for bead resuspension'),))
-    cdna_substrate = Scene()
-    cdna_substrate.strand("cDNA", [role("Recovered cDNA; terminal bases unassigned")], mod3="OH",
-                          label="Selected ligation-competent cDNA")
     eluate=g.product('heat_eluate','Actual released cDNA-containing 50 µl heat eluate; residual RNA/protein and recovery unassigned',MaterialKind.MOLECULAR,state=cdna_substrate)
     residual=g.product('residual_beads','Actual residual beads after collected heat eluate',MaterialKind.MOLECULAR)
     g.react('heat_release','95°C 10 min and recover actual heat eluate',StepKind.CLEANUP,((b.x,InputRole.TEMPLATE),b.condition('heat_conditions','95°C for 10 min')),(eluate,residual));g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Residual bead fraction separate from collected eluate; no unreported disposal'));b.x=eluate
@@ -241,12 +256,10 @@ def graph_for_control(control):
         'then 65 °C for 5 min and hold at 4 °C',
         MaterialKind.CONDITION, inferred=True, source=QPCR_REFERENCE,
     )
-    _, _, random_window, adapter_body = production.state.strands['ligated cDNA'].segs
+    retained = [replace(part, inferred=True)
+                for part in production.state.strands['ligated cDNA'].segs]
     tracked_copy = Scene.duplex(
-        [Segment('Unassigned amplified cDNA and proximal arm', 'N' * 8, placeholder=True),
-         random_window, replace(adapter_body, inferred=True),
-         Segment('Unassigned distal amplification arm', 'N' * 8, placeholder=True)],
-        label='INFERRED — selected PCR copy retaining the cDNA-adapter interval')
+        retained, label='INFERRED — selected full copy of the retained adapter-bearing cDNA')
     tracked_copy.note('top', 'The copied donor bases and random window remain separate from '
                       'the unknown primer footprints. The physical donor 3′ block is not copied.')
     measured = g.product('qpcr_readout', 'Spent analytical qPCR with amplified DNA and dye',
@@ -317,13 +330,31 @@ def protocol_graph():return graph_for_control('FTO-')
 
 def render_page():
     graphs=tuple(graph_for_control(c)for c in ('input','FTO-','FTO+'))
-    intro=(head('m6A-SAC-seq — RNA chemistry to library preparation'),'<main class="wrap" data-protocol-complete="true"><h1>m6A-SAC-seq</h1><p>Selective allylation and iodine cyclization of RNA adenosine modifications create substrates with different HIV-RT mutational readouts. Input, FTO− and FTO+ libraries are independently prepared controls, not physically pooled here.</p><p><a href="https://doi.org/10.1038/s41587-022-01243-z">Hu et al. (2022)</a> · <a href="01_m6a_sac.html">Research note</a></p>',info('Accepted-manuscript procedure with explicitly cited publisher Table 1 adapter components. This component-level link does not assert whole final-version/manuscript equivalence. INFERRED — intended RNA/cDNA acceptor classes and selected reacted site pathways do not establish actual transcript sequences, occupancy, complete conversion or whole library geometry. No direct RNA sequencing or canonical-base rewriting is implied.'),'<h2>Known free adapter stocks</h2>','<p>RNA adapter, 5′→3′: <seq>'+RNA_ADAPTER_WRITTEN+'</seq></p><p>cDNA adapter, 5′→3′: <seq>'+CDNA_ADAPTER_WRITTEN+'</seq></p>',panel(published_adapter_inventory_scene().rows(),caption='Source Table 1 RNA adapter pattern, not a complete RNA or sequencing product; printed sample-index member is a reference stock choice, not an assigned study sample.'),panel(cdna_adapter_scene().rows(),caption='Source Table 1 free cDNA-adapter donor with 5′ phosphate and non-nucleotide 3′ C3 block; whole occupied acceptor and sealed junction remain unassembled.'),'<h2>Source values and read setup</h2><p><strong>Repeat-count interpretation.</strong> Accepted-manuscript Methods219 first describes a one-hour mixture, then a fresh twenty-minute recipe followed by “this labeling step was repeated six times”. This model interprets that as six total fresh twenty-minute rounds after the initial one-hour round (seven mixture allocations). The wording can also be read as six repeats after the separately described first twenty-minute round; that total remains unresolved here. No publication error is asserted.</p><p>The manuscript prints quench reagent Na2S2SO3; this page retains that formula without identifying a corrected reagent. The 21 µl eluate contributes 1 µl to qPCR and 15 µl to production PCR, leaving 5 µl nominal untransferred stock. HiSeq X Ten PE150 is reported; whole primer landing, acquired index cycles and final library molecules remain unassembled.</p>')
-    pieces=list(intro)
-    pieces.append('<p><strong>RT primer contact.</strong> The Table 1 primer pairs with the '
-                  'RNA adapter’s last 21 DNA bases, including the biotinylated dT. '
-                  'Its 3′ end points toward the adapter index, random window and RNA insert. '
-                  'The drawing shows a representative ligated and annealed molecule. '
-                  'The source does not assign individual transcripts or sample indexes to this drawing.</p>')
+    pieces = [
+        head('m6A-SAC-seq — RNA chemistry to library preparation'),
+        '<main class="wrap" data-protocol-complete="true"><h1>m6A-SAC-seq</h1>',
+        '<p>Selective RNA modification and reverse transcription produce a DNA library '
+        'for modification calling. The selected FTO− preparation is shown below. '
+        'Input and FTO+ are independently prepared controls.</p>',
+        info('<a href="https://doi.org/10.1038/s41587-022-01243-z">Hu et al. (2022)</a>. '
+             'The copy tracks the published adapter and printed index example. '
+             'Actual study index assignment, whole library geometry and occupancy remain open.'),
+        '<p>The manuscript allows two readings of the fresh 20-minute labeling repeat. '
+        'The diagram shows six fresh rounds after the initial hour. It also retains '
+        'the printed quench formula Na2S2SO3 without assigning a replacement. '
+        'The later protocol’s qPCR volumes sum to 36.25 µL versus a printed 25 µL.</p>',
+        WorkflowSection('FTO− library preparation').render(graphs[1]),
+        '<h2>Sequencing readout</h2><p>HiSeq X Ten paired 150-base reads. '
+        'The reported analysis processes Read 1 for modification calls. '
+        'Exact index cycles and primer contacts remain open.</p>',
+        '<details><summary>Adapter orders and conditional primer details</summary>',
+        '<p>RNA adapter, 5′→3′: <seq>'+RNA_ADAPTER_WRITTEN+'</seq></p>',
+        '<p>cDNA adapter, 5′→3′: <seq>'+CDNA_ADAPTER_WRITTEN+'</seq></p>',
+        panel(published_adapter_inventory_scene().rows(),
+              caption='Table 1 stock pattern. The printed index is an example member.'),
+        panel(cdna_adapter_scene().rows(),
+              caption='Source 5′-phosphorylated cDNA-adapter donor with a non-nucleotide 3′ block.'),
+    ]
     selected = graphs[1].materials['pcr_template'].state.strands['ligated cDNA']
     selected_sequence = Construct(selected.segs).top()
     universal_site = revcomp(il.NEBNEXT_UNIVERSAL_PRIMER[-21:])
@@ -348,18 +379,12 @@ def render_page():
     pieces.append(panel(sr_contact.rows(),
                         caption='INFERRED — conditional E7300 v5.0 SR primer contact on the retained cDNA. '
                                 'The study production primer order remains unresolved.'))
-    pieces.append('<p><strong>Analytical cycle selection.</strong> The later author protocol '
-                  'describes Q5, a universal primer, an index primer and separate SYBR Green I. '
-                  'The graph carries the cycle decision into the production PCR while the analytical '
-                  'material ends at QC. The printed qPCR reagent volumes add to 36.25 µl, while '
-                  'the table total is 25 µl. The model leaves component volumes and the study '
-                  'cycle count unassigned. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9485529/pdf/#page=14">'
-                  'Author protocol, step 5d–e</a>.</p>')
-    for i, g in enumerate(graphs):
-        details = '<details open>' if i == 0 else '<details>'
-        pieces.extend((details+'<summary>Full '+g.name+' preparation and physical fates</summary>',
+    pieces.append('</details>')
+    for g in (graphs[0], graphs[2]):
+        pieces.extend(('<details><summary>'+g.name+' control workflow</summary>',
                        WorkflowSection(g.name).render(g), '</details>'))
-    pieces.append('</main>');return assemble_page(graphs[1],pieces)
+    pieces.append('<p><a href="01_m6a_sac.html">Research notes</a></p></main>')
+    return assemble_page(graphs[1], pieces)
 
 def selftest():
     from checks import Check,Source,have

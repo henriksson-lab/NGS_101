@@ -137,7 +137,7 @@ def _bulk_library(g,prefix,dna,cycles):
  genomic_core = Segment('Selected genomic DNA interior', 'XXXXXX', placeholder=True)
  first=molecule('Adaptase reference product',(
      genomic_core,
-     role('3′ Adaptase tail', inferred=True),
+     BULK_LIBRARY.segments[3],
      role('first truncated adaptor', inferred=True),
  ))
  adapted=g.product(prefix+'_swift_adapted','DNA with the first reference adaptor at its 3′ end',
@@ -210,8 +210,8 @@ def _bulk_library(g,prefix,dna,cycles):
  pcr_reagent=stock('swift_pcr_reagent','Reference Reagent R2 in the Indexing PCR mix; composition unresolved',
                    K.MOLECULAR,R.STRUCTURAL)
  indexed_reference = Construct(
-     (*BULK_LIBRARY.segments[:2], prepared.state.strands['parent DNA'].segs[0],
-      *BULK_LIBRARY.segments[3:]), name=BULK_LIBRARY.name,
+     (*BULK_LIBRARY.segments[:2], *prepared.state.strands['parent DNA'].segs[:2],
+      *BULK_LIBRARY.segments[4:]), name=BULK_LIBRARY.name,
  )
  amplified=g.product(prefix+'_swift_amplified','Indexed PCR DNA before cleanup',K.MOLECULAR,
                      state=indexed_reference,inferred=True)

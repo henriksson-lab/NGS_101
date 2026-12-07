@@ -40,6 +40,7 @@ SUMMARY = ("Full-length cDNA is copied in eight parallel orientation-specific PC
 CAVEAT = ("PacBio's Kinnex index FASTA confirms the four six-base terminal-adapter barcode choices. One index is selected per library and shared by both terminal adapters. "
           "The official MAS8 reference FASTA gives nine short segmentation motifs (A–H and Q), "
           "and the SMRT Link guide prints Iso-Seq v2 cDNA primer-trimming references. "
+          "The transcript-sense 3′ trimming interval is shown in inferred amplified cDNA. "
           "These analysis references do not establish complete Kinnex PCR primer constructs, "
           "the sequence, length or strand polarity of the ligating overhangs, or complete "
           "terminal-adapter arms. The kit's complementary overhangs direct array assembly. "
@@ -75,7 +76,12 @@ ISOSEQ_INDEX = feature("isoseq_sample_index", "sample_index", "whitelist",
 INSERTS = tuple(Construct([
                     Segment("Iso-Seq primer barcode", "[Iso-Seq barcode]", "cbc",
                             placeholder=True, inferred=True, feature=ISOSEQ_INDEX),
-                    role("full-length cDNA", 18, "r1")],
+                    role("full-length cDNA", 18, "r1"),
+                    role("poly(A)-side interval", 5),
+                    Segment("Iso-Seq v2 3′ trimming-reference interval", ISOSEQ_V2_3P_REFERENCE,
+                            "r2", inferred=True,
+                            note="Inferred in transcript sense from the 3′ trimming FASTA. "
+                                 "Poly(A) extent and the complete ordered oligo are unassigned.")],
                           name=f"orientation-specific Kinnex product {i}")
                 for i in range(1, 9))
 TERMINAL_INDEX = feature(
@@ -216,7 +222,7 @@ def protocol_graph():
     amplified = graph.product(
         "amplified_cdna", "barcoded full-length cDNA pool", MaterialKind.MOLECULAR,
         state=INSERTS[0], inferred=True, source=SOURCE + " (selected barcode and completed cDNA ends not specified)")
-    graph.react("isoseq_pcr", f"Amplify and barcode full-length cDNA ({ISOSEQ_PCR_CYCLES} cycles)",
+    graph.react("isoseq_pcr", f"INFERRED 3′ interval — amplify and barcode cDNA ({ISOSEQ_PCR_CYCLES} cycles)",
                 StepKind.PCR,
                 ((full_clean, InputRole.TEMPLATE),
                  (isoseq_forward, InputRole.STRUCTURAL),

@@ -83,10 +83,16 @@ def oligos():
 
 def _annealed_rows():
     region = Scene()
-    region.strand("local site", (PRIMER_SITE,), label="hairpin-loop region")
+    region.strand("local site", [
+        Segment("Unknown 5′ continuation", "X" * 5, placeholder=True),
+        PRIMER_SITE,
+        Segment("Unknown 3′ continuation", "X" * 5, placeholder=True),
+    ], label="INFERRED — window within one hairpin", mod5="…", mod3="…")
     region.anneal("primer", (PRIMER_V4,), to="local site",
                   pair=(PRIMER_V4.name, PRIMER_SITE.name), label="Sequencing Primer v4")
-    region.note("local site", "Local binding region on one loop of the closed template above.")
+    region.note("local site", "The window continues into the same closed template. "
+                "Its distance from either insert junction is unassigned.")
+    region.arrow("primer", "Extend toward the template’s 5′-side continuation")
     return (*dumbbell_rows(SMRTBELL), *region.rows())
 
 
@@ -214,7 +220,16 @@ def protocol_graph():
             StepKind.BINDING,
             ((annealed, InputRole.TEMPLATE), (polymerase, InputRole.STRUCTURAL)),
             (bound,), source=SOURCE + " " + SAMPLE_SETUP)
-    g.sequence(bound, smrtbell_sequencing_plan(
+    loading_source = "Procedure 101-693-800 v01 p. 19, Prepare for Sequencing."
+    instrument = g.input("sequel_diffusion", "Sequel System diffusion-loading setup",
+                         MaterialKind.CONDITION, source=loading_source)
+    loaded = g.product("sequencing_complex", "Primer- and polymerase-bound library at acquisition",
+                       MaterialKind.LIBRARY, state=bound.state, inferred=True)
+    g.react("submit_diffusion_load", "Present the bound SMRTbell library for diffusion loading",
+            StepKind.GENERIC, ((bound, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+            (loaded,), changes_molecule=False, source=loading_source)
+    g.declare_reviewed_scope((instrument.id, "submit_diffusion_load", loaded.id), loading_source)
+    g.sequence(loaded, smrtbell_sequencing_plan(
         SMRTBELL, FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(("dna", "repair", "end_prep", "hairpins", "ligase",
                               "ligate", "ampure", "purify", "unbound", "wash_elute_condition", "wash_elute",

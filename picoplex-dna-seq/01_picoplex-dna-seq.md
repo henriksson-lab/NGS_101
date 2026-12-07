@@ -44,3 +44,11 @@ The quasi-random primers, their common tail, the complete amplification oligos a
 - The cited Illumina *TruSeq Sample Preparation Pooling Guide* 15042173 Rev. A, May 2013, covers indexed adapter sequences and compatible dual-index wells. Its pp. 5–9 identify the matching TruSeq names and the A1 pair. [Pooling guide](https://content.protocols.io/4cfjcke.pdf#page=5)
 - Illumina *Adapter Sequences* 1000000002694 v22, TruSeq DNA and RNA CD Indexes, describes its i5 and i7 adapter strand and the platform-dependent i5 sample-sheet orientation. This is the basis for the inferred PicoPLEX index display. The source describes its own products, so its flanking adapter bases are left out of the PicoPLEX model. [Illumina Adapter Sequences](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/CDIndexes.htm)
 - The kit manual back page cites US Patent 8,206,913 as patent coverage. Example 30 describes PicoPlex whole-genome amplification and Table VII lists example oligos from single-genome experiments. The complete revision-specific R300381 NGS primer orders remain open. [US8206913B1](https://patents.google.com/patent/US8206913B1/en)
+
+### Preserve the selected member through pooling
+
+In the manual’s well A1 example, D501 and D701 occupy separate index
+windows with inferred strand placement. The pool and cleanup views now
+follow that same example alongside libraries with other index pairs.
+An individual member's recovery is schematic. The common primer
+handles and complete acquisition settings remain open.

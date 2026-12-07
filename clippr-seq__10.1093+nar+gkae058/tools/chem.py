@@ -135,10 +135,12 @@ def _finish(g,x,prefix,ng):
              'The helper oligos have a degenerate single-stranded end. Study-specific contacts and sealed junctions remain open.',
              b.x.state, carried_adapters.state))
  b.x = ligated
+ copied_interval = Segment('selected RNA-derived cDNA interval', 'X' * 24,
+                           placeholder=True, inferred=True)
  cdna = Scene()
  cdna.strand('cDNA', [
      role('RT-primer region contacting the RNA 3′ helper adaptor', inferred=True),
-     role('cDNA copy of a selected RNA interval', inferred=True),
+     copied_interval,
      role('copy toward the RNA 5′ helper adaptor; extent unassigned', inferred=True),
  ], label='INFERRED first-strand cDNA class')
  b.op(prefix + '_rt', 'INFERRED — add RT mix to the retained adapter-ligated RNA mixture',
@@ -151,7 +153,7 @@ def _finish(g,x,prefix,ng):
          ports=((beads[1], R.SELECTION),))
  library_regions = [
      role('indexed library end; sequence and width unassigned', inferred=True),
-     Segment('copied cDNA interval', 'X' * 24, placeholder=True, inferred=True),
+     copied_interval,
      role('opposite library end; sequence and width unassigned', inferred=True),
  ]
  indexed = Scene.duplex(

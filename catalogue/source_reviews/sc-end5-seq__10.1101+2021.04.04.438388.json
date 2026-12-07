@@ -225,5 +225,10 @@
       ]
     }
   ],
-  "checkpoint_5340_scope": "Record which initial-kit details remain historically unresolved after comparing the official GEX path. No later full recipe transfer."
+  "checkpoint_5340_scope": "Record which initial-kit details remain historically unresolved after comparing the official GEX path. No later full recipe transfer.",
+  "bounded_continuity_audit_12940": {
+    "locations": "Moody v2 Methods, printed lines 438–455 (TS junction and strand-invasion comparison)",
+    "finding": "The printed read-oriented 13-base tract supports a conditionally copied interval on the first strand and a corresponding amplified cDNA instance. Complete kit oligo orders and exact molecular origin remain open.",
+    "scope": "Routine host sequencing. No reads sampled."
+  }
 }

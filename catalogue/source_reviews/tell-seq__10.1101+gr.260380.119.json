@@ -215,5 +215,10 @@
     "assessment": "Describes sample demultiplexing by Index 2, the separate barcode Index 1 stream, and 16-base remapping plus seven Ns in computationally rewritten human Read 1.",
     "open": "The rewritten FASTQ prefix establishes no additional acquisition or primer geometry.",
     "verification": "Focused selftest, protocol build and rendered readout inspection passed."
+  },
+  "bounded_continuity_audit_12940": {
+    "locations": "Chen Methods, human library construction, JATS line 180; UST WGS Guide 100005 v5, Clean Up Library, pp. 19–20",
+    "finding": "The published human assay quantifies libraries by Qubit dsDNA BR. The named guide separates post-PCR supernatant from TELL beads and recovers library from a distinct AMPure workup. Reference method revision and transfer amounts remain conditional.",
+    "scope": "Routine host sequencing. No reads sampled."
   }
 }

@@ -109,3 +109,9 @@ joins the 3 µL material reserved before that split. The two tag-PCR inputs
 retain this mixed pool. The drawings do not assign the recovery of
 individual species from either contribution.
 [Published Methods, Phospho-seq library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC11794950/)
+
+🟡 The published TotalSeq-B tag order and indexed P7 order support a local
+contact on an inferred full tag copy. The guide-based BOB capture produces a
+copy oriented toward the tag’s printed 5′ handle. The P7 primer’s 3′ arm can
+pair over that copied interval. The study bead’s P5-side contact, full junction
+and which molecules copy to the end remain unresolved.

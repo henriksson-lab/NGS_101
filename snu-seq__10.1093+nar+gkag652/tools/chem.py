@@ -90,11 +90,11 @@ def quantseq_capture_window(*, extended=False):
     return sc
 
 
-def quantseq_second_strand():
-    """Regional paired intermediate with unassigned platform-specific oligo ends."""
+def quantseq_second_strand(first_cdna):
+    """Retain the first-strand primer window; limit pairing to the copied interior."""
+    first_parts = first_cdna.strands['first cDNA'].segs
     sc = Scene()
-    sc.strand('first cDNA', [role('first-strand primer-side handle', inferred=True),
-                             role('primer-derived poly(dT) region', inferred=True),
+    sc.strand('first cDNA', [*first_parts[:-1],
                              Segment('RNA-derived DNA window','X'*20,placeholder=True)],
               label='INFERRED — first cDNA after RNA removal')
     sc.anneal('second cDNA', [
@@ -219,8 +219,13 @@ def protocol_graph():
             'The dated guide places oligo(dT) on the artificial poly(A) tail. The pictured eight bases illustrate a local pairing window; total tail and primer lengths remain open.',
             state=quantseq_capture_window()))
         removal=add('rna_removal',removal_label,MaterialKind.CONDITION)
+        cdna_view = Scene()
+        cdna_view.strand('first cDNA', first.state.strands['kit RT primer'].segs,
+                         label='INFERRED — first cDNA retains the primer-derived dT window')
+        cdna_view.strand('RNA products', [role('RNA degradation products', inferred=True)],
+                         label='Other material in the same reaction')
         cdna=product('cdna','First-strand cDNA with RNA degradation products in the same tube',
-                     state=state('first strand after RNA degradation','cDNA and retained kit handles'))
+                     state=cdna_view)
         step('remove_rna','Degrade the RNA template in the first-strand reaction',StepKind.CHEMICAL_CONVERSION,
              ((first,InputRole.TEMPLATE),(removal,InputRole.CONDITION)),(cdna,))
         if prefix == 'ion':
@@ -234,7 +239,7 @@ def protocol_graph():
             cdna = prepared
         random=add('random_primer',second_label+'; full ordered strand unassigned',MaterialKind.OLIGO)
         enzyme=add('second_enzyme','dated guide second-strand DNA polymerase mix E2',MaterialKind.CATALYST)
-        ds_reference = quantseq_second_strand()
+        ds_reference = quantseq_second_strand(cdna.state)
         second_strand_mixture = deepcopy(ds_reference)
         second_strand_mixture.strand('Other reaction material', [
             role('Possible excess primer and RNA degradation products', inferred=True),

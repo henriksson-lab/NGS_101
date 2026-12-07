@@ -190,6 +190,19 @@
       "deferred": [
         "Exact primer orders, native assay contacts and sequencing execution remain unassigned."
       ]
+    },
+    {
+      "round": "2026-12-07-public-sequence-12940",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Source trimming tracts on a native PCR-free library",
+      "locations": "NEB E7430/E7435 v2.0_6/25 p. 1 trim references and Figures 1–2; E7395-family TA-compatible adaptor manuals previously scoped.",
+      "findings": "Place the two source-qualified 32-base read-through intervals on the same local Read 1-oriented forked product, with unresolved spans separating them from the checked dA/dT junctions.",
+      "deferred": [
+        "Historical adapter lot, assignment of the leading A, full stem and native UDI or UMI positions remain open."
+      ],
+      "verification": "4 focused checks, public build and pairing lint."
     }
   ],
   "checkpoint_5100_scope": "Represented two independent final QC samples at the selected high-input endpoint. Exact E7630 formulation and historical vendor revisions remain open; the known high-input endpoint is retained."

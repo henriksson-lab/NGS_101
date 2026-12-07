@@ -25,3 +25,13 @@ adapter contact from the documented one-base TA system and the substrate's
 3′ dA tail. It carries the paired junction bases into the sealed product.
 The exact historical adapter lot, full stem and identifier placement remain
 unassigned.
+
+### Read-through intervals on the regional forked product
+
+The 2025 manual’s trimming references now appear on opposite sides of
+the insert in the same regional Read 1-oriented strand as the local
+dA/dT junctions. The Read 2 tract is shown as its reverse complement.
+The view remains inferred. Unknown offsets preserve the distinction
+between the trimming windows and the site of ligation, and the opposite
+strand keeps its source-supported forked geometry. The omitted leading
+A, stem extent, and index or UMI placement remain open.

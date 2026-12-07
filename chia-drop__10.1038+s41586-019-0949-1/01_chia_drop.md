@@ -193,3 +193,14 @@ ends. The cut geometry follows the R0104 specification and the paper
 identifies this enzyme in its Supplementary Methods. The drawing leaves
 the actual genomic site and the ends remaining after sonication open.
 [HindIII specificity](https://www.neb.com/products/r0104-hindiii)
+
+### Read 1 arm before end finishing
+
+Figure 1a places the Read 1 priming site upstream of the GEM barcode.
+The exact reverse-complement Read 1 arm observed in the matched Read 2
+read-through supports the inferred fixed interval on the representative
+bead primer and each independently copied fragment. The same interval
+continues through recovery, end repair and local adapter ligation. The
+full bead oligo order, distal P5 boundary and native ligation junction
+remain open. The evidence comes from the previously reviewed read
+subset of SRR7722052 and SRR7722053.

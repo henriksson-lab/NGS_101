@@ -52,18 +52,21 @@ def bead_identifier_intervals():
     )
 
 
-def grouped_fragments(label: str, *, copied: bool = False, identifiers=None) -> Scene:
+def grouped_fragments(label: str, *, copied: bool = False, bead_parts=None) -> Scene:
     """Three independent DNA molecules in one complex/GEM, never one joined strand."""
     sc = Scene()
     for n in range(1, 4):
         parts = []
         if copied:
-            intervals = bead_identifier_intervals() if identifiers is None else identifiers
+            intervals = bead_identifier_intervals() if bead_parts is None else bead_parts
             parts.extend(replace(interval, name=f"{interval.name} {n}") for interval in intervals)
         parts.append(_seg(f"genomic fragment {n}", "X" * (26 + n * 4),
                           placeholder=True))
         sc.strand(f"fragment {n}", parts, label=f"fragment {n}")
         if copied:
+            if bead_parts is not None:
+                sc.junction(f"fragment {n}", f"Read 1 arm {n}", f"GEM barcode {n}",
+                            "Inferred upstream end of the GEM barcode")
             sc.junction(f"fragment {n}", f"GEM barcode {n}",
                         f"random 8-mer / UMI {n}", "barcode-primer synthesis")
             sc.junction(f"fragment {n}", f"random 8-mer / UMI {n}",
@@ -272,18 +275,22 @@ def _chia_graph(spec):
     graph.mark_terminal(Terminal(no_template.id, Disposition.UNRESOLVED,
         "Supplementary Methods p. 5 associates short barcode-only reads with empty or inaccessible-template GEMs. Their detailed downstream products are not traced here; this is not a physical discard. Colliding complexes remain in the main amplification path."))
     bead_view = Scene()
-    bead_view.strand("bead oligo", bead_identifier_intervals(),
-                     label="Study GemCode and adjacent random priming window")
+    read1_arm = spec.FINAL_LIBRARY.get("Read 1 arm")
+    bead_view.strand("bead oligo", (read1_arm, *bead_identifier_intervals()),
+                     label="INFERRED — Read 1 arm, GemCode and priming window")
+    bead_view.note("bead oligo", "The source puts the Read 1 site upstream of the GemCode. "
+                  "Deposited read-through supports this interval. The distal P5 boundary "
+                  "and complete bead oligo order are outside the view.")
     bead_oligo = graph.input("bead_oligo", "GemCode barcode/random-primer bead oligo",
                              MaterialKind.OLIGO, state=bead_view, inferred=True,
-                             source=source + " (study Figure 1a; complete commercial order unassigned)")
+                             source=source + "; study Figure 1a and matched SRR7722052/SRR7722053")
     polymerase = graph.input("isothermal_polymerase", "isothermal extension polymerase",
                              MaterialKind.CATALYST)
     copied = graph.product("copied", "independent copies sharing one GEM barcode",
                            MaterialKind.MOLECULAR,
                            state=grouped_fragments("barcoded copies", copied=True,
-                                                   identifiers=bead_oligo.state.strands["bead oligo"].segs))
-    graph.react("amplify", "Random-prime linear amplification at 30 °C overnight",
+                                                   bead_parts=bead_oligo.state.strands["bead oligo"].segs))
+    graph.react("amplify", "INFERRED Read 1 arm — random-prime independent fragment copies",
                 StepKind.EXTENSION,
                 ((partitioned, InputRole.TEMPLATE), (bead_oligo, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (copied,))
@@ -484,7 +491,7 @@ def get():
         NOTES="01_chia_drop.html",
         SOURCE='<a href="https://doi.org/10.1038/s41586-019-0949-1">Zheng et al., <i>Nature</i> (2019)</a>; Supplementary Methods pp. 4–6 and Supplementary Note 1 pp. 15–17.',
         SUMMARY="Crosslinked chromatin complexes are fragmented but not proximity-ligated. In a Chromium GEM, independent fragments from one physical complex undergo random-primed linear amplification with the same 16-nt barcode; reads are grouped by that shared partition identity.",
-        CAVEAT="A GEM barcode identifies a droplet, not necessarily one biological complex: partition collisions are separated computationally where possible. <inf>The public final molecule uses the compatible standard Illumina arm geometry as an inferred illustration; exact commercial oligos and study index assignments remain unresolved.</inf> The graph selects the published HindIII branch; MboI and sonication-only preparations are alternatives. "
+        CAVEAT="Matched deposited read-through supports the inferred Read 1 interval. A GEM barcode identifies a droplet, not necessarily one biological complex: partition collisions are separated computationally where possible. <inf>The public final molecule uses the compatible standard Illumina arm geometry as an inferred illustration; exact commercial oligos and study index assignments remain unresolved.</inf> The graph selects the published HindIII branch; MboI and sonication-only preparations are alternatives. "
         f'The Supplementary Methods refer to PN-120262 for library finishing. The <a href="{GENOME_V2_GUIDE}">10x CG00043 Rev A guide</a> '
         "identifies PN-120262 as the i7 index kit. The guide places the combined End Repair and A-tailing Mix in the library kit and lists Adaptor Mix PN-220026 for the 16-reaction PN-120258 configuration named in the study. "
         "The graph uses that kit configuration as a reference. Figure 1a specifies an eight-base random tract for the study, "

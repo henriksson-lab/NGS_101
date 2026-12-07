@@ -8,9 +8,9 @@ superseded for active claims.  BOA/BOB sequences are not reprinted by Phospho-se
 cited ASAP-seq method (Mimitou et al. 2021, PMC8763625 JATS line 234), which the
 Phospho-seq Methods name as the protocol it follows for the bridge step.
 """
-from chemdraw import Scene, Construct, Segment, feature
+from chemdraw import Scene, Construct, Segment, complement_segments, feature
 from multimodal_protocols import Definition
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 from protocol_model import chain, molecule, role
@@ -74,6 +74,9 @@ HASH_HANDLE = "CCTTGGCACCCGAGAATTCCA"
 ANTIBODY_HANDLE = "GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT"
 ANTIBODY_CAPTURE = "GCTTTAAGGCCGGTCCTAGC"
 TAG_TERMINUS = Segment("terminal *A*A", "AA", note="Two terminal phosphorothioate linkages as printed")
+TSB_COPY_HANDLE, = complement_segments((
+    Segment("TotalSeq-B tag handle", ANTIBODY_HANDLE, inferred=True),
+))
 HASH_TAG = (Segment("hash handle", HASH_HANDLE), HASH,
             Segment("non-A anchor B", "B", placeholder=True), Segment("poly(A) tract", PHOSPHO_HASH_A_TAIL),
             TAG_TERMINUS)
@@ -94,7 +97,7 @@ CAVEAT = ("INFERRED — final endpoint role order; exact bead and bridge junctio
           "indexed P7 families, and the 34/8/16/34 run. BOA and BOB are named but not reprinted; "
           "their sequences are taken from the cited ASAP-seq method. The 10x scATAC v1.1 gel-bead "
           "oligo and ATAC library steps follow the vendor kit. CG000209 Rev G documents the same-kit oligo; the study revision remains open, so the cell-barcode "
-          "end and the ATAC branch are drawn at role level. The free TotalSeq-A spike-in, SSB "
+          "end and the ATAC branch are drawn at role level. INFERRED — the TotalSeq-B P7 contact uses the copied tag handle. The free TotalSeq-A spike-in, SSB "
           "pre-binding and the Phospho-seq-multi (10x Multiome) variant are described in the notes, "
           "not drawn. The author step-by-step PDFs were unreachable in this pass.")
 
@@ -264,9 +267,18 @@ def protocol_graph() -> ProtocolGraph:
                        MaterialKind.OLIGO, source=vendor)
     gem_pol = graph.input("gem_polymerase", "10x GEM barcoding enzyme", MaterialKind.CATALYST,
                           source=vendor)
+    barcoded_state = population_state(
+        'barcoded Phospho-seq products',
+        (CELL, role("ATAC insert")),
+        (CELL, role("Hash copy; PCR contact unassigned")),
+    )
+    barcoded_state.strand(
+        "TotalSeq-B copy",
+        (CELL, *complement_segments((UMI_5, ANTIBODY, UMI_3)), TSB_COPY_HANDLE),
+        label="INFERRED — TotalSeq-B tag copy reaching its printed 5′ handle",
+    )
     barcoded = graph.product("barcoded_products", "cell-barcoded ATAC and antibody-tag products",
-                             MaterialKind.MOLECULAR,
-                             state=population_state('barcoded Phospho-seq products',(CELL,role("ATAC insert"),),(CELL,UMI,ANTIBODY,role("phosphoprotein or hash tag"),)))
+                             MaterialKind.MOLECULAR, state=barcoded_state)
     graph.react("gem_barcoding", "5 min 40 °C hybridization, then GEM incubation (bridge-mediated tag capture)",
                 StepKind.EXTENSION,
                 ((gems, InputRole.TEMPLATE), (bead, InputRole.STRUCTURAL),
@@ -299,7 +311,9 @@ def protocol_graph() -> ProtocolGraph:
                       label="Cell-barcoded ATAC DNA retained on beads")
     tag_fraction_state = Scene()
     tag_fraction_state.strand("tag DNA", eluate.state.strands["population 2"].segs,
-                              label="Cell-barcoded antibody-tag and hashing product classes")
+                              label="Cell-barcoded hashing product class")
+    tsb_copy = eluate.state.strands["TotalSeq-B copy"]
+    tag_fraction_state.strand(tsb_copy.name, tsb_copy.segs, label=tsb_copy.label)
     atac = graph.product("atac_branch", "bead-bound ATAC DNA", MaterialKind.MOLECULAR,
                          state=atac_state)
     sup = graph.product("tag_supernatant", "saved supernatant with hash and antibody tags",
@@ -360,6 +374,8 @@ def protocol_graph() -> ProtocolGraph:
     tag_pool_state = Scene()
     tag_pool_state.strand("SPRI tag products", tags.state.strands["tag DNA"].segs,
                           label="42 µL contribution: SPRI-recovered tag products")
+    tsb_copy = tags.state.strands["TotalSeq-B copy"]
+    tag_pool_state.strand(tsb_copy.name, tsb_copy.segs, label=tsb_copy.label)
     for name, strand in aside.state.strands.items():
         tag_pool_state.strand("set-aside " + name, strand.segs,
                               label="3 µL contribution: " + strand.label)
@@ -402,16 +418,25 @@ def protocol_graph() -> ProtocolGraph:
         graph.declare_reviewed_scope((key + "_mix_inventory", water.id), mix_source)
         amp = graph.product(key + "_amplicon", label + " tag amplicon", MaterialKind.MOLECULAR,
                             state=endpoint)
+        geometry = PCRGeometry.unavailable(
+            inp.state, reason="The P5-side template end and the full initially occupied "
+                              "TotalSeq-A PCR contact remain open.",
+        )
+        if key == "tsb":
+            geometry = StrandPCRGeometry(
+                inp.state,
+                (PCRStrandContact("TotalSeq-B copy", p7.id, p7.state, len(tail)),),
+                "INFERRED — the published TotalSeq-B P7 3′ arm can anneal on a complete "
+                "copy of the printed tag handle. The P5-side contact and full PCR "
+                "product geometry remain unresolved.",
+            )
         graph.react(key + "_pcr", label + " PCR using its indexed P7 primer",
                     StepKind.PCR,
                     ((inp, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                      (p7, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST),
                      (other, InputRole.STRUCTURAL), (water, InputRole.CONDITION),
                      (tag_program, InputRole.CONDITION)), (amp,),
-                    geometry=PCRGeometry.unavailable(
-                        inp.state,
-                        reason="P5 and P7 are published, but the P5-side template end comes "
-                               "from the study’s revision-specific 10x bead oligo."))
+                    geometry=geometry)
         beads = graph.input(key + "_spri", "1.6× SPRI beads; elute 20 µl EB", MaterialKind.SELECTION)
         lib = graph.product(key + "_library", "Phospho-seq " + label + " library",
                             MaterialKind.LIBRARY, state=endpoint)

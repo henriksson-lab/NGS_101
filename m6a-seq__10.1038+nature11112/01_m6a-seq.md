@@ -67,3 +67,15 @@ and IP workflows now show these reference operations separately.
 The original paper names the kit family. The actual study kit
 revision, adapter mix, and PCR and sequencing contacts remain open.
 [Published study](https://doi.org/10.1038/nature11112) · [Period Illumina guide](https://doczz.net/doc/6528633/mrna-sequencing-sample-preparation-guide-topics)
+
+### Conditional legacy PE primer contact
+
+The historical mRNA preparation guide names PE Adapter Oligo Mix and PE
+PCR Primers 1.0 and 2.0. The period Illumina sequence table gives both
+adapter strands and primer orders. On the inferred ligated cDNA, Primer
+2.0 pairs across the terminal insert dA and the 5′-phosphorylated adapter
+arm. Extension from that checked contact produces a representative first
+daughter. The other end and exact study primer stock remain unassigned.
+Public reads were not sampled while exact procedural applicability remains
+open.
+[Illumina Adapter Sequences, p. 10](https://content.ilabsolutions.com/wp-content/uploads/2013/04/Illumina-adapter-Sequences.pdf#page=10)

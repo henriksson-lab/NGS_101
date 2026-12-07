@@ -59,3 +59,6 @@ retains the study's eight human or 13–14 microbial cycles.
 ## Cited predecessor scope
 
 The [stLFR paper](https://doi.org/10.1101/gr.245126.118) supplies linked-read context and a comparison for human structural variant calls. Its own branch-ligation library and BGISEQ acquisition do not establish the reagents or sequencing geometry of the human TELL-seq library.
+
+
+The named WGS guide 100005 v5, Clean Up Library, separates the post-PCR supernatant from the TELL beads before AMPure recovery. The human library graph depicts that guide-qualified transfer and cleanup before the publication’s Qubit dsDNA BR assay. Exact study guide revision and recovery remain unassigned.

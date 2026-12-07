@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from batch_ngs import seg
-from chemdraw import Construct, MolecularState, Scene, Workflow, feature
+from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
@@ -18,6 +18,8 @@ CAVEAT = ("The chapter states that “primers from the vendor are not available�
           "and the complete adapter arms are not printed. Published molecular roles, lengths, index sequences and Read 1/Read 2 orientation are shown "
           "without inventing bases or primer landing sites. Figure 5 labels the post-UMI linker as 4 bp followed by an unsized "
           "template-switch block, while the text trims 12 + 7 = 19 Read 2 bases; the model keeps the published 7-base linker/template-switch total.")
+READ2_LINKER_EXAMPLE = "GTACGGG"
+READ2_EXAMPLE_SOURCE = "Gupta et al., chapter 19, §3.10 step 5, published Read 2 FASTQ annotation"
 UMI_LENGTH = 12
 SMART_LINKER_LENGTH = 7  # "-len 7": linker + template switch (Subheading 3.10 step 5)
 C_PRIMER_SPAN = "27–30 bp"  # Fig. 5: "C-region primer + 7N"
@@ -42,7 +44,10 @@ FINAL_LIBRARY = Construct([
     seg("Read 1 entry site", "[Read 1 site]", "r1", placeholder=True),
     seg("C-region primer + 7N (27–30 bp, Fig. 5)", "C" * 30, placeholder=True),
     seg("constant/CDR3/V(D)J/leader region (length variable)", "V" * 300, placeholder=True),
-    seg("seven-base linker + template-switch sequence", "L" * SMART_LINKER_LENGTH, placeholder=True),
+    Segment("Copied linker/template-switch interval in the published Read 2 example",
+            revcomp(READ2_LINKER_EXAMPLE), inferred=True,
+            note="Complementary library-strand orientation. Contributions of the kit linker "
+                 "and template-switch junction are not separately assigned."),
     UMI_REGION,
     seg("Read 2 entry site", "[Read 2 site]", "r2", placeholder=True),
     seg("eight-base i7 sample index", "I" * 8, "cbc", placeholder=True,
@@ -163,7 +168,7 @@ def protocol_graph():
                          source=SOURCE+" (vendor sequences unavailable)")
     amplified=graph.product("pcr2_product","indexed PCR2 BCR amplicons",MaterialKind.MOLECULAR,
                           state=FINAL_LIBRARY,inferred=True,
-                          source=SOURCE+" (adapter/primer bases not printed)")
+                          source=READ2_EXAMPLE_SOURCE)
     graph.react("pcr2","Semi-nested PCR2 adds P7/i7 (forward) and P5/i5 (reverse); 16–25 cycles per Table 1",StepKind.PCR,
                 ((aliquot,InputRole.TEMPLATE),(nested_f,InputRole.STRUCTURAL),
                  (nested_r,InputRole.STRUCTURAL),*pcr_mix),

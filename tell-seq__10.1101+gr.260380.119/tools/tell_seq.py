@@ -3,8 +3,8 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
-from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
-                      annotation_rows, feature)
+from chemdraw import (Construct, MolecularState, Row, Scene, Segment, Workflow,
+                      annotation_rows, feature, strand_row)
 import illumina as il
 import seqprimers as sp
 from pcr import PCRGeometry
@@ -199,9 +199,14 @@ def protocol_graph():
                         source=AMPLIFICATION_GUIDE + "; Fig. 1B inferred end assignment")
     polymerase=graph.input("pcr_polymerase","library PCR polymerase in vendor 2× master mix",MaterialKind.CATALYST,
                             source=AMPLIFICATION_GUIDE)
-    amplified=graph.product("amplified_library",FINAL.name,MaterialKind.MOLECULAR,state=FINAL,
+    amplification_mix = MolecularState(
+        "New library copies and bead-associated material before magnetic recovery",
+        (strand_row(FINAL, prefix="New library copy 5′–", suffix="–3′"), Row(),
+         *allocated.state.rows()),
+    )
+    amplified=graph.product("amplified_library",FINAL.name,MaterialKind.MOLECULAR,state=amplification_mix,
                           inferred=True,source=SOURCE+" (Figure 1B architecture; primer-site sequences unassigned)")
-    graph.react("library_pcr","Amplify off beads (8 cycles human, 13–14 microbial); add P5, sample index and P7",StepKind.PCR,
+    graph.react("library_pcr","Amplify the human library off beads (8 cycles); add P5, sample index and P7",StepKind.PCR,
                 ((allocated,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (amplified,),geometry=PCRGeometry.unavailable(
@@ -210,12 +215,36 @@ def protocol_graph():
                            "Figure 1B constrains the P7-side region to the bead side of "
                            "the retained barcode. Exact footprints and complete primer "
                            "bodies remain unassigned."), source=SOURCE + " Fig. 1A–B and Library preparation Methods")
+    cleanup_source = "UST WGS Guide 100005 v5, Clean Up Library, pp. 19–20"
+    magnet_after_pcr = graph.input("post_pcr_magnet", "Magnet for the reference post-PCR transfer",
+                                  MaterialKind.SELECTION, inferred=True, source=cleanup_source)
+    cleared = graph.product("cleared_amplicons", "PCR product in the transferred supernatant",
+                            MaterialKind.MOLECULAR, state=FINAL, inferred=True)
+    spent_beads = graph.product("post_pcr_tell_beads", "Separated TELL beads with residual material",
+                               MaterialKind.WASTE, state=allocated.state, inferred=True)
+    graph.react("transfer_pcr_supernatant", "INFERRED — transfer amplicon supernatant off the TELL beads",
+                StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE),
+                                   (magnet_after_pcr, InputRole.SELECTION)),
+                (cleared, spent_beads), changes_molecule=False, source=cleanup_source)
+    graph.discard(spent_beads, "Reference workup leaves the TELL beads behind. Residual DNA is unassigned.")
+    cleanup_beads = graph.input("post_pcr_ampure", "AMPure XP for the reference library cleanup",
+                                MaterialKind.SELECTION, inferred=True, source=cleanup_source)
+    clean = graph.product("purified_amplicons", "Cleaned TELL-seq library eluate",
+                          MaterialKind.LIBRARY, state=cleared.state, inferred=True)
+    cleanup_waste = graph.product("ampure_library_waste", "Unretained cleanup material", MaterialKind.WASTE)
+    graph.react("purify_off_bead_library", "INFERRED — recover the library from the AMPure workup",
+                StepKind.CLEANUP, ((cleared, InputRole.TEMPLATE),
+                                   (cleanup_beads, InputRole.SELECTION)),
+                (clean, cleanup_waste), changes_molecule=False, source=cleanup_source)
+    graph.discard(cleanup_waste, "Reference cleanup separates DNA outside the recovered eluate.")
+    graph.declare_reviewed_scope((magnet_after_pcr.id, "transfer_pcr_supernatant",
+                                  cleanup_beads.id, "purify_off_bead_library"), cleanup_source)
     assay = graph.product("qubit_aliquot", "Library aliquot for Qubit dsDNA BR quantification",
                           MaterialKind.QC)
     library = graph.product("library", "Retained quantified library for sequencing-pool contribution",
-                            MaterialKind.LIBRARY, state=amplified.state)
+                            MaterialKind.LIBRARY, state=clean.state)
     graph.react("allocate_qubit", "Allocate a library aliquot for Qubit quantification",
-                StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (assay, library),
+                StepKind.SPLIT, ((clean, InputRole.TEMPLATE),), (assay, library),
                 changes_molecule=False)
     acquisition_source = "Chen et al. 2020, TELL-seq library construction and sequencing, PMC7370886 line 180."
     assay_kit = graph.input("qubit_assay", "Qubit dsDNA BR Assay kit",

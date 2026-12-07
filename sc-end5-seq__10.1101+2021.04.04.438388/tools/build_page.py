@@ -32,6 +32,9 @@ def render() -> str:
         '<h2>Sequencing readout</h2>',
         '<p>Both preparations use paired 75-base reads on HiSeq 2500. '
         'The original primer sites and acquired index cycles remain unassigned.</p>',
+        '<p>The preprint compares reads to the <code>' + S.TS_OLIGO_ANALYSIS_3PRIME +
+        '</code> template-switch interval. The cDNA panels show a compatible copy. '
+        'Its full bead-oligo order and exact junction remain unassigned.</p>',
         '<details><summary>Printed primer orders and conditional kit contacts</summary>',
         '<seq>', *(f'<p>{oligo}</p>' for oligo in S.oligos()), '</seq>',
         '<p>The historical 10x reference supplies the 5′ GEX end preparation, '

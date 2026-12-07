@@ -65,11 +65,20 @@ def polymerase_cycle() -> Construct:
 FINAL_LIBRARY = polymerase_cycle()
 
 
+def barcoded_terminal_view():
+    view = Scene()
+    view.strand("index core", [
+        Segment("Unknown adapter flank", "X" * 5, placeholder=True),
+        PLATE_96A_BC2002,
+        Segment("Unknown opposite flank", "X" * 5, placeholder=True),
+    ], label="Plate 96A bc2002 core in vendor order", mod5="…", mod3="…")
+    view.note("index core", "The selected index occurs in both adapters. Its position and "
+              "traversal direction within each complete hairpin remain unassigned.")
+    return view
+
+
 def ligation_product_rows():
-    indexes = Scene()
-    indexes.strand("bc2002", [PLATE_96A_BC2002],
-                   label="Optional plate 96A: bc2002 index core at each terminal adapter")
-    return (strand_row(FINAL_LIBRARY), *indexes.rows())
+    return (strand_row(FINAL_LIBRARY), *barcoded_terminal_view().rows())
 
 
 def protocol_graph():
@@ -85,21 +94,21 @@ def protocol_graph():
     g.react("end_prep", "Repair DNA damage and ends, and dA-tail",
             StepKind.END_REPAIR,
             ((dna, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (tailed,))
-    hairpins = g.input("hairpins", "SMRTbell overhang hairpin adapter (or index plate 96A adapter)",
-                       MaterialKind.ADAPTER, inferred=True,
+    hairpins = g.input("hairpins", "Selected overhang hairpin adapter, plate 96A bc2002",
+                       MaterialKind.ADAPTER, inferred=True, state=barcoded_terminal_view(),
                        source=authority + " (adapter bases proprietary; 3-prime T inferred)")
     ligase = g.input("ligase", "SMRTbell ligase", MaterialKind.CATALYST)
     closed = g.product("closed", "closed SMRTbell molecules", MaterialKind.MOLECULAR,
                        state=ligation_product_rows(), inferred=True,
                        source=authority + " (indexed adapter option: " + INDEX_SOURCE + ")")
-    g.react("ligate", "Ligate a hairpin to each insert end", StepKind.LIGATION,
+    g.react("ligate", "INFERRED indexed example — ligate one hairpin to each insert end", StepKind.LIGATION,
             ((tailed, InputRole.TEMPLATE), (hairpins, InputRole.STRUCTURAL),
              (ligase, InputRole.CATALYST)), (closed,), geometry=AdapterLigationGeometry.known(
                  "cohesive", tailed.state, *HAIRPIN_END.scenes, statement=HAIRPIN_END.statement))
     beads1 = g.input("cleanup_beads", "1X SMRTbell cleanup beads (95 µL)",
                      MaterialKind.CONDITION)
     ligated = g.product("ligated", "bead-purified ligation products",
-                        MaterialKind.MOLECULAR, state=FINAL_LIBRARY, inferred=True,
+                        MaterialKind.MOLECULAR, state=closed.state, inferred=True,
                         source=authority + " (hairpin bases proprietary)")
     lig_sup = g.product("ligation_supernatant", "ligation supernatant",
                         MaterialKind.WASTE)
@@ -113,7 +122,7 @@ def protocol_graph():
     nuclease_buffer = g.input("nuclease_buffer", "Nuclease buffer", MaterialKind.CONDITION)
     g.declare_reviewed_scope((nuclease_buffer.id,), authority + " §6.1")
     treated = g.product("treated", "Nuclease-treated mixture with retained closed SMRTbells",
-                        MaterialKind.MOLECULAR, state=FINAL_LIBRARY, inferred=True,
+                        MaterialKind.MOLECULAR, state=closed.state, inferred=True,
                         source=authority + " (hairpin bases proprietary)")
     g.react("remove_linear", "Digest susceptible DNA in the ligation mixture", StepKind.DIGESTION,
             ((ligated, InputRole.TEMPLATE), (nuclease, InputRole.CATALYST),
@@ -123,7 +132,7 @@ def protocol_graph():
     ampure = g.input("ampure", "3.1X (155 µL) 35% v/v AMPure PB beads",
                      MaterialKind.SELECTION, source=authority)
     library = g.product("library", "size-selected SMRTbell library",
-                        MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True,
+                        MaterialKind.LIBRARY, state=closed.state, inferred=True,
                         source=authority + " (hairpin bases proprietary)")
     short = g.product("short_fraction",
                       "Supernatant and washes containing excluded species and residual nuclease",

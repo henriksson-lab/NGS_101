@@ -7009,3 +7009,18 @@ open. Use this only after checking that the visible molecular workflow
 carries the sequence and relationships needed for the readout.
 
 Record first-view improvements and remaining chemistry gaps in the ledgers.
+
+### Checkpoint 12940 trace evidence-supported sequence through the visible workflow
+
+Use the rendered inventory to reopen sparse published routes alongside
+the first-view work. Pick a specific missing sequence or strand handoff.
+Check its source and orientation, then follow the interval from the
+earliest supported molecular state through copying, cleanup and
+sequencing submission. One verified interval can appear at several
+steps as the same material is carried forward.
+
+Archive read-through and published trimming examples can support fixed
+regions. Keep the observed interval separate from the inferred physical
+placement and the complete ordered oligo. When source-linked chemistry
+remains open, record the concrete missing document or analysis
+dependency and retain the supported portion of the workflow.

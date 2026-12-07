@@ -135,6 +135,19 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 3/3 pass (publishable + 2 index-table source transcription checks); page builds; pairing 0 problems; chemistry 0 established/0 conditional/6 unresolved/0 contradictory; source guard 0 exact checked, 0 failed (all oligo inputs proprietary/inferred); Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-07-public-sequence-12940",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Separate indexed molecules during human gDNA pooling",
+      "locations": "PicoPLEX QAM-106-002 pp. 7, 12, 17 and the previously checked Illumina CD index orientation reference.",
+      "findings": "Retain the source printed D501/D701 well-A1 example on one molecule in the pool and propagated cleanup library. Show other wells as a separate symbolic population.",
+      "deferred": [
+        "An individual library recovery is schematic. Exact primer bodies and run cycles remain unassigned."
+      ],
+      "verification": "3 focused checks, public build and pairing lint."
     }
   ],
   "checkpoint_5000_scope": "Model the single well stock and one named optional quantitative assay branch. The assay selection is explicit. No physical native production-primer body or inferred sample-specific qPCR value is assigned."

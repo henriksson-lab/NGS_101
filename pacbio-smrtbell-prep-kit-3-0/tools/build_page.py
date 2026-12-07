@@ -28,8 +28,15 @@ def render() -> str:
         '<h1>PacBio SMRTbell prep kit 3.0 &mdash; closed dumbbell libraries</h1>',
         '<p class="research-notes"><a href="01_smrtbell-prep-kit-3-0.html">Research notes</a></p>',
         info('Commercial protocol: PacBio WGS/metagenome procedure <a href="https://www.pacb.com/wp-content/uploads/Procedure-checklist-Preparing-whole-genome-and-metagenome-libraries-using-SMRTbell-prep-kit-3.0.pdf">102-166-600 Rev09</a>.'),
-        caveat(f'The adapter terminal T drawn at the four junctions is inferred from the dA-tailed insert and PacBio&rsquo;s &ldquo;Overhang&rdquo; adapter design; procedure 102-166-600 Rev09 and training 102-390-900 Rev03 do not print it. The optional plate 96A branch shows the bc2002 core as a representative index choice. <a href="{S.INDEX_SOURCE}">PacBio&rsquo;s plate reference</a> identifies this core. Full hairpin arms and sequencing-primer bases remain unresolved.'),
-        '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
+        caveat(f'The adapter terminal T drawn at the four junctions is inferred from the dA-tailed insert and PacBio&rsquo;s &ldquo;Overhang&rdquo; adapter design; procedure 102-166-600 Rev09 and training 102-390-900 Rev03 do not print it. The selected example uses plate 96A bc2002. The diagram retains the published index core and leaves its position within the complete hairpin unassigned. <a href="{S.INDEX_SOURCE}">PacBio&rsquo;s plate reference</a> identifies this core. Full hairpin arms and sequencing-primer bases remain unresolved.'),
+        '<h2>Library preparation</h2>', protocol_graph_panels(graph, cls="long"),
+        '<h2>Sequencing readout</h2>',
+        sp.read_spec_table([
+            sp.ReadContent(role, str(plan.read_lengths.get(role, "not fixed")),
+                           "Repeated passes over both insert strands", plan.read_uses[role])
+            for role in plan.acquired_roles],
+            "PacBio records repeated polymerase passes around a SMRTbell; cycle count is molecule- and movie-dependent."),
+        '<details><summary>Library topology and polymerase path</summary>',
         '<h2>Prepare the insert and close both ends</h2>',
         '<h3>(1) Shear, repair damage and ends, and dA-tail</h3>',
         panel(S.end_prep_scene().rows(), cls="small", caption="The recommended WGS insert is 15–20 kb. Repair and A-tailing leaves one 3′ dA on both ends; 5′ phosphorylation is inferred from ligation competence, not stated by the procedure."),
@@ -42,11 +49,7 @@ def render() -> str:
         panel(primer_rows, cls="long", caption="Both identical hairpin adapters contain a standard sequencing-primer site. The current adapter and primer sequences are not published; both possible sites are shown without fabricated bases."),
         '<h3>One productive polymerase trajectory</h3>',
         panel([strand_row(cycle), *annotation_rows(cycle)], cls="long", caption="The polymerase reads insert strand 1, traverses the opposite hairpin, reads the reverse-complement strand, traverses the first hairpin, and continues for repeated passes. This order is generated from the dumbbell topology."),
-        sp.read_spec_table([
-            sp.ReadContent(role, str(plan.read_lengths.get(role, "not fixed")),
-                           "Repeated passes over both insert strands", plan.read_uses[role])
-            for role in plan.acquired_roles],
-            "PacBio records repeated polymerase passes around a SMRTbell; cycle count is molecule- and movie-dependent."),
+        '</details>',
         '</div>'])
 
 

@@ -36,6 +36,10 @@ def render(protocol=M) -> str:
         '<h2>Sequencing readout</h2>',
         '<p>MiSeq Reagent Kit v3, paired-end 2 × 300 with a 10% PhiX spike-in.</p>',
         sp.read_spec_table(read_specs),
+        '<p>The chapter’s example Read 2 reports <code>' + protocol.READ2_LINKER_EXAMPLE +
+        '</code> immediately after the UMI. The workflow shows its inferred complementary '
+        'tract on the depicted library strand. The kit linker and template-switch contributions '
+        'remain unresolved.</p>',
         sequencing_limitation(plan),
         f'<p class="research-notes"><a href="{protocol.NOTES}">Research notes</a></p>',
         '</div>',

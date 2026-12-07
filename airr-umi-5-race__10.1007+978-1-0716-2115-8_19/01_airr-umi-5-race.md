@@ -29,3 +29,24 @@ Sections read (2026-10-17 bounded pass, `NBK586949_ch19.pdf.txt`): Introduction 
 the chapter's matching 1 µL PCR1 transfer into PCR2. Both precursors
 retain the UMI. The sample indexes first appear on the PCR2 product.
 Exact vendor primer bases and sites remain open.
+
+
+## Published Read 2 example and linked sources
+
+Chapter §3.10 step 5 prints a FASTQ annotation from the selected analysis
+example. The command extracts 12 UMI bases and records Read 2 positions
+13–19 as `PRIMER=GTACGGG`. The schematic shows the complementary
+`CCCGTAC` interval on the depicted PCR2-product strand. That example
+supports a sequenced interval and its copy. It does not specify the
+complete SMART UMI oligo or separate the origins of the seven bases.
+
+The [Takara kit documentation index](https://catalog.takara-bio.co.jp/com/manual_info.php?unitid=U100009427)
+identifies kit 634467 and links the [kit user guide](https://www.takarabio.com/resourcedocument/x106772).
+The guide asset returned an access challenge. The individual oligo
+documents on the index are listed as safety data sheets. Chapter §3.10
+steps 2 and 6 cite the [Immcantation human constant-region FASTA](https://github.com/immcantation/immcantation/blob/71406c5423531bd11eebf9a7eeae6d6e25f83627/protocols/Universal/Human_IG_CRegion_RC.fasta)
+for computational isotype assignment. The file contains human
+constant-region consensus targets in Read 1 orientation. Those sequences
+do not establish the supplied PCR oligo orders or occupied footprints.
+The chapter names local S5 FASTQ files without a matched public accession
+in the checked sections. No raw reads were sampled.

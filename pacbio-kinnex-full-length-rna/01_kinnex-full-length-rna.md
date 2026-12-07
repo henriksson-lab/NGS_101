@@ -160,3 +160,12 @@ of the eight insert passes in both orientations. The closing adapter
 roles carry the shared Kinnex index feature separately. The selected
 six-base core and its position within each terminal adapter are
 unassigned in the circuit.
+
+### Transcript-side 3′ interval in the amplified copy
+
+The SMRT Link v13.1 primer-set convention and Iso-Seq v2 FASTA put the
+24-base 3′ trimming sequence in transcript-sense orientation. The
+representative amplified cDNA shows that interval on the poly(A) side.
+The model carries it into the orientation PCRs and array. This is an
+inferred regional assignment. Poly(A) extent, ordered RT or PCR primer
+bodies, and exact array junctions remain open.

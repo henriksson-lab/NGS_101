@@ -42,6 +42,16 @@ RANDOM_RT_PRIMER = RT_HANDLE + "N" * 6
 # against genomic sequence to remove strand invaders.  It is printed as read DNA,
 # not as the bead oligo with its terminal ribonucleotides or its 5' portion.
 TS_OLIGO_ANALYSIS_3PRIME = "TTTCTTATATGGG"
+TS_COPY_EXAMPLE = Segment(
+    "Sequenced template-switch interval, analysis orientation",
+    TS_OLIGO_ANALYSIS_3PRIME, inferred=True,
+    note="Reference used in Moody v2 analysis, lines 438–455. Selected examples can "
+         "differ. The precise RT-added bases and bead-oligo boundary remain unassigned.",
+)
+TS_FIRST_STRAND_EXAMPLE = Segment(
+    "Complementary switched first-strand interval",
+    revcomp(TS_COPY_EXAMPLE.top), inferred=True, note=TS_COPY_EXAMPLE.note,
+)
 # Preprint Methods line ~1421-1431: cDNA PCR cycles per variant.
 CDNA_PCR_CYCLES = {"sc-end5-dT": 12, "sc-end5-rand": 14}
 CAVEAT = ("The preprint prints both sc-end5 RT primers. Its nearby ACATrGrGrG "
@@ -125,7 +135,7 @@ def protocol_graph() -> ProtocolGraph:
             prefix + "_switched", label + " 5-prime-end cDNA",
             MaterialKind.MOLECULAR,
             state=molecule("INFERRED — switched first-strand cDNA", (
-                *primer_parts, role("transcript cDNA"), role("template-switch junction"),
+                *primer_parts, role("transcript cDNA"), TS_FIRST_STRAND_EXAMPLE,
                 UMI, CELL, role("copied bead handle; sequence unassigned")),))
         graph.react(prefix + "_template_switch", "Template-switch at the RNA 5-prime end",
                     StepKind.TEMPLATE_SWITCHING,
@@ -154,10 +164,11 @@ def protocol_graph() -> ProtocolGraph:
         opposite_interior = Segment("Complementary cDNA interior", "x" * 24,
                                     placeholder=True, inferred=True)
         amplified_view = Scene()
-        amplified_view.strand("selected cDNA", (CELL, UMI, role("template-switch junction"),
+        amplified_view.strand("selected cDNA", (CELL, UMI, TS_COPY_EXAMPLE,
                                                  cDNA_interior),
                               label="INFERRED — one amplified 5′-end cDNA")
-        amplified_view.anneal("opposite strand", [opposite_interior], to="selected cDNA",
+        amplified_view.anneal("opposite strand", [opposite_interior, TS_FIRST_STRAND_EXAMPLE],
+                               to="selected cDNA",
                                pair=(opposite_interior.name, cDNA_interior.name),
                                label="Paired cDNA interior; termini and kit primer sites unassigned")
         amplified = graph.product(

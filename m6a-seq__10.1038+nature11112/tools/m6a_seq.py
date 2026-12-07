@@ -4,13 +4,15 @@ Source passages (author-hosted PDF of the published Nature article, text twin
 Dominissini_Nature_2012.pdf.txt): Methods "RNA preparation" and "m6A-seq"
 (lines 957-980) and "Calculation of coverage" (lines 1031-1040).
 """
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
-from chemdraw import Construct, Row, Scene, Segment
+from chemdraw import Construct, Row, Scene, Segment, revcomp
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from illumina import PE_PCR_PRIMER_2, TRUSEQ_P5_FULL, TRUSEQ_READ1
+from pcr import PCRStrandContact, StrandPCRGeometry
 import seqprimers as sp
 from terminal_rna import immunoprecipitation_rows
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -120,6 +122,7 @@ def prepare_kit_cdna(graph, prefix, template):
 
 KIT_FINISH_SOURCE = (
     "Illumina mRNA Sequencing Sample Preparation Guide 1004898 Rev. D, pp. 18–22; "
+    "and Illumina Adapter Sequences (2007–2012), p. 10, Paired End DNA; "
     "conditional historical kit-family reference for the 2012 preparations."
 )
 
@@ -147,20 +150,29 @@ def finish_kit_cdna(graph, prefix, template):
         graph.declare_reviewed_scope((step_id,), KIT_FINISH_SOURCE)
         return kept
 
+    # The period adapter table prints both strands. Retain the single
+    # complementary stem and opposite unpaired tail in this kit comparison.
+    acceptor_site = revcomp(PE_PCR_PRIMER_2[-33:])
+    donated_arm = Segment("Printed PE adapter 5′ arm", acceptor_site[1:], inferred=True)
+    paired_nt = 13
+    paired_arm = Segment("Paired phosphorylated arm", donated_arm.top[:paired_nt], inferred=True)
+    adapter_duplex = Segment("PE adapter stem", revcomp(paired_arm.top), inferred=True)
+    terminal = Segment("Adapter 3′ dT", TRUSEQ_READ1[-1], inferred=True)
     adapter = Scene()
-    adapter_duplex = Segment("Adapter body, bases unassigned", "N" * 10, placeholder=True)
-    partner = Segment("Opposite adapter strand", "N" * 10, placeholder=True)
-    terminal = Segment("Adapter 3′ dT", "T", inferred=True)
-    adapter.strand("adapter", [adapter_duplex, terminal], mod3="OH")
-    adapter.anneal("opposite strand", [partner], to="adapter", pair=(partner.name, adapter_duplex.name))
+    adapter.strand("adapter", [
+        Segment("Long unpaired PE arm", TRUSEQ_READ1[:-paired_nt - 1], inferred=True),
+        adapter_duplex, terminal,
+    ], mod3="OH")
+    partner_tail = Segment("Short unpaired PE arm", donated_arm.top[paired_nt:], inferred=True)
+    adapter.anneal("opposite strand", [paired_arm, partner_tail], to="adapter",
+                   pair=(paired_arm.name, adapter_duplex.name), mod5="P",
+                   unpaired=(partner_tail.name,))
     adapter.ligation_end("adapter", terminal.name, kind="cohesive", polarity="3-prime", owner="adapter")
     pool = inp("pe_adapter_mix", "Reference PE Adapter Oligo Mix, part 1001782",
                MaterialKind.ADAPTER, adapter)
     ligase = inp("adapter_ligase", "Reference T4 DNA ligase", MaterialKind.CATALYST)
     body, overhang = template.state.strands["top"].segs
     opposite = template.state.strands["bottom"].segs
-    donated_arm = Segment("Unassigned adapter arm after local ligation", "N" * 10,
-                          placeholder=True, inferred=True)
     joined = Scene()
     joined.strand("local ligated strand", (body, overhang, donated_arm),
                   label="INFERRED — one compatible adapter junction")
@@ -186,20 +198,25 @@ def finish_kit_cdna(graph, prefix, template):
                       adapted, "MinElute column")
     selected = recover("gel_selection", "Select the adapter-ligated cDNA band",
                        cleaned, "Agarose gel excision and QIAquick gel recovery", size_select=True)
-    def pe_primer_stock(number):
-        label = f"Reference PE PCR primer {number}.0"
-        stock = Scene()
-        stock.strand("primer", [role("Ordered sequence and 3′ footprint unassigned")], label=label)
-        return inp(f"pe{number}_primer", label, MaterialKind.OLIGO, stock)
-
-    forward = pe_primer_stock(1)
-    reverse = pe_primer_stock(2)
+    pe1 = Construct([Segment("PE PCR Primer 1.0", TRUSEQ_P5_FULL, inferred=True)],
+                    name="Reference PE PCR primer 1.0")
+    pe2 = Construct([Segment("PE PCR Primer 2.0", PE_PCR_PRIMER_2, inferred=True)],
+                    name="Reference PE PCR primer 2.0")
+    forward = inp("pe1_primer", pe1.name, MaterialKind.OLIGO, pe1)
+    reverse = inp("pe2_primer", pe2.name, MaterialKind.OLIGO, pe2)
     enzyme = inp("pcr_polymerase", "Reference Phusion DNA polymerase", MaterialKind.CATALYST)
-    retained_cDNA = selected.state.strands["local ligated strand"].segs[0]
+    geometry = StrandPCRGeometry(
+        selected.state,
+        (PCRStrandContact("local ligated strand", reverse.id, pe2, len(acceptor_site)),),
+        "Conditional legacy PE contact on the retained reference cDNA. Primer 2.0 "
+        "pairs across the insert 3′ dA and phosphorylated adapter arm. "
+        "The other adapter junction and native study primer choice remain open.",
+        template_id=selected.id,
+    )
+    daughter, = geometry.bindings()
     copied = Scene()
-    copied.strand("PCR daughter", [FINAL_LIBRARY.segments[0], retained_cDNA,
-                                  FINAL_LIBRARY.segments[-1]],
-                  label="INFERRED — daughter retains the gel-selected cDNA interval")
+    copied.strand("PCR daughter", [replace(part, inferred=True) for part in daughter.product().segments],
+                  label="INFERRED — first copy from the PE primer 2.0 reference")
     for strand in selected.state.strands.values():
         copied.strand(strand.name, strand.segs, mod5=strand.mod5, mod3=strand.mod3,
                       label="Possible parent carryover: " + strand.label)
@@ -210,11 +227,7 @@ def finish_kit_cdna(graph, prefix, template):
                 StepKind.PCR,
                 ((selected, InputRole.TEMPLATE),(forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL),(enzyme, InputRole.CATALYST)), (amplified,),
-                geometry=PCRGeometry.unavailable(
-                    selected.state, reason="The conditionally retained junction shows one local adapter bond. "
-                                           "Neither end carries a base-resolved primer footprint. "
-                                           "The period guide identifies two reference stocks by name; "
-                                           "the native kit revision, primer orders and occupied sites remain open."),
+                geometry=geometry,
                 source=KIT_FINISH_SOURCE)
     graph.declare_reviewed_scope((prefix + "_amplify_library",), KIT_FINISH_SOURCE)
     return recover("library_cleanup", "Purify PCR-amplified cDNA",
