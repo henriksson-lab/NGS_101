@@ -106,7 +106,7 @@ def protocol_graph(protocol):
                          primary=True)
     tagged = tagment_cells(graph, nuclei, protocol=protocol)
     droplet_library(graph, tagged, protocol=protocol)
-    graph.declare_reviewed_scope(("nuclei", "transposome", "tn5", "tagment",
+    graph.declare_reviewed_scope(("nuclei", "transposome", "transposome_roles", "tagment",
                                   "droplet_bead_first_copy", *DROPLET_SCOPE), SOURCE)
     return graph.require_publishable()
 
@@ -117,13 +117,20 @@ def tagment_cells(graph: ProtocolGraph, nuclei, *, protocol: str):
                               MaterialKind.ADAPTER, state=tuple(tn5_r1(protocol)), inferred=True,
                               source=METHODS + "; kit enzyme adaptor bases are not printed, the Nextera s5-ME "
                                      "arm is inferred from the Table 6 bead 3' s5 primer")
-    tn5 = graph.input("tn5", "Tn5 transposase", MaterialKind.CATALYST)
+    adapter = graph.product("transposome_adapter", "Inferred adapter arm of the kit transposome",
+                            MaterialKind.ADAPTER, state=transposome.state, inferred=True)
+    enzyme = graph.product("transposome_enzyme", "Tn5 activity of the same kit transposome",
+                           MaterialKind.CATALYST)
+    graph.react("transposome_roles", "Identify the adapter and catalyst roles of the kit transposome",
+                StepKind.GENERIC, ((transposome, InputRole.TEMPLATE),), (adapter, enzyme),
+                changes_molecule=False, source=METHODS)
     tagged = graph.product("tagmented_cells", "intact cells containing tagmented chromatin",
                            MaterialKind.MOLECULAR)
     graph.react("tagment", "Tagment accessible chromatin in bulk (37 C 30 min) while retaining intact cells",
                 StepKind.TAGMENTATION,
-                ((nuclei, InputRole.TEMPLATE), (transposome, InputRole.STRUCTURAL),
-                 (tn5, InputRole.CATALYST)), (tagged,), source=METHODS)
+                ((nuclei, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                 (enzyme, InputRole.CATALYST)),
+                (tagged,), source=METHODS)
     return tagged
 
 

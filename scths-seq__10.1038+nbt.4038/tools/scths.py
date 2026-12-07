@@ -165,13 +165,14 @@ def protocol_graph() -> ProtocolGraph:
                 ((first_tagged, InputRole.TEMPLATE), (sort_rule, InputRole.SELECTION)),
                 (sorted_tagged, excluded), changes_molecule=False)
     graph.discard(excluded, "events outside the single-nucleus gate are not processed")
-    polymerase = graph.input("polymerase", "gap-fill, dsDNA and PCR polymerase",
-                             MaterialKind.CATALYST)
+    library_prep_source = "PMC5951394, Methods, scTHS-seq library preparation"
+    fill_polymerase = graph.input("polymerase", "NEB Taq addition for first end fill-in",
+                                  MaterialKind.CATALYST, source=library_prep_source)
     filled = graph.product("gap_filled", "gap-filled T7/r5 insertion templates",
                            MaterialKind.MOLECULAR, state=gap_filled_template())
     graph.react("gap_fill", "Fill transposase-generated gaps", StepKind.EXTENSION,
-                ((sorted_tagged, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)),
-                (filled,))
+                ((sorted_tagged, InputRole.TEMPLATE), (fill_polymerase, InputRole.CATALYST)),
+                (filled,), source=library_prep_source)
     t7 = graph.input("t7_polymerase", "T7 RNA polymerase", MaterialKind.CATALYST)
     ivt_rna = graph.product("ivt_rna", "T7-amplified insertion-end RNA",
                             MaterialKind.MOLECULAR, state=ivt_population(filled.state, before_cleanup=True))
@@ -200,12 +201,15 @@ def protocol_graph() -> ProtocolGraph:
                 ((cdna, InputRole.TEMPLATE), (rnase_h, InputRole.CATALYST)), (rna_depleted,))
     connector_primer = graph.input("connector_primer", "IVT-connector dsDNA primer",
                                    MaterialKind.OLIGO)
+    second_strand_polymerase = graph.input(
+        "second_strand_polymerase", "Separate NEB Taq addition for second-strand synthesis",
+        MaterialKind.CATALYST, source=library_prep_source)
     remade = graph.product("remade_dsdna", "connector-primed re-made dsDNA",
                            MaterialKind.MOLECULAR, state=ivt_template())
     graph.react("dsdna_conversion", "Make dsDNA from the IVT connector",
                 StepKind.EXTENSION,
                 ((rna_depleted, InputRole.TEMPLATE), (connector_primer, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)), (remade,))
+                 (second_strand_polymerase, InputRole.CATALYST)), (remade,), source=library_prep_source)
     s7_transposome = graph.input("s7_transposome", "s7-only second transposome",
                                  MaterialKind.ADAPTER)
     second_tagged = graph.product("second_tagged", "r5-to-s7 doubly tagged fragments",
@@ -216,7 +220,10 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.TAGMENTATION,
                 ((remade, InputRole.TEMPLATE), (s7_transposome, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST)), (second_tagged, second_waste))
-    graph.discard(second_waste, "fragments without an r5-to-s7 configuration do not amplify")
+    graph.mark_terminal(Terminal(
+        second_waste.id, Disposition.UNRESOLVED,
+        "Fragments without an r5-to-s7 configuration lack the intended amplification path. "
+        "The source does not assign their physical fate at this tagmentation."))
     stop = graph.input("second_tagmentation_stop", "Guanidine hydrochloride", MaterialKind.CONDITION)
     stopped = graph.product("second_tagmentation_stopped", "Stopped second tagmentation preparation",
                             MaterialKind.MOLECULAR, state=second_tagged.state)
@@ -323,7 +330,7 @@ def protocol_graph() -> ProtocolGraph:
         "ivt", "ivt_cleanup_reagent", "recover_ivt_rna",
         "random_rt_primer", "reverse_transcriptase", "reverse_transcription",
         "connector_primer", "dsdna_conversion", "s7_transposome",
-        "second_tagmentation", "pcr_polymerase", "second_gap_fill",
+        "second_tagmentation", "second_strand_polymerase", "pcr_polymerase", "second_gap_fill",
         "p5_primer", "p7_primer", "library_pcr", "library"),
         source)
     return graph.require_publishable()

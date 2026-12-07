@@ -209,12 +209,6 @@ READ_RECIPE = ("The defining STAR Methods print the DNBSEQ-T7 recipe: 100 cycles
                "placed by computation on the modelled library, and the 10-nt i7 in the library establishes the encoded index width. "
                "The printed run recipe does not assign index-read acquisition or cycles.")
 
-WASTE_REASON = ("not physically separated in the model: same-ended products are computed "
-                "non-library fates (handle/handle ends acquire s5 at both ends and are "
-                "expected to be PCR-suppressed; Primer C/Primer C ends lack the P5-side "
-                "site); their carry-over is not quantified in any inspected source")
-
-
 def protocol_graph() -> ProtocolGraph:
     source="Defining source: https://doi.org/10.1016/j.devcel.2024.01.015"
     graph=ProtocolGraph("CH-ATAC-seq",authority=source)
@@ -223,26 +217,37 @@ def protocol_graph() -> ProtocolGraph:
     t_b=graph.product("tn5_well_b","representative Tn5-index well B nuclei",MaterialKind.BIOLOGICAL)
     graph.react("tn5_split","Split nuclei across 384 indexed-Tn5 wells",StepKind.SPLIT,
                 ((nuclei,InputRole.TEMPLATE),),(t_a,t_b))
-    transposomes=graph.input("indexed_transposomes","indexed-handle and Primer-C transposomes",
-                             MaterialKind.ADAPTER)
-    tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
+    transposomes_a = graph.input("transposomes_a", "Well A indexed-handle and Primer-C transposomes",
+                                 MaterialKind.ADAPTER)
+    transposomes_b = graph.input("transposomes_b", "Well B indexed-handle and Primer-C transposomes",
+                                 MaterialKind.ADAPTER)
+    well_roles = []
+    for well, stock in (("a", transposomes_a), ("b", transposomes_b)):
+        adapter = graph.product(f"transposome_adapter_{well}",
+                                f"Adapter contribution of well {well.upper()} transposomes", MaterialKind.ADAPTER)
+        enzyme = graph.product(f"transposome_enzyme_{well}",
+                               f"Tn5 activity of the same well {well.upper()} transposomes", MaterialKind.CATALYST)
+        graph.react(f"transposome_roles_{well}", "Identify the adapter and catalyst roles of the well stock",
+                    StepKind.GENERIC, ((stock, InputRole.TEMPLATE),), (adapter, enzyme),
+                    changes_molecule=False)
+        well_roles.append(((adapter, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)))
     tagged_a=graph.product("tagged_a","Tn5-indexed nuclei from well A",MaterialKind.MOLECULAR)
     tagged_b=graph.product("tagged_b","Tn5-indexed nuclei from well B",MaterialKind.MOLECULAR)
-    waste_a=graph.product("tagment_waste_a","non-library products from well A",MaterialKind.WASTE)
-    waste_b=graph.product("tagment_waste_b","non-library products from well B",MaterialKind.WASTE)
+    other_a = graph.product("other_tagmentation_a", "Other tagmentation products co-present in well A",
+                            MaterialKind.MOLECULAR)
+    other_b = graph.product("other_tagmentation_b", "Other tagmentation products co-present in well B",
+                            MaterialKind.MOLECULAR)
     graph.react("tagment_a","Tagment with indexed-handle and Primer-C transposomes in well A",
                 StepKind.TAGMENTATION,
-                ((t_a,InputRole.TEMPLATE),(transposomes,InputRole.STRUCTURAL),
-                 (tn5,InputRole.CATALYST)),(tagged_a,waste_a))
+                ((t_a,InputRole.TEMPLATE), *well_roles[0]),(tagged_a,other_a))
     graph.react("tagment_b","Tagment with indexed-handle and Primer-C transposomes in well B",
                 StepKind.TAGMENTATION,
-                ((t_b,InputRole.TEMPLATE),(transposomes,InputRole.STRUCTURAL),
-                 (tn5,InputRole.CATALYST)),(tagged_b,waste_b))
-    graph.discard(waste_a,WASTE_REASON)
-    graph.discard(waste_b,WASTE_REASON)
+                ((t_b,InputRole.TEMPLATE), *well_roles[1]),(tagged_b,other_b))
     pool1=graph.product("tn5_pool","pooled Tn5-indexed nuclei",MaterialKind.MOLECULAR)
     graph.react("tn5_pooling","Pool the indexed-Tn5 wells",StepKind.POOL,
-                ((tagged_a,InputRole.TEMPLATE),(tagged_b,InputRole.TEMPLATE)),(pool1,))
+                ((tagged_a,InputRole.TEMPLATE),(other_a,InputRole.TEMPLATE),
+                 (tagged_b,InputRole.TEMPLATE),(other_b,InputRole.TEMPLATE)),(pool1,),
+                changes_molecule=False)
     h_a=graph.product("hy_well_a","representative HY-index well A nuclei",MaterialKind.MOLECULAR)
     h_b=graph.product("hy_well_b","representative HY-index well B nuclei",MaterialKind.MOLECULAR)
     graph.react("hy_split","Redistribute nuclei across 768 HY-barcode wells",StepKind.SPLIT,
@@ -429,7 +434,8 @@ def protocol_graph() -> ProtocolGraph:
         read_uses={"Read 1":"extract_then_include","Read 2":"include"},
         limitation=READ_RECIPE))
     graph.declare_reviewed_scope((
-        "nuclei","tn5_split","indexed_transposomes","tn5","tagment_a","tagment_b",
+        "nuclei","tn5_split","transposomes_a","transposomes_b","transposome_roles_a","transposome_roles_b",
+        "tagment_a","tagment_b",
         "tn5_pooling","hy_split","hy_duplex","hybridize_a","hybridize_b","block_tail_oligo",
         "block_a","block_b","hy_pooling","t4_pnk","pnk","pcr_split","t4_dna_polymerase","ampligase","fill_nucleotides","fill_buffer",
         "hy_fill_a","hy_fill_b","nuclei_lysis","lyse_a","lyse_b","kapa_hifi","mgi_p5_primer",

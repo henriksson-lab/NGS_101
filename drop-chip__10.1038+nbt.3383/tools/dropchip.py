@@ -245,7 +245,7 @@ def protocol_graph() -> ProtocolGraph:
                 ((trimmed, InputRole.TEMPLATE), (proteinase, InputRole.CATALYST)), (recovered,))
     sc1 = graph.input("sc_pcr1", "published SC-PCR1 primer", MaterialKind.OLIGO)
     sc2 = graph.input("sc_pcr2", "published SC-PCR2 primer", MaterialKind.OLIGO)
-    polymerase = graph.input("polymerase", "SC-PCR and library PCR polymerase",
+    polymerase = graph.input("polymerase", "Polymerase for barcode-fragment SC-PCR",
                              MaterialKind.CATALYST)
     amplified = graph.product("sc_amplicon", "SC-PCR-amplified barcode-labelled fragment",
                               MaterialKind.MOLECULAR, state=sc_pcr_scene())
@@ -256,10 +256,21 @@ def protocol_graph() -> ProtocolGraph:
                     trimmed_construct, PCRPrimer("SC-PCR1", SC_PCR1, 17),
                     PCRPrimer("SC-PCR2", SC_PCR2, 17),
                     statement="The defining source prints both 17-nt SC-PCR primers and the adapter sequence from which their inward landing sites are derived."))
+    sc_pcr_beads = graph.input("sc_pcr_ampure", "AMPure XP for the 1.1× post-SC-PCR recovery",
+                               MaterialKind.SELECTION, source=source)
+    clean_amplicon = graph.product("clean_sc_amplicon", "Purified SC-PCR barcode-labelled fragment",
+                                   MaterialKind.MOLECULAR, state=amplified.state)
+    sc_pcr_cleanup_loss = graph.product("sc_pcr_cleanup_loss", "Excluded post-SC-PCR cleanup fraction",
+                                        MaterialKind.WASTE)
+    graph.react("clean_sc_pcr", "Recover the SC-PCR product with 1.1× AMPure XP",
+                StepKind.CLEANUP,
+                ((amplified, InputRole.TEMPLATE), (sc_pcr_beads, InputRole.SELECTION)),
+                (clean_amplicon, sc_pcr_cleanup_loss), changes_molecule=False, source=source)
+    graph.discard(sc_pcr_cleanup_loss, "Excluded by the published post-SC-PCR cleanup.")
     phosphatase = graph.input("phosphatase", "Antarctic Phosphatase", MaterialKind.CATALYST)
     dephosphorylated = graph.product("dephosphorylated", "SC-PCR DNA with background 5-prime phosphates removed", MaterialKind.MOLECULAR, state=amplified.state)
     graph.react("dephosphorylate", "Dephosphorylate SC-PCR products before BciVI", StepKind.DEPHOSPHORYLATION,
-                ((amplified, InputRole.TEMPLATE), (phosphatase, InputRole.CATALYST)), (dephosphorylated,))
+                ((clean_amplicon, InputRole.TEMPLATE), (phosphatase, InputRole.CATALYST)), (dephosphorylated,))
     bcivi = graph.input("bcivi", "BciVI type-IIS restriction enzyme", MaterialKind.CATALYST)
     bcivi_scene, bcivi_construct = bcivi_product()
     da_insert = graph.product("da_insert", bcivi_construct.name, MaterialKind.MOLECULAR,
@@ -371,7 +382,7 @@ def protocol_graph() -> ProtocolGraph:
         "proteinase_k", "deproteinize", "phosphatase", "dephosphorylate", "paci_ampure", "cleanup_before_repeat_paci", "repeat_paci",
         "cleanup_after_repeat_paci", "nucleosomal_dna", "repair_enzymes", "end_repair", "barcode_adapter",
         "ligase", "barcode_ligation", "paci", "paci_digest", "sc_pcr1",
-        "sc_pcr2", "polymerase", "sc_pcr", "bcivi", "bcivi_digest",
+        "sc_pcr2", "polymerase", "sc_pcr", "sc_pcr_ampure", "clean_sc_pcr", "bcivi", "bcivi_digest",
         "illumina_adapter", "illumina_ligation", "library_primers", "library_primer_components",
         "library_forward", "library_reverse", "library_polymerase", "library_pcr",
         "final_ampure", "clean_final_pcr", "allocate_dna_content_sample", "library"), source)

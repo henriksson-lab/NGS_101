@@ -1,7 +1,7 @@
 """Vendor-revision-owned native molecular declaration."""
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from protocol_model import molecule, role
-from protocol_graph import ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
+from protocol_graph import DetailView, ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
 from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex,blunt_duplex_scene,dA_tailed_scene
@@ -147,18 +147,23 @@ def protocol_graph():
  g.mark_terminal(Terminal(cdna_sample.id, Disposition.QC,
                          'The measured yield can inform normalization and PCR cycle choice.'))
  g.declare_reviewed_scope(('sample_cdna',), cdna_qc_source)
- fs=g.input('fs','UltraIIFS enzymes/buffer:37C25min then65C30min',M.CATALYST)
- frag=g.product('fragmented','source FS-fragmented cDNA',M.MOLECULAR,state=native_fragments('fragmented'))
- g.react('fragment','Fragment amplified cDNA §1.8',K.FRAGMENTATION,((cdna_ready,I.TEMPLATE),(fs,I.CATALYST)),(frag,))
- insert=Construct((Segment('native cDNA interval','X'*24,placeholder=True),))
- polished=blunt_duplex_scene(insert,label='INFERRED — blunt FS cDNA class')
- polished.note('top','Schematic insert width; exact length and 5′ chemistry unassigned.')
- repaired=g.product('repaired','INFERRED — end-polished cDNA in the same FS tube',
-                   M.MOLECULAR,state=polished,inferred=True)
- g.react('repair','INFERRED — end polishing within the combined FS reaction',K.END_REPAIR,((frag,I.TEMPLATE),(fs,I.CATALYST)),(repaired,))
- prep=EndPreparedDuplex(insert,five_prime_phosphate=None,overhang_inferred=True)
- tailed=g.product('tailed','INFERRED — opposed 3′ dA cDNA ends',M.MOLECULAR,state=dA_tailed_scene(prep,label='INFERRED — 3′ dA; 5′ groups and insert length unassigned'),inferred=True)
- g.react('tail','INFERRED — opposed 3′ dA ends after the same FS reaction',K.TAILING,((repaired,I.TEMPLATE),(fs,I.CATALYST)),(tailed,))
+ fs_source = 'NEB E6420 manual v6.0_01/24, §1.8'
+ fs = g.input('fs', 'NEBNext Ultra II FS Enzyme Mix', M.CATALYST, source=fs_source)
+ fs_buffer = g.input('fs_buffer', 'NEBNext Ultra II FS Reaction Buffer',
+                     M.CONDITION, source=fs_source)
+ insert = Construct((Segment('native cDNA interval', 'X' * 24, placeholder=True),))
+ polished = blunt_duplex_scene(insert, label='INFERRED — blunt FS cDNA class')
+ polished.note('top', 'Schematic insert width; exact length and 5′ chemistry unassigned.')
+ prep = EndPreparedDuplex(insert, five_prime_phosphate=None, overhang_inferred=True)
+ tailed = g.product('tailed', 'INFERRED — opposed 3′ dA cDNA ends', M.MOLECULAR,
+                    state=dA_tailed_scene(prep, label='INFERRED — 3′ dA; 5′ groups and insert length unassigned'),
+                    inferred=True)
+ g.react('fragment', 'INFERRED — fragment, repair and A-tail cDNA in one FS reaction',
+         K.FRAGMENTATION, ((cdna_ready, I.TEMPLATE), (fs, I.CATALYST), (fs_buffer, I.CONDITION)),
+         (tailed,), source=fs_source)
+ g.annotate(DetailView('fragment', 'INFERRED — blunt duplex before dA addition',
+                      'The intermediate is represented within the combined FS reaction.',
+                      state=polished))
  adapter=g.input('adapter','selected native NEBNext USER-dependent adapter; separately chosen kit/body unassigned',M.ADAPTER)
  ligase=g.input('ligase','UltraII ligation mix/enhancer:20C15min',M.CATALYST)
  ligated = g.product(
@@ -205,4 +210,4 @@ def protocol_graph():
  sequence(g,retained,FINAL_LIBRARY)
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('rna','lysis','prepare_rna','rt_primer','rt','rt_copy','tso','switch','wta_primer','wta_polymerase','wta','cdna_first_selection','cdna_first','cdna_rebind_selection','cdna_rebind','fs','fragment','repair','tail','adapter','ligase','ligate','user','user_treat','ligation_cleanup_selection','ligation_cleanup','forward','reverse','index_polymerase','index_pcr','pcr_cleanup_selection','pcr_cleanup','retain_library','library')
+REVIEWED=('rna','lysis','prepare_rna','rt_primer','rt','rt_copy','tso','switch','wta_primer','wta_polymerase','wta','cdna_first_selection','cdna_first','cdna_rebind_selection','cdna_rebind','fs','fs_buffer','fragment','adapter','ligase','ligate','user','user_treat','ligation_cleanup_selection','ligation_cleanup','forward','reverse','index_polymerase','index_pcr','pcr_cleanup_selection','pcr_cleanup','retain_library','library')

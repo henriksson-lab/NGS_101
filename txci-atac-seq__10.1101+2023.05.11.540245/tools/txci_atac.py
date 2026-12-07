@@ -174,13 +174,18 @@ def protocol_graph() -> ProtocolGraph:
                 ((tn5_a_oligo,InputRole.TEMPLATE),(tn5_b_oligo,InputRole.TEMPLATE),
                  (tn5_rev,InputRole.STRUCTURAL)),(linkers,),source=bench)
     tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
-    transposomes=graph.product("indexed_transposomes",
-                               "iTSM plate: 5 µL 500 nM A/B-loaded Tn5, one Tn5ME-B barcode per well",
-                               MaterialKind.ADAPTER)
+    transposome_a = graph.product("indexed_transposome_a", "A/B adapter contribution from the well A transposome",
+                                  MaterialKind.ADAPTER)
+    transposome_b = graph.product("indexed_transposome_b", "A/B adapter contribution from the well B transposome",
+                                  MaterialKind.ADAPTER)
+    enzyme_a = graph.product("transposome_enzyme_a", "Tn5 activity of the same well A transposome",
+                             MaterialKind.CATALYST)
+    enzyme_b = graph.product("transposome_enzyme_b", "Tn5 activity of the same well B transposome",
+                             MaterialKind.CATALYST)
     graph.react("load_tn5","Load linker A plus one barcoded linker B onto Tn5 in each well "
                 "(protocols.io: 23 °C 30 min; the published iTSM plate was pre-loaded by Illumina)",
                 StepKind.GENERIC,((linkers,InputRole.TEMPLATE),(tn5,InputRole.CATALYST)),
-                (transposomes,),source=bench,changes_molecule=False,
+                (transposome_a, enzyme_a, transposome_b, enzyme_b),source=bench,changes_molecule=False,
                 reason="Non-covalent assembly of the annealed linkers with Tn5 protein.")
     nuclei=graph.input("nuclei","isolated nuclei",MaterialKind.BIOLOGICAL,primary=True)
     well_a=graph.product("tn5_well_a","representative indexed-Tn5 well A nuclei",MaterialKind.BIOLOGICAL)
@@ -189,24 +194,24 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.SPLIT,((nuclei,InputRole.TEMPLATE),),(well_a,well_b))
     tagged_a=graph.product("tagged_a","pre-indexed nuclei from well A",MaterialKind.MOLECULAR)
     tagged_b=graph.product("tagged_b","pre-indexed nuclei from well B",MaterialKind.MOLECULAR)
-    waste_a=graph.product("tagment_waste_a","A/A and B/B fragments from well A",MaterialKind.WASTE)
-    waste_b=graph.product("tagment_waste_b","A/A and B/B fragments from well B",MaterialKind.WASTE)
+    same_end_a = graph.product("same_end_a", "A/A and B/B fragments co-present in well A",
+                               MaterialKind.MOLECULAR)
+    same_end_b = graph.product("same_end_b", "A/A and B/B fragments co-present in well B",
+                               MaterialKind.MOLECULAR)
     tag_label=("Tagment accessible chromatin in indexed well {} (37 °C 1 h, lid 47 °C; "
                "5 min on ice, no stop buffer)")
     graph.react("tagment_a",tag_label.format("A"),StepKind.TAGMENTATION,
-                ((well_a,InputRole.TEMPLATE),(transposomes,InputRole.STRUCTURAL),
-                 (tn5,InputRole.CATALYST)),(tagged_a,waste_a))
+                ((well_a,InputRole.TEMPLATE),(transposome_a,InputRole.STRUCTURAL),
+                 (enzyme_a,InputRole.CATALYST)),(tagged_a,same_end_a))
     graph.react("tagment_b",tag_label.format("B"),StepKind.TAGMENTATION,
-                ((well_b,InputRole.TEMPLATE),(transposomes,InputRole.STRUCTURAL),
-                 (tn5,InputRole.CATALYST)),(tagged_b,waste_b))
-    same_end=("A/A and B/B fragments stay in the nuclei and later reactions but lack the "
-              "bead-primed A end plus SBS-primed B end; no physical separation is represented")
-    graph.mark_terminal(Terminal(waste_a.id,Disposition.UNRESOLVED,same_end))
-    graph.mark_terminal(Terminal(waste_b.id,Disposition.UNRESOLVED,same_end))
+                ((well_b,InputRole.TEMPLATE),(transposome_b,InputRole.STRUCTURAL),
+                 (enzyme_b,InputRole.CATALYST)),(tagged_b,same_end_b))
     pooled=graph.product("pooled_nuclei","pooled Tn5-pre-indexed nuclei",
                          MaterialKind.MOLECULAR)
     graph.react("pool","Pool the indexed-Tn5 wells",StepKind.POOL,
-                ((tagged_a,InputRole.TEMPLATE),(tagged_b,InputRole.TEMPLATE)),(pooled,))
+                ((tagged_a,InputRole.TEMPLATE),(same_end_a,InputRole.TEMPLATE),
+                 (tagged_b,InputRole.TEMPLATE),(same_end_b,InputRole.TEMPLATE)),(pooled,),
+                changes_molecule=False)
     tmg = graph.input("tmg_wash", "TMG washing buffer", MaterialKind.CONDITION)
     washed = graph.product("washed_nuclei", "Pooled nuclei recovered after TMG wash and pelleting",
                            MaterialKind.MOLECULAR)

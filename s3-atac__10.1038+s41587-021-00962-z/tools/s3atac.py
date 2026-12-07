@@ -314,7 +314,7 @@ def protocol_graph() -> ProtocolGraph:
     recovered = pool
     for key, reagent, label in (
         ("column", "QIAquick PCR purification column", "Recover the 50 µL pooled column eluate"),
-        ("spri", "1× SPRIselect cleanup and two ethanol washes", "Transfer the retained Library SPRI eluate"),
+        ("spri", "1× Mag-Bind TotalPure NGS cleanup and two ethanol washes", "Transfer the retained Library SPRI eluate"),
     ):
         supply = graph.input(key + "_cleanup_reagent", reagent, MaterialKind.SELECTION)
         kept = graph.product(key + "_eluate", label, MaterialKind.LIBRARY, state=recovered.state)

@@ -143,13 +143,17 @@ def protocol_graph():
  shear=g.input('shear','UltraShear or Covaris fragmentation to approximately350bp',M.CONDITION)
  frag=g.product('fragmented','fragmented sample and independent controls',M.MOLECULAR,state=population('fragmented DNA'))
  g.react('fragment','Combine controls and fragment §1.1',K.FRAGMENTATION,((dna,I.TEMPLATE),(lam,I.SPIKE_IN),(puc,I.SPIKE_IN),(shear,I.CONDITION)),(frag,))
- prep=g.input('endprep','UltraII EndPrep enzymes:20C15min/65C15min',M.CATALYST)
- repaired=g.product('repaired','end-repaired three DNA populations',M.MOLECULAR,state=population('end-repaired DNA'))
- g.react('repair','Repair fragment ends §1.2',K.END_REPAIR,((frag,I.TEMPLATE),(prep,I.CATALYST)),(repaired,))
+ end_source = 'NEB E8015 manual v2.0_7/26, §1.2'
+ prep = g.input('endprep', 'NEBNext Ultra II End Prep Enzyme Mix',
+                M.CATALYST, source=end_source)
+ prep_buffer = g.input('endprep_buffer', 'NEBNext Ultra II End Prep Reaction Buffer',
+                       M.CONDITION, source=end_source)
  tailed_scenes = dA_scenes()
- tailed = g.product('tailed', 'opposed 3′ dA DNA ends', M.MOLECULAR,
-                    state=tuple(row for scene in tailed_scenes for row in scene.rows()))
- g.react('tail','Add3-primeA in same endprep reaction',K.TAILING,((repaired,I.TEMPLATE),(prep,I.CATALYST)),(tailed,))
+ tailed = g.product('tailed', 'Opposed 3′ dA ends on the sample and independent controls',
+                    M.MOLECULAR, state=tuple(row for scene in tailed_scenes for row in scene.rows()))
+ g.react('repair', 'Repair and A-tail fragments in one End Prep reaction §1.2',
+         K.END_REPAIR, ((frag, I.TEMPLATE), (prep, I.CATALYST), (prep_buffer, I.CONDITION)),
+         (tailed,), source=end_source)
  adapter=g.input('adapter','native EM-seq adaptor E7165AVIAL; strands unassigned',M.ADAPTER)
  ligase=g.input('ligase','UltraII ligation mix/enhancer:20C15min',M.CATALYST)
  adapted = g.product(
@@ -222,4 +226,4 @@ def protocol_graph():
  SourceClaim('E8015v2.0_7/26 required materials/overview','E3390 and E3392'),SourceClaim('same manual Fig1caption','E3900 and E3902'),SourceClaim('LVUDI manualv2.0_6/26 title/indexsets','E3390 and E3392')),'Use the identified E3390/E3392 kits; selected well remains unassigned.','Required-materials list agrees with dedicated LVUDI original.','No vendor correction confirmed; older revisions not compared.',slot=AnnotationSlot.INTRO))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('dna','lambda','puc','shear','fragment','endprep','repair','tail','adapter','ligase','ligate','ligated_cleanup_selection','ligated_cleanup','carrier','add_carrier','protect','protect_dna','stop','stop_oxidation','protected_cleanup_selection','protected_cleanup','denaturant','denature','apobec','deaminate','lv_udi_primer_pair','lv_udi_components','forward','reverse','q5u','pcr','pcr_cleanup_selection','pcr_cleanup','library_qc_allocate','retain_library','library')
+REVIEWED=('dna','lambda','puc','shear','fragment','endprep','endprep_buffer','repair','adapter','ligase','ligate','ligated_cleanup_selection','ligated_cleanup','carrier','add_carrier','protect','protect_dna','stop','stop_oxidation','protected_cleanup_selection','protected_cleanup','denaturant','denature','apobec','deaminate','lv_udi_primer_pair','lv_udi_components','forward','reverse','q5u','pcr','pcr_cleanup_selection','pcr_cleanup','library_qc_allocate','retain_library','library')

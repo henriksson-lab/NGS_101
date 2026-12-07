@@ -5687,3 +5687,10 @@ Trace each actual kit dispense and retain supported molecular intermediates
 within the operation. When fragmentation, end repair and A-tailing
 use one mixture, show one reaction and keep the blunt geometry available
 as a molecular view.
+
+### Checkpoint 10440 audit repeated kit stock across graph boundaries
+
+When a kit stock acts within one published reaction, check whether repeat
+graph edges imply a fresh enzyme addition. Represent the combined operation
+with its distinct incoming charges and retain independent sample and
+control populations through the downstream molecular states.

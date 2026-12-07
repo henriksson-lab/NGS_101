@@ -116,13 +116,15 @@ def protocol_graph() -> ProtocolGraph:
                 ((genome,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
                  (tn5,InputRole.CATALYST)),(tagged,waste))
     graph.mark_terminal(Terminal(waste.id,Disposition.UNRESOLVED,"Candidate insertion products and their physical recovery remain unresolved."))
-    gap_pol=graph.input("gap_fill_polymerase","Nextera gap-fill polymerase",MaterialKind.CATALYST)
-    dntps=graph.input("gap_fill_dntps","gap-fill dNTPs",MaterialKind.OLIGO)
+    npm = graph.input("nextera_pcr_mix", "Nextera XT NPM added for gap fill",
+                      MaterialKind.CATALYST)
+    carried_npm = graph.product("carried_nextera_pcr_mix",
+                                "NPM carried from gap fill into adapter switching",
+                                MaterialKind.CATALYST)
     filled=graph.product("gap_filled",pre_switch_strand().name,MaterialKind.MOLECULAR,
                          state=pre_switch_strand())
     graph.react("gap_fill","Fill the Tn5 gap until polymerase stops at dU",StepKind.EXTENSION,
-                ((tagged,InputRole.TEMPLATE),(dntps,InputRole.STRUCTURAL),
-                 (gap_pol,InputRole.CATALYST)),(filled,))
+                ((tagged,InputRole.TEMPLATE),(npm,InputRole.CATALYST)),(filled,carried_npm))
     switch=graph.input("switching_oligo","A14-LNA-ME adapter-switching oligo",
                        MaterialKind.OLIGO,state=tuple(switching_oligo_segments()))
     switched=graph.product("switched",switched_strand().name,MaterialKind.MOLECULAR,
@@ -130,7 +132,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("adapter_switch","Template addition of s5: 10 adapter-switching cycles",
                 StepKind.EXTENSION,
                 ((filled,InputRole.TEMPLATE),(switch,InputRole.STRUCTURAL),
-                 (gap_pol,InputRole.CATALYST)),(switched,))
+                 (carried_npm,InputRole.CATALYST)),(switched,))
     forward = Construct([
         seg("P5", il.P5, "p5"),
         seg("i5", I5_INDEX, "cbc", feature=feature(
@@ -155,29 +157,48 @@ def protocol_graph() -> ProtocolGraph:
                         pair=("s5", "copied s5"), unpaired=("P5", "i5"))
     copied = graph.product("i5_first_copy", copy.name, MaterialKind.MOLECULAR,
                            state=first_duplex, chemical_state=copy)
+    carried_i5 = graph.product("carried_i5_primer", "i5 primer remaining in the PCR",
+                               MaterialKind.OLIGO, state=i5.state)
+    carried_i7 = graph.product("carried_i7_primer", "i7 primer already present in the PCR",
+                               MaterialKind.OLIGO, state=i7.state)
+    carried_q5u = graph.product("carried_q5u", "Q5U polymerase carried in the same PCR",
+                                MaterialKind.CATALYST)
     graph.react("prime_i5", "Make the i5-primed copy within the Q5U PCR", StepKind.EXTENSION,
                 ((switched, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL),
-                 (q5u, InputRole.CATALYST)), (copied,), geometry=extension)
+                 (i7, InputRole.STRUCTURAL), (q5u, InputRole.CATALYST)),
+                (copied, carried_i5, carried_i7, carried_q5u), geometry=extension)
     final=final_library()
     amplified=graph.product("amplified", "Indexed PCR reaction", MaterialKind.MOLECULAR, state=final)
     graph.react("library_pcr","Complete flow-cell adapters: 13–15 Q5U PCR cycles",
                 StepKind.PCR,
-                ((copied,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
-                 (i7,InputRole.STRUCTURAL),(q5u,InputRole.CATALYST)),(amplified,),
+                ((copied,InputRole.TEMPLATE),(carried_i5,InputRole.STRUCTURAL),
+                 (carried_i7,InputRole.STRUCTURAL),(carried_q5u,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.exact(
                     copy, PCRPrimer("i5 PCR primer", i5_pcr_primer(), anneal_nt=len(nx.S5)),
                     PCRPrimer("i7 PCR primer", i7_pcr_primer(), anneal_nt=len(SBS12_PARTIAL)),
                     statement="The copied partial Read 2 arm supplies the i7 contact within the same Q5U PCR."))
-    selection = graph.input("cleanup_selection", "Post-PCR cleanup and size-selection reagents",
-                            MaterialKind.SELECTION)
-    library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)
-    excluded = graph.product("cleanup_excluded", "Fractions separated during cleanup and size selection",
-                             MaterialKind.WASTE)
-    graph.react("cleanup_library", "Clean and size-select the indexed material before quantification",
+    workup_source = (source + "; Methods, s3-WGS Library Generation, directing the reader to "
+                     "the previously described s3-ATAC library workup.")
+    column = graph.input("pcr_purification_column", "QIAquick PCR purification column",
+                         MaterialKind.SELECTION, source=workup_source)
+    column_eluate = graph.product("pcr_column_eluate", "Pooled indexed DNA in the column eluate",
+                                  MaterialKind.MOLECULAR, state=final)
+    column_waste = graph.product("pcr_column_waste", "Excluded column fractions", MaterialKind.WASTE)
+    graph.react("pool_and_clean_pcr", "Pool amplified wells and recover DNA from the column",
                 StepKind.CLEANUP,
-                ((amplified, InputRole.TEMPLATE), (selection, InputRole.SELECTION)),
-                (library, excluded))
-    graph.discard(excluded, "Only the retained library allocation continues.")
+                ((amplified, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
+                (column_eluate, column_waste), changes_molecule=False, source=workup_source)
+    graph.discard(column_waste, "Fractions outside the retained column eluate.")
+    selection = graph.input("cleanup_selection", "Mag-Bind TotalPure NGS SPRI beads",
+                            MaterialKind.SELECTION, source=workup_source)
+    library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)
+    excluded = graph.product("cleanup_excluded", "Excluded SPRI fractions",
+                             MaterialKind.WASTE)
+    graph.react("cleanup_library", "Size-select the column eluate and recover DNA from the beads",
+                StepKind.SELECTION,
+                ((column_eluate, InputRole.TEMPLATE), (selection, InputRole.SELECTION)),
+                (library, excluded), changes_molecule=False, source=workup_source)
+    graph.discard(excluded, "The initial supernatant, washes and beads are outside the final eluate.")
     graph.sequence(library,SequencingPlan(
         library=final,primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1","Index 1 (i7)","Index 2 (i5)","Read 2"),
@@ -185,7 +206,10 @@ def protocol_graph() -> ProtocolGraph:
         read_uses={"Read 1":"include","Index 1 (i7)":"extract",
                    "Index 2 (i5)":"extract","Read 2":"extract_then_include"}))
     graph.declare_reviewed_scope((
-        "nuclei","indexed_transposome","tn5","tagment","gap_fill_polymerase",
-        "gap_fill_dntps","gap_fill","switching_oligo","adapter_switch","i5_primer",
-        "i7_primer","q5u","prime_i5","library_pcr","cleanup_selection","cleanup_library","library"),source)
+        "nuclei","indexed_transposome","tn5","tagment","nextera_pcr_mix",
+        "gap_fill","switching_oligo","adapter_switch","i5_primer",
+        "i7_primer","q5u","prime_i5","library_pcr"),source)
+    graph.declare_reviewed_scope((
+        "pcr_purification_column", "pool_and_clean_pcr", "pcr_column_eluate",
+        "cleanup_selection", "cleanup_library", "library"), workup_source)
     return graph.require_publishable()

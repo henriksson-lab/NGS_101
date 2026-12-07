@@ -135,24 +135,29 @@ def protocol_graph() -> ProtocolGraph:
     adapter_b_input=graph.input("adapter_b","Tn5 B barcode adapter",MaterialKind.ADAPTER,
                                 state=tuple(adapter_b()))
     tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
-    indexed=graph.product("indexed_fragments",indexed_fragment().name,MaterialKind.MOLECULAR,
+    indexed=graph.product("indexed_fragments","Tagmented nuclei; representative A/B fragment shown",
+                          MaterialKind.MOLECULAR,
                           state=indexed_fragment())
-    tag_waste=graph.product("tagment_waste","A/A, B/B and otherwise non-selected fragments",
-                            MaterialKind.WASTE)
     graph.react("tagment","Tagment nuclei in plate wells with one A/B barcode pair",
                 StepKind.TAGMENTATION,
                 ((nuclei,InputRole.TEMPLATE),(adapter_a_input,InputRole.STRUCTURAL),
                  (adapter_b_input,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),
-                (indexed,tag_waste))
-    graph.discard(tag_waste,"only fragments retaining the A and B selection boundaries yield the modelled library")
-    peers=graph.input("peer_wells","A/B-indexed nuclei from the other plate wells",
+                (indexed,))
+    handoff_source = "Zhang et al., published Additional file 1, §V.3–7"
+    stop_buffer = graph.input("tagmentation_stop_buffer", "Tris-HCl, EDTA and BSA stop buffer",
+                              MaterialKind.CONDITION, source=handoff_source)
+    stopped = graph.product("stopped_tagmentation_well", "Tagmented nuclei after addition of stop buffer",
+                            MaterialKind.MOLECULAR, state=indexed.state)
+    graph.react("stop_tagmentation", "Add stop buffer before pooling nuclei", StepKind.GENERIC,
+                ((indexed, InputRole.TEMPLATE), (stop_buffer, InputRole.CONDITION)), (stopped,),
+                changes_molecule=False, source=handoff_source)
+    peers=graph.input("peer_wells","Tagmented nuclei after addition of stop buffer in the other wells",
                       MaterialKind.MOLECULAR)
     pooled=graph.product("pooled_nuclei","pooled plate-indexed nuclei",MaterialKind.MOLECULAR,
                          state=indexed_fragment())
     graph.react("pool","Pool the 96 tagmentation wells",StepKind.POOL,
-                ((indexed,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),(pooled,),
+                ((stopped,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),(pooled,),
                 changes_molecule=False)
-    handoff_source = "Zhang et al., published Indexed Tn5 tagmentation and pooling Methods"
     wash = graph.input("nuclei_pool_workup", "Diluted nuclei buffer, filtration and pellet recovery",
                        MaterialKind.SELECTION, source=handoff_source)
     recovered = graph.product("prepared_nuclei", "Recovered indexed nuclei resuspended for GEM loading",
@@ -163,7 +168,8 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.CLEANUP, ((pooled, InputRole.TEMPLATE), (wash, InputRole.SELECTION)),
                 (recovered, separated), changes_molecule=False, source=handoff_source)
     graph.discard(separated, "Excluded from the retained nuclei loaded into the chip.")
-    graph.declare_reviewed_scope((wash.id, "prepare_pool_for_gems", recovered.id), handoff_source)
+    graph.declare_reviewed_scope((stop_buffer.id, "stop_tagmentation", stopped.id, peers.id, "pool",
+                                  wash.id, "prepare_pool_for_gems", recovered.id), handoff_source)
     droplets=graph.input("droplet_device","overloaded 10x scATAC v1.1 channel",
                          MaterialKind.CONDITION)
     productive=graph.product("productive_droplets","droplets with plate-indexed nuclei and gel bead",
@@ -320,7 +326,7 @@ def protocol_graph() -> ProtocolGraph:
         read_uses={"Read 1":"extract_then_include","Index 1 (i7)":"demultiplex",
                    "Index 2 (i5)":"extract","Read 2":"extract_then_include"}))
     graph.declare_reviewed_scope((
-        "nuclei","adapter_a","adapter_b","tn5","tagment","peer_wells","pool",
+        "nuclei","adapter_a","adapter_b","tn5","tagment",
         "droplet_device","partition","bead_oligo","gap_fill_polymerase",
         "droplet_extension","post_gem_cleanup_supply","post_gem_cleanup","split_qpcr",
         "qpcr_forward","qpcr_reverse","qpcr_mix","qpcr_water","qpcr","pcr_forward","pcr_reverse","pcr_polymerase",

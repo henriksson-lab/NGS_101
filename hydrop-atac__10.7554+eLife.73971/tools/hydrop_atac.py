@@ -210,15 +210,21 @@ def protocol_graph() -> ProtocolGraph:
                  (bead_pol,InputRole.CATALYST)),(bead,))
     nuclei=graph.input("nuclei","permeabilized nuclei",MaterialKind.BIOLOGICAL,primary=True)
     transposome=graph.input("transposome","s5/s7 Tn5 transposome",MaterialKind.ADAPTER)
-    tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
+    adapter = graph.product("transposome_adapter", "s5/s7 adapter contribution of the loaded transposome",
+                            MaterialKind.ADAPTER)
+    enzyme = graph.product("transposome_enzyme", "Tn5 activity of the same loaded transposome",
+                           MaterialKind.CATALYST)
+    graph.react("transposome_roles", "Identify the adapter and catalyst roles of the loaded transposome",
+                StepKind.GENERIC, ((transposome, InputRole.TEMPLATE),), (adapter, enzyme),
+                changes_molecule=False)
     tagged=graph.product("tagmented_chromatin","s5/s7-tagmented accessible chromatin",
                          MaterialKind.MOLECULAR,state=tagmented_scene())
     off_products = graph.product("tagment_waste", "Other tagmentation products in the same reaction",
                                  MaterialKind.MOLECULAR)
     graph.react("tagment","Tagment nuclei in bulk with s5 and s7 adaptors",
                 StepKind.TAGMENTATION,
-                ((nuclei,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
-                 (tn5,InputRole.CATALYST)),(tagged,off_products))
+                ((nuclei,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
+                 (enzyme,InputRole.CATALYST)),(tagged,off_products))
     bsa = graph.input("post_tagmentation_bsa", "BSA in PBS for nuclear recovery", MaterialKind.CONDITION)
     recovered = graph.product("recovered_tagged_nuclei", "Tagmented nuclei resuspended in BSA/PBS",
                               MaterialKind.MOLECULAR, state=tagged.state)
@@ -435,7 +441,7 @@ def protocol_graph() -> ProtocolGraph:
                    "The primers shown are the standard Nextera references."))
     graph.declare_reviewed_scope((
         "bead_precursor","barcode_plates","bead_polymerase","bead_synthesis","nuclei",
-        "transposome","tn5","tagment","droplet_device","partition","dtt","release_bead",
+        "transposome","transposome_roles","tagment","droplet_device","partition","dtt","release_bead",
         "gap_fill_polymerase","gap_fill_dntps","gap_fill","linear_extension","hyi5",
         "hyi7","pcr_polymerase","index_first_copy","library_pcr","library"),source)
     return graph.require_publishable()
