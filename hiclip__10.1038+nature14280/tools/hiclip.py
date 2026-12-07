@@ -602,8 +602,10 @@ def protocol_graph():
         'The Nature preview supplies the published Extended Data Fig. 1a caption. The direct '
         'publisher PDF route returns that preview, and the final procedural body remains '
         'unverified. Step 6 specifically delegates cDNA library preparation and sequencing '
-        'to König et al. 2010 (10.1038/nsmb.1838). The manuscript and the expanded 2017 '
-        'hiCLIP protocol preserve their own scopes. Native hiCLIP exceptions and exact '
+        'to König et al. 2010 (10.1038/nsmb.1838). Its published Supplementary Methods '
+        'confirm the opening oligo and both PCR primer orders in the hiCLIP manuscript, '
+        'which separately specifies different PCR chemistry and acquisition. The expanded '
+        '2017 hiCLIP protocol has its own scope. Final applicability and exact '
         'occupied PCR and sequencing contacts remain open.'))
     return g
 

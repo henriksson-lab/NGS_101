@@ -137,8 +137,15 @@ def protocol_graph():
            reason='The buffer is named for DNA ligase. The source lists T4 DNA polymerase and '
                   'PNK as the enzymes in this reaction. Exact treated DNA ends remain open.')
     x=clean('repair_cleanup',x,'Zymo cleanup after end repair')
-    tail=inp('tail_mix','Source AddA step:exo-minusKlenow/NEB2/printed1mMATP;37°C30min')
-    x=op('a_step',x,'Source AddA-overhang operation;printed ATP reagent retained unresolved',S.MAGIC,((tail,R.CATALYST),),state=x.state,reason='SI prints ATP,not dATP;no silent nucleotide correction or established A-tailed DNA product.')
+    tail = inp('tail_mix', 'Exonuclease-deficient Klenow fragment')
+    tail_buffer = inp('tail_buffer', '10× NEB2 buffer', K.CONDITION)
+    tail_nucleotide = inp('tail_nucleotide', 'Source stock printed as 1 mM ATP', K.MOLECULAR)
+    x = op('a_step', x, 'Source Add A operation at 37 °C. Terminal DNA state unresolved.',
+           S.MAGIC, ((tail, R.CATALYST), (tail_buffer, R.CONDITION),
+                     (tail_nucleotide, R.STRUCTURAL)), state=x.state,
+           reason='The printed ATP stock leaves the proposed DNA dA product unresolved.')
+    g.declare_reviewed_scope((tail_buffer.id, tail_nucleotide.id),
+                             'Published SI1, Directional RDIP-seq library preparation, step 3')
     x=clean('tail_cleanup',x,'Zymo cleanup after source AddA step')
     index_state = Scene()
     sample, number, written_index = INDEX_ROWS[-1]
@@ -155,11 +162,11 @@ def protocol_graph():
     ligase = inp('quick_ligase', 'Source Quick ligase')
     ligation_buffer = inp('adapter_ligation_buffer', 'Source 2× ligation buffer', K.CONDITION)
     geom = AdapterLigationGeometry.unavailable(
-        'Supplementary procedure steps 4–5 print ATP for the Add A step and refer to DNA from step 3 '
-        'in the following ligation. The graph follows the adjacent workups provisionally. '
+        'Directional RDIP-seq preparation step 3 prints ATP for Add A. Step 4 explicitly '
+        'takes 10 µL of the recovered step 3 preparation for ligation. '
         'The actual terminal base, historical adapter strands and junction remain unresolved.',
         x.state.scene(), adapters.state)
-    x=op('adapter_ligation',x,'Source indexed adapter ligation',S.LIGATION,((adapters,R.STRUCTURAL),(ligase,R.CATALYST),
+    x=op('adapter_ligation',x,'Ligate indexed adapters to the 10 µL aliquot of the recovered Add A preparation',S.LIGATION,((adapters,R.STRUCTURAL),(ligase,R.CATALYST),
           (ligation_buffer,R.CONDITION)),state=replace(x.state,adapter_ligated=True,
                         index_interval=index_state.strands['index_component'].segs),geometry=geom)
     x=clean('ligation_cleanup',x,'Zymo cleanup after adapter ligation')

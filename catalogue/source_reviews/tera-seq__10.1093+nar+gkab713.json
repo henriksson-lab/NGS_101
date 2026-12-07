@@ -381,6 +381,20 @@
         "Exact motor and occupied attachment geometry; existing publication gate retained."
       ],
       "verification": "Private suite and preview, runtime and source-review checks"
+    },
+    {
+      "round": "12820",
+      "reviewer": "checkpoint_12820_native_source_reader",
+      "date": "2026-12-07",
+      "documents": 3,
+      "scope": "Native HeLa 5TERA3 physical motor versus kit-specific basecaller flag",
+      "locations": "Ibrahim et al. PMC8599856 Methods lines 65, 69–79, Supplementary Table 2 Reads geometry and ONT RNA002 DRS_9080_v2_revR_14Aug2019 p. 1 overview and adapter-attachment section.",
+      "findings": "The same paper names two physical kit families but its downstream Guppy call uses SQK-RNA002 parameters. The preview now places that configuration in the read-processing declaration and identifies the retained motor stock as unassigned. The RNA002 RMX label remains a vendor comparator and the matched HeLa single-read deposit cannot select the physical kit for that library.",
+      "deferred": [
+        "Remaining compound SourceItem concerns actual kit allocation, historical RNA001 guide and motor junction, plus independent Akron3 depletion probe scope. No reads were sampled."
+      ],
+      "oligo_scraper": "Ran the cached source-bundle locator and verified the cited source sections.",
+      "verification": "Focused protocol tests, preview build, pairing lint and scoped source validation."
     }
   ],
   "implementation_review": {

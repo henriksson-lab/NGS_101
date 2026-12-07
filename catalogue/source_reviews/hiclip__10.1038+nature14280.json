@@ -297,6 +297,22 @@
         "finding": "The authors explicitly cross-reference the original 196-base STAU1 library, the LUs27_196 example and ERR605257. This corroborates the manuscript MiSeq setting and makes the sample scope explicit."
       },
       "pass_2": null
+    },
+    {
+      "id": "konig2010_published_library_methods",
+      "role": "predecessor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/iclip__10.1038+nsmb.1838/nsmb.1838_41594_2010_BFnsmb1838_MOESM21_ESM.pdf.txt",
+      "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnsmb.1838/MediaObjects/41594_2010_BFnsmb1838_MOESM21_ESM.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "König et al. 2010 published Supplementary Methods",
+      "pass_1": {
+        "reviewer": "checkpoint_12820_f",
+        "date": "2026-12-07",
+        "locations": "Supplementary Methods pp. 3–4, text lines 2141–2172, cDNA circularisation, opening, PCR and high-throughput sequencing. Compared to Sugimoto accepted-manuscript Methods lines 170–174 and 206.",
+        "finding": "The BamHI-opening helper and both PCR primer orders are shared. hiCLIP separately reports a different PCR premix and cycle program. The predecessor's GA2 instrument and 54-nt run apply to iCLIP; final hiCLIP Methods and acquired contacts remain open."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

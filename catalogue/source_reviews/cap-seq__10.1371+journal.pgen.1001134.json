@@ -341,5 +341,11 @@
     "source_scope": "Illingworth et al. published PMC2944787 JATS CAP and library Methods lines 218 and 224–226; Skene et al. Supplemental Experimental Procedures p. 6; existing reviewed GEO GSM535953 blood-sample extraction record.",
     "assessment": "Model the sample-record MiniElute recovery on the actual CAP adapter-bearing precursor and consume the resulting eluate in PCR. Keep subsequent QIAquick from the cited Skene reference source-qualified. The order of any unreported handling between the named recovery operations is unassigned.",
     "verification": "Fresh private suite and render with duplex lint. Source checklist, graph obligations and visible sequence checked. No status change."
+  },
+  "checkpoint_12820_read_interval": {
+    "source_scope": "Published PMC2944787 JATS CAP and library Methods 224–226, cited Skene library supplement pp. 5–6 and reviewed vendor oligo reference. GSM535953 SOFT processing field and existing SRA RunInfo. No new download.",
+    "sample": "Existing first 10,000 single-end spots per run from SRR040502 and SRR040506, human blood GSM535953, from the recorded fastq-dump subset. The GEO record does not describe trimming.",
+    "method": "Count exact read-oriented matches to the previously reported A plus legacy PE donor motif, then classify the next two positions where present.",
+    "result": "1,145 of the 1,254 SRR040506 motif-positive reads with two bases remaining continue with AC. The same subset of SRR040502 has no complete motif matches. These observations establish a recurring sequenced interval with unassigned flanks. Native attachment chemistry, adapter order and occupied primer sites remain open."
   }
 }

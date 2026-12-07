@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Scene, Segment, Construct, MolecularState, Row, complement_segments, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, Construct, MolecularState, Row, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Highlight, ProtocolGraph, InputRole as R,
                             MaterialKind as K, StepKind as S, SequencingPlan,
@@ -13,7 +13,7 @@ from protocol_graph import (AnnotationSlot, DepositedReadLayout, DetailView, Hig
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
-from illumina import TRUSEQ_READ1
+from illumina import PE_READ2_PRIMER, TRUSEQ_READ1
 from page import head, info
 from protocol_views import render_annotations
 
@@ -541,17 +541,22 @@ def protocol_graph():
             S.GENERIC, ((sequenced, R.TEMPLATE), (hiseq, R.CONDITION)), (submitted,),
             changes_molecule=False, source=amplification_source)
     g.declare_reviewed_scope((hiseq.id, 'submit_library', submitted.id), amplification_source)
-    top = Construct(submitted.state.strands["top"].segs)
-    read1_contact = PrimerExtension(
-        Construct(complement_segments(top.segments), name="Copied submitted library strand"),
-        Construct([Segment("Standard Illumina Read 1 primer", TRUSEQ_READ1)]),
-        len(TRUSEQ_READ1),
-        "The standard Read 1 primer pairs with the copied Table 23 universal-primer arm "
-        "on the submitted library reference and starts at the retained contact interval.",
-    )
-    g.annotate(DetailView("submit_library", "INFERRED — standard Read 1 contact on the retained library",
-                          read1_contact.statement + " This does not assign the actual run primer, "
-                          "mate-2 landing or acquired index role.", state=read1_contact.rows()))
+    for read_role, strand, sequence in (
+        ("Read 1", "bottom", TRUSEQ_READ1),
+        ("Read 2", "top", PE_READ2_PRIMER),
+    ):
+        primer_name = f"Illumina legacy PE {read_role} reference primer"
+        contact = PrimerExtension(
+            Construct(submitted.state.strands[strand].segs, name=f"Retained {strand} library strand"),
+            Construct([Segment(primer_name, sequence, inferred=True)]),
+            len(sequence),
+            f"The legacy PE {read_role} primer from Illumina document 1000000002694 v00 p. 30 "
+            f"has one complementary interval on the {strand} strand of the submitted "
+            "Table 23 library reference.",
+        )
+        g.annotate(DetailView("submit_library", f"INFERRED — legacy PE {read_role} contact on the retained library",
+                              contact.statement + " The primer loaded in the study and the acquired "
+                              "index role remain unassigned.", state=contact.rows()))
     mate_use = 'Remove adapter and primer tracts, then align the remaining fragment.'
     g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),

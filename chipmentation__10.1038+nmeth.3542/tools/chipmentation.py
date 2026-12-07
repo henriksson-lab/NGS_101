@@ -186,7 +186,7 @@ def protocol_graph():
  tn5=g.product('tn5','Tn5 catalyst in the same TDE1 stock',M.CATALYST)
  g.react('tde1_components','Identify the co-present transposome components',K.GENERIC,
          ((stock,I.TEMPLATE),),(loaded,tn5),changes_molecule=False)
- tag_buffer=inp('tag_buffer','Tagmentation buffer: 10 mM Tris pH 8.0 and 5 mM MgCl₂')
+ tag_buffer=inp('tag_buffer','30 µL tagmentation buffer: 10 mM Tris pH 8.0 and 5 mM MgCl₂')
  x=op('tagment',f'Bead-bound tagmentation at {TAG_TEMP} °C for {TAG_MINUTES} min',
       K.TAGMENTATION,x,((loaded,I.STRUCTURAL),(tn5,I.CATALYST),(tag_buffer,I.CONDITION)),
       chromatin_scene(True))

@@ -402,17 +402,39 @@ def protocol_graph():
     graph.react("pool_contact_pcr", "Combine the three PCR products for bead cleanup", StepKind.POOL,
                 tuple((library, InputRole.TEMPLATE) for library in libraries), (combined,),
                 changes_molecule=False, source=cleanup_source)
-    cleanup=graph.input("post_pcr_cleanup","AMPure XP, 80% ethanol washes and Buffer EB elution",
-                        MaterialKind.SELECTION, source=cleanup_source)
-    cleaned=graph.product("cleaned_library","purified PCR library",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
-    cleanup_waste=graph.product("pcr_cleanup_waste","Ampure supernatant and washes",MaterialKind.WASTE)
-    graph.react("cleanup_pcr","Purify pooled PCR products",StepKind.CLEANUP,
-                ((combined,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),(cleaned,cleanup_waste),
-                source=cleanup_source)
-    graph.discard(cleanup_waste,"Physically excluded during source bead cleanup.")
-    graph.declare_reviewed_scope(("pool_contact_pcr",), cleanup_source)
+    cleanup = graph.input("post_pcr_cleanup", "270 µL AMPure XP for the pooled PCR product",
+                          MaterialKind.SELECTION, source=cleanup_source)
+    bound = graph.product("pcr_bound_on_beads", "Amplified library retained on AMPure XP",
+                          MaterialKind.MOLECULAR, state=combined.state)
+    initial_supernatant = graph.product("pcr_cleanup_supernatant", "Removed PCR cleanup supernatant",
+                                       MaterialKind.WASTE)
+    graph.react("bind_pcr_cleanup", "Bind the pooled PCR product and remove the supernatant",
+                StepKind.AFFINITY_CAPTURE,
+                ((combined, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
+                (bound, initial_supernatant), source=cleanup_source)
+    graph.discard(initial_supernatant, "Removed while the amplified DNA stays on the beads.")
+    ethanol = graph.input("post_pcr_ethanol", "Two 400 µL washes of freshly prepared 80% ethanol",
+                          MaterialKind.CONDITION, source=cleanup_source)
+    washed = graph.product("pcr_washed_beads", "Washed AMPure beads bearing the library",
+                           MaterialKind.MOLECULAR, state=bound.state)
+    cleanup_waste = graph.product("pcr_cleanup_waste", "Removed ethanol wash fractions", MaterialKind.WASTE)
+    graph.react("wash_pcr_cleanup", "Wash the retained beads and air-dry",
+                StepKind.CLEANUP, ((bound, InputRole.TEMPLATE), (ethanol, InputRole.CONDITION)),
+                (washed, cleanup_waste), source=cleanup_source)
+    graph.discard(cleanup_waste, "Physically excluded before final elution.")
+    eluent = graph.input("post_pcr_eluent", "35 µL Buffer EB for library recovery",
+                         MaterialKind.CONDITION, source=cleanup_source)
+    cleaned = graph.product("cleaned_library", "Purified PCR library", MaterialKind.MOLECULAR,
+                            state=washed.state)
+    spent = graph.product("post_pcr_spent_beads", "Beads left after library recovery", MaterialKind.WASTE)
+    graph.react("cleanup_pcr", "Elute the washed library from the beads",
+                StepKind.CLEANUP, ((washed, InputRole.TEMPLATE), (eluent, InputRole.CONDITION)),
+                (cleaned, spent), source=cleanup_source)
+    graph.discard(spent, "Spent bead fraction is outside the recovered working library.")
+    graph.declare_reviewed_scope(("pool_contact_pcr", "bind_pcr_cleanup", ethanol.id,
+                                  "wash_pcr_cleanup", eluent.id), cleanup_source)
     size=graph.input("blue_pippin","Steps70–71:2%agarose BluePippin,300–600bp",MaterialKind.SELECTION)
-    selected=graph.product("selected_library","300–600bp long-read ChIA-PET library",MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+    selected=graph.product("selected_library","300–600bp long-read ChIA-PET library",MaterialKind.LIBRARY,state=cleaned.state)
     offsize=graph.product("off_size","non-selected gel fractions",MaterialKind.WASTE)
     graph.react("size_select","Select300–600bp production library",StepKind.SELECTION,((cleaned,InputRole.TEMPLATE),(size,InputRole.SELECTION)),(selected,offsize))
     graph.discard(offsize,"Not included in the selected BluePippin fraction.")

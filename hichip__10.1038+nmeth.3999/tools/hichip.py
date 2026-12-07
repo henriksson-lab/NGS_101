@@ -254,12 +254,16 @@ def protocol_graph():
     graph.declare_reviewed_scope((magnet.id,"transfer_post_pcr","page_prep_column","concentrate_for_page"),
                                  "Mumbach et al. Methods, HiChIP library size selection, PAGE branch")
     gel = graph.input("size_gel", "6% PAGE, selected 300–700 bp interval", MaterialKind.SELECTION)
+    gel_stain_source = "Mumbach et al. Methods, HiChIP library size selection, PAGE branch"
+    stain = graph.input("size_gel_stain", "SYBR stain to locate the amplified library band",
+                        MaterialKind.CONDITION, source=gel_stain_source)
+    graph.declare_reviewed_scope((stain.id,), gel_stain_source)
     selected = graph.product("page_selected_library", "Recovered PAGE-selected library stock",
                              MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     offsize = graph.product("offsize", "products outside the recovered PAGE interval", MaterialKind.WASTE)
     graph.react("size_selection", "Recover 300–700 bp libraries by the published PAGE branch",
-                StepKind.SELECTION, ((concentrated, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
-                (selected, offsize))
+                StepKind.SELECTION, ((concentrated, InputRole.TEMPLATE), (gel, InputRole.SELECTION),
+                 (stain, InputRole.CONDITION)), (selected, offsize))
     graph.discard(offsize, "outside the recovered gel interval; alternative two-sided AMPure branch not selected")
     qc_source = "Mumbach et al., Published Methods, HiChIP library size selection"
     final_qc = graph.product("final_library_qc", "Portion for final library quantitation",

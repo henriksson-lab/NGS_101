@@ -461,11 +461,11 @@ def protocol_graph_for(mode='both'):
     x = affinity(g, 'rt_clean', x, 'Recover the RNA/cDNA hybrid on RNAClean XP beads',
                  retained='RNA/cDNA hybrid associated with cleanup beads')
     x = clean(g, 'rt_elute', x, 'Elute the RNA/cDNA hybrid in 20 µL nuclease-free water')
-    motor = g.input('sequencing_adapter', 'Source nanopore sequencing adapter; RNA002 guide calls it RMX',
+    motor = g.input('sequencing_adapter', 'Study nanopore sequencing adapter; commercial stock unassigned',
                     K.ADAPTER, state=scene('sequencing adapter', '[native motor adapter strands unresolved]'))
     geometry = AdapterLigationGeometry.unavailable(
         'The study describes ligating a sequencing adapter to the RTA-bearing RNA/cDNA hybrid. '
-        'The historical RNA002 guide confirms the hybrid before adapter attachment. '
+        'The historical RNA002 comparator names RMX and shows a hybrid before adapter attachment. '
         'The junction and motor strand architecture remain open.',
         x.state, motor.state)
     motor_in_library = deepcopy(x.state)
@@ -567,8 +567,9 @@ def protocol_graph_for(mode='both'):
     g.declare_reviewed_scope((flow_cell.id, 'load_flow_cell', loaded.id), loading_source)
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Basecall the native RNA signal with Guppy and detect the terminal '
-                             'adapter sequences with Cutadapt in downstream processing.'},
+        read_uses={'Read 1': 'Basecall the native RNA signal with Guppy using FLO-MIN106 and '
+                             'SQK-RNA002 parameters, then detect terminal adapter sequences with '
+                             'Cutadapt. The basecaller setting does not assign the library reagent.'},
         limitation=acquisition))
     g.declare_reviewed_scope(('total_rna','rna_integrity'),
                              'Published TERA-Seq RNA preparation (PMC8599856 JATS line 61). The QC aliquot branches from the same DNase-treated RNA preparation.')

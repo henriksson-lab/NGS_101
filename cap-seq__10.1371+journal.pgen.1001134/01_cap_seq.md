@@ -214,3 +214,9 @@ sampled SRR040502 reads. This supports a sequenced interval from the
 54-base run. The complete ordered adapter, the identity of the
 upstream A, native covalent junctions and occupied primer sites remain
 open. [Run records](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR040502%2CSRR040506)
+
+A follow-up on the same saved read subset found 1,254 exact SRR040506
+motif matches with at least two downstream bases. Of these, 1,145
+continue with AC. The flanking bases extend an observed read interval.
+The native adapter order and physical provenance of either flank
+remain open. [SRR040506](https://www.ncbi.nlm.nih.gov/sra/SRR040506)

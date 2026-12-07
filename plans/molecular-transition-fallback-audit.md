@@ -6891,3 +6891,22 @@ product numbers, dates and applicability before moving a source to read.
 Use current publication findings to select disabled routes for which an
 exact primary source has a new retrieval route. Check the source inventory
 and visible sequence after applying a supported change.
+
+### Checkpoint 12820 test the remaining publication blockers
+
+Rank disabled protocols by actual graph findings and the fresh visible
+sequence gate. Open each named original or locate the existing verified
+copy. For a route with one finding, distinguish a missing graph transition
+from evidence that the paper and its procedural sources still leave open.
+Rerender before considering a status change. Recheck the CEL-Seq workflow
+and the user-flagged chromatin protocols alongside the disabled cases.
+
+The triage scan can count findings on private graphs. A single unresolved
+source item can still cover several missing operations or readout details.
+Use the sources and graph together to decide whether it can be closed.
+
+The scan produced 332 disabled entries. Fifty-two passed the sequence
+gate and had one graph finding. Six had zero graph findings and failed
+the sequence gate. No disabled entry passed both checks in that scan.
+The sequence result comes from the current local private preview when
+one exists. Rebuild the selected preview before using it as evidence.

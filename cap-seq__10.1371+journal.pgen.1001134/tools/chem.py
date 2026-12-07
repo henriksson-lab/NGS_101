@@ -51,7 +51,8 @@ SEQUENCING_ENDING = (
     'sequenced across five lanes. The mapping of individual lanes to archived run accessions '
     'remains open. Each run has a fixed deposited read length. The loaded primer, '
     'instrument cycle mask and index acquisition remain open. A mapping score of at least '
-    '30 is a computational filter. A screen of the first 10,000 spots per run found '
+    '30 is a computational filter. A screen of the first 10,000 spots in SRR040502 and '
+    'SRR040506 found '
     'an exact match to the legacy PE donor body preceded by A in 1,277 reads of SRR040506. '
     'The same screen found no match in SRR040502. This identifies a sequenced interval '
     'in the 54-base run. Native adapter stock and occupied primer sites remain open.'
@@ -412,11 +413,13 @@ def protocol_graph():
  observed_read_interval = Scene()
  observed_read_interval.strand('observed read', (
      Segment('A plus legacy PE donor motif observed in SRR040506', 'AGATCGGAAGAGCGGTTCAGCAGGAATGCCGAG'),
+     Segment('Recurrent downstream read bases with unassigned origin', 'AC'),
  ), label='Bounded archive observation, SRR040506')
  g.annotate(DetailView(
      'start_genome_analyzer', 'Sequenced interval observed in the 54-base blood run',
-     'The prior bounded screen matched this read-oriented interval in SRR040506. '
-     'The observed leading A has unassigned provenance. The native ordered adapter, '
+     'In the bounded SRR040506 sample, 1,145 of the 1,254 exact motif matches with '
+     'two or more downstream bases continue with AC. The leading A and downstream AC '
+     'have unassigned origins. The native ordered adapter, '
      'physical ligation junction and occupied sequencing primer remain open.',
      state=observed_read_interval,
  ))
@@ -426,9 +429,10 @@ def protocol_graph():
          DepositedReadLayout(run, (("Read 1", length),), f"https://www.ncbi.nlm.nih.gov/sra/{run}")
          for run, length in DEPOSITED_RUNS
      ),
-     read_uses={"Read 1": 'Map the single-end blood reads to hg18 with MAQ, retain alignments with '
-                             'mapping score at least 30, and combine inspected replicate lanes '
-                             'into the biological sample dataset.'},
+     read_uses={"Read 1": 'The paper describes human alignment to hg18 with MAQ and a minimum '
+                             'mapping score of 30. The human blood GEO record names the mouse '
+                             'assembly in its processing field, so the assembly actually used '
+                             'for this deposit remains unresolved.'},
      limitation=SEQUENCING_ENDING + " The cited Skene procedure reports 37-base reads for "
                 "its own reference preparation. The CAP run and read-filter evidence are "
                 "kept separately from those predecessor settings."))

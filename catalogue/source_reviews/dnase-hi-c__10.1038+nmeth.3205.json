@@ -103,6 +103,22 @@
         "finding": "Both sources distinguish the native whole-genome K562 library from promoter-enhancer and lincRNA capture libraries. The series identifies GSM1370434 and the HiSeq 2000 platform, supporting the scope of the existing run evidence without extending it to the capture branches."
       },
       "pass_2": null
+    },
+    {
+      "id": "illumina_legacy_pe_read_primers",
+      "role": "vendor",
+      "locator": "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=30",
+      "source_version": "Illumina Adapter Sequences, 1000000002694 v00, October 2015",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "table23",
+      "pass_1": {
+        "reviewer": "checkpoint-12820-scope-reader",
+        "date": "2026-12-07",
+        "locations": "Manufacturer manual printed p. 30, obsolete Paired End DNA oligonucleotides, and Ma et al. Supplementary Table 23 library oligos.",
+        "finding": "The manual lists both legacy PE sequencing primers. Each order has a unique full complementary interval on its respective strand of the submitted Table 23 representative product. This checks compatibility and leaves the study run stocks, selected index and acquisition mask unassigned."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

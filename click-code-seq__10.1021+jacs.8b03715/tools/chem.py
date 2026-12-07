@@ -118,10 +118,28 @@ def prepare_yeast_fragments(graph, ape, polymerase):
     graph.react("shear_yeast_dna", "Shear in Tris–EDTA with a Covaris S220", StepKind.FRAGMENTATION,
                 ((protected, InputRole.TEMPLATE), (sonication, InputRole.CONDITION)),
                 (fragments,), source=SOURCE)
+    retained = graph.product("retained_yeast_fragments", "Sheared yeast DNA retained for APE1",
+                             MaterialKind.MOLECULAR, state=fragments.state, inferred=True)
+    quality_sample = graph.product("shearing_qc_aliquot", "Sheared yeast DNA sampled for analysis",
+                                   MaterialKind.QC, inferred=True)
+    graph.react("allocate_shearing_qc", "Separate the analytical sample from the retained fragments",
+                StepKind.SPLIT, ((fragments, InputRole.TEMPLATE),), (retained, quality_sample),
+                source=SOURCE, reason="Supporting Information reports both measurements after shearing. "
+                                      "Aliquot size and allocation between instruments are unspecified.")
+    quality_instruments = graph.input("shearing_qc_instruments",
+                                      "NanoDrop 8000 and Agilent 2200 TapeStation with High Sensitivity D1000",
+                                      MaterialKind.CONDITION, source=SOURCE)
+    measured = graph.product("shearing_qc", "Fragment concentration and distribution analysis",
+                             MaterialKind.QC)
+    graph.react("measure_sheared_dna", "Estimate DNA concentration and fragment distribution",
+                StepKind.GENERIC, ((quality_sample, InputRole.TEMPLATE),
+                                   (quality_instruments, InputRole.CONDITION)), (measured,),
+                changes_molecule=False, source=SOURCE)
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Analytical sample outside the retained DNA."))
     incised = graph.product("ape1_treated_fragments", "Fragments after pretreatment of abasic sites",
                             MaterialKind.MOLECULAR)
     graph.react("pretreat_abasic_sites", "Treat pre-existing abasic sites with APE1", StepKind.DIGESTION,
-                ((fragments, InputRole.TEMPLATE), (ape, InputRole.CATALYST)), (incised,), source=SOURCE)
+                ((retained, InputRole.TEMPLATE), (ape, InputRole.CATALYST)), (incised,), source=SOURCE)
     ddntps = graph.input("blocking_ddntps", "Dideoxynucleotides", MaterialKind.MOLECULAR)
     crude = graph.product("blocked_fragment_mixture", "End-blocked DNA preparation", MaterialKind.MOLECULAR)
     graph.react("block_background_ends", "Use ddNTPs to block extendable background sites",
@@ -138,7 +156,8 @@ def prepare_yeast_fragments(graph, ape, polymerase):
     graph.discard(excluded, "Only the recovered DNA proceeds to lesion marking.")
     graph.declare_reviewed_scope((
         "yeast_cells", "extraction_kit", "deferoxamine", "bht", "identify_antioxidants",
-        "shearing_conditions", "shear_yeast_dna",
+        "shearing_conditions", "shear_yeast_dna", "allocate_shearing_qc",
+        "shearing_qc_instruments", "measure_sheared_dna",
         "pretreat_abasic_sites", "blocking_ddntps", "block_background_ends",
         "monarch_kit", "purify_blocked_dna",
     ), SOURCE)

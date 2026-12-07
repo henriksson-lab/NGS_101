@@ -188,6 +188,20 @@
         "Study-native sequencing primer stocks, actual instrument cycles and index acquisition remain open."
       ],
       "verification": "Empty-source focused checks and private build passed. Pairing and source schema checked."
+    },
+    {
+      "round": "12820",
+      "reviewer": "checkpoint_12820_native_source_reader",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Native no-IP host MAZTER library acquisition assignment",
+      "locations": "Cell version of record, STAR Methods Library Preparation and Read Alignment lines 3360–3376 and 3463–3469; publisher mmc7 workbook named sequencing-library PCR rows.",
+      "findings": "The workbook supplies native library PCR oligos and the aligned mate boundaries define downstream analysis. The modeled reference read contacts and 42-base deposited application reads address different questions. Keep the availability item scoped to actual historical run configuration, unassigned Index 1 acquisition, and occupied sequencing contacts.",
+      "deferred": [
+        "Still need the selected native loaded primer identities, run recipe and index acquisition outcome. No reads were sampled."
+      ],
+      "oligo_scraper": "Ran the cached source-bundle locator and verified the cited source sections.",
+      "verification": "Focused protocol tests, preview build, pairing lint and scoped source validation."
     }
   ],
   "superseded_sources": [

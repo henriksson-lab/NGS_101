@@ -65,32 +65,48 @@ def duplex_state(first=None):
  sc.strand("RNA remnants",[role("original RNA/ERCC or RNA fragments; second-strand kit processing/recovery not fully assigned")],label="independent possible RNA lineage")
  sc.strand("primer remnants",[role("possible unincorporated primers/DNA hydrolysate; recovery unassigned")],label="independent possible remnants")
  return sc
+def peer_well_state():
+ sc = Scene()
+ sc.strand("peer DNA", [role("Promoter-bearing ds-cDNA with other well barcodes")],
+           label="Other wells; independent cellular and ERCC cDNA")
+ return sc
+def pooled_duplex_state(representative, peers):
+ sc = deepcopy(representative)
+ peer = peers.strands["peer DNA"]
+ sc.strand("peer DNA", peer.segs, label=peer.label)
+ return sc
 def ivt_state(template_state):
  sc = Scene()
  template = template_state.strands["T7 DNA template"].segs
  transcript = rna_parts(template)
  start = Construct(template).span("T7 promoter")[1] - len(transcript[0].top)
  sc.strand("aRNA", transcript, at=start,
-           label="Released T7 antisense RNA, aligned to the matching coding-strand interval")
+           label="Released antisense RNA (U); same 5′→3′ register as coding DNA")
+ sc.note("aRNA", "Aligned to show the copied interval. The released RNA is separate "
+                 "from the retained DNA duplex.")
  add_duplex(sc,"original promoter DNA",template,
             "Retained DNA duplex: first-strand cDNA, T7 coding strand",
             complement_label="Retained DNA duplex: second-strand cDNA, T7 template strand")
- for name in ("ERCC duplexes", "RNA remnants", "primer remnants"):
+ for name in ("ERCC duplexes", "peer DNA", "RNA remnants", "primer remnants"):
   carried = template_state.strands[name]
   new_name, label = {
    "ERCC duplexes": ("ERCC template population", carried.label),
+   "peer DNA": ("peer DNA", "Other wells’ T7 DNA templates retained"),
    "RNA remnants": ("prior RNA", "Prior RNA; carryover unassigned"),
    "primer remnants": ("prior primer products", "Prior primer-derived material; carryover unassigned"),
   }[name]
   sc.strand(new_name, carried.segs, label=label)
  sc.strand("ERCC aRNA", [role("Separate ERCC-derived antisense RNA population")],
            label="ERCC-derived T7 transcripts")
+ sc.strand("peer aRNA", [role("T7 aRNA bearing the other well barcodes")],
+           label="Other wells’ released T7 transcripts")
  return sc
 
 def fragmented_arna_state(incoming):
  sc = deepcopy(incoming)
  sc.strands["aRNA"].label = "Representative tag-retaining aRNA fragment; insert endpoint unassigned"
  sc.strands["ERCC aRNA"].label = "ERCC-derived aRNA fragments"
+ sc.strands["peer aRNA"].label = "Other wells’ aRNA fragments"
  sc.strand("other RNA fragments",
            [role("Other aRNA fragments without the RT1 tag")],
            label="May remain physically present before selection")
@@ -99,7 +115,8 @@ def fragmented_arna_state(incoming):
 def recovered_arna_state(incoming):
  sc = deepcopy(incoming)
  sc.strands["aRNA"].label = "Recovered tag-retaining aRNA fragment; insert endpoint unassigned"
- for name in ("original promoter DNA", "original promoter DNA complement", "ERCC template population"):
+ for name in ("original promoter DNA", "original promoter DNA complement",
+              "ERCC template population", "peer DNA"):
   strand = sc.strands[name]
   strand.label = "Recovery unassigned: " + strand.label
  return sc
@@ -135,6 +152,9 @@ def ligated_state(prepared):
  adapter=adapter_parts()
  sc=Scene();sc.strand("tagged RNA",[*transcript,*adapter],mod3=ADAPTER_MOD3,label="tag-retaining aRNA fragment joined to native adapter; RNA/DNA boundary explicit")
  sc.junction("tagged RNA",transcript[-1].name,adapter[0].name,"RNA3′–adapter5′ phosphodiester; detailed facing-end state bounded")
+ for name in ("ERCC aRNA", "peer aRNA"):
+  fragment = prepared.strands[name]
+  sc.strand(name, fragment.segs, label=fragment.label + "; ligation occupancy unassigned")
  sc.strand("other populations",[role("possible untagged/internal aRNA fragments, unligated adapters, original RNA/ERCC, promoter DNA/DNA fragments and free primers")],label="independent possible co-carried populations")
  return sc
 def rt2_state(primed):
@@ -146,6 +166,9 @@ def rt2_state(primed):
            label="Original RNA–adapter template carried through reverse transcription")
  companions = primed.strands["other populations"]
  sc.strand("other populations", companions.segs, label=companions.label)
+ for name in ("ERCC aRNA", "peer aRNA"):
+  fragment = primed.strands[name]
+  sc.strand(name, fragment.segs, label=fragment.label)
  return sc
 
 def amplified_state(rt_reaction):
@@ -242,8 +265,9 @@ def protocol_graph():
  first=op("reverse_transcription","Prime and copy endogenous/ERCC RNA in each well",StepKind.REVERSE_TRANSCRIPTION,((primary,InputRole.TEMPLATE),(ercc,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),first_state())
  mix=inp("second_mix","MessageAmpII DNA polymerase+RNaseH;16°C2h")
  ds=op("second_strand","Second-strand synthesis with RNaseH processing; actual paired T7 promoter",StepKind.EXTENSION,((first,InputRole.TEMPLATE),(mix,InputRole.CATALYST)),duplex_state(first.state))
- peers=inp("peer_wells","independently indexed ds-cDNA from other cells",MaterialKind.MOLECULAR,duplex_state())
- pooled=op("pool","Pool only after each well's second-strand synthesis",StepKind.POOL,((ds,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),ds.state)
+ peers=inp("peer_wells","independently indexed ds-cDNA from other cells",MaterialKind.MOLECULAR,peer_well_state())
+ pooled=op("pool","Pool only after each well's second-strand synthesis",StepKind.POOL,
+           ((ds,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),pooled_duplex_state(ds.state,peers.state))
  pooled=clean("cdna_column","Ambion cDNA column/washes/two warm elutions;speedvac6.4µl",pooled)
  t7=inp("t7_mix","MessageAmpII T7 polymerase+A/C/G/U rNTPs;37°C13h")
  ivt_template=pooled.state

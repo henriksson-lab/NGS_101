@@ -455,12 +455,14 @@ def protocol_graph():
                               'final_resuspension_water','final_resuspension',
                               'illumina_platform','library_identity','library'), procedure + ' steps 60–72, referring to 21–26.')
     g.add_source_item(SourceItem(
-        'pending', '2015 SI Appendix and run geometry; historical TruSeq primer-to-product geometry',
+        'pending', '2015 SI review and native TruSeq primer and run assignments',
         'Published 2015 Materials and Methods (PMC4517238 lines 323–327) establish the '
         'TruSeq Small RNA kit handoff after phenol–chloroform recovery, HiSeq 2000, and a '
         'reported 3′ adapter trimming interval. The linked pnas.1510077112.sapp.pdf '
-        'attachment remains unread. The 2016 procedure informs the separate reference '
-        'preview. Study-specific indexed primer, complete product and run mask remain open.'))
+        'attachment remains unread. The main article assigns its Table S1 to RACE and '
+        'Table S6 to mature-tRNA qRT-PCR. Figure 5B independently reports the size of the '
+        'native amplified cDNA. The 2016 procedure supplies a separate reference preview. '
+        'Study-specific indexed primer, occupied contacts and run mask remain open.'))
     return g
 
 def selftest():

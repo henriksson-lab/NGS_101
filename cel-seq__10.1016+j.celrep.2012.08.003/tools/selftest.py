@@ -27,6 +27,11 @@ c("the retained DNA in the IVT product carries the incoming cassette",
 c("ERCC template DNA is carried through independently of new ERCC RNA",
   (scene.strands["ERCC template population"].segs, scene.strands["ERCC aRNA"].partner),
   (incoming.strands["ERCC duplexes"].segs, None))
+peer_input = graph.materials["peer_wells"].state.strands["peer DNA"]
+c("pooled peer-well templates reach IVT and remain separate from their new RNA",
+  (incoming.strands["peer DNA"].segs, scene.strands["peer DNA"].segs,
+   scene.strands["peer aRNA"].partner),
+  (peer_input.segs, peer_input.segs, None))
 complement = scene.strands["original promoter DNA complement"]
 c("the RNA and coding DNA run in the same direction, opposite the template DNA",
   (rna.rev, coding.rev, complement.rev), (False, False, True))

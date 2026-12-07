@@ -446,8 +446,8 @@ def protocol_graph():
         'STAR Methods Library preparation and Table S7 establish the PCR primer stocks, '
         'library cleanup and NextSeq 500 endpoint. STAR Methods Read Alignment defines '
         'coverage using aligned mate boundaries. In SRR8903048, 42 bases per mate describe '
-        'deposited application reads. The actual run cycle recipe, occupied sequencing '
-        'primer contacts and a separate index acquisition role remain open.'))
+        'deposited application reads. The compatible reference contacts on the selected PCR '
+        'product do not establish the loaded primer stocks, the run cycle recipe or index acquisition.'))
     return g
 
 

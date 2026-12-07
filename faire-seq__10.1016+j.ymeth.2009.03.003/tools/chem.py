@@ -270,16 +270,16 @@ def protocol_graph():
     g.react('dry_pellet', 'Remove residual wash solvent in a SpeedVac',
             S.GENERIC, ((washed_pellet, R.TEMPLATE), (dryer, R.CONDITION)),
             (dried_pellet,), changes_molecule=False)
-    tris = g.input('redissolve_buffer', '50 µL Tris-HCl, pH 7.5', K.CONDITION)
+    tris = g.input('redissolve_buffer', '50 µL of 10 mM Tris-HCl, pH 7.5', K.CONDITION)
     recovered = g.product('resuspended_faire', 'Resuspended FAIRE material before RNase A',
-                          K.MOLECULAR, state=washed_pellet.state)
+                          K.MOLECULAR, state=dried_pellet.state)
     g.react('resuspend_pellet', 'Resuspend the dried pellet in Tris',
             S.GENERIC, ((dried_pellet, R.TEMPLATE), (tris, R.CONDITION)),
             (recovered,), changes_molecule=False)
     g.declare_reviewed_scope(('precipitation_salt', 'precipitation_carrier', 'wash_pellet_condition',
                               'wash_pellet', 'pellet_dryer', 'dry_pellet', 'redissolve_buffer', 'resuspend_pellet'),
                              'PMC2710428 Methods, DNA precipitation, JATS line 69')
-    rnase = g.input('rnase', 'RNase A, 1h at 37C', K.CATALYST)
+    rnase = g.input('rnase', '1 µL of 10 mg/mL RNase A, 1 h at 37 °C', K.CATALYST)
     digested = g.product('rnase_treated', 'DNA and RNA digestion products remain together', K.MOLECULAR, state=mixture(('DNA', (role('FAIRE genomic DNA'),)), ('RNA debris', (role('RNA digestion products; physically retained until next cleanup'),))))
     g.react('rna_digest', 'Digest RNA without prematurely discarding its products', S.DIGESTION, ((recovered, R.TEMPLATE), (rnase, R.CATALYST)), (digested,))
     insert = Segment('FAIRE-enriched genomic fragment', 'XXXX', placeholder=True)

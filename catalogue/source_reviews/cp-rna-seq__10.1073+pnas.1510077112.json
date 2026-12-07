@@ -326,6 +326,20 @@
       ],
       "verification": "Private graph test/build, pairing lint and source-oligo guard.",
       "oligo_scraper": "Cached bundle scraper run. Source contents checked in the identified originals where accessible."
+    },
+    {
+      "round": "12820",
+      "reviewer": "checkpoint_12820_native_source_reader",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Original BT-474 library versus appendix oligo references and 2016 workflow",
+      "locations": "Honda et al. PNAS 2015 PMC4517238 Fig. 5B and Methods lines 301–333; 2016 published detailed procedure and original 2015 appendix locator.",
+      "findings": "The primary article explicitly assigns SI Table S1 to RACE and Table S6 to mature-tRNA qRT-PCR. Native library preparation separately delegates to the TruSeq Small RNA supplier protocol, and native Figure 5B independently supplies the size of the PCR product. The graph source item now distinguishes those obligations from the later methodological comparator.",
+      "deferred": [
+        "The 2015 SI binary is still inaccessible via the official publisher and linked PMC PDF, and the institutional main-manuscript record offers no verified appendix. Actual indexed primer, occupied contacts and run mask remain unresolved. No reads were sampled."
+      ],
+      "oligo_scraper": "Ran the cached source-bundle locator and verified the cited source sections.",
+      "verification": "Focused protocol tests, preview build, pairing lint and scoped source validation."
     }
   ],
   "implementation_review": {

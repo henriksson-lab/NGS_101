@@ -372,17 +372,18 @@ def protocol_graph():
             changes_molecule=False, source=lane_source)
     g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), acquisition_source)
     g.declare_reviewed_scope(('allocate_hct116_lanes', 'submit_second_lane', second_lane.id), lane_source)
-    acquired_reference = Construct(submitted.state.strands["bottom"].segs,
-                                   name="Retained complementary library strand")
-    read_contact = PrimerExtension(
-        acquired_reference,
-        Construct([Segment("Legacy Genomic DNA Sequencing Primer", TRUSEQ_READ1, inferred=True)]),
-        len(TRUSEQ_READ1),
-        "The legacy sequencing oligo lands directly on the retained complementary strand "
-        "and faces the genomic insert. The study-selected GAII primer is unassigned.",
-    )
-    g.annotate(DetailView("submit_library", "INFERRED — sequencing contact on the retained MiGS library",
-                          read_contact.statement, read_contact.rows()))
+    for step, lane_library in (('submit_library', submitted), ('submit_second_lane', second_lane)):
+        acquired_reference = Construct(lane_library.state.strands["bottom"].segs,
+                                       name="Retained complementary library strand")
+        read_contact = PrimerExtension(
+            acquired_reference,
+            Construct([Segment("Legacy Genomic DNA Sequencing Primer", TRUSEQ_READ1, inferred=True)]),
+            len(TRUSEQ_READ1),
+            "The legacy sequencing oligo lands directly on the retained complementary strand "
+            "and faces the genomic insert. The study-selected GAII primer is unassigned.",
+        )
+        g.annotate(DetailView(step, "INFERRED — sequencing contact on the retained MiGS library",
+                              read_contact.statement, read_contact.rows()))
     plan = SequencingPlan(
         limitation=SEQUENCING_UNAVAILABLE + ' The mapping analysis extends unique 36-base alignments '
                    'to 120 bases computationally. This describes assignment to genomic windows.',

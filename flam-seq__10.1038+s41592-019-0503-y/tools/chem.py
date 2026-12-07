@@ -412,24 +412,31 @@ def protocol_graph():
     g.react('condition_sequencing_primer', 'Heat the separate primer stock at 80 °C, then hold at 4 °C',
             S.THERMAL_TREATMENT, ((seq_primer, R.TEMPLATE), (primer_buffer, R.CONDITION)),
             (conditioned,), source=f'{setup_source}, steps 2–3', changes_molecule=False)
-    annealing_buffer = g.input('primer_bind_reagent', 'Primer Buffer v2 and water', K.CONDITION)
+    annealing_buffer = g.input('primer_bind_reagent', '10× Primer Buffer v2', K.CONDITION)
+    annealing_water = g.input('primer_bind_water', 'Water for the primer annealing mix', K.CONDITION)
     annealed = g.product('primer_bind_product',
                          'Primer-annealed template mixture; primer footprint and occupancy unresolved',
                          K.MOLECULAR, state=x.state)
     g.react('primer_bind', 'Anneal conditioned sequencing primer to the cleaned library', S.HYBRIDIZATION,
-            ((x, R.TEMPLATE), (conditioned, R.STRUCTURAL), (annealing_buffer, R.CONDITION)),
+            ((x, R.TEMPLATE), (conditioned, R.STRUCTURAL), (annealing_buffer, R.CONDITION),
+             (annealing_water, R.CONDITION)),
             (annealed,), source=f'{setup_source}, steps 4–5')
     polymerase = g.input('polymerase_stock', 'Diluted Sequel Polymerase 3.0', K.MOLECULAR)
-    binding_buffer = g.input('polymerase_bind_reagent', 'Sequel Binding Buffer, dNTPs, DTT and water',
-                             K.CONDITION)
+    binding_buffer = g.input('polymerase_bind_reagent', 'Sequel Binding Buffer', K.CONDITION)
+    binding_dntp = g.input('polymerase_bind_dntp', 'Sequel dNTP stock', K.CONDITION)
+    binding_dtt = g.input('polymerase_bind_dtt', 'DTT stock', K.CONDITION)
+    binding_water = g.input('polymerase_bind_water', 'Water for the polymerase binding mix',
+                            K.CONDITION)
     x = g.product('polymerase_bind_product',
                   'Polymerase-bound templates with unbound material pending Magbead cleanup', K.MOLECULAR, state=annealed.state)
     g.react('polymerase_bind', 'Bind Sequel Polymerase 3.0 to the annealed preparation', S.BINDING,
-            ((annealed, R.TEMPLATE), (polymerase, R.STRUCTURAL), (binding_buffer, R.CONDITION)),
+            ((annealed, R.TEMPLATE), (polymerase, R.STRUCTURAL), (binding_buffer, R.CONDITION),
+             (binding_dntp, R.CONDITION), (binding_dtt, R.CONDITION), (binding_water, R.CONDITION)),
             (x,), source=f'{setup_source}, steps 6–7')
     g.declare_reviewed_scope(
-        (seq_primer.id, primer_buffer.id, 'condition_sequencing_primer', annealing_buffer.id,
-         'primer_bind', polymerase.id, binding_buffer.id, 'polymerase_bind'), setup_source)
+        (seq_primer.id, primer_buffer.id, 'condition_sequencing_primer', annealing_buffer.id, annealing_water.id,
+         'primer_bind', polymerase.id, binding_buffer.id, binding_dntp.id, binding_dtt.id,
+         binding_water.id, 'polymerase_bind'), setup_source)
     beads_source = f'{setup_source}, steps 8–11'
     magbead_buffer = g.input('complex_magbead_buffer', 'Magbead Binding Buffer v2',
                              K.CONDITION, source=beads_source)
