@@ -433,8 +433,19 @@ def protocol_graph():
     graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Source library quality assessment. "
                                  "Assay amount and sampled species proportions remain unassigned."))
     archive_runs = ("SRR15130590", "SRR15130591", "SRR15130592", "SRR15130593")
-    graph.sequence(library, SequencingPlan(
-        library=FINAL_LIBRARY,
+    acquisition_source = "Original SRX11439177 experiment XML and GSM5452295 size-selected sample"
+    sequencer = graph.input("selected_nextseq", "Illumina NextSeq 500 for the selected size-fractionated sample",
+                            MaterialKind.CONDITION, source=acquisition_source)
+    loaded = graph.product("loaded_library", "Retained size-fractionated library at acquisition",
+                           MaterialKind.LIBRARY, state=library.state, inferred=True)
+    graph.react("load_library", "Submit the retained size-selected library for acquisition",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (sequencer, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope((sequencer.id, "load_library", loaded.id), acquisition_source)
+    retained_indexed_strand = Construct(loaded.state.strands["indexed daughter"].segs,
+                                        name="Retained indexed strand in the dated kit reference")
+    graph.sequence(loaded, SequencingPlan(
+        library=retained_indexed_strand,
         acquisition="unspecified",
         limitation=SPEC.SEQUENCING_UNAVAILABLE,
         deposited_reads=tuple(

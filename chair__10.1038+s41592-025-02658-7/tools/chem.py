@@ -400,7 +400,8 @@ def protocol_graph():
         g.mark_terminal(Terminal(sizing.id, Disposition.QC, "Independent Bioanalyzer sizing sample."))
         return retained
 
-    g.sequence(reserve_final_qc("dna", dna_lib, 73), SequencingPlan(acquisition="unspecified",
+    dna_stock = reserve_final_qc("dna", dna_lib, 73)
+    g.sequence(dna_stock, SequencingPlan(library=dna_stock.state, acquisition="unspecified",
         limitation="ChAIR-DNA yields one sequencing library. ChAIR-PIPE separates ATAC and PET classes "
                    "after linker processing. The K562 replicate 1 pipeline example uses ATAC FASTQ "
                    "R1, R2 and R3. In the Cell Ranger ARC ATAC convention, R2 carries the cell "
@@ -537,8 +538,10 @@ def protocol_graph():
                           "Recover 32 µL of eluate from the second bead-bound fraction at 0.8× SPRI",
                           indexed_sup, sequence_ready=True,
                           waste_label="Second SPRI supernatant and bead washes")
-    g.sequence(reserve_final_qc("rna", rna_lib, 82), SequencingPlan(acquisition="unspecified",
+    rna_stock = reserve_final_qc("rna", rna_lib, 82)
+    g.sequence(rna_stock, SequencingPlan(library=rna_stock.state, acquisition="unspecified",
         limitation="ChAIR-RNA is the separately prepared gene expression library analyzed by Cell Ranger. "
+                   "The defining Methods report conversion and demultiplexing with bcl2fastq. "
                    "The K562 replicate 1 pipeline example uses RNA FASTQ R1 and R2. "
                    "Instrument cycles and separate index acquisition remain open."))
 

@@ -1,20 +1,9 @@
 """Source-exact custom oligos for Nano3P-seq."""
-from chemdraw import Construct, Segment, oligo
+from chemdraw import Segment, oligo
 
 R_RNA = "GAAGAUAGAGCGACAGGCAAGUGAUCGGAAG"
 D_DNA = "CTTCCGATCACTTGCCTGTCGCTCTATCTTCN"
 COMPA_DNA = "GAAGATAGAGCGACAGGCAAGTGATCGGAAGA"
-
-
-def final_library() -> Construct:
-    return Construct([
-        Segment("SQK-DCS109 AMX motor adapter", "[SQK-DCS109 AMX motor adapter]",
-                placeholder=True, inferred=True),
-        Segment("inferred AMX-derived dT", "T", inferred=True),
-        Segment("D_DNA-derived cDNA handle", D_DNA),
-        Segment("cDNA copied from the native RNA 3-prime end", "X" * 42,
-                placeholder=True),
-    ], name="Nano3P-seq PCR-free cDNA molecule")
 
 
 def oligos():

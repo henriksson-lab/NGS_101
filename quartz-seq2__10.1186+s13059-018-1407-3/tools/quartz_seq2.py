@@ -150,9 +150,9 @@ def primer_landings(lib: Construct | None = None):
     return out
 
 
-def read1_layout() -> list[tuple[str, str]]:
+def read1_layout(lib: Construct | None = None) -> list[tuple[str, str]]:
     return [(x.cycles, x.feature.label) for x in
-            sp.feature_spans(final_library(), SEQ_PRIMERS, {"Read 1": 23})]
+            sp.feature_spans(lib or final_library(), SEQ_PRIMERS, {"Read 1": 23})]
 
 
 # Native source-owned process declarations. Independent polymers are Scene rows;
@@ -365,13 +365,19 @@ def protocol_graph():
     run_source = "Published Quartz-Seq2 PMC5845169 Methods, Sequencing"
     platform = g.input("sequencing_platform", "NextSeq 500 or HiSeq 2500",
                        M.CONDITION, source=run_source)
+    custom_read1 = g.input("custom_read1", "HPLC-purified Read1DropQuartz sequencing primer",
+                           M.OLIGO, state=Construct([seg("Custom Read 1", READ1_DROPQUARTZ)]),
+                           source=run_source)
     submitted = g.product("submitted_library", "QC-retained library submitted for sequencing",
                           M.LIBRARY, state=retained.state)
-    g.react("submit_library", "Submit the retained Quartz-Seq2 library for sequencing", K.GENERIC,
-            ((retained, R.TEMPLATE), (platform, R.CONDITION)), (submitted,),
+    g.react("submit_library", "Submit the retained Quartz-Seq2 library and custom Read 1 primer",
+            K.GENERIC, ((retained, R.TEMPLATE), (platform, R.CONDITION),
+                        (custom_read1, R.STRUCTURAL)), (submitted,),
             changes_molecule=False, source=run_source)
-    g.declare_reviewed_scope((platform.id, "submit_library", submitted.id), run_source)
-    g.sequence(submitted,SequencingPlan(library=final_library(),primers=SEQ_PRIMERS,acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths={"Read 1":23,"Index 1 (i7)":6,"Read 2":63},read_uses={"Read 1":"extract","Read 2":"include","Index 1 (i7)":"demultiplex"},limitation="The published Methods name NextSeq 500 and HiSeq 2500 without assigning an instrument to this representative v3.2 library. The selected mask is 23/6/63 with custom Read1DropQuartz. The v3.1 mask is 22/6/64–118. The cell barcode identifies the well, the eight-base UMI labels an original RNA-derived copy, and ERCC and cell RNA remain independent."))
+    g.declare_reviewed_scope((platform.id, custom_read1.id, "submit_library", submitted.id), run_source)
+    sequenced = Construct(submitted.state.strands["daughter"].segs,
+                          name="Retained Quartz-Seq2 v3.2 PCR daughter")
+    g.sequence(submitted,SequencingPlan(library=sequenced,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths={"Read 1":23,"Index 1 (i7)":6,"Read 2":63},read_uses={"Read 1":"extract","Read 2":"include","Index 1 (i7)":"demultiplex"},limitation="The published Methods name NextSeq 500 and HiSeq 2500 without assigning an instrument to this representative v3.2 library. The selected mask is 23/6/63 with custom Read1DropQuartz. The separate v3.1 mask is 22/6/64–118. The source processing often trims Read 2 to 62 bases; v3.2 acquires 63 cycles. The cell barcode identifies the well, the eight-base UMI labels an original RNA-derived copy, and ERCC and cell RNA remain independent."))
     reviewed=('endprep_mix','fragment_cleanup_medium','library_cleanup_medium','library_cleanup_retained','ligation_cleanup_medium','pooled_column_medium','rt','wta_ampure_medium','wta_column_medium','sample','rt_primer','reverse_transcription','peer_wells','pool_wells','allocate_columns','pooled_column','tdt','rnase_h','datp','tail_and_rnase_h','split_four','tagging_primer','wta_polymerase','suppression_primer','second_strand_1','suppression_pcr_1','second_strand_2','suppression_pcr_2','second_strand_3','suppression_pcr_3','second_strand_4','suppression_pcr_4','pool_wta','wta_column','wta_ampure','covaris','fragment','fragment_cleanup','endprep','adapter','ligase','ligate','ligation_cleanup','p5_gmac','tpc2','library_polymerase','library_pcr','library_cleanup')
     g.declare_reviewed_scope(reviewed,source)
     return g.require_publishable()

@@ -444,18 +444,34 @@ def protocol_graph():
             ((selected, InputRole.TEMPLATE), (recovery, InputRole.SELECTION)), (dna_library, residue),
             changes_molecule=False)
     g.discard(residue, 'Excluded from the recovered library; composition unspecified.')
-    g.sequence(rna_library, SequencingPlan(
+    rna_source = "Hou et al. published Methods, Single-cell RNA-seq, PMC4858893 line 215"
+    rna_submission = g.product('submitted_cytosol_library', 'Cytosolic library retained for sequencing',
+                               MaterialKind.LIBRARY, state=rna_library.state)
+    g.react('submit_cytosol_library', 'Submit the recovered cytosolic library',
+            StepKind.GENERIC, ((rna_library, InputRole.TEMPLATE),), (rna_submission,),
+            changes_molecule=False, source=rna_source)
+    g.declare_reviewed_scope(('submit_cytosol_library', rna_submission.id), rna_source)
+    g.sequence(rna_submission, SequencingPlan(
         library=RNA, acquisition='unspecified',
         limitation='The source names MiSeq for the separate merge-and-split experiment. '
                    'GEO GSM2026393/SRX1514125 identifies one cytosolic RNA deposit. '
                    'The represented RNA endpoint has no assigned read roles or cycle counts.',
     ))
-    g.sequence(dna_library, SequencingPlan(
+    dna_source = "Hou et al. published Methods, Single-nucleus RRBS, PMC4858893 line 219"
+    instrument = g.input('rrbs_acquisition', 'Nuclear RRBS method reports HiSeq 2500',
+                         MaterialKind.CONDITION, source=dna_source)
+    dna_submission = g.product('submitted_nuclear_library', 'Nuclear RRBS library presented for sequencing',
+                               MaterialKind.LIBRARY, state=dna_library.state)
+    g.react('submit_nuclear_library', 'Present the recovered nuclear RRBS fraction for sequencing',
+            StepKind.GENERIC, ((dna_library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+            (dna_submission,), changes_molecule=False, source=dna_source)
+    g.declare_reviewed_scope((instrument.id, 'submit_nuclear_library', dna_submission.id), dna_source)
+    g.sequence(dna_submission, SequencingPlan(
         library=DNA, acquisition='unspecified',
-        limitation='The Methods specify HiSeq 2500 for nuclear RRBS. GEO GSM2026504/SRX1514236 '
-                   'identifies one nuclear RRBS deposit, Nucleus-6, on HiSeq 2000. '
-                   'The drawing follows the common recovered library. Actual instrument cycle '
-                   'allocation and physical primer contacts remain open.',
+        limitation='GEO GSM2026504/SRX1514236 identifies nuclear RRBS Nucleus-6 on HiSeq 2000; '
+                   'the defining Methods report HiSeq 2500 for the nuclear-library method. '
+                   'The common recovered molecular class is shown. Selected instrument cycles '
+                   'and exact physical primer sites remain open.',
     ))
     g.declare_reviewed_scope((
         'cell','lysis','ercc','separate','cytosol','nucleus','rt_primer','cytosol_dntps','prepare_cytosol','isolation_storage',

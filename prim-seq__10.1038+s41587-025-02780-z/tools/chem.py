@@ -115,7 +115,15 @@ def add_library_handoff(graph):
     for primer, title in ((universal, 'Universal PCR Primer'), (indexed, 'Index 1 Primer')):
         graph.annotate(DetailView(primer.id, 'INFERRED — E7335 ' + title,
                                   vendor_source))
-    amplified = graph.product('hek_amplified', 'HEK-1 library indexing PCR product', K.MOLECULAR)
+    selected_class = Scene()
+    selected_class.strand("HEK-1 indexed library class", (
+        role("Universal primer-derived region; native sequence unassigned"),
+        role("Captured HEK-1 DNA insert; copied interval unassigned"),
+        role("Index 1 primer-derived region; placement and exact order unassigned",
+             molecular_feature=index.feature),
+    ), label="Selected HEK-1 amplicon class")
+    amplified = graph.product('hek_amplified', 'HEK-1 library indexing PCR product',
+                              K.MOLECULAR, state=selected_class)
     graph.react('hek_index_pcr', 'INFERRED — amplify the washed bead preparation with index 1 (15 cycles)', S.PCR,
                 ((washed, R.TEMPLATE), (universal, R.STRUCTURAL), (indexed, R.STRUCTURAL),
                  (mastermix, R.CATALYST), (premix_other, R.STRUCTURAL)), (amplified,),
@@ -123,11 +131,21 @@ def add_library_handoff(graph):
                     washed.state, reason='The deposited sample names the two primer contributions. '
                     'The named vendor reference specifies their sequences. Binding sites on captured DNA remain unassigned.'))
     ampure = graph.input('hek_ampure', '0.75× AMPure XP cleanup and elution', K.CONDITION)
-    library = graph.product('hek_library', 'Purified HEK-1 sequencing library', K.LIBRARY)
+    recovered = graph.product('hek_recovered_library', 'Purified HEK-1 sequencing library',
+                              K.LIBRARY, state=amplified.state)
     remainder = graph.product('hek_cleanup_remainder', 'Separated PCR cleanup fractions', K.WASTE)
     graph.react('hek_final_clean', 'Purify and elute the indexed product', S.CLEANUP,
-                ((amplified, R.TEMPLATE), (ampure, R.CONDITION)), (library, remainder))
+                ((amplified, R.TEMPLATE), (ampure, R.CONDITION)), (recovered, remainder))
     graph.discard(remainder, 'Outside the recovered sequencing library.')
+    archive_source = "Original GSM8332737 sample record and SRR29432925 run metadata"
+    sequencer = graph.input('hek_reported_sequencer', 'HiSeq 4000 in the HEK-1 archive metadata',
+                            K.CONDITION, source=archive_source)
+    library = graph.product('hek_library', 'Purified HEK-1 library presented for acquisition',
+                            K.LIBRARY, state=recovered.state)
+    graph.react('hek_load_library', 'Submit the recovered indexed HEK-1 library',
+                S.GENERIC, ((recovered, R.TEMPLATE), (sequencer, R.CONDITION)), (library,),
+                changes_molecule=False, source=archive_source)
+    graph.declare_reviewed_scope((sequencer.id, 'hek_load_library', library.id), archive_source)
     graph.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         deposited_reads=(DepositedReadLayout('SRR29432925', (('Read 1', 101), ('Read 2', 101)),

@@ -114,7 +114,7 @@ def library_mixture(label, *, controls=False, single=False, enriched=False):
     return sc
 
 
-def _local_graph(d, final, primers):
+def _local_graph(d):
     source = f"{d.source_label}; doi:{d.doi}"
     graph = ProtocolGraph(d.title, authority=SOURCE)
     dna = graph.input("cfdna", "naturally fragmented plasma cell-free DNA",
@@ -385,9 +385,9 @@ def _local_graph(d, final, primers):
                 (library, washes), changes_molecule=False, source=source + " (Procedure Steps 152–156)")
     graph.discard(washes, "Removed during the two ethanol washes and bead drying.")
     analytical = graph.product("final_bioanalyzer_aliquot", "Final library aliquot for Bioanalyzer High Sensitivity DNA",
-                               MaterialKind.QC, state=amplified.state)
+                               MaterialKind.QC, state=library.state)
     sequencing_stock = graph.product("final_sequencing_stock", "Retained cfMeDIP library after QC allocation",
-                                     MaterialKind.LIBRARY, state=amplified.state)
+                                     MaterialKind.LIBRARY, state=library.state)
     graph.react("allocate_final_bioanalyzer", "Allocate a separate final library quality-control aliquot",
                 StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (sequencing_stock, analytical),
                 changes_molecule=False, source=source + " (Procedure Steps 157–158)")
@@ -401,8 +401,10 @@ def _local_graph(d, final, primers):
                 changes_molecule=False, source=qc_source)
     graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Source final library Bioanalyzer analysis."))
     graph.declare_reviewed_scope((bioanalyzer.id, "measure_final_library"), qc_source)
-    plan = SequencingPlan(library=final,acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,
-            limitation=SEQUENCING_UNAVAILABLE+" "+SEQUENCING_ENDING)
+    plan = SequencingPlan(
+        library=sequencing_stock.state, acquired_roles=("Read 1", "Read 2"),
+        read_lengths=READ_LENGTHS, read_length_basis="recommended",
+        limitation=SEQUENCING_UNAVAILABLE + " " + SEQUENCING_ENDING)
     graph.sequence(sequencing_stock, plan)
     reviewed.extend(("library_forward", "library_reverse", "library_polymerase", "amplified",
                      "mix_pcr", "pcr_water", "split_pcr", "library_pcr", "library_pcr_second", "pool_pcr", "ampure", "cleaned", "cleanup_waste", "ampure_cleanup",
@@ -414,4 +416,4 @@ def _local_graph(d, final, primers):
 
 
 def protocol_graph():
-    return _local_graph(DEFINITION, FINAL_LIBRARY, SEQ_PRIMERS)
+    return _local_graph(DEFINITION)

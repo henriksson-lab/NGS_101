@@ -234,17 +234,16 @@ def _pcr_contacts():
                  unpaired=("5′ tail",), label="SEQ5 forward primer")
     return scene
 
-ACQUIRED_ROLES = ("Read 1", "Index 1 (i7)", "Read 2")
+ACQUIRED_ROLES = ("Read 1", "Read 2")
 SEQ_PRIMERS = sp.standard_primers(FINAL_LIBRARY, ACQUIRED_ROLES)
-READ_LENGTHS = {"Read 1": 50, "Index 1 (i7)": 8, "Read 2": 100}
-READ_USES = {"Read 1": "include", "Index 1 (i7)": "demultiplex",
-             "Read 2": "extract_then_include"}
+READ_LENGTHS = {"Read 1": 50, "Read 2": 100}
+READ_USES = {"Read 1": "include", "Read 2": "extract_then_include"}
 FINAL_CAPTION = ("Source-oriented P7→P5 strand. Read 1 enters nucleosomal DNA; Read 2 "
                  "reads the 76-bp bead-barcode region, the 12-bp linker and then genomic DNA.")
 SEQUENCING_INTRO = ("Standard TruSeq primer sites are inferred from the completed library. "
                     "The defining study acquired 50 cycles for genomic Read 1 and 100 cycles "
-                    "for barcode-side Read 2, with its first four cycles dark; the i7 primer "
-                    "is present in the exact PCR oligo.")
+                     "for barcode-side Read 2, with its first four cycles dark. "
+                    "The SEQ5 primer carries an eight-base sample index. Its acquisition cycle count is unassigned.")
 
 
 def workflow() -> Workflow:
@@ -455,8 +454,9 @@ def protocol_graph() -> ProtocolGraph:
                 reason="The published Methods specify gel size selection. The recovered interval is unassigned.")
     graph.discard(rejected_sizes, "Outside the retained gel fraction")
     graph.sequence(library, SequencingPlan(
-        library=FINAL_LIBRARY, primers=SEQ_PRIMERS, acquired_roles=ACQUIRED_ROLES,
-        read_lengths=READ_LENGTHS, read_uses=READ_USES))
+        library=library.state, primers=SEQ_PRIMERS, acquired_roles=ACQUIRED_ROLES,
+        unassigned_roles=("Index 1 (i7)",),
+        read_lengths=READ_LENGTHS, read_uses=READ_USES, limitation=SEQUENCING_INTRO))
     graph.declare_reviewed_scope((
         "chromatin", "bead_flank", "round_1_adapter", "barcode_ligation_1",
         "round_2_adapter", "barcode_ligation_2", "round_3_adapter",

@@ -172,14 +172,23 @@ def protocol_graph():
     b.x=prod
     master=g.input('q5_master','Actual20ul2xNEBNextQ5MasterMix',K.MOLECULAR);enz=g.product('q5_enzyme','SameactualmasterQ5enzymecomponent',K.CATALYST);nt=g.product('q5_nt','SameactualmasterdNTPcomponent',K.MOLECULAR);buffer=g.product('q5_buffer','Sameactualmasterbuffercomponent',K.CONDITION);g.react('q5_components','SamephysicalPCRmastercomponents, nonewseparateadditions',S.GENERIC,((master,R.TEMPLATE),),(enz,nt,buffer),changes_molecule=False)
     p5=g.input('production_p5','Actual1ul10uMuniversalP5productionprimer; wholebodyunassembled',K.OLIGO);p3=g.input('production_p3','Actual1ul10uMbarcodedP3productionprimer; wholebody/indexunassembled',K.OLIGO,chemical_state={'sample_index':feature('flash.production_sample','sample_index','unknown',note='SourcebarcodedP3; sequence/coordinateunassembled')})
+    library_view = Scene()
+    library_view.strand("production library class", (
+        role("P5-side primer-derived region; order unassigned"),
+        role("Circularized cDNA-derived insert; copied interval unassigned"),
+        role("Barcoded P3-side primer-derived region",
+             molecular_feature=p3.chemical_state["sample_index"]),
+    ), label="Selected FLASH production amplicon class")
     b.op('production_pcr', 'Amplify the retained circularized cDNA with the production primers',
          S.PCR, ((p5, R.STRUCTURAL), (p3, R.STRUCTURAL), (enz, R.CATALYST),
                  (nt, R.STRUCTURAL), (buffer, R.CONDITION), (cycles, R.CONDITION)),
          geometry=PCRGeometry.unavailable(
              prod.state, reason='The production primer orders, native landing sites and exact duplex remain open.'),
-         product='Source production PCR reaction, including library products')
-    b.clean('ampure_first','Actual1.5xAMPurecleanup');b.clean('ampure_second','Actualsecond1.5xAMPurecleanup/elute10mMTris8/.1percentTween')
-    b.aliquot('library_qc','ActualQubitDNAHS/BioanalyzerHSQCaliquot; amountunassigned',qc=True)
+         product='Source production PCR reaction, including library products', state=library_view)
+    b.clean('ampure_first', 'Actual1.5xAMPurecleanup', state=b.x.state)
+    b.clean('ampure_second', 'Actualsecond1.5xAMPurecleanup/elute10mMTris8/.1percentTween', state=b.x.state)
+    b.aliquot('library_qc', 'ActualQubitDNAHS/BioanalyzerHSQCaliquot; amountunassigned',
+              qc=True, state=b.x.state)
     acquisition = 'QKI-A XF2 replicate A sample GSM3323934 / SRR7657635'
     instrument = g.input('nextseq_500', 'NextSeq 500', K.CONDITION, source=acquisition)
     library = g.product('library', 'FLASH XF2 sequencing library', K.LIBRARY, state=b.x.state)

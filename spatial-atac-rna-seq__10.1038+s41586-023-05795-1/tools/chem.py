@@ -281,7 +281,19 @@ def protocol_graph():
  dna=recover('dna_final_cleanup','1.3×AMPureXP' if CUTTAG else '1×AMPureXP',dna)
  library=g.product('dna_library','INFERRED representative nativeDNA library',M.LIBRARY,state=dna.state,inferred=True)
  _measure_and_present_library(g, 'dna', dna, library, 'retain_dna')
- g.sequence(library,SequencingPlan(library=DNA_REFERENCE,primers=DNA_READ_PRIMERS,acquired_roles=('Read 1','Read 2'),unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)'),read_lengths={'Read 1':150,'Read 2':150},read_uses={'Read 1':'include','Read 2':'extract_then_include'},limitation='INFERRED N501/N701 compatible-standard-primer reference. Native study primer/index member, loaded sequencing-primer identities and first-cycle gap completion remain unverified; sourcePE150known, native indexacquisition unassigned.'))
+ acquired_dna_reference = Construct(library.state.strands['top'].segs, name=DNA_REFERENCE.name)
+ g.sequence(library, SequencingPlan(
+     library=acquired_dna_reference, primers=DNA_READ_PRIMERS,
+     acquired_roles=('Read 1', 'Read 2'), unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)'),
+     read_lengths={'Read 1': 150, 'Read 2': 150},
+     read_uses={'Read 1': 'include', 'Read 2': 'extract_then_include'},
+     limitation='INFERRED standard Nextera read contacts on the N501/N701 daughter '
+                'actually carried into the graph sequencing handoff. The source reports '
+                'PE150. The raw Read 2 linker filter supplies both a genomic segment '
+                'and separate spatial barcodes in reformatted files. Native loaded '
+                'primer identities, study index members and index acquisitions remain open.',
+ ))
+
  cdna=recover('bound_wash','TwoB&W/Tween washes thenTris/Tween',cdna)
  tso=inp('tso','physical sourceTSO withterminalrGrG+G',M.OLIGO,ss('modifiedTSO',[Segment('TSO',TSO_DNA,note='terminalRNA/RNA/LNA-G; modificationsnotcopied')]))
  cdna=op('switch','On-beadtemplate switch;MaximaHMinus/RT30min/42°C90min',K.TEMPLATE_SWITCHING,cdna,native_state(2,tagged=False,rt=True,switched=True,rna_only=True),((tso,I.STRUCTURAL),(rt,I.CATALYST)))

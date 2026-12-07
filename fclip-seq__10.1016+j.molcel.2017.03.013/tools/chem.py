@@ -268,7 +268,10 @@ def protocol_graph():
                 ((library, InputRole.TEMPLATE),(sequencer, InputRole.CONDITION)),
                 (submitted,), changes_molecule=False, source=acquisition)
     graph.declare_reviewed_scope((sequencer.id, "submit_library", submitted.id), acquisition)
+    retained_reference = Construct(submitted.state.strands["top"].segs,
+                                   name="Selected fully copied fCLIP library descendant")
     graph.sequence(submitted, SequencingPlan(
+        library=retained_reference,
         acquired_roles=("Read 1", "Read 2"),
         deposited_reads=(DepositedReadLayout(
             "SRR5179103", (("Read 1", 151), ("Read 2", 151)),

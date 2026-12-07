@@ -332,7 +332,7 @@ def protocol_graph():
                 (loaded_library,), changes_molecule=False, source=finishing_source)
     graph.declare_reviewed_scope((platform.id,"load_library",loaded_library.id), finishing_source)
     graph.sequence(loaded_library, SequencingPlan(
-        library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
+        library=loaded_library.state, primers=tuple(SEQ_PRIMERS),
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS,
         limitation="This view uses the reported 60-cycle paired-end run. The PBMC "
                    "chromatin-only run used 50 cycles on each mate. This model follows the custom NextSeq i5 entry described in the author library-structure reference."))

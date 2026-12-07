@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
+from copy import deepcopy
 from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
 from protocol_model import role
 from protocol_graph import DetailView, Highlight, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
@@ -409,10 +410,17 @@ def protocol_graph():
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              'Untransferred stock quantity and fate remain open.'))
     x = prepared
-    control=g.input('internal_control','SourceDILUTEDINTERNALCONTROL stock; actualidentity/amountunassigned',K.MOLECULAR)
+    control_view = Scene()
+    control_view.strand("internal control", [role("Diluted internal control; molecular identity unresolved")])
+    control = g.input('internal_control', 'Diluted internal control stock',
+                      K.MOLECULAR, state=control_view, source=recovery_source)
+    loading_view = deepcopy(x.state)
+    control_strand = control.state.strands["internal control"]
+    loading_view.strand("internal control", control_strand.segs,
+                        label="Separate control mixed with the prepared FLAM-seq library")
     load_mix=g.input('load_mix','SourceDTT/SequelAdditive/SequelComplexDilutionBuffer',K.CONDITION)
     loaded = g.product('loaded_preparation', 'Prepared template and internal control mixed for the SMRT cell',
-                       K.MOLECULAR, state=x.state)
+                       K.MOLECULAR, state=loading_view)
     g.react('loading_pool', 'Make an 85 µL template and control mix per SMRT cell', S.POOL,
             ((x, R.TEMPLATE), (control, R.TEMPLATE), (load_mix, R.CONDITION)),
             (loaded,), source=recovery_source)
@@ -434,7 +442,8 @@ def protocol_graph():
     g.declare_reviewed_scope((cell.id, sequencer.id, run_design.id, 'load_smrt_cell', library.id),
                              run_source)
     g.sequence(library, SequencingPlan(
-        acquisition='unspecified',
+        acquired_roles=("Polymerase read",),
+        read_uses={"Polymerase read": "Yes — derive CCS reads for FLAM-seq analysis"},
         limitation='Sequel Sequencing Kit 3.0 with diffusion loading and a 360–600 min movie. '
                    'CCS applies a minimum of three passes. Exact SMRTbell and priming geometry '
                    'and N10 identifier assignment remain open. Run Design uses insert-size-specific '

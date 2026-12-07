@@ -48,16 +48,16 @@ def sequencing(graph) -> str:
     plan = graph.sequencing['submitted_library']
     lib = plan.library
     rows = []
-    for primer, hit in Q.primer_landings():
+    for primer, hit in Q.primer_landings(lib):
         rows.append((html.escape(primer.role), html.escape(primer.name),
                      html.escape(", ".join(hit.covers)),
                      f"<code>{html.escape(hit.reads)}</code>&hellip;"))
     return f'''<h2>Sequencing</h2>
-{info('This panel shows Quartz-Seq2 v3.2. The separate v3.1 recipe specifies 22 bases for Read 1, 6 for Index 1 and 64–118 for Read 2.')}
+{info('This panel shows the retained Quartz-Seq2 v3.2 daughter. The run acquires 63 bases for Read 2, which the paper typically trims to 62 bases during processing. The separate v3.1 recipe specifies 22 bases for Read 1, 6 for Index 1 and 64–118 for Read 2.')}
 {sp.diagram(lib, plan.primers)}
 {table(("Read", "Primer", "Primer site", "First bases"), rows)}
 <h3>Read 1 barcode layout</h3>
-{table(("Cycles", "Content"), Q.read1_layout(), scroll=False)}
+{table(("Cycles", "Content"), Q.read1_layout(lib), scroll=False)}
 {sp.read_content_table(lib, plan.primers, plan.read_lengths,
     read_uses=plan.read_uses, acquired_roles=plan.acquired_roles)}
 '''

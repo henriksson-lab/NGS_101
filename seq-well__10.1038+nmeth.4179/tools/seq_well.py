@@ -138,9 +138,9 @@ def primer_landings(lib: Construct|None=None):
     return out
 
 
-def read1_layout() -> list[tuple[str,str]]:
+def read1_layout(lib: Construct | None = None) -> list[tuple[str, str]]:
     return [(x.cycles, x.feature.label) for x in
-            sp.feature_spans(final_library(), SEQ_PRIMERS, {"Read 1": 20})]
+            sp.feature_spans(lib or final_library(), SEQ_PRIMERS, {"Read 1": 20})]
 
 
 MASTER = "Seq-Well Master Protocol V1.0 (2/13/2017), Nature Methods MOESM238"
@@ -453,17 +453,30 @@ def protocol_graph() -> ProtocolGraph:
                                  "The Master Protocol does not assign the remaining stock."))
     loading_buffer = graph.input("nextseq_buffer", "HT1 for the final loading dilution",
                                  MaterialKind.CONDITION, source=loading_source)
-    loaded = graph.product("nextseq_library", "NextSeq library at the recommended loading concentration",
-                           MaterialKind.LIBRARY, state=aliquot.state)
+    loading_stock = graph.product("nextseq_loading_stock", "NextSeq library at the recommended loading concentration",
+                                  MaterialKind.LIBRARY, state=aliquot.state)
     graph.react("prepare_denatured_library", "Dilute the transferred aliquot to the recommended 2.2 pM",
                 StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (loading_buffer, InputRole.CONDITION)),
-                (loaded,), changes_molecule=False, source=loading_source)
+                (loading_stock,), changes_molecule=False, source=loading_source)
+    custom_read1 = graph.input("custom_nextseq_read1", "Custom NextSeq Read 1 primer",
+                               MaterialKind.OLIGO,
+                               state=Construct([Segment("Seq-Well Read 1", CUSTOM_R1)]),
+                               source=loading_source)
+    loaded = graph.product("nextseq_library", "Seq-Well library presented for NextSeq acquisition",
+                           MaterialKind.LIBRARY, state=loading_stock.state)
+    graph.react("submit_nextseq_library", "Present the diluted library and separate custom Read 1 primer",
+                StepKind.GENERIC, ((loading_stock, InputRole.TEMPLATE),
+                                   (custom_read1, InputRole.STRUCTURAL)), (loaded,),
+                changes_molecule=False, source=loading_source)
     graph.declare_reviewed_scope(("library_denaturant", "denature_library_for_loading",
                                   tris.id, "neutralize_denatured_library", first_ht1.id,
                                   "dilute_neutralized_library", "allocate_nextseq_dilution", loading_buffer.id,
-                                  "prepare_denatured_library", loaded.id), loading_source)
+                                  "prepare_denatured_library", loading_stock.id,
+                                  custom_read1.id, "submit_nextseq_library", loaded.id), loading_source)
+    sequenced = Construct(loaded.state.strands["library strand"].segs,
+                          name="Selected strand in the Seq-Well NextSeq loading stock")
     graph.sequence(loaded, SequencingPlan(
-        library=final, primers=SEQ_PRIMERS, acquired_roles=tuple(lengths), read_lengths=lengths,
+        library=sequenced, primers=SEQ_PRIMERS, acquired_roles=tuple(lengths), read_lengths=lengths,
         read_length_basis="recommended",
         read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex", "Read 2": "include"},
         limitation="The original HEK293 population experiment names a NextSeq 500. The Master "

@@ -403,7 +403,7 @@ def protocol_graph():
     second_beads = graph.input("second_size_selection_beads", "Fresh SPRIselect for the 1.2× stage",
                               MaterialKind.SELECTION, source=ATAC_GUIDE + " Step 4.2")
     eluate = graph.product("size_selection_eluate", "Recovered double-sided size-selection eluate",
-                           MaterialKind.LIBRARY, state=library.state)
+                           MaterialKind.LIBRARY, state=supernatant.state)
     short_fragments = graph.product("second_size_selection_rejects",
                                     "Short fragments, primers and wash fractions", MaterialKind.WASTE)
     graph.react("second_size_selection", "Bind the retained library, wash and elute",
@@ -412,14 +412,14 @@ def protocol_graph():
                 (eluate, short_fragments))
     graph.discard(short_fragments, "Excluded from the recovered library eluate.")
     selected = graph.product("size_selected_library", "size-selected nano-CT library",
-                             MaterialKind.LIBRARY, state=library.state)
+                             MaterialKind.LIBRARY, state=eluate.state)
     qc_source = "Published nano-CT Methods, Single-cell indexing and library preparation."
     assays = (
         ("qubit", "Qubit dsDNA HS assay", "Library concentration"),
         ("bioanalyzer", "Bioanalyzer High Sensitivity DNA kit", "Library size distribution"),
     )
     aliquots = tuple(graph.product("library_" + key, "Independent aliquot for " + label,
-                                   MaterialKind.QC) for key, label, _ in assays)
+                                   MaterialKind.QC, state=eluate.state) for key, label, _ in assays)
     graph.react("library_qc_allocation", "Reserve material for concentration and size checks",
                 StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),), (selected, *aliquots),
                 source=qc_source)
@@ -432,8 +432,10 @@ def protocol_graph():
         graph.mark_terminal(Terminal(result.id, Disposition.QC, "Independent analytical material."))
         graph.declare_reviewed_scope((condition.id, "measure_" + key), qc_source)
     graph.sequence(selected, SequencingPlan(
-        library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
-        acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS))
+        library=selected.state, primers=tuple(SEQ_PRIMERS),
+        acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS,
+        limitation="Published NovaSeq v1.5 profile uses custom Read 1 and Index 2 primers. "
+                   "The recovered library displays the representative BcdB modality."))
     graph.declare_reviewed_scope((
         "nuclei", "primary_antibodies", "loaded_mea", "nanobody_tn5",
         "target_chromatin", "mea_tagment", "barcoding_enzyme", "gap_fill",

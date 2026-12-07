@@ -316,7 +316,11 @@ def protocol_graph():
             S.GENERIC, ((b.x, R.TEMPLATE), (sequencer, R.CONDITION)), (lib,),
             changes_molecule=False, source=size_source)
     g.declare_reviewed_scope((sequencer.id, 'library_load', lib.id), size_source)
+    retained_indexed_copy = Construct(
+        lib.state.strands["top"].segs, name="Selected PE2_MPX-indexed 5PSeq descendant",
+    )
     g.sequence(lib, SequencingPlan(
+        library=retained_indexed_copy,
         acquired_roles=('Read 1', 'Read 2'),
         deposited_reads=(DepositedReadLayout(
             'SRR1646629', (('Read 1', 43),),

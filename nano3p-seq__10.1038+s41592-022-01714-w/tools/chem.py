@@ -6,13 +6,13 @@ from chemdraw import Construct,Scene,Segment
 from adapter_ligation import reported_adapter_end
 from protocol_graph import Disposition,Terminal,InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Highlight,AnnotationSlot
 from protocol_model import molecule,role
-from nano3p_chem import R_RNA,D_DNA,COMPA_DNA,final_library,oligos
+from nano3p_chem import R_RNA,D_DNA,COMPA_DNA,oligos
 TITLE='Nano3P-seq — Nanopore3′-end capture'
 NOTES='01_nano3p_seq.html'
 SOURCE='Begik et al., Nature Methods(2023), <a href="https://doi.org/10.1038/s41592-022-01714-w">doi:10.1038/s41592-022-01714-w</a>; published Methods and SupplementaryProtocol.'
 SUMMARY='TGIRT starts on an RNA/DNA duplex and template-switches onto native RNA3′ends; CompA provides a local duplex/A-overhang end for PCR-free AMX ligation.'
 CAVEAT='Selected Methods route uses50ngRNA/1µLTGIRT and100µL AMX ligation. Source100ng/2µLTGIRT and smaller supplementary ligation are distinct alternatives. Native RNA and blocked starterRNA persist through RT until RNase; cDNA remains single stranded apart from CompA-bound handle. The single AMX 3′ dT end is inferred from the published CompA A overhang and the historical SQK-DCS109 end-prep/ligation protocol. The motor-adapter body and opposite strand junction remain unresolved.'
-FINAL_LIBRARY=final_library()
+FINAL_LIBRARY=None
 SEQ_PRIMERS=()
 FINAL_CAPTION='PCR-free cDNA contains the actual D_DNA handle and RNA-derived copy. The inferred AMX 3′ dT forms the sequenced-strand junction to the D_DNA handle.'
 SEQUENCING_MECHANISM='nanopore_motor'
@@ -134,8 +134,19 @@ def protocol_graph():
     g.declare_reviewed_scope((sequencing_buffer.id, loading_beads.id, 'prepare_loading_mix',
                               'primed_flow_cell', 'load_library', loaded.id),
                               loading_source)
-    g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=('Nanopore strand',),
-                                     limitation=SEQUENCING_INTRO+' '+SEQUENCING_UNAVAILABLE))
+    read_strand = Construct(loaded.state.strands['cDNA'].segs,
+                            name='AMX-bearing strand of the recovered Nano3P cDNA')
+    g.sequence(loaded, SequencingPlan(
+        library=read_strand, acquired_roles=('Nanopore strand',),
+        limitation=SEQUENCING_INTRO + ' ' + SEQUENCING_UNAVAILABLE
+        + ' The proposed sequencing strand comes from the loaded AMX/CompA state; '
+          'the bound CompA strand is drawn separately.',
+    ))
     g.annotate(Highlight('ligate_motor','Published condition alternatives','This graph selects article Methods100µLligation. SupplementaryProtocol lists22.5µLcDNA+2.5µLAMX+25µLligasemix and90°CCompA anneal; article lists100µLligation and94°Canneal. These are retained as separate stated recipes, not silently merged.',slot=AnnotationSlot.AFTER_WORKFLOW))
     g.declare_reviewed_scope(('rna','rt_starter','reverse_transcriptase','template_switch_rt','rnase_cocktail','digest_rna','first_cleanup','purify_cdna','compa','anneal_compa','motor_adapter','adapter_ligase','ligate_motor','motor_cleanup','motor_cleanup_step','library'),SOURCE)
     return g.require_publishable()
+
+
+
+def final_rows():
+    return protocol_graph().materials["loaded_library"].state.rows()

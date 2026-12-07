@@ -6464,3 +6464,13 @@ library into the acquisition plan and retain distinct sample, control
 and peer-library contributions. Check primer landings only on the source
 scope that establishes them. Use the original run description for
 cycles and indexes where its sample and preparation match.
+
+### Checkpoint 11960 carry library identifiers through physical selection
+
+Review documented and disabled graphs where a cleanup, capture or
+allocation produces a fresh library view with different or missing
+identifiers. Check which source-defined barcode, UMI or sample index
+has already been installed on the selected molecular class, then carry
+that feature through the actual retained branch. Keep peer libraries
+independent and leave acquisition unassigned where no source describes
+the matching run.

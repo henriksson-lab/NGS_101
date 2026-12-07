@@ -36,12 +36,12 @@ def sequencing(graph)->str:
     plan = graph.sequencing["nextseq_library"]
     lib = plan.library
     rows=[]
-    for p,h in S.primer_landings(): rows.append((html.escape(p.role),html.escape(p.name),html.escape(", ".join(h.covers)),f"<code>{html.escape(h.reads)}</code>&hellip;"))
+    for p,h in S.primer_landings(lib): rows.append((html.escape(p.role),html.escape(p.name),html.escape(", ".join(h.covers)),f"<code>{html.escape(h.reads)}</code>&hellip;"))
     return f'''<h2>Sequencing</h2>
 {info('The Master Protocol gives this layout for multiplexed MiSeq or NextSeq sequencing. Read 1 uses the custom primer. Its length can vary with the bead lot.')}
 {sp.diagram(lib,plan.primers)}
 {table(("Read","Primer","Primer site","First bases"),rows)}
-<h3>Read 1 layout</h3>{table(("Cycles","Content"),S.read1_layout(),scroll=False)}
+<h3>Read 1 layout</h3>{table(("Cycles","Content"),S.read1_layout(lib),scroll=False)}
 {sp.read_content_table(lib, plan.primers, plan.read_lengths,
     read_uses=plan.read_uses, acquired_roles=plan.acquired_roles,
     read_length_basis=plan.read_length_basis)}

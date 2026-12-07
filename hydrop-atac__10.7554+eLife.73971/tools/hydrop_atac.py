@@ -370,7 +370,7 @@ def protocol_graph() -> ProtocolGraph:
     sizing_source = "Published HyDrop-ATAC Methods and cited protocol bxsbpnan, double-sided purification"
     first_beads = graph.input("size_first_beads", "0.4× AMPure beads", MaterialKind.SELECTION)
     supernatant = graph.product("size_supernatant", "Retained supernatant after first bead cut",
-                                MaterialKind.MOLECULAR, state=final)
+                                MaterialKind.MOLECULAR, state=amplified.state)
     first_pellet = graph.product("size_first_pellet", "Excluded first bead pellet", MaterialKind.WASTE)
     graph.react("size_first", "Retain the supernatant after the 0.4× bead cut", StepKind.CLEANUP,
                 ((amplified, InputRole.TEMPLATE), (first_beads, InputRole.SELECTION)),
@@ -378,7 +378,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(first_pellet, "Separated at the first bead cut")
     second_beads = graph.input("size_second_beads", "AMPure beads to 1.2× total",
                               MaterialKind.SELECTION)
-    library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final)
+    library = graph.product("library", final.name, MaterialKind.LIBRARY, state=supernatant.state)
     excluded = graph.product("size_second_excluded", "Second supernatant and wash fractions",
                              MaterialKind.WASTE)
     graph.react("size_second", "Recover the final library at 1.2× and elute in EB-DTT",
@@ -393,7 +393,7 @@ def protocol_graph() -> ProtocolGraph:
     quant = graph.product("qubit_aliquot", "Final library aliquot for Qubit quantification",
                           MaterialKind.QC)
     retained = graph.product("library_stock_after_qc", "Retained library stock after analytical allocation",
-                             MaterialKind.LIBRARY, state=final)
+                             MaterialKind.LIBRARY, state=library.state)
     graph.react("allocate_final_qc", "Allocate separate Qubit and Bioanalyzer aliquots",
                 StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (sizing, quant, retained),
                 changes_molecule=False, source=qc_source)
@@ -401,7 +401,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.mark_terminal(Terminal(quant.id, Disposition.QC, "Outside the library stock."))
     pooling_source = "Paper-linked HyDrop-ATAC v1.0, protocols.io bxsbpnan, bulk PCR and sample index guidance."
     contribution = graph.product("selected_pool_aliquot", "Selected contribution from the retained library",
-                                 MaterialKind.LIBRARY, state=final)
+                                 MaterialKind.LIBRARY, state=retained.state)
     reserve = graph.product("pooling_remainder", "Remaining retained library outside this pool, if any",
                             MaterialKind.LIBRARY, state=retained.state)
     graph.react("allocate_pool_aliquot", "Allocate a library contribution for the pooled option",
@@ -433,12 +433,13 @@ def protocol_graph() -> ProtocolGraph:
                 (submitted,), changes_molecule=False, source=run_source)
     graph.declare_reviewed_scope((platform.id, "submit_library", submitted.id), run_source)
     graph.sequence(submitted,SequencingPlan(
-        library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(lengths),read_lengths=lengths,
+        library=contribution.state,primers=SEQ_PRIMERS,acquired_roles=tuple(lengths),read_lengths=lengths,
         read_uses={"Read 1":"include","Index 1 (i7)":"extract",
                    "Index 2 (i5)":"demultiplex","Read 2":"include"},
         limitation="The published HyDrop-ATAC run uses a NextSeq 500 or 2000. Index 1 "
-                   "carries the cell barcode and Index 2 carries the sample index. "
-                   "The primers shown are the standard Nextera references."))
+                   "reads the cell-barcode interval; processing removes its intervening adapter "
+                   "sequences. Index 2 reads the sample index that distinguishes the separate pool "
+                   "contributions. The primer map uses the selected contribution and standard Nextera references."))
     graph.declare_reviewed_scope((
         "bead_precursor","barcode_plates","bead_polymerase","bead_synthesis","nuclei",
         "transposome","transposome_roles","tagment","droplet_device","partition","dtt","release_bead",

@@ -263,6 +263,11 @@ def protocol_graph():
             StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
             (loaded,), changes_molecule=False, source=qc_source)
     g.declare_reviewed_scope((instrument.id, 'load_library', loaded.id), qc_source)
-    g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,acquisition='unspecified',limitation=SEQUENCING_INTRO+' '+SEQUENCING_UNAVAILABLE))
+    g.sequence(loaded, SequencingPlan(
+        library=loaded.state, acquisition='unspecified',
+        limitation=SEQUENCING_INTRO + ' ' + SEQUENCING_UNAVAILABLE
+        + ' Cutadapt assigns sample identity from the first 10 bases of the source '
+          'ligation adapters, then trims the two leading RN bases. This processing '
+          'does not establish which physical index reads were acquired.'))
     g.declare_reviewed_scope(('native_trna','adapter_precursor','mth','preadenylate','adapter_ligase','adapter_ligation','ligation_gel','ligation_cleanup','rt_oligo','tgirt','reverse_transcription','rna_hydrolysis','hydrolyse_rna','cdna_size_selection','select_cdna','circligase','circularize','circle_aliquot_rule','sample_circles','library_forward','library_reverse','library_polymerase','first_library_extension','indexed_reverse_extension','library_pcr','library_cleanup','library_purify','library_library'),SOURCE)
     return g.require_publishable()

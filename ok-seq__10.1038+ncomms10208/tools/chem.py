@@ -41,8 +41,8 @@ FINAL_LIBRARY=Construct([
     Segment("six-base i7 reverse complement","N"*6,"cbc",placeholder=True,feature=I7_FEATURE),
     Segment("P7 reverse complement",il.P7_RC,"p7")],name="OK-seq library")
 SEQ_PRIMERS=(sp.custom("Read 1","OK-seq custom Read 1",CUSTOM_READ1,
-                       "Petryk et al. 2016 Methods, Library amplification and sequencing"),sp.TRUSEQ["I1"])
-_problems=sp.verify(FINAL_LIBRARY,SEQ_PRIMERS,required_roles=("Read 1","Index 1 (i7)"))
+                       "Petryk et al. 2016 Methods, Library amplification and sequencing"),)
+_problems=sp.verify(FINAL_LIBRARY,SEQ_PRIMERS,required_roles=("Read 1",))
 if _problems: raise ValueError("invalid OK-seq endpoint: "+"; ".join(_problems))
 def native_linked_strand():
     """One strand carrying both covalently ligated adapters."""
@@ -60,9 +60,9 @@ SEQUENCING_INTRO = (
     "trimming, reads longer than 10 bases are eligible for alignment. Crick-mapped reads "
     "count toward rightward forks and Watson-mapped reads toward leftward forks."
 )
-ACQUIRED_ROLES=("Read 1","Index 1 (i7)")
+ACQUIRED_ROLES=("Read 1",)
 READ_LENGTHS={"Read 1":51}
-READ_USES={"Read 1":"include","Index 1 (i7)":"demultiplex"}
+READ_USES={"Read 1":"include"}
 def oligos():
     return [oligo("A1 Watson",(Segment("A1 Watson",A1_WATSON),)),
             oligo("A1 Crick",(Segment("random overhang","N"*6,placeholder=True),Segment("paired arm",A1_CRICK[6:])),),
@@ -227,11 +227,11 @@ def protocol_graph():
     graph.declare_reviewed_scope((instrument.id, read_primer.id, "submit_library", submitted.id),
                                  run_source)
     graph.sequence(submitted, SequencingPlan(
-        library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
+        library=submitted.state, primers=SEQ_PRIMERS,
         acquired_roles=ACQUIRED_ROLES, read_lengths=READ_LENGTHS,
-        read_uses=READ_USES, unassigned_roles=("Index 2 (i5)",),
+        read_uses=READ_USES, unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
         limitation="The published HiSeq 1000 run reports a 51-base single read. The cBot uses the "
-                   "named custom primer. The physical i7 index has six bases and its acquired cycle count "
-                   "remains unassigned."))
+                   "named custom primer. The PCR product carries a six-base i7 index and the Methods "
+                   "report demultiplexing, with indexed acquisition roles and cycle counts unassigned."))
     graph.declare_reviewed_scope(tuple(reviewed),source)
     return graph.require_publishable()

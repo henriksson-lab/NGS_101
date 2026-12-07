@@ -411,7 +411,7 @@ def _chia_graph(spec):
                 StepKind.GENERIC, ((selected, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope((instrument.id, "load_library", loaded.id), acquisition_source)
-    graph.sequence(loaded, SequencingPlan(library=spec.FINAL_LIBRARY,
+    graph.sequence(loaded, SequencingPlan(library=loaded.state,
                                             primers=tuple(spec.SEQ_PRIMERS),
                                             acquired_roles=("Read 1", "Read 2"),
                                             unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
@@ -425,7 +425,9 @@ def _chia_graph(spec):
                                             ),
                                             read_uses={"Read 1": "extract_then_include", "Read 2": "not_used"},
                                             limitation="Supplementary Note 1 uses only Read 1 for the published analysis. "
-                                                       "Read 2 was acquired for future analysis. ChIA-DropBox groups mapped "
+                                                       "Read 2 was acquired for future analysis. The publication reports 150-base reads; "
+                                                       "the selected ENA metadata separately establishes a 151-base first read. "
+                                                       "ChIA-DropBox groups mapped "
                                                        "reads by GEM barcode and merges overlapping alignments to infer fragments. "
                                                        "These are computational groupings of separate sequenced molecules. "
                                                        "The Genome v2 guide recommends eight i7 cycles and zero i5 "
