@@ -1,3 +1,4 @@
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -70,8 +71,9 @@ def keep_supernatant(b,key,label,beadlabel):
     g=b.g;y=g.product(key+'_supernatant','Actualretainedsupernatant; recovery/sizeselectivityunassigned',K.MOLECULAR,state=b.x.state);w=g.product(key+'_bead_fraction','Actualremovedbead-boundfraction',K.WASTE);g.react(key,label,S.CLEANUP,((b.x,R.TEMPLATE),b.stock(key+'_beads',beadlabel,K.SELECTION,R.SELECTION),b.cond(key+'_condition','SourceRT5min; physicalfractionselectionnotperfectsizepurity')),(y,w));g.discard(w,'Actualbead-boundfractionexcludedbyselectedsourceoperation');b.x=y
 
 def polish(b,key):
-    body = Segment('Unassigned fragment interior', 'XXXXXXXX', placeholder=True)
-    blunt = Scene.duplex([body], label='Selected blunt fragment')
+    body = (b.x.state.strands['top'].segs if key == 'polish2'
+            else (Segment('Unassigned fragment interior', 'XXXXXXXX', placeholder=True),))
+    blunt = Scene.duplex(body, label='Selected blunt fragment')
     b.op(key,'INFERRED — polish fragment ends to a blunt duplex',S.END_REPAIR,(b.stock(key+'_t4pol','ActualT4DNApolymerase'),b.stock(key+'_klenow','ActualDNApolymeraseIlargeKlenowfragment'),b.stock(key+'_pnk','ActualT4PNK'),b.stock(key+'_supplies','Actualendpolishbuffer/nucleotide/cofactorsupplies; identities/doses/packagingunassigned',K.MOLECULAR,R.STRUCTURAL)),product='End-polished DNA preparation; residual heterogeneous end classes remain unassigned', state=blunt, inferred=True)
 
 def ligase_supply(b,key):
@@ -106,6 +108,10 @@ def protocol_graph():
             S.GENERIC, ((b.x, R.TEMPLATE),), (fragment_a, other_fragments),
             changes_molecule=False)
     b.x = fragment_a
+    first = fragment_a.state.strands['top'].segs[0]
+    second = replace(other_fragments.state.strands['top'].segs[0], name='Second genomic fragment')
+    concatemer = Scene.duplex([first, second], label='Representative random two-fragment concatemer')
+    concatemer.junction('top', first.name, second.name, 'Representative concatemer joint')
     b.op('concatenate', 'Ligate end-polished fragments to make chimeric DNA', S.LIGATION,
          ((other_fragments, R.STRUCTURAL), *ligase_supply(b, 'concat'),
           b.cond('concat_time', '15 min at room temperature')),
@@ -113,7 +119,8 @@ def protocol_graph():
              'The reference fragments show the intended blunt ends. Actual partners, '
              'terminal phosphorylation and sealed junctions remain unassigned.',
              fragment_a.state, other_fragments.state),
-         product='Chimeric DNA with residual unligated fragments and other products')
+         product='Chimeric DNA with residual unligated fragments and other products',
+         state=concatemer, inferred=True)
     clean(b,'concat_clean','1.6xAMPureXP');polish(b,'polish2')
     inserts = Construct(b.x.state.strands['top'].segs)
     tailed = dA_tailed_scene(EndPreparedDuplex(inserts, five_prime_phosphate=None),
@@ -125,7 +132,7 @@ def protocol_graph():
     adapted = Scene()
     adapted.strand('adapted', (
         Segment('adapter-derived end', '[adapter]', placeholder=True),
-        Segment('concatenated DNA fragment', '[genomic intervals]', placeholder=True),
+        *b.x.state.strands['top'].segs,
         Segment('opposite adapter-derived end', '[adapter]', placeholder=True),
     ), label='Representative adapter-bearing concatemer')
     adapted.note('adapted', 'Exact junctions, complementary strand arrangement and residual product classes remain unresolved.')
@@ -145,7 +152,7 @@ def protocol_graph():
     f=g.product('pcr_forward','ActualfunctionalforwardPCRprimerclass; wholeorders/speciescountunassembled',K.OLIGO,state=unknown_scene());r=g.product('pcr_reverse','ActualfunctionalreversePCRprimerclass; wholeorders/speciescountunassembled',K.OLIGO,state=unknown_scene());g.react('pcr_primer_parts','Exposefunctionalcomponents ofactualaggregatePCRprimerinventory; not claimedcopackagingoradditionalfreshdoses',S.GENERIC,((primers,R.TEMPLATE),),(f,r),changes_molecule=False)
     amplified = Scene.duplex([
         Segment('Unassigned amplified adapter flank', 'XXXX', placeholder=True),
-        Segment('Copied host genomic concatemer', 'XXXXXXXX', placeholder=True),
+        *b.x.state.strands['adapted'].segs[1:-1],
         Segment('Unassigned opposite amplified adapter flank', 'XXXX', placeholder=True),
     ], label='Selected amplified host concatemer duplex in the PCR mixture')
     amplified.note('top', 'The joined genomic intervals persist in the amplified class. '

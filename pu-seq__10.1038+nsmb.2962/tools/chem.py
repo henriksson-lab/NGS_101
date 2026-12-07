@@ -105,8 +105,12 @@ def protocol_graph():
     x = cleanup(g, 'gel', 'Run the 2% TBE gel at 100 V for 2 h, stain with 5 µg/mL acridine orange for 2 h, '
                 'destain overnight, and excise the 300–500 bp interval',
                 x, pop('Selected gel interval containing single-stranded DNA and gel matrix'))
+    selected_ssdna = Scene()
+    selected_ssdna.strand('recovered ssDNA', [role('Representative retained ssDNA fragment interval')],
+                           label='Original DNA recovered from the 300–500 bp gel region; native ends open')
+    selected_ssdna.strand('co-recovered species', [role('Additional recovered DNA and other carryover')])
     x = cleanup(g, 'gel_extraction', 'Recover selected single-stranded DNA with NucleoSpin',
-                x, pop('Recovered single-stranded DNA in the selected size interval; exact ends unassigned'))
+                x, selected_ssdna)
     x=select_source_input(g,'copy_input',x,'Actual100ng purified source ssDNA for BioPrime duplex conversion')
     supplies=g.input('copy_supplies','Actual BioPrime/dNTP inventory; packaging, number of stocks and kit internals unassembled',K.MOLECULAR)
     copy_nt=g.product('copy_nt','Actual dATP,dCTP,dGTP,dUTP contribution; dTTP substituted by dUTP in source copy reaction',K.MOLECULAR)
@@ -116,8 +120,9 @@ def protocol_graph():
                            K.OLIGO, state=mixture(('random primer pool', (octamer,))))
     copy_buffer=g.product('copy_buffer','Actual DNA-copy reaction-buffer class; recipe unreviewed',K.CONDITION)
     g.react('copy_components','Expose source DNA-copy supply classes; inventory grouping, not a documented premix',S.GENERIC,((supplies,R.STRUCTURAL),),(copy_nt,copy_enzyme,copy_priming,copy_buffer),changes_molecule=False)
-    copy_body = Segment('original DNA region', 'XXXX', placeholder=True)
-    copy_view = Scene.duplex((copy_body,), label='Representative original DNA paired with a dU-bearing copy')
+    copy_body, = x.state.strands['recovered ssDNA'].segs
+    copy_view = Scene.duplex((copy_body,), unpaired=(copy_body.name + "'",),
+                             label='Representative original DNA paired with a dU-bearing copy')
     copy_view.note('bottom', 'For the representative pair, the copied strand incorporates dU instead of dT.')
     copy_view.strand('other species', [role('incomplete products, priming oligos and reaction remnants')])
     copied=g.product('copy_product','Original ssDNA with dU-bearing complementary DNA and incompletely copied/reagent classes; exact geometry unassembled',K.MOLECULAR,state=copy_view)
@@ -176,7 +181,8 @@ def protocol_graph():
     beads = g.input('insert_selection_condition', 'AMPure XP for the 250–600 bp insert selection',
                     K.SELECTION, source=library_source)
     selected_view = Scene.duplex(
-        [copy_body], label='Paired insert in the retained size-selected adapter-bearing DNA',
+        [copy_body], unpaired=(copy_body.name + "'",),
+        label='Paired insert in the retained size-selected adapter-bearing DNA',
     )
     selected_view.note('bottom', 'The selected dU-bearing copy retains unassigned dU positions. '
                        'Its adapter ends and occupied bonds lie outside this view.')
@@ -209,7 +215,8 @@ def protocol_graph():
     program = g.input('pcr_program', '13-cycle program after delayed USER treatment',
                       K.CONDITION, source='Pu-seq Methods: Library production and sequencing')
     recovered_view = Scene.duplex(
-        [copy_body], label='INFERRED — regional paired insert from the selected original strand',
+        [copy_body], unpaired=(copy_body.name + "'",),
+        label='INFERRED — regional paired insert from the selected original strand',
     )
     recovered_view.note('top', 'Native adapter ends and index assignments lie outside this view.')
     amplified_view = deepcopy(recovered_view)

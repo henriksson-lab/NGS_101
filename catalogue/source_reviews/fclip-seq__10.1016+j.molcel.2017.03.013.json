@@ -9,7 +9,7 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "inspection_scope": "Actualofficial2017mainPDFstandardextra-sourceattemptHTTP403; definingMethods/chemistrybodyunread. DirectScienceDirect2017pagealso403.",
-      "reason": "StandardgenericDOIroutefoundnoopenfulltext; standarddeclaredofficialPDFreturnedHTTP403. No challengebypass orrecipeequivalence substitution.",
+      "reason": "The author-lab publication list points to the same DOI without an alternate Methods file. The exact Cell PDF still did not open; the published supplements and sample-specific deposited record remain separately scoped.",
       "pass_1": null,
       "pass_2": null
     },
@@ -39,7 +39,8 @@
       "inspection_scope": "2017 publisher Supplementary Table S5; 2019 publisher abstract and article identity",
       "pass_1": null,
       "pass_2": null,
-      "reason": "The publisher exposes the 2019 abstract and excerpts but the full Methods and reagent tables were unavailable."
+      "reason": "The laboratory links to the publisher route, which did not open. The coauthor institution provides a DOI-matched abstract and citation for the 2019 follow-on, but not the complete Methods or ordering tables. The later workflow is not evidence of study-specific 2017 reagents.",
+      "additional_original": "https://snu.elsevierpure.com/en/publications/fclip-seq-for-transcriptomic-footprinting-of-dsrna-binding-protei/"
     },
     {
       "id": "published_table_s5_oligos",

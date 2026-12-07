@@ -29,7 +29,7 @@
       "availability": "unavailable",
       "reason": "ExactdeclaredpublisherstandardrouteactualHTTP403; finalbody notread.",
       "relevance": "relevant",
-      "inspection_scope": "Notread; associatedAM/finalequivalenceunverified, notsourceabsence.",
+      "inspection_scope": "Also checked the exact PII Cell Press PDF and journal full-text routes. Neither returned the published body. The separate STAR Protocols original remains a later procedure.",
       "pass_1": null,
       "pass_2": null
     },
@@ -119,6 +119,20 @@
         "Publisher Version of Record Methods and exact underlying library/reagent assignment across manuscript catalog references."
       ],
       "verification": "12 local checks passed; source review schema validated."
+    },
+    {
+      "round": "post-12080",
+      "reviewer": "checkpoint_12100_library_source_reader",
+      "date": "2026-12-07",
+      "documents": 1,
+      "scope": "Benign host sequencing library source identity and boundary",
+      "locations": "Defining PII S109727652200483X on Cell Press and the Arango et al. 2022 STAR Protocols Library preparation section.",
+      "findings": "The separate laboratory protocol and author manuscript cannot establish the defining final historical kit assignment. No source closes the E7770 versus directional-kit ambiguity for the study.",
+      "oligo_scraper": "Ran the locator on the cached source bundle. No new oligo assignment made.",
+      "deferred": [
+        "Exact study-specific chemistry and acquisition assignments left under existing gates."
+      ],
+      "verification": "Focused protocol suite and private preview."
     }
   ],
   "linked_information": {
@@ -140,9 +154,9 @@
     "date": "2026-10-30",
     "type": "same_source_implementation_recheck_not_absence_pass_2",
     "documents": 2,
-    "scope": "SameclosedassociatedAMNIHMS1809916/PMC9361928main95\u2013101/231/KeyResources1081\u20131085 andactualassociatedcorrectionNIHMS1822996/PMC9365200wholebody. No neworiginals/network/finalpublisherbody/vendor/STAR/predecessorrecipe opened.",
+    "scope": "SameclosedassociatedAMNIHMS1809916/PMC9361928main95–101/231/KeyResources1081–1085 andactualassociatedcorrectionNIHMS1822996/PMC9365200wholebody. No neworiginals/network/finalpublisherbody/vendor/STAR/predecessorrecipe opened.",
     "findings": [
-      "SourceNaBH4reductionproducesreactedtetrahydro-ac4Cclass, notliteralRNA C\u2192U conversion. C:Tsequencingmismatchisreadout; incompleteconversionandotherNaBH4-reactiveRNAclassesareexplicit. Noabsolute25percentmRNAconversion/stoichiometry orperfectchemicalselectioninferred.",
+      "SourceNaBH4reductionproducesreactedtetrahydro-ac4Cclass, notliteralRNA C→U conversion. C:Tsequencingmismatchisreadout; incompleteconversionandotherNaBH4-reactiveRNAclassesareexplicit. Noabsolute25percentmRNAconversion/stoichiometry orperfectchemicalselectioninferred.",
       "IndependentWTandNAT10-nullTRIzolRNAstocks, separateDNase/1ugselections/ribodepletion/reduction, actual100mMNaBH4/20ul55Cdark1h/10minventing,15ugmllinearacrylamidecarrier/NaOAcethanol recovery andRT48Clibrarypreparation matchselectedmain231. NoMgfragmentation,acidicNaCNBH3/TGIRT orunassignedstockpackaginginherited.",
       "Kitoligo/RT/nucleotideinventoryclassesexplicitwithwholebodies/formulations/stockcounts unassembled. Sourcebiologicalreplicatecontributions/multiplexing/loadinganduntransferredstocksareseparate; noexactpoolratiosorindexassignmentinvented.",
       "Associatedmain231versusKeyResourcesrRNA/librarycatalogueIDsbothretainedwithoutcurrentkit-equivalenceclaim. Actualassociatedcorrectioniscryo-EMhydrogenbonddistance/figurelabelscope; noNGSrecipechangeassertedbeyondinspectedbody. Fullfinal/AMchemistryequivalenceremainsunverified. No blockingimplementationdefectfoundinselectedscope."

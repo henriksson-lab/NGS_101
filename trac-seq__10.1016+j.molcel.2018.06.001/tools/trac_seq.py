@@ -77,16 +77,17 @@ def render_page():
     ))
 
 
-def ligated_rna_scene(*, five_prime=False, primed=False):
+def ligated_rna_scene(recipient, donor, *, rt_primer=None):
+    """Carry the selected RNA strand and supplied SR adapter into its local product."""
+    attached_at_five = rt_primer is not None
+    parts = [*donor, *recipient] if attached_at_five else [*recipient, *donor]
     scene = Scene()
-    segments = (ADAPTER_5, RNA_FRAGMENT, ADAPTER_3) if five_prime else (RNA_FRAGMENT, ADAPTER_3)
-    scene.strand('selected RNA', segments, mod5='' if five_prime else 'p', mod3='NH2')
+    scene.strand('selected RNA', parts, mod5='' if attached_at_five else 'p', mod3='NH2')
     scene.junction('selected RNA', RNA_FRAGMENT.name, ADAPTER_3.name, '3′ adapter ligation')
-    if five_prime:
-        scene.junction('selected RNA', ADAPTER_5.name, RNA_FRAGMENT.name, '5′ adapter ligation')
-    if primed:
-        scene.anneal('retained RT primer', [RT_PRIMER], to='selected RNA',
-                     pair=(RT_PRIMER.name, ADAPTER_3.name))
+    if attached_at_five:
+        scene.junction('selected RNA', donor[-1].name, recipient[0].name, '5′ adapter ligation')
+        scene.anneal('retained RT primer', rt_primer, to='selected RNA',
+                     pair=(rt_primer[0].name, ADAPTER_3.name))
     return scene
 
 
@@ -100,7 +101,12 @@ def inferred_library(g, rna):
         adapter = g.input(key + '_adapter', f'{end} SR adaptor in the dataset-linked E7300S reference',
                           K.ADAPTER, state=stock)
         enzyme = g.input(key + '_enzyme', f'NEBNext {end} ligation enzyme mix', K.CATALYST)
-        adapted = ligated_rna_scene(five_prime=five_prime, primed=five_prime)
+        adapter_strand = stock.strands[f'{end} SR adapter'].segs
+        if five_prime:
+            adapted = ligated_rna_scene(template.state.strands['selected RNA'].segs, adapter_strand,
+                                        rt_primer=template.state.strands['retained RT primer'].segs)
+        else:
+            adapted = ligated_rna_scene(template.state.strands['downstream RNA'].segs, adapter_strand)
         product = g.product(key + '_rna', f'RNA preparation after {end} adaptor attachment',
                             K.MOLECULAR, state=adapted)
         stock.ligation_end(f'{end} SR adapter',
@@ -108,14 +114,15 @@ def inferred_library(g, rna):
                            kind='single-strand', polarity='3-prime' if five_prime else '5-prime',
                            text='SR adapter 3′ hydroxyl' if five_prime else 'SR adapter 5′ rApp')
         if five_prime:
-            receiving = ligated_rna_scene(primed=True)
+            receiving = deepcopy(template.state)
             receiving.ligation_end('selected RNA', RNA_FRAGMENT.name, kind='single-strand',
                                    polarity='5-prime', owner='substrate',
                                    text='Cleavage-derived RNA 5′ phosphate')
             statement = 'The inferred E7300 ligation joins the 5′ SR adapter 3′ hydroxyl to the cleavage-derived RNA 5′ phosphate.'
         else:
             receiving = Scene()
-            receiving.strand('selected downstream RNA', (RNA_FRAGMENT,), mod5='p', mod3='OH',
+            receiving.strand('selected downstream RNA', template.state.strands['downstream RNA'].segs,
+                             mod5='p', mod3='OH',
                              label='INFERRED — ligation-compatible RNA class')
             receiving.ligation_end('selected downstream RNA', RNA_FRAGMENT.name,
                                    kind='single-strand', polarity='3-prime', owner='substrate',
@@ -132,8 +139,11 @@ def inferred_library(g, rna):
     ligated = ligand('ligate_3', rna, '3′')
     primer = g.input('sr_rt_primer', 'SR RT primer in the dataset-linked E7300S reference', K.OLIGO,
                      state=molecule('Inferred SR RT primer', (RT_PRIMER,)))
+    hybrid_scene = deepcopy(ligated.state)
+    hybrid_scene.anneal('retained RT primer', [RT_PRIMER], to='selected RNA',
+                        pair=(RT_PRIMER.name, ADAPTER_3.name))
     hybrid = g.product('rt_primed_rna', 'SR RT primer annealed to 3′ adaptor-bearing molecules',
-                       K.MOLECULAR, state=ligated_rna_scene(primed=True))
+                       K.MOLECULAR, state=hybrid_scene)
     g.react('anneal_rt_primer', 'INFERRED — anneal SR RT primer before 5′ adaptor ligation',
             S.HYBRIDIZATION, ((ligated, R.TEMPLATE), (primer, R.STRUCTURAL)), (hybrid,))
     ligated = ligand('ligate_5', hybrid, '5′')

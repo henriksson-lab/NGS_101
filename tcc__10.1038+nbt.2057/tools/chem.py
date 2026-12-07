@@ -101,7 +101,9 @@ def preparative_pcr(g, template):
     return out
 
 
-SOURCE='PublishedMOESM22CORRECTED3July2012 firstpagecorrectionnotice/Methodspp38–45 lines1578–1942;DOI10.1038/nbt.2057. AssociatedAMNIHMS512052overviewonly;uncorrectedhistoricalSIexcluded.'
+MAIN_SOURCE = 'Kalhor et al. 2012, version of record, Figure 1 and Online Methods, TCC'
+SOURCE = ('Kalhor et al. 2012, doi:10.1038/nbt.2057; version-of-record Figure 1 and Online Methods, '
+          'TCC. Corrected July 3 2012 supplementary Methods pp. 38–45 govern the detailed HindIII recipe.')
 @dataclass(frozen=True)
 class MarkedStrand:
     sequence:str
@@ -232,7 +234,7 @@ def protocol_graph():
 
     beads=g.input('c1','Source10ulMyOneC1physicalbeadstock',K.MOLECULAR);beads=cleanup(g,'prepare_c1',beads,'SourceC1twowashesB&W/resuspend50ul2xB&W',output_kind=K.SELECTION)
     bound=g.product('junction_bound','SourceDNA-nucleotide-biotinassociatedC1complexespluspossiblebackground',K.MOLECULAR,state=x.state);no=g.product('junction_unbound','Sourceexcludedunboundcapturefraction',K.WASTE)
-    g.react('capture_junction','SourceC1DNA-biotinbindingRT30minandmagnetcollection',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,no));g.discard(no,'Sourcephysicalboundfractionselection,notperfectjunctionclassification.')
+    g.react('capture_junction','Capture sheared contact DNA through its nucleotide biotin',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,no),source=MAIN_SOURCE+'; corrected supplement p. 43');g.discard(no,'Sourcephysicalboundfractionselection,notperfectjunctionclassification.')
     detergent_washed = cleanup(g, 'wash_junction_bw', bound,
                                 'Retain the C1 beads through the B&W/Triton wash',
                                 state=bound.state)
@@ -377,7 +379,7 @@ def protocol_graph():
                    for role in ('Read 1', 'Read 2')},
         limitation='The corrected supplement reports paired-end 40-base acquisition. '
                    'Exact GAIIx read-primer footprints and any index acquisition remain open.'))
-    g.add_source_item(SourceItem('pending','Final main applicability, historical Illumina kit identity, exact TCC primer/adapter selection and sequencing geometry','PublishedSIcorrected3July2012active;earlierincorrectexperimentalprotocolhistoricalexcluded. OtherMboI/non-tetheredHiCsourcebranchesnotimported.'))
+    g.add_source_item(SourceItem('pending','Historical Illumina kit identity, exact HindIII-route TCC primer/adapter selection and sequencing geometry','The version of record confirms GM12878 TCC, the nucleotide-marked HindIII path and paired sequencing. The corrected supplementary recipe governs the selected route. Actual historical library stocks and occupied end configurations remain open.'))
     return g
 PAGE_FILE = 'tcc.html'
 

@@ -7,7 +7,7 @@ from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5, TRUSEQ_SMALL_RNA_PCR_ARM
 from page import head, info
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
-from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import role
 from protocol_views import render_annotations
@@ -158,8 +158,31 @@ def original_preparation_graph():
                     'The kit revision, modified stock and native sealed junction remain open.',
                     kit_input.state, adapter.state),
                 source=ORIGINAL_SOURCE + '; Bioinformatics Analyses and ' + ADAPTER_SOURCE)
-    kit = graph.input('original_truseq_kit', 'Reported Illumina TruSeq Small RNA Sample Prep kit',
-                      K.CONDITION, source=ORIGINAL_SOURCE)
+    five_adapter = graph.input('original_5_adapter', 'TruSeq Small RNA 5′ adapter; historical order unassigned',
+                               K.ADAPTER, source=ORIGINAL_SOURCE)
+    five_ligase = graph.input('original_5_ligation_stock', 'Historical 5′ adapter ligation reagent',
+                              K.CATALYST, source=ORIGINAL_SOURCE)
+    doubly_tagged = graph.product('original_both_adapted', 'Directional adapter-ligated RNA for cDNA synthesis',
+                                  K.MOLECULAR, state=adapted.state, inferred=True)
+    graph.react('original_5_ligation', 'Attach the second directional adapter in the named kit',
+                S.LIGATION, ((adapted,R.TEMPLATE),(five_adapter,R.STRUCTURAL),
+                             (five_ligase,R.CATALYST)),(doubly_tagged,),
+                geometry=AdapterLigationGeometry.unavailable(
+                    'The historical adapter order and precursor contacts remain unresolved.', adapted.state),
+                source=ORIGINAL_SOURCE)
+    rt = graph.input('original_rt_reagents', 'Named kit cDNA-generation step; exact orders unassigned',
+                     K.CATALYST, source=ORIGINAL_SOURCE)
+    rt_primer = graph.input('original_rt_primer','Historical kit RT primer; occupied register unassigned',
+                            K.OLIGO,source=ORIGINAL_SOURCE)
+    cdna_view = scene('first cDNA', '[complement of adapted RNA; native contacts unresolved]')
+    original_cdna = graph.product('original_cdna', 'First-strand cDNA for kit PCR',
+                         K.MOLECULAR, state=cdna_view, inferred=True)
+    graph.react('original_rt', 'Generate cDNA from the directionally adapted RNA',
+                S.REVERSE_TRANSCRIPTION, ((doubly_tagged,R.TEMPLATE),(rt_primer,R.STRUCTURAL),(rt,R.CATALYST)),
+                (original_cdna,), source=ORIGINAL_SOURCE)
+    forward = graph.input('original_pcr_forward','Historical kit PCR forward primer',K.OLIGO,source=ORIGINAL_SOURCE)
+    reverse = graph.input('original_pcr_reverse','Historical kit PCR reverse primer',K.OLIGO,source=ORIGINAL_SOURCE)
+    polymerase = graph.input('original_pcr_polymerase','Historical kit PCR polymerase',K.CATALYST,source=ORIGINAL_SOURCE)
     observed_band = Scene.duplex([
         Segment('5′ adapter-derived span reported for the cDNA band', 'N' * 55, placeholder=True),
         Segment('Approximate BT-474 insert span', 'N' * 35, placeholder=True, inferred=True),
@@ -170,11 +193,12 @@ def original_preparation_graph():
     amplified = graph.product('original_amplified', 'Amplified cDNA from the 2015 kit preparation',
                               K.LIBRARY, state=observed_band, inferred=True,
                               source=ORIGINAL_SOURCE + '; Figure 5B legend')
-    graph.react('original_library_preparation', 'Prepare the reported TruSeq Small RNA library',
-                S.MAGIC, ((adapted, R.TEMPLATE), (kit, R.CONDITION)), (amplified,),
-                source=ORIGINAL_SOURCE,
-                reason='The defining Methods specify continued directional adapter ligation, cDNA '
-                       'synthesis and PCR. The kit revision, ordered stocks and contacts remain open.')
+    graph.react('original_library_preparation', 'Amplify cDNA using the reported kit',
+                S.PCR, ((original_cdna,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
+                        (polymerase,R.CATALYST)),(amplified,),
+                geometry=PCRGeometry.unavailable(
+                    cdna_view, reason='The historical primer orders and occupied contacts remain unresolved.'),
+                source=ORIGINAL_SOURCE)
     hiseq = graph.input('original_hiseq', 'Illumina HiSeq 2000', K.CONDITION,
                         source=ORIGINAL_SOURCE)
     sequenced = graph.product('original_sequencing_library', 'Reported BT-474 library at acquisition',

@@ -126,7 +126,7 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "source_version": "Perrin et al., Nucleic Acids Research 32 (17), pp. 5174–5182, PMC521665",
-      "reason": "Defining circTAIL Introduction cites this original as a parallel for circular RT-PCR. The PMC article request returned browser verification. The publisher indexed the original identity but did not serve the methods body. PMC Cloud returned no XML for the checked object path and the Europe PMC full-text XML request timed out. Role within the cited conventional method and transferability remain unverified."
+      "reason": "Defining circTAIL Introduction cites this original as a parallel for circular RT-PCR. The PMC article request returned browser verification. The publisher indexed the original identity but did not serve the methods body. PMC Cloud returned no XML for the checked object path and the Europe PMC full-text XML request timed out. Role within the cited conventional method and transferability remain unverified. The checkpoint 12100 retry found an indexed cRT-PCR excerpt and matching DOI/PMCID. Direct PMC still served verification and the NCBI BioC archive returned no result for PMC521665. The excerpt alone leaves procedural transferability unverified."
     }
   ],
   "linked_information": {

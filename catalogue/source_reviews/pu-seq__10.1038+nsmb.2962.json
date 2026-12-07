@@ -77,7 +77,7 @@
       "inspection_scope": "Keszthelyi 2015 PubMed PMID26492137 and publisher DOI nprot.2015.116; Daigaku associated PMC4789492, Library production and sequencing and Analysis of Polymerase usage.",
       "pass_1": null,
       "pass_2": null,
-      "reason": "The follow-on abstract confirms purpose only. Detailed source at the publisher was inaccessible. The associated Methods give paired reads and assign downstream DNA 5′ localization to R1. The displayed route now preserves those roles without assigning a particular run mask."
+      "reason": "The original PDF route redirects to a subscription preview. The preview locates Figure 3, Library preparation, but its linked image did not open. The associated Daigaku Methods support the existing R1 role and workflow without assigning native adapter or primer orders."
     },
     {
       "id": "later_neb_kit_order_comparator",

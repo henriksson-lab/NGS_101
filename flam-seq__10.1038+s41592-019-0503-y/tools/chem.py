@@ -381,7 +381,36 @@ def protocol_graph():
     g.declare_reviewed_scope(
         (seq_primer.id, primer_buffer.id, 'condition_sequencing_primer', annealing_buffer.id,
          'primer_bind', polymerase.id, binding_buffer.id, 'polymerase_bind'), setup_source)
-    x=clean(g,'complex_clean',x,'SourceMagbeadbindingbuffer/AMPurecleanup; NOethanolwash; collectsupernatantafterresuspension')
+    beads_source = f'{setup_source}, steps 8–11'
+    magbead_buffer = g.input('complex_magbead_buffer', 'Magbead Binding Buffer v2',
+                             K.CONDITION, source=beads_source)
+    ampure = g.input('complex_ampure', 'AMPure beads for the bound-complex workup',
+                     K.SELECTION, source=beads_source)
+    pellet = g.product('complex_bead_pellet', 'Template complex retained with the first bead pellet',
+                       K.MOLECULAR, state=x.state)
+    initial_liquid = g.product('complex_initial_supernatant', 'First supernatant pipetted off',
+                               K.WASTE)
+    g.react('complex_clean', 'Capture the diluted preparation and remove the first supernatant',
+            S.CLEANUP, ((x, R.TEMPLATE), (magbead_buffer, R.CONDITION), (ampure, R.SELECTION)),
+            (pellet, initial_liquid), source=beads_source, changes_molecule=False)
+    g.discard(initial_liquid, 'Removed before resuspension of the retained beads.')
+    resuspension_buffer = g.input('complex_resuspension_buffer', 'Fresh Magbead Binding Buffer v2 for resuspension',
+                                  K.CONDITION, source=beads_source)
+    suspension = g.product('complex_resuspended', 'Resuspended beads and sequencing-complex preparation',
+                           K.MOLECULAR, state=pellet.state)
+    g.react('resuspend_complex', 'Resuspend the retained pellet without an ethanol wash',
+            S.GENERIC, ((pellet, R.TEMPLATE), (resuspension_buffer, R.CONDITION)),
+            (suspension,), source=beads_source, changes_molecule=False)
+    x = g.product('complex_clean_kept', 'Cleared supernatant recovered after resuspension',
+                  K.MOLECULAR, state=suspension.state)
+    spent_beads = g.product('complex_spent_beads', 'Beads outside the recovered supernatant', K.WASTE)
+    g.react('recover_complex_supernatant', 'Collect the cleared supernatant after remagnetizing',
+            S.CLEANUP, ((suspension, R.TEMPLATE),), (x, spent_beads),
+            source=beads_source, changes_molecule=False)
+    g.discard(spent_beads, 'The recovered supernatant supplies the subsequent Qubit aliquot and library.')
+    g.declare_reviewed_scope(
+        (magbead_buffer.id, ampure.id, 'complex_clean', resuspension_buffer.id,
+         'resuspend_complex', 'recover_complex_supernatant'), beads_source)
     recovery_source = f'{setup_source}, steps 11–13'
     aliquot = g.product('recovered_qc_aliquot', 'Analytical aliquot of the recovered DNA',
                         K.QC, state=x.state)

@@ -243,7 +243,7 @@ def protocol_graph():
         'circle_stop_condition', 'stop_circligase', 'linear_band_gel', 'linear_band_select', 'linear_band_condition', 'linear_band',
     ), 'Gao et al., Online Methods, Reverse transcription and cDNA circularization.')
     first_contact, second_contact = conditional_pcr_contacts(b.x.state)
-    pcr_source = 'Gao et al., published PMC4344187 Online Methods, Deep sequencing, line 136'
+    pcr_source = 'Gao et al., final published Online Methods, Deep sequencing, UCSF PDF p. 9'
     selected_duplex = Scene.duplex(
         tuple(second_contact.product()), label='INFERRED — representative daughter after both primer copies')
     pcr_contact = StrandPCRGeometry(

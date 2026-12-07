@@ -95,6 +95,20 @@
       "deferred": [
         "Sequence visibility is not the remaining gate. The relevant Iossifov adapter supplement and native ligation/PCR contacts remain unresolved."
       ]
+    },
+    {
+      "round": "post-12100",
+      "reviewer": "checkpoint_12100_e",
+      "date": "2026-12-07",
+      "documents": 1,
+      "scope": "Original host concatemer, Fig. 1 and supplemental landing",
+      "locations": "Published PMC4889966 Methods and publisher Figure 1 (random ligation and adapter-bound intermediates); exact journal Supplemental Material links; local PMC supplementary.zip archive member inventory",
+      "findings": "The defining workup carries a concatemer formed from independent host DNA fragments into polishing, tailing, adapter attachment and PCR. The graph now retains a representative paired concatemer interval throughout. The cached ZIP has twelve main-figure/table image aliases and does not provide the supplemental source contents.",
+      "deferred": [
+        "The linked journal supplemental landing remains inaccessible. Exact historical Iossifov-derived oligos and occupied terminal and PCR contacts remain open."
+      ],
+      "verification": "Focused private tests and build, pairing lint and source-oligo guard.",
+      "oligo_scraper": "Cached bundle scraper run. Source fact confirmed at located original."
     }
   ],
   "linked_information": {

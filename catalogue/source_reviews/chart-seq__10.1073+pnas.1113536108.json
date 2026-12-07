@@ -60,7 +60,7 @@
       "locator": "https://www.pnas.org/lookup/suppl/doi:10.1073/pnas.1113536108/-/DCSupplemental",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "The original supplement is linked at https://pmc.ncbi.nlm.nih.gov/articles/instance/3251105/bin/1113536108_pnas.1113536108_SI.pdf. The download returned a PMC gate and the PNAS route did not expose a readable copy."
+      "reason": "PMC3251105 exposes the exact 1.4 MB SI PDF filename in Associated Data. The direct original file still did not open, and an institutional course compilation exposed the article rather than an identified standalone SI copy."
     },
     {
       "id": "author_rox2_oligo_patent",
@@ -78,7 +78,7 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "source_version": "Kingston Lab, Simon et al., roX2 CHART Protocol, December 2011; archive title roX2 CHART protocol_complete_111128.",
-      "reason": "The search index exposes the dated cover and sections 3, 5, 6 and 7 for capture oligos, enrichment, DNA recovery and library assembly. The declared mirror returned HTTP 403 to the source fetcher. The full underlying document and ordering forms have not been verified.",
+      "reason": "The latest source lookup reidentified the December 2011 Kingston Lab companion cover and a Section 7 excerpt that separates a trial amplification from the conventional library PCR. Opening the indexed mirror still failed, so the complete procedure and exact native orders remain unverified.",
       "pass_1": null,
       "pass_2": null
     }

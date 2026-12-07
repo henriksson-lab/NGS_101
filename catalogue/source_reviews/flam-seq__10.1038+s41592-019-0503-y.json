@@ -174,7 +174,7 @@
       "discovered_from": "source_2",
       "pass_1": null,
       "pass_2": null,
-      "reason": "The DOI resolver and version-specific Protocol Exchange and PDF routes did not return a readable original."
+      "reason": "The DOI resolver and version-specific Protocol Exchange and PDF routes did not return a readable original. Checkpoint 12100. The historically indexed Research Square PDF route and the independently identified exact DOI 10.21203/rs.2.10045/v1 yielded no readable body through the web reader. The published MOESM3 remains the positive source for the selected cleanup."
     },
     {
       "id": "clontech_pt3041_1_pr752244",
@@ -338,6 +338,18 @@
       "findings": "Added an explicit selected contribution of the diluted first-strand cDNA ahead of PCR. Kept conditional contact views separate from the selected input. Historical Protocol Exchange pex-398/v1, the RV alias, exact dilution and complete native SMRTbell geometry remain open.",
       "deferred": [
         "Historical Protocol Exchange pex-398/v1, the RV alias, exact dilution and complete native SMRTbell geometry remain open."
+      ]
+    },
+    {
+      "round": "post-12080",
+      "reviewer": "protocol source audit",
+      "date": "2026-12-07",
+      "scope": "Selected library branch and exact historical linked source check",
+      "documents": 1,
+      "locations": "Published MOESM3, Sample setup and sequencing steps 8–11.",
+      "findings": "The first supernatant is removed after AMPure capture. The retained beads are resuspended in Magbead Binding Buffer v2 without an ethanol wash, and the second cleared supernatant feeds Qubit and loading.",
+      "deferred": [
+        "Readable exact Protocol Exchange v1 and the study-specific Sample Setup output."
       ]
     }
   ],

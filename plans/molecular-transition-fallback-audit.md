@@ -6541,3 +6541,17 @@ operation. Keep a molecular fallback on the smallest unresolved step and
 name the source needed to close it. If the original leaves the order or
 identity unresolved, retain the physical interval and the scope of any kit
 comparison without extending it to the native route.
+
+### Checkpoint 12100 revisit disabled protocols with a named original
+
+Use the open-source inventory to prioritize a specific unread or unavailable
+original that could resolve a publication blocker. Look for an independent
+access route that preserves the original revision, then inspect the relevant
+procedural sections before changing the graph or source-review record.
+Try a source-backed repair and recheck all public gates before changing
+catalogue status. Keep unmatched read deposits outside this pass until the
+cited sequencing methods have been reviewed.
+
+Build the current documentation after the protocol edits. A computed note
+can call a molecular helper directly, so a rendered protocol preview alone
+does not exercise the note.

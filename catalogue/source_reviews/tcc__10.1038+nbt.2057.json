@@ -39,11 +39,17 @@
       "role": "defining",
       "locator": "https://kalhorlab.bme.jhu.edu/wp-content/uploads/2022/07/2012_Kalhor-et-al._Nature-biotechnology_Genome-architectures.pdf",
       "original": "https://kalhorlab.bme.jhu.edu/wp-content/uploads/2022/07/2012_Kalhor-et-al._Nature-biotechnology_Genome-architectures.pdf",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Published TCC original in author first-party repository; why: Verify printed title/DOI before chemistry use.; HTTP 403",
-      "pass_1": null,
-      "pass_2": null
+      "reason": "Browser now opens the publisher-formatted author-lab PDF; exact DOI and contents checked. Earlier automated HTTP 403 retained as access history.",
+      "pass_1": {
+        "reviewer": "checkpoint_12100_e",
+        "date": "2026-12-07",
+        "locations": "Kalhor laboratory first-party version-of-record PDF, printed DOI, Figure 1 (p. 91) and Online Methods TCC (PDF p. 10, browser extraction 1041–1049); local corrected supplement pp. 43–45",
+        "finding": "Exact author-hosted PDF now opens through the browser. Main Figure 1 and Online Methods establish protein-biotin tethering, nucleotide-biotin contact selection after shearing, and subsequent paired-end library preparation. The corrected supplement remains the source of detailed conditions. The graph cites the version of record at the distinct nucleotide-biotin capture."
+      },
+      "pass_2": null,
+      "source_version": "2012 version of record, Nature Biotechnology 30, pp. 90–98 and Online Methods"
     },
     {
       "id": "quail_pcr",
@@ -142,6 +148,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "12 focused checks pass; graph has open publication blockers; no local schematic renderer"
+    },
+    {
+      "round": "post-12100",
+      "reviewer": "checkpoint_12100_e",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Defining version of record and selected HindIII capture path",
+      "locations": "Kalhor laboratory first-party version-of-record PDF, printed DOI, Figure 1 (p. 91) and Online Methods TCC (PDF p. 10, browser extraction 1041–1049); local corrected supplement pp. 43–45",
+      "findings": "Exact author-hosted PDF now opens through the browser. Main Figure 1 and Online Methods establish protein-biotin tethering, nucleotide-biotin contact selection after shearing, and subsequent paired-end library preparation. The corrected supplement remains the source of detailed conditions. The graph cites the version of record at the distinct nucleotide-biotin capture.",
+      "deferred": [
+        "Historical Illumina adapter and primer assignments, occupied junction and exact sequencing contacts remain open."
+      ],
+      "verification": "Focused private tests and build, pairing lint and source-oligo guard.",
+      "oligo_scraper": "Cached bundle scraper run. Source fact confirmed at located original."
     }
   ],
   "source_revision_disposition": {

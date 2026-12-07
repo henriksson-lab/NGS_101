@@ -24,7 +24,7 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8995386/bin/NIHMS1786144-supplement-1.docx",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8995386/bin/NIHMS1786144-supplement-1.docx",
       "availability": "unavailable",
-      "reason": "Standardfetcher PMCgate/cool-down; notinCloudTDMbucket.",
+      "reason": "The original 47.6 KB SI 1 DOCX is linked by PMC8995386, but the file route still returns a browser challenge. Earlier standard fetch and PMC Cloud attempts remained blocked. The publisher identifies supplemental Figures S1–S5; the shared publisher article/access landing routes did not establish the exact downloadable file or equivalence of a published supplement.",
       "relevance": "relevant",
       "source_version": "Associatedmanuscript supplement, actualoriginalnotread",
       "pass_1": null,

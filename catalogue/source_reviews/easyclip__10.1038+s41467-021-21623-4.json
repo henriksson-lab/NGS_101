@@ -57,7 +57,7 @@
       "inspection_scope": "Published library creation and ref. 41; Supplementary Data 1 Other oligos",
       "pass_1": null,
       "pass_2": null,
-      "reason": "The DOI resolver did not expose the protocol body; the earlier publisher article and cover-PDF attempts were also unsuccessful."
+      "reason": "The DOI resolver did not expose the protocol body; the earlier publisher article and cover-PDF attempts were also unsuccessful. Checkpoint 12100. The exact DOI and corresponding Research Square PDF endpoint yielded no readable body. The Current Protocols original describes an updated version and remains a dated comparison only."
     },
     {
       "id": "current_protocols_2023_comparator",
@@ -241,6 +241,18 @@
         "Exact Protocol Exchange v1 body, selected PCR pool and dyes, source coverage and acquisition remain open."
       ],
       "verification": "Private suite and graph gates, source review validator; no renderer"
+    },
+    {
+      "round": "post-12080",
+      "reviewer": "protocol source audit",
+      "date": "2026-12-07",
+      "scope": "Selected library branch and exact historical linked source check",
+      "documents": 1,
+      "locations": "Supplementary Data 1, RT to libraries, PCR and clean-up lines 47–52.",
+      "findings": "The workbook documents seven distinct PCR tubes and purification of the reactions, but gives no explicit pre-column pooling. Carry one representative tube through the modeled cleanup; retain the others independently with assignments open.",
+      "deferred": [
+        "Readable exact Protocol Exchange v1 and actual cleanup, pooling and run assignments."
+      ]
     }
   ],
   "independent_implementation_recheck": {

@@ -134,6 +134,20 @@
       ],
       "verification": "all 16 checks passed; no private renderer; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-12100",
+      "reviewer": "checkpoint_12100_b",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Original 2018 K562 DLO Hi-C contact-tag handoff",
+      "locations": "Defining Nature article public landing/extended captions, Supplementary Figures 2a–c and 3e; locally cached Nature MOESM1 Supplementary Figure 2 composition",
+      "findings": "Nature PDF route redirects to the article landing page/preview. Supplementary Figure 2 directly establishes the contact tag and adjacent unknown 3′ end intervals. Index-PCR reference now derives the displayed retained tag and actual supplied adapter footprints from the physical prior graph materials.",
+      "deferred": [
+        "Main 2018 Methods remain access-gated. Native A/B batch timing, exact end selection, occupied junctions and the study run remain unresolved. Later DLO Hi-C routes are outside this source scope."
+      ],
+      "verification": "Private graph test/build, pairing lint and source-oligo guard.",
+      "oligo_scraper": "Cached bundle scraper run. Source contents checked in the identified originals where accessible."
     }
   ],
   "unlinked_page_adjudication": {

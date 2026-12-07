@@ -56,13 +56,11 @@ def index_pcr(g,key,x,label,reagent):
     buffer=g.product(key+'_buffer','Source PCR buffer components; actual composition unreviewed',K.CONDITION)
     g.react(key+'_inventory','Bookkeeping of actual PCR supplies; no prepared master mix asserted',S.GENERIC,((stock,R.STRUCTURAL),),(f,r,cat,nts,buffer),changes_molecule=False)
     forward_body = f.state.strands['primer'].segs[0]
-    _, left_tag, joined_linker, right_tag, _ = x.state.segments
+    contact_core = x.state.segments[1:-1]
     library_view = Scene.duplex(
         [
             Segment('Figure S2 primer 1-derived arm', forward_body.top, inferred=True),
-            Segment('Copied left tag with unresolved junction', left_tag.top, placeholder=True),
-            Segment('Copied Figure S2 A/A linker', joined_linker.top, inferred=True),
-            Segment('Copied right tag with unresolved junction', right_tag.top, placeholder=True),
+            *(replace(part, name='Copied '+part.name, inferred=True) for part in contact_core),
         ],
         label='INFERRED — primer 1-derived arm and linker in a representative amplicon',
     )
@@ -138,17 +136,16 @@ def mmei_contact_tag():
     return sc
 
 
-def pcr_footprint_reference():
-    """Figure S2 productive orientation, projected onto paired intervals."""
-    contact=ContactTagClass('A','A')
-    left,right=contact.genomic_tag_lengths
+def pcr_footprint_reference(tag, adapter_one, adapter_two):
+    """Use the retained Figure S2 A/A tag in the paired-interval reference."""
+    source_regions = tag.strands['top'].segs
+    left = tag.strands['bottom'].segs[-1]
     return Construct([
-        Segment('PE adapter 1 footprint',source_adapter(1).strands['top'].segs[0].top,
+        Segment('PE adapter 1 footprint', adapter_one.strands['top'].segs[0].top,
                 inferred=True),
-        Segment('left genomic tag','N'*left,placeholder=True),
-        Segment('Figure S2 A/A linker',contact.linker_top),
-        Segment('right genomic tag','N'*right,placeholder=True),
-        Segment('PE adapter 2 footprint',source_adapter(2).strands['top'].segs[0].top,
+        Segment('left genomic 3′ overhang complement', revcomp(left.top), placeholder=True),
+        *source_regions,
+        Segment('PE adapter 2 footprint', adapter_two.strands['top'].segs[0].top,
                 inferred=True),
     ],name='Inferred local pairing reference for an adapter-ligated Figure S2 contact')
 
@@ -226,7 +223,7 @@ def protocol_graph():
     adapters=[g.product('sequencing_adapter_'+str(i),'Published FigureS2 PE-adapter '+str(i)+' with 3prime NN cohesive end and 5prime OH',K.ADAPTER,state=source_adapter(i)) for i in (1,2)]
     g.react('sequencing_adapter_components','Bookkeeping of source adapter inventory; not a new annealing recipe or fresh dose',S.GENERIC,((adapter_stock,R.STRUCTURAL),),adapters,changes_molecule=False)
     cat=g.input('adapter_ligase','Sourcesequencingadapterligationreagentsunreviewed',K.CATALYST);y=g.product('adapter_product','Adapter-ligated contact DNA population with a representative opposite-adapter pairing reference',
-               K.MOLECULAR,state=pcr_footprint_reference(),inferred=True)
+               K.MOLECULAR,state=pcr_footprint_reference(x.state, adapters[0].state, adapters[1].state),inferred=True)
     g.react('adapter_ligate','SourceNN3primecohesivesequencingadapterligation',S.LIGATION,((x,R.TEMPLATE),(adapters[0],R.STRUCTURAL),(adapters[1],R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry('known','cohesive',(x.state,adapters[0].state,adapters[1].state),'Figure S2 shows compatible 3′ two-base stagger classes for the selected tag and adapter stocks. Genomic overhang identities, actual matching adapter family members, and sealed junctions remain open.'))
     g.declare_reviewed_scope(
         (adapter_stock.id, 'sequencing_adapter_components', 'adapter_ligate'),

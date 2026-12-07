@@ -168,7 +168,7 @@
       "role": "detailed_protocol",
       "locator": "https://www.nature.com/protocolexchange/protocols/1889",
       "availability": "unavailable",
-      "reason": "The exact legacy publisher route linked by Supplementary Methods Step 6 did not return the original protocol.",
+      "reason": "The exact legacy publisher route linked by Supplementary Methods Step 6 did not return the original protocol. Checkpoint 12100. The publisher legacy URL remains inaccessible through the web reader. The readable university archive is the defining article, not the exact Protocol Exchange protocol. The sibling DGE spreadsheet is not the laboratory procedure.",
       "relevance": "relevant",
       "source_version": "Original Protocol Exchange protocol 1889, exact link printed in PAT-seq Supplementary Methods Step 6",
       "inspection_scope": "Published PMC4509939 Library preparation and original SuppMethods DOCX step 6 with link 1889#/reagents. The original Step 6 gives protocol 1889 as a further reagent pointer. The exact legacy resource remains inaccessible and the accessible later PAT-seq workflows do not resolve native occupancy.",
@@ -415,6 +415,18 @@
       "findings": "The original Step 6 gives protocol 1889 as a further reagent pointer. The exact legacy resource remains inaccessible and the accessible later PAT-seq workflows do not resolve native occupancy.",
       "deferred": [
         "Study-specific ScriptSeq member, mixed rT chemistry and its physical read architecture remain open."
+      ]
+    },
+    {
+      "round": "post-12080",
+      "reviewer": "protocol source audit",
+      "date": "2026-12-07",
+      "scope": "Selected library branch and exact historical linked source check",
+      "documents": 2,
+      "locations": "Published Supplemental Methods Step 6, after excision through X-spin separation.",
+      "findings": "The source elutes cDNA from shredded gel into water before transferring the slurry to the X-spin column. The modeled recovered liquid feeds precipitation.",
+      "deferred": [
+        "Exact legacy 1889 reagents section; selected native ScriptSeq index and run occupancy."
       ]
     }
   ],

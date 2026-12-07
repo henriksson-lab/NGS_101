@@ -152,7 +152,7 @@
       "documents": 2,
       "scope": "Capped review of the native nonpathogen analytical library route and publication gate.",
       "locations": "DNTR V.2 cover and revision block; Picelli Smart-seq2 Supplementary Table 1, heading and run metadata",
-      "findings": "The available laboratory export is a DOI-less November 2020 V.2 draft. The Smart-seq2 workbook reports a single-end 50 bp run for the predecessor study\u2019s HEK293T and DG-75 libraries. Its acquisition belongs to those data and cannot establish a DNTR-seq terminal.",
+      "findings": "The available laboratory export is a DOI-less November 2020 V.2 draft. The Smart-seq2 workbook reports a single-end 50 bp run for the predecessor study’s HEK293T and DG-75 libraries. Its acquisition belongs to those data and cannot establish a DNTR-seq terminal.",
       "deferred": [
         "Published DNTR-seq Methods and exact study-linked supplement, DNA/RNA library contacts, sequencing terminal."
       ],
@@ -170,6 +170,20 @@
       "deferred": [
         "Native post-hold strands and occupied primer sites remain open. The V.2 comparison does not revise the published cycle programme."
       ]
+    },
+    {
+      "round": "post-12100",
+      "reviewer": "checkpoint_12100_b",
+      "date": "2026-12-07",
+      "documents": 1,
+      "scope": "Host cDNA dilution-plate handoff and source attachment identity",
+      "locations": "Version-of-record mirror, STAR Methods mRNA library finishing p. e3, browser text lines 2674–2689; Key Resources/e2 Table S4 pointer lines 2521–2539 and 2630–2638; author repository protocol link and existing manifest identity records",
+      "findings": "The Version 1 record has previously been verified by archive inspection, although the active generic URL exports v3. The cached direct v2 PDF remains a distinct record. The published article itself specifies sampling the normalized cDNA, its tagmentation and immediate SDS quench before same-plate indexing. The private graph now follows the sampled material through quench.",
+      "deferred": [
+        "The exact published Table S4 and its named primers remain unread. The publisher Cell/ScienceDirect full route did not expose the supplement here. The paper-native indexing footprint and selected run mask remain open."
+      ],
+      "verification": "Private graph test/build, pairing lint and source-oligo guard.",
+      "oligo_scraper": "Cached bundle scraper run. Source contents checked in the identified originals where accessible."
     }
   ],
   "linked_information": {

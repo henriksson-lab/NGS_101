@@ -263,9 +263,47 @@ def protocol_graph():
                 StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (average, InputRole.CONDITION),
                                    (target, InputRole.CONDITION)), (normalized,),
                 changes_molecule=False, source=QUANT_SOURCE)
-    graph.mark_terminal(Terminal(normalized.id, Disposition.UNRESOLVED,
-                                 'The specified dilution-plate stock is an intermediate. Individual '
-                                 'well concentrations and transfer to the selected library remain unresolved.'))
+    finishing_source = SOURCE + ', DNTR-seq single-cell mRNA libraries (p. e3)'
+    plate_transfer = graph.input('mrna_tagmentation_allocation', '0.7 µL from the cDNA dilution plate',
+                                 MaterialKind.CONDITION, source=finishing_source)
+    tagmentation_input = graph.product('mrna_for_tagmentation', 'Chosen diluted cDNA aliquot',
+                                      MaterialKind.MOLECULAR, state=normalized.state)
+    reserve = graph.product('mrna_dilution_reserve', 'Remaining dilution-plate cDNA stock',
+                           MaterialKind.MOLECULAR, state=normalized.state)
+    graph.react('mrna_split_diluted_cdna', 'Take the source aliquot into tagmentation',
+                StepKind.SPLIT, ((normalized, InputRole.TEMPLATE), (plate_transfer, InputRole.CONDITION)),
+                (tagmentation_input, reserve), changes_molecule=False, source=finishing_source)
+    graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
+                                 'The source does not assign a downstream use to the remainder.'))
+    tn5 = graph.input('mrna_tagmentation_enzyme', 'Tn5 for the separate cDNA tagmentation reaction',
+                      MaterialKind.CATALYST, source=finishing_source)
+    adaptor = graph.input('mrna_tagmentation_adaptor', 'ME-A/ME-B adapter species as above in Methods',
+                          MaterialKind.ADAPTER, state=adapters.state, source=finishing_source)
+    buffer = graph.input('mrna_tagmentation_conditions', 'Source tagmentation buffer and incubation',
+                         MaterialKind.CONDITION, source=finishing_source)
+    tagged_view = Scene()
+    tagged_view.strand('tagmented cDNA', [Segment('Source heterogeneous tagged cDNA',
+                                                '[tagmented cDNA; native end combinations unassigned]',
+                                                placeholder=True)],
+                       label='Fragments derived from diluted preamplified host cDNA')
+    tagged = graph.product('mrna_tagmented', 'Tagged cDNA in the tagmentation plate',
+                           MaterialKind.MOLECULAR, state=tagged_view)
+    graph.react('mrna_tagment_cdna', 'Tagment the diluted cDNA', StepKind.TAGMENTATION,
+                ((tagmentation_input, InputRole.TEMPLATE), (adaptor, InputRole.STRUCTURAL),
+                 (tn5, InputRole.CATALYST), (buffer, InputRole.CONDITION)), (tagged,),
+                source=finishing_source)
+    sds = graph.input('mrna_tagmentation_quencher', 'SDS added immediately after tagmentation',
+                      MaterialKind.CONDITION, source=finishing_source)
+    quenched_cdna = graph.product('mrna_quenched', 'Quenched tagmented cDNA in the same plate',
+                                  MaterialKind.MOLECULAR, state=tagged.state)
+    graph.react('mrna_quench_tn5', 'Quench cDNA tagmentation before same-plate indexing PCR',
+                StepKind.QUENCHING, ((tagged, InputRole.TEMPLATE), (sds, InputRole.CONDITION)),
+                (quenched_cdna,), changes_molecule=False, source=finishing_source)
+    graph.mark_terminal(Terminal(quenched_cdna.id, Disposition.UNRESOLVED,
+                                 'Table S4 study oligo orders and occupied contacts remain open.'))
+    graph.declare_reviewed_scope((plate_transfer.id, 'mrna_split_diluted_cdna', tn5.id, adaptor.id,
+                                  buffer.id, 'mrna_tagment_cdna', sds.id, 'mrna_quench_tn5'),
+                                 finishing_source)
     graph.declare_reviewed_scope(('mrna_qc_split', dye.id, 'mrna_measure_cdna', peers.id,
                                   'mrna_estimate_plate', target.id, 'mrna_normalize_cdna',
                                   normalized.id), QUANT_SOURCE)
@@ -362,7 +400,7 @@ def protocol_graph():
         'establishes a sampled-well quantification procedure and gives an example pooled NextSeq '
         'nuclear-library run in step 11. Table S4 orders, occupied contacts and assignment of '
         'the example run mask to the selected study library remain open, '
-        'as do the mRNA cDNA tagmentation and indexed library finishing.',
+        'as does the mRNA indexed library finishing after quenched cDNA tagmentation.',
     ))
     return graph
 
@@ -377,9 +415,9 @@ def render_page():
         '<a href="01_dntr_seq.html">Research notes</a></p>',
         info('Private preparation view. INFERRED — the tagmented duplex represents one '
              'selected ME-A/ME-B product. The independently transferred cytosolic fraction '
-             'is shown through cDNA preamplification and cleanup. The native genomic PCR geometry remains open.'),
+             'is shown through cDNA preamplification, cleanup and tagmentation. Native indexing PCR geometry remains open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'nuclear_library_loaded')),
-        workflow_panel(workflow_from_protocol_graph(graph, 'mrna_normalized_cdna')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'mrna_quenched')),
         workflow_panel(workflow_from_protocol_graph(graph, 'mrna_plate_estimate',
                                                      stop_steps={'mrna_qc_split'})),
         info(f'<a href="{DETAILED_V1}">Cited DNTR-seq Version 1</a> measures selected wells by '

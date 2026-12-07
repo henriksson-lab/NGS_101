@@ -28,7 +28,7 @@
       "locator": "https://www.nature.com/articles/nmeth.3208",
       "availability": "unavailable",
       "relevance": "relevant",
-      "inspection_scope": "PublishedNature main identity and availableMethods scope; noassumedAMequivalence Previewidentityread; fullpublishedMethodsblocked.",
+      "inspection_scope": "The subscription HTML is an access route for the version of record covered by published_ucsf_pdf. The associated author manuscript remains separately identified.",
       "pass_1": null,
       "pass_2": null,
       "reason": "PublishedNaturepageisvalidatedsubscriptionpreview; fullMethodsnotavailableinthisbody."
@@ -232,6 +232,20 @@
       "deferred": [
         "The exact synthetic AP chemistry, native copy distribution and index acquisition remain open."
       ]
+    },
+    {
+      "round": "post-12080",
+      "reviewer": "checkpoint_12100_library_source_reader",
+      "date": "2026-12-07",
+      "documents": 1,
+      "scope": "Benign host sequencing library source identity and boundary",
+      "locations": "UCSF institutional publisher facsimile pp. 1 and 9, title and DOI and Online Methods, Deep sequencing.",
+      "findings": "The version of record is available with full Online Methods. The input to quantification is the recovered gel library and measured aliquots determine pooling. The SRA submission run mapping and exact sequencing landings remain open.",
+      "oligo_scraper": "Ran the locator on the cached source bundle. No new oligo assignment made.",
+      "deferred": [
+        "Exact study-specific chemistry and acquisition assignments left under existing gates."
+      ],
+      "verification": "Focused protocol suite and private preview."
     }
   ],
   "linked_information": {

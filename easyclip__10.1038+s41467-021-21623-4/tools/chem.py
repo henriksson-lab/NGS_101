@@ -245,22 +245,29 @@ def protocol_graph():
                       'NucleoSpin Gel and PCR Clean-up Rev. 04, pp. 17–18')
     column = g.input('pcr_cleanup_column', 'Reference NucleoSpin silica column and NTI binding buffer',
                      K.SELECTION, source=cleanup_source)
-    bound = g.product('column_bound_pcr', 'PCR products retained on the purification membrane',
-                      K.MOLECULAR)
+    representative, *other_tubes = products
+    for other in other_tubes:
+        g.mark_terminal(Terminal(
+            other.id, Disposition.UNRESOLVED,
+            'Other workbook PCR tube. Its selection and handling relative to this representative workup remain open.'))
+    bound = g.product('column_bound_pcr', 'One representative PCR preparation retained on the membrane',
+                      K.MOLECULAR, state=representative.state)
     flow = g.product('column_flow_through', 'Excluded binding flow-through', K.WASTE)
-    g.react('bind_pcr_cleanup', 'Bind the PCR products to the cleanup membrane',
-            S.CLEANUP, tuple((product, R.TEMPLATE) for product in products) +
-            ((column, R.SELECTION),), (bound, flow), changes_molecule=False, source=cleanup_source)
+    g.react('bind_pcr_cleanup', 'Bind DNA from a representative PCR tube to the cleanup membrane',
+            S.CLEANUP, ((representative, R.TEMPLATE), (column, R.SELECTION)),
+            (bound, flow), changes_molecule=False, source=cleanup_source)
     g.discard(flow, 'Separated physical flow-through; recovery by tube is unassigned.')
     wash = g.input('pcr_cleanup_stock', 'Freshly prepared 85% ethanol in place of kit wash buffer',
                    K.SELECTION, source=cleanup_source)
-    washed = g.product('column_washed_pcr', 'PCR products retained after the study wash', K.MOLECULAR)
+    washed = g.product('column_washed_pcr', 'PCR products retained after the study wash',
+                       K.MOLECULAR, state=bound.state)
     removed = g.product('pcr_cleanup_removed', 'Discarded ethanol wash fraction', K.WASTE)
     g.react('wash_pcr_cleanup', 'Wash bound DNA with the study ethanol substitution',
             S.CLEANUP, ((bound, R.TEMPLATE), (wash, R.SELECTION)), (washed, removed),
             changes_molecule=False, source=cleanup_source)
     g.discard(removed, 'Separated wash fraction.')
-    lib = g.product('library', 'Index PCR library eluate; tube and pooling assignments open', K.LIBRARY)
+    lib = g.product('library', 'Representative PCR eluate; submitted tube and pooling assignments open',
+                    K.LIBRARY, state=washed.state, inferred=True)
     eluent = g.input('pcr_elution_buffer', 'Reference NE elution buffer; study stock and volume unresolved',
                      K.CONDITION, source=cleanup_source)
     spent = g.product('pcr_cleanup_spent_column', 'Spent column membrane', K.WASTE)

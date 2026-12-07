@@ -218,13 +218,27 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
-      "locations": "Lin et al. accepted manuscript PMC6086580 Methods lines 351\u2013353, final library handoff and instrument.",
+      "locations": "Lin et al. accepted manuscript PMC6086580 Methods lines 351–353, final library handoff and instrument.",
       "findings": "The defining manuscript carries purified native-sample RNA into cDNA library construction and names NextSeq 500. The separately linked later procedure supports a conditional single-end 75-base readout, but the defining source does not establish historical library reaction/primer applicability. No upstream reagent design was reviewed.",
       "deferred": [
         "Version-of-record and study-linked library kit applicability, assigned index and exact production PCR geometry."
       ],
       "oligo_scraper": "Ran required scraper on the local defining bundle and verified source facts in original text. Empty hits establish no absence.",
       "verification": "5 focused checks; private build and pairing lint; visible sequence passes; authoritative source gate open"
+    },
+    {
+      "round": "post-12100",
+      "reviewer": "checkpoint_12100_e",
+      "date": "2026-12-07",
+      "documents": 2,
+      "scope": "Published TRAC-seq positive versus distinct 18S rRNA cleavage assay",
+      "locations": "Publisher mmc1 1-s2.0-S109727651830443X-mmc1.pdf text Fig. S2A–C (p. 2); AM TRAC Methods; current PMC alias retry",
+      "findings": "Published supplement Figure S2 is the 18S rRNA cleavage validation, with assay-specific adapter ligation. It does not specify the mouse tRNA TRAC library. The updated selected TRAC product uses its actual cleaved RNA and the actual scope-qualified kit adapter and primed intermediate.",
+      "deferred": [
+        "Exact NIHMS supplement alias remains gated; historical 2018 TRAC kit lot and contacts remain open."
+      ],
+      "verification": "Focused private tests and build, pairing lint and source-oligo guard.",
+      "oligo_scraper": "Cached bundle scraper run. Source fact confirmed at located original."
     }
   ]
 }

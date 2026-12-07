@@ -312,6 +312,20 @@
       "deferred": [
         "Exact 2015 kit orders, actual occupancy and sample index member remain open; the protocol remains disabled."
       ]
+    },
+    {
+      "round": "post-12100",
+      "reviewer": "checkpoint_12100_b",
+      "date": "2026-12-07",
+      "documents": 1,
+      "scope": "2015 BT-474 directional preparation and exact SI identity",
+      "locations": "Published PMC4517238 cP-RNA-Seq Materials and Methods, lines 323–327; Supplementary Material lines 339–343; legacy publisher SI link and exact PMC filename",
+      "findings": "The 2015 paper establishes directional adapter ligation, cDNA generation and amplification with the named kit. The private 2015 graph renders these as distinct source-supported operations and keeps the native historical oligos and contacts unassigned. The exact SI filename is confirmed in the original article.",
+      "deferred": [
+        "Exact PMC PDF link and publisher supplement route did not return the file body in this check. Table S1 and original kit edition remain unresolved."
+      ],
+      "verification": "Private graph test/build, pairing lint and source-oligo guard.",
+      "oligo_scraper": "Cached bundle scraper run. Source contents checked in the identified originals where accessible."
     }
   ],
   "implementation_review": {

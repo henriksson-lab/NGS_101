@@ -36,7 +36,8 @@
       "pass_1": null,
       "pass_2": null,
       "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
-      "reason": "journal article; no open full text found (publisher page only)"
+      "reason": "journal article; no open full text found (publisher page only)",
+      "inspection_scope": "The same version of record is available via the validated Edinburgh copy. These failed URLs refer to that original and do not identify two separate unread documents. See edinburgh_vor."
     },
     {
       "id": "source_4",
@@ -48,7 +49,8 @@
       "pass_1": null,
       "pass_2": null,
       "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
-      "reason": "Defining published RiboLace original identified by primary publisher index; why: Discovery identified exact article PDF endpoint;verify returned title/DOI/version before chemistry reading. No open main from generic DOI route.; HTTP 403"
+      "reason": "Defining published RiboLace original identified by primary publisher index; why: Discovery identified exact article PDF endpoint;verify returned title/DOI/version before chemistry reading. No open main from generic DOI route.; HTTP 403",
+      "inspection_scope": "The same version of record is available via the validated Edinburgh copy. These failed URLs refer to that original and do not identify two separate unread documents. See edinburgh_vor."
     },
     {
       "id": "edinburgh_vor",
@@ -220,6 +222,20 @@
       "deferred": [
         "Study-specific Table S2 primer and index assignments and actual footprint acquisition remain open."
       ]
+    },
+    {
+      "round": "post-12080",
+      "reviewer": "checkpoint_12100_library_source_reader",
+      "date": "2026-12-07",
+      "documents": 1,
+      "scope": "Benign host sequencing library source identity and boundary",
+      "locations": "Publisher PDF in Edinburgh Research Explorer, STAR Methods p. e4, footprint selection and characterization.",
+      "findings": "The final paper assigns PAGE recovery and Bioanalyzer to the footprint library. The nearby paired-end instrument wording covers transcriptome libraries. Exact Table S2 primer order and the full footprint acquisition remain open.",
+      "oligo_scraper": "Ran the locator on the cached source bundle. No new oligo assignment made.",
+      "deferred": [
+        "Exact study-specific chemistry and acquisition assignments left under existing gates."
+      ],
+      "verification": "Focused protocol suite and private preview."
     }
   ]
 }

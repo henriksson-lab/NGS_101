@@ -485,8 +485,9 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Original uninspected or actual manifest access barrier; figure/data inventories are not chemical-source review. No absence/irrelevance assertion."
+      "source_version": "Published MOESM3 source-data archive, Supplementary Figure 10k extracted member.",
+      "reason": "One bounded review of numerical model outputs. No library-PCR assignment or formal relevance disposition.",
+      "inspection_scope": "SHARC-exo all models: inspected the header and checked the three-column schema across 12,651 data rows. Rows record model path, RMSD and score."
     },
     {
       "id": "source_30",
@@ -497,8 +498,9 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Original uninspected or actual manifest access barrier; figure/data inventories are not chemical-source review. No absence/irrelevance assertion."
+      "source_version": "Published MOESM3 source-data archive, Supplementary Figure 10k extracted member.",
+      "reason": "One bounded review of numerical model outputs. No library-PCR assignment or formal relevance disposition.",
+      "inspection_scope": "SHARC-exo top 100 models: inspected the header and checked the three-column schema across 100 data rows. Rows record model path, RMSD and score."
     },
     {
       "id": "source_31",
@@ -509,8 +511,9 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Original uninspected or actual manifest access barrier; figure/data inventories are not chemical-source review. No absence/irrelevance assertion."
+      "source_version": "Published MOESM3 source-data archive, Supplementary Figure 10k extracted member.",
+      "reason": "One bounded review of numerical model outputs. No library-PCR assignment or formal relevance disposition.",
+      "inspection_scope": "no-SHARC all models: inspected the header and checked the three-column schema across 13,132 data rows. Rows record model path, RMSD and score."
     },
     {
       "id": "source_32",
@@ -521,8 +524,9 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Original uninspected or actual manifest access barrier; figure/data inventories are not chemical-source review. No absence/irrelevance assertion."
+      "source_version": "Published MOESM3 source-data archive, Supplementary Figure 10k extracted member.",
+      "reason": "One bounded review of numerical model outputs. No library-PCR assignment or formal relevance disposition.",
+      "inspection_scope": "no-SHARC top 100 models: inspected the header and checked the three-column schema across 100 data rows. Rows record model path, RMSD and score."
     },
     {
       "id": "zymo_dcc5_v121",
@@ -549,7 +553,7 @@
       "inspection_scope": "Targeted cDNA multiplex and individual/tiling PCR, and downstream end-prep, ligation and barcoding in the DOI-matched PMC8825242 associated manuscript methods excerpt. These are linear, target-specific amplicon routes. SHARC-exo starts its library PCR from heat-stopped CircLigase products. The citation supplies no scope-qualified analogue for the native SHARC primers, cycling or acquisition.",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Publisher Methods route and direct PMC full-text access remain blocked. Search-indexed original Methods excerpts permit the limited substrate comparison, not a complete procedural original review.",
+      "reason": "Publisher Methods route and direct PMC full-text access remain blocked. Search-indexed original Methods excerpts permit the limited substrate comparison, not a complete procedural original review. This retry reached the publisher subscription boundary and the PMC browser challenge.",
       "additional_original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8825242/"
     }
   ],
@@ -705,6 +709,19 @@
         "Exact cited Byeon library PCR precursor and primer applicability; no read sampling."
       ],
       "oligo_scraper": "Ran on the cached defining source bundle before classifying oligo evidence."
+    },
+    {
+      "round": "checkpoint-12100",
+      "reviewer": "lane_a_source_reader",
+      "date": "2026-12-07",
+      "documents": 1,
+      "scope": "Published supplementary archive, selected human RNA structure comparison only.",
+      "locations": "MOESM3 Supplementary Figure 10k: source_29 through source_32, original members and complete row schema.",
+      "findings": "The selected tables contain model paths, RMSDs and scores. The matching Byeon PCR delegate remains inaccessible; no new chemical inference.",
+      "deferred": [
+        "Relevant full Byeon library-PCR methods; independent source relevance review and remaining MOESM3 members."
+      ],
+      "verification": "Local source membership and all four tabular row widths checked."
     }
   ],
   "unlinked_page_adjudication": {

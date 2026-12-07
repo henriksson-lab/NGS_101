@@ -299,9 +299,18 @@ def protocol_graph():
             (gel_slice, excluded),
             changes_molecule=False, source=SOURCE)
     g.discard(excluded, "Excluded during excision of the selected gel band")
-    eluate = clean(g, "page_elution", gel_slice,
-                   "Shred and soak the slice in water, then separate cDNA liquid from gel by spin filtration",
-                   recovered_state=cdna)
+    page_recovery_source = 'Published Supplemental Methods Step 6, after gel-band excision'
+    water = g.input('page_soak_water', 'Water for soaking the shredded PAGE slice',
+                    K.CONDITION, source=page_recovery_source)
+    slurry = g.product('page_slurry', 'Eluted cDNA in the shredded gel slurry',
+                       K.MOLECULAR, state=gel_slice.state)
+    g.react('page_water_elution', 'Shred the excised slice and elute its cDNA into water',
+            S.EXTRACTION, ((gel_slice, R.TEMPLATE), (water, R.CONDITION)), (slurry,),
+            source=page_recovery_source)
+    eluate = clean(g, "page_elution", slurry,
+                   "Separate the cDNA-containing liquid from the slurry in the X-spin column",
+                   recovered_state=slurry.state)
+    g.declare_reviewed_scope((water.id, 'page_water_elution'), page_recovery_source)
     x = clean(g, "page_precipitation", eluate,
               "Precipitate cDNA with ammonium acetate, GlycoBlue and isopropanol, wash with ethanol and resuspend",
               recovered_state=cdna)
