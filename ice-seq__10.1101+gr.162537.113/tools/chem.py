@@ -245,6 +245,14 @@ def protocol_graph():
     reverse = graph.input("reverse", "Illumina paired-end PCR primer 2.0", MaterialKind.OLIGO,
                           state=first_copy.primer)
     catalyst = graph.input("pcr_polymerase", "Phu polymerase from the study Supplementary Methods", MaterialKind.CATALYST)
+    pcr_source = "Published ICE-seq Supplementary Methods, Preparation of cDNA for RNA-seq"
+    pcr_buffer = graph.input("cloned_phu_buffer", "Cloned Phu PCR buffer", MaterialKind.CONDITION,
+                             source=pcr_source)
+    pcr_nucleotides = graph.input("library_pcr_nucleotides", "Separately added PCR dNTPs",
+                                  MaterialKind.MOLECULAR, source=pcr_source)
+    pcr_program = graph.input("library_pcr_program", "Study 20-cycle PE library PCR",
+                              MaterialKind.CONDITION, source=pcr_source)
+    graph.declare_reviewed_scope((pcr_buffer.id, pcr_nucleotides.id, pcr_program.id), pcr_source)
     reference = second_copy.product("INFERRED — legacy PE reference amplicon")
     amplified = graph.product("pcr_product", "Amplified cDNA library mixture",
                               MaterialKind.MOLECULAR, state=reference, inferred=True)
@@ -259,8 +267,10 @@ def protocol_graph():
     graph.react("amplify", "INFERRED — legacy PE reference product after the study’s 20-cycle PCR",
                 StepKind.PCR,
                 ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (catalyst, InputRole.CATALYST)),
-                (amplified,), geometry=geometry)
+                 (reverse, InputRole.STRUCTURAL), (catalyst, InputRole.CATALYST),
+                 (pcr_buffer, InputRole.CONDITION), (pcr_nucleotides, InputRole.STRUCTURAL),
+                 (pcr_program, InputRole.CONDITION)),
+                (amplified,), geometry=geometry, source=pcr_source)
     graph.annotate(DetailView(
         "amplify", "INFERRED — legacy PE Primer 1.0 on a complete daughter",
         second_copy.statement + " This view assumes the published legacy PE adapter order.",

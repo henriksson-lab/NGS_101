@@ -6,22 +6,42 @@
       "id": "paper",
       "role": "defining",
       "locator": "https://doi.org/10.1038/s41467-024-47795-3; /husky/henriksson/NGS101_papers/sources/in4mer__10.1038+s41467-024-47795-3/PMC11055879_PMC11055879.xml",
-      "availability": "available",
-      "relevance": "relevant"
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Nature Communications, PMC11055879.1",
+      "inspection_scope": "Methods sections Prototype In4mer library genomic DNA preparation and sequencing; Inzolia genomic DNA preparation and sequencing; read processing.",
+      "reason": "The prototype/7mer and Inzolia sections distinguish custom readout, standard index family and different read structures. The source supports readout by branch without assuming a shared run or sample-to-index assignment.",
+      "pass_1": {
+        "reviewer": "checkpoint_11180_source_reader",
+        "date": "2026-12-07",
+        "locations": "Methods sections Prototype In4mer library genomic DNA preparation and sequencing; Inzolia genomic DNA preparation and sequencing; read processing.",
+        "finding": "The prototype/7mer and Inzolia sections distinguish custom readout, standard index family and different read structures. The source supports readout by branch without assuming a shared run or sample-to-index assignment."
+      }
     },
     {
       "id": "oligos",
       "role": "supplement",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11055879.1/41467_2024_47795_MOESM13_ESM.xlsx; Supplementary Data10 original sheet",
-      "availability": "available",
-      "relevance": "relevant"
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Supplementary Data 10, MOESM13 workbook",
+      "inspection_scope": "Original Supplementary Data 10 worksheet, prototype/7mer genomic DNA readout and NGS rows, distinguishing the marked 7mer-only reverse primer.",
+      "reason": "The oligo names distinguish construction primers from genomic DNA readout PCR and sequencing primers. The reverse custom-sequencing primer is explicitly scoped to 7mer.",
+      "pass_1": {
+        "reviewer": "checkpoint_11180_source_reader",
+        "date": "2026-12-07",
+        "locations": "Original Supplementary Data 10 worksheet, prototype/7mer genomic DNA readout and NGS rows, distinguishing the marked 7mer-only reverse primer.",
+        "finding": "The oligo names distinguish construction primers from genomic DNA readout PCR and sequencing primers. The reverse custom-sequencing primer is explicitly scoped to 7mer."
+      }
     },
     {
       "id": "si",
       "role": "supplement",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11055879.1/41467_2024_47795_MOESM1_ESM.pdf; Supplementary Information figure captions inventoried; full figures not inspected in this pass",
       "availability": "available",
-      "relevance": "relevant"
+      "relevance": "relevant",
+      "inspection_scope": "Published MOESM1 Supplementary Figure 6 caption and PDF page identity. The figure describes array- and gene-level correlations across replicates. Other figure content remains to be inspected.",
+      "reason": "Figure 6 is an analysis comparison. This bounded read does not close the remainder of Supplementary Information."
     }
   ],
   "bounded_checks": [

@@ -332,13 +332,11 @@ def _chia_graph(spec):
                              label="INFERRED local complementary adapter end")
     adapter_reference.ligation_end("adapter", adapter_tip.name, kind="cohesive",
                                    polarity="3-prime", owner="adapter")
-    adapter = graph.input("multiplex_adapter", "Chromium v2 library adapter stock; guide references "
-                          "PN-220026 and PN-220099 for different kit sizes", MaterialKind.ADAPTER,
+    adapter = graph.input("multiplex_adapter", "Guide 16-reaction library kit Adaptor Mix (PN-220026)", MaterialKind.ADAPTER,
                           state=adapter_reference, source=ligation_guide, inferred=True)
-    ligase = graph.input("multiplex_ligase", "DNA Ligase from the applicable kit configuration",
+    ligase = graph.input("multiplex_ligase", "Guide 16-reaction kit DNA Ligase (PN-221110)",
                          MaterialKind.CATALYST, source=ligation_guide, inferred=True)
-    ligation_buffer = graph.input("multiplex_ligation_buffer", "Ligation Buffer from the applicable "
-                                  "kit configuration", MaterialKind.CONDITION,
+    ligation_buffer = graph.input("multiplex_ligation_buffer", "Guide 16-reaction kit Ligation Buffer (PN-220109)", MaterialKind.CONDITION,
                                   source=ligation_guide, inferred=True)
     graph.declare_reviewed_scope((ligation_buffer.id,), ligation_guide)
     # Show one successful local junction. The opposite adapter and distal
@@ -441,8 +439,8 @@ def get():
         SUMMARY="Crosslinked chromatin complexes are fragmented but not proximity-ligated. In a Chromium GEM, independent fragments from one physical complex undergo random-primed linear amplification with the same 16-nt barcode; reads are grouped by that shared partition identity.",
         CAVEAT="A GEM barcode identifies a droplet, not necessarily one biological complex: partition collisions are separated computationally where possible. <inf>The public final molecule uses the compatible standard Illumina arm geometry as an inferred illustration; exact commercial oligos and study index assignments remain unresolved.</inf> The graph selects the published HindIII branch; MboI and sonication-only preparations are alternatives. "
         f'The Supplementary Methods refer to PN-120262 for library finishing. The <a href="{GENOME_V2_GUIDE}">10x CG00043 Rev A guide</a> '
-        "identifies PN-120262 as the i7 index kit. The guide places the combined End Repair and A-tailing Mix in the library kit and lists adapter mixes PN-220026 and PN-220099 for different v2 kit configurations. "
-        "The graph uses the combined v2 mix as a reference. The study-specific end-preparation formulation, adapter lot and exact molecules remain open.",
+        "identifies PN-120262 as the i7 index kit. The guide places the combined End Repair and A-tailing Mix in the library kit and lists Adaptor Mix PN-220026 for the 16-reaction PN-120258 configuration named in the study. "
+        "The graph uses that kit configuration as a reference. The study-specific end-preparation formulation, adapter lot and exact molecules remain open.",
         oligos=lambda: (),
         workflow=chia_drop_workflow,
         FINAL_LIBRARY=final,

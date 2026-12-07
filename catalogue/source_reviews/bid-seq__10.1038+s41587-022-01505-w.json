@@ -125,33 +125,54 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/bid-seq__10.1038+s41587-022-01505-w/s41587-022-01505-w_supp_41587_2022_1505_MOESM14_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10017504.1/41587_2022_1505_MOESM14_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Figure outcomes and context categories. No procedural library reagent or order is assigned by these tables.",
+      "pass_1": {
+        "reviewer": "checkpoint_11180_source_reader",
+        "date": "2026-12-07",
+        "locations": "All Fig. 1c–e worksheets. Input and BID-seq deletion and C-to-T summaries, and dinucleotide-context matrix.",
+        "finding": "Figure outcomes and context categories. No procedural library reagent or order is assigned by these tables."
+      },
+      "pass_2": null,
+      "source_version": "Published MOESM14, byte-identical Springer and PMC Cloud original",
+      "inspection_scope": "All Fig. 1c–e worksheets. Input and BID-seq deletion and C-to-T summaries, and dinucleotide-context matrix."
     },
     {
       "id": "deferred_original_7",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/bid-seq__10.1038+s41587-022-01505-w/s41587-022-01505-w_supp_41587_2022_1505_MOESM15_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10017504.1/41587_2022_1505_MOESM15_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Human rRNA figure outcomes. Coordinate and base columns record the analysis reference without specifying any library oligo or reaction.",
+      "pass_1": {
+        "reviewer": "checkpoint_11180_source_reader",
+        "date": "2026-12-07",
+        "locations": "Every rRNA worksheet Fig. 2b–d and 2f–h. 18S, 28S and 5.8S position, base, input and BID-seq deletion, and selected fraction columns.",
+        "finding": "Human rRNA figure outcomes. Coordinate and base columns record the analysis reference without specifying any library oligo or reaction."
+      },
+      "pass_2": null,
+      "source_version": "Published MOESM15, byte-identical Springer and PMC Cloud original",
+      "inspection_scope": "Every rRNA worksheet Fig. 2b–d and 2f–h. 18S, 28S and 5.8S position, base, input and BID-seq deletion, and selected fraction columns."
     },
     {
       "id": "deferred_original_8",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/bid-seq__10.1038+s41587-022-01505-w/s41587-022-01505-w_supp_41587_2022_1505_MOESM16_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10017504.1/41587_2022_1505_MOESM16_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Human transcriptome-derived results. Motif and site fields belong to downstream analysis rather than library reagent definitions.",
+      "pass_1": {
+        "reviewer": "checkpoint_11180_source_reader",
+        "date": "2026-12-07",
+        "locations": "All Fig. 3a–f and 3h–k worksheets. Human cell-line fractions, genomic site and motif summaries, and knockdown comparisons.",
+        "finding": "Human transcriptome-derived results. Motif and site fields belong to downstream analysis rather than library reagent definitions."
+      },
+      "pass_2": null,
+      "source_version": "Published MOESM16, byte-identical Springer and PMC Cloud original",
+      "inspection_scope": "All Fig. 3a–f and 3h–k worksheets. Human cell-line fractions, genomic site and motif summaries, and knockdown comparisons."
     },
     {
       "id": "deferred_original_9",

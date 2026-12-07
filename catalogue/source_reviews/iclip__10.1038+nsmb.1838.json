@@ -117,6 +117,23 @@
         "finding": "Ancestry only. The on-bead 3′ ligation resembles the later operational ordering, while paired RNA linkers, separate 5′ ligation and BanI concatemer cloning differ from iCLIP cDNA circle and BamHI opening."
       },
       "reason": "Method-development background only. The selected iCLIP library steps are explicitly specified in its original Supplementary Methods."
+    },
+    {
+      "id": "licatalosi_2008_hits_clip",
+      "role": "predecessor",
+      "locator": "https://cseweb.ucsd.edu/classes/wi12/cse282-a/Darnell-NOVA-hitsclip-2008-nature05304.pdf",
+      "original": "https://doi.org/10.1038/nature07488",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Licatalosi et al., Nature 456, 464–469 (2008), version of record",
+      "inspection_scope": "König 2010 Introduction citation 11 and Licatalosi final Online Methods, HITS-CLIP (PDF page 7).",
+      "reason": "The defining Introduction cites published prior CLIP maps. The Nova study ligates RNA linkers and adds 454 fusion primers after RT-PCR. The iCLIP HeLa workflow defines its own circular-cDNA and Illumina library interfaces. This citation does not delegate the molecular junctions to HITS-CLIP.",
+      "pass_1": {
+        "reviewer": "checkpoint_11180_source_reader",
+        "date": "2026-12-07",
+        "locations": "König 2010 Introduction; Licatalosi 2008 Online Methods, HITS-CLIP.",
+        "finding": "Background and historical comparison. No 454 adaptor or readout inheritance to the selected iCLIP route."
+      }
     }
   ],
   "deferred": [
@@ -203,11 +220,6 @@
   },
   "checkpoint_4880_scope": "The two source representations have distinct manifest identities and the published supplement governs. Exact run-primer geometry and the replicate-2 oligo/mapping-label comparison remain open. No missing-information claim accepted.",
   "pending_linked_targets": [
-    {
-      "source": "article",
-      "locator": "https://doi.org/10.1038/nature07488",
-      "question": "Reference 11, Licatalosi 2008. Check scope of earlier HITS-CLIP before excluding any methodological transfer."
-    },
     {
       "source": "article",
       "locator": "https://doi.org/10.1038/nsmb.1545",

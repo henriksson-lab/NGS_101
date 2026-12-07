@@ -131,6 +131,22 @@
       }
     },
     {
+      "id": "wuarin1994_page_scans",
+      "role": "predecessor",
+      "locator": "https://cdn.ncbi.nlm.nih.gov/pmc/blobs/8ea7/359256/0221a9fc3322/molcellb00011-0193.png and https://cdn.ncbi.nlm.nih.gov/pmc/blobs/8ea7/359256/39b085bab8ab/molcellb00011-0194.png",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Wuarin and Schibler 1994, MCB 14:7219–7225, publisher page scans linked by PMC359256",
+      "discovered_from": "wuarin1994",
+      "inspection_scope": "Methods, Run-on transcription in isolated nuclei and Isolation of nascent RNAs, pp. 7219–7220.",
+      "pass_1": {
+        "reviewer": "checkpoint 11180 source review",
+        "date": "2026-12-07",
+        "locations": "Printed pages 7219–7220, named Methods subsections",
+        "finding": "The predecessor separates sedimented chromatin from released material. The published ChRO source controls its Jurkat workup and library preparation. The rat-liver RNA isolation and S1 assay do not supply Jurkat library chemistry."
+      }
+    },
+    {
       "id": "study_geo",
       "role": "linked_material",
       "locator": "/husky/henriksson/NGS101_papers/sources/chro-seq__10.1038+s41588-018-0244-3/geo-GSE117832-all-full.txt",
@@ -206,7 +222,7 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC359256/pdf/molcellb00011-0193.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "The PMC full-text PDF remains behind a download gate. The publisher PDF and Europe PMC did not expose the body. The University of Geneva record unige:135760 identifies the published pages 7219–7225 and has a login-restricted PDF (https://archive-ouverte.unige.ch/unige:135760). The PMC abstract confirms only the chromatin pellet and released-RNA supernatant scope. The delegated fractionation procedure remains unread.",
+      "reason": "The PMC full-text PDF remains behind a download gate. The publisher PDF and Europe PMC did not expose the body. The University of Geneva record unige:135760 identifies the published pages 7219–7225 and has a login-restricted PDF (https://archive-ouverte.unige.ch/unige:135760). The PMC abstract confirms only the chromatin pellet and released-RNA supernatant scope. The applicable Methods have since been inspected on the verified publisher page scans (wuarin1994_page_scans).",
       "discovered_from": "wuarin1994",
       "inspection_scope": "Wuarin and Schibler 1994 PMC359256 abstract and publisher full-PDF endpoint. Rechecked the named predecessor and the ASM full-PDF route. The abstract identifies the chromatin pellet and released-RNA supernatant as different fractions."
     },
@@ -319,7 +335,7 @@
     {
       "original": "Wuarin1994 actual linked7pagePDF molcellb00011-0193.pdf",
       "from": "Original PMC359256 fulltext/PDF anchors",
-      "status": "Registered actualPDFroute now tested: PMCPreparingToDownload gate; no originalPDFreading or acceptedabsence. Alternate original route/pageimage reading remains open. On 2026-12-04 the PMC page-2 route returned a browser challenge, the linked CDN scan failed to load, and UNIGE record unige:135760 limited the published file to sign-in. Methods remains unread."
+      "status": "The original combined PDF remains gated. The publisher page scans linked by PMC were accessible on 2026-12-07. The relevant isolation Methods on printed pages 7219–7220 were read and registered under wuarin1994_page_scans."
     },
     {
       "original": "Mahat2016 original supplemental NIHMS869228-supplement.docx",

@@ -93,7 +93,15 @@
         "date": "2026-12-06",
         "locations": "Chromium Genome v2 CG00043 Rev A §4.1–4.2 (end repair/A-tailing and sample-index PCR), kit contents line 4725",
         "finding": "PN-120262 is a separately supplied Chromium i7 multiplex kit used at the sample-index handoff. The source supports the finishing stages, with study-selected oligos and exact junctions still open."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "checkpoint_11180_linked_library",
+          "date": "2026-12-07",
+          "locations": "Published MOESM1 Supplementary Methods p. 6 and CG00043 Rev A cover, Protocol Step 4 Getting Started and §4.2 (16-reaction and HT kits).",
+          "finding": "PN-120258 names the 16-reaction kit in the study. Its reference ligation uses Adaptor Mix PN-220026, DNA Ligase PN-221110 and Ligation Buffer PN-220109. PN-220099 is the HT adapter, and PN-120262 is the i7 index kit. The selected drawing uses the matching 16-reaction reference; native study lot and adapter strands remain open."
+        }
+      ]
     },
     {
       "id": "hic_ref2",

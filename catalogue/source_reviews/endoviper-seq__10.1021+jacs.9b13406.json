@@ -90,7 +90,15 @@
       "source_version": "Knutson and Heemstra 2020, Current Protocols doi:10.1002/cpch.82 associated author manuscript",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Basic Protocol 3 and Figure 7. Names the same Pico v2 kit, random-hexamer first strand, template switch and GGG/CCC junction, first-stage indexing with SeqAmp, and separate PCR2 primers. Only the matching kit-derived local motif and operation sequence are adopted conditionally. This source cannot reconcile the original 4 versus 8 ng descriptions."
+      "inspection_scope": "Basic Protocol 3 and Figure 7. Names the same Pico v2 kit, random-hexamer first strand, template switch and GGG/CCC junction, first-stage indexing with SeqAmp, and separate PCR2 primers. Only the matching kit-derived local motif and operation sequence are adopted conditionally. This source cannot reconcile the original 4 versus 8 ng descriptions.",
+      "additional_passes": [
+        {
+          "reviewer": "checkpoint_11180_source_reader",
+          "date": "2026-12-07",
+          "locations": "Basic Protocol 3, steps 1–3, and Fig. 7 caption.",
+          "finding": "The random-primer and SMART TSO mixtures are combined before the shared RT incubation. The local GGG/CCC contact and separate read-2 trimming remain supported, without an assignment of full historical oligo bodies."
+        }
+      ]
     }
   ],
   "bounded_checks": [

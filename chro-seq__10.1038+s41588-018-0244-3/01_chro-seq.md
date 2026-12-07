@@ -146,8 +146,11 @@ The current NEB M0491 PCR document lists dNTPs and reaction buffer and
 describes the amplified products as blunt-ended duplexes. The schematic
 shows that geometry for a representative complete Q5 product. Actual
 primer orders and contacts, cycle count, and historical vendor revision
-remain open. The cited Wuarin and Schibler 1994 methods body and Mahat
-2016 supplement remain unread. No public sequencing reads were examined.
+remain open. The [Wuarin and Schibler Methods, p. 7219](https://cdn.ncbi.nlm.nih.gov/pmc/blobs/8ea7/359256/0221a9fc3322/molcellb00011-0193.png)
+and [p. 7220](https://cdn.ncbi.nlm.nih.gov/pmc/blobs/8ea7/359256/39b085bab8ab/molcellb00011-0194.png)
+confirm that sedimented chromatin is retained separately from released
+material. The published ChRO Methods govern its Jurkat workup.
+The Mahat 2016 supplement remains unread. No public sequencing reads were examined.
 [Published article](https://doi.org/10.1038/s41588-018-0244-3)
 [NEB M0491 PCR protocol](https://www.neb.com/protocols/pcr-using-q5-high-fidelity-dna-polymerase-m0491?device=pdf)
 

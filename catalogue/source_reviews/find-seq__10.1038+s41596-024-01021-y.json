@@ -87,7 +87,9 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/find-seq__10.1038+s41596-024-01021-y/s41596-024-01021-y_41596_2024_1021_MOESM2_ESM.dwg",
       "availability": "available",
       "relevance": "relevant",
-      "reason": "Published original verified in manifest and present as AutoCAD 2018 format. No compatible local viewer identified. File contents have not been inspected."
+      "reason": "The article classifies this file as a microfluidic design attachment. The provenance and container are verified. No compatible local reader was identified, so geometry and applicability remain unchecked.",
+      "source_version": "Nature Protocols 2024 Supplementary Data 1, publisher MOESM2",
+      "inspection_scope": "Checked the published supplement inventory, Springer manifest URL and MD5, and original DWG file type. Layout content remains unread."
     },
     {
       "id": "device_dwg_3",
@@ -95,7 +97,9 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/find-seq__10.1038+s41596-024-01021-y/s41596-024-01021-y_41596_2024_1021_MOESM3_ESM.dwg",
       "availability": "available",
       "relevance": "relevant",
-      "reason": "Published original verified in manifest and present as AutoCAD 2018 format. No compatible local viewer identified. File contents have not been inspected."
+      "reason": "The article classifies this file as a microfluidic design attachment. The provenance and container are verified. No compatible local reader was identified, so geometry and applicability remain unchecked.",
+      "source_version": "Nature Protocols 2024 Supplementary Data 2, publisher MOESM3",
+      "inspection_scope": "Checked the published supplement inventory, Springer manifest URL and MD5, and original DWG file type. Layout content remains unread."
     },
     {
       "id": "device_dwg_4",
@@ -103,7 +107,9 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/find-seq__10.1038+s41596-024-01021-y/s41596-024-01021-y_41596_2024_1021_MOESM4_ESM.dwg",
       "availability": "available",
       "relevance": "relevant",
-      "reason": "Published original verified in manifest and present as AutoCAD 2018 format. No compatible local viewer identified. File contents have not been inspected."
+      "reason": "The article classifies this file as a microfluidic design attachment. The provenance and container are verified. No compatible local reader was identified, so geometry and applicability remain unchecked.",
+      "source_version": "Nature Protocols 2024 Supplementary Data 3, publisher MOESM4",
+      "inspection_scope": "Checked the published supplement inventory, Springer manifest URL and MD5, and original DWG file type. Layout content remains unread."
     },
     {
       "id": "defining_2023",

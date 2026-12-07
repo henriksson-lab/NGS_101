@@ -164,3 +164,8 @@ The native DNA drawings retain an antiparallel, paired genomic interior
 through tagmentation, recovery and both nick-translation reactions.
 The tagged termini remain symbolic. The original does not assign the
 fill tract or the native PCR primer register in this model.
+
+The authors’ publication-era protocol is CeMM v1.0 (10 July 2015). It specifies
+ChIP version 2 for H3K4me1 and confirms the bead-bound tagmentation and wash
+order shown here. The exact Nextera transposome and the selected sample’s
+index remain open. [CeMM ChIPmentation v1.0](https://www.medical-epigenomics.org/papers/schmidl2015/protocols/ChIPmentation_protocol.v1.0.pdf)

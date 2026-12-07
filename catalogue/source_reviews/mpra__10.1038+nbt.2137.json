@@ -6,15 +6,17 @@
       "id": "paper",
       "role": "defining",
       "locator": "https://doi.org/10.1038/nbt.2137; /husky/henriksson/NGS101_papers/sources/mpra__10.1038+nbt.2137/nbt.2137_PMC3297981.xml",
-      "availability": "available",
-      "relevance": "relevant"
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "PMC3297981 Tag-Seq Methods lines 176–182. The two library inputs are cDNA and plasmid DNA; the physical index is a distinct primer feature from the reporter tag at the start of the read."
     },
     {
       "id": "published_si",
       "role": "supplement",
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.2137/MediaObjects/41587_2012_BFnbt2137_MOESM10_ESM.pdf; Supplementary Figure1, original PDFp2",
-      "availability": "available",
-      "relevance": "relevant"
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Publisher MOESM10 original PDF page 2, Supplementary Figure 1 and caption. The sequenced construct shows the separate roles of the reporter tag, PCR-added ends and library index. The schematic does not identify a selected index or establish the full vector map."
     }
   ],
   "bounded_checks": [

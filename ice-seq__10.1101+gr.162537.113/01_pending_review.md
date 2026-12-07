@@ -69,3 +69,5 @@ and concentrates the amplified cDNA before the second gel, then
 refers back to its first gel recovery. The private page follows those
 two physical paths and draws the conditional primer contacts from the
 band submitted for sequencing.
+
+Published Supplemental Methods, “Preparation of cDNA for RNA-seq,” specifies the Cloned Phu buffer, separately added dNTPs and the 20-cycle PE PCR program. These contribute to the reaction that receives the first 300-bp gel extract. The exact native primer contacts and sample-to-run assignment remain open.

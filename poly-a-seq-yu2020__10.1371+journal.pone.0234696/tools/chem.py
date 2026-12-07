@@ -369,10 +369,21 @@ def protocol_graph_for(mode='nextseq'):
         g.declare_reviewed_scope(('allocate_acquisitions',), graph_source)
         for instrument_mode, aliquot in zip(('hiseq', 'novaseq'), aliquots):
             add_acquisition(g, aliquot, instrument_mode, library_id=instrument_mode + '_library')
-    g.add_source_item(SourceItem('pending','HistoricalGnomeGen/ScriptSeqv2/SMARTeroriginals;fulljunctions/spikepreparation/actualsamplewindow/readgeometry','Published Methods lines 95–101 name the later laboratory handoff. '
-        'Supplementary Table S4A and Figure S4 describe spike-in recovery and '
-        'run or tail outcomes; they leave the native junction and exact ordered '
-        'historical kit components unassigned.'));return g
+    g.add_source_item(SourceItem(
+        'historical_library_junctions', 'Historical adapter, terminal-tagging and PCR junctions',
+        'Yu et al. library preparation Methods name GnomeGen, ScriptSeq v2 and the later '
+        'SMARTer route. Exact study stock revisions and all native contacts remain open.'))
+    g.add_source_item(SourceItem(
+        'sample_size_window_and_spike', 'Selected size window and assay-specific spike-in workup',
+        'The Methods give overlapping size windows. Supplementary Table S4A and Figures S3/S4 '
+        'provide later spike-in analysis and gel evidence. Individual production window '
+        'assignment and exact spike-template-to-library handoff remain open.'))
+    g.add_source_item(SourceItem(
+        'native_read_geometry', 'Native sequencing primer and index geometry',
+        'The defining article and published S5 Figure identify the platform-specific read '
+        'contexts. Figure 6M shows a spike read interval associated with the later platform '
+        'runs. Native primer placement and index cycles remain open.'))
+    return g
 
 
 def add_acquisition(g, stock, mode, *, library_id):

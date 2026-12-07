@@ -86,10 +86,19 @@
       "id": "illumina_design_background",
       "role": "linked_material",
       "locator": "https://support.illumina.com/downloads/illumina-adapter-sequences-document-1000000002694.html",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Article names design background; exact study oligos instead verified in corrected Data2. No current vendor revision treated as historical equivalent; linked guide not inspected.",
-      "discovered_from": "article"
+      "source_version": "Illumina Adapter Sequences #1000000002694 v11, April 2019; period revision reproduced by UC Davis",
+      "reason": "The vendor table corroborates the bulk molecular bases for the index members matching N501 and N706 and distinguishes adapter-strand bases from HiSeq 2500 sample-sheet values. Corrected ACT Supplementary Data 2 still governs the full study oligo orders and does not provide instrument cycles.",
+      "inspection_scope": "Defining ACT-seq Methods, Oligonucleotides; vendor v11 Introduction, Nextera DNA Indexes pp. 15\u201316 and revision history p. 48.",
+      "pass_1": {
+        "reviewer": "checkpoint_11180_source_reader",
+        "date": "2026-12-07",
+        "locations": "Defining ACT-seq Methods, Oligonucleotides; vendor v11 Introduction, Nextera DNA Indexes pp. 15\u201316 and revision history p. 48.",
+        "finding": "The vendor table corroborates the bulk molecular bases for the index members matching N501 and N706 and distinguishes adapter-strand bases from HiSeq 2500 sample-sheet values. Corrected ACT Supplementary Data 2 still governs the full study oligo orders and does not provide instrument cycles."
+      },
+      "discovered_from": "article",
+      "inspected_copy": "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/media/documents/2019-illumina-adapter-sequences-1000000002694-11.pdf"
     },
     {
       "id": "rosenberg2018",

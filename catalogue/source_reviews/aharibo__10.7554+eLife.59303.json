@@ -134,11 +134,12 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/(manual) eLife.59303_supp_elife-59303-fig3-data1.txt",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7932693/bin/elife-59303-fig3-data1.txt",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "PMC supplementary file; host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after reCAPTCHA challenge page (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.9 h left; not requested) (5.5 h left; not requested) (6.0 h left; not requested)"
+      "reason": "PMC payload unavailable. The reviewed publisher v2 attachment source_19 is the same figure-data item by matching caption and JATS ID. Its scope is downstream RNA-seq output. Byte identity could not be established.",
+      "inspection_scope": "Compared the attachment caption and ID in the PMC and versioned publisher JATS XML."
     },
     {
       "id": "source_12",
@@ -146,11 +147,12 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/(manual) eLife.59303_supp_elife-59303-fig4-data1.txt",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7932693/bin/elife-59303-fig4-data1.txt",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence CC BY)"
+      "reason": "PMC payload unavailable. The reviewed publisher v2 attachment source_21 is the same figure-data item by matching caption and JATS ID. Its scope is downstream RNA-seq output. Byte identity could not be established.",
+      "inspection_scope": "Compared the attachment caption and ID in the PMC and versioned publisher JATS XML."
     },
     {
       "id": "source_13",
@@ -158,11 +160,12 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/(manual) eLife.59303_supp_elife-59303-fig4-data2.txt",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7932693/bin/elife-59303-fig4-data2.txt",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
       "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence CC BY)"
+      "reason": "PMC payload unavailable. The reviewed publisher v2 attachment source_22 is the same figure-data item by matching caption and JATS ID. Its scope is downstream RIBO-seq output. Byte identity could not be established.",
+      "inspection_scope": "Compared the attachment caption and ID in the PMC and versioned publisher JATS XML."
     },
     {
       "id": "source_14",
@@ -263,9 +266,15 @@
         "locations": "Published Fig. 3 source data 1 original tabular heading and columns.",
         "finding": "Differential expression result table."
       },
-      "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "Differential expression results from the native RNA-seq experiment; no new preparation, stock or run instructions."
+      "pass_2": {
+        "reviewer": "checkpoint_11180_source_reader",
+        "date": "2026-12-07",
+        "locations": "eLife v2 source-data attachment header and rows and the matching JATS caption.",
+        "finding": "Differential-expression table with gene IDs and condition-level expression statistics. Figure caption in v2 and PMC JATS assigns the same RNA-seq output."
+      },
+      "source_version": "Published eLife v2 source-data attachment",
+      "reason": "Differential-expression table with gene IDs and condition-level expression statistics. Downstream figure results supply no preparation step, oligo, or run assignment.",
+      "inspection_scope": "Differential-expression table with gene IDs and condition-level expression statistics. Figure caption in v2 and PMC JATS assigns the same RNA-seq output."
     },
     {
       "id": "source_20",
@@ -291,15 +300,22 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/eLife.59303_elife-59303-fig4-data1-v2.txt",
       "original": "https://cdn.elifesciences.org/articles/59303/elife-59303-fig4-data1-v2.txt",
       "availability": "read",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": {
         "reviewer": "bounded-source-review-5700",
         "date": "2026-12-06",
         "locations": "Published eLife v2 Figure 4 source data 1 header; RNA sequencing and data analysis Methods",
         "finding": "Figure 4 source data 1 contains expression-derived mESC lncRNA identities and coordinates for the RNA-seq arm. The published Methods name HiSeq 2500 for that arm. The workbook supplies no study-specific index, contacts or independent cycle assignment."
       },
-      "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget"
+      "pass_2": {
+        "reviewer": "checkpoint_11180_source_reader",
+        "date": "2026-12-07",
+        "locations": "eLife v2 source-data attachment header and rows and the matching JATS caption.",
+        "finding": "Mouse lncRNA identification table with gene IDs and genomic coordinates. Figure caption in v2 and PMC JATS assigns the same RNA-seq output."
+      },
+      "source_version": "Published eLife v2 source-data attachment",
+      "inspection_scope": "Mouse lncRNA identification table with gene IDs and genomic coordinates. Figure caption in v2 and PMC JATS assigns the same RNA-seq output.",
+      "reason": "Mouse lncRNA identification table with gene IDs and genomic coordinates. Downstream figure results supply no preparation step, oligo, or run assignment."
     },
     {
       "id": "source_22",
@@ -307,15 +323,22 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/eLife.59303_elife-59303-fig4-data2-v2.txt",
       "original": "https://cdn.elifesciences.org/articles/59303/elife-59303-fig4-data2-v2.txt",
       "availability": "read",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": {
         "reviewer": "bounded-source-review-5580",
         "date": "2026-12-06",
         "locations": "eLife version 2 Figure 4 source data 2, header and Ensembl identifiers",
         "finding": "The eLife V2 file contains mouse transcript and gene identifiers with CPM results. Its scope is processed transcript readout, so it leaves the exact historical isolated-RNA library identity unresolved."
       },
-      "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget"
+      "pass_2": {
+        "reviewer": "checkpoint_11180_source_reader",
+        "date": "2026-12-07",
+        "locations": "eLife v2 source-data attachment header and rows and the matching JATS caption.",
+        "finding": "Mouse lncRNA identification table with transcript/gene IDs and CPM. Figure caption in v2 and PMC JATS assigns the same RIBO-seq output."
+      },
+      "source_version": "Published eLife v2 source-data attachment",
+      "inspection_scope": "Mouse lncRNA identification table with transcript/gene IDs and CPM. Figure caption in v2 and PMC JATS assigns the same RIBO-seq output.",
+      "reason": "Mouse lncRNA identification table with transcript/gene IDs and CPM. Downstream figure results supply no preparation step, oligo, or run assignment."
     },
     {
       "id": "source_23",
@@ -362,8 +385,8 @@
       "pass_1": {
         "reviewer": "checkpoint_2680_source_reader",
         "date": "2026-12-05",
-        "locations": "Ribosome profiling methods text lines 1138\u20131151",
-        "finding": "The denaturing gel selection recovers 25\u201335 nt RNA before the named RiboLace RL001_mod2. The 50-base single-end run is downstream of kit preparation. The later All-in-One Gel Free manual is a distinct variant and does not establish historical module applicability."
+        "locations": "Ribosome profiling methods text lines 1138–1151",
+        "finding": "The denaturing gel selection recovers 25–35 nt RNA before the named RiboLace RL001_mod2. The 50-base single-end run is downstream of kit preparation. The later All-in-One Gel Free manual is a distinct variant and does not establish historical module applicability."
       },
       "pass_2": null,
       "source_version": "Published eLife v2 PDF",
@@ -379,7 +402,7 @@
       "pass_1": {
         "reviewer": "round17_source_reader",
         "date": "2026-10-29",
-        "locations": "PublishedpublisherVORv2 main335\u2013365,405\u2013407,453\u2013465; selectedAHArC/RPFmetaboliclabel/capture/extraction/libraryacquisition; appendedreviewhistorynotoperativerecipe.",
+        "locations": "PublishedpublisherVORv2 main335–365,405–407,453–465; selectedAHArC/RPFmetaboliclabel/capture/extraction/libraryacquisition; appendedreviewhistorynotoperativerecipe.",
         "finding": "Positive selectedoriginalscopeonly; notfullpublication/sourceaudit oracceptedabsence."
       },
       "pass_2": null,
@@ -396,7 +419,7 @@
       "pass_1": {
         "reviewer": "aharibo_source_reader",
         "date": "2026-12-05",
-        "locations": "Figures 2\u20133, \u00a7\u00a7V.C\u2013E, pp. 21\u201323.",
+        "locations": "Figures 2–3, §§V.C–E, pp. 21–23.",
         "finding": "Two bead captures separate elution, rebinding, wash and scZapR-mix transfer into a new strip before digestion. Mouse mitochondrial depletion is unestablished."
       },
       "pass_2": null
@@ -422,7 +445,7 @@
       "pass_1": {
         "reviewer": "checkpoint 5480 native analytical source review",
         "date": "2026-12-06",
-        "locations": "Published eLife v2 native RNA-seq and RIBO-seq Methods lines 405\u2013433 and 459\u2013471; manufacturer RiboLace Mod.1 PDF p. 6 Related products; actual Fig. 3 data 1 header.",
+        "locations": "Published eLife v2 native RNA-seq and RIBO-seq Methods lines 405–433 and 459–471; manufacturer RiboLace Mod.1 PDF p. 6 Related products; actual Fig. 3 data 1 header.",
         "finding": "Confirmed RL001_mod2 as a separate named downstream footprint library kit. The Mod.1 document identifies it by catalog number only. Native RNA-seq uses the separately named Takara kit. Figure 3 data 1 reports differential expression and does not provide the library handoff."
       }
     }
@@ -432,7 +455,7 @@
     "pass_1": {
       "reviewer": "round17_source_reader",
       "date": "2026-10-29",
-      "locations": "PublishedpublisherVORv2 main335\u2013365,405\u2013407,453\u2013465; selectedAHArC/RPFmetaboliclabel/capture/extraction/libraryacquisition; appendedreviewhistorynotoperativerecipe.",
+      "locations": "PublishedpublisherVORv2 main335–365,405–407,453–465; selectedAHArC/RPFmetaboliclabel/capture/extraction/libraryacquisition; appendedreviewhistorynotoperativerecipe.",
       "finding": "Directnamedvendor/predecessor/source targets enumerated; cap/accessbarriersremain, noabsenceverdict."
     },
     "pass_2": null
@@ -464,7 +487,7 @@
       "date": "2026-10-29",
       "documents": 1,
       "scope": "Boundedmax10min/3originals, publishedfirst; associatedMSandfinalsourcesseparate, norecursivechase.",
-      "locations": "PublishedpublisherVORv2 main335\u2013365,405\u2013407,453\u2013465; selectedAHArC/RPFmetaboliclabel/capture/extraction/libraryacquisition; appendedreviewhistorynotoperativerecipe.",
+      "locations": "PublishedpublisherVORv2 main335–365,405–407,453–465; selectedAHArC/RPFmetaboliclabel/capture/extraction/libraryacquisition; appendedreviewhistorynotoperativerecipe.",
       "findings": "Physicalnascentprotein/RNA/RPF/capturedDNA/probeidentitiesandfractionfatesdistinctwhereoperationalmodeljustified. Independent implementation review corrected RPF lysis fork to bypass unestablished common RNAseq cell washing/hypotonic DNaseI recipe and duplicate lysis; own RL001-1/clarified source boundary retained.",
       "deferred": [
         "SMART-SeqStranded634443 historicalguide",
@@ -481,7 +504,7 @@
       "date": "2026-12-05",
       "documents": 2,
       "scope": "RNA-seq branch, delegated Takara workup between PCR1 and scZapR.",
-      "locations": "Published eLife v2 PDF RNA-seq Methods p. 15, lines 942\u2013948. Takara 022819 Figures 2\u20133 and \u00a7\u00a7V.C\u2013E.",
+      "locations": "Published eLife v2 PDF RNA-seq Methods p. 15, lines 942–948. Takara 022819 Figures 2–3 and §§V.C–E.",
       "findings": "The selected RNA-seq branch now represents the second bead capture and release in the scZapR mixture before magnetic separation and cDNA digestion. The second PCR receives resulting material.",
       "deferred": [
         "Actual SMART-Seq oligos and acquisition, RiboLace module 2 and other named sources. No public reads sampled."
@@ -495,7 +518,7 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped source review of the acquisition boundary in the private route.",
-      "locations": "Published eLife v2 PMC7932693 AHARIBO RIBO-seq and RIBO-seq data analysis lines 465\u2013470",
+      "locations": "Published eLife v2 PMC7932693 AHARIBO RIBO-seq and RIBO-seq data analysis lines 465–470",
       "findings": "Distinguish source 50-base acquisition from computational adaptor removal, short-read filtering and first-base trimming of retained footprints.",
       "deferred": [
         "Original RiboLace RL001_mod2 instructions and native footprint primer and index geometry; RNA-seq sample-level mate layout"
@@ -522,7 +545,7 @@
       "reviewer": "curation",
       "date": "2026-12-06",
       "documents": 3,
-      "locations": "Published eLife v2 native RNA-seq and RIBO-seq Methods lines 405\u2013433 and 459\u2013471; manufacturer RiboLace Mod.1 PDF p. 6 Related products; actual Fig. 3 data 1 header.",
+      "locations": "Published eLife v2 native RNA-seq and RIBO-seq Methods lines 405–433 and 459–471; manufacturer RiboLace Mod.1 PDF p. 6 Related products; actual Fig. 3 data 1 header.",
       "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
       "scope": "Bounded defining and linked originals for native analytical RNA library and analytical acquisition handoffs.",
       "findings": "Confirmed RL001_mod2 as a separate named downstream footprint library kit. The Mod.1 document identifies it by catalog number only. Native RNA-seq uses the separately named Takara kit. Figure 3 data 1 reports differential expression and does not provide the library handoff.",
@@ -564,7 +587,7 @@
       "reviewer": "bounded-source-check",
       "date": "2026-12-06",
       "documents": 1,
-      "locations": "Published eLife v2 transparent reporting form; PMC duplicate manifest identity \u2014 Reporting form data availability and sample-design section",
+      "locations": "Published eLife v2 transparent reporting form; PMC duplicate manifest identity — Reporting form data availability and sample-design section",
       "scope": "Selected downstream native nonpathogen analytical preparation and acquisition evidence.",
       "findings": "The author form distinguishes the RNA-seq, ribosome profiling and proteomic datasets. It does not assign the SMART-Seq Stranded stock ends or a cycle mask. The duplicate PMC locator is a manifest alias for the already cached publisher PDF; it does not supply an independent procedure.",
       "deferred": [
@@ -593,12 +616,12 @@
     "batch": "25",
     "result": "blocked_source_model_scope",
     "scope": "Closed multi41 originals only; no new acquisition/inspection or absence audit.",
-    "findings": "The bounded contributor pass now exposes the actual RNAseq hypotonic-buffer molecular/catalyst inventory, source 40 U Superase-In capture contribution, 20 \u00b5l 10% SDS and 5 \u00b5l Proteinase K. Phenol/chloroform/isoamyl alcohol, isopropanol/GlycoBlue and ethanol are physical inputs. Precipitation centrifugation removes supernatant before ethanol washing; phase transfer remains distinct from reagent addition. Medium/sBlock changes are noncovalent bookkeeping. The recovered 10 \u00b5l RNA stock is allocated to the actual 5 ng library input plus any untransferred stock with unresolved amount/fate, without inventing a concentration. Optional RNA QA is not asserted universal or fed into production. Final analytical QA remains separate from retained DNA library typing. RPF timing remains source-qualified and is not unified with the RNAseq preparation. Historical kit internals/full library remain unresolved: the original required `pending` SourceItem stays unchanged and uncovered. No public promotion follows from these corrections.",
+    "findings": "The bounded contributor pass now exposes the actual RNAseq hypotonic-buffer molecular/catalyst inventory, source 40 U Superase-In capture contribution, 20 µl 10% SDS and 5 µl Proteinase K. Phenol/chloroform/isoamyl alcohol, isopropanol/GlycoBlue and ethanol are physical inputs. Precipitation centrifugation removes supernatant before ethanol washing; phase transfer remains distinct from reagent addition. Medium/sBlock changes are noncovalent bookkeeping. The recovered 10 µl RNA stock is allocated to the actual 5 ng library input plus any untransferred stock with unresolved amount/fate, without inventing a concentration. Optional RNA QA is not asserted universal or fed into production. Final analytical QA remains separate from retained DNA library typing. RPF timing remains source-qualified and is not unified with the RNAseq preparation. Historical kit internals/full library remain unresolved: the original required `pending` SourceItem stays unchanged and uncovered. No public promotion follows from these corrections.",
     "original_required_item": "pending; unchanged and uncovered",
     "verification": "Focused checks, source guard, chemistry and schema in /tmp/unlinked-multi42.json."
   },
   "zap_thermal_handoff_review": {
-    "locator": "Takara SMART-Seq Stranded Kit 634443 User Manual (022819), \u00a7V.D step 17 and \u00a7V.E step 3, pp. 23\u201324",
+    "locator": "Takara SMART-Seq Stranded Kit 634443 User Manual (022819), §V.D step 17 and §V.E step 3, pp. 23–24",
     "finding": "The separated scZapR supernatant is incubated for cleavage and then heated before direct addition of PCR2 master mix. The intervening heat operation retains both intact and cleaved DNA views.",
     "remaining": "The study kit revision, actual oligos, primer occupancy, complete RNA-seq acquisition and open cited originals remain under pending."
   },

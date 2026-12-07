@@ -46,7 +46,7 @@
       "locator": "Original publisher MOESM1-17 supplements in local bundle",
       "availability": "available",
       "relevance": "relevant",
-      "reason": "Publisher supplements have PMC Cloud originals. MOESM1–3, MOESM15 and MOESM16 are tracked individually. The remaining files are deferred in this source pass."
+      "reason": "MOESM1–3, MOESM13–17 are tracked individually. MOESM4–12 remain deferred in the current inventory."
     },
     {
       "id": "predecessor",
@@ -142,6 +142,57 @@
       "pass_2": null,
       "source_version": "Published supplement verified against manifest",
       "reason": "Source index distinguishes snapTotal-seq library oligos in Data 12 from qRT-PCR primer sequences in Data 10 and knockdown sgRNAs in Data 11."
+    },
+    {
+      "id": "publisher_moesm13_11180",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/snaptotal-seq__10.1038+s41467-024-50291-3/s41467-024-50291-3_supp_41467_2024_50291_MOESM13_ESM.xlsx",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11251146.1/41467_2024_50291_MOESM13_ESM.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Table S10 lists the qRT-PCR assay primers. The production library uses the separate Data 12 oligo table.",
+      "pass_1": {
+        "reviewer": "checkpoint_11180_library_sources",
+        "date": "2026-12-07",
+        "locations": "Supplementary Data 10, Table S10 title, columns and assay labels",
+        "finding": "Table S10 lists the qRT-PCR assay primers. The production library uses the separate Data 12 oligo table."
+      },
+      "pass_2": null,
+      "source_version": "Published PMC Cloud original verified against manifest MD5"
+    },
+    {
+      "id": "publisher_moesm14_11180",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/snaptotal-seq__10.1038+s41467-024-50291-3/s41467-024-50291-3_supp_41467_2024_50291_MOESM14_ESM.xlsx",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11251146.1/41467_2024_50291_MOESM14_ESM.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Table S11 identifies perturbation reagents for the separate knockdown experiments. Its entries do not specify sequencing-library stocks or contacts.",
+      "pass_1": {
+        "reviewer": "checkpoint_11180_library_sources",
+        "date": "2026-12-07",
+        "locations": "Supplementary Data 11, Table S11 title and columns",
+        "finding": "Table S11 identifies perturbation reagents for the separate knockdown experiments. Its entries do not specify sequencing-library stocks or contacts."
+      },
+      "pass_2": null,
+      "source_version": "Published PMC Cloud original verified against manifest MD5"
+    },
+    {
+      "id": "publisher_moesm17_11180",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/snaptotal-seq__10.1038+s41467-024-50291-3/s41467-024-50291-3_supp_41467_2024_50291_MOESM17_ESM.xlsx",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11251146.1/41467_2024_50291_MOESM17_ESM.xlsx",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "These sheets are figure source data and report comparisons and analyses. They do not specify library preparation or occupied sequencing-primer geometry.",
+      "pass_1": {
+        "reviewer": "checkpoint_11180_library_sources",
+        "date": "2026-12-07",
+        "locations": "Workbook sheet inventory and leading rows, Figure 1, Figures 2 and 4, Supplementary Figures 8, 13, 16 and 20",
+        "finding": "These sheets are figure source data and report comparisons and analyses. They do not specify library preparation or occupied sequencing-primer geometry."
+      },
+      "pass_2": null,
+      "source_version": "Published PMC Cloud original verified against manifest MD5"
     }
   ],
   "linked_information": {

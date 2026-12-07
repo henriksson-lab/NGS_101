@@ -103,3 +103,5 @@ UMI. They then merge the trimmed, UMI-processed mates. This gives a
 position in the processed read. The cycle interval in the raw read and
 the physical sequencing primer contact remain open.
 [Author ribo-depleted workflow](https://github.com/lkong888/bacs/blob/5cdfda3a3a49718bdba5d393e064472fefc926b0/rrna_minus/bacs_smallrna.smk#L42-L76) · [Author poly(A) workflow](https://github.com/lkong888/bacs/blob/2c6c2273ed29ce1446e626e91f64461efb467634/polyA_mRNA/bacs_alignment1.smk#L39-L73)
+
+The library PCR has an explicit 10–12-cycle condition. The E6440 vendor table lists nominal eight-base i7 and i5 index members. If Index 2 was acquired under the listed NextSeq workflow, its expected i5 orientation is reverse-complement. The study-selected well, actual acquired index roles and physical primer contacts remain unassigned. [NEB E6440](https://www.neb.com/products/e6440-nebnext-multiplex-oligos-for-illumina-96-unique-dual-index-primer-pairs).

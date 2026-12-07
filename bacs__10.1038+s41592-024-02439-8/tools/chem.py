@@ -168,6 +168,9 @@ def protocol_graph():
     graph.react("declare_q5_components", "Identify the components supplied by one Q5 stock",
                 StepKind.GENERIC, ((master_mix, InputRole.TEMPLATE),), (q5, q5_nts, q5_buffer),
                 changes_molecule=False, source=q5_source)
+    amplification_program = graph.input("index_pcr_program", "Source 10–12-cycle library PCR",
+                                        MaterialKind.CONDITION, source=index_source)
+    graph.declare_reviewed_scope((amplification_program.id,), index_source)
     retained_strand, = recovered.state.strands.values()
     copied_window = [
         replace(segment, top="XXXXXXXX", inferred=True) if segment.is_role_token()
@@ -189,7 +192,8 @@ def protocol_graph():
                 StepKind.PCR,
                 ((recovered, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL),
                  (i7, InputRole.STRUCTURAL), (q5, InputRole.CATALYST),
-                 (q5_nts, InputRole.STRUCTURAL), (q5_buffer, InputRole.CONDITION)),
+                 (q5_nts, InputRole.STRUCTURAL), (q5_buffer, InputRole.CONDITION),
+                 (amplification_program, InputRole.CONDITION)),
                 (indexed,), geometry=PCRGeometry.unavailable(
                     recovered.state, reason="The guide’s indexed primer pairs are supplied one pair "
                                             "per well. The BACS precursor carries its own ligated UMI "
@@ -274,8 +278,10 @@ def protocol_graph():
                                      "the study-era revision or exact BACS primer footprints and run index assignment. "
                                      "The NEB protocol index also links the legacy standalone E6440 PDF "
                                      "(manuale6440.pdf), which did not open during this source check. "
-                                     "The defining Methods identify the 96-pair stock for both treated "
-                                     "and control preparations without identifying the selected well."))
+                                      "The product guide gives a nominal eight-base i7 and eight-base i5 pair. "
+                                     "Its expected i5 orientation depends on the instrument workflow. The defining "
+                                     "Methods identify the stock without selecting a well or establishing that either "
+                                     "of those index-read intervals was acquired." ))
     return graph
 
 
@@ -291,6 +297,10 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(
             graph, "qubit_measurement", stop_steps={"allocate_qubit"})),
         info(graph.sequencing["loaded_library"].limitation),
+        info('The <a href="https://www.neb.com/products/e6440-nebnext-multiplex-oligos-for-illumina-96-unique-dual-index-primer-pairs">'
+             'E6440 vendor index table</a> describes the nominal eight-base index members. '
+             'NEB lists NextSeq Systems under its reverse-complement i5 workflow if Index 2 '
+             'is acquired. This reference leaves study acquisition and the assigned indices open.'),
         "</main>",
     ])
 

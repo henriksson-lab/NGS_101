@@ -30,25 +30,52 @@
       "id": "input_sample",
       "role": "linked_material",
       "locator": "/husky/henriksson/NGS101_papers/sources/starr-seq__10.1126+science.1232542/geo-GSM1000405-self-full.txt",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "discovered_from": "https://starklab.org/data/arnold_science_2013/"
+      "discovered_from": "https://starklab.org/data/arnold_science_2013/",
+      "source_version": "Original GEO accession full SOFT metadata",
+      "examined_copy": "/husky/henriksson/NGS101_papers/sources/starr-seq__10.1126+science.1232542/geo-GSM1000405-self-full.txt",
+      "inspection_scope": "Sample title, source organism, sample type, library source and instrument/relation fields.",
+      "pass_1": {
+        "reviewer": "checkpoint_11180_context",
+        "date": "2026-12-07",
+        "locations": "Sample title, source organism, sample type, library source and instrument/relation fields.",
+        "finding": "The 500-bp nominal input-library sample is Drosophila genomic material on GAIIx, linked to SRX187078 and SAMN01176863. It is the separate reference input, with no transfer of this metadata to the transcript output."
+      }
     },
     {
       "id": "series_record",
       "role": "linked_material",
       "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE40739&targ=self&form=text&view=full",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "discovered_from": "Original author project page and GSE40739 sample list"
+      "discovered_from": "Original author project page and GSE40739 sample list",
+      "source_version": "Original GEO accession full SOFT metadata",
+      "examined_copy": "/husky/henriksson/NGS101_papers/sources/starr-seq__10.1126+science.1232542/geo-GSE40739-self-full.txt",
+      "inspection_scope": "Series title, sample list and Series relation fields.",
+      "pass_1": {
+        "reviewer": "checkpoint_11180_context",
+        "date": "2026-12-07",
+        "locations": "Series title, sample list and Series relation fields.",
+        "finding": "Original series links PRJNA175267 and SRP015758 and distinguishes biological transcript output from the genomic input library."
+      }
     },
     {
       "id": "osc_transcript",
       "role": "linked_material",
       "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1000403&targ=self&form=text&view=full",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "discovered_from": "Original author project page and GSE40739 sample list"
+      "discovered_from": "Original author project page and GSE40739 sample list",
+      "source_version": "Original GEO accession full SOFT metadata",
+      "examined_copy": "/husky/henriksson/NGS101_papers/sources/starr-seq__10.1126+science.1232542/geo-GSM1000403-self-full.txt",
+      "inspection_scope": "Sample title, source organism, sample type, library source and instrument/relation fields.",
+      "pass_1": {
+        "reviewer": "checkpoint_11180_context",
+        "date": "2026-12-07",
+        "locations": "Sample title, source organism, sample type, library source and instrument/relation fields.",
+        "finding": "OSC biological replicate 2 is Drosophila transcriptomic material on GAIIx, linked to SRX187076 and SAMN01176861."
+      }
     },
     {
       "id": "upload_20261022_science_1232542_pdf",

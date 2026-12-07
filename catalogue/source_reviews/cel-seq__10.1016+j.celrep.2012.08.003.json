@@ -143,7 +143,15 @@
       "relevance": "relevant",
       "discovered_from": "truseq_small_rna_v02",
       "reason": "The exact legacy Rev D URL is printed in DTU thesis 83692989 p. 105, §3.11. The manufacturer URL and archive index were inaccessible in this retrieval pass. Rev C and v02 do not establish study revision or ordered oligos.",
-      "original": "https://support.illumina.com/documents/MyIllumina/b76a55b0-4ac7-4ee7-aa23-0e993cf7f467/TruSeq_SmallRNA_SamplePrep_Guide_15004197_D.pdf"
+      "original": "https://support.illumina.com/documents/MyIllumina/b76a55b0-4ac7-4ee7-aa23-0e993cf7f467/TruSeq_SmallRNA_SamplePrep_Guide_15004197_D.pdf",
+      "additional_passes": [
+        {
+          "reviewer": "checkpoint_11180_linked_library",
+          "date": "2026-12-07",
+          "locations": "DTU thesis 83692989 §3.11 for legacy locator, direct Illumina PDF access retry, Illumina 15004197 v02 revision-history page iv in the protocols.io copy.",
+          "finding": "The actual May 2012 Rev D direct download remains inaccessible. The indexed PDF in the search results is the 2016 v02 guide. Its Rev D entry is a revision history, leaving the contemporary guide and actual CEL-Seq reagent assignments unresolved."
+        }
+      ]
     },
     {
       "id": "ercc_am4456740",

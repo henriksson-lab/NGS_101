@@ -114,19 +114,30 @@ def protocol_graph():
     detailed = 'Knutson and Heemstra 2020, Basic Protocol 3 and Figure 7 (PMC7313397); kit-reference route'
     rt = b.cat('pico_rt', 'SMARTScribe reverse transcriptase')
     random_primer = b.stock('pico_random', 'SMART Pico random hexamer primer contribution', K.OLIGO)
-    tso = b.stock('pico_tso', 'SMART template-switching oligo contribution', K.OLIGO)
+    tso_tail = Segment('Reference SMART template-switch GGG contact', 'GGG', inferred=True)
+    tso_parts = (role('Unassigned SMART oligo body', inferred=True), tso_tail)
+    tso_state = Scene()
+    tso_state.strand('SMART oligo', tso_parts)
+    tso = b.stock('pico_tso', 'SMART template-switching oligo contribution', K.OLIGO,
+                  state=tso_state, source=detailed)
+    c_track = Segment('Terminal dC tract for the selected switching event', 'CCC', inferred=True)
+    first_strand = (role('Random-primer-derived region and copied RNA'), c_track)
     unswitched = Scene()
-    unswitched.strand('cDNA', (
-        role('Random-primer-derived region and copied RNA'),
-        Segment('Terminal dC tract for the selected switching event', 'CCC', inferred=True),
-    ), label='INFERRED — local first-strand view')
-    b.op('pico_cdna', 'INFERRED — reverse-transcribe the selected RNA', kind=S.REVERSE_TRANSCRIPTION,
-         inputs=(random_primer, rt, (other, R.STRUCTURAL)), state=unswitched,
-         product='First-strand cDNA and reaction companions', source=detailed)
+    unswitched.strand('cDNA', first_strand, label='INFERRED — local first-strand view')
+    b.op('pico_cdna', 'INFERRED — reverse-transcribe the selected RNA with SMART oligo present',
+         kind=S.REVERSE_TRANSCRIPTION, inputs=(random_primer, tso, rt, (other, R.STRUCTURAL)),
+         state=unswitched, product='First-strand cDNA and reaction companions', source=detailed)
+    occupied = Scene()
+    occupied.strand('cDNA', first_strand, label='INFERRED — selected cDNA terminus')
+    occupied.anneal('SMART oligo', tso_parts, to='cDNA', pair=(tso_tail.name, c_track.name))
+    occupied.note('SMART oligo', 'Only the GGG/CCC contact is represented. The oligo body is unassigned.')
+    b.op('pico_switch_contact', 'INFERRED — align the SMART oligo in the same RT mixture',
+         kind=S.HYBRIDIZATION, inputs=(tso,), state=occupied,
+         product='Local SMART oligo contact on one first-strand product', source=detailed)
     switched = Scene()
-    switched.strand('cDNA', (*unswitched.strands['cDNA'].segs, role('Copied SMART adapter interval')),
+    switched.strand('cDNA', (*first_strand, role('Copied SMART adapter interval')),
                     label='INFERRED — regional template-switched cDNA')
-    b.op('pico_switch', 'INFERRED — extend the same cDNA using the SMART oligo',
+    b.op('pico_switch', 'INFERRED — extend the same cDNA using the bound SMART oligo',
          kind=S.TEMPLATE_SWITCHING, inputs=(tso, rt), state=switched,
          product='Template-switched cDNA and remaining first-strand reaction', source=detailed)
     indexed = Scene.duplex([
@@ -157,7 +168,7 @@ def protocol_graph():
          inputs=(pcr2, *((primer, R.STRUCTURAL) for primer in components)), state=indexed,
          geometry=PCRGeometry.unavailable(b.x.state, reason='Both PCR2 primer footprints remain open.'),
          product='Finishing PCR mixture; indexes inherited from the first PCR', source=detailed)
-    g.declare_reviewed_scope(('pico_rt', 'pico_random', 'pico_tso', 'pico_switch', 'pico_pcr1_enzyme',
+    g.declare_reviewed_scope(('pico_rt', 'pico_random', 'pico_tso', 'pico_switch_contact', 'pico_switch', 'pico_pcr1_enzyme',
                               'pico_pcr2_enzyme', primer_stock.id, 'pico_pcr2_inventory'), detailed)
     b.clean('pico_final_clean', 'INFERRED — recover the library from the finishing reaction')
     g.declare_reviewed_scope(('pico_cdna', 'kit', 'pico_first_clean', 'pico_zapr', 'pico_r_probes',
@@ -195,8 +206,10 @@ def selftest():
     c('Fresh library input selected after QC',g.steps['pico_cdna'].inputs[0].material,'kit_input_selected')
     c('Buffer BSA supplied as molecule',g.materials['buffer_bsa'].kind,K.MOLECULAR)
     c('BSA not fresh duplicate stock','buffer_bsa' in g.steps['binding_buffer_components'].outputs,True)
-    c('Template switching uses the cDNA from the reverse-transcription reaction',
-      g.steps['pico_switch'].inputs[0].material, 'pico_cdna_product')
+    c('Template switching uses the cDNA from the same reverse-transcription reaction',
+      (g.steps['pico_switch_contact'].inputs[0].material,
+       g.steps['pico_switch'].inputs[0].material),
+      ('pico_cdna_product', 'pico_switch_contact_product'))
     c('Both actual kit index components consumed',tuple(i.material for i in g.steps['kit'].inputs[1:3]),('kit_i5','kit_i7'))
     c('Submission uses the recovered library',g.steps['library_load'].inputs[0].material,'pico_final_clean_kept')
     c('Frozen comparator actual storage fates',tuple(g.terminals[k].disposition for k in ('control1','control2')),(Disposition.STORED,Disposition.STORED))

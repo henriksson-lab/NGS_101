@@ -7,24 +7,38 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_41592_2021_1128_MOESM10_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-021-01128-0/MediaObjects/41592_2021_1128_MOESM10_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11180_source_reader",
+        "date": "2026-12-07",
+        "locations": "Table_S8 whole sheet headers and cluster-ranked RPS2, RBFOX2, TIA1 and other gene statistics.",
+        "finding": "Cluster ranking results. Supplies no production primer or library procedure."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Uninspected original or manifest access barrier; no irrelevance or missing-information conclusion. Published supersession of any preprint pending identity check, never active chemistry authority."
+      "source_version": "Published Springer MOESM10; verified identical PMC Cloud Supplementary_Table_9.xlsx",
+      "reason": "Cluster ranking results. Supplies no production primer or library procedure.",
+      "examined_copy": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_supp_NIHMS1688158-supplement-Supplementary_Table_9.xlsx",
+      "inspection_scope": "Table_S8 whole sheet headers and cluster-ranked RPS2, RBFOX2, TIA1 and other gene statistics."
     },
     {
       "id": "source_2",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_41592_2021_1128_MOESM11_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-021-01128-0/MediaObjects/41592_2021_1128_MOESM11_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11180_source_reader",
+        "date": "2026-12-07",
+        "locations": "Table_S11 complete oligo name column and sequence table, including expression cloning primers and control/capture inserts.",
+        "finding": "Oligo orders belong to expression construct and targeted capture control work. These rows do not assign production sequencing adapters or index primers."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Uninspected original or manifest access barrier; no irrelevance or missing-information conclusion. Published supersession of any preprint pending identity check, never active chemistry authority."
+      "source_version": "Published Springer MOESM11; verified identical PMC Cloud Supplementary_Table_10.xlsx",
+      "reason": "Oligo orders belong to expression construct and targeted capture control work. These rows do not assign production sequencing adapters or index primers.",
+      "examined_copy": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_supp_NIHMS1688158-supplement-Supplementary_Table_10.xlsx",
+      "inspection_scope": "Table_S11 complete oligo name column and sequence table, including expression cloning primers and control/capture inserts."
     },
     {
       "id": "source_3",
@@ -55,12 +69,19 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_41592_2021_1128_MOESM4_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-021-01128-0/MediaObjects/41592_2021_1128_MOESM4_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11180_source_reader",
+        "date": "2026-12-07",
+        "locations": "All six RBFOX2-STAMP low/high at 24, 48 and 72 hour versus control worksheets; expression statistics headers and example rows.",
+        "finding": "Differential-expression statistics. These worksheets do not supply a library procedure or sequencing oligo order."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Uninspected original or manifest access barrier; no irrelevance or missing-information conclusion. Published supersession of any preprint pending identity check, never active chemistry authority."
+      "source_version": "Published Springer MOESM4; verified identical PMC Cloud Supplementary_Table_3.xlsx",
+      "reason": "Differential-expression statistics. These worksheets do not supply a library procedure or sequencing oligo order.",
+      "examined_copy": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_supp_NIHMS1688158-supplement-Supplementary_Table_3.xlsx",
+      "inspection_scope": "All six RBFOX2-STAMP low/high at 24, 48 and 72 hour versus control worksheets; expression statistics headers and example rows."
     },
     {
       "id": "source_6",

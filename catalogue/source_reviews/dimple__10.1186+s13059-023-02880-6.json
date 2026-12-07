@@ -5,23 +5,53 @@
     {
       "id": "paper",
       "role": "defining",
-      "locator": "https://doi.org/10.1186/s13059-023-02880-6; /husky/henriksson/NGS101_papers/sources/dimple__10.1186+s13059-023-02880-6/s13059-023-02880-6_PMC9951526.xml",
-      "availability": "available",
-      "relevance": "relevant"
+      "locator": "/husky/henriksson/NGS101_papers/sources/dimple__10.1186+s13059-023-02880-6/s13059-023-02880-6_PMC9951526.xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9951526.1/PMC9951526.1.xml",
+      "reason": "The selected source genomic DNA assay names the cell_line_for_3 and P2A_cell_line_rev pair. Nextera XT, IDT for Illumina UD indexes and NovaSeq SP300 paired-end acquisition are confirmed. Exact index members and acquired per-read cycles remain open.",
+      "pass_1": {
+        "reviewer": "checkpoint_11180_library_sources",
+        "date": "2026-12-07",
+        "locations": "Published JATS lines 157–161, Sequencing library preparation and genomic DNA extraction and data analysis",
+        "finding": "The selected source genomic DNA assay names the cell_line_for_3 and P2A_cell_line_rev pair. Nextera XT, IDT for Illumina UD indexes and NovaSeq SP300 paired-end acquisition are confirmed. Exact index members and acquired per-read cycles remain open."
+      },
+      "pass_2": null,
+      "source_version": "Published PMC Cloud original verified against manifest MD5"
     },
     {
       "id": "table_s3",
       "role": "supplement",
-      "locator": "https://doi.org/10.1186/s13059-023-02880-6; /husky/henriksson/NGS101_papers/sources/dimple__10.1186+s13059-023-02880-6/s13059-023-02880-6_supp_13059_2023_2880_MOESM6_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant"
+      "locator": "/husky/henriksson/NGS101_papers/sources/dimple__10.1186+s13059-023-02880-6/s13059-023-02880-6_supp_13059_2023_2880_MOESM6_ESM.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9951526.1/13059_2023_2880_MOESM6_ESM.xlsx",
+      "reason": "Matches the genomic amplification orders in the current model. The same section lists other target-specific sample amplification primers separately and supplies no study-specific index member.",
+      "pass_1": {
+        "reviewer": "checkpoint_11180_library_sources",
+        "date": "2026-12-07",
+        "locations": "Table S3, Sheet1, Primers for amplifying samples, lines 3–8",
+        "finding": "Matches the genomic amplification orders in the current model. The same section lists other target-specific sample amplification primers separately and supplies no study-specific index member."
+      },
+      "pass_2": null,
+      "source_version": "Published PMC Cloud original verified against manifest MD5"
     },
     {
       "id": "figure_s2",
       "role": "supplement",
-      "locator": "https://doi.org/10.1186/s13059-023-02880-6; /husky/henriksson/NGS101_papers/sources/dimple__10.1186+s13059-023-02880-6/s13059-023-02880-6_supp_13059_2023_2880_MOESM3_ESM.docx",
-      "availability": "available",
-      "relevance": "relevant"
+      "locator": "/husky/henriksson/NGS101_papers/sources/dimple__10.1186+s13059-023-02880-6/s13059-023-02880-6_supp_13059_2023_2880_MOESM3_ESM.docx",
+      "availability": "read",
+      "relevance": "relevant",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9951526.1/13059_2023_2880_MOESM3_ESM.docx",
+      "reason": "Figure S2 describes upstream pooled oligo architecture. Figure S3 summarizes Kir2.1 sequencing coverage. Neither caption resolves the selected genomic amplification contacts or downstream indexes.",
+      "pass_1": {
+        "reviewer": "checkpoint_11180_library_sources",
+        "date": "2026-12-07",
+        "locations": "Additional file 3, Figure S2 caption and Figure S3 sequencing coverage caption",
+        "finding": "Figure S2 describes upstream pooled oligo architecture. Figure S3 summarizes Kir2.1 sequencing coverage. Neither caption resolves the selected genomic amplification contacts or downstream indexes."
+      },
+      "pass_2": null,
+      "source_version": "Published PMC Cloud original verified against manifest MD5"
     }
   ],
   "bounded_checks": [
@@ -30,7 +60,7 @@
       "reviewer": "primary-curator",
       "date": "2026-10-21",
       "scope": "Initial defining-source layer; partial reading only, not either independent full review pass",
-      "locations": "JATS text 137\u2013175 and supplementary inventory 183\u2013201",
+      "locations": "JATS text 137–175 and supplementary inventory 183–201",
       "findings": "Verified sublibrary/backbone assembly, separate landing-pad transfer, target-dependent recovery and Nextera XT sequencing route; publication supersedes fetched preprint.",
       "documents": 1,
       "deferred": [
@@ -45,7 +75,7 @@
       "reviewer": "primary-curator",
       "date": "2026-10-21",
       "scope": "Scoped implementation pass, not a complete or independent source review",
-      "locations": "Published Methods 137\u2013175; TableS3 all36 Kir2.1 primer rows; FigureS2 original page2 and caption",
+      "locations": "Published Methods 137–175; TableS3 all36 Kir2.1 primer rows; FigureS2 original page2 and caption",
       "documents": 3,
       "findings": "Implemented nine independent sublibrary branches, source primer-written BsaI ends, inferred insert-side junctions, separate BsmBI donor/recipient transfer, explicit unmodelled assay boundary and Nextera XT/IDT UD sequencing route with unknown exact product/length/cycles.",
       "deferred": [

@@ -6070,3 +6070,13 @@ Act-seq's linked adapter reference, SnapTotal-seq's publisher supplements,
 and BID-seq's deferred worksheets are candidates for the next source pass.
 Record downstream-only evidence separately from evidence for physical
 library assembly.
+
+### Checkpoint 11180 distinguish source access from inspection
+
+Check the specific section relevant to the preparation. A publisher
+file, a verified duplicate and a partial preview can establish
+different things. For example, the ChRO-seq predecessor's PDF route
+remains unavailable, while the publisher page scans expose the relevant
+Methods. An accessible device drawing remains unread until its
+geometry can be inspected. Record the retrieval and reading state
+of each original separately from the molecular claims it supports.

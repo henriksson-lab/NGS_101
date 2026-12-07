@@ -200,6 +200,42 @@
         "locations": "Illumina Nextera DNA 15027987 v01, printed January 2016, revision history and Kit Contents",
         "finding": "The 2016 original lists the 2012 Rev B then distinguishes the delivered kit reagents. The study selected enzyme use while specifying its own tagmentation and later KAPA enrichment conditions."
       }
+    },
+    {
+      "id": "cemm_protocol_v1_0",
+      "role": "linked_material",
+      "locator": "https://www.medical-epigenomics.org/papers/schmidl2015/protocols/ChIPmentation_protocol.v1.0.pdf",
+      "original": "https://www.medical-epigenomics.org/papers/schmidl2015/protocols/ChIPmentation_protocol.v1.0.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "source_version": "CeMM v1.0, 10 July 2015, author site marks it publication version",
+      "reason": "Confirms ChIP version 2 for the selected H3K4me1 route and the bead-bound tagmentation and ChIP wash order. The exact Nextera transposome and study sample index remain open.",
+      "pass_1": {
+        "reviewer": "checkpoint_11180_linked_library",
+        "date": "2026-12-07",
+        "locations": "Original pp. 1 and 3, Experimental procedure and ChIP version 2 (H3K4me1, H3K36me3 and REST)",
+        "finding": "Confirms ChIP version 2 for the selected H3K4me1 route and the bead-bound tagmentation and ChIP wash order. The exact Nextera transposome and study sample index remain open."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "cemm_protocol_v1_14",
+      "role": "linked_material",
+      "locator": "https://www.medical-epigenomics.org/papers/schmidl2015/protocols/ChIPmentation_protocol.v1.14.pdf",
+      "original": "https://www.medical-epigenomics.org/papers/schmidl2015/protocols/ChIPmentation_protocol.v1.14.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "discovered_from": "paper",
+      "source_version": "CeMM v1.14, 28 September 2016",
+      "reason": "Later workflow has a different qPCR allocation and enrichment cycle calculation. Its listed primer family does not identify the study index for the 2015 selected sample.",
+      "pass_1": {
+        "reviewer": "checkpoint_11180_linked_library",
+        "date": "2026-12-07",
+        "locations": "Author index revision table and revision PDF Library amplification and reagent appendix",
+        "finding": "Later workflow has a different qPCR allocation and enrichment cycle calculation. Its listed primer family does not identify the study index for the 2015 selected sample."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
