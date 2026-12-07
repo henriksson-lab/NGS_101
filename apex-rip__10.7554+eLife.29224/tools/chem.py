@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 import seqprimers as sp
 from adapter_ligation import reported_adapter_end
-from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import MolecularState, Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import P7_RC, TRUSEQ_P5_FULL, TRUSEQ_READ2
 from pcr import PCRGeometry
@@ -127,7 +127,7 @@ def finish_library(g, second_cdna):
         'ligation_stop_buffer', 'stop_ligation', 'first_ligation_cleanup_condition',
         'first_ligation_cleanup', 'purify_ligated_condition', 'purify_ligated',
     ), ligation_workup)
-    primers = g.input('primer_cocktail', 'TruSeq v2 PCR Primer Cocktail', K.MOLECULAR,
+    primers = g.input('primer_cocktail', 'Reference 5 µL TruSeq v2 PCR Primer Cocktail', K.MOLECULAR,
                       source=FINISHING_GUIDE)
     forward = g.product('primer_cocktail_forward', 'One adapter-binding role in the PCR Primer Cocktail',
                         K.OLIGO, source=FINISHING_GUIDE)
@@ -136,14 +136,20 @@ def finish_library(g, second_cdna):
     g.react('describe_primer_cocktail', 'Represent both primer roles in the same cocktail',
             S.GENERIC, ((primers, R.TEMPLATE),), (forward, reverse), changes_molecule=False,
             source=FINISHING_GUIDE)
-    master_mix = g.input('pcr_master_mix', 'PCR Master Mix', K.CATALYST, source=FINISHING_GUIDE)
+    master_mix = g.input('pcr_master_mix', 'Reference 25 µL PCR Master Mix', K.CATALYST, source=FINISHING_GUIDE)
+    program = g.input(
+        'reference_pcr_program',
+        'Reference 15 cycles after 98 °C for 30 s; each cycle uses 98 °C for 10 s, '
+        '60 °C for 30 s and 72 °C for 30 s; 72 °C for 5 min, then 10 °C hold',
+        K.CONDITION, source=FINISHING_GUIDE, inferred=True,
+    )
     indexed_arm = Scene.duplex(list(reference_library(insert)),
                                label='INFERRED — assembled TruSeq v2 library intervals')
     amplified = g.product('amplified_cdna', 'Indexed cDNA after enrichment', K.MOLECULAR,
                           state=indexed_arm, inferred=True, source=ADAPTER_SEQUENCE_SOURCE)
     g.react('enrich_library', 'INFERRED — enrich cDNA with adapters on both ends',
             S.PCR, ((ligated, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-                    (master_mix, R.CATALYST)),
+                    (master_mix, R.CATALYST), (program, R.CONDITION)),
             (amplified,), source=FINISHING_GUIDE,
             geometry=PCRGeometry.unavailable(
                 ligated.state, reason='Rev F describes PCR enrichment with a single supplied cocktail. '
@@ -151,13 +157,13 @@ def finish_library(g, second_cdna):
                 'The actual primer oligos, contacts, and remaining ligated product geometry are unresolved.'))
     library = clean(g, 'purify_amplified', amplified, 'INFERRED — clean up enriched cDNA',
                     retained='Source uniquely indexed RNA-derived library',
-                    source=FINISHING_GUIDE, kind=K.LIBRARY, state=amplified.state)
+                    source=FINISHING_GUIDE, kind=K.LIBRARY, state=indexed_arm)
     g.declare_reviewed_scope(
         ('purify_cdna_condition', 'purify_cdna', 'repair_ends_mix', 'repair_ends',
          'purify_repaired_condition', 'purify_repaired', 'tail_ends_mix', 'tail_ends',
          'indexed_adapter', 'ligase_mix', 'ligate_adapters',
          'primer_cocktail',
-         'describe_primer_cocktail', 'pcr_master_mix', 'enrich_library',
+         'describe_primer_cocktail', 'pcr_master_mix', program.id, 'enrich_library',
          'purify_amplified_condition', 'purify_amplified'),
         FINISHING_GUIDE + '; conditional kit implementation. ' + ADAPTER_SEQUENCE_SOURCE)
     return library

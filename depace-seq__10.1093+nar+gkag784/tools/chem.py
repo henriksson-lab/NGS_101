@@ -265,19 +265,36 @@ def source_ligation(g,ident,label,template,adapter):
 
 def source_pcr(g,ident,label,template,*,product_id=None):
     left_library = ident == "l_pcr"
-    primer_names = ("Vazyme i5", "Vazyme i7") if left_library else (
+    primer_names = ("2.5 µL Vazyme i5", "2.5 µL Vazyme i7") if left_library else (
         "R-library first primer role", "R-library second primer role")
     forward, reverse = (
         g.input(ident + "_" + direction, name + "; exact ordered member unassigned",
                 K.OLIGO, state=molecule(name, (role("exact study primer unassigned"),)))
         for direction, name in zip(("forward", "reverse"), primer_names)
     )
-    supplies=g.input(ident+'_supplies','Source25ulVAHTSHiFiAmplificationMix forL' if ident=='l_pcr' else 'Actual source R-PCR supplies; sourceonlystatesLcyclingprogram, formulation/doseunassigned',K.MOLECULAR)
-    polymerase=g.product(ident+'_enzyme','Polymerase functional component ofsameactualPCRsupplies; no extra freshaddition',K.CATALYST)
-    nts=g.product(ident+'_nts','Nucleotide component ofsameactualPCRsupplies; dose/packagingunassigned',K.MOLECULAR)
-    g.react(ident+'_inventory','Components ofactualsourcePCRsupplies; RformulationnotassumedidenticaltoL',S.GENERIC,((supplies,R.TEMPLATE),),(polymerase,nts),changes_molecule=False)
-    out=g.product(product_id or ident+'_product',label,K.LIBRARY,state=downstream_state('source amplicon library roles; primer landing and exact end geometry unassembled'))
-    g.react(ident,label,S.PCR,((template,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL)),(out,),geometry=PCRGeometry.unavailable(template.state,reason=('L Methods identify Vazyme i5/i7 roles without exact order or occupied contacts.' if left_library else 'R Methods carry over the L cycling program; exact R primer formulation and occupied contacts remain unresolved.')))
+    setting_source = 'Published DEPACE-seq Methods, PMC13443447 lines 104 and 106'
+    mix_label = ('25 µL VAHTS HiFi Amplification Mix (ND607)' if left_library else
+                 'R-library PCR supplies; formulation and dose unassigned')
+    supplies = g.input(ident + '_supplies', mix_label, K.MOLECULAR, source=setting_source)
+    polymerase = g.product(ident + '_enzyme', 'Catalyst in these PCR supplies', K.CATALYST)
+    nts = g.product(ident + '_nts', 'Nucleotides from the same PCR supplies', K.MOLECULAR)
+    g.react(ident + '_inventory', 'Identify the co-present PCR supply components',
+            S.GENERIC, ((supplies, R.TEMPLATE),), (polymerase, nts),
+            changes_molecule=False, source=setting_source)
+    program = g.input(ident + '_program', '95 °C for 3 min; 15 cycles of 98 °C for 20 s, '
+                      '60 °C for 15 s and 72 °C for 30 s; 72 °C for 5 min',
+                      K.CONDITION, source=setting_source)
+    g.declare_reviewed_scope((program.id,), setting_source)
+    out = g.product(product_id or ident + '_product', label, K.LIBRARY,
+                    state=downstream_state('Source amplicon library with unassigned primer sites'))
+    g.react(ident, label, S.PCR,
+            ((template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+             (polymerase, R.CATALYST), (nts, R.STRUCTURAL), (program, R.CONDITION)),
+            (out,), geometry=PCRGeometry.unavailable(
+                template.state, reason='The L Methods identify Vazyme i5/i7 roles without exact '
+                'orders. The R Methods carry over the L thermal program. Native occupied '
+                'contacts and the actual R primer formulation remain unresolved.'),
+            source=setting_source)
     return out
 
 def p7_scene():

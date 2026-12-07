@@ -1,12 +1,13 @@
 """Protocol-owned source-limited model; no finished-publication marker."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, oligo, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
+from illumina import TRUSEQ_READ1
 from protocol_model import role, molecule
 from protocol_views import render_annotations
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem
@@ -27,7 +28,13 @@ def render_page():
              info('Private incomplete model. ' + CAVEAT)]
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), info(READOUT),
+    parts.append(render_annotations(g, AnnotationSlot.AFTER_WORKFLOW))
+    parts.append('<h2>Yeast oligos from the author’s dissertation</h2>')
+    parts.append(f'<p><a href="{DISSERTATION}">Bryan dissertation, Chapter 2, Table 2.2</a>. '
+                 'The thesis names JH0801 and JH1140 for predigestion PCR, and JH1140 and JH1147 '
+                 'for post-digestion PCR. Applicability to the exact published samples remains open.</p>')
+    parts.extend(oligo(name, (Segment(name, sequence),)) for name, sequence in YEAST_PCR_ORDERS)
+    parts.extend([info(READOUT),
                   f'<p>The <a href="{SUPPLEMENT}">publisher supplement</a> remains unread.</p>',
                   '</main>'])
     return '\n'.join(parts)
@@ -47,8 +54,32 @@ SOURCE = '<a href="https://doi.org/10.1101/gr.174052.114">Bryan et al. (2014)</a
 CAVEAT = 'Selected uracil branches only. UDG, abasic and gap classes are schematic source events without genomic coordinates, exact termini or conversion efficiency. Detailed Supplemental Methods, source-printed enzyme identity and complete library geometry remain unresolved. Broken DNA is not physically discarded simply because it cannot seed the represented PCR. UVDE/photolyase branches remain separate and unassembled.'
 READOUT = 'The article names MiSeq and HiSeq 2000. For the selected yeast preparations, the archive lists Genome Analyzer II (predigestion) and MiSeq (post-digestion), both single-end. Predigestion read starts report the removed base immediately upstream; post-digestion coverage reports relative survival/amplification and is inversely related to modified-base content. Exact run/adapter/index geometry is unassembled.'
 SUPPLEMENT = 'https://genome.cshlp.org/content/suppl/2014/07/14/gr.174052.114.DC1'
+DISSERTATION = 'https://digitalcollections.cuanschutz.edu/works/publication-dissertation/qspj9-4z387'
+YEAST_PCR_ORDERS = (
+    ('JH0801', 'CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT'),
+    ('JH1140', 'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT'),
+    ('JH1147', 'CAAGCAGAAGACGGCATACGAGATCGGTCGATGTGTGACTGGAGTTCAGACGTGTGCTCTTCCGATC'),
+)
 PREVIEWS = (('Predigestion uracil branch', 'pre_loaded'), ('Post-digestion uracil branch', 'post_loaded'))
 PREPARATION_SOURCE = "Bryan et al. 2014, Figure 1A–B and Results"
+
+
+def dissertation_adapter_contact(top_name, top, bottom_name, bottom, contact_nt):
+    """Compare the preannealed duplex named in the dissertation."""
+    paired_top = top[-1-contact_nt:-1]
+    paired_bottom = bottom[:contact_nt]
+    if paired_top != revcomp(paired_bottom) or top[-1] != 'T':
+        raise ValueError('The dissertation adapter must support the indicated contact and 3′ T')
+    scene = Scene()
+    scene.strand('upper', (Segment('5′ exterior', top[:-1-contact_nt]),
+                           Segment('upper pairing', paired_top), Segment('3′ terminal T', top[-1])),
+                 label=top_name + ' with phosphorothioate bond before 3′ T')
+    scene.anneal('lower', (Segment('lower pairing', paired_bottom),
+                           Segment('3′ exterior', bottom[contact_nt:])),
+                 to='upper', pair=('lower pairing', 'upper pairing'), unpaired=('3′ exterior',),
+                 label=bottom_name, mod5='P')
+    scene.overhang('upper', '3′ terminal T', polarity='3-prime', owner='adapter')
+    return scene
 
 
 def predigestion_gap_figure():
@@ -99,11 +130,18 @@ def post_digest_figure(abasic):
 
 def copied_figure_interval(retained, label):
     """Draw the copied local interval while leaving the adapter geometry unspecified."""
-    return Scene.duplex([
-        Segment('Adapter interval', 'N', placeholder=True),
-        Segment(retained.name, retained.top, inferred=True),
-        Segment('Opposite adapter interval', 'N', placeholder=True),
+    copied_interval = replace(retained, inferred=True)
+    scene = Scene()
+    scene.strand('bounded copy', [
+        role('Copy end and extent unassigned'),
+        copied_interval,
+        role('Opposite copy end and extent unassigned'),
     ], label=label)
+    opposite_interval, = complement_segments((copied_interval,))
+    scene.anneal('bounded opposing copy', (opposite_interval,), to='bounded copy',
+                 pair=(opposite_interval.name, copied_interval.name),
+                 label='Complementary copy across the illustrated interval')
+    return scene
 
 
 @dataclass(frozen=True)
@@ -173,6 +211,12 @@ def protocol_graph():
                 "Figure 1A shows the receiving dA-tailed fragment class. Its 5′ end states, "
                 "the study adapter-facing ends and the occupied junctions remain open.",
                 tailed.state, pre_adapter.state))
+    g.annotate(DetailView(
+        'pre_ligate', 'INFERRED — dissertation predigestion yeast adapter contact',
+        'Chapter 2 names a preannealed pair from Table 2.2. The shown terminal T follows '
+        'from the printed oligo orders. This is a comparison for the yeast preparation.',
+        dissertation_adapter_contact('JH0807', TRUSEQ_READ1 + 'ACTGT', 'JH0808',
+                                      'CAGTAGATCGGAAGAGCGGTTCAGCAGGAATGCCGAG', 18)))
     pre_recipe = g.input('pre_recipe','Predigestion PCR and library workup, stocks unresolved',K.CONDITION)
     retained_example = next(part for part in pre_ligated.state.strands['selected strand'].segs
                             if part.name == repaired_region.name)
@@ -211,6 +255,12 @@ def protocol_graph():
             geometry=AdapterLigationGeometry.unavailable(
                 "Figure 1B shows ligation after polishing. Complete substrate "
                 "termini and adapter ends remain unresolved.", polished.state, post_adapter.state))
+    g.annotate(DetailView(
+        'post_adapter_boundary', 'INFERRED — dissertation post-digestion yeast adapter contact',
+        'Chapter 2 names this pair before size selection and enzyme digestion. The shown '
+        'terminal T follows from the printed oligo orders. Study-native assignment remains open.',
+        dissertation_adapter_contact('JH0804', TRUSEQ_READ1, 'JH1139',
+                                      'GATCGGAAGAGCACACGTCT', 12)))
     abasic_view = Scene()
     abasic_view.strand('intact strand', list(adapted.state.strands['lower'].segs), rev=True,
                        label='Undamaged adapter-bearing opposite strand')
@@ -239,8 +289,9 @@ def protocol_graph():
     post_product = copied_figure_interval(
         retained, 'INFERRED — product if the intact strand can seed amplification',
     )
-    post_product.strand('carryover', (role('Possible broken DNA and other reaction components'),),
-                        label='Physical carryover in the amplification mixture')
+    for key, strand in interrupted.state.strands.items():
+        post_product.strand(key, strand.segs, rev=strand.rev,
+                            label='Possible carryover: ' + strand.label)
     post_library = g.product('post_output','Amplicons from intact strands plus unassigned physical carryover',
                              K.LIBRARY,state=post_product)
     post_forward = g.input('post_pcr_forward', 'Forward amplification primer role, sequence unresolved', K.OLIGO)

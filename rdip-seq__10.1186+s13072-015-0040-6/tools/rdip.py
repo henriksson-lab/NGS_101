@@ -158,13 +158,13 @@ def protocol_graph():
     x=op('adapter_ligation',x,'Source indexed adapter ligation',S.LIGATION,((adapters,R.STRUCTURAL),(ligase,R.CATALYST),
           (ligation_buffer,R.CONDITION)),state=replace(x.state,adapter_ligated=True),geometry=geom)
     x=clean('ligation_cleanup',x,'Zymo cleanup after adapter ligation')
-    f=inp('forward','Source10µMforwardPCRprimer;full polymer unreviewed',K.OLIGO)
-    r=inp('reverse','Source10µMreversePCRprimer;full polymer unreviewed',K.OLIGO)
+    f=inp('forward','1.75 µL of 10 µM forward PCR primer; order unresolved',K.OLIGO)
+    r=inp('reverse','1.75 µL of 10 µM reverse PCR primer; order unresolved',K.OLIGO)
     ung=inp('ung_enzyme','UNG37°C15min')
     ungstate=selected_ung_event(x.state)
-    nucleotides = inp('pcr_dntps', 'Source dNTP mix added before UNG incubation', K.MOLECULAR)
-    buffer = inp('pcr_hf_buffer', 'HF buffer added before UNG and retained through PCR', K.CONDITION)
-    water = inp('ung_dilution_water', 'Water added to the same pre-UNG reaction', K.CONDITION)
+    nucleotides = inp('pcr_dntps', '1 µL dNTP mix added before UNG incubation', K.MOLECULAR)
+    buffer = inp('pcr_hf_buffer', '10 µL 5× HF buffer added before UNG and retained through PCR', K.CONDITION)
+    water = inp('ung_dilution_water', '14 µL water added to the pre-UNG reaction', K.CONDITION)
     pcr_components = ((f, R.STRUCTURAL), (r, R.STRUCTURAL),
                       (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION),
                       (water, R.CONDITION))
@@ -190,7 +190,12 @@ def protocol_graph():
     g.react('ung_heat', 'INFERRED eligible strand — heat the post-UNG mixture',
             S.THERMAL_TREATMENT, ((digested, R.TEMPLATE), (heat, R.CONDITION), *post_ung),
             (x, *(material for material, _ in carried_pcr_components)), source=ung_source)
-    pol=inp('phusion','SourcePhusionHF:98°C2min,18cycles98/60/72,72°C10min')
+    pol=inp('phusion','0.5 µL Phusion HF added after the UNG heat step')
+    program = g.input('library_pcr_program',
+                      '98 °C for 2 min; 18 cycles of 98 °C for 30 s, 60 °C for 30 s and '
+                      '72 °C for 15 s; 72 °C for 10 min, then 4 °C hold',
+                      K.CONDITION, source=ung_source)
+    g.declare_reviewed_scope((program.id,), ung_source)
     copied = Scene.duplex(
         [Segment('New genomic DNA copy', 'X' * 24, placeholder=True)],
         label='Representative duplex interior after directional library amplification',
@@ -203,7 +208,7 @@ def protocol_graph():
     copied.note('top', 'This view preserves the copied duplex and the reported index interval. '
                 'Their exact position relative to the primers and companion template fates remain open.')
     x=op('pcr',x,'Source18cycle library PCR;strand survival/recovery not predicted',S.PCR,
-         ((pol,R.CATALYST), *carried_pcr_components),state=copied,geometry=PCRGeometry.unavailable(
+         ((pol,R.CATALYST), (program,R.CONDITION), *carried_pcr_components),state=copied,geometry=PCRGeometry.unavailable(
         x.state,
         reason="The representative post-UNG substrate retains an eligible adapter-bearing original DNA strand "
                "and separate products of uracil excision and heating. The reported adapter index interval "
@@ -302,7 +307,7 @@ def selftest():
     c('No automatic disposal at UNG output',g.steps['ung_heat'].inputs[0].material,'ung_out')
     c('PCR receives the heated mixture contributions rather than fresh stock',
       tuple(port.material for port in g.steps['pcr'].inputs[2:]),
-      g.steps['ung_heat'].outputs[1:])
+      ('library_pcr_program', *g.steps['ung_heat'].outputs[1:]))
     c('Native hybrid copying is not imported ordinary first-strandRT',any(s.kind==S.REVERSE_TRANSCRIPTION for s in g.steps.values()),False)
     c('Only selected sequencing contribution reaches handoff',g.steps['library_handoff'].inputs[0].material,'loading_aliquot')
     c('Analytical aliquots never reenter library workflow',any(i.material in ('qubit_aliquot','bioanalyzer_aliquot') for step in g.steps.values() if not step.id.endswith('_assay') for i in step.inputs),False)

@@ -6353,3 +6353,13 @@ and check which parts of the production route it covers. A single item
 can represent several missing originals or molecular relations. Promote
 only after the whole requirement is accounted for and the graph, rendered
 page, catalogue entry and public index all pass their checks.
+
+### Checkpoint 11740 recover delegated originals through alternative archives
+
+Prioritize publication blockers that name an original but have no
+readable copy. Check university repositories, public archives and
+author copies for the exact document and version. Validate the file
+and record its provenance before opening the relevant sections.
+Record a thesis or successor protocol under its own identity, with
+the evidence that limits transfer to the study. If the original
+remains inaccessible, keep the exact locator and the open requirement.

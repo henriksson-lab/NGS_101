@@ -7,11 +7,16 @@
       "role": "other",
       "locator": "https://digitalcollections.cuanschutz.edu/downloads/qspj9-4z387/Bryan_ucdenveramc_1639D_10243.pdf",
       "source_version": "Debra Suzi Bryan, CU Anschutz 2015 doctoral dissertation, archive qspj9-4z387",
-      "availability": "unavailable",
-      "reason": "The linked PDF did not open through the repository viewer or direct-download browser route.",
+      "availability": "read",
+      "reason": "Institutional PDF retrieved and validated by get_sources.py. Chapter 2 covers the yeast library preparations and identifies the ordered oligos. The dissertation is a separate source from the required publisher supplement.",
       "relevance": "relevant",
-      "inspection_scope": "The institutional article record g1cdf-84h26 lists one article PDF and links the first-author dissertation qspj9-4z387. The dissertation item identifies the author, year, and exact PDF. Search indexing exposes a table-of-contents lead for High Resolution Genomic Uracil Mapping. The PDF body did not open through the repository viewer or download URL in this pass. Its yeast methods and specific correspondence to the article supplement remain unchecked. The exact publisher DC1 landing page was also inaccessible. No sequence files or reads were retrieved.",
-      "pass_1": null,
+      "inspection_scope": "Chapter 2 Materials and Methods, Pre-digestion libraries and Post-digestion libraries, printed pp. 36–40, and Table 2.2, p. 41; extracted text lines 1839–1923.",
+      "pass_1": {
+        "reviewer": "checkpoint-11720",
+        "date": "2026-12-07",
+        "locations": "Chapter 2, printed pp. 36–41; methods and original Table 2.2 orders",
+        "finding": "Names separate pre- and post-digestion yeast adapter and PCR pairs. The rendered comparison checks the computed annealed windows and 3′ T overhangs from the transcribed orders. Evidence does not establish exact correspondence to the paper’s deposited libraries."
+      },
       "pass_2": null
     },
     {
@@ -62,7 +67,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "The publisher supplement landing URL is identified. The methods body remains required and unread; the visible-sequence preview and two limited sequencing endpoints do not clear that hold.",
+  "conclusion": "The verified dissertation supports a bounded yeast library comparison with distinct adapter and PCR oligos. The publisher supplemental methods URL returned HTTP 403. The article-specific correspondence, exact occupied junctions and finishing geometry remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-29-ngs-expansion-06",

@@ -8,12 +8,13 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
-from illumina import TRIM_SEEN_IN_READ1, TRIM_SEEN_IN_READ2, TRUSEQ_READ1
+from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from illumina import TRIM_SEEN_IN_READ1, TRIM_SEEN_IN_READ2, TRUSEQ_READ1, TRUSEQ_READ2
 from page import head, info
-from pcr import PCRGeometry
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
+from pcr import PCRGeometry, PrimerExtension
+from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 from protocol_model import role
+from protocol_views import render_annotations
 
 PAGE_FILE = "bacs.html"
 SOURCE = "doi:10.1038/s41592-024-02439-8, Methods: BACS for Ψ detection and bioinformatic analysis"
@@ -206,6 +207,23 @@ def protocol_graph():
                                             "per well. The BACS precursor carries its own ligated UMI "
                                             "adapter. Manufacturer kit geometry cannot assign the "
                                             "occupied footprints on that precursor or the study’s well."))
+    template = Construct(retained_strand.segs, name="Actual retained adapter-bearing HeLa cDNA")
+    first = PrimerExtension(
+        template, Construct((Segment("Canonical Read 2 arm reference", TRUSEQ_READ2, inferred=True),)),
+        len(ADAPTER.top),
+        "The canonical arm reference pairs with the fixed segment of the ligated BACS cDNA adapter.",
+        template_mod3=retained_strand.mod3,
+    )
+    later = PrimerExtension(
+        first.product("Conditional first copy of the BACS cDNA"),
+        Construct((Segment("Canonical Read 1 arm reference", TRUSEQ_READ1, inferred=True),)),
+        len(RT_ARM.top),
+        "The reciprocal reference footprint lies on the copy of the original published RT primer.",
+    )
+    for caption, contact in (("conditional founder contact", first), ("conditional daughter contact", later)):
+        graph.annotate(DetailView("index_pcr", "INFERRED — " + caption,
+                                  contact.statement + " Native E6440S primer orders and study well remain open.",
+                                  state=contact.rows()))
     ampure = graph.input("ampure", "0.8× AMPure XP cleanup", MaterialKind.SELECTION)
     cleaned = graph.product("cleaned_indexed_cdna", "Purified control library", MaterialKind.LIBRARY,
                             state=product_view)
@@ -300,6 +318,7 @@ def render_page():
         info(SOURCE),
         info("Private preview of reverse transcription, adapter attachment, indexing and cleanup of the untreated HeLa control."),
         workflow_panel(workflow_from_protocol_graph(graph, "loaded_library")),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<h2>Separate library concentration check</h2>',
         workflow_panel(workflow_from_protocol_graph(
             graph, "qubit_measurement", stop_steps={"allocate_qubit"})),

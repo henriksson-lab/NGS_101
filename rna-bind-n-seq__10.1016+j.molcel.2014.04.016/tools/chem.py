@@ -6,7 +6,7 @@ from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_
 from protocol_graph import AnnotationSlot, DetailView, Disposition, Terminal, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA5
 from page import head,info
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import molecule, role
 from protocol_views import render_annotations
 PAGE_FILE='chem.html'
@@ -99,23 +99,14 @@ def indexed_pcr_primer():
     ), name='One RPI primer from the reported family')
 
 
-def pcr_contact_reference():
-    """Successive contacts if RT copies through the printed RNA 5′ flank."""
-    flank = RNA_5P_FLANK.replace('U', 'T')
-    first_strand = Construct([
-        Segment('RT primer', RT_PRIMER, inferred=True),
-        Segment('Copied random RNA insert', 'N' * 40, placeholder=True),
-        Segment('Complement of the RNA 5′ flank', revcomp(flank), inferred=True),
-    ], name='Conditional full-length selected cDNA')
-    forward = PrimerExtension(
-        first_strand, Construct([Segment('RP1', RP1)]), len(flank),
-        'The RP1 3′ tract pairs to the copied RNA 5′ flank.',
+def rp1_geometry(template, primer):
+    return StrandPCRGeometry(
+        template.state,
+        (PCRStrandContact('5′-flank-complete cDNA', primer.id,
+                          primer.state, len(RNA_5P_FLANK)),),
+        'The source RP1 terminal tract contacts the copied RNA 5′ flank on this '
+        'selected first-strand class. RT-short products may lack this site.',
     )
-    reverse = PrimerExtension(
-        forward.product('Conditional RP1 daughter'), indexed_pcr_primer(), len(RT_PRIMER) - 1,
-        'The RPI common 3′ tract pairs to the copied RT primer, excluding its first 5′ base.',
-    )
-    return forward, reverse
 
 
 @dataclass(frozen=True)
@@ -201,35 +192,41 @@ def protein_graph(protein_present=True):
     rtprimer=g.input('rt_primer','Published RBNS RT primer',K.OLIGO,
                      state=molecule('RBNS RT primer',(Segment('RT primer',RT_PRIMER),)))
     rt=g.input('rt_enzyme','SuperScript III reverse transcriptase',K.CATALYST)
-    cdna=g.product('rt_product','New cDNA in the RT preparation',K.MOLECULAR,
-                   state=molecule('cDNA before adaptor-adding PCR',(
-                       Segment('primer-derived 5′ end',RT_PRIMER),
-                       role('RNA-derived DNA; extent unresolved'),
-                   )))
+    copied_view = Scene()
+    copied_view.strand('extent unassigned', (
+        Segment('Primer-derived 5′ end', RT_PRIMER),
+        role('RNA-derived DNA; extent unresolved'),
+    ), label='Source cDNA class with unassigned endpoint')
+    flank = RNA_5P_FLANK.replace('U', 'T')
+    copied_view.strand('5′-flank-complete cDNA', (
+        Segment('RT primer in selected cDNA', RT_PRIMER),
+        Segment('Copied random RNA insert', 'N' * 40, placeholder=True),
+        Segment('Complement of the RNA 5′ flank', revcomp(flank), inferred=True),
+    ), label='INFERRED — first strand if RT reaches the printed 5′ flank')
+    cdna=g.product('rt_product','New cDNA in the RT preparation',K.MOLECULAR,state=copied_view)
     g.react('rt','Reverse-transcribe the allocated selected RNA',S.REVERSE_TRANSCRIPTION,
             ((x,R.TEMPLATE),(rtprimer,R.STRUCTURAL),(rt,R.CATALYST)),(cdna,))
     g.annotate(DetailView('rt','INFERRED — contiguous RT primer contact',
         'The published RNA flank and RT primer pair at the primer 3′ end. The printed distal '
         'sequences differ, leaving distal pairing and copy extent open.',state=rt_contact()))
     f=g.input('pcr_forward','RNA PCR primer 1 (RP1)',K.OLIGO,
-              state=molecule('RP1',(Segment('RP1',RP1),)))
+              state=Construct((Segment('RP1', RP1),)))
     r=g.input('pcr_reverse','One of the indexed RNA PCR primers RPI1–RPI10',K.OLIGO,
               state=indexed_pcr_primer())
     pcr_mix=g.input('pcr_mix','Phusion High-Fidelity DNA Polymerase',K.CATALYST)
-    contacts = pcr_contact_reference()
-    indexed_copy = contacts[-1].product('Conditional indexed PCR daughter')
+    geometry = rp1_geometry(cdna, f)
+    forward, = geometry.bindings()
+    indexed_contact = PrimerExtension(
+        forward.product('Conditional RP1 daughter'), r.state, len(RT_PRIMER) - 1,
+        'The RPI common 3′ tract pairs to the copied RT primer except at the first 5′ base.',
+    )
+    indexed_copy = indexed_contact.product('Conditional indexed PCR daughter')
     indexed_duplex = Scene.duplex(
         [replace(part, inferred=True) for part in indexed_copy],
         label='INFERRED — successful indexed duplex on the conditional full-length cDNA',
     )
     amp = g.product('pcr_product', 'Indexed PCR products before purification',
                     K.MOLECULAR, state=indexed_duplex)
-    geometry=PCRGeometry.unavailable(
-        cdna.state,
-        reason='The supplement supplies the oligo pair and a conditional full-length cDNA '
-               'supports consecutive RP1 and RPI contacts. Actual cDNA occupancy, products '
-               'and sample index assignment remain open.',
-    )
     amplification_source = 'Published Supplemental Methods §1.3, pp. 4–5'
     cycle_count = 'Published 8–10-cycle Phusion program; exact sample count unassigned'
     capture_program = g.input('capture_pcr_program', cycle_count,
@@ -238,9 +235,8 @@ def protein_graph(protein_present=True):
     g.react('pcr','Amplify cDNA with RP1 and one RPI primer for 8–10 cycles',S.PCR,
             ((cdna,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pcr_mix,R.CATALYST),
              (capture_program,R.CONDITION)),(amp,),geometry=geometry, source=amplification_source)
-    for primer_name, contact in zip(('RP1', 'RPI'), contacts, strict=True):
-        g.annotate(DetailView('pcr', 'INFERRED — conditional ' + primer_name + ' contact',
-                              contact.statement, state=contact))
+    g.annotate(DetailView('pcr', 'INFERRED — RPI contact on the RP1 daughter',
+                          indexed_contact.statement, state=indexed_contact.rows()))
     gel=g.input('gel_cleanup_selection','8% TBE polyacrylamide gel',K.SELECTION)
     lib=g.product(ENDPOINT,'Gel-purified indexed RBNS sequencing library',K.LIBRARY, state=amp.state)
     excluded=g.product('gel_cleanup_removed','Other gel fractions',K.WASTE)
@@ -265,9 +261,8 @@ def protein_graph(protein_present=True):
                           state=indexed_duplex)
     g.react('input_pcr', 'Amplify and index the input RNA cDNA independently', S.PCR,
             ((input_rt, R.TEMPLATE), (input_forward, R.STRUCTURAL), (input_index, R.STRUCTURAL),
-             (input_polymerase, R.CATALYST), (input_program, R.CONDITION)), (input_amp,), geometry=PCRGeometry.unavailable(
-                input_rt.state, reason='The conditional primer family contacts are shared. '
-                                      'The native input cDNA and its index member remain unassigned.'),
+             (input_polymerase, R.CATALYST), (input_program, R.CONDITION)), (input_amp,),
+            geometry=rp1_geometry(input_rt, input_forward),
             source=input_scope)
     input_gel = g.input('input_gel_selection', 'Separate 8% TBE gel recovery for the input library',
                         K.SELECTION)

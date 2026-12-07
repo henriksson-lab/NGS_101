@@ -6,10 +6,10 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
-                            StepKind as S, SourceClaim, SourceDiscrepancy, SourceItem,
+                            StepKind as S, DetailView, SourceClaim, SourceDiscrepancy, SourceItem,
                             SequencingPlan, Terminal, Disposition)
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
 
 def scene(label):
     sc=Scene();sc.strand('preparation',[Segment('population','['+label+']',placeholder=True)]);return sc
@@ -226,8 +226,21 @@ def protocol_graph():
         water = g.input(key + '_water', f'{6.5 * scale:g} µL nuclease-free water',
                         K.CONDITION, source=pcr_source)
         tag_parts = substrate.state.strands['top'].segs
-        copied_tag = Scene.duplex(tag_parts, label='INFERRED — retained AlfI tag interval in the PCR product')
-        copied_tag.note('top', 'The primer-derived library arms, index member and full product boundaries remain open.')
+        copied_reference = Construct([
+            Segment('sld-3-derived arm', P3, inferred=True),
+            Segment('Left junction region', 'XXXX', placeholder=True),
+            *tag_parts,
+            Segment('Right junction region', 'XXXX', placeholder=True),
+            *complement_segments(p4_family().segments),
+        ], name='One represented sld-3/sld-4 descendant')
+        later_contacts = PCRGeometry.exact(
+            copied_reference, PCRPrimer('sld-5', P5), PCRPrimer('sld-6', P6),
+            statement='The later primer pair contacts the ends of the inferred sld-3/sld-4 copy. '
+                      'The initial adapter occupancy and exact internal junctions remain open.')
+        copied_tag = Scene.duplex(
+            copied_reference.segments, label='INFERRED — regional four-primer PCR descendant')
+        copied_tag.note('top', 'The founder primer arms supply the later contacts in this selected class. '
+                               'The intervening tag and junction length are schematic.')
         out = g.product(key + '_mixture', 'PCR products and remaining reaction components',
                         K.QC if key == 'test_pcr' else K.MOLECULAR, state=copied_tag)
         inputs = [(substrate, R.TEMPLATE), *((primer, R.STRUCTURAL) for primer in primers),
@@ -240,6 +253,9 @@ def protocol_graph():
                     substrate.state, reason='The incoming ligated tag class has a drawn duplex interior. '
                     'Local sld-3 and sld-4 contacts match the ordinary short adapter cores; occupancy on '
                     'the ligated tag, inverted cap geometry and subsequent sld-5/sld-6 sites remain open.'))
+        if key == 'prep_pcr':
+            g.annotate(DetailView(key, 'INFERRED — sld-5/sld-6 sites after the first copies',
+                                  later_contacts.statement, state=later_contacts.rows()))
         if key == 'test_pcr':
             assay = g.product('test_pcr_gel', 'Analytical gel lanes from the four cycle checkpoints', K.QC)
             cycles = g.product('cycle_choice', 'Minimum cycle count giving a visible band near 130 bp',

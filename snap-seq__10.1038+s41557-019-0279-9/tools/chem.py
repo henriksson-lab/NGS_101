@@ -9,7 +9,7 @@ from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, AnnotationSlot, DepositedReadLayout, DetailView, Terminal, Disposition, SequencingPlan, SourceItem
 from adapter_ligation import AdapterLigationGeometry
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_views import render_annotations
 from page import head, info
 
@@ -389,9 +389,15 @@ def protocol_graph():
                 local_reverse.statement))
     g.annotate(DetailView('pcr', 'INFERRED — forward primer on the conditional daughter',
                           forward_reference.statement, state=forward_reference))
-    qa=g.product('library_qa','Actual KAPA library-quantification analytical allocation; amountunassigned',K.QC,state=library.state)
+    contact_template = library.state.forward_copy
+    qa_view = Scene.duplex(
+        contact_template.segments,
+        label='INFERRED — terminal intervals in a selected library duplex',
+        unpaired=tuple(part.name + "'" for part in contact_template if part.is_role_token()),
+    )
+    qa=g.product('library_qa','Actual KAPA library-quantification analytical allocation; amountunassigned',K.QC,state=qa_view)
     stock=g.product('library_stock','Actual source library stock after analytical allocation',K.LIBRARY,state=library.state)
-    g.react('qa_allocate','Actual quantitative QA allocation separate from production stock',S.SPLIT,((library,R.TEMPLATE),),(qa,stock))
+    g.react('qa_allocate','Actual quantitative QA allocation separate from production stock',S.SPLIT,((library, R.TEMPLATE),),(qa,stock))
     kapa_source = 'KAPA Library Quantification Kit for Illumina, KR0405 v9.17, September 2017, pp. 1–2 and 6–7'
     qa_kit = g.input('qa_kit', 'KAPA library quantification kit for Illumina libraries',
                      K.MOLECULAR, source=kapa_source)
@@ -405,7 +411,7 @@ def protocol_graph():
         if not library_order.startswith(period_order):
             raise ValueError(f'The snAP-seq {arm} amplification primer no longer carries the KAPA target')
         qa_primers.append(g.product('qa_' + arm.lower(), 'KAPA ' + arm + ' quantification primer',
-                                    K.OLIGO, state=reagent('KAPA ' + arm, period_order),
+                                    K.OLIGO, state=Construct([Segment('KAPA ' + arm, period_order, inferred=True)]),
                                     inferred=True, source=kapa_source))
     standard_mix = g.product('qa_standard_mix', 'KAPA reagents allocated to separate standard wells',
                              K.MOLECULAR, source=kapa_source, inferred=True)
@@ -421,21 +427,17 @@ def protocol_graph():
     g.react('calibrate_library_quantification', 'INFERRED — establish the reference standard curve',
             S.GENERIC, ((standards,R.TEMPLATE), (standard_mix,R.STRUCTURAL)),
             (curve,), changes_molecule=False, source=kapa_source)
-    g.react('library_quantify', 'Quantify a separate library aliquot by KAPA qPCR',
+    analytical_geometry = StrandPCRGeometry(
+        qa.state,
+        (PCRStrandContact('bottom', qa_primers[0].id, qa_primers[0].state, len(il.P5[:20])),
+         PCRStrandContact('top', qa_primers[1].id, qa_primers[1].state, len(il.P7[:21]))),
+        'Both period KAPA primer termini contact the library ends derived from the printed '
+        'amplification orders. The exact study assay kit revision and full library population remain open.',
+    )
+    g.react('library_quantify', 'INFERRED — period KAPA contacts on the separate qPCR aliquot',
             S.PCR, ((qa, R.TEMPLATE), (qa_primers[0], R.STRUCTURAL),
                     (qa_primers[1], R.STRUCTURAL), (qa_polymerase, R.CATALYST)), (assayed, signal),
-            geometry=PCRGeometry.unavailable(
-                qa.state, reason='The period guide primers match the outer portions of the '
-                'printed amplification primers. Native complete amplicon geometry and the '
-                'exact analytical kit configuration remain open.'),
-            source=kapa_source)
-    contact_template = qa.state.forward_copy
-    contacts = PCRGeometry.exact(
-        contact_template, PCRPrimer('KAPA Primer 1', il.P5[:20]), PCRPrimer('KAPA Primer 2', il.P7[:21]),
-        statement='Both terminal primer contacts fit the outer intervals implied by the printed '
-                  'production primers. The native assay population and kit configuration remain open.')
-    g.annotate(DetailView('library_quantify', 'INFERRED — KAPA terminal primer contacts',
-                          contacts.statement, state=contacts.rows()))
+            geometry=analytical_geometry, source=kapa_source)
     g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Analytical material is separate from the sequenced stock.'))
     measured = g.product('qa_result', 'Calibrated analytical library quantification', K.QC,
                          inferred=True)

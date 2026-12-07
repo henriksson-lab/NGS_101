@@ -159,21 +159,20 @@ def paired_end_adapter():
 
 
 
-def sealed_pe_end(adapter):
-    """Selected one-end product compatible with the source adapter and dA tail."""
+def sealed_pe_end(adapter, captured):
+    """Selected one-end product retaining the actual modeled contact interval."""
     top_arm, top_stem, tail = adapter.strands['PE top'].segs
     bottom_stem, bottom_arm = adapter.strands['PE bottom'].segs
-    insert = Segment('Hi-C insert interval (symbolic length)', 'N' * 8, placeholder=True)
-    opposing_insert = Segment('Complementary Hi-C insert interval', revcomp(insert.top),
-                              placeholder=True)
-    d_a = Segment('Insert 3′ dA', 'A', inferred=True)
+    *insert, _opposite_tail = captured.strands['top'].segs
+    bottom_parts = captured.strands['bottom'].segs
+    *_, d_a = bottom_parts
     scene = Scene()
-    scene.strand('top', [top_arm, top_stem, tail, insert])
-    scene.anneal('bottom', [opposing_insert, d_a, bottom_stem, bottom_arm],
+    scene.strand('top', [top_arm, top_stem, tail, *insert])
+    scene.anneal('bottom', [*bottom_parts, bottom_stem, bottom_arm],
                  to='top', pair=(d_a.name, tail.name), unpaired=(bottom_arm.name,))
-    scene.junction('top', tail.name, insert.name, 'Adapter 3′ to insert 5′')
+    scene.junction('top', tail.name, insert[0].name, 'Adapter 3′ to insert 5′')
     scene.junction('bottom', d_a.name, bottom_stem.name, 'Insert 3′ to adapter 5′')
-    return scene
+    return mark_contact(scene)
 
 def finish_library(g, captured):
     adapter = paired_end_adapter()
@@ -182,7 +181,7 @@ def finish_library(g, captured):
     ligase = g.input('pe_ligase', 'Source T4 DNA ligase', K.CATALYST)
     atp = g.input('pe_ligation_atp', 'Source ligation ATP', K.MOLECULAR)
     adapted = g.product('adapted_capture', 'On-bead preparation after PE adapter ligation',
-                        K.MOLECULAR, state=sealed_pe_end(adapter), inferred=True)
+                        K.MOLECULAR, state=sealed_pe_end(adapter, captured.state), inferred=True)
     g.react('ligate_pe', 'INFERRED — attach PE adapters to dA-tailed DNA on beads', S.LIGATION,
             ((captured, R.TEMPLATE), (donor, R.STRUCTURAL), (ligase, R.CATALYST),
              (atp, R.STRUCTURAL)), (adapted,),
@@ -231,7 +230,7 @@ def finish_library(g, captured):
     selected = washed.state.strands['bottom'].segs
     local_template = Construct(selected, name='Selected retained PE adapter end on beads')
     first = PrimerExtension(
-        local_template, reverse.state, sum(len(part) for part in selected[1:]),
+        local_template, reverse.state, sum(len(part.top) for part in selected[-3:]),
         'In the period PE reference, PE2.0 pairs to the retained adapter arm and adjoining dA. '
         'The local projection does not establish traversal to the opposite end or PE1.0 '
         'availability on the first daughter.',
@@ -264,11 +263,13 @@ def finish_library(g, captured):
             S.SELECTION, (*((trial, R.TEMPLATE) for trial in trial_products),
                           (trial_gel, R.SELECTION)), (analysed, programme))
     g.mark_terminal(Terminal(analysed.id, Disposition.QC, 'Analytical material stays on the trial gel.'))
+    copied_interval = first.product('Conditional PE2.0 daughter')
     amplified_duplex = Scene.duplex(
-        [Segment('Amplified Hi-C interval with unassigned adapter and genomic bases',
-                 'XXXXXXXX', placeholder=True)],
-        label='Selected amplified Hi-C library duplex',
+        list(copied_interval),
+        label='INFERRED — library copy of the retained Hi-C contact and one PE end',
     )
+    amplified_duplex.note('top', 'The copied junction retains its bases. The internal '
+                                  'biotin substituent of the original is outside the daughter DNA.')
     amplified = g.product('production_pcr_product', 'Production Hi-C PCR preparation',
                           K.MOLECULAR, state=amplified_duplex)
     g.react('production_pcr', 'Amplify the retained on-bead DNA at the selected cycle count',

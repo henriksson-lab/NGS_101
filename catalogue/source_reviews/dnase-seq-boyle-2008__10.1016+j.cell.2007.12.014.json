@@ -95,7 +95,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Normal gate preserves required unreviewed_original: linked chemistry supplement has no validated localbody, with source DNase-end preparation/MmeI-end geometry/workups unresolved. Seven source-exactmainoligos and localpairing do not satisfy that sourceobligation. Do not exclude theitem or markdocumentcovered to publish a coarseflow. Current public-page result is a hold; no required source item removed/excluded/covered without evidence. No accepted missing-information or complete-source/chemistry claim.",
+  "conclusion": "The published supplement is validated and Figure S11 supports the representative trimmed end before linker addition. The private Solexa graph now derives its nominal MmeI cut from the linker-I bearing precursor and carries the selected tag into linker-II ligation. Study-specific sealed junctions, workup and Solexa cycle allocation remain open.",
   "bounded_checks": [
     {
       "round": "7940",

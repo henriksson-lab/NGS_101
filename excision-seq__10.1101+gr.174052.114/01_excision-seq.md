@@ -180,3 +180,10 @@ Material landing page was still inaccessible, and the archived PMC
 supplement bundle contains only figure assets. No reads were sampled.
 [Published Figure 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC4158761/#F1) ·
 [Supplemental Material](https://genome.cshlp.org/content/suppl/2014/07/14/gr.174052.114.DC1)
+
+The verified first-author dissertation describes separate adapter pairs
+for yeast predigestion and post-digestion libraries in Chapter 2. Table
+2.2 prints the orders and identifies the phosphorothioate bond. The
+preview shows each pair's computed contact and terminal T, and lists
+the PCR primers named for each branch. The link between those orders
+and the exact published samples remains open. [Bryan dissertation, printed pp. 36–41](https://digitalcollections.cuanschutz.edu/works/publication-dissertation/qspj9-4z387)

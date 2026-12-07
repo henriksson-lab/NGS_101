@@ -374,7 +374,8 @@ def graph_for_control(control):
     instrument_source = 'Published eTAM-seq Reporting Summary'
     if matched_sample:
         instrument_source += ' and matched SRX17085463 metadata'
-    instrument = g.input('novaseq_acquisition', 'Illumina NovaSeq 6000',
+    platform = 'Illumina NovaSeq 6000' if matched_sample else 'Illumina NovaSeq platform; model unassigned'
+    instrument = g.input('novaseq_acquisition', platform,
                          MaterialKind.CONDITION, source=instrument_source)
     g.react('submit_library', 'Submit the purified library for NovaSeq sequencing', StepKind.GENERIC,
             ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
@@ -384,7 +385,10 @@ def graph_for_control(control):
     from seqprimers import TRUSEQ, feature_spans, locate
     regional_library = Construct(submitted.state.strands['top'].segs,
                                  name='Submitted representative eTAM-seq library interval')
-    read2 = TRUSEQ['R2']
+    read1, read2 = TRUSEQ['R1'], TRUSEQ['R2']
+    r1_hit = locate(regional_library, read1)
+    if r1_hit is None or r1_hit.free5 or r1_hit.reads_from != 'Unknown cDNA interval':
+        raise ValueError('The canonical Read 1 reference must face the represented insert')
     local_hit = locate(regional_library, read2)
     if local_hit is None or local_hit.free5:
         raise ValueError('The canonical Read 2 reference should match the retained arm')
@@ -392,8 +396,9 @@ def graph_for_control(control):
     if (identifier.feature.id, identifier.cycle_start, identifier.cycle_end) != ('etam_random_identifier', 1, 6):
         raise ValueError('The conditional Read 2 start must match the six-base identifier')
     g.annotate(DetailView(
-        submitted.id, 'INFERRED — conditional Read 2 start at the six-base identifier',
-        'The canonical Read 2 primer matches this retained library interval in full. '
+        submitted.id, 'INFERRED — conditional paired-end entry on the retained library interval',
+        'The canonical Read 1 and Read 2 reference primers match the represented library. '
+        'Read 1 faces the copied insert. '
         'The computed first six bases are the adapter UMI, consistent with the paper’s '
         'processing. This interval does not assign the actual run primer or cycle mask.',
         state=regional_library,

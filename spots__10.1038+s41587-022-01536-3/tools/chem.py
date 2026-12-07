@@ -7,7 +7,7 @@ from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, St
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head,info
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from rt import SMART_HANDLE
 from protocol_views import render_annotations
 PAGE_FILE='chem.html'
@@ -63,6 +63,7 @@ class PhysicalOligo:
         sc.source_oligo=self;return sc
 BLOCK=PhysicalOligo('T'*25,'T23*T*T*/3InvdT/',('terminal phosphorothioate linkages as printed','3-prime inverted dT'),'inverted dT (blocked)')
 ADDITIVE=PhysicalOligo('CCTTGGCACCCGAGAATTCCA','CCTTGGCACCCGAGAATT*C*C*A',('three printed phosphorothioate linkages',))
+CD4_HANDLE = "CCTTGGCACCCGAGAATTCCA"  # BioLegend 100569, product bulletin rev. 2018-07-13
 CD4_BARCODE = "AACAAGACCCTTGAG"
 CD4_FEATURE = feature("spots.cd4", "feature_barcode", "fixed")
 RPI_INDEX_EXAMPLE = "AAGATTAC"
@@ -97,23 +98,10 @@ def blocker_contact():
     return scene
 
 
-def adt_reverse_contact():
-    """A checked local RPI_B1 site on a conditional CD4-derived duplex."""
-    template = Construct([
-        Segment("Remaining ADT precursor", "X" * 24, placeholder=True, inferred=True),
-        Segment("CD4 barcode complement", revcomp(CD4_BARCODE), feature=CD4_FEATURE, inferred=True),
-        Segment("Copied TotalSeq-A handle", revcomp(ADDITIVE.bases), inferred=True),
-    ], name="Conditional CD4 ADT duplex")
-    return PCRGeometry.single_contact(
-        template, PCRPrimer("Example RPI_B1", rpi_example().top(), anneal_nt=len(ADDITIVE.bases)),
-        strand="top", statement="The example 3′ arm can bind the copied TotalSeq-A handle. "
-                                "The study precursor and opposite SI-PCR site remain unresolved.")
-
-
-def adt_indexed_reference():
-    """Trace both extensions for one conditional CD4 capture product."""
+def cd4_reference_strand():
+    """Regional CD4 continuation with an uncertain Visium-side assembly."""
     handle = il.TRUSEQ_READ1[-22:]
-    template = Construct([
+    return Construct([
         Segment('Visium Rev B capture handle', handle, inferred=True),
         Segment('Spatial barcode', 'N' * 16, placeholder=True, inferred=True,
                 feature=feature('spots.visium.spot', 'spatial_barcode', 'whitelist',
@@ -122,11 +110,12 @@ def adt_indexed_reference():
                 feature=feature('spots.visium.umi', 'umi', 'random')),
         Segment('Unknown tag-capture junction', 'X' * 12, placeholder=True, inferred=True),
         Segment('CD4 barcode complement', revcomp(CD4_BARCODE), feature=CD4_FEATURE, inferred=True),
-        Segment('Copied TotalSeq-A handle', revcomp(ADDITIVE.bases), inferred=True),
+        Segment('Copied TotalSeq-A handle', revcomp(CD4_HANDLE), inferred=True),
     ], name='Conditional CD4 tag cDNA')
-    rpi = PrimerExtension(template, rpi_example(), len(ADDITIVE.bases),
-                          'RPI_B1 contacts the copied TotalSeq-A handle.')
-    si = PrimerExtension(rpi.product('Conditional RPI_B1 daughter'),
+
+def adt_indexed_reference(first_copy):
+    """Continue the selected RPI_B1 daughter with the opposing SI-PCR primer."""
+    si = PrimerExtension(first_copy,
                          Construct([Segment('SI-PCR primer', SI_PCR, inferred=True)]),
                          len('CTACACGACGCTC'),
                          'The SI-PCR 3′ tract pairs to the copied Rev B capture handle.')
@@ -150,7 +139,12 @@ def adt_precursor():
                 feature=feature("spots.antibody", "feature_barcode", "unknown")),
         Segment("distal antibody-tag handle", "N", placeholder=True, inferred=True),
     ]
-    return Scene.duplex(parts, label="INFERRED — ADT library precursor classes")
+    state = Scene.duplex(parts, label="INFERRED — ADT library precursor classes")
+    state.strand('regional CD4 daughter', cd4_reference_strand().segments,
+                 label='INFERRED — selected CD4 copy reaching the TotalSeq-A handle')
+    state.note('regional CD4 daughter', 'MOESM3 identifies BioLegend 100569. The manufacturer '
+               'names its handle and barcode; the native capture junction and kit lot remain open.')
+    return state
 
 
 
@@ -348,7 +342,7 @@ def protocol_graph():
                           second_strand_contact.statement, state=second_strand_contact.rows()))
     adt_template = Construct([
         Segment('Copied mouse CD4 barcode', revcomp(CD4_BARCODE), feature=CD4_FEATURE, inferred=True),
-        Segment('Copied TotalSeq-A handle', revcomp(ADDITIVE.bases), inferred=True),
+        Segment('Copied TotalSeq-A handle', revcomp(CD4_HANDLE), inferred=True),
     ], name='Conditional CD4 first-strand contact')
     fb_contact = PrimerExtension(
         adt_template, Construct([Segment('FB additive primer', ADDITIVE.bases)]),
@@ -512,8 +506,13 @@ def protocol_graph():
     f=g.input('si_pcr','2.5 µl of SI-PCR primer',K.OLIGO,state=Construct([Segment('SI-PCR',SI_PCR)]))
     r=g.input('rpi','2.5 µl of RPIx primer; published RPI_B1 shown as the example',
               K.OLIGO,state=rpi_example())
+    contact = StrandPCRGeometry(
+        adt.state, (PCRStrandContact('regional CD4 daughter', r.id, r.state, len(CD4_HANDLE)),),
+        'INFERRED — RPI_B1 pairs to the copied BioLegend 100569 handle in the selected '
+        'CD4 strand retained after SPRI cleanup. Native occupancy and index member remain open.')
+    founder, = contact.bindings()
     y=g.product('adt_pcr_product','ADT PCR population with a conditional indexed product',
-                K.MOLECULAR, state=adt_indexed_reference(), inferred=True)
+                K.MOLECULAR, state=adt_indexed_reference(founder.product()), inferred=True)
     adt_workup_source = 'Published SPOTS Supplementary Note 2, FB Antibody Sequencing Library Amplification'
     mix = g.input("adt_amp_mix", "Source Amp Mix 2000047 (50 µl in the 100 µl reaction)",
                   K.MOLECULAR, source=adt_workup_source)
@@ -524,19 +523,11 @@ def protocol_graph():
             changes_molecule=False, source=adt_workup_source)
     program = g.input('adt_pcr_program', 'Published approximately 6–10-cycle ADT indexing program',
                       K.CONDITION, source=adt_workup_source)
-    contact = adt_reverse_contact()
-    g.annotate(DetailView(
-        adt.id, "INFERRED — RPI_B1 contact on a recovered ADT reference",
-        contact.statement + " This reference is conditional on the selected CD4-derived product. "
-        "It does not assign that product to the study eluate.", state=contact,
-    ))
     g.react("adt_pcr", "INFERRED — ADT indexing with the conditional CD4 product shown",
             S.PCR, ((adt, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
                     (polymerase, R.CATALYST), (components, R.STRUCTURAL),
                     (program, R.CONDITION)), (y,), source=adt_workup_source,
-            geometry=PCRGeometry.unavailable(
-                adt.state, reason="The product view checks both extensions on a conditional CD4 reference "
-                                  "using the Rev B capture handle. Native study occupancy remains unresolved."))
+            geometry=contact)
     washed_adt = clean("adt_final", y, "Bind amplified ADT DNA to 1× SPRI beads and wash twice",
                        kept_label="Washed beads retaining the amplified ADT library",
                        source=adt_workup_source)

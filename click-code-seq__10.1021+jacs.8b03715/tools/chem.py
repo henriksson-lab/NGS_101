@@ -24,6 +24,11 @@ ROCHE_YEAST_GUIDE = "Roche 11 814 770 001, version 09 (September 2017), pp. 12�
 P5_SECOND = il.P5[:19]
 P7_SECOND = il.P7[:19]
 P5_UNI_SUFFIX = "GCCGTCGAC"
+P7_INDEX_FEATURE = feature(
+    "click_sample", "sample_index", "whitelist",
+    whitelist="Published Table S1 P7-01 CGTGAT, P7-02 ACATCG, P7-03 TGGTCA",
+    note="Printed primer orientation. The member used for a particular replicate is unassigned.",
+)
 CLICK_OLIGO = "TCGACGGCAGATCGGAAGAGCGTTT"
 LP7_SPLINT_ARM = "AGATCGGAAGAG"
 
@@ -222,7 +227,7 @@ def protocol_graph():
         role("yeast genomic fragment"),
         Segment("P7 indexed primer inner arm", revcomp(il.TRUSEQ_READ2), inferred=True),
         Segment("P7 index", "N" * 6, "cbc", placeholder=True,
-                feature=feature("click_sample", "sample_index", "unknown")),
+                feature=P7_INDEX_FEATURE),
         Segment("P7 indexed primer outer arm", revcomp(il.P7), inferred=True),
     ], name="Selected indexed yeast library family")
     native = Construct([
@@ -353,7 +358,7 @@ def protocol_graph():
     p7_index = Construct([
         Segment("P7 cap", il.P7),
         Segment("Sample index", "N" * 6, placeholder=True,
-                feature=feature("click_sample", "sample_index", "unknown")),
+                feature=P7_INDEX_FEATURE),
         Segment("L-P7 arm", il.TRUSEQ_READ2),
     ], name="P7-index family")
     second_copy = PrimerExtension(
@@ -410,7 +415,8 @@ def protocol_graph():
     reference = PCRGeometry.exact(purified.state,
                                  PCRPrimer("Pr-P5-2nd", P5_SECOND, anneal_nt=len(P5_SECOND)),
                                  PCRPrimer("Pr-P7-2nd", P7_SECOND, anneal_nt=len(P7_SECOND)),
-                                 statement="Table S1 places both short second primers at the outer ends of the indexing primers.")
+                                 statement="Table S1 places both short second primers at the outer ends of the indexing primers. "
+                                           "The three printed index members lie outside both footprints.")
     graph.annotate(DetailView(purified.id, "INFERRED — Q5 contacts on the representative indexed duplex",
                               reference.statement, state=reference.rows()))
     graph.react("second_pcr", "INFERRED — amplify the indexed duplex with the short Table S1 primers", StepKind.PCR,

@@ -380,6 +380,18 @@ def protocol_graph():
          'reagent and supplies no PCR activity.',
          template_mod3=retained_strand.mod3,
      )
+     copied = tuple(reference.product(f'Conditional copy of the {label} class'))
+     candidate_duplex = Scene.duplex(
+         list(copied),
+         unpaired=tuple(part.name + "'" for part in copied if part.is_role_token()),
+         label=f'INFERRED — candidate Ad2-derived {label} daughter',
+     )
+     g.annotate(DetailView(
+         'pcr', f'INFERRED — retained interval copied from the {label} class',
+         'The compatible active-primer reference derives the first DNA copy from the '
+         'retained Ad2-bearing template. The opposite primer and indexed endpoint remain open.',
+         state=candidate_duplex,
+     ))
      g.annotate(DetailView(
          'pcr', f'INFERRED — Ad2-side reference contact on the {label} class',
          reference.statement + ' The selected NEBNext primer orders remain open.',

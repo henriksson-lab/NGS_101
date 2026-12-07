@@ -1,4 +1,5 @@
 """Source-owned bounded model; no inherited historical library recipe."""
+from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
 import sys
@@ -120,42 +121,42 @@ def mmei_precursor_reference(trimmed, linker):
     return scene
 
 
-def mmei_cut_reference(*, captured=False):
+def mmei_cut_reference(precursor):
     """Local reference for the linker-anchored cut using vendor offsets."""
-    motif = LINKER_I_TOP[-6:]
-    if motif not in ('TCCAAC', 'TCCGAC'):
+    *prefix, site, genomic = precursor.strands['linker-directed strand'].segs
+    opposite_genomic, opposite_core = precursor.strands['opposite strand'].segs
+    if site.top not in ('TCCAAC', 'TCCGAC'):
         raise ValueError('printed linker I must end at an MmeI recognition site')
-    site = Segment('MmeI site', motif)
-    genomic = Segment('Unknown paired genomic tag', 'X' * MMEI_BOTTOM_OFFSET, placeholder=True)
-    overhang = Segment('Two-base genomic overhang', 'X' * (MMEI_TOP_OFFSET - MMEI_BOTTOM_OFFSET),
-                       placeholder=True)
-    prefix = Segment('Biotin-bearing linker I prefix', LINKER_I_TOP[:-len(motif)])
-    opposite_site = Segment('Opposite MmeI site', LINKER_I_BOTTOM[:len(motif)])
-    if opposite_site.top != revcomp(motif):
+    width = len(site.top)
+    if opposite_core.top[:width] != revcomp(site.top):
         raise ValueError('The printed linker I bottom must pair at the MmeI site')
-    bottom_prefix = Segment('Remaining opposite linker I tract', LINKER_I_BOTTOM[len(motif):])
-    opposite_tag = Segment('Unknown paired genomic tag complement', 'X' * MMEI_BOTTOM_OFFSET,
-                           placeholder=True)
+    if len(genomic) < MMEI_TOP_OFFSET or len(opposite_genomic) < MMEI_BOTTOM_OFFSET:
+        raise ValueError('The reference must contain both nominal MmeI cut positions')
+    paired_tag = replace(genomic, name='Unknown paired genomic tag',
+                         top=genomic.top[:MMEI_BOTTOM_OFFSET])
+    overhang = replace(genomic, name='Two-base genomic overhang',
+                       top=genomic.top[MMEI_BOTTOM_OFFSET:MMEI_TOP_OFFSET])
+    opposite_tag = replace(opposite_genomic, name='Unknown paired genomic tag complement',
+                           top=opposite_genomic.top[-MMEI_BOTTOM_OFFSET:])
+    opposite_site = replace(opposite_core, name='Opposite MmeI site', top=opposite_core.top[:width])
+    bottom_prefix = replace(opposite_core, name='Remaining opposite linker I tract',
+                            top=opposite_core.top[width:])
     scene = Scene()
-    scene.strand('linker-directed strand', [prefix, site, genomic, overhang], mod5='biotin',
+    scene.strand('linker-directed strand', [*prefix, site, paired_tag, overhang], mod5='biotin',
                  label='INFERRED — local retained cut-end reference')
     scene.anneal('opposite strand', [opposite_tag, opposite_site, bottom_prefix],
                  to='linker-directed strand', pair=(opposite_site.name, site.name))
-    scene.junction('linker-directed strand', site.name, genomic.name,
+    scene.junction('linker-directed strand', site.name, paired_tag.name,
                    'Conditional linker I–genomic junction')
     scene.overhang('linker-directed strand', overhang.name, polarity='3-prime',
                    owner='substrate', text='3′ overhang')
-    note = 'Nominal 20/18 cut if the terminal site abuts the genomic insert.'
-    if captured:
-        note += ' Selected biotin-bearing species retained on streptavidin.'
-    scene.note('linker-directed strand', note)
+    scene.note('linker-directed strand', 'Nominal 20/18 cut if the terminal site abuts the genomic insert.')
     return scene
 
 
 TOPOLOGY_PANELS = (
     ('Printed linker oligos — computed overlap only', panel(linker_i().rows())),
     ('Linker II — computed overlap only', panel(linker_ii().rows())),
-    ('MmeI — conditional reference from the linker-I site', panel(mmei_cut_reference().rows())),
 )
 
 
@@ -264,7 +265,8 @@ def protocol_graph():
                 statement='Figure S11 places trimming before linker addition. The published linker has a '
                           'computed blunt face. The genomic phosphate state and exact sealed junction remain open.'))
     mme = g.input('mmei', 'MmeI; recognition site at source linker-I 3-prime end', K.CATALYST)
-    cut_mixture = mmei_cut_reference()
+    tagged_cut = mmei_cut_reference(tagged.state)
+    cut_mixture = deepcopy(tagged_cut)
     cut_mixture.strand('other cleavage products', [role('untagged genomic DNA cleavage products')],
                        label='Co-present DNA before affinity capture')
     cleaved = g.product('cleaved', 'MmeI cleavage mixture retains tagged DNA and untagged genomic products',
@@ -272,7 +274,8 @@ def protocol_graph():
     g.react('mmei_digest', 'INFERRED — nominal MmeI stagger on the tagged fragment class', S.DIGESTION,
             ((tagged,R.TEMPLATE),(mme,R.CATALYST)), (cleaved,))
     streptavidin = g.input('streptavidin', 'Invitrogen streptavidin beads', K.SELECTION)
-    retained = g.product('retained', 'bead-enriched DNase tag population', K.MOLECULAR, state=mmei_cut_reference(captured=True), inferred=True)
+    retained = g.product('retained', 'bead-enriched DNase tag population', K.MOLECULAR,
+                         state=tagged_cut, inferred=True)
     wash = g.product('wash', 'material excluded by affinity enrichment', K.WASTE)
     g.react('capture', 'Enrich DNase ends on streptavidin beads', S.AFFINITY_CAPTURE, ((cleaved,R.TEMPLATE),(streptavidin,R.SELECTION)), (retained,wash))
     g.discard(wash, 'The reported bead enrichment separates unretained products. The reviewed article leaves the wash and recovery procedure unresolved.')

@@ -267,7 +267,11 @@ def protocol_graph():
     rnase = g.input('rnase', 'RNase A, 1h at 37C', K.CATALYST)
     digested = g.product('rnase_treated', 'DNA and RNA digestion products remain together', K.MOLECULAR, state=mixture(('DNA', (role('FAIRE genomic DNA'),)), ('RNA debris', (role('RNA digestion products; physically retained until next cleanup'),))))
     g.react('rna_digest', 'Digest RNA without prematurely discarding its products', S.DIGESTION, ((recovered, R.TEMPLATE), (rnase, R.CATALYST)), (digested,))
-    dna = cleanup(g, 'dna_cleanup', 'Source spin-column cleanup capable of recovering 75–200 bp DNA', digested, molecule('FAIRE DNA', (role('FAIRE-enriched genomic fragment'),)))
+    insert = Segment('FAIRE-enriched genomic fragment', 'XXXX', placeholder=True)
+    genomic_duplex = Scene.duplex([insert], label='Representative recovered genomic DNA duplex')
+    genomic_duplex.note('top', 'Native termini and the sequence of the recovered fragments remain open.')
+    dna = cleanup(g, 'dna_cleanup', 'Source spin-column cleanup capable of recovering 75–200 bp DNA',
+                  digested, genomic_duplex)
     sizing_source = 'Giresi and Lieb, Methods, FAIRE DNA cleanup paragraph'
     sized_aliquot = g.product('optional_faire_gel_aliquot', 'Optional aliquot of purified FAIRE DNA', K.QC)
     library_stock = g.product('faire_library_stock', 'Purified DNA retained for library preparation',
@@ -324,7 +328,7 @@ def protocol_graph():
     repair_atp = g.input('end_repair_atp', 'End-It ATP phosphate donor',
                          K.MOLECULAR, source=repair_source)
     g.declare_reviewed_scope((repair_buffer.id, repair_nts.id, repair_atp.id), repair_source)
-    fragment = Construct((Segment('FAIRE genomic fragment', 'XXXX', placeholder=True),))
+    fragment = Construct(library_dna.state.strands['top'].segs)
     top = list(fragment)
     bottom = complement_segments(top)
     repaired_view = Scene()

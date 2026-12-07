@@ -81,6 +81,20 @@
         "finding": "The vendor table prints PE1 and matches both GBS PCR primer bodies. The exact PE1 reference fits the GBS CTCC example barcode-side arm. The table does not specify the study’s primer lot or the native surface occupancy."
       },
       "pass_2": null
+    },
+    {
+      "id": "illumina_2009_ga_cluster_station",
+      "role": "vendor",
+      "locator": "https://www.illumina.com/content/dam/illumina-marketing/documents/products/guides/2009_product_guide_systems_software.pdf",
+      "source_version": "Illumina 2009 Product Guide, Genome Analyzer System section.",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11720_source_reader",
+        "date": "2026-12-07",
+        "locations": "Printed pp. 8–9, automated workflow stages 2–3 and Cluster Station instrumentation. Compared with original GBS Methods 109 and Discussion 197–203.",
+        "finding": "The guide identifies distinct channel application, surface cluster generation, and transfer to the Genome Analyzer. The selected heterotypic GBS reference depicts that instrument handoff. The guide does not establish native surface sequences, kit lot, or cluster recovery of individual GBS product classes."
+      }
     }
   ],
   "linked_information": {

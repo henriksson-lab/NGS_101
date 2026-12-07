@@ -180,7 +180,8 @@ def protocol_graph():
     reverse = graph.input("pcr_reverse", rpix.name, MaterialKind.OLIGO,state=rpix)
     first_pcr = PrimerExtension(first_strand,rp1,len(rp1_contact),
                                 statement="The 5′ PCR primer pairs to the copied RA5 interval.")
-    reverse_pcr = PrimerExtension(first_pcr.product("Selected first PCR copy"),rpix,len(fixed3.top),
+    founder = first_pcr.product("Selected first PCR copy")
+    reverse_pcr = PrimerExtension(founder,rpix,len(fixed3.top),
                                   statement="A complete first PCR copy creates the common indexed-primer site.")
     phusion = graph.input("phusion", "Phusion HF polymerase", MaterialKind.CATALYST)
     indexed_copy = reverse_pcr.product("Selected indexed descendant")
@@ -198,6 +199,8 @@ def protocol_graph():
         "in the indexed descendant. The legacy primer's upstream segment and the study read remain unassigned.",
     )
     pcr_mixture = deepcopy(duplex)
+    pcr_mixture.strand("Possible first PCR daughter", founder.segments,
+                       label="INFERRED — 5′ primer-founded copy carrying the indexed-primer site")
     retained_parent = cdna.state.strands["cDNA"]
     pcr_mixture.strand("Possible unamplified cDNA", retained_parent.segs,
                        mod5=retained_parent.mod5, mod3=retained_parent.mod3,

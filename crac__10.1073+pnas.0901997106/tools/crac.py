@@ -10,6 +10,7 @@ from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
 PAGE_FILE = 'crac.html'
 TITLE = 'CRAC — in vivo yeast Solexa route'
+from protocol_model import role
 SOURCE = 'Granneman et al. 2009, published PMC2688437 Figure 1, Methods and Solexa Results.'
 SUPPLEMENT = 'https://pmc.ncbi.nlm.nih.gov/articles/instance/2701050/bin/0901997106_0901997106SI.pdf'
 
@@ -267,9 +268,15 @@ def protocol_graph():
     pcr_nt=g.product('pcr_nts','Copresent actual PCR nucleotide functional class',K.MOLECULAR)
     pcr_buffer=g.product('pcr_buffer','Copresent actual PCR buffer functional class',K.CONDITION)
     g.react('pcr_inventory','Actual amplification-supply bookkeeping; no independent fresh component doses',S.GENERIC,((pcr_supplies,R.TEMPLATE),),(pcr_nt,pcr_buffer),changes_molecule=False)
-    selected_library_view = Scene.duplex([
-        Segment('Unassigned amplified cDNA interval', 'N' * 24, placeholder=True),
-    ], label='Paired amplified cDNA interval before native library ends are assigned')
+    retained_window = hybrid.state.strands['Candidate first-strand DNA window'].segs
+    left = role('Native external left boundary unresolved', inferred=True)
+    right = role('Native external right boundary unresolved', inferred=True)
+    selected_library_view = Scene.duplex(
+        [left, *retained_window, Segment('Unassigned copied cDNA body', 'N' * 24,
+                                         placeholder=True, inferred=True), right],
+        unpaired=(left.name + "'", right.name + "'"),
+        label='INFERRED — product conditionally retaining the historical-linker cDNA interval',
+    )
     mixture = MolecularState(
         'Amplified cDNA and candidate residual RT material',
         tuple(selected_library_view.rows()) + tuple(hybrid.state.rows()),

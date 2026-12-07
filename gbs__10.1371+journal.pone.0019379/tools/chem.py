@@ -256,12 +256,29 @@ def protocol_graph():
     run_source = SOURCE + ' Main Methods, sequencing, PMC3087801 line 109'
     analyzer = g.input('genome_analyzer_ii', 'Illumina Genome Analyzer II',
                        K.CONDITION, source=run_source)
-    loaded = g.product('loaded_library', 'One selected multiplex pool on its flow-cell channel',
-                       K.LIBRARY, state=lib.state, inferred=True)
-    g.react('load_channel', 'Load the selected multiplex library onto one channel',
-            S.GENERIC, ((lib,R.TEMPLATE),(analyzer,R.CONDITION)), (loaded,),
+    channel = g.product('channel_library', 'Selected multiplex library delivered to one flow-cell channel',
+                        K.LIBRARY, state=lib.state, inferred=True)
+    station_source = 'Illumina 2009 Product Guide, Genome Analyzer System, pp. 8–9'
+    station = g.input('cluster_station', 'Reference Genome Analyzer Cluster Station',
+                      K.CONDITION, source=station_source, inferred=True)
+    g.react('load_channel', 'Apply one multiplex pool to its flow-cell channel',
+            S.GENERIC, ((lib,R.TEMPLATE),(station,R.CONDITION)), (channel,),
             changes_molecule=False, source=run_source)
+    polymerase = g.input('bridge_polymerase', 'Source-family surface copying catalyst; formulation unassigned',
+                         K.CATALYST, source=station_source, inferred=True)
+    clusters = g.product('flowcell_cluster_reference', 'Representative heterotypic cluster sequence',
+                         K.LIBRARY, state=channel.state, inferred=True)
+    g.react('cluster_reference', 'INFERRED — make surface-bound cluster copies from the applied library',
+            S.EXTENSION, ((channel,R.TEMPLATE),(station,R.CONDITION),(polymerase,R.CATALYST)),
+            (clusters,), source=station_source)
+    loaded = g.product('loaded_library', 'One selected multiplex pool on its flow-cell channel',
+                       K.LIBRARY, state=clusters.state, inferred=True)
+    g.react('transfer_flowcell', 'INFERRED — transfer the cluster-bearing flow cell to the Genome Analyzer',
+            S.GENERIC, ((clusters,R.TEMPLATE),(analyzer,R.CONDITION)), (loaded,),
+            changes_molecule=False, source=station_source)
     g.declare_reviewed_scope((analyzer.id, 'load_channel', loaded.id), run_source)
+    g.declare_reviewed_scope((station.id, polymerase.id, 'cluster_reference', 'transfer_flowcell'),
+                             station_source)
     landing = sp.locate(loaded.state, PE1_REFERENCE)
     barcode_junction = nicked_adapter_junction('barcode').strands['continuous'].segs
     remnant = ''.join(seg.top for seg in barcode_junction if seg.name in {

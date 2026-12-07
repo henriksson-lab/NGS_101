@@ -44,6 +44,31 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Illumina 1000000002694 v00, October 2015, p. 30, Oligonucleotide Sequences for Paired End DNA, PE Adapters and PE Read 1 Sequencing Primer. Local interval applies to the reported predecessor family only and supports an explicitly inferred MINCE library interval."
+    },
+    {
+      "id": "henikoff_2011_si_experimental_procedures",
+      "role": "supplement",
+      "locator": "https://www.pnas.org/doi/suppl/10.1073/pnas.1110731108/suppl_file/pnas.201110731SI.pdf",
+      "additional_original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3215028/bin/1110731108_pnas.201110731SI.pdf",
+      "discovered_from": "henikoff_2011",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "The 2011 PNAS parent paper identifies these SI Experimental Procedures as the detailed short-fragment library procedure. The publisher PDF and linked PMC attachment did not expose the original on this pass."
+    },
+    {
+      "id": "mince_2018_author_protocol",
+      "role": "detailed_protocol",
+      "locator": "https://research.fredhutch.org/content/dam/stripe/henikoff/files/2018_Protocol_MINCE-SeqMappingInVivoNascentC.pdf",
+      "original": "https://doi.org/10.1007/978-1-4939-8663-7_8",
+      "source_version": "Ramachandran and Henikoff, Methods in Molecular Biology 1832, chapter 8, 2018, author-hosted publisher PDF",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11720_source_reader",
+        "date": "2026-12-07",
+        "locations": "Title page, step 41 on p. 166 and note 7 on pp. 167–168; bibliography reference 5.",
+        "finding": "The later chapter again delegates library preparation to the same 2011 PNAS predecessor. It distinguishes paired-end sequencing of the input DNA and the biotin pull-down. This corroborates the handoff scope only. It does not resolve the delegated SI or assign study-specific adapters, primer contacts or indexes."
+      }
     }
   ],
   "linked_information": {

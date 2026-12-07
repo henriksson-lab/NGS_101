@@ -98,6 +98,20 @@
       "inspection_scope": "SPOTS Supplementary Methods cDNA amplification; 10x CG000239 Rev A pp. 11, 48, 75; KAPA KR0389 v10.16 pp. 1–2",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "biolegend_100569",
+      "role": "vendor",
+      "locator": "https://fo-biolegend-sbx1.mydwsite.com/en-dk/products/totalseq-a0001-anti-mouse-cd4-antibody-16176?displayInline=true&filename=TotalSeq%E2%84%A2-A0001+anti-mouse+CD4+Antibody.pdf&leftRightMargin=15&pdf=true&topBottomMargin=15&v=20260602125553",
+      "source_version": "BioLegend TotalSeq-A0001 mouse CD4 RM4-5, catalogue 100569, printed revision July 13, 2018.",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_11720_source_reader",
+        "date": "2026-12-07",
+        "locations": "Product identity table and Additional Product Notes, paired against the mouse CD4 entry in published SPOTS MOESM3.",
+        "finding": "The same catalogue number and clone establish the CD4 barcode and flanking PCR handle for the modeled source reagent. The RPI_B1 common 3′ arm matches a copy of that handle. The study capture junction, lot and selected index remain unassigned."
+      }
     }
   ],
   "bounded_checks": [
@@ -222,7 +236,7 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native downstream library-state review of retained precursor and source-bounded local primer contact.",
-      "locations": "Defining SPOTS published Supplementary Note 2, cDNA amplification MOESM1 PDF lines 1040\u20131053; previously scoped Visium PN 2000089 comparator.",
+      "locations": "Defining SPOTS published Supplementary Note 2, cDNA amplification MOESM1 PDF lines 1040–1053; previously scoped Visium PN 2000089 comparator.",
       "findings": "Expose the conditional GEX primer footprint on the production amplification, whose source stock part number matches the Visium comparison. Preserve the actual retained mixed substrate and the distinction from the analytical aliquot.",
       "deferred": [
         "Actual capture arms in the mixed preparation, ADT contact and occupied production sites."

@@ -163,11 +163,21 @@ def protocol_graph():
     input_rna = g.product('input_rna', 'Fragmented-RNA input aliquot, without IP', K.MOLECULAR)
     for_ip = g.product('for_ip', 'Source RNA allocated to anti-m1A enrichment; aliquot sizes unassigned', K.MOLECULAR)
     react('allocate_input', 'Represent source input and IP preparations separately', S.SPLIT, ((fragments, R.TEMPLATE),), (input_rna, for_ip))
-    antibody = inp('antibody', 'Anti-m1A immunoprecipitation; cited Li2016 detailed procedure unreviewed', K.SELECTION)
+    antibody = inp('antibody', 'Mouse monoclonal anti-m1A antibody MBL D345-3', K.MOLECULAR)
+    capture_phase = inp('ip_capture_phase', 'IP affinity phase; native details delegated to Li et al. 2016',
+                        K.SELECTION)
+    complexes = g.product('ip_complexes', 'RNA–antibody complexes and unbound RNA',
+                          K.MOLECULAR)
+    react('ip_binding', 'Bind anti-m1A antibody to the fragmented RNA population', S.BINDING,
+          ((for_ip, R.TEMPLATE), (antibody, R.STRUCTURAL)), (complexes,))
     enriched = g.product('enriched', 'IP-enriched RNA, not a pure m1A-only population', K.MOLECULAR)
     unbound = g.product('ip_reject', 'Physically unretained IP fraction; composition unknown', K.WASTE)
-    react('ip', 'Source m1A immunoprecipitation', S.AFFINITY_CAPTURE,
-          ((for_ip, R.TEMPLATE), (antibody, R.SELECTION)), (enriched, unbound)); g.discard(unbound, 'Physical IP partition, not perfect modification selection')
+    react('ip', 'Recover the antibody-selected RNA fraction', S.AFFINITY_CAPTURE,
+          ((complexes, R.TEMPLATE), (capture_phase, R.SELECTION)), (enriched, unbound))
+    g.discard(unbound, 'Physically separated non-retained IP material.')
+    g.declare_reviewed_scope(('ip_binding', 'ip_capture_phase'),
+                             'Associated PMC5722686 Methods lines 142 and 178. '
+                             'The capture material identity remains delegated to Li et al. 2016.')
     minus = g.product('minus_rna', 'Source IP RNA without demethylase treatment', K.MOLECULAR)
     plus = g.product('plus_rna', 'IP RNA allocated to AlkB treatment; source10ng', K.MOLECULAR)
     react('allocate_demethylase', 'Represent minus/plus demethylase preparations', S.SPLIT,
