@@ -57,7 +57,8 @@ def protocol_graph():
     g.react('reverse_transcription','Reverse-transcribe poly(A) RNA using the printed CDS primer',K.REVERSE_TRANSCRIPTION,((rna,I.TEMPLATE),(dt,I.STRUCTURAL),(rt,I.CATALYST)),(first,))
     tso=g.input('tso','Study template-switch reagent with commercial SMARTer II A sequence reference',M.OLIGO,state=Construct(TSO))
     switched_state=single('template-switched single strand',(*DT,role('reverse-transcribed RNA'),*COPIED_TSO))
-    switched_state.strand('retained_RNA',(role('independent source RNA template'),),label='RNA beside switched cDNA; no covalent RNA-cDNA join')
+    switched_state.strand('retained_RNA', first.state.strands['retained_RNA'].segs,
+                          label='RNA carried from first-strand synthesis; hybrid occupancy unassigned')
     switched=g.product('switched','single-stranded template-switched cDNA',M.MOLECULAR,state=switched_state)
     g.react('template_switch','Copy the native template-switch oligo in the same RT',K.TEMPLATE_SWITCHING,((first,I.TEMPLATE),(tso,I.STRUCTURAL),(rt,I.CATALYST)),(switched,))
     primers=g.input('preamp_primers','Study PCR primer with commercial IS sequence reference',M.OLIGO,state=PREAMP_PRIMERS)

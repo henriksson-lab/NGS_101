@@ -65,36 +65,43 @@ def duplex_state(first=None):
  sc.strand("RNA remnants",[role("original RNA/ERCC or RNA fragments; second-strand kit processing/recovery not fully assigned")],label="independent possible RNA lineage")
  sc.strand("primer remnants",[role("possible unincorporated primers/DNA hydrolysate; recovery unassigned")],label="independent possible remnants")
  return sc
-def ivt_state(stage="intact",dnase=False,*,recovered=False,template_state=None):
+def ivt_state(template_state):
  sc = Scene()
- template_state = duplex_state() if template_state is None else template_state
  template = template_state.strands["T7 DNA template"].segs
  transcript = rna_parts(template)
- rna_label = "Released T7 antisense RNA" if stage == "intact" else "Representative tag-retaining aRNA fragment"
- if dnase:
-  sc.strand("aRNA", transcript, label=rna_label+"; "+stage)
-  sc.strand("DNA products",[role("DNaseI-hydrolysed promoter-bearing DNA; possible undigested template")],label="independent DNA products; digestion is not physical discard")
- else:
-  start = Construct(template).span("T7 promoter")[1] - len(transcript[0].top)
-  sc.strand("aRNA", transcript, at=start,
-            label=rna_label+" aligned to the copied DNA interval; "+stage)
-  dna_label = "Possible co-carried DNA duplex" if recovered else "Retained DNA duplex"
-  add_duplex(sc,"original promoter DNA",template,
-             dna_label+": first-strand cDNA, T7 coding strand",
-             complement_label=dna_label+": second-strand cDNA, T7 template strand")
- ercc = template_state.strands["ERCC duplexes"]
- if not dnase:
-  sc.strand("ERCC template population", ercc.segs,
-            label="Possible co-carried ERCC-derived DNA duplexes" if recovered else ercc.label)
+ start = Construct(template).span("T7 promoter")[1] - len(transcript[0].top)
+ sc.strand("aRNA", transcript, at=start,
+           label="Released T7 antisense RNA, aligned to the matching coding-strand interval")
+ add_duplex(sc,"original promoter DNA",template,
+            "Retained DNA duplex: first-strand cDNA, T7 coding strand",
+            complement_label="Retained DNA duplex: second-strand cDNA, T7 template strand")
+ for name in ("ERCC duplexes", "RNA remnants", "primer remnants"):
+  carried = template_state.strands[name]
+  new_name, label = {
+   "ERCC duplexes": ("ERCC template population", carried.label),
+   "RNA remnants": ("prior RNA", "Prior RNA; carryover unassigned"),
+   "primer remnants": ("prior primer products", "Prior primer-derived material; carryover unassigned"),
+  }[name]
+  sc.strand(new_name, carried.segs, label=label)
  sc.strand("ERCC aRNA", [role("Separate ERCC-derived antisense RNA population")],
-           label="ERCC-derived T7 transcripts" if stage == "intact" else "ERCC-derived aRNA fragments")
- prior_rna = template_state.strands["RNA remnants"]
- sc.strand("prior RNA", prior_rna.segs, label="Prior RNA; carryover unassigned")
- prior_primers = template_state.strands["primer remnants"]
- sc.strand("prior primer products", prior_primers.segs,
-           label="Prior primer-derived material; carryover unassigned")
- if stage!="intact":
-  sc.strand("other RNA fragments",[role("other aRNA fragments without the RT1 tag; not expected to enrich with both PCR handles")],label="nonamplification does not physically remove these fragments")
+           label="ERCC-derived T7 transcripts")
+ return sc
+
+def fragmented_arna_state(incoming):
+ sc = deepcopy(incoming)
+ sc.strands["aRNA"].label = "Representative tag-retaining aRNA fragment; insert endpoint unassigned"
+ sc.strands["ERCC aRNA"].label = "ERCC-derived aRNA fragments"
+ sc.strand("other RNA fragments",
+           [role("Other aRNA fragments without the RT1 tag")],
+           label="May remain physically present before selection")
+ return sc
+
+def recovered_arna_state(incoming):
+ sc = deepcopy(incoming)
+ sc.strands["aRNA"].label = "Recovered tag-retaining aRNA fragment; insert endpoint unassigned"
+ for name in ("original promoter DNA", "original promoter DNA complement", "ERCC template population"):
+  strand = sc.strands[name]
+  strand.label = "Recovery unassigned: " + strand.label
  return sc
 def prepared_arna_state(recovered):
  sc=deepcopy(recovered)
@@ -207,9 +214,9 @@ def protocol_graph():
  ivt_template=pooled.state
  arna=op("ivt","Transcribe released antisense RNA from the retained T7 DNA duplexes",
          StepKind.TRANSCRIPTION, ((pooled,InputRole.TEMPLATE),(t7,InputRole.CATALYST)),
-         ivt_state(template_state=ivt_template))
+         ivt_state(ivt_template))
  frag=inp("fragment_conditions","MgOAc/KOAc/Tris-acetate, 94 °C for 3 min",MaterialKind.CONDITION)
- arna=op("fragment_arna","Fragment RNA; retain tag-bearing and other fragment populations",StepKind.FRAGMENTATION,((arna,InputRole.TEMPLATE),(frag,InputRole.CONDITION)),ivt_state("fragmented",template_state=ivt_template))
+ arna=op("fragment_arna","Fragment RNA; retain tag-bearing and other fragment populations",StepKind.FRAGMENTATION,((arna,InputRole.TEMPLATE),(frag,InputRole.CONDITION)),fragmented_arna_state(arna.state))
  stop=inp("fragment_edta","Cool on ice and add EDTA",MaterialKind.CONDITION)
  arna=op("stop_fragmentation","Stop fragmentation on ice with EDTA",StepKind.QUENCHING,
          ((arna,InputRole.TEMPLATE),(stop,InputRole.CONDITION)),arna.state,
@@ -222,7 +229,7 @@ def protocol_graph():
  g.declare_reviewed_scope((dilution.id, "dilute_fragmented_arna"),
                           "Published Supplementary Protocol mmc4, aRNA fragmentation pp. 6–7")
  arna=clean("arna_column","Ambion aRNA column/washes/two warm elutions",arna,
-            ivt_state("recovered after fragmentation",recovered=True,template_state=ivt_template))
+            recovered_arna_state(arna.state))
  qc=out("arna_qc_sample","Bioanalyzer aRNA quality and yield sample",None,MaterialKind.QC)
  recovered=out("arna_after_qc","Purified aRNA stock remaining after QC sampling",arna.state)
  g.react("arna_qc","Sample the recovered RNA for Bioanalyzer QC",StepKind.SPLIT,

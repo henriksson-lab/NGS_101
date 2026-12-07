@@ -119,8 +119,7 @@ def _source_pcr(g, reviewed, prefix, label, template, product_state, primers, *,
     A single-stranded cDNA precursor first receives the opposite-strand copy.
     """
     forward, reverse=primers
-    f=g.input(prefix+"_forward", forward.name, MaterialKind.OLIGO,
-              state=Construct([Segment(forward.name, forward.sequence)]))
+    forward_state = Construct([Segment(forward.name, forward.sequence)])
     if library:
         index_start = len(il.P7)
         index_end = index_start + INDEX_LENGTH
@@ -132,8 +131,20 @@ def _source_pcr(g, reviewed, prefix, label, template, product_state, primers, *,
         ]
     else:
         reverse_parts = [Segment(reverse.name, reverse.sequence)]
-    r=g.input(prefix+"_reverse", reverse.name, MaterialKind.OLIGO,
-              state=Construct(reverse_parts, name=reverse.name))
+    reverse_state = Construct(reverse_parts, name=reverse.name)
+    if library:
+        f = g.input(prefix + "_forward", forward.name, MaterialKind.OLIGO, state=forward_state)
+        r = g.input(prefix + "_reverse", reverse.name, MaterialKind.OLIGO, state=reverse_state)
+    else:
+        primer_source = "CG000183 Rev A §2.2 and Appendix"
+        stock = g.input("preamp_primer_stock", "cDNA Primers", MaterialKind.MOLECULAR,
+                        source=primer_source)
+        f = g.product(prefix + "_forward", forward.name, MaterialKind.OLIGO, state=forward_state)
+        r = g.product(prefix + "_reverse", reverse.name, MaterialKind.OLIGO, state=reverse_state)
+        g.react("inventory_preamp_primers", "Identify the two supplied cDNA primer species",
+                StepKind.GENERIC, ((stock, InputRole.TEMPLATE),), (f, r),
+                changes_molecule=False, source=primer_source)
+        g.declare_reviewed_scope((stock.id, "inventory_preamp_primers"), primer_source)
     polymerase=g.input(prefix+"_polymerase", label+" polymerase", MaterialKind.CATALYST)
     product=g.product("index_pcr_product" if library else "amplified", label+" product",
                       MaterialKind.MOLECULAR, state=product_state)

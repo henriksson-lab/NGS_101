@@ -127,10 +127,18 @@ def protocol_graph():
                         "recovered", "bead-purified post-GEM-RT cDNA",
                         "leftover GEM-RT reagents and primers in the bead supernatant")
     forward, reverse = cdna_primers()
-    pf = graph.input("preamp_forward", "cDNA Primers PN-2000089 forward (catalog-linked)", MaterialKind.OLIGO,
-                     state=forward, source=authority + "; predecessor appendix with same catalog number")
-    pr = graph.input("preamp_reverse", "cDNA Primers PN-2000089 reverse (catalog-linked)", MaterialKind.OLIGO,
-                     state=reverse, source=authority + "; predecessor appendix with same catalog number")
+    primer_stock_source = authority + " §2.2"
+    primer_sequence_source = primer_stock_source + "; predecessor appendix with same catalog number"
+    stock = graph.input("preamp_primer_stock", "cDNA Primers PN-2000089",
+                         MaterialKind.MOLECULAR, source=primer_stock_source)
+    pf = graph.product("preamp_forward", "Forward primer component (catalog-linked)",
+                        MaterialKind.OLIGO, state=forward, source=primer_sequence_source)
+    pr = graph.product("preamp_reverse", "Reverse primer component (catalog-linked)",
+                        MaterialKind.OLIGO, state=reverse, source=primer_sequence_source)
+    graph.react("inventory_preamp_primers", "Identify the two co-present primer components",
+                StepKind.GENERIC, ((stock, InputRole.TEMPLATE),), (pf, pr),
+                changes_molecule=False, source=primer_stock_source)
+    graph.declare_reviewed_scope((stock.id, "inventory_preamp_primers"), primer_stock_source)
     recovered_strand = Construct(list(recovered.state.strands["switched"].segs),
                                  name="Recovered template-switched cDNA")
     _, preamp = preamp_geometry(recovered_strand, forward, reverse)

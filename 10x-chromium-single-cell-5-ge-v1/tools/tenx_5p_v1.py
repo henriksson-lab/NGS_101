@@ -117,12 +117,18 @@ def protocol_graph():
                 StepKind.EXTRACTION,
                 ((switched, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)),
                 (recovered,), changes_molecule=False, source=recovery_source)
-    pf = graph.input("preamp_forward", "cDNA Primer Mix PN-220106 forward (Partial Read 1)",
-                     MaterialKind.OLIGO, state=_oligo("Partial Read 1 primer", CDNA_FORWARD, "r1"),
-                     source=TABLE_2B + ", Protocol 4.1")
-    pr = graph.input("preamp_reverse", "cDNA Primer Mix PN-220106 reverse (Non-Poly(dT), 20-nt Table 2B form)",
-                     MaterialKind.OLIGO, state=_oligo("Non-Poly(dT) primer", CDNA_REVERSE, "tso"),
-                     source=TABLE_2B + ", Protocol 4.1")
+    preamp_source = TABLE_2B + ", Protocol 4.1"
+    primer_mix = graph.input("preamp_primer_mix", "cDNA Primer Mix PN-220106",
+                             MaterialKind.MOLECULAR, source=preamp_source)
+    pf = graph.product("preamp_forward", "Partial Read 1 primer in PN-220106",
+                       MaterialKind.OLIGO,
+                       state=_oligo("Partial Read 1 primer", CDNA_FORWARD, "r1"))
+    pr = graph.product("preamp_reverse", "Non-Poly(dT) primer in PN-220106 (Table 2B form)",
+                       MaterialKind.OLIGO,
+                       state=_oligo("Non-Poly(dT) primer", CDNA_REVERSE, "tso"))
+    graph.react("inventory_preamp_primers", "Identify the two primer species in PN-220106",
+                StepKind.GENERIC, ((primer_mix, InputRole.TEMPLATE),), (pf, pr),
+                changes_molecule=False, source=preamp_source)
     pol = graph.input("preamp_polymerase", "cDNA amplification polymerase (not named in CG000109)",
                       MaterialKind.CATALYST)
     amplified = graph.product("amplified", "amplified full-length barcoded cDNA",
@@ -159,8 +165,9 @@ def protocol_graph():
         [*bead_tso(), seg("5-prime cDNA insert", "X" * 38, placeholder=True)],
         name="Representative barcode-bearing 5-prime cDNA fragment")
     tail_geometry = dA_tailed_scene(
-        EndPreparedDuplex(representative, five_prime_phosphate=False),
+        EndPreparedDuplex(representative, five_prime_phosphates=(None, None)),
         label="End-repaired barcode-bearing fragment")
+    tail_geometry.note("top", "The 5′ terminal groups are unassigned in Table 2B.")
     tailed = graph.product("tailed", "end-repaired dA-tailed cDNA fragments",
                            MaterialKind.MOLECULAR, state=tail_geometry)
 
@@ -213,7 +220,7 @@ def protocol_graph():
         "revision-matched user guide is needed to verify the corresponding QC procedure.",
     ))
     reviewed += ["rt_primer", "rt", "reverse_transcribe", "tso", "template_switch",
-                 "preamp_forward", "preamp_reverse",
+                 "preamp_primer_mix", "inventory_preamp_primers", "preamp_forward", "preamp_reverse",
                  "preamp_polymerase", "preamp", "fragmentase", "fragment", "end_mix",
                  "end_prep", "read2_adapter", "ligase", "ligate", "index_forward",
                  "index_reverse", "index_polymerase", "index_pcr", "library"]

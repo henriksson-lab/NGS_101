@@ -133,11 +133,11 @@ def protocol_graph() -> ProtocolGraph:
                                name="Template-switched antisense cDNA")
     switched_view = Scene()
     switched_view.strand("switched cDNA", list(switched_strand))
-    carried_rna = role("Original RNA template population; hybrid occupancy unassigned")
+    carried_rna = first.state.strands["mRNA"].segs
     switched = graph.product("switched", "template-switched full-length cDNA",
                              MaterialKind.MOLECULAR, state=switched_view, chemical_state=switched_strand)
     retained_rna = graph.product("retained_rt_rna", "RNA remains in the unpurified RT mixture",
-                                 MaterialKind.MOLECULAR, state=molecule("Source RNA", [carried_rna]))
+                                 MaterialKind.MOLECULAR, state=molecule("Source RNA", carried_rna))
     switch_label = TEMPLATE_SWITCH_CAPTION
     graph.react("template_switch", switch_label,
                 StepKind.TEMPLATE_SWITCHING,

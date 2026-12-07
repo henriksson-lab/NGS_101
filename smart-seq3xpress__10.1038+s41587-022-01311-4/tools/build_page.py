@@ -417,8 +417,13 @@ def protocol_graph() -> ProtocolGraph:
                 changes_molecule=False)
     graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                                  "Untransferred well stock. The Methods do not assign its later fate."))
-    transposome = graph.input("transposome", "Commercial ATM (Nextera XT) or TDE1 loaded transposome (published options)", MaterialKind.ADAPTER)
-    tn5 = graph.input("tn5", "Tn5 activity in the commercial transposome", MaterialKind.CATALYST)
+    stock = graph.input("loaded_tn5_stock", "Commercial ATM or TDE1 loaded transposome",
+                        MaterialKind.MOLECULAR)
+    transposome = graph.product("transposome", "Adapter contribution of the selected stock", MaterialKind.ADAPTER)
+    tn5 = graph.product("tn5", "Catalytic contribution of the same stock", MaterialKind.CATALYST)
+    graph.react("loaded_tn5_roles", "Identify the adapter and catalyst roles of the transposome",
+                StepKind.GENERIC, ((stock, InputRole.TEMPLATE),), (transposome, tn5),
+                changes_molecule=False)
     td = graph.input("td_buffer", "1x tagmentation buffer: 10 mM Tris pH 7.5, 5 mM MgCl2, 5% DMF; 55 C 10 min",
                      MaterialKind.CONDITION)
     tagged = graph.product("tagmented", "Tagmented cDNA fragments; exact end geometry unassigned", MaterialKind.MOLECULAR)
@@ -435,7 +440,7 @@ def protocol_graph() -> ProtocolGraph:
     index_pcr(graph, released, index_polymerase)
     graph.declare_reviewed_scope(("mrna", "rt_primer", "reverse_transcriptase", "reverse_transcription",
         "tso", "template_switch", "preamp_forward", "preamp_reverse", "preamp_polymerase", "preamp_first_extension", "preamp",
-        "transposome", "tn5", "tagment", "gap_fill", "index_forward", "index_reverse",
+        "loaded_tn5_stock", "loaded_tn5_roles", "transposome", "tn5", "tagment", "gap_fill", "index_forward", "index_reverse",
         "index_polymerase", "index_pcr_buffer", "index_dntps", "index_pcr", "library", "internal_library", "lysis", "rt_buffer",
         "diluted_cdna", "cdna_remainder", "dilution_water", "dilute", "cdna_transfer_volume", "sample_diluted_cdna", "td_buffer", "sds", "tn5_released", "strip_tn5",
         "indexed_library", "indexed_internal", "library_beads", "library_cleanup", "library_bead_pellet",

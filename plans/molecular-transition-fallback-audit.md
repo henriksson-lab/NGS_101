@@ -5709,3 +5709,11 @@ Verify publisher attachment identities and documented sample scope before
 changing a private graph. Fix supported reaction boundaries where the
 available original establishes them and retain the publication blocker
 until the relevant source and visible molecular route can be verified.
+
+### Checkpoint 10500 preserve capture and copying within an incubation
+
+Trace the capture oligo and parental strands from the preceding state into
+copying. Where one incubation includes priming and template switching,
+preserve supported intermediate geometry without implying a second enzyme
+charge or a material transfer. For IVT, check template and product polarity
+and distinguish retained DNA from newly transcribed RNA.

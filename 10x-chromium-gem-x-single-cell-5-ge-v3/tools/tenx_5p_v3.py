@@ -93,10 +93,18 @@ def protocol_graph():
                         "recovered", "bead-purified post-GEM-RT cDNA",
                         "leftover GEM-RT reagents and primers in the bead supernatant")
     forward, reverse = cdna_primers()
-    pf = graph.input("preamp_forward", "cDNA Primers PN-2000089 forward (catalog-linked)", MaterialKind.OLIGO,
-                     state=forward, source=authority + "; predecessor appendix with same catalog number")
-    pr = graph.input("preamp_reverse", "cDNA Primers PN-2000089 reverse (catalog-linked)", MaterialKind.OLIGO,
-                     state=reverse, source=authority + "; predecessor appendix with same catalog number")
+    primer_stock_source = authority + " §2.2"
+    primer_sequence_source = primer_stock_source + "; predecessor appendix with same catalog number"
+    stock = graph.input("preamp_primer_stock", "cDNA Primers PN-2000089",
+                         MaterialKind.MOLECULAR, source=primer_stock_source)
+    pf = graph.product("preamp_forward", "Forward primer component (catalog-linked)",
+                        MaterialKind.OLIGO, state=forward, source=primer_sequence_source)
+    pr = graph.product("preamp_reverse", "Reverse primer component (catalog-linked)",
+                        MaterialKind.OLIGO, state=reverse, source=primer_sequence_source)
+    graph.react("inventory_preamp_primers", "Identify the two co-present primer components",
+                StepKind.GENERIC, ((stock, InputRole.TEMPLATE),), (pf, pr),
+                changes_molecule=False, source=primer_stock_source)
+    graph.declare_reviewed_scope((stock.id, "inventory_preamp_primers"), primer_stock_source)
     pol = graph.input("preamp_polymerase", "50 µL Amp Mix PN-2000047/2000103 for cDNA amplification (§2.2)", MaterialKind.CATALYST)
     amplified = graph.product("amplified", "amplified cDNA", MaterialKind.MOLECULAR, state=amplified_cdna(), inferred=True)
     graph.react("preamp", "INFERRED — amplify recovered cDNA (98/63/72 °C, 12–17 total cycles by targeted cell recovery; §2.2)", StepKind.PCR,
@@ -150,8 +158,9 @@ def protocol_graph():
     graph.react("fragment", "Fragment the transferred cDNA at 32 °C, 5 min (§5.1)", StepKind.FRAGMENTATION,
                 ((cdna_for_library, InputRole.TEMPLATE), (fragmentation, InputRole.CATALYST)), (fragments,))
     insert = Construct([Segment("Unassigned GEX cDNA duplex interval", "XXXXXXXX", placeholder=True)])
-    tailed_view = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
+    tailed_view = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphates=(None, None)),
                                  label="Selected A-tailed GEX cDNA")
+    tailed_view.note("top", "The kit guide leaves both 5′ terminal groups unassigned.")
     tailed = graph.product("tailed", "End-repaired A-tailed cDNA", MaterialKind.MOLECULAR,
                            state=tailed_view)
     graph.react("end_prep", "End-repair and A-tail in the same tube at 65 °C, 30 min (§5.1)", StepKind.END_REPAIR,
@@ -159,8 +168,26 @@ def protocol_graph():
     sized = double_sided(graph, tailed, "fragment_size_selection",
                          "Recover end-prepared cDNA from the second bead cut (§5.2)", "sized_fragments",
                          "size-selected A-tailed fragments")
-    adapter = graph.input("read2_adapter", "Ligation Mix PN-2001109", MaterialKind.ADAPTER)
-    ligase = graph.input("ligase", "DNA Ligase PN-220110/220131", MaterialKind.CATALYST)
+    ligation_source = authority + " §5.3"
+    adapter_supply = graph.input("adapter_supply", "Ligation Mix PN-2001109",
+                                  MaterialKind.ADAPTER, source=ligation_source)
+    ligase_supply = graph.input("ligase_supply", "DNA Ligase PN-220110/220131",
+                                 MaterialKind.CATALYST, source=ligation_source)
+    prepared_ligation = graph.product("prepared_ligation", "Prepared GEX Adaptor Ligation Mix",
+                                       MaterialKind.MOLECULAR)
+    graph.react("prepare_ligation", "Combine Ligation Mix and DNA Ligase before adding to cDNA",
+                StepKind.GENERIC, ((adapter_supply, InputRole.TEMPLATE),
+                                   (ligase_supply, InputRole.CATALYST)),
+                (prepared_ligation,), changes_molecule=False, source=ligation_source)
+    adapter = graph.product("read2_adapter", "Adapter contribution of the prepared mix",
+                             MaterialKind.ADAPTER)
+    ligase = graph.product("ligase", "DNA ligase contribution of the same mix",
+                            MaterialKind.CATALYST)
+    graph.react("ligation_components", "Identify the adapter and catalyst in the prepared mix",
+                StepKind.GENERIC, ((prepared_ligation, InputRole.TEMPLATE),),
+                (adapter, ligase), changes_molecule=False, source=ligation_source)
+    graph.declare_reviewed_scope((adapter_supply.id, ligase_supply.id, "prepare_ligation",
+                                  "ligation_components"), ligation_source)
     ready = Scene()
     ready.strand("fragment", [role("cDNA fragment"), Segment("3′ dA", "A")])
     ready.anneal("adapter", [role("Ligation Mix adapter body"),

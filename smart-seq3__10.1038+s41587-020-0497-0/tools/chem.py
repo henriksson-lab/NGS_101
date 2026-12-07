@@ -197,14 +197,18 @@ def protocol_graph():
             K.SPLIT, ((normalized, I.TEMPLATE),), (aliquot, remaining))
     g.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED,
                              'Amount and later use are unassigned.'))
-    tn=g.input('transposome','Nextera XT Amplicon Tagment Mix; native transferred-oligo geometry unvalidated',M.ADAPTER)
-    tn_enzyme=g.input('tn_enzyme','native Tn5 transposase',M.CATALYST)
+    atm = g.input('atm_stock', 'Nextera XT Amplicon Tagment Mix', M.MOLECULAR)
+    tn = g.product('transposome', 'Native adapter contribution of ATM; exact geometry unvalidated', M.ADAPTER)
+    tn_enzyme = g.product('tn_enzyme', 'Tn5 activity of the same ATM stock', M.CATALYST)
+    g.react('atm_roles', 'Identify the adapter and catalyst roles of ATM', K.GENERIC,
+            ((atm, I.TEMPLATE),), (tn, tn_enzyme), changes_molecule=False)
+    buffer = g.input('tagment_buffer', 'Tagmentation buffer and water in the tagmentation mix', M.CONDITION)
     tagged_state=Scene()
     tagged_state.strand('retained_TSO',(Segment('PCR-derived s5 ME tag',FWD),Segment('original transcript UMI','N'*8,placeholder=True,feature=UMI),Segment('template-switch boundary','GGG'),role('cDNA fragment'),role('native Tn5-transferred opposite boundary')))
     tagged_state.strand('internal',(role('native Tn5-transferred left boundary'),role('internal cDNA fragment without original UMI'),role('native Tn5-transferred right boundary')))
     tagged=g.product('tagged','native tagmented cDNA populations',M.MOLECULAR,state=tagged_state)
     other=g.product('other_tagged','other native end combinations and retained terminal fragments',M.MOLECULAR,state=single('other tagged populations',(role('other native tagmented molecules'),)))
-    g.react('tagment','Tagment 100 pg normalized cDNA at 55 C for 10 min',K.TAGMENTATION,((aliquot,I.TEMPLATE),(tn,I.STRUCTURAL),(tn_enzyme,I.CATALYST)),(tagged,other))
+    g.react('tagment','Tagment 100 pg normalized cDNA at 55 C for 10 min',K.TAGMENTATION,((aliquot,I.TEMPLATE),(tn,I.STRUCTURAL),(tn_enzyme,I.CATALYST),(buffer,I.CONDITION)),(tagged,other))
     sds=g.input('sds','0.2% SDS addition, 5 min',M.CONDITION)
     released=g.product('released','Tn5-released fragments and other products in the same well',M.MOLECULAR,state=tagged_state)
     g.react('strip','Strip Tn5 with SDS',K.DEPROTEINIZATION,((tagged,I.TEMPLATE),(other,I.TEMPLATE),(sds,I.CONDITION)),(released,),changes_molecule=False)
@@ -292,5 +296,5 @@ def protocol_graph():
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     return g.require_publishable()
 
-REVIEWED=('rna', 'dt', 'rt', 'first', 'reverse_transcription', 'tso', 'switched', 'retained_rna', 'template_switch', 'preamp_copy_tso', 'preamp_forward_copy', 'preamp_copy_dt', 'preamp_duplex', 'preamp_primers', 'preamp_reverse', 'preamp_polymerase', 'amplified', 'residual_rna', 'preamp', 'transposome', 'tn_enzyme', 'tagged', 'other_tagged', 'tagment', 'index_primers', 'index_reverse', 'index_polymerase', 'indexed', 'index_pcr', 'cdna_cleanup', 'cdna_cleanup_recovered', 'cdna_cleanup_waste', 'cdna_cleanup_selection', 'allocate_normalization', 'normalization_water',
+REVIEWED=('rna', 'dt', 'rt', 'first', 'reverse_transcription', 'tso', 'switched', 'retained_rna', 'template_switch', 'preamp_copy_tso', 'preamp_forward_copy', 'preamp_copy_dt', 'preamp_duplex', 'preamp_primers', 'preamp_reverse', 'preamp_polymerase', 'amplified', 'residual_rna', 'preamp', 'atm_stock', 'atm_roles', 'tagment_buffer', 'transposome', 'tn_enzyme', 'tagged', 'other_tagged', 'tagment', 'index_primers', 'index_reverse', 'index_polymerase', 'indexed', 'index_pcr', 'cdna_cleanup', 'cdna_cleanup_recovered', 'cdna_cleanup_waste', 'cdna_cleanup_selection', 'allocate_normalization', 'normalization_water',
           'normalize_cdna', 'allocate_tagmentation', 'sds', 'released', 'strip', 'filled', 'gap_fill', 'other_indexed_wells', 'pool_indexed_wells', 'library_cleanup', 'library_cleanup_recovered', 'library_cleanup_waste', 'library_cleanup_selection', 'indexed_internal')

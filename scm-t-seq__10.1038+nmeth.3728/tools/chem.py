@@ -132,17 +132,22 @@ def protocol_graph():
     g.declare_reviewed_scope((cells.id, gate.id, 'sort_cell', collection.id, 'collect_for_lysis'),
                              'Angermueller et al. 2016, Methods, scM&T-seq, PMC4770512 line 84')
     beads=g.input('bead_capture','G&T2015 biotin-triethyleneglycol oligo(dT) streptavidin beads',MaterialKind.SELECTION,state=capture_primer())
-    rna=g.product('rna_fraction','bead-bound poly(A) RNA fraction',MaterialKind.MOLECULAR,state=populations('bead-bound poly(A) RNA; native pairing unassigned'))
+    rna=g.product('rna_fraction','bead-bound poly(A) RNA fraction',MaterialKind.MOLECULAR,state=populations('poly(A) RNA on the retained oligo(dT) capture beads; native pairing unassigned'))
     dna=g.product('dna_fraction','genomic DNA supernatant plus retained washes',MaterialKind.MOLECULAR,state=populations('genomic DNA'))
     g.react('separate','Capture RNA; physically transfer DNA supernatant and washes',StepKind.AFFINITY_CAPTURE,((lysate,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(rna,dna),changes_molecule=False)
-    rt_primer=g.input('rt_primer','inherited G&T capture primer as RT primer',MaterialKind.OLIGO,state=capture_primer())
-    rt=g.input('rt','G&T2015 SuperScriptII reference; study-specific formulation unassigned',MaterialKind.CATALYST)
-    first=g.product('rna_first','first-strand cDNA beside RNA template',MaterialKind.MOLECULAR,state=rna_state())
-    g.react('rna_rt','Reverse-transcribe bead-captured RNA',StepKind.REVERSE_TRANSCRIPTION,((rna,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(first,))
+    rt_source = 'Cited Macaulay et al. G&T-seq 2015, Online Methods pp. 13–14'
+    rt = g.input('rt', 'SuperScript II activity in the RT master mix',
+                 MaterialKind.CATALYST, source=rt_source)
     tso_state=Scene();tso_state.strand('TSO',[Segment('SMART handle',SMART_HANDLE),Segment('inherited AC linker',G_AND_T_TSO_LINKER,inferred=True),Segment('rGrG+G','GGG',note='Source first two residues are RNA G; terminal residue is LNA G')],label='G&T2015 inherited reference, native2016 linker assignment inferred')
-    tso=g.input('tso','G&T2015 TSO; native linker assignment inferred',MaterialKind.OLIGO,state=tso_state,inferred=True)
+    tso=g.input('tso','G&T2015 TSO in the same RT master mix; native linker assignment inferred',MaterialKind.OLIGO,state=tso_state,inferred=True)
     switched=g.product('rna_switched','template-switched single-strand cDNA mixture',MaterialKind.MOLECULAR,state=rna_state(True),inferred=True)
-    g.react('rna_switch','INFERRED inherited TSO choice — switch nascent cDNA',StepKind.TEMPLATE_SWITCHING,((first,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(switched,))
+    g.react('rna_rt', 'INFERRED inherited TSO choice — reverse-transcribe and template-switch on the capture beads',
+            StepKind.REVERSE_TRANSCRIPTION,
+            ((rna, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
+            (switched,), source=rt_source)
+    g.annotate(DetailView('rna_rt', 'First-strand intermediate during bead-bound RT',
+        'The retained bead-bound capture oligo primes cDNA. Template switching occurs within the same RT incubation.',
+        rna_state()))
     ispcr=g.input('ispcr','G&T2015 ISPCR species; two complete native sites are not assumed on ss input',MaterialKind.OLIGO,state=Construct([Segment('2015 ISPCR primer', ISPCR)], name='G&T2015 ISPCR'))
     pol=g.input('rna_preamplification_polymerase','G&T2015 KAPAHiFi reference; individual2016 cycle choice unassigned',MaterialKind.CATALYST)
     preamp=g.product('rna_preamp','amplified full-length cDNA mixture',MaterialKind.MOLECULAR,state=rna_state(True,True))
@@ -291,7 +296,7 @@ def protocol_graph():
                limitation=SEQUENCING_UNAVAILABLE+' The schematic represents the target class. '
                'Primer-derived products enter the same sequencing pool; their structures remain unresolved.'))
     g.annotate(Highlight('dna_pcr','Sequenced primer-derived products are not waste','The defining article reports high primer contamination and refers to SupplementaryFig3. Earlier notes describe first-primer concatemers from that figure; its exact assembly was not re-read here. The graph preserves sequenced non-genomic products without claiming a formation mechanism or physical removal.'))
-    g.annotate(Highlight('rna_switch','Source/version scope for inherited RNA oligos','The cited2015G&T original prints the AC+rGrG+G form and biotin-triethyleneglycol capture primer. Its common sequences are retained locally; native2016 linker assignment remains inferred. A laterACAT reference does not override this selected cited reference.'))
+    g.annotate(Highlight('rna_rt','Source/version scope for inherited RNA oligos','The cited2015G&T original prints the AC+rGrG+G form and biotin-triethyleneglycol capture primer. Its common sequences are retained locally; native2016 linker assignment remains inferred. A laterACAT reference does not override this selected cited reference.'))
     g.annotate(Highlight('dna_first_synthesis','scBS inheritance and local changes','The2016 method explicitly inherits Smallwood2014 with N6 in both primers, no first-strand biotin capture, and extra0.8×cleanup. The original5′biotin primer modification is not assumed removed merely because capture was omitted. The named iPCRTag family is not replaced by a guessed8nt canonical index.'))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     g.declare_reviewed_scope(('xt_neutralizer', 'rna_xt_quench', 'rna_xt_cleanup_selection',
@@ -300,4 +305,4 @@ def protocol_graph():
                              'Exact study revision and scaled reagent quantities remain open.')
     return g.require_publishable()
 
-REVIEWED=('lysate','bead_capture','separate','rt_primer','rt','rna_rt','tso','rna_switch','ispcr','rna_preamplification_polymerase','rna_preamp_pcr','rna_preamp_cleanup_selection','rna_preamp_cleanup','xt_transposome','xt_tn5','rna_tagment','xt_forward','xt_reverse','xt_polymerase','rna_index_pcr','rna_library','dna_recovery_selection','dna_recovery','bisulfite','dna_bisulfite','dna_oligo1','dna_klenow','dna_first_synthesis','dna_exoi','dna_exonuclease','dna_first_cleanup_selection','dna_first_cleanup','dna_oligo2','dna_second_synthesis','dna_extra_cleanup_selection','dna_extra_cleanup','dna_pe1','dna_ipcrtag','dna_pcr_polymerase','dna_pcr','dna_library','primer_derived_library','dna_final_beads','dna_final_cleanup','dna_final_library','peer_scbs_libraries','pool_scbs_libraries','dna_sequencing_pool')
+REVIEWED=('lysate','bead_capture','separate','rt','rna_rt','tso','ispcr','rna_preamplification_polymerase','rna_preamp_pcr','rna_preamp_cleanup_selection','rna_preamp_cleanup','xt_transposome','xt_tn5','rna_tagment','xt_forward','xt_reverse','xt_polymerase','rna_index_pcr','rna_library','dna_recovery_selection','dna_recovery','bisulfite','dna_bisulfite','dna_oligo1','dna_klenow','dna_first_synthesis','dna_exoi','dna_exonuclease','dna_first_cleanup_selection','dna_first_cleanup','dna_oligo2','dna_second_synthesis','dna_extra_cleanup_selection','dna_extra_cleanup','dna_pe1','dna_ipcrtag','dna_pcr_polymerase','dna_pcr','dna_library','primer_derived_library','dna_final_beads','dna_final_cleanup','dna_final_library','peer_scbs_libraries','pool_scbs_libraries','dna_sequencing_pool')

@@ -162,9 +162,17 @@ def protocol_graph():
     g.react("tagment","Tagment accessible chromatin before partitioning",StepKind.TAGMENTATION,((nucleus,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagged,waste))
     g.mark_terminal(Terminal(waste.id,Disposition.UNRESOLVED,"Candidate insertion products stay in the nuclei through partitioning; no physical separation of them is described and their recovery is not assigned."))
     droplets=g.input("droplets","Chip J GEM partitioning condition",MaterialKind.CONDITION)
+    bead_source = SOURCE + " §2 and Rev G Appendix, Sequences"
+    gel_beads = g.input("gel_beads_a", "One Gel Beads A supply (PN-2000261)", MaterialKind.MOLECULAR,
+                        source=bead_source)
+    rtprimer = g.product("rt_primer", "GEX poly(dT) oligo released into GEMs", MaterialKind.OLIGO,
+                         state=GEX_BEAD, source=bead_source)
+    atac_bead = g.product("atac_bead", "ATAC barcode oligo released from the same beads into GEMs",
+                          MaterialKind.OLIGO, state=ATAC_BEAD, source=bead_source)
     occupied=g.product("occupied","occupied GEM products",MaterialKind.MOLECULAR,state=tagged.state)
     failed=g.product("failed","empty or unresolved GEM products",MaterialKind.MOLECULAR)
-    g.react("partition","Partition tagged nuclei with barcoded gel beads",StepKind.PARTITION,((tagged,InputRole.TEMPLATE),(droplets,InputRole.CONDITION)),(occupied,failed),changes_molecule=False)
+    g.react("partition","Partition tagged nuclei with barcoded gel beads",StepKind.PARTITION,((tagged,InputRole.TEMPLATE),(droplets,InputRole.CONDITION),(gel_beads,InputRole.STRUCTURAL)),
+            (occupied,failed,rtprimer,atac_bead),changes_molecule=False,source=bead_source)
     g.mark_terminal(Terminal(failed.id,Disposition.UNRESOLVED,"Empty or multi-nucleus GEMs are pooled and recovered with the rest; exclusion is computational, not a physical discard."))
     gem_source = SOURCE + " §2.4, Transfer GEMs"
     transfer = g.input("gem_transfer_supply", "Recovery-well transfer to a chilled tube strip",
@@ -175,16 +183,16 @@ def protocol_graph():
             StepKind.GENERIC, ((occupied, InputRole.TEMPLATE), (transfer, InputRole.CONDITION)),
             (transferred,), changes_molecule=False, source=gem_source)
     g.declare_reviewed_scope(("gem_transfer_supply", "transfer_gems"), gem_source)
-    rtprimer=g.input("rt_primer","GEX gel-bead oligo (Gel Beads A PN-2000261)",MaterialKind.OLIGO,state=GEX_BEAD,source=SOURCE+" (Rev G Appendix p. 80)")
-    rt=g.input("rt","Barcoding Enzyme Mix PN-2000266 (RT activity)",MaterialKind.CATALYST)
-    first=g.product("first_strand","GEM mixture with first-strand cell-barcoded cDNA",MaterialKind.MOLECULAR,state=mixed_population("GEM products","cell barcode + UMI + first-strand cDNA","adapter-tagged accessible DNA"))
-    g.react("reverse_transcribe","Capture poly(A) RNA and reverse-transcribe in the GEM",StepKind.REVERSE_TRANSCRIPTION,((transferred,InputRole.TEMPLATE),(rtprimer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(first,))
+    rt = g.input("rt", "Barcoding Enzyme Mix (RT activity in the GEM Master Mix)",
+                 MaterialKind.CATALYST, source=SOURCE + " §2.1")
     tso=g.input("tso","Template Switch Oligo PN-3000228",MaterialKind.OLIGO,inferred=True,source=SOURCE+" (in the GEM Master Mix; bases not printed in Rev G)")
     switched=g.product("switched","GEM mixture with template-switched cDNA",MaterialKind.MOLECULAR,state=mixed_population("GEM products","cell barcode + UMI + cDNA + TSO complement","adapter-tagged accessible DNA"),inferred=True,source=SOURCE+" (template-switch end not printed)")
-    g.react("template_switch","INFERRED — copy the Template Switch Oligo at the cDNA 3′ end",StepKind.TEMPLATE_SWITCHING,((first,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(switched,))
-    atac_bead=g.input("atac_bead","ATAC gel-bead oligo (Gel Beads A PN-2000261)",MaterialKind.OLIGO,state=ATAC_BEAD,source=SOURCE+" (Rev G Appendix p. 80)")
+    g.react("reverse_transcribe", "INFERRED template-switch end — reverse-transcribe poly(A) RNA and template-switch during GEM incubation",
+            StepKind.REVERSE_TRANSCRIPTION, ((transferred, InputRole.TEMPLATE),
+            (rtprimer, InputRole.STRUCTURAL), (tso, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
+            (switched,), source=SOURCE + " §2")
     barcoded=g.product("barcoded_gem","GEM mixture with barcoded cDNA and barcoded ATAC fragments",MaterialKind.MOLECULAR,state=mixed_population("GEM products","cell-barcoded cDNA","P5 + cell barcode + spacer joined to s5 fragments"))
-    g.react("barcode_atac","INFERRED — join the P5/barcode/spacer oligo to the s5 end of tagged fragments",StepKind.MAGIC,((switched,InputRole.TEMPLATE),(atac_bead,InputRole.STRUCTURAL)),(barcoded,),reason="CG000338 Rev G states only that GEM incubation produces 10x Barcoded DNA from transposed DNA; the final library places the CGCGTCTG spacer directly 5′ of s5, but the joining reagent (including any splint) and its geometry have not been reconstructed from checked sources; adjacency in the final layout is not a bond-formation mechanism.")
+    g.react("barcode_atac","INFERRED — join the P5/barcode/spacer oligo to tagged fragments during the same GEM incubation",StepKind.MAGIC,((switched,InputRole.TEMPLATE),(atac_bead,InputRole.STRUCTURAL)),(barcoded,),reason="CG000338 Rev G states only that GEM incubation produces 10x Barcoded DNA from transposed DNA; the final library places the CGCGTCTG spacer directly 5′ of s5, but the joining reagent (including any splint) and its geometry have not been reconstructed from checked sources; adjacency in the final layout is not a bond-formation mechanism.")
     quench = g.input("quench", "Quenching Agent PN-2000269", MaterialKind.CONDITION)
     quenched = g.product("quenched_gem", "Quenched GEM sample",
                          MaterialKind.MOLECULAR, state=barcoded.state)
@@ -464,7 +472,7 @@ def protocol_graph():
             changes_molecule=False)
     g.discard(ligation_waste, "Removed while recovering DNA from the retained beads.")
     g.declare_reviewed_scope((ligation_beads.id, "clean_gex_ligation"), ligation_cleanup_source)
-    reviewed=["nucleus","transposome","tn5","tagment","droplets","partition","rt_primer","rt","reverse_transcribe","tso","template_switch","atac_bead","barcode_atac","quench","quench_gem","recovery_agent","recover_aqueous","gem_waste",
+    reviewed=["nucleus","transposome","tn5","tagment","droplets","gel_beads_a","partition","rt_primer","rt","reverse_transcribe","tso","atac_bead","barcode_atac","quench","quench_gem","recovery_agent","recover_aqueous","gem_waste",
               "silane","recover_silane","gem_spri","recover","preamp_primers","preamp_primers_2","preamp_mix","preamp_fill","preamp_pcr","split","cdna_forward","cdna_reverse","cdna_amp","cdna_amplification","fragmentase","frag_er_at","adaptor","ligase","ligate"]
     # Guide-specific index PCR declarations use the actual precursor states.
     # A complete final-library arm cannot supply an unassigned pre-PCR primer site.

@@ -137,11 +137,14 @@ def protocol_graph():
   g.discard(waste, 'Physically excluded supernatant and washes.')
   g.declare_reviewed_scope((beads.id, step_id), SOURCE)
   clean = recovered
- xt=g.input('transposome','Nextera XT FC-131-1096 loaded tagmentation reagent; quarter-volume reference',MaterialKind.ADAPTER)
- tn5=g.input('tn5','source NexteraXT transposase',MaterialKind.CATALYST)
+ stock=g.input('xt_tagment_stock','Nextera XT loaded reagent (FC-131-1096)',MaterialKind.MOLECULAR)
+ xt=g.product('transposome','Adapter contribution of the Nextera XT reagent',MaterialKind.ADAPTER)
+ tn5=g.product('tn5','Catalytic contribution of the same Nextera XT reagent',MaterialKind.CATALYST)
+ g.react('xt_tagment_roles','Identify adapter and catalyst roles of the Nextera XT reagent',
+         StepKind.GENERIC,((stock,InputRole.TEMPLATE),),(xt,tn5),changes_molecule=False)
  tagged=g.product('tagged','native tagged cDNA substrate before indexPCR',MaterialKind.MOLECULAR,state=tagged_scene())
  nonamp=g.product('nonamplifying','candidate same-end/non-library tagged molecules',MaterialKind.MOLECULAR)
- g.react('tagment','Tagment amplified cDNA using inherited plate route',StepKind.TAGMENTATION,((clean,InputRole.TEMPLATE),(xt,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagged,nonamp))
+ g.react('tagment','Tagment amplified cDNA using the inherited quarter-volume plate route',StepKind.TAGMENTATION,((clean,InputRole.TEMPLATE),(xt,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagged,nonamp))
  neutral_source = "Drokhlyansky et al. plate library Methods; cited Shekhar 2016 plate library quarter-volume Nextera XT; 15031942 Rev C reference"
  nt=g.input('xt_neutralization','Nextera XT NT neutralization condition',MaterialKind.CONDITION,
             source=neutral_source,inferred=True)
@@ -187,6 +190,6 @@ def protocol_graph():
          (submitted,), changes_molecule=False,source=acquisition_source)
  g.declare_reviewed_scope((run.id, 'submit_pool', submitted.id), acquisition_source)
  g.sequence(submitted,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
- g.declare_reviewed_scope(('tissue','cst','extract','sort_rule','sort','lysis','lyse','rnaclean','rna_cleanup','rt_primer','reverse_transcriptase','reverse_transcribe','locked_tso','template_switch','preamp_primer','preamp_polymerase','preamp_first_copy','preamp','transposome','tn5','tagment','library_forward','library_reverse','library_polymerase','library_pcr','other_indexed_wells','pool_wells','library'),SOURCE)
+ g.declare_reviewed_scope(('tissue','cst','extract','sort_rule','sort','lysis','lyse','rnaclean','rna_cleanup','rt_primer','reverse_transcriptase','reverse_transcribe','locked_tso','template_switch','preamp_primer','preamp_polymerase','preamp_first_copy','preamp','xt_tagment_stock','xt_tagment_roles','transposome','tn5','tagment','library_forward','library_reverse','library_polymerase','library_pcr','other_indexed_wells','pool_wells','library'),SOURCE)
  return g.require_publishable()
 SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},oligos=oligos,protocol_graph=protocol_graph)

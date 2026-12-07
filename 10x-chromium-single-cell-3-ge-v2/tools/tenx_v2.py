@@ -180,10 +180,21 @@ def _source_pcr(g, reviewed, prefix, label, template, product_state, primers, *,
                 founding_copy=False, cycle_input=None):
     """Locate both printed sites once their paired substrate exists."""
     forward, reverse=primers
-    f=g.input(prefix+"_forward", forward.name, MaterialKind.OLIGO,
-              state=Construct([Segment(forward.name, forward.sequence)]))
-    r=g.input(prefix+"_reverse", reverse.name, MaterialKind.OLIGO,
-              state=Construct([Segment(reverse.name, reverse.sequence)]))
+    forward_state = Construct([Segment(forward.name, forward.sequence)])
+    reverse_state = Construct([Segment(reverse.name, reverse.sequence)])
+    if library:
+        f = g.input(prefix + "_forward", forward.name, MaterialKind.OLIGO, state=forward_state)
+        r = g.input(prefix + "_reverse", reverse.name, MaterialKind.OLIGO, state=reverse_state)
+    else:
+        primer_source = "CG00052 Rev D §2.2 and CG000108 Rev A Fig. 4"
+        stock = g.input("preamp_primer_stock", "cDNA Primer Mix", MaterialKind.MOLECULAR,
+                        source=primer_source)
+        f = g.product(prefix + "_forward", forward.name, MaterialKind.OLIGO, state=forward_state)
+        r = g.product(prefix + "_reverse", reverse.name, MaterialKind.OLIGO, state=reverse_state)
+        g.react("inventory_preamp_primers", "Identify the two supplied cDNA primer species",
+                StepKind.GENERIC, ((stock, InputRole.TEMPLATE),), (f, r),
+                changes_molecule=False, source=primer_source)
+        g.declare_reviewed_scope((stock.id, "inventory_preamp_primers"), primer_source)
     polymerase=g.input(prefix+"_polymerase", label+" polymerase", MaterialKind.CATALYST)
     if founding_copy:
         first_strand = Construct(template.state.strands["switched"].segs)

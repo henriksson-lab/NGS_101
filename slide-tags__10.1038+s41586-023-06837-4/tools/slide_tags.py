@@ -340,11 +340,21 @@ def protocol_graph():
    product=_pcr(g,"tags_tag_pcr",short,TAG,"TAGS spatialCSPindexPCR:7cycles5.5mmpuck /9cycles3mmpuck",f,r)
    _library(g,"tags_tag_library",product,TAG,TAG_P)
  # Multiome nativeCG338RevF order is positively read, includingmixedpreamp fractionation.
- trans=g.input("multi_transposome","nativeMultiome loaded adapters; donorstrandsunassigned",MaterialKind.ADAPTER)
- tn5=g.input("multi_tn5","Multiome transposition reagents; exactconditionsunassigned",MaterialKind.CATALYST)
+ transposition_source = "CG000338 Rev F, §1.1 Prepare Transposition Mix"
+ enzyme = g.input("multi_atac_enzyme", "Multiome ATAC Enzyme B", MaterialKind.MOLECULAR,
+                  source=transposition_source)
+ trans = g.product("multi_transposome", "Native adapter contribution of ATAC Enzyme B; donor strands unassigned",
+                   MaterialKind.ADAPTER)
+ tn5 = g.product("multi_tn5", "Catalytic contribution of the same ATAC Enzyme B stock", MaterialKind.CATALYST)
+ g.react("multi_transposome_roles", "Identify adapter and catalyst roles of ATAC Enzyme B",
+         StepKind.GENERIC, ((enzyme, InputRole.TEMPLATE),), (trans, tn5),
+         changes_molecule=False, source=transposition_source)
+ buffer = g.input("multi_atac_buffer", "Multiome ATAC Buffer B", MaterialKind.CONDITION,
+                  source=transposition_source)
+ g.declare_reviewed_scope((enzyme.id, "multi_transposome_roles", buffer.id), transposition_source)
  tagged=g.product("multi_transposed","transposed nuclei withRNA andspatialtags retained",MaterialKind.MOLECULAR,state=mixed("multi","initial"))
  off=g.product("multi_other_ends","otherATACend classes",MaterialKind.MOLECULAR)
- g.react("multi_transpose","Tagment accessibleDNA inMultiome nuclei",StepKind.TAGMENTATION,((routes["multi"],InputRole.TEMPLATE),(trans,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagged,off))
+ g.react("multi_transpose","Tagment accessibleDNA inMultiome nuclei",StepKind.TAGMENTATION,((routes["multi"],InputRole.TEMPLATE),(trans,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST),(buffer,InputRole.CONDITION)),(tagged,off))
  g.mark_terminal(Terminal(off.id,Disposition.UNRESOLVED,"Endeligibility doesnot establish physicalremoval orzeroamplification."))
  gem_condition=g.input("multi_gem_condition","CG338RevF§2.2 GEMmastermix/transposednuclei partition",MaterialKind.CONDITION)
  gem=g.product("multi_gem","mixedMultiomeGEM contents",MaterialKind.MOLECULAR,state=tagged.state)

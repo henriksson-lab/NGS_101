@@ -183,8 +183,14 @@ def protocol_graph():
  graph.react("allocate_tagmentation_cdna","Take the cDNA aliquot for tagmentation",StepKind.SPLIT,
              ((retained,InputRole.TEMPLATE),),(aliquot,reserve),changes_molecule=False)
  graph.mark_terminal(Terminal(reserve.id,Disposition.UNRESOLVED,"Outside the traced tagmentation aliquot."))
- transposome=graph.input("transposome","Tn5 transposome (TDE1, other vendor or in-house; Note 10) with 2× TD buffer; adapter oligos not printed",MaterialKind.ADAPTER)
- tn5=graph.input("tn5","Tn5 transposase, 50 ng cDNA, 55 °C 5 min, stopped with 0.2% SDS at 55 °C 5 min",MaterialKind.CATALYST)
+ stock=graph.input("loaded_tn5_stock","Tn5 transposome (TDE1, other vendor or in-house, Note 10)",
+                   MaterialKind.MOLECULAR)
+ transposome=graph.product("transposome","Adapter contribution of the transposome; exact oligos unassigned",
+                           MaterialKind.ADAPTER)
+ tn5=graph.product("tn5","Catalytic contribution of the same transposome",MaterialKind.CATALYST)
+ graph.react("loaded_tn5_roles","Identify adapter and catalyst roles of the selected transposome",
+             StepKind.GENERIC,((stock,InputRole.TEMPLATE),),(transposome,tn5),changes_molecule=False)
+ td=graph.input("td_buffer","2× TD buffer",MaterialKind.CONDITION)
  tagged_end=seg("compatible transferred S7–ME",nx.ADAPTOR_S7,"me",inferred=True)
  tagged_view=Scene()
  tagged_view.strand("retained RT-side strand",list(CDNA_INSERT),
@@ -193,17 +199,20 @@ def protocol_graph():
                     label="INFERRED — S7–ME on the complementary DNA at the tagged end")
  tagged=graph.product("tagmented_cdna","tagmented well-barcoded cDNA",MaterialKind.MOLECULAR,state=tagged_view,inferred=True)
  offtarget=graph.product("tagmentation_off_products","Tn5–Tn5 and Tn5–TSO-end fragments lacking the RT-primer handle",MaterialKind.MOLECULAR)
- graph.react("tagment","Tagment pooled cDNA",StepKind.TAGMENTATION,
-             ((aliquot,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),
+ graph.react("tagment","Tagment pooled cDNA at 55 °C for 5 min",StepKind.TAGMENTATION,
+             ((aliquot,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST),(td,InputRole.CONDITION)),
              (tagged,offtarget))
- graph.mark_terminal(Terminal(offtarget.id,Disposition.UNRESOLVED,
-     "These fragments lack the RT-primer handle bound by the universal primer and so cannot form the declared P5 library end; "
-     "their amplification by the index primer alone, carryover or removal is not described by the source."))
+ sds=graph.input("tagmentation_sds","0.2% SDS stop",MaterialKind.CONDITION)
+ stopped=graph.product("stopped_tagmentation","Stopped tagmentation mixture containing all fragment classes",
+                       MaterialKind.MOLECULAR,state=tagged.state,inferred=True)
+ graph.react("stop_tagmentation","Stop tagmentation with SDS at 55 °C before bead cleanup",
+             StepKind.QUENCHING,((tagged,InputRole.TEMPLATE),(offtarget,InputRole.TEMPLATE),
+                                 (sds,InputRole.CONDITION)),(stopped,),changes_molecule=False)
  spri2=graph.input("spri_08_tag","0.8 vol SPRI beads after tagmentation",MaterialKind.SELECTION)
  tagged_clean=graph.product("tagmented_clean","purified tagmented cDNA",MaterialKind.MOLECULAR,state=tagged.state,inferred=True)
  waste2=graph.product("spri2_supernatant","post-tagmentation bead supernatant",MaterialKind.WASTE)
  graph.react("spri_tagmented","Purify tagmented cDNA with 0.8× SPRI beads",StepKind.CLEANUP,
-             ((tagged,InputRole.TEMPLATE),(spri2,InputRole.SELECTION)),(tagged_clean,waste2),changes_molecule=False)
+             ((stopped,InputRole.TEMPLATE),(spri2,InputRole.SELECTION)),(tagged_clean,waste2),changes_molecule=False)
  graph.discard(waste2,"The 0.8× bead supernatant is removed.")
  filled=Construct([
      *CDNA_INSERT,

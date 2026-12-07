@@ -291,15 +291,18 @@ def protocol_graph() -> ProtocolGraph:
     ampure = graph.input("cdna_ampure",
                          "AMPure XP beads plus 20% PEG8000/2.5 M NaCl bead buffer",
                          MaterialKind.SELECTION)
+    clean_view = deepcopy(pooled.state)
+    clean_view.strand("prior beads", [Segment("Carried cDNA cleanup beads", "[AMPure XP]", placeholder=True)])
     clean_duplex = graph.product("clean_duplex", "Pooled duplex cDNA resuspended with the cleanup beads",
                                  MaterialKind.MOLECULAR,
-                                 state=pooled.state, chemical_state=pooled.chemical_state)
+                                 state=clean_view, chemical_state=pooled.chemical_state)
     cdna_sup = graph.product("cdna_cleanup_supernatant",
                              "bead supernatant and 80% ethanol washes",
                              MaterialKind.WASTE)
     graph.react("cdna_cleanup", "Bead-purify pooled cDNA and resuspend without removing the beads",
                 StepKind.CLEANUP,
-                ((pooled, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)),
+                ((pooled, InputRole.TEMPLATE), (free_primers, InputRole.TEMPLATE),
+                 (ampure, InputRole.SELECTION)),
                 (clean_duplex, cdna_sup))
     graph.discard(cdna_sup, "unbound material removed with the bead supernatant")
     note("cdna_ampure", "cdna_cleanup", "cdna_cleanup_supernatant")
@@ -320,9 +323,9 @@ def protocol_graph() -> ProtocolGraph:
     arna_view.strand("ERCC aRNA", [Segment("Separate ERCC-derived amplified RNA population",
                                          "[ERCC antisense RNA]", placeholder=True)],
                      label="Independent spike-in RNA copies")
-    arna = graph.product("arna", "Linearly amplified antisense RNA with the carried cleanup beads",
+    arna = graph.product("arna", "Released amplified antisense RNA",
                          MaterialKind.MOLECULAR, state=arna_view)
-    copied_templates = graph.product("ivt_retained_templates", "Co-present pooled duplex cDNA templates",
+    copied_templates = graph.product("ivt_retained_templates", "Co-present pooled duplex cDNA templates, prior beads and possible primer carryover",
                                      MaterialKind.MOLECULAR, state=clean_duplex.state)
     graph.react("ivt", "Linearly amplify pooled barcoded cDNA by T7 IVT",
                 StepKind.TRANSCRIPTION,
@@ -341,7 +344,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("exosap", "Digest carried-over primers with ExoSAP-IT",
                 StepKind.DIGESTION,
                 ((arna, InputRole.TEMPLATE), (copied_templates, InputRole.TEMPLATE),
-                 (free_primers, InputRole.TEMPLATE), (exosap, InputRole.CATALYST)), (treated,))
+                 (exosap, InputRole.CATALYST)), (treated,))
     note("exosap_it", "exosap", "exosap_arna")
 
     shear = graph.input("fragmentation_condition",
@@ -355,8 +358,10 @@ def protocol_graph() -> ProtocolGraph:
                            label="Representative tag-retaining aRNA fragment")
     fragmented_view.strand("other RNA fragments", [Segment("Other cellular and ERCC-derived RNA fragments",
                                                            "[other aRNA fragments]", placeholder=True)])
-    fragmented_view.strand("carryover", [Segment("Possible DNA, primer products and bead carryover",
+    fragmented_view.strand("carryover", [Segment("Possible DNA and primer products; physical state after heat unassigned",
                                                 "[other material]", placeholder=True)])
+    beads = treated.state.strands["prior beads"]
+    fragmented_view.strand("prior beads", beads.segs, label=beads.label)
     fragmented = graph.product("fragmented_arna", "Fragmented amplified RNA with the carried beads",
                                MaterialKind.MOLECULAR, state=fragmented_view)
     graph.react("fragment_arna", "Heat-fragment amplified RNA",
@@ -369,10 +374,17 @@ def protocol_graph() -> ProtocolGraph:
                 ((fragmented, InputRole.TEMPLATE), (stop, InputRole.CONDITION)), (stopped_arna,))
     magnet = graph.input("arna_transfer_magnet", "Magnetic stand before RNAClean cleanup",
                          MaterialKind.CONDITION)
+    transferred_view = Scene()
+    for name in ("aRNA", "other RNA fragments", "carryover"):
+        strand = stopped_arna.state.strands[name]
+        transferred_view.strand(name, strand.segs, label=strand.label)
+    bead_strand = stopped_arna.state.strands["prior beads"]
+    bead_view = Scene()
+    bead_view.strand("prior beads", bead_strand.segs, label=bead_strand.label)
     transferred = graph.product("transferred_arna", "Transferred fragmented-aRNA supernatant",
-                                MaterialKind.MOLECULAR, state=stopped_arna.state)
+                                MaterialKind.MOLECULAR, state=transferred_view)
     retained_beads = graph.product("arna_prior_beads", "Beads left behind during supernatant transfer",
-                                   MaterialKind.WASTE)
+                                   MaterialKind.WASTE, state=bead_view)
     graph.react("transfer_arna_supernatant", "Remove beads and transfer the supernatant",
                 StepKind.CLEANUP, ((stopped_arna, InputRole.TEMPLATE), (magnet, InputRole.CONDITION)),
                 (transferred, retained_beads), changes_molecule=False)
